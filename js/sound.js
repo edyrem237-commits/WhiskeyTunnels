@@ -15,6 +15,9 @@
 //   distance      positional sounds get quieter and duller (low-pass) with distance and are panned left/right from
 //                 where they are on screen. Past mix.maxDistance tiles they are skipped before any audio work
 //   loops         setLoop(id, volume, pan) keeps one looping voice per sound and fades it (horde beds, ambience)
+//   music         sounds on the "music" bus are slots for the designer's tracks, empty until they add files (no
+//                 placeholder). They stream through <audio> elements instead of being decoded, so long tracks cost
+//                 little memory. setMusic(id) crossfades to a slot over mix.musicFade seconds; an empty slot fades out
 // The AudioContext starts on the first key press or click (browsers block audio before that).
 var WT_SOUNDS_KEY = 'wt-sounds-v1';
 
@@ -158,7 +161,7 @@ function WT_synth(recipe, rate, seed, loop) {
 var WT_SND = {
   defs: null, // the sound list (WT_loadSounds())
   mix: null,
-  user: { master: 1, sfx: 1, ui: 1, ambience: 1 }, // the player's own volume settings (game settings screen)
+  user: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's own volume settings (game settings screen)
   ctx: null,
   buses: null,
   master: null,
@@ -191,7 +194,7 @@ var WT_SND = {
     this.master = ctx.createGain();
     this.master.connect(ctx.destination);
     this.buses = {};
-    for (const b of ['sfx', 'ui', 'ambience']) {
+    for (const b of ['sfx', 'ui', 'ambience', 'music']) {
       this.buses[b] = ctx.createGain();
       this.buses[b].connect(this.master);
     }
@@ -262,8 +265,20 @@ var WT_SND = {
     if (!this.ctx) return Promise.resolve();
     return WT_SND_DB.all().then(up => {
       const jobs = [];
+      for (const u of Object.values(this.musicUrls))
+        for (const x of u) if (x.startsWith('blob:')) URL.revokeObjectURL(x);
+      this.musicUrls = {};
       for (const [id, d] of Object.entries(this.defs.sounds)) {
         const mine = up[id] && up[id].length ? up[id] : null;
+        if (d.bus === 'music') {
+          // streamed, not decoded: remember where each track is
+          this.musicUrls[id] = mine
+            ? mine.map(f => URL.createObjectURL(new Blob([f.data], { type: f.type || 'audio/mpeg' })))
+            : (d.files || []).slice();
+          this.source[id] = mine ? 'file' : d.files && d.files.length ? 'repo' : 'empty';
+          if (this.music.id === id) this._restartMusic();
+          continue;
+        }
         if (mine) {
           jobs.push(
             this._decodeAll(
@@ -325,6 +340,65 @@ var WT_SND = {
     }
     this.buffers[id] = list;
     this.source[id] = 'synth';
+  },
+  musicUrls: {}, // music slot id -> track urls (blob: for the designer's uploads, repo paths otherwise)
+  music: { id: null, cur: null },
+  /** True when a music slot has a track. */
+  hasMusic(id) {
+    return !!(this.musicUrls[id] && this.musicUrls[id].length);
+  },
+  /** Crossfade to music slot id (null or an empty slot fades the music out). */
+  setMusic(id) {
+    if (!this.ctx || id === this.music.id) return;
+    this.music.id = id;
+    this._restartMusic();
+  },
+  _restartMusic() {
+    const ctx = this.ctx,
+      M = this.music,
+      fade = Math.max(0.05, this.mix.musicFade ?? 2.5),
+      now = ctx.currentTime;
+    if (M.cur) {
+      const old = M.cur;
+      old.gain.gain.cancelScheduledValues(now);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+      old.gain.gain.linearRampToValueAtTime(0, now + fade);
+      setTimeout(
+        () => {
+          old.el.pause();
+          old.el.removeAttribute('src');
+          old.src.disconnect();
+        },
+        fade * 1000 + 100
+      );
+      M.cur = null;
+    }
+    const id = M.id,
+      d = id && this.defs.sounds[id],
+      urls = id && this.musicUrls[id];
+    if (!d || !urls || !urls.length) return;
+    const el = new Audio();
+    el.src = urls[Math.floor(Math.random() * urls.length)];
+    el.loop = d.loop !== false;
+    el.preload = 'auto';
+    el.playbackRate = d.pitch || 1;
+    const src = ctx.createMediaElementSource(el),
+      g = ctx.createGain();
+    g.gain.value = 0;
+    this._fx(d, src, 0).connect(g);
+    g.connect(this.buses.music);
+    this._send(d, g);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(d.volume ?? 1, now + fade);
+    M.cur = { el, src, gain: g, id };
+    // a playlist: with several tracks and loop off, the next one starts when this one ends
+    el.onended = () => {
+      if (M.cur && M.cur.el === el) {
+        M.cur = null;
+        this._restartMusic();
+      }
+    };
+    el.play().catch(err => console.warn('music ' + id + ': ' + err.message));
   },
   setListener(x, y) {
     this.lx = x;
@@ -484,7 +558,7 @@ var WT_SND = {
   summary() {
     const loops = Object.keys(this.loops).filter(k => !this.loops[k].dying);
     return Object.assign(
-      { loopIds: loops },
+      { loopIds: loops, music: this.music.cur ? this.music.cur.id : null, musicSlot: this.music.id },
       {
         voices: this.voices.length,
         loops: Object.keys(this.loops).length,
@@ -526,8 +600,8 @@ function WT_checkSounds(S) {
       else if (v < lo || v > hi)
         out.push({ level: 'warn', path: p + '.' + k, msg: v + ' is outside ' + lo + '..' + hi });
     }
-    if (!['sfx', 'ui', 'ambience'].includes(d.bus))
-      out.push({ level: 'error', path: p + '.bus', msg: 'should be sfx, ui or ambience' });
+    if (!['sfx', 'ui', 'ambience', 'music'].includes(d.bus))
+      out.push({ level: 'error', path: p + '.bus', msg: 'should be sfx, ui, ambience or music' });
     if (!Array.isArray(d.files)) out.push({ level: 'error', path: p + '.files', msg: 'should be a list' });
     else
       for (const f of d.files)
@@ -537,7 +611,7 @@ function WT_checkSounds(S) {
             path: p + '.files',
             msg: JSON.stringify(f) + ' should be sounds/<name>.wav, .mp3 or .ogg',
           });
-    if (!d.synth || !Array.isArray(d.synth.layers))
+    if (d.bus !== 'music' && (!d.synth || !Array.isArray(d.synth.layers)))
       out.push({ level: 'warn', path: p + '.synth', msg: 'has no placeholder recipe' });
   }
   return out;
