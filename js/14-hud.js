@@ -1,65 +1,223 @@
 // Bars, hotbar, prompts and on-screen text.
-function hud(){
+function hud() {
   if (!party) return;
   let y = 14;
   for (const m of party) {
     const me = m === ctrl;
-    ctx.fillStyle = me ? '#f3c76a' : '#141311'; ctx.fillRect(10, y - 4, 196, 4);
-    ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'left'; ctx.fillStyle = me ? '#f3c76a' : '#b8b0a0';
-    ctx.fillText((me ? '> ' : '  ') + m.c.name.toUpperCase() + (m.ai ? ' (AI)' : '') + '  LV ' + m.level + (m.points ? ' +' + m.points : ''), 14, y + 12);
-    ctx.fillStyle = m.c.color; ctx.fillRect(14, y + 18, 8, 38);
+    ctx.fillStyle = me ? '#f3c76a' : '#141311';
+    ctx.fillRect(10, y - 4, 196, 4);
+    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = me ? '#f3c76a' : '#b8b0a0';
+    ctx.fillText(
+      (me ? '> ' : '  ') +
+        m.c.name.toUpperCase() +
+        (m.ai ? ' (AI)' : '') +
+        '  LV ' +
+        m.level +
+        (m.points ? ' +' + m.points : ''),
+      14,
+      y + 12
+    );
+    ctx.fillStyle = m.c.color;
+    ctx.fillRect(14, y + 18, 8, 38);
     bar(30, y + 18, 170, m.hp, m.maxhp, '#c63d3d', 'HP ' + Math.ceil(m.hp));
     bar(30, y + 32, 170, m.sta, maxSta(m), '#c9a43a', 'ST ' + Math.ceil(m.sta));
     bar(30, y + 46, 82, m.mana, m.c.mana, '#3a5fa8', 'MP');
     bar(118, y + 46, 82, m.ink, m.c.ink, '#3fa89a', 'INK');
     y += 70;
   }
-  ctx.font = 'bold 15px "Courier New",monospace'; ctx.textAlign = 'right'; ctx.fillStyle = '#f3c76a';
+  ctx.font = 'bold 15px "Courier New",monospace';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#f3c76a';
   if (mode === 'waves') {
     ctx.fillText('WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)), VW - 16, 24);
     ctx.font = 'bold 13px "Courier New",monospace';
     ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
-    ctx.fillText(wphase === 'fight' ? 'ZOMBIES ' + ents.length + (toSpawn ? ' + ' + toSpawn + ' COMING' : '') : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + keyName(KB.nextWave) + ': NOW)', VW - 16, 44);
+    ctx.fillText(
+      wphase === 'fight'
+        ? 'ZOMBIES ' + ents.length + (toSpawn ? ' + ' + toSpawn + ' COMING' : '')
+        : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + keyName(KB.nextWave) + ': NOW)',
+      VW - 16,
+      44
+    );
   } else ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
-  { // resources
-    ctx.font = 'bold 13px "Courier New",monospace'; const items = [['WOOD', res.wood, '#a0723c'], ['IRON', res.iron, '#8fa3b8'], ['SEEDS', res.seeds, '#6fae4a']];
-    let x = VW - 16; for (let i = items.length - 1; i >= 0; i--) { const [n, v, c] = items[i], t = n + ' ' + v, w = ctx.measureText(t).width + 14; x -= w; ctx.fillStyle = '#000'; ctx.fillRect(x, 54, w - 4, 20); ctx.fillStyle = c; ctx.fillRect(x, 54, 4, 20); ctx.fillStyle = '#e9e4d4'; ctx.textAlign = 'left'; ctx.fillText(t, x + 8, 68); }
+  {
+    // resources
+    ctx.font = 'bold 13px "Courier New",monospace';
+    const items = [
+      ['WOOD', res.wood, '#a0723c'],
+      ['IRON', res.iron, '#8fa3b8'],
+      ['SEEDS', res.seeds, '#6fae4a'],
+    ];
+    let x = VW - 16;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const [n, v, c] = items[i],
+        t = n + ' ' + v,
+        w = ctx.measureText(t).width + 14;
+      x -= w;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x, 54, w - 4, 20);
+      ctx.fillStyle = c;
+      ctx.fillRect(x, 54, 4, 20);
+      ctx.fillStyle = '#e9e4d4';
+      ctx.textAlign = 'left';
+      ctx.fillText(t, x + 8, 68);
+    }
     ctx.textAlign = 'right';
   }
-  if (buildOn && state === 'play') { // build panel
-    const n = PIECES.length, bw = 150, bx = VW / 2 - (bw * n + 8 * (n - 1)) / 2, by = VH - 136;
+  if (buildOn && state === 'play') {
+    // build panel
+    const n = PIECES.length,
+      bw = 150,
+      bx = VW / 2 - (bw * n + 8 * (n - 1)) / 2,
+      by = VH - 136;
     PIECES.forEach((k, i) => {
-      const d = BU[k], on = i === buildKind, x = bx + i * (bw + 8);
-      ctx.fillStyle = on ? '#f3c76a' : '#141311'; ctx.fillRect(x, by, bw, 58); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(x, by, bw, 58); ctx.lineWidth = 1;
-      ctx.fillStyle = on ? '#000' : '#e9e4d4'; ctx.textAlign = 'left'; ctx.font = 'bold 13px "Courier New",monospace'; ctx.fillText((i + 1) + ' ' + d.name.toUpperCase(), x + 8, by + 18);
+      const d = BU[k],
+        on = i === buildKind,
+        x = bx + i * (bw + 8);
+      ctx.fillStyle = on ? '#f3c76a' : '#141311';
+      ctx.fillRect(x, by, bw, 58);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, by, bw, 58);
+      ctx.lineWidth = 1;
+      ctx.fillStyle = on ? '#000' : '#e9e4d4';
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 13px "Courier New",monospace';
+      ctx.fillText(i + 1 + ' ' + d.name.toUpperCase(), x + 8, by + 18);
       ctx.font = '12px "Courier New",monospace';
-      if (d.manaCost) { ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 8, by + 34); ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 8, by + 49); }
-      else { ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 8, by + 34); ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 8, by + 49); }
+      if (d.manaCost) {
+        ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 8, by + 34);
+        ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 8, by + 49);
+      } else {
+        ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 8, by + 34);
+        ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 8, by + 49);
+      }
     });
-    ctx.fillStyle = '#000'; ctx.fillRect(bx, by - 26, bw * n + 8 * (n - 1), 22); ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center';
-    ctx.fillText('BUILD  ' + keyName(KB.buildMaterial) + ': ' + buildMat.toUpperCase() + '   ' + keyName(KB.buildGrid) + ': ' + (buildGrid ? 'GRID' : 'FREE') + '   ' + keyName(KB.rotate) + ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' + keyName(KB.build) + ': DONE', VW / 2, by - 11);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(bx, by - 26, bw * n + 8 * (n - 1), 22);
+    ctx.fillStyle = '#f3c76a';
+    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      'BUILD  ' +
+        keyName(KB.buildMaterial) +
+        ': ' +
+        buildMat.toUpperCase() +
+        '   ' +
+        keyName(KB.buildGrid) +
+        ': ' +
+        (buildGrid ? 'GRID' : 'FREE') +
+        '   ' +
+        keyName(KB.rotate) +
+        ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' +
+        keyName(KB.build) +
+        ': DONE',
+      VW / 2,
+      by - 11
+    );
     ctx.textAlign = 'right';
   }
   if (state === 'play' || state === 'dead') {
-    ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 14px "Courier New",monospace';
     const K = a => keyName(KB[a]);
-    const kit = [ctrl.c.spells ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')' : null, ctrl.c.glyphs ? 'hold ' + K('glyph') + ' spellbook / ' + K('burst') + ' burst' : null, ctrl.c.clerical ? K('clerical') + ' clerical' : null].filter(Boolean).join('   ');
-    ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[memberForm(ctrl)].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
-    ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(((Math.round(ctrl.face * 180 / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
-    ctx.fillStyle = '#8c8578'; ctx.fillText((wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') + ' (' + K('facingMode') + ')   ' + K('interact') + ' interact   ' + K('block') + ' block   ' + K('inventory') + ' pack   ' + K('bandage') + ' bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   ' + K('potion') + ' potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   ' + K('build') + ' build   ' + K('plant') + ' plant   ' + K('switchChar') + ' switch   ' + K('settings') + ' settings', 16, VH - 18);
+    const kit = [
+      ctrl.c.spells
+        ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')'
+        : null,
+      ctrl.c.glyphs ? 'hold ' + K('glyph') + ' spellbook / ' + K('burst') + ' burst' : null,
+      ctrl.c.clerical ? K('clerical') + ' clerical' : null,
+    ]
+      .filter(Boolean)
+      .join('   ');
+    ctx.fillStyle = '#e9e4d4';
+    ctx.fillText(
+      FM[memberForm(ctrl)].name.toUpperCase() +
+        '   ' +
+        (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() +
+        '   ' +
+        kit,
+      16,
+      VH - 40
+    );
+    ctx.fillStyle = '#f3c76a';
+    ctx.textAlign = 'right';
+    ctx.fillText(
+      'FACING ' + String(((Math.round((ctrl.face * 180) / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0',
+      VW - 16,
+      VH - 18
+    );
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8c8578';
+    ctx.fillText(
+      (wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') +
+        ' (' +
+        K('facingMode') +
+        ')   ' +
+        K('interact') +
+        ' interact   ' +
+        K('block') +
+        ' block   ' +
+        K('inventory') +
+        ' pack   ' +
+        K('bandage') +
+        ' bandage x' +
+        ctrl.inv.filter(e => e.id === 'bandage').length +
+        '   ' +
+        K('potion') +
+        ' potion x' +
+        ctrl.inv.filter(e => e.id === 'health_potion').length +
+        '   ' +
+        K('build') +
+        ' build   ' +
+        K('plant') +
+        ' plant   ' +
+        K('switchChar') +
+        ' switch   ' +
+        K('settings') +
+        ' settings',
+      16,
+      VH - 18
+    );
     // direction indicator at cursor
-    ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
-    ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
+    ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a';
+    ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px "Courier New",monospace';
+    ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
   }
   if (bannerT > 0 && state === 'play') {
-    ctx.globalAlpha = Math.min(1, bannerT); ctx.textAlign = 'center'; ctx.font = 'bold 34px "Courier New",monospace';
-    const w = ctx.measureText(bannerS).width + 30; ctx.fillStyle = '#000'; ctx.fillRect(VW / 2 - w / 2, 70, w, 50);
-    ctx.fillStyle = bannerC; ctx.fillRect(VW / 2 - w / 2, 116, w, 4); ctx.fillText(bannerS, VW / 2, 106); ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, bannerT);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px "Courier New",monospace';
+    const w = ctx.measureText(bannerS).width + 30;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(VW / 2 - w / 2, 70, w, 50);
+    ctx.fillStyle = bannerC;
+    ctx.fillRect(VW / 2 - w / 2, 116, w, 4);
+    ctx.fillText(bannerS, VW / 2, 106);
+    ctx.globalAlpha = 1;
   }
   if (state === 'dead') {
-    ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, VW, VH);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#e14b4b'; ctx.font = 'bold 40px "Courier New",monospace';
-    ctx.fillText('PARTY LOST ' + (mode === 'waves' ? 'ON WAVE ' + wave : depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth), VW / 2, VH / 2 - 10);
-    ctx.fillStyle = '#e9e4d4'; ctx.font = '17px "Courier New",monospace'; ctx.fillText((mode === 'waves' ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.', VW / 2, VH / 2 + 26);
+    ctx.fillStyle = 'rgba(0,0,0,.8)';
+    ctx.fillRect(0, 0, VW, VH);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e14b4b';
+    ctx.font = 'bold 40px "Courier New",monospace';
+    ctx.fillText(
+      'PARTY LOST ' + (mode === 'waves' ? 'ON WAVE ' + wave : depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth),
+      VW / 2,
+      VH / 2 - 10
+    );
+    ctx.fillStyle = '#e9e4d4';
+    ctx.font = '17px "Courier New",monospace';
+    ctx.fillText(
+      (mode === 'waves' ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
+      VW / 2,
+      VH / 2 + 26
+    );
   }
 }

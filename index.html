@@ -1,58 +1,95 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WhiskeyTunnels beta</title>
-<meta name="description" content="Playable beta of an isometric party dungeon crawler. Placeholder shapes; all lore and art belong to the designer.">
-<link rel="stylesheet" href="css/game.css?v=1">
-</head>
-<body>
-<canvas id="c"></canvas>
-<div id="menu"><div class="card">
-<h1>WhiskeyTunnels</h1>
-<div class="red">Coasts of Galvania</div>
-<p>Beta with placeholder shapes. Your party starts in the forest south of the old castle wall. The keep to the north is the way down. Stats and class kits are placeholders, so tune them in the editor.</p>
-<h2>Mode</h2>
-<div class="sizes" id="modes"></div>
-<h2>Party size</h2>
-<div class="sizes" id="sizes"></div>
-<h2>Party (slot 1 is you; the rest are AI. Tab switches who you control)</h2>
-<div class="slots" id="slots"></div>
-<h2>Controls (change them in game with Esc, or below)</h2>
-<table id="ctl"></table>
-<div class="row"><button id="openSet">Settings and keys</button><button class="on" id="go">Enter the forest</button><a class="btn" href="editor.html">Open editor</a></div>
-</div></div>
-<div id="settings"><div class="card">
-<h1>Settings</h1>
-<h2>Facing</h2>
-<p>You face the cursor. Hold or toggle the facing key to turn with the scroll wheel instead (scroll up = clockwise).</p>
-<table>
-<tr><td>Facing key</td><td><select id="sAlt"><option value="hold">Hold to use wheel rotation</option><option value="toggle">Press to switch between cursor and wheel</option></select></td></tr>
-<tr><td>Wheel step</td><td><input id="sStep" type="range" min="0.5" max="15" step="0.5"> <b id="sStepV"></b> degrees per notch</td></tr>
-<tr><td>Smoothing</td><td><input id="sSmooth" type="range" min="0" max="0.97" step="0.01"> <b id="sSmoothV"></b> (0 = instant, higher = heavier, like a stabilizer)</td></tr>
-</table>
-<h2>Keys (click one, then press the new key. Esc cancels)</h2>
-<table id="sKeys"></table>
-<div class="row"><button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button></div>
-</div></div>
-<script src="data.js?v=14"></script>
-<script src="maps.js?v=2"></script>
-<script src="anims.js?v=1"></script>
-<script src="js/01-config.js?v=1"></script>
-<script src="js/02-core.js?v=1"></script>
-<script src="js/03-party.js?v=1"></script>
-<script src="js/04-world.js?v=1"></script>
-<script src="js/05-physics.js?v=1"></script>
-<script src="js/06-build.js?v=1"></script>
-<script src="js/07-combat.js?v=1"></script>
-<script src="js/08-magic.js?v=1"></script>
-<script src="js/09-panels.js?v=1"></script>
-<script src="js/10-input.js?v=1"></script>
-<script src="js/11-update.js?v=1"></script>
-<script src="js/12-render.js?v=1"></script>
-<script src="js/13-anim.js?v=1"></script>
-<script src="js/14-hud.js?v=1"></script>
-<script src="js/15-menu.js?v=1"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WhiskeyTunnels beta</title>
+    <meta
+      name="description"
+      content="Playable beta of an isometric party dungeon crawler. Placeholder shapes; all lore and art belong to the designer."
+    />
+    <link rel="stylesheet" href="css/game.css?v=1" />
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="menu">
+      <div class="card">
+        <h1>WhiskeyTunnels</h1>
+        <div class="red">Coasts of Galvania</div>
+        <p>
+          Beta with placeholder shapes. Your party starts in the forest south of the old castle wall. The keep to the
+          north is the way down. Stats and class kits are placeholders, so tune them in the editor.
+        </p>
+        <h2>Mode</h2>
+        <div class="sizes" id="modes"></div>
+        <h2>Party size</h2>
+        <div class="sizes" id="sizes"></div>
+        <h2>Party (slot 1 is you; the rest are AI. Tab switches who you control)</h2>
+        <div class="slots" id="slots"></div>
+        <h2>Controls (change them in game with Esc, or below)</h2>
+        <table id="ctl"></table>
+        <div class="row">
+          <button id="openSet">Settings and keys</button><button class="on" id="go">Enter the forest</button
+          ><a class="btn" href="editor.html">Open editor</a>
+        </div>
+      </div>
+    </div>
+    <div id="settings">
+      <div class="card">
+        <h1>Settings</h1>
+        <h2>Facing</h2>
+        <p>
+          You face the cursor. Hold or toggle the facing key to turn with the scroll wheel instead (scroll up =
+          clockwise).
+        </p>
+        <table>
+          <tr>
+            <td>Facing key</td>
+            <td>
+              <select id="sAlt">
+                <option value="hold">Hold to use wheel rotation</option>
+                <option value="toggle">Press to switch between cursor and wheel</option>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td>Wheel step</td>
+            <td>
+              <input id="sStep" type="range" min="0.5" max="15" step="0.5" /> <b id="sStepV"></b> degrees per notch
+            </td>
+          </tr>
+          <tr>
+            <td>Smoothing</td>
+            <td>
+              <input id="sSmooth" type="range" min="0" max="0.97" step="0.01" /> <b id="sSmoothV"></b> (0 = instant,
+              higher = heavier, like a stabilizer)
+            </td>
+          </tr>
+        </table>
+        <h2>Keys (click one, then press the new key. Esc cancels)</h2>
+        <table id="sKeys"></table>
+        <div class="row">
+          <button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button>
+        </div>
+      </div>
+    </div>
+    <script src="data.js?v=14"></script>
+    <script src="maps.js?v=2"></script>
+    <script src="anims.js?v=1"></script>
+    <script src="js/01-config.js?v=1"></script>
+    <script src="js/02-core.js?v=1"></script>
+    <script src="js/03-party.js?v=1"></script>
+    <script src="js/04-world.js?v=1"></script>
+    <script src="js/05-physics.js?v=1"></script>
+    <script src="js/06-build.js?v=1"></script>
+    <script src="js/07-combat.js?v=1"></script>
+    <script src="js/08-magic.js?v=1"></script>
+    <script src="js/09-panels.js?v=1"></script>
+    <script src="js/10-input.js?v=1"></script>
+    <script src="js/11-update.js?v=1"></script>
+    <script src="js/12-render.js?v=1"></script>
+    <script src="js/13-anim.js?v=1"></script>
+    <script src="js/14-hud.js?v=1"></script>
+    <script src="js/15-menu.js?v=1"></script>
+  </body>
 </html>

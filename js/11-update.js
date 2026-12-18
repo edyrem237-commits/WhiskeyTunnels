@@ -1,251 +1,617 @@
 // Per-frame simulation: party, enemies, zombies, waves, projectiles.
 // ---------- update ----------
-function inputDir(){
-  let ux = (keys[KB.right] ? 1 : 0) - (keys[KB.left] ? 1 : 0), uy = (keys[KB.down] ? 1 : 0) - (keys[KB.up] ? 1 : 0);
+function inputDir() {
+  let ux = (keys[KB.right] ? 1 : 0) - (keys[KB.left] ? 1 : 0),
+    uy = (keys[KB.down] ? 1 : 0) - (keys[KB.up] ? 1 : 0);
   if (!ux && !uy) return null;
   // screen direction to world direction for the iso projection
-  let x = (ux / HW + uy / HH) / 2, y = (uy / HH - ux / HW) / 2; const l = Math.hypot(x, y);
+  let x = (ux / HW + uy / HH) / 2,
+    y = (uy / HH - ux / HW) / 2;
+  const l = Math.hypot(x, y);
   return { x: x / l, y: y / l };
 }
-function tickStatus(o, dt){
-  o.stunT = Math.max(0, (o.stunT || 0) - dt); o.slowT = Math.max(0, (o.slowT || 0) - dt); o.flash = Math.max(0, (o.flash || 0) - dt);
+function tickStatus(o, dt) {
+  o.stunT = Math.max(0, (o.stunT || 0) - dt);
+  o.slowT = Math.max(0, (o.slowT || 0) - dt);
+  o.flash = Math.max(0, (o.flash || 0) - dt);
   o.parryT = Math.max(0, (o.parryT || 0) - dt);
-  if (o.burn > 0) { o.burn -= dt; o.burnTick -= dt; if (o.burnTick <= 0) { o.burnTick = .5; damage(o, 3, o, { col: ELCOL.fire, kb: 0 }); } }
-  moveBody(o, o.kx * dt, o.ky * dt); o.kx *= Math.pow(.02, dt); o.ky *= Math.pow(.02, dt);
+  if (o.burn > 0) {
+    o.burn -= dt;
+    o.burnTick -= dt;
+    if (o.burnTick <= 0) {
+      o.burnTick = 0.5;
+      damage(o, 3, o, { col: ELCOL.fire, kb: 0 });
+    }
+  }
+  moveBody(o, o.kx * dt, o.ky * dt);
+  o.kx *= Math.pow(0.02, dt);
+  o.ky *= Math.pow(0.02, dt);
 }
-function nearestFoe(m, maxD){
-  let best = null, bd = maxD;
-  for (const e of ents) { if (e.hp <= 0) continue; const d = dist(e, m); if (d < bd && vis[Math.floor(e.y) * MW + Math.floor(e.x)]) { bd = d; best = e; } }
+function nearestFoe(m, maxD) {
+  let best = null,
+    bd = maxD;
+  for (const e of ents) {
+    if (e.hp <= 0) continue;
+    const d = dist(e, m);
+    if (d < bd && vis[Math.floor(e.y) * MW + Math.floor(e.x)]) {
+      bd = d;
+      best = e;
+    }
+  }
   return best;
 }
-function updateMember(m, dt){
-  tickStatus(m, dt); if (m.hp <= 0) return;
+function updateMember(m, dt) {
+  tickStatus(m, dt);
+  if (m.hp <= 0) return;
   m.hurtT = Math.max(0, m.hurtT - dt);
   const ms = maxSta(m);
-  m.staT -= dt; if (m.staT <= 0 && !m.blocking) m.sta = Math.min(ms, m.sta + SW.staminaRegen * (1 + m.mul.staminaRegen) * dt);
+  m.staT -= dt;
+  if (m.staT <= 0 && !m.blocking) m.sta = Math.min(ms, m.sta + SW.staminaRegen * (1 + m.mul.staminaRegen) * dt);
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * (1 + m.mul.manaRegen) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   updateSwing(m, dt, ents);
-  if (m.stunT > 0) { m.blocking = false; return; }
-  let sp = m.c.speed * (m.slowT > 0 ? .5 : 1) * (m.blocking ? .5 : 1) * (m.atk ? .5 : 1);
+  if (m.stunT > 0) {
+    m.blocking = false;
+    return;
+  }
+  let sp = m.c.speed * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
     steerFacing(m, dt); // face the cursor, or turn with the wheel (Alt)
-    m.blocking = !!keys[KB.block] && m.sta > 0; m.blockDir = mouse.dir; m.dir = mouse.dir;
-    const d = inputDir(); if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
+    m.blocking = !!keys[KB.block] && m.sta > 0;
+    m.blockDir = mouse.dir;
+    m.dir = mouse.dir;
+    const d = inputDir();
+    if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
     return;
   }
   // AI companion
-  m.aiT -= dt; m.castT -= dt;
+  m.aiT -= dt;
+  m.castT -= dt;
   const foe = nearestFoe(m, 8);
   // block telegraphed attacks aimed at me
   m.blocking = false;
-  for (const e of ents) if (e.st === 'wind' && e.target === m && dist(e, m) < e.b.reach + 1 && m.sta > 15) { if (m.guessFor !== e) { m.guessFor = e; m.blockDir = rnd() < .55 ? e.dir : DIRS[ri(0, 3)]; } m.blocking = true; m.parryT = e.t < .2 ? .1 : 0; }
+  for (const e of ents)
+    if (e.st === 'wind' && e.target === m && dist(e, m) < e.b.reach + 1 && m.sta > 15) {
+      if (m.guessFor !== e) {
+        m.guessFor = e;
+        m.blockDir = rnd() < 0.55 ? e.dir : DIRS[ri(0, 3)];
+      }
+      m.blocking = true;
+      m.parryT = e.t < 0.2 ? 0.1 : 0;
+    }
   m.itemT -= dt;
-  if (m.itemT <= 0 && m.hp < m.maxhp * .4) { if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3; else m.itemT = 1; }
+  if (m.itemT <= 0 && m.hp < m.maxhp * 0.4) {
+    if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3;
+    else m.itemT = 1;
+  }
   // support magic
   if (m.castT <= 0) {
-    const hurt = party.find(p => p.hp < p.maxhp * .55 && dist(p, m) < CR.radius);
+    const hurt = party.find(p => p.hp < p.maxhp * 0.55 && dist(p, m) < CR.radius);
     if (m.c.clerical && hurt && clerical(m)) m.castT = 2.5;
     else if (foe && m.c.clerical && foe.b.undead && dist(foe, m) < CR.radius && clerical(m)) m.castT = 2.5;
-    else if (foe && m.c.spells && dist(foe, m) > 2 && los(m.x, m.y, foe.x, foe.y) && castSpell(m, SPELLS.filter(k => !SP[k].manaPerTile)[ri(0, SPELLS.filter(k => !SP[k].manaPerTile).length - 1)], foe.x, foe.y)) m.castT = 1.6;
-    else if (foe && m.c.glyphs && !m.c.spells && dist(foe, m) < 6 && m.mana >= GL.dark.mana && m.ink >= GL.dark.ink) { castGlyph(m, { el: rnd() < .5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y, ex: foe.x, ey: foe.y }); m.castT = 2.2; }
+    else if (
+      foe &&
+      m.c.spells &&
+      dist(foe, m) > 2 &&
+      los(m.x, m.y, foe.x, foe.y) &&
+      castSpell(
+        m,
+        SPELLS.filter(k => !SP[k].manaPerTile)[ri(0, SPELLS.filter(k => !SP[k].manaPerTile).length - 1)],
+        foe.x,
+        foe.y
+      )
+    )
+      m.castT = 1.6;
+    else if (foe && m.c.glyphs && !m.c.spells && dist(foe, m) < 6 && m.mana >= GL.dark.mana && m.ink >= GL.dark.ink) {
+      castGlyph(m, { el: rnd() < 0.5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y, ex: foe.x, ey: foe.y });
+      m.castT = 2.2;
+    }
   }
   if (foe && !m.blocking) {
-    const d = dist(foe, m), a = Math.atan2(foe.y - m.y, foe.x - m.x);
-    const kiter = (m.c.spells && m.mana > 15);
+    const d = dist(foe, m),
+      a = Math.atan2(foe.y - m.y, foe.x - m.x);
+    const kiter = m.c.spells && m.mana > 15;
     if (!m.atk) m.face = a;
     if (kiter && d < 3) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-    else if (!kiter && d > weapon(m).reach * .9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
-    if (!kiter && d < weapon(m).reach + foe.r && m.aiT <= 0 && m.sta > weapon(m).staminaCost + 5) { startSwing(m, DIRS[ri(0, 3)]); m.aiT = .5 + rnd() * .5; }
+    else if (!kiter && d > weapon(m).reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+    if (!kiter && d < weapon(m).reach + foe.r && m.aiT <= 0 && m.sta > weapon(m).staminaCost + 5) {
+      startSwing(m, DIRS[ri(0, 3)]);
+      m.aiT = 0.5 + rnd() * 0.5;
+    }
     return;
   }
   const dl = dist(m, ctrl);
-  if (dl > 2.2) { if (dl < 6 && los(m.x, m.y, ctrl.x, ctrl.y)) { const a = Math.atan2(ctrl.y - m.y, ctrl.x - m.x); m.face = a; moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt); } else stepFlow(m, nextP, sp * dt); }
+  if (dl > 2.2) {
+    if (dl < 6 && los(m.x, m.y, ctrl.x, ctrl.y)) {
+      const a = Math.atan2(ctrl.y - m.y, ctrl.x - m.x);
+      m.face = a;
+      moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+    } else stepFlow(m, nextP, sp * dt);
+  }
 }
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.
-function updateZombie(e, dt){
+function updateZombie(e, dt) {
   if (e.burn > 0 || e.stunT > 0 || e.slowT > 0 || e.flash > 0) tickStatus(e, dt);
-  else if (Math.abs(e.kx) + Math.abs(e.ky) > .02) { moveBody(e, e.kx * dt, e.ky * dt); e.kx *= Math.pow(.02, dt); e.ky *= Math.pow(.02, dt); }
+  else if (Math.abs(e.kx) + Math.abs(e.ky) > 0.02) {
+    moveBody(e, e.kx * dt, e.ky * dt);
+    e.kx *= Math.pow(0.02, dt);
+    e.ky *= Math.pow(0.02, dt);
+  }
   if (e.hp <= 0) return;
-  if (e.anim) { e.anim.t += dt; if (e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null; }
-  const b = e.b; e.t -= dt;
-  if (e.st === 'stun') { if (e.t <= 0 && e.stunT <= 0) e.st = 'chase'; return; }
+  if (e.anim) {
+    e.anim.t += dt;
+    if (e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null;
+  }
+  const b = e.b;
+  e.t -= dt;
+  if (e.st === 'stun') {
+    if (e.t <= 0 && e.stunT <= 0) e.st = 'chase';
+    return;
+  }
   if (e.st === 'wind') {
     if (e.t <= 0) {
-      if (e.tf) { if (e.tf.hp > 0) fortHit(e.tf, b.damage); e.tf = null; }
-      else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + .2) meleeHit(e, e.target, b.damage, e.dir);
-      e.st = 'rec'; e.t = b.recover;
+      if (e.tf) {
+        if (e.tf.hp > 0) fortHit(e.tf, b.damage);
+        e.tf = null;
+      } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2)
+        meleeHit(e, e.target, b.damage, e.dir);
+      e.st = 'rec';
+      e.t = b.recover;
     }
     return;
   }
-  if (e.st === 'rec') { if (e.t > 0) return; e.st = 'chase'; }
-  let tgt = null, td = 1e9;
-  for (const p of party) { const d = (p.x - e.x) ** 2 + (p.y - e.y) ** 2; if (d < td) { td = d; tgt = p; } }
-  if (!tgt) return;
-  td = Math.sqrt(td); e.target = tgt;
-  const sp = b.speed * (e.slowT > 0 ? .5 : 1) * dt;
-  const clear = !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, f => f.d.blocksShots || f.kind === 'barricade');
-  if (td - tgt.r < b.reach - .1 && clear) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; return; }
-  // a fortification in the way: on the next tile of the path, or stuck against one
-  e.stuckT -= dt;
-  if (e.stuckT <= 0) { e.stuck = Math.hypot(e.x - e.sx, e.y - e.sy) < .15; e.sx = e.x; e.sy = e.y; e.stuckT = .6; }
-  if (forts.length) {
-    const tx = Math.floor(e.x), ty = Math.floor(e.y), n = nextE[ty * MW + tx];
-    if ((n >= 0 && fortCells[n]) || e.stuck || fortCells[ty * MW + tx]) {
-      let bf = null, bp = -.25;
-      for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const L = fortCells[yy * MW + xx]; if (L) for (const f of L) { const pn = fortPen(f, e.x, e.y, e.r + b.reach * .5); if (pn > bp) { bp = pn; bf = f; } } }
-      if (bf) { e.tf = bf; e.st = 'wind'; e.t = b.windup; e.face = Math.atan2(bf.y - e.y, bf.x - e.x); e.dir = DIRS[ri(0, 3)]; return; }
+  if (e.st === 'rec') {
+    if (e.t > 0) return;
+    e.st = 'chase';
+  }
+  let tgt = null,
+    td = 1e9;
+  for (const p of party) {
+    const d = (p.x - e.x) ** 2 + (p.y - e.y) ** 2;
+    if (d < td) {
+      td = d;
+      tgt = p;
     }
   }
-  if (td < 2 && clear) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); }
-  else if (stepFlow(e, nextE, sp) === false) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); }
+  if (!tgt) return;
+  td = Math.sqrt(td);
+  e.target = tgt;
+  const sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * dt;
+  const clear =
+    !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, f => f.d.blocksShots || f.kind === 'barricade');
+  if (td - tgt.r < b.reach - 0.1 && clear) {
+    const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
+    e.st = 'wind';
+    e.t = b.windup;
+    e.face = a;
+    e.dir = DIRS[ri(0, 3)];
+    return;
+  }
+  // a fortification in the way: on the next tile of the path, or stuck against one
+  e.stuckT -= dt;
+  if (e.stuckT <= 0) {
+    e.stuck = Math.hypot(e.x - e.sx, e.y - e.sy) < 0.15;
+    e.sx = e.x;
+    e.sy = e.y;
+    e.stuckT = 0.6;
+  }
+  if (forts.length) {
+    const tx = Math.floor(e.x),
+      ty = Math.floor(e.y),
+      n = nextE[ty * MW + tx];
+    if ((n >= 0 && fortCells[n]) || e.stuck || fortCells[ty * MW + tx]) {
+      let bf = null,
+        bp = -0.25;
+      for (let yy = ty - 1; yy <= ty + 1; yy++)
+        for (let xx = tx - 1; xx <= tx + 1; xx++) {
+          if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+          const L = fortCells[yy * MW + xx];
+          if (L)
+            for (const f of L) {
+              const pn = fortPen(f, e.x, e.y, e.r + b.reach * 0.5);
+              if (pn > bp) {
+                bp = pn;
+                bf = f;
+              }
+            }
+        }
+      if (bf) {
+        e.tf = bf;
+        e.st = 'wind';
+        e.t = b.windup;
+        e.face = Math.atan2(bf.y - e.y, bf.x - e.x);
+        e.dir = DIRS[ri(0, 3)];
+        return;
+      }
+    }
+  }
+  if (td < 2 && clear) {
+    const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
+    e.face = a;
+    moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
+  } else if (stepFlow(e, nextE, sp) === false) {
+    const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
+    e.face = a;
+    moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
+  }
 }
 // a magical ballista turns to the nearest enemy in range and shoots a bolt that pierces a few targets
-function updateBallista(f, dt){
-  f.cd -= dt; if (f.cd > 0) return;
-  const R = f.d.range; let best = null, bd = R * R;
-  for (const e of ents) { if (e.hp <= 0) continue; const dx = e.x - f.x, dy = e.y - f.y; if (dx > R || dx < -R || dy > R || dy < -R) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = e; } }
-  if (!best) { f.cd = .25; return; }
-  const a = Math.atan2(best.y - f.y, best.x - f.x), sp = f.d.boltSpeed; f.aim = a; f.cd = f.d.reload;
-  projs.push({ x: f.x + Math.cos(a) * .5, y: f.y + Math.sin(a) * .5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, team: 'party', kind: 'ballista', dmg: f.d.damage, life: R / sp + .1, r: .2, pierce: f.d.pierce, hits: new Set(), src: f });
+function updateBallista(f, dt) {
+  f.cd -= dt;
+  if (f.cd > 0) return;
+  const R = f.d.range;
+  let best = null,
+    bd = R * R;
+  for (const e of ents) {
+    if (e.hp <= 0) continue;
+    const dx = e.x - f.x,
+      dy = e.y - f.y;
+    if (dx > R || dx < -R || dy > R || dy < -R) continue;
+    const d = dx * dx + dy * dy;
+    if (d < bd) {
+      bd = d;
+      best = e;
+    }
+  }
+  if (!best) {
+    f.cd = 0.25;
+    return;
+  }
+  const a = Math.atan2(best.y - f.y, best.x - f.x),
+    sp = f.d.boltSpeed;
+  f.aim = a;
+  f.cd = f.d.reload;
+  projs.push({
+    x: f.x + Math.cos(a) * 0.5,
+    y: f.y + Math.sin(a) * 0.5,
+    vx: Math.cos(a) * sp,
+    vy: Math.sin(a) * sp,
+    team: 'party',
+    kind: 'ballista',
+    dmg: f.d.damage,
+    life: R / sp + 0.1,
+    r: 0.2,
+    pierce: f.d.pierce,
+    hits: new Set(),
+    src: f,
+  });
 }
-function spawnZombieEdge(){
-  const S = MW, mult = 1 + WV.hpPerWave * (wave - 1);
-  if (zSpawns.length) { const [x, y] = zSpawns[ri(0, zSpawns.length - 1)]; spawnEnemy('zombie', x + .2 + rnd() * .6, y + .2 + rnd() * .6, mult); ents[ents.length - 1].aggro = true; return true; }
+function spawnZombieEdge() {
+  const S = MW,
+    mult = 1 + WV.hpPerWave * (wave - 1);
+  if (zSpawns.length) {
+    const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
+    spawnEnemy('zombie', x + 0.2 + rnd() * 0.6, y + 0.2 + rnd() * 0.6, mult);
+    ents[ents.length - 1].aggro = true;
+    return true;
+  }
   for (let t = 0; t < 12; t++) {
-    const side = ri(0, 3), k = ri(0, S - 1), x = side === 0 ? 0 : side === 1 ? S - 1 : k, y = side === 2 ? 0 : side === 3 ? S - 1 : k;
+    const side = ri(0, 3),
+      k = ri(0, S - 1),
+      x = side === 0 ? 0 : side === 1 ? S - 1 : k,
+      y = side === 2 ? 0 : side === 3 ? S - 1 : k;
     if (solid(x, y) || fortCells[y * MW + x]) continue;
-    spawnEnemy('zombie', x + .2 + rnd() * .6, y + .2 + rnd() * .6, mult); ents[ents.length - 1].aggro = true; return true;
+    spawnEnemy('zombie', x + 0.2 + rnd() * 0.6, y + 0.2 + rnd() * 0.6, mult);
+    ents[ents.length - 1].aggro = true;
+    return true;
   }
   return false;
 }
-function beginWave(){
-  wave++; waveTotal = toSpawn = Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
-  wphase = 'fight'; spawnAcc = 0; banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
+function beginWave() {
+  wave++;
+  waveTotal = toSpawn = Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
+  wphase = 'fight';
+  spawnAcc = 0;
+  banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
 }
-function clearWave(){
-  const w = WV.rewardWood + WV.rewardWoodPerWave * wave, ir = WV.rewardIron + WV.rewardIronPerWave * wave;
-  res.wood += w; res.iron += ir;
+function clearWave() {
+  const w = WV.rewardWood + WV.rewardWoodPerWave * wave,
+    ir = WV.rewardIron + WV.rewardIronPerWave * wave;
+  res.wood += w;
+  res.iron += ir;
   growSaplings(s => s.wave <= wave);
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves);
-  if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('wt-best-wave', String(bestWave)); } catch (e) {} }
-  wphase = 'build'; wT = WV.intermission;
+  if (wave > bestWave) {
+    bestWave = wave;
+    try {
+      localStorage.setItem('wt-best-wave', String(bestWave));
+    } catch (e) {}
+  }
+  wphase = 'build';
+  wT = WV.intermission;
   banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f3c76a');
 }
-function updateWaves(dt){
-  if (wphase === 'build') { wT -= dt; if (wT <= 0) beginWave(); return; }
+function updateWaves(dt) {
+  if (wphase === 'build') {
+    wT -= dt;
+    if (wT <= 0) beginWave();
+    return;
+  }
   if (toSpawn > 0) {
     spawnAcc += Math.max(WV.spawnPerSecond, waveTotal / WV.spawnSecondsMax) * dt;
-    while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) { spawnAcc--; if (spawnZombieEdge()) toSpawn--; else break; }
+    while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) {
+      spawnAcc--;
+      if (spawnZombieEdge()) toSpawn--;
+      else break;
+    }
   } else if (!ents.length) clearWave();
 }
-function updateEnemy(e, dt){
+function updateEnemy(e, dt) {
   if (e.zombie) return updateZombie(e, dt);
-  tickStatus(e, dt); if (e.hp <= 0) return;
-  if (e.anim) { e.anim.t += dt; if (e.st === 'stun' || e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null; }
+  tickStatus(e, dt);
+  if (e.hp <= 0) return;
+  if (e.anim) {
+    e.anim.t += dt;
+    if (e.st === 'stun' || e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null;
+  }
   const b = e.b;
-  let tgt = null, td = 1e9;
-  for (const p of party) { const d = dist(p, e); if (d < td) { td = d; tgt = p; } }
+  let tgt = null,
+    td = 1e9;
+  for (const p of party) {
+    const d = dist(p, e);
+    if (d < td) {
+      td = d;
+      tgt = p;
+    }
+  }
   if (!tgt) return;
   e.target = tgt;
   if (!e.aggro && vis[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
   if (!e.aggro) return;
   e.t -= dt;
-  if (e.st === 'stun') { if (e.t <= 0 && e.stunT <= 0) e.st = 'chase'; return; }
+  if (e.st === 'stun') {
+    if (e.t <= 0 && e.stunT <= 0) e.st = 'chase';
+    return;
+  }
   const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
   // guard against the controlled player's wind-ups
   e.blocking = false;
-  for (const p of party) if (p.atk && p.atk.t < p.atk.wind && dist(p, e) < p.atk.reach + 1) { if (e.guardFor !== p.atk) { e.guardFor = p.atk; e.guarding = rnd() < b.guard; e.blockDir = rnd() < .5 ? p.atk.dir : DIRS[ri(0, 3)]; } if (e.guarding) e.blocking = true; }
+  for (const p of party)
+    if (p.atk && p.atk.t < p.atk.wind && dist(p, e) < p.atk.reach + 1) {
+      if (e.guardFor !== p.atk) {
+        e.guardFor = p.atk;
+        e.guarding = rnd() < b.guard;
+        e.blockDir = rnd() < 0.5 ? p.atk.dir : DIRS[ri(0, 3)];
+      }
+      if (e.guarding) e.blocking = true;
+    }
   if (e.st === 'wind') {
     if (e.t <= 0) {
-      if (b.ranged) projs.push({ x: e.x, y: e.y, vx: Math.cos(e.face) * (b.boltSpeed || 9), vy: Math.sin(e.face) * (b.boltSpeed || 9), team: 'enemy', kind: b.bolt || 'arrow', dmg: b.damage, life: 1.4, r: .1, src: e });
-      else if (dist(tgt, e) < b.reach + tgt.r + .2) meleeHit(e, tgt, b.damage, e.dir);
-      e.st = 'rec'; e.t = b.recover;
+      if (b.ranged)
+        projs.push({
+          x: e.x,
+          y: e.y,
+          vx: Math.cos(e.face) * (b.boltSpeed || 9),
+          vy: Math.sin(e.face) * (b.boltSpeed || 9),
+          team: 'enemy',
+          kind: b.bolt || 'arrow',
+          dmg: b.damage,
+          life: 1.4,
+          r: 0.1,
+          src: e,
+        });
+      else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
+      e.st = 'rec';
+      e.t = b.recover;
     }
     return;
   }
-  if (e.st === 'rec') { if (e.t <= 0) e.st = 'chase'; else return; }
+  if (e.st === 'rec') {
+    if (e.t <= 0) e.st = 'chase';
+    else return;
+  }
   e.st = 'chase';
-  const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y), sp = b.speed * (e.slowT > 0 ? .5 : 1) * dt;
+  const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
+    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * dt;
   if (b.ranged) {
-    if (sees && td < b.reach && e.t <= 0) { e.st = 'wind'; e.t = b.windup; e.face = a; return; }
-    if (sees && td < 4) moveBody(e, -Math.cos(a) * sp, -Math.sin(a) * sp); else if (!sees || td > 6) stepFlow(e, nextE, sp);
+    if (sees && td < b.reach && e.t <= 0) {
+      e.st = 'wind';
+      e.t = b.windup;
+      e.face = a;
+      return;
+    }
+    if (sees && td < 4) moveBody(e, -Math.cos(a) * sp, -Math.sin(a) * sp);
+    else if (!sees || td > 6) stepFlow(e, nextE, sp);
   } else {
-    if (td - tgt.r < b.reach - .1 && sees) { e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; e.anim = { set: 'enemy', dir: e.dir, face: a, t: 0, wind: b.windup, strike: .12, rec: Math.min(.35, b.recover * .5) }; return; }
-    if (sees && td < 4) { e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); } else stepFlow(e, nextE, sp);
+    if (td - tgt.r < b.reach - 0.1 && sees) {
+      e.st = 'wind';
+      e.t = b.windup;
+      e.face = a;
+      e.dir = DIRS[ri(0, 3)];
+      e.anim = {
+        set: 'enemy',
+        dir: e.dir,
+        face: a,
+        t: 0,
+        wind: b.windup,
+        strike: 0.12,
+        rec: Math.min(0.35, b.recover * 0.5),
+      };
+      return;
+    }
+    if (sees && td < 4) {
+      e.face = a;
+      moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
+    } else stepFlow(e, nextE, sp);
   }
 }
 // everything in the 3x3 tiles around a point, from this frame's hash
 // keep only the items that pass, without making a new array (no garbage each frame)
-function keepIf(arr, ok){ let n = 0; for (let i = 0; i < arr.length; i++) if (ok(arr[i])) arr[n++] = arr[i]; arr.length = n; return arr; }
-const nearBuf = [], allBuf = [];
-function nearHash(all, x, y){ // the result array is reused: use it before the next call
-  const out = nearBuf, tx = Math.floor(x), ty = Math.floor(y); out.length = 0;
-  for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) if (all[j].team === 'enemy') out.push(all[j]); }
+function keepIf(arr, ok) {
+  let n = 0;
+  for (let i = 0; i < arr.length; i++) if (ok(arr[i])) arr[n++] = arr[i];
+  arr.length = n;
+  return arr;
+}
+const nearBuf = [],
+  allBuf = [];
+function nearHash(all, x, y) {
+  // the result array is reused: use it before the next call
+  const out = nearBuf,
+    tx = Math.floor(x),
+    ty = Math.floor(y);
+  out.length = 0;
+  for (let yy = ty - 1; yy <= ty + 1; yy++)
+    for (let xx = tx - 1; xx <= tx + 1; xx++) {
+      if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+      for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) if (all[j].team === 'enemy') out.push(all[j]);
+    }
   return out;
 }
-function update(dt){
+function update(dt) {
   if (state !== 'play' || settingsOpen()) return;
-  time += dt; bannerT -= dt;
-  const P = ctrl;
-  const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y;
+  time += dt;
+  bannerT -= dt;
+  const w = screenToWorld(mouse.sx, mouse.sy);
+  mouse.x = w.x;
+  mouse.y = w.y;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
-  if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > .25 && HEALS.length) healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
+  if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
+    healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   updateBurst();
   const W = mode === 'waves';
-  flowT -= dt; if (flowT <= 0) { flowField(flowE, nextE, party, true, W ? 1e9 : 60); flowField(flowP, nextP, [ctrl], false, 60); flowT = W ? .35 : .25; }
+  flowT -= dt;
+  if (flowT <= 0) {
+    flowField(flowE, nextE, party, true, W ? 1e9 : 60);
+    flowField(flowP, nextP, [ctrl], false, 60);
+    flowT = W ? 0.35 : 0.25;
+  }
   if (!W) computeVis();
-  if (W) updateWaves(dt); else growSaplings(s => time >= s.at);
+  if (W) updateWaves(dt);
+  else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
   if (state !== 'play') return;
   for (const e of ents) updateEnemy(e, dt);
   for (const f of forts) if (f.d.manaCost) updateBallista(f, dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
-  allBuf.length = 0; for (const m of party) allBuf.push(m); for (const e of ents) allBuf.push(e); const all = allBuf, N = all.length;
+  allBuf.length = 0;
+  for (const m of party) allBuf.push(m);
+  for (const e of ents) allBuf.push(e);
+  const all = allBuf,
+    N = all.length;
   if (!hashNext || hashNext.length < N) hashNext = new Int32Array(N * 2);
   hashHead.fill(-1);
-  for (let i = 0; i < N; i++) { const o = all[i], tx = Math.floor(o.x), ty = Math.floor(o.y); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) { hashNext[i] = -1; continue; } const c = ty * MW + tx; hashNext[i] = hashHead[c]; hashHead[c] = i; }
   for (let i = 0; i < N; i++) {
-    const A = all[i]; if (A.hp <= 0) continue;
-    const tx = Math.floor(A.x), ty = Math.floor(A.y);
-    for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) {
-      if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
-      for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) {
-        if (j <= i) continue; const B = all[j]; if (B.hp <= 0) continue;
-        const dx = B.x - A.x, dy = B.y - A.y, m = A.r + B.r; if (dx > m || dx < -m || dy > m || dy < -m) continue;
-        const d = Math.hypot(dx, dy);
-        if (d > 0 && d < m) { const p = (m - d) / 2; moveBody(A, -dx / d * p, -dy / d * p); moveBody(B, dx / d * p, dy / d * p); }
-      }
+    const o = all[i],
+      tx = Math.floor(o.x),
+      ty = Math.floor(o.y);
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) {
+      hashNext[i] = -1;
+      continue;
     }
+    const c = ty * MW + tx;
+    hashNext[i] = hashHead[c];
+    hashHead[c] = i;
+  }
+  for (let i = 0; i < N; i++) {
+    const A = all[i];
+    if (A.hp <= 0) continue;
+    const tx = Math.floor(A.x),
+      ty = Math.floor(A.y);
+    for (let yy = ty - 1; yy <= ty + 1; yy++)
+      for (let xx = tx - 1; xx <= tx + 1; xx++) {
+        if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+        for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) {
+          if (j <= i) continue;
+          const B = all[j];
+          if (B.hp <= 0) continue;
+          const dx = B.x - A.x,
+            dy = B.y - A.y,
+            m = A.r + B.r;
+          if (dx > m || dx < -m || dy > m || dy < -m) continue;
+          const d = Math.hypot(dx, dy);
+          if (d > 0 && d < m) {
+            const p = (m - d) / 2;
+            moveBody(A, (-dx / d) * p, (-dy / d) * p);
+            moveBody(B, (dx / d) * p, (dy / d) * p);
+          }
+        }
+      }
   }
   keepIf(ents, e => e.hp > 0);
   for (const p of projs) {
-    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (forts.length && p.kind !== 'ballista') { const f = fortAt(p.x, p.y, f => f.d.blocksShots); if (f) { p.life = 0; if (p.team === 'enemy') fortHit(f, p.dmg * .5); continue; } }
-    if (solidAt(p.x, p.y)) { p.life = 0; if (p.aoe) { p.x -= p.vx * dt; p.y -= p.vy * dt; explode(p); continue; } if (p.kind === 'earth') fx.push({ kind: 'puff', x: p.x - p.vx * dt, y: p.y - p.vy * dt, t: .3, c: ELCOL.earth }); continue; }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    if (forts.length && p.kind !== 'ballista') {
+      const f = fortAt(p.x, p.y, f => f.d.blocksShots);
+      if (f) {
+        p.life = 0;
+        if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
+        continue;
+      }
+    }
+    if (solidAt(p.x, p.y)) {
+      p.life = 0;
+      if (p.aoe) {
+        p.x -= p.vx * dt;
+        p.y -= p.vy * dt;
+        explode(p);
+        continue;
+      }
+      if (p.kind === 'earth') fx.push({ kind: 'puff', x: p.x - p.vx * dt, y: p.y - p.vy * dt, t: 0.3, c: ELCOL.earth });
+      continue;
+    }
     const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
     for (const t of foes) {
       if (t.hp <= 0 || Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r || (p.hits && p.hits.has(t))) continue;
-      if (p.team === 'enemy' && t.blocking && t.sta > 0) { t.sta -= p.dmg * SW.blockCostPerDamage; t.staT = .7; say(t, 'Block', '#9fb0c8', .5); p.life = 0; break; }
-      if (p.aoe) { explode(p); p.life = 0; break; }
-      damage(t, p.dmg, { x: p.x - p.vx, y: p.y - p.vy }, { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 });
+      if (p.team === 'enemy' && t.blocking && t.sta > 0) {
+        t.sta -= p.dmg * SW.blockCostPerDamage;
+        t.staT = 0.7;
+        say(t, 'Block', '#9fb0c8', 0.5);
+        p.life = 0;
+        break;
+      }
+      if (p.aoe) {
+        explode(p);
+        p.life = 0;
+        break;
+      }
+      damage(
+        t,
+        p.dmg,
+        { x: p.x - p.vx, y: p.y - p.vy },
+        { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
+      );
       if (p.kind === 'fire') t.burn = p.burn ?? 3;
       if (p.kind === 'water') t.slowT = SP.water.slowTime;
-      if (p.kind === 'earth') { t.stunT = SP.earth.stun; if (t.team === 'enemy') { t.st = 'stun'; t.t = SP.earth.stun; } }
-      if (p.kind === 'dark' && p.src && p.src.hp > 0) { const h = Math.round(p.dmg * GL.dark.drain); p.src.hp = Math.min(p.src.maxhp, p.src.hp + h); }
-      if (p.pierce > 0) { p.pierce--; p.hits.add(t); continue; }
-      p.life = 0; break;
+      if (p.kind === 'earth') {
+        t.stunT = SP.earth.stun;
+        if (t.team === 'enemy') {
+          t.st = 'stun';
+          t.t = SP.earth.stun;
+        }
+      }
+      if (p.kind === 'dark' && p.src && p.src.hp > 0) {
+        const h = Math.round(p.dmg * GL.dark.drain);
+        p.src.hp = Math.min(p.src.maxhp, p.src.hp + h);
+      }
+      if (p.pierce > 0) {
+        p.pierce--;
+        p.hits.add(t);
+        continue;
+      }
+      p.life = 0;
+      break;
     }
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
-  for (const f of fx) f.t -= dt; keepIf(fx, f => f.t > 0);
-  for (const t of texts) { t.t -= dt; t.z += dt * .8; } keepIf(texts, t => t.t > 0);
+  for (const f of fx) f.t -= dt;
+  keepIf(fx, f => f.t > 0);
+  for (const t of texts) {
+    t.t -= dt;
+    t.z += dt * 0.8;
+  }
+  keepIf(texts, t => t.t > 0);
   // exits
-  if (openProp && Math.hypot(openProp.x + .5 - ctrl.x, openProp.y + .5 - ctrl.y) > 2.2) closeInv();
+  if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
-  if (!W && (tt === 4 || tt === 5)) { depth++; enterFloor(); }
+  if (!W && (tt === 4 || tt === 5)) {
+    depth++;
+    enterFloor();
+  }
 }

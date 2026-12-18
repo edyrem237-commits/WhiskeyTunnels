@@ -15,6 +15,7 @@ Read this before changing anything. It covers the design rules, how the code is 
 It's a static site with no build step. Serve the folder and open `index.html`, for example `python3 -m http.server`. Opening it with `file://` mostly works too, but localStorage and sprite sheets behave better over http.
 
 Live builds:
+
 - Game: https://edyrem237-commits.github.io/WhiskeyTunnels/
 - Editor: https://edyrem237-commits.github.io/WhiskeyTunnels/editor.html
 
@@ -22,16 +23,16 @@ The URL path is case-sensitive.
 
 ## Files
 
-| File | What it holds |
-| --- | --- |
-| `index.html` | Game page: menu and settings markup, then the script tags in load order |
-| `editor.html` | Editor page: Stats, Assets, Maps, Animations and Raw data tabs |
-| `data.js` | `WT_DEFAULTS`: every tunable number and list (classes, items, sword, forms, spells, glyphs, enemies, floors, waves, build pieces, levels, controls). `WT_load()` merges the editor's localStorage overrides (`wt-data-v2`) |
-| `maps.js` | `WT_MAPS_DEFAULT`: authored maps, one character per tile, legend in `WT_LEGEND`. Overrides live in localStorage `wt-maps-v1` |
-| `anims.js` | `WT_animDefaults()`: every animation action (pose keyframes and sprite sheets). `WT_ANIMS_SAVED` is where the designer's exported animations are pasted to make them permanent. Overrides live in localStorage `wt-anims-v1` |
-| `css/game.css`, `css/editor.css` | Page styles |
-| `js/01-config.js` … `js/15-menu.js` | The game, split by system (below) |
-| `js/editor/*.js` | The editor, split by tab |
+| File                                | What it holds                                                                                                                                                                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                        | Game page: menu and settings markup, then the script tags in load order                                                                                                                                                      |
+| `editor.html`                       | Editor page: Stats, Assets, Maps, Animations and Raw data tabs                                                                                                                                                               |
+| `data.js`                           | `WT_DEFAULTS`: every tunable number and list (classes, items, sword, forms, spells, glyphs, enemies, floors, waves, build pieces, levels, controls). `WT_load()` merges the editor's localStorage overrides (`wt-data-v2`)   |
+| `maps.js`                           | `WT_MAPS_DEFAULT`: authored maps, one character per tile, legend in `WT_LEGEND`. Overrides live in localStorage `wt-maps-v1`                                                                                                 |
+| `anims.js`                          | `WT_animDefaults()`: every animation action (pose keyframes and sprite sheets). `WT_ANIMS_SAVED` is where the designer's exported animations are pasted to make them permanent. Overrides live in localStorage `wt-anims-v1` |
+| `css/game.css`, `css/editor.css`    | Page styles                                                                                                                                                                                                                  |
+| `js/01-config.js` … `js/15-menu.js` | The game, split by system (below)                                                                                                                                                                                            |
+| `js/editor/*.js`                    | The editor, split by tab                                                                                                                                                                                                     |
 
 ### Game scripts (load in this order)
 
@@ -67,29 +68,30 @@ These are plain scripts that share one global scope, not modules. A file may use
 
 ## Controls (defaults; rebindable in game with Esc)
 
-| Key | Action |
-| --- | --- |
-| WASD | Move (screen-relative) |
-| Mouse | Face the cursor; mouse movement also sets the attack and guard direction |
-| Alt (hold or toggle, set in settings) + wheel | Turn with the scroll wheel instead (up = clockwise, weighted) |
-| Left click | Hold to wind up and keep it wound, release to strike (holding costs no extra stamina) |
-| Space | Block; a well-timed block parries |
-| 1 / 2 | Hotbar: main weapon / healing. Hold 2 for the heal radial |
-| Q | Magic radial (8 slots, MEMORY button for extra spells) |
-| E | Hold to aim magic, release to cast. Firewall: hold E, then hold left click and drag |
-| R | Hold for the glyph spellbook; draw with left click, release to cast. Also rotates in build mode and inventory |
-| G / C | Burst glyph / clerical magic |
-| F | Interact (containers) |
-| Tab | Inventory |
-| K | Levels and skill tree |
-| B | Build mode: 1-4 pieces, T wood or iron, X grid or free |
-| Z / V | Bandage / health potion |
-| P | Plant a seed |
-| N | Start the next wave |
-| ~ | Control the next party member |
-| Esc / H | Settings / menu |
+| Key                                           | Action                                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| WASD                                          | Move (screen-relative)                                                                                        |
+| Mouse                                         | Face the cursor; mouse movement also sets the attack and guard direction                                      |
+| Alt (hold or toggle, set in settings) + wheel | Turn with the scroll wheel instead (up = clockwise, weighted)                                                 |
+| Left click                                    | Hold to wind up and keep it wound, release to strike (holding costs no extra stamina)                         |
+| Space                                         | Block; a well-timed block parries                                                                             |
+| 1 / 2                                         | Hotbar: main weapon / healing. Hold 2 for the heal radial                                                     |
+| Q                                             | Magic radial (8 slots, MEMORY button for extra spells)                                                        |
+| E                                             | Hold to aim magic, release to cast. Firewall: hold E, then hold left click and drag                           |
+| R                                             | Hold for the glyph spellbook; draw with left click, release to cast. Also rotates in build mode and inventory |
+| G / C                                         | Burst glyph / clerical magic                                                                                  |
+| F                                             | Interact (containers)                                                                                         |
+| Tab                                           | Inventory                                                                                                     |
+| K                                             | Levels and skill tree                                                                                         |
+| B                                             | Build mode: 1-4 pieces, T wood or iron, X grid or free                                                        |
+| Z / V                                         | Bandage / health potion                                                                                       |
+| P                                             | Plant a seed                                                                                                  |
+| N                                             | Start the next wave                                                                                           |
+| ~                                             | Control the next party member                                                                                 |
+| Esc / H                                       | Settings / menu                                                                                               |
 
 Class rules:
+
 - Each class keeps one sword form.
 - Classes without magic can't use the magic keys.
 - The skill tree holds only common stat increases until the designer adds more.
