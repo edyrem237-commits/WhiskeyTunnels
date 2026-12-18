@@ -330,14 +330,14 @@
         ]
       }
     },
-    "step": {
-      "label": "Footstep (the character you control)",
+    "step_grass": {
+      "label": "Footstep on grass and dirt (the character you control)",
       "cat": "combat",
       "bus": "sfx",
       "files": [],
-      "volume": 0.25,
+      "volume": 0.3,
       "pitchVar": 0.15,
-      "volVar": 0.12,
+      "volVar": 0.2,
       "pitch": 1,
       "lowpass": 0,
       "highpass": 0,
@@ -348,14 +348,138 @@
       "loop": false,
       "positional": false,
       "synth": {
-        "dur": 0.09,
+        "dur": 0.12,
         "layers": [
           {
             "wave": "noise",
-            "f": [700, 250],
+            "f": [1800, 500],
+            "a": 0.005,
+            "d": 0.03,
+            "gain": 0.6,
+            "hp": 300
+          },
+          {
+            "wave": "noise",
+            "f": [400, 200],
             "a": 0.003,
-            "d": 0.025,
-            "gain": 0.7
+            "d": 0.02,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "step_stone": {
+      "label": "Footstep on stone, road and dungeon floors",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.3,
+      "pitchVar": 0.12,
+      "volVar": 0.2,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.25,
+      "maxVoices": 2,
+      "cooldown": 0.15,
+      "priority": 2,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.1,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [3000, 900],
+            "a": 0.003,
+            "d": 0.015,
+            "gain": 0.6,
+            "hp": 600
+          },
+          {
+            "wave": "sine",
+            "f": [180, 120],
+            "a": 0.003,
+            "d": 0.015,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "draw_weapon": {
+      "label": "Switch to the main weapon (key 1)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.15,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.45,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2500, 7000],
+            "a": 0.2,
+            "d": 0.06,
+            "gain": 0.4,
+            "hp": 2000
+          },
+          {
+            "wave": "sine",
+            "f": [2400, 2300],
+            "a": 0.003,
+            "d": 0.12,
+            "gain": 0.12,
+            "delay": 0.22
+          }
+        ]
+      }
+    },
+    "ready_item": {
+      "label": "Switch to healing items (key 2, bandage or potion)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.15,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.3,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1500, 600],
+            "a": 0.02,
+            "d": 0.06,
+            "gain": 0.5,
+            "hp": 300
+          },
+          {
+            "wave": "noise",
+            "f": [900, 400],
+            "a": 0.003,
+            "d": 0.04,
+            "gain": 0.4,
+            "delay": 0.12
           }
         ]
       }
@@ -1269,7 +1393,7 @@
       "label": "Tree falls",
       "cat": "world",
       "bus": "sfx",
-      "files": [],
+      "files": ["sounds/tree_fall-1.mp3"],
       "volume": 0.8,
       "pitchVar": 0.08,
       "volVar": 0.12,
@@ -1811,9 +1935,9 @@
       "label": "UI: click / pick",
       "cat": "ui",
       "bus": "ui",
-      "files": [],
+      "files": ["sounds/ui_click-1.mp3"],
       "volume": 0.8,
-      "pitchVar": 0.03,
+      "pitchVar": 0.1,
       "volVar": 0.05,
       "pitch": 1,
       "lowpass": 0,
@@ -2220,6 +2344,301 @@
       "loop": true,
       "positional": false,
       "synth": null
+    },
+    "amb_bird": {
+      "label": "Distant: songbird (forest)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.9,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [3200, 4200],
+            "a": 0.01,
+            "d": 0.05,
+            "gain": 0.35
+          },
+          {
+            "wave": "sine",
+            "f": [3600, 2800],
+            "a": 0.01,
+            "d": 0.05,
+            "gain": 0.3,
+            "delay": 0.18
+          },
+          {
+            "wave": "sine",
+            "f": [3300, 4300],
+            "a": 0.01,
+            "d": 0.05,
+            "gain": 0.3,
+            "delay": 0.4
+          }
+        ]
+      }
+    },
+    "amb_crow": {
+      "label": "Distant: crow (forest)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.7,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [620, 480],
+            "a": 0.02,
+            "d": 0.12,
+            "gain": 0.4,
+            "hp": 300,
+            "am": [40, 0.5]
+          },
+          {
+            "wave": "saw",
+            "f": [600, 470],
+            "a": 0.02,
+            "d": 0.12,
+            "gain": 0.35,
+            "hp": 300,
+            "delay": 0.35,
+            "am": [40, 0.5]
+          }
+        ]
+      }
+    },
+    "amb_owl": {
+      "label": "Distant: owl (forest)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.2,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [400, 380],
+            "a": 0.05,
+            "d": 0.15,
+            "gain": 0.5
+          },
+          {
+            "wave": "sine",
+            "f": [420, 360],
+            "a": 0.08,
+            "d": 0.3,
+            "gain": 0.5,
+            "delay": 0.45
+          }
+        ]
+      }
+    },
+    "amb_wolf": {
+      "label": "Distant: wolf howl (forest)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 2.6,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [300, 520],
+            "a": 0.5,
+            "d": 0.9,
+            "gain": 0.25,
+            "hp": 200
+          },
+          {
+            "wave": "sine",
+            "f": [300, 520],
+            "a": 0.5,
+            "d": 0.9,
+            "gain": 0.35
+          }
+        ]
+      }
+    },
+    "amb_leaves": {
+      "label": "Nearby: wind through leaves (forest)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 2.5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2500, 4000],
+            "a": 0.8,
+            "d": 0.6,
+            "gain": 0.5,
+            "hp": 1500,
+            "am": [3, 0.5]
+          }
+        ]
+      }
+    },
+    "amb_drip": {
+      "label": "Dungeon: water drip",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 0.9,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.4,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [1500, 2600],
+            "a": 0.002,
+            "d": 0.03,
+            "gain": 0.5
+          }
+        ]
+      }
+    },
+    "amb_rumble": {
+      "label": "Dungeon: distant rumble",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.4,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 2.5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [180, 90],
+            "a": 0.6,
+            "d": 0.7,
+            "gain": 0.9
+          },
+          {
+            "wave": "sine",
+            "f": [45, 35],
+            "a": 0.6,
+            "d": 0.7,
+            "gain": 0.5
+          }
+        ]
+      }
+    },
+    "amb_creak": {
+      "label": "Dungeon: creak",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 1.3,
+      "pitchVar": 0.12,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.4,
+      "maxVoices": 2,
+      "cooldown": 1,
+      "priority": 2,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [160, 230],
+            "a": 0.1,
+            "d": 0.3,
+            "gain": 0.25,
+            "hp": 120,
+            "am": [24, 0.7]
+          }
+        ]
+      }
     }
   }
 }

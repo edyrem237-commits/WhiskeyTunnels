@@ -29,6 +29,10 @@ const AUD = {
   farFull: 80,
   hordeEvery: 0.2, // seconds between horde counts
   stepEvery: 0.36, // footstep spacing while moving
+  ambEvery: [5, 14], // seconds between random environment sounds (animals, drips...)
+  ambDist: [9, 18], // how far away (tiles) they play, in a random direction
+  ambSurface: ['amb_bird', 'amb_bird', 'amb_crow', 'amb_owl', 'amb_wolf', 'amb_leaves'], // repeats = more often
+  ambDungeon: ['amb_drip', 'amb_drip', 'amb_rumble', 'amb_creak'],
 };
 const aud = {
   hordeT: 0,
@@ -36,6 +40,9 @@ const aud = {
   far: 0,
   farPan: 0,
   stepT: 0,
+  ambT: 3,
+  hand: '',
+  ctrl: null,
   lx: 0,
   ly: 0,
   prev: {
@@ -73,10 +80,25 @@ function audioFrame(dt) {
   if (moved > 0.2 * dt && moved < 1) {
     aud.stepT -= dt;
     if (aud.stepT <= 0) {
-      sfx('step');
+      // stone floor, keep descent, stairs, road and dungeon floors sound like stone; the rest like grass and dirt
+      const t = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
+      sfx(t === 3 || t === 4 || t === 5 || t === 9 || depth > 0 ? 'step_stone' : 'step_grass');
       aud.stepT = AUD.stepEvery;
     }
   } else aud.stepT = 0.05;
+  // weapon / healing item switch (keys 1 and 2) for the character you control
+  if (aud.ctrl === ctrl && ctrl.hand !== aud.hand) sfx(ctrl.hand === 'heal' ? 'ready_item' : 'draw_weapon');
+  aud.ctrl = ctrl;
+  aud.hand = ctrl.hand;
+  // random environment sounds from somewhere around you: animals in the forest, drips and rumbles below
+  aud.ambT -= dt;
+  if (aud.ambT <= 0) {
+    aud.ambT = AUD.ambEvery[0] + Math.random() * (AUD.ambEvery[1] - AUD.ambEvery[0]);
+    const list = surface ? AUD.ambSurface : AUD.ambDungeon,
+      a = Math.random() * Math.PI * 2,
+      r = AUD.ambDist[0] + Math.random() * (AUD.ambDist[1] - AUD.ambDist[0]);
+    sfx(list[Math.floor(Math.random() * list.length)], { x: ctrl.x + Math.cos(a) * r, y: ctrl.y + Math.sin(a) * r });
+  }
   // horde beds: count zombies near and far (and which way the far ones are), a few times a second
   aud.hordeT -= dt;
   if (aud.hordeT <= 0) {
