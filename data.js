@@ -28,7 +28,7 @@ window.WT_DEFAULTS = {
   unarmed: { damage: 4, speed: 1.1, reach: 0.9, staminaCost: 8 },
   inventory: { width: 7, height: 7 },
   vision: { base: 7 },
-  controls: { turnSpeed: 3.2 },
+  controls: { turnDegreesPerSecond: 140 },
   sword: {
     minVelocity: 0.4, staminaRegen: 30, windup: 0.16, recover: 0.22,
     blockCostPerDamage: 1.1, wrongGuardDamage: 0.5, parryWindow: 0.22, parryStun: 1.2,

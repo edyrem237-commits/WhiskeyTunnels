@@ -60,11 +60,12 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 </table>
 <div class="row"><button class="on" id="go">Enter the forest</button><a class="btn" href="editor.html">Open editor</a></div>
 </div></div>
-<script src="data.js"></script>
+<script src="data.js?v=5"></script>
 <script>
 {
 const D = WT_load(), IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors;
 const CLASS_IDS = Object.keys(CL);
+const CT = Object.assign({ turnDegreesPerSecond: 140 }, D.controls); // fallback keeps the game running if an older data.js is cached
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let VW = 800, VH = 600;
 function resize(){ VW = cv.width = innerWidth; VH = cv.height = innerHeight; }
@@ -575,7 +576,7 @@ function updateMember(m, dt){
   if (!m.ai) {
     // arrow keys turn your facing (where your weapon points and swings). Turning is screen-clockwise for the right arrow
     const turn = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
-    if (turn && !m.atk) m.face += turn * D.controls.turnSpeed * dt;
+    if (turn && !m.atk) m.face = (m.face + turn * CT.turnDegreesPerSecond * Math.PI / 180 * dt + Math.PI * 4) % (Math.PI * 2);
     m.blocking = !!keys[' '] && m.sta > 0; m.blockDir = mouse.dir; m.dir = mouse.dir;
     const d = inputDir(); if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
     return;
@@ -881,6 +882,7 @@ function hud(){
     ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
     const kit = [ctrl.c.spells ? 'E spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'RMB glyph / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
     ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
+    ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(Math.round(ctrl.face * 180 / Math.PI) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
     ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
     // direction indicator at cursor
     ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
@@ -924,7 +926,7 @@ state = 'menu';
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  update(dt); render();
+  try { update(dt); render(); } catch (err) { console.error(err); } // one bad frame must not stop the game
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
