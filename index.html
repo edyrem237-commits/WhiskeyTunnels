@@ -553,11 +553,14 @@ function startSwing(m, dir){
   const w = weapon(m);
   if (!useSta(m, w.staminaCost)) { if (m === ctrl) say(m, 'Winded', '#8c8578'); return; }
   const sp = f.speed * w.speed * (.6 + .4 * v);
-  m.atk = { dir, t: 0, wind: SW.windup / sp, strike: .13 / Math.sqrt(sp), rec: SW.recover / sp, dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0)), reach: w.reach, face: m.face, hit: new Set() };
+  m.atk = { dir, t: 0, wind: SW.windup / sp, strike: .13 / Math.sqrt(sp), rec: SW.recover / sp, dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0)), reach: w.reach, face: m.face, hit: new Set(), hold: m === ctrl && !m.ai };
 }
 function updateSwing(m, dt, foes){
   const a = m.atk; if (!a) return;
+  // hold to strike: the player's wind-up holds while left click is held; letting go strikes
+  if (a.hold && (m !== ctrl || !mouse.l)) a.hold = false;
   a.t += dt;
+  if (a.hold && a.t >= a.wind) { a.t = a.wind; a.face = m.face; }
   if (a.t > a.wind && a.t < a.wind + a.strike) {
     const arc = a.dir === 'thrust' ? .45 : 1.15, reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
     for (const e of foes) {
@@ -1834,7 +1837,7 @@ function controlsTable(){
     [K('up') + K('left') + K('down') + K('right'), 'Move'],
     ['Mouse', 'You face the cursor. Moving the mouse also sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor'],
     ['Hold ' + K('facingMode') + ' + wheel', 'Turn with the scroll wheel instead (up = clockwise, weighted). Hold or toggle: settings'],
-    ['Left click', 'Attack the way you face. More stamina means a faster, harder swing'],
+    ['Left click', 'Hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing'],
     [K('block'), 'Hold to block in your current direction (drains stamina). Press just before a hit to parry and stun'],
     [K('mainWeapon') + ' / ' + K('healing'), 'Hotbar: ready your main weapon / ready healing (left click uses it). Hold ' + K('healing') + ' for the heal radial: point at bandage or health potion and let go'],
     [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point. Each class keeps one sword form'],

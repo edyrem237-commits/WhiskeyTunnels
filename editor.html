@@ -83,7 +83,7 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
   <div id="stats"><p class="note">Edits save in this browser only. Press Save, then Play to try them. Export the JSON to keep or share a set of values. Changed values are marked *. Class names and descriptions come from your Game Notes; every number and kit toggle is a placeholder for you to set.</p><div id="forms"></div></div>
   <div id="assets" hidden><section><h2>Classes (placeholder shapes)</h2><div class="assets" id="classCards"></div></section><section><h2>Containers (grid size)</h2><div class="assets" id="propCards"></div></section><section><h2>Items (grid size)</h2><div class="assets" id="itemCards"></div></section><section><h2>Enemies</h2><div class="assets" id="enemyCards"></div></section><section><h2>Fortifications (wood / iron)</h2><div class="assets" id="buildCards"></div></section><section><h2>Glyphs</h2><div class="assets" id="glyphCards"></div></section></div>
   <div id="maps" hidden>
-    <p class="note">Lay out the zombie waves map and the dungeon floors here. The game builds them from these maps; they are no longer random. Paint with the left mouse button, erase with the right. Paint <b>? Claude finishes</b> over any part you want me to fill in, then press <b>Export map</b> and upload the file in the project chat (or press Copy and paste it). floorN is dungeon floor N; deeper floors reuse the deepest one. Containers get random loot from the loot table.</p>
+    <p class="note">Lay out the zombie waves map and the dungeon floors here. The game builds them from these maps; they are no longer random. Ctrl+Z undoes, Ctrl+Y redoes. Paint with the left mouse button, erase with the right. Paint <b>? Claude finishes</b> over any part you want me to fill in, then press <b>Export map</b> and upload the file in the project chat (or press Copy and paste it). floorN is dungeon floor N; deeper floors reuse the deepest one. Containers get random loot from the loot table.</p>
     <div class="mbar">
       <select id="mapSel"></select>
       <button id="mapNew">New floor</button>
@@ -103,7 +103,7 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
     <div id="mapWrap"><canvas id="mapCv"></canvas></div>
   </div>
   <div id="anims" hidden>
-    <p class="note">Every animation in the game, labelled and grouped. <b>Pose</b> actions are keyframes for a held weapon: drag the markers on the timeline, pick one and set its angle, height and reach. <b>Sprite</b> actions take your own sprite sheet; once one has a sheet, the game draws it instead of the placeholder block. Press <b>Save animations</b> to try them in the game, then <b>Export animations</b> and send the file to have it built in for good.</p>
+    <p class="note">Every animation in the game, labelled and grouped. <b>Pose</b> actions are keyframes for a held weapon: drag the markers on the timeline, pick one and set its angle, height and reach. <b>Sprite</b> actions take your own sprite sheet; once one has a sheet, the game draws it instead of the placeholder block. Press <b>Save animations</b> to try them in the game, then <b>Export animations</b> and send the file to have it built in for good. Ctrl+Z undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes.</p>
     <div class="mbar">
       <button class="go" id="anSave">Save animations</button>
       <button id="anExport">Export animations</button>
@@ -309,7 +309,7 @@ function rowEl(){ const r = document.createElement('div'); r.className = 'row2';
 function lab(text, el){ const l = document.createElement('label'); l.append(document.createTextNode(text), el); return l; }
 function num(v, min, max, step, on){ const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = v; const o = document.createElement('b'); o.textContent = v; i.oninput = () => { o.textContent = i.value; on(+i.value); }; const w = document.createElement('span'); w.append(i, o); return w; }
 function posePanel(E, A){
-  const pv = document.createElement('canvas'); pv.width = 420; pv.height = 260; pv.id = 'anPv';
+  const pv = document.createElement('canvas'); pv.width = 520; pv.height = 320; pv.id = 'anPv'; pv.style.cursor = 'grab';
   const tl = document.createElement('canvas'); tl.width = 640; tl.height = 70; tl.id = 'anTl'; tl.style.cursor = 'pointer';
   const r1 = rowEl();
   const play = document.createElement('button'); play.textContent = anPlay ? 'Pause' : 'Play'; play.onclick = () => { anPlay = !anPlay; anScrub = anPlay ? null : anNow(); anT0 = performance.now(); anPanel(); };
@@ -317,7 +317,13 @@ function posePanel(E, A){
   const add = document.createElement('button'); add.textContent = 'Add key here'; add.onclick = () => { const u = anScrub ?? anNow(); const keys = sorted(A); const p = poseAtU(keys, u); A.keys.push({ t: +u.toFixed(3), a: Math.round(p.a), z: Math.round(p.z), ext: +p.ext.toFixed(2), ease: 'ease' }); anKey = A.keys.length - 1; changed(); anPanel(); };
   const del = document.createElement('button'); del.className = 'warn'; del.textContent = 'Delete key'; del.onclick = () => { if (A.keys.length <= 1) return; A.keys.splice(anKey, 1); anKey = 0; changed(); anPanel(); };
   r1.append(play, lab('Preview length (s)', len), add, del);
-  E.append(pv, r1, tl);
+  const r0 = rowEl();
+  const iso = document.createElement('button'); iso.textContent = 'Snap to isometric'; iso.onclick = () => { anCam.chosen = false; camTo(CAM_ISO.yaw, CAM_ISO.pitch, false); };
+  const per = document.createElement('input'); per.type = 'checkbox'; per.id = 'anPersp'; per.checked = anCam.persp; per.onchange = () => { anCam.persp = per.checked; anCam.chosen = true; };
+  r0.append(iso, lab('Perspective ', per));
+  const cn = document.createElement('span'); cn.className = 'note'; cn.textContent = 'Drag the preview to orbit, wheel to zoom, click a face of the cube to look from that side. The game always uses the isometric view.'; r0.append(cn);
+  camHook(pv);
+  E.append(pv, r0, r1, tl);
   const note = document.createElement('p'); note.className = 'note'; note.textContent = A.keys.length > 1 ? 'Click a marker to select it, drag it to move it in time. Click empty timeline to scrub (pauses). In the game the whole action is stretched to the swing time; the strike (when it can hit) is the middle band.' : 'A held pose: one key.'; E.append(note);
   const k = A.keys[anKey]; if (k) {
     const r2 = rowEl();
@@ -339,24 +345,94 @@ const easeF = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 function poseAtU(keys, u){ let i = 0; while (i < keys.length - 1 && keys[i + 1].t <= u) i++; const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)], sp = b.t - a.t, f = sp > 0 ? (b.ease === 'linear' ? (x => x) : easeF)(clamp01((u - a.t) / sp)) : 0; return { a: a.a + (b.a - a.a) * f, z: a.z + (b.z - a.z) * f, ext: a.ext + (b.ext - a.ext) * f }; }
 function changed(){ anStatus(true); anList(); }
 // iso preview: a placeholder body and a blade, facing screen-right, like in the game
+// Preview camera. Isometric = yaw 45, pitch 30 with no perspective, which matches the game exactly.
+// You can orbit, zoom and switch perspective here; nothing about the camera is saved.
+const CAM_ISO = { yaw: Math.PI / 4, pitch: Math.PI / 6 };
+const anCam = { yaw: CAM_ISO.yaw, pitch: CAM_ISO.pitch, zoom: 1, persp: false, to: null };
+const PXW = 44 * Math.SQRT2 * Math.cos(Math.PI / 6); // game pixels of height per world unit
+function camTo(yaw, pitch, persp){ let d = yaw - anCam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); anCam.to = { yaw: anCam.yaw + d, pitch, zoom: 1 }; if (persp !== undefined) anCam.persp = persp; syncPersp(); }
+function syncPersp(){ const c = $('anPersp'); if (c) c.checked = anCam.persp; }
+function camProj(W, H, cx, cy, scale){ // returns world (x, y, z in world units) -> {x, y, d}
+  const cy_ = Math.cos(anCam.yaw), sy = Math.sin(anCam.yaw), cp = Math.cos(anCam.pitch), sp = Math.sin(anCam.pitch), D = 7;
+  return (x, y, z) => {
+    const r = x * sy - y * cy_, toward = x * cy_ + y * sy; // right, horizontal distance toward the camera
+    const sx = r, syv = toward * sp - z * cp, depth = toward * cp + z * sp; // screen x, screen y (down), depth toward camera
+    const f = anCam.persp ? D / Math.max(.5, D - depth) : 1;
+    return { x: cx + sx * scale * f, y: cy + syv * scale * f, d: depth };
+  };
+}
+function camHook(pv){
+  let drag = null;
+  pv.onmousedown = e => { drag = { x: e.clientX, y: e.clientY, moved: false }; anCam.to = null; pv.style.cursor = 'grabbing'; };
+  const mv = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; if (!drag.moved) return; if (!anCam.chosen) anCam.persp = true; anCam.yaw -= dx * .01; anCam.pitch = Math.max(-.2, Math.min(1.55, anCam.pitch + dy * .01)); syncPersp(); };
+  const upF = e => { if (!drag) return; const was = drag; drag = null; pv.style.cursor = 'grab'; if (!was.moved) { const r = pv.getBoundingClientRect(); cubeClick(e.clientX - r.left, e.clientY - r.top); } removeEventListener('mousemove', mv); removeEventListener('mouseup', upF); };
+  pv.addEventListener('mousedown', () => { addEventListener('mousemove', mv); addEventListener('mouseup', upF); });
+  pv.onwheel = e => { e.preventDefault(); anCam.zoom = Math.max(.4, Math.min(3, anCam.zoom * (e.deltaY > 0 ? .9 : 1.1))); };
+}
+// view cube: the world axes, like Blender's. In the isometric view you see TOP, +X and +Y
+const CUBE = [
+  { n: [0, 0, 1], l: 'TOP', yaw: null, pitch: 1.55 },
+  { n: [0, 0, -1], l: 'BOTTOM', yaw: null, pitch: -.2 },
+  { n: [1, 0, 0], l: '+X' },
+  { n: [-1, 0, 0], l: '-X' },
+  { n: [0, 1, 0], l: '+Y' },
+  { n: [0, -1, 0], l: '-Y' },
+];
+let cubeHits = [];
+function cubeFaces(n){ // 4 corners of the face with normal n on a cube of half size 1
+  const [nx, ny, nz] = n, ax = [1, 0, 0], ay = [0, 1, 0], az = [0, 0, 1];
+  const basis = [ax, ay, az], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const k = basis.findIndex(v => Math.abs(dot(v, n)) > .9), sgn = Math.sign(dot(basis[k], n)), o = basis.filter((_, i) => i !== k);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [0, 1, 2].map(i => basis[k][i] * sgn + o[0][i] * u + o[1][i] * v));
+}
+function drawCube(c, W){
+  const pr = (() => { const save = anCam.persp; anCam.persp = false; const f = camProj(0, 0, W - 46, 46, 15); anCam.persp = save; return f; })();
+  cubeHits = [];
+  const faces = CUBE.map(F => { const pts = cubeFaces(F.n).map(q => pr(q[0], q[1], q[2])); return { F, pts, d: pts.reduce((s, q) => s + q.d, 0) / 4 }; }).sort((a, b) => a.d - b.d);
+  for (const f of faces) {
+    const camDir = [Math.cos(anCam.yaw) * Math.cos(anCam.pitch), Math.sin(anCam.yaw) * Math.cos(anCam.pitch), Math.sin(anCam.pitch)];
+    const facing = f.F.n[0] * camDir[0] + f.F.n[1] * camDir[1] + f.F.n[2] * camDir[2]; if (facing <= .02) continue;
+    c.beginPath(); f.pts.forEach((q, i) => i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)); c.closePath();
+    c.fillStyle = f.F.l === 'TOP' ? '#6a4f1f' : '#2b2825'; c.globalAlpha = .55 + .45 * facing; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#e9e4d4'; c.lineWidth = 1; c.stroke();
+    const mx = f.pts.reduce((s, q) => s + q.x, 0) / 4, my = f.pts.reduce((s, q) => s + q.y, 0) / 4;
+    if (facing > .35) { c.fillStyle = '#e9e4d4'; c.font = 'bold 8px "Courier New",monospace'; c.textAlign = 'center'; c.fillText(f.F.l, mx, my + 3); c.textAlign = 'left'; }
+    cubeHits.push({ F: f.F, pts: f.pts });
+  }
+  c.fillStyle = '#8c8578'; c.font = '10px "Courier New",monospace'; c.textAlign = 'center'; c.fillText(anCam.persp ? 'PERSP' : 'ORTHO', W - 46, 96); c.textAlign = 'left';
+}
+function cubeClick(x, y){
+  const inPoly = (pts) => { let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) ins = !ins; } return ins; };
+  for (let i = cubeHits.length - 1; i >= 0; i--) { const h = cubeHits[i]; if (inPoly(h.pts)) { const n = h.F.n; if (h.F.yaw === null) camTo(anCam.yaw, h.F.pitch); else camTo(Math.atan2(n[1], n[0]), 0); return; } }
+}
+function shadeC(hex, f){ const n = parseInt(hex.slice(1), 16); const ch = v => Math.max(0, Math.min(255, Math.round(v * f))); return 'rgb(' + ch(n >> 16 & 255) + ',' + ch(n >> 8 & 255) + ',' + ch(n & 255) + ')'; }
 function drawPosePreview(){
   const cv = $('anPv'), A = anims[anSel]; if (!cv || !A || A.kind !== 'pose') return;
-  const c = cv.getContext('2d'), W = cv.width, H = cv.height, HW = 44, HH = 22, ZS = HW / 32;
+  if (anCam.to) { const t = anCam.to, k = .2; anCam.yaw += (t.yaw - anCam.yaw) * k; anCam.pitch += (t.pitch - anCam.pitch) * k; anCam.zoom += (t.zoom - anCam.zoom) * k; if (Math.abs(t.yaw - anCam.yaw) + Math.abs(t.pitch - anCam.pitch) + Math.abs(t.zoom - anCam.zoom) < .002) { anCam.yaw = t.yaw; anCam.pitch = t.pitch; anCam.zoom = t.zoom; anCam.to = null; } }
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height, ZS = 44 / 32;
   c.fillStyle = '#0a0908'; c.fillRect(0, 0, W, H);
-  const S = (x, y) => ({ x: W / 2 + (x - y) * HW, y: H / 2 + 50 + (x + y) * HH });
-  const P = pts => { c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) c.lineTo(p.x, p.y); c.closePath(); };
-  for (let y = -2; y <= 1; y++) for (let x = -2; x <= 1; x++) { c.fillStyle = (x + y) & 1 ? '#2b2825' : '#282522'; P([S(x, y), S(x + 1, y), S(x + 1, y + 1), S(x, y + 1)]); c.fill(); }
+  const S3 = camProj(W, H, W / 2, H / 2 + 40, 44 * Math.SQRT2 * anCam.zoom), Z = px => px / PXW; // heights in game px -> world units
+  const items = []; // painter's sort by depth
+  const quad = (pts, fill) => { const q = pts.map(p => S3(p[0], p[1], p[2])); items.push({ d: q.reduce((s, v) => s + v.d, 0) / q.length, draw(){ c.beginPath(); q.forEach((v, i) => i ? c.lineTo(v.x, v.y) : c.moveTo(v.x, v.y)); c.closePath(); c.fillStyle = fill; c.fill(); } }); };
+  // floor (drawn first, always under everything)
+  for (let y = -2; y <= 1; y++) for (let x = -2; x <= 1; x++) { const q = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(p => S3(p[0], p[1], 0)); c.beginPath(); q.forEach((v, i) => i ? c.lineTo(v.x, v.y) : c.moveTo(v.x, v.y)); c.closePath(); c.fillStyle = (x + y) & 1 ? '#2b2825' : '#282522'; c.fill(); }
+  const camDir = [Math.cos(anCam.yaw) * Math.cos(anCam.pitch), Math.sin(anCam.yaw) * Math.cos(anCam.pitch), Math.sin(anCam.pitch)];
+  const box = (x0, y0, x1, y1, z0, z1, col) => { // axis-aligned box, faces shaded by direction, back faces skipped
+    const sh = (n, f) => { const lit = .55 + .45 * Math.max(0, n[0] * -.3 + n[1] * .5 + n[2] * .8); return shadeC(col, lit * f); };
+    const F = [[[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]], [[1, 0, 0], [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]]], [[-1, 0, 0], [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]]], [[0, 1, 0], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]], [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]], [[0, 0, -1], [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]]]];
+    for (const [n, pts] of F) if (n[0] * camDir[0] + n[1] * camDir[1] + n[2] * camDir[2] > 0) quad(pts, sh(n, 1));
+  };
   const u = anNow(), keys = sorted(A), p = poseAtU(keys, u), face = -Math.PI / 4, ang = face + p.a * Math.PI / 180, r = .3, h = 30 * ZS, L = 1.35 * p.ext * .85;
-  const box = (x0, y0, x1, y1, z, hh, top, left, right) => { const U = q => ({ x: q.x, y: q.y - z }), a = U(S(x0, y0)), b = U(S(x1, y0)), cc = U(S(x1, y1)), d = U(S(x0, y1)), up = (q, k) => ({ x: q.x, y: q.y - k }); c.fillStyle = left; P([d, cc, up(cc, hh), up(d, hh)]); c.fill(); c.fillStyle = right; P([b, cc, up(cc, hh), up(b, hh)]); c.fill(); c.fillStyle = top; P([up(a, hh), up(b, hh), up(cc, hh), up(d, hh)]); c.fill(); };
-  const hx = Math.cos(face + .9) * r * .7, hy = Math.sin(face + .9) * r * .7, hand = S(hx, hy); hand.y -= h * .55;
-  const tip = S(hx + Math.cos(ang) * L, hy + Math.sin(ang) * L); tip.y -= h * .55 + p.z * ZS;
-  const behind = Math.cos(ang) + Math.sin(ang) < -.05;
-  const blade = () => { c.strokeStyle = '#cfd6de'; c.lineWidth = 5; c.beginPath(); c.moveTo(hand.x, hand.y); c.lineTo(tip.x, tip.y); c.stroke(); c.fillStyle = '#f3c76a'; c.fillRect(tip.x - 3, tip.y - 3, 6, 6); };
-  if (behind) blade();
-  box(-r * .8, -r * .8, r * .8, r * .8, 0, h, '#d4cfc0', '#77736a', '#a29d90'); box(-r * .5, -r * .5, r * .5, r * .5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
-  if (!behind) blade();
-  const f1 = S(Math.cos(face) * .9, Math.sin(face) * .9); c.fillStyle = '#f3c76a'; c.fillRect(f1.x - 3, f1.y - 3, 6, 6);
-  c.fillStyle = '#8c8578'; c.font = '12px "Courier New",monospace'; c.fillText('facing  ->', 10, 18); c.fillText('t ' + u.toFixed(2), 10, 34);
+  box(-r * .8, -r * .8, r * .8, r * .8, 0, Z(h), '#d4cfc0'); box(-r * .5, -r * .5, r * .5, r * .5, Z(h), Z(h + 10 * ZS), '#e9e4d4');
+  const hx = Math.cos(face + .9) * r * .7, hy = Math.sin(face + .9) * r * .7, hz = Z(h * .55);
+  const tx = hx + Math.cos(ang) * L, ty = hy + Math.sin(ang) * L, tz = hz + Z(p.z * ZS);
+  const hand = S3(hx, hy, hz), tip = S3(tx, ty, tz), mid = S3((hx + tx) / 2, (hy + ty) / 2, (hz + tz) / 2);
+  items.push({ d: mid.d + .05, draw(){ c.strokeStyle = '#cfd6de'; c.lineWidth = 5; c.beginPath(); c.moveTo(hand.x, hand.y); c.lineTo(tip.x, tip.y); c.stroke(); c.fillStyle = '#f3c76a'; c.fillRect(tip.x - 3, tip.y - 3, 6, 6); } });
+  items.sort((a, b) => a.d - b.d).forEach(it => it.draw());
+  const f1 = S3(Math.cos(face) * .9, Math.sin(face) * .9, 0); c.fillStyle = '#f3c76a'; c.fillRect(f1.x - 3, f1.y - 3, 6, 6);
+  c.fillStyle = '#8c8578'; c.font = '12px "Courier New",monospace'; c.fillText('yellow dot = facing', 10, 18); c.fillText('t ' + u.toFixed(2), 10, 34);
+  const isIso = !anCam.persp && Math.abs(Math.atan2(Math.sin(anCam.yaw - CAM_ISO.yaw), Math.cos(anCam.yaw - CAM_ISO.yaw))) < .01 && Math.abs(anCam.pitch - CAM_ISO.pitch) < .01;
+  c.fillText(isIso ? 'ISOMETRIC (game view)' : 'preview only', 10, 50);
+  drawCube(c, W);
   // timeline
   const tl = $('anTl'); if (!tl) return; const t = tl.getContext('2d');
   t.fillStyle = '#0a0908'; t.fillRect(0, 0, tl.width, tl.height);
@@ -402,6 +478,44 @@ $('anSave').onclick = () => { try { localStorage.setItem(WT_ANIMS_KEY, JSON.stri
 $('anExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: 'whiskeytunnels-animations', actions: anEdits() }, null, 1)], { type: 'application/json' })); a.download = 'whiskeytunnels-animations.json'; a.click(); };
 $('anImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()), src = j.actions || j; let n = 0; for (const [id, v] of Object.entries(src)) if (anims[id] && v && v.kind === anims[id].kind) { anims[id] = Object.assign({}, anims[id], v, { cat: anims[id].cat, label: anims[id].label }); n++; } anStatus(true); animUI(); alert('Imported ' + n + ' animations.'); } catch (err) { alert('That file is not an animations file.'); } e.target.value = ''; };
 $('anResetOne').onclick = () => { anims[anSel] = JSON.parse(JSON.stringify(anDef[anSel])); anKey = 0; anStatus(true); animUI(); };
+
+// ---------- undo / redo (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z) for the Maps and Animations tabs ----------
+// Each tab keeps snapshots per entry (one map, one action). Edits are grouped: a paint stroke or a
+// drag is one step, and quick slider changes merge into one step after a short pause.
+let mouseHeld = false;
+addEventListener('mousedown', () => mouseHeld = true, true);
+addEventListener('mouseup', () => { mouseHeld = false; mapHist.commit(); anHist.commit(); });
+function makeHist(dict, apply){
+  const strs = () => { const d = dict(), o = {}; for (const k of Object.keys(d)) o[k] = JSON.stringify(d[k]); return o; };
+  let snap = strs(), timer = 0; const undo = [], redo = [];
+  const H = {
+    commit(){
+      clearTimeout(timer); if (mouseHeld) return; // finish the stroke first
+      const cur = strs(), b = {}, a = {}; let n = 0;
+      for (const k of new Set([...Object.keys(snap), ...Object.keys(cur)])) if (snap[k] !== cur[k]) { b[k] = snap[k] ?? null; a[k] = cur[k] ?? null; n++; }
+      if (!n) return; undo.push({ b, a }); if (undo.length > 200) undo.shift(); redo.length = 0; snap = cur;
+    },
+    mark(){ clearTimeout(timer); timer = setTimeout(H.commit, 350); },
+    step(back){
+      H.commit(); const e = (back ? undo : redo).pop(); if (!e) return false;
+      const st = back ? e.b : e.a, d = dict();
+      for (const [k, v] of Object.entries(st)) { if (v === null) delete d[k]; else d[k] = JSON.parse(v); }
+      (back ? redo : undo).push(e); snap = strs(); apply(Object.keys(st)); return true;
+    },
+    get counts(){ return [undo.length, redo.length]; },
+  };
+  return H;
+}
+const mapHist = makeHist(() => maps, ids => { if (!maps[curMap]) curMap = maps[ids[0]] ? ids[0] : 'waves'; else if (ids.length === 1 && maps[ids[0]]) curMap = ids[0]; mapStatus(true); drawMap(); });
+const anHist = makeHist(() => anims, ids => { if (ids.length === 1 && anims[ids[0]]) anSel = ids[0]; const A = anims[anSel]; if (A && A.keys) anKey = Math.min(anKey, A.keys.length - 1); anStatus(true); animUI(); });
+{ const ms = mapStatus, as = anStatus; mapStatus = d => { ms(d); mapHist.mark(); }; anStatus = d => { as(d); anHist.mark(); }; }
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase(); if (k !== 'z' && k !== 'y') return;
+  const t = e.target; if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'checkbox', 'file'].includes(t.type)))) return; // let text boxes undo their own typing
+  const H = !$('maps').hidden ? mapHist : !$('anims').hidden ? anHist : null; if (!H) return;
+  e.preventDefault(); H.step(k === 'z' && !e.shiftKey);
+});
 $('anResetAll').onclick = () => { if (!confirm('Put every animation back to the defaults?')) return; localStorage.removeItem(WT_ANIMS_KEY); anims = JSON.parse(JSON.stringify(anDef)); anStatus(false); animUI(); };
 $('save').addEventListener('click', () => $('anSave').click());
 anStatus(false);
