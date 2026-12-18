@@ -1,0 +1,105 @@
+// Performance overlay (F3 by default, rebindable). Shows frame, update and render times over the last second,
+// a frame-time graph, what is alive, and how many problems the data check found at load.
+// The main loop (16-menu.js) calls perfFrame() with each frame's timings. window.__game.perf exposes the numbers.
+const PERF_N = 120;
+const perf = {
+  on: false,
+  frame: new Float32Array(PERF_N),
+  upd: new Float32Array(PERF_N),
+  rnd: new Float32Array(PERF_N),
+  i: 0,
+  problems: [],
+};
+try {
+  perf.problems = WT_check(D, MAPS, null);
+  for (const p of perf.problems) console.warn('[data] ' + p.level + ' ' + p.path + ' ' + p.msg);
+} catch (e) {
+  console.warn('[data] check failed', e);
+}
+function perfFrame(frameMs, updMs, rndMs) {
+  const i = perf.i;
+  perf.frame[i] = frameMs;
+  perf.upd[i] = updMs;
+  perf.rnd[i] = rndMs;
+  perf.i = (i + 1) % PERF_N;
+  if (perf.on) drawPerf();
+}
+// average and worst of the last n samples
+function perfStat(arr, n) {
+  let s = 0,
+    mx = 0;
+  for (let k = 1; k <= n; k++) {
+    const v = arr[(perf.i - k + PERF_N) % PERF_N];
+    s += v;
+    if (v > mx) mx = v;
+  }
+  return [s / n, mx];
+}
+function perfSummary() {
+  const n = 60;
+  const [fa, fm] = perfStat(perf.frame, n),
+    [ua, um] = perfStat(perf.upd, n),
+    [ra, rm] = perfStat(perf.rnd, n);
+  let zombies = 0;
+  for (const e of ents || []) if (e.zombie) zombies++;
+  return {
+    fps: fa > 0 ? Math.round(1000 / fa) : 0,
+    frameAvg: fa,
+    frameMax: fm,
+    updateAvg: ua,
+    updateMax: um,
+    renderAvg: ra,
+    renderMax: rm,
+    zombies,
+    enemies: (ents || []).length - zombies,
+    party: (party || []).length,
+    projectiles: (projs || []).length,
+    forts: (forts || []).length,
+    draws: drawN,
+    problems: perf.problems.length,
+  };
+}
+function drawPerf() {
+  const s = perfSummary(),
+    f = v => v.toFixed(1);
+  const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'n/a';
+  const lines = [
+    s.fps + ' FPS   frame ' + f(s.frameAvg) + ' ms (worst ' + f(s.frameMax) + ')',
+    'update ' + f(s.updateAvg) + ' ms (worst ' + f(s.updateMax) + ')',
+    'render ' + f(s.renderAvg) + ' ms (worst ' + f(s.renderMax) + ')',
+    'zombies ' + s.zombies + '  enemies ' + s.enemies + '  party ' + s.party,
+    'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
+    'heap ' + mem + '  ' + VW + 'x' + VH + '  build ' + WT_V.slice(0, 8),
+    s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
+  ];
+  const W = 330,
+    GH = 48,
+    H = lines.length * 16 + GH + 18,
+    x0 = VW - W - 8,
+    y0 = 84; // below the wave and resource readouts
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,9,8,0.88)';
+  ctx.fillRect(x0, y0, W, H);
+  ctx.strokeStyle = '#f3c76a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x0, y0, W, H);
+  ctx.font = '12px monospace';
+  ctx.textBaseline = 'top';
+  lines.forEach((t, k) => {
+    ctx.fillStyle = k === lines.length - 1 && s.problems ? '#e14b4b' : '#e9e4d4';
+    ctx.fillText(t, x0 + 8, y0 + 6 + k * 16);
+  });
+  // frame-time graph: one bar per frame, red above 16.7 ms (60 FPS), the line marks 16.7 ms
+  const gy = y0 + H - GH - 6,
+    bw = (W - 16) / PERF_N,
+    scale = GH / 33.3;
+  for (let k = 0; k < PERF_N; k++) {
+    const v = perf.frame[(perf.i + k) % PERF_N];
+    ctx.fillStyle = v > 16.7 ? '#e14b4b' : '#7fbf5a';
+    const h = Math.min(GH, v * scale);
+    ctx.fillRect(x0 + 8 + k * bw, gy + GH - h, Math.max(1, bw - 0.5), h);
+  }
+  ctx.fillStyle = '#f3c76a';
+  ctx.fillRect(x0 + 8, gy + GH - 16.7 * scale, W - 16, 1);
+  ctx.restore();
+}

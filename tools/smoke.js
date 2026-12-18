@@ -1,0 +1,206 @@
+// Headless smoke test: npm run smoke
+// Serves the repo, opens the game on the dev-test stage (index.html?stage=devtest) and plays it for a while with
+// real keyboard and mouse input plus the window.__game hooks, then starts the other modes and opens the editor.
+// It fails on any page error, console error, failed request, data-check error or broken expectation.
+// Screenshots go to smoke-shots/ (CI keeps them as an artifact of the run).
+// Needs Playwright with Chromium. CI installs it; locally use the one you have (npm i --no-save playwright).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const root = path.join(__dirname, '..');
+const shots = path.join(root, 'smoke-shots');
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.css': 'text/css',
+  '.png': 'image/png',
+};
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split('?')[0]);
+    const file = path.join(root, url === '/' ? 'index.html' : url);
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404);
+      return res.end('not found');
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+const failures = [];
+const check = (ok, what) => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + what);
+  if (!ok) failures.push(what);
+};
+
+function watch(page, label) {
+  page.on(
+    'pageerror',
+    e => failures.push(label + ' page error: ' + e.message) && console.log('FAIL page error', e.message)
+  );
+  page.on('console', m => {
+    if (m.type() === 'error') {
+      failures.push(label + ' console error: ' + m.text());
+      console.log('FAIL console error', m.text());
+    }
+  });
+  page.on('requestfailed', r => failures.push(label + ' request failed: ' + r.url()));
+  page.on('response', r => {
+    if (r.status() >= 400) failures.push(label + ' HTTP ' + r.status() + ': ' + r.url());
+  });
+}
+
+// run n simulation frames inside the page (fast and repeatable; the real loop keeps running too)
+const sim = (page, n) =>
+  page.evaluate(n => {
+    const g = window.__game;
+    for (let i = 0; i < n; i++) {
+      g.update(1 / 60);
+      g.render();
+    }
+  }, n);
+
+(async () => {
+  fs.mkdirSync(shots, { recursive: true });
+  const server = await serve();
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(page, 'game');
+
+  // ---- dev-test stage ----
+  await page.goto(base + 'index.html?stage=devtest');
+  await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 15000 });
+  let s = await page.evaluate(() => {
+    const g = window.__game;
+    return {
+      problems: g.dataProblems.filter(p => p.level === 'error'),
+      party: g.party.length,
+      enemies: g.ents.map(e => e.type).sort(),
+      props: g.props.length,
+      wave: g.wave,
+      wphase: g.wphase,
+    };
+  });
+  check(s.problems.length === 0, 'data check has no errors ' + JSON.stringify(s.problems.slice(0, 3)));
+  check(s.party >= 1, 'party is placed (' + s.party + ')');
+  check(s.enemies.length === 8, 'dev-test stage has one of each enemy: ' + s.enemies.join(', '));
+  check(s.props === 3, 'dev-test stage has a chest, a crate and a barrel (' + s.props + ')');
+  check(s.wave === 0 && s.wphase === 'build', 'starts in the build phase before wave 1');
+
+  // real input: move, look around, swing, block, open and close panels, perf overlay
+  await page.mouse.move(900, 300);
+  await page.keyboard.down('d');
+  await sim(page, 30);
+  await page.keyboard.up('d');
+  await page.mouse.down();
+  await sim(page, 20);
+  await page.mouse.up();
+  await sim(page, 30);
+  await page.keyboard.down(' ');
+  await sim(page, 10);
+  await page.keyboard.up(' ');
+  for (const k of ['Tab', 'Tab', 'k', 'k', 'q', 'q']) {
+    await page.keyboard.press(k);
+    await sim(page, 5);
+  }
+  await page.keyboard.press('Escape'); // closes whatever is open, or opens settings
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('F3');
+  await sim(page, 30);
+  s = await page.evaluate(() => window.__game.perf);
+  check(s.fps > 0 && s.zombies === 1 && s.enemies === 7, 'perf overlay reports numbers ' + JSON.stringify(s));
+  await page.screenshot({ path: path.join(shots, '1-devtest.png') });
+
+  // build a wall, cast spells and the cleric heal through the hooks
+  s = await page.evaluate(() => {
+    const g = window.__game,
+      m = g.ctrl;
+    const f = g.addFort('wall', 'wood', 13.5, 11.5, 0);
+    g.castSpell(m, 'firebolt', m.x + 3, m.y);
+    g.castSpell(m, 'fireball', m.x + 4, m.y + 1);
+    g.clerical(m);
+    return { forts: g.forts.length, fort: !!f };
+  });
+  check(s.forts >= 1, 'a wall can be built (' + s.forts + ' forts)');
+
+  // the scripted first wave: start it now (N) and let it play out
+  await page.keyboard.press('n');
+  await sim(page, 60 * 8);
+  s = await page.evaluate(() => {
+    const g = window.__game;
+    return { wave: g.wave, zombies: g.ents.filter(e => e.zombie).length, state: g.state, perf: g.perf };
+  });
+  check(s.wave === 1, 'wave 1 started (wave ' + s.wave + ')');
+  check(s.zombies > 0 || s.state === 'dead', 'zombies spawned (' + s.zombies + ')');
+  console.log('     dev-test frame times: ' + JSON.stringify(s.perf));
+  await page.screenshot({ path: path.join(shots, '2-devtest-wave.png') });
+
+  // the same seed gives the same game: pause the real loop, play 20 seconds twice, compare where everything is
+  const replay = () =>
+    page.evaluate(() => {
+      const g = window.__game;
+      g.paused = true;
+      g.startRun();
+      g.setWave(1);
+      for (let i = 0; i < 60 * 20; i++) g.update(1 / 60);
+      const out = g.ents.map(e => e.type + '@' + e.x.toFixed(3) + ',' + e.y.toFixed(3)).join(' ');
+      g.paused = false;
+      return out + ' | party ' + g.party.map(m => m.hp.toFixed(1)).join(',');
+    });
+  const run1 = await replay(),
+    run2 = await replay();
+  check(run1 === run2, 'the dev-test stage plays out the same way every time');
+
+  // ---- the other modes start and draw ----
+  for (const [m, label] of [
+    ['dungeon', 'forest'],
+    ['waves', 'zombie waves'],
+  ]) {
+    await page.evaluate(m => {
+      const g = window.__game;
+      g.setMode(m);
+      g.startRun();
+    }, m);
+    await sim(page, 60);
+    check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
+  }
+  await page.evaluate(() => {
+    const g = window.__game;
+    g.setMode('dungeon');
+    g.startRun();
+    g.setDepth(1);
+  });
+  await sim(page, 60);
+  check((await page.evaluate(() => window.__game.depth)) === 1, 'dungeon floor 1 builds and runs');
+  await page.screenshot({ path: path.join(shots, '3-floor1.png') });
+
+  // ---- editor ----
+  const ed = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(ed, 'editor');
+  await ed.goto(base + 'editor.html');
+  await ed.waitForSelector('#forms *', { timeout: 15000 });
+  for (const tab of ['assets', 'maps', 'anims', 'json', 'stats']) {
+    await ed.click('nav button[data-tab="' + tab + '"]');
+    await ed.waitForTimeout(150);
+  }
+  await ed.click('#check');
+  const report = await ed.textContent('#problems');
+  check(/No problems found/.test(report), 'editor Check finds no problems: ' + report.slice(0, 120));
+  await ed.screenshot({ path: path.join(shots, '4-editor.png') });
+
+  await browser.close();
+  server.close();
+  const unique = [...new Set(failures)];
+  console.log(unique.length ? '\n' + unique.length + ' failures:\n' + unique.join('\n') : '\nsmoke test passed');
+  process.exit(unique.length ? 1 : 0);
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

@@ -1,0 +1,2679 @@
+{
+  "description": "Every tunable number and list. Names and descriptions of classes come from the Game Notes doc. All numbers and kits are placeholders to tune in the editor. The editor saves overrides to localStorage; the game merges them over these defaults.",
+  "type": "object",
+  "properties": {
+    "classes": {
+      "description": "Playable classes. form: the one sword form this class uses. items: starting items, \"id\" or \"id xN\". skills: the class skill tree, \"stat +amount xRanks\" (hp, stamina, mana, ink, speed, damage %, armor %, manaRegen %, staminaRegen %); common stat increases only for now.",
+      "type": "object",
+      "properties": {
+        "knight": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills"
+          ],
+          "additionalProperties": false
+        },
+        "mage": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills"
+          ],
+          "additionalProperties": false
+        },
+        "cleric": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills"
+          ],
+          "additionalProperties": false
+        },
+        "darkpriest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills"
+          ],
+          "additionalProperties": false
+        },
+        "barbarian": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills"
+          ],
+          "additionalProperties": false
+        },
+        "carpenter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["knight", "mage", "cleric", "darkpriest", "barbarian", "carpenter"],
+      "additionalProperties": false
+    },
+    "items": {
+      "description": "Items. Grid sizes are placeholders except the sword (2x5, from Game Notes).",
+      "type": "object",
+      "properties": {
+        "iron_sword": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "morning_star": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "two_handed_axe": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "one_handed_axe": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "tome": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "torch": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "light": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "light", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "bandage": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "heal", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "health_potion": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "heal", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "knight_gear": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "armor", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "mage_robes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "armor", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "cleric_robes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "armor", "w", "h", "color"],
+          "additionalProperties": false
+        },
+        "dark_priest_robes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "armor", "w", "h", "color"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "iron_sword",
+        "morning_star",
+        "two_handed_axe",
+        "one_handed_axe",
+        "tome",
+        "torch",
+        "bandage",
+        "health_potion",
+        "knight_gear",
+        "mage_robes",
+        "cleric_robes",
+        "dark_priest_robes"
+      ],
+      "additionalProperties": false
+    },
+    "props": {
+      "description": "Containers in the world. Each has its own inventory grid. Names are generic placeholders.",
+      "type": "object",
+      "properties": {
+        "chest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "lootRolls": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "w", "h", "color", "lootRolls"],
+          "additionalProperties": false
+        },
+        "crate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "lootRolls": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "w", "h", "color", "lootRolls"],
+          "additionalProperties": false
+        },
+        "barrel": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "lootRolls": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "w", "h", "color", "lootRolls"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["chest", "crate", "barrel"],
+      "additionalProperties": false
+    },
+    "loot": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "string"
+        },
+        "propsPerRoom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "emptyChance": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["table", "propsPerRoom", "emptyChance"],
+      "additionalProperties": false
+    },
+    "unarmed": {
+      "type": "object",
+      "properties": {
+        "damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reach": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staminaCost": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["damage", "speed", "reach", "staminaCost"],
+      "additionalProperties": false
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["width", "height"],
+      "additionalProperties": false
+    },
+    "vision": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["base"],
+      "additionalProperties": false
+    },
+    "controls": {
+      "description": "Defaults for the player settings (Esc in game). Scroll up turns clockwise.",
+      "type": "object",
+      "properties": {
+        "wheelDegreesPerNotch": {
+          "type": "number",
+          "minimum": 0
+        },
+        "turnSmoothing": {
+          "description": "0 = instant, 0.95 = very heavy (like a stabilizer).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.99
+        },
+        "altMode": {
+          "description": "hold: hold the facing key to turn with the wheel. toggle: press it to switch.",
+          "type": "string",
+          "enum": ["hold", "toggle"]
+        }
+      },
+      "required": ["wheelDegreesPerNotch", "turnSmoothing", "altMode"],
+      "additionalProperties": false
+    },
+    "sword": {
+      "type": "object",
+      "properties": {
+        "minVelocity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staminaRegen": {
+          "type": "number",
+          "minimum": 0
+        },
+        "windup": {
+          "type": "number",
+          "minimum": 0
+        },
+        "recover": {
+          "type": "number",
+          "minimum": 0
+        },
+        "blockCostPerDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wrongGuardDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "parryWindow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "parryStun": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "minVelocity",
+        "staminaRegen",
+        "windup",
+        "recover",
+        "blockCostPerDamage",
+        "wrongGuardDamage",
+        "parryWindow",
+        "parryStun"
+      ],
+      "additionalProperties": false
+    },
+    "forms": {
+      "type": "object",
+      "properties": {
+        "attack": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxStamina": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "damage", "speed", "blockCost", "maxStamina"],
+          "additionalProperties": false
+        },
+        "defense": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxStamina": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "damage", "speed", "blockCost", "maxStamina"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["attack", "defense"],
+      "additionalProperties": false
+    },
+    "spells": {
+      "type": "object",
+      "properties": {
+        "manaRegen": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slots": {
+          "description": "Spells on the radial bar (Q). Any more known spells go to spell memory.",
+          "type": "number",
+          "minimum": 0
+        },
+        "water": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "mana", "damage", "slow", "slowTime", "speed"],
+          "additionalProperties": false
+        },
+        "air": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "mana", "damage", "knockback", "speed"],
+          "additionalProperties": false
+        },
+        "fireball": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "mana", "damage", "radius", "burnTime", "speed"],
+          "additionalProperties": false
+        },
+        "firebolt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "mana", "damage", "burnTime", "speed"],
+          "additionalProperties": false
+        },
+        "firewall": {
+          "description": "Hold Magic, then hold left click and drag to lay a static wall of fire. Passable. Costs manaPerTile for each tile of length laid, lasts duration seconds.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerTile": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "mana",
+            "manaPerTile",
+            "duration",
+            "damagePerSecond",
+            "burnTime",
+            "maxRange",
+            "speed"
+          ],
+          "additionalProperties": false
+        },
+        "earth": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "mana", "damage", "stun", "speed"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["manaRegen", "slots", "water", "air", "fireball", "firebolt", "firewall", "earth"],
+      "additionalProperties": false
+    },
+    "glyphs": {
+      "type": "object",
+      "properties": {
+        "inkRegen": {
+          "type": "number",
+          "minimum": 0
+        },
+        "light": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadMultiplier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
+          "additionalProperties": false
+        },
+        "dark": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "drain": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana", "ink", "damage", "drain", "speed"],
+          "additionalProperties": false
+        },
+        "burst": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerHit": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana", "ink", "damagePerHit", "radius"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["inkRegen", "light", "dark", "burst"],
+      "additionalProperties": false
+    },
+    "clerical": {
+      "type": "object",
+      "properties": {
+        "mana": {
+          "type": "number",
+          "minimum": 0
+        },
+        "heal": {
+          "type": "number",
+          "minimum": 0
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "undeadDamage": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["mana", "heal", "radius", "undeadDamage"],
+      "additionalProperties": false
+    },
+    "enemies": {
+      "description": "Enemies. Ranged enemies shoot bolt: arrow, or a spell element (water, air, fire, earth) which applies that element's effect. Tuned 2026-12-18 to the designer's targets: a zombie takes about 3 barbarian hits, 5 knight hits, 6 firebolts (at full stamina).",
+      "type": "object",
+      "properties": {
+        "grunt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "undead": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "brute": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "archer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "skeleton": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "skeleton_archer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "skeleton_mage": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "zombie": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["grunt", "undead", "brute", "archer", "skeleton", "skeleton_archer", "skeleton_mage", "zombie"],
+      "additionalProperties": false
+    },
+    "levels": {
+      "description": "XP from kills (enemy hp x xpPerEnemyHp, zombies x zombieXp), shared by the party. Each level gives skill points.",
+      "type": "object",
+      "properties": {
+        "maxLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpFirst": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpGrowth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pointsPerLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpPerEnemyHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "zombieXp": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["maxLevel", "xpFirst", "xpGrowth", "pointsPerLevel", "xpPerEnemyHp", "zombieXp"],
+      "additionalProperties": false
+    },
+    "floors": {
+      "type": "object",
+      "properties": {
+        "enemyScalingPerFloor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxEnemiesPerRoom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "forestEnemies": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mix": {
+          "description": "Enemy id x weight, for example \"skeleton x3, brute x1\".",
+          "type": "string"
+        },
+        "strong": {
+          "description": "These enemy ids only spawn from strongFromFloor down.",
+          "type": "string"
+        },
+        "strongFromFloor": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies", "mix", "strong", "strongFromFloor"],
+      "additionalProperties": false
+    },
+    "waves": {
+      "description": "Zombie waves mode. Wave n has firstWave x growth^(n-1) zombies, up to maxPerWave.",
+      "type": "object",
+      "properties": {
+        "mapSize": {
+          "type": "number",
+          "minimum": 0
+        },
+        "treeDensity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "firstWave": {
+          "type": "number",
+          "minimum": 0
+        },
+        "growth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxPerWave": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxAlive": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spawnPerSecond": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spawnSecondsMax": {
+          "type": "number",
+          "minimum": 0
+        },
+        "intermission": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hpPerWave": {
+          "type": "number",
+          "minimum": 0
+        },
+        "healBetweenWaves": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rewardWood": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rewardWoodPerWave": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rewardIron": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rewardIronPerWave": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mapSize",
+        "treeDensity",
+        "clearRadius",
+        "firstWave",
+        "growth",
+        "maxPerWave",
+        "maxAlive",
+        "spawnPerSecond",
+        "spawnSecondsMax",
+        "intermission",
+        "hpPerWave",
+        "healBetweenWaves",
+        "rewardWood",
+        "rewardWoodPerWave",
+        "rewardIron",
+        "rewardIronPerWave"
+      ],
+      "additionalProperties": false
+    },
+    "resources": {
+      "description": "Wood comes from cutting trees (melee swings) and wave rewards; iron from wave rewards. Cut trees never regrow: plant seeds (P).",
+      "type": "object",
+      "properties": {
+        "startWood": {
+          "type": "number",
+          "minimum": 0
+        },
+        "startIron": {
+          "type": "number",
+          "minimum": 0
+        },
+        "startSeeds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "treeHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "woodPerTree": {
+          "type": "number",
+          "minimum": 0
+        },
+        "seedsMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "seedsMax": {
+          "type": "number",
+          "minimum": 0
+        },
+        "saplingGrowSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "startWood",
+        "startIron",
+        "startSeeds",
+        "treeHp",
+        "woodPerTree",
+        "seedsMin",
+        "seedsMax",
+        "saplingGrowSeconds"
+      ],
+      "additionalProperties": false
+    },
+    "build": {
+      "description": "Fortifications (build mode). Iron costs iron and is stronger. Lengths and thickness in tiles, height in px.",
+      "type": "object",
+      "properties": {
+        "range": {
+          "type": "number",
+          "minimum": 0
+        },
+        "refund": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxOverlap": {
+          "description": "How much a new piece may overlap existing pieces (0-1).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pathCostPerHp": {
+          "description": "How hard zombies try to walk around a piece instead of breaking it.",
+          "type": "number",
+          "minimum": 0
+        },
+        "rotateStepFree": {
+          "type": "number",
+          "minimum": 0
+        },
+        "barricade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "woodHp",
+            "ironCost",
+            "ironHp",
+            "blocksParty",
+            "blocksShots"
+          ],
+          "additionalProperties": false
+        },
+        "door": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "woodHp",
+            "ironCost",
+            "ironHp",
+            "blocksParty",
+            "blocksShots"
+          ],
+          "additionalProperties": false
+        },
+        "wall": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "woodHp",
+            "ironCost",
+            "ironHp",
+            "blocksParty",
+            "blocksShots"
+          ],
+          "additionalProperties": false
+        },
+        "ballista": {
+          "description": "Magical ballista: costs wood AND iron AND mana (taken from the party's mana), then fires by itself at the nearest enemy in range.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "ironCost",
+            "manaCost",
+            "hp",
+            "range",
+            "reload",
+            "damage",
+            "boltSpeed",
+            "pierce",
+            "blocksParty",
+            "blocksShots",
+            "color"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "range",
+        "refund",
+        "maxOverlap",
+        "pathCostPerHp",
+        "rotateStepFree",
+        "barricade",
+        "door",
+        "wall",
+        "ballista"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "classes",
+    "items",
+    "props",
+    "loot",
+    "unarmed",
+    "inventory",
+    "vision",
+    "controls",
+    "sword",
+    "forms",
+    "spells",
+    "glyphs",
+    "clerical",
+    "enemies",
+    "levels",
+    "floors",
+    "waves",
+    "resources",
+    "build"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WhiskeyTunnels game data (data/defaults.json)"
+}

@@ -1,183 +1,474 @@
 // Spells, fire zones, glyph spellbook and burst glyph.
 // ---------- magic ----------
-function castSpell(m, id, tx, ty){
-  const s = SP[id]; if (!s) return false;
-  if (!m.c.spells) { if (m === ctrl) say(m, 'This class has no spells', '#8c8578'); return false; }
-  if (m.mana < s.mana) { if (m === ctrl) say(m, 'Not enough mana', '#8c8578'); return false; }
+function castSpell(m, id, tx, ty) {
+  const s = SP[id];
+  if (!s) return false;
+  if (!m.c.spells) {
+    if (m === ctrl) say(m, 'This class has no spells', '#8c8578');
+    return false;
+  }
+  if (m.mana < s.mana) {
+    if (m === ctrl) say(m, 'Not enough mana', '#8c8578');
+    return false;
+  }
   if (s.manaPerTile) return false;
   m.mana -= s.mana;
-  const a = Math.atan2(ty - m.y, tx - m.x), el = spellEl(id);
+  const a = Math.atan2(ty - m.y, tx - m.x),
+    el = spellEl(id);
   if (s.manaPerTile) return false; // firewall is laid with the mouse (layFire), not cast
-  projs.push({ x: m.x + Math.cos(a) * .4, y: m.y + Math.sin(a) * .4, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, team: 'party', kind: el, spell: id, dmg: s.damage, burn: s.burnTime, aoe: s.radius || 0, life: SPELL_LIFE, r: s.radius ? .26 : el === 'fire' ? .14 : .18, src: m });
+  projs.push({
+    x: m.x + Math.cos(a) * 0.4,
+    y: m.y + Math.sin(a) * 0.4,
+    vx: Math.cos(a) * s.speed,
+    vy: Math.sin(a) * s.speed,
+    team: 'party',
+    kind: el,
+    spell: id,
+    dmg: s.damage,
+    burn: s.burnTime,
+    aoe: s.radius || 0,
+    life: SPELL_LIFE,
+    r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
+    src: m,
+  });
   return true;
 }
 // fireball: bursts on whatever it hits, hurting everything around
-function explode(p){
-  if (p.done) return; p.done = true;
-  fx.push({ kind: 'ring', x: p.x, y: p.y, r: p.aoe, t: .5, c: ELCOL.fire }); fx.push({ kind: 'puff', x: p.x, y: p.y, t: .5, c: ELCOL.fire });
-  for (const e of ents) { if (e.hp <= 0) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d > p.aoe + e.r) continue; damage(e, p.dmg * (1 - .5 * d / p.aoe), p, { col: ELCOL.fire, kb: 4 }); e.burn = p.burn || 0; }
+function explode(p) {
+  if (p.done) return;
+  p.done = true;
+  fx.push({ kind: 'ring', x: p.x, y: p.y, r: p.aoe, t: 0.5, c: ELCOL.fire });
+  fx.push({ kind: 'puff', x: p.x, y: p.y, t: 0.5, c: ELCOL.fire });
+  for (const e of ents) {
+    if (e.hp <= 0) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d > p.aoe + e.r) continue;
+    damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, { col: ELCOL.fire, kb: 4 });
+    e.burn = p.burn || 0;
+  }
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
 let fireLay = null;
-function layFire(m, dt){
-  const s = SP.firewall; if (!s) return;
-  if (!fireLay) { fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null }; zones.push(fireLay); }
-  let x = mouse.x, y = mouse.y; const d0 = Math.hypot(x - m.x, y - m.y);
-  if (d0 > s.maxRange) { x = m.x + (x - m.x) / d0 * s.maxRange; y = m.y + (y - m.y) / d0 * s.maxRange; }
+function layFire(m, dt) {
+  const s = SP.firewall;
+  if (!s) return;
+  if (!fireLay) {
+    fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null };
+    zones.push(fireLay);
+  }
+  let x = mouse.x,
+    y = mouse.y;
+  const d0 = Math.hypot(x - m.x, y - m.y);
+  if (d0 > s.maxRange) {
+    x = m.x + ((x - m.x) / d0) * s.maxRange;
+    y = m.y + ((y - m.y) / d0) * s.maxRange;
+  }
   if (solidAt(x, y)) return;
   const L = fireLay.last;
-  if (!L) { if (m.mana < s.manaPerTile * .34) { say(m, 'Not enough mana', '#8c8578'); return; } m.mana -= s.manaPerTile * .34; fireLay.pts.push({ x, y, t: s.duration }); fireLay.last = { x, y }; return; }
-  const d = Math.hypot(x - L.x, y - L.y), step = .34;
+  if (!L) {
+    if (m.mana < s.manaPerTile * 0.34) {
+      say(m, 'Not enough mana', '#8c8578');
+      return;
+    }
+    m.mana -= s.manaPerTile * 0.34;
+    fireLay.pts.push({ x, y, t: s.duration });
+    fireLay.last = { x, y };
+    return;
+  }
+  const d = Math.hypot(x - L.x, y - L.y),
+    step = 0.34;
   for (let k = step; k <= d; k += step) {
-    const cost = s.manaPerTile * step; if (m.mana < cost) { say(m, 'Out of mana', '#8c8578', .5); return; }
-    m.mana -= cost; const px = L.x + (x - L.x) * k / d, py = L.y + (y - L.y) * k / d;
-    fireLay.pts.push({ x: px, y: py, t: s.duration }); fireLay.last = { x: px, y: py };
+    const cost = s.manaPerTile * step;
+    if (m.mana < cost) {
+      say(m, 'Out of mana', '#8c8578', 0.5);
+      return;
+    }
+    m.mana -= cost;
+    const px = L.x + ((x - L.x) * k) / d,
+      py = L.y + ((y - L.y) * k) / d;
+    fireLay.pts.push({ x: px, y: py, t: s.duration });
+    fireLay.last = { x: px, y: py };
   }
 }
-function updateZones(dt){
+function updateZones(dt) {
   for (const z of zones) {
     for (const p of z.pts) p.t -= dt;
     z.pts = z.pts.filter(p => p.t > 0);
-    z.tick -= dt; if (z.tick > 0 || !z.pts.length) continue; z.tick = .5;
-    const cells = new Map(); for (const p of z.pts) { const i = Math.floor(p.y) * MW + Math.floor(p.x); (cells.get(i) || cells.set(i, []).get(i)).push(p); }
+    z.tick -= dt;
+    if (z.tick > 0 || !z.pts.length) continue;
+    z.tick = 0.5;
+    const cells = new Map();
+    for (const p of z.pts) {
+      const i = Math.floor(p.y) * MW + Math.floor(p.x);
+      (cells.get(i) || cells.set(i, []).get(i)).push(p);
+    }
     for (const e of ents) {
-      if (e.hp <= 0) continue; const tx = Math.floor(e.x), ty = Math.floor(e.y); let hit = false;
-      for (let yy = ty - 1; yy <= ty + 1 && !hit; yy++) for (let xx = tx - 1; xx <= tx + 1 && !hit; xx++) { const L = cells.get(yy * MW + xx); if (L) for (const p of L) if (Math.hypot(p.x - e.x, p.y - e.y) < .3 + e.r) { hit = true; break; } }
-      if (hit) { damage(e, z.s.damagePerSecond * .5, { x: e.x - Math.cos(e.face), y: e.y - Math.sin(e.face) }, { col: ELCOL.fire, kb: 0 }); e.burn = Math.max(e.burn || 0, z.s.burnTime); }
+      if (e.hp <= 0) continue;
+      const tx = Math.floor(e.x),
+        ty = Math.floor(e.y);
+      let hit = false;
+      for (let yy = ty - 1; yy <= ty + 1 && !hit; yy++)
+        for (let xx = tx - 1; xx <= tx + 1 && !hit; xx++) {
+          const L = cells.get(yy * MW + xx);
+          if (L)
+            for (const p of L)
+              if (Math.hypot(p.x - e.x, p.y - e.y) < 0.3 + e.r) {
+                hit = true;
+                break;
+              }
+        }
+      if (hit) {
+        damage(
+          e,
+          z.s.damagePerSecond * 0.5,
+          { x: e.x - Math.cos(e.face), y: e.y - Math.sin(e.face) },
+          { col: ELCOL.fire, kb: 0 }
+        );
+        e.burn = Math.max(e.burn || 0, z.s.burnTime);
+      }
     }
   }
   zones = zones.filter(z => z.pts.length || z === fireLay);
 }
-function drawZones(){
+function drawZones() {
   const f = Math.floor(time * 10);
-  for (const z of zones) z.pts.forEach((p, i) => {
-    if (drawSprite('object.fx.firewall', p.x, p.y, -i * .13, false, Math.min(1, p.t))) return;
-    const q = toScreen(p.x, p.y), h = 10 + ((i * 7 + f) % 4) * 5; ctx.globalAlpha = Math.min(1, p.t);
-    ctx.fillStyle = '#ff8a3d'; ctx.fillRect(q.x - 6, q.y - h, 12, h); ctx.fillStyle = '#f3c76a'; ctx.fillRect(q.x - 2, q.y - h * .6, 4, h * .6);
-  });
+  for (const z of zones)
+    z.pts.forEach((p, i) => {
+      if (drawSprite('object.fx.firewall', p.x, p.y, -i * 0.13, false, Math.min(1, p.t))) return;
+      const q = toScreen(p.x, p.y),
+        h = 10 + ((i * 7 + f) % 4) * 5;
+      ctx.globalAlpha = Math.min(1, p.t);
+      ctx.fillStyle = '#ff8a3d';
+      ctx.fillRect(q.x - 6, q.y - h, 12, h);
+      ctx.fillStyle = '#f3c76a';
+      ctx.fillRect(q.x - 2, q.y - h * 0.6, 4, h * 0.6);
+    });
   ctx.globalAlpha = 1;
 }
 const SPELL_LIFE = 1.4;
 const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.face) * d });
 // hold C: a long, thin path preview along your facing; the scroll wheel turns it; release to cast
 let aiming = false;
-function drawSpellPreview(){
+function drawSpellPreview() {
   if (!aiming || !ctrl || !ctrl.c.spells) return;
-  const id = curSpell(), s = SP[id], el = spellEl(id), m = ctrl, col = ELCOL[el];
-  if (s.manaPerTile) { // firewall: show how far you can lay it, and the cursor
-    const pts = []; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; pts.push(toScreen(m.x + Math.cos(a) * s.maxRange, m.y + Math.sin(a) * s.maxRange)); }
-    ctx.setLineDash([8, 6]); ctx.lineWidth = 2; poly(pts, null, col); ctx.setLineDash([]); ctx.lineWidth = 1;
-    ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(s.name.toUpperCase() + ': HOLD LEFT CLICK AND DRAG  ' + s.manaPerTile + ' MP / TILE', mouse.sx, mouse.sy - 18); return;
+  const id = curSpell(),
+    s = SP[id],
+    el = spellEl(id),
+    m = ctrl,
+    col = ELCOL[el];
+  if (s.manaPerTile) {
+    // firewall: show how far you can lay it, and the cursor
+    const pts = [];
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * 6.283;
+      pts.push(toScreen(m.x + Math.cos(a) * s.maxRange, m.y + Math.sin(a) * s.maxRange));
+    }
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 2;
+    poly(pts, null, col);
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = col;
+    ctx.fillText(
+      s.name.toUpperCase() + ': HOLD LEFT CLICK AND DRAG  ' + s.manaPerTile + ' MP / TILE',
+      mouse.sx,
+      mouse.sy - 18
+    );
+    return;
   }
   const range = s.speed * SPELL_LIFE;
   let end = range;
-  for (let d = .4; d < range; d += .1) if (solidAt(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d)) { end = d; break; }
-  const z = 18, a = toScreen(m.x + Math.cos(m.face) * .4, m.y + Math.sin(m.face) * .4), b = toScreen(m.x + Math.cos(m.face) * end, m.y + Math.sin(m.face) * end);
-  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a.x, a.y - z); ctx.lineTo(b.x, b.y - z); ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y - z); ctx.lineTo(b.x, b.y - z); ctx.stroke(); ctx.lineWidth = 1;
-  ctx.fillStyle = col; for (let d = 1; d < end; d += 1) { const p = toScreen(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d); ctx.fillRect(p.x - 2, p.y - z - 2, 4, 4); }
-  ctx.fillRect(b.x - 6, b.y - z - 6, 12, 12); ctx.fillStyle = '#000'; ctx.fillRect(b.x - 2, b.y - z - 2, 4, 4);
-  ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText((s.name || id).toUpperCase() + ' ' + s.mana + ' MP', b.x, b.y - z - 12);
-  if (s.radius) { const pts = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; pts.push(toScreen(m.x + Math.cos(m.face) * end + Math.cos(a) * s.radius, m.y + Math.sin(m.face) * end + Math.sin(a) * s.radius)); } ctx.lineWidth = 2; poly(pts, null, col); ctx.lineWidth = 1; }
+  for (let d = 0.4; d < range; d += 0.1)
+    if (solidAt(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d)) {
+      end = d;
+      break;
+    }
+  const z = 18,
+    a = toScreen(m.x + Math.cos(m.face) * 0.4, m.y + Math.sin(m.face) * 0.4),
+    b = toScreen(m.x + Math.cos(m.face) * end, m.y + Math.sin(m.face) * end);
+  ctx.strokeStyle = 'rgba(0,0,0,.6)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y - z);
+  ctx.lineTo(b.x, b.y - z);
+  ctx.stroke();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y - z);
+  ctx.lineTo(b.x, b.y - z);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.fillStyle = col;
+  for (let d = 1; d < end; d += 1) {
+    const p = toScreen(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d);
+    ctx.fillRect(p.x - 2, p.y - z - 2, 4, 4);
+  }
+  ctx.fillRect(b.x - 6, b.y - z - 6, 12, 12);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(b.x - 2, b.y - z - 2, 4, 4);
+  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = col;
+  ctx.fillText((s.name || id).toUpperCase() + ' ' + s.mana + ' MP', b.x, b.y - z - 12);
+  if (s.radius) {
+    const pts = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * 6.283;
+      pts.push(
+        toScreen(
+          m.x + Math.cos(m.face) * end + Math.cos(a) * s.radius,
+          m.y + Math.sin(m.face) * end + Math.sin(a) * s.radius
+        )
+      );
+    }
+    ctx.lineWidth = 2;
+    poly(pts, null, col);
+    ctx.lineWidth = 1;
+  }
 }
-function castLight(m, x, y, scale){
+function castLight(m, x, y, scale) {
   const g = GL.light;
   const R = g.radius * scale;
-  fx.push({ kind: 'ring', x, y, r: R, t: .45, c: ELCOL.light });
-  for (const e of ents) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r) { damage(e, g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1), { x, y }, { col: ELCOL.light, kb: 3 }); e.stunT = Math.max(e.stunT, g.stun); e.st = 'stun'; e.t = g.stun; }
+  fx.push({ kind: 'ring', x, y, r: R, t: 0.45, c: ELCOL.light });
+  for (const e of ents)
+    if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r) {
+      damage(e, g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1), { x, y }, { col: ELCOL.light, kb: 3 });
+      e.stunT = Math.max(e.stunT, g.stun);
+      e.st = 'stun';
+      e.t = g.stun;
+    }
 }
-function castGlyph(m, shape){
+function castGlyph(m, shape) {
   if (!shape) return;
-  if (!m.c.glyphs) { say(m, 'This class has no glyphs', '#8c8578'); return; }
+  if (!m.c.glyphs) {
+    say(m, 'This class has no glyphs', '#8c8578');
+    return;
+  }
   const g = GL[shape.el];
-  if (m.mana < g.mana || m.ink < g.ink) { say(m, 'Not enough mana or ink', '#8c8578'); return; }
-  m.mana -= g.mana; m.ink -= g.ink;
-  say(m, (shape.el === 'light' ? 'Light' : 'Dark') + ' glyph ' + Math.round(shape.scale * 100) + '%', ELCOL[shape.el], 1);
+  if (m.mana < g.mana || m.ink < g.ink) {
+    say(m, 'Not enough mana or ink', '#8c8578');
+    return;
+  }
+  m.mana -= g.mana;
+  m.ink -= g.ink;
+  say(
+    m,
+    (shape.el === 'light' ? 'Light' : 'Dark') + ' glyph ' + Math.round(shape.scale * 100) + '%',
+    ELCOL[shape.el],
+    1
+  );
   if (shape.el === 'light') castLight(m, shape.cx, shape.cy, shape.scale);
   else {
     const a = Math.atan2(shape.ey - m.y, shape.ex - m.x);
-    projs.push({ x: m.x, y: m.y, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, team: 'party', kind: 'dark', dmg: g.damage * shape.scale, life: 1.4, r: .2, src: m });
+    projs.push({
+      x: m.x,
+      y: m.y,
+      vx: Math.cos(a) * g.speed,
+      vy: Math.sin(a) * g.speed,
+      team: 'party',
+      kind: 'dark',
+      dmg: g.damage * shape.scale,
+      life: 1.4,
+      r: 0.2,
+      src: m,
+    });
   }
 }
-function clerical(m){
-  if (!m.c.clerical) { if (m === ctrl) say(m, 'This class has no clerical magic', '#8c8578'); return false; }
-  if (m.mana < CR.mana) { if (m === ctrl) say(m, 'Not enough mana', '#8c8578'); return false; }
+function clerical(m) {
+  if (!m.c.clerical) {
+    if (m === ctrl) say(m, 'This class has no clerical magic', '#8c8578');
+    return false;
+  }
+  if (m.mana < CR.mana) {
+    if (m === ctrl) say(m, 'Not enough mana', '#8c8578');
+    return false;
+  }
   m.mana -= CR.mana;
-  fx.push({ kind: 'ring', x: m.x, y: m.y, r: CR.radius, t: .5, c: '#7ee07e' });
-  for (const p of party) if (Math.hypot(p.x - m.x, p.y - m.y) < CR.radius) { const h = Math.min(CR.heal, p.maxhp - p.hp); p.hp += h; if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.3, s: '+' + Math.round(h), c: '#7ee07e', t: .8 }); }
-  for (const e of ents) if (e.hp > 0 && e.b.undead && Math.hypot(e.x - m.x, e.y - m.y) < CR.radius) damage(e, CR.undeadDamage, m, { col: '#7ee07e', kb: 3 });
+  fx.push({ kind: 'ring', x: m.x, y: m.y, r: CR.radius, t: 0.5, c: '#7ee07e' });
+  for (const p of party)
+    if (Math.hypot(p.x - m.x, p.y - m.y) < CR.radius) {
+      const h = Math.min(CR.heal, p.maxhp - p.hp);
+      p.hp += h;
+      if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.3, s: '+' + Math.round(h), c: '#7ee07e', t: 0.8 });
+    }
+  for (const e of ents)
+    if (e.hp > 0 && e.b.undead && Math.hypot(e.x - m.x, e.y - m.y) < CR.radius)
+      damage(e, CR.undeadDamage, m, { col: '#7ee07e', kb: 3 });
   return true;
 }
 // glyph recognition: closed shape = light, open stroke = dark. Size on the page sets strength.
-function classify(strokes, pageDiag){
-  const raw = strokes.reduce((a, b) => b.length > a.length ? b : a, []);
+function classify(strokes, pageDiag) {
+  const raw = strokes.reduce((a, b) => (b.length > a.length ? b : a), []);
   if (raw.length < 6) return null;
-  let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9, L = 0;
-  for (let i = 0; i < raw.length; i++) { const p = raw[i]; minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); miny = Math.min(miny, p.y); maxy = Math.max(maxy, p.y); if (i) L += Math.hypot(p.x - raw[i - 1].x, p.y - raw[i - 1].y); }
-  const diag = Math.hypot(maxx - minx, maxy - miny); if (diag < 25) return null;
-  const s = raw[0], e = raw[raw.length - 1], gap = Math.hypot(e.x - s.x, e.y - s.y);
-  const closed = gap < diag * .3 && L > diag * 1.6;
-  return { el: closed ? 'light' : 'dark', scale: clamp(diag / (pageDiag * .5), .6, 1.6) };
+  let minx = 1e9,
+    miny = 1e9,
+    maxx = -1e9,
+    maxy = -1e9,
+    L = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const p = raw[i];
+    minx = Math.min(minx, p.x);
+    maxx = Math.max(maxx, p.x);
+    miny = Math.min(miny, p.y);
+    maxy = Math.max(maxy, p.y);
+    if (i) L += Math.hypot(p.x - raw[i - 1].x, p.y - raw[i - 1].y);
+  }
+  const diag = Math.hypot(maxx - minx, maxy - miny);
+  if (diag < 25) return null;
+  const s = raw[0],
+    e = raw[raw.length - 1],
+    gap = Math.hypot(e.x - s.x, e.y - s.y);
+  const closed = gap < diag * 0.3 && L > diag * 1.6;
+  return { el: closed ? 'light' : 'dark', scale: clamp(diag / (pageDiag * 0.5), 0.6, 1.6) };
 }
-function aimShape(m, shape){ const f = front(m, 2.6); return Object.assign(shape, { cx: f.x, cy: f.y, ex: m.x + Math.cos(m.face) * 6, ey: m.y + Math.sin(m.face) * 6 }); }
+function aimShape(m, shape) {
+  const f = front(m, 2.6);
+  return Object.assign(shape, { cx: f.x, cy: f.y, ex: m.x + Math.cos(m.face) * 6, ey: m.y + Math.sin(m.face) * 6 });
+}
 // ---------- spellbook (hold G) ----------
 let book = null;
-function bookLayout(){ const w = Math.min(640, VW - 40), h = Math.min(380, VH - 120), x = (VW - w) / 2, y = (VH - h) / 2 + 20; return { x, y, w, h, px: x + w / 2 + 14, py: y + 30, pw: w / 2 - 34, ph: h - 60 }; }
-function openBook(){
-  if (!ctrl.c.glyphs) { say(ctrl, 'This class has no glyphs', '#8c8578'); return; }
+function bookLayout() {
+  const w = Math.min(640, VW - 40),
+    h = Math.min(380, VH - 120),
+    x = (VW - w) / 2,
+    y = (VH - h) / 2 + 20;
+  return { x, y, w, h, px: x + w / 2 + 14, py: y + 30, pw: w / 2 - 34, ph: h - 60 };
+}
+function openBook() {
+  if (!ctrl.c.glyphs) {
+    say(ctrl, 'This class has no glyphs', '#8c8578');
+    return;
+  }
   book = { strokes: [], cur: null };
 }
-function closeBook(cast){
+function closeBook(cast) {
   if (!book) return;
-  const L = bookLayout(), shape = cast ? classify(book.strokes, Math.hypot(L.pw, L.ph)) : null;
+  const L = bookLayout(),
+    shape = cast ? classify(book.strokes, Math.hypot(L.pw, L.ph)) : null;
   book = null;
-  if (cast) { if (shape) castGlyph(ctrl, aimShape(ctrl, shape)); else say(ctrl, 'No glyph drawn', '#8c8578'); }
+  if (cast) {
+    if (shape) castGlyph(ctrl, aimShape(ctrl, shape));
+    else say(ctrl, 'No glyph drawn', '#8c8578');
+  }
 }
-function inPage(L, x, y){ return x >= L.px && x < L.px + L.pw && y >= L.py && y < L.py + L.ph; }
-function drawBook(){
+function inPage(L, x, y) {
+  return x >= L.px && x < L.px + L.pw && y >= L.py && y < L.py + L.ph;
+}
+function drawBook() {
   if (!book) return;
-  const L = bookLayout(), m = ctrl;
-  ctx.fillStyle = '#000'; ctx.fillRect(L.x + 10, L.y + 10, L.w, L.h);
-  ctx.fillStyle = '#3d2c1b'; ctx.fillRect(L.x - 10, L.y - 10, L.w + 20, L.h + 20); // cover
-  ctx.fillStyle = '#d8d0b8'; ctx.fillRect(L.x, L.y, L.w / 2 - 2, L.h); ctx.fillStyle = '#e8e2d0'; ctx.fillRect(L.x + L.w / 2 + 2, L.y, L.w / 2 - 2, L.h);
-  ctx.fillStyle = '#000'; ctx.fillRect(L.x + L.w / 2 - 2, L.y, 4, L.h);
-  ctx.fillStyle = '#1a1408'; ctx.textAlign = 'left'; ctx.font = 'bold 18px "Courier New",monospace'; ctx.fillText('SPELLBOOK', L.x + 18, L.y + 32);
+  const L = bookLayout(),
+    m = ctrl;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(L.x + 10, L.y + 10, L.w, L.h);
+  ctx.fillStyle = '#3d2c1b';
+  ctx.fillRect(L.x - 10, L.y - 10, L.w + 20, L.h + 20); // cover
+  ctx.fillStyle = '#d8d0b8';
+  ctx.fillRect(L.x, L.y, L.w / 2 - 2, L.h);
+  ctx.fillStyle = '#e8e2d0';
+  ctx.fillRect(L.x + L.w / 2 + 2, L.y, L.w / 2 - 2, L.h);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(L.x + L.w / 2 - 2, L.y, 4, L.h);
+  ctx.fillStyle = '#1a1408';
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 18px "Courier New",monospace';
+  ctx.fillText('SPELLBOOK', L.x + 18, L.y + 32);
   ctx.font = '13px "Courier New",monospace';
-  const lines = ['Draw on the right page', 'with the left mouse button.', '', 'Closed shape  = LIGHT', 'Open stroke   = DARK', 'Bigger is stronger.', '', 'Let go of G to cast it', 'the way you are facing.', '', 'MP ' + Math.floor(m.mana) + '   INK ' + Math.floor(m.ink), 'Light: ' + GL.light.mana + ' MP ' + GL.light.ink + ' ink', 'Dark:  ' + GL.dark.mana + ' MP ' + GL.dark.ink + ' ink'];
+  const lines = [
+    'Draw on the right page',
+    'with the left mouse button.',
+    '',
+    'Closed shape  = LIGHT',
+    'Open stroke   = DARK',
+    'Bigger is stronger.',
+    '',
+    'Let go of G to cast it',
+    'the way you are facing.',
+    '',
+    'MP ' + Math.floor(m.mana) + '   INK ' + Math.floor(m.ink),
+    'Light: ' + GL.light.mana + ' MP ' + GL.light.ink + ' ink',
+    'Dark:  ' + GL.dark.mana + ' MP ' + GL.dark.ink + ' ink',
+  ];
   lines.forEach((t, i) => ctx.fillText(t, L.x + 18, L.y + 60 + i * 19));
-  ctx.strokeStyle = '#8c8578'; ctx.setLineDash([4, 4]); ctx.strokeRect(L.px, L.py, L.pw, L.ph); ctx.setLineDash([]);
-  ctx.strokeStyle = '#1a1408'; ctx.lineWidth = 4; ctx.lineJoin = 'miter';
-  for (const st of book.strokes.concat(book.cur ? [book.cur] : [])) { if (st.length < 2) continue; ctx.beginPath(); ctx.moveTo(st[0].x, st[0].y); for (const p of st) ctx.lineTo(p.x, p.y); ctx.stroke(); }
+  ctx.strokeStyle = '#8c8578';
+  ctx.setLineDash([4, 4]);
+  ctx.strokeRect(L.px, L.py, L.pw, L.ph);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#1a1408';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'miter';
+  for (const st of book.strokes.concat(book.cur ? [book.cur] : [])) {
+    if (st.length < 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(st[0].x, st[0].y);
+    for (const p of st) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
   ctx.lineWidth = 1;
   const g = classify(book.strokes.concat(book.cur ? [book.cur] : []), Math.hypot(L.pw, L.ph));
-  ctx.fillStyle = g ? (g.el === 'light' ? '#7a5530' : '#7a2f2f') : '#8c8578'; ctx.font = 'bold 14px "Courier New",monospace';
-  ctx.fillText(g ? (g.el.toUpperCase() + ' GLYPH ' + Math.round(g.scale * 100) + '%') : 'NOTHING DRAWN YET', L.px, L.y + L.h - 10);
+  ctx.fillStyle = g ? (g.el === 'light' ? '#7a5530' : '#7a2f2f') : '#8c8578';
+  ctx.font = 'bold 14px "Courier New",monospace';
+  ctx.fillText(
+    g ? g.el.toUpperCase() + ' GLYPH ' + Math.round(g.scale * 100) + '%' : 'NOTHING DRAWN YET',
+    L.px,
+    L.y + L.h - 10
+  );
 }
-function startBurst(){
-  const m = ctrl, g = GL.burst;
-  if (!m.c.glyphs) { say(m, 'This class has no glyphs', '#8c8578'); return; }
-  if (m.mana < g.mana || m.ink < g.ink) { say(m, 'Not enough mana or ink', '#8c8578'); return; }
-  m.mana -= g.mana; m.ink -= g.ink;
-  const pts = [], w = front(m, 2.6), sc = toScreen(w.x, w.y);
-  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * (Math.PI * 4 / 5); pts.push({ sx: sc.x + Math.cos(a) * 70, sy: sc.y - 20 + Math.sin(a) * 70, at: time + .75 + i * .42, res: null }); }
+function startBurst() {
+  const m = ctrl,
+    g = GL.burst;
+  if (!m.c.glyphs) {
+    say(m, 'This class has no glyphs', '#8c8578');
+    return;
+  }
+  if (m.mana < g.mana || m.ink < g.ink) {
+    say(m, 'Not enough mana or ink', '#8c8578');
+    return;
+  }
+  m.mana -= g.mana;
+  m.ink -= g.ink;
+  const pts = [],
+    w = front(m, 2.6),
+    sc = toScreen(w.x, w.y);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * ((Math.PI * 4) / 5);
+    pts.push({ sx: sc.x + Math.cos(a) * 70, sy: sc.y - 20 + Math.sin(a) * 70, at: time + 0.75 + i * 0.42, res: null });
+  }
   burst = { wx: w.x, wy: w.y, pts, idx: 0, hits: 0 };
 }
-function burstClick(){
-  const p = burst.pts[burst.idx]; if (!p) return;
-  const dt = Math.abs(time - p.at), d = Math.hypot(mouse.sx - p.sx, mouse.sy - p.sy);
-  if (d < 26 && dt < .2) { p.res = 'hit'; burst.hits++; } else p.res = 'miss';
+function burstClick() {
+  const p = burst.pts[burst.idx];
+  if (!p) return;
+  const dt = Math.abs(time - p.at),
+    d = Math.hypot(mouse.sx - p.sx, mouse.sy - p.sy);
+  if (d < 26 && dt < 0.2) {
+    p.res = 'hit';
+    burst.hits++;
+  } else p.res = 'miss';
   burst.idx++;
 }
-function updateBurst(){
+function updateBurst() {
   if (!burst) return;
   const p = burst.pts[burst.idx];
-  if (p && time > p.at + .2) { p.res = 'miss'; burst.idx++; }
+  if (p && time > p.at + 0.2) {
+    p.res = 'miss';
+    burst.idx++;
+  }
   if (burst.idx >= 5) {
     const g = GL.burst;
     if (burst.hits >= 3) {
-      fx.push({ kind: 'ring', x: burst.wx, y: burst.wy, r: g.radius, t: .5, c: '#f3c76a' });
-      for (const e of ents) if (e.hp > 0 && Math.hypot(e.x - burst.wx, e.y - burst.wy) < g.radius + e.r) damage(e, g.damagePerHit * burst.hits * (e.b.undead ? GL.light.undeadMultiplier : 1), { x: burst.wx, y: burst.wy }, { col: '#f3c76a', kb: 4 });
+      fx.push({ kind: 'ring', x: burst.wx, y: burst.wy, r: g.radius, t: 0.5, c: '#f3c76a' });
+      for (const e of ents)
+        if (e.hp > 0 && Math.hypot(e.x - burst.wx, e.y - burst.wy) < g.radius + e.r)
+          damage(
+            e,
+            g.damagePerHit * burst.hits * (e.b.undead ? GL.light.undeadMultiplier : 1),
+            { x: burst.wx, y: burst.wy },
+            { col: '#f3c76a', kb: 4 }
+          );
       say(ctrl, 'Burst ' + burst.hits + '/5', '#f3c76a');
     } else say(ctrl, 'Burst fizzles', '#8c8578');
     burst = null;

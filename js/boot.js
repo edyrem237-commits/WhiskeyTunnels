@@ -1,0 +1,38 @@
+// Loads the data files, then the page's scripts in order. Each HTML page calls WT_boot([...scripts]).
+// WT_BUILD is stamped with the commit id by the deploy workflow, so browsers fetch fresh copies after every deploy
+// without anyone bumping version numbers by hand. Served locally it keeps the placeholder, and then nothing is cached.
+var WT_BUILD = '__BUILD__';
+var WT_V = WT_BUILD.indexOf('__') === 0 ? String(Date.now()) : WT_BUILD;
+
+/** @param {string[]} scripts */
+function WT_boot(scripts) {
+  const get = f =>
+    fetch(f + '?v=' + WT_V).then(r => {
+      if (!r.ok) throw new Error(f + ': HTTP ' + r.status);
+      return r.json();
+    });
+  Promise.all([get('data/defaults.json'), get('data/schema.json'), get('data/maps.json'), get('data/anims.json')])
+    .then(([defaults, schema, maps, anims]) => {
+      window.WT_DEFAULTS = defaults;
+      window.WT_SCHEMA = schema;
+      window.WT_LEGEND = maps.legend;
+      window.WT_MAPS_DEFAULT = maps.maps;
+      window.WT_ANIMS_SAVED = anims.actions || {};
+      for (const src of scripts) {
+        const s = document.createElement('script');
+        s.src = src + '?v=' + WT_V;
+        s.async = false; // run in the listed order
+        document.body.append(s);
+      }
+    })
+    .catch(err => {
+      const p = document.createElement('pre');
+      p.style.cssText =
+        'position:fixed;inset:0;margin:0;padding:24px;background:#111;color:#e14b4b;font:16px monospace;z-index:99';
+      p.textContent =
+        'Could not load the game data.\n\n' +
+        err +
+        '\n\nIf you opened the file directly (file://), serve the folder instead, for example:\n  python3 -m http.server\nthen open http://localhost:8000/';
+      document.body.append(p);
+    });
+}

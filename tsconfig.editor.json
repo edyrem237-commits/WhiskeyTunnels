@@ -1,0 +1,14 @@
+{
+  // The editor's scripts are a separate program (they share globals with each other, not with the game).
+  "extends": "./tsconfig.json",
+  "files": [
+    "types/globals.d.ts",
+    "js/boot.js",
+    "js/data.js",
+    "js/editor/1-stats.js",
+    "js/editor/2-maps.js",
+    "js/editor/3-anims.js",
+    "js/editor/4-history.js",
+    "js/editor/5-check.js"
+  ]
+}

@@ -1,0 +1,19 @@
+// Loads data/*.json and js/data.js into this Node process the same way js/boot.js does in the browser.
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
+
+function loadData() {
+  const maps = read('data/maps.json');
+  globalThis.WT_DEFAULTS = read('data/defaults.json');
+  globalThis.WT_SCHEMA = read('data/schema.json');
+  globalThis.WT_LEGEND = maps.legend;
+  globalThis.WT_MAPS_DEFAULT = maps.maps;
+  globalThis.WT_ANIMS_SAVED = read('data/anims.json').actions || {};
+  globalThis.localStorage = { getItem: () => null };
+  require(path.join(root, 'js/data.js'));
+  return globalThis;
+}
+module.exports = { root, read, loadData };

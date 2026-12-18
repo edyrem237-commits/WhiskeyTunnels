@@ -1,0 +1,23 @@
+{
+  "name": "whiskeytunnels",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "check": "npm run format:check && npm run lint && npm run types && npm run data",
+    "fix": "prettier --write . && eslint --fix .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "types": "tsc -p tsconfig.json && tsc -p tsconfig.editor.json",
+    "data": "node tools/check-data.js",
+    "smoke": "node tools/smoke.js",
+    "schema": "node tools/make-schema.js",
+    "import": "node tools/import.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.7.0",
+    "typescript": "^5.9.0"
+  }
+}

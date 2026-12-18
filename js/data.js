@@ -1,0 +1,289 @@
+// Shared by the game, the editor and the CI checks (tools/check-data.js).
+// The data itself lives in data/*.json. js/boot.js fetches it into these globals before any other script runs:
+//   WT_DEFAULTS     data/defaults.json  every tunable number and list
+//   WT_SCHEMA       data/schema.json    the shape of WT_DEFAULTS, with descriptions (regenerate: npm run schema)
+//   WT_LEGEND       data/maps.json      legend: map character -> meaning
+//   WT_MAPS_DEFAULT data/maps.json      maps: authored maps, one character per tile
+//   WT_ANIMS_SAVED  data/anims.json     actions: the designer's exported animations, made permanent
+// The editor saves overrides in this browser's localStorage under the keys below; the loaders merge them over the files.
+var WT_G = typeof window !== 'undefined' ? window : globalThis;
+
+WT_G.WT_KEY = 'wt-data-v2';
+WT_G.WT_MAPS_KEY = 'wt-maps-v1';
+WT_G.WT_ANIMS_KEY = 'wt-anims-v1';
+
+/** Read a localStorage key as JSON, or null. */
+function WT_stored(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Overlay `over` on `base`. Keys that `base` lacks and values of the wrong type are ignored. */
+function WT_merge(base, over) {
+  if (!over || typeof over !== 'object') return base;
+  const out = { ...base };
+  for (const k of Object.keys(over)) {
+    if (!(k in base)) continue;
+    out[k] =
+      base[k] && typeof base[k] === 'object'
+        ? WT_merge(base[k], over[k])
+        : typeof over[k] === typeof base[k]
+          ? over[k]
+          : base[k];
+  }
+  return out;
+}
+
+/** The game data: defaults with the editor's saved overrides on top. @returns {WTData} */
+function WT_load() {
+  return WT_merge(WT_G.WT_DEFAULTS, WT_stored(WT_G.WT_KEY));
+}
+
+/** The authored maps: the editor's saved maps if there are any valid ones, else data/maps.json. */
+function WT_loadMaps() {
+  const over = WT_stored(WT_G.WT_MAPS_KEY);
+  const ok = m => m && Array.isArray(m.rows) && m.rows.length && m.rows.every(r => typeof r === 'string');
+  if (over && typeof over === 'object') {
+    const out = {};
+    for (const k of Object.keys(over)) if (ok(over[k])) out[k] = over[k];
+    // maps saved before the dev-test stage existed don't have it
+    if (!out.devtest && WT_G.WT_MAPS_DEFAULT.devtest)
+      out.devtest = JSON.parse(JSON.stringify(WT_G.WT_MAPS_DEFAULT.devtest));
+    if (Object.keys(out).length) return out;
+  }
+  return JSON.parse(JSON.stringify(WT_G.WT_MAPS_DEFAULT));
+}
+
+// Animations. Two kinds:
+//   pose   - keyframes for a held weapon over the action's time (t 0..1). a = angle from facing (degrees), z = height (px), ext = reach (x weapon length), ease = 'ease' | 'linear'.
+//   sprite - a sprite sheet (the designer's art): cols x rows frames, played in "order" at fps. When a sprite has a sheet, the game draws it instead of the placeholder block.
+// Every action has a label and a category (player, enemy, object). Built-in actions are created from the game data, so new classes and enemies appear on their own.
+function WT_animDefaults(D) {
+  const A = {},
+    deg = r => Math.round((r * 180) / Math.PI);
+  const rest = { a: deg(0.75), z: 16, ext: 0.85 };
+  const swing = {
+    left: [
+      { a: deg(-1.5), z: 8, ext: 0.95 },
+      { a: deg(1.4), z: 4, ext: 1 },
+    ],
+    right: [
+      { a: deg(1.5), z: 8, ext: 0.95 },
+      { a: deg(-1.4), z: 4, ext: 1 },
+    ],
+    over: [
+      { a: deg(0.1), z: 46, ext: 0.55 },
+      { a: 0, z: -14, ext: 1 },
+    ],
+    thrust: [
+      { a: deg(0.15), z: 4, ext: 0.45 },
+      { a: 0, z: 2, ext: 1.3 },
+    ],
+  };
+  const DIRN = { left: 'Swing left', right: 'Swing right', over: 'Overhead swing', thrust: 'Thrust' };
+  const poseAction = (cat, label, s, e) => ({
+    cat,
+    label,
+    kind: 'pose',
+    keys: [
+      Object.assign({ t: 0, ease: 'ease' }, rest),
+      Object.assign({ t: 0.31, ease: 'ease' }, s),
+      Object.assign({ t: 0.57, ease: 'ease' }, e),
+      Object.assign({ t: 1, ease: 'ease' }, rest),
+    ],
+  });
+  const still = (cat, label, p) => ({ cat, label, kind: 'pose', keys: [Object.assign({ t: 0, ease: 'linear' }, p)] });
+  const sprite = (cat, label) => ({
+    cat,
+    label,
+    kind: 'sprite',
+    sheet: '',
+    cols: 1,
+    rows: 1,
+    count: 1,
+    order: '',
+    fps: 8,
+    loop: true,
+    scale: 1,
+  });
+  A['player.rest'] = still('player', 'Weapon at rest (all classes)', rest);
+  A['player.block'] = still('player', 'Weapon while blocking (all classes)', { a: 11, z: 26, ext: 0.7 });
+  for (const d of Object.keys(swing))
+    A['player.swing_' + d] = poseAction('player', DIRN[d] + ' (all classes)', swing[d][0], swing[d][1]);
+  for (const [id, c] of Object.entries(D.classes || {}))
+    for (const [k, n] of [
+      ['idle', 'idle'],
+      ['walk', 'walk'],
+      ['attack', 'attack'],
+      ['cast', 'casting'],
+      ['hurt', 'hurt'],
+    ])
+      A['player.' + id + '.' + k] = sprite('player', c.name + ': ' + n);
+  A['enemy.rest'] = still('enemy', 'Weapon at rest (all enemies)', rest);
+  for (const d of Object.keys(swing))
+    A['enemy.swing_' + d] = poseAction('enemy', DIRN[d] + ' (all enemies)', swing[d][0], swing[d][1]);
+  for (const [id, e] of Object.entries(D.enemies || {}))
+    for (const [k, n] of [
+      ['walk', 'walk'],
+      ['attack', 'attack'],
+      ['death', 'death'],
+    ])
+      A['enemy.' + id + '.' + k] = sprite('enemy', e.name + ': ' + n);
+  for (const [id, p] of Object.entries(D.props || {})) A['object.' + id] = sprite('object', p.name + ' (container)');
+  for (const [id, p] of Object.entries(D.build || {}))
+    if (p && typeof p === 'object') A['object.build.' + id] = sprite('object', p.name + ' (fortification)');
+  A['object.tree'] = sprite('object', 'Tree');
+  A['object.sapling'] = sprite('object', 'Sapling');
+  A['object.stump'] = sprite('object', 'Stump');
+  A['object.fx.firewall'] = sprite('object', 'Firewall flame');
+  A['object.fx.fireball'] = sprite('object', 'Fireball');
+  return A;
+}
+/** Built-in animations, then data/anims.json, then the editor's saved edits. */
+function WT_loadAnims(D) {
+  const A = WT_animDefaults(D);
+  const apply = src => {
+    for (const [k, v] of Object.entries(src || {}))
+      if (A[k] && v && v.kind === A[k].kind) A[k] = Object.assign({}, A[k], v, { cat: A[k].cat, label: A[k].label });
+  };
+  apply(WT_G.WT_ANIMS_SAVED);
+  apply(WT_stored(WT_G.WT_ANIMS_KEY));
+  return A;
+}
+
+// ---------- checking ----------
+// WT_checkSchema checks a value against the small part of JSON Schema that data/schema.json uses:
+// type, properties, required, additionalProperties, items, enum, minimum, maximum, pattern.
+function WT_checkSchema(v, s, path, out) {
+  const t = Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v;
+  if (s.type && !(s.type === t || (s.type === 'integer' && t === 'number'))) {
+    out.push({ level: 'error', path, msg: 'should be ' + s.type + ', is ' + t });
+    return out;
+  }
+  if (t === 'number') {
+    if (!isFinite(v)) out.push({ level: 'error', path, msg: 'is not a finite number' });
+    if (s.type === 'integer' && !Number.isInteger(v))
+      out.push({ level: 'error', path, msg: 'should be a whole number' });
+    if (s.minimum !== undefined && v < s.minimum) out.push({ level: 'warn', path, msg: v + ' is below ' + s.minimum });
+    if (s.maximum !== undefined && v > s.maximum) out.push({ level: 'warn', path, msg: v + ' is above ' + s.maximum });
+  }
+  if (s.enum && !s.enum.includes(v))
+    out.push({ level: 'error', path, msg: JSON.stringify(v) + ' should be one of ' + s.enum.join(', ') });
+  if (t === 'string' && s.pattern && !new RegExp(s.pattern).test(v))
+    out.push({ level: 'error', path, msg: JSON.stringify(v) + ' does not match ' + s.pattern });
+  if (t === 'array' && s.items) v.forEach((x, i) => WT_checkSchema(x, s.items, path + '[' + i + ']', out));
+  if (t === 'object') {
+    const P = s.properties || {};
+    for (const k of s.required || [])
+      if (!(k in v)) out.push({ level: 'error', path: path + '.' + k, msg: 'is missing' });
+    for (const k of Object.keys(v)) {
+      if (P[k]) WT_checkSchema(v[k], P[k], path + '.' + k, out);
+      else if (s.additionalProperties && typeof s.additionalProperties === 'object')
+        WT_checkSchema(v[k], s.additionalProperties, path + '.' + k, out);
+      else if (s.additionalProperties === false)
+        out.push({ level: 'warn', path: path + '.' + k, msg: 'is not a known key (typo? or run npm run schema)' });
+    }
+  }
+  return out;
+}
+
+/** "id x3, other" -> [['id', 3], ['other', 1]]. Unparseable parts come back with n = 0. */
+function WT_splitList(str) {
+  const out = [];
+  for (const part of String(str || '').split(',')) {
+    if (!part.trim()) continue;
+    const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i);
+    out.push(mm ? [mm[1], +mm[2] || 1] : [part.trim(), 0]);
+  }
+  return out;
+}
+
+/**
+ * Check the game data, maps and animations for mistakes: wrong types, unknown keys, and references to
+ * items, enemies, forms or map characters that don't exist. Returns a list of { level, path, msg }.
+ */
+function WT_check(D, maps, anims) {
+  const out = [];
+  if (WT_G.WT_SCHEMA) WT_checkSchema(D, WT_G.WT_SCHEMA, 'data', out);
+  const ref = (path, id, table, what) => {
+    if (!table || !(id in table))
+      out.push({ level: 'error', path, msg: JSON.stringify(id) + ' is not a known ' + what });
+  };
+  const list = (path, str, table, what) => {
+    for (const [id, n] of WT_splitList(str)) {
+      if (!n) out.push({ level: 'error', path, msg: JSON.stringify(id) + ' should look like "id" or "id x3"' });
+      else ref(path, id, table, what);
+    }
+  };
+  for (const [id, c] of Object.entries(D.classes || {})) {
+    list('data.classes.' + id + '.items', c.items, D.items, 'item');
+    if (c.form) ref('data.classes.' + id + '.form', c.form, D.forms, 'sword form');
+  }
+  if (D.loot) list('data.loot.table', D.loot.table, D.items, 'item');
+  if (D.floors) {
+    list('data.floors.mix', D.floors.mix, D.enemies, 'enemy');
+    list('data.floors.strong', D.floors.strong, D.enemies, 'enemy');
+  }
+  if (maps) {
+    const legend = WT_G.WT_LEGEND || {};
+    for (const [id, m] of Object.entries(maps)) {
+      const p = 'maps.' + id;
+      if (!m || !Array.isArray(m.rows) || !m.rows.length) {
+        out.push({ level: 'error', path: p + '.rows', msg: 'should be a list of strings' });
+        continue;
+      }
+      const w = m.rows[0].length;
+      let starts = 0,
+        spawns = 0;
+      m.rows.forEach((r, y) => {
+        if (typeof r !== 'string')
+          return out.push({ level: 'error', path: p + '.rows[' + y + ']', msg: 'is not a string' });
+        if (r.length !== w)
+          out.push({ level: 'warn', path: p + '.rows[' + y + ']', msg: 'is ' + r.length + ' wide, row 0 is ' + w });
+        for (let x = 0; x < r.length; x++) {
+          const ch = r[x];
+          if (!(ch in legend))
+            out.push({
+              level: 'error',
+              path: p + '.rows[' + y + '][' + x + ']',
+              msg: JSON.stringify(ch) + ' is not in the legend',
+            });
+          if (ch === '@') starts++;
+          if (ch === 'Z') spawns++;
+          if (ch === '?')
+            out.push({
+              level: 'warn',
+              path: p + '.rows[' + y + '][' + x + ']',
+              msg: 'is still marked for Claude to finish',
+            });
+        }
+      });
+      if (starts > 1)
+        out.push({ level: 'warn', path: p, msg: 'has ' + starts + ' party starts (@); the last one is used' });
+      if ((m.kind === 'waves' || m.kind === 'devtest') && !spawns)
+        out.push({ level: 'error', path: p, msg: 'has no zombie spawn points (Z)' });
+    }
+  }
+  if (anims) {
+    const base = WT_animDefaults(D);
+    for (const [k, v] of Object.entries(anims)) {
+      if (!base[k]) out.push({ level: 'warn', path: 'anims.' + k, msg: 'is not a known action, so it is ignored' });
+      else if (!v || v.kind !== base[k].kind)
+        out.push({ level: 'error', path: 'anims.' + k, msg: 'should be a ' + base[k].kind + ' action' });
+    }
+  }
+  return out;
+}
+
+WT_G.WT_stored = WT_stored;
+WT_G.WT_merge = WT_merge;
+WT_G.WT_load = WT_load;
+WT_G.WT_loadMaps = WT_loadMaps;
+WT_G.WT_animDefaults = WT_animDefaults;
+WT_G.WT_loadAnims = WT_loadAnims;
+WT_G.WT_checkSchema = WT_checkSchema;
+WT_G.WT_splitList = WT_splitList;
+WT_G.WT_check = WT_check;
