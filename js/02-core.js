@@ -1,0 +1,33 @@
+// Small helpers, shared game state, iso projection.
+// ---------- utils ----------
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rnd = mulberry32(Date.now() & 0xffffffff);
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const DIRS = ['left', 'right', 'over', 'thrust'];
+const DIRSYM = { left: '<', right: '>', over: '^', thrust: 'v' };
+const ELEMS = ['water', 'air', 'fire', 'earth'];
+let zones = []; // lasting spell areas (firewall)
+const ELCOL = { ballista: '#7fe3ff', water: '#4ba8e1', air: '#cfd6de', fire: '#ff8a3d', earth: '#a0723c', light: '#fff6c0', dark: '#e14b4b' };
+
+// ---------- state ----------
+let MW, MH, map, seen, vis, flowE, flowP, party, ents, projs, fx, texts, depth, ctrl, form, elem, burst, drawing, glyphPath, state, flowT, camX, camY, time, best = 0;
+let mode = 'dungeon', res = { wood: 0, iron: 0, seeds: 0 }, forts = [], fortCells = [], treeHp = new Map(), saplings = new Map(), nextE, nextP, hashHead, hashNext;
+let wave = 0, wphase = 'build', wT = 0, toSpawn = 0, waveTotal = 0, spawnAcc = 0, bestWave = +(localStorage.getItem('wt-best-wave') || 0);
+let buildOn = false, buildKind = 0, buildMat = 'wood', buildGrid = true, buildRot = 0;
+let partySize = 4, slotClasses = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'];
+const keys = {}; const mouse = { sx: 0, sy: 0, x: 0, y: 0, l: false, mdx: 0, mdy: 0, dir: 'right' };
+try { best = +localStorage.getItem('wt-best') || 0; } catch (e) {}
+// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road
+const solidT = t => t === 1 || t === 2 || t === 6 || t === 7 || t === 8;
+const opaqueT = t => t === 1 || t === 2 || t === 7 || t === 8;
+let props = [], gate = null;
+
+// ---------- iso ----------
+const toScreen = (x, y) => ({ x: (x - y) * HW - camSX + VW / 2, y: (x + y) * HH - camSY + VH / 2 });
+let camSX = 0, camSY = 0;
+function screenToWorld(sx, sy){
+  const ux = sx - VW / 2 + camSX, uy = sy - VH / 2 + camSY;
+  return { x: (ux / HW + uy / HH) / 2, y: (uy / HH - ux / HW) / 2 };
+}

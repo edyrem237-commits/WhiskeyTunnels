@@ -1,0 +1,25 @@
+// Data from data.js, constants, settings and keybinds, canvas setup.
+const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, LV = Object.assign({ maxLevel: 20, xpFirst: 40, xpGrowth: 1.35, pointsPerLevel: 1, xpPerEnemyHp: .5, zombieXp: .25 }, D.levels), FL = D.floors, WV = D.waves, RS = D.resources, BU = D.build;
+const PIECES = ['barricade', 'door', 'wall', 'ballista'];
+const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from maps.js / the editor
+let zSpawns = [];
+const CLASS_IDS = Object.keys(CL);
+const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
+const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // Q cycles these
+const curSpell = () => (ctrl && ctrl.spell) || SPELLS[0];
+const spellEl = id => (SP[id] && SP[id].element) || id;
+// ---------- settings (Esc): keybinds and turning, saved in this browser ----------
+const KB_DEFAULT = { up: 'w', down: 's', left: 'a', right: 'd', interact: 'f', magic: 'e', spellCycle: 'q', glyph: 'r', burst: 'g', clerical: 'c', inventory: 'tab', settings: 'escape', build: 'b', switchChar: '`', facingMode: 'alt', block: ' ', skills: 'k', mainWeapon: '1', healing: '2', bandage: 'z', potion: 'v', plant: 'p', nextWave: 'n', buildMaterial: 't', buildGrid: 'x', rotate: 'r', menu: 'h' };
+const KB_LABEL = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', interact: 'Interact (open containers)', magic: 'Magic: hold to aim, let go to cast', spellCycle: 'Magic radial (spell slots)', glyph: 'Glyphs: hold for the spellbook', burst: 'Burst glyph', clerical: 'Clerical magic', inventory: 'Inventory', settings: 'Settings', build: 'Build mode', switchChar: 'Change character', facingMode: 'Facing: cursor / wheel rotation', block: 'Block / parry', skills: 'Levels and skill tree', mainWeapon: 'Hotbar: main weapon', healing: 'Hotbar: healing (hold for heal radial)', bandage: 'Use bandage', potion: 'Use health potion', plant: 'Plant a seed', nextWave: 'Start next wave now', buildMaterial: 'Build: wood / iron', buildGrid: 'Build: grid / free', rotate: 'Rotate (held item or build piece)', menu: 'Party menu' };
+let SET = { keys: Object.assign({}, KB_DEFAULT), altMode: CT.altMode, wheelStep: CT.wheelDegreesPerNotch, smoothing: CT.turnSmoothing };
+try { const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null'); if (o) { SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) }); } } catch (e) {}
+const KB = SET.keys;
+const saveSettings = () => { try { localStorage.setItem('wt-settings-v1', JSON.stringify(SET)); } catch (e) {} };
+const keyName = k => ({ ' ': 'SPACE', escape: 'ESC', '`': '~', tab: 'TAB', alt: 'ALT', shift: 'SHIFT', control: 'CTRL', enter: 'ENTER' }[k] || k.toUpperCase());
+const normKey = e => { let k = e.key.toLowerCase(); if (k === '~') k = '`'; return k; };
+let wheelMode = false, faceTarget = null; // false: you face the cursor. true: the scroll wheel turns you // fallback keeps the game running if an older data.js is cached
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let VW = 800, VH = 600;
+function resize(){ VW = cv.width = innerWidth; VH = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+const HW = 44, HH = 22, ZS = HW / 32, WALLH = 34 * ZS; // half tile width/height in px, wall height

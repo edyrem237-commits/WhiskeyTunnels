@@ -1,0 +1,83 @@
+// Party members, enemies and the grid inventory data.
+// ---------- party / entities ----------
+function makeMember(cid, ai){
+  const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
+  const m = { team: 'party', cid, c, ai, x: 0, y: 0, r: .3, hp: c.hp, maxhp: c.hp, sta: c.stamina, mana: c.mana, ink: c.ink, face: 0, atk: null, blocking: false, blockDir: 'right', parryT: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, hurtT: 0, staT: 0, aiT: 0, castT: 0, kx: 0, ky: 0, dir: 'right', inv: [], gw: INV.width, gh: INV.height, eq: { weapon: null, offhand: null, body: null }, itemT: 0 };
+  for (const part of String(c.items || '').split(',')) {
+    const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (!mm || !IT[mm[1]]) continue;
+    for (let k = 0; k < (+mm[2] || 1); k++) {
+      const id = mm[1], it = IT[id];
+      if (it.type === 'weapon' && !m.eq.weapon) m.eq.weapon = id;
+      else if (it.type === 'light' && !m.eq.offhand && !(m.eq.weapon && IT[m.eq.weapon].twoHanded)) m.eq.offhand = id;
+      else if (it.type === 'armor' && !m.eq.body) m.eq.body = id;
+      else autoPlace(m, id);
+    }
+  }
+  // spells: the first SP.slots known spells sit on the radial bar, the rest go to spell memory
+  const known = c.spells ? SPELLS.slice() : [], n = Math.max(1, SP.slots || 8);
+  m.slots = Array.from({ length: n }, (_, i) => known[i] || null); m.mem = known.slice(n); m.spell = known[0] || null;
+  m.hand = 'weapon'; m.healPick = HEALS[0] || null; // hotbar: 1 main weapon, 2 healing
+  m.form = c.form || 'attack'; m.forms = [m.form];
+  m.level = 1; m.xp = 0; m.points = 0; m.ranks = {}; m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0 };
+  return m;
+}
+// ---------- inventory (grid, rotatable) ----------
+const dims = (id, rot) => rot ? [IT[id].h, IT[id].w] : [IT[id].w, IT[id].h];
+function fits(m, id, rot, x, y, skip){
+  const [w, h] = dims(id, rot);
+  if (x < 0 || y < 0 || x + w > m.gw || y + h > m.gh) return false;
+  for (const e of m.inv) { if (e === skip) continue; const [ew, eh] = dims(e.id, e.rot); if (x < e.x + ew && x + w > e.x && y < e.y + eh && y + h > e.y) return false; }
+  return true;
+}
+function autoPlace(m, id){
+  for (const rot of [0, 1]) for (let y = 0; y < m.gh; y++) for (let x = 0; x < m.gw; x++) if (fits(m, id, rot, x, y)) { m.inv.push({ id, x, y, rot }); return true; }
+  return false;
+}
+function parseList(str){ const out = []; for (const part of String(str || '').split(',')) { const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (mm && IT[mm[1]]) out.push([mm[1], +mm[2] || 1]); } return out; }
+function addProp(type, tx, ty){
+  const d = PR[type]; if (!d || map[ty * MW + tx] === undefined) return null;
+  const p = { type, d, x: tx, y: ty, inv: [], gw: d.w, gh: d.h };
+  if (rnd() >= LT.emptyChance) {
+    const pool = []; for (const [id, n] of parseList(LT.table)) for (let k = 0; k < n; k++) pool.push(id);
+    for (let k = 0; k < d.lootRolls && pool.length; k++) autoPlace(p, pool[Math.floor(rnd() * pool.length)]);
+  }
+  map[ty * MW + tx] = 6; props.push(p); return p;
+}
+const propAt = (tx, ty) => props.find(p => p.x === tx && p.y === ty);
+function nearProp(m){ let best = null, bd = 1.7; for (const p of props) { const d = Math.hypot(p.x + .5 - m.x, p.y + .5 - m.y); if (d < bd) { bd = d; best = p; } } return best; }
+const weapon = m => m.eq.weapon ? IT[m.eq.weapon] : UN;
+const armor = m => Math.min(.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0));
+const light = m => m.eq.offhand ? IT[m.eq.offhand].light || 0 : 0;
+function useItem(m, entry){
+  const it = IT[entry.id];
+  if (it.type === 'consumable') {
+    if (m.hp >= m.maxhp) { if (m === ctrl) say(m, 'Already at full health', '#8c8578'); return false; }
+    const h = Math.min(it.heal, m.maxhp - m.hp); m.hp += h; texts.push({ x: m.x, y: m.y, z: 1.3, s: '+' + Math.round(h) + ' ' + it.name, c: '#7ee07e', t: 1 });
+    m.inv.splice(m.inv.indexOf(entry), 1); return true;
+  }
+  return equipFromGrid(m, entry);
+}
+function slotFor(it){ return it.type === 'weapon' ? 'weapon' : it.type === 'light' ? 'offhand' : it.type === 'armor' ? 'body' : null; }
+function equipFromGrid(m, entry){
+  const it = IT[entry.id], slot = slotFor(it); if (!slot) return false;
+  const old = m.eq[slot];
+  m.inv.splice(m.inv.indexOf(entry), 1);
+  m.eq[slot] = entry.id;
+  if (old && !autoPlace(m, old)) { m.inv.push(entry); m.eq[slot] = old; if (m === ctrl) say(m, 'No room in the pack', '#8c8578'); return false; }
+  if (slot === 'weapon' && it.twoHanded && m.eq.offhand) { const oh = m.eq.offhand; m.eq.offhand = null; if (!autoPlace(m, oh)) m.eq.offhand = oh; }
+  if (slot === 'offhand' && m.eq.weapon && IT[m.eq.weapon].twoHanded) { const w = m.eq.weapon; m.eq.weapon = null; if (!autoPlace(m, w)) { m.eq.weapon = w; m.eq.offhand = null; autoPlace(m, entry.id); } }
+  return true;
+}
+const HEALS = Object.keys(IT).filter(id => IT[id].heal); // anything that heals goes on the heal radial
+function quickUse(m, id){
+  const e = m.inv.find(x => x.id === id);
+  if (!e) { if (m === ctrl) say(m, 'No ' + IT[id].name.toLowerCase() + ' left', '#8c8578'); return false; }
+  return useItem(m, e);
+}
+const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina;
+function memberForm(m){ return FM[m.form] ? m.form : 'attack'; } // one form per class; levels may add more later (m.forms)
+
+function spawnEnemy(type, x, y, mult){
+  const b = EN[type], m = mult || 1 + FL.enemyScalingPerFloor * Math.max(0, depth - 1);
+  ents.push({ team: 'enemy', type, b, x, y, r: b.size, hp: b.hp * m, maxhp: b.hp * m, st: 'idle', t: 0, face: 0, dir: 'right', aggro: false, kx: 0, ky: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, blocking: false, blockDir: 'left', flash: 0, zombie: type === 'zombie', sx: x, sy: y, stuckT: 0 });
+}
