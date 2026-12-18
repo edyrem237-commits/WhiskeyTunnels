@@ -84,6 +84,7 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 ## Performance notes
 
 - **Zombies** read one shared Dijkstra flow field (`flowField` in `05-physics.js`), rebuilt about 3 times a second. Fortifications add path cost by their HP. Separation uses a spatial hash with one bucket per tile.
+- **Bodies must never start inside a solid tile.** `moveBody` refuses any step that still collides, so a body overlapping a tree or the map edge (out of bounds counts as solid) freezes. Spawns go through `spawnInTile`, which keeps the whole body inside the spawn tile, and `moveBody` first calls `unstick`, which pulls an overlapping body back inside its own tile. This was the "zombies stuck at spawn" bug: edge spawn points let zombies spawn half outside the map.
 - **Rendering:**
   - Only on-screen tiles are drawn.
   - Floor tiles are grouped by colour into a few `fill()` calls.
@@ -141,7 +142,7 @@ Class rules:
 Run `npm ci` once, then:
 
 - `npm run check`: Prettier formatting, ESLint, TypeScript type checking of the plain JS (game and editor), and the data check. `npm run fix` formats and fixes what it can.
-- `npm run smoke`: the headless smoke test. It serves the folder, plays the dev-test stage with real keys and mouse plus the `window.__game` hooks (moving, swinging, blocking, panels, building, spells, a scripted wave, a same-seed replay), starts the forest, zombie waves and floor 1, then opens the editor and runs Check. Any page error, console error, failed request or broken expectation fails it. Screenshots go to `smoke-shots/`. It needs Playwright with Chromium (`npm i --no-save playwright`); CI installs it.
+- `npm run smoke`: the headless smoke test. It serves the folder, plays the dev-test stage with real keys and mouse plus the `window.__game` hooks (moving, swinging, blocking, panels, building, spells, a scripted wave, a same-seed replay), starts the forest, zombie waves (checking that no zombie stays stuck at the edge spawn points) and floor 1, then opens the editor and runs Check. Any page error, console error, failed request or broken expectation fails it. Screenshots go to `smoke-shots/`. It needs Playwright with Chromium (`npm i --no-save playwright`); CI installs it.
 - Types: the data's shape comes straight from `data/defaults.json` (see `types/globals.d.ts`), so a misspelled data key like `SW.windupp` is a type error. Use JSDoc casts such as `/** @type {HTMLInputElement} */ (el)` for DOM elements.
 
 ## Shipping
@@ -149,5 +150,5 @@ Run `npm ci` once, then:
 - `.github/workflows/deploy.yml` runs the checks and the smoke test on every push and pull request. A push to `main` deploys to GitHub Pages only when they pass. If the deploy fails once with "No artifacts named github-pages", re-running it fixes it. Smoke test screenshots are kept as the run's `smoke-shots` artifact.
 - **Cache busting is automatic.** Pages, scripts, styles and data carry `?v=__BUILD__`, and the deploy stamps the commit id in its place. Never bump version numbers by hand.
 - **Every update also updates this file** (designer's rule); the designer also wants Claude's "Implemented in beta" tab in the Game Notes doc updated with every change: new files, controls, systems, data keys or workflow changes go in here in the same commit.
-- **Code structure or performance changes go through a pull request.** Gameplay and editor updates go straight to `main`.
+- **Every update goes on a branch, and Claude asks the designer whether to make it a pull request before shipping** (designer's rule, 2026-12-18). Nothing goes straight to `main`.
 - **Test before pushing:** `npm run check && npm run smoke`.
