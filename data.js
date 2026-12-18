@@ -47,6 +47,7 @@ window.WT_DEFAULTS = {
   },
   spells: {
     manaRegen: 4,
+    slots: 8, // spells on the radial bar (Q). Any more known spells go to spell memory
     // Q cycles through these in order. Fire spells are the designer's (fireball, firebolt, firewall); the firewall is drawn with the mouse.
     water:    { name: 'Water', element: 'water', mana: 14, damage: 10, slow: 0.5, slowTime: 2.5, speed: 9 },
     air:      { name: 'Air', element: 'air', mana: 12, damage: 6, knockback: 7, speed: 12 },
