@@ -44,7 +44,8 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <h2>Controls</h2>
 <table>
 <tr><td>WASD</td><td>Move</td></tr>
-<tr><td>Mouse move</td><td>Sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor</td></tr>
+<tr><td>Left / Right arrows</td><td>Turn to face left or right. Your weapon points and swings the way you face</td></tr>
+<tr><td>Mouse move</td><td>Sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor. Spells and glyphs aim at the cursor</td></tr>
 <tr><td>Left click</td><td>Attack with your weapon in that direction. More stamina means a faster, harder swing</td></tr>
 <tr><td>Space</td><td>Hold to block in your current direction (drains your stamina). Press just before a hit to parry and stun the attacker</td></tr>
 <tr><td>1 / 2</td><td>Attack form / Defense form</td></tr>
@@ -502,7 +503,7 @@ function closeInv(){
 // ---------- input ----------
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if (k === 'tab') e.preventDefault();
+  if (k === 'tab' || k.startsWith('arrow')) e.preventDefault();
   if (keys[k]) return; keys[k] = true;
   if (state === 'dead' && k === 'r') { showMenu(); return; }
   if (state !== 'play') return;
@@ -572,7 +573,9 @@ function updateMember(m, dt){
   if (m.stunT > 0) { m.blocking = false; return; }
   let sp = m.c.speed * (m.slowT > 0 ? .5 : 1) * (m.blocking ? .5 : 1) * (m.atk ? .5 : 1);
   if (!m.ai) {
-    m.face = Math.atan2(mouse.y - m.y, mouse.x - m.x);
+    // arrow keys turn your facing (where your weapon points and swings). Turning is screen-clockwise for the right arrow
+    const turn = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
+    if (turn && !m.atk) m.face += turn * D.controls.turnSpeed * dt;
     m.blocking = !!keys[' '] && m.sta > 0; m.blockDir = mouse.dir; m.dir = mouse.dir;
     const d = inputDir(); if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
     return;
@@ -781,6 +784,7 @@ function drawEnt(o){
   if (o.stunT > 0 || o.st === 'stun') { ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 11px "Courier New",monospace'; ctx.fillText('STUN', s.x, ty - 14); }
   // hp tick for enemies
   if (o.team === 'enemy' && o.hp < o.maxhp) { ctx.fillStyle = '#000'; ctx.fillRect(s.x - 15, s.y + 6, 30, 5); ctx.fillStyle = '#c63d3d'; ctx.fillRect(s.x - 15, s.y + 6, 30 * Math.max(0, o.hp / o.maxhp), 5); }
+  if (o === ctrl) { const f1 = toScreen(o.x + Math.cos(o.face) * (r + .55), o.y + Math.sin(o.face) * (r + .55)), f2 = toScreen(o.x + Math.cos(o.face + .35) * (r + .25), o.y + Math.sin(o.face + .35) * (r + .25)), f3 = toScreen(o.x + Math.cos(o.face - .35) * (r + .25), o.y + Math.sin(o.face - .35) * (r + .25)); poly([f1, f2, f3], '#f3c76a'); }
   if (o === ctrl) { ctx.strokeStyle = '#f3c76a'; ctx.lineWidth = 2; poly([toScreen(o.x - r - .15, o.y - r - .15), toScreen(o.x + r + .15, o.y - r - .15), toScreen(o.x + r + .15, o.y + r + .15), toScreen(o.x - r - .15, o.y + r + .15)], null, '#f3c76a'); ctx.lineWidth = 1; }
 }
 // ---------- weapon animation ----------
@@ -877,7 +881,7 @@ function hud(){
     ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
     const kit = [ctrl.c.spells ? 'E spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'RMB glyph / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
     ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
-    ctx.fillStyle = '#8c8578'; ctx.fillText('1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
+    ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
     // direction indicator at cursor
     ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
     ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
