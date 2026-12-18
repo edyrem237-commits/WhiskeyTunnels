@@ -64,7 +64,7 @@ input[type=range]{accent-color:#f3c76a;width:220px;vertical-align:middle}
 <table id="sKeys"></table>
 <div class="row"><button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button></div>
 </div></div>
-<script src="data.js?v=11"></script>
+<script src="data.js?v=10"></script>
 <script src="maps.js?v=2"></script>
 <script>
 {
@@ -73,14 +73,14 @@ const PIECES = ['barricade', 'door', 'wall', 'ballista'];
 const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from maps.js / the editor
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
-const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.5, altMode: 'hold' }, D.controls);
+const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
 const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // Q cycles these
 const spellEl = id => (SP[id] && SP[id].element) || id;
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
 const KB_DEFAULT = { up: 'w', down: 's', left: 'a', right: 'd', interact: 'f', magic: 'e', spellCycle: 'q', glyph: 'r', burst: 'g', clerical: 'c', inventory: 'tab', settings: 'escape', build: 'b', switchChar: '`', facingMode: 'alt', block: ' ', formAttack: '1', formDefense: '2', bandage: 'z', potion: 'v', plant: 'p', nextWave: 'n', buildMaterial: 't', buildGrid: 'x', rotate: 'r', menu: 'h' };
 const KB_LABEL = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', interact: 'Interact (open containers)', magic: 'Magic: hold to aim, let go to cast', spellCycle: 'Next spell', glyph: 'Glyphs: hold for the spellbook', burst: 'Burst glyph', clerical: 'Clerical magic', inventory: 'Inventory', settings: 'Settings', build: 'Build mode', switchChar: 'Change character', facingMode: 'Facing: cursor / wheel rotation', block: 'Block / parry', formAttack: 'Attack form', formDefense: 'Defense form', bandage: 'Use bandage', potion: 'Use health potion', plant: 'Plant a seed', nextWave: 'Start next wave now', buildMaterial: 'Build: wood / iron', buildGrid: 'Build: grid / free', rotate: 'Rotate (held item or build piece)', menu: 'Party menu' };
-let SET = { v: 2, keys: Object.assign({}, KB_DEFAULT), altMode: CT.altMode, wheelStep: CT.wheelDegreesPerNotch, smoothing: CT.turnSmoothing };
-try { const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null'); if (o && o.v !== 2) delete o.smoothing; /* old default was too heavy */ if (o) { SET = Object.assign(SET, o, { v: 2, keys: Object.assign({}, KB_DEFAULT, o.keys || {}) }); } } catch (e) {}
+let SET = { keys: Object.assign({}, KB_DEFAULT), altMode: CT.altMode, wheelStep: CT.wheelDegreesPerNotch, smoothing: CT.turnSmoothing };
+try { const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null'); if (o) { SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) }); } } catch (e) {}
 const KB = SET.keys;
 const saveSettings = () => { try { localStorage.setItem('wt-settings-v1', JSON.stringify(SET)); } catch (e) {} };
 const keyName = k => ({ ' ': 'SPACE', escape: 'ESC', '`': '~', tab: 'TAB', alt: 'ALT', shift: 'SHIFT', control: 'CTRL', enter: 'ENTER' }[k] || k.toUpperCase());
