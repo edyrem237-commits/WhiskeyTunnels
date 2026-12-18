@@ -18,7 +18,7 @@ const saveSettings = () => { try { localStorage.setItem('wt-settings-v1', JSON.s
 const keyName = k => ({ ' ': 'SPACE', escape: 'ESC', '`': '~', tab: 'TAB', alt: 'ALT', shift: 'SHIFT', control: 'CTRL', enter: 'ENTER' }[k] || k.toUpperCase());
 const normKey = e => { let k = e.key.toLowerCase(); if (k === '~') k = '`'; return k; };
 let wheelMode = false, faceTarget = null; // false: you face the cursor. true: the scroll wheel turns you // fallback keeps the game running if an older data.js is cached
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'); let ctx = cv.getContext('2d', { alpha: false }); // ctx is swapped while baking cached sprites (see bake() in 12-render.js)
 let VW = 800, VH = 600;
 function resize(){ VW = cv.width = innerWidth; VH = cv.height = innerHeight; }
 addEventListener('resize', resize); resize();

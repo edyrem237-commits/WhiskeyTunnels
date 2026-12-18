@@ -178,8 +178,11 @@ function updateEnemy(e, dt){
   }
 }
 // everything in the 3x3 tiles around a point, from this frame's hash
-function nearHash(all, x, y){
-  const out = [], tx = Math.floor(x), ty = Math.floor(y);
+// keep only the items that pass, without making a new array (no garbage each frame)
+function keepIf(arr, ok){ let n = 0; for (let i = 0; i < arr.length; i++) if (ok(arr[i])) arr[n++] = arr[i]; arr.length = n; return arr; }
+const nearBuf = [], allBuf = [];
+function nearHash(all, x, y){ // the result array is reused: use it before the next call
+  const out = nearBuf, tx = Math.floor(x), ty = Math.floor(y); out.length = 0;
   for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) if (all[j].team === 'enemy') out.push(all[j]); }
   return out;
 }
@@ -200,7 +203,7 @@ function update(dt){
   for (const e of ents) updateEnemy(e, dt);
   for (const f of forts) if (f.d.manaCost) updateBallista(f, dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
-  const all = party.concat(ents), N = all.length;
+  allBuf.length = 0; for (const m of party) allBuf.push(m); for (const e of ents) allBuf.push(e); const all = allBuf, N = all.length;
   if (!hashNext || hashNext.length < N) hashNext = new Int32Array(N * 2);
   hashHead.fill(-1);
   for (let i = 0; i < N; i++) { const o = all[i], tx = Math.floor(o.x), ty = Math.floor(o.y); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) { hashNext[i] = -1; continue; } const c = ty * MW + tx; hashNext[i] = hashHead[c]; hashHead[c] = i; }
@@ -217,7 +220,7 @@ function update(dt){
       }
     }
   }
-  ents = ents.filter(e => e.hp > 0);
+  keepIf(ents, e => e.hp > 0);
   for (const p of projs) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (forts.length && p.kind !== 'ballista') { const f = fortAt(p.x, p.y, f => f.d.blocksShots); if (f) { p.life = 0; if (p.team === 'enemy') fortHit(f, p.dmg * .5); continue; } }
@@ -237,10 +240,10 @@ function update(dt){
     }
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
-  projs = projs.filter(p => p.life > 0);
+  keepIf(projs, p => p.life > 0);
   updateZones(dt);
-  for (const f of fx) f.t -= dt; fx = fx.filter(f => f.t > 0);
-  for (const t of texts) { t.t -= dt; t.z += dt * .8; } texts = texts.filter(t => t.t > 0);
+  for (const f of fx) f.t -= dt; keepIf(fx, f => f.t > 0);
+  for (const t of texts) { t.t -= dt; t.z += dt * .8; } keepIf(texts, t => t.t > 0);
   // exits
   if (openProp && Math.hypot(openProp.x + .5 - ctrl.x, openProp.y + .5 - ctrl.y) > 2.2) closeInv();
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
