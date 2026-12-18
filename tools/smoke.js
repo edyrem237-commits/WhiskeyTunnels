@@ -146,7 +146,10 @@ const sim = (page, n) =>
   s = await page.evaluate(() => window.__game.sound);
   check(s.running && s.ready && s.played > 0, 'sound is running and sounds played ' + JSON.stringify(s));
   check(s.voices <= 32, 'sound stays within its voice limit (' + s.voices + ')');
-  check(s.musicSlot === 'music_waves' && s.music === null, 'music picks the waves slot, which is empty (' + s.musicSlot + ')');
+  check(
+    s.musicSlot === 'music_waves' && s.music === null,
+    'music picks the waves slot, which is empty (' + s.musicSlot + ')'
+  );
   await page.screenshot({ path: path.join(shots, '2-devtest-wave.png') });
 
   // the same seed gives the same game: pause the real loop, play 20 seconds twice, compare where everything is
