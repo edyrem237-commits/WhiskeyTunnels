@@ -113,7 +113,9 @@ function weaponLook(o) {
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color };
   if (o.team === 'party') {
     const w = o.eq.weapon ? IT[o.eq.weapon] : null;
-    return w ? { shape: w.shape, len: w.reach, col: w.color } : { shape: 'fist', len: 0.5, col: o.c.color };
+    return w
+      ? { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + o.eq.weapon] }
+      : { shape: 'fist', len: 0.5, col: o.c.color };
   }
   if (o.b.ranged) return null;
   return {
@@ -131,6 +133,13 @@ function drawBlade(o, look, pose, face, handZ, alpha) {
   hand.y -= handZ;
   const tipW = toScreen(hx + Math.cos(ang) * L, hy + Math.sin(ang) * L);
   tipW.y -= handZ + pose.z * ZS;
+  // the designer's 3D model (editor Animations tab > Weapons), laid along the same line as the placeholder
+  if (
+    look.model &&
+    look.model.file &&
+    WT_MODELS.draw(ctx, look.model, hand.x, hand.y, Math.cos(ang) * L, Math.sin(ang) * L, pose.z * ZS, alpha)
+  )
+    return;
   ctx.globalAlpha = alpha;
   const dx = tipW.x - hand.x,
     dy = tipW.y - hand.y,

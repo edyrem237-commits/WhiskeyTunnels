@@ -6,6 +6,7 @@
     "js/boot.js",
     "js/data.js",
     "js/sound.js",
+    "js/models.js",
     "js/editor/1-stats.js",
     "js/editor/2-maps.js",
     "js/editor/3-anims.js",

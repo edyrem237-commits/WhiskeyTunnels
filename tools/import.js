@@ -1,7 +1,8 @@
 // Merges a file exported from the editor into data/*.json: npm run import -- path/to/export.json
 //   Stats export (whiskeytunnels-data*.json)        -> data/defaults.json
 //   Map export (whiskeytunnels-map-*.json)          -> data/maps.json (replaces the map with the same id)
-//   Animations export (whiskeytunnels-animations*)  -> data/anims.json (adds or replaces those actions)
+//   Animations export (whiskeytunnels-animations*)  -> data/anims.json (adds or replaces those actions); 3D weapon
+//                                                      models in it are written to models/<action id>.glb
 //   Sounds export (whiskeytunnels-sounds*)          -> sounds/<id>-<n>.<ext> files and data/sounds.json (settings,
 //                                                      and "files" for every sound that has the designer's audio)
 // Then it runs the data check. Fill any '?' tiles in an imported map before shipping it.
@@ -63,6 +64,16 @@ if (j.type === 'whiskeytunnels-sounds') {
   console.log('wrote ' + n + ' sound file(s) into sounds/ and merged the settings into data/sounds.json');
 } else if (j.type === 'whiskeytunnels-animations') {
   const a = read('data/anims.json');
+  for (const [id, v] of Object.entries(j.actions || {})) {
+    if (!v || v.kind !== 'model' || !String(v.file || '').startsWith('data:')) continue;
+    const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(v.file);
+    if (!m) throw new Error(id + ': the model is not a data URL');
+    fs.mkdirSync(path.join(root, 'models'), { recursive: true });
+    const name = 'models/' + id + '.glb';
+    fs.writeFileSync(path.join(root, name), m[2] ? Buffer.from(m[3], 'base64') : decodeURIComponent(m[3]));
+    v.file = name;
+    console.log('wrote ' + name);
+  }
   a.actions = Object.assign(a.actions || {}, j.actions);
   write('data/anims.json', a, 1);
   console.log('merged ' + Object.keys(j.actions).length + ' animation actions into data/anims.json');

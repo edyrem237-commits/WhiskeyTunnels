@@ -115,7 +115,10 @@
       "twoHanded": false,
       "w": 2,
       "h": 5,
-      "color": "#cfd6de"
+      "color": "#cfd6de",
+      "chopHits": 0,
+      "chopOneHitChance": 0,
+      "chopRadius": 0
     },
     "morning_star": {
       "name": "Morning star",
@@ -128,7 +131,10 @@
       "twoHanded": false,
       "w": 2,
       "h": 4,
-      "color": "#9fb0c8"
+      "color": "#9fb0c8",
+      "chopHits": 2,
+      "chopOneHitChance": 0,
+      "chopRadius": 1.6
     },
     "two_handed_axe": {
       "name": "Large two handed axe",
@@ -141,7 +147,10 @@
       "twoHanded": true,
       "w": 2,
       "h": 6,
-      "color": "#b8b0a0"
+      "color": "#b8b0a0",
+      "chopHits": 1,
+      "chopOneHitChance": 0,
+      "chopRadius": 0
     },
     "one_handed_axe": {
       "name": "One handed axe",
@@ -154,7 +163,10 @@
       "twoHanded": false,
       "w": 2,
       "h": 3,
-      "color": "#b8b0a0"
+      "color": "#b8b0a0",
+      "chopHits": 2,
+      "chopOneHitChance": 0.75,
+      "chopRadius": 0
     },
     "tome": {
       "name": "Tome",
@@ -252,7 +264,10 @@
     "damage": 7,
     "speed": 1.1,
     "reach": 0.9,
-    "staminaCost": 8
+    "staminaCost": 8,
+    "chopHits": 0,
+    "chopOneHitChance": 0,
+    "chopRadius": 0
   },
   "inventory": {
     "width": 7,

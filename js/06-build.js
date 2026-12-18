@@ -193,6 +193,26 @@ function removeFortAtCursor() {
 }
 
 // ---------- trees and seeds ----------
+// How much a hit takes off a tree. chopHits > 0: the weapon fells a tree in that many hits, and chopOneHitChance is
+// the chance that the first hit on an uncut tree fells it at once. chopHits 0: the swing's damage against treeHp.
+function treeDamage(w, dmg, i) {
+  if (!(w.chopHits > 0)) return dmg;
+  if (!treeHp.has(i) && w.chopOneHitChance > 0 && rnd() < w.chopOneHitChance) return Infinity;
+  return RS.treeHp / w.chopHits + 1e-6;
+}
+// A swing that reached the tree at (tx, ty). chopRadius > 0 (the morning star) hits every tree within that many
+// tiles of it too.
+function chopSwing(m, w, dmg, tx, ty) {
+  const r = w.chopRadius || 0;
+  if (r <= 0) {
+    chopTree(m, tx, ty, treeDamage(w, dmg, ty * MW + tx));
+    return;
+  }
+  const R = Math.ceil(r);
+  for (let y = ty - R; y <= ty + R; y++)
+    for (let x = tx - R; x <= tx + R; x++)
+      if (tileAt(x, y) === 2 && Math.hypot(x - tx, y - ty) <= r) chopTree(m, x, y, treeDamage(w, dmg, y * MW + x));
+}
 function chopTree(m, tx, ty, dmg) {
   const i = ty * MW + tx,
     hp = (treeHp.get(i) ?? RS.treeHp) - dmg;

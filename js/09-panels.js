@@ -35,6 +35,17 @@ function itemBox(x, y, w, h, id, a) {
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
   ctx.lineWidth = 1;
+  // the designer's 3D weapon model, standing in the box (turned a quarter when the box is wider than tall)
+  const mA = AN['weapon.' + id],
+    ic = mA && mA.file ? WT_MODELS.icon(mA) : null;
+  if (ic) {
+    const k = (Math.max(w, h) - 8) / (ic.height * 0.8);
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    if (w > h) ctx.rotate(Math.PI / 2);
+    ctx.drawImage(ic, (-ic.width * k) / 2, (-ic.height * k) / 2, ic.width * k, ic.height * k);
+    ctx.restore();
+  }
   ctx.fillStyle = '#f0ead8';
   ctx.font = 'bold 10px "Courier New",monospace';
   ctx.textAlign = 'left';

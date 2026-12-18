@@ -24,6 +24,16 @@ for (const [id, s] of Object.entries(W.WT_SOUNDS_DEFAULT.sounds))
   for (const f of s.files || [])
     if (!fs.existsSync(path.join(__dirname, '..', f)))
       out.push({ level: 'error', path: 'sounds.' + id + '.files', msg: f + ' does not exist' });
+// 3D model files named in data/anims.json must exist
+for (const [id, a] of Object.entries(W.WT_ANIMS_SAVED || {}))
+  if (
+    a &&
+    a.kind === 'model' &&
+    a.file &&
+    !a.file.startsWith('data:') &&
+    !fs.existsSync(path.join(__dirname, '..', a.file))
+  )
+    out.push({ level: 'error', path: 'anims.' + id + '.file', msg: a.file + ' does not exist' });
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
 const errors = out.filter(p => p.level === 'error').length;
 console.log(errors + ' errors, ' + (out.length - errors) + ' warnings');

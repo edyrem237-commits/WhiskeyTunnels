@@ -56,7 +56,10 @@ function controlsTable() {
         K('rotate') +
         ' rotate. Click to place, right click to take down',
     ],
-    ['Swing at a tree', 'Cut it for wood and seeds. Cut trees never grow back'],
+    [
+      'Swing at a tree',
+      'Cut it for wood and seeds. Axes cut fastest; a morning star hits several trees. Cut trees never grow back',
+    ],
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie waves: start the next wave now'],
     [K('switchChar'), 'Control the next party member'],
