@@ -1,0 +1,104 @@
+// Keyboard, mouse and wheel handlers.
+// ---------- input ----------
+let rebinding = null; // action waiting for a key in the settings screen
+const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
+function setFacingMode(on){ wheelMode = on; faceTarget = ctrl ? ctrl.face : 0; if (ctrl) say(ctrl, on ? 'Wheel rotation' : 'Face the cursor', '#f3c76a', .7); }
+addEventListener('keydown', e => {
+  const k = normKey(e);
+  if (rebinding) { e.preventDefault(); if (k !== 'escape') { for (const a of Object.keys(KB)) if (KB[a] === k && a !== rebinding) KB[a] = KB[rebinding]; KB[rebinding] = k; saveSettings(); } rebinding = null; buildSettings(); return; }
+  // keep the browser from taking game keys. Firefox on Windows opens its menus on Alt+letter (Alt+S = History) and focuses the menu bar on a lone Alt
+  const playing = state === 'play' || settingsOpen();
+  if (k === 'tab' || k === 'alt' || k === ' ' || k.startsWith('arrow') || k === KB.inventory || k === KB.facingMode || (e.altKey && playing)) e.preventDefault();
+  if (keys[k]) return; keys[k] = true;
+  if (settingsOpen()) { if (k === KB.settings || k === 'escape') closeSettings(); return; }
+  if (state === 'dead' && k === 'r') { showMenu(); return; }
+  if (state !== 'play') return;
+  if (k === KB.settings) { if (skillsOpen) skillsOpen = false; else if (memOpen) memOpen = false; else if (radial) closeRadial(false); else if (invOpen) closeInv(); else if (book) closeBook(false); else openSettings(); return; }
+  if (k === KB.menu) { closeInv(); closeBook(false); aiming = false; showMenu(); return; }
+  if (k === KB.facingMode) { setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true); return; }
+  if (!buildOn && k === KB.mainWeapon) { ctrl.hand = 'weapon'; healRad = null; return; }
+  if (!buildOn && k === KB.healing) { healDown = time; return; } // tap: ready healing; hold: heal radial (see update)
+  if (k === KB.skills) { skillsOpen = !skillsOpen; radial = null; memOpen = false; return; }
+  if (k === KB.inventory) { if (invOpen) closeInv(); else invOpen = true; return; }
+  // magic keys do nothing for a class without that kind of magic
+  if (((k === KB.magic || k === KB.spellCycle) && !ctrl.c.spells) || ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs) || (k === KB.clerical && !ctrl.c.clerical)) { if (!(k === KB.rotate && (invOpen || buildOn))) return; }
+  if (k === KB.rotate && invOpen && held) { held.rot ^= 1; return; }
+  if (k === KB.build) { buildOn = !buildOn; closeInv(); closeBook(false); aiming = false; say(ctrl, buildOn ? 'Build mode' : 'Build mode off', '#f3c76a'); return; }
+  if (buildOn) {
+    if (k >= '1' && k <= String(PIECES.length)) { buildKind = +k - 1; return; }
+    if (k === KB.buildMaterial) { buildMat = buildMat === 'wood' ? 'iron' : 'wood'; return; }
+    if (k === KB.buildGrid) { buildGrid = !buildGrid; return; }
+    if (k === KB.rotate) { buildRot = buildGrid ? (buildRot + 1) % 4 : (buildRot + 1) % Math.round(360 / BU.rotateStepFree); return; }
+  }
+  if (k === KB.plant) plant(ctrl);
+  if (k === KB.nextWave && mode === 'waves' && wphase === 'build') wT = 0;
+  if (k === KB.bandage) quickUse(ctrl, 'bandage');
+  if (k === KB.potion) quickUse(ctrl, 'health_potion');
+  if (k === KB.switchChar && party.length > 1) { radial = null; /* the skill screen follows the new member */ memOpen = false; closeInv(); closeBook(false); aiming = false; ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; faceTarget = ctrl.face; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); return; }
+  if (k === KB.interact) { if (invOpen && openProp) closeInv(); else { const p = nearProp(ctrl); if (p) { invOpen = true; openProp = p; } } return; }
+  if (buildOn || invOpen) return;
+  if (k === KB.block) { ctrl.parryT = SW.parryWindow; }
+  if (k === KB.spellCycle) { if (radial) closeRadial(true); else openRadial(); }
+  if (k === KB.magic) aiming = true;
+  if (k === KB.glyph && !book) openBook();
+  if (k === KB.burst && !burst) startBurst();
+  if (k === KB.clerical) clerical(ctrl);
+});
+addEventListener('keyup', e => {
+  const k = normKey(e); keys[k] = false;
+  if (k === KB.healing && healDown !== null && ctrl && state === 'play') { if (healRad) { updateHealHover(); if (healRad.hover >= 0) { ctrl.healPick = HEALS[healRad.hover]; ctrl.hand = 'heal'; say(ctrl, IT[ctrl.healPick].name, '#e9e4d4', .6); } healRad = null; } else if (!buildOn) ctrl.hand = 'heal'; healDown = null; }
+  if (k === 'alt' || k === KB.facingMode || (e.altKey && state === 'play')) e.preventDefault();
+  if (k === KB.facingMode && SET.altMode === 'hold' && wheelMode && state === 'play') setFacingMode(false);
+  if (state !== 'play' || settingsOpen()) { aiming = false; book = null; return; }
+  if (k === KB.spellCycle && radial && radial.hover >= 0 && radial.moved) closeRadial(true);
+  if (k === KB.magic && aiming) { aiming = false; fireLay = null; const id = curSpell(); if (!SP[id].manaPerTile) { const f = front(ctrl, 10); castSpell(ctrl, id, f.x, f.y); } }
+  if (k === KB.glyph) closeBook(true);
+});
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (wheelMode && SET.altMode === 'hold') wheelMode = false; });
+cv.addEventListener('mousemove', e => {
+  const dx = e.clientX - mouse.sx, dy = e.clientY - mouse.sy;
+  mouse.sx = e.clientX; mouse.sy = e.clientY;
+  if (book && book.cur) { const L = bookLayout(); if (inPage(L, mouse.sx, mouse.sy)) { const l = book.cur[book.cur.length - 1]; if (Math.hypot(mouse.sx - l.x, mouse.sy - l.y) > 3) book.cur.push({ x: mouse.sx, y: mouse.sy }); } else { if (book.cur.length > 1) book.strokes.push(book.cur); book.cur = null; } }
+  mouse.mdx = mouse.mdx * .8 + dx; mouse.mdy = mouse.mdy * .8 + dy;
+  if (Math.hypot(mouse.mdx, mouse.mdy) > 6) mouse.dir = Math.abs(mouse.mdx) > Math.abs(mouse.mdy) ? (mouse.mdx < 0 ? 'left' : 'right') : (mouse.mdy < 0 ? 'over' : 'thrust');
+});
+cv.addEventListener('mousedown', e => {
+  mouse.sx = e.clientX; mouse.sy = e.clientY;
+  if (state !== 'play') return;
+  if (skillsOpen) { skillClick(e.button); return; }
+  if (memOpen) { memClick(e.button); return; }
+  if (radial) { radialClick(e.button); return; }
+  if (invOpen && invClick(e.button)) return;
+  if (book) { if (e.button === 0) { const L = bookLayout(); if (inPage(L, mouse.sx, mouse.sy)) book.cur = [{ x: mouse.sx, y: mouse.sy }]; } return; }
+  if (buildOn) { const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y; if (e.button === 0) placeFort(); else if (e.button === 2) removeFortAtCursor(); return; }
+  if (e.button === 0 && aiming && SP[curSpell()].manaPerTile) { mouse.l = true; return; } // laying a firewall
+  if (healRad) return;
+  if (e.button === 0 && ctrl.hand === 'heal' && !burst) { mouse.l = true; if (ctrl.healPick) quickUse(ctrl, ctrl.healPick); return; }
+  if (e.button === 0) { mouse.l = true; if (burst) burstClick(); else startSwing(ctrl, mouse.dir); }
+});
+addEventListener('mouseup', e => {
+  if (e.button === 0) { mouse.l = false; if (fireLay) fireLay.last = null; }
+  if (e.button === 0 && book && book.cur) { if (book.cur.length > 1) book.strokes.push(book.cur); book.cur = null; }
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+// Scroll wheel (in wheel rotation mode): each notch nudges a target angle a few degrees, up = clockwise.
+// Your facing then eases toward the target (the stabilizer), so turning feels weighted instead of snapping.
+addEventListener('wheel', e => {
+  if (state !== 'play' || !ctrl || menu.style.display === 'flex' || settingsOpen()) return;
+  e.preventDefault();
+  if (!wheelMode) return;
+  const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 300 : e.deltaY;
+  if (faceTarget === null) faceTarget = ctrl.face;
+  faceTarget -= px / 100 * SET.wheelStep * Math.PI / 180;
+}, { passive: false });
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+function steerFacing(m, dt){
+  if (m.atk || radial || memOpen || skillsOpen || healRad) return; // no turning mid-swing
+  let target;
+  if (wheelMode) { if (faceTarget === null) faceTarget = m.face; target = faceTarget; }
+  else { if (Math.hypot(mouse.x - m.x, mouse.y - m.y) < .15) return; target = Math.atan2(mouse.y - m.y, mouse.x - m.x); }
+  const k = 1 - Math.pow(clamp(SET.smoothing, 0, .98), dt * 60);
+  const d = angDiff(target, m.face);
+  m.face = (((m.face + d * k) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  if (wheelMode) faceTarget = m.face + angDiff(faceTarget, m.face); // keep the target close so it never winds up
+}
