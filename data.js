@@ -25,6 +25,13 @@ window.WT_DEFAULTS = {
     cleric_robes:      { name: 'Cleric robes', type: 'armor', armor: 0.08, w: 2, h: 3, color: '#e8d9b0' },
     dark_priest_robes: { name: 'Dark priest robes', type: 'armor', armor: 0.08, w: 2, h: 3, color: '#7a2f2f' },
   },
+  // Containers in the world. Each has its own grid. Names are generic placeholders.
+  props: {
+    chest:  { name: 'Chest', w: 6, h: 4, color: '#7a5530', lootRolls: 3 },
+    crate:  { name: 'Crate', w: 4, h: 4, color: '#8a6a3a', lootRolls: 2 },
+    barrel: { name: 'Barrel', w: 3, h: 3, color: '#5b4128', lootRolls: 1 },
+  },
+  loot: { table: 'bandage x4, health_potion x2, torch, one_handed_axe, morning_star, iron_sword', propsPerRoom: 1.2, emptyChance: 0.25 },
   unarmed: { damage: 4, speed: 1.1, reach: 0.9, staminaCost: 8 },
   inventory: { width: 7, height: 7 },
   vision: { base: 7 },

@@ -45,12 +45,13 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <table>
 <tr><td>WASD</td><td>Move</td></tr>
 <tr><td>Left / Right arrows</td><td>Turn to face left or right. Your weapon points and swings the way you face</td></tr>
-<tr><td>Mouse move</td><td>Sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor. Spells and glyphs aim at the cursor</td></tr>
+<tr><td>Mouse move</td><td>Sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor</td></tr>
 <tr><td>Left click</td><td>Attack with your weapon in that direction. More stamina means a faster, harder swing</td></tr>
 <tr><td>Space</td><td>Hold to block in your current direction (drains your stamina). Press just before a hit to parry and stun the attacker</td></tr>
 <tr><td>1 / 2</td><td>Attack form / Defense form</td></tr>
-<tr><td>Q / E</td><td>Spells: cycle element (water, air, fire, earth) / cast at cursor. Mana</td></tr>
-<tr><td>Right drag</td><td>Draw a glyph. Closed shape = light, open stroke = dark. Mana and ink</td></tr>
+<tr><td>Q / hold C</td><td>Spells: cycle element (water, air, fire, earth) / hold C to aim along your facing (a thin line shows the path; turn with the arrows), let go to cast. Mana</td></tr>
+<tr><td>Hold G</td><td>Open the spellbook and draw a glyph on its page with the left mouse button. Closed shape = light, open stroke = dark. Let go of G to cast it the way you face. Mana and ink</td></tr>
+<tr><td>E</td><td>Open a chest, crate or barrel next to you. Move items between its grid and your pack</td></tr>
 <tr><td>F</td><td>Burst glyph: click the five points in order as their rings close</td></tr>
 <tr><td>R</td><td>Clerical: heal the party around you and harm nearby undead. Mana</td></tr>
 <tr><td>I</td><td>Pack: grid inventory. Click to pick up and place, R to rotate, right click to use or equip</td></tr>
@@ -60,10 +61,10 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 </table>
 <div class="row"><button class="on" id="go">Enter the forest</button><a class="btn" href="editor.html">Open editor</a></div>
 </div></div>
-<script src="data.js?v=5"></script>
+<script src="data.js?v=6"></script>
 <script>
 {
-const D = WT_load(), IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors;
+const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors;
 const CLASS_IDS = Object.keys(CL);
 const CT = Object.assign({ turnDegreesPerSecond: 140 }, D.controls); // fallback keeps the game running if an older data.js is cached
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -88,8 +89,10 @@ let MW, MH, map, seen, vis, flowE, flowP, party, ents, projs, fx, texts, depth, 
 let partySize = 4, slotClasses = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'];
 const keys = {}; const mouse = { sx: 0, sy: 0, x: 0, y: 0, l: false, mdx: 0, mdy: 0, dir: 'right' };
 try { best = +localStorage.getItem('wt-best') || 0; } catch (e) {}
-// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs
-const solidT = t => t === 1 || t === 2;
+// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road
+const solidT = t => t === 1 || t === 2 || t === 6 || t === 7 || t === 8;
+const opaqueT = t => t === 1 || t === 2 || t === 7 || t === 8;
+let props = [], gate = null;
 
 // ---------- iso ----------
 const toScreen = (x, y) => ({ x: (x - y) * HW - camSX + VW / 2, y: (x + y) * HH - camSY + VH / 2 });
@@ -102,7 +105,7 @@ function screenToWorld(sx, sy){
 // ---------- party / entities ----------
 function makeMember(cid, ai){
   const c = CL[cid];
-  const m = { team: 'party', cid, c, ai, x: 0, y: 0, r: .3, hp: c.hp, maxhp: c.hp, sta: c.stamina, mana: c.mana, ink: c.ink, face: 0, atk: null, blocking: false, blockDir: 'right', parryT: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, hurtT: 0, staT: 0, aiT: 0, castT: 0, kx: 0, ky: 0, dir: 'right', inv: [], eq: { weapon: null, offhand: null, body: null }, itemT: 0 };
+  const m = { team: 'party', cid, c, ai, x: 0, y: 0, r: .3, hp: c.hp, maxhp: c.hp, sta: c.stamina, mana: c.mana, ink: c.ink, face: 0, atk: null, blocking: false, blockDir: 'right', parryT: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, hurtT: 0, staT: 0, aiT: 0, castT: 0, kx: 0, ky: 0, dir: 'right', inv: [], gw: INV.width, gh: INV.height, eq: { weapon: null, offhand: null, body: null }, itemT: 0 };
   for (const part of String(c.items || '').split(',')) {
     const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (!mm || !IT[mm[1]]) continue;
     for (let k = 0; k < (+mm[2] || 1); k++) {
@@ -119,14 +122,26 @@ function makeMember(cid, ai){
 const dims = (id, rot) => rot ? [IT[id].h, IT[id].w] : [IT[id].w, IT[id].h];
 function fits(m, id, rot, x, y, skip){
   const [w, h] = dims(id, rot);
-  if (x < 0 || y < 0 || x + w > INV.width || y + h > INV.height) return false;
+  if (x < 0 || y < 0 || x + w > m.gw || y + h > m.gh) return false;
   for (const e of m.inv) { if (e === skip) continue; const [ew, eh] = dims(e.id, e.rot); if (x < e.x + ew && x + w > e.x && y < e.y + eh && y + h > e.y) return false; }
   return true;
 }
 function autoPlace(m, id){
-  for (const rot of [0, 1]) for (let y = 0; y < INV.height; y++) for (let x = 0; x < INV.width; x++) if (fits(m, id, rot, x, y)) { m.inv.push({ id, x, y, rot }); return true; }
+  for (const rot of [0, 1]) for (let y = 0; y < m.gh; y++) for (let x = 0; x < m.gw; x++) if (fits(m, id, rot, x, y)) { m.inv.push({ id, x, y, rot }); return true; }
   return false;
 }
+function parseList(str){ const out = []; for (const part of String(str || '').split(',')) { const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (mm && IT[mm[1]]) out.push([mm[1], +mm[2] || 1]); } return out; }
+function addProp(type, tx, ty){
+  const d = PR[type]; if (!d || map[ty * MW + tx] === undefined) return null;
+  const p = { type, d, x: tx, y: ty, inv: [], gw: d.w, gh: d.h };
+  if (rnd() >= LT.emptyChance) {
+    const pool = []; for (const [id, n] of parseList(LT.table)) for (let k = 0; k < n; k++) pool.push(id);
+    for (let k = 0; k < d.lootRolls && pool.length; k++) autoPlace(p, pool[Math.floor(rnd() * pool.length)]);
+  }
+  map[ty * MW + tx] = 6; props.push(p); return p;
+}
+const propAt = (tx, ty) => props.find(p => p.x === tx && p.y === ty);
+function nearProp(m){ let best = null, bd = 1.7; for (const p of props) { const d = Math.hypot(p.x + .5 - m.x, p.y + .5 - m.y); if (d < bd) { bd = d; best = p; } } return best; }
 const weapon = m => m.eq.weapon ? IT[m.eq.weapon] : UN;
 const armor = m => m.eq.body ? IT[m.eq.body].armor || 0 : 0;
 const light = m => m.eq.offhand ? IT[m.eq.offhand].light || 0 : 0;
@@ -168,14 +183,16 @@ function newMap(w, h, fill){ MW = w; MH = h; map = new Uint8Array(w * h).fill(fi
 const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 1 : map[y * MW + x];
 const solid = (tx, ty) => solidT(tileAt(tx, ty));
 const solidAt = (x, y) => solid(Math.floor(x), Math.floor(y));
+const opaqueAt = (x, y) => opaqueT(tileAt(Math.floor(x), Math.floor(y)));
 
 function buildSurface(){
   newMap(40, 44, 0);
   // castle wall band across the north, keep in the middle (the entrance)
   for (let x = 2; x < 38; x++) { map[6 * MW + x] = 1; map[7 * MW + x] = 1; }
   for (let y = 0; y < 6; y++) for (let x = 0; x < 40; x++) map[y * MW + x] = 1; // beyond the wall: solid
-  for (let y = 1; y <= 9; y++) for (let x = 15; x <= 24; x++) map[y * MW + x] = (y === 1 || y === 9 || x === 15 || x === 24) ? 1 : 3;
-  map[9 * MW + 19] = 3; map[9 * MW + 20] = 3; // keep gate (south face)
+  for (let y = 1; y <= 9; y++) for (let x = 15; x <= 24; x++) map[y * MW + x] = (y === 1 || y === 9 || x === 15 || x === 24) ? 7 : 3;
+  map[9 * MW + 19] = 9; map[9 * MW + 20] = 9; // keep gate (south face)
+  map[9 * MW + 18] = 8; map[9 * MW + 21] = 8; map[10 * MW + 18] = 8; map[10 * MW + 21] = 8; // gate towers
   map[3 * MW + 19] = 4; map[3 * MW + 20] = 4; // way down
   // forest, keeping a rough path clear from the start to the gate
   for (let y = 10; y < MH; y++) for (let x = 0; x < MW; x++) {
@@ -185,6 +202,12 @@ function buildSurface(){
     if (!onPath && rnd() < .34) map[y * MW + x] = 2;
   }
   for (let y = 8; y < 10; y++) for (let x = 2; x < 38; x++) if (map[y * MW + x] === 0 && rnd() < .15) map[y * MW + x] = 2;
+  // stone road from the clearing to the gate
+  for (let y = 10; y < 41; y++) { const px = Math.round(19.5 + (y < 37 ? Math.sin(y * .35) * 4 : 0) * Math.min(1, (y - 10) / 4)); for (const x of [px - 1, px, px + 1]) if (x > 0 && x < MW - 1 && map[y * MW + x] !== 8) map[y * MW + x] = 9; }
+  for (let x = 18; x <= 21; x++) for (let y = 10; y <= 12; y++) if (map[y * MW + x] !== 8) map[y * MW + x] = 9;
+  gate = { x: 20, y: 9.5 };
+  addProp('crate', 16, 11); addProp('barrel', 23, 11); addProp('chest', 17, 3); addProp('barrel', 22, 2);
+  for (let y = 0; y <= 12; y++) for (let x = 13; x <= 26; x++) seen[y * MW + x] = 1; // the keep is a landmark: visible from the start
   placeParty(20, 40);
   for (let i = 0; i < FL.forestEnemies; i++) {
     for (let t = 0; t < 50; t++) { const x = ri(3, 36), y = ri(12, 32); if (!map[y * MW + x]) { spawnEnemy(rnd() < .7 ? 'grunt' : 'archer', x + .5, y + .5); break; } }
@@ -208,6 +231,19 @@ function buildDungeon(){
   }
   const r0 = rooms[0], rl = rooms[rooms.length - 1];
   map[rl.cy * MW + rl.cx] = 5;
+  const kinds = Object.keys(PR);
+  for (const r of rooms) {
+    let n = Math.floor(LT.propsPerRoom) + (rnd() < LT.propsPerRoom % 1 ? 1 : 0);
+    for (let k = 0; k < n; k++) { // along a wall, never on a corridor mouth
+      for (let t = 0; t < 12; t++) {
+        const side = ri(0, 3), x = side < 2 ? ri(r.x + 1, r.x + r.w - 2) : (side === 2 ? r.x : r.x + r.w - 1), y = side >= 2 ? ri(r.y + 1, r.y + r.h - 2) : (side === 0 ? r.y : r.y + r.h - 1);
+        if (map[y * MW + x] !== 3 || (x === r.cx || y === r.cy)) continue;
+        let open = 0; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map[(y + oy) * MW + x + ox] === 3) open++;
+        if (open < 2) continue;
+        addProp(kinds[ri(0, kinds.length - 1)], x, y); break;
+      }
+    }
+  }
   placeParty(r0.cx, r0.cy);
   for (let i = 1; i < rooms.length; i++) {
     const r = rooms[i], n = ri(1, Math.min(FL.maxEnemiesPerRoom, 1 + Math.floor(depth / 2)));
@@ -236,7 +272,7 @@ function startRun(){
   state = 'play';
 }
 function enterFloor(){
-  ents = []; projs = []; fx = []; texts = []; burst = null; drawing = false; glyphPath = []; flowT = 0;
+  ents = []; projs = []; fx = []; texts = []; props = []; gate = null; burst = null; book = null; aiming = false; drawing = false; glyphPath = []; flowT = 0;
   if (depth === 0) { buildSurface(); banner('COASTS OF GALVANIA', '#e14b4b'); }
   else { buildDungeon(); banner('FLOOR ' + depth, '#f3c76a'); }
 }
@@ -248,7 +284,7 @@ function collides(x, y, r){ return solidAt(x - r, y - r) || solidAt(x + r, y - r
 function moveBody(o, dx, dy){ if (!collides(o.x + dx, o.y, o.r)) o.x += dx; if (!collides(o.x, o.y + dy, o.r)) o.y += dy; }
 function los(ax, ay, bx, by){
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / .25);
-  for (let i = 1; i < n; i++) if (solidAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false;
+  for (let i = 1; i < n; i++) if (opaqueAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false;
   return true;
 }
 function computeVis(){
@@ -260,7 +296,7 @@ function computeVis(){
       if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
       const i = y * MW + x; if (vis[i]) continue;
       if ((x - px) ** 2 + (y - py) ** 2 > R * R) continue;
-      const s = solid(x, y), cx = x + .5, cy = y + .5;
+      const s = opaqueT(tileAt(x, y)), cx = x + .5, cy = y + .5;
       const tx = s ? cx + Math.sign(m.x - cx) * .45 : cx, ty = s ? cy + Math.sign(m.y - cy) * .45 : cy;
       if (los(m.x, m.y, tx, ty)) { vis[i] = 1; seen[i] = 1; }
     }
@@ -354,8 +390,24 @@ function castSpell(m, el, tx, ty){
   if (m.mana < s.mana) { if (m === ctrl) say(m, 'Not enough mana', '#8c8578'); return false; }
   m.mana -= s.mana;
   const a = Math.atan2(ty - m.y, tx - m.x);
-  projs.push({ x: m.x + Math.cos(a) * .4, y: m.y + Math.sin(a) * .4, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, team: 'party', kind: el, dmg: s.damage, life: 1.4, r: .18, src: m });
+  projs.push({ x: m.x + Math.cos(a) * .4, y: m.y + Math.sin(a) * .4, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, team: 'party', kind: el, dmg: s.damage, life: SPELL_LIFE, r: .18, src: m });
   return true;
+}
+const SPELL_LIFE = 1.4;
+const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.face) * d });
+// hold C: a long, thin path preview along your facing; arrows turn it; release to cast
+let aiming = false;
+function drawSpellPreview(){
+  if (!aiming || !ctrl || !ctrl.c.spells) return;
+  const el = ELEMS[elem], s = SP[el], range = s.speed * SPELL_LIFE, m = ctrl, col = ELCOL[el];
+  let end = range;
+  for (let d = .4; d < range; d += .1) if (solidAt(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d)) { end = d; break; }
+  const z = 18, a = toScreen(m.x + Math.cos(m.face) * .4, m.y + Math.sin(m.face) * .4), b = toScreen(m.x + Math.cos(m.face) * end, m.y + Math.sin(m.face) * end);
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a.x, a.y - z); ctx.lineTo(b.x, b.y - z); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y - z); ctx.lineTo(b.x, b.y - z); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = col; for (let d = 1; d < end; d += 1) { const p = toScreen(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d); ctx.fillRect(p.x - 2, p.y - z - 2, 4, 4); }
+  ctx.fillRect(b.x - 6, b.y - z - 6, 12, 12); ctx.fillStyle = '#000'; ctx.fillRect(b.x - 2, b.y - z - 2, 4, 4);
+  ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(el.toUpperCase() + ' ' + s.mana + ' MP', b.x, b.y - z - 12);
 }
 function castLight(m, x, y, scale){
   const g = GL.light;
@@ -385,25 +437,58 @@ function clerical(m){
   for (const e of ents) if (e.hp > 0 && e.b.undead && Math.hypot(e.x - m.x, e.y - m.y) < CR.radius) damage(e, CR.undeadDamage, m, { col: '#7ee07e', kb: 3 });
   return true;
 }
-// glyph recognition: closed shape = light, open stroke = dark. Size sets strength.
-function classify(raw){
+// glyph recognition: closed shape = light, open stroke = dark. Size on the page sets strength.
+function classify(strokes, pageDiag){
+  const raw = strokes.reduce((a, b) => b.length > a.length ? b : a, []);
   if (raw.length < 6) return null;
   let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9, L = 0;
-  for (let i = 0; i < raw.length; i++) { const p = raw[i]; minx = Math.min(minx, p.sx); maxx = Math.max(maxx, p.sx); miny = Math.min(miny, p.sy); maxy = Math.max(maxy, p.sy); if (i) L += Math.hypot(p.sx - raw[i - 1].sx, p.sy - raw[i - 1].sy); }
-  const diag = Math.hypot(maxx - minx, maxy - miny); if (diag < 30) return null;
-  const s = raw[0], e = raw[raw.length - 1], gap = Math.hypot(e.sx - s.sx, e.sy - s.sy);
+  for (let i = 0; i < raw.length; i++) { const p = raw[i]; minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); miny = Math.min(miny, p.y); maxy = Math.max(maxy, p.y); if (i) L += Math.hypot(p.x - raw[i - 1].x, p.y - raw[i - 1].y); }
+  const diag = Math.hypot(maxx - minx, maxy - miny); if (diag < 25) return null;
+  const s = raw[0], e = raw[raw.length - 1], gap = Math.hypot(e.x - s.x, e.y - s.y);
   const closed = gap < diag * .3 && L > diag * 1.6;
-  const c = screenToWorld((minx + maxx) / 2, (miny + maxy) / 2), end = screenToWorld(e.sx, e.sy);
-  return { el: closed ? 'light' : 'dark', scale: clamp(diag / 160, .6, 1.6), cx: c.x, cy: c.y, ex: end.x, ey: end.y };
+  return { el: closed ? 'light' : 'dark', scale: clamp(diag / (pageDiag * .5), .6, 1.6) };
+}
+function aimShape(m, shape){ const f = front(m, 2.6); return Object.assign(shape, { cx: f.x, cy: f.y, ex: m.x + Math.cos(m.face) * 6, ey: m.y + Math.sin(m.face) * 6 }); }
+// ---------- spellbook (hold G) ----------
+let book = null;
+function bookLayout(){ const w = Math.min(640, VW - 40), h = Math.min(380, VH - 120), x = (VW - w) / 2, y = (VH - h) / 2 + 20; return { x, y, w, h, px: x + w / 2 + 14, py: y + 30, pw: w / 2 - 34, ph: h - 60 }; }
+function openBook(){
+  if (!ctrl.c.glyphs) { say(ctrl, 'This class has no glyphs', '#8c8578'); return; }
+  book = { strokes: [], cur: null };
+}
+function closeBook(cast){
+  if (!book) return;
+  const L = bookLayout(), shape = cast ? classify(book.strokes, Math.hypot(L.pw, L.ph)) : null;
+  book = null;
+  if (cast) { if (shape) castGlyph(ctrl, aimShape(ctrl, shape)); else say(ctrl, 'No glyph drawn', '#8c8578'); }
+}
+function inPage(L, x, y){ return x >= L.px && x < L.px + L.pw && y >= L.py && y < L.py + L.ph; }
+function drawBook(){
+  if (!book) return;
+  const L = bookLayout(), m = ctrl;
+  ctx.fillStyle = '#000'; ctx.fillRect(L.x + 10, L.y + 10, L.w, L.h);
+  ctx.fillStyle = '#3d2c1b'; ctx.fillRect(L.x - 10, L.y - 10, L.w + 20, L.h + 20); // cover
+  ctx.fillStyle = '#d8d0b8'; ctx.fillRect(L.x, L.y, L.w / 2 - 2, L.h); ctx.fillStyle = '#e8e2d0'; ctx.fillRect(L.x + L.w / 2 + 2, L.y, L.w / 2 - 2, L.h);
+  ctx.fillStyle = '#000'; ctx.fillRect(L.x + L.w / 2 - 2, L.y, 4, L.h);
+  ctx.fillStyle = '#1a1408'; ctx.textAlign = 'left'; ctx.font = 'bold 18px "Courier New",monospace'; ctx.fillText('SPELLBOOK', L.x + 18, L.y + 32);
+  ctx.font = '13px "Courier New",monospace';
+  const lines = ['Draw on the right page', 'with the left mouse button.', '', 'Closed shape  = LIGHT', 'Open stroke   = DARK', 'Bigger is stronger.', '', 'Let go of G to cast it', 'the way you are facing.', '', 'MP ' + Math.floor(m.mana) + '   INK ' + Math.floor(m.ink), 'Light: ' + GL.light.mana + ' MP ' + GL.light.ink + ' ink', 'Dark:  ' + GL.dark.mana + ' MP ' + GL.dark.ink + ' ink'];
+  lines.forEach((t, i) => ctx.fillText(t, L.x + 18, L.y + 60 + i * 19));
+  ctx.strokeStyle = '#8c8578'; ctx.setLineDash([4, 4]); ctx.strokeRect(L.px, L.py, L.pw, L.ph); ctx.setLineDash([]);
+  ctx.strokeStyle = '#1a1408'; ctx.lineWidth = 4; ctx.lineJoin = 'miter';
+  for (const st of book.strokes.concat(book.cur ? [book.cur] : [])) { if (st.length < 2) continue; ctx.beginPath(); ctx.moveTo(st[0].x, st[0].y); for (const p of st) ctx.lineTo(p.x, p.y); ctx.stroke(); }
+  ctx.lineWidth = 1;
+  const g = classify(book.strokes.concat(book.cur ? [book.cur] : []), Math.hypot(L.pw, L.ph));
+  ctx.fillStyle = g ? (g.el === 'light' ? '#7a5530' : '#7a2f2f') : '#8c8578'; ctx.font = 'bold 14px "Courier New",monospace';
+  ctx.fillText(g ? (g.el.toUpperCase() + ' GLYPH ' + Math.round(g.scale * 100) + '%') : 'NOTHING DRAWN YET', L.px, L.y + L.h - 10);
 }
 function startBurst(){
   const m = ctrl, g = GL.burst;
   if (!m.c.glyphs) { say(m, 'This class has no glyphs', '#8c8578'); return; }
   if (m.mana < g.mana || m.ink < g.ink) { say(m, 'Not enough mana or ink', '#8c8578'); return; }
   m.mana -= g.mana; m.ink -= g.ink;
-  const pts = [];
-  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * (Math.PI * 4 / 5); pts.push({ sx: mouse.sx + Math.cos(a) * 70, sy: mouse.sy + Math.sin(a) * 70, at: time + .75 + i * .42, res: null }); }
-  const w = screenToWorld(mouse.sx, mouse.sy);
+  const pts = [], w = front(m, 2.6), sc = toScreen(w.x, w.y);
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * (Math.PI * 4 / 5); pts.push({ sx: sc.x + Math.cos(a) * 70, sy: sc.y - 20 + Math.sin(a) * 70, at: time + .75 + i * .42, res: null }); }
   burst = { wx: w.x, wy: w.y, pts, idx: 0, hits: 0 };
 }
 function burstClick(){
@@ -428,7 +513,7 @@ function updateBurst(){
 }
 
 // ---------- inventory screen ----------
-let invOpen = false, held = null, invRects = null;
+let invOpen = false, held = null, invRects = null, openProp = null;
 const CELL = 34;
 function invLayout(){
   const gw = INV.width * CELL, gh = INV.height * CELL, pw = gw + 40, ph = gh + 210;
@@ -444,8 +529,26 @@ function itemBox(x, y, w, h, id, a){
   for (const wd of words) { if (ly > y + h - 4) break; ctx.fillText(wd.slice(0, Math.floor((w - 6) / 6)), x + 4, ly); ly += 11; }
   ctx.globalAlpha = 1;
 }
+function propLayout(L){ const p = openProp; if (!p) return null; const pw = p.gw * CELL + 40, ph = p.gh * CELL + 100; return { x: L.x - pw - 20, y: L.y, pw, ph, gx: L.x - pw, gy: L.y + 50 }; }
+function drawGrid(c, gx, gy){
+  for (let y = 0; y < c.gh; y++) for (let x = 0; x < c.gw; x++) { ctx.fillStyle = (x + y) & 1 ? '#1b1a17' : '#211f1c'; ctx.fillRect(gx + x * CELL, gy + y * CELL, CELL, CELL); }
+  for (const e of c.inv) { const [w, h] = dims(e.id, e.rot); itemBox(gx + e.x * CELL, gy + e.y * CELL, w * CELL, h * CELL, e.id, 1); }
+}
+function drawHeldTarget(c, gx, gy){
+  const [w, h] = dims(held.id, held.rot), cx = Math.floor((mouse.sx - gx) / CELL - (w - 1) / 2), cy = Math.floor((mouse.sy - gy) / CELL - (h - 1) / 2);
+  if (cx > -w && cy > -h && cx < c.gw && cy < c.gh) { ctx.fillStyle = fits(c, held.id, held.rot, cx, cy) ? 'rgba(126,224,126,.3)' : 'rgba(225,75,75,.3)'; ctx.fillRect(gx + cx * CELL, gy + cy * CELL, w * CELL, h * CELL); }
+}
 function drawInventory(){
   if (!invOpen || !ctrl) return;
+  if (openProp) {
+    const P = propLayout(invLayout()), p = openProp;
+    ctx.fillStyle = '#000'; ctx.fillRect(P.x + 8, P.y + 8, P.pw, P.ph);
+    ctx.fillStyle = '#141311'; ctx.fillRect(P.x, P.y, P.pw, P.ph); ctx.strokeStyle = p.d.color; ctx.lineWidth = 3; ctx.strokeRect(P.x, P.y, P.pw, P.ph); ctx.lineWidth = 1;
+    ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.textAlign = 'left'; ctx.fillText(p.d.name.toUpperCase() + ' ' + p.gw + 'x' + p.gh, P.x + 20, P.y + 28);
+    drawGrid(p, P.gx, P.gy);
+    ctx.fillStyle = '#8c8578'; ctx.font = '11px "Courier New",monospace'; ctx.fillText(p.inv.length ? 'drag items to your pack' : 'empty', P.gx, P.gy + p.gh * CELL + 18); ctx.fillText('E: close', P.gx, P.gy + p.gh * CELL + 32);
+    if (held) drawHeldTarget(p, P.gx, P.gy);
+  }
   const L = invLayout(), m = ctrl; invRects = L;
   ctx.fillStyle = '#000'; ctx.fillRect(L.x + 8, L.y + 8, L.pw, L.ph);
   ctx.fillStyle = '#141311'; ctx.fillRect(L.x, L.y, L.pw, L.ph); ctx.strokeStyle = '#e9e4d4'; ctx.lineWidth = 3; ctx.strokeRect(L.x, L.y, L.pw, L.ph); ctx.lineWidth = 1;
@@ -456,15 +559,13 @@ function drawInventory(){
     if (m.eq[k]) itemBox(r.x, r.y, r.w, r.h, m.eq[k], 1);
   }
   ctx.fillStyle = '#8c8578'; ctx.fillText('GRID ' + INV.width + 'x' + INV.height, L.gx, L.gy - 6);
-  for (let y = 0; y < INV.height; y++) for (let x = 0; x < INV.width; x++) { ctx.fillStyle = (x + y) & 1 ? '#1b1a17' : '#211f1c'; ctx.fillRect(L.gx + x * CELL, L.gy + y * CELL, CELL, CELL); }
-  for (const e of m.inv) { const [w, h] = dims(e.id, e.rot); itemBox(L.gx + e.x * CELL, L.gy + e.y * CELL, w * CELL, h * CELL, e.id, 1); }
+  drawGrid(m, L.gx, L.gy);
   ctx.fillStyle = '#8c8578'; ctx.font = '11px "Courier New",monospace';
   ctx.fillText('click: pick up / place   R: rotate', L.gx, L.gy + INV.height * CELL + 16);
   ctx.fillText('right click: use or equip   I: close', L.gx, L.gy + INV.height * CELL + 30);
   if (held) {
-    const [w, h] = dims(held.id, held.rot), cx = Math.floor((mouse.sx - L.gx) / CELL - (w - 1) / 2), cy = Math.floor((mouse.sy - L.gy) / CELL - (h - 1) / 2);
-    const ok = fits(m, held.id, held.rot, cx, cy);
-    if (cx > -w && cy > -h && cx < INV.width && cy < INV.height) { ctx.fillStyle = ok ? 'rgba(126,224,126,.3)' : 'rgba(225,75,75,.3)'; ctx.fillRect(L.gx + cx * CELL, L.gy + cy * CELL, w * CELL, h * CELL); }
+    drawHeldTarget(m, L.gx, L.gy);
+    const [w, h] = dims(held.id, held.rot);
     itemBox(mouse.sx - w * CELL / 2, mouse.sy - h * CELL / 2, w * CELL, h * CELL, held.id, .85);
   }
 }
@@ -474,8 +575,24 @@ function invHit(L, mx, my){
   if (cx >= 0 && cy >= 0 && cx < INV.width && cy < INV.height) return { cell: [cx, cy], entry: ctrl.inv.find(e => { const [w, h] = dims(e.id, e.rot); return cx >= e.x && cx < e.x + w && cy >= e.y && cy < e.y + h; }) };
   return null;
 }
+function gridHit(c, gx, gy, mx, my){
+  const cx = Math.floor((mx - gx) / CELL), cy = Math.floor((my - gy) / CELL);
+  if (cx < 0 || cy < 0 || cx >= c.gw || cy >= c.gh) return null;
+  return c.inv.find(e => { const [w, h] = dims(e.id, e.rot); return cx >= e.x && cx < e.x + w && cy >= e.y && cy < e.y + h; }) || 'empty';
+}
 function invClick(button){
-  const L = invLayout(), m = ctrl, hit = invHit(L, mouse.sx, mouse.sy);
+  const L = invLayout(), m = ctrl;
+  if (openProp) {
+    const P = propLayout(L), p = openProp;
+    if (mouse.sx >= P.x && mouse.sx < P.x + P.pw && mouse.sy >= P.y && mouse.sy < P.y + P.ph) {
+      const h = gridHit(p, P.gx, P.gy, mouse.sx, mouse.sy);
+      if (button === 2) { if (!held && h && h !== 'empty') { p.inv.splice(p.inv.indexOf(h), 1); if (!autoPlace(m, h.id)) { p.inv.push(h); say(m, 'No room in the pack', '#8c8578'); } } return true; }
+      if (held) { const [w, hh] = dims(held.id, held.rot), cx = Math.floor((mouse.sx - P.gx) / CELL - (w - 1) / 2), cy = Math.floor((mouse.sy - P.gy) / CELL - (hh - 1) / 2); if (fits(p, held.id, held.rot, cx, cy)) { p.inv.push({ id: held.id, x: cx, y: cy, rot: held.rot }); held = null; } }
+      else if (h && h !== 'empty') { held = { id: h.id, rot: h.rot }; p.inv.splice(p.inv.indexOf(h), 1); }
+      return true;
+    }
+  }
+  const hit = invHit(L, mouse.sx, mouse.sy);
   const inside = mouse.sx >= L.x && mouse.sx < L.x + L.pw && mouse.sy >= L.y && mouse.sy < L.y + L.ph;
   if (!inside) return false;
   if (!hit) return true;
@@ -497,8 +614,8 @@ function invClick(button){
   return true;
 }
 function closeInv(){
-  if (held && ctrl) { if (!autoPlace(ctrl, held.id)) { const s = slotFor(IT[held.id]); if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id; else say(ctrl, 'No room: ' + IT[held.id].name + ' left behind', '#e14b4b', 1.5); } }
-  held = null; invOpen = false;
+  if (held && ctrl) { if (!autoPlace(ctrl, held.id) && !(openProp && autoPlace(openProp, held.id))) { const s = slotFor(IT[held.id]); if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id; else say(ctrl, 'No room: ' + IT[held.id].name + ' left behind', '#e14b4b', 1.5); } }
+  held = null; invOpen = false; openProp = null;
 }
 
 // ---------- input ----------
@@ -508,7 +625,7 @@ addEventListener('keydown', e => {
   if (keys[k]) return; keys[k] = true;
   if (state === 'dead' && k === 'r') { showMenu(); return; }
   if (state !== 'play') return;
-  if (k === 'h') { closeInv(); showMenu(); return; }
+  if (k === 'h') { closeInv(); closeBook(false); aiming = false; showMenu(); return; }
   if (k === 'i') { if (invOpen) closeInv(); else invOpen = true; return; }
   if (k === 'r' && invOpen && held) { held.rot ^= 1; return; }
   if (k === 'escape' && invOpen) { closeInv(); return; }
@@ -518,15 +635,23 @@ addEventListener('keydown', e => {
   if (k === '2') { form = 'defense'; say(ctrl, FM.defense.name, '#f3c76a'); }
   if (k === ' ') { ctrl.parryT = SW.parryWindow; }
   if (k === 'q') elem = (elem + 1) % 4;
-  if (k === 'e') castSpell(ctrl, ELEMS[elem], mouse.x, mouse.y);
+  if (k === 'e') { if (invOpen && openProp) closeInv(); else { const p = nearProp(ctrl); if (p) { invOpen = true; openProp = p; } } }
+  if (k === 'c') { if (ctrl.c.spells) aiming = true; else say(ctrl, 'This class has no spells', '#8c8578'); }
+  if (k === 'g' && !book) openBook();
   if (k === 'f' && !burst) startBurst();
   if (k === 'r') clerical(ctrl);
-  if (k === 'tab' && party.length > 1) { closeInv(); ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); }
+  if (k === 'tab' && party.length > 1) { closeInv(); closeBook(false); aiming = false; ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); }
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase(); keys[k] = false;
+  if (state !== 'play') { aiming = false; book = null; return; }
+  if (k === 'c' && aiming) { aiming = false; const f = front(ctrl, 10); castSpell(ctrl, ELEMS[elem], f.x, f.y); }
+  if (k === 'g') closeBook(true);
+});
 cv.addEventListener('mousemove', e => {
   const dx = e.clientX - mouse.sx, dy = e.clientY - mouse.sy;
   mouse.sx = e.clientX; mouse.sy = e.clientY;
+  if (book && book.cur) { const L = bookLayout(); if (inPage(L, mouse.sx, mouse.sy)) { const l = book.cur[book.cur.length - 1]; if (Math.hypot(mouse.sx - l.x, mouse.sy - l.y) > 3) book.cur.push({ x: mouse.sx, y: mouse.sy }); } else { if (book.cur.length > 1) book.strokes.push(book.cur); book.cur = null; } }
   mouse.mdx = mouse.mdx * .8 + dx; mouse.mdy = mouse.mdy * .8 + dy;
   if (Math.hypot(mouse.mdx, mouse.mdy) > 6) mouse.dir = Math.abs(mouse.mdx) > Math.abs(mouse.mdy) ? (mouse.mdx < 0 ? 'left' : 'right') : (mouse.mdy < 0 ? 'over' : 'thrust');
 });
@@ -534,12 +659,12 @@ cv.addEventListener('mousedown', e => {
   mouse.sx = e.clientX; mouse.sy = e.clientY;
   if (state !== 'play') return;
   if (invOpen && invClick(e.button)) return;
+  if (book) { if (e.button === 0) { const L = bookLayout(); if (inPage(L, mouse.sx, mouse.sy)) book.cur = [{ x: mouse.sx, y: mouse.sy }]; } return; }
   if (e.button === 0) { mouse.l = true; if (burst) burstClick(); else startSwing(ctrl, mouse.dir); }
-  if (e.button === 2) { drawing = true; glyphPath = [{ sx: mouse.sx, sy: mouse.sy }]; }
 });
 addEventListener('mouseup', e => {
   if (e.button === 0) mouse.l = false;
-  if (e.button === 2) { if (drawing && state === 'play') castGlyph(ctrl, classify(glyphPath)); drawing = false; glyphPath = []; }
+  if (e.button === 0 && book && book.cur) { if (book.cur.length > 1) book.strokes.push(book.cur); book.cur = null; }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -569,7 +694,7 @@ function updateMember(m, dt){
   m.staT -= dt; if (m.staT <= 0 && !m.blocking) m.sta = Math.min(ms, m.sta + SW.staminaRegen * dt);
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * dt);
-  if (!drawing || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
+  if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   updateSwing(m, dt, ents);
   if (m.stunT > 0) { m.blocking = false; return; }
   let sp = m.c.speed * (m.slowT > 0 ? .5 : 1) * (m.blocking ? .5 : 1) * (m.atk ? .5 : 1);
@@ -649,7 +774,6 @@ function update(dt){
   time += dt; bannerT -= dt;
   const P = ctrl;
   const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y;
-  if (drawing) { const l = glyphPath[glyphPath.length - 1]; if (Math.hypot(mouse.sx - l.sx, mouse.sy - l.sy) > 3) glyphPath.push({ sx: mouse.sx, sy: mouse.sy }); if (glyphPath.length > 600) glyphPath.shift(); }
   updateBurst();
   flowT -= dt; if (flowT <= 0) { bfs(flowE, party); bfs(flowP, [ctrl]); flowT = .25; }
   computeVis();
@@ -683,6 +807,7 @@ function update(dt){
   for (const f of fx) f.t -= dt; fx = fx.filter(f => f.t > 0);
   for (const t of texts) { t.t -= dt; t.z += dt * .8; } texts = texts.filter(t => t.t > 0);
   // exits
+  if (openProp && Math.hypot(openProp.x + .5 - ctrl.x, openProp.y + .5 - ctrl.y) > 2.2) closeInv();
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
   if (tt === 4 || tt === 5) { depth++; enterFloor(); }
 }
@@ -696,7 +821,7 @@ function prism(x0, y0, x1, y1, h, top, left, right){
   poly([b, c, up(c, h), up(b, h)], right);  // east face
   poly([up(a, h), up(b, h), up(c, h), up(d, h)], top);
 }
-const FLOORC = { 0: ['#2b3523', '#2f3a26'], 3: ['#2b2825', '#282522'], 4: ['#f3c76a', '#f3c76a'], 5: ['#f3c76a', '#f3c76a'] };
+const FLOORC = { 0: ['#2b3523', '#2f3a26'], 3: ['#2b2825', '#282522'], 9: ['#5a554d', '#524d46'], 4: ['#f3c76a', '#f3c76a'], 5: ['#f3c76a', '#f3c76a'] };
 function render(){
   ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, VW, VH);
   if (!party || !party.length) { hud(); return; }
@@ -721,6 +846,7 @@ function render(){
   for (const m of party) draws.push({ d: m.x + m.y, ent: m });
   for (const e of ents) if (vis[Math.floor(e.y) * MW + Math.floor(e.x)]) draws.push({ d: e.x + e.y, ent: e });
   for (const p of projs) draws.push({ d: p.x + p.y, proj: p });
+  if (gate && seen[9 * MW + 19]) draws.push({ d: 19 + 9 + 1.05, lintel: true });
   draws.sort((a, b) => a.d - b.d);
   const pd = ctrl.x + ctrl.y, ps = toScreen(ctrl.x, ctrl.y);
   for (const o of draws) {
@@ -730,11 +856,16 @@ function render(){
       if (o.d > pd + .5 && o.d < pd + 6 && Math.abs(s.x - ps.x) < 120 && s.y > ps.y - 10) alpha = .25; // cutaway
       ctx.globalAlpha = alpha;
       if (o.tile === 1) prism(o.x, o.y, o.x + 1, o.y + 1, WALLH, '#5e5850', '#3a3631', '#4a453e');
+      else if (o.tile === 7) prism(o.x, o.y, o.x + 1, o.y + 1, WALLH * 1.6, '#8a8378', '#55504a', '#6b655d');
+      else if (o.tile === 8) drawTower(o.x, o.y);
+      else if (o.tile === 6) drawProp(propAt(o.x, o.y));
       else { prism(o.x + .4, o.y + .4, o.x + .6, o.y + .6, 16 * ZS, '#5b4128', '#3d2c1b', '#4a3521'); prismAt(o.x + .15, o.y + .15, o.x + .85, o.y + .85, 16 * ZS, 44 * ZS, '#3f5a2c', '#2a3d1d', '#334a24'); }
       ctx.globalAlpha = 1;
     } else if (o.ent) drawEnt(o.ent);
+    else if (o.lintel) drawLintel();
     else drawProj(o.proj);
   }
+  drawLabels();
   // fx
   for (const f of fx) {
     const s = toScreen(f.x, f.y);
@@ -746,7 +877,6 @@ function render(){
   for (const t of texts) { const s = toScreen(t.x, t.y); const yy = s.y - t.z * 30; ctx.globalAlpha = Math.min(1, t.t * 2); ctx.fillStyle = '#000'; ctx.fillText(t.s, s.x + 1, yy + 1); ctx.fillStyle = t.c; ctx.fillText(t.s, s.x, yy); }
   ctx.globalAlpha = 1;
   // glyph stroke
-  if (drawing && glyphPath.length > 1) { ctx.strokeStyle = '#5fd3c0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(glyphPath[0].sx, glyphPath[0].sy); for (const p of glyphPath) ctx.lineTo(p.sx, p.sy); ctx.stroke(); ctx.lineWidth = 1; }
   if (burst) burst.pts.forEach((p, i) => {
     if (p.res) return;
     const until = p.at - time;
@@ -757,8 +887,54 @@ function render(){
   // hard-edged darkness bands, no gradient
   const RR = Math.max(VW, VH);
   for (const [r, a] of [[.42, .16], [.52, .28], [.62, .42]]) { ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.moveTo(VW / 2 + RR * r, VH / 2); ctx.arc(VW / 2, VH / 2, RR * r, 0, 7, true); ctx.fill(); }
+  drawSpellPreview();
   hud();
+  drawGatePointer();
+  drawBook();
   drawInventory();
+}
+// keep entrance: tall towers with lit braziers, a lintel over the gate, and labels
+function drawTower(x, y){
+  const H = WALLH * 2.3;
+  prism(x - .05, y - .05, x + 1.05, y + 1.05, H, '#9a9387', '#5e5850', '#7a7369');
+  prismAt(x - .1, y - .1, x + 1.1, y + 1.1, H, 8 * ZS, '#a8a194', '#5e5850', '#7a7369');
+  const c = toScreen(x + .5, y + .5), f = Math.floor(time * 12) % 3;
+  ctx.fillStyle = '#5b4128'; ctx.fillRect(c.x - 7, c.y - H - 14 * ZS, 14, 8);
+  ctx.fillStyle = '#ff8a3d'; ctx.fillRect(c.x - 6 + f, c.y - H - 26 * ZS - f * 2, 12, 12);
+  ctx.fillStyle = '#f3c76a'; ctx.fillRect(c.x - 3, c.y - H - 22 * ZS - f, 6, 6);
+}
+function drawLintel(){ prismAt(19, 9, 21, 10, WALLH * 1.6, 10 * ZS, '#a8a194', '#5e5850', '#7a7369'); }
+function drawProp(p){
+  if (!p) return;
+  const x = p.x, y = p.y, c = p.d.color, open = invOpen && openProp === p;
+  if (p.type === 'chest') { prism(x + .15, y + .25, x + .85, y + .75, 14 * ZS, shade(c, 1.2), shade(c, .6), shade(c, .8)); prismAt(x + .12, y + .22, x + .88, y + .78, 14 * ZS, open ? 2 : 6 * ZS, open ? '#000' : shade(c, 1.35), '#3d2c1b', '#4a3521'); }
+  else if (p.type === 'crate') { prism(x + .18, y + .18, x + .82, y + .82, 22 * ZS, shade(c, 1.2), shade(c, .6), shade(c, .8)); const a = toScreen(x + .82, y + .18), b = toScreen(x + .82, y + .82); ctx.strokeStyle = '#3d2c1b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y - 22 * ZS); ctx.moveTo(a.x, a.y - 22 * ZS); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.lineWidth = 1; }
+  else { prism(x + .25, y + .25, x + .75, y + .75, 26 * ZS, shade(c, 1.3), shade(c, .6), shade(c, .8)); prismAt(x + .24, y + .24, x + .76, y + .76, 8 * ZS, 3, '#2b2825', '#2b2825', '#2b2825'); prismAt(x + .24, y + .24, x + .76, y + .76, 19 * ZS, 3, '#2b2825', '#2b2825', '#2b2825'); }
+  if (ctrl && nearProp(ctrl) === p && !invOpen) { const s = toScreen(x + .5, y + .5); ctx.fillStyle = '#f3c76a'; ctx.fillRect(s.x - 46, s.y - 58 * ZS, 92, 20); ctx.fillStyle = '#000'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.fillText('E: OPEN ' + p.d.name.toUpperCase(), s.x, s.y - 58 * ZS + 14); }
+}
+function label(wx, wy, z, text, bg, fg){
+  const s = toScreen(wx, wy); ctx.font = 'bold 14px "Courier New",monospace'; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + 16, y = s.y - z;
+  ctx.fillStyle = '#000'; ctx.fillRect(s.x - w / 2 + 3, y - 17, w, 24); ctx.fillStyle = bg; ctx.fillRect(s.x - w / 2, y - 20, w, 24); ctx.fillStyle = fg; ctx.fillText(text, s.x, y - 3);
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(s.x - 8, y + 4); ctx.lineTo(s.x + 8, y + 4); ctx.lineTo(s.x, y + 14); ctx.fill();
+}
+function drawLabels(){
+  if (!gate) return;
+  const bob = Math.sin(time * 4) * 4;
+  label(20, 10, WALLH * 2.9 + bob, 'KEEP ENTRANCE', '#f3c76a', '#000');
+  if (seen[3 * MW + 19]) label(20, 3.5, 40 * ZS + bob, 'WAY DOWN', '#e9e4d4', '#000');
+}
+// points to the keep gate from the edge of the screen when it is off-screen
+function drawGatePointer(){
+  if (!gate || !ctrl || state !== 'play') return;
+  const s = toScreen(gate.x, gate.y + .5), m = 60;
+  const d = Math.round(Math.hypot(gate.x - ctrl.x, gate.y - ctrl.y));
+  if (s.x > m && s.x < VW - m && s.y > m && s.y < VH - m) return;
+  const cx = VW / 2, cy = VH / 2, a = Math.atan2(s.y - cy, s.x - cx);
+  const k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+  const px = cx + Math.cos(a) * k, py = cy + Math.sin(a) * k;
+  ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.fillStyle = '#f3c76a'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-8, -14); ctx.lineTo(-8, 14); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#000'; ctx.fillRect(px - 52, py + 18, 104, 20); ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center'; ctx.fillText('KEEP ' + d + ' TILES', px, py + 32);
 }
 function prismAt(x0, y0, x1, y1, z, h, top, left, right){
   const a = up(toScreen(x0, y0), z), b = up(toScreen(x1, y0), z), c = up(toScreen(x1, y1), z), d = up(toScreen(x0, y1), z);
@@ -880,10 +1056,10 @@ function hud(){
   ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
   if (state === 'play' || state === 'dead') {
     ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
-    const kit = [ctrl.c.spells ? 'E spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'RMB glyph / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
+    const kit = [ctrl.c.spells ? 'hold C spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'hold G spellbook / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
     ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
-    ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(Math.round(ctrl.face * 180 / Math.PI) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
-    ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
+    ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(((Math.round(ctrl.face * 180 / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
+    ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   E open   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
     // direction indicator at cursor
     ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
     ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
