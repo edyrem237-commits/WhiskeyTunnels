@@ -1,0 +1,2128 @@
+{
+  "mix": {
+    "master": 0.8,
+    "sfx": 1,
+    "ui": 0.8,
+    "ambience": 0.6,
+    "maxVoices": 32,
+    "refDistance": 3,
+    "maxDistance": 24,
+    "stealFade": 0.04,
+    "reverb": 1,
+    "reverbSeconds": 1.6
+  },
+  "sounds": {
+    "swing": {
+      "label": "Sword swing (whoosh)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 5,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.28,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [900, 3500],
+            "a": 0.06,
+            "d": 0.1,
+            "gain": 0.7,
+            "hp": 300
+          }
+        ]
+      }
+    },
+    "hit_flesh": {
+      "label": "Hit: flesh (zombies, living enemies)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 5,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.18,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2500, 400],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.9
+          },
+          {
+            "wave": "sine",
+            "f": [180, 60],
+            "a": 0.003,
+            "d": 0.08,
+            "gain": 0.8
+          }
+        ]
+      }
+    },
+    "hit_bone": {
+      "label": "Hit: bone (skeletons, undead)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 5,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.2,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [6000, 2000],
+            "a": 0.003,
+            "d": 0.03,
+            "gain": 0.6,
+            "hp": 1200
+          },
+          {
+            "wave": "square",
+            "f": [900, 700],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.25
+          },
+          {
+            "wave": "noise",
+            "f": [5000, 1500],
+            "a": 0.003,
+            "d": 0.03,
+            "gain": 0.4,
+            "hp": 1500,
+            "delay": 0.05
+          }
+        ]
+      }
+    },
+    "block": {
+      "label": "Block (metal clang)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.06,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [620, 600],
+            "a": 0.003,
+            "d": 0.12,
+            "gain": 0.3
+          },
+          {
+            "wave": "sine",
+            "f": [1530, 1500],
+            "a": 0.003,
+            "d": 0.2,
+            "gain": 0.35
+          },
+          {
+            "wave": "noise",
+            "f": [8000, 3000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.5,
+            "hp": 2000
+          }
+        ]
+      }
+    },
+    "parry": {
+      "label": "Parry (bright ring)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.9,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.08,
+      "priority": 9,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.8,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [2100, 2050],
+            "a": 0.003,
+            "d": 0.35,
+            "gain": 0.4
+          },
+          {
+            "wave": "sine",
+            "f": [3150, 3100],
+            "a": 0.003,
+            "d": 0.25,
+            "gain": 0.25
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.6,
+            "hp": 2500
+          }
+        ]
+      }
+    },
+    "hurt": {
+      "label": "Party member hurt",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.15,
+      "priority": 9,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.3,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [300, 140],
+            "a": 0.01,
+            "d": 0.12,
+            "gain": 0.5
+          },
+          {
+            "wave": "noise",
+            "f": [1200, 300],
+            "a": 0.003,
+            "d": 0.06,
+            "gain": 0.5
+          }
+        ]
+      }
+    },
+    "enemy_death": {
+      "label": "Enemy dies (not zombies)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.6,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [260, 70],
+            "a": 0.01,
+            "d": 0.25,
+            "gain": 0.5
+          },
+          {
+            "wave": "noise",
+            "f": [1500, 200],
+            "a": 0.003,
+            "d": 0.2,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "member_fall": {
+      "label": "Party member falls",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 2,
+      "cooldown": 0.3,
+      "priority": 10,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.2,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [220, 55],
+            "a": 0.02,
+            "d": 0.5,
+            "gain": 0.6
+          },
+          {
+            "wave": "sine",
+            "f": [110, 40],
+            "a": 0.003,
+            "d": 0.6,
+            "gain": 0.6
+          }
+        ]
+      }
+    },
+    "step": {
+      "label": "Footstep (the character you control)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.25,
+      "pitchVar": 0.15,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0.15,
+      "priority": 2,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.09,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [700, 250],
+            "a": 0.003,
+            "d": 0.025,
+            "gain": 0.7
+          }
+        ]
+      }
+    },
+    "winded": {
+      "label": "Out of stamina",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.5,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.4,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1800, 500],
+            "a": 0.05,
+            "d": 0.15,
+            "gain": 0.6,
+            "hp": 400
+          }
+        ]
+      }
+    },
+    "cast_fire": {
+      "label": "Cast: fire spell (firebolt, fireball)",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [600, 3000],
+            "a": 0.03,
+            "d": 0.2,
+            "gain": 0.8,
+            "hp": 200
+          },
+          {
+            "wave": "saw",
+            "f": [110, 220],
+            "a": 0.02,
+            "d": 0.15,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "cast_water": {
+      "label": "Cast: water",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.45,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [500, 1400],
+            "a": 0.01,
+            "d": 0.15,
+            "gain": 0.4,
+            "am": [30, 0.6]
+          },
+          {
+            "wave": "noise",
+            "f": [3000, 1200],
+            "a": 0.003,
+            "d": 0.15,
+            "gain": 0.3,
+            "hp": 800
+          }
+        ]
+      }
+    },
+    "cast_air": {
+      "label": "Cast: air",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [400, 5000],
+            "a": 0.1,
+            "d": 0.15,
+            "gain": 0.8,
+            "hp": 500
+          }
+        ]
+      }
+    },
+    "cast_earth": {
+      "label": "Cast: earth",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [90, 45],
+            "a": 0.003,
+            "d": 0.2,
+            "gain": 0.9
+          },
+          {
+            "wave": "noise",
+            "f": [600, 150],
+            "a": 0.003,
+            "d": 0.2,
+            "gain": 0.6
+          }
+        ]
+      }
+    },
+    "fireball_boom": {
+      "label": "Fireball explodes",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.9,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.08,
+      "priority": 9,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.2,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [3000, 150],
+            "a": 0.005,
+            "d": 0.4,
+            "gain": 1
+          },
+          {
+            "wave": "sine",
+            "f": [80, 30],
+            "a": 0.003,
+            "d": 0.4,
+            "gain": 0.9
+          }
+        ]
+      }
+    },
+    "firewall": {
+      "label": "Firewall burning (loop, louder with more fire)",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 5,
+      "loop": true,
+      "positional": true,
+      "synth": {
+        "dur": 3,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1400, 1400],
+            "a": 0.5,
+            "d": 10,
+            "gain": 0.7,
+            "hp": 150,
+            "am": [7, 0.4]
+          }
+        ]
+      }
+    },
+    "glyph_draw": {
+      "label": "Glyph: drawing in the book (scratch)",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.4,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 2,
+      "cooldown": 0.07,
+      "priority": 3,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.12,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [5000, 3000],
+            "a": 0.01,
+            "d": 0.05,
+            "gain": 0.5,
+            "hp": 2500
+          }
+        ]
+      }
+    },
+    "glyph_light": {
+      "label": "Glyph: light cast",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [660, 1320],
+            "a": 0.02,
+            "d": 0.4,
+            "gain": 0.35
+          },
+          {
+            "wave": "sine",
+            "f": [990, 1980],
+            "a": 0.02,
+            "d": 0.4,
+            "gain": 0.25
+          },
+          {
+            "wave": "noise",
+            "f": [8000, 8000],
+            "a": 0.003,
+            "d": 0.3,
+            "gain": 0.15,
+            "hp": 5000
+          }
+        ]
+      }
+    },
+    "glyph_dark": {
+      "label": "Glyph: dark cast",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.9,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [160, 80],
+            "a": 0.05,
+            "d": 0.35,
+            "gain": 0.35,
+            "am": [11, 0.5]
+          },
+          {
+            "wave": "sine",
+            "f": [55, 40],
+            "a": 0.05,
+            "d": 0.4,
+            "gain": 0.6
+          }
+        ]
+      }
+    },
+    "clerical": {
+      "label": "Clerical magic (heal ring)",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.2,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [523, 523],
+            "a": 0.05,
+            "d": 0.5,
+            "gain": 0.3
+          },
+          {
+            "wave": "sine",
+            "f": [659, 659],
+            "a": 0.1,
+            "d": 0.5,
+            "gain": 0.25
+          },
+          {
+            "wave": "sine",
+            "f": [784, 784],
+            "a": 0.15,
+            "d": 0.5,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "burst_tick": {
+      "label": "Burst glyph: point hit",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 2,
+      "cooldown": 0.03,
+      "priority": 8,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.15,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [1200, 1200],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.25
+          }
+        ]
+      }
+    },
+    "burst_miss": {
+      "label": "Burst glyph: point missed",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 2,
+      "cooldown": 0.03,
+      "priority": 8,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.15,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [240, 200],
+            "a": 0.003,
+            "d": 0.06,
+            "gain": 0.25
+          }
+        ]
+      }
+    },
+    "no_mana": {
+      "label": "Not enough mana or ink",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.3,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.25,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [400, 250],
+            "a": 0.003,
+            "d": 0.1,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "enemy_windup": {
+      "label": "Enemy winds up a swing (warning)",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.35,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [400, 1600],
+            "a": 0.25,
+            "d": 0.05,
+            "gain": 0.5,
+            "hp": 300
+          }
+        ]
+      }
+    },
+    "arrow_shot": {
+      "label": "Enemy bow shot",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.25,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [300, 150],
+            "a": 0.003,
+            "d": 0.04,
+            "gain": 0.5
+          },
+          {
+            "wave": "noise",
+            "f": [3000, 1500],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.4,
+            "hp": 1000
+          }
+        ]
+      }
+    },
+    "mage_bolt": {
+      "label": "Skeleton mage casts",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [300, 900],
+            "a": 0.05,
+            "d": 0.15,
+            "gain": 0.25,
+            "am": [18, 0.5]
+          },
+          {
+            "wave": "noise",
+            "f": [2000, 4000],
+            "a": 0.003,
+            "d": 0.15,
+            "gain": 0.3,
+            "hp": 800
+          }
+        ]
+      }
+    },
+    "zombie_groan": {
+      "label": "Zombie idle groan (random every few seconds)",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.7,
+      "pitchVar": 0.18,
+      "volVar": 0.25,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.25,
+      "priority": 3,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.2,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [95, 70],
+            "a": 0.15,
+            "d": 0.5,
+            "gain": 0.45,
+            "am": [6, 0.5]
+          },
+          {
+            "wave": "noise",
+            "f": [600, 300],
+            "a": 0.15,
+            "d": 0.5,
+            "gain": 0.3,
+            "am": [6, 0.5]
+          }
+        ]
+      }
+    },
+    "zombie_attack": {
+      "label": "Zombie attacks",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.15,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.1,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.6,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [150, 90],
+            "a": 0.03,
+            "d": 0.2,
+            "gain": 0.5,
+            "am": [14, 0.4]
+          },
+          {
+            "wave": "noise",
+            "f": [1500, 400],
+            "a": 0.02,
+            "d": 0.15,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "zombie_death": {
+      "label": "Zombie dies",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.15,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.06,
+      "priority": 4,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.7,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [120, 50],
+            "a": 0.01,
+            "d": 0.25,
+            "gain": 0.45
+          },
+          {
+            "wave": "noise",
+            "f": [900, 150],
+            "a": 0.003,
+            "d": 0.2,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "skeleton_rattle": {
+      "label": "Skeleton idle rattle",
+      "cat": "enemy",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.5,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.3,
+      "priority": 3,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [6000, 3000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.4,
+            "hp": 2000
+          },
+          {
+            "wave": "noise",
+            "f": [6000, 3000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.4,
+            "hp": 2000,
+            "delay": 0.07
+          },
+          {
+            "wave": "noise",
+            "f": [6000, 3000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.4,
+            "hp": 2000,
+            "delay": 0.13
+          },
+          {
+            "wave": "noise",
+            "f": [6000, 3000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.4,
+            "hp": 2000,
+            "delay": 0.22
+          },
+          {
+            "wave": "noise",
+            "f": [6000, 3000],
+            "a": 0.003,
+            "d": 0.02,
+            "gain": 0.4,
+            "hp": 2000,
+            "delay": 0.3
+          }
+        ]
+      }
+    },
+    "horde_near": {
+      "label": "Horde bed: near layer (loop, louder with zombies close by)",
+      "cat": "enemy",
+      "bus": "ambience",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 6,
+      "loop": true,
+      "positional": false,
+      "synth": {
+        "dur": 4,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [85, 85],
+            "a": 0.3,
+            "d": 10,
+            "gain": 0.3,
+            "am": [2.3, 0.7]
+          },
+          {
+            "wave": "saw",
+            "f": [110, 110],
+            "a": 0.3,
+            "d": 10,
+            "gain": 0.25,
+            "am": [3.1, 0.7]
+          },
+          {
+            "wave": "noise",
+            "f": [700, 700],
+            "a": 0.3,
+            "d": 10,
+            "gain": 0.4,
+            "am": [1.7, 0.6]
+          }
+        ]
+      }
+    },
+    "horde_far": {
+      "label": "Horde bed: far layer (loop, panned toward the horde)",
+      "cat": "enemy",
+      "bus": "ambience",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 6,
+      "loop": true,
+      "positional": false,
+      "synth": {
+        "dur": 5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [350, 350],
+            "a": 0.5,
+            "d": 10,
+            "gain": 0.8,
+            "am": [0.6, 0.5]
+          },
+          {
+            "wave": "saw",
+            "f": [70, 70],
+            "a": 0.5,
+            "d": 10,
+            "gain": 0.15,
+            "am": [1.3, 0.6]
+          }
+        ]
+      }
+    },
+    "chop": {
+      "label": "Axe/sword hits a tree",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.25,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1800, 500],
+            "a": 0.003,
+            "d": 0.04,
+            "gain": 0.8
+          },
+          {
+            "wave": "sine",
+            "f": [220, 160],
+            "a": 0.003,
+            "d": 0.06,
+            "gain": 0.6
+          }
+        ]
+      }
+    },
+    "tree_fall": {
+      "label": "Tree falls",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.4,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2500, 200],
+            "a": 0.4,
+            "d": 0.5,
+            "gain": 0.7
+          },
+          {
+            "wave": "sine",
+            "f": [70, 40],
+            "a": 0.6,
+            "d": 0.5,
+            "gain": 0.7,
+            "delay": 0.5
+          }
+        ]
+      }
+    },
+    "plant": {
+      "label": "Plant a seed",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 6,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.3,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [900, 300],
+            "a": 0.003,
+            "d": 0.08,
+            "gain": 0.6
+          },
+          {
+            "wave": "sine",
+            "f": [500, 800],
+            "a": 0.05,
+            "d": 0.1,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "build_place": {
+      "label": "Place a fortification",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1200, 300],
+            "a": 0.003,
+            "d": 0.06,
+            "gain": 0.8
+          },
+          {
+            "wave": "sine",
+            "f": [140, 90],
+            "a": 0.003,
+            "d": 0.15,
+            "gain": 0.8
+          },
+          {
+            "wave": "noise",
+            "f": [1200, 300],
+            "a": 0.003,
+            "d": 0.06,
+            "gain": 0.5,
+            "delay": 0.18
+          }
+        ]
+      }
+    },
+    "build_remove": {
+      "label": "Remove a fortification",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 6,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.4,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2000, 500],
+            "a": 0.003,
+            "d": 0.1,
+            "gain": 0.7
+          }
+        ]
+      }
+    },
+    "build_denied": {
+      "label": "Cannot place here",
+      "cat": "world",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.2,
+      "priority": 6,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.3,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [180, 150],
+            "a": 0.003,
+            "d": 0.1,
+            "gain": 0.25
+          }
+        ]
+      }
+    },
+    "fort_hit": {
+      "label": "Fortification takes a hit",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.08,
+      "priority": 5,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.25,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1400, 400],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.7
+          },
+          {
+            "wave": "sine",
+            "f": [160, 110],
+            "a": 0.003,
+            "d": 0.06,
+            "gain": 0.5
+          }
+        ]
+      }
+    },
+    "fort_break": {
+      "label": "Fortification breaks",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 9,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [3000, 200],
+            "a": 0.003,
+            "d": 0.3,
+            "gain": 0.9
+          },
+          {
+            "wave": "noise",
+            "f": [1500, 300],
+            "a": 0.003,
+            "d": 0.2,
+            "gain": 0.6,
+            "delay": 0.15
+          }
+        ]
+      }
+    },
+    "ballista": {
+      "label": "Ballista fires",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.06,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [180, 90],
+            "a": 0.003,
+            "d": 0.08,
+            "gain": 0.7
+          },
+          {
+            "wave": "noise",
+            "f": [2500, 600],
+            "a": 0.01,
+            "d": 0.12,
+            "gain": 0.5,
+            "hp": 500
+          },
+          {
+            "wave": "sine",
+            "f": [1250, 1200],
+            "a": 0.003,
+            "d": 0.15,
+            "gain": 0.12
+          }
+        ]
+      }
+    },
+    "container_open": {
+      "label": "Open a container",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.5,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [180, 260],
+            "a": 0.05,
+            "d": 0.2,
+            "gain": 0.2,
+            "am": [25, 0.6]
+          },
+          {
+            "wave": "noise",
+            "f": [900, 400],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.6,
+            "delay": 0.3
+          }
+        ]
+      }
+    },
+    "heal_item": {
+      "label": "Use a bandage or potion",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.6,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2500, 1200],
+            "a": 0.05,
+            "d": 0.15,
+            "gain": 0.4,
+            "hp": 800
+          },
+          {
+            "wave": "sine",
+            "f": [600, 900],
+            "a": 0.1,
+            "d": 0.2,
+            "gain": 0.25
+          }
+        ]
+      }
+    },
+    "descend": {
+      "label": "Go down to the next floor",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 9,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 1.5,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [220, 110],
+            "a": 0.1,
+            "d": 0.6,
+            "gain": 0.5
+          },
+          {
+            "wave": "noise",
+            "f": [800, 200],
+            "a": 0.2,
+            "d": 0.6,
+            "gain": 0.4
+          }
+        ]
+      }
+    },
+    "wave_start": {
+      "label": "Wave starts",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 10,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 2,
+        "layers": [
+          {
+            "wave": "saw",
+            "f": [110, 110],
+            "a": 0.1,
+            "d": 0.8,
+            "gain": 0.35
+          },
+          {
+            "wave": "saw",
+            "f": [165, 165],
+            "a": 0.1,
+            "d": 0.8,
+            "gain": 0.25
+          },
+          {
+            "wave": "sine",
+            "f": [55, 55],
+            "a": 0.1,
+            "d": 1,
+            "gain": 0.6
+          }
+        ]
+      }
+    },
+    "wave_clear": {
+      "label": "Wave cleared",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 10,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 1.5,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [523, 523],
+            "a": 0.003,
+            "d": 0.15,
+            "gain": 0.2
+          },
+          {
+            "wave": "square",
+            "f": [659, 659],
+            "a": 0.003,
+            "d": 0.15,
+            "gain": 0.2,
+            "delay": 0.15
+          },
+          {
+            "wave": "square",
+            "f": [784, 784],
+            "a": 0.003,
+            "d": 0.4,
+            "gain": 0.2,
+            "delay": 0.3
+          }
+        ]
+      }
+    },
+    "level_up": {
+      "label": "Level up",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.15,
+      "maxVoices": 1,
+      "cooldown": 0.5,
+      "priority": 9,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 1.2,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [440, 880],
+            "a": 0.02,
+            "d": 0.3,
+            "gain": 0.35
+          },
+          {
+            "wave": "sine",
+            "f": [660, 1320],
+            "a": 0.02,
+            "d": 0.3,
+            "gain": 0.3,
+            "delay": 0.12
+          }
+        ]
+      }
+    },
+    "ui_click": {
+      "label": "UI: click / pick",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.03,
+      "volVar": 0.05,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 3,
+      "cooldown": 0.03,
+      "priority": 9,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.06,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [1400, 1000],
+            "a": 0.003,
+            "d": 0.015,
+            "gain": 0.25
+          }
+        ]
+      }
+    },
+    "ui_hover": {
+      "label": "UI: hover a different slot",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.5,
+      "pitchVar": 0.03,
+      "volVar": 0.05,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0.03,
+      "priority": 6,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.04,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [2200, 2200],
+            "a": 0.003,
+            "d": 0.01,
+            "gain": 0.15
+          }
+        ]
+      }
+    },
+    "ui_open": {
+      "label": "UI: open a panel (inventory, skills, radial, book)",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.03,
+      "volVar": 0.05,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0.05,
+      "priority": 9,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.15,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1500, 4000],
+            "a": 0.02,
+            "d": 0.05,
+            "gain": 0.4,
+            "hp": 600
+          },
+          {
+            "wave": "sine",
+            "f": [500, 750],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "ui_close": {
+      "label": "UI: close a panel",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.03,
+      "volVar": 0.05,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0.05,
+      "priority": 9,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.15,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [4000, 1500],
+            "a": 0.02,
+            "d": 0.05,
+            "gain": 0.4,
+            "hp": 600
+          },
+          {
+            "wave": "sine",
+            "f": [750, 500],
+            "a": 0.003,
+            "d": 0.05,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "ui_denied": {
+      "label": "UI: not allowed",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.02,
+      "volVar": 0.05,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.2,
+      "priority": 8,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.2,
+        "layers": [
+          {
+            "wave": "square",
+            "f": [200, 180],
+            "a": 0.003,
+            "d": 0.07,
+            "gain": 0.25
+          }
+        ]
+      }
+    },
+    "inv_pick": {
+      "label": "Inventory: pick up an item",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0.03,
+      "priority": 8,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.1,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2000, 800],
+            "a": 0.003,
+            "d": 0.03,
+            "gain": 0.5
+          },
+          {
+            "wave": "sine",
+            "f": [300, 400],
+            "a": 0.003,
+            "d": 0.03,
+            "gain": 0.3
+          }
+        ]
+      }
+    },
+    "inv_place": {
+      "label": "Inventory: put an item down",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.08,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0.03,
+      "priority": 8,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.12,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1200, 500],
+            "a": 0.003,
+            "d": 0.04,
+            "gain": 0.6
+          },
+          {
+            "wave": "sine",
+            "f": [250, 180],
+            "a": 0.003,
+            "d": 0.04,
+            "gain": 0.35
+          }
+        ]
+      }
+    },
+    "amb_surface": {
+      "label": "Ambience: forest and waves field (loop)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 0.5,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 5,
+      "loop": true,
+      "positional": false,
+      "synth": {
+        "dur": 6,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [500, 500],
+            "a": 1,
+            "d": 20,
+            "gain": 0.6,
+            "am": [0.15, 0.6]
+          },
+          {
+            "wave": "noise",
+            "f": [3000, 3000],
+            "a": 1,
+            "d": 20,
+            "gain": 0.08,
+            "hp": 2000,
+            "am": [0.4, 0.8]
+          }
+        ]
+      }
+    },
+    "amb_dungeon": {
+      "label": "Ambience: dungeon floors (loop)",
+      "cat": "ambience",
+      "bus": "ambience",
+      "files": [],
+      "volume": 0.5,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0.05,
+      "priority": 5,
+      "loop": true,
+      "positional": false,
+      "synth": {
+        "dur": 6,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [55, 55],
+            "a": 1,
+            "d": 20,
+            "gain": 0.3,
+            "am": [0.2, 0.5]
+          },
+          {
+            "wave": "noise",
+            "f": [250, 250],
+            "a": 1,
+            "d": 20,
+            "gain": 0.5,
+            "am": [0.1, 0.5]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -215,7 +215,10 @@ cv.addEventListener('mousemove', e => {
     const L = bookLayout();
     if (inPage(L, mouse.sx, mouse.sy)) {
       const l = book.cur[book.cur.length - 1];
-      if (Math.hypot(mouse.sx - l.x, mouse.sy - l.y) > 3) book.cur.push({ x: mouse.sx, y: mouse.sy });
+      if (Math.hypot(mouse.sx - l.x, mouse.sy - l.y) > 3) {
+        book.cur.push({ x: mouse.sx, y: mouse.sy });
+        sfx('glyph_draw');
+      }
     } else {
       if (book.cur.length > 1) book.strokes.push(book.cur);
       book.cur = null;

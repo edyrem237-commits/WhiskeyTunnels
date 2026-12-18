@@ -7,15 +7,23 @@ const { loadData } = require('./load-data');
 const W = loadData();
 let D = W.WT_DEFAULTS,
   maps = W.WT_MAPS_DEFAULT,
-  anims = W.WT_ANIMS_SAVED;
+  anims = W.WT_ANIMS_SAVED,
+  sounds = W.WT_SOUNDS_DEFAULT;
 const file = process.argv[2];
 if (file) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (j.type === 'whiskeytunnels-animations') anims = j.actions;
+  else if (j.type === 'whiskeytunnels-sounds') sounds = W.WT_merge(sounds, j);
   else if (Array.isArray(j.rows)) maps = { [j.id || 'imported']: j };
   else D = j;
 }
-const out = W.WT_check(D, maps, anims);
+const out = W.WT_check(D, maps, anims).concat(W.WT_checkSounds(sounds));
+// sound files named in data/sounds.json must exist
+const path = require('path');
+for (const [id, s] of Object.entries(W.WT_SOUNDS_DEFAULT.sounds))
+  for (const f of s.files || [])
+    if (!fs.existsSync(path.join(__dirname, '..', f)))
+      out.push({ level: 'error', path: 'sounds.' + id + '.files', msg: f + ' does not exist' });
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
 const errors = out.filter(p => p.level === 'error').length;
 console.log(errors + ' errors, ' + (out.length - errors) + ' warnings');

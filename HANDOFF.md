@@ -32,6 +32,9 @@ The URL path is case-sensitive.
 | `data/schema.json`                                     | The shape of `defaults.json` with descriptions of what keys mean. Generated: run `npm run schema` after adding or removing a key                                                              |
 | `data/maps.json`                                       | `legend` (map character -> meaning) and `maps`: the authored maps, one character per tile, including the dev-test stage                                                                       |
 | `data/anims.json`                                      | `actions`: the designer's exported animations, made permanent                                                                                                                                 |
+| `data/sounds.json`                                     | `mix` (bus volumes, voice limit, distances, reverb) and `sounds`: every sound with its label, category, bus, `files`, tuning and FX, and the `synth` recipe of its placeholder                |
+| `sounds/`                                              | The designer's audio, written by `npm run import` from a sounds export as `<id>-<n>.wav/mp3/ogg`                                                                                              |
+| `js/sound.js`                                          | Shared by game and editor: the sound manager `WT_SND` (Web Audio), the placeholder synth, the IndexedDB store of uploaded files and `WT_checkSounds`                                          |
 | `js/boot.js`                                           | Fetches `data/*.json`, then loads the page's scripts in order. Holds the build id used for cache busting                                                                                      |
 | `js/data.js`                                           | Shared by game, editor and CI: loaders that merge the editor's localStorage overrides (`wt-data-v2`, `wt-maps-v1`, `wt-anims-v1`), the built-in animation list, and the data check `WT_check` |
 | `css/game.css`, `css/editor.css`                       | Page styles                                                                                                                                                                                   |
@@ -61,6 +64,16 @@ These are plain scripts that share one global scope, not modules. A file may use
 14. `14-hud.js`: bars, hotbar, prompts.
 15. `15-perf.js`: the performance overlay (F3) and the data check at load (problems go to the console and the overlay).
 16. `16-menu.js`: start menu, settings screen, main loop, `?stage=devtest`, and the `window.__game` test hooks (`paused` stops the real loop so a test can step frames itself).
+17. `17-audio.js`: the game side of sound (`js/sound.js`, loaded right after `data.js`, is the manager). `sfx(id, at)` plays a sound (positional when `at` has x and y), `idleSound(e, dt)` gives enemies random idle noises, and `audioFrame(dt)` (called at the top of `update`) sets the listener, footsteps, ambience, the horde beds, the firewall loop and the UI open/close/hover/pick sounds. Its `AUD` constant holds the horde tuning.
+
+## Sound
+
+- **All sound goes through `WT_SND`** in `js/sound.js`. Add a sound by adding an entry to `data/sounds.json` (copy a similar one and give it a `synth` placeholder recipe), then call `sfx('id', where)` from the game code. It shows up in the editor's Sounds tab by itself.
+- **Where audio comes from,** first match wins: the designer's files from the editor (this browser's IndexedDB, `wt-sounds`), then `files` in `data/sounds.json`, then the placeholder made from `synth` (3 variations; loops get crossfaded ends).
+- **Crowd rules** (built for zombie waves): `mix.maxVoices` one-shots at once and each sound's own `maxVoices`. When a limit is hit, the new sound replaces the voice with the lowest score (priority x loudness at the listener) or is skipped. Same-sound `cooldown`. Random `pitchVar` and `volVar` per play. Positional sounds fade, get duller with distance and pan by screen position; past `mix.maxDistance` they are dropped before any audio work. Enemies roll idle timers (4-12 s) for groans and rattles. Two looping horde beds, `horde_near` and `horde_far`, fade with the count of zombies near and far (counted 5 times a second), and the far one pans toward the horde.
+- **Per-sound FX:** `pitch`, `pitchVar`, `volVar`, `lowpass`, `highpass` and a `reverb` send to one shared reverb (`mix.reverb`, `mix.reverbSeconds`).
+- **Buses:** `sfx`, `ui` and `ambience`, each under `master`. The player's own volume sliders are on the game's settings screen (`SET.vol`).
+- The AudioContext starts on the first key press or click. `window.__game.sound` returns voice counts and how many sounds were played, skipped, replaced, held back by cooldowns or too far.
 
 ## The dev-test stage
 
@@ -101,7 +114,7 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 | P                                             | Plant a seed                                                                                                  |
 | N                                             | Start the next wave                                                                                           |
 | ~                                             | Control the next party member                                                                                 |
-| Esc / H                                       | Settings / menu                                                                                               |
+| Esc / H                                       | Settings (keys, turning, volume) / menu                                                                       |
 | F3                                            | Performance overlay                                                                                           |
 
 Class rules:
@@ -116,6 +129,8 @@ Class rules:
   - **Stats and items** (`whiskeytunnels-data.json`) are merged into `data/defaults.json`.
   - **Maps** (`whiskeytunnels-map-*.json`) replace the map with the same id in `data/maps.json`. `?` tiles mark areas the designer wants Claude to finish. Fill only those; the check warns while any are left.
   - **Animations** (`whiskeytunnels-animations.json`) are added to `data/anims.json`.
+  - **Sounds** (`whiskeytunnels-sounds.json`, from the editor's Sounds tab) are written to `sounds/<id>-<n>.<ext>` (replacing that sound's old files), and their settings and `files` lists are merged into `data/sounds.json`. The check fails if a listed file is missing.
+- **Sounds tab:** Play and Play x5 (to hear the variation) for every sound. **Use my file** takes wav, mp3 or ogg (several files = random variations), and the game uses them at once. Per-sound volume, FX, voice cap, cooldown and priority, plus the mix. **Crowd test** fires 300 zombie sounds around you and reports what the rules did.
 - **Check button** in the editor runs the same check over what is being edited (it also runs on Save): wrong types, unknown keys, item, enemy and form ids that don't exist, map characters missing from the legend, uneven map rows, waves maps without spawn points.
 - **Undo and redo:** Ctrl+Z / Ctrl+Y work on the Maps and Animations tabs.
 
@@ -131,6 +146,6 @@ Run `npm ci` once, then:
 
 - `.github/workflows/deploy.yml` runs the checks and the smoke test on every push and pull request. A push to `main` deploys to GitHub Pages only when they pass. If the deploy fails once with "No artifacts named github-pages", re-running it fixes it. Smoke test screenshots are kept as the run's `smoke-shots` artifact.
 - **Cache busting is automatic.** Pages, scripts, styles and data carry `?v=__BUILD__`, and the deploy stamps the commit id in its place. Never bump version numbers by hand.
-- **Every update also updates this file** (designer's rule): new files, controls, systems, data keys or workflow changes go in here in the same commit.
+- **Every update also updates this file** (designer's rule); the designer also wants Claude's "Implemented in beta" tab in the Game Notes doc updated with every change: new files, controls, systems, data keys or workflow changes go in here in the same commit.
 - **Code structure or performance changes go through a pull request.** Gameplay and editor updates go straight to `main`.
 - **Test before pushing:** `npm run check && npm run smoke`.

@@ -94,6 +94,7 @@ let SET = {
   altMode: CT.altMode,
   wheelStep: CT.wheelDegreesPerNotch,
   smoothing: CT.turnSmoothing,
+  vol: { master: 1, sfx: 1, ui: 1, ambience: 1 }, // the player's volume sliders (js/17-audio.js)
 };
 try {
   const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null');

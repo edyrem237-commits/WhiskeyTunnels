@@ -26,6 +26,23 @@ declare var WT_SCHEMA: any;
 declare var WT_LEGEND: Record<string, string>;
 declare var WT_MAPS_DEFAULT: Record<string, WTMap>;
 declare var WT_ANIMS_SAVED: Record<string, any>;
+/** data/sounds.json */
+declare var WT_SOUNDS_DEFAULT: { mix: Record<string, number>; sounds: Record<string, WTSound> };
+interface WTSound {
+  label: string;
+  cat: string;
+  bus: 'sfx' | 'ui' | 'ambience' | string;
+  files: string[];
+  volume: number;
+  pitchVar: number;
+  volVar: number;
+  maxVoices: number;
+  cooldown: number;
+  priority: number;
+  loop: boolean;
+  positional: boolean;
+  synth: any;
+}
 declare var WT_KEY: string;
 declare var WT_MAPS_KEY: string;
 declare var WT_ANIMS_KEY: string;

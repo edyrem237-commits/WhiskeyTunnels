@@ -131,9 +131,13 @@ function useItem(m, entry) {
   const it = IT[entry.id];
   if (it.type === 'consumable') {
     if (m.hp >= m.maxhp) {
-      if (m === ctrl) say(m, 'Already at full health', '#8c8578');
+      if (m === ctrl) {
+        say(m, 'Already at full health', '#8c8578');
+        sfx('ui_denied');
+      }
       return false;
     }
+    if (m === ctrl) sfx('heal_item');
     const h = Math.min(it.heal, m.maxhp - m.hp);
     m.hp += h;
     texts.push({ x: m.x, y: m.y, z: 1.3, s: '+' + Math.round(h) + ' ' + it.name, c: '#7ee07e', t: 1 });

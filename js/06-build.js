@@ -119,6 +119,7 @@ function fortHit(f, dmg) {
   if (f.hp <= 0) return;
   f.hp -= dmg;
   f.flash = 0.1;
+  sfx(f.hp <= 0 ? 'fort_break' : 'fort_hit', f);
   if (f.hp <= 0) {
     fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.5, c: f.mat === 'iron' ? '#8fa3b8' : '#8a6a3a' });
     removeFort(f);
@@ -166,6 +167,7 @@ function placeFort() {
     why = canPlace(f);
   if (why) {
     say(ctrl, why, '#e14b4b', 0.8);
+    sfx('build_denied');
     return false;
   }
   for (const [k, v] of Object.entries(costOf(f))) {
@@ -173,6 +175,7 @@ function placeFort() {
     else res[k] -= v;
   }
   addFort(f);
+  sfx('build_place');
   return true;
 }
 function removeFortAtCursor() {
@@ -185,6 +188,7 @@ function removeFortAtCursor() {
       res[k] += back[k];
     }
   removeFort(f);
+  sfx('build_remove');
   say(ctrl, '+' + costText(back), '#f3c76a');
 }
 
@@ -193,6 +197,7 @@ function chopTree(m, tx, ty, dmg) {
   const i = ty * MW + tx,
     hp = (treeHp.get(i) ?? RS.treeHp) - dmg;
   fx.push({ kind: 'puff', x: tx + 0.5, y: ty + 0.5, t: 0.25, c: '#5b4128' });
+  sfx(hp > 0 ? 'chop' : 'tree_fall', { x: tx + 0.5, y: ty + 0.5 });
   if (hp > 0) {
     treeHp.set(i, hp);
     say({ x: tx + 0.5, y: ty + 0.5 }, 'chop', '#b8b0a0', 0.5);
@@ -209,6 +214,7 @@ function chopTree(m, tx, ty, dmg) {
 function plant(m) {
   if (res.seeds <= 0) {
     say(m, 'No seeds', '#8c8578');
+    sfx('ui_denied');
     return;
   }
   const f = front(m, 1.1),
@@ -218,10 +224,12 @@ function plant(m) {
     i = ty * MW + tx;
   if (t !== 0 && t !== 12) {
     say(m, 'Plant on grass or a stump', '#8c8578');
+    sfx('ui_denied');
     return;
   }
   if (fortCells[i]) {
     say(m, 'Something is built there', '#8c8578');
+    sfx('ui_denied');
     return;
   }
   map[i] = 10;
@@ -229,6 +237,7 @@ function plant(m) {
   // waves: grows when the next wave that ends is cleared. Otherwise on a timer
   saplings.set(i, { wave: wphase === 'fight' ? wave + 1 : wave + 1, at: time + RS.saplingGrowSeconds });
   say(m, 'Planted', '#6fae4a');
+  sfx('plant');
 }
 function growSaplings(test) {
   for (const [i, s] of saplings) {

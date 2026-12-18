@@ -2,6 +2,8 @@
 //   Stats export (whiskeytunnels-data*.json)        -> data/defaults.json
 //   Map export (whiskeytunnels-map-*.json)          -> data/maps.json (replaces the map with the same id)
 //   Animations export (whiskeytunnels-animations*)  -> data/anims.json (adds or replaces those actions)
+//   Sounds export (whiskeytunnels-sounds*)          -> sounds/<id>-<n>.<ext> files and data/sounds.json (settings,
+//                                                      and "files" for every sound that has the designer's audio)
 // Then it runs the data check. Fill any '?' tiles in an imported map before shipping it.
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +18,50 @@ const W = loadData();
 const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 const write = (f, v, indent) => fs.writeFileSync(path.join(root, f), JSON.stringify(v, null, indent) + '\n');
 
-if (j.type === 'whiskeytunnels-animations') {
+if (j.type === 'whiskeytunnels-sounds') {
+  const s = read('data/sounds.json');
+  s.mix = W.WT_merge(s.mix, j.mix);
+  for (const [id, o] of Object.entries(j.sounds || {}))
+    if (s.sounds[id]) s.sounds[id] = W.WT_merge(s.sounds[id], o);
+    else console.log('skipped settings for unknown sound ' + id);
+  const dir = path.join(root, 'sounds');
+  fs.mkdirSync(dir, { recursive: true });
+  const EXT = {
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/wave': 'wav',
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/ogg': 'ogg',
+  };
+  let n = 0;
+  for (const [id, list] of Object.entries(j.files || {})) {
+    if (!s.sounds[id]) {
+      console.log('skipped files for unknown sound ' + id);
+      continue;
+    }
+    // replace this sound's old files
+    for (const f of fs.readdirSync(dir)) if (f.startsWith(id + '-')) fs.unlinkSync(path.join(dir, f));
+    s.sounds[id].files = list.map((f, i) => {
+      const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(f.data);
+      if (!m) throw new Error(id + ': file ' + f.name + ' is not a data URL');
+      const ext =
+        EXT[m[1]] ||
+        path
+          .extname(f.name || '')
+          .slice(1)
+          .toLowerCase() ||
+        'wav';
+      if (!['wav', 'mp3', 'ogg'].includes(ext)) throw new Error(id + ': ' + f.name + ' is not wav, mp3 or ogg');
+      const name = 'sounds/' + id + '-' + (i + 1) + '.' + ext;
+      fs.writeFileSync(path.join(root, name), m[2] ? Buffer.from(m[3], 'base64') : decodeURIComponent(m[3]));
+      n++;
+      return name;
+    });
+  }
+  write('data/sounds.json', s, 1);
+  console.log('wrote ' + n + ' sound file(s) into sounds/ and merged the settings into data/sounds.json');
+} else if (j.type === 'whiskeytunnels-animations') {
   const a = read('data/anims.json');
   a.actions = Object.assign(a.actions || {}, j.actions);
   write('data/anims.json', a, 1);
