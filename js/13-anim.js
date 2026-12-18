@@ -1,4 +1,4 @@
-// Weapon poses and sprite sheets (from anims.js), projectiles.
+// Weapon poses and sprite sheets (from WT_loadAnims in js/data.js and data/anims.json), projectiles.
 // ---------- weapon animation ----------
 // A pose is: horizontal angle offset from facing, tip height above the hand (px), and reach multiplier.
 const REST = { a: 0.75, z: 16, ext: 0.85 };
@@ -10,7 +10,7 @@ const POSES = {
 };
 const ease = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const lerpP = (p, q, k) => ({ a: p.a + (q.a - p.a) * k, z: p.z + (q.z - p.z) * k, ext: p.ext + (q.ext - p.ext) * k });
-// Poses come from anims.js / the editor's Animations tab: keyframes over the action's time (0..1), angle in degrees
+// Poses come from data/anims.json / the editor's Animations tab: keyframes over the action's time (0..1), angle in degrees
 const AN = window.WT_loadAnims ? WT_loadAnims(D) : {};
 const EASE = { ease, linear: t => t };
 function keysAt(keys, u) {

@@ -1,6 +1,8 @@
-// Editor: stats, assets, raw data tabs, save/export/import of data.js values.
+// Editor: stats, assets, raw data tabs, save/export/import of the game data (data/defaults.json plus overrides).
 const DEF = WT_DEFAULTS;
+/** @type {any} the editor walks the data generically, so it is not typed field by field */
 let data = WT_load();
+/** @type {(id: string) => any} */
 const $ = id => document.getElementById(id);
 const label = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 const TITLES = {
@@ -36,7 +38,7 @@ function field(path, val, def) {
   const inp = document.createElement('input');
   const isColor = typeof def === 'string' && def[0] === '#';
   inp.type = typeof def === 'boolean' ? 'checkbox' : isColor ? 'color' : typeof def === 'number' ? 'number' : 'text';
-  if (inp.type === 'number') inp.step = Number.isInteger(def) ? 1 : 0.01;
+  if (inp.type === 'number') inp.step = Number.isInteger(def) ? '1' : '0.01';
   if (inp.type === 'checkbox') inp.checked = val;
   else inp.value = val;
   if (inp.type === 'text' && String(def).length > 30) {
@@ -45,7 +47,7 @@ function field(path, val, def) {
   }
   inp.oninput = () => {
     let v = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? parseFloat(inp.value) : inp.value;
-    if (inp.type === 'number' && !isFinite(v)) return;
+    if (inp.type === 'number' && !isFinite(+v)) return;
     let o = data;
     for (const k of path.slice(0, -1)) o = o[k];
     o[path[path.length - 1]] = v;
@@ -344,7 +346,7 @@ $('import').onchange = async e => {
   }
   e.target.value = '';
 };
-document.querySelectorAll('nav button').forEach(
+/** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('nav button')).forEach(
   b =>
     (b.onclick = () => {
       document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));

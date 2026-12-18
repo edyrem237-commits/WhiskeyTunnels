@@ -53,6 +53,7 @@ let MW,
   camY,
   time,
   best = 0;
+// mode: 'dungeon', 'waves', or 'devtest' (the dev-test stage: a fixed waves-style map, see data/maps.json)
 let mode = 'dungeon',
   res = { wood: 0, iron: 0, seeds: 0 },
   forts = [],
@@ -97,3 +98,6 @@ function screenToWorld(sx, sy) {
     uy = sy - VH / 2 + camSY;
   return { x: (ux / HW + uy / HH) / 2, y: (uy / HH - ux / HW) / 2 };
 }
+
+/** True in modes that play zombie waves: the waves mode and the dev-test stage. */
+const wavesMode = () => mode === 'waves' || mode === 'devtest';

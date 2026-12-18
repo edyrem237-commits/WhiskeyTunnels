@@ -30,13 +30,13 @@ function hud() {
   ctx.font = 'bold 15px "Courier New",monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f3c76a';
-  if (mode === 'waves') {
+  if (wavesMode()) {
     ctx.fillText('WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)), VW - 16, 24);
     ctx.font = 'bold 13px "Courier New",monospace';
     ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
     ctx.fillText(
       wphase === 'fight'
-        ? 'ZOMBIES ' + ents.length + (toSpawn ? ' + ' + toSpawn + ' COMING' : '')
+        ? 'ZOMBIES ' + ents.reduce((n, e) => n + (e.zombie ? 1 : 0), 0) + (toSpawn ? ' + ' + toSpawn + ' COMING' : '')
         : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + keyName(KB.nextWave) + ': NOW)',
       VW - 16,
       44
@@ -45,6 +45,7 @@ function hud() {
   {
     // resources
     ctx.font = 'bold 13px "Courier New",monospace';
+    /** @type {[string, number, string][]} */
     const items = [
       ['WOOD', res.wood, '#a0723c'],
       ['IRON', res.iron, '#8fa3b8'],
@@ -208,14 +209,14 @@ function hud() {
     ctx.fillStyle = '#e14b4b';
     ctx.font = 'bold 40px "Courier New",monospace';
     ctx.fillText(
-      'PARTY LOST ' + (mode === 'waves' ? 'ON WAVE ' + wave : depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth),
+      'PARTY LOST ' + (wavesMode() ? 'ON WAVE ' + wave : depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth),
       VW / 2,
       VH / 2 - 10
     );
     ctx.fillStyle = '#e9e4d4';
     ctx.font = '17px "Courier New",monospace';
     ctx.fillText(
-      (mode === 'waves' ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
+      (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
       VW / 2,
       VH / 2 + 26
     );

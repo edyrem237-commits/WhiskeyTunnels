@@ -88,7 +88,9 @@ function autoPlace(m, id) {
         }
   return false;
 }
+/** "id x3, other" -> [['id', 3], ['other', 1]], keeping only known item ids. @returns {[string, number][]} */
 function parseList(str) {
+  /** @type {[string, number][]} */
   const out = [];
   for (const part of String(str || '').split(',')) {
     const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i);

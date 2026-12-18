@@ -61,6 +61,7 @@ function controlsTable() {
     [K('nextWave'), 'Zombie waves: start the next wave now'],
     [K('switchChar'), 'Control the next party member'],
     [K('settings') + ' / ' + K('menu'), 'Settings / this menu'],
+    [K('perf'), 'Performance overlay: frame times and what is alive'],
   ];
   const t = document.getElementById('ctl');
   t.innerHTML = '';
@@ -76,12 +77,16 @@ function controlsTable() {
 }
 const setEl = document.getElementById('settings');
 let setFromMenu = false;
+/** @param {string} id */
+const inputEl = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
+/** @param {Event} e */
+const inputVal = e => /** @type {HTMLInputElement} */ (e.target).value;
 function buildSettings() {
-  document.getElementById('sAlt').value = SET.altMode;
-  document.getElementById('sStep').value = SET.wheelStep;
-  document.getElementById('sStepV').textContent = SET.wheelStep;
-  document.getElementById('sSmooth').value = SET.smoothing;
-  document.getElementById('sSmoothV').textContent = SET.smoothing;
+  inputEl('sAlt').value = SET.altMode;
+  inputEl('sStep').value = String(SET.wheelStep);
+  document.getElementById('sStepV').textContent = String(SET.wheelStep);
+  inputEl('sSmooth').value = String(SET.smoothing);
+  document.getElementById('sSmoothV').textContent = String(SET.smoothing);
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -116,18 +121,18 @@ function closeSettings() {
   controlsTable();
 }
 document.getElementById('sAlt').onchange = e => {
-  SET.altMode = e.target.value;
+  SET.altMode = inputVal(e);
   if (SET.altMode === 'hold') wheelMode = false;
   saveSettings();
 };
 document.getElementById('sStep').oninput = e => {
-  SET.wheelStep = +e.target.value;
-  document.getElementById('sStepV').textContent = SET.wheelStep;
+  SET.wheelStep = +inputVal(e);
+  document.getElementById('sStepV').textContent = String(SET.wheelStep);
   saveSettings();
 };
 document.getElementById('sSmooth').oninput = e => {
-  SET.smoothing = +e.target.value;
-  document.getElementById('sSmoothV').textContent = SET.smoothing;
+  SET.smoothing = +inputVal(e);
+  document.getElementById('sSmoothV').textContent = String(SET.smoothing);
   saveSettings();
 };
 document.getElementById('sReset').onclick = () => {
@@ -147,6 +152,7 @@ function buildMenu() {
   for (const [id, name] of [
     ['dungeon', 'Dungeon run'],
     ['waves', 'Zombie waves'],
+    ['devtest', 'Dev test stage'],
   ]) {
     const b = document.createElement('button');
     b.textContent = name;
@@ -154,7 +160,7 @@ function buildMenu() {
     b.onclick = () => {
       mode = id;
       buildMenu();
-      document.getElementById('go').textContent = mode === 'waves' ? 'Start the waves' : 'Enter the forest';
+      document.getElementById('go').textContent = goLabel();
     };
     md.append(b);
   }
@@ -162,7 +168,7 @@ function buildMenu() {
   sz.innerHTML = '';
   for (let n = 1; n <= 6; n++) {
     const b = document.createElement('button');
-    b.textContent = n;
+    b.textContent = String(n);
     b.className = n === partySize ? 'on' : '';
     b.onclick = () => {
       partySize = n;
@@ -212,8 +218,16 @@ function showMenu() {
   state = 'menu';
   buildMenu();
   menu.style.display = 'flex';
-  document.getElementById('go').textContent =
-    mode === 'waves' ? 'Start the waves' : party ? 'New run' : 'Enter the forest';
+  document.getElementById('go').textContent = goLabel();
+}
+function goLabel() {
+  return mode === 'waves'
+    ? 'Start the waves'
+    : mode === 'devtest'
+      ? 'Start the dev test'
+      : party
+        ? 'New run'
+        : 'Enter the forest';
 }
 document.getElementById('go').addEventListener('click', () => {
   menu.style.display = 'none';
@@ -221,14 +235,26 @@ document.getElementById('go').addEventListener('click', () => {
 });
 buildMenu();
 state = 'menu';
+// index.html?stage=devtest skips the menu and starts the dev-test stage (also used by the smoke test)
+if (new URLSearchParams(location.search).get('stage') === 'devtest' && MAPS.devtest) {
+  mode = 'devtest';
+  menu.style.display = 'none';
+  startRun();
+}
 
-let last = performance.now();
+let last = performance.now(),
+  loopPaused = false; // tests pause the real loop and step frames themselves (window.__game.paused)
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const raw = now - last,
+    dt = Math.min(0.05, raw / 1000);
   last = now;
+  if (loopPaused) return requestAnimationFrame(frame);
   try {
+    const t0 = performance.now();
     update(dt);
+    const t1 = performance.now();
     render();
+    perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
     console.error(err);
   } // one bad frame must not stop the game
@@ -236,6 +262,21 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 window.__game = {
+  get perf() {
+    return perfSummary();
+  },
+  get dataProblems() {
+    return perf.problems;
+  },
+  get props() {
+    return props;
+  },
+  get paused() {
+    return loopPaused;
+  },
+  set paused(v) {
+    loopPaused = !!v;
+  },
   get party() {
     return party;
   },

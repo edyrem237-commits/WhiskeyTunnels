@@ -301,7 +301,10 @@ function spawnZombieEdge() {
 }
 function beginWave() {
   wave++;
-  waveTotal = toSpawn = Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
+  const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
+  waveTotal = toSpawn = script
+    ? script[Math.min(wave, script.length) - 1]
+    : Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
   wphase = 'fight';
   spawnAcc = 0;
   banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
@@ -313,14 +316,14 @@ function clearWave() {
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves);
-  if (wave > bestWave) {
+  if (mode === 'waves' && wave > bestWave) {
     bestWave = wave;
     try {
       localStorage.setItem('wt-best-wave', String(bestWave));
     } catch (e) {}
   }
   wphase = 'build';
-  wT = WV.intermission;
+  wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
   banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f3c76a');
 }
 function updateWaves(dt) {
@@ -336,7 +339,7 @@ function updateWaves(dt) {
       if (spawnZombieEdge()) toSpawn--;
       else break;
     }
-  } else if (!ents.length) clearWave();
+  } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
 }
 function updateEnemy(e, dt) {
   if (e.zombie) return updateZombie(e, dt);
@@ -471,7 +474,7 @@ function update(dt) {
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   updateBurst();
-  const W = mode === 'waves';
+  const W = wavesMode();
   flowT -= dt;
   if (flowT <= 0) {
     flowField(flowE, nextE, party, true, W ? 1e9 : 60);

@@ -315,7 +315,7 @@ function drawDeco(t, x, y) {
     return;
   } // stump
   const s = saplings.get(y * MW + x),
-    k = s ? (mode === 'waves' ? 0.5 : clamp(1 - (s.at - time) / RS.saplingGrowSeconds, 0.2, 1)) : 0.5; // sapling
+    k = s ? (wavesMode() ? 0.5 : clamp(1 - (s.at - time) / RS.saplingGrowSeconds, 0.2, 1)) : 0.5; // sapling
   prismAt(x + 0.47, y + 0.47, x + 0.53, y + 0.53, 0, 8 * ZS, '#5b4128', '#3d2c1b', '#4a3521');
   prismAt(
     x + 0.5 - 0.16 * k,

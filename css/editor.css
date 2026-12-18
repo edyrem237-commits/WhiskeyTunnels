@@ -363,3 +363,27 @@ pre {
   border: 2px solid #4a453e;
   padding: 4px;
 }
+#problems {
+  border: 3px solid #e14b4b;
+  background: #161616;
+  padding: 8px 12px;
+  margin: 8px 12px;
+  font: 13px monospace;
+  max-height: 40vh;
+  overflow: auto;
+}
+#problems .error {
+  color: #e14b4b;
+}
+#problems .warn {
+  color: #f3c76a;
+}
+#problems button {
+  margin-top: 6px;
+}
+#problems.clean {
+  border-color: #7fbf5a;
+}
+#problems.warned {
+  border-color: #f3c76a;
+}

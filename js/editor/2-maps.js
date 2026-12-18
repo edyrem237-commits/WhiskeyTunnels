@@ -24,7 +24,8 @@ const enemyCol = ch => {
   const id = WT_LEGEND[ch];
   return data.enemies[id] ? data.enemies[id].color : null;
 };
-const baseCh = m => (m.kind === 'waves' ? '.' : '#');
+const outdoor = m => m.kind === 'waves' || m.kind === 'devtest'; // grass base, zombie spawns allowed
+const baseCh = m => (outdoor(m) ? '.' : '#');
 function mapStatus(d) {
   mapDirty = d;
   $('mapStatus').textContent = d ? 'Unsaved map changes' : 'Maps saved';
@@ -39,7 +40,12 @@ function mapList() {
   for (const k of keys) {
     const o = document.createElement('option');
     o.value = k;
-    o.textContent = k === 'waves' ? 'Zombie waves map' : 'Dungeon ' + k.replace('floor', 'floor ');
+    o.textContent =
+      k === 'waves'
+        ? 'Zombie waves map'
+        : k === 'devtest'
+          ? 'Dev test stage'
+          : 'Dungeon ' + k.replace('floor', 'floor ');
     sel.append(o);
   }
   if (!maps[curMap]) curMap = keys[0];
@@ -47,13 +53,13 @@ function mapList() {
   const m = maps[curMap];
   $('mapW').value = Math.max(...m.rows.map(r => r.length));
   $('mapH').value = m.rows.length;
-  $('mapDel').disabled = curMap === 'waves';
+  $('mapDel').disabled = curMap === 'waves' || curMap === 'devtest';
 }
 function palette() {
   const p = $('palette');
   p.innerHTML = '';
   for (const [ch, name] of Object.entries(WT_LEGEND)) {
-    if (maps[curMap].kind === 'waves' ? ch === '>' : ch === 'Z') continue;
+    if (outdoor(maps[curMap]) ? ch === '>' : ch === 'Z') continue;
     const b = document.createElement('button');
     b.className = ch === paintCh ? 'on' : '';
     const sw = document.createElement('i');
@@ -91,7 +97,7 @@ function drawMap() {
       const ch = m.rows[y][x] || baseCh(m),
         ec = enemyCol(ch),
         obj = !TILECOL[ch] || '@CcbZ'.includes(ch);
-      c.fillStyle = obj ? TILECOL[m.kind === 'waves' ? '.' : ','] : TILECOL[ch];
+      c.fillStyle = obj ? TILECOL[outdoor(m) ? '.' : ','] : TILECOL[ch];
       c.fillRect(x * S, y * S, S, S);
       if (ch === '?') {
         c.strokeStyle = '#f3c76a';
@@ -139,7 +145,7 @@ function paintAt(e) {
   const ch = painting === 2 ? baseCh(m) : paintCh,
     b = ch === '@' ? 1 : +$('brush').value,
     h = b >> 1;
-  if (ch === '@') m.rows = m.rows.map(row => row.replace(/@/g, m.kind === 'waves' ? '.' : ',')); // one party start
+  if (ch === '@') m.rows = m.rows.map(row => row.replace(/@/g, outdoor(m) ? '.' : ',')); // one party start
   for (let y = cy - h; y <= cy + h; y++) for (let x = cx - h; x <= cx + h; x++) if (x < W) setCell(m, x, y, ch);
   mapStatus(true);
   drawMap();
@@ -172,7 +178,7 @@ $('mapNew').onclick = () => {
   drawMap();
 };
 $('mapDel').onclick = () => {
-  if (curMap === 'waves' || !confirm('Delete ' + curMap + '?')) return;
+  if (curMap === 'waves' || curMap === 'devtest' || !confirm('Delete ' + curMap + '?')) return;
   delete maps[curMap];
   curMap = 'waves';
   mapStatus(true);

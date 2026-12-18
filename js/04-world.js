@@ -1,4 +1,4 @@
-// Builds floors and the waves field from the authored maps in maps.js.
+// Builds floors and the waves field from the authored maps in data/maps.json.
 // ---------- maps ----------
 function newMap(w, h, fill) {
   MW = w;
@@ -146,6 +146,7 @@ function pickEnemy() {
   const strong = String(FL.strong || '')
     .split(',')
     .map(x => x.trim());
+  /** @type {[string, number][]} */
   const mix = [];
   for (const part of String(FL.mix || 'grunt').split(',')) {
     const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i);
@@ -160,7 +161,7 @@ function pickEnemy() {
   return mix[0][0];
 }
 // zombie waves map: open field with trees around a clearing
-// Build a level from an authored map (one character per tile, see WT_LEGEND in maps.js)
+// Build a level from an authored map (one character per tile, see the legend in data/maps.json)
 const MAPT = { '.': 0, '#': 1, T: 2, ',': 3, '=': 9, K: 7, '>': 5, '?': 15 };
 const MAPE = {
   g: 'grunt',
@@ -176,7 +177,7 @@ const MAPP = { C: 'chest', c: 'crate', b: 'barrel' };
 function buildFromMap(m) {
   const H = m.rows.length,
     W = Math.max(...m.rows.map(r => r.length)),
-    base = m.kind === 'waves' ? 0 : 3;
+    base = m.kind === 'waves' || m.kind === 'devtest' ? 0 : 3;
   newMap(W, H, base);
   let start = null;
   const foes = [];
@@ -243,6 +244,20 @@ function buildWaves() {
   waveTotal = 0;
   spawnAcc = 0;
 }
+// The dev-test stage: a small fixed map (data/maps.json "devtest") with one of each enemy, containers, trees,
+// room to build, and a short scripted wave list. startRun seeds the random numbers from it, so every run is the same.
+function buildDevtest() {
+  const m = MAPS.devtest;
+  buildFromMap(m);
+  vis.fill(1);
+  seen.fill(1);
+  wave = 0;
+  wphase = 'build';
+  wT = m.intermission === undefined ? WV.intermission : m.intermission;
+  toSpawn = 0;
+  waveTotal = 0;
+  spawnAcc = 0;
+}
 function placeParty(tx, ty) {
   party.forEach((m, i) => {
     let px = tx + 0.5 + ((i % 3) - 1) * 0.8,
@@ -258,7 +273,9 @@ function placeParty(tx, ty) {
 }
 
 function startRun() {
-  rnd = mulberry32((Date.now() ^ 0x9e3779b9) & 0xffffffff);
+  rnd = mulberry32(
+    mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : (Date.now() ^ 0x9e3779b9) & 0xffffffff
+  );
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(slotClasses[i], i > 0));
   ctrl = party[0];
@@ -290,7 +307,10 @@ function enterFloor() {
   drawing = false;
   glyphPath = [];
   flowT = 0;
-  if (mode === 'waves') {
+  if (mode === 'devtest' && MAPS.devtest) {
+    buildDevtest();
+    banner('DEV TEST STAGE', '#7fe3ff');
+  } else if (mode === 'waves') {
     buildWaves();
     banner('ZOMBIE WAVES', '#e14b4b');
   } else if (depth === 0) {

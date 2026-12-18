@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>WhiskeyTunnels editor</title>
-    <link rel="stylesheet" href="css/editor.css?v=1" />
+    <link rel="stylesheet" href="css/editor.css?v=__BUILD__" />
   </head>
   <body>
     <header>
@@ -13,9 +13,11 @@
       <a class="btn go" href="index.html" id="play">Play</a>
       <button id="export">Export JSON</button>
       <label class="btn">Import<input type="file" id="import" accept=".json,application/json" hidden /></label>
+      <button id="check">Check</button>
       <button class="warn" id="reset">Reset all</button>
       <span id="status">Saved</span>
     </header>
+    <div id="problems" hidden></div>
     <nav>
       <button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button
       ><button data-tab="maps">Maps</button><button data-tab="anims">Animations</button
@@ -123,12 +125,16 @@
         </section>
       </div>
     </main>
-    <script src="data.js?v=14"></script>
-    <script src="maps.js?v=2"></script>
-    <script src="anims.js?v=1"></script>
-    <script src="js/editor/1-stats.js?v=1"></script>
-    <script src="js/editor/2-maps.js?v=1"></script>
-    <script src="js/editor/3-anims.js?v=1"></script>
-    <script src="js/editor/4-history.js?v=1"></script>
+    <script src="js/boot.js?v=__BUILD__"></script>
+    <script>
+      WT_boot([
+        'js/data.js',
+        'js/editor/1-stats.js',
+        'js/editor/2-maps.js',
+        'js/editor/3-anims.js',
+        'js/editor/4-history.js',
+        'js/editor/5-check.js',
+      ]);
+    </script>
   </body>
 </html>

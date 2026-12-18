@@ -29,6 +29,7 @@ addEventListener('keydown', e => {
     k.startsWith('arrow') ||
     k === KB.inventory ||
     k === KB.facingMode ||
+    k === KB.perf ||
     (e.altKey && playing)
   )
     e.preventDefault();
@@ -40,6 +41,10 @@ addEventListener('keydown', e => {
   }
   if (state === 'dead' && k === 'r') {
     showMenu();
+    return;
+  }
+  if (k === KB.perf) {
+    perf.on = !perf.on;
     return;
   }
   if (state !== 'play') return;
@@ -122,7 +127,7 @@ addEventListener('keydown', e => {
     }
   }
   if (k === KB.plant) plant(ctrl);
-  if (k === KB.nextWave && mode === 'waves' && wphase === 'build') wT = 0;
+  if (k === KB.nextWave && wavesMode() && wphase === 'build') wT = 0;
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
   if (k === KB.potion) quickUse(ctrl, 'health_potion');
   if (k === KB.switchChar && party.length > 1) {

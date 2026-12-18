@@ -136,9 +136,9 @@ function posePanel(E, A) {
   const len = document.createElement('input');
   len.type = 'number';
   len.id = 'anLen';
-  len.min = 0.2;
-  len.step = 0.1;
-  len.value = 1.2;
+  len.min = '0.2';
+  len.step = '0.1';
+  len.value = '1.2';
   const add = document.createElement('button');
   add.textContent = 'Add key here';
   add.onclick = () => {
@@ -535,6 +535,7 @@ function drawPosePreview() {
       const lit = 0.55 + 0.45 * Math.max(0, n[0] * -0.3 + n[1] * 0.5 + n[2] * 0.8);
       return shadeC(col, lit * f);
     };
+    /** @type {[number[], number[][]][]} */
     const F = [
       [
         [0, 0, 1],
@@ -646,11 +647,11 @@ function drawPosePreview() {
   t.fillStyle = '#0a0908';
   t.fillRect(0, 0, tl.width, tl.height);
   if (A.keys.length > 1 && anSel.includes('swing')) {
-    for (const [a, b, col, txt] of [
+    for (const [a, b, col, txt] of /** @type {[number, number, string, string][]} */ ([
       [0, 0.31, '#1b1a17', 'WIND-UP'],
       [0.31, 0.57, '#3a1f1f', 'STRIKE'],
       [0.57, 1, '#1b1a17', 'RECOVER'],
-    ]) {
+    ])) {
       t.fillStyle = col;
       t.fillRect(20 + a * 600, 10, (b - a) * 600, 40);
       t.fillStyle = '#5e5850';
@@ -781,7 +782,7 @@ function spritePanel(E, A) {
         );
         g.fillStyle = '#f3c76a';
         g.font = 'bold 10px monospace';
-        g.fillText(i, 2, 10);
+        g.fillText(String(i), 2, 10);
         c.onclick = () => {
           A.order = (A.order ? A.order + ',' : '') + i;
           changed();

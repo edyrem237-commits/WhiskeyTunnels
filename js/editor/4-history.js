@@ -87,10 +87,13 @@ const anHist = makeHist(
 {
   const ms = mapStatus,
     as = anStatus;
+  // wrap the status functions so every edit also records an undo step
+  // @ts-expect-error reassigning a function declaration is intended here
   mapStatus = d => {
     ms(d);
     mapHist.mark();
   };
+  // @ts-expect-error see above
   anStatus = d => {
     as(d);
     anHist.mark();
@@ -100,7 +103,7 @@ addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
   if (k !== 'z' && k !== 'y') return;
-  const t = e.target;
+  const t = /** @type {HTMLInputElement} */ (e.target);
   if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'checkbox', 'file'].includes(t.type))))
     return; // let text boxes undo their own typing
   const H = !$('maps').hidden ? mapHist : !$('anims').hidden ? anHist : null;

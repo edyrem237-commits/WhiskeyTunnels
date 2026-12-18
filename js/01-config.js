@@ -1,4 +1,4 @@
-// Data from data.js, constants, settings and keybinds, canvas setup.
+// Data from data/*.json (loaded by js/boot.js), constants, settings and keybinds, canvas setup.
 const D = WT_load(),
   PR = D.props,
   LT = D.loot,
@@ -21,7 +21,7 @@ const D = WT_load(),
   RS = D.resources,
   BU = D.build;
 const PIECES = ['barricade', 'door', 'wall', 'ballista'];
-const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from maps.js / the editor
+const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from data/maps.json / the editor
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
@@ -57,6 +57,7 @@ const KB_DEFAULT = {
   buildGrid: 'x',
   rotate: 'r',
   menu: 'h',
+  perf: 'f3',
 };
 const KB_LABEL = {
   up: 'Move up',
@@ -86,6 +87,7 @@ const KB_LABEL = {
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (held item or build piece)',
   menu: 'Party menu',
+  perf: 'Performance overlay',
 };
 let SET = {
   keys: Object.assign({}, KB_DEFAULT),
@@ -115,8 +117,8 @@ const normKey = e => {
   return k;
 };
 let wheelMode = false,
-  faceTarget = null; // false: you face the cursor. true: the scroll wheel turns you // fallback keeps the game running if an older data.js is cached
-const cv = document.getElementById('c');
+  faceTarget = null; // false: you face the cursor. true: the scroll wheel turns you
+const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));
 let ctx = cv.getContext('2d', { alpha: false }); // ctx is swapped while baking cached sprites (see bake() in 12-render.js)
 let VW = 800,
   VH = 600;
