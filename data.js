@@ -3,15 +3,33 @@
 // The editor (editor.html) saves overrides to this browser's localStorage; the game merges them over these defaults.
 window.WT_DEFAULTS = {
   classes: {
-    knight:     { name: 'Galvanian Knight', blurb: 'Stoic yet noble, the knight hails from their country to rid the realm of filth - proving to Galvania of their innocence.', color: '#c9c4b4', hp: 120, stamina: 110, mana: 20, ink: 0, speed: 3.2, swordDamage: 16, sword: true, spells: false, glyphs: false, clerical: false },
-    mage:       { name: 'Wandering Mage', blurb: "Wizened and in search of knowledge, the wizard desires the tomes of the dungeon - finally introducing the cure to their family's petrification.", color: '#4f86c6', hp: 70, stamina: 70, mana: 120, ink: 80, speed: 3.0, swordDamage: 7, sword: true, spells: true, glyphs: true, clerical: false },
-    cleric:     { name: 'Adolescent Cleric', blurb: "Empathetic and idealistic, the cleric wishes to ail the dungeon's explorers - showing their adeptness as an apprentice.", color: '#e8d9b0', hp: 85, stamina: 80, mana: 110, ink: 0, speed: 3.1, swordDamage: 9, sword: true, spells: false, glyphs: false, clerical: true },
-    darkpriest: { name: 'Dark Priest', blurb: 'Scheming and corrupt, the dark priest must find their old mentor and kill him - lest he furthers dark rumors and hexes.', color: '#7a2f2f', hp: 80, stamina: 75, mana: 100, ink: 70, speed: 3.0, swordDamage: 8, sword: true, spells: false, glyphs: true, clerical: true },
-    barbarian:  { name: 'Barbarian', blurb: "Raw and hardy, the barbarian has to rip and tear through the dungeon - displaying that his bloodlust hasn't been lost.", color: '#b5652d', hp: 140, stamina: 130, mana: 0, ink: 0, speed: 3.4, swordDamage: 20, sword: true, spells: false, glyphs: false, clerical: false },
-    carpenter:  { name: 'Carpenter', blurb: 'Oblivious and scared, the carpenter simply wishes to find his way home.', color: '#8a6a3a', hp: 90, stamina: 90, mana: 0, ink: 0, speed: 3.1, swordDamage: 11, sword: true, spells: false, glyphs: false, clerical: false },
+    knight:     { name: 'Galvanian Knight', blurb: 'Stoic yet noble, the knight hails from their country to rid the realm of filth - proving to Galvania of their innocence.', color: '#c9c4b4', hp: 120, stamina: 110, mana: 20, ink: 0, speed: 3.2, items: 'iron_sword, torch, bandage x3, knight_gear', sword: true, spells: false, glyphs: false, clerical: false },
+    mage:       { name: 'Wandering Mage', blurb: "Wizened and in search of knowledge, the wizard desires the tomes of the dungeon - finally introducing the cure to their family's petrification.", color: '#4f86c6', hp: 70, stamina: 70, mana: 120, ink: 80, speed: 3.0, items: 'tome, bandage x2, health_potion, mage_robes', sword: true, spells: true, glyphs: true, clerical: false },
+    cleric:     { name: 'Adolescent Cleric', blurb: "Empathetic and idealistic, the cleric wishes to ail the dungeon's explorers - showing their adeptness as an apprentice.", color: '#e8d9b0', hp: 85, stamina: 80, mana: 110, ink: 0, speed: 3.1, items: 'morning_star, cleric_robes', sword: true, spells: false, glyphs: false, clerical: true },
+    darkpriest: { name: 'Dark Priest', blurb: 'Scheming and corrupt, the dark priest must find their old mentor and kill him - lest he furthers dark rumors and hexes.', color: '#7a2f2f', hp: 80, stamina: 75, mana: 100, ink: 70, speed: 3.0, items: 'morning_star, health_potion x2, dark_priest_robes', sword: true, spells: false, glyphs: true, clerical: true },
+    barbarian:  { name: 'Barbarian', blurb: "Raw and hardy, the barbarian has to rip and tear through the dungeon - displaying that his bloodlust hasn't been lost.", color: '#b5652d', hp: 140, stamina: 130, mana: 0, ink: 0, speed: 3.4, items: 'two_handed_axe', sword: true, spells: false, glyphs: false, clerical: false },
+    carpenter:  { name: 'Carpenter', blurb: 'Oblivious and scared, the carpenter simply wishes to find his way home.', color: '#8a6a3a', hp: 90, stamina: 90, mana: 0, ink: 0, speed: 3.1, items: 'one_handed_axe', sword: true, spells: false, glyphs: false, clerical: false },
   },
+  // Starting items come from Game Notes. Grid sizes are placeholders except the sword (2x5, from Game Notes).
+  items: {
+    iron_sword:        { name: 'Iron sword', type: 'weapon', shape: 'sword', damage: 16, speed: 1.0, reach: 1.35, staminaCost: 14, twoHanded: false, w: 2, h: 5, color: '#cfd6de' },
+    morning_star:      { name: 'Morning star', type: 'weapon', shape: 'mace', damage: 15, speed: 0.9, reach: 1.2, staminaCost: 15, twoHanded: false, w: 2, h: 4, color: '#9fb0c8' },
+    two_handed_axe:    { name: 'Large two handed axe', type: 'weapon', shape: 'axe', damage: 26, speed: 0.72, reach: 1.55, staminaCost: 22, twoHanded: true, w: 2, h: 6, color: '#b8b0a0' },
+    one_handed_axe:    { name: 'One handed axe', type: 'weapon', shape: 'axe', damage: 13, speed: 1.05, reach: 1.15, staminaCost: 12, twoHanded: false, w: 2, h: 3, color: '#b8b0a0' },
+    tome:              { name: 'Tome', type: 'tool', w: 2, h: 2, color: '#7a5530' },
+    torch:             { name: 'Torch', type: 'light', light: 3, w: 1, h: 3, color: '#ff8a3d' },
+    bandage:           { name: 'Bandage', type: 'consumable', heal: 15, w: 1, h: 1, color: '#e9e4d4' },
+    health_potion:     { name: 'Health potion', type: 'consumable', heal: 40, w: 1, h: 2, color: '#c63d3d' },
+    knight_gear:       { name: 'Knight gear', type: 'armor', armor: 0.25, w: 3, h: 3, color: '#8fa3b8' },
+    mage_robes:        { name: 'Mage robes', type: 'armor', armor: 0.05, w: 2, h: 3, color: '#4f86c6' },
+    cleric_robes:      { name: 'Cleric robes', type: 'armor', armor: 0.08, w: 2, h: 3, color: '#e8d9b0' },
+    dark_priest_robes: { name: 'Dark priest robes', type: 'armor', armor: 0.08, w: 2, h: 3, color: '#7a2f2f' },
+  },
+  unarmed: { damage: 4, speed: 1.1, reach: 0.9, staminaCost: 8 },
+  inventory: { width: 7, height: 7 },
+  vision: { base: 7 },
   sword: {
-    staminaCost: 14, minVelocity: 0.4, staminaRegen: 30, reach: 1.35, windup: 0.16, recover: 0.22,
+    minVelocity: 0.4, staminaRegen: 30, windup: 0.16, recover: 0.22,
     blockCostPerDamage: 1.1, wrongGuardDamage: 0.5, parryWindow: 0.22, parryStun: 1.2,
   },
   forms: {

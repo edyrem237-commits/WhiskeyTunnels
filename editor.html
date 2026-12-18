@@ -56,7 +56,7 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
 <nav><button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button><button data-tab="json">Raw data</button></nav>
 <main>
   <div id="stats"><p class="note">Edits save in this browser only. Press Save, then Play to try them. Export the JSON to keep or share a set of values. Changed values are marked *. Class names and descriptions come from your Game Notes; every number and kit toggle is a placeholder for you to set.</p><div id="forms"></div></div>
-  <div id="assets" hidden><section><h2>Classes (placeholder shapes)</h2><div class="assets" id="classCards"></div></section><section><h2>Enemies</h2><div class="assets" id="enemyCards"></div></section><section><h2>Glyphs</h2><div class="assets" id="glyphCards"></div></section></div>
+  <div id="assets" hidden><section><h2>Classes (placeholder shapes)</h2><div class="assets" id="classCards"></div></section><section><h2>Items (grid size)</h2><div class="assets" id="itemCards"></div></section><section><h2>Enemies</h2><div class="assets" id="enemyCards"></div></section><section><h2>Glyphs</h2><div class="assets" id="glyphCards"></div></section></div>
   <div id="json" hidden><section><h2>Current data</h2><pre id="raw"></pre></section></div>
 </main>
 <script src="data.js"></script>
@@ -65,7 +65,7 @@ const DEF = WT_DEFAULTS;
 let data = WT_load();
 const $ = id => document.getElementById(id);
 const label = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
-const TITLES = { classes: 'Class', sword: 'Swords', forms: 'Sword form', spells: 'Spells', glyphs: 'Glyphs', clerical: 'Clerical magic', enemies: 'Enemy', floors: 'Floors' };
+const TITLES = { classes: 'Class', items: 'Item', unarmed: 'Unarmed', inventory: 'Inventory grid', vision: 'Vision', sword: 'Swords', forms: 'Sword form', spells: 'Spells', glyphs: 'Glyphs', clerical: 'Clerical magic', enemies: 'Enemy', floors: 'Floors' };
 
 function setDirty(d){ $('status').textContent = d ? 'Unsaved changes' : 'Saved'; $('status').className = d ? 'dirty' : ''; }
 function field(path, val, def){
@@ -132,7 +132,8 @@ function cards(el, items){
 function refresh(){
   $('raw').textContent = JSON.stringify(data, null, 2);
   if ($('assets').hidden) return;
-  cards($('classCards'), Object.entries(data.classes).map(([k, c]) => [c.name, `id ${k} · hp ${c.hp} · st ${c.stamina} · mp ${c.mana} · ink ${c.ink} · ` + ['sword', 'spells', 'glyphs', 'clerical'].filter(x => c[x]).join(', '), cv => drawUnit(cv, c.color, .3, 30, true)]));
+  cards($('classCards'), Object.entries(data.classes).map(([k, c]) => [c.name, `id ${k} · hp ${c.hp} · st ${c.stamina} · mp ${c.mana} · ink ${c.ink} · ` + ['sword', 'spells', 'glyphs', 'clerical'].filter(x => c[x]).join(', ') + ` · starts: ${c.items}`, cv => drawUnit(cv, c.color, .3, 30, true)]));
+  cards($('itemCards'), Object.entries(data.items).map(([k, it]) => [it.name, `id ${k} · ${it.type} · grid ${it.w}x${it.h}` + (it.damage ? ` · dmg ${it.damage}` : '') + (it.heal ? ` · heals ${it.heal}` : '') + (it.armor ? ` · armour ${it.armor}` : ''), cv => { const [c, w, h] = prep(cv); const S = Math.min(16, 100 / Math.max(it.w, it.h)); const x0 = w / 2 - it.w * S / 2, y0 = h / 2 - it.h * S / 2; c.fillStyle = shade(it.color, .45); c.fillRect(x0, y0, it.w * S, it.h * S); c.strokeStyle = it.color; c.lineWidth = 2; c.strokeRect(x0, y0, it.w * S, it.h * S); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; for (let i = 1; i < it.w; i++) { c.beginPath(); c.moveTo(x0 + i * S, y0); c.lineTo(x0 + i * S, y0 + it.h * S); c.stroke(); } for (let j = 1; j < it.h; j++) { c.beginPath(); c.moveTo(x0, y0 + j * S); c.lineTo(x0 + it.w * S, y0 + j * S); c.stroke(); } }]));
   cards($('enemyCards'), Object.entries(data.enemies).map(([k, e]) => [e.name, `id ${k} · hp ${e.hp} · dmg ${e.damage} · reach ${e.reach}` + (e.undead ? ' · undead' : ''), cv => drawEnemy(cv, e)]));
   cards($('glyphCards'), [['Light', 'Closed shape, right drag', cv => drawGlyph(cv, 'Light')], ['Dark', 'Open stroke, right drag', cv => drawGlyph(cv, 'Dark')], ['Burst', 'F, then click points 1-5 in rhythm', cv => drawGlyph(cv, 'Burst')]]);
 }

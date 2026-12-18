@@ -45,13 +45,15 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <table>
 <tr><td>WASD</td><td>Move</td></tr>
 <tr><td>Mouse move</td><td>Sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor</td></tr>
-<tr><td>Left click</td><td>Sword attack in that direction. More stamina means a faster, harder swing</td></tr>
+<tr><td>Left click</td><td>Attack with your weapon in that direction. More stamina means a faster, harder swing</td></tr>
 <tr><td>Space</td><td>Hold to block in your current direction (drains your stamina). Press just before a hit to parry and stun the attacker</td></tr>
 <tr><td>1 / 2</td><td>Attack form / Defense form</td></tr>
 <tr><td>Q / E</td><td>Spells: cycle element (water, air, fire, earth) / cast at cursor. Mana</td></tr>
 <tr><td>Right drag</td><td>Draw a glyph. Closed shape = light, open stroke = dark. Mana and ink</td></tr>
 <tr><td>F</td><td>Burst glyph: click the five points in order as their rings close</td></tr>
 <tr><td>R</td><td>Clerical: heal the party around you and harm nearby undead. Mana</td></tr>
+<tr><td>I</td><td>Pack: grid inventory. Click to pick up and place, R to rotate, right click to use or equip</td></tr>
+<tr><td>B / V</td><td>Use a bandage / health potion</td></tr>
 <tr><td>Tab</td><td>Control the next party member</td></tr>
 <tr><td>H</td><td>This menu</td></tr>
 </table>
@@ -60,13 +62,13 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <script src="data.js"></script>
 <script>
 {
-const D = WT_load(), CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors;
+const D = WT_load(), IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors;
 const CLASS_IDS = Object.keys(CL);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let VW = 800, VH = 600;
 function resize(){ VW = cv.width = innerWidth; VH = cv.height = innerHeight; }
 addEventListener('resize', resize); resize();
-const HW = 32, HH = 16, WALLH = 34; // half tile width/height in px, wall height
+const HW = 44, HH = 22, ZS = HW / 32, WALLH = 34 * ZS; // half tile width/height in px, wall height
 
 // ---------- utils ----------
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -98,7 +100,58 @@ function screenToWorld(sx, sy){
 // ---------- party / entities ----------
 function makeMember(cid, ai){
   const c = CL[cid];
-  return { team: 'party', cid, c, ai, x: 0, y: 0, r: .3, hp: c.hp, maxhp: c.hp, sta: c.stamina, mana: c.mana, ink: c.ink, face: 0, atk: null, blocking: false, blockDir: 'right', parryT: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, hurtT: 0, staT: 0, aiT: 0, castT: 0, kx: 0, ky: 0, dir: 'right' };
+  const m = { team: 'party', cid, c, ai, x: 0, y: 0, r: .3, hp: c.hp, maxhp: c.hp, sta: c.stamina, mana: c.mana, ink: c.ink, face: 0, atk: null, blocking: false, blockDir: 'right', parryT: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, hurtT: 0, staT: 0, aiT: 0, castT: 0, kx: 0, ky: 0, dir: 'right', inv: [], eq: { weapon: null, offhand: null, body: null }, itemT: 0 };
+  for (const part of String(c.items || '').split(',')) {
+    const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (!mm || !IT[mm[1]]) continue;
+    for (let k = 0; k < (+mm[2] || 1); k++) {
+      const id = mm[1], it = IT[id];
+      if (it.type === 'weapon' && !m.eq.weapon) m.eq.weapon = id;
+      else if (it.type === 'light' && !m.eq.offhand && !(m.eq.weapon && IT[m.eq.weapon].twoHanded)) m.eq.offhand = id;
+      else if (it.type === 'armor' && !m.eq.body) m.eq.body = id;
+      else autoPlace(m, id);
+    }
+  }
+  return m;
+}
+// ---------- inventory (grid, rotatable) ----------
+const dims = (id, rot) => rot ? [IT[id].h, IT[id].w] : [IT[id].w, IT[id].h];
+function fits(m, id, rot, x, y, skip){
+  const [w, h] = dims(id, rot);
+  if (x < 0 || y < 0 || x + w > INV.width || y + h > INV.height) return false;
+  for (const e of m.inv) { if (e === skip) continue; const [ew, eh] = dims(e.id, e.rot); if (x < e.x + ew && x + w > e.x && y < e.y + eh && y + h > e.y) return false; }
+  return true;
+}
+function autoPlace(m, id){
+  for (const rot of [0, 1]) for (let y = 0; y < INV.height; y++) for (let x = 0; x < INV.width; x++) if (fits(m, id, rot, x, y)) { m.inv.push({ id, x, y, rot }); return true; }
+  return false;
+}
+const weapon = m => m.eq.weapon ? IT[m.eq.weapon] : UN;
+const armor = m => m.eq.body ? IT[m.eq.body].armor || 0 : 0;
+const light = m => m.eq.offhand ? IT[m.eq.offhand].light || 0 : 0;
+function useItem(m, entry){
+  const it = IT[entry.id];
+  if (it.type === 'consumable') {
+    if (m.hp >= m.maxhp) { if (m === ctrl) say(m, 'Already at full health', '#8c8578'); return false; }
+    const h = Math.min(it.heal, m.maxhp - m.hp); m.hp += h; texts.push({ x: m.x, y: m.y, z: 1.3, s: '+' + Math.round(h) + ' ' + it.name, c: '#7ee07e', t: 1 });
+    m.inv.splice(m.inv.indexOf(entry), 1); return true;
+  }
+  return equipFromGrid(m, entry);
+}
+function slotFor(it){ return it.type === 'weapon' ? 'weapon' : it.type === 'light' ? 'offhand' : it.type === 'armor' ? 'body' : null; }
+function equipFromGrid(m, entry){
+  const it = IT[entry.id], slot = slotFor(it); if (!slot) return false;
+  const old = m.eq[slot];
+  m.inv.splice(m.inv.indexOf(entry), 1);
+  m.eq[slot] = entry.id;
+  if (old && !autoPlace(m, old)) { m.inv.push(entry); m.eq[slot] = old; if (m === ctrl) say(m, 'No room in the pack', '#8c8578'); return false; }
+  if (slot === 'weapon' && it.twoHanded && m.eq.offhand) { const oh = m.eq.offhand; m.eq.offhand = null; if (!autoPlace(m, oh)) m.eq.offhand = oh; }
+  if (slot === 'offhand' && m.eq.weapon && IT[m.eq.weapon].twoHanded) { const w = m.eq.weapon; m.eq.weapon = null; if (!autoPlace(m, w)) { m.eq.weapon = w; m.eq.offhand = null; autoPlace(m, entry.id); } }
+  return true;
+}
+function quickUse(m, id){
+  const e = m.inv.find(x => x.id === id);
+  if (!e) { if (m === ctrl) say(m, 'No ' + IT[id].name.toLowerCase() + ' left', '#8c8578'); return false; }
+  return useItem(m, e);
 }
 const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina;
 function memberForm(m){ return m === ctrl ? form : (m.cid === 'knight' ? 'defense' : 'attack'); }
@@ -198,8 +251,8 @@ function los(ax, ay, bx, by){
 }
 function computeVis(){
   vis.fill(0);
-  const R = 10;
   for (const m of party) {
+    const R = D.vision.base + light(m);
     const px = Math.floor(m.x), py = Math.floor(m.y);
     for (let y = py - R; y <= py + R; y++) for (let x = px - R; x <= px + R; x++) {
       if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
@@ -238,15 +291,16 @@ function velocity(m){ return SW.minVelocity + (1 - SW.minVelocity) * clamp(m.sta
 function startSwing(m, dir){
   if (m.atk || m.stunT > 0 || !m.c.sword) return;
   const f = FM[memberForm(m)], v = velocity(m);
-  if (!useSta(m, SW.staminaCost)) { if (m === ctrl) say(m, 'Winded', '#8c8578'); return; }
-  const sp = f.speed * (.6 + .4 * v);
-  m.atk = { dir, t: 0, wind: SW.windup / sp, strike: .1, rec: SW.recover / sp, dmg: m.c.swordDamage * f.damage * v, face: m.face, hit: new Set() };
+  const w = weapon(m);
+  if (!useSta(m, w.staminaCost)) { if (m === ctrl) say(m, 'Winded', '#8c8578'); return; }
+  const sp = f.speed * w.speed * (.6 + .4 * v);
+  m.atk = { dir, t: 0, wind: SW.windup / sp, strike: .13 / Math.sqrt(sp), rec: SW.recover / sp, dmg: w.damage * f.damage * v, reach: w.reach, face: m.face, hit: new Set() };
 }
 function updateSwing(m, dt, foes){
   const a = m.atk; if (!a) return;
   a.t += dt;
   if (a.t > a.wind && a.t < a.wind + a.strike) {
-    const arc = a.dir === 'thrust' ? .45 : 1.15, reach = SW.reach * (a.dir === 'thrust' ? 1.2 : 1);
+    const arc = a.dir === 'thrust' ? .45 : 1.15, reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
     for (const e of foes) {
       if (e.hp <= 0 || a.hit.has(e)) continue;
       if (dist(e, m) - e.r > reach) continue;
@@ -276,6 +330,7 @@ function meleeHit(att, def, dmg, dir){
 }
 function damage(t, dmg, src, o = {}){
   if (t.hp <= 0) return;
+  if (t.team === 'party') dmg *= 1 - armor(t);
   dmg = Math.round(dmg); if (dmg <= 0) return;
   t.hp -= dmg; t.flash = .12; t.hurtT = .2;
   if (t.team === 'enemy') t.aggro = true;
@@ -370,6 +425,80 @@ function updateBurst(){
   }
 }
 
+// ---------- inventory screen ----------
+let invOpen = false, held = null, invRects = null;
+const CELL = 34;
+function invLayout(){
+  const gw = INV.width * CELL, gh = INV.height * CELL, pw = gw + 40, ph = gh + 210;
+  const x = VW - pw - 16, y = Math.max(16, (VH - ph) / 2);
+  return { x, y, pw, ph, gx: x + 20, gy: y + 170, slots: { weapon: { x: x + 20, y: y + 50, w: 90, h: 96 }, offhand: { x: x + 120, y: y + 50, w: 64, h: 96 }, body: { x: x + 194, y: y + 50, w: pw - 214, h: 96 } } };
+}
+function itemBox(x, y, w, h, id, a){
+  const it = IT[id]; ctx.globalAlpha = a;
+  ctx.fillStyle = shade(it.color, .45); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.strokeStyle = it.color; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.lineWidth = 1;
+  ctx.fillStyle = '#f0ead8'; ctx.font = 'bold 10px "Courier New",monospace'; ctx.textAlign = 'left';
+  const words = it.name.toUpperCase().split(' '); let ly = y + 13;
+  for (const wd of words) { if (ly > y + h - 4) break; ctx.fillText(wd.slice(0, Math.floor((w - 6) / 6)), x + 4, ly); ly += 11; }
+  ctx.globalAlpha = 1;
+}
+function drawInventory(){
+  if (!invOpen || !ctrl) return;
+  const L = invLayout(), m = ctrl; invRects = L;
+  ctx.fillStyle = '#000'; ctx.fillRect(L.x + 8, L.y + 8, L.pw, L.ph);
+  ctx.fillStyle = '#141311'; ctx.fillRect(L.x, L.y, L.pw, L.ph); ctx.strokeStyle = '#e9e4d4'; ctx.lineWidth = 3; ctx.strokeRect(L.x, L.y, L.pw, L.ph); ctx.lineWidth = 1;
+  ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.textAlign = 'left'; ctx.fillText('PACK: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  for (const [k, r] of Object.entries(L.slots)) {
+    ctx.fillStyle = '#0a0908'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = '#4a453e'; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = '#8c8578'; ctx.font = 'bold 10px "Courier New",monospace'; ctx.fillText(k === 'offhand' ? 'OFF HAND' : k.toUpperCase(), r.x + 3, r.y - 4);
+    if (m.eq[k]) itemBox(r.x, r.y, r.w, r.h, m.eq[k], 1);
+  }
+  ctx.fillStyle = '#8c8578'; ctx.fillText('GRID ' + INV.width + 'x' + INV.height, L.gx, L.gy - 6);
+  for (let y = 0; y < INV.height; y++) for (let x = 0; x < INV.width; x++) { ctx.fillStyle = (x + y) & 1 ? '#1b1a17' : '#211f1c'; ctx.fillRect(L.gx + x * CELL, L.gy + y * CELL, CELL, CELL); }
+  for (const e of m.inv) { const [w, h] = dims(e.id, e.rot); itemBox(L.gx + e.x * CELL, L.gy + e.y * CELL, w * CELL, h * CELL, e.id, 1); }
+  ctx.fillStyle = '#8c8578'; ctx.font = '11px "Courier New",monospace';
+  ctx.fillText('click: pick up / place   R: rotate', L.gx, L.gy + INV.height * CELL + 16);
+  ctx.fillText('right click: use or equip   I: close', L.gx, L.gy + INV.height * CELL + 30);
+  if (held) {
+    const [w, h] = dims(held.id, held.rot), cx = Math.floor((mouse.sx - L.gx) / CELL - (w - 1) / 2), cy = Math.floor((mouse.sy - L.gy) / CELL - (h - 1) / 2);
+    const ok = fits(m, held.id, held.rot, cx, cy);
+    if (cx > -w && cy > -h && cx < INV.width && cy < INV.height) { ctx.fillStyle = ok ? 'rgba(126,224,126,.3)' : 'rgba(225,75,75,.3)'; ctx.fillRect(L.gx + cx * CELL, L.gy + cy * CELL, w * CELL, h * CELL); }
+    itemBox(mouse.sx - w * CELL / 2, mouse.sy - h * CELL / 2, w * CELL, h * CELL, held.id, .85);
+  }
+}
+function invHit(L, mx, my){
+  for (const [k, r] of Object.entries(L.slots)) if (mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h) return { slot: k };
+  const cx = Math.floor((mx - L.gx) / CELL), cy = Math.floor((my - L.gy) / CELL);
+  if (cx >= 0 && cy >= 0 && cx < INV.width && cy < INV.height) return { cell: [cx, cy], entry: ctrl.inv.find(e => { const [w, h] = dims(e.id, e.rot); return cx >= e.x && cx < e.x + w && cy >= e.y && cy < e.y + h; }) };
+  return null;
+}
+function invClick(button){
+  const L = invLayout(), m = ctrl, hit = invHit(L, mouse.sx, mouse.sy);
+  const inside = mouse.sx >= L.x && mouse.sx < L.x + L.pw && mouse.sy >= L.y && mouse.sy < L.y + L.ph;
+  if (!inside) return false;
+  if (!hit) return true;
+  if (button === 2) { if (!held && hit.entry) useItem(m, hit.entry); return true; }
+  if (held) {
+    if (hit.slot) {
+      const it = IT[held.id];
+      if (slotFor(it) !== hit.slot) { say(m, 'That does not go there', '#8c8578'); return true; }
+      const old = m.eq[hit.slot]; m.eq[hit.slot] = held.id; held = old ? { id: old, rot: 0 } : null;
+      if (hit.slot === 'weapon' && it.twoHanded && m.eq.offhand) { const oh = m.eq.offhand; m.eq.offhand = null; if (!autoPlace(m, oh)) m.eq.offhand = oh; }
+      return true;
+    }
+    const [w, h] = dims(held.id, held.rot), cx = Math.floor((mouse.sx - L.gx) / CELL - (w - 1) / 2), cy = Math.floor((mouse.sy - L.gy) / CELL - (h - 1) / 2);
+    if (fits(m, held.id, held.rot, cx, cy)) { m.inv.push({ id: held.id, x: cx, y: cy, rot: held.rot }); held = null; }
+    return true;
+  }
+  if (hit.slot && m.eq[hit.slot]) { held = { id: m.eq[hit.slot], rot: 0 }; m.eq[hit.slot] = null; }
+  else if (hit.entry) { held = { id: hit.entry.id, rot: hit.entry.rot }; m.inv.splice(m.inv.indexOf(hit.entry), 1); }
+  return true;
+}
+function closeInv(){
+  if (held && ctrl) { if (!autoPlace(ctrl, held.id)) { const s = slotFor(IT[held.id]); if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id; else say(ctrl, 'No room: ' + IT[held.id].name + ' left behind', '#e14b4b', 1.5); } }
+  held = null; invOpen = false;
+}
+
 // ---------- input ----------
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -377,7 +506,12 @@ addEventListener('keydown', e => {
   if (keys[k]) return; keys[k] = true;
   if (state === 'dead' && k === 'r') { showMenu(); return; }
   if (state !== 'play') return;
-  if (k === 'h') { showMenu(); return; }
+  if (k === 'h') { closeInv(); showMenu(); return; }
+  if (k === 'i') { if (invOpen) closeInv(); else invOpen = true; return; }
+  if (k === 'r' && invOpen && held) { held.rot ^= 1; return; }
+  if (k === 'escape' && invOpen) { closeInv(); return; }
+  if (k === 'b') quickUse(ctrl, 'bandage');
+  if (k === 'v') quickUse(ctrl, 'health_potion');
   if (k === '1') { form = 'attack'; say(ctrl, FM.attack.name, '#f3c76a'); }
   if (k === '2') { form = 'defense'; say(ctrl, FM.defense.name, '#f3c76a'); }
   if (k === ' ') { ctrl.parryT = SW.parryWindow; }
@@ -385,7 +519,7 @@ addEventListener('keydown', e => {
   if (k === 'e') castSpell(ctrl, ELEMS[elem], mouse.x, mouse.y);
   if (k === 'f' && !burst) startBurst();
   if (k === 'r') clerical(ctrl);
-  if (k === 'tab' && party.length > 1) { ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); }
+  if (k === 'tab' && party.length > 1) { closeInv(); ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 cv.addEventListener('mousemove', e => {
@@ -397,6 +531,7 @@ cv.addEventListener('mousemove', e => {
 cv.addEventListener('mousedown', e => {
   mouse.sx = e.clientX; mouse.sy = e.clientY;
   if (state !== 'play') return;
+  if (invOpen && invClick(e.button)) return;
   if (e.button === 0) { mouse.l = true; if (burst) burstClick(); else startSwing(ctrl, mouse.dir); }
   if (e.button === 2) { drawing = true; glyphPath = [{ sx: mouse.sx, sy: mouse.sy }]; }
 });
@@ -448,6 +583,8 @@ function updateMember(m, dt){
   // block telegraphed attacks aimed at me
   m.blocking = false;
   for (const e of ents) if (e.st === 'wind' && e.target === m && dist(e, m) < e.b.reach + 1 && m.sta > 15) { if (m.guessFor !== e) { m.guessFor = e; m.blockDir = rnd() < .55 ? e.dir : DIRS[ri(0, 3)]; } m.blocking = true; m.parryT = e.t < .2 ? .1 : 0; }
+  m.itemT -= dt;
+  if (m.itemT <= 0 && m.hp < m.maxhp * .4) { if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3; else m.itemT = 1; }
   // support magic
   if (m.castT <= 0) {
     const hurt = party.find(p => p.hp < p.maxhp * .55 && dist(p, m) < CR.radius);
@@ -461,8 +598,8 @@ function updateMember(m, dt){
     const kiter = (m.c.spells && m.mana > 15);
     if (!m.atk) m.face = a;
     if (kiter && d < 3) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-    else if (!kiter && d > SW.reach * .9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
-    if (!kiter && d < SW.reach + foe.r && m.aiT <= 0 && m.sta > SW.staminaCost + 5) { startSwing(m, DIRS[ri(0, 3)]); m.aiT = .5 + rnd() * .5; }
+    else if (!kiter && d > weapon(m).reach * .9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+    if (!kiter && d < weapon(m).reach + foe.r && m.aiT <= 0 && m.sta > weapon(m).staminaCost + 5) { startSwing(m, DIRS[ri(0, 3)]); m.aiT = .5 + rnd() * .5; }
     return;
   }
   const dl = dist(m, ctrl);
@@ -470,6 +607,7 @@ function updateMember(m, dt){
 }
 function updateEnemy(e, dt){
   tickStatus(e, dt); if (e.hp <= 0) return;
+  if (e.anim) { e.anim.t += dt; if (e.st === 'stun' || e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null; }
   const b = e.b;
   let tgt = null, td = 1e9;
   for (const p of party) { const d = dist(p, e); if (d < td) { td = d; tgt = p; } }
@@ -482,7 +620,7 @@ function updateEnemy(e, dt){
   const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
   // guard against the controlled player's wind-ups
   e.blocking = false;
-  for (const p of party) if (p.atk && p.atk.t < p.atk.wind && dist(p, e) < SW.reach + 1) { if (e.guardFor !== p.atk) { e.guardFor = p.atk; e.guarding = rnd() < b.guard; e.blockDir = rnd() < .5 ? p.atk.dir : DIRS[ri(0, 3)]; } if (e.guarding) e.blocking = true; }
+  for (const p of party) if (p.atk && p.atk.t < p.atk.wind && dist(p, e) < p.atk.reach + 1) { if (e.guardFor !== p.atk) { e.guardFor = p.atk; e.guarding = rnd() < b.guard; e.blockDir = rnd() < .5 ? p.atk.dir : DIRS[ri(0, 3)]; } if (e.guarding) e.blocking = true; }
   if (e.st === 'wind') {
     if (e.t <= 0) {
       if (b.ranged) projs.push({ x: e.x, y: e.y, vx: Math.cos(e.face) * 9, vy: Math.sin(e.face) * 9, team: 'enemy', kind: 'arrow', dmg: b.damage, life: 1.4, r: .1, src: e });
@@ -498,7 +636,7 @@ function updateEnemy(e, dt){
     if (sees && td < b.reach && e.t <= 0) { e.st = 'wind'; e.t = b.windup; e.face = a; return; }
     if (sees && td < 4) moveBody(e, -Math.cos(a) * sp, -Math.sin(a) * sp); else if (!sees || td > 6) stepFlow(e, flowE, sp);
   } else {
-    if (td - tgt.r < b.reach - .1 && sees) { e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; return; }
+    if (td - tgt.r < b.reach - .1 && sees) { e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; e.anim = { dir: e.dir, face: a, t: 0, wind: b.windup, strike: .12, rec: Math.min(.35, b.recover * .5) }; return; }
     if (sees && td < 4) { e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); } else stepFlow(e, flowE, sp);
   }
 }
@@ -588,7 +726,7 @@ function render(){
       if (o.d > pd + .5 && o.d < pd + 6 && Math.abs(s.x - ps.x) < 120 && s.y > ps.y - 10) alpha = .25; // cutaway
       ctx.globalAlpha = alpha;
       if (o.tile === 1) prism(o.x, o.y, o.x + 1, o.y + 1, WALLH, '#5e5850', '#3a3631', '#4a453e');
-      else { prism(o.x + .4, o.y + .4, o.x + .6, o.y + .6, 16, '#5b4128', '#3d2c1b', '#4a3521'); prismAt(o.x + .15, o.y + .15, o.x + .85, o.y + .85, 16, 44, '#3f5a2c', '#2a3d1d', '#334a24'); }
+      else { prism(o.x + .4, o.y + .4, o.x + .6, o.y + .6, 16 * ZS, '#5b4128', '#3d2c1b', '#4a3521'); prismAt(o.x + .15, o.y + .15, o.x + .85, o.y + .85, 16 * ZS, 44 * ZS, '#3f5a2c', '#2a3d1d', '#334a24'); }
       ctx.globalAlpha = 1;
     } else if (o.ent) drawEnt(o.ent);
     else drawProj(o.proj);
@@ -616,6 +754,7 @@ function render(){
   const RR = Math.max(VW, VH);
   for (const [r, a] of [[.42, .16], [.52, .28], [.62, .42]]) { ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.moveTo(VW / 2 + RR * r, VH / 2); ctx.arc(VW / 2, VH / 2, RR * r, 0, 7, true); ctx.fill(); }
   hud();
+  drawInventory();
 }
 function prismAt(x0, y0, x1, y1, z, h, top, left, right){
   const a = up(toScreen(x0, y0), z), b = up(toScreen(x1, y0), z), c = up(toScreen(x1, y1), z), d = up(toScreen(x0, y1), z);
@@ -623,22 +762,16 @@ function prismAt(x0, y0, x1, y1, z, h, top, left, right){
 }
 function shade(hex, f){ const n = parseInt(hex.slice(1), 16); const r = Math.min(255, (n >> 16) * f) | 0, g = Math.min(255, (n >> 8 & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return `rgb(${r},${g},${b})`; }
 function drawEnt(o){
-  const col = o.team === 'party' ? o.c.color : o.b.color, r = o.r, h = o.team === 'party' ? 30 : (o.type === 'brute' ? 34 : 24);
+  const col = o.team === 'party' ? o.c.color : o.b.color, r = o.r, h = (o.team === 'party' ? 30 : (o.type === 'brute' ? 34 : 24)) * ZS;
   const flash = o.flash > 0 || o.hurtT > 0;
   // shadow
   poly([toScreen(o.x - r, o.y - r), toScreen(o.x + r, o.y - r), toScreen(o.x + r, o.y + r), toScreen(o.x - r, o.y + r)], 'rgba(0,0,0,.45)');
   const c = flash ? '#ffffff' : col;
   prismAt(o.x - r * .8, o.y - r * .8, o.x + r * .8, o.y + r * .8, 0, h, shade(c, 1.15), shade(c, .6), shade(c, .8));
-  if (o.team === 'party') prismAt(o.x - r * .5, o.y - r * .5, o.x + r * .5, o.y + r * .5, h, 10, '#e9e4d4', '#8c8578', '#b8b0a0');
+  if (o.team === 'party') prismAt(o.x - r * .5, o.y - r * .5, o.x + r * .5, o.y + r * .5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
   const s = toScreen(o.x, o.y);
-  // weapon
-  const f = o.atk ? o.atk.face : o.face, tip = toScreen(o.x + Math.cos(f) * (r + .45), o.y + Math.sin(f) * (r + .45));
-  ctx.strokeStyle = o.blocking ? '#9fb0c8' : '#e9e4d4'; ctx.lineWidth = o.blocking ? 4 : 2; ctx.beginPath(); ctx.moveTo(s.x, s.y - h * .6); ctx.lineTo(tip.x, tip.y - h * .6); ctx.stroke(); ctx.lineWidth = 1;
-  if (o.atk && o.atk.t > o.atk.wind && o.atk.t < o.atk.wind + o.atk.strike + .05) {
-    ctx.fillStyle = 'rgba(243,199,106,.35)'; const pts = [s]; const arc = o.atk.dir === 'thrust' ? .45 : 1.15;
-    for (let i = 0; i <= 8; i++) { const a = f - arc + i / 8 * arc * 2; pts.push(toScreen(o.x + Math.cos(a) * SW.reach, o.y + Math.sin(a) * SW.reach)); }
-    poly(pts, 'rgba(243,199,106,.35)');
-  }
+  // weapon, animated through wind-up, strike and recovery
+  drawWeapon(o, h);
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace';
   const ty = s.y - h - (o.team === 'party' ? 16 : 8);
@@ -649,6 +782,65 @@ function drawEnt(o){
   // hp tick for enemies
   if (o.team === 'enemy' && o.hp < o.maxhp) { ctx.fillStyle = '#000'; ctx.fillRect(s.x - 15, s.y + 6, 30, 5); ctx.fillStyle = '#c63d3d'; ctx.fillRect(s.x - 15, s.y + 6, 30 * Math.max(0, o.hp / o.maxhp), 5); }
   if (o === ctrl) { ctx.strokeStyle = '#f3c76a'; ctx.lineWidth = 2; poly([toScreen(o.x - r - .15, o.y - r - .15), toScreen(o.x + r + .15, o.y - r - .15), toScreen(o.x + r + .15, o.y + r + .15), toScreen(o.x - r - .15, o.y + r + .15)], null, '#f3c76a'); ctx.lineWidth = 1; }
+}
+// ---------- weapon animation ----------
+// A pose is: horizontal angle offset from facing, tip height above the hand (px), and reach multiplier.
+const REST = { a: .75, z: 16, ext: .85 };
+const POSES = {
+  left:   { start: { a: -1.5, z: 8, ext: .95 }, end: { a: 1.4, z: 4, ext: 1 } },
+  right:  { start: { a: 1.5, z: 8, ext: .95 }, end: { a: -1.4, z: 4, ext: 1 } },
+  over:   { start: { a: .1, z: 46, ext: .55 }, end: { a: 0, z: -14, ext: 1 } },
+  thrust: { start: { a: .15, z: 4, ext: .45 }, end: { a: 0, z: 2, ext: 1.3 } },
+};
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const lerpP = (p, q, k) => ({ a: p.a + (q.a - p.a) * k, z: p.z + (q.z - p.z) * k, ext: p.ext + (q.ext - p.ext) * k });
+function poseAt(an, t){
+  const P = POSES[an.dir] || POSES.right;
+  if (t < an.wind) return lerpP(REST, P.start, ease(t / an.wind));
+  if (t < an.wind + an.strike) return lerpP(P.start, P.end, ease((t - an.wind) / an.strike));
+  return lerpP(P.end, REST, ease(Math.min(1, (t - an.wind - an.strike) / an.rec)));
+}
+function weaponLook(o){
+  if (o.team === 'party') { const w = o.eq.weapon ? IT[o.eq.weapon] : null; return w ? { shape: w.shape, len: w.reach, col: w.color } : { shape: 'fist', len: .5, col: o.c.color }; }
+  if (o.b.ranged) return null;
+  return { shape: o.type === 'brute' ? 'mace' : o.type === 'grunt' ? 'axe' : 'sword', len: Math.min(1.4, o.b.reach), col: '#b8b0a0' };
+}
+function drawBlade(o, look, pose, face, handZ, alpha){
+  const ang = face + pose.a, L = look.len * pose.ext * .85;
+  const hx = o.x + Math.cos(face + .9) * o.r * .7, hy = o.y + Math.sin(face + .9) * o.r * .7;
+  const hand = toScreen(hx, hy); hand.y -= handZ;
+  const tipW = toScreen(hx + Math.cos(ang) * L, hy + Math.sin(ang) * L); tipW.y -= handZ + pose.z * ZS;
+  ctx.globalAlpha = alpha;
+  const dx = tipW.x - hand.x, dy = tipW.y - hand.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  if (look.shape === 'fist') { ctx.fillStyle = look.col; ctx.fillRect(tipW.x - 4, tipW.y - 4, 8, 8); ctx.globalAlpha = 1; return; }
+  // shaft or blade
+  ctx.strokeStyle = look.shape === 'sword' ? look.col : '#5b4128'; ctx.lineWidth = (look.shape === 'sword' ? 4 : 3) * ZS;
+  ctx.beginPath(); ctx.moveTo(hand.x, hand.y); ctx.lineTo(tipW.x, tipW.y); ctx.stroke();
+  if (look.shape === 'sword') { // crossguard + point
+    const gx = hand.x + dx * .16, gy = hand.y + dy * .16;
+    ctx.strokeStyle = '#5e5850'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx + nx * 7, gy + ny * 7); ctx.lineTo(gx - nx * 7, gy - ny * 7); ctx.stroke();
+  } else if (look.shape === 'axe') { // flat head near the tip
+    const bx = hand.x + dx * .78, by = hand.y + dy * .78;
+    poly([{ x: bx, y: by }, { x: tipW.x, y: tipW.y }, { x: tipW.x + nx * 13, y: tipW.y + ny * 13 }, { x: bx + nx * 15, y: by + ny * 15 }], look.col, '#000');
+  } else if (look.shape === 'mace') { // spiked head
+    ctx.fillStyle = look.col; ctx.fillRect(tipW.x - 7, tipW.y - 7, 14, 14);
+    ctx.fillStyle = '#000'; for (const [sx, sy] of [[-10, 0], [10, 0], [0, -10], [0, 10]]) ctx.fillRect(tipW.x + sx - 2, tipW.y + sy - 2, 4, 4);
+  }
+  ctx.lineWidth = 1; ctx.globalAlpha = 1;
+}
+function drawWeapon(o, h){
+  const look = weaponLook(o); if (!look) return;
+  const an = o.team === 'party' ? o.atk : o.anim, handZ = h * .55;
+  if (!an) { const pose = o.blocking ? { a: .2, z: 26, ext: .7 } : REST; drawBlade(o, look, pose, o.face, handZ, 1); }
+  else {
+    // motion trail during the strike
+    if (an.t > an.wind && an.t < an.wind + an.strike + .06) for (let k = 4; k >= 1; k--) { const tt = an.t - k * .025; if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, .12 * (5 - k)); }
+    drawBlade(o, look, poseAt(an, an.t), an.face, handZ, 1);
+  }
+  if (o.team === 'party' && o.eq.offhand && IT[o.eq.offhand].light) { // torch in the off hand
+    const tx = o.x + Math.cos(o.face - .9) * o.r * .8, ty = o.y + Math.sin(o.face - .9) * o.r * .8, t = toScreen(tx, ty);
+    ctx.fillStyle = '#5b4128'; ctx.fillRect(t.x - 2, t.y - handZ - 6, 4, 14); ctx.fillStyle = IT[o.eq.offhand].color; ctx.fillRect(t.x - 4, t.y - handZ - 14 - (time * 20 % 3), 8, 8);
+  }
 }
 function drawProj(p){
   const s = toScreen(p.x, p.y), z = 18;
@@ -684,8 +876,8 @@ function hud(){
   if (state === 'play' || state === 'dead') {
     ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
     const kit = [ctrl.c.spells ? 'E spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'RMB glyph / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
-    ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + kit, 16, VH - 40);
-    ctx.fillStyle = '#8c8578'; ctx.fillText('1/2 form   SPACE block/parry   TAB switch   H menu', 16, VH - 18);
+    ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
+    ctx.fillStyle = '#8c8578'; ctx.fillText('1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
     // direction indicator at cursor
     ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
     ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
@@ -714,8 +906,9 @@ function buildMenu(){
     const t = document.createElement('b'); t.textContent = i === 0 ? 'You' : 'AI ' + i;
     const s = document.createElement('select');
     for (const id of CLASS_IDS) { const o = document.createElement('option'); o.value = id; o.textContent = CL[id].name; s.append(o); }
-    s.value = slotClasses[i]; const sm = document.createElement('small'); sm.textContent = CL[slotClasses[i]].blurb;
-    s.onchange = () => { slotClasses[i] = s.value; sm.textContent = CL[s.value].blurb; };
+    const kitText = id => CL[id].blurb + ' Starts with: ' + String(CL[id].items).split(',').map(p => { const mm = p.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); return mm && IT[mm[1]] ? (mm[2] ? mm[2] + ' ' : '') + IT[mm[1]].name.toLowerCase() : p.trim(); }).join(', ') + '.';
+    s.value = slotClasses[i]; const sm = document.createElement('small'); sm.textContent = kitText(slotClasses[i]);
+    s.onchange = () => { slotClasses[i] = s.value; sm.textContent = kitText(s.value); };
     d.append(t, s, sm); sl.append(d);
   }
 }
