@@ -900,7 +900,9 @@ function setFacingMode(on){ wheelMode = on; faceTarget = ctrl ? ctrl.face : 0; i
 addEventListener('keydown', e => {
   const k = normKey(e);
   if (rebinding) { e.preventDefault(); if (k !== 'escape') { for (const a of Object.keys(KB)) if (KB[a] === k && a !== rebinding) KB[a] = KB[rebinding]; KB[rebinding] = k; saveSettings(); } rebinding = null; buildSettings(); return; }
-  if (k === 'tab' || k === 'alt' || k === ' ' || k.startsWith('arrow') || k === KB.inventory || k === KB.facingMode) e.preventDefault();
+  // keep the browser from taking game keys. Firefox on Windows opens its menus on Alt+letter (Alt+S = History) and focuses the menu bar on a lone Alt
+  const playing = state === 'play' || settingsOpen();
+  if (k === 'tab' || k === 'alt' || k === ' ' || k.startsWith('arrow') || k === KB.inventory || k === KB.facingMode || (e.altKey && playing)) e.preventDefault();
   if (keys[k]) return; keys[k] = true;
   if (settingsOpen()) { if (k === KB.settings || k === 'escape') closeSettings(); return; }
   if (state === 'dead' && k === 'r') { showMenu(); return; }
@@ -935,6 +937,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   const k = normKey(e); keys[k] = false;
+  if (k === 'alt' || k === KB.facingMode || (e.altKey && state === 'play')) e.preventDefault();
   if (k === KB.facingMode && SET.altMode === 'hold' && wheelMode && state === 'play') setFacingMode(false);
   if (state !== 'play' || settingsOpen()) { aiming = false; book = null; return; }
   if (k === KB.magic && aiming) { aiming = false; fireLay = null; const id = SPELLS[elem % SPELLS.length]; if (!SP[id].manaPerTile) { const f = front(ctrl, 10); castSpell(ctrl, id, f.x, f.y); } }
