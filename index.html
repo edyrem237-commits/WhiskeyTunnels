@@ -46,12 +46,12 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <h2>Controls</h2>
 <table>
 <tr><td>WASD</td><td>Move</td></tr>
-<tr><td>Left / Right arrows</td><td>Turn to face left or right. Your weapon points and swings the way you face</td></tr>
+<tr><td>Scroll wheel</td><td>Turn your facing. Scroll up turns clockwise, down turns counter-clockwise. Your weapon points and swings the way you face</td></tr>
 <tr><td>Mouse move</td><td>Sets your attack and guard direction (left, right, overhead, thrust), shown next to the cursor</td></tr>
 <tr><td>Left click</td><td>Attack with your weapon in that direction. More stamina means a faster, harder swing</td></tr>
 <tr><td>Space</td><td>Hold to block in your current direction (drains your stamina). Press just before a hit to parry and stun the attacker</td></tr>
 <tr><td>1 / 2</td><td>Attack form / Defense form</td></tr>
-<tr><td>Q / hold C</td><td>Spells: cycle element (water, air, fire, earth) / hold C to aim along your facing (a thin line shows the path; turn with the arrows), let go to cast. Mana</td></tr>
+<tr><td>Q / hold C</td><td>Spells: cycle element (water, air, fire, earth) / hold C to aim along your facing (a thin line shows the path; turn with the scroll wheel), let go to cast. Mana</td></tr>
 <tr><td>Hold G</td><td>Open the spellbook and draw a glyph on its page with the left mouse button. Closed shape = light, open stroke = dark. Let go of G to cast it the way you face. Mana and ink</td></tr>
 <tr><td>E</td><td>Open a chest, crate or barrel next to you. Move items between its grid and your pack</td></tr>
 <tr><td>F</td><td>Burst glyph: click the five points in order as their rings close</td></tr>
@@ -67,7 +67,7 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 </table>
 <div class="row"><button class="on" id="go">Enter the forest</button><a class="btn" href="editor.html">Open editor</a></div>
 </div></div>
-<script src="data.js?v=8"></script>
+<script src="data.js?v=9"></script>
 <script src="maps.js?v=1"></script>
 <script>
 {
@@ -76,7 +76,7 @@ const PIECES = ['barricade', 'door', 'wall', 'ballista'];
 const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from maps.js / the editor
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
-const CT = Object.assign({ turnDegreesPerSecond: 140 }, D.controls); // fallback keeps the game running if an older data.js is cached
+const CT = Object.assign({ wheelDegreesPerNotch: 15 }, D.controls); // fallback keeps the game running if an older data.js is cached
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let VW = 800, VH = 600;
 function resize(){ VW = cv.width = innerWidth; VH = cv.height = innerHeight; }
@@ -604,7 +604,7 @@ function castSpell(m, el, tx, ty){
 }
 const SPELL_LIFE = 1.4;
 const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.face) * d });
-// hold C: a long, thin path preview along your facing; arrows turn it; release to cast
+// hold C: a long, thin path preview along your facing; the scroll wheel turns it; release to cast
 let aiming = false;
 function drawSpellPreview(){
   if (!aiming || !ctrl || !ctrl.c.spells) return;
@@ -887,6 +887,14 @@ addEventListener('mouseup', e => {
   if (e.button === 0 && book && book.cur) { if (book.cur.length > 1) book.strokes.push(book.cur); book.cur = null; }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+// scroll wheel turns your facing: up is clockwise on screen. One notch (about 100 units) turns wheelDegreesPerNotch; trackpads turn smoothly
+addEventListener('wheel', e => {
+  if (state !== 'play' || !ctrl || menu.style.display === 'flex') return;
+  e.preventDefault();
+  if (ctrl.atk) return; // no turning mid-swing
+  const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 300 : e.deltaY;
+  ctrl.face = (((ctrl.face - px / 100 * CT.wheelDegreesPerNotch * Math.PI / 180) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+}, { passive: false });
 
 // ---------- update ----------
 function inputDir(){
@@ -919,9 +927,7 @@ function updateMember(m, dt){
   if (m.stunT > 0) { m.blocking = false; return; }
   let sp = m.c.speed * (m.slowT > 0 ? .5 : 1) * (m.blocking ? .5 : 1) * (m.atk ? .5 : 1);
   if (!m.ai) {
-    // arrow keys turn your facing (where your weapon points and swings). Turning is screen-clockwise for the right arrow
-    const turn = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
-    if (turn && !m.atk) m.face = (m.face + turn * CT.turnDegreesPerSecond * Math.PI / 180 * dt + Math.PI * 4) % (Math.PI * 2);
+    // facing is turned with the scroll wheel (see the wheel handler)
     m.blocking = !!keys[' '] && m.sta > 0; m.blockDir = mouse.dir; m.dir = mouse.dir;
     const d = inputDir(); if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
     return;
@@ -1464,7 +1470,7 @@ function hud(){
     const kit = [ctrl.c.spells ? 'hold C spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'hold G spellbook / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
     ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
     ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(((Math.round(ctrl.face * 180 / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
-    ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   E open   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   Z build   P plant   TAB switch   H menu', 16, VH - 18);
+    ctx.fillStyle = '#8c8578'; ctx.fillText('WHEEL turn   E open   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   Z build   P plant   TAB switch   H menu', 16, VH - 18);
     // direction indicator at cursor
     ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
     ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
