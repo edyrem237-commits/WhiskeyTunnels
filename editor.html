@@ -51,6 +51,21 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
 #palette button.on{background:#f3c76a;outline:3px solid #000}
 #mapWrap{overflow:auto;max-height:75vh;border:2px solid #3a3631;background:#000}
 #mapCv{display:block;cursor:crosshair}
+.anwrap{display:grid;grid-template-columns:280px 1fr;gap:12px;align-items:start}
+#anList{border:2px solid #3a3631;background:#141311;max-height:78vh;overflow:auto}
+#anFilter{width:calc(100% - 16px);margin:8px}
+#anList h3{margin:0;padding:6px 10px;background:#2a2724;color:#f3c76a;font-size:13px;text-transform:uppercase;letter-spacing:1px;border-top:2px solid #3a3631}
+#anList button{display:flex;width:100%;justify-content:space-between;gap:6px;min-height:30px;padding:4px 10px;box-shadow:none;border:0;border-bottom:1px dashed #3a3631;background:none;color:#b8b0a0;text-transform:none;letter-spacing:0;font-weight:normal;font-size:12px;text-align:left}
+#anList button.on{background:#e9e4d4;color:#000}
+#anList button i{font-style:normal;font-size:10px;padding:1px 4px;border:1px solid currentColor}
+#anList button i.sheet{background:#3fa89a;color:#000;border-color:#000}
+#anEdit{border:2px solid #3a3631;background:#141311;padding:12px;min-height:300px}
+#anEdit h2{margin:0 0 4px;font-size:16px;color:#f3c76a;text-transform:uppercase}
+#anEdit canvas{display:block;background:#0a0908;border:2px solid #3a3631;margin:8px 0}
+#anEdit .row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:6px 0}
+#anEdit label{display:flex;gap:6px;align-items:center;color:#b8b0a0}
+#anEdit input[type=range]{width:200px;accent-color:#f3c76a}
+#anEdit select{font:inherit;background:#1b1a17;color:#e9e4d4;border:2px solid #4a453e;padding:4px}
 </style>
 </head>
 <body>
@@ -63,7 +78,7 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
   <button class="warn" id="reset">Reset all</button>
   <span id="status">Saved</span>
 </header>
-<nav><button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button><button data-tab="maps">Maps</button><button data-tab="json">Raw data</button></nav>
+<nav><button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button><button data-tab="maps">Maps</button><button data-tab="anims">Animations</button><button data-tab="json">Raw data</button></nav>
 <main>
   <div id="stats"><p class="note">Edits save in this browser only. Press Save, then Play to try them. Export the JSON to keep or share a set of values. Changed values are marked *. Class names and descriptions come from your Game Notes; every number and kit toggle is a placeholder for you to set.</p><div id="forms"></div></div>
   <div id="assets" hidden><section><h2>Classes (placeholder shapes)</h2><div class="assets" id="classCards"></div></section><section><h2>Containers (grid size)</h2><div class="assets" id="propCards"></div></section><section><h2>Items (grid size)</h2><div class="assets" id="itemCards"></div></section><section><h2>Enemies</h2><div class="assets" id="enemyCards"></div></section><section><h2>Fortifications (wood / iron)</h2><div class="assets" id="buildCards"></div></section><section><h2>Glyphs</h2><div class="assets" id="glyphCards"></div></section></div>
@@ -87,10 +102,26 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
     <div id="palette"></div>
     <div id="mapWrap"><canvas id="mapCv"></canvas></div>
   </div>
+  <div id="anims" hidden>
+    <p class="note">Every animation in the game, labelled and grouped. <b>Pose</b> actions are keyframes for a held weapon: drag the markers on the timeline, pick one and set its angle, height and reach. <b>Sprite</b> actions take your own sprite sheet; once one has a sheet, the game draws it instead of the placeholder block. Press <b>Save animations</b> to try them in the game, then <b>Export animations</b> and send the file to have it built in for good.</p>
+    <div class="mbar">
+      <button class="go" id="anSave">Save animations</button>
+      <button id="anExport">Export animations</button>
+      <label class="btn">Import<input type="file" id="anImport" accept=".json,application/json" hidden></label>
+      <button class="warn" id="anResetOne">Reset this one</button>
+      <button class="warn" id="anResetAll">Reset all animations</button>
+      <span id="anStatus"></span>
+    </div>
+    <div class="anwrap">
+      <div id="anList"><input id="anFilter" placeholder="filter"><div id="anItems"></div></div>
+      <div id="anEdit"></div>
+    </div>
+  </div>
   <div id="json" hidden><section><h2>Current data</h2><pre id="raw"></pre></section></div>
 </main>
 <script src="data.js?v=14"></script>
 <script src="maps.js?v=2"></script>
+<script src="anims.js?v=1"></script>
 <script>
 const DEF = WT_DEFAULTS;
 let data = WT_load();
@@ -175,7 +206,7 @@ $('play').onclick = e => { if ($('status').className === 'dirty' && !confirm('Pl
 $('reset').onclick = () => { if (!confirm('Reset every value to the defaults?')) return; localStorage.removeItem(WT_KEY); data = WT_load(); build(); setDirty(false); };
 $('export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); a.download = 'whiskeytunnels-data.json'; a.click(); };
 $('import').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { data = WT_merge(DEF, JSON.parse(await f.text())); build(); setDirty(true); } catch (err) { alert('That file is not valid JSON.'); } e.target.value = ''; };
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); for (const t of ['stats', 'assets', 'maps', 'json']) $(t).hidden = t !== b.dataset.tab; refresh(); if (b.dataset.tab === 'maps') drawMap(); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); for (const t of ['stats', 'assets', 'maps', 'anims', 'json']) $(t).hidden = t !== b.dataset.tab; refresh(); if (b.dataset.tab === 'maps') drawMap(); if (b.dataset.tab === 'anims') animUI(); });
 build();
 
 // ---------- maps ----------
@@ -244,6 +275,136 @@ $('mapImport').onchange = async e => { const f = e.target.files[0]; if (!f) retu
 $('mapReset').onclick = () => { if (!confirm('Put every map back to the defaults?')) return; localStorage.removeItem(WT_MAPS_KEY); maps = WT_loadMaps(); curMap = 'waves'; mapStatus(false); drawMap(); };
 $('save').addEventListener('click', () => { localStorage.setItem(WT_MAPS_KEY, JSON.stringify(maps)); mapStatus(false); });
 mapStatus(false);
+
+// ---------- animations ----------
+let anims = WT_loadAnims(data), anDef = WT_animDefaults(data), anSel = Object.keys(anims)[0], anKey = 0, anPlay = true, anT0 = performance.now(), anDirty = false, anScrub = null;
+const anStrip = a => { const o = Object.assign({}, a); delete o.cat; delete o.label; return JSON.stringify(o); };
+const anChanged = id => anStrip(anims[id]) !== anStrip(anDef[id]);
+function anStatus(d){ anDirty = d; $('anStatus').textContent = d ? 'Unsaved animation changes' : 'Animations saved'; $('anStatus').style.color = d ? '#f3c76a' : '#8c8578'; }
+function anEdits(){ const out = {}; for (const id of Object.keys(anims)) if (anChanged(id)) { const o = Object.assign({}, anims[id]); delete o.cat; delete o.label; out[id] = o; } return out; }
+function animUI(){ anList(); anPanel(); }
+function anList(){
+  const box = $('anItems'); box.innerHTML = ''; const f = $('anFilter').value.toLowerCase();
+  for (const cat of ['player', 'enemy', 'object']) {
+    const ids = Object.keys(anims).filter(id => anims[id].cat === cat && (!f || anims[id].label.toLowerCase().includes(f))); if (!ids.length) continue;
+    const h = document.createElement('h3'); h.textContent = cat === 'player' ? 'Player' : cat === 'enemy' ? 'Enemies' : 'Objects'; box.append(h);
+    for (const id of ids) {
+      const A = anims[id], b = document.createElement('button'); b.className = id === anSel ? 'on' : '';
+      const t = document.createElement('span'); t.textContent = A.label + (anChanged(id) ? ' *' : '');
+      const tag = document.createElement('i'); tag.textContent = A.kind === 'pose' ? 'POSE' : A.sheet ? 'SHEET' : 'SPRITE'; if (A.sheet) tag.className = 'sheet';
+      b.append(t, tag); b.onclick = () => { anSel = id; anKey = 0; animUI(); }; box.append(b);
+    }
+  }
+}
+$('anFilter').oninput = anList;
+const anPreviewLen = () => +($('anLen') ? $('anLen').value : 1.2) || 1.2;
+function anNow(){ if (anScrub !== null) return anScrub; const len = anPreviewLen(); return ((performance.now() - anT0) / 1000 % len) / len; }
+function anPanel(){
+  const A = anims[anSel], E = $('anEdit'); E.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = A.label; const sm = document.createElement('small'); sm.style.color = '#8c8578'; sm.textContent = anSel + ' / ' + (A.kind === 'pose' ? 'pose keyframes' : 'sprite sheet');
+  E.append(h, sm);
+  if (A.kind === 'pose') posePanel(E, A); else spritePanel(E, A);
+}
+function rowEl(){ const r = document.createElement('div'); r.className = 'row2'; return r; }
+function lab(text, el){ const l = document.createElement('label'); l.append(document.createTextNode(text), el); return l; }
+function num(v, min, max, step, on){ const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = v; const o = document.createElement('b'); o.textContent = v; i.oninput = () => { o.textContent = i.value; on(+i.value); }; const w = document.createElement('span'); w.append(i, o); return w; }
+function posePanel(E, A){
+  const pv = document.createElement('canvas'); pv.width = 420; pv.height = 260; pv.id = 'anPv';
+  const tl = document.createElement('canvas'); tl.width = 640; tl.height = 70; tl.id = 'anTl'; tl.style.cursor = 'pointer';
+  const r1 = rowEl();
+  const play = document.createElement('button'); play.textContent = anPlay ? 'Pause' : 'Play'; play.onclick = () => { anPlay = !anPlay; anScrub = anPlay ? null : anNow(); anT0 = performance.now(); anPanel(); };
+  const len = document.createElement('input'); len.type = 'number'; len.id = 'anLen'; len.min = .2; len.step = .1; len.value = 1.2;
+  const add = document.createElement('button'); add.textContent = 'Add key here'; add.onclick = () => { const u = anScrub ?? anNow(); const keys = sorted(A); const p = poseAtU(keys, u); A.keys.push({ t: +u.toFixed(3), a: Math.round(p.a), z: Math.round(p.z), ext: +p.ext.toFixed(2), ease: 'ease' }); anKey = A.keys.length - 1; changed(); anPanel(); };
+  const del = document.createElement('button'); del.className = 'warn'; del.textContent = 'Delete key'; del.onclick = () => { if (A.keys.length <= 1) return; A.keys.splice(anKey, 1); anKey = 0; changed(); anPanel(); };
+  r1.append(play, lab('Preview length (s)', len), add, del);
+  E.append(pv, r1, tl);
+  const note = document.createElement('p'); note.className = 'note'; note.textContent = A.keys.length > 1 ? 'Click a marker to select it, drag it to move it in time. Click empty timeline to scrub (pauses). In the game the whole action is stretched to the swing time; the strike (when it can hit) is the middle band.' : 'A held pose: one key.'; E.append(note);
+  const k = A.keys[anKey]; if (k) {
+    const r2 = rowEl();
+    r2.append(lab('Time', num(k.t, 0, 1, .01, v => { k.t = v; changed(); })), lab('Angle °', num(k.a, -180, 180, 1, v => { k.a = v; changed(); })));
+    const r3 = rowEl();
+    const ez = document.createElement('select'); for (const e of ['ease', 'linear']) { const o = document.createElement('option'); o.value = e; o.textContent = e === 'ease' ? 'Ease in/out' : 'Linear'; ez.append(o); } ez.value = k.ease || 'ease'; ez.onchange = () => { k.ease = ez.value; changed(); };
+    r3.append(lab('Height px', num(k.z, -40, 80, 1, v => { k.z = v; changed(); })), lab('Reach', num(k.ext, .2, 1.8, .01, v => { k.ext = v; changed(); })), lab('Ease into this key', ez));
+    const kh = document.createElement('b'); kh.style.color = '#f3c76a'; kh.textContent = 'Key ' + (anKey + 1) + ' of ' + A.keys.length;
+    E.append(kh, r2, r3);
+  }
+  let drag = null;
+  tl.onmousedown = e => { const x = e.offsetX, keys = A.keys; let hit = -1; keys.forEach((kk, i) => { if (Math.abs(20 + kk.t * 600 - x) < 8) hit = i; }); if (hit >= 0) { anKey = hit; drag = hit; } else { anPlay = false; anScrub = clamp01((x - 20) / 600); } };
+  tl.onmousemove = e => { if (drag !== null && e.buttons) { A.keys[drag].t = +clamp01((e.offsetX - 20) / 600).toFixed(3); anStatus(true); } else if (!anPlay && e.buttons) anScrub = clamp01((e.offsetX - 20) / 600); };
+  const endDrag = () => { if (drag !== null) { drag = null; window.removeEventListener('mouseup', endDrag); anList(); anPanel(); } }; tl.addEventListener('mousedown', () => { if (drag !== null) window.addEventListener('mouseup', endDrag); });
+}
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const sorted = A => [...A.keys].sort((a, b) => a.t - b.t);
+const easeF = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+function poseAtU(keys, u){ let i = 0; while (i < keys.length - 1 && keys[i + 1].t <= u) i++; const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)], sp = b.t - a.t, f = sp > 0 ? (b.ease === 'linear' ? (x => x) : easeF)(clamp01((u - a.t) / sp)) : 0; return { a: a.a + (b.a - a.a) * f, z: a.z + (b.z - a.z) * f, ext: a.ext + (b.ext - a.ext) * f }; }
+function changed(){ anStatus(true); anList(); }
+// iso preview: a placeholder body and a blade, facing screen-right, like in the game
+function drawPosePreview(){
+  const cv = $('anPv'), A = anims[anSel]; if (!cv || !A || A.kind !== 'pose') return;
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height, HW = 44, HH = 22, ZS = HW / 32;
+  c.fillStyle = '#0a0908'; c.fillRect(0, 0, W, H);
+  const S = (x, y) => ({ x: W / 2 + (x - y) * HW, y: H / 2 + 50 + (x + y) * HH });
+  const P = pts => { c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) c.lineTo(p.x, p.y); c.closePath(); };
+  for (let y = -2; y <= 1; y++) for (let x = -2; x <= 1; x++) { c.fillStyle = (x + y) & 1 ? '#2b2825' : '#282522'; P([S(x, y), S(x + 1, y), S(x + 1, y + 1), S(x, y + 1)]); c.fill(); }
+  const u = anNow(), keys = sorted(A), p = poseAtU(keys, u), face = -Math.PI / 4, ang = face + p.a * Math.PI / 180, r = .3, h = 30 * ZS, L = 1.35 * p.ext * .85;
+  const box = (x0, y0, x1, y1, z, hh, top, left, right) => { const U = q => ({ x: q.x, y: q.y - z }), a = U(S(x0, y0)), b = U(S(x1, y0)), cc = U(S(x1, y1)), d = U(S(x0, y1)), up = (q, k) => ({ x: q.x, y: q.y - k }); c.fillStyle = left; P([d, cc, up(cc, hh), up(d, hh)]); c.fill(); c.fillStyle = right; P([b, cc, up(cc, hh), up(b, hh)]); c.fill(); c.fillStyle = top; P([up(a, hh), up(b, hh), up(cc, hh), up(d, hh)]); c.fill(); };
+  const hx = Math.cos(face + .9) * r * .7, hy = Math.sin(face + .9) * r * .7, hand = S(hx, hy); hand.y -= h * .55;
+  const tip = S(hx + Math.cos(ang) * L, hy + Math.sin(ang) * L); tip.y -= h * .55 + p.z * ZS;
+  const behind = Math.cos(ang) + Math.sin(ang) < -.05;
+  const blade = () => { c.strokeStyle = '#cfd6de'; c.lineWidth = 5; c.beginPath(); c.moveTo(hand.x, hand.y); c.lineTo(tip.x, tip.y); c.stroke(); c.fillStyle = '#f3c76a'; c.fillRect(tip.x - 3, tip.y - 3, 6, 6); };
+  if (behind) blade();
+  box(-r * .8, -r * .8, r * .8, r * .8, 0, h, '#d4cfc0', '#77736a', '#a29d90'); box(-r * .5, -r * .5, r * .5, r * .5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
+  if (!behind) blade();
+  const f1 = S(Math.cos(face) * .9, Math.sin(face) * .9); c.fillStyle = '#f3c76a'; c.fillRect(f1.x - 3, f1.y - 3, 6, 6);
+  c.fillStyle = '#8c8578'; c.font = '12px "Courier New",monospace'; c.fillText('facing  ->', 10, 18); c.fillText('t ' + u.toFixed(2), 10, 34);
+  // timeline
+  const tl = $('anTl'); if (!tl) return; const t = tl.getContext('2d');
+  t.fillStyle = '#0a0908'; t.fillRect(0, 0, tl.width, tl.height);
+  if (A.keys.length > 1 && anSel.includes('swing')) { for (const [a, b, col, txt] of [[0, .31, '#1b1a17', 'WIND-UP'], [.31, .57, '#3a1f1f', 'STRIKE'], [.57, 1, '#1b1a17', 'RECOVER']]) { t.fillStyle = col; t.fillRect(20 + a * 600, 10, (b - a) * 600, 40); t.fillStyle = '#5e5850'; t.font = '10px "Courier New",monospace'; t.fillText(txt, 24 + a * 600, 22); } }
+  else { t.fillStyle = '#1b1a17'; t.fillRect(20, 10, 600, 40); }
+  t.strokeStyle = '#4a453e'; t.strokeRect(20.5, 10.5, 600, 40);
+  A.keys.forEach((k, i) => { const x = 20 + k.t * 600; t.fillStyle = i === anKey ? '#f3c76a' : '#e9e4d4'; t.fillRect(x - 6, 22, 12, 22); t.fillStyle = '#000'; t.font = 'bold 10px "Courier New",monospace'; t.fillText(String(i + 1), x - 3, 37); });
+  t.fillStyle = '#e14b4b'; t.fillRect(20 + u * 600 - 1, 6, 2, 50);
+  t.fillStyle = '#8c8578'; t.font = '10px "Courier New",monospace'; t.fillText('0', 16, 66); t.fillText('1', 616, 66);
+}
+function spritePanel(E, A){
+  const pv = document.createElement('canvas'); pv.width = 300; pv.height = 240; pv.id = 'anSp';
+  const r1 = rowEl();
+  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*';
+  file.onchange = async () => { const f = file.files[0]; if (!f) return; const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }); A.sheet = url; changed(); anPanel(); };
+  const clr = document.createElement('button'); clr.className = 'warn'; clr.textContent = 'Remove sheet'; clr.onclick = () => { A.sheet = ''; changed(); anPanel(); };
+  r1.append(lab('Sprite sheet', file), clr);
+  const field = (k, min, step, w) => { const i = document.createElement('input'); i.type = typeof A[k] === 'number' ? 'number' : 'text'; if (min !== undefined) { i.min = min; i.step = step; } i.value = A[k]; if (w) i.style.width = w; i.oninput = () => { A[k] = i.type === 'number' ? +i.value : i.value; changed(); }; return i; };
+  const loop = document.createElement('input'); loop.type = 'checkbox'; loop.checked = A.loop; loop.onchange = () => { A.loop = loop.checked; changed(); };
+  const r2 = rowEl(); r2.append(lab('Columns', field('cols', 1, 1)), lab('Rows', field('rows', 1, 1)), lab('Frames', field('count', 1, 1)), lab('FPS', field('fps', 1, 1)), lab('Scale', field('scale', .1, .1)), lab('Loop', loop));
+  const r3 = rowEl(); r3.append(lab('Frame order (blank = in order, e.g. 0,1,2,1)', field('order', undefined, undefined, '260px')));
+  E.append(r1, r2, r3, pv);
+  const strip = document.createElement('div'); strip.id = 'anStrip'; strip.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px'; E.append(strip);
+  const note = document.createElement('p'); note.className = 'note'; note.textContent = A.sheet ? 'Click a frame below to add it to the order. Sheets are saved in this browser (keep them small); exporting includes them.' : 'No sheet yet: the game keeps the placeholder shape for this one.'; E.append(note);
+  if (A.sheet) { const img = new Image(); img.onload = () => { const cols = Math.max(1, A.cols | 0), rows = Math.max(1, A.rows | 0), fw = img.width / cols, fh = img.height / rows, n = Math.min(A.count || cols * rows, cols * rows); for (let i = 0; i < n; i++) { const c = document.createElement('canvas'); c.width = 56; c.height = 56; c.style.cssText = 'margin:0;cursor:pointer;width:56px;height:56px'; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const k = Math.min(56 / fw, 56 / fh); g.drawImage(img, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh, (56 - fw * k) / 2, (56 - fh * k) / 2, fw * k, fh * k); g.fillStyle = '#f3c76a'; g.font = 'bold 10px monospace'; g.fillText(i, 2, 10); c.onclick = () => { A.order = (A.order ? A.order + ',' : '') + i; changed(); anPanel(); }; strip.append(c); } }; img.src = A.sheet; }
+}
+const spImg = {};
+function drawSpritePreview(){
+  const cv = $('anSp'), A = anims[anSel]; if (!cv || !A || A.kind !== 'sprite') return;
+  const c = cv.getContext('2d'); c.fillStyle = '#0a0908'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#2b2825'; c.beginPath(); c.moveTo(150, 170); c.lineTo(194, 192); c.lineTo(150, 214); c.lineTo(106, 192); c.fill();
+  if (!A.sheet) { c.fillStyle = '#4a453e'; c.font = '12px "Courier New",monospace'; c.fillText('no sheet: placeholder in game', 40, 120); return; }
+  let img = spImg[A.sheet]; if (!img) { img = spImg[A.sheet] = new Image(); img.src = A.sheet; } if (!img.complete) return;
+  const cols = Math.max(1, A.cols | 0), rows = Math.max(1, A.rows | 0), fw = img.width / cols, fh = img.height / rows;
+  const order = String(A.order || '').split(',').map(x => parseInt(x)).filter(x => x >= 0), n = order.length || Math.max(1, Math.min(A.count || cols * rows, cols * rows));
+  let f = Math.floor(performance.now() / 1000 * (A.fps || 8)); f = A.loop ? f % n : Math.min(f % (n + 8), n - 1); const idx = order.length ? order[f] : f;
+  const sc = (A.scale || 1) * 44 / 32; c.imageSmoothingEnabled = false;
+  c.drawImage(img, (idx % cols) * fw, Math.floor(idx / cols) * fh, fw, fh, 150 - fw * sc / 2, 192 - fh * sc, fw * sc, fh * sc);
+  c.fillStyle = '#8c8578'; c.font = '12px "Courier New",monospace'; c.fillText('frame ' + idx, 10, 18);
+}
+(function anLoop(){ if (!$('anims').hidden) { drawPosePreview(); drawSpritePreview(); } requestAnimationFrame(anLoop); })();
+$('anSave').onclick = () => { try { localStorage.setItem(WT_ANIMS_KEY, JSON.stringify(anEdits())); anStatus(false); } catch (e) { alert('Could not save: the sprite sheets are too big for this browser\'s storage. Export instead.'); } };
+$('anExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: 'whiskeytunnels-animations', actions: anEdits() }, null, 1)], { type: 'application/json' })); a.download = 'whiskeytunnels-animations.json'; a.click(); };
+$('anImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()), src = j.actions || j; let n = 0; for (const [id, v] of Object.entries(src)) if (anims[id] && v && v.kind === anims[id].kind) { anims[id] = Object.assign({}, anims[id], v, { cat: anims[id].cat, label: anims[id].label }); n++; } anStatus(true); animUI(); alert('Imported ' + n + ' animations.'); } catch (err) { alert('That file is not an animations file.'); } e.target.value = ''; };
+$('anResetOne').onclick = () => { anims[anSel] = JSON.parse(JSON.stringify(anDef[anSel])); anKey = 0; anStatus(true); animUI(); };
+$('anResetAll').onclick = () => { if (!confirm('Put every animation back to the defaults?')) return; localStorage.removeItem(WT_ANIMS_KEY); anims = JSON.parse(JSON.stringify(anDef)); anStatus(false); animUI(); };
+$('save').addEventListener('click', () => $('anSave').click());
+anStatus(false);
 </script>
 </body>
 </html>

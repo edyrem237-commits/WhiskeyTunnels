@@ -24,3 +24,11 @@ Dungeon floors now also spawn Skeletons, Skeleton Archers and Skeleton Mages. Al
 - Build mode piece **4: Ballista** costs wood, iron and party mana. It turns to the nearest enemy in range and fires piercing bolts by itself.
 - The zombie waves map and the dungeon floors are no longer random. They come from `maps.js` (one character per tile, legend at the top of the file).
 - `editor.html` has a **Maps** tab: paint tiles, containers, enemies, zombie spawn points and the party start. Paint **? Claude finishes** over areas to hand off, then **Export map** and send the file.
+
+## Animation editor (demo v12)
+
+Editor → Animations lists every action, grouped as Player, Enemies and Objects.
+
+- **Pose** actions (weapon rest, block, the four swings, for players and enemies) are keyframes: drag markers on the timeline, then set angle, height, reach and easing per key. The preview plays it on a placeholder.
+- **Sprite** actions (class idle/walk/attack/cast/hurt, enemy walk/attack/death, props, fortifications, trees, fire effects) take a sprite sheet: columns, rows, frame count, FPS, scale, loop and frame order. Once a sheet is set, the game draws it instead of the placeholder.
+- **Save animations** stores edits in this browser (`wt-anims-v1`). **Export animations** writes `whiskeytunnels-animations.json`; send that file and its actions get pasted into `WT_ANIMS_SAVED` in `anims.js` so they ship for everyone.

@@ -66,6 +66,7 @@ input[type=range]{accent-color:#f3c76a;width:220px;vertical-align:middle}
 </div></div>
 <script src="data.js?v=14"></script>
 <script src="maps.js?v=2"></script>
+<script src="anims.js?v=1"></script>
 <script>
 {
 const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, LV = Object.assign({ maxLevel: 20, xpFirst: 40, xpGrowth: 1.35, pointsPerLevel: 1, xpPerEnemyHp: .5, zombieXp: .25 }, D.levels), FL = D.floors, WV = D.waves, RS = D.resources, BU = D.build;
@@ -714,6 +715,7 @@ function updateZones(dt){
 function drawZones(){
   const f = Math.floor(time * 10);
   for (const z of zones) z.pts.forEach((p, i) => {
+    if (drawSprite('object.fx.firewall', p.x, p.y, -i * .13, false, Math.min(1, p.t))) return;
     const q = toScreen(p.x, p.y), h = 10 + ((i * 7 + f) % 4) * 5; ctx.globalAlpha = Math.min(1, p.t);
     ctx.fillStyle = '#ff8a3d'; ctx.fillRect(q.x - 6, q.y - h, 12, h); ctx.fillStyle = '#f3c76a'; ctx.fillRect(q.x - 2, q.y - h * .6, 4, h * .6);
   });
@@ -1336,7 +1338,7 @@ function updateEnemy(e, dt){
     if (sees && td < b.reach && e.t <= 0) { e.st = 'wind'; e.t = b.windup; e.face = a; return; }
     if (sees && td < 4) moveBody(e, -Math.cos(a) * sp, -Math.sin(a) * sp); else if (!sees || td > 6) stepFlow(e, nextE, sp);
   } else {
-    if (td - tgt.r < b.reach - .1 && sees) { e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; e.anim = { dir: e.dir, face: a, t: 0, wind: b.windup, strike: .12, rec: Math.min(.35, b.recover * .5) }; return; }
+    if (td - tgt.r < b.reach - .1 && sees) { e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; e.anim = { set: 'enemy', dir: e.dir, face: a, t: 0, wind: b.windup, strike: .12, rec: Math.min(.35, b.recover * .5) }; return; }
     if (sees && td < 4) { e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); } else stepFlow(e, nextE, sp);
   }
 }
@@ -1462,7 +1464,7 @@ function render(){
       else if (o.tile === 7) prism(o.x, o.y, o.x + 1, o.y + 1, WALLH * 1.6, '#8a8378', '#55504a', '#6b655d');
       else if (o.tile === 8) drawTower(o.x, o.y);
       else if (o.tile === 6) drawProp(propAt(o.x, o.y));
-      else { prism(o.x + .4, o.y + .4, o.x + .6, o.y + .6, 16 * ZS, '#5b4128', '#3d2c1b', '#4a3521'); prismAt(o.x + .15, o.y + .15, o.x + .85, o.y + .85, 16 * ZS, 44 * ZS, '#3f5a2c', '#2a3d1d', '#334a24'); }
+      else if (!drawSprite('object.tree', o.x + .5, o.y + .5, 0, false)) { prism(o.x + .4, o.y + .4, o.x + .6, o.y + .6, 16 * ZS, '#5b4128', '#3d2c1b', '#4a3521'); prismAt(o.x + .15, o.y + .15, o.x + .85, o.y + .85, 16 * ZS, 44 * ZS, '#3f5a2c', '#2a3d1d', '#334a24'); }
       ctx.globalAlpha = 1;
     } else if (o.deco) drawDeco(o.deco, o.x, o.y);
     else if (o.fort) drawFort(o.fort, o.ghost);
@@ -1505,6 +1507,7 @@ function render(){
   drawSkills();
 }
 function drawDeco(t, x, y){
+  if (drawSprite(t === 12 ? 'object.stump' : 'object.sapling', x + .5, y + .5, 0, false)) return;
   if (t === 12) { prismAt(x + .38, y + .38, x + .62, y + .62, 0, 6 * ZS, '#a0723c', '#5b4128', '#7a5530'); return; } // stump
   const s = saplings.get(y * MW + x), k = s ? (mode === 'waves' ? .5 : clamp(1 - (s.at - time) / RS.saplingGrowSeconds, .2, 1)) : .5; // sapling
   prismAt(x + .47, y + .47, x + .53, y + .53, 0, 8 * ZS, '#5b4128', '#3d2c1b', '#4a3521');
@@ -1520,6 +1523,7 @@ function boxPrism(cs, z, h, top, left, right){
 function drawFort(f, ghost){
   const iron = f.mat === 'iron', base = iron ? '#8fa3b8' : '#8a6a3a', c = f.flash > 0 ? '#ffffff' : base, h = f.d.height * ZS;
   if (f.flash > 0) f.flash -= 1 / 60;
+  if (ghost === undefined && drawSprite('object.build.' + f.kind, f.x, f.y, f.d.manaCost ? f.cd : 0, false)) return;
   if (ghost !== undefined) ctx.globalAlpha = .55;
   const cs = fortCorners(f);
   if (f.kind === 'barricade') { // a low box with stakes on top
@@ -1550,6 +1554,7 @@ function drawFort(f, ghost){
 // cheap draw for crowds: one box, a head, a hit flash
 function drawZombie(o){
   const r = o.r * .8, h = 22 * ZS, c = o.flash > 0 ? '#ffffff' : o.b.color;
+  if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return;
   prismAt(o.x - r, o.y - r, o.x + r, o.y + r, 0, h, shade(c, 1.15), shade(c, .55), shade(c, .8));
   const hx = o.x + Math.cos(o.face) * .08, hy = o.y + Math.sin(o.face) * .08;
   prismAt(hx - r * .6, hy - r * .6, hx + r * .6, hy + r * .6, h, 7 * ZS, shade(c, 1.3), shade(c, .6), shade(c, .9));
@@ -1569,6 +1574,7 @@ function drawLintel(){ prismAt(19, 9, 21, 10, WALLH * 1.6, 10 * ZS, '#a8a194', '
 function drawProp(p){
   if (!p) return;
   const x = p.x, y = p.y, c = p.d.color, open = invOpen && openProp === p;
+  if (drawSprite('object.' + p.type, x + .5, y + .5, 0, false)) { /* your sprite */ } else
   if (p.type === 'chest') { prism(x + .15, y + .25, x + .85, y + .75, 14 * ZS, shade(c, 1.2), shade(c, .6), shade(c, .8)); prismAt(x + .12, y + .22, x + .88, y + .78, 14 * ZS, open ? 2 : 6 * ZS, open ? '#000' : shade(c, 1.35), '#3d2c1b', '#4a3521'); }
   else if (p.type === 'crate') { prism(x + .18, y + .18, x + .82, y + .82, 22 * ZS, shade(c, 1.2), shade(c, .6), shade(c, .8)); const a = toScreen(x + .82, y + .18), b = toScreen(x + .82, y + .82); ctx.strokeStyle = '#3d2c1b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y - 22 * ZS); ctx.moveTo(a.x, a.y - 22 * ZS); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.lineWidth = 1; }
   else { prism(x + .25, y + .25, x + .75, y + .75, 26 * ZS, shade(c, 1.3), shade(c, .6), shade(c, .8)); prismAt(x + .24, y + .24, x + .76, y + .76, 8 * ZS, 3, '#2b2825', '#2b2825', '#2b2825'); prismAt(x + .24, y + .24, x + .76, y + .76, 19 * ZS, 3, '#2b2825', '#2b2825', '#2b2825'); }
@@ -1609,13 +1615,16 @@ function drawEnt(o){
   // shadow
   poly([toScreen(o.x - r, o.y - r), toScreen(o.x + r, o.y - r), toScreen(o.x + r, o.y + r), toScreen(o.x - r, o.y + r)], 'rgba(0,0,0,.45)');
   const c = flash ? '#ffffff' : col;
+  const spr = entSprite(o); // your sprite sheet, if this action has one
+  if (!spr) {
   drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
   prismAt(o.x - r * .8, o.y - r * .8, o.x + r * .8, o.y + r * .8, 0, h, shade(c, 1.15), shade(c, .6), shade(c, .8));
   if (o.team === 'party') prismAt(o.x - r * .5, o.y - r * .5, o.x + r * .5, o.y + r * .5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
   else if (o.type.startsWith('skeleton')) { prismAt(o.x - r * .45, o.y - r * .45, o.x + r * .45, o.y + r * .45, h, 9 * ZS, '#f0ead8', '#8c8578', '#b8b0a0'); if (o.type === 'skeleton_mage') prismAt(o.x - r * .3, o.y - r * .3, o.x + r * .3, o.y + r * .3, h + 9 * ZS, 8 * ZS, ELCOL[o.b.bolt] || '#e9e4d4', '#3a3631', '#5e5850'); }
+  }
   const s = toScreen(o.x, o.y);
   // weapon, animated through wind-up, strike and recovery
-  drawWeapon(o, h, 'front');
+  if (!spr) drawWeapon(o, h, 'front');
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace';
   const ty = s.y - h - (o.team === 'party' ? 16 : 8);
@@ -1639,11 +1648,52 @@ const POSES = {
 };
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 const lerpP = (p, q, k) => ({ a: p.a + (q.a - p.a) * k, z: p.z + (q.z - p.z) * k, ext: p.ext + (q.ext - p.ext) * k });
+// Poses come from anims.js / the editor's Animations tab: keyframes over the action's time (0..1), angle in degrees
+const AN = window.WT_loadAnims ? WT_loadAnims(D) : {};
+const EASE = { ease, linear: t => t };
+function keysAt(keys, u){
+  if (!keys || !keys.length) return REST;
+  let i = 0; while (i < keys.length - 1 && keys[i + 1].t <= u) i++;
+  const k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)];
+  const span = k1.t - k0.t, f = span > 0 ? (EASE[k1.ease] || ease)(clamp((u - k0.t) / span, 0, 1)) : 0;
+  return { a: (k0.a + (k1.a - k0.a) * f) * Math.PI / 180, z: k0.z + (k1.z - k0.z) * f, ext: k0.ext + (k1.ext - k0.ext) * f };
+}
+const animKeys = id => AN[id] && AN[id].kind === 'pose' ? [...AN[id].keys].sort((a, b) => a.t - b.t) : null;
+const restPose = o => keysAt(animKeys((o.team === 'party' ? 'player' : 'enemy') + '.rest'), 0);
+const blockPose = () => keysAt(animKeys('player.block'), 0) || { a: .2, z: 26, ext: .7 };
 function poseAt(an, t){
+  const keys = animKeys((an.set || 'player') + '.swing_' + an.dir);
+  if (keys) return keysAt(keys, clamp(t / (an.wind + an.strike + an.rec), 0, 1));
   const P = POSES[an.dir] || POSES.right;
   if (t < an.wind) return lerpP(REST, P.start, ease(t / an.wind));
   if (t < an.wind + an.strike) return lerpP(P.start, P.end, ease((t - an.wind) / an.strike));
   return lerpP(P.end, REST, ease(Math.min(1, (t - an.wind - an.strike) / an.rec)));
+}
+// sprite sheets (your art). An action with a sheet replaces the placeholder block for that thing
+const SPRIMG = {};
+function spriteAnim(id){
+  const A = AN[id]; if (!A || A.kind !== 'sprite' || !A.sheet) return null;
+  let c = SPRIMG[id]; if (!c || c.src !== A.sheet) { const img = new Image(); img.src = A.sheet; c = SPRIMG[id] = { img, src: A.sheet }; }
+  return c.img.complete && c.img.naturalWidth ? { A, img: c.img } : null;
+}
+function drawSprite(id, wx, wy, t0, flip, alpha){
+  const S = spriteAnim(id); if (!S) return false;
+  const { A, img } = S, cols = Math.max(1, A.cols | 0), rows = Math.max(1, A.rows | 0), fw = img.naturalWidth / cols, fh = img.naturalHeight / rows;
+  const order = String(A.order || '').split(',').map(x => parseInt(x)).filter(x => x >= 0), n = order.length || Math.max(1, Math.min(A.count | 0 || cols * rows, cols * rows));
+  let f = Math.floor((time - (t0 || 0)) * (A.fps || 8)); f = A.loop ? f % n : Math.min(f, n - 1); const idx = order.length ? order[f] : f;
+  const sx = (idx % cols) * fw, sy = Math.floor(idx / cols) * fh, p = toScreen(wx, wy), sc = (A.scale || 1) * ZS, w = fw * sc, h = fh * sc;
+  ctx.save(); if (alpha !== undefined) ctx.globalAlpha = alpha; ctx.translate(p.x, p.y); if (flip) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, sx, sy, fw, fh, -w / 2, -h, w, h); ctx.restore();
+  return true;
+}
+const faceFlip = o => { const a = toScreen(o.x, o.y), b = toScreen(o.x + Math.cos(o.face), o.y + Math.sin(o.face)); return b.x < a.x; };
+function entSprite(o){
+  const moving = Math.hypot(o.x - (o.lx ?? o.x), o.y - (o.ly ?? o.y)) > .001; o.lx = o.x; o.ly = o.y;
+  let st, base;
+  if (o.team === 'party') { base = 'player.' + o.cid + '.'; st = o.atk ? 'attack' : (o === ctrl && aiming) ? 'cast' : o.hurtT > 0 ? 'hurt' : moving ? 'walk' : 'idle'; }
+  else { base = 'enemy.' + o.type + '.'; st = (o.st === 'wind' || o.anim) ? 'attack' : 'walk'; }
+  if (o.sprSt !== st) { o.sprSt = st; o.sprT = time; }
+  return drawSprite(base + st, o.x, o.y, o.sprT, faceFlip(o)) || drawSprite(base + (o.team === 'party' ? 'idle' : 'walk'), o.x, o.y, 0, faceFlip(o));
 }
 function weaponLook(o){
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick]) return { shape: 'fist', len: .5, col: IT[o.healPick].color };
@@ -1680,10 +1730,10 @@ function drawWeapon(o, h, pass){
   const look = weaponLook(o);
   const an = o.team === 'party' ? o.atk : o.anim, handZ = h * .55;
   if (look) {
-  const pose0 = !an ? (o.blocking ? { a: .2, z: 26, ext: .7 } : REST) : poseAt(an, an.t), face0 = an ? an.face : o.face;
+  const pose0 = !an ? (o.blocking ? blockPose() : restPose(o)) : poseAt(an, an.t), face0 = an ? an.face : o.face;
   const back = behind(o, face0 + pose0.a, 1);
   if ((pass === 'back') === back) {
-  if (!an) { const pose = o.blocking ? { a: .2, z: 26, ext: .7 } : REST; drawBlade(o, look, pose, o.face, handZ, 1); }
+  if (!an) { const pose = o.blocking ? blockPose() : restPose(o); drawBlade(o, look, pose, o.face, handZ, 1); }
   else {
     // motion trail during the strike
     if (an.t > an.wind && an.t < an.wind + an.strike + .06) for (let k = 4; k >= 1; k--) { const tt = an.t - k * .025; if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, .12 * (5 - k)); }
@@ -1700,6 +1750,7 @@ function drawProj(p){
   ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
   if (p.kind === 'ballista') { const b = toScreen(p.x - p.vx * .05, p.y - p.vy * .05); ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(b.x, b.y - 24); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(s.x - 3, s.y - 27, 6, 6); ctx.lineWidth = 1; return; }
   if (p.kind === 'arrow') { ctx.strokeStyle = '#e9e4d4'; ctx.lineWidth = 2; const b = toScreen(p.x - p.vx * .04, p.y - p.vy * .04); ctx.beginPath(); ctx.moveTo(b.x, b.y - z); ctx.lineTo(s.x, s.y - z); ctx.stroke(); ctx.lineWidth = 1; return; }
+  if (p.aoe && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
   const k = p.kind === 'earth' ? 9 : p.aoe ? 12 : p.spell === 'firebolt' ? 4 : 6; ctx.fillRect(s.x - k, s.y - z - k, k * 2, k * 2); ctx.fillStyle = '#000'; ctx.fillRect(s.x - 2, s.y - z - 2, 4, 4);
 }
 function bar(x, y, w, v, max, col, label){
