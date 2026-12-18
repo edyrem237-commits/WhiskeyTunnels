@@ -64,11 +64,11 @@ input[type=range]{accent-color:#f3c76a;width:220px;vertical-align:middle}
 <table id="sKeys"></table>
 <div class="row"><button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button></div>
 </div></div>
-<script src="data.js?v=12"></script>
+<script src="data.js?v=13"></script>
 <script src="maps.js?v=2"></script>
 <script>
 {
-const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors, WV = D.waves, RS = D.resources, BU = D.build;
+const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, LV = Object.assign({ maxLevel: 20, xpFirst: 40, xpGrowth: 1.35, pointsPerLevel: 1, xpPerEnemyHp: .5, zombieXp: .25 }, D.levels), FL = D.floors, WV = D.waves, RS = D.resources, BU = D.build;
 const PIECES = ['barricade', 'door', 'wall', 'ballista'];
 const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from maps.js / the editor
 let zSpawns = [];
@@ -78,8 +78,8 @@ const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); 
 const curSpell = () => (ctrl && ctrl.spell) || SPELLS[0];
 const spellEl = id => (SP[id] && SP[id].element) || id;
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
-const KB_DEFAULT = { up: 'w', down: 's', left: 'a', right: 'd', interact: 'f', magic: 'e', spellCycle: 'q', glyph: 'r', burst: 'g', clerical: 'c', inventory: 'tab', settings: 'escape', build: 'b', switchChar: '`', facingMode: 'alt', block: ' ', formAttack: '1', formDefense: '2', bandage: 'z', potion: 'v', plant: 'p', nextWave: 'n', buildMaterial: 't', buildGrid: 'x', rotate: 'r', menu: 'h' };
-const KB_LABEL = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', interact: 'Interact (open containers)', magic: 'Magic: hold to aim, let go to cast', spellCycle: 'Magic radial (spell slots)', glyph: 'Glyphs: hold for the spellbook', burst: 'Burst glyph', clerical: 'Clerical magic', inventory: 'Inventory', settings: 'Settings', build: 'Build mode', switchChar: 'Change character', facingMode: 'Facing: cursor / wheel rotation', block: 'Block / parry', formAttack: 'Attack form', formDefense: 'Defense form', bandage: 'Use bandage', potion: 'Use health potion', plant: 'Plant a seed', nextWave: 'Start next wave now', buildMaterial: 'Build: wood / iron', buildGrid: 'Build: grid / free', rotate: 'Rotate (held item or build piece)', menu: 'Party menu' };
+const KB_DEFAULT = { up: 'w', down: 's', left: 'a', right: 'd', interact: 'f', magic: 'e', spellCycle: 'q', glyph: 'r', burst: 'g', clerical: 'c', inventory: 'tab', settings: 'escape', build: 'b', switchChar: '`', facingMode: 'alt', block: ' ', skills: 'k', bandage: 'z', potion: 'v', plant: 'p', nextWave: 'n', buildMaterial: 't', buildGrid: 'x', rotate: 'r', menu: 'h' };
+const KB_LABEL = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', interact: 'Interact (open containers)', magic: 'Magic: hold to aim, let go to cast', spellCycle: 'Magic radial (spell slots)', glyph: 'Glyphs: hold for the spellbook', burst: 'Burst glyph', clerical: 'Clerical magic', inventory: 'Inventory', settings: 'Settings', build: 'Build mode', switchChar: 'Change character', facingMode: 'Facing: cursor / wheel rotation', block: 'Block / parry', skills: 'Levels and skill tree', bandage: 'Use bandage', potion: 'Use health potion', plant: 'Plant a seed', nextWave: 'Start next wave now', buildMaterial: 'Build: wood / iron', buildGrid: 'Build: grid / free', rotate: 'Rotate (held item or build piece)', menu: 'Party menu' };
 let SET = { keys: Object.assign({}, KB_DEFAULT), altMode: CT.altMode, wheelStep: CT.wheelDegreesPerNotch, smoothing: CT.turnSmoothing };
 try { const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null'); if (o) { SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) }); } } catch (e) {}
 const KB = SET.keys;
@@ -128,7 +128,7 @@ function screenToWorld(sx, sy){
 
 // ---------- party / entities ----------
 function makeMember(cid, ai){
-  const c = CL[cid];
+  const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   const m = { team: 'party', cid, c, ai, x: 0, y: 0, r: .3, hp: c.hp, maxhp: c.hp, sta: c.stamina, mana: c.mana, ink: c.ink, face: 0, atk: null, blocking: false, blockDir: 'right', parryT: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, hurtT: 0, staT: 0, aiT: 0, castT: 0, kx: 0, ky: 0, dir: 'right', inv: [], gw: INV.width, gh: INV.height, eq: { weapon: null, offhand: null, body: null }, itemT: 0 };
   for (const part of String(c.items || '').split(',')) {
     const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (!mm || !IT[mm[1]]) continue;
@@ -143,6 +143,8 @@ function makeMember(cid, ai){
   // spells: the first SP.slots known spells sit on the radial bar, the rest go to spell memory
   const known = c.spells ? SPELLS.slice() : [], n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null); m.mem = known.slice(n); m.spell = known[0] || null;
+  m.form = c.form || 'attack'; m.forms = [m.form];
+  m.level = 1; m.xp = 0; m.points = 0; m.ranks = {}; m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0 };
   return m;
 }
 // ---------- inventory (grid, rotatable) ----------
@@ -170,7 +172,7 @@ function addProp(type, tx, ty){
 const propAt = (tx, ty) => props.find(p => p.x === tx && p.y === ty);
 function nearProp(m){ let best = null, bd = 1.7; for (const p of props) { const d = Math.hypot(p.x + .5 - m.x, p.y + .5 - m.y); if (d < bd) { bd = d; best = p; } } return best; }
 const weapon = m => m.eq.weapon ? IT[m.eq.weapon] : UN;
-const armor = m => m.eq.body ? IT[m.eq.body].armor || 0 : 0;
+const armor = m => Math.min(.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0));
 const light = m => m.eq.offhand ? IT[m.eq.offhand].light || 0 : 0;
 function useItem(m, entry){
   const it = IT[entry.id];
@@ -198,7 +200,7 @@ function quickUse(m, id){
   return useItem(m, e);
 }
 const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina;
-function memberForm(m){ return m === ctrl ? form : (m.cid === 'knight' ? 'defense' : 'attack'); }
+function memberForm(m){ return FM[m.form] ? m.form : 'attack'; } // one form per class; levels may add more later (m.forms)
 
 function spawnEnemy(type, x, y, mult){
   const b = EN[type], m = mult || 1 + FL.enemyScalingPerFloor * Math.max(0, depth - 1);
@@ -336,13 +338,13 @@ function placeParty(tx, ty){
 function startRun(){
   rnd = mulberry32((Date.now() ^ 0x9e3779b9) & 0xffffffff);
   party = []; for (let i = 0; i < partySize; i++) party.push(makeMember(slotClasses[i], i > 0));
-  ctrl = party[0]; form = 'attack'; elem = 0; depth = 0; time = 0; buildOn = false;
+  ctrl = party[0]; elem = 0; depth = 0; time = 0; buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
   enterFloor();
   state = 'play';
 }
 function enterFloor(){
-  ents = []; projs = []; fx = []; zones = []; fireLay = null; radial = null; memOpen = false; texts = []; props = []; gate = null; burst = null; book = null; aiming = false; drawing = false; glyphPath = []; flowT = 0;
+  ents = []; projs = []; fx = []; zones = []; fireLay = null; radial = null; memOpen = false; skillsOpen = false; texts = []; props = []; gate = null; burst = null; book = null; aiming = false; drawing = false; glyphPath = []; flowT = 0;
   if (mode === 'waves') { buildWaves(); banner('ZOMBIE WAVES', '#e14b4b'); }
   else if (depth === 0) { buildSurface(); banner('COASTS OF GALVANIA', '#e14b4b'); }
   else { buildDungeon(); banner('FLOOR ' + depth, '#f3c76a'); }
@@ -548,7 +550,7 @@ function startSwing(m, dir){
   const w = weapon(m);
   if (!useSta(m, w.staminaCost)) { if (m === ctrl) say(m, 'Winded', '#8c8578'); return; }
   const sp = f.speed * w.speed * (.6 + .4 * v);
-  m.atk = { dir, t: 0, wind: SW.windup / sp, strike: .13 / Math.sqrt(sp), rec: SW.recover / sp, dmg: w.damage * f.damage * v, reach: w.reach, face: m.face, hit: new Set() };
+  m.atk = { dir, t: 0, wind: SW.windup / sp, strike: .13 / Math.sqrt(sp), rec: SW.recover / sp, dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0)), reach: w.reach, face: m.face, hit: new Set() };
 }
 function updateSwing(m, dt, foes){
   const a = m.atk; if (!a) return;
@@ -598,7 +600,57 @@ function damage(t, dmg, src, o = {}){
   const a = Math.atan2(t.y - src.y, t.x - src.x), kb = o.kb ?? 2;
   t.kx += Math.cos(a) * kb * (t.b && t.type === 'brute' ? .4 : 1); t.ky += Math.sin(a) * kb * (t.b && t.type === 'brute' ? .4 : 1);
   texts.push({ x: t.x, y: t.y, z: 1.3, s: (t.team === 'party' ? '-' : '') + dmg, c: o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'), t: .7 });
-  if (t.hp <= 0) { fx.push({ kind: 'puff', x: t.x, y: t.y, t: .4, c: t.team === 'party' ? t.c.color : t.b.color }); if (t.team === 'party') memberDied(t); }
+  if (t.hp <= 0) { fx.push({ kind: 'puff', x: t.x, y: t.y, t: .4, c: t.team === 'party' ? t.c.color : t.b.color }); if (t.team === 'party') memberDied(t); else gainXp(t.maxhp * LV.xpPerEnemyHp * (t.zombie ? LV.zombieXp : 1)); }
+}
+// ---------- levels and skills ----------
+const xpNeed = lv => Math.round(LV.xpFirst * Math.pow(LV.xpGrowth, lv - 1));
+function parseSkills(str){ const out = []; for (const part of String(str || '').split(',')) { const mm = part.trim().match(/^([a-zA-Z]+)\s*\+?\s*([\d.]+)\s*(%?)\s*(?:x\s*(\d+))?$/); if (mm) out.push({ id: mm[1] + (mm[3] ? '%' : ''), stat: mm[1], amt: +mm[2], pct: !!mm[3], max: +mm[4] || 1 }); } return out; }
+const SKILL_NAME = { hp: 'Health', stamina: 'Stamina', mana: 'Mana', ink: 'Ink', speed: 'Move speed', damage: 'Weapon damage', armor: 'Armour', manaRegen: 'Mana regen', staminaRegen: 'Stamina regen' };
+function gainXp(n){
+  for (const m of party) {
+    if (m.level >= LV.maxLevel) continue;
+    m.xp += n;
+    while (m.level < LV.maxLevel && m.xp >= xpNeed(m.level)) { m.xp -= xpNeed(m.level); m.level++; m.points += LV.pointsPerLevel; say(m, 'LEVEL ' + m.level, '#f3c76a', 1.6); fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: .5, c: '#f3c76a' }); }
+  }
+}
+function buySkill(m, sk){
+  const r = m.ranks[sk.id] || 0; if (m.points <= 0 || r >= sk.max) return false;
+  m.points--; m.ranks[sk.id] = r + 1;
+  if (sk.pct) { if (sk.stat in m.mul) m.mul[sk.stat] += sk.amt / 100; }
+  else if (sk.stat === 'hp') { m.c.hp += sk.amt; m.maxhp += sk.amt; m.hp += sk.amt; }
+  else if (sk.stat in m.c) m.c[sk.stat] += sk.amt;
+  return true;
+}
+let skillsOpen = false;
+function skillLayout(){ const sk = parseSkills(ctrl.c.skills), w = 560, h = 150 + sk.length * 62; return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, sk }; }
+function skillNodes(){ const L = skillLayout(); return L.sk.map((sk, i) => ({ sk, x: L.x + 40, y: L.y + 110 + i * 62, w: L.w - 80, h: 46 })); }
+function skillClick(button){
+  const L = skillLayout();
+  if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) { skillsOpen = false; return; }
+  const n = skillNodes().find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
+  if (n && !buySkill(ctrl, n.sk)) say(ctrl, ctrl.points <= 0 ? 'No skill points' : 'Maxed', '#8c8578', .6);
+}
+function drawSkills(){
+  if (!skillsOpen || !ctrl) return;
+  const L = skillLayout(), m = ctrl;
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = '#000'; ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h); ctx.fillStyle = '#141311'; ctx.fillRect(L.x, L.y, L.w, L.h); ctx.strokeStyle = '#e9e4d4'; ctx.lineWidth = 3; ctx.strokeRect(L.x, L.y, L.w, L.h); ctx.lineWidth = 1;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  ctx.fillStyle = '#e9e4d4'; ctx.font = 'bold 13px "Courier New",monospace'; ctx.fillText('LEVEL ' + m.level + '   POINTS ' + m.points + '   FORM: ' + FM[memberForm(m)].name.toUpperCase(), L.x + 20, L.y + 52);
+  const full = m.level >= LV.maxLevel; bar(L.x + 20, L.y + 64, L.w - 40, full ? 1 : m.xp, full ? 1 : xpNeed(m.level), '#f3c76a', full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level));
+  const nodes = skillNodes();
+  ctx.strokeStyle = '#4a453e'; ctx.lineWidth = 4; if (nodes.length) { ctx.beginPath(); ctx.moveTo(L.x + 30, nodes[0].y + 23); ctx.lineTo(L.x + 30, nodes[nodes.length - 1].y + 23); ctx.stroke(); } ctx.lineWidth = 1;
+  for (const n of nodes) {
+    const r = m.ranks[n.sk.id] || 0, maxed = r >= n.sk.max, can = !maxed && m.points > 0, hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
+    ctx.fillStyle = '#4a453e'; ctx.fillRect(L.x + 30, n.y + 21, 10, 4);
+    ctx.fillStyle = hov && can ? '#f3c76a' : r ? '#2a2724' : '#0a0908'; ctx.fillRect(n.x, n.y, n.w, n.h);
+    ctx.strokeStyle = maxed ? '#f3c76a' : can ? '#e9e4d4' : '#3a3631'; ctx.lineWidth = 2; ctx.strokeRect(n.x, n.y, n.w, n.h); ctx.lineWidth = 1;
+    ctx.fillStyle = hov && can ? '#000' : '#e9e4d4'; ctx.font = 'bold 13px "Courier New",monospace';
+    ctx.fillText((SKILL_NAME[n.sk.stat] || n.sk.stat).toUpperCase() + '  +' + n.sk.amt + (n.sk.pct ? '%' : '') + ' per rank', n.x + 12, n.y + 20);
+    for (let k = 0; k < n.sk.max; k++) { ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f3c76a') : (hov && can ? '#c9a43a' : '#3a3631'); ctx.fillRect(n.x + 12 + k * 18, n.y + 28, 14, 10); }
+    ctx.textAlign = 'right'; ctx.font = '11px "Courier New",monospace'; ctx.fillText(maxed ? 'MAXED' : can ? 'CLICK: +1' : r + ' / ' + n.sk.max, n.x + n.w - 12, n.y + 20); ctx.textAlign = 'left';
+  }
+  ctx.fillStyle = '#8c8578'; ctx.font = '11px "Courier New",monospace'; ctx.fillText('Only common stat increases for now. ' + keyName(KB.skills) + ' or right click: close   ' + keyName(KB.switchChar) + ': next member', L.x + 20, L.y + L.h - 14);
 }
 function memberDied(m){
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
@@ -994,10 +1046,13 @@ addEventListener('keydown', e => {
   if (settingsOpen()) { if (k === KB.settings || k === 'escape') closeSettings(); return; }
   if (state === 'dead' && k === 'r') { showMenu(); return; }
   if (state !== 'play') return;
-  if (k === KB.settings) { if (memOpen) memOpen = false; else if (radial) closeRadial(false); else if (invOpen) closeInv(); else if (book) closeBook(false); else openSettings(); return; }
+  if (k === KB.settings) { if (skillsOpen) skillsOpen = false; else if (memOpen) memOpen = false; else if (radial) closeRadial(false); else if (invOpen) closeInv(); else if (book) closeBook(false); else openSettings(); return; }
   if (k === KB.menu) { closeInv(); closeBook(false); aiming = false; showMenu(); return; }
   if (k === KB.facingMode) { setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true); return; }
+  if (k === KB.skills) { skillsOpen = !skillsOpen; radial = null; memOpen = false; return; }
   if (k === KB.inventory) { if (invOpen) closeInv(); else invOpen = true; return; }
+  // magic keys do nothing for a class without that kind of magic
+  if (((k === KB.magic || k === KB.spellCycle) && !ctrl.c.spells) || ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs) || (k === KB.clerical && !ctrl.c.clerical)) { if (!(k === KB.rotate && (invOpen || buildOn))) return; }
   if (k === KB.rotate && invOpen && held) { held.rot ^= 1; return; }
   if (k === KB.build) { buildOn = !buildOn; closeInv(); closeBook(false); aiming = false; say(ctrl, buildOn ? 'Build mode' : 'Build mode off', '#f3c76a'); return; }
   if (buildOn) {
@@ -1010,14 +1065,12 @@ addEventListener('keydown', e => {
   if (k === KB.nextWave && mode === 'waves' && wphase === 'build') wT = 0;
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
   if (k === KB.potion) quickUse(ctrl, 'health_potion');
-  if (k === KB.switchChar && party.length > 1) { radial = null; memOpen = false; closeInv(); closeBook(false); aiming = false; ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; faceTarget = ctrl.face; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); return; }
+  if (k === KB.switchChar && party.length > 1) { radial = null; /* the skill screen follows the new member */ memOpen = false; closeInv(); closeBook(false); aiming = false; ctrl.ai = true; ctrl.blocking = false; ctrl = party[(party.indexOf(ctrl) + 1) % party.length]; ctrl.ai = false; faceTarget = ctrl.face; say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2); return; }
   if (k === KB.interact) { if (invOpen && openProp) closeInv(); else { const p = nearProp(ctrl); if (p) { invOpen = true; openProp = p; } } return; }
   if (buildOn || invOpen) return;
-  if (k === KB.formAttack) { form = 'attack'; say(ctrl, FM.attack.name, '#f3c76a'); }
-  if (k === KB.formDefense) { form = 'defense'; say(ctrl, FM.defense.name, '#f3c76a'); }
   if (k === KB.block) { ctrl.parryT = SW.parryWindow; }
-  if (k === KB.spellCycle) { if (!ctrl.c.spells) say(ctrl, 'This class has no spells', '#8c8578'); else if (radial) closeRadial(true); else openRadial(); }
-  if (k === KB.magic) { if (ctrl.c.spells) aiming = true; else say(ctrl, 'This class has no spells', '#8c8578'); }
+  if (k === KB.spellCycle) { if (radial) closeRadial(true); else openRadial(); }
+  if (k === KB.magic) aiming = true;
   if (k === KB.glyph && !book) openBook();
   if (k === KB.burst && !burst) startBurst();
   if (k === KB.clerical) clerical(ctrl);
@@ -1042,6 +1095,7 @@ cv.addEventListener('mousemove', e => {
 cv.addEventListener('mousedown', e => {
   mouse.sx = e.clientX; mouse.sy = e.clientY;
   if (state !== 'play') return;
+  if (skillsOpen) { skillClick(e.button); return; }
   if (memOpen) { memClick(e.button); return; }
   if (radial) { radialClick(e.button); return; }
   if (invOpen && invClick(e.button)) return;
@@ -1067,7 +1121,7 @@ addEventListener('wheel', e => {
 }, { passive: false });
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function steerFacing(m, dt){
-  if (m.atk || radial || memOpen) return; // no turning mid-swing
+  if (m.atk || radial || memOpen || skillsOpen) return; // no turning mid-swing
   let target;
   if (wheelMode) { if (faceTarget === null) faceTarget = m.face; target = faceTarget; }
   else { if (Math.hypot(mouse.x - m.x, mouse.y - m.y) < .15) return; target = Math.atan2(mouse.y - m.y, mouse.x - m.x); }
@@ -1100,9 +1154,9 @@ function updateMember(m, dt){
   tickStatus(m, dt); if (m.hp <= 0) return;
   m.hurtT = Math.max(0, m.hurtT - dt);
   const ms = maxSta(m);
-  m.staT -= dt; if (m.staT <= 0 && !m.blocking) m.sta = Math.min(ms, m.sta + SW.staminaRegen * dt);
+  m.staT -= dt; if (m.staT <= 0 && !m.blocking) m.sta = Math.min(ms, m.sta + SW.staminaRegen * (1 + m.mul.staminaRegen) * dt);
   m.sta = Math.min(m.sta, ms);
-  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * dt);
+  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * (1 + m.mul.manaRegen) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   updateSwing(m, dt, ents);
   if (m.stunT > 0) { m.blocking = false; return; }
@@ -1414,6 +1468,7 @@ function render(){
   drawInventory();
   drawRadial();
   drawMemory();
+  drawSkills();
 }
 function drawDeco(t, x, y){
   if (t === 12) { prismAt(x + .38, y + .38, x + .62, y + .62, 0, 6 * ZS, '#a0723c', '#5b4128', '#7a5530'); return; } // stump
@@ -1627,7 +1682,7 @@ function hud(){
     const me = m === ctrl;
     ctx.fillStyle = me ? '#f3c76a' : '#141311'; ctx.fillRect(10, y - 4, 196, 4);
     ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'left'; ctx.fillStyle = me ? '#f3c76a' : '#b8b0a0';
-    ctx.fillText((me ? '> ' : '  ') + m.c.name.toUpperCase() + (m.ai ? ' (AI)' : ''), 14, y + 12);
+    ctx.fillText((me ? '> ' : '  ') + m.c.name.toUpperCase() + (m.ai ? ' (AI)' : '') + '  LV ' + m.level + (m.points ? ' +' + m.points : ''), 14, y + 12);
     ctx.fillStyle = m.c.color; ctx.fillRect(14, y + 18, 8, 38);
     bar(30, y + 18, 170, m.hp, m.maxhp, '#c63d3d', 'HP ' + Math.ceil(m.hp));
     bar(30, y + 32, 170, m.sta, maxSta(m), '#c9a43a', 'ST ' + Math.ceil(m.sta));
@@ -1665,7 +1720,7 @@ function hud(){
     ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
     const K = a => keyName(KB[a]);
     const kit = [ctrl.c.spells ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')' : null, ctrl.c.glyphs ? 'hold ' + K('glyph') + ' spellbook / ' + K('burst') + ' burst' : null, ctrl.c.clerical ? K('clerical') + ' clerical' : null].filter(Boolean).join('   ');
-    ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
+    ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[memberForm(ctrl)].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
     ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(((Math.round(ctrl.face * 180 / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
     ctx.fillStyle = '#8c8578'; ctx.fillText((wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') + ' (' + K('facingMode') + ')   ' + K('interact') + ' interact   ' + K('block') + ' block   ' + K('inventory') + ' pack   ' + K('bandage') + ' bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   ' + K('potion') + ' potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   ' + K('build') + ' build   ' + K('plant') + ' plant   ' + K('switchChar') + ' switch   ' + K('settings') + ' settings', 16, VH - 18);
     // direction indicator at cursor
@@ -1695,7 +1750,7 @@ function controlsTable(){
     ['Hold ' + K('facingMode') + ' + wheel', 'Turn with the scroll wheel instead (up = clockwise, weighted). Hold or toggle: settings'],
     ['Left click', 'Attack the way you face. More stamina means a faster, harder swing'],
     [K('block'), 'Hold to block in your current direction (drains stamina). Press just before a hit to parry and stun'],
-    [K('formAttack') + ' / ' + K('formDefense'), 'Attack form / Defense form'],
+    [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point. Each class keeps one sword form'],
     [K('spellCycle') + ' / hold ' + K('magic'), 'Magic: open the radial bar (8 slots; point and click or let go to pick, MEMORY button holds extra spells, also in the inventory) / hold to aim along your facing, let go to cast. Firewall: hold ' + K('magic') + ', then hold left click and drag to lay fire (mana per tile, lasts 6 s, passable)'],
     ['Hold ' + K('glyph'), 'Spellbook: draw a glyph on the page with the left mouse button. Closed shape = light, open stroke = dark. Let go to cast'],
     [K('burst'), 'Burst glyph: click the five points in order as their rings close'],
@@ -1748,7 +1803,7 @@ function buildMenu(){
     const t = document.createElement('b'); t.textContent = i === 0 ? 'You' : 'AI ' + i;
     const s = document.createElement('select');
     for (const id of CLASS_IDS) { const o = document.createElement('option'); o.value = id; o.textContent = CL[id].name; s.append(o); }
-    const kitText = id => CL[id].blurb + ' Starts with: ' + String(CL[id].items).split(',').map(p => { const mm = p.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); return mm && IT[mm[1]] ? (mm[2] ? mm[2] + ' ' : '') + IT[mm[1]].name.toLowerCase() : p.trim(); }).join(', ') + '.';
+    const kitText = id => CL[id].blurb + ' Starts with: ' + String(CL[id].items).split(',').map(p => { const mm = p.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); return mm && IT[mm[1]] ? (mm[2] ? mm[2] + ' ' : '') + IT[mm[1]].name.toLowerCase() : p.trim(); }).join(', ') + '. Sword form: ' + ((FM[CL[id].form] || FM.attack).name) + '.';
     s.value = slotClasses[i]; const sm = document.createElement('small'); sm.textContent = kitText(slotClasses[i]);
     s.onchange = () => { slotClasses[i] = s.value; sm.textContent = kitText(s.value); };
     d.append(t, s, sm); sl.append(d);
