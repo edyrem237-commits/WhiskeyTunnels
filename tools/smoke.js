@@ -17,6 +17,9 @@ const TYPES = {
   '.json': 'application/json',
   '.css': 'text/css',
   '.png': 'image/png',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
 };
 
 function serve() {
@@ -140,6 +143,9 @@ const sim = (page, n) =>
   check(s.wave === 1, 'wave 1 started (wave ' + s.wave + ')');
   check(s.zombies > 0 || s.state === 'dead', 'zombies spawned (' + s.zombies + ')');
   console.log('     dev-test frame times: ' + JSON.stringify(s.perf));
+  s = await page.evaluate(() => window.__game.sound);
+  check(s.running && s.ready && s.played > 0, 'sound is running and sounds played ' + JSON.stringify(s));
+  check(s.voices <= 32, 'sound stays within its voice limit (' + s.voices + ')');
   await page.screenshot({ path: path.join(shots, '2-devtest-wave.png') });
 
   // the same seed gives the same game: pause the real loop, play 20 seconds twice, compare where everything is
@@ -171,6 +177,15 @@ const sim = (page, n) =>
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
+  // a big wave: the horde beds come in and the voice limit holds
+  await page.evaluate(() => window.__game.setWave(8));
+  await sim(page, 60 * 6);
+  s = await page.evaluate(() => window.__game.sound);
+  check(
+    s.loopIds.includes('horde_far') || s.loopIds.includes('horde_near'),
+    'horde beds play in a big wave ' + JSON.stringify(s.loopIds)
+  );
+  check(s.voices <= 32, 'voice limit holds in a big wave (' + s.voices + ' voices)');
   await page.evaluate(() => {
     const g = window.__game;
     g.setMode('dungeon');
@@ -186,10 +201,16 @@ const sim = (page, n) =>
   watch(ed, 'editor');
   await ed.goto(base + 'editor.html');
   await ed.waitForSelector('#forms *', { timeout: 15000 });
-  for (const tab of ['assets', 'maps', 'anims', 'json', 'stats']) {
+  for (const tab of ['assets', 'maps', 'anims', 'sounds', 'json', 'stats']) {
     await ed.click('nav button[data-tab="' + tab + '"]');
     await ed.waitForTimeout(150);
   }
+  await ed.click('nav button[data-tab="sounds"]');
+  await ed.click('#sndList .snd button.go'); // preview the first sound
+  await ed.waitForTimeout(400);
+  check((await ed.$$('#sndList .snd')).length > 40, 'editor Sounds tab lists the sounds');
+  await ed.screenshot({ path: path.join(shots, '5-editor-sounds.png') });
+  await ed.click('nav button[data-tab="stats"]');
   await ed.click('#check');
   const report = await ed.textContent('#problems');
   check(/No problems found/.test(report), 'editor Check finds no problems: ' + report.slice(0, 120));

@@ -17,6 +17,7 @@
     "types/globals.d.ts",
     "js/boot.js",
     "js/data.js",
+    "js/sound.js",
     "js/01-config.js",
     "js/02-core.js",
     "js/03-party.js",
@@ -32,6 +33,7 @@
     "js/13-anim.js",
     "js/14-hud.js",
     "js/15-perf.js",
-    "js/16-menu.js"
+    "js/16-menu.js",
+    "js/17-audio.js"
   ]
 }

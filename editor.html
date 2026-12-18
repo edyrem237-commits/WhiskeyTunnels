@@ -21,7 +21,7 @@
     <nav>
       <button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button
       ><button data-tab="maps">Maps</button><button data-tab="anims">Animations</button
-      ><button data-tab="json">Raw data</button>
+      ><button data-tab="sounds">Sounds</button><button data-tab="json">Raw data</button>
     </nav>
     <main>
       <div id="stats">
@@ -118,6 +118,29 @@
           <div id="anEdit"></div>
         </div>
       </div>
+      <div id="sounds" hidden>
+        <p class="note">
+          Every sound in the game, grouped. Each one starts as a placeholder I made; press <b>Use my file</b> to swap in
+          your own <b>wav, mp3 or ogg</b>. Add more than one file to a sound and the game picks one at random each time,
+          so it repeats less. Your files are kept in this browser as soon as you add them and the game uses them
+          straight away. Press <b>Save sounds</b> to keep the volume and other settings, then <b>Export sounds</b> and
+          send me the file to build your sounds in for good. Zombie waves use the crowd rules: a cap on sounds at once,
+          priority for close and dangerous sounds, cooldowns, random idle groans, distance and direction, and two
+          looping horde layers (near and far) that swell with the number of zombies. <b>Crowd test</b> lets you hear
+          them.
+        </p>
+        <div class="mbar">
+          <button class="go" id="sndSave">Save sounds</button>
+          <button id="sndExport">Export sounds</button>
+          <label class="btn">Import<input type="file" id="sndImport" accept=".json,application/json" hidden /></label>
+          <button id="sndCrowd">Crowd test</button>
+          <button class="warn" id="sndReset">Reset settings</button>
+          <button class="warn" id="sndClearFiles">Remove all my files</button>
+          <input id="sndFilter" placeholder="filter" />
+        </div>
+        <div id="sndStatus" class="note"></div>
+        <div id="sndList"></div>
+      </div>
       <div id="json" hidden>
         <section>
           <h2>Current data</h2>
@@ -129,11 +152,13 @@
     <script>
       WT_boot([
         'js/data.js',
+        'js/sound.js',
         'js/editor/1-stats.js',
         'js/editor/2-maps.js',
         'js/editor/3-anims.js',
         'js/editor/4-history.js',
         'js/editor/5-check.js',
+        'js/editor/6-sounds.js',
       ]);
     </script>
   </body>

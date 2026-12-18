@@ -8,7 +8,10 @@ function castSpell(m, id, tx, ty) {
     return false;
   }
   if (m.mana < s.mana) {
-    if (m === ctrl) say(m, 'Not enough mana', '#8c8578');
+    if (m === ctrl) {
+      say(m, 'Not enough mana', '#8c8578');
+      sfx('no_mana');
+    }
     return false;
   }
   if (s.manaPerTile) return false;
@@ -16,6 +19,7 @@ function castSpell(m, id, tx, ty) {
   const a = Math.atan2(ty - m.y, tx - m.x),
     el = spellEl(id);
   if (s.manaPerTile) return false; // firewall is laid with the mouse (layFire), not cast
+  sfx('cast_' + el, m);
   projs.push({
     x: m.x + Math.cos(a) * 0.4,
     y: m.y + Math.sin(a) * 0.4,
@@ -37,6 +41,7 @@ function castSpell(m, id, tx, ty) {
 function explode(p) {
   if (p.done) return;
   p.done = true;
+  sfx('fireball_boom', p);
   fx.push({ kind: 'ring', x: p.x, y: p.y, r: p.aoe, t: 0.5, c: ELCOL.fire });
   fx.push({ kind: 'puff', x: p.x, y: p.y, t: 0.5, c: ELCOL.fire });
   for (const e of ents) {
@@ -69,6 +74,7 @@ function layFire(m, dt) {
   if (!L) {
     if (m.mana < s.manaPerTile * 0.34) {
       say(m, 'Not enough mana', '#8c8578');
+      sfx('no_mana');
       return;
     }
     m.mana -= s.manaPerTile * 0.34;
@@ -251,10 +257,12 @@ function castGlyph(m, shape) {
   const g = GL[shape.el];
   if (m.mana < g.mana || m.ink < g.ink) {
     say(m, 'Not enough mana or ink', '#8c8578');
+    if (m === ctrl) sfx('no_mana');
     return;
   }
   m.mana -= g.mana;
   m.ink -= g.ink;
+  sfx(shape.el === 'light' ? 'glyph_light' : 'glyph_dark', m);
   say(
     m,
     (shape.el === 'light' ? 'Light' : 'Dark') + ' glyph ' + Math.round(shape.scale * 100) + '%',
@@ -284,10 +292,14 @@ function clerical(m) {
     return false;
   }
   if (m.mana < CR.mana) {
-    if (m === ctrl) say(m, 'Not enough mana', '#8c8578');
+    if (m === ctrl) {
+      say(m, 'Not enough mana', '#8c8578');
+      sfx('no_mana');
+    }
     return false;
   }
   m.mana -= CR.mana;
+  sfx('clerical', m);
   fx.push({ kind: 'ring', x: m.x, y: m.y, r: CR.radius, t: 0.5, c: '#7ee07e' });
   for (const p of party)
     if (Math.hypot(p.x - m.x, p.y - m.y) < CR.radius) {
@@ -426,6 +438,7 @@ function startBurst() {
   }
   if (m.mana < g.mana || m.ink < g.ink) {
     say(m, 'Not enough mana or ink', '#8c8578');
+    if (m === ctrl) sfx('no_mana');
     return;
   }
   m.mana -= g.mana;
@@ -447,7 +460,11 @@ function burstClick() {
   if (d < 26 && dt < 0.2) {
     p.res = 'hit';
     burst.hits++;
-  } else p.res = 'miss';
+    sfx('burst_tick');
+  } else {
+    p.res = 'miss';
+    sfx('burst_miss');
+  }
   burst.idx++;
 }
 function updateBurst() {
@@ -455,6 +472,7 @@ function updateBurst() {
   const p = burst.pts[burst.idx];
   if (p && time > p.at + 0.2) {
     p.res = 'miss';
+    sfx('burst_miss');
     burst.idx++;
   }
   if (burst.idx >= 5) {
@@ -470,6 +488,7 @@ function updateBurst() {
             { col: '#f3c76a', kb: 4 }
           );
       say(ctrl, 'Burst ' + burst.hits + '/5', '#f3c76a');
+      sfx('glyph_light', { x: burst.wx, y: burst.wy });
     } else say(ctrl, 'Burst fizzles', '#8c8578');
     burst = null;
   }

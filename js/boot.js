@@ -11,8 +11,15 @@ function WT_boot(scripts) {
       if (!r.ok) throw new Error(f + ': HTTP ' + r.status);
       return r.json();
     });
-  Promise.all([get('data/defaults.json'), get('data/schema.json'), get('data/maps.json'), get('data/anims.json')])
-    .then(([defaults, schema, maps, anims]) => {
+  Promise.all([
+    get('data/defaults.json'),
+    get('data/schema.json'),
+    get('data/maps.json'),
+    get('data/anims.json'),
+    get('data/sounds.json'),
+  ])
+    .then(([defaults, schema, maps, anims, sounds]) => {
+      window.WT_SOUNDS_DEFAULT = sounds;
       window.WT_DEFAULTS = defaults;
       window.WT_SCHEMA = schema;
       window.WT_LEGEND = maps.legend;

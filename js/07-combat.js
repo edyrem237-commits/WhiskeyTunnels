@@ -19,7 +19,10 @@ function startSwing(m, dir) {
     v = velocity(m);
   const w = weapon(m);
   if (!useSta(m, w.staminaCost)) {
-    if (m === ctrl) say(m, 'Winded', '#8c8578');
+    if (m === ctrl) {
+      say(m, 'Winded', '#8c8578');
+      sfx('winded');
+    }
     return;
   }
   const sp = f.speed * w.speed * (0.6 + 0.4 * v);
@@ -45,6 +48,10 @@ function updateSwing(m, dt, foes) {
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
     a.face = m.face;
+  }
+  if (!a.sw && a.t > a.wind) {
+    a.sw = true;
+    sfx('swing', m);
   }
   if (a.t > a.wind && a.t < a.wind + a.strike) {
     const arc = a.dir === 'thrust' ? 0.45 : 1.15,
@@ -89,11 +96,13 @@ function meleeHit(att, def, dmg, dir) {
         att.t = SW.parryStun;
       }
       say(def, 'Parry!', '#7fe3ff');
+      sfx('parry', def);
       fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.3 });
       return;
     }
     if (right) {
       say(def, 'Block', '#9fb0c8', 0.5);
+      sfx('block', def);
       fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.2 });
       return;
     }
@@ -110,6 +119,7 @@ function damage(t, dmg, src, o = {}) {
   t.hp -= dmg;
   t.flash = 0.12;
   t.hurtT = 0.2;
+  if (t.hp > 0) sfx(t.team === 'party' ? 'hurt' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
   if (t.team === 'enemy') t.aggro = true;
   const a = Math.atan2(t.y - src.y, t.x - src.x),
     kb = o.kb ?? 2;
@@ -125,6 +135,7 @@ function damage(t, dmg, src, o = {}) {
   });
   if (t.hp <= 0) {
     fx.push({ kind: 'puff', x: t.x, y: t.y, t: 0.4, c: t.team === 'party' ? t.c.color : t.b.color });
+    sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
     if (t.team === 'party') memberDied(t);
     else gainXp(t.maxhp * LV.xpPerEnemyHp * (t.zombie ? LV.zombieXp : 1));
   }
@@ -159,6 +170,7 @@ function gainXp(n) {
       m.level++;
       m.points += LV.pointsPerLevel;
       say(m, 'LEVEL ' + m.level, '#f3c76a', 1.6);
+      sfx('level_up');
       fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
     }
   }
@@ -195,7 +207,10 @@ function skillClick(button) {
     return;
   }
   const n = skillNodes().find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
-  if (n && !buySkill(ctrl, n.sk)) say(ctrl, ctrl.points <= 0 ? 'No skill points' : 'Maxed', '#8c8578', 0.6);
+  if (n && !buySkill(ctrl, n.sk)) {
+    say(ctrl, ctrl.points <= 0 ? 'No skill points' : 'Maxed', '#8c8578', 0.6);
+    sfx('ui_denied');
+  } else if (n) sfx('ui_click');
 }
 function drawSkills() {
   if (!skillsOpen || !ctrl) return;

@@ -105,6 +105,37 @@ function buildSettings() {
     tr.append(l, r);
     t.append(tr);
   }
+  const vt = document.getElementById('sVol');
+  vt.innerHTML = '';
+  for (const [k, label] of [
+    ['master', 'Master volume'],
+    ['sfx', 'Effects'],
+    ['ui', 'Interface'],
+    ['ambience', 'Ambience and horde'],
+  ]) {
+    const tr = document.createElement('tr'),
+      l = document.createElement('td'),
+      r = document.createElement('td'),
+      inp = document.createElement('input'),
+      v = document.createElement('b');
+    l.textContent = label;
+    inp.type = 'range';
+    inp.min = '0';
+    inp.max = '1';
+    inp.step = '0.05';
+    inp.value = String(WT_SND.user[k] ?? 1);
+    v.textContent = ' ' + Math.round(+inp.value * 100) + '%';
+    inp.oninput = () => {
+      WT_SND.user[k] = +inp.value;
+      v.textContent = ' ' + Math.round(+inp.value * 100) + '%';
+      SET.vol = Object.assign({}, WT_SND.user);
+      WT_SND.applyVolumes();
+      saveSettings();
+    };
+    r.append(inp, v);
+    tr.append(l, r);
+    vt.append(tr);
+  }
   controlsTable();
 }
 function openSettings(fromMenu) {
@@ -140,6 +171,9 @@ document.getElementById('sReset').onclick = () => {
   SET.altMode = CT.altMode;
   SET.wheelStep = CT.wheelDegreesPerNotch;
   SET.smoothing = CT.turnSmoothing;
+  SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1 };
+  Object.assign(WT_SND.user, SET.vol);
+  WT_SND.applyVolumes();
   saveSettings();
   buildSettings();
 };
@@ -264,6 +298,9 @@ requestAnimationFrame(frame);
 window.__game = {
   get perf() {
     return perfSummary();
+  },
+  get sound() {
+    return WT_SND.summary();
   },
   get dataProblems() {
     return perf.problems;

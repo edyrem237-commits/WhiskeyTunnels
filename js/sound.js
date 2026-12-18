@@ -1,0 +1,547 @@
+// Sound manager, shared by the game and the editor (Web Audio API).
+// The sound list is data/sounds.json (WT_SOUNDS_DEFAULT, loaded by js/boot.js) with the editor's saved overrides on top.
+// Where a sound's audio comes from, first match wins:
+//   1. files the designer added in the editor (kept in this browser's IndexedDB, see WT_SND_DB)
+//   2. files in the repo, data/sounds.json "files": ["sounds/<id>-1.mp3", ...] (several = random variations)
+//   3. a placeholder made from the sound's "synth" recipe (3 slightly different variations)
+// Rules that keep crowds cheap and clean (the zombie waves can have thousands of sources):
+//   voice limit   at most mix.maxVoices one-shot sounds at once, and each sound at most its own maxVoices
+//   priority      a sound's score is priority x loudness where the listener is. When a limit is hit, the new sound
+//                 replaces the lowest scoring voice if it beats it; otherwise it is skipped
+//   cooldown      the same sound can't start again within its cooldown (seconds)
+//   variation     random pitch (pitchVar) and volume (volVar) per play, and a random pick of the variations
+//   fx            per sound: pitch (1 = as recorded), lowpass / highpass (Hz, 0 = off) and reverb (send 0..1 to one
+//                 shared reverb; mix.reverb is its level, mix.reverbSeconds its length)
+//   distance      positional sounds get quieter and duller (low-pass) with distance and are panned left/right from
+//                 where they are on screen. Past mix.maxDistance tiles they are skipped before any audio work
+//   loops         setLoop(id, volume, pan) keeps one looping voice per sound and fades it (horde beds, ambience)
+// The AudioContext starts on the first key press or click (browsers block audio before that).
+var WT_SOUNDS_KEY = 'wt-sounds-v1';
+
+/** The sound list: data/sounds.json with the editor's saved settings on top. */
+function WT_loadSounds() {
+  return WT_merge(WT_G.WT_SOUNDS_DEFAULT, WT_stored(WT_SOUNDS_KEY));
+}
+
+// ---------- IndexedDB: the designer's uploaded files, by sound id -> [{ name, type, data: ArrayBuffer }] ----------
+var WT_SND_DB = {
+  _db: null,
+  open() {
+    if (this._db) return this._db;
+    this._db = new Promise((ok, no) => {
+      if (typeof indexedDB === 'undefined') return no(new Error('no IndexedDB'));
+      const r = indexedDB.open('wt-sounds', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    return this._db;
+  },
+  _tx(mode, fn) {
+    return this.open().then(
+      db =>
+        new Promise((ok, no) => {
+          const t = db.transaction('files', mode),
+            st = t.objectStore('files'),
+            out = fn(st);
+          t.oncomplete = () => ok(out && 'result' in out ? out.result : undefined);
+          t.onerror = () => no(t.error);
+        })
+    );
+  },
+  /** @returns {Promise<Record<string, {name: string, type: string, data: ArrayBuffer}[]>>} */
+  all() {
+    return this.open()
+      .then(
+        db =>
+          new Promise((ok, no) => {
+            const out = {},
+              t = db.transaction('files', 'readonly'),
+              c = t.objectStore('files').openCursor();
+            c.onsuccess = () => {
+              const cur = c.result;
+              if (!cur) return;
+              out[String(cur.key)] = cur.value;
+              cur.continue();
+            };
+            t.oncomplete = () => ok(out);
+            t.onerror = () => no(t.error);
+          })
+      )
+      .catch(() => ({}));
+  },
+  put(id, files) {
+    return this._tx('readwrite', st => st.put(files, id));
+  },
+  del(id) {
+    return this._tx('readwrite', st => st.delete(id));
+  },
+  clear() {
+    return this._tx('readwrite', st => st.clear());
+  },
+};
+
+// ---------- placeholder synth ----------
+// recipe: { dur, layers: [{ wave: sine|square|saw|tri|noise, f: [start, end] Hz (noise: low-pass cutoff),
+//           hp: high-pass Hz, a: attack s, d: decay time constant s, gain, delay: s, am: [rate Hz, depth 0..1] }] }
+// Loops get their ends crossfaded so they repeat without a click.
+function WT_synth(recipe, rate, seed, loop) {
+  let s = seed * 9301 + 49297;
+  const rand = () => ((s = (s * 9301 + 49297) % 233280) / 233280) * 2 - 1;
+  const dur = recipe.dur || 0.3,
+    n = Math.max(1, Math.floor(dur * rate)),
+    out = new Float32Array(n),
+    detune = 1 + rand() * 0.06;
+  for (const L of recipe.layers || []) {
+    const f0 = (L.f ? L.f[0] : 440) * detune,
+      f1 = (L.f ? L.f[1] : f0) * detune,
+      a = Math.max(0.0005, L.a || 0.003),
+      d = Math.max(0.005, L.d || 0.1),
+      g = L.gain ?? 1,
+      start = Math.floor((L.delay || 0) * rate),
+      hpK = L.hp ? Math.exp((-2 * Math.PI * L.hp) / rate) : 0,
+      am = L.am;
+    let ph = 0,
+      lp = 0,
+      hpPrev = 0,
+      hpOut = 0;
+    for (let i = start; i < n; i++) {
+      const t = (i - start) / rate,
+        k = Math.min(1, t / Math.max(0.001, dur - (L.delay || 0))),
+        f = f0 * Math.pow(f1 / f0, k);
+      let v;
+      if (L.wave === 'noise') {
+        const c = 1 - Math.exp((-2 * Math.PI * Math.min(f, rate * 0.45)) / rate);
+        lp += c * (rand() - lp);
+        v = lp * 2.2;
+      } else {
+        ph += f / rate;
+        ph -= Math.floor(ph);
+        v =
+          L.wave === 'square'
+            ? ph < 0.5
+              ? 1
+              : -1
+            : L.wave === 'saw'
+              ? 2 * ph - 1
+              : L.wave === 'tri'
+                ? 1 - 4 * Math.abs(ph - 0.5)
+                : Math.sin(2 * Math.PI * ph);
+      }
+      if (hpK) {
+        hpOut = hpK * (hpOut + v - hpPrev);
+        hpPrev = v;
+        v = hpOut;
+      }
+      let env = t < a ? t / a : Math.exp(-(t - a) / d);
+      if (!loop && i > n - 200) env *= (n - i) / 200; // no click at the end
+      if (am) env *= 1 - am[1] * (0.5 + 0.5 * Math.sin(2 * Math.PI * am[0] * t));
+      out[i] += v * env * g;
+    }
+  }
+  if (loop) {
+    // crossfade the last half second into the start
+    const x = Math.min(Math.floor(rate * 0.5), Math.floor(n / 3));
+    for (let i = 0; i < x; i++) {
+      const w = i / x;
+      out[i] = out[i] * w + out[n - x + i] * (1 - w);
+    }
+    return out.slice(0, n - x);
+  }
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+  if (peak > 1) for (let i = 0; i < n; i++) out[i] /= peak;
+  return out;
+}
+
+// ---------- the manager ----------
+var WT_SND = {
+  defs: null, // the sound list (WT_loadSounds())
+  mix: null,
+  user: { master: 1, sfx: 1, ui: 1, ambience: 1 }, // the player's own volume settings (game settings screen)
+  ctx: null,
+  buses: null,
+  master: null,
+  buffers: {}, // id -> AudioBuffer[]
+  source: {}, // id -> 'file' | 'repo' | 'synth'
+  voices: [],
+  loops: {}, // id -> { src, gain, pan, vol }
+  last: {}, // id -> ctx time of the last play (cooldowns)
+  lx: 0,
+  ly: 0, // listener, in world tiles
+  stats: { played: 0, skipped: 0, stolen: 0, cooled: 0, far: 0 },
+  ready: false,
+  loading: null,
+
+  init(defs) {
+    this.defs = defs || WT_loadSounds();
+    this.mix = this.defs.mix;
+    if (typeof window === 'undefined') return;
+    const unlock = () => {
+      this.start();
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    };
+    addEventListener('pointerdown', unlock, true);
+    addEventListener('keydown', unlock, true);
+  },
+  /** Make the AudioContext and the audio. Called on the first user gesture. */
+  start() {
+    if (this.ctx || typeof AudioContext === 'undefined') return this.loading;
+    const ctx = (this.ctx = new AudioContext());
+    this.master = ctx.createGain();
+    this.master.connect(ctx.destination);
+    this.buses = {};
+    for (const b of ['sfx', 'ui', 'ambience']) {
+      this.buses[b] = ctx.createGain();
+      this.buses[b].connect(this.master);
+    }
+    this.makeReverb();
+    this.applyVolumes();
+    this.loading = this.reload();
+    return this.loading;
+  },
+  /** One shared reverb: a convolver with a made-up decaying noise impulse. */
+  makeReverb() {
+    const ctx = this.ctx,
+      secs = Math.max(0.1, this.mix.reverbSeconds || 1.6),
+      n = Math.floor(ctx.sampleRate * secs),
+      ir = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const ch = ir.getChannelData(c);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    }
+    if (!this.reverb) {
+      this.reverb = ctx.createConvolver();
+      this.reverbOut = ctx.createGain();
+      this.reverb.connect(this.reverbOut);
+      this.reverbOut.connect(this.master);
+    }
+    this.reverb.buffer = ir;
+    this.reverbSecs = secs;
+  },
+  /** The sound's own filters and reverb send: src -> highpass -> lowpass -> (input of the rest). Returns the last node. */
+  _fx(d, src, extraLowpass) {
+    const ctx = this.ctx;
+    let node = src;
+    if (d.highpass > 0) {
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = d.highpass;
+      node.connect(hp);
+      node = hp;
+    }
+    const lpf = Math.min(d.lowpass > 0 ? d.lowpass : 22000, extraLowpass || 22000);
+    if (lpf < 20000) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = lpf;
+      node.connect(lp);
+      node = lp;
+    }
+    return node;
+  },
+  _send(d, gain) {
+    if (d.reverb > 0 && this.reverb) {
+      const s = this.ctx.createGain();
+      s.gain.value = d.reverb;
+      gain.connect(s);
+      s.connect(this.reverb);
+    }
+  },
+  applyVolumes() {
+    if (!this.ctx) return;
+    const M = this.mix,
+      U = this.user;
+    this.master.gain.value = (M.master ?? 1) * (U.master ?? 1);
+    for (const b of Object.keys(this.buses)) this.buses[b].gain.value = (M[b] ?? 1) * (U[b] ?? 1);
+    if (this.reverbOut) this.reverbOut.gain.value = M.reverb ?? 1;
+    if (this.reverb && Math.abs((M.reverbSeconds || 1.6) - this.reverbSecs) > 0.01) this.makeReverb();
+  },
+  /** (Re)build every sound's buffers: uploaded files, then repo files, then synth placeholders. */
+  reload() {
+    if (!this.ctx) return Promise.resolve();
+    return WT_SND_DB.all().then(up => {
+      const jobs = [];
+      for (const [id, d] of Object.entries(this.defs.sounds)) {
+        const mine = up[id] && up[id].length ? up[id] : null;
+        if (mine) {
+          jobs.push(
+            this._decodeAll(
+              id,
+              mine.map(f => f.data.slice(0)),
+              'file'
+            )
+          );
+        } else if (d.files && d.files.length) {
+          jobs.push(
+            Promise.all(
+              d.files.map(f =>
+                fetch(f + '?v=' + (WT_G.WT_V || '')).then(r => {
+                  if (!r.ok) throw new Error(f + ': HTTP ' + r.status);
+                  return r.arrayBuffer();
+                })
+              )
+            )
+              .then(bufs => this._decodeAll(id, bufs, 'repo'))
+              .catch(err => {
+                console.warn('sound ' + id + ': ' + err.message + ', using the placeholder');
+                this.synthOne(id);
+              })
+          );
+        } else this.synthOne(id);
+      }
+      return Promise.all(jobs).then(() => {
+        this.ready = true;
+      });
+    });
+  },
+  _decodeAll(id, arrayBuffers, src) {
+    return Promise.all(arrayBuffers.map(b => this.ctx.decodeAudioData(b))).then(
+      list => {
+        this.buffers[id] = list;
+        this.source[id] = src;
+      },
+      err => {
+        console.warn('sound ' + id + ': could not decode (' + err + '), using the placeholder');
+        this.synthOne(id);
+      }
+    );
+  },
+  synthOne(id) {
+    const d = this.defs.sounds[id],
+      rate = this.ctx.sampleRate,
+      list = [];
+    const n = d.loop ? 1 : 3;
+    for (let v = 0; v < n; v++) {
+      const data = WT_synth(
+        d.synth || { dur: 0.1, layers: [{ wave: 'sine', f: [880, 880], d: 0.03 }] },
+        rate,
+        v + 1,
+        d.loop
+      );
+      const b = this.ctx.createBuffer(1, data.length, rate);
+      b.copyToChannel(data, 0);
+      list.push(b);
+    }
+    this.buffers[id] = list;
+    this.source[id] = 'synth';
+  },
+  setListener(x, y) {
+    this.lx = x;
+    this.ly = y;
+  },
+  /** Loudness 0..1 at the listener for a sound at x, y (tiles). */
+  atten(x, y) {
+    const M = this.mix,
+      d = Math.hypot(x - this.lx, y - this.ly),
+      ref = M.refDistance || 3,
+      far = M.maxDistance || 24;
+    if (d >= far) return 0;
+    const inv = d <= ref ? 1 : ref / d;
+    return inv * (1 - (d / far) ** 2);
+  },
+  /**
+   * Play a one-shot sound. x, y (tiles) make it positional; leave them out for UI and the player's own sounds.
+   * o.volume scales it, o.priority overrides its priority. Returns true when it plays.
+   */
+  play(id, x, y, o) {
+    const d = this.defs && this.defs.sounds[id];
+    if (!d || !this.ctx || this.ctx.state !== 'running') return false;
+    const ctx = this.ctx,
+      now = ctx.currentTime;
+    if (this.last[id] !== undefined && now - this.last[id] < (d.cooldown || 0)) {
+      this.stats.cooled++;
+      return false;
+    }
+    const pos = d.positional && x !== undefined;
+    const att = pos ? this.atten(x, y) : 1;
+    if (att <= 0.001) {
+      this.stats.far++;
+      return false;
+    }
+    const bufs = this.buffers[id];
+    if (!bufs || !bufs.length) return false;
+    const vol =
+      (d.volume ?? 1) * (o && o.volume !== undefined ? o.volume : 1) * (1 + (Math.random() * 2 - 1) * (d.volVar || 0));
+    const score = (o && o.priority !== undefined ? o.priority : (d.priority ?? 5)) * att * Math.max(0.05, vol);
+    // limits: this sound's own cap, then the global cap
+    this._prune(now);
+    let same = 0,
+      lowSame = null,
+      low = null;
+    for (const v of this.voices) {
+      if (v.id === id) {
+        same++;
+        if (!lowSame || v.score < lowSame.score) lowSame = v;
+      }
+      if (!low || v.score < low.score) low = v;
+    }
+    let victim = null;
+    if (same >= (d.maxVoices || 4)) victim = lowSame;
+    else if (this.voices.length >= (this.mix.maxVoices || 32)) victim = low;
+    if (victim) {
+      if (victim.score >= score) {
+        this.stats.skipped++;
+        return false;
+      }
+      this._stop(victim);
+      this.stats.stolen++;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
+    src.playbackRate.value = Math.max(0.05, (d.pitch || 1) * (1 + (Math.random() * 2 - 1) * (d.pitchVar || 0)));
+    const gain = ctx.createGain();
+    gain.gain.value = vol * att;
+    let node;
+    if (pos) {
+      // farther = duller, and panned to where it is on screen
+      const dd = Math.hypot(x - this.lx, y - this.ly),
+        k = Math.min(1, dd / (this.mix.maxDistance || 24));
+      node = this._fx(d, src, 600 + 17000 * (1 - k) ** 2);
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = this.panOf(x, y);
+      node.connect(pan);
+      node = pan;
+    } else node = this._fx(d, src, 0);
+    node.connect(gain);
+    gain.connect(this.buses[d.bus] || this.buses.sfx);
+    this._send(d, gain);
+    const v = { id, src, gain, score, end: now + src.buffer.duration / src.playbackRate.value };
+    src.onended = () => {
+      const i = this.voices.indexOf(v);
+      if (i >= 0) this.voices.splice(i, 1);
+    };
+    src.start();
+    this.voices.push(v);
+    this.last[id] = now;
+    this.stats.played++;
+    return true;
+  },
+  /** Left/right from where the point is on the isometric screen, relative to the listener. */
+  panOf(x, y) {
+    const sx = (x - this.lx - (y - this.ly)) * 0.7071;
+    return Math.max(-0.85, Math.min(0.85, sx / 9));
+  },
+  _prune(now) {
+    for (let i = this.voices.length - 1; i >= 0; i--) if (this.voices[i].end < now) this.voices.splice(i, 1);
+  },
+  _stop(v) {
+    const t = this.ctx.currentTime,
+      f = this.mix.stealFade || 0.04;
+    v.gain.gain.setTargetAtTime(0, t, f / 3);
+    try {
+      v.src.stop(t + f);
+    } catch (e) {}
+    const i = this.voices.indexOf(v);
+    if (i >= 0) this.voices.splice(i, 1);
+  },
+  /** A looping sound at volume vol (0 fades it out and stops it) and pan -1..1. Call it every frame or so. */
+  setLoop(id, vol, pan) {
+    const d = this.defs && this.defs.sounds[id];
+    if (!d || !this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    let L = this.loops[id];
+    if (vol <= 0.001) {
+      if (L && !L.dying) {
+        L.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        L.dying = true;
+        L.src.stop(ctx.currentTime + 1.5);
+        L.src.onended = () => {
+          if (this.loops[id] === L) delete this.loops[id];
+        };
+      }
+      return;
+    }
+    if (L && L.dying) {
+      L.src.onended = null;
+      delete this.loops[id];
+      L = null;
+    }
+    if (!L) {
+      const bufs = this.buffers[id];
+      if (!bufs || !bufs.length) return;
+      const src = ctx.createBufferSource();
+      src.buffer = bufs[0];
+      src.loop = true;
+      src.playbackRate.value = d.pitch || 1;
+      const p = ctx.createStereoPanner(),
+        g = ctx.createGain();
+      g.gain.value = 0;
+      this._fx(d, src, 0).connect(p);
+      p.connect(g);
+      g.connect(this.buses[d.bus] || this.buses.ambience);
+      this._send(d, g);
+      src.start(0, Math.random() * bufs[0].duration);
+      L = this.loops[id] = { src, gain: g, pan: p, dying: false };
+    }
+    L.gain.gain.setTargetAtTime(vol * (d.volume ?? 1), ctx.currentTime, 0.3);
+    L.pan.pan.setTargetAtTime(pan || 0, ctx.currentTime, 0.3);
+  },
+  /** Fade out every loop (leaving the game, changing floors). */
+  stopLoops() {
+    for (const id of Object.keys(this.loops)) this.setLoop(id, 0);
+  },
+  summary() {
+    const loops = Object.keys(this.loops).filter(k => !this.loops[k].dying);
+    return Object.assign(
+      { loopIds: loops },
+      {
+        voices: this.voices.length,
+        loops: Object.keys(this.loops).length,
+        ready: this.ready,
+        running: !!this.ctx && this.ctx.state === 'running',
+      },
+      this.stats
+    );
+  },
+};
+
+/** Checks the sound list (data/sounds.json plus overrides). Same problem format as WT_check. */
+function WT_checkSounds(S) {
+  const out = [];
+  if (!S || !S.mix || !S.sounds) return [{ level: 'error', path: 'sounds', msg: 'needs mix and sounds' }];
+  for (const [k, v] of Object.entries(S.mix))
+    if (typeof v !== 'number' || !isFinite(v) || v < 0)
+      out.push({ level: 'error', path: 'sounds.mix.' + k, msg: 'should be a number of 0 or more' });
+  const nums = {
+    pitch: [0.25, 4],
+    lowpass: [0, 20000],
+    highpass: [0, 20000],
+    reverb: [0, 1],
+    volume: [0, 2],
+    pitchVar: [0, 0.9],
+    volVar: [0, 1],
+    maxVoices: [1, 64],
+    cooldown: [0, 10],
+    priority: [0, 100],
+  };
+  for (const [id, d] of Object.entries(S.sounds)) {
+    const p = 'sounds.' + id;
+    if (!/^[a-z0-9_]+$/.test(id))
+      out.push({ level: 'error', path: p, msg: 'ids are lower case letters, digits and _' });
+    for (const [k, [lo, hi]] of Object.entries(nums)) {
+      const v = d[k];
+      if (typeof v !== 'number' || !isFinite(v))
+        out.push({ level: 'error', path: p + '.' + k, msg: 'should be a number' });
+      else if (v < lo || v > hi)
+        out.push({ level: 'warn', path: p + '.' + k, msg: v + ' is outside ' + lo + '..' + hi });
+    }
+    if (!['sfx', 'ui', 'ambience'].includes(d.bus))
+      out.push({ level: 'error', path: p + '.bus', msg: 'should be sfx, ui or ambience' });
+    if (!Array.isArray(d.files)) out.push({ level: 'error', path: p + '.files', msg: 'should be a list' });
+    else
+      for (const f of d.files)
+        if (typeof f !== 'string' || !/^sounds\/[\w.-]+\.(wav|mp3|ogg)$/i.test(f))
+          out.push({
+            level: 'error',
+            path: p + '.files',
+            msg: JSON.stringify(f) + ' should be sounds/<name>.wav, .mp3 or .ogg',
+          });
+    if (!d.synth || !Array.isArray(d.synth.layers))
+      out.push({ level: 'warn', path: p + '.synth', msg: 'has no placeholder recipe' });
+  }
+  return out;
+}
+
+globalThis.WT_checkSounds = WT_checkSounds;
+globalThis.WT_synth = WT_synth;

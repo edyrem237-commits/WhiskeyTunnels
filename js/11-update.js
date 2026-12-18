@@ -140,6 +140,7 @@ function updateZombie(e, dt) {
     e.ky *= Math.pow(0.02, dt);
   }
   if (e.hp <= 0) return;
+  idleSound(e, dt);
   if (e.anim) {
     e.anim.t += dt;
     if (e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null;
@@ -187,6 +188,7 @@ function updateZombie(e, dt) {
     e.t = b.windup;
     e.face = a;
     e.dir = DIRS[ri(0, 3)];
+    sfx('zombie_attack', e);
     return;
   }
   // a fortification in the way: on the next tile of the path, or stuck against one
@@ -223,6 +225,7 @@ function updateZombie(e, dt) {
         e.t = b.windup;
         e.face = Math.atan2(bf.y - e.y, bf.x - e.x);
         e.dir = DIRS[ri(0, 3)];
+        sfx('zombie_attack', e, { priority: 3 });
         return;
       }
     }
@@ -263,6 +266,7 @@ function updateBallista(f, dt) {
     sp = f.d.boltSpeed;
   f.aim = a;
   f.cd = f.d.reload;
+  sfx('ballista', f);
   projs.push({
     x: f.x + Math.cos(a) * 0.5,
     y: f.y + Math.sin(a) * 0.5,
@@ -308,6 +312,7 @@ function beginWave() {
   wphase = 'fight';
   spawnAcc = 0;
   banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
+  sfx('wave_start');
 }
 function clearWave() {
   const w = WV.rewardWood + WV.rewardWoodPerWave * wave,
@@ -323,6 +328,7 @@ function clearWave() {
     } catch (e) {}
   }
   wphase = 'build';
+  sfx('wave_clear');
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
   banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f3c76a');
 }
@@ -363,6 +369,7 @@ function updateEnemy(e, dt) {
   e.target = tgt;
   if (!e.aggro && vis[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
   if (!e.aggro) return;
+  idleSound(e, dt);
   e.t -= dt;
   if (e.st === 'stun') {
     if (e.t <= 0 && e.stunT <= 0) e.st = 'chase';
@@ -382,6 +389,7 @@ function updateEnemy(e, dt) {
     }
   if (e.st === 'wind') {
     if (e.t <= 0) {
+      if (b.ranged) sfx(b.bolt === 'arrow' || !b.bolt ? 'arrow_shot' : 'mage_bolt', e);
       if (b.ranged)
         projs.push({
           x: e.x,
@@ -423,6 +431,7 @@ function updateEnemy(e, dt) {
       e.t = b.windup;
       e.face = a;
       e.dir = DIRS[ri(0, 3)];
+      sfx('enemy_windup', e);
       e.anim = {
         set: 'enemy',
         dir: e.dir,
@@ -464,6 +473,7 @@ function nearHash(all, x, y) {
   return out;
 }
 function update(dt) {
+  audioFrame(dt);
   if (state !== 'play' || settingsOpen()) return;
   time += dt;
   bannerT -= dt;
@@ -615,6 +625,7 @@ function update(dt) {
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
   if (!W && (tt === 4 || tt === 5)) {
     depth++;
+    sfx('descend');
     enterFloor();
   }
 }

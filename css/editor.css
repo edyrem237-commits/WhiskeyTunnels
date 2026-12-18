@@ -387,3 +387,37 @@ pre {
 #problems.warned {
   border-color: #f3c76a;
 }
+
+.snd {
+  border-bottom: 2px solid #3a3631;
+}
+.sndHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px 4px;
+}
+.sndHead b {
+  color: #e9e4d4;
+}
+.sndHead small {
+  color: #8c8578;
+  margin-right: auto;
+}
+.snd .tag {
+  display: block;
+  margin: 0 10px 6px;
+  font-size: 12px;
+  color: #8c8578;
+}
+.snd .tag.mine {
+  color: #7ee07e;
+}
+.snd .tag.repo {
+  color: #7fe3ff;
+}
+#sndStatus {
+  min-height: 1.4em;
+  color: #f3c76a;
+}
