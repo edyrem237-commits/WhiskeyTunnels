@@ -41,6 +41,16 @@ input:focus{outline:none;border-color:#f3c76a}
 .card small{color:#8c8578}
 pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
 .note{color:#8c8578;margin:0 0 12px}
+.note b{color:#f3c76a}
+.mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.mbar select{font:inherit;background:#1b1a17;color:#e9e4d4;border:2px solid #4a453e;padding:6px;min-height:40px}
+.mbar input{width:70px}
+#palette{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+#palette button{min-height:32px;padding:4px 8px;font-size:12px;text-transform:none;letter-spacing:0;box-shadow:2px 2px 0 #000;gap:6px}
+#palette button i{display:inline-block;width:16px;height:16px;border:1px solid #000;font-style:normal;font-size:11px;line-height:14px;text-align:center;color:#000;font-weight:bold}
+#palette button.on{background:#f3c76a;outline:3px solid #000}
+#mapWrap{overflow:auto;max-height:75vh;border:2px solid #3a3631;background:#000}
+#mapCv{display:block;cursor:crosshair}
 </style>
 </head>
 <body>
@@ -53,13 +63,34 @@ pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
   <button class="warn" id="reset">Reset all</button>
   <span id="status">Saved</span>
 </header>
-<nav><button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button><button data-tab="json">Raw data</button></nav>
+<nav><button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button><button data-tab="maps">Maps</button><button data-tab="json">Raw data</button></nav>
 <main>
   <div id="stats"><p class="note">Edits save in this browser only. Press Save, then Play to try them. Export the JSON to keep or share a set of values. Changed values are marked *. Class names and descriptions come from your Game Notes; every number and kit toggle is a placeholder for you to set.</p><div id="forms"></div></div>
   <div id="assets" hidden><section><h2>Classes (placeholder shapes)</h2><div class="assets" id="classCards"></div></section><section><h2>Containers (grid size)</h2><div class="assets" id="propCards"></div></section><section><h2>Items (grid size)</h2><div class="assets" id="itemCards"></div></section><section><h2>Enemies</h2><div class="assets" id="enemyCards"></div></section><section><h2>Fortifications (wood / iron)</h2><div class="assets" id="buildCards"></div></section><section><h2>Glyphs</h2><div class="assets" id="glyphCards"></div></section></div>
+  <div id="maps" hidden>
+    <p class="note">Lay out the zombie waves map and the dungeon floors here. The game builds them from these maps; they are no longer random. Paint with the left mouse button, erase with the right. Paint <b>? Claude finishes</b> over any part you want me to fill in, then press <b>Export map</b> and upload the file in the project chat (or press Copy and paste it). floorN is dungeon floor N; deeper floors reuse the deepest one. Containers get random loot from the loot table.</p>
+    <div class="mbar">
+      <select id="mapSel"></select>
+      <button id="mapNew">New floor</button>
+      <button class="warn" id="mapDel">Delete floor</button>
+      <span>W <input id="mapW" type="number" min="8" max="200"></span><span>H <input id="mapH" type="number" min="8" max="200"></span><button id="mapSize">Resize</button>
+      <span>Brush <select id="brush"><option>1</option><option>3</option><option>5</option></select></span>
+    </div>
+    <div class="mbar">
+      <button class="go" id="mapSave">Save maps</button>
+      <button id="mapExport">Export map</button>
+      <button id="mapCopy">Copy</button>
+      <label class="btn">Import map<input type="file" id="mapImport" accept=".json,application/json" hidden></label>
+      <button class="warn" id="mapReset">Reset maps</button>
+      <span id="mapStatus"></span>
+    </div>
+    <div id="palette"></div>
+    <div id="mapWrap"><canvas id="mapCv"></canvas></div>
+  </div>
   <div id="json" hidden><section><h2>Current data</h2><pre id="raw"></pre></section></div>
 </main>
-<script src="data.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="maps.js?v=1"></script>
 <script>
 const DEF = WT_DEFAULTS;
 let data = WT_load();
@@ -136,7 +167,7 @@ function refresh(){
   cards($('propCards'), Object.entries(data.props).map(([k, p]) => [p.name, `id ${k} · grid ${p.w}x${p.h} · ${p.lootRolls} loot rolls`, cv => { const [c, w, h] = prep(cv); block(c, w / 2, h - 34, 34, k === 'barrel' ? 44 : k === 'crate' ? 36 : 24, p.color); }]));
   cards($('itemCards'), Object.entries(data.items).map(([k, it]) => [it.name, `id ${k} · ${it.type} · grid ${it.w}x${it.h}` + (it.damage ? ` · dmg ${it.damage}` : '') + (it.heal ? ` · heals ${it.heal}` : '') + (it.armor ? ` · armour ${it.armor}` : ''), cv => { const [c, w, h] = prep(cv); const S = Math.min(16, 100 / Math.max(it.w, it.h)); const x0 = w / 2 - it.w * S / 2, y0 = h / 2 - it.h * S / 2; c.fillStyle = shade(it.color, .45); c.fillRect(x0, y0, it.w * S, it.h * S); c.strokeStyle = it.color; c.lineWidth = 2; c.strokeRect(x0, y0, it.w * S, it.h * S); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; for (let i = 1; i < it.w; i++) { c.beginPath(); c.moveTo(x0 + i * S, y0); c.lineTo(x0 + i * S, y0 + it.h * S); c.stroke(); } for (let j = 1; j < it.h; j++) { c.beginPath(); c.moveTo(x0, y0 + j * S); c.lineTo(x0 + it.w * S, y0 + j * S); c.stroke(); } }]));
   cards($('enemyCards'), Object.entries(data.enemies).map(([k, e]) => [e.name, `id ${k} · hp ${e.hp} · dmg ${e.damage} · reach ${e.reach}` + (e.undead ? ' · undead' : ''), cv => drawEnemy(cv, e)]));
-  cards($('buildCards'), ['barricade', 'door', 'wall'].flatMap(k => { const d = data.build[k]; return ['wood', 'iron'].map(m => [d.name + ' (' + m + ')', `id ${k} · ${d.length}x${d.thickness} tiles · cost ${d[m + 'Cost']} ${m} · hp ${d[m + 'Hp']}` + (d.blocksParty ? '' : ' · party walks through') + (d.blocksShots ? ' · stops shots' : ''), cv => { const [c, w, h] = prep(cv); block(c, w / 2, h - 30, 18 + d.length * 26, d.height * 1.4, m === 'iron' ? '#8fa3b8' : '#8a6a3a'); }]); }));
+  cards($('buildCards'), ['barricade', 'door', 'wall'].flatMap(k => { const d = data.build[k]; return ['wood', 'iron'].map(m => [d.name + ' (' + m + ')', `id ${k} · ${d.length}x${d.thickness} tiles · cost ${d[m + 'Cost']} ${m} · hp ${d[m + 'Hp']}` + (d.blocksParty ? '' : ' · party walks through') + (d.blocksShots ? ' · stops shots' : ''), cv => { const [c, w, h] = prep(cv); block(c, w / 2, h - 30, 18 + d.length * 26, d.height * 1.4, m === 'iron' ? '#8fa3b8' : '#8a6a3a'); }]); }).concat([(d => [d.name, `id ballista · cost ${d.woodCost} wood, ${d.ironCost} iron, ${d.manaCost} party mana · hp ${d.hp} · range ${d.range} · dmg ${d.damage} every ${d.reload}s · pierces ${d.pierce}`, cv => { const [c, w, h] = prep(cv); block(c, w / 2, h - 30, 40, 14, '#5e5850'); block(c, w / 2, h - 44, 6, 20, '#8fa3b8'); c.strokeStyle = d.color; c.lineWidth = 4; c.beginPath(); c.moveTo(w / 2 - 36, h - 80); c.lineTo(w / 2 + 6, h - 66); c.lineTo(w / 2 - 36, h - 52); c.stroke(); c.strokeStyle = '#7a5530'; c.beginPath(); c.moveTo(w / 2 - 30, h - 66); c.lineTo(w / 2 + 34, h - 66); c.stroke(); }])(data.build.ballista)]));
   cards($('glyphCards'), [['Light', 'Closed shape, hold G and draw', cv => drawGlyph(cv, 'Light')], ['Dark', 'Open stroke, hold G and draw', cv => drawGlyph(cv, 'Dark')], ['Burst', 'F, then click points 1-5 in rhythm', cv => drawGlyph(cv, 'Burst')]]);
 }
 $('save').onclick = () => { localStorage.setItem(WT_KEY, JSON.stringify(data)); setDirty(false); };
@@ -144,8 +175,75 @@ $('play').onclick = e => { if ($('status').className === 'dirty' && !confirm('Pl
 $('reset').onclick = () => { if (!confirm('Reset every value to the defaults?')) return; localStorage.removeItem(WT_KEY); data = WT_load(); build(); setDirty(false); };
 $('export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); a.download = 'whiskeytunnels-data.json'; a.click(); };
 $('import').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { data = WT_merge(DEF, JSON.parse(await f.text())); build(); setDirty(true); } catch (err) { alert('That file is not valid JSON.'); } e.target.value = ''; };
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); for (const t of ['stats', 'assets', 'json']) $(t).hidden = t !== b.dataset.tab; refresh(); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); for (const t of ['stats', 'assets', 'maps', 'json']) $(t).hidden = t !== b.dataset.tab; refresh(); if (b.dataset.tab === 'maps') drawMap(); });
 build();
+
+// ---------- maps ----------
+let maps = WT_loadMaps(), curMap = 'waves', paintCh = 'T', mapDirty = false, painting = 0;
+const TILECOL = { '.': '#2f3a26', '#': '#5e5850', 'T': '#3f5a2c', ',': '#2b2825', '=': '#5a554d', 'K': '#8a8378', '>': '#f3c76a', '?': '#4a4128', '@': '#f3c76a', 'C': '#7a5530', 'c': '#8a6a3a', 'b': '#5b4128', 'Z': '#7f9a6a' };
+const enemyCol = ch => { const id = WT_LEGEND[ch]; return data.enemies[id] ? data.enemies[id].color : null; };
+const baseCh = m => m.kind === 'waves' ? '.' : '#';
+function mapStatus(d){ mapDirty = d; $('mapStatus').textContent = d ? 'Unsaved map changes' : 'Maps saved'; $('mapStatus').style.color = d ? '#f3c76a' : '#8c8578'; }
+function mapList(){
+  const sel = $('mapSel'); sel.innerHTML = '';
+  const keys = Object.keys(maps).sort((a, b) => a === 'waves' ? -1 : b === 'waves' ? 1 : (parseInt(a.slice(5)) || 0) - (parseInt(b.slice(5)) || 0));
+  for (const k of keys) { const o = document.createElement('option'); o.value = k; o.textContent = k === 'waves' ? 'Zombie waves map' : 'Dungeon ' + k.replace('floor', 'floor '); sel.append(o); }
+  if (!maps[curMap]) curMap = keys[0]; sel.value = curMap;
+  const m = maps[curMap]; $('mapW').value = Math.max(...m.rows.map(r => r.length)); $('mapH').value = m.rows.length;
+  $('mapDel').disabled = curMap === 'waves';
+}
+function palette(){
+  const p = $('palette'); p.innerHTML = '';
+  for (const [ch, name] of Object.entries(WT_LEGEND)) {
+    if (maps[curMap].kind === 'waves' ? ch === '>' : ch === 'Z') continue;
+    const b = document.createElement('button'); b.className = ch === paintCh ? 'on' : '';
+    const sw = document.createElement('i'); sw.style.background = TILECOL[ch] || enemyCol(ch) || '#e9e4d4'; sw.textContent = ch;
+    b.append(sw, document.createTextNode(name.replace(/_/g, ' '))); b.onclick = () => { paintCh = ch; palette(); }; p.append(b);
+  }
+}
+function cellSize(m){ const W = Math.max(...m.rows.map(r => r.length)); return Math.max(9, Math.min(22, Math.floor(1060 / W))); }
+function drawMap(){
+  if ($('maps').hidden) return;
+  mapList(); palette();
+  const m = maps[curMap], cv = $('mapCv'), c = cv.getContext('2d'), S = cellSize(m), H = m.rows.length, W = Math.max(...m.rows.map(r => r.length));
+  cv.width = W * S; cv.height = H * S;
+  c.font = 'bold ' + Math.floor(S * .75) + 'px "Courier New",monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ch = m.rows[y][x] || baseCh(m), ec = enemyCol(ch), obj = !TILECOL[ch] || '@CcbZ'.includes(ch);
+    c.fillStyle = obj ? TILECOL[m.kind === 'waves' ? '.' : ','] : TILECOL[ch]; c.fillRect(x * S, y * S, S, S);
+    if (ch === '?') { c.strokeStyle = '#f3c76a'; c.beginPath(); c.moveTo(x * S, y * S + S); c.lineTo(x * S + S, y * S); c.stroke(); }
+    if (obj) { c.fillStyle = ec || TILECOL[ch] || '#e9e4d4'; c.fillRect(x * S + 2, y * S + 2, S - 4, S - 4); c.fillStyle = '#000'; c.fillText(ch, x * S + S / 2, y * S + S / 2 + 1); }
+    if (ch === '>') { c.fillStyle = '#000'; c.fillText('>', x * S + S / 2, y * S + S / 2 + 1); }
+  }
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); for (let x = 0; x <= W; x++) { c.moveTo(x * S + .5, 0); c.lineTo(x * S + .5, H * S); } for (let y = 0; y <= H; y++) { c.moveTo(0, y * S + .5); c.lineTo(W * S, y * S + .5); } c.stroke();
+}
+function setCell(m, x, y, ch){ if (y < 0 || y >= m.rows.length || x < 0) return; const r = m.rows[y].padEnd(x + 1, baseCh(m)); m.rows[y] = r.slice(0, x) + ch + r.slice(x + 1); }
+function paintAt(e){
+  const m = maps[curMap], S = cellSize(m), r = $('mapCv').getBoundingClientRect();
+  const cx = Math.floor((e.clientX - r.left) / S), cy = Math.floor((e.clientY - r.top) / S), W = Math.max(...m.rows.map(r => r.length));
+  if (cx < 0 || cy < 0 || cx >= W || cy >= m.rows.length) return;
+  const ch = painting === 2 ? baseCh(m) : paintCh, b = ch === '@' ? 1 : +$('brush').value, h = b >> 1;
+  if (ch === '@') m.rows = m.rows.map(row => row.replace(/@/g, m.kind === 'waves' ? '.' : ',')); // one party start
+  for (let y = cy - h; y <= cy + h; y++) for (let x = cx - h; x <= cx + h; x++) if (x < W) setCell(m, x, y, ch);
+  mapStatus(true); drawMap();
+}
+$('mapCv').addEventListener('mousedown', e => { painting = e.button === 2 ? 2 : 1; paintAt(e); });
+$('mapCv').addEventListener('mousemove', e => { if (painting) paintAt(e); });
+addEventListener('mouseup', () => painting = 0);
+$('mapCv').addEventListener('contextmenu', e => e.preventDefault());
+$('mapSel').onchange = () => { curMap = $('mapSel').value; drawMap(); };
+$('mapNew').onclick = () => { let n = 1; while (maps['floor' + n]) n++; const W = 40, H = 32, rows = []; for (let y = 0; y < H; y++) rows.push(y > 0 && y < H - 1 ? '#' + ','.repeat(W - 2) + '#' : '#'.repeat(W)); rows[2] = '#,@' + ','.repeat(W - 4) + '#'; rows[H - 3] = '#' + ','.repeat(W - 4) + '>,#'; maps['floor' + n] = { name: 'Floor ' + n, kind: 'dungeon', rows }; curMap = 'floor' + n; mapStatus(true); drawMap(); };
+$('mapDel').onclick = () => { if (curMap === 'waves' || !confirm('Delete ' + curMap + '?')) return; delete maps[curMap]; curMap = 'waves'; mapStatus(true); drawMap(); };
+$('mapSize').onclick = () => { const m = maps[curMap], W = clampN(+$('mapW').value), H = clampN(+$('mapH').value), b = baseCh(m); m.rows = Array.from({ length: H }, (_, y) => (m.rows[y] || '').padEnd(W, b).slice(0, W)); mapStatus(true); drawMap(); };
+const clampN = v => Math.max(8, Math.min(200, Math.round(v) || 8));
+$('mapSave').onclick = () => { localStorage.setItem(WT_MAPS_KEY, JSON.stringify(maps)); mapStatus(false); };
+const mapJSON = () => JSON.stringify(Object.assign({ id: curMap }, maps[curMap]), null, 1);
+$('mapExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([mapJSON()], { type: 'application/json' })); a.download = 'whiskeytunnels-map-' + curMap + '.json'; a.click(); };
+$('mapCopy').onclick = async () => { try { await navigator.clipboard.writeText(mapJSON()); $('mapStatus').textContent = 'Copied ' + curMap; } catch (e) { alert('Copy failed. Use Export map instead.'); } };
+$('mapImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const m = JSON.parse(await f.text()); if (!Array.isArray(m.rows)) throw 0; const id = m.id || curMap; delete m.id; m.kind = m.kind || (id === 'waves' ? 'waves' : 'dungeon'); maps[id] = m; curMap = id; mapStatus(true); drawMap(); } catch (err) { alert('That file is not a map.'); } e.target.value = ''; };
+$('mapReset').onclick = () => { if (!confirm('Put every map back to the defaults?')) return; localStorage.removeItem(WT_MAPS_KEY); maps = WT_loadMaps(); curMap = 'waves'; mapStatus(false); drawMap(); };
+$('save').addEventListener('click', () => { localStorage.setItem(WT_MAPS_KEY, JSON.stringify(maps)); mapStatus(false); });
+mapStatus(false);
 </script>
 </body>
 </html>

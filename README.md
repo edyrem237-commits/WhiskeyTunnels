@@ -18,3 +18,9 @@ Pick **Zombie waves** in the menu. Waves grow each round (first wave x growth^n,
 - Wave rewards give wood and iron. **N** starts the next wave early.
 
 Dungeon floors now also spawn Skeletons, Skeleton Archers and Skeleton Mages. All numbers are in data.js and the editor.
+
+## Magical ballista and authored maps (demo v8)
+
+- Build mode piece **4: Ballista** costs wood, iron and party mana. It turns to the nearest enemy in range and fires piercing bolts by itself.
+- The zombie waves map and the dungeon floors are no longer random. They come from `maps.js` (one character per tile, legend at the top of the file).
+- `editor.html` has a **Maps** tab: paint tiles, containers, enemies, zombie spawn points and the party start. Paint **? Claude finishes** over areas to hand off, then **Export map** and send the file.

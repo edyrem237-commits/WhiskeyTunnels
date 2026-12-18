@@ -58,7 +58,7 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <tr><td>R</td><td>Clerical: heal the party around you and harm nearby undead. Mana</td></tr>
 <tr><td>I</td><td>Pack: grid inventory. Click to pick up and place, R to rotate, right click to use or equip</td></tr>
 <tr><td>B / V</td><td>Use a bandage / health potion</td></tr>
-<tr><td>Z</td><td>Build mode: 1 barricade, 2 door, 3 wall. T wood or iron (iron is stronger). X grid or free placement. R rotate. Click to place, right click to take down (half back)</td></tr>
+<tr><td>Z</td><td>Build mode: 1 barricade, 2 door, 3 wall, 4 magical ballista (wood, iron and party mana; shoots enemies in range by itself). T wood or iron (iron is stronger). X grid or free placement. R rotate. Click to place, right click to take down (half back)</td></tr>
 <tr><td>Swing at a tree</td><td>Cut it for wood and seeds. Cut trees never grow back</td></tr>
 <tr><td>P</td><td>Plant a seed in front of you. It grows into a tree after one wave (or after a while outside the waves)</td></tr>
 <tr><td>N</td><td>Zombie waves: start the next wave now</td></tr>
@@ -67,11 +67,14 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 </table>
 <div class="row"><button class="on" id="go">Enter the forest</button><a class="btn" href="editor.html">Open editor</a></div>
 </div></div>
-<script src="data.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="maps.js?v=1"></script>
 <script>
 {
 const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors, WV = D.waves, RS = D.resources, BU = D.build;
-const PIECES = ['barricade', 'door', 'wall'];
+const PIECES = ['barricade', 'door', 'wall', 'ballista'];
+const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from maps.js / the editor
+let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
 const CT = Object.assign({ turnDegreesPerSecond: 140 }, D.controls); // fallback keeps the game running if an older data.js is cached
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -89,7 +92,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const DIRS = ['left', 'right', 'over', 'thrust'];
 const DIRSYM = { left: '<', right: '>', over: '^', thrust: 'v' };
 const ELEMS = ['water', 'air', 'fire', 'earth'];
-const ELCOL = { water: '#4ba8e1', air: '#cfd6de', fire: '#ff8a3d', earth: '#a0723c', light: '#fff6c0', dark: '#e14b4b' };
+const ELCOL = { ballista: '#7fe3ff', water: '#4ba8e1', air: '#cfd6de', fire: '#ff8a3d', earth: '#a0723c', light: '#fff6c0', dark: '#e14b4b' };
 
 // ---------- state ----------
 let MW, MH, map, seen, vis, flowE, flowP, party, ents, projs, fx, texts, depth, ctrl, form, elem, burst, drawing, glyphPath, state, flowT, camX, camY, time, best = 0;
@@ -225,6 +228,7 @@ function buildSurface(){
 }
 
 function buildDungeon(){
+  const fm = floorMap(depth); if (fm) { buildFromMap(fm); return; }
   newMap(52, 52, 1);
   const rooms = [];
   for (let tries = 0; tries < 300 && rooms.length < 12; tries++) {
@@ -273,7 +277,31 @@ function pickEnemy(){
   return mix[0][0];
 }
 // zombie waves map: open field with trees around a clearing
+// Build a level from an authored map (one character per tile, see WT_LEGEND in maps.js)
+const MAPT = { '.': 0, '#': 1, 'T': 2, ',': 3, '=': 9, 'K': 7, '>': 5, '?': 15 };
+const MAPE = { g: 'grunt', u: 'undead', B: 'brute', a: 'archer', s: 'skeleton', S: 'skeleton_archer', m: 'skeleton_mage', z: 'zombie' };
+const MAPP = { C: 'chest', c: 'crate', b: 'barrel' };
+function buildFromMap(m){
+  const H = m.rows.length, W = Math.max(...m.rows.map(r => r.length)), base = m.kind === 'waves' ? 0 : 3;
+  newMap(W, H, base);
+  let start = null; const foes = []; zSpawns = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ch = m.rows[y][x] || '#', i = y * W + x;
+    if (ch in MAPT) { map[i] = MAPT[ch]; continue; }
+    map[i] = base;
+    if (ch === '@') start = [x, y];
+    else if (ch === 'Z') zSpawns.push([x, y]);
+    else if (MAPP[ch]) addProp(MAPP[ch], x, y);
+    else if (MAPE[ch]) foes.push([MAPE[ch], x, y]);
+  }
+  if (!start) start = [W >> 1, H >> 1];
+  placeParty(start[0], start[1]);
+  for (const [t, x, y] of foes) spawnEnemy(t, x + .5, y + .5);
+}
+// dungeon floor N comes from map floorN; deeper floors reuse the deepest map
+function floorMap(d){ let best = null; for (let k = 1; k <= d; k++) if (MAPS['floor' + k]) best = MAPS['floor' + k]; return best || Object.keys(MAPS).filter(k => k.startsWith('floor')).map(k => MAPS[k])[0] || null; }
 function buildWaves(){
+  if (MAPS.waves) { buildFromMap(MAPS.waves); vis.fill(1); seen.fill(1); wave = 0; wphase = 'build'; wT = WV.intermission; toSpawn = 0; waveTotal = 0; spawnAcc = 0; return; }
   const S = WV.mapSize; newMap(S, S, 0);
   const c = S / 2;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.hypot(x - c, y - c) > WV.clearRadius && rnd() < WV.treeDensity) map[y * S + x] = 2;
@@ -332,8 +360,14 @@ function blocked(o, x, y){
 // Each piece is rasterised onto the tiles it touches (fortCells) so collision and pathing only look at nearby pieces.
 function makeFort(kind, mat, x, y, a){
   const d = BU[kind];
-  return { kind, mat, d, x, y, a, ca: Math.cos(a), sa: Math.sin(a), len: d.length, th: d.thickness, hp: d[mat + 'Hp'], maxhp: d[mat + 'Hp'], cells: [] };
+  const hp = d.manaCost ? d.hp : d[mat + 'Hp'];
+  return { kind, mat: d.manaCost ? 'iron' : mat, d, x, y, a, ca: Math.cos(a), sa: Math.sin(a), len: d.length, th: d.thickness, hp, maxhp: hp, cells: [], cd: 0, aim: a };
 }
+// what a piece costs. A ballista takes wood, iron and the party's mana; other pieces take one material
+function costOf(f){ return f.d.manaCost ? { wood: f.d.woodCost, iron: f.d.ironCost, mana: f.d.manaCost } : { [f.mat]: f.d[f.mat + 'Cost'] }; }
+const partyMana = () => party.reduce((a, m) => a + m.mana, 0);
+function spendMana(n){ for (const m of party.slice().sort((a, b) => b.mana - a.mana)) { const k = Math.min(m.mana, n); m.mana -= k; n -= k; if (n <= 0) break; } }
+const costText = c => Object.entries(c).map(([k, v]) => v + ' ' + k).join(' ');
 function fortLocal(f, px, py){ const dx = px - f.x, dy = py - f.y; return [dx * f.ca + dy * f.sa, -dx * f.sa + dy * f.ca]; }
 function inFort(f, px, py){ const [u, v] = fortLocal(f, px, py); return Math.abs(u) <= f.len / 2 && Math.abs(v) <= f.th / 2; }
 function fortPen(f, px, py, r){ // how far a circle sinks into the piece (<= 0: not touching)
@@ -372,7 +406,8 @@ function ghostFort(){
 function canPlace(f){
   if (!ctrl || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.range) return 'Too far';
   if (f.x < 0 || f.y < 0 || f.x >= MW || f.y >= MH || solidAt(f.x, f.y)) return 'Blocked'; // may clip walls and trees, but not sit inside one
-  const cost = f.d[f.mat + 'Cost']; if (res[f.mat] < cost) return 'Need ' + cost + ' ' + f.mat;
+  const cost = costOf(f);
+  for (const [k, v] of Object.entries(cost)) if ((k === 'mana' ? partyMana() : res[k]) < v) return 'Need ' + v + ' ' + k;
   // pieces may clip each other a little, never badly
   const pts = fortSamples(f, 7), near = new Set();
   for (const [px, py] of pts) { const L = fortCells[Math.floor(py) * MW + Math.floor(px)]; if (L) L.forEach(o => near.add(o)); }
@@ -384,12 +419,13 @@ function canPlace(f){
 function placeFort(){
   const f = ghostFort(), why = canPlace(f);
   if (why) { say(ctrl, why, '#e14b4b', .8); return false; }
-  res[f.mat] -= f.d[f.mat + 'Cost']; addFort(f); return true;
+  for (const [k, v] of Object.entries(costOf(f))) { if (k === 'mana') spendMana(v); else res[k] -= v; }
+  addFort(f); return true;
 }
 function removeFortAtCursor(){
   const f = fortAt(mouse.x, mouse.y); if (!f || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.range) return;
-  const back = Math.floor(f.d[f.mat + 'Cost'] * BU.refund * f.hp / f.maxhp); res[f.mat] += back;
-  removeFort(f); say(ctrl, '+' + back + ' ' + f.mat, '#f3c76a');
+  const back = {}; for (const [k, v] of Object.entries(costOf(f))) if (k !== 'mana') { back[k] = Math.floor(v * BU.refund * f.hp / f.maxhp); res[k] += back[k]; }
+  removeFort(f); say(ctrl, '+' + costText(back), '#f3c76a');
 }
 
 // ---------- trees and seeds ----------
@@ -804,7 +840,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' && invOpen) { closeInv(); return; }
   if (k === 'z') { buildOn = !buildOn; closeInv(); closeBook(false); aiming = false; say(ctrl, buildOn ? 'Build mode' : 'Build mode off', '#f3c76a'); return; }
   if (buildOn) {
-    if (k === '1' || k === '2' || k === '3') { buildKind = +k - 1; return; }
+    if (k >= '1' && k <= String(PIECES.length)) { buildKind = +k - 1; return; }
     if (k === 't') { buildMat = buildMat === 'wood' ? 'iron' : 'wood'; return; }
     if (k === 'x') { buildGrid = !buildGrid; return; }
     if (k === 'r') { buildRot = buildGrid ? (buildRot + 1) % 4 : (buildRot + 1) % Math.round(360 / BU.rotateStepFree); return; }
@@ -957,8 +993,18 @@ function updateZombie(e, dt){
   if (td < 2 && clear) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); }
   else if (stepFlow(e, nextE, sp) === false) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); }
 }
+// a magical ballista turns to the nearest enemy in range and shoots a bolt that pierces a few targets
+function updateBallista(f, dt){
+  f.cd -= dt; if (f.cd > 0) return;
+  const R = f.d.range; let best = null, bd = R * R;
+  for (const e of ents) { if (e.hp <= 0) continue; const dx = e.x - f.x, dy = e.y - f.y; if (dx > R || dx < -R || dy > R || dy < -R) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = e; } }
+  if (!best) { f.cd = .25; return; }
+  const a = Math.atan2(best.y - f.y, best.x - f.x), sp = f.d.boltSpeed; f.aim = a; f.cd = f.d.reload;
+  projs.push({ x: f.x + Math.cos(a) * .5, y: f.y + Math.sin(a) * .5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, team: 'party', kind: 'ballista', dmg: f.d.damage, life: R / sp + .1, r: .2, pierce: f.d.pierce, hits: new Set(), src: f });
+}
 function spawnZombieEdge(){
   const S = MW, mult = 1 + WV.hpPerWave * (wave - 1);
+  if (zSpawns.length) { const [x, y] = zSpawns[ri(0, zSpawns.length - 1)]; spawnEnemy('zombie', x + .2 + rnd() * .6, y + .2 + rnd() * .6, mult); ents[ents.length - 1].aggro = true; return true; }
   for (let t = 0; t < 12; t++) {
     const side = ri(0, 3), k = ri(0, S - 1), x = side === 0 ? 0 : side === 1 ? S - 1 : k, y = side === 2 ? 0 : side === 3 ? S - 1 : k;
     if (solid(x, y) || fortCells[y * MW + x]) continue;
@@ -1041,6 +1087,7 @@ function update(dt){
   for (const m of party.slice()) updateMember(m, dt);
   if (state !== 'play') return;
   for (const e of ents) updateEnemy(e, dt);
+  for (const f of forts) if (f.d.manaCost) updateBallista(f, dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   const all = party.concat(ents), N = all.length;
   if (!hashNext || hashNext.length < N) hashNext = new Int32Array(N * 2);
@@ -1062,17 +1109,18 @@ function update(dt){
   ents = ents.filter(e => e.hp > 0);
   for (const p of projs) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (forts.length) { const f = fortAt(p.x, p.y, f => f.d.blocksShots); if (f) { p.life = 0; if (p.team === 'enemy') fortHit(f, p.dmg * .5); continue; } }
+    if (forts.length && p.kind !== 'ballista') { const f = fortAt(p.x, p.y, f => f.d.blocksShots); if (f) { p.life = 0; if (p.team === 'enemy') fortHit(f, p.dmg * .5); continue; } }
     if (solidAt(p.x, p.y)) { p.life = 0; if (p.kind === 'earth') fx.push({ kind: 'puff', x: p.x - p.vx * dt, y: p.y - p.vy * dt, t: .3, c: ELCOL.earth }); continue; }
     const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
     for (const t of foes) {
-      if (t.hp <= 0 || Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r) continue;
+      if (t.hp <= 0 || Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r || (p.hits && p.hits.has(t))) continue;
       if (p.team === 'enemy' && t.blocking && t.sta > 0) { t.sta -= p.dmg * SW.blockCostPerDamage; t.staT = .7; say(t, 'Block', '#9fb0c8', .5); p.life = 0; break; }
       damage(t, p.dmg, { x: p.x - p.vx, y: p.y - p.vy }, { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 });
       if (p.kind === 'fire') t.burn = SP.fire.burnTime;
       if (p.kind === 'water') t.slowT = SP.water.slowTime;
       if (p.kind === 'earth') { t.stunT = SP.earth.stun; if (t.team === 'enemy') { t.st = 'stun'; t.t = SP.earth.stun; } }
       if (p.kind === 'dark' && p.src && p.src.hp > 0) { const h = Math.round(p.dmg * GL.dark.drain); p.src.hp = Math.min(p.src.maxhp, p.src.hp + h); }
+      if (p.pierce > 0) { p.pierce--; p.hits.add(t); continue; }
       p.life = 0; break;
     }
   }
@@ -1094,7 +1142,7 @@ function prism(x0, y0, x1, y1, h, top, left, right){
   poly([b, c, up(c, h), up(b, h)], right);  // east face
   poly([up(a, h), up(b, h), up(c, h), up(d, h)], top);
 }
-const FLOORC = { 0: ['#2b3523', '#2f3a26'], 10: ['#2b3523', '#2f3a26'], 12: ['#2b3523', '#2f3a26'], 3: ['#2b2825', '#282522'], 9: ['#5a554d', '#524d46'], 4: ['#f3c76a', '#f3c76a'], 5: ['#f3c76a', '#f3c76a'] };
+const FLOORC = { 15: ['#4a4128', '#3d3622'], 0: ['#2b3523', '#2f3a26'], 10: ['#2b3523', '#2f3a26'], 12: ['#2b3523', '#2f3a26'], 3: ['#2b2825', '#282522'], 9: ['#5a554d', '#524d46'], 4: ['#f3c76a', '#f3c76a'], 5: ['#f3c76a', '#f3c76a'] };
 function render(){
   ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, VW, VH);
   if (!party || !party.length) { hud(); return; }
@@ -1111,6 +1159,7 @@ function render(){
     ctx.globalAlpha = vis[i] ? 1 : .45;
     const col = FLOORC[t] || FLOORC[3];
     poly([toScreen(x, y), toScreen(x + 1, y), toScreen(x + 1, y + 1), toScreen(x, y + 1)], col[(x + y) & 1]);
+    if (t === 15) { ctx.strokeStyle = '#f3c76a'; ctx.beginPath(); const a = toScreen(x, y + 1), b = toScreen(x + 1, y); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
     if (t === 10 || t === 12) draws.push({ d: x + y + 1, deco: t, x, y });
     if (t === 4 || t === 5) { ctx.fillStyle = '#000'; for (let k = 0; k < 3; k++) poly([toScreen(x + .2 + k * .2, y + .2), toScreen(x + .3 + k * .2, y + .2), toScreen(x + .3 + k * .2, y + .8), toScreen(x + .2 + k * .2, y + .8)], '#000'); }
   }
@@ -1196,12 +1245,22 @@ function drawFort(f, ghost){
   } else if (f.kind === 'door') {
     boxPrism(cs, 0, h, shade(c, 1.15), shade(c, .55), shade(c, .8));
     const m = toScreen(f.x, f.y); ctx.fillStyle = '#000'; ctx.fillRect(m.x - 3, m.y - h * .55, 6, 6); // handle
+  } else if (f.kind === 'ballista') { // a low iron base, a post, and a glowing bow that turns to its target
+    const bc = f.flash > 0 ? '#ffffff' : '#5e5850';
+    boxPrism(cs, 0, h * .35, shade(bc, 1.2), shade(bc, .6), shade(bc, .85));
+    prismAt(f.x - .1, f.y - .1, f.x + .1, f.y + .1, h * .35, h * .4, '#8fa3b8', '#55504a', '#6b655d');
+    const z = h * .75, a = f.aim, P = (u, v) => { const q = toScreen(f.x + Math.cos(a) * u - Math.sin(a) * v, f.y + Math.sin(a) * u + Math.cos(a) * v); q.y -= z; return q; };
+    const tip = P(.55, 0), tail = P(-.35, 0), l = P(-.05, .45), r = P(-.05, -.45);
+    ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+    ctx.strokeStyle = f.d.color || '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(P(.2, 0).x, P(.2, 0).y); ctx.lineTo(r.x, r.y); ctx.stroke();
+    ctx.lineWidth = 1; if (f.cd > f.d.reload - .15) { ctx.fillStyle = '#fff'; ctx.fillRect(tip.x - 4, tip.y - 4, 8, 8); }
   } else boxPrism(cs, 0, h, shade(c, 1.1), shade(c, .5), shade(c, .75));
   ctx.globalAlpha = 1;
   if (ghost !== undefined) {
+    if (f.d.range) { const pts = []; for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; pts.push(toScreen(f.x + Math.cos(a) * f.d.range, f.y + Math.sin(a) * f.d.range)); } ctx.lineWidth = 2; poly(pts, null, '#7fe3ff'); }
     ctx.strokeStyle = ghost ? '#e14b4b' : '#f3c76a'; ctx.lineWidth = 3; poly(cs.map(p => toScreen(p.x, p.y)), null, ctx.strokeStyle); ctx.lineWidth = 1;
     const m = toScreen(f.x, f.y); ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center';
-    const txt = ghost || (f.d.name + ' ' + f.mat + ' -' + f.d[f.mat + 'Cost']); const w = ctx.measureText(txt).width + 10;
+    const txt = ghost || (f.d.manaCost ? f.d.name + ' -' + costText(costOf(f)) : f.d.name + ' ' + f.mat + ' -' + f.d[f.mat + 'Cost']); const w = ctx.measureText(txt).width + 10;
     ctx.fillStyle = ghost ? '#e14b4b' : '#f3c76a'; ctx.fillRect(m.x - w / 2, m.y - h - 34, w, 18); ctx.fillStyle = '#000'; ctx.fillText(txt, m.x, m.y - h - 21);
   } else if (f.hp < f.maxhp) { const m = toScreen(f.x, f.y); ctx.fillStyle = '#000'; ctx.fillRect(m.x - 16, m.y - h - 10, 32, 5); ctx.fillStyle = '#f3c76a'; ctx.fillRect(m.x - 16, m.y - h - 10, 32 * f.hp / f.maxhp, 5); }
 }
@@ -1347,6 +1406,7 @@ function drawWeapon(o, h){
 function drawProj(p){
   const s = toScreen(p.x, p.y), z = 18;
   ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
+  if (p.kind === 'ballista') { const b = toScreen(p.x - p.vx * .05, p.y - p.vy * .05); ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(b.x, b.y - 24); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(s.x - 3, s.y - 27, 6, 6); ctx.lineWidth = 1; return; }
   if (p.kind === 'arrow') { ctx.strokeStyle = '#e9e4d4'; ctx.lineWidth = 2; const b = toScreen(p.x - p.vx * .04, p.y - p.vy * .04); ctx.beginPath(); ctx.moveTo(b.x, b.y - z); ctx.lineTo(s.x, s.y - z); ctx.stroke(); ctx.lineWidth = 1; return; }
   const k = p.kind === 'earth' ? 9 : 6; ctx.fillRect(s.x - k, s.y - z - k, k * 2, k * 2); ctx.fillStyle = '#000'; ctx.fillRect(s.x - 2, s.y - z - 2, 4, 4);
 }
@@ -1386,14 +1446,16 @@ function hud(){
     ctx.textAlign = 'right';
   }
   if (buildOn && state === 'play') { // build panel
-    const bw = 150, bx = VW / 2 - (bw * 3 + 16) / 2, by = VH - 136;
+    const n = PIECES.length, bw = 150, bx = VW / 2 - (bw * n + 8 * (n - 1)) / 2, by = VH - 136;
     PIECES.forEach((k, i) => {
       const d = BU[k], on = i === buildKind, x = bx + i * (bw + 8);
       ctx.fillStyle = on ? '#f3c76a' : '#141311'; ctx.fillRect(x, by, bw, 58); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(x, by, bw, 58); ctx.lineWidth = 1;
       ctx.fillStyle = on ? '#000' : '#e9e4d4'; ctx.textAlign = 'left'; ctx.font = 'bold 13px "Courier New",monospace'; ctx.fillText((i + 1) + ' ' + d.name.toUpperCase(), x + 8, by + 18);
-      ctx.font = '12px "Courier New",monospace'; ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 8, by + 34); ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 8, by + 49);
+      ctx.font = '12px "Courier New",monospace';
+      if (d.manaCost) { ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 8, by + 34); ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 8, by + 49); }
+      else { ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 8, by + 34); ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 8, by + 49); }
     });
-    ctx.fillStyle = '#000'; ctx.fillRect(bx, by - 26, bw * 3 + 16, 22); ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#000'; ctx.fillRect(bx, by - 26, bw * n + 8 * (n - 1), 22); ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center';
     ctx.fillText('BUILD  T: ' + buildMat.toUpperCase() + '   X: ' + (buildGrid ? 'GRID' : 'FREE') + '   R: ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   Z: DONE', VW / 2, by - 11);
     ctx.textAlign = 'right';
   }

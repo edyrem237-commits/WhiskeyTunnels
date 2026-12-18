@@ -83,6 +83,8 @@ window.WT_DEFAULTS = {
     barricade: { name: 'Barricade', length: 1, thickness: 0.45, height: 14, woodCost: 3, woodHp: 60, ironCost: 2, ironHp: 160, blocksParty: true, blocksShots: false },
     door:      { name: 'Door', length: 1, thickness: 0.3, height: 30, woodCost: 5, woodHp: 80, ironCost: 3, ironHp: 220, blocksParty: false, blocksShots: true },
     wall:      { name: 'Wall', length: 1, thickness: 0.5, height: 34, woodCost: 6, woodHp: 140, ironCost: 4, ironHp: 380, blocksParty: true, blocksShots: true },
+    // magical ballista: costs wood AND iron AND mana (taken from the party's mana), then fires by itself at the nearest enemy in range
+    ballista:  { name: 'Ballista', length: 0.9, thickness: 0.9, height: 20, woodCost: 8, ironCost: 4, manaCost: 30, hp: 200, range: 10, reload: 1.1, damage: 18, boltSpeed: 16, pierce: 2, blocksParty: true, blocksShots: false, color: '#7fe3ff' },
   },
 };
 window.WT_KEY = 'wt-data-v2';
