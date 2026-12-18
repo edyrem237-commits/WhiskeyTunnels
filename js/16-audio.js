@@ -3,7 +3,7 @@
 // everything that is a state rather than an event: the listener position, footsteps, ambience, the zombie horde beds,
 // the firewall loop, and UI sounds for panels opening and closing.
 WT_SND.init();
-WT_SND.user = Object.assign({ master: 1, sfx: 1, ui: 1, ambience: 1 }, SET.vol || {});
+WT_SND.user = Object.assign({ master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, SET.vol || {});
 
 /** Play sound id; `at` (anything with x and y in tiles) makes it positional. Leave `at` out for UI sounds. */
 function sfx(id, at, o) {
@@ -55,6 +55,7 @@ const aud = {
 function audioFrame(dt) {
   const S = WT_SND;
   if (!S.ctx) return;
+  S.setMusic(musicSlot());
   if (state !== 'play' || !ctrl) {
     S.stopLoops();
     return;
@@ -136,6 +137,15 @@ function audioFrame(dt) {
   if (now.held !== P.held && invOpen) sfx(now.held ? 'inv_pick' : 'inv_place');
   if ((now.rh !== P.rh && now.rh >= 0) || (now.hh !== P.hh && now.hh >= 0)) sfx('ui_hover');
   aud.prev = now;
+}
+
+/** Which music slot fits now. A wave fight falls back to the waves slot when it has no track. */
+function musicSlot() {
+  if (state === 'menu') return 'music_menu';
+  if (state !== 'play' && state !== 'dead') return null;
+  if (wavesMode())
+    return wphase === 'fight' && WT_SND.hasMusic('music_wave_fight') ? 'music_wave_fight' : 'music_waves';
+  return depth === 0 ? 'music_surface' : 'music_dungeon';
 }
 
 // menu and settings buttons click

@@ -1,6 +1,6 @@
 // Performance overlay (F3 by default, rebindable). Shows frame, update and render times over the last second,
 // a frame-time graph, what is alive, and how many problems the data check found at load.
-// The main loop (16-menu.js) calls perfFrame() with each frame's timings. window.__game.perf exposes the numbers.
+// The main loop (17-menu.js) calls perfFrame() with each frame's timings. window.__game.perf exposes the numbers.
 const PERF_N = 120;
 const perf = {
   on: false,

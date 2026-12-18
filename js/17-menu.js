@@ -112,6 +112,7 @@ function buildSettings() {
     ['sfx', 'Effects'],
     ['ui', 'Interface'],
     ['ambience', 'Ambience and horde'],
+    ['music', 'Music'],
   ]) {
     const tr = document.createElement('tr'),
       l = document.createElement('td'),
@@ -171,7 +172,7 @@ document.getElementById('sReset').onclick = () => {
   SET.altMode = CT.altMode;
   SET.wheelStep = CT.wheelDegreesPerNotch;
   SET.smoothing = CT.turnSmoothing;
-  SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1 };
+  SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);
   WT_SND.applyVolumes();
   saveSettings();

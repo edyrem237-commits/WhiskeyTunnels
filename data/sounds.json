@@ -9,7 +9,9 @@
     "maxDistance": 24,
     "stealFade": 0.04,
     "reverb": 1,
-    "reverbSeconds": 1.6
+    "reverbSeconds": 1.6,
+    "music": 0.7,
+    "musicFade": 2.5
   },
   "sounds": {
     "swing": {
@@ -2123,6 +2125,101 @@
           }
         ]
       }
+    },
+    "music_menu": {
+      "label": "Music: start menu",
+      "cat": "music",
+      "bus": "music",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
+    },
+    "music_surface": {
+      "label": "Music: forest (surface)",
+      "cat": "music",
+      "bus": "music",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
+    },
+    "music_dungeon": {
+      "label": "Music: dungeon floors",
+      "cat": "music",
+      "bus": "music",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
+    },
+    "music_waves": {
+      "label": "Music: zombie waves, build phase (and fights if the next slot is empty)",
+      "cat": "music",
+      "bus": "music",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
+    },
+    "music_wave_fight": {
+      "label": "Music: zombie waves, during a wave",
+      "cat": "music",
+      "bus": "music",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
     }
   }
 }

@@ -38,7 +38,7 @@ The URL path is case-sensitive.
 | `js/boot.js`                                           | Fetches `data/*.json`, then loads the page's scripts in order. Holds the build id used for cache busting                                                                                      |
 | `js/data.js`                                           | Shared by game, editor and CI: loaders that merge the editor's localStorage overrides (`wt-data-v2`, `wt-maps-v1`, `wt-anims-v1`), the built-in animation list, and the data check `WT_check` |
 | `css/game.css`, `css/editor.css`                       | Page styles                                                                                                                                                                                   |
-| `js/01-config.js` … `js/16-menu.js`                    | The game, split by system (below)                                                                                                                                                             |
+| `js/01-config.js` … `js/17-menu.js`                    | The game, split by system (below)                                                                                                                                                             |
 | `js/editor/*.js`                                       | The editor, split by tab. `5-check.js` is the Check button                                                                                                                                    |
 | `types/globals.d.ts`, `tsconfig*.json`                 | Type checking of the plain JS (no build)                                                                                                                                                      |
 | `tools/`                                               | Node scripts: `check-data.js`, `import.js`, `make-schema.js`, `smoke.js`                                                                                                                      |
@@ -63,8 +63,8 @@ These are plain scripts that share one global scope, not modules. A file may use
 13. `13-anim.js`: weapon poses and sprite sheets, projectiles.
 14. `14-hud.js`: bars, hotbar, prompts.
 15. `15-perf.js`: the performance overlay (F3) and the data check at load (problems go to the console and the overlay).
-16. `16-menu.js`: start menu, settings screen, main loop, `?stage=devtest`, and the `window.__game` test hooks (`paused` stops the real loop so a test can step frames itself).
-17. `17-audio.js`: the game side of sound (`js/sound.js`, loaded right after `data.js`, is the manager). `sfx(id, at)` plays a sound (positional when `at` has x and y), `idleSound(e, dt)` gives enemies random idle noises, and `audioFrame(dt)` (called at the top of `update`) sets the listener, footsteps, ambience, the horde beds, the firewall loop and the UI open/close/hover/pick sounds. Its `AUD` constant holds the horde tuning.
+16. `16-audio.js`: the game side of sound (`js/sound.js`, loaded right after `data.js`, is the manager). `sfx(id, at)` plays a sound (positional when `at` has x and y), `idleSound(e, dt)` gives enemies random idle noises, and `audioFrame(dt)` (called at the top of `update`) sets the listener, footsteps, ambience, the horde beds, the firewall loop and the UI open/close/hover/pick sounds. Its `AUD` constant holds the horde tuning.
+17. `17-menu.js`: start menu, settings screen, main loop, `?stage=devtest`, and the `window.__game` test hooks (`paused` stops the real loop so a test can step frames itself).
 
 ## Sound
 
@@ -72,7 +72,8 @@ These are plain scripts that share one global scope, not modules. A file may use
 - **Where audio comes from,** first match wins: the designer's files from the editor (this browser's IndexedDB, `wt-sounds`), then `files` in `data/sounds.json`, then the placeholder made from `synth` (3 variations; loops get crossfaded ends).
 - **Crowd rules** (built for zombie waves): `mix.maxVoices` one-shots at once and each sound's own `maxVoices`. When a limit is hit, the new sound replaces the voice with the lowest score (priority x loudness at the listener) or is skipped. Same-sound `cooldown`. Random `pitchVar` and `volVar` per play. Positional sounds fade, get duller with distance and pan by screen position; past `mix.maxDistance` they are dropped before any audio work. Enemies roll idle timers (4-12 s) for groans and rattles. Two looping horde beds, `horde_near` and `horde_far`, fade with the count of zombies near and far (counted 5 times a second), and the far one pans toward the horde.
 - **Per-sound FX:** `pitch`, `pitchVar`, `volVar`, `lowpass`, `highpass` and a `reverb` send to one shared reverb (`mix.reverb`, `mix.reverbSeconds`).
-- **Buses:** `sfx`, `ui` and `ambience`, each under `master`. The player's own volume sliders are on the game's settings screen (`SET.vol`).
+- **Music slots:** `music_menu`, `music_surface`, `music_dungeon`, `music_waves` and `music_wave_fight` (falls back to `music_waves` when empty) are sounds on the `music` bus with no placeholder: they stay silent until the designer adds tracks. They stream through `<audio>` elements (not decoded into memory) and `WT_SND.setMusic(id)` crossfades over `mix.musicFade` seconds. `musicSlot()` in `16-audio.js` picks the slot. Several tracks in a slot = one picked at random.
+- **Buses:** `sfx`, `ui`, `ambience` and `music`, each under `master`. The player's own volume sliders are on the game's settings screen (`SET.vol`).
 - The AudioContext starts on the first key press or click. `window.__game.sound` returns voice counts and how many sounds were played, skipped, replaced, held back by cooldowns or too far.
 
 ## The dev-test stage

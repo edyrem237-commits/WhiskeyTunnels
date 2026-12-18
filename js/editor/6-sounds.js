@@ -14,6 +14,7 @@ const SCATS = [
   ['world', 'World, building and waves'],
   ['ui', 'Interface'],
   ['ambience', 'Ambience'],
+  ['music', 'Music (empty slots for your tracks)'],
 ];
 // the settings a designer tunes per sound (the rest of an entry is fixed: label, category, files, synth recipe)
 /** @type {[string, string, number, string][]} */
@@ -35,6 +36,8 @@ const MKEYS = [
   ['sfx', 'Effects bus', 0.05],
   ['ui', 'Interface bus', 0.05],
   ['ambience', 'Ambience bus', 0.05],
+  ['music', 'Music bus', 0.05],
+  ['musicFade', 'Music crossfade (s)', 0.1],
   ['reverb', 'Reverb level', 0.05],
   ['reverbSeconds', 'Reverb length (s)', 0.1],
   ['maxVoices', 'Max sounds at once', 1],
@@ -120,19 +123,34 @@ function sndRow(id) {
   const sid = document.createElement('small');
   sid.textContent = id + (d.loop ? ' (loop)' : '') + (d.positional ? '' : ' (not positional)');
   const tag = document.createElement('span');
-  const mine = myFiles[id] && myFiles[id].length;
+  const mine = myFiles[id] && myFiles[id].length,
+    isMusic = d.bus === 'music';
   tag.className = 'tag' + (mine ? ' mine' : d.files.length ? ' repo' : '');
   tag.textContent = mine
     ? 'YOUR FILE' + (mine > 1 ? 'S x' + mine : '') + ': ' + myFiles[id].map(f => f.name).join(', ')
     : d.files.length
       ? 'BUILT IN: ' + d.files.join(', ')
-      : 'PLACEHOLDER';
+      : isMusic
+        ? 'EMPTY SLOT: add your track (several tracks = picked at random)'
+        : 'PLACEHOLDER';
   const play = document.createElement('button');
   play.className = 'go';
-  play.textContent = d.loop ? (WT_SND.loops[id] && !WT_SND.loops[id].dying ? 'Stop' : 'Play loop') : 'Play';
+  play.textContent = isMusic
+    ? WT_SND.music.id === id
+      ? 'Stop'
+      : 'Play'
+    : d.loop
+      ? WT_SND.loops[id] && !WT_SND.loops[id].dying
+        ? 'Stop'
+        : 'Play loop'
+      : 'Play';
   play.onclick = async () => {
     await audioOn();
-    if (d.loop) {
+    if (isMusic) {
+      if (!WT_SND.hasMusic(id)) return sStatus('That music slot is empty. Add a track first.');
+      WT_SND.setMusic(WT_SND.music.id === id ? null : id);
+      sndUI();
+    } else if (d.loop) {
       const on = WT_SND.loops[id] && !WT_SND.loops[id].dying;
       WT_SND.setLoop(id, on ? 0 : 1);
       play.textContent = on ? 'Play loop' : 'Stop';
@@ -182,6 +200,7 @@ function sndRow(id) {
   const g = document.createElement('div');
   g.className = 'grid';
   for (const [k, l, st, tip] of SKEYS) {
+    if (isMusic && !['volume', 'pitch', 'lowpass', 'highpass'].includes(k)) continue;
     const f = document.createElement('label'),
       sp = document.createElement('span');
     f.className = 'f';
