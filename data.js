@@ -35,7 +35,8 @@ window.WT_DEFAULTS = {
   unarmed: { damage: 4, speed: 1.1, reach: 0.9, staminaCost: 8 },
   inventory: { width: 7, height: 7 },
   vision: { base: 7 },
-  controls: { wheelDegreesPerNotch: 15 }, // scroll up turns clockwise
+  // Defaults for the player settings (Esc in game). Scroll up turns clockwise. turnSmoothing 0 = instant, 0.95 = very heavy (a stabilizer).
+  controls: { wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' },
   sword: {
     minVelocity: 0.4, staminaRegen: 30, windup: 0.16, recover: 0.22,
     blockCostPerDamage: 1.1, wrongGuardDamage: 0.5, parryWindow: 0.22, parryStun: 1.2,
@@ -46,10 +47,14 @@ window.WT_DEFAULTS = {
   },
   spells: {
     manaRegen: 4,
-    water: { mana: 14, damage: 10, slow: 0.5, slowTime: 2.5, speed: 9 },
-    air:   { mana: 12, damage: 6, knockback: 7, speed: 12 },
-    fire:  { mana: 16, damage: 16, burnTime: 3, speed: 10 },
-    earth: { mana: 20, damage: 22, stun: 0.8, speed: 7 },
+    // Q cycles through these in order. Fire spells are the designer's (fireball, firebolt, firewall); the firewall is drawn with the mouse.
+    water:    { name: 'Water', element: 'water', mana: 14, damage: 10, slow: 0.5, slowTime: 2.5, speed: 9 },
+    air:      { name: 'Air', element: 'air', mana: 12, damage: 6, knockback: 7, speed: 12 },
+    fireball: { name: 'Fireball', element: 'fire', mana: 30, damage: 40, radius: 2.6, burnTime: 3, speed: 8 },
+    firebolt: { name: 'Firebolt', element: 'fire', mana: 9, damage: 14, burnTime: 1, speed: 15 },
+    // firewall (designer): hold Magic, then hold left click and drag to lay a static wall of fire. Passable. Costs manaPerTile for each tile of length laid, lasts duration seconds.
+    firewall: { name: 'Firewall', element: 'fire', mana: 0, manaPerTile: 6, duration: 6, damagePerSecond: 12, burnTime: 1, maxRange: 8, speed: 0 },
+    earth:    { name: 'Earth', element: 'earth', mana: 20, damage: 22, stun: 0.8, speed: 7 },
   },
   glyphs: {
     inkRegen: 3,
