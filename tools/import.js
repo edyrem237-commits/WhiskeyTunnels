@@ -83,4 +83,17 @@ if (j.type === 'whiskeytunnels-sounds') {
   write('data/defaults.json', W.WT_merge(W.WT_DEFAULTS, j), 2);
   console.log('merged the stats into data/defaults.json');
 }
+// format what was written the way the repo's checks expect (Prettier is a dev dependency: npm ci)
+try {
+  require('child_process').execFileSync(
+    process.execPath,
+    [require.resolve('prettier/bin/prettier.cjs'), '--write', 'data'],
+    {
+      cwd: root,
+      stdio: 'ignore',
+    }
+  );
+} catch (e) {
+  console.log('could not run Prettier (npm ci first?); run npm run fix before committing');
+}
 require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'check-data.js')], { stdio: 'inherit' });
