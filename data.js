@@ -36,7 +36,7 @@ window.WT_DEFAULTS = {
   inventory: { width: 7, height: 7 },
   vision: { base: 7 },
   // Defaults for the player settings (Esc in game). Scroll up turns clockwise. turnSmoothing 0 = instant, 0.95 = very heavy (a stabilizer).
-  controls: { wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' },
+  controls: { wheelDegreesPerNotch: 4, turnSmoothing: 0.5, altMode: 'hold' },
   sword: {
     minVelocity: 0.4, staminaRegen: 30, windup: 0.16, recover: 0.22,
     blockCostPerDamage: 1.1, wrongGuardDamage: 0.5, parryWindow: 0.22, parryStun: 1.2,
