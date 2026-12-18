@@ -2,7 +2,7 @@
 
 An isometric party dungeon crawler for the browser (party of 1-6, players or AI). Design source: the designer's Game Notes. All lore and art are the designer's; this repo uses placeholder shapes.
 
-This is the rough demo: one self-contained `index.html`, deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
+This is the rough demo: a static site with no build step (`index.html` plus the scripts in `js/`; see `HANDOFF.md` for the layout and rules), deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
 The full build (TypeScript, Phaser, Vite, content editor) replaces it in Phase 0.
 
 Enable Pages once: Settings > Pages > Build and deployment > Source: GitHub Actions.
