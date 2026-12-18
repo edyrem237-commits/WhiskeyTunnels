@@ -7,7 +7,7 @@ Read this before changing anything. It covers the design rules, how the code is 
 - **No lore from us.** The designer writes all lore and names and makes all the art. Code only. Placeholder shapes for sprites are fine. Never invent names, factions, places, or story.
 - **The designer's Google Doc "Game Notes" is the design source of truth.** Class names, items, magic systems and so on come from there.
 - **UI style is rough:** no rounded corners, no gradients, no purple. Hard edges, flat colours, chunky borders.
-- **Demo content is placeholder.** Stats, kits and maps get tuned by the designer in the editor. Don't treat current numbers as final.
+- **This is the beta** (the designer's name for it; not "demo"). **Its content is placeholder.** Stats, kits and maps get tuned by the designer in the editor. Don't treat current numbers as final.
 - **Big ideas are pitched first.** Claude may suggest them but must not build them in without the designer's OK.
 
 ## Running it
