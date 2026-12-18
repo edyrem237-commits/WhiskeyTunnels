@@ -37,6 +37,8 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <h1>WhiskeyTunnels</h1>
 <div class="red">Coasts of Galvania</div>
 <p>Rough demo with placeholder shapes. Your party starts in the forest south of the old castle wall. The keep to the north is the way down. Stats and class kits are placeholders, so tune them in the editor.</p>
+<h2>Mode</h2>
+<div class="sizes" id="modes"></div>
 <h2>Party size</h2>
 <div class="sizes" id="sizes"></div>
 <h2>Party (slot 1 is you; the rest are AI. Tab switches who you control)</h2>
@@ -56,15 +58,20 @@ td:first-child{color:#f3c76a;white-space:nowrap;width:9em}
 <tr><td>R</td><td>Clerical: heal the party around you and harm nearby undead. Mana</td></tr>
 <tr><td>I</td><td>Pack: grid inventory. Click to pick up and place, R to rotate, right click to use or equip</td></tr>
 <tr><td>B / V</td><td>Use a bandage / health potion</td></tr>
+<tr><td>Z</td><td>Build mode: 1 barricade, 2 door, 3 wall. T wood or iron (iron is stronger). X grid or free placement. R rotate. Click to place, right click to take down (half back)</td></tr>
+<tr><td>Swing at a tree</td><td>Cut it for wood and seeds. Cut trees never grow back</td></tr>
+<tr><td>P</td><td>Plant a seed in front of you. It grows into a tree after one wave (or after a while outside the waves)</td></tr>
+<tr><td>N</td><td>Zombie waves: start the next wave now</td></tr>
 <tr><td>Tab</td><td>Control the next party member</td></tr>
 <tr><td>H</td><td>This menu</td></tr>
 </table>
 <div class="row"><button class="on" id="go">Enter the forest</button><a class="btn" href="editor.html">Open editor</a></div>
 </div></div>
-<script src="data.js?v=6"></script>
+<script src="data.js?v=7"></script>
 <script>
 {
-const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors;
+const D = WT_load(), PR = D.props, LT = D.loot, IT = D.items, UN = D.unarmed, INV = D.inventory, CL = D.classes, SW = D.sword, FM = D.forms, SP = D.spells, GL = D.glyphs, CR = D.clerical, EN = D.enemies, FL = D.floors, WV = D.waves, RS = D.resources, BU = D.build;
+const PIECES = ['barricade', 'door', 'wall'];
 const CLASS_IDS = Object.keys(CL);
 const CT = Object.assign({ turnDegreesPerSecond: 140 }, D.controls); // fallback keeps the game running if an older data.js is cached
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -86,6 +93,9 @@ const ELCOL = { water: '#4ba8e1', air: '#cfd6de', fire: '#ff8a3d', earth: '#a072
 
 // ---------- state ----------
 let MW, MH, map, seen, vis, flowE, flowP, party, ents, projs, fx, texts, depth, ctrl, form, elem, burst, drawing, glyphPath, state, flowT, camX, camY, time, best = 0;
+let mode = 'dungeon', res = { wood: 0, iron: 0, seeds: 0 }, forts = [], fortCells = [], treeHp = new Map(), saplings = new Map(), nextE, nextP, hashHead, hashNext;
+let wave = 0, wphase = 'build', wT = 0, toSpawn = 0, waveTotal = 0, spawnAcc = 0, bestWave = +(localStorage.getItem('wt-best-wave') || 0);
+let buildOn = false, buildKind = 0, buildMat = 'wood', buildGrid = true, buildRot = 0;
 let partySize = 4, slotClasses = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'];
 const keys = {}; const mouse = { sx: 0, sy: 0, x: 0, y: 0, l: false, mdx: 0, mdy: 0, dir: 'right' };
 try { best = +localStorage.getItem('wt-best') || 0; } catch (e) {}
@@ -173,13 +183,13 @@ function quickUse(m, id){
 const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina;
 function memberForm(m){ return m === ctrl ? form : (m.cid === 'knight' ? 'defense' : 'attack'); }
 
-function spawnEnemy(type, x, y){
-  const b = EN[type], m = 1 + FL.enemyScalingPerFloor * Math.max(0, depth - 1);
-  ents.push({ team: 'enemy', type, b, x, y, r: b.size, hp: b.hp * m, maxhp: b.hp * m, st: 'idle', t: 0, face: 0, dir: 'right', aggro: false, kx: 0, ky: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, blocking: false, blockDir: 'left', flash: 0 });
+function spawnEnemy(type, x, y, mult){
+  const b = EN[type], m = mult || 1 + FL.enemyScalingPerFloor * Math.max(0, depth - 1);
+  ents.push({ team: 'enemy', type, b, x, y, r: b.size, hp: b.hp * m, maxhp: b.hp * m, st: 'idle', t: 0, face: 0, dir: 'right', aggro: false, kx: 0, ky: 0, stunT: 0, slowT: 0, burn: 0, burnTick: 0, blocking: false, blockDir: 'left', flash: 0, zombie: type === 'zombie', sx: x, sy: y, stuckT: 0 });
 }
 
 // ---------- maps ----------
-function newMap(w, h, fill){ MW = w; MH = h; map = new Uint8Array(w * h).fill(fill); seen = new Uint8Array(w * h); vis = new Uint8Array(w * h); flowE = new Int16Array(w * h); flowP = new Int16Array(w * h); }
+function newMap(w, h, fill){ MW = w; MH = h; map = new Uint8Array(w * h).fill(fill); seen = new Uint8Array(w * h); vis = new Uint8Array(w * h); flowE = new Int32Array(w * h); flowP = new Int32Array(w * h); nextE = new Int32Array(w * h).fill(-1); nextP = new Int32Array(w * h).fill(-1); hashHead = new Int32Array(w * h); fortCells = new Array(w * h); forts = []; treeHp = new Map(); saplings = new Map(); }
 const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 1 : map[y * MW + x];
 const solid = (tx, ty) => solidT(tileAt(tx, ty));
 const solidAt = (x, y) => solid(Math.floor(x), Math.floor(y));
@@ -248,14 +258,31 @@ function buildDungeon(){
   for (let i = 1; i < rooms.length; i++) {
     const r = rooms[i], n = ri(1, Math.min(FL.maxEnemiesPerRoom, 1 + Math.floor(depth / 2)));
     for (let k = 0; k < n; k++) {
-      const roll = rnd();
-      let type = 'grunt';
-      if (depth >= 2 && roll < .2) type = 'brute'; else if (roll < .5) type = 'undead'; else if (roll < .68) type = 'archer';
-      spawnEnemy(type, ri(r.x + 1, r.x + r.w - 2) + .5, ri(r.y + 1, r.y + r.h - 2) + .5);
+      spawnEnemy(pickEnemy(), ri(r.x + 1, r.x + r.w - 2) + .5, ri(r.y + 1, r.y + r.h - 2) + .5);
     }
   }
 }
 
+function pickEnemy(){
+  const strong = String(FL.strong || '').split(',').map(x => x.trim());
+  const mix = [];
+  for (const part of String(FL.mix || 'grunt').split(',')) { const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i); if (mm && EN[mm[1]] && !(strong.includes(mm[1]) && depth < FL.strongFromFloor)) mix.push([mm[1], +mm[2] || 1]); }
+  if (!mix.length) return 'grunt';
+  let r = rnd() * mix.reduce((a, m) => a + m[1], 0);
+  for (const [id, w] of mix) { r -= w; if (r < 0) return id; }
+  return mix[0][0];
+}
+// zombie waves map: open field with trees around a clearing
+function buildWaves(){
+  const S = WV.mapSize; newMap(S, S, 0);
+  const c = S / 2;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.hypot(x - c, y - c) > WV.clearRadius && rnd() < WV.treeDensity) map[y * S + x] = 2;
+  for (let y = c - 3; y <= c + 3; y++) for (let x = c - 3; x <= c + 3; x++) map[y * S + x] = 9;
+  addProp('chest', c - 3, c - 3); addProp('crate', c + 3, c - 3);
+  vis.fill(1); seen.fill(1);
+  placeParty(c, c);
+  wave = 0; wphase = 'build'; wT = WV.intermission; toSpawn = 0; waveTotal = 0; spawnAcc = 0;
+}
 function placeParty(tx, ty){
   party.forEach((m, i) => {
     let px = tx + .5 + (i % 3 - 1) * .8, py = ty + .5 + Math.floor(i / 3) * .8;
@@ -267,13 +294,15 @@ function placeParty(tx, ty){
 function startRun(){
   rnd = mulberry32((Date.now() ^ 0x9e3779b9) & 0xffffffff);
   party = []; for (let i = 0; i < partySize; i++) party.push(makeMember(slotClasses[i], i > 0));
-  ctrl = party[0]; form = 'attack'; elem = 0; depth = 0; time = 0;
+  ctrl = party[0]; form = 'attack'; elem = 0; depth = 0; time = 0; buildOn = false;
+  res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
   enterFloor();
   state = 'play';
 }
 function enterFloor(){
   ents = []; projs = []; fx = []; texts = []; props = []; gate = null; burst = null; book = null; aiming = false; drawing = false; glyphPath = []; flowT = 0;
-  if (depth === 0) { buildSurface(); banner('COASTS OF GALVANIA', '#e14b4b'); }
+  if (mode === 'waves') { buildWaves(); banner('ZOMBIE WAVES', '#e14b4b'); }
+  else if (depth === 0) { buildSurface(); banner('COASTS OF GALVANIA', '#e14b4b'); }
   else { buildDungeon(); banner('FLOOR ' + depth, '#f3c76a'); }
 }
 let bannerT = 0, bannerS = '', bannerC = '';
@@ -281,7 +310,116 @@ function banner(s, c){ bannerS = s; bannerC = c; bannerT = 2.6; }
 
 // ---------- physics ----------
 function collides(x, y, r){ return solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r); }
-function moveBody(o, dx, dy){ if (!collides(o.x + dx, o.y, o.r)) o.x += dx; if (!collides(o.x, o.y + dy, o.r)) o.y += dy; }
+function moveBody(o, dx, dy){ if (!blocked(o, o.x + dx, o.y)) o.x += dx; if (!blocked(o, o.x, o.y + dy)) o.y += dy; }
+function blocked(o, x, y){
+  if (collides(x, y, o.r)) return true;
+  if (!forts.length) return false;
+  const enemy = o.team !== 'party';
+  for (let ty = Math.floor(y - o.r); ty <= Math.floor(y + o.r); ty++) for (let tx = Math.floor(x - o.r); tx <= Math.floor(x + o.r); tx++) {
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+    const L = fortCells[ty * MW + tx]; if (!L) continue;
+    for (const f of L) {
+      if (!enemy && !f.d.blocksParty) continue;
+      const pn = fortPen(f, x, y, o.r); if (pn <= 0) continue;
+      if (pn >= fortPen(f, o.x, o.y, o.r) - 1e-6) return true; // already inside (pushed in): only allow moves that get out
+    }
+  }
+  return false;
+}
+
+// ---------- fortifications ----------
+// A piece is a rotated box (x, y centre, a angle, len, th). Grid mode snaps to tiles and 90 degree turns; free mode does not.
+// Each piece is rasterised onto the tiles it touches (fortCells) so collision and pathing only look at nearby pieces.
+function makeFort(kind, mat, x, y, a){
+  const d = BU[kind];
+  return { kind, mat, d, x, y, a, ca: Math.cos(a), sa: Math.sin(a), len: d.length, th: d.thickness, hp: d[mat + 'Hp'], maxhp: d[mat + 'Hp'], cells: [] };
+}
+function fortLocal(f, px, py){ const dx = px - f.x, dy = py - f.y; return [dx * f.ca + dy * f.sa, -dx * f.sa + dy * f.ca]; }
+function inFort(f, px, py){ const [u, v] = fortLocal(f, px, py); return Math.abs(u) <= f.len / 2 && Math.abs(v) <= f.th / 2; }
+function fortPen(f, px, py, r){ // how far a circle sinks into the piece (<= 0: not touching)
+  const [u, v] = fortLocal(f, px, py);
+  const du = Math.max(0, Math.abs(u) - f.len / 2), dv = Math.max(0, Math.abs(v) - f.th / 2);
+  if (du === 0 && dv === 0) return r + Math.min(f.len / 2 - Math.abs(u), f.th / 2 - Math.abs(v));
+  return r - Math.hypot(du, dv);
+}
+function fortSamples(f, n){ const out = []; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const u = ((i + .5) / n - .5) * f.len, v = ((j + .5) / 3 - .5) * f.th; out.push([f.x + u * f.ca - v * f.sa, f.y + u * f.sa + v * f.ca]); } return out; }
+function fortCorners(f){ return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = i * f.len / 2, v = j * f.th / 2; return { x: f.x + u * f.ca - v * f.sa, y: f.y + u * f.sa + v * f.ca }; }); }
+function addFort(f){
+  const cs = new Set();
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 3; j++) { const u = (i / 8 - .5) * f.len, v = (j / 3 - .5) * f.th; const tx = Math.floor(f.x + u * f.ca - v * f.sa), ty = Math.floor(f.y + u * f.sa + v * f.ca); if (tx >= 0 && ty >= 0 && tx < MW && ty < MH) cs.add(ty * MW + tx); }
+  f.cells = [...cs];
+  for (const i of f.cells) (fortCells[i] || (fortCells[i] = [])).push(f);
+  forts.push(f); flowT = 0;
+}
+function removeFort(f){
+  for (const i of f.cells) { const L = fortCells[i]; if (!L) continue; const k = L.indexOf(f); if (k >= 0) L.splice(k, 1); if (!L.length) fortCells[i] = undefined; }
+  forts = forts.filter(o => o !== f); flowT = 0;
+}
+function fortAt(px, py, pred){ const tx = Math.floor(px), ty = Math.floor(py); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null; const L = fortCells[ty * MW + tx]; if (L) for (const f of L) if ((!pred || pred(f)) && inFort(f, px, py)) return f; return null; }
+function fortHit(f, dmg){
+  if (f.hp <= 0) return;
+  f.hp -= dmg; f.flash = .1;
+  if (f.hp <= 0) { fx.push({ kind: 'puff', x: f.x, y: f.y, t: .5, c: f.mat === 'iron' ? '#8fa3b8' : '#8a6a3a' }); removeFort(f); }
+}
+// the piece the cursor would place, snapped or free
+function ghostFort(){
+  const kind = PIECES[buildKind];
+  let x = mouse.x, y = mouse.y, a;
+  if (buildGrid) { x = Math.floor(x) + .5; y = Math.floor(y) + .5; a = (buildRot % 4) * Math.PI / 2; }
+  else a = buildRot * BU.rotateStepFree * Math.PI / 180;
+  return makeFort(kind, buildMat, x, y, a);
+}
+function canPlace(f){
+  if (!ctrl || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.range) return 'Too far';
+  if (f.x < 0 || f.y < 0 || f.x >= MW || f.y >= MH || solidAt(f.x, f.y)) return 'Blocked'; // may clip walls and trees, but not sit inside one
+  const cost = f.d[f.mat + 'Cost']; if (res[f.mat] < cost) return 'Need ' + cost + ' ' + f.mat;
+  // pieces may clip each other a little, never badly
+  const pts = fortSamples(f, 7), near = new Set();
+  for (const [px, py] of pts) { const L = fortCells[Math.floor(py) * MW + Math.floor(px)]; if (L) L.forEach(o => near.add(o)); }
+  for (const o of near) { let k = 0; for (const [px, py] of pts) if (inFort(o, px, py)) k++; if (k / pts.length > BU.maxOverlap) return 'Overlaps ' + o.d.name.toLowerCase(); }
+  for (const e of party) if (fortPen(f, e.x, e.y, e.r) > .05) return 'Someone is in the way';
+  for (const e of ents) if (Math.abs(e.x - f.x) < 1.5 && Math.abs(e.y - f.y) < 1.5 && fortPen(f, e.x, e.y, e.r) > .05) return 'Something is in the way';
+  return null;
+}
+function placeFort(){
+  const f = ghostFort(), why = canPlace(f);
+  if (why) { say(ctrl, why, '#e14b4b', .8); return false; }
+  res[f.mat] -= f.d[f.mat + 'Cost']; addFort(f); return true;
+}
+function removeFortAtCursor(){
+  const f = fortAt(mouse.x, mouse.y); if (!f || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.range) return;
+  const back = Math.floor(f.d[f.mat + 'Cost'] * BU.refund * f.hp / f.maxhp); res[f.mat] += back;
+  removeFort(f); say(ctrl, '+' + back + ' ' + f.mat, '#f3c76a');
+}
+
+// ---------- trees and seeds ----------
+function chopTree(m, tx, ty, dmg){
+  const i = ty * MW + tx, hp = (treeHp.get(i) ?? RS.treeHp) - dmg;
+  fx.push({ kind: 'puff', x: tx + .5, y: ty + .5, t: .25, c: '#5b4128' });
+  if (hp > 0) { treeHp.set(i, hp); say({ x: tx + .5, y: ty + .5 }, 'chop', '#b8b0a0', .5); return; }
+  treeHp.delete(i); map[i] = 12; // stump. Cut trees never grow back on their own
+  const sd = ri(RS.seedsMin, RS.seedsMax);
+  res.wood += RS.woodPerTree; res.seeds += sd; flowT = 0;
+  say({ x: tx + .5, y: ty + .5 }, '+' + RS.woodPerTree + ' wood' + (sd ? ' +' + sd + ' seed' : ''), '#f3c76a', 1.2);
+}
+function plant(m){
+  if (res.seeds <= 0) { say(m, 'No seeds', '#8c8578'); return; }
+  const f = front(m, 1.1), tx = Math.floor(f.x), ty = Math.floor(f.y), t = tileAt(tx, ty), i = ty * MW + tx;
+  if (t !== 0 && t !== 12) { say(m, 'Plant on grass or a stump', '#8c8578'); return; }
+  if (fortCells[i]) { say(m, 'Something is built there', '#8c8578'); return; }
+  map[i] = 10; res.seeds--;
+  // waves: grows when the next wave that ends is cleared. Otherwise on a timer
+  saplings.set(i, { wave: wphase === 'fight' ? wave + 1 : wave + 1, at: time + RS.saplingGrowSeconds });
+  say(m, 'Planted', '#6fae4a');
+}
+function growSaplings(test){
+  for (const [i, s] of saplings) {
+    if (!test(s)) continue;
+    const tx = i % MW, ty = (i / MW) | 0;
+    if (party.some(p => Math.floor(p.x) === tx && Math.floor(p.y) === ty)) continue; // wait until nobody stands on it
+    map[i] = 2; saplings.delete(i); flowT = 0;
+  }
+}
 function los(ax, ay, bx, by){
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / .25);
   for (let i = 1; i < n; i++) if (opaqueAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false;
@@ -302,23 +440,51 @@ function computeVis(){
     }
   }
 }
-function bfs(flow, sources){
-  flow.fill(-1);
-  const q = new Int32Array(MW * MH); let h = 0, t = 0;
-  for (const s of sources) { const i = Math.floor(s.y) * MW + Math.floor(s.x); if (flow[i] === -1) { flow[i] = 0; q[t++] = i; } }
-  while (h < t) {
-    const c = q[h++], cx = c % MW, cy = (c / MW) | 0, d = flow[c];
-    if (d > 45) continue;
-    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + ox, ny = cy + oy; if (solid(nx, ny)) continue; const ni = ny * MW + nx; if (flow[ni] !== -1) continue; flow[ni] = d + 1; q[t++] = ni; }
+// Flow fields. One search from the party serves every enemy, so a thousand zombies cost the same as one.
+// Tiles under fortifications cost extra (more for stronger pieces), so the crowd walks around them when it can, and breaks them when it can't.
+let heapI = new Int32Array(0), heapD = new Float32Array(0);
+function flowField(flow, next, sources, enemy, cap){
+  const N = MW * MH; flow.fill(-1); next.fill(-1);
+  if (heapI.length < N * 4) { heapI = new Int32Array(N * 4); heapD = new Float32Array(N * 4); }
+  const dist = new Float32Array(N).fill(1e9); let n = 0;
+  const push = (i, d) => { let k = n++; heapI[k] = i; heapD[k] = d; while (k > 0) { const p = (k - 1) >> 1; if (heapD[p] <= heapD[k]) break; [heapI[p], heapI[k]] = [heapI[k], heapI[p]]; [heapD[p], heapD[k]] = [heapD[k], heapD[p]]; k = p; } };
+  const pop = () => { const i = heapI[0]; n--; heapI[0] = heapI[n]; heapD[0] = heapD[n]; let k = 0; for (;;) { const l = k * 2 + 1, r = l + 1; let m = k; if (l < n && heapD[l] < heapD[m]) m = l; if (r < n && heapD[r] < heapD[m]) m = r; if (m === k) break; [heapI[m], heapI[k]] = [heapI[k], heapI[m]]; [heapD[m], heapD[k]] = [heapD[k], heapD[m]]; k = m; } return i; };
+  for (const s of sources) { const i = Math.floor(s.y) * MW + Math.floor(s.x); if (i >= 0 && i < N && dist[i] > 0) { dist[i] = 0; push(i, 0); } }
+  const cost = i => { let c = 1; const L = fortCells[i]; if (L) for (const f of L) { if (enemy) c += f.hp * BU.pathCostPerHp; else if (f.d.blocksParty) c += 30; } return c; };
+  while (n > 0) {
+    const d0 = heapD[0], c = pop(); if (d0 > dist[c]) continue;
+    if (d0 > cap) continue;
+    const cx = c % MW, cy = (c / MW) | 0;
+    for (let k = 0; k < 8; k++) {
+      const ox = OX8[k], oy = OY8[k], nx = cx + ox, ny = cy + oy;
+      if (solid(nx, ny)) continue;
+      if (ox && oy && (solid(cx + ox, cy) || solid(cx, cy + oy))) continue; // no corner cutting
+      const ni = ny * MW + nx, nd = d0 + cost(ni) * (ox && oy ? 1.414 : 1);
+      if (nd < dist[ni]) { dist[ni] = nd; push(ni, nd); }
+    }
+  }
+  for (let i = 0; i < N; i++) if (dist[i] < 1e9) flow[i] = Math.round(dist[i] * 10);
+  // each tile points at its cheapest neighbour
+  for (let i = 0; i < N; i++) {
+    if (flow[i] < 0) continue;
+    const cx = i % MW, cy = (i / MW) | 0; let best = -1, bv = dist[i];
+    for (let k = 0; k < 8; k++) {
+      const ox = OX8[k], oy = OY8[k], nx = cx + ox, ny = cy + oy;
+      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || solid(nx, ny)) continue;
+      if (ox && oy && (solid(cx + ox, cy) || solid(cx, cy + oy))) continue;
+      const ni = ny * MW + nx; if (dist[ni] < bv) { bv = dist[ni]; best = ni; }
+    }
+    next[i] = best;
   }
 }
-function stepFlow(o, flow, sp){
-  const tx = Math.floor(o.x), ty = Math.floor(o.y), cur = flow[ty * MW + tx];
-  let best = null, bv = cur < 0 ? 9999 : cur;
-  for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = flow[(ty + oy) * MW + tx + ox]; if (v >= 0 && v < bv && !solid(tx + ox, ty + oy)) { bv = v; best = [tx + ox + .5, ty + oy + .5]; } }
-  if (!best) return;
-  const a = Math.atan2(best[1] - o.y, best[0] - o.x); o.face = a;
+const OX8 = [1, -1, 0, 0, 1, 1, -1, -1], OY8 = [0, 0, 1, -1, 1, -1, 1, -1];
+function stepFlow(o, next, sp){
+  const tx = Math.floor(o.x), ty = Math.floor(o.y);
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
+  const n = next[ty * MW + tx]; if (n < 0) return false;
+  const a = Math.atan2(((n / MW) | 0) + .5 - o.y, n % MW + .5 - o.x); o.face = a;
   moveBody(o, Math.cos(a) * sp, Math.sin(a) * sp);
+  return n;
 }
 
 // ---------- combat ----------
@@ -346,6 +512,13 @@ function updateSwing(m, dt, foes){
       if (Math.abs(Math.atan2(Math.sin(ang - a.face), Math.cos(ang - a.face))) > arc) continue;
       a.hit.add(e);
       meleeHit(m, e, a.dmg, a.dir);
+    }
+    if (m.team === 'party' && !a.chop && !m.ai) { // cut the tree you are swinging at
+      for (let d = .4; d <= a.reach + .3; d += .2) {
+        const tx = Math.floor(m.x + Math.cos(a.face) * d), ty = Math.floor(m.y + Math.sin(a.face) * d), t = tileAt(tx, ty);
+        if (t === 2) { a.chop = true; chopTree(m, tx, ty, a.dmg); break; }
+        if (solidT(t)) break;
+      }
     }
   }
   if (a.t > a.wind + a.strike + a.rec) m.atk = null;
@@ -629,8 +802,18 @@ addEventListener('keydown', e => {
   if (k === 'i') { if (invOpen) closeInv(); else invOpen = true; return; }
   if (k === 'r' && invOpen && held) { held.rot ^= 1; return; }
   if (k === 'escape' && invOpen) { closeInv(); return; }
+  if (k === 'z') { buildOn = !buildOn; closeInv(); closeBook(false); aiming = false; say(ctrl, buildOn ? 'Build mode' : 'Build mode off', '#f3c76a'); return; }
+  if (buildOn) {
+    if (k === '1' || k === '2' || k === '3') { buildKind = +k - 1; return; }
+    if (k === 't') { buildMat = buildMat === 'wood' ? 'iron' : 'wood'; return; }
+    if (k === 'x') { buildGrid = !buildGrid; return; }
+    if (k === 'r') { buildRot = buildGrid ? (buildRot + 1) % 4 : (buildRot + 1) % Math.round(360 / BU.rotateStepFree); return; }
+  }
+  if (k === 'p') plant(ctrl);
+  if (k === 'n' && mode === 'waves' && wphase === 'build') wT = 0;
   if (k === 'b') quickUse(ctrl, 'bandage');
   if (k === 'v') quickUse(ctrl, 'health_potion');
+  if (buildOn) return;
   if (k === '1') { form = 'attack'; say(ctrl, FM.attack.name, '#f3c76a'); }
   if (k === '2') { form = 'defense'; say(ctrl, FM.defense.name, '#f3c76a'); }
   if (k === ' ') { ctrl.parryT = SW.parryWindow; }
@@ -660,6 +843,7 @@ cv.addEventListener('mousedown', e => {
   if (state !== 'play') return;
   if (invOpen && invClick(e.button)) return;
   if (book) { if (e.button === 0) { const L = bookLayout(); if (inPage(L, mouse.sx, mouse.sy)) book.cur = [{ x: mouse.sx, y: mouse.sy }]; } return; }
+  if (buildOn) { const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y; if (e.button === 0) placeFort(); else if (e.button === 2) removeFortAtCursor(); return; }
   if (e.button === 0) { mouse.l = true; if (burst) burstClick(); else startSwing(ctrl, mouse.dir); }
 });
 addEventListener('mouseup', e => {
@@ -732,9 +916,78 @@ function updateMember(m, dt){
     return;
   }
   const dl = dist(m, ctrl);
-  if (dl > 2.2) { if (dl < 6 && los(m.x, m.y, ctrl.x, ctrl.y)) { const a = Math.atan2(ctrl.y - m.y, ctrl.x - m.x); m.face = a; moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt); } else stepFlow(m, flowP, sp * dt); }
+  if (dl > 2.2) { if (dl < 6 && los(m.x, m.y, ctrl.x, ctrl.y)) { const a = Math.atan2(ctrl.y - m.y, ctrl.x - m.x); m.face = a; moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt); } else stepFlow(m, nextP, sp * dt); }
+}
+// Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
+// and breaks a fortification when its path runs through one.
+function updateZombie(e, dt){
+  if (e.burn > 0 || e.stunT > 0 || e.slowT > 0 || e.flash > 0) tickStatus(e, dt);
+  else if (Math.abs(e.kx) + Math.abs(e.ky) > .02) { moveBody(e, e.kx * dt, e.ky * dt); e.kx *= Math.pow(.02, dt); e.ky *= Math.pow(.02, dt); }
+  if (e.hp <= 0) return;
+  if (e.anim) { e.anim.t += dt; if (e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null; }
+  const b = e.b; e.t -= dt;
+  if (e.st === 'stun') { if (e.t <= 0 && e.stunT <= 0) e.st = 'chase'; return; }
+  if (e.st === 'wind') {
+    if (e.t <= 0) {
+      if (e.tf) { if (e.tf.hp > 0) fortHit(e.tf, b.damage); e.tf = null; }
+      else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + .2) meleeHit(e, e.target, b.damage, e.dir);
+      e.st = 'rec'; e.t = b.recover;
+    }
+    return;
+  }
+  if (e.st === 'rec') { if (e.t > 0) return; e.st = 'chase'; }
+  let tgt = null, td = 1e9;
+  for (const p of party) { const d = (p.x - e.x) ** 2 + (p.y - e.y) ** 2; if (d < td) { td = d; tgt = p; } }
+  if (!tgt) return;
+  td = Math.sqrt(td); e.target = tgt;
+  const sp = b.speed * (e.slowT > 0 ? .5 : 1) * dt;
+  const clear = !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, f => f.d.blocksShots || f.kind === 'barricade');
+  if (td - tgt.r < b.reach - .1 && clear) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; return; }
+  // a fortification in the way: on the next tile of the path, or stuck against one
+  e.stuckT -= dt;
+  if (e.stuckT <= 0) { e.stuck = Math.hypot(e.x - e.sx, e.y - e.sy) < .15; e.sx = e.x; e.sy = e.y; e.stuckT = .6; }
+  if (forts.length) {
+    const tx = Math.floor(e.x), ty = Math.floor(e.y), n = nextE[ty * MW + tx];
+    if ((n >= 0 && fortCells[n]) || e.stuck || fortCells[ty * MW + tx]) {
+      let bf = null, bp = -.25;
+      for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const L = fortCells[yy * MW + xx]; if (L) for (const f of L) { const pn = fortPen(f, e.x, e.y, e.r + b.reach * .5); if (pn > bp) { bp = pn; bf = f; } } }
+      if (bf) { e.tf = bf; e.st = 'wind'; e.t = b.windup; e.face = Math.atan2(bf.y - e.y, bf.x - e.x); e.dir = DIRS[ri(0, 3)]; return; }
+    }
+  }
+  if (td < 2 && clear) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); }
+  else if (stepFlow(e, nextE, sp) === false) { const a = Math.atan2(tgt.y - e.y, tgt.x - e.x); e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); }
+}
+function spawnZombieEdge(){
+  const S = MW, mult = 1 + WV.hpPerWave * (wave - 1);
+  for (let t = 0; t < 12; t++) {
+    const side = ri(0, 3), k = ri(0, S - 1), x = side === 0 ? 0 : side === 1 ? S - 1 : k, y = side === 2 ? 0 : side === 3 ? S - 1 : k;
+    if (solid(x, y) || fortCells[y * MW + x]) continue;
+    spawnEnemy('zombie', x + .2 + rnd() * .6, y + .2 + rnd() * .6, mult); ents[ents.length - 1].aggro = true; return true;
+  }
+  return false;
+}
+function beginWave(){
+  wave++; waveTotal = toSpawn = Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
+  wphase = 'fight'; spawnAcc = 0; banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
+}
+function clearWave(){
+  const w = WV.rewardWood + WV.rewardWoodPerWave * wave, ir = WV.rewardIron + WV.rewardIronPerWave * wave;
+  res.wood += w; res.iron += ir;
+  growSaplings(s => s.wave <= wave);
+  for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves);
+  if (wave > bestWave) { bestWave = wave; try { localStorage.setItem('wt-best-wave', String(bestWave)); } catch (e) {} }
+  wphase = 'build'; wT = WV.intermission;
+  banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f3c76a');
+}
+function updateWaves(dt){
+  if (wphase === 'build') { wT -= dt; if (wT <= 0) beginWave(); return; }
+  if (toSpawn > 0) {
+    spawnAcc += Math.max(WV.spawnPerSecond, waveTotal / WV.spawnSecondsMax) * dt;
+    while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) { spawnAcc--; if (spawnZombieEdge()) toSpawn--; else break; }
+  } else if (!ents.length) clearWave();
 }
 function updateEnemy(e, dt){
+  if (e.zombie) return updateZombie(e, dt);
   tickStatus(e, dt); if (e.hp <= 0) return;
   if (e.anim) { e.anim.t += dt; if (e.st === 'stun' || e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null; }
   const b = e.b;
@@ -752,7 +1005,7 @@ function updateEnemy(e, dt){
   for (const p of party) if (p.atk && p.atk.t < p.atk.wind && dist(p, e) < p.atk.reach + 1) { if (e.guardFor !== p.atk) { e.guardFor = p.atk; e.guarding = rnd() < b.guard; e.blockDir = rnd() < .5 ? p.atk.dir : DIRS[ri(0, 3)]; } if (e.guarding) e.blocking = true; }
   if (e.st === 'wind') {
     if (e.t <= 0) {
-      if (b.ranged) projs.push({ x: e.x, y: e.y, vx: Math.cos(e.face) * 9, vy: Math.sin(e.face) * 9, team: 'enemy', kind: 'arrow', dmg: b.damage, life: 1.4, r: .1, src: e });
+      if (b.ranged) projs.push({ x: e.x, y: e.y, vx: Math.cos(e.face) * (b.boltSpeed || 9), vy: Math.sin(e.face) * (b.boltSpeed || 9), team: 'enemy', kind: b.bolt || 'arrow', dmg: b.damage, life: 1.4, r: .1, src: e });
       else if (dist(tgt, e) < b.reach + tgt.r + .2) meleeHit(e, tgt, b.damage, e.dir);
       e.st = 'rec'; e.t = b.recover;
     }
@@ -763,11 +1016,17 @@ function updateEnemy(e, dt){
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y), sp = b.speed * (e.slowT > 0 ? .5 : 1) * dt;
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) { e.st = 'wind'; e.t = b.windup; e.face = a; return; }
-    if (sees && td < 4) moveBody(e, -Math.cos(a) * sp, -Math.sin(a) * sp); else if (!sees || td > 6) stepFlow(e, flowE, sp);
+    if (sees && td < 4) moveBody(e, -Math.cos(a) * sp, -Math.sin(a) * sp); else if (!sees || td > 6) stepFlow(e, nextE, sp);
   } else {
     if (td - tgt.r < b.reach - .1 && sees) { e.st = 'wind'; e.t = b.windup; e.face = a; e.dir = DIRS[ri(0, 3)]; e.anim = { dir: e.dir, face: a, t: 0, wind: b.windup, strike: .12, rec: Math.min(.35, b.recover * .5) }; return; }
-    if (sees && td < 4) { e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); } else stepFlow(e, flowE, sp);
+    if (sees && td < 4) { e.face = a; moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp); } else stepFlow(e, nextE, sp);
   }
+}
+// everything in the 3x3 tiles around a point, from this frame's hash
+function nearHash(all, x, y){
+  const out = [], tx = Math.floor(x), ty = Math.floor(y);
+  for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) if (all[j].team === 'enemy') out.push(all[j]); }
+  return out;
 }
 function update(dt){
   if (state !== 'play') return;
@@ -775,23 +1034,37 @@ function update(dt){
   const P = ctrl;
   const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y;
   updateBurst();
-  flowT -= dt; if (flowT <= 0) { bfs(flowE, party); bfs(flowP, [ctrl]); flowT = .25; }
-  computeVis();
+  const W = mode === 'waves';
+  flowT -= dt; if (flowT <= 0) { flowField(flowE, nextE, party, true, W ? 1e9 : 60); flowField(flowP, nextP, [ctrl], false, 60); flowT = W ? .35 : .25; }
+  if (!W) computeVis();
+  if (W) updateWaves(dt); else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
   if (state !== 'play') return;
   for (const e of ents) updateEnemy(e, dt);
-  // separation
-  const all = party.concat(ents);
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const A = all[i], B = all[j]; if (A.hp <= 0 || B.hp <= 0) continue;
-    const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), m = A.r + B.r;
-    if (d > 0 && d < m) { const p = (m - d) / 2; moveBody(A, -dx / d * p, -dy / d * p); moveBody(B, dx / d * p, dy / d * p); }
+  // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
+  const all = party.concat(ents), N = all.length;
+  if (!hashNext || hashNext.length < N) hashNext = new Int32Array(N * 2);
+  hashHead.fill(-1);
+  for (let i = 0; i < N; i++) { const o = all[i], tx = Math.floor(o.x), ty = Math.floor(o.y); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) { hashNext[i] = -1; continue; } const c = ty * MW + tx; hashNext[i] = hashHead[c]; hashHead[c] = i; }
+  for (let i = 0; i < N; i++) {
+    const A = all[i]; if (A.hp <= 0) continue;
+    const tx = Math.floor(A.x), ty = Math.floor(A.y);
+    for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) {
+      if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+      for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) {
+        if (j <= i) continue; const B = all[j]; if (B.hp <= 0) continue;
+        const dx = B.x - A.x, dy = B.y - A.y, m = A.r + B.r; if (dx > m || dx < -m || dy > m || dy < -m) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > 0 && d < m) { const p = (m - d) / 2; moveBody(A, -dx / d * p, -dy / d * p); moveBody(B, dx / d * p, dy / d * p); }
+      }
+    }
   }
   ents = ents.filter(e => e.hp > 0);
   for (const p of projs) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (forts.length) { const f = fortAt(p.x, p.y, f => f.d.blocksShots); if (f) { p.life = 0; if (p.team === 'enemy') fortHit(f, p.dmg * .5); continue; } }
     if (solidAt(p.x, p.y)) { p.life = 0; if (p.kind === 'earth') fx.push({ kind: 'puff', x: p.x - p.vx * dt, y: p.y - p.vy * dt, t: .3, c: ELCOL.earth }); continue; }
-    const foes = p.team === 'party' ? ents : party;
+    const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
     for (const t of foes) {
       if (t.hp <= 0 || Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r) continue;
       if (p.team === 'enemy' && t.blocking && t.sta > 0) { t.sta -= p.dmg * SW.blockCostPerDamage; t.staT = .7; say(t, 'Block', '#9fb0c8', .5); p.life = 0; break; }
@@ -809,7 +1082,7 @@ function update(dt){
   // exits
   if (openProp && Math.hypot(openProp.x + .5 - ctrl.x, openProp.y + .5 - ctrl.y) > 2.2) closeInv();
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
-  if (tt === 4 || tt === 5) { depth++; enterFloor(); }
+  if (!W && (tt === 4 || tt === 5)) { depth++; enterFloor(); }
 }
 
 // ---------- render ----------
@@ -821,7 +1094,7 @@ function prism(x0, y0, x1, y1, h, top, left, right){
   poly([b, c, up(c, h), up(b, h)], right);  // east face
   poly([up(a, h), up(b, h), up(c, h), up(d, h)], top);
 }
-const FLOORC = { 0: ['#2b3523', '#2f3a26'], 3: ['#2b2825', '#282522'], 9: ['#5a554d', '#524d46'], 4: ['#f3c76a', '#f3c76a'], 5: ['#f3c76a', '#f3c76a'] };
+const FLOORC = { 0: ['#2b3523', '#2f3a26'], 10: ['#2b3523', '#2f3a26'], 12: ['#2b3523', '#2f3a26'], 3: ['#2b2825', '#282522'], 9: ['#5a554d', '#524d46'], 4: ['#f3c76a', '#f3c76a'], 5: ['#f3c76a', '#f3c76a'] };
 function render(){
   ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, VW, VH);
   if (!party || !party.length) { hud(); return; }
@@ -838,13 +1111,17 @@ function render(){
     ctx.globalAlpha = vis[i] ? 1 : .45;
     const col = FLOORC[t] || FLOORC[3];
     poly([toScreen(x, y), toScreen(x + 1, y), toScreen(x + 1, y + 1), toScreen(x, y + 1)], col[(x + y) & 1]);
+    if (t === 10 || t === 12) draws.push({ d: x + y + 1, deco: t, x, y });
     if (t === 4 || t === 5) { ctx.fillStyle = '#000'; for (let k = 0; k < 3; k++) poly([toScreen(x + .2 + k * .2, y + .2), toScreen(x + .3 + k * .2, y + .2), toScreen(x + .3 + k * .2, y + .8), toScreen(x + .2 + k * .2, y + .8)], '#000'); }
   }
   ctx.globalAlpha = 1;
   // glyph-in-progress and rings on the ground
   for (const f of fx) if (f.kind === 'ring') { const k = 1 - f.t / .5; ctx.strokeStyle = f.c; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, f.t * 2); const pts = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; pts.push(toScreen(f.x + Math.cos(a) * f.r * (.6 + .4 * k), f.y + Math.sin(a) * f.r * (.6 + .4 * k))); } poly(pts, null, f.c); ctx.globalAlpha = 1; ctx.lineWidth = 1; }
   for (const m of party) draws.push({ d: m.x + m.y, ent: m });
-  for (const e of ents) if (vis[Math.floor(e.y) * MW + Math.floor(e.x)]) draws.push({ d: e.x + e.y, ent: e });
+  const onScreen = (x, y, m) => { const s = toScreen(x, y); return s.x > -m && s.x < VW + m && s.y > -m && s.y < VH + m * 2; };
+  for (const e of ents) if (vis[Math.floor(e.y) * MW + Math.floor(e.x)] && onScreen(e.x, e.y, 60)) draws.push({ d: e.x + e.y, ent: e });
+  for (const f of forts) if (onScreen(f.x, f.y, 90)) draws.push({ d: f.x + f.y + .3, fort: f });
+  if (buildOn && state === 'play') { const g = ghostFort(); draws.push({ d: g.x + g.y + .3, fort: g, ghost: canPlace(g) }); }
   for (const p of projs) draws.push({ d: p.x + p.y, proj: p });
   if (gate && seen[9 * MW + 19]) draws.push({ d: 19 + 9 + 1.05, lintel: true });
   draws.sort((a, b) => a.d - b.d);
@@ -861,7 +1138,9 @@ function render(){
       else if (o.tile === 6) drawProp(propAt(o.x, o.y));
       else { prism(o.x + .4, o.y + .4, o.x + .6, o.y + .6, 16 * ZS, '#5b4128', '#3d2c1b', '#4a3521'); prismAt(o.x + .15, o.y + .15, o.x + .85, o.y + .85, 16 * ZS, 44 * ZS, '#3f5a2c', '#2a3d1d', '#334a24'); }
       ctx.globalAlpha = 1;
-    } else if (o.ent) drawEnt(o.ent);
+    } else if (o.deco) drawDeco(o.deco, o.x, o.y);
+    else if (o.fort) drawFort(o.fort, o.ghost);
+    else if (o.ent) (o.ent.zombie ? drawZombie(o.ent) : drawEnt(o.ent));
     else if (o.lintel) drawLintel();
     else drawProj(o.proj);
   }
@@ -892,6 +1171,47 @@ function render(){
   drawGatePointer();
   drawBook();
   drawInventory();
+}
+function drawDeco(t, x, y){
+  if (t === 12) { prismAt(x + .38, y + .38, x + .62, y + .62, 0, 6 * ZS, '#a0723c', '#5b4128', '#7a5530'); return; } // stump
+  const s = saplings.get(y * MW + x), k = s ? (mode === 'waves' ? .5 : clamp(1 - (s.at - time) / RS.saplingGrowSeconds, .2, 1)) : .5; // sapling
+  prismAt(x + .47, y + .47, x + .53, y + .53, 0, 8 * ZS, '#5b4128', '#3d2c1b', '#4a3521');
+  prismAt(x + .5 - .16 * k, y + .5 - .16 * k, x + .5 + .16 * k, y + .5 + .16 * k, 8 * ZS, 14 * ZS * k + 4, '#6fae4a', '#3f5a2c', '#4f7a34');
+}
+// a rotated box. Sides are painted back to front
+function boxPrism(cs, z, h, top, left, right){
+  const S = cs.map(c => up(toScreen(c.x, c.y), z));
+  const sides = [0, 1, 2, 3].map(i => ({ i, j: (i + 1) % 4, d: cs[i].x + cs[i].y + cs[(i + 1) % 4].x + cs[(i + 1) % 4].y })).sort((a, b) => a.d - b.d);
+  for (const sd of sides) { const a = S[sd.i], b = S[sd.j]; const lit = (cs[sd.j].x - cs[sd.i].x) - (cs[sd.j].y - cs[sd.i].y) < 0; poly([a, b, up(b, h), up(a, h)], lit ? right : left, '#000'); }
+  poly(S.map(p => up(p, h)), top, '#000');
+}
+function drawFort(f, ghost){
+  const iron = f.mat === 'iron', base = iron ? '#8fa3b8' : '#8a6a3a', c = f.flash > 0 ? '#ffffff' : base, h = f.d.height * ZS;
+  if (f.flash > 0) f.flash -= 1 / 60;
+  if (ghost !== undefined) ctx.globalAlpha = .55;
+  const cs = fortCorners(f);
+  if (f.kind === 'barricade') { // a low box with stakes on top
+    boxPrism(cs, 0, h * .6, shade(c, 1.15), shade(c, .55), shade(c, .8));
+    for (const k of [-.35, 0, .35]) { const px = f.x + f.ca * k * f.len, py = f.y + f.sa * k * f.len; prismAt(px - .05, py - .05, px + .05, py + .05, h * .6, h * .8, shade(c, 1.3), shade(c, .5), shade(c, .7)); }
+  } else if (f.kind === 'door') {
+    boxPrism(cs, 0, h, shade(c, 1.15), shade(c, .55), shade(c, .8));
+    const m = toScreen(f.x, f.y); ctx.fillStyle = '#000'; ctx.fillRect(m.x - 3, m.y - h * .55, 6, 6); // handle
+  } else boxPrism(cs, 0, h, shade(c, 1.1), shade(c, .5), shade(c, .75));
+  ctx.globalAlpha = 1;
+  if (ghost !== undefined) {
+    ctx.strokeStyle = ghost ? '#e14b4b' : '#f3c76a'; ctx.lineWidth = 3; poly(cs.map(p => toScreen(p.x, p.y)), null, ctx.strokeStyle); ctx.lineWidth = 1;
+    const m = toScreen(f.x, f.y); ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center';
+    const txt = ghost || (f.d.name + ' ' + f.mat + ' -' + f.d[f.mat + 'Cost']); const w = ctx.measureText(txt).width + 10;
+    ctx.fillStyle = ghost ? '#e14b4b' : '#f3c76a'; ctx.fillRect(m.x - w / 2, m.y - h - 34, w, 18); ctx.fillStyle = '#000'; ctx.fillText(txt, m.x, m.y - h - 21);
+  } else if (f.hp < f.maxhp) { const m = toScreen(f.x, f.y); ctx.fillStyle = '#000'; ctx.fillRect(m.x - 16, m.y - h - 10, 32, 5); ctx.fillStyle = '#f3c76a'; ctx.fillRect(m.x - 16, m.y - h - 10, 32 * f.hp / f.maxhp, 5); }
+}
+// cheap draw for crowds: one box, a head, a hit flash
+function drawZombie(o){
+  const r = o.r * .8, h = 22 * ZS, c = o.flash > 0 ? '#ffffff' : o.b.color;
+  prismAt(o.x - r, o.y - r, o.x + r, o.y + r, 0, h, shade(c, 1.15), shade(c, .55), shade(c, .8));
+  const hx = o.x + Math.cos(o.face) * .08, hy = o.y + Math.sin(o.face) * .08;
+  prismAt(hx - r * .6, hy - r * .6, hx + r * .6, hy + r * .6, h, 7 * ZS, shade(c, 1.3), shade(c, .6), shade(c, .9));
+  if (o.st === 'wind') { const s = toScreen(o.x, o.y); ctx.fillStyle = '#e14b4b'; ctx.fillRect(s.x - 3, s.y - h - 22, 6, 10); }
 }
 // keep entrance: tall towers with lit braziers, a lintel over the gate, and labels
 function drawTower(x, y){
@@ -949,6 +1269,7 @@ function drawEnt(o){
   const c = flash ? '#ffffff' : col;
   prismAt(o.x - r * .8, o.y - r * .8, o.x + r * .8, o.y + r * .8, 0, h, shade(c, 1.15), shade(c, .6), shade(c, .8));
   if (o.team === 'party') prismAt(o.x - r * .5, o.y - r * .5, o.x + r * .5, o.y + r * .5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
+  else if (o.type.startsWith('skeleton')) { prismAt(o.x - r * .45, o.y - r * .45, o.x + r * .45, o.y + r * .45, h, 9 * ZS, '#f0ead8', '#8c8578', '#b8b0a0'); if (o.type === 'skeleton_mage') prismAt(o.x - r * .3, o.y - r * .3, o.x + r * .3, o.y + r * .3, h + 9 * ZS, 8 * ZS, ELCOL[o.b.bolt] || '#e9e4d4', '#3a3631', '#5e5850'); }
   const s = toScreen(o.x, o.y);
   // weapon, animated through wind-up, strike and recovery
   drawWeapon(o, h);
@@ -1053,13 +1374,35 @@ function hud(){
     y += 70;
   }
   ctx.font = 'bold 15px "Courier New",monospace'; ctx.textAlign = 'right'; ctx.fillStyle = '#f3c76a';
-  ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
+  if (mode === 'waves') {
+    ctx.fillText('WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)), VW - 16, 24);
+    ctx.font = 'bold 13px "Courier New",monospace';
+    ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
+    ctx.fillText(wphase === 'fight' ? 'ZOMBIES ' + ents.length + (toSpawn ? ' + ' + toSpawn + ' COMING' : '') : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (N: NOW)', VW - 16, 44);
+  } else ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
+  { // resources
+    ctx.font = 'bold 13px "Courier New",monospace'; const items = [['WOOD', res.wood, '#a0723c'], ['IRON', res.iron, '#8fa3b8'], ['SEEDS', res.seeds, '#6fae4a']];
+    let x = VW - 16; for (let i = items.length - 1; i >= 0; i--) { const [n, v, c] = items[i], t = n + ' ' + v, w = ctx.measureText(t).width + 14; x -= w; ctx.fillStyle = '#000'; ctx.fillRect(x, 54, w - 4, 20); ctx.fillStyle = c; ctx.fillRect(x, 54, 4, 20); ctx.fillStyle = '#e9e4d4'; ctx.textAlign = 'left'; ctx.fillText(t, x + 8, 68); }
+    ctx.textAlign = 'right';
+  }
+  if (buildOn && state === 'play') { // build panel
+    const bw = 150, bx = VW / 2 - (bw * 3 + 16) / 2, by = VH - 136;
+    PIECES.forEach((k, i) => {
+      const d = BU[k], on = i === buildKind, x = bx + i * (bw + 8);
+      ctx.fillStyle = on ? '#f3c76a' : '#141311'; ctx.fillRect(x, by, bw, 58); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(x, by, bw, 58); ctx.lineWidth = 1;
+      ctx.fillStyle = on ? '#000' : '#e9e4d4'; ctx.textAlign = 'left'; ctx.font = 'bold 13px "Courier New",monospace'; ctx.fillText((i + 1) + ' ' + d.name.toUpperCase(), x + 8, by + 18);
+      ctx.font = '12px "Courier New",monospace'; ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 8, by + 34); ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 8, by + 49);
+    });
+    ctx.fillStyle = '#000'; ctx.fillRect(bx, by - 26, bw * 3 + 16, 22); ctx.fillStyle = '#f3c76a'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'center';
+    ctx.fillText('BUILD  T: ' + buildMat.toUpperCase() + '   X: ' + (buildGrid ? 'GRID' : 'FREE') + '   R: ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   Z: DONE', VW / 2, by - 11);
+    ctx.textAlign = 'right';
+  }
   if (state === 'play' || state === 'dead') {
     ctx.textAlign = 'left'; ctx.font = 'bold 14px "Courier New",monospace';
     const kit = [ctrl.c.spells ? 'hold C spell: ' + ELEMS[elem].toUpperCase() + ' (Q)' : null, ctrl.c.glyphs ? 'hold G spellbook / F burst' : null, ctrl.c.clerical ? 'R clerical' : null].filter(Boolean).join('   ');
     ctx.fillStyle = '#e9e4d4'; ctx.fillText(FM[form].name.toUpperCase() + '   ' + (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() + '   ' + kit, 16, VH - 40);
     ctx.fillStyle = '#f3c76a'; ctx.textAlign = 'right'; ctx.fillText('FACING ' + String(((Math.round(ctrl.face * 180 / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0', VW - 16, VH - 18); ctx.textAlign = 'left';
-    ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   E open   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   TAB switch   H menu', 16, VH - 18);
+    ctx.fillStyle = '#8c8578'; ctx.fillText('ARROWS turn   E open   1/2 form   SPACE block/parry   I pack   B bandage x' + ctrl.inv.filter(e => e.id === 'bandage').length + '   V potion x' + ctrl.inv.filter(e => e.id === 'health_potion').length + '   Z build   P plant   TAB switch   H menu', 16, VH - 18);
     // direction indicator at cursor
     ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a'; ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
     ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = 'bold 15px "Courier New",monospace'; ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
@@ -1072,14 +1415,16 @@ function hud(){
   if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center'; ctx.fillStyle = '#e14b4b'; ctx.font = 'bold 40px "Courier New",monospace';
-    ctx.fillText('PARTY LOST ' + (depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth), VW / 2, VH / 2 - 10);
-    ctx.fillStyle = '#e9e4d4'; ctx.font = '17px "Courier New",monospace'; ctx.fillText('Best depth ' + best + '. Press R to pick a new party.', VW / 2, VH / 2 + 26);
+    ctx.fillText('PARTY LOST ' + (mode === 'waves' ? 'ON WAVE ' + wave : depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth), VW / 2, VH / 2 - 10);
+    ctx.fillStyle = '#e9e4d4'; ctx.font = '17px "Courier New",monospace'; ctx.fillText((mode === 'waves' ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.', VW / 2, VH / 2 + 26);
   }
 }
 
 // ---------- menu ----------
 const menu = document.getElementById('menu');
 function buildMenu(){
+  const md = document.getElementById('modes'); md.innerHTML = '';
+  for (const [id, name] of [['dungeon', 'Dungeon run'], ['waves', 'Zombie waves']]) { const b = document.createElement('button'); b.textContent = name; b.className = id === mode ? 'on' : ''; b.onclick = () => { mode = id; buildMenu(); document.getElementById('go').textContent = mode === 'waves' ? 'Start the waves' : 'Enter the forest'; }; md.append(b); }
   const sz = document.getElementById('sizes'); sz.innerHTML = '';
   for (let n = 1; n <= 6; n++) { const b = document.createElement('button'); b.textContent = n; b.className = n === partySize ? 'on' : ''; b.onclick = () => { partySize = n; buildMenu(); }; sz.append(b); }
   const sl = document.getElementById('slots'); sl.innerHTML = '';
@@ -1094,7 +1439,7 @@ function buildMenu(){
     d.append(t, s, sm); sl.append(d);
   }
 }
-function showMenu(){ state = 'menu'; buildMenu(); menu.style.display = 'flex'; document.getElementById('go').textContent = party ? 'New run' : 'Enter the forest'; }
+function showMenu(){ state = 'menu'; buildMenu(); menu.style.display = 'flex'; document.getElementById('go').textContent = mode === 'waves' ? 'Start the waves' : party ? 'New run' : 'Enter the forest'; }
 document.getElementById('go').addEventListener('click', () => { menu.style.display = 'none'; startRun(); });
 buildMenu();
 state = 'menu';
@@ -1106,7 +1451,9 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game = { get party(){ return party; }, get ents(){ return ents; }, get ctrl(){ return ctrl; }, get depth(){ return depth; }, get state(){ return state; }, update, render, startRun, castSpell, clerical, castGlyph, startBurst, setDepth(d){ depth = d; enterFloor(); }, toScreen };
+window.__game = { get party(){ return party; }, get ents(){ return ents; }, get ctrl(){ return ctrl; }, get depth(){ return depth; }, get state(){ return state; }, update, render, startRun, castSpell, clerical, castGlyph, startBurst, setDepth(d){ depth = d; enterFloor(); }, toScreen,
+  get forts(){ return forts; }, get res(){ return res; }, get wave(){ return wave; }, get wphase(){ return wphase; }, get map(){ return map; }, get MW(){ return MW; },
+  setMode(m){ mode = m; }, setWave(n){ wave = n - 1; beginWave(); }, addFort(k, m, x, y, a){ const f = makeFort(k, m, x, y, a || 0); addFort(f); return f; }, canPlace(k, m, x, y, a){ return canPlace(makeFort(k, m, x, y, a || 0)); }, setBuild(o){ if ('on' in o) buildOn = o.on; if ('grid' in o) buildGrid = o.grid; if ('kind' in o) buildKind = o.kind; if ('mat' in o) buildMat = o.mat; if ('rot' in o) buildRot = o.rot; } };
 }
 </script>
 </body>

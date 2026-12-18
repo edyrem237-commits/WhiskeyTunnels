@@ -58,13 +58,32 @@ window.WT_DEFAULTS = {
     burst: { mana: 10, ink: 25, damagePerHit: 9, radius: 2.6 },
   },
   clerical: { mana: 22, heal: 30, radius: 3.5, undeadDamage: 25 },
+  // Enemy names are the designer's (Skeleton, Skeleton Archer, Skeleton Mage, Zombie). Stats are placeholders.
+  // ranged enemies shoot "bolt": arrow, or a spell element (water, air, fire, earth) which applies that element's effect.
   enemies: {
-    grunt:  { name: 'Grunt', hp: 22, speed: 2.6, size: 0.3, damage: 7, reach: 1.1, windup: 0.45, recover: 0.5, guard: 0.1, undead: false, ranged: false, color: '#6fae4a' },
-    undead: { name: 'Undead', hp: 34, speed: 2.0, size: 0.32, damage: 11, reach: 1.25, windup: 0.55, recover: 0.6, guard: 0.2, undead: true, ranged: false, color: '#d8d0b8' },
-    brute:  { name: 'Brute', hp: 70, speed: 1.5, size: 0.42, damage: 22, reach: 1.35, windup: 0.85, recover: 0.8, guard: 0.4, undead: false, ranged: false, color: '#8fa3b8' },
-    archer: { name: 'Archer', hp: 18, speed: 2.0, size: 0.3, damage: 9, reach: 8, windup: 0.6, recover: 1.3, guard: 0, undead: false, ranged: true, color: '#c58a4a' },
+    grunt:  { name: 'Grunt', hp: 22, speed: 2.6, size: 0.3, damage: 7, reach: 1.1, windup: 0.45, recover: 0.5, guard: 0.1, undead: false, ranged: false, bolt: '', boltSpeed: 9, color: '#6fae4a' },
+    undead: { name: 'Undead', hp: 34, speed: 2.0, size: 0.32, damage: 11, reach: 1.25, windup: 0.55, recover: 0.6, guard: 0.2, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#d8d0b8' },
+    brute:  { name: 'Brute', hp: 70, speed: 1.5, size: 0.42, damage: 22, reach: 1.35, windup: 0.85, recover: 0.8, guard: 0.4, undead: false, ranged: false, bolt: '', boltSpeed: 9, color: '#8fa3b8' },
+    archer: { name: 'Archer', hp: 18, speed: 2.0, size: 0.3, damage: 9, reach: 8, windup: 0.6, recover: 1.3, guard: 0, undead: false, ranged: true, bolt: 'arrow', boltSpeed: 9, color: '#c58a4a' },
+    skeleton:        { name: 'Skeleton', hp: 26, speed: 2.4, size: 0.28, damage: 9, reach: 1.15, windup: 0.5, recover: 0.55, guard: 0.15, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#e6e0cc' },
+    skeleton_archer: { name: 'Skeleton Archer', hp: 18, speed: 2.1, size: 0.28, damage: 8, reach: 8, windup: 0.55, recover: 1.2, guard: 0, undead: true, ranged: true, bolt: 'arrow', boltSpeed: 10, color: '#cfc6a8' },
+    skeleton_mage:   { name: 'Skeleton Mage', hp: 22, speed: 1.9, size: 0.28, damage: 12, reach: 7, windup: 0.85, recover: 1.7, guard: 0, undead: true, ranged: true, bolt: 'fire', boltSpeed: 6.5, color: '#b9c4d8' },
+    zombie:          { name: 'Zombie', hp: 20, speed: 1.25, size: 0.27, damage: 6, reach: 0.85, windup: 0.55, recover: 0.7, guard: 0, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#7f9a6a' },
   },
-  floors: { enemyScalingPerFloor: 0.15, maxEnemiesPerRoom: 3, forestEnemies: 4 },
+  // mix: enemy id x weight. strongFromFloor: the ids listed in strong only spawn from that floor down.
+  floors: { enemyScalingPerFloor: 0.15, maxEnemiesPerRoom: 3, forestEnemies: 4, mix: 'grunt x3, undead x2, skeleton x3, skeleton_archer x2, skeleton_mage x1, archer x2, brute x1', strong: 'brute, skeleton_mage', strongFromFloor: 2 },
+  // Zombie waves mode. Wave n has firstWave * growth^(n-1) zombies, up to maxPerWave.
+  waves: { mapSize: 80, treeDensity: 0.16, clearRadius: 9, firstWave: 10, growth: 1.45, maxPerWave: 3000, maxAlive: 3000, spawnPerSecond: 40, spawnSecondsMax: 20, intermission: 30, hpPerWave: 0.04, healBetweenWaves: 0.5, rewardWood: 8, rewardWoodPerWave: 2, rewardIron: 2, rewardIronPerWave: 1 },
+  // Wood comes from cutting trees (melee swings) and wave rewards; iron from wave rewards. Cut trees never regrow: plant seeds (P).
+  resources: { startWood: 15, startIron: 0, startSeeds: 3, treeHp: 30, woodPerTree: 4, seedsMin: 1, seedsMax: 2, saplingGrowSeconds: 90 },
+  // Fortifications (Z build mode). Iron costs iron and is stronger. Lengths/thickness in tiles, height in px.
+  // maxOverlap: how much a new piece may overlap existing pieces (0-1). pathCostPerHp: how hard zombies try to walk around a piece instead of breaking it.
+  build: {
+    range: 7, refund: 0.5, maxOverlap: 0.2, pathCostPerHp: 0.08, rotateStepFree: 15,
+    barricade: { name: 'Barricade', length: 1, thickness: 0.45, height: 14, woodCost: 3, woodHp: 60, ironCost: 2, ironHp: 160, blocksParty: true, blocksShots: false },
+    door:      { name: 'Door', length: 1, thickness: 0.3, height: 30, woodCost: 5, woodHp: 80, ironCost: 3, ironHp: 220, blocksParty: false, blocksShots: true },
+    wall:      { name: 'Wall', length: 1, thickness: 0.5, height: 34, woodCost: 6, woodHp: 140, ironCost: 4, ironHp: 380, blocksParty: true, blocksShots: true },
+  },
 };
 window.WT_KEY = 'wt-data-v2';
 window.WT_merge = function merge(base, over){
