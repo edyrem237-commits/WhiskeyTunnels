@@ -64,7 +64,7 @@ input[type=range]{accent-color:#f3c76a;width:220px;vertical-align:middle}
 <table id="sKeys"></table>
 <div class="row"><button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button></div>
 </div></div>
-<script src="data.js?v=13"></script>
+<script src="data.js?v=14"></script>
 <script src="maps.js?v=2"></script>
 <script>
 {
@@ -78,8 +78,8 @@ const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); 
 const curSpell = () => (ctrl && ctrl.spell) || SPELLS[0];
 const spellEl = id => (SP[id] && SP[id].element) || id;
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
-const KB_DEFAULT = { up: 'w', down: 's', left: 'a', right: 'd', interact: 'f', magic: 'e', spellCycle: 'q', glyph: 'r', burst: 'g', clerical: 'c', inventory: 'tab', settings: 'escape', build: 'b', switchChar: '`', facingMode: 'alt', block: ' ', skills: 'k', bandage: 'z', potion: 'v', plant: 'p', nextWave: 'n', buildMaterial: 't', buildGrid: 'x', rotate: 'r', menu: 'h' };
-const KB_LABEL = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', interact: 'Interact (open containers)', magic: 'Magic: hold to aim, let go to cast', spellCycle: 'Magic radial (spell slots)', glyph: 'Glyphs: hold for the spellbook', burst: 'Burst glyph', clerical: 'Clerical magic', inventory: 'Inventory', settings: 'Settings', build: 'Build mode', switchChar: 'Change character', facingMode: 'Facing: cursor / wheel rotation', block: 'Block / parry', skills: 'Levels and skill tree', bandage: 'Use bandage', potion: 'Use health potion', plant: 'Plant a seed', nextWave: 'Start next wave now', buildMaterial: 'Build: wood / iron', buildGrid: 'Build: grid / free', rotate: 'Rotate (held item or build piece)', menu: 'Party menu' };
+const KB_DEFAULT = { up: 'w', down: 's', left: 'a', right: 'd', interact: 'f', magic: 'e', spellCycle: 'q', glyph: 'r', burst: 'g', clerical: 'c', inventory: 'tab', settings: 'escape', build: 'b', switchChar: '`', facingMode: 'alt', block: ' ', skills: 'k', mainWeapon: '1', healing: '2', bandage: 'z', potion: 'v', plant: 'p', nextWave: 'n', buildMaterial: 't', buildGrid: 'x', rotate: 'r', menu: 'h' };
+const KB_LABEL = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', interact: 'Interact (open containers)', magic: 'Magic: hold to aim, let go to cast', spellCycle: 'Magic radial (spell slots)', glyph: 'Glyphs: hold for the spellbook', burst: 'Burst glyph', clerical: 'Clerical magic', inventory: 'Inventory', settings: 'Settings', build: 'Build mode', switchChar: 'Change character', facingMode: 'Facing: cursor / wheel rotation', block: 'Block / parry', skills: 'Levels and skill tree', mainWeapon: 'Hotbar: main weapon', healing: 'Hotbar: healing (hold for heal radial)', bandage: 'Use bandage', potion: 'Use health potion', plant: 'Plant a seed', nextWave: 'Start next wave now', buildMaterial: 'Build: wood / iron', buildGrid: 'Build: grid / free', rotate: 'Rotate (held item or build piece)', menu: 'Party menu' };
 let SET = { keys: Object.assign({}, KB_DEFAULT), altMode: CT.altMode, wheelStep: CT.wheelDegreesPerNotch, smoothing: CT.turnSmoothing };
 try { const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null'); if (o) { SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) }); } } catch (e) {}
 const KB = SET.keys;
@@ -143,6 +143,7 @@ function makeMember(cid, ai){
   // spells: the first SP.slots known spells sit on the radial bar, the rest go to spell memory
   const known = c.spells ? SPELLS.slice() : [], n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null); m.mem = known.slice(n); m.spell = known[0] || null;
+  m.hand = 'weapon'; m.healPick = HEALS[0] || null; // hotbar: 1 main weapon, 2 healing
   m.form = c.form || 'attack'; m.forms = [m.form];
   m.level = 1; m.xp = 0; m.points = 0; m.ranks = {}; m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0 };
   return m;
@@ -194,6 +195,7 @@ function equipFromGrid(m, entry){
   if (slot === 'offhand' && m.eq.weapon && IT[m.eq.weapon].twoHanded) { const w = m.eq.weapon; m.eq.weapon = null; if (!autoPlace(m, w)) { m.eq.weapon = w; m.eq.offhand = null; autoPlace(m, entry.id); } }
   return true;
 }
+const HEALS = Object.keys(IT).filter(id => IT[id].heal); // anything that heals goes on the heal radial
 function quickUse(m, id){
   const e = m.inv.find(x => x.id === id);
   if (!e) { if (m === ctrl) say(m, 'No ' + IT[id].name.toLowerCase() + ' left', '#8c8578'); return false; }
@@ -344,7 +346,7 @@ function startRun(){
   state = 'play';
 }
 function enterFloor(){
-  ents = []; projs = []; fx = []; zones = []; fireLay = null; radial = null; memOpen = false; skillsOpen = false; texts = []; props = []; gate = null; burst = null; book = null; aiming = false; drawing = false; glyphPath = []; flowT = 0;
+  ents = []; projs = []; fx = []; zones = []; fireLay = null; healRad = null; healDown = null; radial = null; memOpen = false; skillsOpen = false; texts = []; props = []; gate = null; burst = null; book = null; aiming = false; drawing = false; glyphPath = []; flowT = 0;
   if (mode === 'waves') { buildWaves(); banner('ZOMBIE WAVES', '#e14b4b'); }
   else if (depth === 0) { buildSurface(); banner('COASTS OF GALVANIA', '#e14b4b'); }
   else { buildDungeon(); banner('FLOOR ' + depth, '#f3c76a'); }
@@ -1032,6 +1034,30 @@ function drawMemory(){
   if (!ctrl.mem.length) { ctx.fillStyle = '#4a453e'; ctx.font = '11px "Courier New",monospace'; ctx.fillText('nothing stored yet', L.x + 274, L.y + 88); }
 }
 
+// heal radial: hold the healing key, point at an item, let go
+let healRad = null, healDown = null;
+function healSlots(){ const n = HEALS.length; return HEALS.map((id, i) => { const a = -Math.PI / 2 + i / n * Math.PI * 2; return { id, i, x: healRad.cx + Math.cos(a) * 80, y: healRad.cy + Math.sin(a) * 80 }; }); }
+function updateHealHover(){ if (!healRad) return; const dx = mouse.sx - healRad.cx, dy = mouse.sy - healRad.cy; if (Math.hypot(dx, dy) < 28) { healRad.hover = -1; return; } let best = -1, bd = 1e9; for (const s of healSlots()) { const d = Math.hypot(mouse.sx - s.x, mouse.sy - s.y); if (d < bd) { bd = d; best = s.i; } } healRad.hover = best; }
+function drawHealRadial(){
+  if (!healRad || !ctrl) return; updateHealHover();
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0, 0, VW, VH); ctx.textAlign = 'center';
+  for (const s of healSlots()) {
+    const on = s.i === healRad.hover, it = IT[s.id], n = ctrl.inv.filter(e => e.id === s.id).length, w = 104, h = 50;
+    ctx.fillStyle = '#000'; ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h); ctx.fillStyle = on ? '#e9e4d4' : '#141311'; ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
+    ctx.fillStyle = it.color; ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6); ctx.strokeStyle = s.id === ctrl.healPick ? '#f3c76a' : '#4a453e'; ctx.lineWidth = 2; ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h); ctx.lineWidth = 1;
+    ctx.fillStyle = on ? '#000' : n ? '#e9e4d4' : '#4a453e'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.fillText(it.name.toUpperCase(), s.x, s.y + 2);
+    ctx.font = '11px "Courier New",monospace'; ctx.fillText('x' + n + '  +' + it.heal + ' HP', s.x, s.y + 17);
+  }
+  ctx.fillStyle = '#000'; ctx.fillRect(healRad.cx - 30, healRad.cy - 12, 60, 24); ctx.fillStyle = '#c63d3d'; ctx.font = 'bold 11px "Courier New",monospace'; ctx.fillText('HEAL', healRad.cx, healRad.cy + 4);
+}
+// hotbar: 1 main weapon, 2 healing
+function drawHotbar(){
+  if (!ctrl || state !== 'play') return;
+  const items = [[keyName(KB.mainWeapon), (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed'), ctrl.hand !== 'heal'], [keyName(KB.healing), ctrl.healPick ? IT[ctrl.healPick].name + ' x' + ctrl.inv.filter(e => e.id === ctrl.healPick).length : 'No healing', ctrl.hand === 'heal']];
+  const w = 170, x0 = VW / 2 - w - 4, y = VH - 78;
+  items.forEach(([k, t, on], i) => { const x = x0 + i * (w + 8); ctx.fillStyle = '#000'; ctx.fillRect(x + 3, y + 3, w, 24); ctx.fillStyle = on ? '#f3c76a' : '#141311'; ctx.fillRect(x, y, w, 24); ctx.strokeStyle = '#4a453e'; ctx.strokeRect(x, y, w, 24); ctx.fillStyle = on ? '#000' : '#b8b0a0'; ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'left'; ctx.fillText(k + '  ' + t.toUpperCase(), x + 8, y + 16); });
+}
+
 // ---------- input ----------
 let rebinding = null; // action waiting for a key in the settings screen
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
@@ -1049,6 +1075,8 @@ addEventListener('keydown', e => {
   if (k === KB.settings) { if (skillsOpen) skillsOpen = false; else if (memOpen) memOpen = false; else if (radial) closeRadial(false); else if (invOpen) closeInv(); else if (book) closeBook(false); else openSettings(); return; }
   if (k === KB.menu) { closeInv(); closeBook(false); aiming = false; showMenu(); return; }
   if (k === KB.facingMode) { setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true); return; }
+  if (!buildOn && k === KB.mainWeapon) { ctrl.hand = 'weapon'; healRad = null; return; }
+  if (!buildOn && k === KB.healing) { healDown = time; return; } // tap: ready healing; hold: heal radial (see update)
   if (k === KB.skills) { skillsOpen = !skillsOpen; radial = null; memOpen = false; return; }
   if (k === KB.inventory) { if (invOpen) closeInv(); else invOpen = true; return; }
   // magic keys do nothing for a class without that kind of magic
@@ -1077,6 +1105,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   const k = normKey(e); keys[k] = false;
+  if (k === KB.healing && healDown !== null && ctrl && state === 'play') { if (healRad) { updateHealHover(); if (healRad.hover >= 0) { ctrl.healPick = HEALS[healRad.hover]; ctrl.hand = 'heal'; say(ctrl, IT[ctrl.healPick].name, '#e9e4d4', .6); } healRad = null; } else if (!buildOn) ctrl.hand = 'heal'; healDown = null; }
   if (k === 'alt' || k === KB.facingMode || (e.altKey && state === 'play')) e.preventDefault();
   if (k === KB.facingMode && SET.altMode === 'hold' && wheelMode && state === 'play') setFacingMode(false);
   if (state !== 'play' || settingsOpen()) { aiming = false; book = null; return; }
@@ -1102,6 +1131,8 @@ cv.addEventListener('mousedown', e => {
   if (book) { if (e.button === 0) { const L = bookLayout(); if (inPage(L, mouse.sx, mouse.sy)) book.cur = [{ x: mouse.sx, y: mouse.sy }]; } return; }
   if (buildOn) { const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y; if (e.button === 0) placeFort(); else if (e.button === 2) removeFortAtCursor(); return; }
   if (e.button === 0 && aiming && SP[curSpell()].manaPerTile) { mouse.l = true; return; } // laying a firewall
+  if (healRad) return;
+  if (e.button === 0 && ctrl.hand === 'heal' && !burst) { mouse.l = true; if (ctrl.healPick) quickUse(ctrl, ctrl.healPick); return; }
   if (e.button === 0) { mouse.l = true; if (burst) burstClick(); else startSwing(ctrl, mouse.dir); }
 });
 addEventListener('mouseup', e => {
@@ -1121,7 +1152,7 @@ addEventListener('wheel', e => {
 }, { passive: false });
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function steerFacing(m, dt){
-  if (m.atk || radial || memOpen || skillsOpen) return; // no turning mid-swing
+  if (m.atk || radial || memOpen || skillsOpen || healRad) return; // no turning mid-swing
   let target;
   if (wheelMode) { if (faceTarget === null) faceTarget = m.face; target = faceTarget; }
   else { if (Math.hypot(mouse.x - m.x, mouse.y - m.y) < .15) return; target = Math.atan2(mouse.y - m.y, mouse.x - m.x); }
@@ -1321,6 +1352,7 @@ function update(dt){
   const P = ctrl;
   const w = screenToWorld(mouse.sx, mouse.sy); mouse.x = w.x; mouse.y = w.y;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
+  if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > .25 && HEALS.length) healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   updateBurst();
   const W = mode === 'waves';
   flowT -= dt; if (flowT <= 0) { flowField(flowE, nextE, party, true, W ? 1e9 : 60); flowField(flowP, nextP, [ctrl], false, 60); flowT = W ? .35 : .25; }
@@ -1466,7 +1498,9 @@ function render(){
   drawGatePointer();
   drawBook();
   drawInventory();
+  if (!buildOn) drawHotbar();
   drawRadial();
+  drawHealRadial();
   drawMemory();
   drawSkills();
 }
@@ -1612,6 +1646,7 @@ function poseAt(an, t){
   return lerpP(P.end, REST, ease(Math.min(1, (t - an.wind - an.strike) / an.rec)));
 }
 function weaponLook(o){
+  if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick]) return { shape: 'fist', len: .5, col: IT[o.healPick].color };
   if (o.team === 'party') { const w = o.eq.weapon ? IT[o.eq.weapon] : null; return w ? { shape: w.shape, len: w.reach, col: w.color } : { shape: 'fist', len: .5, col: o.c.color }; }
   if (o.b.ranged) return null;
   return { shape: o.type === 'brute' ? 'mace' : o.type === 'grunt' ? 'axe' : 'sword', len: Math.min(1.4, o.b.reach), col: '#b8b0a0' };
@@ -1750,6 +1785,7 @@ function controlsTable(){
     ['Hold ' + K('facingMode') + ' + wheel', 'Turn with the scroll wheel instead (up = clockwise, weighted). Hold or toggle: settings'],
     ['Left click', 'Attack the way you face. More stamina means a faster, harder swing'],
     [K('block'), 'Hold to block in your current direction (drains stamina). Press just before a hit to parry and stun'],
+    [K('mainWeapon') + ' / ' + K('healing'), 'Hotbar: ready your main weapon / ready healing (left click uses it). Hold ' + K('healing') + ' for the heal radial: point at bandage or health potion and let go'],
     [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point. Each class keeps one sword form'],
     [K('spellCycle') + ' / hold ' + K('magic'), 'Magic: open the radial bar (8 slots; point and click or let go to pick, MEMORY button holds extra spells, also in the inventory) / hold to aim along your facing, let go to cast. Firewall: hold ' + K('magic') + ', then hold left click and drag to lay fire (mana per tile, lasts 6 s, passable)'],
     ['Hold ' + K('glyph'), 'Spellbook: draw a glyph on the page with the left mouse button. Closed shape = light, open stroke = dark. Let go to cast'],

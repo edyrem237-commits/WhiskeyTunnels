@@ -13,10 +13,10 @@ window.WT_DEFAULTS = {
   // form: the one sword form this class uses (placeholder). skills: the class's skill tree, 'stat +amount xRanks' (hp, stamina, mana, ink, speed, damage %, armor %, manaRegen %, staminaRegen %). Placeholders: common stat increases only.
   // Starting items come from Game Notes. Grid sizes are placeholders except the sword (2x5, from Game Notes).
   items: {
-    iron_sword:        { name: 'Iron sword', type: 'weapon', shape: 'sword', damage: 16, speed: 1.0, reach: 1.35, staminaCost: 14, twoHanded: false, w: 2, h: 5, color: '#cfd6de' },
-    morning_star:      { name: 'Morning star', type: 'weapon', shape: 'mace', damage: 15, speed: 0.9, reach: 1.2, staminaCost: 15, twoHanded: false, w: 2, h: 4, color: '#9fb0c8' },
+    iron_sword:        { name: 'Iron sword', type: 'weapon', shape: 'sword', damage: 28, speed: 1.0, reach: 1.35, staminaCost: 14, twoHanded: false, w: 2, h: 5, color: '#cfd6de' },
+    morning_star:      { name: 'Morning star', type: 'weapon', shape: 'mace', damage: 26, speed: 0.9, reach: 1.2, staminaCost: 15, twoHanded: false, w: 2, h: 4, color: '#9fb0c8' },
     two_handed_axe:    { name: 'Large two handed axe', type: 'weapon', shape: 'axe', damage: 26, speed: 0.72, reach: 1.55, staminaCost: 22, twoHanded: true, w: 2, h: 6, color: '#b8b0a0' },
-    one_handed_axe:    { name: 'One handed axe', type: 'weapon', shape: 'axe', damage: 13, speed: 1.05, reach: 1.15, staminaCost: 12, twoHanded: false, w: 2, h: 3, color: '#b8b0a0' },
+    one_handed_axe:    { name: 'One handed axe', type: 'weapon', shape: 'axe', damage: 23, speed: 1.05, reach: 1.15, staminaCost: 12, twoHanded: false, w: 2, h: 3, color: '#b8b0a0' },
     tome:              { name: 'Tome', type: 'tool', w: 2, h: 2, color: '#7a5530' },
     torch:             { name: 'Torch', type: 'light', light: 3, w: 1, h: 3, color: '#ff8a3d' },
     bandage:           { name: 'Bandage', type: 'consumable', heal: 15, w: 1, h: 1, color: '#e9e4d4' },
@@ -33,7 +33,7 @@ window.WT_DEFAULTS = {
     barrel: { name: 'Barrel', w: 3, h: 3, color: '#5b4128', lootRolls: 1 },
   },
   loot: { table: 'bandage x4, health_potion x2, torch, one_handed_axe, morning_star, iron_sword', propsPerRoom: 1.2, emptyChance: 0.25 },
-  unarmed: { damage: 4, speed: 1.1, reach: 0.9, staminaCost: 8 },
+  unarmed: { damage: 7, speed: 1.1, reach: 0.9, staminaCost: 8 },
   inventory: { width: 7, height: 7 },
   vision: { base: 7 },
   // Defaults for the player settings (Esc in game). Scroll up turns clockwise. turnSmoothing 0 = instant, 0.95 = very heavy (a stabilizer).
@@ -52,8 +52,8 @@ window.WT_DEFAULTS = {
     // Q cycles through these in order. Fire spells are the designer's (fireball, firebolt, firewall); the firewall is drawn with the mouse.
     water:    { name: 'Water', element: 'water', mana: 14, damage: 10, slow: 0.5, slowTime: 2.5, speed: 9 },
     air:      { name: 'Air', element: 'air', mana: 12, damage: 6, knockback: 7, speed: 12 },
-    fireball: { name: 'Fireball', element: 'fire', mana: 30, damage: 40, radius: 2.6, burnTime: 3, speed: 8 },
-    firebolt: { name: 'Firebolt', element: 'fire', mana: 9, damage: 14, burnTime: 1, speed: 15 },
+    fireball: { name: 'Fireball', element: 'fire', mana: 30, damage: 70, radius: 2.6, burnTime: 3, speed: 8 },
+    firebolt: { name: 'Firebolt', element: 'fire', mana: 9, damage: 16, burnTime: 0, speed: 15 },
     // firewall (designer): hold Magic, then hold left click and drag to lay a static wall of fire. Passable. Costs manaPerTile for each tile of length laid, lasts duration seconds.
     firewall: { name: 'Firewall', element: 'fire', mana: 0, manaPerTile: 6, duration: 6, damagePerSecond: 12, burnTime: 1, maxRange: 8, speed: 0 },
     earth:    { name: 'Earth', element: 'earth', mana: 20, damage: 22, stun: 0.8, speed: 7 },
@@ -67,19 +67,20 @@ window.WT_DEFAULTS = {
   clerical: { mana: 22, heal: 30, radius: 3.5, undeadDamage: 25 },
   // Enemy names are the designer's (Skeleton, Skeleton Archer, Skeleton Mage, Zombie). Stats are placeholders.
   // ranged enemies shoot "bolt": arrow, or a spell element (water, air, fire, earth) which applies that element's effect.
+  // Tuned 2026-12-18 to the designer's targets: a zombie takes ~3 barbarian hits, ~5 knight hits, 6 firebolts (at full stamina).
   enemies: {
-    grunt:  { name: 'Grunt', hp: 22, speed: 2.6, size: 0.3, damage: 7, reach: 1.1, windup: 0.45, recover: 0.5, guard: 0.1, undead: false, ranged: false, bolt: '', boltSpeed: 9, color: '#6fae4a' },
-    undead: { name: 'Undead', hp: 34, speed: 2.0, size: 0.32, damage: 11, reach: 1.25, windup: 0.55, recover: 0.6, guard: 0.2, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#d8d0b8' },
-    brute:  { name: 'Brute', hp: 70, speed: 1.5, size: 0.42, damage: 22, reach: 1.35, windup: 0.85, recover: 0.8, guard: 0.4, undead: false, ranged: false, bolt: '', boltSpeed: 9, color: '#8fa3b8' },
-    archer: { name: 'Archer', hp: 18, speed: 2.0, size: 0.3, damage: 9, reach: 8, windup: 0.6, recover: 1.3, guard: 0, undead: false, ranged: true, bolt: 'arrow', boltSpeed: 9, color: '#c58a4a' },
-    skeleton:        { name: 'Skeleton', hp: 26, speed: 2.4, size: 0.28, damage: 9, reach: 1.15, windup: 0.5, recover: 0.55, guard: 0.15, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#e6e0cc' },
-    skeleton_archer: { name: 'Skeleton Archer', hp: 18, speed: 2.1, size: 0.28, damage: 8, reach: 8, windup: 0.55, recover: 1.2, guard: 0, undead: true, ranged: true, bolt: 'arrow', boltSpeed: 10, color: '#cfc6a8' },
-    skeleton_mage:   { name: 'Skeleton Mage', hp: 22, speed: 1.9, size: 0.28, damage: 12, reach: 7, windup: 0.85, recover: 1.7, guard: 0, undead: true, ranged: true, bolt: 'fire', boltSpeed: 6.5, color: '#b9c4d8' },
-    zombie:          { name: 'Zombie', hp: 20, speed: 1.25, size: 0.27, damage: 6, reach: 0.85, windup: 0.55, recover: 0.7, guard: 0, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#7f9a6a' },
+    grunt:  { name: 'Grunt', hp: 66, speed: 2.6, size: 0.3, damage: 7, reach: 1.1, windup: 0.45, recover: 0.5, guard: 0.1, undead: false, ranged: false, bolt: '', boltSpeed: 9, color: '#6fae4a' },
+    undead: { name: 'Undead', hp: 100, speed: 2.0, size: 0.32, damage: 11, reach: 1.25, windup: 0.55, recover: 0.6, guard: 0.2, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#d8d0b8' },
+    brute:  { name: 'Brute', hp: 210, speed: 1.5, size: 0.42, damage: 22, reach: 1.35, windup: 0.85, recover: 0.8, guard: 0.4, undead: false, ranged: false, bolt: '', boltSpeed: 9, color: '#8fa3b8' },
+    archer: { name: 'Archer', hp: 54, speed: 2.0, size: 0.3, damage: 9, reach: 8, windup: 0.6, recover: 1.3, guard: 0, undead: false, ranged: true, bolt: 'arrow', boltSpeed: 9, color: '#c58a4a' },
+    skeleton:        { name: 'Skeleton', hp: 78, speed: 2.4, size: 0.28, damage: 9, reach: 1.15, windup: 0.5, recover: 0.55, guard: 0.15, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#e6e0cc' },
+    skeleton_archer: { name: 'Skeleton Archer', hp: 54, speed: 2.1, size: 0.28, damage: 8, reach: 8, windup: 0.55, recover: 1.2, guard: 0, undead: true, ranged: true, bolt: 'arrow', boltSpeed: 10, color: '#cfc6a8' },
+    skeleton_mage:   { name: 'Skeleton Mage', hp: 66, speed: 1.9, size: 0.28, damage: 12, reach: 7, windup: 0.85, recover: 1.7, guard: 0, undead: true, ranged: true, bolt: 'fire', boltSpeed: 6.5, color: '#b9c4d8' },
+    zombie:          { name: 'Zombie', hp: 95, speed: 1.25, size: 0.27, damage: 6, reach: 0.85, windup: 0.55, recover: 0.7, guard: 0, undead: true, ranged: false, bolt: '', boltSpeed: 9, color: '#7f9a6a' },
   },
   // mix: enemy id x weight. strongFromFloor: the ids listed in strong only spawn from that floor down.
   // Levels: XP from kills (enemy hp x xpPerEnemyHp, zombies x zombieXp), shared by the party. Each level gives skill points.
-  levels: { maxLevel: 20, xpFirst: 40, xpGrowth: 1.35, pointsPerLevel: 1, xpPerEnemyHp: 0.5, zombieXp: 0.25 },
+  levels: { maxLevel: 20, xpFirst: 40, xpGrowth: 1.35, pointsPerLevel: 1, xpPerEnemyHp: 0.2, zombieXp: 0.25 },
   floors: { enemyScalingPerFloor: 0.15, maxEnemiesPerRoom: 3, forestEnemies: 4, mix: 'grunt x3, undead x2, skeleton x3, skeleton_archer x2, skeleton_mage x1, archer x2, brute x1', strong: 'brute, skeleton_mage', strongFromFloor: 2 },
   // Zombie waves mode. Wave n has firstWave * growth^(n-1) zombies, up to maxPerWave.
   waves: { mapSize: 80, treeDensity: 0.16, clearRadius: 9, firstWave: 10, growth: 1.45, maxPerWave: 3000, maxAlive: 3000, spawnPerSecond: 40, spawnSecondsMax: 20, intermission: 30, hpPerWave: 0.04, healBetweenWaves: 0.5, rewardWood: 8, rewardWoodPerWave: 2, rewardIron: 2, rewardIronPerWave: 1 },
@@ -93,7 +94,7 @@ window.WT_DEFAULTS = {
     door:      { name: 'Door', length: 1, thickness: 0.3, height: 30, woodCost: 5, woodHp: 80, ironCost: 3, ironHp: 220, blocksParty: false, blocksShots: true },
     wall:      { name: 'Wall', length: 1, thickness: 0.5, height: 34, woodCost: 6, woodHp: 140, ironCost: 4, ironHp: 380, blocksParty: true, blocksShots: true },
     // magical ballista: costs wood AND iron AND mana (taken from the party's mana), then fires by itself at the nearest enemy in range
-    ballista:  { name: 'Ballista', length: 0.9, thickness: 0.9, height: 20, woodCost: 8, ironCost: 4, manaCost: 30, hp: 200, range: 10, reload: 1.1, damage: 18, boltSpeed: 16, pierce: 2, blocksParty: true, blocksShots: false, color: '#7fe3ff' },
+    ballista:  { name: 'Ballista', length: 0.9, thickness: 0.9, height: 20, woodCost: 8, ironCost: 4, manaCost: 30, hp: 200, range: 10, reload: 1.1, damage: 32, boltSpeed: 16, pierce: 2, blocksParty: true, blocksShots: false, color: '#7fe3ff' },
   },
 };
 window.WT_KEY = 'wt-data-v2';
