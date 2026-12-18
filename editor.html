@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhiskeyTunnels editor</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:#0a0908;color:#e9e4d4;font:14px/1.4 "Courier New",ui-monospace,monospace}
+header{position:sticky;top:0;z-index:2;background:#0a0908;border-bottom:3px solid #f3c76a;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{margin:0 16px 0 0;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#f3c76a}
+button,a.btn,label.btn{font:inherit;font-weight:bold;text-transform:uppercase;letter-spacing:1px;background:#e9e4d4;color:#0a0908;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:8px 12px;cursor:pointer;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+button.go,a.go{background:#f3c76a}
+button.warn{background:#c63d3d;color:#fff}
+button:active,a.btn:active,label.btn:active{transform:translate(3px,3px);box-shadow:none}
+#status{color:#8c8578;margin-left:auto}
+#status.dirty{color:#f3c76a}
+nav{display:flex;gap:0;border-bottom:2px solid #3a3631;padding:0 16px;background:#141311}
+nav button{box-shadow:none;border:0;border-right:2px solid #3a3631;background:none;color:#8c8578;min-height:38px}
+nav button.on{background:#e9e4d4;color:#0a0908}
+main{padding:16px;max-width:1100px}
+section{border:2px solid #3a3631;margin:0 0 16px;background:#141311}
+section h2{margin:0;padding:6px 10px;font-size:15px;text-transform:uppercase;letter-spacing:1px;background:#2a2724;color:#f3c76a;border-bottom:2px solid #3a3631}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0}
+.f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px dashed #3a3631;border-right:1px dashed #3a3631}
+.f span{color:#b8b0a0}
+.f.changed span{color:#f3c76a}
+.f.changed span::after{content:" *"}
+input{font:inherit;width:96px;background:#0a0908;color:#e9e4d4;border:2px solid #4a453e;padding:4px 6px}
+input[type=color]{width:56px;height:30px;padding:0}
+input:focus{outline:none;border-color:#f3c76a}
+.assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:12px}
+.card{border:2px solid #3a3631;background:#0a0908}
+.card canvas{display:block;width:100%;height:120px;background:#2b2825;border-bottom:2px solid #3a3631}
+.card div{padding:8px}
+.card b{color:#f3c76a;display:block}
+.card small{color:#8c8578}
+pre{margin:0;padding:12px;overflow:auto;max-height:70vh;color:#b8b0a0}
+.note{color:#8c8578;margin:0 0 12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor</h1>
+  <button class="go" id="save">Save</button>
+  <a class="btn go" href="index.html" id="play">Play</a>
+  <button id="export">Export JSON</button>
+  <label class="btn">Import<input type="file" id="import" accept=".json,application/json" hidden></label>
+  <button class="warn" id="reset">Reset all</button>
+  <span id="status">Saved</span>
+</header>
+<nav><button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button><button data-tab="json">Raw data</button></nav>
+<main>
+  <div id="stats"><p class="note">Edits save in this browser only. Press Save, then Play to try them. Export the JSON to keep or share a set of values. Changed values are marked *.</p><div id="forms"></div></div>
+  <div id="assets" hidden><section><h2>Enemies</h2><div class="assets" id="enemyCards"></div></section><section><h2>Glyph shapes</h2><div class="assets" id="glyphCards"></div></section></div>
+  <div id="json" hidden><section><h2>Current data</h2><pre id="raw"></pre></section></div>
+</main>
+<script src="data.js"></script>
+<script>
+const DEF = WT_DEFAULTS;
+let data = WT_load();
+const $ = id => document.getElementById(id);
+const label = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+const TITLES = { player: 'Player', sword: 'Sword styles', bow: 'Bow', glyphs: 'Glyphs', enemyScalingPerFloor: 'Floors', enemies: 'Enemies' };
+
+function setDirty(d){ $('status').textContent = d ? 'Unsaved changes' : 'Saved'; $('status').className = d ? 'dirty' : ''; }
+function field(path, val, def){
+  const row = document.createElement('label'); row.className = 'f' + (val !== def ? ' changed' : '');
+  const name = document.createElement('span'); name.textContent = label(path[path.length - 1]);
+  const inp = document.createElement('input');
+  const isColor = typeof def === 'string' && def[0] === '#';
+  inp.type = isColor ? 'color' : typeof def === 'number' ? 'number' : 'text';
+  if (inp.type === 'number') inp.step = Number.isInteger(def) ? 1 : 0.01;
+  inp.value = val;
+  inp.oninput = () => {
+    let v = inp.type === 'number' ? parseFloat(inp.value) : inp.value;
+    if (inp.type === 'number' && !isFinite(v)) return;
+    let o = data; for (const k of path.slice(0, -1)) o = o[k]; o[path[path.length - 1]] = v;
+    row.classList.toggle('changed', v !== def); setDirty(true); refresh();
+  };
+  row.append(name, inp); return row;
+}
+function build(){
+  const forms = $('forms'); forms.innerHTML = '';
+  const sec = (title, fill) => { const s = document.createElement('section'); s.innerHTML = '<h2></h2>'; s.firstChild.textContent = title; const g = document.createElement('div'); g.className = 'grid'; fill(g); s.append(g); forms.append(s); };
+  for (const key of Object.keys(DEF)) {
+    if (key === 'enemies') { for (const ek of Object.keys(DEF.enemies)) sec('Enemy: ' + data.enemies[ek].name, g => { for (const f of Object.keys(DEF.enemies[ek])) g.append(field(['enemies', ek, f], data.enemies[ek][f], DEF.enemies[ek][f])); }); }
+    else if (typeof DEF[key] === 'object') sec(TITLES[key] || label(key), g => { for (const f of Object.keys(DEF[key])) g.append(field([key, f], data[key][f], DEF[key][f])); });
+    else sec(TITLES[key] || label(key), g => g.append(field([key], data[key], DEF[key])));
+  }
+  refresh();
+}
+function drawEnemy(cv, e){
+  const c = cv.getContext('2d'), W = cv.width = cv.clientWidth * 2, H = cv.height = 240; c.scale(2, 2);
+  const w = W / 2, h = H / 2, s = 2.2;
+  c.fillStyle = '#2b2825'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(225,75,75,.5)'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, Math.min(55, e.reach * .5 + e.size * s), 0, 7); c.stroke();
+  c.fillStyle = e.color; c.beginPath(); c.arc(w / 2, h / 2, e.size * s, 0, 7); c.fill();
+  c.fillStyle = '#000'; c.fillRect(w / 2 + e.size * s * .3, h / 2 - 3, 6, 6);
+}
+function drawGlyph(cv, kind){
+  const c = cv.getContext('2d'), W = cv.width = cv.clientWidth * 2, H = cv.height = 240; c.scale(2, 2);
+  const w = W / 2, h = H / 2; c.fillStyle = '#2b2825'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#5fd3c0'; c.lineWidth = 4; c.lineJoin = 'miter'; c.beginPath();
+  const cx = w / 2, cy = h / 2;
+  if (kind === 'Bolt') { c.moveTo(cx - 60, cy); c.lineTo(cx + 60, cy); }
+  if (kind === 'Ward') c.arc(cx, cy, 38, 0, 7);
+  if (kind === 'Flame') { c.moveTo(cx, cy - 40); c.lineTo(cx + 44, cy + 34); c.lineTo(cx - 44, cy + 34); c.closePath(); }
+  if (kind === 'Storm') { c.moveTo(cx - 60, cy - 20); c.lineTo(cx - 25, cy + 25); c.lineTo(cx + 5, cy - 25); c.lineTo(cx + 35, cy + 25); c.lineTo(cx + 60, cy - 20); }
+  if (kind === 'Starfall') { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 4 / 5; c.fillStyle = '#f3c76a'; c.fillRect(cx + Math.cos(a) * 40 - 6, cy + Math.sin(a) * 40 - 6, 12, 12); c.fillStyle = '#000'; c.font = 'bold 10px monospace'; c.fillText(i + 1, cx + Math.cos(a) * 40 - 3, cy + Math.sin(a) * 40 + 4); } }
+  c.stroke();
+}
+function refresh(){
+  $('raw').textContent = JSON.stringify(data, null, 2);
+  const ec = $('enemyCards'); ec.innerHTML = '';
+  for (const [k, e] of Object.entries(data.enemies)) {
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = '<canvas></canvas><div><b></b><small></small></div>';
+    d.querySelector('b').textContent = e.name; d.querySelector('small').textContent = `id ${k} · hp ${e.hp} · dmg ${e.damage} · reach ${e.reach}`;
+    ec.append(d); drawEnemy(d.querySelector('canvas'), e);
+  }
+  const gc = $('glyphCards'); gc.innerHTML = ''; for (const [g, how] of [['Bolt', 'Straight line, right drag'], ['Ward', 'Circle, right drag'], ['Flame', 'Triangle, right drag'], ['Storm', 'Zigzag, right drag'], ['Starfall', 'F, then click points 1-5 in rhythm']]) {
+    const d = document.createElement('div'); d.className = 'card'; d.innerHTML = '<canvas></canvas><div><b></b><small></small></div>';
+    d.querySelector('b').textContent = g; d.querySelector('small').textContent = how; gc.append(d); drawGlyph(d.querySelector('canvas'), g);
+  }
+}
+$('save').onclick = () => { localStorage.setItem(WT_KEY, JSON.stringify(data)); setDirty(false); };
+$('play').onclick = e => { if ($('status').className === 'dirty' && !confirm('Play without saving your changes?')) e.preventDefault(); };
+$('reset').onclick = () => { if (!confirm('Reset every value to the defaults?')) return; localStorage.removeItem(WT_KEY); data = WT_load(); build(); setDirty(false); };
+$('export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); a.download = 'whiskeytunnels-data.json'; a.click(); };
+$('import').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { data = WT_merge(DEF, JSON.parse(await f.text())); build(); setDirty(true); } catch (err) { alert('That file is not valid JSON.'); } e.target.value = ''; };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); for (const t of ['stats', 'assets', 'json']) $(t).hidden = t !== b.dataset.tab; refresh(); });
+build();
+</script>
+</body>
+</html>
