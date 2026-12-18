@@ -105,5 +105,6 @@ Class rules:
 
 - A push to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`. If the deploy fails once with "No artifacts named github-pages", re-running it fixes it.
 - **Cache busting:** every script and style tag has `?v=N`. Bump N whenever that file changes, or players keep the old copy.
+- **Every update also updates this file** (designer's rule): new files, controls, systems, data keys or workflow changes go in here in the same commit.
 - **Code structure or performance changes go through a pull request.** Gameplay and editor updates go straight to `main`.
 - **Test before pushing.** Load the page headless (Playwright), start a run, play a few seconds, and check for page errors. `window.__game` exposes the state and helpers that tests need.
