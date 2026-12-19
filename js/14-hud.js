@@ -137,7 +137,14 @@ function hud() {
     ctx.fillText(
       FM[memberForm(ctrl)].name.toUpperCase() +
         '   ' +
-        (ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed').toUpperCase() +
+        (ctrl.hand === 'heal'
+          ? 'Healing'
+          : ctrl.hand === 'offhand'
+            ? 'Torch'
+            : weaponId(ctrl)
+              ? weapon(ctrl).name
+              : 'Unarmed'
+        ).toUpperCase() +
         '   ' +
         kit,
       16,
@@ -182,13 +189,15 @@ function hud() {
       16,
       VH - 18
     );
-    // direction indicator at cursor
-    ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a';
-    ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
-    ctx.fillStyle = '#000';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 15px "Courier New",monospace';
-    ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
+    if (weaponId(ctrl) !== 'musket') {
+      // direction indicator at cursor
+      ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a';
+      ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
+      ctx.fillStyle = '#000';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 15px "Courier New",monospace';
+      ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
+    }
   }
   if (bannerT > 0 && state === 'play') {
     ctx.globalAlpha = Math.min(1, bannerT);

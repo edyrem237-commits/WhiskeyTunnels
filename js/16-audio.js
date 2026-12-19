@@ -28,7 +28,7 @@ const AUD = {
   nearFull: 14, // zombie count that makes a bed full volume
   farFull: 80,
   hordeEvery: 0.2, // seconds between horde counts
-  stepEvery: 0.36, // footstep spacing while moving
+  stepDistance: 1.15, // tiles per step, about 0.36s at knight walking speed
   ambEvery: [5, 14], // seconds between random environment sounds (animals, drips...)
   ambDist: [9, 18], // how far away (tiles) they play, in a random direction
   ambSurface: ['amb_bird', 'amb_bird', 'amb_crow', 'amb_owl', 'amb_wolf', 'amb_leaves'], // repeats = more often
@@ -39,12 +39,9 @@ const aud = {
   near: 0,
   far: 0,
   farPan: 0,
-  stepT: 0,
   ambT: 3,
   hand: '',
   ctrl: null,
-  lx: 0,
-  ly: 0,
   prev: {
     inv: false,
     held: false,
@@ -59,6 +56,14 @@ const aud = {
   },
 };
 
+// Count only distance covered by walking, excluding knockback, teleports and walking into a wall.
+function walkSound(m, distance) {
+  m.stride += distance;
+  if (m.stride < AUD.stepDistance) return;
+  m.stride %= AUD.stepDistance;
+  const t = tileAt(Math.floor(m.x), Math.floor(m.y));
+  sfx(t === 3 || t === 4 || t === 5 || t === 9 || depth > 0 ? 'step_stone' : 'step_grass');
+}
 function audioFrame(dt) {
   const S = WT_SND;
   if (!S.ctx || S.ctx.state !== 'running') return;
@@ -73,20 +78,7 @@ function audioFrame(dt) {
   const surface = W || depth === 0;
   S.setLoop('amb_surface', surface ? 1 : 0);
   S.setLoop('amb_dungeon', surface ? 0 : 1);
-  // footsteps for the character you control
-  const moved = Math.hypot(ctrl.x - aud.lx, ctrl.y - aud.ly);
-  aud.lx = ctrl.x;
-  aud.ly = ctrl.y;
-  if (moved > 0.2 * dt && moved < 1) {
-    aud.stepT -= dt;
-    if (aud.stepT <= 0) {
-      // stone floor, keep descent, stairs, road and dungeon floors sound like stone; the rest like grass and dirt
-      const t = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
-      sfx(t === 3 || t === 4 || t === 5 || t === 9 || depth > 0 ? 'step_stone' : 'step_grass');
-      aud.stepT = AUD.stepEvery;
-    }
-  } else aud.stepT = 0.05;
-  // weapon / healing item switch (keys 1 and 2) for the character you control
+  // Ready an item or weapon.
   if (aud.ctrl === ctrl && ctrl.hand !== aud.hand) sfx(ctrl.hand === 'heal' ? 'ready_item' : 'draw_weapon');
   aud.ctrl = ctrl;
   aud.hand = ctrl.hand;

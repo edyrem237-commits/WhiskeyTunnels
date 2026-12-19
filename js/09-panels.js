@@ -132,7 +132,7 @@ function drawInventory() {
     ctx.strokeRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = '#8c8578';
     ctx.font = 'bold 10px "Courier New",monospace';
-    ctx.fillText(k === 'offhand' ? 'OFF HAND' : k.toUpperCase(), r.x + 3, r.y - 4);
+    ctx.fillText(k === 'offhand' ? 'TORCH' : k === 'weapon' ? 'PRIMARY' : k.toUpperCase(), r.x + 3, r.y - 4);
     if (m.eq[k]) itemBox(r.x, r.y, r.w, r.h, m.eq[k], 1);
   }
   ctx.fillStyle = '#8c8578';
@@ -243,10 +243,6 @@ function invClick(button) {
         say(m, 'That does not go there', '#8c8578');
         return true;
       }
-      if (!clearConflict(m, hit.slot, held.id)) {
-        say(m, 'No room in the pack', '#8c8578');
-        return true;
-      }
       const old = m.eq[hit.slot];
       m.eq[hit.slot] = held.id;
       held = old ? { id: old, rot: 0 } : null;
@@ -274,7 +270,7 @@ function closeInv() {
   if (held && ctrl) {
     if (!autoPlace(ctrl, held.id) && !(openProp && autoPlace(openProp, held.id))) {
       const s = slotFor(IT[held.id]);
-      if (s && !ctrl.eq[s] && clearConflict(ctrl, s, held.id)) ctrl.eq[s] = held.id;
+      if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id;
       else if (s === 'weapon' && !ctrl.eq.secondary) ctrl.eq.secondary = held.id;
       else say(ctrl, 'No room: ' + IT[held.id].name + ' left behind', '#e14b4b', 1.5);
     }
@@ -558,13 +554,23 @@ function drawHealRadial() {
   ctx.fillText('HEAL', healRad.cx, healRad.cy + 4);
 }
 function weaponLabel(m, id) {
-  const remaining = m.reloads[id] - time;
+  const remaining = m.reloads[id];
   return IT[id].name + (remaining > 0 ? ' · ' + remaining.toFixed(1) + 's' : '');
 }
 function drawHotbar() {
   if (!ctrl || state !== 'play') return;
   const items = [
-    [keyName(KB.mainWeapon), ctrl.eq.weapon ? weaponLabel(ctrl, ctrl.eq.weapon) : 'Unarmed', ctrl.hand !== 'heal'],
+    [keyName(KB.mainWeapon), ctrl.eq.weapon ? weaponLabel(ctrl, ctrl.eq.weapon) : 'Unarmed', ctrl.hand === 'weapon'],
+    [
+      keyName(KB.secondaryWeapon),
+      ctrl.eq.secondary ? weaponLabel(ctrl, ctrl.eq.secondary) : 'No secondary',
+      ctrl.hand === 'secondary',
+    ],
+    [
+      keyName(KB.torch),
+      ctrl.eq.offhand || ctrl.inv.some(e => IT[e.id].type === 'light') ? 'Torch' : 'No torch',
+      ctrl.hand === 'offhand',
+    ],
     [
       keyName(KB.healing),
       ctrl.healPick
@@ -573,7 +579,7 @@ function drawHotbar() {
       ctrl.hand === 'heal',
     ],
   ];
-  if (ctrl.eq.secondary) items.push([keyName(KB.swapWeapon), weaponLabel(ctrl, ctrl.eq.secondary), false]);
+
   const w = Math.min(170, Math.floor(VW / items.length) - 10),
     x0 = (VW - (w + 8) * items.length + 8) / 2,
     y = VH - 78;

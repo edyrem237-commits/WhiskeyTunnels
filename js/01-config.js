@@ -45,12 +45,13 @@ const KB_DEFAULT = {
   build: 'b',
   switchChar: '`',
   facingMode: 'alt',
-  block: ' ',
+  block: 'mouse2',
   sprint: 'shift',
   skills: 'l',
   mainWeapon: '1',
-  swapWeapon: '3',
-  healing: '2',
+  secondaryWeapon: '2',
+  torch: '3',
+  healing: '4',
   bandage: 'z',
   potion: 'v',
   plant: 'p',
@@ -80,8 +81,9 @@ const KB_LABEL = {
   block: 'Block / parry',
   sprint: 'Sprint (hold; uses stamina)',
   skills: 'Levels and skill tree',
-  mainWeapon: 'Hotbar: main weapon',
-  swapWeapon: 'Swap weapons',
+  mainWeapon: 'Hotbar: primary weapon',
+  secondaryWeapon: 'Hotbar: secondary weapon',
+  torch: 'Hotbar: torch',
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
   potion: 'Use health potion',
@@ -103,7 +105,18 @@ let SET = {
 try {
   const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null');
   if (o) {
+    // Keep custom bindings when retiring the old weapon swap action.
+    if (o.keys && !o.keys.secondaryWeapon) {
+      const { swapWeapon, healing, ...rest } = o.keys;
+      const free = (...options) => options.find(key => key && !Object.values(rest).includes(key));
+      const defaults = (!healing || healing === '2') && (!swapWeapon || swapWeapon === '3');
+      rest.healing = free(defaults ? '4' : healing, '4', '2', '3', '5', '6');
+      rest.secondaryWeapon = free(defaults ? '2' : swapWeapon, '2', '3', '4', '5', '6');
+      rest.torch = free('3', '4', '5', '6', '7');
+      o.keys = rest;
+    }
     SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) });
+    if (!o.mouseBlockMigrated && SET.keys.block === ' ') SET.keys.block = 'mouse2';
     // Migrate the old default once, preserving custom controls and an occupied L.
     if (!o.skillKeyMigrated && SET.keys.skills === 'k' && !Object.values(SET.keys).includes('l')) SET.keys.skills = 'l';
   }
@@ -111,13 +124,24 @@ try {
 const KB = SET.keys;
 const saveSettings = () => {
   try {
-    localStorage.setItem('wt-settings-v1', JSON.stringify({ ...SET, skillKeyMigrated: true }));
+    localStorage.setItem(
+      'wt-settings-v1',
+      JSON.stringify({ ...SET, skillKeyMigrated: true, mouseBlockMigrated: true })
+    );
   } catch (e) {}
 };
 const keyName = k =>
-  ({ ' ': 'SPACE', escape: 'ESC', '`': '~', tab: 'TAB', alt: 'ALT', shift: 'SHIFT', control: 'CTRL', enter: 'ENTER' })[
-    k
-  ] || k.toUpperCase();
+  ({
+    mouse2: 'RIGHT CLICK',
+    ' ': 'SPACE',
+    escape: 'ESC',
+    '`': '~',
+    tab: 'TAB',
+    alt: 'ALT',
+    shift: 'SHIFT',
+    control: 'CTRL',
+    enter: 'ENTER',
+  })[k] || k.toUpperCase();
 const normKey = e => {
   let k = e.key.toLowerCase();
   if (k === '~') k = '`';

@@ -43,6 +43,8 @@ function makeMember({ cid, subclass, school, gender }, ai) {
     gw: INV.width,
     gh: INV.height,
     reloads: {},
+    aimTime: null,
+    stride: 0,
     eq: { weapon: null, secondary: null, offhand: null, body: null },
     itemT: 0,
   };
@@ -51,7 +53,7 @@ function makeMember({ cid, subclass, school, gender }, ai) {
     for (let k = 0; k < count; k++) {
       if (it.type === 'weapon' && !m.eq.weapon) m.eq.weapon = id;
       else if (it.type === 'weapon' && !m.eq.secondary) m.eq.secondary = id;
-      else if (it.type === 'light' && !m.eq.offhand && !(m.eq.weapon && IT[m.eq.weapon].twoHanded)) m.eq.offhand = id;
+      else if (it.type === 'light' && !m.eq.offhand) m.eq.offhand = id;
       else if (it.type === 'armor' && !m.eq.body) m.eq.body = id;
       else autoPlace(m, id);
     }
@@ -63,7 +65,7 @@ function makeMember({ cid, subclass, school, gender }, ai) {
   m.mem = known.slice(n);
   m.spell = known[0] || null;
   m.hand = 'weapon';
-  m.healPick = HEALS[0] || null; // hotbar: 1 main weapon, 2 healing
+  m.healPick = HEALS[0] || null;
   m.form = school;
   m.forms = [m.form];
   m.level = 1;
@@ -131,9 +133,11 @@ function nearProp(m) {
   }
   return best;
 }
-const weapon = m => (m.eq.weapon ? IT[m.eq.weapon] : UN);
+const weaponId = m => (m.hand === 'weapon' || m.hand === 'secondary' ? m.eq[m.hand] : null);
+const weapon = m => IT[weaponId(m)] || UN;
 const armor = m => Math.min(0.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0));
-const light = m => (m.eq.offhand ? IT[m.eq.offhand].light || 0 : 0);
+// The torch stays in its slot but is stowed while both hands are busy.
+const light = m => (m.eq.offhand && !weapon(m).twoHanded ? IT[m.eq.offhand].light || 0 : 0);
 function useItem(m, entry) {
   const it = IT[entry.id];
   if (it.type === 'consumable') {
@@ -156,33 +160,33 @@ function useItem(m, entry) {
 function slotFor(it) {
   return it.type === 'weapon' ? 'weapon' : it.type === 'light' ? 'offhand' : it.type === 'armor' ? 'body' : null;
 }
-// A stowed weapon leaves the off hand free. Make space before changing the active loadout.
-function clearConflict(m, slot, id) {
-  const conflict =
-    slot === 'weapon' && IT[id].twoHanded ? 'offhand' : slot === 'offhand' && weapon(m).twoHanded ? 'weapon' : null;
-  if (!conflict || !m.eq[conflict]) return true;
-  if (!autoPlace(m, m.eq[conflict])) return false;
-  m.eq[conflict] = null;
-  return true;
-}
-function swapWeapon(m) {
-  if (!m.eq.secondary || m.atk) return;
-  if (!clearConflict(m, 'weapon', m.eq.secondary)) {
-    say(m, 'No room in the pack', '#8c8578');
+function readyHand(m, slot) {
+  if (m.atk) return;
+  if (slot === 'offhand' && !m.eq.offhand) {
+    const torch = m.inv.find(e => IT[e.id].type === 'light');
+    if (torch) equipFromGrid(m, torch);
+  }
+  if ((slot === 'secondary' || slot === 'offhand') && !m.eq[slot]) {
+    say(m, slot === 'secondary' ? 'No secondary weapon' : 'No torch', '#b8b0a0');
     return;
   }
-  [m.eq.weapon, m.eq.secondary] = [m.eq.secondary, m.eq.weapon];
-  m.hand = 'weapon';
+  if (m.hand !== slot) {
+    m.aimTime = null;
+    m.blocking = false;
+    m.parryT = 0;
+    keys.mouse2 = false;
+  }
+  m.hand = slot;
+  healDown = null;
   healRad = null;
 }
 function equipFromGrid(m, entry) {
   const slot = slotFor(IT[entry.id]);
   if (!slot) return false;
-  const old = m.eq[slot],
-    before = m.inv.slice();
+  const old = m.eq[slot];
   m.inv.splice(m.inv.indexOf(entry), 1);
-  if ((old && !autoPlace(m, old)) || !clearConflict(m, slot, entry.id)) {
-    m.inv = before;
+  if (old && !autoPlace(m, old)) {
+    m.inv.push(entry);
     if (m === ctrl) say(m, 'No room in the pack', '#8c8578');
     return false;
   }
