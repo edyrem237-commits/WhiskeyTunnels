@@ -1,14 +1,15 @@
 // Deterministic dev-test gym bay screenshots: npm run capture:bays
 // Boots index.html?stage=devtest in headless Chromium, pauses the loop, teleports to each bay with window.WT_DEV
-// and saves screenshots to /workspace/whiskeytunnels-shots/bays/ (override with BAY_SHOTS_DIR).
+// and saves screenshots to the OS temp folder (os.tmpdir()/whiskeytunnels-shots/bays/, override with BAY_SHOTS_DIR).
 // The night bay is captured three ways: day, night without a torch, and night with a lit torch.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
-const outDir = process.env.BAY_SHOTS_DIR || '/workspace/whiskeytunnels-shots/bays';
+const outDir = process.env.BAY_SHOTS_DIR || path.join(os.tmpdir(), 'whiskeytunnels-shots', 'bays');
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',

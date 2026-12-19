@@ -7,6 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
@@ -2099,7 +2100,7 @@ const sim = (page, n) =>
   await pfPage.close();
 
   // 11. 4x Procedural Noise-Generated Zombie Map, Weather/Day-Night, Magic/Weapon FX + Dagger, G-Book 2nd Cursor, Building Overhaul
-  const shotDir = '/workspace/whiskeytunnels-shots';
+  const shotDir = process.env.SMOKE_SHOTS_DIR || path.join(os.tmpdir(), 'whiskeytunnels-shots');
   fs.mkdirSync(shotDir, { recursive: true });
   const zPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   zPage.on('pageerror', e => failures.push('zombie overhaul pageerror: ' + e.message));
