@@ -13,24 +13,32 @@
   <body>
     <canvas id="c"></canvas>
     <div id="menu">
-      <div class="card">
-        <h1>WhiskeyTunnels</h1>
-        <div class="red">Coasts of Galvania</div>
-        <p>
-          Beta with placeholder shapes. Your party starts in the forest south of the old castle wall. The keep to the
-          north is the way down. Stats and class kits are placeholders, so tune them in the editor.
-        </p>
-        <h2>Mode</h2>
-        <div class="sizes" id="modes"></div>
-        <h2>Party size</h2>
-        <div class="sizes" id="sizes"></div>
-        <h2>Party (slot 1 is you; the rest are AI. Tab switches who you control)</h2>
-        <div class="slots" id="slots"></div>
-        <h2>Controls (change them in game with Esc, or below)</h2>
-        <table id="ctl"></table>
-        <div class="row">
-          <button id="openSet">Settings and keys</button><button class="on" id="go">Enter the forest</button
-          ><a class="btn" href="editor.html">Open editor</a>
+      <div class="menu-shell">
+        <header class="menu-title">
+          <h1>WhiskeyTunnels</h1>
+          <span>Beta</span>
+        </header>
+        <div class="menu-content">
+          <nav class="menu-nav" aria-label="Main menu">
+            <button class="on" id="play" aria-controls="modes">Play</button>
+            <div id="modes" class="menu-modes" hidden>
+              <button data-mode="dungeon" aria-pressed="false">Dungeon</button>
+              <button data-mode="waves" aria-pressed="false">Zombie waves</button>
+              <button data-mode="devtest" aria-pressed="false">Dev test</button>
+            </div>
+            <button class="menu-secondary" id="openSet">Settings</button>
+            <button class="menu-back" id="menuBack" hidden>Back</button>
+            <a class="menu-editor btn" href="editor.html">Open editor</a>
+          </nav>
+          <section class="menu-party" id="partySetup" aria-labelledby="setupTitle" hidden>
+            <h2 id="setupTitle">Dungeon</h2>
+            <h3>Party size</h3>
+            <div class="sizes" id="sizes"></div>
+            <h3>Party</h3>
+            <p id="partyHelp">Slot 1 is you; the rest are AI.</p>
+            <div class="slots" id="slots"></div>
+            <div class="row"><button class="on" id="go">Enter the forest</button></div>
+          </section>
         </div>
       </div>
     </div>
@@ -71,6 +79,10 @@
         <table id="sVol"></table>
         <h2>Keys (click one, then press the new key. Esc cancels)</h2>
         <table id="sKeys"></table>
+        <details class="controls-guide">
+          <summary>Controls guide</summary>
+          <table id="ctl"></table>
+        </details>
         <div class="row">
           <button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button>
         </div>

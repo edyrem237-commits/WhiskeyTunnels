@@ -21,16 +21,17 @@ addEventListener('keydown', e => {
     return;
   }
   // keep the browser from taking game keys. Firefox on Windows opens its menus on Alt+letter (Alt+S = History) and focuses the menu bar on a lone Alt
-  const playing = state === 'play' || settingsOpen();
+  const playing = state === 'play' && !settingsOpen();
   if (
-    k === 'tab' ||
-    k === 'alt' ||
-    k === ' ' ||
-    k.startsWith('arrow') ||
-    k === KB.inventory ||
-    k === KB.facingMode ||
-    k === KB.perf ||
-    (e.altKey && playing)
+    playing &&
+    (k === 'tab' ||
+      k === 'alt' ||
+      k === ' ' ||
+      k.startsWith('arrow') ||
+      k === KB.inventory ||
+      k === KB.facingMode ||
+      k === KB.perf ||
+      e.altKey)
   )
     e.preventDefault();
   if (keys[k]) return;

@@ -22,6 +22,10 @@ Live builds:
 
 The URL path is case-sensitive.
 
+## Main menu
+
+The title is at the top, with **Play** and **Settings** stacked on the left. Play is replaced by three mode buttons: **Dungeon**, **Zombie waves** and **Dev test**. Choosing one opens the existing party-size and class setup beside the buttons, then the start button begins the selected mode. Back returns to mode selection or the home menu. The editor link is still on the left, and the detailed controls guide is now in Settings. Returning from a run opens the home menu. `?stage=devtest` still starts the dev-test stage directly. `tools/smoke.js` checks the menu navigation, mode launches and party selection.
+
 ## Files
 
 | File                                                   | What it holds                                                                                                                                                                                 |

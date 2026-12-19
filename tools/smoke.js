@@ -78,6 +78,56 @@ const sim = (page, n) =>
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'game');
 
+  // ---- main menu: home, mode selection, party setup, settings, and return to home ----
+  await page.goto(base);
+  await page.waitForFunction(() => window.__game && window.__game.state === 'menu');
+  check(await page.locator('#play').isVisible(), 'home shows Play');
+  check(await page.locator('#openSet').isVisible(), 'home shows Settings');
+  check(!(await page.locator('#modes').isVisible()), 'home hides the mode buttons');
+  check(!(await page.locator('#partySetup').isVisible()), 'home hides party setup');
+  await page.screenshot({ path: path.join(shots, '0-main-menu.png') });
+  await page.click('#openSet');
+  check(await page.locator('#settings').isVisible(), 'home Settings opens');
+  await page.click('#sClose');
+  await page.locator('#play').focus();
+  await page.keyboard.press('Space');
+  await page.waitForSelector('#modes', { state: 'visible' });
+  check(!(await page.locator('#play').isVisible()), 'Play is replaced by the mode buttons');
+  check((await page.locator('#modes button').count()) === 3, 'Play reveals exactly three modes');
+  check(await page.locator('#openSet').isVisible(), 'Settings remains available below the modes');
+  await page.screenshot({ path: path.join(shots, '0-mode-menu.png') });
+  await page.click('#menuBack');
+  check(await page.locator('#play').isVisible(), 'Back restores Play');
+  for (const [id, label] of [
+    ['dungeon', 'Dungeon'],
+    ['waves', 'Zombie waves'],
+    ['devtest', 'Dev test'],
+  ]) {
+    await page.click('#play');
+    await page.click('#modes button[data-mode="' + id + '"]');
+    check(await page.locator('#partySetup').isVisible(), label + ' reveals party setup');
+    check((await page.locator('#setupTitle').textContent()) === label, label + ' is the selected mode');
+    await page.click('#sizes button:nth-child(2)');
+    check((await page.locator('#slots select').count()) === 2, label + ' party size can be changed');
+    await page.locator('#slots select').first().selectOption('mage');
+    if (id === 'dungeon') {
+      await page.screenshot({ path: path.join(shots, '0-party-setup.png') });
+      await page.click('#menuBack');
+      check(!(await page.locator('#partySetup').isVisible()), 'Back from party setup returns to mode selection');
+      await page.click('#modes button[data-mode="' + id + '"]');
+    }
+    await page.click('#go');
+    await page.waitForFunction(() => window.__game.state === 'play');
+    check(
+      await page.evaluate(id => mode === id && party.length === 2 && ctrl.cid === 'mage', id),
+      label + ' starts with the chosen party'
+    );
+    check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
+    await page.keyboard.press('Escape');
+    await page.click('#sMenu');
+    check(await page.locator('#play').isVisible(), label + ' exits to the home menu');
+  }
+
   // ---- dev-test stage ----
   await page.goto(base + 'index.html?stage=devtest');
   await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 15000 });
