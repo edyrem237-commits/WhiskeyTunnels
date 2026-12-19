@@ -69,6 +69,8 @@ let mode = 'dungeon',
   saplings = new Map(),
   fireTiles = new Map(),
   wetTiles = new Map(),
+  waterfalls = [],
+  puddles = [],
   nextE,
   nextP,
   hashHead,
@@ -84,7 +86,13 @@ let buildOn = false,
   buildKind = 0,
   buildMat = 'wood',
   buildGrid = true,
-  buildRot = 0;
+  buildRot = 0,
+  buildChannelFort = null;
+const auxCursor = { active: false, x: 0, y: 0, dragging: false };
+const weather = { type: 'sunny', timer: 95, lightningT: 6, flashT: 0, windPhase: 0 };
+const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
+let dayTime = 60;
+let zombieSeed = 0;
 let partySize = 4;
 const partySlots = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'].map(cid => ({
   cid,
@@ -97,7 +105,7 @@ const mouse = { sx: 0, sy: 0, x: 0, y: 0, z: 0, l: false, mdx: 0, mdy: 0, dir: '
 try {
   best = +localStorage.getItem('wt-best') || 0;
 } catch (e) {}
-// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road, 10 sapling, 12 stump, 13 charred stump, 14 scorched ground
+// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road, 10 sapling, 11 river/water, 12 stump, 13 charred stump, 14 scorched ground
 const solidT = t => t === 1 || t === 2 || t === 6 || t === 7 || t === 8;
 const opaqueT = t => t === 1 || t === 2 || t === 7 || t === 8;
 let props = [],
@@ -124,3 +132,13 @@ function screenToWorld(sx, sy) {
 
 /** True in modes that play zombie waves: the waves mode and the dev-test stage. */
 const wavesMode = () => mode === 'waves' || mode === 'devtest';
+const isDungeonUnderground = () => mode === 'dungeon' && depth > 0;
+function nightFactor() {
+  if (!wavesMode()) return 0;
+  const t = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
+  if (t < DAY_SECONDS - 20) return 0;
+  if (t < DAY_SECONDS + 20) return (t - (DAY_SECONDS - 20)) / 40;
+  if (t < CYCLE_SECONDS - 20) return 1;
+  return (CYCLE_SECONDS - t) / 20;
+}
+const isNight = () => nightFactor() >= 0.5;

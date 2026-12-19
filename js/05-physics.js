@@ -174,6 +174,7 @@ function blocked(o, x, y) {
       const L = fortCells[ty * MW + tx];
       if (!L) continue;
       for (const f of L) {
+        if (!f.built || f.d.isFloor) continue;
         if (!enemy && !f.d.blocksParty) continue;
         if (!enemy && z >= elevAt(tx, ty) + MOVE.stepClearZ) continue; // player can vault 1-block forts
         const pn = fortPen(f, x, y, o.r);
@@ -237,10 +238,19 @@ function los(ax, ay, bx, by) {
 
 function computeVis() {
   vis.fill(0);
+  const nf = nightFactor();
   for (const m of party) {
     const mz = m.z || 0;
-    // High-ground sight advantage: elevated characters gain extra vision radius and see over lower ledges
-    const R = D.vision.base + light(m) + Math.floor(mz * 2.5);
+    const lt = light(m);
+    // High-ground sight advantage; at night in Zombie mode, FoW is much harsher without a lit torch
+    let R;
+    if (nf > 0.05) {
+      if (lt > 0)
+        R = Math.max(4, Math.round(D.vision.base * (1 - 0.35 * nf) + lt * (1 + 0.7 * nf))) + Math.floor(mz * 2.5);
+      else R = Math.max(2, Math.round(D.vision.base * (1 - 0.68 * nf))) + Math.floor(mz * 1.2);
+    } else {
+      R = D.vision.base + lt + Math.floor(mz * 2.5);
+    }
     const eyeZ = mz + 0.85;
     const px = Math.floor(m.x),
       py = Math.floor(m.y);

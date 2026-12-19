@@ -1251,7 +1251,7 @@ const sim = (page, n) =>
     const items = window.WT_DEFAULTS.items;
     const byClass = {};
     for (const it of Object.values(items)) {
-      if (it.type === 'weapon') {
+      if (it.type === 'weapon' && it.weaponClass !== 'sidearm') {
         byClass[it.weaponClass] = (byClass[it.weaponClass] || 0) + 1;
       }
     }
@@ -1621,24 +1621,22 @@ const sim = (page, n) =>
     ally.staT = 5; // pause passive stamina regen so we measure pure Fatigue Sapping (+5/s)
     cleric.mana = cleric.c.mana; // start at full mana so net drain (-7/s + 4/s regen = -3/s) is exact
     const manaBeforeSap = cleric.mana;
+    // Overhauled Fatigue Sapping uses the secondary world cursor (auxCursor) for AoE stamina assist
+    g.setAuxCursor(ally.x, ally.y);
+    g.setMouse(400, 300, true);
     for (let i = 0; i < 40; i++) {
-      g.render();
-      const as = g.toScreen(ally.x, ally.y);
-      g.setMouse(as.x, as.y - 16 * ZS, true);
+      ally.x = 24.2;
+      ally.y = 20;
       g.update(0.05);
     }
     const staAfter = ally.sta;
     const manaAfter = cleric.mana;
-    // Move ally out of 5-tile range (6.2 tiles away) and verify no stamina beam
-    ally.x = 26.2;
-    ally.sta = 10;
-    g.render();
-    const farAs = g.toScreen(ally.x, ally.y);
-    g.setMouse(farAs.x, farAs.y - 16 * ZS, true);
+    // Move auxCursor out of 5-tile range (6.2 tiles away) and verify out-of-range gating
+    g.setAuxCursor(cleric.x + 6.2, cleric.y);
     g.update(0.05);
-    const hoveredFar = !!g.fatigueHoverTarget;
+    const farOutOfRange = !!(g.fatigueZone && !g.fatigueZone.inRange);
     g.setMouse(0, 0, false);
-    return { noClericalFn, noClericalKey, manaAfterC, manaBeforeSap, staAfter, manaAfter, hoveredFar };
+    return { noClericalFn, noClericalKey, manaAfterC, manaBeforeSap, staAfter, manaAfter, farOutOfRange };
   });
   check(
     clericRes.noClericalFn &&
@@ -1646,8 +1644,8 @@ const sim = (page, n) =>
       clericRes.manaAfterC === 100 &&
       clericRes.staAfter >= 19.5 &&
       clericRes.manaAfter < clericRes.manaBeforeSap - 4 &&
-      clericRes.hoveredFar,
-    'C clerical button/ability is completely removed and Fatigue Sapping restores +5 sta/s for -7 mana/s up to 5 tiles ' +
+      clericRes.farOutOfRange,
+    'C clerical button/ability is completely removed and Fatigue Sapping AoE restores +5 sta/s for -7 mana/s up to 5 tiles ' +
       JSON.stringify(clericRes)
   );
 
@@ -2071,6 +2069,381 @@ const sim = (page, n) =>
       JSON.stringify({ ...pfRes, afterUndo })
   );
   await pfPage.close();
+
+  // 11. 4x Procedural Noise-Generated Zombie Map, Weather/Day-Night, Magic/Weapon FX + Dagger, G-Book 2nd Cursor, Building Overhaul
+  const shotDir = '/workspace/whiskeytunnels-shots';
+  fs.mkdirSync(shotDir, { recursive: true });
+  const zPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  zPage.on('pageerror', e => failures.push('zombie overhaul pageerror: ' + e.message));
+  await zPage.goto(base + '?stage=devtest', { waitUntil: 'networkidle' });
+  await zPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    g.setMode('waves');
+    g.startRun();
+    g.buildWaves(133742);
+  });
+
+  // A. 4x Procedural Zombie Map (144x144 = 4x 72x72) + features + randomization across seeds
+  const mapRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    const W = g.MW,
+      H = g.MH;
+    let hills = 0,
+      river = 0,
+      snow = 0,
+      cliffs = 0,
+      mountains = 0,
+      trees = 0;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        const z = g.elev[i];
+        if (z >= 0.5 && z <= 1.5) hills++;
+        if (z >= 2.5) mountains++;
+        if (g.map[i] === 11) river++;
+        if (g.biome[i] === 1) snow++;
+        if (g.map[i] === 2) trees++;
+        if (Math.abs(z - g.elev[i + 1]) >= 1.5 || Math.abs(z - g.elev[i + W]) >= 1.5) cliffs++;
+      }
+    }
+    const wfCount = g.waterfalls.length;
+    const sig1 = Array.from(g.elev.slice(0, 400)).join(',');
+    g.buildWaves(998877);
+    const sig2 = Array.from(g.elev.slice(0, 400)).join(',');
+    g.buildWaves(133742);
+    // Move camera near waterfall + river + snow/hills for crisp world screenshot
+    if (g.waterfalls.length) {
+      const wf = g.waterfalls[0];
+      g.ctrl.x = wf.x + 2.5;
+      g.ctrl.y = wf.y + 2.5;
+      g.ctrl.z = g.elevAt(Math.floor(g.ctrl.x), Math.floor(g.ctrl.y));
+    }
+    g.setWeather('sunny');
+    g.setDayTime(90);
+    g.computeVis();
+    g.render();
+    return { W, H, hills, river, wfCount, snow, cliffs, mountains, trees, randomized: sig1 !== sig2 };
+  });
+  check(
+    mapRes.W === 144 &&
+      mapRes.H === 144 &&
+      mapRes.hills > 200 &&
+      mapRes.river > 80 &&
+      mapRes.wfCount >= 1 &&
+      mapRes.snow > 500 &&
+      mapRes.cliffs > 20 &&
+      mapRes.mountains > 5 &&
+      mapRes.trees > 500 &&
+      mapRes.randomized,
+    '4x procedural Zombie map (144x144) generates hills, river, waterfall, snow biome, cliffs, mountain(s), varied trees & randomizes across seeds ' +
+      JSON.stringify(mapRes)
+  );
+  await zPage.screenshot({ path: path.join(shotDir, '1-zombie-4x-world.png') });
+
+  // B. Weather & 5m Day/Night Cycle + Harsh Night FoW without torch vs with torch + Muffled Dungeon Weather
+  const wnRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    const c = g.ctrl;
+    c.x = 72.5;
+    c.y = 72.5;
+    c.z = 0;
+    const countVis = () => {
+      let n = 0;
+      for (let i = 0; i < g.vis.length; i++) if (g.vis[i]) n++;
+      return n;
+    };
+    g.setDayTime(60); // Day
+    const dayNight = g.isNight();
+    const origOff = c.eq.offhand;
+    c.eq.offhand = null;
+    g.computeVis();
+    const dayVisNoTorch = countVis();
+
+    g.setDayTime(420); // Night (5m day = 300s, 5m night = 300..600s)
+    const nightFlag = g.isNight();
+    const nf = g.nightFactor();
+    g.computeVis();
+    const nightVisNoTorch = countVis();
+
+    c.eq.offhand = 'torch';
+    g.computeVis();
+    const nightVisWithTorch = countVis();
+    g.setWeather('thunder');
+    g.update(0.05);
+    const surfaceAudio = Object.assign({}, g.weatherAudioState);
+    g.render();
+    c.eq.offhand = origOff;
+    return {
+      dayNight,
+      nightFlag,
+      nf,
+      dayVisNoTorch,
+      nightVisNoTorch,
+      nightVisWithTorch,
+      surfaceMuffled: surfaceAudio.muffled,
+      surfaceLp: surfaceAudio.lowpassHz,
+    };
+  });
+  await zPage.screenshot({ path: path.join(shotDir, '2-night-torch-weather.png') });
+  const dungeonWeather = await zPage.evaluate(() => {
+    const g = window.__game;
+    g.setMode('dungeon');
+    g.setDepth(1);
+    g.setDayTime(420); // should NOT make dungeon night
+    g.setWeather('thunder');
+    g.update(0.05);
+    return {
+      dungeonNightFactor: g.nightFactor(),
+      muffled: g.weatherAudioState.muffled,
+      active: g.weatherAudioState.active,
+      lowpassHz: g.weatherAudioState.lowpassHz,
+    };
+  });
+  check(
+    !wnRes.dayNight &&
+      wnRes.nightFlag &&
+      wnRes.nf === 1 &&
+      wnRes.nightVisNoTorch < wnRes.dayVisNoTorch * 0.35 &&
+      wnRes.nightVisWithTorch > wnRes.nightVisNoTorch * 2.5 &&
+      !wnRes.surfaceMuffled &&
+      dungeonWeather.dungeonNightFactor === 0 &&
+      dungeonWeather.active &&
+      dungeonWeather.muffled &&
+      dungeonWeather.lowpassHz <= 400,
+    'weather & 5m day/night cycle: harsh night FoW without torch vs with torch, dungeon has no day/night & muffled thunder/rain ' +
+      JSON.stringify({ ...wnRes, ...dungeonWeather })
+  );
+
+  // C. Magic FX (fire dark smoke+blaze, water splash+puddles, air gust), Weapon FX (slash/tracer), Caster secondary dagger
+  const fxDaggerRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    g.setMode('waves');
+    g.startRun();
+    g.buildWaves(133742);
+    g.setDayTime(90);
+    g.setWeather('sunny');
+    g.setCtrl(1); // Mage
+    const mage = g.ctrl;
+    const magePrimary = mage.eq.weapon;
+    const mageSecondary = mage.eq.secondary;
+    const dagger = window.WT_DEFAULTS.items.dagger;
+    const sword = window.WT_DEFAULTS.items.iron_sword;
+    mage.mana = 200;
+    g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
+    g.castSpell(mage, 'water', mage.x, mage.y + 4);
+    g.castSpell(mage, 'air', mage.x + 3, mage.y + 3);
+    // Melee dagger slash + Knight/Bow tracer
+    mage.hand = 'secondary';
+    mage.sta = 100;
+    g.startSwing(mage, 'right');
+    let hasDarkSmoke = false,
+      hasBlaze = false,
+      hasSplash = false,
+      hasGust = false,
+      hasSlash = false;
+    for (let i = 0; i < 8; i++) {
+      g.update(0.05);
+      if (g.fx.some(f => f.kind === 'dark_smoke')) hasDarkSmoke = true;
+      if (g.fx.some(f => f.kind === 'blaze')) hasBlaze = true;
+      if (g.fx.some(f => f.kind === 'splash')) hasSplash = true;
+      if (g.fx.some(f => f.kind === 'gust')) hasGust = true;
+      if (g.fx.some(f => f.kind === 'slash')) hasSlash = true;
+    }
+    const puddleCount = g.puddles.length;
+    // Also test bow tracer
+    mage.atk = null;
+    mage.eq.secondary = 'shortbow';
+    mage.hand = 'secondary';
+    g.startSwing(mage, 'right');
+    const hasTracer = g.fx.some(f => f.kind === 'tracer');
+    mage.eq.secondary = 'dagger';
+    return {
+      magePrimary,
+      mageSecondary,
+      daggerDmg: dagger.damage,
+      swordDmg: sword.damage,
+      daggerSta: dagger.staminaCost,
+      swordSta: sword.staminaCost,
+      hasDarkSmoke,
+      hasBlaze,
+      hasSplash,
+      hasGust,
+      hasSlash,
+      hasTracer,
+      puddleCount,
+    };
+  });
+  check(
+    fxDaggerRes.magePrimary === 'tome' &&
+      fxDaggerRes.mageSecondary === 'dagger' &&
+      fxDaggerRes.daggerDmg < fxDaggerRes.swordDmg &&
+      fxDaggerRes.daggerSta < fxDaggerRes.swordSta &&
+      fxDaggerRes.hasDarkSmoke &&
+      fxDaggerRes.hasBlaze &&
+      fxDaggerRes.hasSplash &&
+      fxDaggerRes.hasGust &&
+      fxDaggerRes.hasSlash &&
+      fxDaggerRes.hasTracer &&
+      fxDaggerRes.puddleCount > 0,
+    'magic FX (fire dark_smoke+blaze, water splash+puddles, air gust), weapon FX (slash+tracer), and caster secondary dagger ' +
+      JSON.stringify(fxDaggerRes)
+  );
+
+  // D. Bottom-right G spellbook + 2nd cursor place/drag + glyph cast at 2nd cursor + Fatigue Sapping AoE teammate assist
+  const glyphRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(1); // Mage
+    const mage = g.ctrl;
+    mage.mana = 200;
+    mage.ink = 50;
+    g.openBook();
+    const L = g.bookLayout();
+    const bottomRight = L.x > window.innerWidth * 0.45 && L.y > window.innerHeight * 0.45;
+    const cursorActive = g.auxCursor.active;
+    // Place an enemy at a custom spot and move 2nd cursor there
+    const tx = mage.x + 3.2,
+      ty = mage.y + 0.5;
+    g.setAuxCursor(tx, ty);
+    // Keep visual FX + open book + 2nd cursor on screen for screenshot 3
+    g.emitFireFx(mage.x + 2.0, mage.y - 1.5, 6);
+    g.emitWaterSplash(mage.x - 1.5, mage.y + 1.8, 8, true);
+    g.emitAirGust(mage.x, mage.y, 0.3, 1.2);
+    g.render();
+    // Draw a closed Light glyph stroke inside the right page and cast
+    const cx = L.px + L.pw * 0.5,
+      cy = L.py + L.ph * 0.5,
+      rr = 36;
+    const stroke = [];
+    for (let i = 0; i <= 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      stroke.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
+    }
+    g.book.strokes.push(stroke);
+    const inkBefore = mage.ink;
+    const casted = g.castBookStroke();
+    const inkAfter = mage.ink;
+    const ringAtCursor = g.fx.some(f => f.kind === 'ring' && Math.hypot(f.x - tx, f.y - ty) < 0.25);
+    // Re-open book briefly for screenshot 3
+    return {
+      glyphKey: KB.glyph,
+      bottomRight,
+      cursorActive,
+      casted,
+      inkSpent: inkBefore - inkAfter,
+      ringAtCursor,
+    };
+  });
+  await zPage.screenshot({ path: path.join(shotDir, '3-glyph-book-cursor-fx.png') });
+  const aoeFatigueRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    g.closeBook(false);
+    g.setCtrl(2); // Cleric
+    const cleric = g.ctrl;
+    cleric.spell = 'fatigue_sapping';
+    cleric.mana = 150;
+    const a1 = g.party[0],
+      a2 = g.party[1];
+    a1.x = cleric.x + 2.0;
+    a1.y = cleric.y;
+    a1.sta = 15;
+    a2.x = cleric.x + 3.0;
+    a2.y = cleric.y + 0.5;
+    a2.sta = 15;
+    g.setAuxCursor(cleric.x + 2.5, cleric.y + 0.2);
+    g.setMouse(400, 300, true);
+    for (let i = 0; i < 30; i++) g.update(0.05);
+    g.setMouse(0, 0, false);
+    return { a1Sta: a1.sta, a2Sta: a2.sta, activeCount: g.fatigueZone ? g.fatigueZone.count : 0 };
+  });
+  check(
+    glyphRes.glyphKey === 'g' &&
+      glyphRes.bottomRight &&
+      glyphRes.cursorActive &&
+      glyphRes.casted &&
+      glyphRes.inkSpent > 0 &&
+      glyphRes.ringAtCursor &&
+      aoeFatigueRes.a1Sta > 21 &&
+      aoeFatigueRes.a2Sta > 21,
+    'G opens bottom-right spellbook with 2nd cursor, casts glyph at 2nd cursor, and Fatigue Sapping AoE assists multiple teammates ' +
+      JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
+  );
+
+  // E. Building Overhaul: 1x1 wooden plank (1 wood), 5s retained build effort, 1x2 palisades (grid/free + 1.1 auto-connect), 1x2 gate & door, iron variants
+  const buildRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0); // Knight
+    const c = g.ctrl;
+    c.x = 72.5;
+    c.y = 72.5;
+    g.res.wood = 80;
+    g.res.iron = 80;
+    // Place 1x1 wooden plank via placeFort() -> costs 1 wood & starts as unbuilt blueprint (effort=0)
+    g.setBuild({ on: true, kind: 0, mat: 'wood', grid: true, rot: 0 });
+    const woodBefore = g.res.wood;
+    const scPlank = g.toScreen(c.x + 2, c.y);
+    g.setMouse(scPlank.x, scPlank.y, false);
+    g.update(0.016);
+    const placedPlank = g.placeFort();
+    const woodSpentPlank = woodBefore - g.res.wood;
+    const plankBp = g.forts[g.forts.length - 1];
+    const bpStartsUnbuilt = !plankBp.built && plankBp.effort === 0 && plankBp.effortMax === 5;
+    // Hold interact (F) for 2.0s -> effort ~ 2.0s
+    g.setBuild({ on: false });
+    g.setKey(KB.interact, true);
+    for (let i = 0; i < 40; i++) g.update(0.05);
+    const effortMid = plankBp.effort;
+    // Interrupt (release F) for 0.5s -> effort is retained!
+    g.setKey(KB.interact, false);
+    for (let i = 0; i < 10; i++) g.update(0.05);
+    const effortRetained = plankBp.effort;
+    // Resume holding F for 3.2s -> completes blueprint!
+    g.setKey(KB.interact, true);
+    for (let i = 0; i < 64; i++) g.update(0.05);
+    g.setKey(KB.interact, false);
+    const plankCompleted = plankBp.built;
+
+    // 1x2 palisades auto-connect within 1.1 tiles + gate connects to palisade + door connects to wall + iron variants
+    const pal1 = g.addFort('palisade', 'wood', c.x - 2.0, c.y - 2.0, 0, true);
+    const pal2 = g.addFort('palisade', 'iron', c.x + 0.6, c.y - 2.0, 0, true); // endpoint gap = 0.6 <= 1.1!
+    const gateIron = g.addFort('gate', 'iron', c.x + 3.2, c.y - 2.0, 0, true); // endpoint gap = 0.6 <= 1.1!
+    const wallWood = g.addFort('wall', 'wood', c.x - 2.0, c.y + 2.0, 0, true);
+    const doorIron = g.addFort('door', 'iron', c.x - 0.1, c.y + 2.0, 0, true); // connects to wall!
+    // Also place one active blueprint mid-progress (2.5/5.0s) for screenshot 4
+    const bpShow = g.addFort('palisade', 'wood', c.x + 2.0, c.y + 2.0, 0, false);
+    bpShow.effort = 2.5;
+    g.render();
+    return {
+      placedPlank,
+      woodSpentPlank,
+      bpStartsUnbuilt,
+      effortMid: Number(effortMid.toFixed(2)),
+      effortRetained: Number(effortRetained.toFixed(2)),
+      plankCompleted,
+      pal1Len: pal1.len,
+      pal1Links: pal1.links.length,
+      gateLinks: gateIron.links.length,
+      doorLinks: doorIron.links.length,
+      ironStronger: pal2.maxhp > pal1.maxhp && gateIron.mat === 'iron' && doorIron.mat === 'iron',
+    };
+  });
+  await zPage.screenshot({ path: path.join(shotDir, '4-building-overhaul.png') });
+  check(
+    buildRes.placedPlank &&
+      buildRes.woodSpentPlank === 1 &&
+      buildRes.bpStartsUnbuilt &&
+      buildRes.effortMid >= 1.9 &&
+      buildRes.effortRetained >= 1.9 &&
+      buildRes.plankCompleted &&
+      buildRes.pal1Len === 2 &&
+      buildRes.pal1Links >= 1 &&
+      buildRes.gateLinks >= 1 &&
+      buildRes.doorLinks >= 1 &&
+      buildRes.ironStronger,
+    'building overhaul: 1x1 plank (1 wood), 5s retained effort, 1x2 palisades/gate/door auto-connect within 1.1 tiles & iron variants ' +
+      JSON.stringify(buildRes)
+  );
+  await zPage.close();
 
   await dtPage.close();
 

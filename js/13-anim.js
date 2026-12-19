@@ -306,6 +306,18 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     ctx.globalAlpha = 1;
     return;
   }
+  if (look.shape === 'dagger') {
+    // Rigid 3D dagger: compact pommel, short grip, narrow crossguard, short tapered blade
+    const dL = L * 0.62;
+    drawBox3D(rig, -0.06 * dL, 0, -0.035, 0.035, -0.035, 0.035, '#5e5850');
+    drawBox3D(rig, 0, 0.24 * dL, -0.026, 0.026, -0.026, 0.026, '#5b4128');
+    drawBox3D(rig, 0.23 * dL, 0.3 * dL, -0.09, 0.09, -0.03, 0.03, '#5e5850');
+    drawBox3D(rig, 0.3 * dL, 0.78 * dL, -0.036, 0.036, -0.016, 0.016, look.col);
+    drawTip3D(rig, 0.78 * dL, dL, 0.036, 0.016, look.col);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    return;
+  }
   if (look.shape === 'sword') {
     // Rigid 3D sword: pommel, leather grip, crossguard, flat blade prism + tapered 3D point
     const bw = heavy ? 0.068 : 0.05;

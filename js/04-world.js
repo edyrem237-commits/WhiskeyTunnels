@@ -22,6 +22,8 @@ function newMap(w, h, fill) {
   saplings = new Map();
   fireTiles = new Map();
   wetTiles = new Map();
+  waterfalls = [];
+  puddles = [];
 }
 const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? 1 : map[y * MW + x]);
 const biomeAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH || !biome ? 0 : biome[y * MW + x]);
@@ -336,28 +338,261 @@ function floorMap(d) {
     null
   );
 }
-function buildWaves() {
-  if (MAPS.waves) {
-    buildFromMap(MAPS.waves);
-    computeVis();
-    wave = 0;
-    wphase = 'build';
-    wT = WV.intermission;
-    toSpawn = 0;
-    waveTotal = 0;
-    spawnAcc = 0;
-    return;
+function hash2D(ix, iy, seed) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function smoothstep(t) {
+  return t * t * (3 - 2 * t);
+}
+function valueNoise2D(x, y, seed) {
+  const ix = Math.floor(x),
+    iy = Math.floor(y);
+  const fx = smoothstep(x - ix),
+    fy = smoothstep(y - iy);
+  const a = hash2D(ix, iy, seed),
+    b = hash2D(ix + 1, iy, seed);
+  const c = hash2D(ix, iy + 1, seed),
+    d = hash2D(ix + 1, iy + 1, seed);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+function fbm2D(x, y, seed, octaves = 4) {
+  let val = 0,
+    amp = 0.5,
+    freq = 1,
+    norm = 0;
+  for (let o = 0; o < octaves; o++) {
+    val += valueNoise2D(x * freq, y * freq, seed + o * 1013) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2;
   }
-  const S = WV.mapSize;
+  return val / norm;
+}
+
+function buildWaves(customSeed) {
+  const S = ZOMBIE_MAP_SIZE; // 144x144 (4x area of 72x72 waves map)
+  const seed = customSeed !== undefined ? customSeed | 0 : (rnd() * 0x7fffffff) | 0;
+  zombieSeed = seed;
+  const rng = mulberry32(seed ^ 0x5f3759df);
   newMap(S, S, 0);
-  const c = S / 2;
-  for (let y = 0; y < S; y++)
-    for (let x = 0; x < S; x++)
-      if (Math.hypot(x - c, y - c) > WV.clearRadius && rnd() < WV.treeDensity) map[y * S + x] = 2;
-  for (let y = c - 3; y <= c + 3; y++) for (let x = c - 3; x <= c + 3; x++) map[y * S + x] = 9;
-  addProp('chest', c - 3, c - 3);
-  addProp('crate', c + 3, c - 3);
-  placeParty(c, c);
+  zSpawns = [];
+  const cx = S >> 1,
+    cy = S >> 1;
+
+  // 1 or 2 mountains (usually 1, ~35% chance of 2) placed away from center spawn clearing
+  const numMountains = rng() < 0.35 ? 2 : 1;
+  const mountains = [];
+  const mAngle0 = -Math.PI * 0.65 + (rng() - 0.5) * 0.7; // generally northern quadrant
+  for (let mi = 0; mi < numMountains; mi++) {
+    const ang = mi === 0 ? mAngle0 : mAngle0 + Math.PI * (0.65 + rng() * 0.5);
+    const distR = 38 + rng() * 18;
+    mountains.push({
+      x: clamp(Math.round(cx + Math.cos(ang) * distR), 18, S - 19),
+      y: clamp(Math.round(cy + Math.sin(ang) * distR), 18, S - 19),
+      r: 16 + rng() * 6,
+      peak: 3.0 + (rng() < 0.5 ? 0.5 : 0),
+    });
+  }
+
+  // Snow biome direction & threshold
+  const snowAngle = mAngle0 + (rng() - 0.5) * 0.4;
+  const snowDx = Math.cos(snowAngle),
+    snowDy = Math.sin(snowAngle);
+
+  // Scenic cliff escarpment line in another quadrant
+  const cliffAngle = mAngle0 + Math.PI * 0.85;
+  const cliffCx = clamp(Math.round(cx + Math.cos(cliffAngle) * 32), 20, S - 21);
+  const cliffCy = clamp(Math.round(cy + Math.sin(cliffAngle) * 32), 20, S - 21);
+
+  // Pass 1: noise-generated hills, mountains, cliffs & snow biome
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const i = y * S + x;
+      const dc = Math.hypot(x - cx, y - cy);
+      // Border wall ring
+      if (x === 0 || y === 0 || x === S - 1 || y === S - 1) {
+        map[i] = 1;
+        continue;
+      }
+      // Hills from fBm
+      const nHill = fbm2D(x * 0.035, y * 0.035, seed + 17, 4);
+      let h = 0;
+      if (nHill > 0.54) h = Math.min(1.5, Math.round(((nHill - 0.54) / 0.24) * 3) * 0.5);
+
+      // Cliff plateau (steep >= 1.5 drop)
+      const dCliff = Math.hypot(x - cliffCx, y - cliffCy);
+      if (dCliff < 15 + (fbm2D(x * 0.1, y * 0.1, seed + 91, 2) - 0.5) * 6) {
+        h = Math.max(h, dCliff < 11 ? 1.5 : 0);
+      }
+
+      // Mountains (peaks up to 3.0 - 3.5)
+      for (const mt of mountains) {
+        const dm = Math.hypot(x - mt.x, y - mt.y);
+        if (dm < mt.r) {
+          const t = 1 - dm / mt.r;
+          const jitter = (fbm2D(x * 0.12, y * 0.12, seed + 211, 2) - 0.5) * 0.45;
+          const mh = Math.max(0, Math.round((t * t * mt.peak + jitter) * 2) / 2);
+          h = Math.max(h, Math.min(3.5, mh));
+        }
+      }
+
+      // Keep center spawn clearing flat & walkable
+      if (dc < 13) h = 0;
+      else if (dc < 17) h = Math.min(h, 0.5);
+      elev[i] = h;
+
+      // Snow biome: northern/cold sector + high altitude mountain snow
+      const proj = ((x - cx) * snowDx + (y - cy) * snowDy) / (S * 0.5);
+      const nSnow = fbm2D(x * 0.04, y * 0.04, seed + 503, 3);
+      if (h >= 2.0 || proj + (nSnow - 0.5) * 0.55 > 0.22)
+        biome[i] = 1; // snow
+      else biome[i] = 0; // forest
+    }
+  }
+
+  // Pass 2: Winding river flowing from near the primary mountain across the map, guaranteeing a waterfall drop
+  const m0 = mountains[0];
+  let rx = clamp(m0.x + (m0.x < cx ? 6 : -6), 8, S - 9);
+  let ry = clamp(m0.y + (m0.y < cy ? 6 : -6), 8, S - 9);
+  // River target on opposite edge passing near-ish to center (offset by ~16 tiles so it doesn't flood spawn)
+  const targetX = cx + (m0.x < cx ? 55 : -55);
+  const targetY = cy + (m0.y < cy ? 55 : -55);
+  const riverPts = [];
+  const riverSet = new Set();
+  const steps = S * 2;
+  let curX = rx,
+    curY = ry;
+  for (let st = 0; st < steps; st++) {
+    const t = st / steps;
+    const baseX = rx + (targetX - rx) * t;
+    const baseY = ry + (targetY - ry) * t;
+    const wiggle = (fbm2D(t * 5.5, 1.3, seed + 709, 3) - 0.5) * 26;
+    const perpX = -(targetY - ry) / Math.max(1, Math.hypot(targetX - rx, targetY - ry));
+    const perpY = (targetX - rx) / Math.max(1, Math.hypot(targetX - rx, targetY - ry));
+    curX = clamp(baseX + perpX * wiggle, 3, S - 4);
+    curY = clamp(baseY + perpY * wiggle, 3, S - 4);
+    // Steer gently around the center spawn clearing
+    const dCenter = Math.hypot(curX - cx, curY - cy);
+    if (dCenter < 15) {
+      const push = (15 - dCenter) / Math.max(0.1, dCenter);
+      curX = clamp(curX + (curX - cx) * push, 3, S - 4);
+      curY = clamp(curY + (curY - cy) * push, 3, S - 4);
+    }
+    const ix = Math.round(curX),
+      iy = Math.round(curY);
+    const key = iy * S + ix;
+    if (!riverSet.has(key)) {
+      riverSet.add(key);
+      riverPts.push({ x: ix, y: iy });
+    }
+  }
+
+  // Carve river channel (width ~2-3 tiles) and enforce monotonic downhill + a clear waterfall cliff drop
+  let prevRiverZ = Math.max(1.5, elev[riverPts[0].y * S + riverPts[0].x]);
+  let waterfallMade = false;
+  for (let pi = 0; pi < riverPts.length; pi++) {
+    const pt = riverPts[pi];
+    let z = Math.min(prevRiverZ, elev[pt.y * S + pt.x]);
+    // Guarantee at least one dramatic waterfall drop of >= 1.0 around 22-35% along the river
+    if (!waterfallMade && pi >= Math.floor(riverPts.length * 0.22) && prevRiverZ >= 1.0) {
+      z = Math.max(0, prevRiverZ - 1.5);
+      waterfallMade = true;
+    }
+    const drop = prevRiverZ - z;
+    if (drop >= 0.5 && pi > 0) {
+      const prev = riverPts[pi - 1];
+      waterfalls.push({
+        x: pt.x,
+        y: pt.y,
+        zTop: prevRiverZ,
+        zBot: z,
+        dx: pt.x - prev.x,
+        dy: pt.y - prev.y,
+      });
+    }
+    prevRiverZ = z;
+    const rad = pi > riverPts.length * 0.4 ? 1 : 1;
+    for (let oy = -rad; oy <= rad; oy++) {
+      for (let ox = -rad; ox <= rad; ox++) {
+        if (Math.abs(ox) + Math.abs(oy) > 1 && rng() > 0.35) continue;
+        const tx = pt.x + ox,
+          ty = pt.y + oy;
+        if (tx <= 1 || ty <= 1 || tx >= S - 2 || ty >= S - 2) continue;
+        if (Math.hypot(tx - cx, ty - cy) < 11) continue;
+        const idx = ty * S + tx;
+        map[idx] = 11; // river water
+        elev[idx] = z;
+      }
+    }
+  }
+  // If no waterfall happened naturally, carve a guaranteed waterfall at river midpoint
+  if (!waterfalls.length && riverPts.length > 10) {
+    const wi = Math.floor(riverPts.length * 0.25);
+    const wp = riverPts[wi];
+    for (let j = 0; j < wi; j++) {
+      const p = riverPts[j];
+      elev[p.y * S + p.x] = Math.max(elev[p.y * S + p.x], 1.5);
+    }
+    elev[wp.y * S + wp.x] = 0;
+    waterfalls.push({ x: wp.x, y: wp.y, zTop: 1.5, zBot: 0, dx: 0, dy: 1 });
+  }
+
+  // Add a wooden bridge across the river point closest to center spawn
+  let bridgePt = null,
+    bestBd = 1e9;
+  for (const pt of riverPts) {
+    const d = Math.hypot(pt.x - cx, pt.y - cy);
+    if (d < bestBd && d > 12) {
+      bestBd = d;
+      bridgePt = pt;
+    }
+  }
+  if (bridgePt) {
+    const bz = elev[bridgePt.y * S + bridgePt.x];
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        const bx = bridgePt.x + ox,
+          by = bridgePt.y + oy;
+        if (bx <= 1 || by <= 1 || bx >= S - 2 || by >= S - 2) continue;
+        if (map[by * S + bx] === 11) {
+          decks.set(by * S + bx, { x: bx, y: by, z: bz + 0.5, thick: 0.2, color: '#8a6a3a', mat: 'wood' });
+        }
+      }
+    }
+  }
+
+  // Pass 3: Trees (skip river, spawn clearing, mountain peaks, and steep cliff edges)
+  for (let y = 2; y < S - 2; y++) {
+    for (let x = 2; x < S - 2; x++) {
+      const i = y * S + x;
+      if (map[i] !== 0) continue;
+      if (Math.hypot(x - cx, y - cy) <= WV.clearRadius + 2) continue;
+      if (elev[i] >= 2.5) continue; // rocky/snowy mountain peak
+      const nTree = fbm2D(x * 0.08, y * 0.08, seed + 997, 2);
+      const dens = biome[i] === 1 ? WV.treeDensity * 0.72 : WV.treeDensity * (0.65 + nTree * 0.7);
+      if (rng() < dens) map[i] = 2;
+    }
+  }
+
+  // Pass 4: Center road clearing, starter props, party spawn, and verified zombie spawn ring
+  for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) map[y * S + x] = 9;
+  addProp('chest', cx - 3, cy - 3);
+  addProp('crate', cx + 3, cy - 3);
+  placeParty(cx, cy);
+
+  // Build 48 walkable zombie spawn points around 24..56 tiles from center
+  for (let k = 0; k < 64; k++) {
+    const a = (k / 64) * Math.PI * 2;
+    const r = 26 + (k % 3) * 12;
+    const sx = clamp(Math.round(cx + Math.cos(a) * r), 4, S - 5);
+    const sy = clamp(Math.round(cy + Math.sin(a) * r), 4, S - 5);
+    const idx = sy * S + sx;
+    if (!solidT(map[idx]) && map[idx] !== 11 && elev[idx] <= 1.5) zSpawns.push([sx, sy]);
+  }
+  if (!zSpawns.length) zSpawns.push([cx + 22, cy], [cx - 22, cy], [cx, cy + 22], [cx, cy - 22]);
+
   computeVis();
   wave = 0;
   wphase = 'build';
@@ -440,6 +675,14 @@ function enterFloor() {
   drawing = false;
   glyphPath = [];
   flowT = 0;
+  auxCursor.active = false;
+  auxCursor.dragging = false;
+  buildChannelFort = null;
+  dayTime = 60;
+  weather.type = mode === 'devtest' ? 'sunny' : WEATHER_TYPES[Math.floor(rnd() * WEATHER_TYPES.length)];
+  weather.timer = 75 + rnd() * 60;
+  weather.lightningT = 4 + rnd() * 8;
+  weather.flashT = 0;
   if (mode === 'devtest' && MAPS.devtest) {
     buildDevtest();
     banner('DEV TEST STAGE', '#7fe3ff');

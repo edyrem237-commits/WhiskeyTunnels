@@ -78,7 +78,7 @@ function controlsTable() {
     ],
     [
       'Hold ' + K('glyph'),
-      'Spellbook: draw a glyph on the page with the left mouse button. Closed shape = light, open stroke = dark. Let go to cast',
+      'Spellbook (bottom-right, G toggles): LMB on map places/drags 2nd cursor; draw on right page to cast at 2nd cursor',
     ],
     [K('burst'), 'Burst glyph: click the five points in order as their rings close'],
     [
@@ -94,7 +94,7 @@ function controlsTable() {
     [K('ability'), 'Use unlocked class ability (e.g. Galvanian Knight Sword Flurry)'],
     [
       K('build'),
-      'Build: 1 barricade, 2 door, 3 wall, 4 magical ballista. ' +
+      'Build: 1 plank, 2 palisade, 3 gate, 4 door, 5 wall, 6 barricade, 7 ballista (hold F or LMB 5s to finish blueprint). ' +
         K('buildMaterial') +
         ' wood or iron, ' +
         K('buildGrid') +
@@ -812,11 +812,73 @@ window.__game = {
     wave = n - 1;
     beginWave();
   },
-  addFort(k, m, x, y, a) {
-    const f = makeFort(k, m, x, y, a || 0);
+  addFort(k, m, x, y, a, built = true) {
+    const f = makeFort(k, m, x, y, a || 0, built);
     addFort(f);
     return f;
   },
+  get fx() {
+    return fx;
+  },
+  get waterfalls() {
+    return waterfalls;
+  },
+  get puddles() {
+    return puddles;
+  },
+  get auxCursor() {
+    return auxCursor;
+  },
+  get weather() {
+    return weather;
+  },
+  get weatherAudioState() {
+    return weatherAudioState;
+  },
+  get dayTime() {
+    return dayTime;
+  },
+  get zombieSeed() {
+    return zombieSeed;
+  },
+  get book() {
+    return book;
+  },
+  get fatigueZone() {
+    return fatigueZone;
+  },
+  get buildChannelFort() {
+    return buildChannelFort;
+  },
+  buildWaves,
+  setWeather(t) {
+    if (WEATHER_TYPES.includes(t)) {
+      weather.type = t;
+      weather.timer = 120;
+      if (t === 'thunder') weather.flashT = 0.15;
+    }
+    updateWeatherAudio();
+  },
+  setDayTime(sec) {
+    dayTime = ((sec % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
+    computeVis();
+  },
+  nightFactor,
+  isNight,
+  openBook,
+  closeBook,
+  castBookStroke,
+  bookLayout,
+  setAuxCursor,
+  emitFireFx,
+  emitWaterSplash,
+  emitAirGust,
+  placeFort,
+  ghostFort,
+  refreshFortLinks,
+  tickBuildEffort,
+  makeFort,
+  startSwing,
   canPlace(k, m, x, y, a) {
     return canPlace(makeFort(k, m, x, y, a || 0));
   },

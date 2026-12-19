@@ -20,7 +20,12 @@ const D = WT_load(),
   WV = D.waves,
   RS = D.resources,
   BU = D.build;
-const PIECES = ['barricade', 'door', 'wall', 'ballista'];
+const PIECES = ['plank', 'palisade', 'gate', 'door', 'wall', 'barricade', 'ballista'];
+const WEATHER_TYPES = ['sunny', 'rainy', 'thunder', 'windy'];
+const DAY_SECONDS = 300;
+const NIGHT_SECONDS = 300;
+const CYCLE_SECONDS = DAY_SECONDS + NIGHT_SECONDS;
+const ZOMBIE_MAP_SIZE = 144;
 const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from data/maps.json / the editor
 const PREFABS = window.WT_loadPrefabs ? WT_loadPrefabs() : {}; // voxel-prism prefabs from data/prefabs.json / the editor
 const BIOME_IDS = ['forest', 'snow', 'desert', 'ash'];
@@ -95,7 +100,7 @@ const MAGIC_CATEGORIES = [
     spells: ['simple_heal', 'fatigue_sapping', 'healing_prayer'],
   },
   { id: 'water', name: 'Water', color: '#4ba8e1', integrated: true, clericOnly: false, spells: ['water'] },
-  { id: 'air', name: 'Air', color: '#cfd6de', integrated: false, clericOnly: false, spells: ['air'] },
+  { id: 'air', name: 'Air', color: '#cfd6de', integrated: true, clericOnly: false, spells: ['air'] },
   { id: 'earth', name: 'Earth', color: '#a0723c', integrated: false, clericOnly: false, spells: ['earth'] },
 ];
 const curSpell = () => (ctrl && ctrl.spell) || SPELLS[0];
@@ -125,8 +130,8 @@ const KB_DEFAULT = {
   interact: 'f',
   magic: 'e',
   spellCycle: 'q',
-  glyph: 'r',
-  burst: 'g',
+  glyph: 'g',
+  burst: 'y',
   inventory: 'tab',
   settings: 'escape',
   build: 'b',
@@ -160,7 +165,7 @@ const KB_LABEL = {
   interact: 'Interact (open containers)',
   magic: 'Magic: hold to aim, let go to cast',
   spellCycle: 'Magic radial (spell slots)',
-  glyph: 'Glyphs: hold for the spellbook',
+  glyph: 'Glyphs: toggle bottom-right spellbook',
   burst: 'Burst glyph',
   inventory: 'Inventory',
   settings: 'Settings',
@@ -217,6 +222,10 @@ try {
     if (!o.mouseBlockMigrated && SET.keys.block === ' ') SET.keys.block = 'mouse2';
     // Migrate the old default once, preserving custom controls and an occupied L.
     if (!o.skillKeyMigrated && SET.keys.skills === 'k' && !Object.values(SET.keys).includes('l')) SET.keys.skills = 'l';
+    if (!o.glyphKeyMigrated && SET.keys.glyph === 'r' && SET.keys.burst === 'g') {
+      SET.keys.glyph = 'g';
+      SET.keys.burst = 'y';
+    }
   }
 } catch (e) {}
 const KB = SET.keys;
@@ -224,7 +233,7 @@ const saveSettings = () => {
   try {
     localStorage.setItem(
       'wt-settings-v1',
-      JSON.stringify({ ...SET, skillKeyMigrated: true, mouseBlockMigrated: true })
+      JSON.stringify({ ...SET, skillKeyMigrated: true, mouseBlockMigrated: true, glyphKeyMigrated: true })
     );
   } catch (e) {}
 };

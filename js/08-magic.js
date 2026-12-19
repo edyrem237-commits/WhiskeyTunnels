@@ -1,5 +1,100 @@
 // Spells, fire zones, glyph spellbook and burst glyph.
 // ---------- magic ----------
+function emitFireFx(x, y, count = 6) {
+  const smokeCols = ['#1c1917', '#2b2623', '#3b3530'];
+  const blazeCols = ['#e14b4b', '#ff8a3d', '#f3c76a'];
+  for (let i = 0; i < count; i++) {
+    const a = rnd() * Math.PI * 2;
+    const sp = 0.6 + rnd() * 1.9;
+    const dur = 0.65 + rnd() * 0.55;
+    fx.push({
+      kind: 'dark_smoke',
+      x: x + (rnd() - 0.5) * 0.45,
+      y: y + (rnd() - 0.5) * 0.45,
+      z: 10 + rnd() * 10,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      vz: 24 + rnd() * 20,
+      size: 11 + rnd() * 9,
+      c: smokeCols[i % smokeCols.length],
+      t: dur,
+      dur,
+    });
+    const bdur = 0.28 + rnd() * 0.25;
+    fx.push({
+      kind: 'blaze',
+      x: x + (rnd() - 0.5) * 0.55,
+      y: y + (rnd() - 0.5) * 0.55,
+      z: 4 + rnd() * 8,
+      vx: Math.cos(a) * sp * 0.4,
+      vy: Math.sin(a) * sp * 0.4,
+      vz: 32 + rnd() * 18,
+      size: 9 + rnd() * 7,
+      c: blazeCols[i % blazeCols.length],
+      t: bdur,
+      dur: bdur,
+    });
+  }
+}
+function addPuddle(x, y, r = 0.75, dur = 16) {
+  if (!puddles) return;
+  puddles.push({ x, y, r, t: dur, maxT: dur });
+  if (puddles.length > 90) puddles.shift();
+}
+function emitWaterSplash(x, y, count = 8, leavePuddle = true) {
+  const cols = ['#4ba8e1', '#7cc6ee', '#d8f0ff'];
+  for (let i = 0; i < count; i++) {
+    const a = rnd() * Math.PI * 2;
+    const sp = 1.2 + rnd() * 2.8;
+    const dur = 0.35 + rnd() * 0.25;
+    fx.push({
+      kind: 'splash',
+      x: x + (rnd() - 0.5) * 0.3,
+      y: y + (rnd() - 0.5) * 0.3,
+      z: 8 + rnd() * 8,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      vz: 42 + rnd() * 26,
+      size: 4 + rnd() * 4,
+      c: cols[i % cols.length],
+      t: dur,
+      dur,
+    });
+  }
+  if (leavePuddle) addPuddle(x, y, 0.7 + rnd() * 0.45, 16);
+}
+function emitAirGust(x, y, angle, scale = 1.0) {
+  const dur = 0.42;
+  fx.push({
+    kind: 'gust',
+    x,
+    y,
+    angle,
+    scale,
+    range: 4.2 * scale,
+    t: dur,
+    dur,
+    c: '#cfd6de',
+  });
+  for (let i = 0; i < 8; i++) {
+    const spA = angle + (rnd() - 0.5) * 0.7;
+    const sp = (4.5 + rnd() * 4.0) * scale;
+    const d2 = 0.32 + rnd() * 0.22;
+    fx.push({
+      kind: 'smoke',
+      x: x + Math.cos(angle) * 0.4 + (rnd() - 0.5) * 0.4,
+      y: y + Math.sin(angle) * 0.4 + (rnd() - 0.5) * 0.4,
+      z: 10 + rnd() * 14,
+      vx: Math.cos(spA) * sp,
+      vy: Math.sin(spA) * sp,
+      vz: 8 + rnd() * 10,
+      size: 5 + rnd() * 4,
+      c: i % 2 ? '#e9eef2' : '#9aa6b2',
+      t: d2,
+      dur: d2,
+    });
+  }
+}
 function castSpell(m, id, tx, ty) {
   const s = SP[id];
   if (!s) return false;
@@ -20,6 +115,11 @@ function castSpell(m, id, tx, ty) {
     el = spellEl(id);
   if (s.manaPerTile) return false; // firewall is laid with the mouse (layFire), not cast
   sfx('cast_' + el, m);
+  const cx = m.x + Math.cos(a) * 0.45,
+    cy = m.y + Math.sin(a) * 0.45;
+  if (el === 'fire') emitFireFx(cx, cy, id === 'fireball' ? 6 : 3);
+  else if (el === 'water') emitWaterSplash(cx, cy, 5, true);
+  else if (el === 'air') emitAirGust(cx, cy, a, 1.15);
   projs.push({
     x: m.x + Math.cos(a) * 0.4,
     y: m.y + Math.sin(a) * 0.4,
@@ -45,6 +145,11 @@ function explode(p) {
     const rad = p.aoe || (SP.water && SP.water.radius) || 2.4;
     const wet = (SP.water && SP.water.wetDuration) || 14;
     sfx('cast_water', p);
+    emitWaterSplash(p.x, p.y, 12, true);
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + rnd() * 0.8;
+      addPuddle(p.x + Math.cos(a) * rad * 0.45, p.y + Math.sin(a) * rad * 0.45, 0.75 + rnd() * 0.35, wet);
+    }
     douseFire(p.x, p.y, rad, wet);
     for (const e of ents) {
       if (e.hp <= 0) continue;
@@ -58,7 +163,7 @@ function explode(p) {
   }
   sfx('fireball_boom', p);
   fx.push({ kind: 'ring', x: p.x, y: p.y, r: p.aoe, t: 0.5, c: ELCOL.fire });
-  fx.push({ kind: 'puff', x: p.x, y: p.y, t: 0.5, c: ELCOL.fire });
+  emitFireFx(p.x, p.y, 10);
   for (const e of ents) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
@@ -95,6 +200,7 @@ function layFire(m, dt) {
     }
     m.mana -= s.manaPerTile * 0.34;
     fireLay.pts.push({ x, y, t: s.duration });
+    emitFireFx(x, y, 3);
     igniteArea(x, y, 0.9);
     fireLay.last = { x, y };
     return;
@@ -502,35 +608,67 @@ function classify(strokes, pageDiag) {
   const closed = gap < diag * 0.3 && L > diag * 1.6;
   return { el: closed ? 'light' : 'dark', scale: clamp(diag / (pageDiag * 0.5), 0.6, 1.6) };
 }
-function aimShape(m, shape) {
-  const f = front(m, 2.6);
-  return Object.assign(shape, { cx: f.x, cy: f.y, ex: m.x + Math.cos(m.face) * 6, ey: m.y + Math.sin(m.face) * 6 });
+function ensureAuxCursor() {
+  if (!ctrl) return;
+  if (!auxCursor.active) {
+    const f = front(ctrl, 3.0);
+    auxCursor.x = clamp(f.x, 1, (MW || 10) - 1);
+    auxCursor.y = clamp(f.y, 1, (MH || 10) - 1);
+    auxCursor.active = true;
+  }
 }
-// ---------- spellbook (hold G) ----------
+function setAuxCursor(wx, wy) {
+  auxCursor.x = clamp(wx, 0.5, (MW || 10) - 0.5);
+  auxCursor.y = clamp(wy, 0.5, (MH || 10) - 0.5);
+  auxCursor.active = true;
+}
+function aimShape(m, shape) {
+  ensureAuxCursor();
+  const tx = auxCursor.active ? auxCursor.x : front(m, 2.6).x;
+  const ty = auxCursor.active ? auxCursor.y : front(m, 2.6).y;
+  return Object.assign(shape, { cx: tx, cy: ty, ex: tx, ey: ty });
+}
+// ---------- spellbook (toggle with G, anchored bottom-right, casts at 2nd cursor) ----------
 let book = null;
 function bookLayout() {
-  const w = Math.min(640, VW - 40),
-    h = Math.min(380, VH - 120),
-    x = (VW - w) / 2,
-    y = (VH - h) / 2 + 20;
-  return { x, y, w, h, px: x + w / 2 + 14, py: y + 30, pw: w / 2 - 34, ph: h - 60 };
+  const w = Math.min(368, VW - 24),
+    h = Math.min(244, VH - 90),
+    x = VW - w - 14,
+    y = VH - h - 72;
+  return { x, y, w, h, px: x + Math.round(w * 0.48) + 8, py: y + 26, pw: Math.round(w * 0.52) - 18, ph: h - 54 };
+}
+function inBook(L, x, y) {
+  return x >= L.x - 8 && x <= L.x + L.w + 8 && y >= L.y - 8 && y <= L.y + L.h + 8;
 }
 function openBook() {
-  if (!ctrl.c.glyphs) {
-    say(ctrl, 'This class has no glyphs', '#8c8578');
+  if (!ctrl || !ctrl.c.glyphs) {
+    if (ctrl) say(ctrl, 'This class has no glyphs', '#8c8578');
     return;
   }
   book = { strokes: [], cur: null };
+  ensureAuxCursor();
 }
 function closeBook(cast) {
   if (!book) return;
   const L = bookLayout(),
     shape = cast ? classify(book.strokes, Math.hypot(L.pw, L.ph)) : null;
   book = null;
-  if (cast) {
-    if (shape) castGlyph(ctrl, aimShape(ctrl, shape));
-    else say(ctrl, 'No glyph drawn', '#8c8578');
+  auxCursor.dragging = false;
+  if (!isClericFatigueSapping(ctrl)) auxCursor.active = false;
+  if (cast && shape) castGlyph(ctrl, aimShape(ctrl, shape));
+}
+function castBookStroke() {
+  if (!book || !ctrl) return false;
+  const L = bookLayout();
+  const shape = classify(book.strokes, Math.hypot(L.pw, L.ph));
+  book.strokes = [];
+  book.cur = null;
+  if (!shape) {
+    say(ctrl, 'No glyph drawn', '#8c8578');
+    return false;
   }
+  castGlyph(ctrl, aimShape(ctrl, shape));
+  return true;
 }
 function inPage(L, x, y) {
   return x >= L.px && x < L.px + L.pw && y >= L.py && y < L.py + L.ph;
@@ -538,44 +676,47 @@ function inPage(L, x, y) {
 function drawBook() {
   if (!book) return;
   const L = bookLayout(),
-    m = ctrl;
+    m = ctrl,
+    mid = L.x + Math.round(L.w * 0.48);
   ctx.fillStyle = '#000';
-  ctx.fillRect(L.x + 10, L.y + 10, L.w, L.h);
+  ctx.fillRect(L.x + 6, L.y + 6, L.w, L.h);
   ctx.fillStyle = '#3d2c1b';
-  ctx.fillRect(L.x - 10, L.y - 10, L.w + 20, L.h + 20); // cover
+  ctx.fillRect(L.x - 6, L.y - 6, L.w + 12, L.h + 12); // leather cover
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(L.x - 6, L.y - 6, L.w + 12, L.h + 12);
+  ctx.lineWidth = 1;
   ctx.fillStyle = '#d8d0b8';
-  ctx.fillRect(L.x, L.y, L.w / 2 - 2, L.h);
+  ctx.fillRect(L.x, L.y, mid - L.x - 2, L.h);
   ctx.fillStyle = '#e8e2d0';
-  ctx.fillRect(L.x + L.w / 2 + 2, L.y, L.w / 2 - 2, L.h);
+  ctx.fillRect(mid + 2, L.y, L.x + L.w - mid - 2, L.h);
   ctx.fillStyle = '#000';
-  ctx.fillRect(L.x + L.w / 2 - 2, L.y, 4, L.h);
+  ctx.fillRect(mid - 2, L.y, 4, L.h);
   ctx.fillStyle = '#1a1408';
   ctx.textAlign = 'left';
-  ctx.font = 'bold 18px "Courier New",monospace';
-  ctx.fillText('SPELLBOOK', L.x + 18, L.y + 32);
-  ctx.font = '13px "Courier New",monospace';
+  ctx.font = 'bold 14px "Courier New",monospace';
+  ctx.fillText('SPELLBOOK [' + keyName(KB.glyph) + ']', L.x + 10, L.y + 22);
+  ctx.font = '11px "Courier New",monospace';
   const lines = [
-    'Draw on the right page',
-    'with the left mouse button.',
+    'LMB map: place/drag',
+    '2nd cast cursor.',
     '',
-    'Closed shape  = LIGHT',
-    'Open stroke   = DARK',
-    'Bigger is stronger.',
+    'Draw on right page:',
+    'Closed = LIGHT',
+    'Open   = DARK',
+    'Release to cast at',
+    '2nd cursor.',
     '',
-    'Let go of G to cast it',
-    'the way you are facing.',
-    '',
-    'MP ' + Math.floor(m.mana) + '   INK ' + Math.floor(m.ink),
-    'Light: ' + GL.light.mana + ' MP ' + GL.light.ink + ' ink',
-    'Dark:  ' + GL.dark.mana + ' MP ' + GL.dark.ink + ' ink',
+    'MP ' + Math.floor(m.mana) + '  INK ' + Math.floor(m.ink),
+    'L:' + GL.light.mana + 'MP/' + GL.light.ink + 'I D:' + GL.dark.mana + 'MP/' + GL.dark.ink + 'I',
   ];
-  lines.forEach((t, i) => ctx.fillText(t, L.x + 18, L.y + 60 + i * 19));
+  lines.forEach((t, i) => ctx.fillText(t, L.x + 10, L.y + 42 + i * 16));
   ctx.strokeStyle = '#8c8578';
   ctx.setLineDash([4, 4]);
   ctx.strokeRect(L.px, L.py, L.pw, L.ph);
   ctx.setLineDash([]);
   ctx.strokeStyle = '#1a1408';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3;
   ctx.lineJoin = 'miter';
   for (const st of book.strokes.concat(book.cur ? [book.cur] : [])) {
     if (st.length < 2) continue;
@@ -587,12 +728,8 @@ function drawBook() {
   ctx.lineWidth = 1;
   const g = classify(book.strokes.concat(book.cur ? [book.cur] : []), Math.hypot(L.pw, L.ph));
   ctx.fillStyle = g ? (g.el === 'light' ? '#7a5530' : '#7a2f2f') : '#8c8578';
-  ctx.font = 'bold 14px "Courier New",monospace';
-  ctx.fillText(
-    g ? g.el.toUpperCase() + ' GLYPH ' + Math.round(g.scale * 100) + '%' : 'NOTHING DRAWN YET',
-    L.px,
-    L.y + L.h - 10
-  );
+  ctx.font = 'bold 11px "Courier New",monospace';
+  ctx.fillText(g ? g.el.toUpperCase() + ' ' + Math.round(g.scale * 100) + '%' : 'DRAW GLYPH HERE', L.px, L.y + L.h - 8);
 }
 function startBurst() {
   const m = ctrl,
@@ -752,48 +889,67 @@ function tickSimpleHeal(m, dt) {
   return true;
 }
 
-// Fatigue Sapping: parallel to Simple Heal with 5-tile range; holding LMB restores +5 stamina/s & drains 7 mana/s.
+let fatigueZone = null; // { x, y, r, active, count } while Fatigue Sapping AoE is active
+// Fatigue Sapping overhaul: uses the secondary world cursor (auxCursor) and casts an AoE zone
+// around it that restores stamina to all teammates inside the radius.
 function tickFatigueSapping(m, dt) {
   fatigueBeam = null;
+  fatigueZone = null;
   if (!isClericFatigueSapping(m) || invOpen || radial || rtsRad || skillsOpen || book || buildOn || healRad) {
     fatigueHoverTarget = null;
     fatigueTextAcc = 0;
+    if (!book) {
+      auxCursor.active = false;
+      auxCursor.dragging = false;
+    }
     return false;
   }
-  fatigueHoverTarget = fatigueSappingHover(m);
-  if (!mouse.l || !fatigueHoverTarget) {
-    fatigueTextAcc = 0;
-    return false;
-  }
-  const sp = SP.fatigue_sapping || { maxRange: 5, staminaPerSecond: 5, manaPerSecond: 7 };
+  ensureAuxCursor();
+  const sp = SP.fatigue_sapping || { maxRange: 5, staminaPerSecond: 5, manaPerSecond: 7, radius: 2.8 };
   const maxD = sp.maxRange || 5;
-  if (dist(m, fatigueHoverTarget) > maxD) {
+  const rad = sp.radius || 2.8;
+  const dCur = Math.hypot(auxCursor.x - m.x, auxCursor.y - m.y);
+  const inRange = dCur <= maxD;
+  const channeling = (mouse.l || !!keys[KB.magic]) && inRange && m.mana > 0;
+  fatigueZone = { x: auxCursor.x, y: auxCursor.y, r: rad, inRange, active: false, count: 0 };
+  if (!channeling) {
     fatigueTextAcc = 0;
     return false;
   }
-  const ms = maxSta(fatigueHoverTarget);
-  if (fatigueHoverTarget.sta >= ms || m.mana <= 0) {
-    fatigueTextAcc = 0;
-    return false;
+  const allies = party.filter(p => p.hp > 0 && Math.hypot(p.x - auxCursor.x, p.y - auxCursor.y) <= rad);
+  const needy = allies.filter(p => p.sta < maxSta(p));
+  if (!needy.length) {
+    fatigueZone.active = true;
+    fatigueZone.count = allies.length;
+    return true;
   }
   const manaCost = (sp.manaPerSecond || 7) * dt;
   const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
   m.mana = Math.max(0, m.mana - manaCost * frac);
-  const gained = Math.min(ms - fatigueHoverTarget.sta, (sp.staminaPerSecond || 5) * dt * frac);
-  fatigueHoverTarget.sta += gained;
-  fatigueBeam = { from: m, to: fatigueHoverTarget };
-  fatigueTextAcc += gained;
+  let totalGained = 0;
+  for (const ally of needy) {
+    const ms = maxSta(ally);
+    const gained = Math.min(ms - ally.sta, (sp.staminaPerSecond || 5) * dt * frac);
+    ally.sta += gained;
+    totalGained += gained;
+  }
+  fatigueZone.active = true;
+  fatigueZone.count = needy.length;
+  fatigueBeam = { from: m, to: { x: auxCursor.x, y: auxCursor.y } };
+  fatigueTextAcc += totalGained / Math.max(1, needy.length);
   if (fatigueTextAcc >= 1) {
     const shown = Math.floor(fatigueTextAcc);
     fatigueTextAcc -= shown;
-    texts.push({
-      x: fatigueHoverTarget.x,
-      y: fatigueHoverTarget.y,
-      z: 1.35,
-      s: '+' + shown + ' STA',
-      c: '#f3c76a',
-      t: 0.65,
-    });
+    for (const ally of needy) {
+      texts.push({
+        x: ally.x,
+        y: ally.y,
+        z: 1.35,
+        s: '+' + shown + ' STA',
+        c: '#f3c76a',
+        t: 0.65,
+      });
+    }
   }
   return true;
 }

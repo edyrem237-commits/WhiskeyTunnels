@@ -2,9 +2,10 @@
 // ---------- fortifications ----------
 // A piece is a rotated box (x, y centre, a angle, len, th). Grid mode snaps to tiles and 90 degree turns; free mode does not.
 // Each piece is rasterised onto the tiles it touches (fortCells) so collision and pathing only look at nearby pieces.
-function makeFort(kind, mat, x, y, a) {
+function makeFort(kind, mat, x, y, a, built = true) {
   const d = BU[kind];
   const hp = d.manaCost ? d.hp : d[mat + 'Hp'];
+  const effortMax = BU.effortSeconds || 5;
   return {
     kind,
     mat: d.manaCost ? 'iron' : mat,
@@ -21,7 +22,50 @@ function makeFort(kind, mat, x, y, a) {
     cells: [],
     cd: 0,
     aim: a,
+    built: !!built,
+    effort: built ? effortMax : 0,
+    effortMax,
+    links: [],
   };
+}
+function fortEndpoints(f) {
+  const hl = f.len * 0.5;
+  return [
+    { x: f.x - f.ca * hl, y: f.y - f.sa * hl },
+    { x: f.x + f.ca * hl, y: f.y + f.sa * hl },
+  ];
+}
+function canConnectForts(a, b) {
+  if (!a || !b || a === b) return false;
+  if (a.kind === 'palisade') return b.kind === 'palisade' || b.kind === 'gate';
+  if (a.kind === 'gate') return b.kind === 'palisade' || b.kind === 'gate';
+  if (a.kind === 'door') return b.kind === 'wall' || b.kind === 'door';
+  if (a.kind === 'wall') return b.kind === 'door';
+  return false;
+}
+function computeFortLinks(f, pool = forts) {
+  const maxD = f.d.autoConnect || (f.kind === 'wall' ? BU.connectRadius || 1.1 : 0);
+  if (!maxD) return [];
+  const endsA = fortEndpoints(f);
+  const out = [];
+  for (const o of pool) {
+    if (!canConnectForts(f, o)) continue;
+    const endsB = fortEndpoints(o);
+    let best = null;
+    for (const pa of endsA) {
+      for (const pb of endsB) {
+        const dd = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+        if (dd <= maxD && (!best || dd < best.dist)) {
+          best = { ax: pa.x, ay: pa.y, bx: pb.x, by: pb.y, target: o, dist: dd };
+        }
+      }
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}
+function refreshFortLinks() {
+  for (const f of forts) f.links = computeFortLinks(f, forts);
 }
 // what a piece costs. A ballista takes wood, iron and the party's mana; other pieces take one material
 function costOf(f) {
@@ -51,13 +95,31 @@ function inFort(f, px, py) {
   const [u, v] = fortLocal(f, px, py);
   return Math.abs(u) <= f.len / 2 && Math.abs(v) <= f.th / 2;
 }
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax,
+    dy = by - ay,
+    l2 = dx * dx + dy * dy;
+  if (l2 < 1e-6) return Math.hypot(px - ax, py - ay);
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1);
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
 function fortPen(f, px, py, r) {
   // how far a circle sinks into the piece (<= 0: not touching)
   const [u, v] = fortLocal(f, px, py);
   const du = Math.max(0, Math.abs(u) - f.len / 2),
     dv = Math.max(0, Math.abs(v) - f.th / 2);
-  if (du === 0 && dv === 0) return r + Math.min(f.len / 2 - Math.abs(u), f.th / 2 - Math.abs(v));
-  return r - Math.hypot(du, dv);
+  let pen =
+    du === 0 && dv === 0 ? r + Math.min(f.len / 2 - Math.abs(u), f.th / 2 - Math.abs(v)) : r - Math.hypot(du, dv);
+  // Also block gaps bridged by auto-connected built palisade segments
+  if (f.built && f.kind === 'palisade' && f.links && f.links.length) {
+    for (const lk of f.links) {
+      if (!lk.target || !lk.target.built || lk.target.kind !== 'palisade' || lk.dist < 0.05) continue;
+      const d = segDist(px, py, lk.ax, lk.ay, lk.bx, lk.by);
+      const lpen = r + f.th * 0.45 - d;
+      if (lpen > pen) pen = lpen;
+    }
+  }
+  return pen;
 }
 function fortSamples(f, n) {
   const out = [];
@@ -94,6 +156,7 @@ function addFort(f) {
   f.cells = [...cs];
   for (const i of f.cells) (fortCells[i] || (fortCells[i] = [])).push(f);
   forts.push(f);
+  refreshFortLinks();
   flowT = 0;
 }
 function removeFort(f) {
@@ -105,6 +168,8 @@ function removeFort(f) {
     if (!L.length) fortCells[i] = undefined;
   }
   forts = forts.filter(o => o !== f);
+  if (buildChannelFort === f) buildChannelFort = null;
+  refreshFortLinks();
   flowT = 0;
 }
 function fortAt(px, py, pred) {
@@ -125,26 +190,38 @@ function fortHit(f, dmg) {
     removeFort(f);
   }
 }
-// the piece the cursor would place, snapped or free
+// the piece the cursor would place, grid-snapped by default with free-place toggle (X or hold Alt)
 function ghostFort() {
-  const kind = PIECES[buildKind];
+  const kind = PIECES[buildKind] || PIECES[0];
+  const d = BU[kind];
+  const snap = buildGrid && !keys.alt;
   let x = mouse.x,
     y = mouse.y,
     a;
-  if (buildGrid) {
-    x = Math.floor(x) + 0.5;
-    y = Math.floor(y) + 0.5;
+  if (snap) {
     a = ((buildRot % 4) * Math.PI) / 2;
-  } else a = (buildRot * BU.rotateStepFree * Math.PI) / 180;
-  return makeFort(kind, buildMat, x, y, a);
+    const horiz = buildRot % 2 === 0;
+    if (d.length >= 2) {
+      x = horiz ? Math.round(x) : Math.floor(x) + 0.5;
+      y = horiz ? Math.floor(y) + 0.5 : Math.round(y);
+    } else {
+      x = Math.floor(x) + 0.5;
+      y = Math.floor(y) + 0.5;
+    }
+  } else {
+    a = (buildRot * BU.rotateStepFree * Math.PI) / 180;
+  }
+  const f = makeFort(kind, buildMat, x, y, a, false);
+  f.links = computeFortLinks(f, forts);
+  return f;
 }
 function canPlace(f) {
   if (!ctrl || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.range) return 'Too far';
-  if (f.x < 0 || f.y < 0 || f.x >= MW || f.y >= MH || solidAt(f.x, f.y)) return 'Blocked'; // may clip walls and trees, but not sit inside one
+  if (f.x < 0 || f.y < 0 || f.x >= MW || f.y >= MH || solidAt(f.x, f.y)) return 'Blocked';
   const cost = costOf(f);
   for (const [k, v] of Object.entries(cost))
     if ((k === 'mana' ? partyMana() : res[k]) < v) return 'Need ' + v + ' ' + k;
-  // pieces may clip each other a little, never badly
+  // pieces may clip each other a little, never badly (floor planks can sit under walls/palisades)
   const pts = fortSamples(f, 7),
     near = new Set();
   for (const [px, py] of pts) {
@@ -152,14 +229,17 @@ function canPlace(f) {
     if (L) L.forEach(o => near.add(o));
   }
   for (const o of near) {
+    if (!!f.d.isFloor !== !!o.d.isFloor) continue; // planks can lie under walls/palisades cleanly
     let k = 0;
     for (const [px, py] of pts) if (inFort(o, px, py)) k++;
     if (k / pts.length > BU.maxOverlap) return 'Overlaps ' + o.d.name.toLowerCase();
   }
-  for (const e of party) if (fortPen(f, e.x, e.y, e.r) > 0.05) return 'Someone is in the way';
-  for (const e of ents)
-    if (Math.abs(e.x - f.x) < 1.5 && Math.abs(e.y - f.y) < 1.5 && fortPen(f, e.x, e.y, e.r) > 0.05)
-      return 'Something is in the way';
+  if (!f.d.isFloor) {
+    for (const e of party) if (fortPen(f, e.x, e.y, e.r) > 0.05) return 'Someone is in the way';
+    for (const e of ents)
+      if (Math.abs(e.x - f.x) < 1.5 && Math.abs(e.y - f.y) < 1.5 && fortPen(f, e.x, e.y, e.r) > 0.05)
+        return 'Something is in the way';
+  }
   return null;
 }
 function placeFort() {
@@ -176,6 +256,50 @@ function placeFort() {
   }
   addFort(f);
   sfx('build_place');
+  say(ctrl, 'Blueprint placed (hold ' + keyName(KB.interact) + ' or LMB 5s)', '#f3c76a', 1.1);
+  return true;
+}
+function nearestBlueprint(m, maxD = 4.5) {
+  if (!m || !forts.length) return null;
+  let best = null,
+    bestD = maxD;
+  for (const f of forts) {
+    if (f.built) continue;
+    const d = Math.hypot(f.x - m.x, f.y - m.y);
+    if (d <= bestD) {
+      bestD = d;
+      best = f;
+    }
+  }
+  return best;
+}
+function tickBuildEffort(m, dt) {
+  buildChannelFort = null;
+  if (!m || m.hp <= 0 || invOpen || radial || rtsRad || skillsOpen || book || healRad) return false;
+  const holdingInteract = !!keys[KB.interact];
+  const cursorBp = mouse.l ? fortAt(mouse.x, mouse.y, f => !f.built) : null;
+  const nearBp = nearestBlueprint(m, 4.5);
+  let target = null;
+  if (holdingInteract && nearBp) target = nearBp;
+  else if (mouse.l && !buildOn && cursorBp && Math.hypot(cursorBp.x - m.x, cursorBp.y - m.y) <= 4.5) target = cursorBp;
+  else if (mouse.l && !buildOn && nearBp && Math.hypot(mouse.x - nearBp.x, mouse.y - nearBp.y) <= 1.6) target = nearBp;
+  if (!target) return false;
+  buildChannelFort = target;
+  target.effort = Math.min(target.effortMax, (target.effort || 0) + dt);
+  if (rnd() < dt * 7) {
+    fx.push({ kind: 'spark', x: target.x, y: target.y, t: 0.16 });
+  }
+  if (target.effort >= target.effortMax) {
+    target.effort = target.effortMax;
+    target.built = true;
+    target.hp = target.maxhp;
+    buildChannelFort = null;
+    refreshFortLinks();
+    flowT = 0;
+    sfx('build_place', target);
+    fx.push({ kind: 'puff', x: target.x, y: target.y, t: 0.4, c: target.mat === 'iron' ? '#8fa3b8' : '#d8b878' });
+    say(target, target.d.name + ' built!', '#7ee07e', 1.0);
+  }
   return true;
 }
 function removeFortAtCursor() {
@@ -184,7 +308,7 @@ function removeFortAtCursor() {
   const back = {};
   for (const [k, v] of Object.entries(costOf(f)))
     if (k !== 'mana') {
-      back[k] = Math.floor((v * BU.refund * f.hp) / f.maxhp);
+      back[k] = Math.floor(v * (f.built ? (BU.refund * f.hp) / f.maxhp : 1));
       res[k] += back[k];
     }
   removeFort(f);
