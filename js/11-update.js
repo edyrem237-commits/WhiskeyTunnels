@@ -647,8 +647,11 @@ function update(dt) {
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
   if (!W && (tt === 4 || tt === 5)) {
-    depth++;
     sfx('descend');
-    enterFloor();
+    if (godmode) jumpToFloor(depth + 1);
+    else {
+      depth++;
+      enterFloor();
+    }
   }
 }

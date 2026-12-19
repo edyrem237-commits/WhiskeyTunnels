@@ -5,6 +5,7 @@
     "types/globals.d.ts",
     "js/boot.js",
     "js/data.js",
+    "js/skill-drafts.js",
     "js/sound.js",
     "js/sound-worker.js",
     "js/models.js",
@@ -13,6 +14,7 @@
     "js/editor/3-anims.js",
     "js/editor/4-history.js",
     "js/editor/5-check.js",
-    "js/editor/6-sounds.js"
+    "js/editor/6-sounds.js",
+    "js/editor/7-skills.js"
   ]
 }

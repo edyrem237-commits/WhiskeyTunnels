@@ -139,7 +139,7 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 | G / C                                         | Burst glyph / clerical magic                                                                                                 |
 | F                                             | Interact (containers)                                                                                                        |
 | Tab                                           | Inventory                                                                                                                    |
-| K                                             | Levels and skill tree                                                                                                        |
+| L                                             | Levels and skill tree                                                                                                        |
 | B                                             | Build mode: 1-4 pieces, T wood or iron, X grid or free                                                                       |
 | Z / V                                         | Bandage / health potion                                                                                                      |
 | P                                             | Plant a seed                                                                                                                 |
@@ -180,3 +180,11 @@ Run `npm ci` once, then:
 - **Every update also updates this file** (designer's rule); the designer also wants Claude's "Implemented in beta" tab in the Game Notes doc updated with every change: new files, controls, systems, data keys or workflow changes go in here in the same commit.
 - **Every update goes on a branch, and Claude asks the designer whether to make it a pull request before shipping** (designer's rule, 2026-12-18). Nothing goes straight to `main`.
 - **Test before pushing:** `npm run check && npm run smoke`.
+
+## Skill design and Godmode
+
+Open **Editor → Skills** and select the class. Use **Skill tree** for progression and **Skills** for individual ability designs. Click to create a dot, drag to move it, then fill in the name, unlock level, and entry. Select a source, press **Connect**, and select the destination. Repeating that connection removes it. Arrows mean the source unlocks the destination.
+
+**Open Godmode** launches the selected class in a separate invulnerable run. XP is paused. Use the level and floor controls independently, or type a number and press Enter. Floor 0 is the surface. Changing floors rebuilds the destination. Lowering the character level clears purchased ranks and recalculates available points. Press **L** to try the current in-game skills. Collapse the panel to see more of the game.
+
+Both pages autosave drafts in the same browser and origin, separately from game data. Use **Export all drafts** on either page and share `whiskeytunnels-skills.json` for integration. The export groups boards, links, and level and floor notes by class ID. Coordinates are percentages from the upper left. Dot IDs are local to each board. The regular game data import and export buttons handle a different file format.

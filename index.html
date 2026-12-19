@@ -12,6 +12,32 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <details id="godPanel" open hidden>
+      <summary>Godmode · <span id="godClass"></span></summary>
+      <p>Invulnerable · XP paused · <span id="godSkills"></span> for skills. Lowering level refunds all ranks.</p>
+      <div class="godStep">
+        <label for="godLevel">Level</label><button id="levelBack" aria-label="Previous level">−</button>
+        <input type="number" min="1" id="godLevel" /><button id="levelNext" aria-label="Next level">+</button>
+      </div>
+      <textarea
+        id="levelNote"
+        aria-label="Character level notes"
+        rows="3"
+        placeholder="Unlocks and notes for this level"
+      ></textarea>
+      <div class="godStep">
+        <label for="godFloor">Floor</label><button id="floorBack" aria-label="Previous floor">−</button>
+        <input type="number" min="0" id="godFloor" /><button id="floorNext" aria-label="Next floor">+</button>
+      </div>
+      <textarea
+        id="floorNote"
+        aria-label="Dungeon floor notes"
+        rows="3"
+        placeholder="Notes for this floor (0 = surface)"
+      ></textarea>
+      <button class="on" id="godExport">Export all drafts</button>
+      <p role="status" id="godStatus"></p>
+    </details>
     <div id="menu">
       <div class="menu-shell">
         <header class="menu-title">
@@ -107,6 +133,7 @@
     <script>
       WT_boot([
         'js/data.js',
+        'js/skill-drafts.js',
         'js/sound.js',
         'js/models.js',
         'js/01-config.js',
@@ -126,6 +153,7 @@
         'js/15-perf.js',
         'js/16-audio.js',
         'js/17-menu.js',
+        'js/18-godmode.js',
       ]);
     </script>
   </body>

@@ -421,3 +421,120 @@ pre {
   min-height: 1.4em;
   color: #f3c76a;
 }
+nav {
+  flex-wrap: wrap;
+}
+.draftTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.draftLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 16px;
+}
+#skills select,
+#skills input,
+#skills textarea {
+  background: #100f0d;
+  color: #e9e4d4;
+  border: 2px solid #4a453e;
+  font: inherit;
+  padding: 8px;
+}
+#draftFields {
+  border: 0;
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+}
+#draftFields label {
+  display: block;
+  margin-bottom: 12px;
+  color: #f3c76a;
+}
+#draftFields input,
+#draftFields textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+#draftLinks {
+  padding: 0 12px 12px;
+  overflow-wrap: anywhere;
+}
+#draftConnect[aria-pressed='true'],
+#draftStatus {
+  color: #f3c76a;
+}
+#draftConnect[aria-pressed='true'] {
+  background: #3a3631;
+}
+#draftCanvas {
+  height: 500px;
+  position: relative;
+  border: 2px solid #4a453e;
+  background:
+    radial-gradient(#383329 1px, transparent 1px) 0 0 /20px 20px,
+    #100f0d;
+  cursor: crosshair;
+  overflow: hidden;
+}
+#draftCanvas svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#draftHint {
+  position: absolute;
+  top: 48%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  color: #b8b0a0;
+}
+#draftCanvas button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid #e9e4d4;
+  background: #29251e;
+  color: #fff;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+#draftCanvas button[aria-pressed='true'] {
+  color: #141311;
+  background: #f3c76a;
+  box-shadow: 0 0 0 5px #f3c76a33;
+}
+#draftCanvas button span {
+  position: absolute;
+  top: 37px;
+  max-width: 100px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #e9e4d4;
+  background: #100f0d;
+}
+@media (max-width: 760px) {
+  .draftLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #draftCanvas {
+    height: 380px;
+  }
+}

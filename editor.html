@@ -20,8 +20,9 @@
     <div id="problems" hidden></div>
     <nav>
       <button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button
-      ><button data-tab="maps">Maps</button><button data-tab="anims">Animations</button
-      ><button data-tab="sounds">Sounds</button><button data-tab="json">Raw data</button>
+      ><button data-tab="skills">Skills</button><button data-tab="maps">Maps</button
+      ><button data-tab="anims">Animations</button><button data-tab="sounds">Sounds</button
+      ><button data-tab="json">Raw data</button>
     </nav>
     <main>
       <div id="stats">
@@ -31,6 +32,72 @@
           kit toggle is a placeholder for you to set.
         </p>
         <div id="forms"></div>
+      </div>
+      <div id="skills" hidden>
+        <div class="draftTools">
+          <label
+            >Class
+            <select id="draftClass"></select
+          ></label>
+          <label
+            >Board
+            <select id="draftBoard">
+              <option value="tree">Skill tree</option>
+              <option value="skills">Skills</option>
+            </select></label
+          >
+          <a class="btn" id="draftRun" target="_blank" rel="noopener">Open Godmode ↗</a>
+          <button id="draftExport" class="go">Export all drafts</button>
+        </div>
+        <p class="note">
+          Click empty space to place a dot. Drag dots to move them. Select a dot, choose Connect, then select a second
+          dot. Repeat to remove the arrow.
+        </p>
+        <div class="draftLayout">
+          <div id="draftCanvas" aria-label="Skill board">
+            <svg width="100%" height="100%" aria-hidden="true">
+              <defs>
+                <marker
+                  id="draftArrow"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto"
+                >
+                  <path d="M0 0 L10 5 L0 10 Z" fill="#f3c76a" />
+                </marker>
+              </defs>
+              <g id="draftLines"></g>
+            </svg>
+            <span id="draftHint">+ Place your first dot</span>
+          </div>
+          <section>
+            <h2 id="draftHeading">Entry</h2>
+            <fieldset id="draftFields" disabled>
+              <label>Name<input id="draftName" placeholder="Skill name" /></label>
+              <label>Unlock level<input id="draftLevel" type="number" min="1" /></label>
+              <label
+                >Entry<textarea
+                  id="draftEntry"
+                  rows="7"
+                  placeholder="Effect, cost, ranks, requirements and implementation notes"
+                ></textarea>
+              </label>
+              <div class="draftTools">
+                <button id="draftConnect" aria-pressed="false">Connect</button>
+                <button class="warn" id="draftDelete">Delete</button>
+              </div>
+            </fieldset>
+            <div id="draftLinks"></div>
+          </section>
+        </div>
+        <p id="draftStatus" role="status"></p>
+        <p class="note">
+          Drafts save separately in this browser. Godmode lets you test existing skills and write level and floor notes.
+          Export all drafts and send the JSON for integration. Drafts do not change live abilities.
+        </p>
       </div>
       <div id="assets" hidden>
         <section>
@@ -153,6 +220,7 @@
     <script>
       WT_boot([
         'js/data.js',
+        'js/skill-drafts.js',
         'js/sound.js',
         'js/models.js',
         'js/editor/1-stats.js',
@@ -161,6 +229,7 @@
         'js/editor/4-history.js',
         'js/editor/5-check.js',
         'js/editor/6-sounds.js',
+        'js/editor/7-skills.js',
       ]);
     </script>
   </body>
