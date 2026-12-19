@@ -80,6 +80,13 @@ function tileColorFor(t, x, y) {
   const b = BIOME_PALETTE[biomeNameAt(x, y)] || BIOME_PALETTE.forest;
   if (t === 0 || t === 10 || t === 12) return b.floor[(x + y) & 1];
   if (t === 9) return b.road[(x + y) & 1];
+  if (dungeonPal && isDungeonUnderground() && (t === 3 || t === 5 || t === 1)) {
+    const pal = DUNGEON_PALETTES[dungeonPalAt(x, y)] || DUNGEON_PALETTES[0];
+    if (t === 1) return pal.wallTop;
+    // cold bone-limestone trim: stair treads and the lip of raised dais / pit edges read clearly
+    if (dungeonStairs && dungeonStairs.has(y * MW + x)) return DUNGEON_BONE.mid;
+    return pal.floor[(x + y) & 1];
+  }
   const col = FLOORC[t] || FLOORC[3];
   return col[(x + y) & 1];
 }
@@ -468,12 +475,26 @@ function render() {
       if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);
       ctx.globalAlpha = occ ? 0.32 : o.v ? 1 : 0.45;
       const st = dungeonStairs && dungeonStairs.get(tidx);
-      const sideL = isStone ? '#3d3934' : bPal.sideL;
-      const sideR = isStone ? '#504b44' : bPal.sideR;
+      const dPal =
+        dungeonPal && isDungeonUnderground() && isStone
+          ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0]
+          : null;
+      const sideL = dPal ? dPal.wallL : isStone ? '#3d3934' : bPal.sideL;
+      const sideR = dPal ? dPal.wallR : isStone ? '#504b44' : bPal.sideR;
       if (st) {
         // Real walkable 0.5-step stone staircase: base plinth + 3 crisp stepped stone treads + side balustrades
         if (st.zLow > 0) {
-          prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, st.zLow * Z_PX, '#5b564e', sideL, sideR);
+          prismAt(
+            o.x,
+            o.y,
+            o.x + 1,
+            o.y + 1,
+            0,
+            st.zLow * Z_PX,
+            DUNGEON_BONE.edge,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
         }
         const steps = 3;
         for (let k = 0; k < steps; k++) {
@@ -498,8 +519,8 @@ function render() {
             sy0 = o.y + f0;
             sy1 = o.y + f1;
           }
-          const topCol = k === 1 ? '#7d776d' : '#6f6a61';
-          prismAt(sx0, sy0, sx1, sy1, zBase, th, topCol, '#3a3631', '#4c4740');
+          const topCol = k === 1 ? DUNGEON_BONE.top : DUNGEON_BONE.mid;
+          prismAt(sx0, sy0, sx1, sy1, zBase, th, topCol, DUNGEON_BONE.sideL, DUNGEON_BONE.sideR);
         }
         // Chunky flat-shaded stone balustrades along stair sides
         if (st.balustrade) {
@@ -507,11 +528,31 @@ function render() {
           const bz = st.zHigh * Z_PX;
           const bh = 0.34 * Z_PX;
           if (horiz) {
-            prismAt(o.x, o.y, o.x + 1, o.y + 0.14, bz, bh, '#857f74', '#46413b', '#5d574f');
-            prismAt(o.x, o.y + 0.86, o.x + 1, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+            prismAt(o.x, o.y, o.x + 1, o.y + 0.14, bz, bh, DUNGEON_BONE.top, DUNGEON_BONE.sideL, DUNGEON_BONE.sideR);
+            prismAt(
+              o.x,
+              o.y + 0.86,
+              o.x + 1,
+              o.y + 1,
+              bz,
+              bh,
+              DUNGEON_BONE.top,
+              DUNGEON_BONE.sideL,
+              DUNGEON_BONE.sideR
+            );
           } else {
-            prismAt(o.x, o.y, o.x + 0.14, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
-            prismAt(o.x + 0.86, o.y, o.x + 1, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+            prismAt(o.x, o.y, o.x + 0.14, o.y + 1, bz, bh, DUNGEON_BONE.top, DUNGEON_BONE.sideL, DUNGEON_BONE.sideR);
+            prismAt(
+              o.x + 0.86,
+              o.y,
+              o.x + 1,
+              o.y + 1,
+              bz,
+              bh,
+              DUNGEON_BONE.top,
+              DUNGEON_BONE.sideL,
+              DUNGEON_BONE.sideR
+            );
           }
         }
       } else {
@@ -525,9 +566,9 @@ function render() {
             o.y + 0.98,
             Math.max(0, o.cliff * Z_PX - 4),
             4,
-            tileColorFor(mt, o.x, o.y),
-            '#635d54',
-            '#746e64'
+            dPal ? DUNGEON_BONE.edge : tileColorFor(mt, o.x, o.y),
+            dPal ? DUNGEON_BONE.sideL : '#635d54',
+            dPal ? DUNGEON_BONE.sideR : '#746e64'
           );
         }
         // Cell-transition hatch marker on raised dungeon tile
@@ -546,7 +587,17 @@ function render() {
         const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
         ctx.globalAlpha = fade ? 0.32 : o.v ? 1 : 0.45;
         // Plinth, carved shaft, and capital
-        prismAt(da.x + 0.16, da.y + 0.16, da.x + 0.84, da.y + 0.84, bz, 0.26 * Z_PX, '#7d776d', '#44403a', '#59544c');
+        prismAt(
+          da.x + 0.16,
+          da.y + 0.16,
+          da.x + 0.84,
+          da.y + 0.84,
+          bz,
+          0.26 * Z_PX,
+          DUNGEON_BONE.mid,
+          DUNGEON_BONE.sideL,
+          DUNGEON_BONE.sideR
+        );
         prismAt(
           da.x + 0.26,
           da.y + 0.26,
@@ -554,9 +605,9 @@ function render() {
           da.y + 0.74,
           bz + 0.26 * Z_PX,
           (da.h - 0.52) * Z_PX,
-          '#8b847a',
-          '#4e4942',
-          '#656057'
+          DUNGEON_BONE.top,
+          DUNGEON_BONE.sideL,
+          DUNGEON_BONE.sideR
         );
         prismAt(
           da.x + 0.14,
@@ -565,9 +616,9 @@ function render() {
           da.y + 0.86,
           bz + (da.h - 0.26) * Z_PX,
           0.26 * Z_PX,
-          '#989186',
-          '#555048',
-          '#6d675e'
+          DUNGEON_BONE.top,
+          DUNGEON_BONE.sideL,
+          DUNGEON_BONE.sideR
         );
         ctx.globalAlpha = 1;
       } else if (da.kind === 'archway') {
@@ -576,13 +627,73 @@ function render() {
         const jh = 1.65 * Z_PX;
         const lh = 0.42 * Z_PX;
         if (da.orient === 'H') {
-          prismAt(da.x, da.y + 0.35, da.x + 0.18, da.y + 0.65, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x + 0.82, da.y + 0.35, da.x + 1, da.y + 0.65, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x - 0.04, da.y + 0.28, da.x + 1.04, da.y + 0.72, bz + jh, lh, '#958e83', '#4f4a42', '#686259');
+          prismAt(
+            da.x,
+            da.y + 0.35,
+            da.x + 0.18,
+            da.y + 0.65,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x + 0.82,
+            da.y + 0.35,
+            da.x + 1,
+            da.y + 0.65,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x - 0.04,
+            da.y + 0.28,
+            da.x + 1.04,
+            da.y + 0.72,
+            bz + jh,
+            lh,
+            DUNGEON_BONE.top,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
         } else {
-          prismAt(da.x + 0.35, da.y, da.x + 0.65, da.y + 0.18, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x + 0.35, da.y + 0.82, da.x + 0.65, da.y + 1, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x + 0.28, da.y - 0.04, da.x + 0.72, da.y + 1.04, bz + jh, lh, '#958e83', '#4f4a42', '#686259');
+          prismAt(
+            da.x + 0.35,
+            da.y,
+            da.x + 0.65,
+            da.y + 0.18,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x + 0.35,
+            da.y + 0.82,
+            da.x + 0.65,
+            da.y + 1,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x + 0.28,
+            da.y - 0.04,
+            da.x + 0.72,
+            da.y + 1.04,
+            bz + jh,
+            lh,
+            DUNGEON_BONE.top,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
         }
         ctx.globalAlpha = 1;
       }
@@ -627,7 +738,23 @@ function render() {
       ctx.globalAlpha = alpha;
       if (o.tile === 1) {
         const wez = elevAt(o.x, o.y);
-        if (wez > 0) {
+        const wPal =
+          dungeonPal && isDungeonUnderground() ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0] : null;
+        if (wPal) {
+          // dungeon walls take the bleak palette of the room (or hallway) they border, with a bone cap line
+          prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, wPal.wallTop, wPal.wallL, wPal.wallR);
+          prismAt(
+            o.x + 0.04,
+            o.y + 0.04,
+            o.x + 0.96,
+            o.y + 0.96,
+            wez * Z_PX + WALLH,
+            2,
+            DUNGEON_BONE.edge,
+            wPal.wallL,
+            wPal.wallR
+          );
+        } else if (wez > 0) {
           prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, '#5e5850', '#3a3631', '#4a453e');
         } else {
           stamp(
