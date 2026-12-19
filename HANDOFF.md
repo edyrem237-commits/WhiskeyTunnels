@@ -149,7 +149,7 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 
 Class rules:
 
-- Each class keeps one sword form.
+- Each member starts with one sword form selected as their subclass. Each class supplies a default.
 - Classes without magic can't use the magic keys.
 - The skill tree holds only common stat increases until the designer adds more.
 

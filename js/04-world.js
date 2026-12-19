@@ -277,7 +277,7 @@ function startRun() {
     mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : (Date.now() ^ 0x9e3779b9) & 0xffffffff
   );
   party = [];
-  for (let i = 0; i < partySize; i++) party.push(makeMember(slotClasses[i], i > 0));
+  for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
   ctrl = party[0];
   elem = 0;
   depth = 0;

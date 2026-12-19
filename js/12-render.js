@@ -56,7 +56,7 @@ function dpush(d) {
   o.deco = 0;
   o.ent = null;
   o.fort = null;
-  o.ghost = false;
+  o.ghost = undefined; // Only previews carry a placement result (null or an error message).
   o.proj = null;
   o.lintel = false;
   o.v = 0;

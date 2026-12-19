@@ -139,8 +139,15 @@ const sim = (page, n) =>
     check(await page.locator('#partySetup').isVisible(), label + ' reveals party setup');
     check((await page.locator('#setupTitle').textContent()) === label, label + ' is the selected mode');
     await page.click('#sizes button:nth-child(2)');
-    check((await page.locator('#slots select').count()) === 2, label + ' party size can be changed');
-    await page.locator('#slots select').first().selectOption('mage');
+    check((await page.locator('#slots select[name=class]').count()) === 2, label + ' party size can be changed');
+    await page.locator('#slots select[name=class]').first().selectOption('mage');
+    await page.locator('#slots select[name=subclass]').first().selectOption('attack');
+    await page.locator('#slots select[name=gender]').last().selectOption('Female');
+    check(
+      (await page.locator('#slots canvas').count()) === 2 &&
+        (await page.locator('#slots ul').first().textContent()).includes(await page.evaluate(() => IT.tome.name)),
+      'each slot has a portrait and the mage kit updates'
+    );
     if (id === 'dungeon') {
       await page.screenshot({ path: path.join(shots, '0-party-setup.png') });
       await page.click('#menuBack');
@@ -150,7 +157,15 @@ const sim = (page, n) =>
     await page.click('#go');
     await page.waitForFunction(() => window.__game.state === 'play');
     check(
-      await page.evaluate(id => mode === id && party.length === 2 && ctrl.cid === 'mage', id),
+      await page.evaluate(
+        id =>
+          mode === id &&
+          party.length === 2 &&
+          ctrl.cid === 'mage' &&
+          ctrl.form === 'attack' &&
+          party[1].gender === 'Female',
+        id
+      ),
       label + ' starts with the chosen party'
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
@@ -269,8 +284,10 @@ const sim = (page, n) =>
     g.castSpell(m, 'firebolt', m.x + 3, m.y);
     g.castSpell(m, 'fireball', m.x + 4, m.y + 1);
     g.clerical(m);
-    return { forts: g.forts.length, fort: !!f };
+    render();
+    return { forts: g.forts.length, placed: draws.some(o => o.fort === f && o.ghost === undefined) };
   });
+  check(s.placed, 'placed wall renders without the preview title and cost');
   check(s.forts >= 1, 'a wall can be built (' + s.forts + ' forts)');
 
   // the scripted first wave: start it now (N) and let it play out

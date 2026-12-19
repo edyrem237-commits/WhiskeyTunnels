@@ -76,8 +76,12 @@ let buildOn = false,
   buildMat = 'wood',
   buildGrid = true,
   buildRot = 0;
-let partySize = 4,
-  slotClasses = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'];
+let partySize = 4;
+const partySlots = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'].map(cid => ({
+  cid,
+  subclass: CL[cid].form || 'attack',
+  gender: 'Unspecified',
+}));
 const keys = {};
 const mouse = { sx: 0, sy: 0, x: 0, y: 0, l: false, mdx: 0, mdy: 0, dir: 'right' };
 try {

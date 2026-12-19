@@ -1,10 +1,12 @@
 // Party members, enemies and the grid inventory data.
 // ---------- party / entities ----------
-function makeMember(cid, ai) {
+function makeMember({ cid, subclass, gender }, ai) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   const m = {
     team: 'party',
     cid,
+    subclass,
+    gender,
     c,
     ai,
     x: 0,
@@ -57,7 +59,7 @@ function makeMember(cid, ai) {
   m.spell = known[0] || null;
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null; // hotbar: 1 main weapon, 2 healing
-  m.form = c.form || 'attack';
+  m.form = subclass;
   m.forms = [m.form];
   m.level = 1;
   m.xp = 0;
@@ -190,7 +192,7 @@ function quickUse(m, id) {
 const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina;
 function memberForm(m) {
   return FM[m.form] ? m.form : 'attack';
-} // one form per class; levels may add more later (m.forms)
+} // one starting form per member; levels may add more later (m.forms)
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],
