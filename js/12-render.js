@@ -80,6 +80,13 @@ function tileColorFor(t, x, y) {
   const b = BIOME_PALETTE[biomeNameAt(x, y)] || BIOME_PALETTE.forest;
   if (t === 0 || t === 10 || t === 12) return b.floor[(x + y) & 1];
   if (t === 9) return b.road[(x + y) & 1];
+  if (dungeonPal && isDungeonUnderground() && (t === 3 || t === 5 || t === 1)) {
+    const pal = DUNGEON_PALETTES[dungeonPalAt(x, y)] || DUNGEON_PALETTES[0];
+    if (t === 1) return pal.wallTop;
+    // cold bone-limestone trim: stair treads and the lip of raised dais / pit edges read clearly
+    if (dungeonStairs && dungeonStairs.has(y * MW + x)) return DUNGEON_BONE.mid;
+    return pal.floor[(x + y) & 1];
+  }
   const col = FLOORC[t] || FLOORC[3];
   return col[(x + y) & 1];
 }
@@ -379,7 +386,9 @@ function render() {
       const pts = [];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * 6.283;
-        pts.push(toScreen(f.x + Math.cos(a) * f.r * (0.6 + 0.4 * k), f.y + Math.sin(a) * f.r * (0.6 + 0.4 * k)));
+        pts.push(
+          toScreenZ(f.x + Math.cos(a) * f.r * (0.6 + 0.4 * k), f.y + Math.sin(a) * f.r * (0.6 + 0.4 * k), f.z || 0)
+        );
       }
       poly(pts, null, f.c);
       ctx.globalAlpha = 1;
@@ -468,12 +477,26 @@ function render() {
       if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);
       ctx.globalAlpha = occ ? 0.32 : o.v ? 1 : 0.45;
       const st = dungeonStairs && dungeonStairs.get(tidx);
-      const sideL = isStone ? '#3d3934' : bPal.sideL;
-      const sideR = isStone ? '#504b44' : bPal.sideR;
+      const dPal =
+        dungeonPal && isDungeonUnderground() && isStone
+          ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0]
+          : null;
+      const sideL = dPal ? dPal.wallL : isStone ? '#3d3934' : bPal.sideL;
+      const sideR = dPal ? dPal.wallR : isStone ? '#504b44' : bPal.sideR;
       if (st) {
         // Real walkable 0.5-step stone staircase: base plinth + 3 crisp stepped stone treads + side balustrades
         if (st.zLow > 0) {
-          prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, st.zLow * Z_PX, '#5b564e', sideL, sideR);
+          prismAt(
+            o.x,
+            o.y,
+            o.x + 1,
+            o.y + 1,
+            0,
+            st.zLow * Z_PX,
+            DUNGEON_BONE.edge,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
         }
         const steps = 3;
         for (let k = 0; k < steps; k++) {
@@ -498,8 +521,8 @@ function render() {
             sy0 = o.y + f0;
             sy1 = o.y + f1;
           }
-          const topCol = k === 1 ? '#7d776d' : '#6f6a61';
-          prismAt(sx0, sy0, sx1, sy1, zBase, th, topCol, '#3a3631', '#4c4740');
+          const topCol = k === 1 ? DUNGEON_BONE.top : DUNGEON_BONE.mid;
+          prismAt(sx0, sy0, sx1, sy1, zBase, th, topCol, DUNGEON_BONE.sideL, DUNGEON_BONE.sideR);
         }
         // Chunky flat-shaded stone balustrades along stair sides
         if (st.balustrade) {
@@ -507,11 +530,31 @@ function render() {
           const bz = st.zHigh * Z_PX;
           const bh = 0.34 * Z_PX;
           if (horiz) {
-            prismAt(o.x, o.y, o.x + 1, o.y + 0.14, bz, bh, '#857f74', '#46413b', '#5d574f');
-            prismAt(o.x, o.y + 0.86, o.x + 1, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+            prismAt(o.x, o.y, o.x + 1, o.y + 0.14, bz, bh, DUNGEON_BONE.top, DUNGEON_BONE.sideL, DUNGEON_BONE.sideR);
+            prismAt(
+              o.x,
+              o.y + 0.86,
+              o.x + 1,
+              o.y + 1,
+              bz,
+              bh,
+              DUNGEON_BONE.top,
+              DUNGEON_BONE.sideL,
+              DUNGEON_BONE.sideR
+            );
           } else {
-            prismAt(o.x, o.y, o.x + 0.14, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
-            prismAt(o.x + 0.86, o.y, o.x + 1, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+            prismAt(o.x, o.y, o.x + 0.14, o.y + 1, bz, bh, DUNGEON_BONE.top, DUNGEON_BONE.sideL, DUNGEON_BONE.sideR);
+            prismAt(
+              o.x + 0.86,
+              o.y,
+              o.x + 1,
+              o.y + 1,
+              bz,
+              bh,
+              DUNGEON_BONE.top,
+              DUNGEON_BONE.sideL,
+              DUNGEON_BONE.sideR
+            );
           }
         }
       } else {
@@ -525,9 +568,9 @@ function render() {
             o.y + 0.98,
             Math.max(0, o.cliff * Z_PX - 4),
             4,
-            tileColorFor(mt, o.x, o.y),
-            '#635d54',
-            '#746e64'
+            dPal ? DUNGEON_BONE.edge : tileColorFor(mt, o.x, o.y),
+            dPal ? DUNGEON_BONE.sideL : '#635d54',
+            dPal ? DUNGEON_BONE.sideR : '#746e64'
           );
         }
         // Cell-transition hatch marker on raised dungeon tile
@@ -546,7 +589,17 @@ function render() {
         const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
         ctx.globalAlpha = fade ? 0.32 : o.v ? 1 : 0.45;
         // Plinth, carved shaft, and capital
-        prismAt(da.x + 0.16, da.y + 0.16, da.x + 0.84, da.y + 0.84, bz, 0.26 * Z_PX, '#7d776d', '#44403a', '#59544c');
+        prismAt(
+          da.x + 0.16,
+          da.y + 0.16,
+          da.x + 0.84,
+          da.y + 0.84,
+          bz,
+          0.26 * Z_PX,
+          DUNGEON_BONE.mid,
+          DUNGEON_BONE.sideL,
+          DUNGEON_BONE.sideR
+        );
         prismAt(
           da.x + 0.26,
           da.y + 0.26,
@@ -554,9 +607,9 @@ function render() {
           da.y + 0.74,
           bz + 0.26 * Z_PX,
           (da.h - 0.52) * Z_PX,
-          '#8b847a',
-          '#4e4942',
-          '#656057'
+          DUNGEON_BONE.top,
+          DUNGEON_BONE.sideL,
+          DUNGEON_BONE.sideR
         );
         prismAt(
           da.x + 0.14,
@@ -565,9 +618,9 @@ function render() {
           da.y + 0.86,
           bz + (da.h - 0.26) * Z_PX,
           0.26 * Z_PX,
-          '#989186',
-          '#555048',
-          '#6d675e'
+          DUNGEON_BONE.top,
+          DUNGEON_BONE.sideL,
+          DUNGEON_BONE.sideR
         );
         ctx.globalAlpha = 1;
       } else if (da.kind === 'archway') {
@@ -576,13 +629,73 @@ function render() {
         const jh = 1.65 * Z_PX;
         const lh = 0.42 * Z_PX;
         if (da.orient === 'H') {
-          prismAt(da.x, da.y + 0.35, da.x + 0.18, da.y + 0.65, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x + 0.82, da.y + 0.35, da.x + 1, da.y + 0.65, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x - 0.04, da.y + 0.28, da.x + 1.04, da.y + 0.72, bz + jh, lh, '#958e83', '#4f4a42', '#686259');
+          prismAt(
+            da.x,
+            da.y + 0.35,
+            da.x + 0.18,
+            da.y + 0.65,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x + 0.82,
+            da.y + 0.35,
+            da.x + 1,
+            da.y + 0.65,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x - 0.04,
+            da.y + 0.28,
+            da.x + 1.04,
+            da.y + 0.72,
+            bz + jh,
+            lh,
+            DUNGEON_BONE.top,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
         } else {
-          prismAt(da.x + 0.35, da.y, da.x + 0.65, da.y + 0.18, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x + 0.35, da.y + 0.82, da.x + 0.65, da.y + 1, bz, jh, '#7e786e', '#433f39', '#58534b');
-          prismAt(da.x + 0.28, da.y - 0.04, da.x + 0.72, da.y + 1.04, bz + jh, lh, '#958e83', '#4f4a42', '#686259');
+          prismAt(
+            da.x + 0.35,
+            da.y,
+            da.x + 0.65,
+            da.y + 0.18,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x + 0.35,
+            da.y + 0.82,
+            da.x + 0.65,
+            da.y + 1,
+            bz,
+            jh,
+            DUNGEON_BONE.mid,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
+          prismAt(
+            da.x + 0.28,
+            da.y - 0.04,
+            da.x + 0.72,
+            da.y + 1.04,
+            bz + jh,
+            lh,
+            DUNGEON_BONE.top,
+            DUNGEON_BONE.sideL,
+            DUNGEON_BONE.sideR
+          );
         }
         ctx.globalAlpha = 1;
       }
@@ -627,7 +740,23 @@ function render() {
       ctx.globalAlpha = alpha;
       if (o.tile === 1) {
         const wez = elevAt(o.x, o.y);
-        if (wez > 0) {
+        const wPal =
+          dungeonPal && isDungeonUnderground() ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0] : null;
+        if (wPal) {
+          // dungeon walls take the bleak palette of the room (or hallway) they border, with a bone cap line
+          prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, wPal.wallTop, wPal.wallL, wPal.wallR);
+          prismAt(
+            o.x + 0.04,
+            o.y + 0.04,
+            o.x + 0.96,
+            o.y + 0.96,
+            wez * Z_PX + WALLH,
+            2,
+            DUNGEON_BONE.edge,
+            wPal.wallL,
+            wPal.wallR
+          );
+        } else if (wez > 0) {
           prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, '#5e5850', '#3a3631', '#4a453e');
         } else {
           stamp(
@@ -822,15 +951,15 @@ function render() {
     }
     if (f.kind === 'tracer') {
       const k = Math.max(0, f.t / (f.dur || 0.14));
-      const a = toScreen(f.x0, f.y0),
-        b = toScreen(f.x1, f.y1);
+      const a = f.z0 != null ? toScreenZ(f.x0, f.y0, f.z0) : toScreen(f.x0, f.y0),
+        b = f.z1 != null ? toScreenZ(f.x1, f.y1, f.z1) : toScreen(f.x1, f.y1);
       ctx.save();
       ctx.globalAlpha = Math.min(0.95, k * 1.1);
       ctx.strokeStyle = f.c || '#e9e4d4';
       ctx.lineWidth = f.w || 2;
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 20 * ZS);
-      ctx.lineTo(b.x, b.y - 20 * ZS);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
       ctx.stroke();
       ctx.restore();
     }
@@ -913,7 +1042,9 @@ function render() {
   drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
+  if (state === 'play') drawElevationAim(ctrl);
   hud();
+  drawBayonetHud();
   drawDevBar();
   drawGatePointer();
   drawBook();
@@ -1660,8 +1791,8 @@ function drawClericalOverlay() {
       ctx.strokeStyle = '#7ee07e';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 20 * ZS);
-      ctx.lineTo(b.x, b.y - 20 * ZS);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
     ctx.restore();
@@ -1815,4 +1946,85 @@ function drawWeatherOverlay() {
     }
     ctx.restore();
   }
+}
+
+// Rough-UI 3D elevation-aware aim indicator for bow, musket and aimed spells: a pixelated line from the launch
+// height to the aim point (PROJECTILE_TARGET_Z_OFFSET above the floor under the cursor), a vertical drop line and a
+// diamond marker on that floor tile, so the player sees both the tile and the height the shot will hit.
+function drawElevationAim(m) {
+  if (!m || m.hp <= 0) return;
+  const shape = weapon(m).shape;
+  const bow = shape === 'bow' && m.bowDrawing && m.bowDraw !== null;
+  const musket = shape === 'musket' && m.aimTime !== null;
+  const spell = aiming && m.c.spells && SP[curSpell()] && !SP[curSpell()].manaPerTile;
+  if (!bow && !musket && !spell) return;
+  const c = cursorWorld();
+  const aim = aimProjectile3D(m, c.x, c.y, 1, { floorZ: c.z });
+  const col = bow
+    ? bowDrawMetrics(m.bowDraw).phase === 'sweet'
+      ? '#7ee07e'
+      : '#f3c76a'
+    : musket
+      ? '#fff0a8'
+      : ELCOL[spellEl(curSpell())] || '#ff8a3d';
+  const a = toScreenZ(m.x, m.y, aim.z0);
+  const b = toScreenZ(c.x, c.y, aim.targetZ);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const n = Math.max(1, Math.floor(len / 6));
+  ctx.save();
+  // dashed pixel line along the true 3D path (sampled so a clearance arc shows)
+  for (let i = 0; i < n; i += 2) {
+    const f0 = i / n,
+      f1 = Math.min(1, (i + 1) / n);
+    const zA = aim.z0 + (aim.targetZ - aim.z0) * f0 + aim.arc * 4 * f0 * (1 - f0);
+    const zB = aim.z0 + (aim.targetZ - aim.z0) * f1 + aim.arc * 4 * f1 * (1 - f1);
+    const p0 = toScreenZ(m.x + (c.x - m.x) * f0, m.y + (c.y - m.y) * f0, zA);
+    const p1 = toScreenZ(m.x + (c.x - m.x) * f1, m.y + (c.y - m.y) * f1, zB);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  // drop line from aim height down to the target floor + diamond on the floor tile
+  const g = toScreenZ(c.x, c.y, aim.floorZ);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y);
+  ctx.lineTo(g.x, g.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const d = 7;
+  ctx.beginPath();
+  ctx.moveTo(g.x, g.y - d / 2);
+  ctx.lineTo(g.x + d, g.y);
+  ctx.lineTo(g.x, g.y + d / 2);
+  ctx.lineTo(g.x - d, g.y);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fill();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // aim point marker at target height
+  ctx.fillStyle = '#000';
+  ctx.fillRect(b.x - 4, b.y - 4, 8, 8);
+  ctx.fillStyle = col;
+  ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+  if (Math.abs(aim.floorZ - (m.z || 0)) > 0.05) {
+    const dz = aim.floorZ - (m.z || 0);
+    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText((dz > 0 ? '+' : '') + dz.toFixed(1) + ' Z', g.x + 1, g.y + 17);
+    ctx.fillStyle = col;
+    ctx.fillText((dz > 0 ? '+' : '') + dz.toFixed(1) + ' Z', g.x, g.y + 16);
+  }
+  ctx.restore();
 }

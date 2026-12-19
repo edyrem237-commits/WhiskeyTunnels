@@ -54,6 +54,15 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     gh: INV.height,
     reloads: {},
     aimTime: null,
+    aimBlend: 0, // musket pose blend: 0 = low ready, 1 = shouldered aim (js/07-combat.js)
+    bayonetFixed: false, // musket bayonet mounted: LMB thrusts, shooting is off
+    bayonetAction: null, // 'fixing' | 'removing' during the 1.0s bayonet animation
+    bayonetTimer: 0, // seconds left in the current bayonet animation
+    bayonetMeleeT: 0, // seconds left in the bayonet thrust animation (pauses musket reload)
+    bayonetMeleeDur: 0.45,
+    bayonetCd: 0, // cooldown between bayonet thrusts
+    bayonetClose: false, // AI hysteresis: an enemy is (still) close
+    bayonetShotDone: false, // AI already fired its loaded shot at the close enemy
     bowDraw: null,
     bowDrawing: false,
     stride: 0,

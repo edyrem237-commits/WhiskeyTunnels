@@ -75,6 +75,7 @@ let mode = 'dungeon',
   dungeonStairs = new Map(),
   dungeonDecor = [],
   dungeonRooms = [],
+  dungeonPal = null, // per-tile bleak palette id for dungeon floors
   nextE,
   nextP,
   hashHead,
@@ -92,7 +93,7 @@ let buildOn = false,
   buildGrid = true,
   buildRot = 0,
   buildChannelFort = null;
-const auxCursor = { active: false, x: 0, y: 0, dragging: false };
+const auxCursor = { active: false, x: 0, y: 0, z: 0, dragging: false };
 const weather = { type: 'sunny', timer: 95, lightningT: 6, flashT: 0, windPhase: 0 };
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;

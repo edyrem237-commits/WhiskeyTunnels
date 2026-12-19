@@ -302,6 +302,17 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     drawBox3D(rig, -0.17 * L, 0.5 * L, -0.042, 0.042, -0.065, 0.04, '#5b4128');
     drawBox3D(rig, 0.08 * L, 0.24 * L, -0.05, 0.05, -0.03, 0.05, '#5e5850');
     drawBox3D(rig, 0.18 * L, L, -0.032, 0.032, 0.015, 0.075, look.col);
+    const seat = o.team === 'party' ? bayonetSeat(o) : 0;
+    if (seat > 0.001) {
+      // Placeholder steel bayonet under the barrel, sliding forward onto the muzzle as it is fixed
+      const slide = (1 - seat) * 0.55;
+      const b0 = 0.8 * L - slide,
+        b1 = L - slide;
+      drawBox3D(rig, b0, b0 + 0.1, -0.04, 0.04, -0.075, 0.02, '#5e5850'); // socket collar
+      drawBox3D(rig, b1 - 0.02, b1 + 0.06, -0.03, 0.03, -0.07, -0.02, '#5e5850');
+      drawBox3D(rig, b1 + 0.06, b1 + 0.42, -0.022, 0.022, -0.058, -0.032, '#cfd6de');
+      drawTip3D(rig, b1 + 0.42, b1 + 0.56, 0.022, 0.013, '#e3e8ee');
+    }
     ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;
@@ -360,6 +371,42 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   ctx.lineWidth = 1;
   ctx.globalAlpha = 1;
 }
+// Musket carry poses (placeholder kinematics):
+//  - low ready: barrel angled down and slightly across the body, held at chest height
+//  - aimed (aimBlend -> 1): shouldered, level, pointed along the facing
+//  - fixing / removing the bayonet: muzzle tilted up and forward while the blade slides on / off
+//  - bayonet thrust: lunges forward along the facing during the melee animation
+function musketPose(o) {
+  const party = o.team === 'party';
+  const aim = party ? clamp(o.aimBlend || 0, 0, 1) : 0;
+  let a = 0.42 * (1 - aim);
+  let z = -15 * (1 - aim);
+  let handZ = MUSKET_Z - 6 * (1 - aim);
+  let ext = 1;
+  if (party && o.bayonetAction) {
+    const p = bayonetProgress(o);
+    // tilt peaks mid-animation
+    const tilt = Math.sin(Math.PI * (o.bayonetAction === 'fixing' ? p : 1 - p));
+    a = 0.42 * (1 - tilt) - 0.12 * tilt;
+    z = -15 + 33 * tilt;
+    handZ = MUSKET_Z - 6 + 8 * tilt;
+  } else if (party && o.bayonetFixed) {
+    // Bayonet fixed: carried level and forward, ready to thrust
+    a = 0.1;
+    z = -3;
+    handZ = MUSKET_Z - 2;
+  }
+  if (party && o.bayonetMeleeT > 0) {
+    const dur = o.bayonetMeleeDur || 0.45;
+    const t = clamp(1 - o.bayonetMeleeT / dur, 0, 1);
+    const lunge = t < 0.25 ? t / 0.25 : t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45);
+    ext = 1 + 0.9 * lunge;
+    a = 0;
+    z = 0;
+    handZ = MUSKET_Z;
+  }
+  return { a, z, ext, handZ };
+}
 // depth: a point further up the screen than the body's centre (smaller x + y) is behind it
 const behind = (o, ang, len) => Math.cos(ang) * len + Math.sin(ang) * len < -0.05;
 function drawWeapon(o, h, pass) {
@@ -367,7 +414,8 @@ function drawWeapon(o, h, pass) {
   const an = o.team === 'party' ? o.atk : o.anim,
     handZ = h * 0.55;
   if (look?.shape === 'musket') {
-    if ((pass === 'back') === behind(o, o.face, 1)) drawBlade(o, look, { a: 0, z: 0, ext: 1 }, o.face, MUSKET_Z, 1);
+    const mp = musketPose(o);
+    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mp.handZ, 1);
   } else if (look) {
     const pose0 = !an ? (o.blocking ? blockPose() : restPose(o)) : poseAt(an, an.t),
       face0 = an ? an.face : o.face;
@@ -408,38 +456,66 @@ function drawWeapon(o, h, pass) {
   }
 }
 function drawProj(p) {
-  const s = toScreen(p.x, p.y),
-    z = p.kind === 'bullet' ? MUSKET_Z : 18;
+  // True 3D elevation: every projectile and its tracer are projected through toScreenZ at their own z.
+  const hz = p.z != null ? p.z : (p.src && p.src.z) || 0;
+  const pz = hz + (p.aim3d ? 0 : 18 / Z_PX);
+  const s = toScreenZ(p.x, p.y, pz);
   ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
+  // Tracer: frame-start (px, py, pz) -> current (x, y, z), both endpoints at true elevation.
+  if (p.px != null && p.py != null && p.kind !== 'ballista') {
+    const tpz = (p.pz != null ? p.pz : hz) + (p.aim3d ? 0 : 18 / Z_PX);
+    const a = toScreenZ(p.px, p.py, tpz);
+    if (Math.hypot(s.x - a.x, s.y - a.y) > 2) {
+      ctx.save();
+      ctx.strokeStyle =
+        p.kind === 'bullet'
+          ? 'rgba(255,240,168,0.85)'
+          : p.kind === 'arrow'
+            ? 'rgba(233,228,212,0.7)'
+            : ELCOL[p.kind] || '#e9e4d4';
+      ctx.globalAlpha = p.kind === 'arrow' || p.kind === 'bullet' ? 0.8 : 0.55;
+      ctx.lineWidth = p.kind === 'bullet' ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
   if (p.kind === 'ballista') {
-    const b = toScreen(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+    const b = toScreenZ(p.x - p.vx * 0.05, p.y - p.vy * 0.05, pz);
     ctx.strokeStyle = '#7fe3ff';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y - 24);
-    ctx.lineTo(s.x, s.y - 24);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(s.x, s.y);
     ctx.stroke();
     ctx.fillStyle = '#fff';
-    ctx.fillRect(s.x - 3, s.y - 27, 6, 6);
+    ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
     ctx.lineWidth = 1;
     return;
   }
   if (p.kind === 'arrow' || p.kind === 'bullet') {
     ctx.strokeStyle = p.kind === 'bullet' ? '#f3c76a' : '#e9e4d4';
     ctx.lineWidth = 2;
-    const b = toScreen(p.x - p.vx * 0.04, p.y - p.vy * 0.04);
+    const back = p.kind === 'bullet' ? 0.5 : 0.45;
+    const sp = Math.hypot(p.vx, p.vy) || 1;
+    // Body tilts with the 3D flight slope so it lines up with the tracer (dz per tile = slope per second / speed).
+    const moved3d = p.aim3d && p.pz != null && p.px != null ? Math.hypot(p.x - p.px, p.y - p.py) : 0;
+    const slope = moved3d > 0.02 ? ((p.z || 0) - p.pz) / moved3d : 0;
+    const b = toScreenZ(p.x - (p.vx / sp) * back, p.y - (p.vy / sp) * back, pz - slope * back);
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y - z);
-    ctx.lineTo(s.x, s.y - z);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(s.x, s.y);
     ctx.stroke();
     ctx.lineWidth = 1;
     return;
   }
-  if (p.aoe && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
+  if (p.aoe && !p.aim3d && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
   const k = p.kind === 'earth' ? 9 : p.aoe ? 12 : p.spell === 'firebolt' ? 4 : 6;
-  ctx.fillRect(s.x - k, s.y - z - k, k * 2, k * 2);
+  ctx.fillRect(s.x - k, s.y - k, k * 2, k * 2);
   ctx.fillStyle = '#000';
-  ctx.fillRect(s.x - 2, s.y - z - 2, 4, 4);
+  ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
 }
 function bar(x, y, w, v, max, col, label) {
   if (max <= 0) return;

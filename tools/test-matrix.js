@@ -963,6 +963,225 @@ async function suiteVerticalDungeon() {
     g.dungeonRooms.length >= 4 && pillars >= 4 && archways >= 1 && balconies >= 2,
     { rooms: g.dungeonRooms.length, pillars, archways, balconies, stairs: g.dungeonStairs.size }
   );
+
+  // Room pacing: oversized central chamber, treasure vault with guaranteed chests, hatch sanctum landmark, varied topology
+  const pacing = [];
+  for (const d of [1, 2, 3, 4, 5, 6]) {
+    g.setDepth(d);
+    const W = g.MW;
+    const rooms = g.dungeonRooms;
+    const central = rooms.find(r => r.role === 'central');
+    const vault = rooms.find(r => r.role === 'treasure');
+    const sanctum = rooms.find(r => r.role === 'hatch');
+    const others = rooms.filter(r => r !== central);
+    const area = r => (r ? r.w * r.h : 0);
+    const maxOtherArea = Math.max(...others.map(area));
+    const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    const vaultChests = vault ? g.props.filter(p => p.type === 'chest' && inRect(vault, p.x, p.y)).length : 0;
+    let hatch = null;
+    for (let i = 0; i < g.map.length; i++) if (g.map[i] === 5) hatch = [i % W, (i / W) | 0];
+    let ring = 0;
+    const pillarsNear = sanctum
+      ? g.dungeonDecor.filter(q => q.kind === 'pillar' && inRect(sanctum, q.x, q.y)).length
+      : 0;
+    if (sanctum && hatch) {
+      const [hx, hy] = hatch;
+      for (let y = hy - 2; y <= hy + 2; y++)
+        for (let x = hx - 2; x <= hx + 2; x++)
+          if (
+            Math.max(Math.abs(x - hx), Math.abs(y - hy)) === 2 &&
+            Math.abs(g.elev[y * W + x] - (sanctum.z + 0.5)) < 0.01
+          )
+            ring++;
+    }
+    pacing.push({
+      d,
+      rooms: rooms.length,
+      central: central ? central.w + 'x' + central.h : null,
+      centralArea: area(central),
+      maxOtherArea,
+      centralBigger: !!central && area(central) > maxOtherArea,
+      vault: !!vault,
+      vaultChests,
+      vaultPal: vault ? vault.pal : null,
+      vaultAlcoves: vault ? !!vault.alcove : false,
+      sanctum: !!sanctum,
+      hatchInSanctum: !!(sanctum && hatch && inRect(sanctum, hatch[0], hatch[1])),
+      ring,
+      pillarsNear,
+      sanctumPal: sanctum ? sanctum.pal : null,
+    });
+  }
+  ok(
+    'room pacing: every floor has an oversized central chamber larger than every other room',
+    pacing.every(p => p.centralBigger),
+    pacing.map(p => ({ d: p.d, central: p.central, area: p.centralArea, maxOther: p.maxOtherArea }))
+  );
+  ok(
+    'room pacing: every floor has a treasure vault with >= 2 guaranteed chests and the ochre palette',
+    pacing.every(p => p.vault && p.vaultChests >= 2 && p.vaultPal === 3),
+    pacing.map(p => ({ d: p.d, chests: p.vaultChests, pal: p.vaultPal, alcove: p.vaultAlcoves }))
+  );
+  ok(
+    'room pacing: the hatch sits in a landmark sanctum with a raised ring and corner pillars',
+    pacing.every(p => p.sanctum && p.hatchInSanctum && p.ring >= 12 && p.pillarsNear >= 3),
+    pacing.map(p => ({ d: p.d, hatch: p.hatchInSanctum, ring: p.ring, pillars: p.pillarsNear }))
+  );
+  ok(
+    'room pacing: layout topology varies across floors (room counts differ between floors 1, 2 and 3)',
+    new Set(pacing.slice(0, 3).map(p => p.rooms)).size >= 3,
+    pacing.map(p => p.d + ':' + p.rooms)
+  );
+
+  // Large room-based dungeons: spacious floors, distinct big rooms, 5-wide hallways, wide stairs, bleak palettes
+  const layouts = [];
+  for (const d of [1, 2, 3, 4]) {
+    g.setDepth(d);
+    const W = g.MW,
+      H = g.MH;
+    const walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (g.map[y * W + x] === 3 || g.map[y * W + x] === 5);
+    const rooms = g.dungeonRooms;
+    const inRoom = (x, y) => rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+    const alcove = new Set();
+    for (const r of rooms)
+      if (r.alcove) {
+        const [ax, ay, aw, ah] = r.alcove;
+        for (let y = ay - 1; y < ay + ah + 1; y++) for (let x = ax - 1; x < ax + aw + 1; x++) alcove.add(y * W + x);
+      }
+    const run = (x, y, dx, dy) => {
+      let n = 1;
+      for (let k = 1; walk(x + dx * k, y + dy * k); k++) n++;
+      for (let k = 1; walk(x - dx * k, y - dy * k); k++) n++;
+      return n;
+    };
+    let minHall = 99,
+      hallTiles = 0;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (!walk(x, y) || inRoom(x, y) || alcove.has(y * W + x)) continue;
+        hallTiles++;
+        minHall = Math.min(minHall, run(x, y, 1, 0), run(x, y, 0, 1));
+      }
+    // hallway stairs: every stair step outside rooms spans the full hallway width (>= 4 across its cross-section)
+    let minStairW = 99,
+      hallStairs = 0;
+    for (const s of g.dungeonStairs.values()) {
+      if (inRoom(s.x, s.y) || alcove.has(s.y * W + s.x)) continue;
+      hallStairs++;
+      const horiz = s.dir === 'E' || s.dir === 'W';
+      minStairW = Math.min(minStairW, horiz ? run(s.x, s.y, 0, 1) : run(s.x, s.y, 1, 0));
+    }
+    // room separation: solid stone buffer between room bounding boxes
+    let minGap = 99;
+    for (let i = 0; i < rooms.length; i++)
+      for (let j = i + 1; j < rooms.length; j++) {
+        const a = rooms[i],
+          b = rooms[j];
+        const gx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w)),
+          gy = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
+        minGap = Math.min(minGap, Math.max(gx, gy));
+      }
+    // reachability from the party spawn, avoiding solid columns, with |dz| <= 0.5 steps
+    const pillars = new Set(g.dungeonDecor.filter(q => q.kind === 'pillar').map(q => q.y * W + q.x));
+    const sx = Math.floor(g.ctrl.x),
+      sy = Math.floor(g.ctrl.y);
+    const reach = new Uint8Array(W * H),
+      queue = [sy * W + sx];
+    reach[sy * W + sx] = 1;
+    for (let h = 0; h < queue.length; h++) {
+      const c = queue[h],
+        cx = c % W,
+        cy = (c / W) | 0;
+      for (const [nx, ny] of [
+        [cx + 1, cy],
+        [cx - 1, cy],
+        [cx, cy + 1],
+        [cx, cy - 1],
+      ]) {
+        if (!walk(nx, ny)) continue;
+        const ni = ny * W + nx;
+        if (reach[ni] || pillars.has(ni) || Math.abs(g.elev[ni] - g.elev[c]) > 0.51) continue;
+        reach[ni] = 1;
+        queue.push(ni);
+      }
+    }
+    let roomsReached = 0;
+    for (const r of rooms) {
+      let hit = false;
+      for (let y = r.y; y < r.y + r.h && !hit; y++)
+        for (let x = r.x; x < r.x + r.w; x++) if (reach[y * W + x]) hit = true;
+      if (hit) roomsReached++;
+    }
+    let stairsReached = 0,
+      stairCount = 0;
+    for (const k of g.dungeonStairs.keys()) {
+      stairCount++;
+      if (reach[k]) stairsReached++;
+    }
+    let hatch = -1;
+    for (let i = 0; i < W * H; i++) if (g.map[i] === 5) hatch = i;
+    const pillarsInHall = g.dungeonDecor.filter(q => q.kind === 'pillar' && !inRoom(q.x, q.y)).length;
+    const pals = new Set(rooms.map(r => r.pal));
+    layouts.push({
+      d,
+      W,
+      H,
+      rooms: rooms.length,
+      minRoomW: Math.min(...rooms.map(r => r.w)),
+      minRoomH: Math.min(...rooms.map(r => r.h)),
+      minHall,
+      hallTiles,
+      minStairW,
+      hallStairs,
+      minGap,
+      roomsReached,
+      stairsReached,
+      stairCount,
+      hatchReached: hatch >= 0 && !!reach[hatch],
+      pillarsInHall,
+      palettes: pals.size,
+      styles: new Set(rooms.map(r => r.style)).size,
+    });
+  }
+  ok(
+    'dungeon floors are substantially larger (>= 80x60, was 40..44 x 48..52)',
+    layouts.every(l => l.W >= 80 && l.H >= 60),
+    layouts.map(l => l.W + 'x' + l.H)
+  );
+  ok(
+    'dungeons are room-based: >= 6 distinct rooms with interiors >= 10x10',
+    layouts.every(l => l.rooms >= 6 && l.minRoomW >= 10 && l.minRoomH >= 10),
+    layouts.map(l => ({ rooms: l.rooms, min: l.minRoomW + 'x' + l.minRoomH }))
+  );
+  ok(
+    'neighbouring rooms are separated by >= 3 tiles of solid stone',
+    layouts.every(l => l.minGap >= 3),
+    layouts.map(l => l.minGap)
+  );
+  ok(
+    'connecting hallways are >= 4 tiles wide (generated 5; side alcoves excluded)',
+    layouts.every(l => l.hallTiles > 50 && l.minHall >= 4),
+    layouts.map(l => ({ minHall: l.minHall, hallTiles: l.hallTiles }))
+  );
+  ok(
+    'hallway stairs span the full hallway width (>= 4 tiles)',
+    layouts.every(l => l.hallStairs >= 4 && l.minStairW >= 4),
+    layouts.map(l => ({ minStairW: l.minStairW, hallStairs: l.hallStairs }))
+  );
+  ok(
+    'every room, staircase and the floor hatch are reachable from the party spawn',
+    layouts.every(l => l.roomsReached === l.rooms && l.stairsReached === l.stairCount && l.hatchReached),
+    layouts.map(l => ({
+      rooms: l.roomsReached + '/' + l.rooms,
+      stairs: l.stairsReached + '/' + l.stairCount,
+      hatch: l.hatchReached,
+    }))
+  );
+  ok(
+    'columns stay inside rooms (hallways uncluttered) and rooms use >= 3 bleak palettes',
+    layouts.every(l => l.pillarsInHall === 0 && l.palettes >= 3),
+    layouts.map(l => ({ pillarsInHall: l.pillarsInHall, palettes: l.palettes }))
+  );
   return out;
 }
 
@@ -1086,6 +1305,571 @@ async function suiteQGlyphs() {
   return out;
 }
 
+async function suiteMusketeerBayonet() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const cvEl = document.querySelector('canvas');
+  const down = (button, x = 900, y = 400) =>
+    cvEl.dispatchEvent(new MouseEvent('mousedown', { button, clientX: x, clientY: y, bubbles: true }));
+  const up = button =>
+    window.dispatchEvent(new MouseEvent('mouseup', { button, clientX: 900, clientY: 400, bubbles: true }));
+  const keyTap = k => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));
+  };
+  /** Fresh musketeer (ranger subclass) under player control in the combat bay. */
+  const setup = () => {
+    mx.reset();
+    window.WT_DEV.tpBay('combat');
+    const m = g.party[0];
+    g.setCtrl(0);
+    m.eq.weapon = 'musket';
+    m.hand = 'weapon';
+    m.sta = maxSta(m);
+    m.reloads = {};
+    m.atk = null;
+    m.aimTime = null;
+    m.aimBlend = 0;
+    m.bayonetFixed = false;
+    m.bayonetAction = null;
+    m.bayonetTimer = 0;
+    m.bayonetMeleeT = 0;
+    m.bayonetCd = 0;
+    m.bayonetClose = false;
+    m.bayonetShotDone = false;
+    m.stunT = 0;
+    mx.park(m);
+    mx.flat(Math.floor(m.x) - 8, Math.floor(m.y) - 8, Math.floor(m.x) + 8, Math.floor(m.y) + 8);
+    ents = [];
+    projs.length = 0;
+    return m;
+  };
+
+  // 0. Keybind has no conflict with any other default binding
+  const bound = Object.entries(KB_DEFAULT).filter(([, v]) => v === KB_DEFAULT.bayonet);
+  ok('Fix Bayonet default key is bound exactly once (no conflicts)', bound.length === 1 && !!KB_LABEL.bayonet, {
+    key: KB_DEFAULT.bayonet,
+    bound,
+  });
+
+  // 1. Low ready by default, RMB hold raises into aiming
+  let m = setup();
+  mx.steps(5);
+  const readyBlend = m.aimBlend;
+  const readyPose = musketPose(m);
+  down(2);
+  mx.steps(20);
+  const aimBlend = m.aimBlend;
+  const aimPose = musketPose(m);
+  up(2);
+  mx.steps(30);
+  ok(
+    'musket starts at low ready (aimBlend 0) and holding RMB raises it into aiming (aimBlend > 0)',
+    readyBlend === 0 && aimBlend > 0.8 && m.aimBlend === 0,
+    {
+      readyBlend,
+      aimBlend: +aimBlend.toFixed(3),
+      afterRelease: m.aimBlend,
+    }
+  );
+  ok('low-ready pose is angled down; aimed pose is level', readyPose.z < -5 && Math.abs(aimPose.z) < 2, {
+    readyZ: readyPose.z,
+    aimZ: aimPose.z,
+  });
+
+  // Hip fire vs aimed spread
+  m = setup();
+  const hip = musketSpread(m);
+  m.aimTime = 1.2;
+  const aimed = musketSpread(m);
+  m.aimTime = null;
+  down(0);
+  up(0);
+  ok('LMB hip fire works without RMB and is wider than a fully aimed shot', projs.length === 1 && hip > aimed * 2, {
+    projs: projs.length,
+    hipDeg: +((hip * 180) / Math.PI).toFixed(1),
+    aimedDeg: +((aimed * 180) / Math.PI).toFixed(1),
+  });
+
+  // 2. Fix takes 1.0s, remove takes 1.0s
+  m = setup();
+  keyTap(KB.bayonet);
+  const started = m.bayonetAction;
+  mx.steps(54, 1 / 60); // 0.9s
+  const beforeDone = m.bayonetFixed;
+  const seatMid = bayonetSeat(m);
+  mx.steps(8, 1 / 60); // past 1.0s
+  ok(
+    'Fix Bayonet key starts fixing and bayonetFixed flips true only after 1.0s',
+    started === 'fixing' && beforeDone === false && m.bayonetFixed === true && !m.bayonetAction,
+    {
+      started,
+      at09: beforeDone,
+      seatMid: +seatMid.toFixed(2),
+      after: m.bayonetFixed,
+    }
+  );
+  keyTap(KB.bayonet);
+  const removing = m.bayonetAction;
+  mx.steps(54, 1 / 60);
+  const stillFixed = m.bayonetFixed;
+  mx.steps(8, 1 / 60);
+  ok(
+    'pressing it again removes the bayonet after 1.0s',
+    removing === 'removing' && stillFixed === true && m.bayonetFixed === false && !m.bayonetAction,
+    {
+      removing,
+      at09: stillFixed,
+      after: m.bayonetFixed,
+    }
+  );
+
+  // 3. Fixed bayonet: shooting blocked, thrust damages, reload runs idle, reload pauses during thrust
+  m = setup();
+  m.bayonetFixed = true;
+  projs.length = 0;
+  down(0);
+  up(0);
+  const thrustStarted = m.bayonetMeleeT > 0 && !!m.atk && m.atk.bayonet;
+  ok('bayonet fixed: LMB does not fire a shot and starts a bayonet thrust', projs.length === 0 && thrustStarted, {
+    projs: projs.length,
+    meleeT: +m.bayonetMeleeT.toFixed(2),
+  });
+  // RMB cannot aim with bayonet fixed
+  down(2);
+  mx.steps(5);
+  ok('bayonet fixed: RMB does not aim', m.aimTime === null, { aimTime: m.aimTime });
+  up(2);
+
+  m = setup();
+  m.bayonetFixed = true;
+  m.face = 0;
+  const foe = mx.dummy('grunt', m.x + 1.6, m.y);
+  // Musketeers face the cursor, so put the cursor on the dummy before clicking
+  const fs = toScreen(foe.x, foe.y);
+  cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: fs.x, clientY: fs.y - 18, bubbles: true }));
+  m.face = Math.atan2(foe.y - m.y, foe.x - m.x);
+  const hp0 = foe.hp;
+  down(0, fs.x, fs.y - 18);
+  up(0);
+  mx.steps(20);
+  ok('bayonet thrust hits and damages an enemy in reach', foe.hp < hp0, { dmg: +(hp0 - foe.hp).toFixed(1) });
+
+  // reload while idle with bayonet fixed
+  m = setup();
+  m.bayonetFixed = true;
+  ents = [];
+  m.reloads.musket = 5;
+  mx.steps(30, 1 / 60);
+  const idleReload = m.reloads.musket;
+  ok('bayonet fixed: reloading progresses while idle', idleReload < 4.55 && idleReload > 4.4, {
+    remaining: +idleReload.toFixed(3),
+  });
+
+  // reload paused during thrust animation
+  m = setup();
+  m.bayonetFixed = true;
+  m.reloads.musket = 5;
+  down(0);
+  up(0);
+  const dur = m.bayonetMeleeDur;
+  let frozen = true;
+  let stepsInMelee = 0;
+  const r0 = m.reloads.musket;
+  while (m.bayonetMeleeT > 0 && stepsInMelee < 120) {
+    mx.steps(1, 1 / 120);
+    stepsInMelee++;
+    if (m.bayonetMeleeT > 0 && Math.abs(m.reloads.musket - r0) > 1e-9) frozen = false;
+  }
+  const rAfter = m.reloads.musket;
+  mx.steps(12, 1 / 120);
+  ok(
+    'reload progress is frozen during the bayonet melee animation and resumes after it',
+    frozen && stepsInMelee > 10 && m.reloads.musket < rAfter - 0.05,
+    {
+      frozen,
+      meleeSeconds: +(stepsInMelee / 120).toFixed(3),
+      dur,
+      afterMelee: +rAfter.toFixed(3),
+      resumed: +m.reloads.musket.toFixed(3),
+    }
+  );
+
+  // 4a. AI: enemy close and musket loaded -> shoots first, then fixes bayonet, then thrusts
+  const aiSetup = loaded => {
+    mx.reset();
+    window.WT_DEV.tpBay('combat');
+    // make a second member the musketeer AI
+    const player = g.party[0];
+    let ai = g.party.find(p => p !== player);
+    if (!ai) return null;
+    g.setCtrl(0);
+    for (const p of g.party) p.ai = p !== player;
+    ai.eq.weapon = 'musket';
+    ai.hand = 'weapon';
+    ai.sta = maxSta(ai);
+    ai.reloads = loaded ? {} : { musket: 5 };
+    ai.atk = null;
+    ai.bayonetFixed = false;
+    ai.bayonetAction = null;
+    ai.bayonetTimer = 0;
+    ai.bayonetMeleeT = 0;
+    ai.bayonetCd = 0;
+    ai.bayonetClose = false;
+    ai.bayonetShotDone = false;
+    ai.rts = { rank: 2, dist: 'far', allowed: { melee: true, ranged: true, clerical: false, magic: false } };
+    mx.flat(Math.floor(player.x) - 10, Math.floor(player.y) - 10, Math.floor(player.x) + 10, Math.floor(player.y) + 10);
+    ai.x = player.x + 6;
+    ai.y = player.y;
+    ai.vx = ai.vy = 0;
+    for (const p of g.party)
+      if (p !== player && p !== ai) {
+        p.x = 3.5;
+        p.y = 19.5;
+      }
+    player.x = 3.5;
+    player.y = 18;
+    ents = [];
+    projs.length = 0;
+    const e = mx.dummy('grunt', ai.x + 2.2, ai.y);
+    return { ai, e };
+  };
+  let s = aiSetup(true);
+  if (!s) {
+    ok('AI test needs a second party member', false, { party: g.party.length });
+  } else {
+    let shotAt = -1,
+      fixAt = -1,
+      fixedAt = -1,
+      thrustAt = -1,
+      shotBeforeFix = false;
+    const hp0 = s.e.hp;
+    for (let i = 0; i < 60 * 5; i++) {
+      mx.steps(1, 1 / 60);
+      const t = i / 60;
+      if (shotAt < 0 && projs.some(p => p.src === s.ai)) shotAt = t;
+      if (fixAt < 0 && s.ai.bayonetAction === 'fixing') fixAt = t;
+      if (fixedAt < 0 && s.ai.bayonetFixed) fixedAt = t;
+      if (thrustAt < 0 && s.ai.atk && s.ai.atk.bayonet) thrustAt = t;
+    }
+    shotBeforeFix = shotAt >= 0 && fixAt >= 0 && shotAt <= fixAt;
+    ok(
+      'AI: close enemy + loaded musket -> shoots first, then fixes the bayonet and thrusts',
+      shotBeforeFix && fixedAt > fixAt && thrustAt >= fixedAt && s.e.hp < hp0,
+      {
+        shotAt,
+        fixAt,
+        fixedAt,
+        thrustAt,
+        dmg: +(hp0 - s.e.hp).toFixed(1),
+      }
+    );
+    // enemy leaves: move it far away -> AI removes bayonet after hysteresis
+    s.e.x = s.ai.x + 7;
+    let removed = false;
+    for (let i = 0; i < 60 * 3; i++) {
+      mx.steps(1, 1 / 60);
+      s.e.x = s.ai.x + 7;
+      if (!s.ai.bayonetFixed && !s.ai.bayonetAction) {
+        removed = true;
+        break;
+      }
+    }
+    ok('AI: removes the bayonet once no enemy stays close', removed, {
+      fixed: s.ai.bayonetFixed,
+      action: s.ai.bayonetAction,
+    });
+  }
+
+  // 4b. AI: enemy close and musket reloading -> fixes bayonet right away, no shot
+  s = aiSetup(false);
+  if (s) {
+    let fixAt = -1,
+      thrustAt = -1,
+      shot = false;
+    for (let i = 0; i < 60 * 3; i++) {
+      mx.steps(1, 1 / 60);
+      const t = i / 60;
+      if (projs.some(p => p.src === s.ai)) shot = true;
+      if (fixAt < 0 && s.ai.bayonetAction === 'fixing') fixAt = t;
+      if (thrustAt < 0 && s.ai.atk && s.ai.atk.bayonet) thrustAt = t;
+    }
+    ok(
+      'AI: close enemy + reloading musket -> fixes bayonet immediately and melees, no shot',
+      !shot && fixAt >= 0 && fixAt < 0.2 && thrustAt > fixAt,
+      {
+        shot,
+        fixAt,
+        thrustAt,
+      }
+    );
+    // RTS: melee disallowed -> never fixes the bayonet
+    s.ai.rts.allowed.melee = false;
+    s.ai.bayonetFixed = false;
+    s.ai.bayonetAction = null;
+    s.ai.bayonetClose = false;
+    let fixedEver = false;
+    for (let i = 0; i < 90; i++) {
+      mx.steps(1, 1 / 60);
+      if (s.ai.bayonetFixed || s.ai.bayonetAction) fixedEver = true;
+    }
+    ok('AI: F1 RTS melee disabled -> musketeer does not switch to the bayonet', !fixedEver, { fixedEver });
+  }
+  mx.reset();
+  return out;
+}
+
+async function suiteElevationProjectiles() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  g.setMode('dungeon');
+  g.depth = 1;
+  g.buildDungeon();
+  const MW = g.MW;
+  // Large room-based floor 1: clear hallway stair lane along y = 10 (x 29..30 steps 0 -> 1, flat floors on both sides).
+  const Y = 10.5,
+    LOW = 22.5,
+    HIGH = 31.5;
+  const lowZ = g.elevAt(Math.floor(LOW), 10),
+    highZ = g.elevAt(Math.floor(HIGH), 10);
+  const mage = g.party.find(p => p.cid === 'mage');
+  const knight = g.party.find(p => p.cid === 'knight');
+  const laneClear = [24, 25, 26, 27, 28, 29].every(x => !(prefabSolidCells && prefabSolidCells[10 * MW + x]));
+  ok('dungeon stair lane y=10 has no pillars blocking shots', laneClear, laneClear);
+  ok(
+    'stair lane lower floor (x 22) and upper floor (x 31) differ in elevation with stairs between',
+    highZ > lowZ && [29, 30].some(x => g.dungeonStairs.has(10 * MW + x)),
+    { lowZ, highZ }
+  );
+  const speeds = Object.values(window.WT_DEFAULTS.items)
+    .filter(it => it && (it.shape === 'bow' || it.shape === 'musket'))
+    .map(it => [it.shape, it.projectileSpeed]);
+  ok(
+    'every bow and musket projectileSpeed is 40 tiles/s',
+    speeds.length === 10 && speeds.every(([, s]) => s === 40),
+    speeds
+  );
+
+  /** Fire one projectile from px toward the cursor placed on the floor at tx; track its 3D path. */
+  const fire = (kind, px, tx, dt = 1 / 60, enemy = true) => {
+    const shooter = kind === 'arrow' || kind === 'bullet' ? knight : mage;
+    g.setCtrl(g.party.indexOf(shooter));
+    for (const p of g.party) if (p !== shooter) ((p.x = 2.5), (p.y = 2.5));
+    ents = [];
+    projs.length = 0;
+    shooter.vx = shooter.vy = shooter.kx = shooter.ky = 0;
+    shooter.x = px;
+    shooter.y = Y;
+    shooter.z = g.groundZ(shooter);
+    shooter.mana = 99;
+    shooter.sta = 100;
+    shooter.reloads = {};
+    let e = null;
+    if (enemy) {
+      e = mx.dummy('grunt', tx, Y);
+      e.z = g.groundZ(e);
+    }
+    cursorWorld();
+    const s = g.toScreenZ(tx, Y, g.elevAt(Math.floor(tx), 10));
+    g.setMouse(s.x, s.y);
+    const c = cursorWorld();
+    const random = rnd;
+    rnd = () => 0.5;
+    if (kind === 'arrow' || kind === 'bullet') {
+      shooter.eq.weapon = kind === 'arrow' ? 'shortbow' : 'musket';
+      shooter.hand = 'weapon';
+      shooter.bowDraw = kind === 'arrow' ? 1.0 : null;
+      shooter.bowDrawing = kind === 'arrow';
+      g.update(1 / 60);
+      shooter.x = px;
+      shooter.y = Y;
+      if (e) ((e.x = tx), (e.y = Y));
+      startSwing(shooter, 'right');
+      shooter.bowDraw = null;
+      shooter.bowDrawing = false;
+    } else g.castSpell(shooter, kind, c.x, c.y, c.z);
+    rnd = random;
+    const p0 = projs[0];
+    const res = {
+      kind,
+      cursor: [+c.x.toFixed(2), +c.y.toFixed(2), c.z],
+      spawned: !!p0,
+      z0: p0 ? +p0.z.toFixed(2) : null,
+      tz: p0 ? +p0.tz.toFixed(2) : null,
+      speed: p0 ? +Math.hypot(p0.vx, p0.vy).toFixed(2) : null,
+      maxStep: 0,
+      minClear: 99,
+      trailOk: true,
+      trail: null,
+      maxZ: -99,
+      hitStair: false,
+    };
+    const hp0 = e ? e.hp : 0;
+    let prev = p0 ? { x: p0.x, y: p0.y } : null;
+    for (let i = 0; i < 240 && projs.length; i++) {
+      const p = projs[0];
+      const terr = g.elevAt(Math.floor(p.x), Math.floor(p.y));
+      res.minClear = Math.min(res.minClear, p.z - terr);
+      res.maxZ = Math.max(res.maxZ, p.z);
+      if (e) ((e.x = tx), (e.y = Y), (e.st = 'stun'), (e.t = 1e9));
+      shooter.x = px;
+      shooter.y = Y;
+      g.update(dt);
+      if (projs.length) {
+        const q = projs[0];
+        res.maxStep = Math.max(res.maxStep, Math.hypot(q.x - prev.x, q.y - prev.y));
+        prev = { x: q.x, y: q.y };
+        if (i === 0) res.trail = { px: q.px, py: q.py, pz: q.pz, x: q.x, y: q.y, z: q.z };
+      }
+    }
+    res.dealt = e ? +(hp0 - e.hp).toFixed(1) : null;
+    res.minClear = +res.minClear.toFixed(2);
+    res.maxStep = +res.maxStep.toFixed(2);
+    res.maxZ = +res.maxZ.toFixed(2);
+    return res;
+  };
+
+  for (const kind of ['firebolt', 'fireball', 'arrow', 'bullet']) {
+    const up = fire(kind, LOW, HIGH);
+    ok(
+      kind +
+        ': downstairs -> upstairs cursor climbs to upperFloor + 0.5, clears the stairs and hits the upstairs enemy',
+      up.spawned &&
+        Math.abs(up.tz - (highZ + 0.5)) < 1e-6 &&
+        up.maxZ >= up.tz - 0.15 &&
+        up.minClear > 0.15 &&
+        up.dealt > 0,
+      up
+    );
+    const down = fire(kind, HIGH, LOW);
+    ok(
+      kind + ': upstairs -> downstairs cursor descends to lowerFloor + 0.5 and hits the downstairs enemy',
+      down.spawned && Math.abs(down.tz - (lowZ + 0.5)) < 1e-6 && down.minClear > 0.15 && down.dealt > 0,
+      down
+    );
+  }
+
+  // 40 tiles/s anti-tunnelling at a long 50 ms frame (2 tiles per frame).
+  for (const kind of ['arrow', 'bullet']) {
+    const r = fire(kind, LOW, HIGH, 0.05);
+    ok(
+      kind + ': 40 tiles/s shot still hits the upstairs enemy at dt = 50 ms (sub-stepped, no tunnelling)',
+      r.speed > 39 && r.dealt > 0,
+      r
+    );
+    const t = r.trail;
+    ok(
+      kind + ': tracer endpoints carry the projectile true 3D z (frame start pz -> current z, climbing upstairs)',
+      !!t && t.pz != null && t.z != null && Math.abs(t.pz - (lowZ + 0.55)) < 0.2 && t.z > t.pz,
+      t
+    );
+  }
+  // Thin wall: a shot at 40 tiles/s into a dungeon wall stops at the wall.
+  {
+    g.setCtrl(g.party.indexOf(knight));
+    knight.x = LOW;
+    knight.y = Y;
+    knight.z = g.groundZ(knight);
+    // find a wall tile adjacent to the lane's lower floor
+    let wall = null;
+    for (let d = 1; d < 14 && wall === null; d++)
+      if (solidT(g.map[Math.floor(Y + d) * MW + Math.floor(LOW)])) wall = Math.floor(Y + d);
+    let stopped = null;
+    if (wall !== null) {
+      ents = [];
+      projs.length = 0;
+      knight.eq.weapon = 'musket';
+      knight.hand = 'weapon';
+      knight.reloads = {};
+      knight.sta = 100;
+      cursorWorld();
+      const s = g.toScreenZ(LOW, wall + 0.5, g.elevAt(Math.floor(LOW), Math.floor(wall)));
+      g.setMouse(s.x, s.y);
+      const random = rnd;
+      rnd = () => 0.5;
+      startSwing(knight, 'down');
+      rnd = random;
+      let maxY = knight.y;
+      for (let i = 0; i < 40 && projs.length; i++) {
+        maxY = Math.max(maxY, projs[0].y);
+        g.update(0.05);
+      }
+      stopped = { wall, maxY: +maxY.toFixed(2), alive: projs.length };
+    }
+    ok(
+      'musket bullet at 40 tiles/s is stopped by a wall (no tunnelling at dt = 50 ms)',
+      !!stopped && stopped.alive === 0 && stopped.maxY <= stopped.wall + 0.01,
+      stopped
+    );
+  }
+
+  // Bow aim: all 4 screen quadrants + diagonals, across elevation differences.
+  {
+    g.setCtrl(g.party.indexOf(knight));
+    knight.eq.weapon = 'shortbow';
+    knight.hand = 'weapon';
+    const quads = [];
+    for (const [dx, dy] of [
+      [4, 0],
+      [-4, 0],
+      [0, 4],
+      [0, -4],
+      [3, 3],
+      [-3, -3],
+      [3, -3],
+      [-3, 3],
+    ]) {
+      for (const px of [LOW, HIGH]) {
+        knight.vx = knight.vy = 0;
+        knight.x = px;
+        knight.y = Y;
+        knight.z = g.groundZ(knight);
+        const tx = px + dx * 0.6,
+          ty = Y + dy * 0.6;
+        cursorWorld();
+        const s = g.toScreenZ(tx, ty, g.elevAt(Math.floor(tx), Math.floor(ty)));
+        g.setMouse(s.x, s.y);
+        knight.bowDrawing = true;
+        knight.bowDraw = 1.0;
+        g.update(1 / 60);
+        knight.x = px;
+        knight.y = Y;
+        const c = cursorWorld();
+        const want = Math.atan2(c.y - knight.y, c.x - knight.x);
+        // screen direction from the archer to the cursor vs the drawn aim direction
+        const a = g.toScreenZ(knight.x, knight.y, knight.z + 0.55);
+        const b = g.toScreenZ(c.x, c.y, c.z + 0.5);
+        const f = g.toScreenZ(knight.x + Math.cos(knight.face), knight.y + Math.sin(knight.face), knight.z + 0.55);
+        const f0 = g.toScreenZ(knight.x, knight.y, knight.z + 0.55);
+        const scrErr = (Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(f.y - f0.y, f.x - f0.x)) * (180 / Math.PI);
+        quads.push({
+          dx,
+          dy,
+          px,
+          errDeg: +(Math.atan2(Math.sin(knight.face - want), Math.cos(knight.face - want)) * (180 / Math.PI)).toFixed(
+            2
+          ),
+          scrErrDeg:
+            +Math.atan2(Math.sin((scrErr * Math.PI) / 180), Math.cos((scrErr * Math.PI) / 180)) * (180 / Math.PI),
+        });
+        knight.bowDrawing = false;
+        knight.bowDraw = null;
+      }
+    }
+    ok(
+      'bow aim faces the height-aware cursor point in all 4 screen quadrants + diagonals, downstairs and upstairs',
+      quads.length === 16 && quads.every(q => Math.abs(q.errDeg) < 0.5),
+      quads
+    );
+  }
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -1096,6 +1880,8 @@ const SUITES = [
   ['Bow M&B draw x over-hold x 0.5x sta', suiteBowOverhaul],
   ['Vertical dungeon x stairs x arch', suiteVerticalDungeon],
   ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
+  ['Musketeer aim x bayonet x AI', suiteMusketeerBayonet],
+  ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
 ];
 
 (async () => {

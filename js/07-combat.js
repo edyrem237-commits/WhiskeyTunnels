@@ -15,6 +15,16 @@ function velocity(m) {
 
 // Aim in screen space: the projected barrel, cone and bullets share a shoulder-height origin.
 const MUSKET_Z = 18;
+/**
+ * World aim angle from member m to the height-aware cursor point (pickWorld), so aiming at an upstairs or
+ * downstairs floor points at the tile actually under the cursor instead of its flat z = 0 projection.
+ */
+function cursorAimAngle(m) {
+  const c = cursorWorld();
+  const dx = c.x - m.x,
+    dy = c.y - m.y;
+  return Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : m.face;
+}
 function screenBearing(face) {
   const x = Math.cos(face),
     y = Math.sin(face);
@@ -26,12 +36,108 @@ function worldBearing(angle) {
   return Math.atan2(y - x, y + x);
 }
 function musketFacing(m) {
-  const dx = mouse.sx - VW / 2,
-    dy = mouse.sy - VH / 2 + MUSKET_Z;
-  return dx || dy ? worldBearing(Math.atan2(dy, dx)) : m.face;
+  return cursorAimAngle(m);
 }
-// Half-angle: a 40 degree cone settles to 10 degrees over 1.2 seconds.
-const musketSpread = m => ((20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) / 180;
+
+// ---------- musket bayonet: fix / remove (1.0s each), bayonet thrust, reload pause ----------
+// Placeholder tuning; the designer can move these into data later.
+const BAYONET = {
+  fixTime: 1.0, // seconds to fix the bayonet
+  removeTime: 1.0, // seconds to remove it
+  meleeTime: 0.45, // thrust animation length (reload is paused for this long)
+  meleeCd: 0.7, // seconds between thrusts
+  damage: 0.6, // fraction of the musket's damage per thrust
+  reachBonus: 0.6, // extra reach from the blade past the muzzle
+  staCost: 8,
+  aimRaise: 0.16, // seconds for the ready -> aimed pose blend to cover most of the way
+  closeIn: 3.0, // AI: an enemy this close (tiles) counts as close
+  closeOut: 4.5, // AI: ...and stays close until every enemy is beyond this (hysteresis)
+};
+const holdingMusket = m => !!m && m.team === 'party' && weapon(m).shape === 'musket';
+/** 0..1 progress through the current fix/remove animation. */
+function bayonetProgress(m) {
+  if (!m.bayonetAction) return m.bayonetFixed ? 1 : 0;
+  const dur = m.bayonetAction === 'fixing' ? BAYONET.fixTime : BAYONET.removeTime;
+  const done = clamp(1 - (m.bayonetTimer || 0) / dur, 0, 1);
+  return m.bayonetAction === 'fixing' ? done : 1 - done;
+}
+/** How far the bayonet is seated on the muzzle (0 = off, 1 = fixed), for drawing. */
+const bayonetSeat = m => (holdingMusket(m) ? bayonetProgress(m) : 0);
+/** Start fixing (if off) or removing (if fixed) the bayonet. Returns true when an animation started. */
+function toggleBayonet(m) {
+  if (!holdingMusket(m) || m.bayonetAction || m.stunT > 0) return false;
+  m.bayonetAction = m.bayonetFixed ? 'removing' : 'fixing';
+  m.bayonetTimer = m.bayonetFixed ? BAYONET.removeTime : BAYONET.fixTime;
+  m.aimTime = null;
+  if (m === ctrl) sfx('draw_weapon', m);
+  return true;
+}
+function startBayonetFix(m) {
+  return !m.bayonetFixed && !m.bayonetAction && toggleBayonet(m);
+}
+function startBayonetRemove(m) {
+  return !!m.bayonetFixed && !m.bayonetAction && toggleBayonet(m);
+}
+/** Bayonet thrust: a forward melee lunge along the facing. */
+function bayonetThrust(m) {
+  if (m.bayonetMeleeT > 0 || m.bayonetCd > 0 || m.stunT > 0) return false;
+  const w = weapon(m);
+  if (!useSta(m, BAYONET.staCost)) {
+    if (m === ctrl) {
+      say(m, 'Winded', '#8c8578');
+      sfx('winded');
+    }
+    return false;
+  }
+  const reach = (w.reach || 1.65) + BAYONET.reachBonus;
+  m.bayonetMeleeT = BAYONET.meleeTime;
+  m.bayonetMeleeDur = BAYONET.meleeTime;
+  m.bayonetCd = BAYONET.meleeCd;
+  m.atk = {
+    dir: 'thrust',
+    t: 0,
+    wind: 0.1,
+    strike: 0.12,
+    rec: BAYONET.meleeTime - 0.22,
+    dmg: w.damage * BAYONET.damage * (1 + (m.mul ? m.mul.damage || 0 : 0)),
+    reach,
+    face: m.face,
+    hit: new Set(),
+    hold: false,
+    wid: null,
+    shape: 'sword',
+    col: '#cfd6de',
+    bayonet: true,
+  };
+  moveBody(m, Math.cos(m.face) * 0.12, Math.sin(m.face) * 0.12);
+  return true;
+}
+const bayonetMeleeActive = m => (m.bayonetMeleeT || 0) > 0;
+/** Musket shot spread: hip fire (LMB without RMB) is wide; shouldering the musket (RMB) narrows it over 1.2s. */
+const musketSpread = m =>
+  m.aimTime === null
+    ? (MUSKET_HIP_SPREAD_DEG * Math.PI) / 180
+    : ((20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) / 180;
+const MUSKET_HIP_SPREAD_DEG = 20;
+function updateBayonet(m, dt, musket) {
+  m.bayonetCd = Math.max(0, (m.bayonetCd || 0) - dt);
+  if (m.bayonetMeleeT > 0) m.bayonetMeleeT = Math.max(0, m.bayonetMeleeT - dt);
+  if (m.bayonetAction) {
+    if (!musket) {
+      // Switching away from the musket cancels an unfinished fix / removal
+      m.bayonetAction = null;
+      m.bayonetTimer = 0;
+    } else {
+      m.bayonetTimer -= dt;
+      if (m.bayonetTimer <= 1e-9) {
+        m.bayonetFixed = m.bayonetAction === 'fixing';
+        if (m === ctrl) say(m, m.bayonetFixed ? 'Bayonet fixed' : 'Bayonet removed', '#f3c76a', 0.7);
+        m.bayonetAction = null;
+        m.bayonetTimer = 0;
+      }
+    }
+  }
+}
 // Mount & Blade bow draw curve: tightens to sweet spot (0.55s–1.8s), then arm fatigue/sway degrades accuracy.
 const BOW_DRAW = {
   fullDraw: 0.55,
@@ -41,6 +147,7 @@ const BOW_DRAW = {
   sweetSpreadDeg: 1.8,
   maxSpreadDeg: 18,
   maxSwayDeg: 8,
+  minSpeedFrac: 0.7, // partial draws launch slower; scales linearly with draw power up to full draw
 };
 function bowDrawMetrics(t) {
   const dt = Math.max(0, t || 0);
@@ -79,8 +186,12 @@ function updateWeapons(m, dt) {
   const shape = weapon(m).shape;
   const musket = shape === 'musket';
   const bow = shape === 'bow';
+  if (m.team === 'party') updateBayonet(m, dt, musket);
+  // Bayonet melee animation time stops the musket reload; it resumes when the thrust finishes.
+  const reloadPaused = musket && bayonetMeleeActive(m);
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
+    if (reloadPaused && IT[id] && IT[id].shape === 'musket') continue;
     m.reloads[id] -= dt;
     if (m.reloads[id] < 1e-8) delete m.reloads[id];
   }
@@ -98,8 +209,15 @@ function updateWeapons(m, dt) {
     aiming ||
     burst;
   if (m.aimTime !== null) {
-    if (!musket || blocked) m.aimTime = null;
+    if (!musket || blocked || m.bayonetFixed || m.bayonetAction) m.aimTime = null;
     else m.aimTime += dt;
+  }
+  if (m.team === 'party') {
+    // Pose blend: low ready (0) -> shouldered aim (1) while RMB is held
+    const want = musket && m.aimTime !== null ? 1 : 0;
+    const k = 1 - Math.exp(-dt / (BAYONET.aimRaise * 0.5));
+    m.aimBlend = (m.aimBlend || 0) + (want - (m.aimBlend || 0)) * k;
+    if (Math.abs(want - m.aimBlend) < 0.005) m.aimBlend = want;
   }
   if (m.bowDrawing) {
     if (!bow || blocked) {
@@ -129,6 +247,11 @@ function startSwing(m, dir) {
     v = velocity(m);
   const wid = swingWeaponId(m),
     w = IT[wid] || UN;
+  if (m.team === 'party' && w.shape === 'musket' && (m.bayonetFixed || m.bayonetAction)) {
+    // Bayonet fixed: LMB thrusts with the bayonet; shooting is off (also while fixing / removing)
+    if (m.bayonetFixed && !m.bayonetAction) bayonetThrust(m);
+    return;
+  }
   if (m.reloads[wid] > 0) return;
   if (!useSta(m, w.staminaCost)) {
     if (m === ctrl) {
@@ -183,18 +306,25 @@ function startSwing(m, dir) {
       m.kx += rx * 5.2;
       m.ky += ry * 5.2;
     }
+    const tl = Math.min(w.range * 0.45, bow ? 3.2 : 4.5);
     fx.push({
       kind: 'tracer',
       x0: m.x,
       y0: m.y,
-      x1: m.x + Math.cos(angle) * Math.min(w.range * 0.45, bow ? 3.2 : 4.5),
-      y1: m.y + Math.sin(angle) * Math.min(w.range * 0.45, bow ? 3.2 : 4.5),
+      x1: m.x + Math.cos(angle) * tl,
+      y1: m.y + Math.sin(angle) * tl,
+      z0: (m.z || 0) + PROJECTILE_LAUNCH_Z,
+      z1: (m.z || 0) + PROJECTILE_LAUNCH_Z,
       c: bow ? '#e9e4d4' : '#fff0a8',
       t: bow ? 0.16 : 0.12,
       dur: bow ? 0.16 : 0.12,
       w: bow ? 2 : 3,
     });
-    projs.push({
+    const shotSpeed =
+      w.projectileSpeed * (bowMetrics ? BOW_DRAW.minSpeedFrac + (1 - BOW_DRAW.minSpeedFrac) * bowMetrics.power : 1);
+    const cw = cursorWorld();
+    const aim = aimProjectile3D(m, cw.x, cw.y, shotSpeed, { floorZ: cw.z, angle });
+    const shot = {
       team: 'party',
       src: m,
       x: m.x,
@@ -202,15 +332,24 @@ function startSwing(m, dir) {
       px: m.x,
       py: m.y,
       kind: bow ? 'arrow' : 'bullet',
-      vx: Math.cos(angle) * w.projectileSpeed * (bowMetrics ? 0.75 + 0.25 * bowMetrics.power : 1),
-      vy: Math.sin(angle) * w.projectileSpeed * (bowMetrics ? 0.75 + 0.25 * bowMetrics.power : 1),
+      vx: Math.cos(angle) * shotSpeed,
+      vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
-      life: w.range / w.projectileSpeed,
+      life: w.range / shotSpeed,
       dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
       // Projectile collision counts extra targets beyond the first hit.
       pierce: w.maxTargets - 1,
       hits: new Set(),
-    });
+    };
+    applyAim3D(shot, aim);
+    if (m.ai && m.team === 'party') {
+      // AI shooters aim along their own facing; use the floor along that line instead of the player's cursor.
+      applyAim3D(
+        shot,
+        aimProjectile3D(m, m.x + Math.cos(angle) * w.range, m.y + Math.sin(angle) * w.range, shotSpeed, { angle })
+      );
+    }
+    projs.push(shot);
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;

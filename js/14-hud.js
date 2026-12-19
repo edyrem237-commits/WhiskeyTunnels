@@ -338,6 +338,87 @@ function hud() {
   }
 }
 
+// Rough-UI musket status: bayonet badge, fix/remove progress, and a hip-fire / aimed tag by the cursor.
+function drawBayonetHud() {
+  if (!ctrl || state !== 'play') return;
+  // Progress bars above every party musketeer that is fixing / removing the bayonet
+  for (const m of party) {
+    if (m.hp <= 0 || !m.bayonetAction || !holdingMusket(m)) continue;
+    const s = toScreen(m.x, m.y),
+      y = s.y - 78,
+      w = 84,
+      h = 8;
+    const done = m.bayonetAction === 'fixing' ? bayonetProgress(m) : 1 - bayonetProgress(m);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(s.x - w / 2 - 3, y - 19, w + 6, h + 22);
+    ctx.fillStyle = '#141311';
+    ctx.fillRect(s.x - w / 2, y - 16, w, h + 16);
+    ctx.fillStyle = '#f3c76a';
+    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(m.bayonetAction === 'fixing' ? 'FIXING BAYONET' : 'REMOVING BAYONET', s.x, y - 5);
+    ctx.fillStyle = '#3a3631';
+    ctx.fillRect(s.x - w / 2 + 3, y, w - 6, h - 2);
+    ctx.fillStyle = '#e9e4d4';
+    ctx.fillRect(s.x - w / 2 + 3, y, Math.round((w - 6) * done), h - 2);
+  }
+  if (!holdingMusket(ctrl)) return;
+  const key = keyName(KB.bayonet);
+  let text, col;
+  if (ctrl.bayonetAction) {
+    const done = ctrl.bayonetAction === 'fixing' ? bayonetProgress(ctrl) : 1 - bayonetProgress(ctrl);
+    text = (ctrl.bayonetAction === 'fixing' ? 'FIXING BAYONET ' : 'REMOVING BAYONET ') + Math.round(done * 100) + '%';
+    col = '#f3c76a';
+  } else if (ctrl.bayonetFixed) {
+    text = '[' + key + '] BAYONET: FIXED  ·  LMB THRUST  ·  NO SHOOTING';
+    col = '#e9e4d4';
+  } else {
+    text = '[' + key + '] BAYONET: READY (OFF)  ·  ' + (ctrl.aimTime !== null ? 'AIMING' : 'LOW READY');
+    col = ctrl.aimTime !== null ? '#f3c76a' : '#b8b0a0';
+  }
+  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.textAlign = 'left';
+  const w = Math.ceil(ctx.measureText(text).width) + 18,
+    x = 16,
+    y = VH - 96;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(x + 3, y + 3, w, 24);
+  ctx.fillStyle = '#141311';
+  ctx.fillRect(x, y, w, 24);
+  ctx.strokeStyle = ctrl.bayonetFixed ? '#e9e4d4' : '#4a453e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, w, 24);
+  ctx.lineWidth = 1;
+  ctx.fillStyle = col;
+  ctx.fillText(text, x + 9, y + 16);
+  // Cursor reticle: wide box for hip fire, tight cross while aiming, bayonet mark when fixed
+  const cx = mouse.sx,
+    cy = mouse.sy;
+  ctx.strokeStyle = ctrl.aimTime !== null ? '#f3c76a' : '#b8b0a0';
+  ctx.lineWidth = 2;
+  if (ctrl.bayonetFixed || ctrl.bayonetAction) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, cy + 7);
+    ctx.lineTo(cx + 7, cy - 7);
+    ctx.stroke();
+  } else if (ctrl.aimTime !== null) {
+    const g = 3,
+      l = 9;
+    ctx.beginPath();
+    ctx.moveTo(cx - g - l, cy);
+    ctx.lineTo(cx - g, cy);
+    ctx.moveTo(cx + g, cy);
+    ctx.lineTo(cx + g + l, cy);
+    ctx.moveTo(cx, cy - g - l);
+    ctx.lineTo(cx, cy - g);
+    ctx.moveTo(cx, cy + g);
+    ctx.lineTo(cx, cy + g + l);
+    ctx.stroke();
+  } else {
+    ctx.strokeRect(cx - 11, cy - 11, 22, 22);
+  }
+  ctx.lineWidth = 1;
+}
 // ---------- dev-test gym: bay labels and the top-centre Dev Bays jump bar (?stage=devtest only) ----------
 // Rough UI: hard edges, flat colours, chunky borders. No rounded corners, no gradients, no purple.
 let devBarRects = [];
