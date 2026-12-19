@@ -1631,14 +1631,21 @@ async function suiteElevationProjectiles() {
   g.depth = 1;
   g.buildDungeon();
   const MW = g.MW;
-  // Authored floor 1: clear stair lane along y = 10 (x 25..28 steps 0.5 -> 2, flat floors on both sides).
+  // Large room-based floor 1: clear hallway stair lane along y = 10 (x 29..30 steps 0 -> 1, flat floors on both sides).
   const Y = 10.5,
     LOW = 22.5,
     HIGH = 31.5;
+  const lowZ = g.elevAt(Math.floor(LOW), 10),
+    highZ = g.elevAt(Math.floor(HIGH), 10);
   const mage = g.party.find(p => p.cid === 'mage');
   const knight = g.party.find(p => p.cid === 'knight');
   const laneClear = [24, 25, 26, 27, 28, 29].every(x => !(prefabSolidCells && prefabSolidCells[10 * MW + x]));
   ok('dungeon stair lane y=10 has no pillars blocking shots', laneClear, laneClear);
+  ok(
+    'stair lane lower floor (x 22) and upper floor (x 31) differ in elevation with stairs between',
+    highZ > lowZ && [29, 30].some(x => g.dungeonStairs.has(10 * MW + x)),
+    { lowZ, highZ }
+  );
   const speeds = Object.values(window.WT_DEFAULTS.items)
     .filter(it => it && (it.shape === 'bow' || it.shape === 'musket'))
     .map(it => [it.shape, it.projectileSpeed]);
@@ -1732,13 +1739,17 @@ async function suiteElevationProjectiles() {
     ok(
       kind +
         ': downstairs -> upstairs cursor climbs to upperFloor + 0.5, clears the stairs and hits the upstairs enemy',
-      up.spawned && Math.abs(up.tz - 2.5) < 1e-6 && up.maxZ >= 2.4 && up.minClear > 0.15 && up.dealt > 0,
+      up.spawned &&
+        Math.abs(up.tz - (highZ + 0.5)) < 1e-6 &&
+        up.maxZ >= up.tz - 0.15 &&
+        up.minClear > 0.15 &&
+        up.dealt > 0,
       up
     );
     const down = fire(kind, HIGH, LOW);
     ok(
       kind + ': upstairs -> downstairs cursor descends to lowerFloor + 0.5 and hits the downstairs enemy',
-      down.spawned && Math.abs(down.tz - 1.0) < 1e-6 && down.minClear > 0.15 && down.dealt > 0,
+      down.spawned && Math.abs(down.tz - (lowZ + 0.5)) < 1e-6 && down.minClear > 0.15 && down.dealt > 0,
       down
     );
   }
@@ -1754,7 +1765,7 @@ async function suiteElevationProjectiles() {
     const t = r.trail;
     ok(
       kind + ': tracer endpoints carry the projectile true 3D z (frame start pz -> current z, climbing upstairs)',
-      !!t && t.pz != null && t.z != null && Math.abs(t.pz - 1.05) < 0.2 && t.z > t.pz,
+      !!t && t.pz != null && t.z != null && Math.abs(t.pz - (lowZ + 0.55)) < 0.2 && t.z > t.pz,
       t
     );
   }
@@ -1766,7 +1777,7 @@ async function suiteElevationProjectiles() {
     knight.z = g.groundZ(knight);
     // find a wall tile adjacent to the lane's lower floor
     let wall = null;
-    for (let d = 1; d < 8 && wall === null; d++)
+    for (let d = 1; d < 14 && wall === null; d++)
       if (solidT(g.map[Math.floor(Y + d) * MW + Math.floor(LOW)])) wall = Math.floor(Y + d);
     let stopped = null;
     if (wall !== null) {
