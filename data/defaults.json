@@ -1321,7 +1321,7 @@
       "shape": "musket",
       "weaponClass": "ranger",
       "tier": 6,
-      "damage": 50,
+      "damage": 100,
       "speed": 1,
       "reach": 1.65,
       "staminaCost": 10,
