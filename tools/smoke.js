@@ -1297,7 +1297,7 @@ const sim = (page, n) =>
     const items = window.WT_DEFAULTS.items;
     const byClass = {};
     for (const it of Object.values(items)) {
-      if (it.type === 'weapon' && it.weaponClass !== 'sidearm') {
+      if (it.type === 'weapon' && it.weaponClass !== 'sidearm' && it.weaponClass !== 'relic') {
         byClass[it.weaponClass] = (byClass[it.weaponClass] || 0) + 1;
       }
     }
@@ -2127,10 +2127,12 @@ const sim = (page, n) =>
   await sPage.click('#play');
   await sPage.click('#modes button[data-mode="story"]');
   check(
-    (await sPage.locator('#slots .slot').count()) === 1 && !(await sPage.locator('#sizes').isVisible()),
-    'Dungeons shows one character card and no party size'
+    (await sPage.locator('#slots .slot').count()) === 1 &&
+      !(await sPage.locator('#sizes').isVisible()) &&
+      !(await sPage.locator('#slots select[name=class]').isVisible()) &&
+      !(await sPage.locator('#slots select[name=subclass]').isVisible()),
+    'Dungeons shows one character card with no party size, class or subclass'
   );
-  await sPage.locator('#slots select[name=class]').selectOption('mage');
   await sPage.fill('#slots input[name=name]', 'Smoke');
   await sPage.click('#go');
   await sPage.waitForFunction(() => window.__game.state === 'play');
@@ -2155,14 +2157,14 @@ const sim = (page, n) =>
       st1.names[1] === 'Venor' &&
       st1.venorLv === 10 &&
       st1.venorGun === 'musket' &&
-      st1.kit.join() === 'tome,dagger,,,0' &&
-      st1.spells.join() === 'firebolt' &&
+      st1.kit.join() === 'dagger,,,,0' &&
+      st1.spells.join() === '' &&
       st1.fountain === 1 &&
       st1.houses >= 8 &&
       st1.stalls >= 3 &&
       st1.fence > 100 &&
       st1.gate,
-    'story start: level 1 mage (tome + dagger + firebolt only), level 10 Venor, village with fountain/houses/market/fence/gate ' +
+    'story start: classless level 1 (dagger only, no spells), level 10 Venor, village with fountain/houses/market/fence/gate ' +
       JSON.stringify(st1)
   );
   const st2 = await sPage.evaluate(() => {
@@ -2182,14 +2184,44 @@ const sim = (page, n) =>
     const visits = story.visits;
     while (dialogue) dialogueKey(' ');
     const types = ents.map(e => e.type);
+    const rooms = story.choiceRooms ? story.choiceRooms.length : 0;
+    const peds = (story.pedestals || []).map(p => p.def.id).join();
+    // walk into the north room: the other two hallways close
+    const north = story.choiceRooms[1];
+    ctrl.x = north.cx + 0.5;
+    ctrl.y = north.y + north.h - 2.5;
+    g.update(1 / 60);
+    const sealed = story.sealed && story.chosenRoom === 1;
+    const westSealed = story.seals[0].every(([x, y]) => map[y * MW + x] === 7);
+    const northOpen = story.seals[1].every(([x, y]) => map[y * MW + x] === 3);
+    const left = ents.filter(e => e.room !== 2).length;
+    // take the pedestal: the player becomes that class at the same level
+    const p = story.pedestals[1];
+    ctrl.x = p.x;
+    ctrl.y = p.y + 1;
+    const level = ctrl.level;
+    const asked = storyInteract() && dialogue && dialogue.kind;
+    dialogueKey(KB.interact);
     return {
       prompt,
       frozen,
       talk,
       visits,
       depth,
+      rooms,
+      peds,
       goblins: types.filter(t => t === 'goblin').length,
       trolls: types.filter(t => t === 'troll').length,
+      sealed,
+      westSealed,
+      northOpen,
+      left,
+      asked,
+      cid: ctrl.cid,
+      weapon: ctrl.eq.weapon,
+      secondary: ctrl.eq.secondary,
+      sameLevel: ctrl.level === level && party[0] === ctrl,
+      taken: p.taken,
       chest: !!(story.mainChest && story.mainChest.main && story.mainChest.inv.length),
       hatch: Array.from(map).includes(5),
     };
@@ -2200,11 +2232,23 @@ const sim = (page, n) =>
       st2.talk === 'talk' &&
       st2.visits === 1 &&
       st2.depth === 1 &&
+      st2.rooms === 3 &&
+      st2.peds === 'staff,bow,sword' &&
       st2.goblins >= 6 &&
-      st2.trolls === 1 &&
+      st2.trolls === 3 &&
+      st2.sealed &&
+      st2.westSealed &&
+      st2.northOpen &&
+      st2.left === 0 &&
+      st2.asked === 'choice' &&
+      st2.cid === 'ranger' &&
+      st2.weapon === 'shortbow' &&
+      st2.secondary === 'dagger' &&
+      st2.sameLevel &&
+      st2.taken &&
       st2.chest &&
       !st2.hatch,
-    'gate prompt freezes time, Yes counts visit 1, plays the Venor dialogue, and builds the goblin dungeon with troll + main chest ' +
+    'gate prompt freezes time, Yes counts visit 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
       JSON.stringify(st2)
   );
   const st3 = await sPage.evaluate(() => {

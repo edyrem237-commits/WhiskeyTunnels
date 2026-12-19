@@ -6,10 +6,13 @@ const STORY = WT_STORY_DEFAULT || {};
 let story = null;
 /** The open dialogue or prompt (time is frozen while it is open), or null. */
 let dialogue = null;
+// No class is chosen at creation: you start classless (startKit.startClass only supplies base stats)
+// and take your class from a pedestal on the first dungeon visit.
+const STORY_BASE_CLASS = CL[(STORY.startKit || {}).startClass] ? STORY.startKit.startClass : 'knight';
 const storyPlayerSlot = {
-  cid: 'knight',
-  subclass: 'knight',
-  school: CL.knight ? CL.knight.form || 'defense' : 'defense',
+  cid: STORY_BASE_CLASS,
+  subclass: STORY_BASE_CLASS,
+  school: CL[STORY_BASE_CLASS].form || 'defense',
   gender: 'Unspecified',
   hair: null,
   hairColor: null,
@@ -17,6 +20,24 @@ const storyPlayerSlot = {
 };
 
 // ---------- start ----------
+/** Classless start: only the dagger in hand, no magic of any kind. */
+function applyClasslessKit(m) {
+  const sec = (STORY.startKit || {}).secondary || 'dagger';
+  m.inv = [];
+  m.eq = { weapon: IT[sec] ? sec : null, secondary: null, offhand: null, body: null };
+  m.hand = 'weapon';
+  m.slots = m.slots.map(() => null);
+  m.mem = [];
+  m.spell = null;
+  m.c.spells = false;
+  m.c.glyphs = false;
+  m.c.clerical = false;
+  m.c.mana = 0;
+  m.c.ink = 0;
+  m.mana = 0;
+  m.ink = 0;
+  m.classless = true;
+}
 /** Strip a fresh member down to the level 1 story kit: main weapon, a dagger, and the most basic spell. */
 function applyStoryStartKit(m) {
   const kit = STORY.startKit || {};
@@ -66,6 +87,7 @@ function makeCompanion(id) {
   const lv = clamp(def.level || 1, 1, LV.maxLevel);
   m.level = lv;
   m.points = (lv - 1) * LV.pointsPerLevel;
+  applyLevelGrowth(m, lv - 1);
   autoSpendPoints(m);
   m.hp = m.maxhp;
   m.sta = maxSta(m);
@@ -77,8 +99,8 @@ function startStory() {
   mode = 'dungeon';
   const slot = storyPlayerSlot;
   const me = makeMember(slot, false);
-  applyStoryStartKit(me);
-  me.name = (slot.name || '').trim() || CL[slot.cid].name;
+  applyClasslessKit(me);
+  me.name = (slot.name || '').trim() || 'You';
   me.storyId = 'player';
   party = [me];
   for (const id of Object.keys(STORY.companions || {})) {
@@ -621,7 +643,9 @@ function buildStoryFloor() {
     buildVillage(burned);
     banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : '#f3c76a');
   } else {
-    buildStoryDungeon();
+    const first = (STORY.dungeon || {}).firstVisit;
+    if (story.visits === 1 && first && first.layout === 'pedestal_rooms') buildPedestalDungeon();
+    else buildStoryDungeon();
     banner('DUNGEON · VISIT ' + story.visits, '#f3c76a');
   }
   if (ctrl) computeVis(); // a dialogue can freeze the first frame, so light the floor now
@@ -657,6 +681,10 @@ function updateStory(dt) {
       }
     }
   }
+  if (depth > 0 && story.choiceRooms && !story.sealed) {
+    const k = story.choiceRooms.findIndex(r => roomHas(r, ctrl.x, ctrl.y));
+    if (k >= 0) sealChoiceRooms(k);
+  }
   if (depth > 0) {
     const c = story.mainChest;
     if (c && openProp === c) story.mainChestOpened = true;
@@ -676,6 +704,7 @@ function updateStory(dt) {
 }
 // The exit block is deliberately non-diegetic: a flat, glowing UI-colored cube that spins in place.
 function drawStoryWorld() {
+  if (story && depth > 0) drawPedestals();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -718,9 +747,274 @@ function drawStoryWorld() {
 /** The story start kit for the character card: [[item id, count], ...]. */
 function storyKitList(slot) {
   const m = makeMember(slot, false);
-  applyStoryStartKit(m);
+  applyClasslessKit(m);
   const out = [];
   for (const id of [m.eq.weapon, m.eq.secondary, m.eq.offhand, m.eq.body]) if (id) out.push([id, 1]);
   for (const e of m.inv) out.push([e.id, 1]);
   return out;
+}
+
+// ---------- first visit: three rooms, three pedestals ----------
+// A hub (spawn) with three hallways: west, north and east. Each room holds one pedestal, goblins, the troll and
+// a main chest. Stepping into a room walls off the other two hallways, so the pedestal there decides your class.
+function buildPedestalDungeon() {
+  const W = 72,
+    H = 58;
+  newMap(W, H, 1);
+  const carve = (x0, y0, w, h) => {
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) map[y * W + x] = 3;
+  };
+  const mk = (x, y, w, h, pal) => ({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), pal });
+  const hub = mk(29, 42, 14, 12, 0);
+  hub.role = 'spawn';
+  const rooms = [mk(3, 20, 17, 14, 2), mk(28, 3, 16, 15, 3), mk(52, 20, 17, 14, 1)];
+  rooms[0].dir = 'west';
+  rooms[1].dir = 'north';
+  rooms[2].dir = 'east';
+  for (const r of [hub].concat(rooms)) carve(r.x, r.y, r.w, r.h);
+  // hallways, 3 tiles wide; seals sit on the first tiles past the hub wall
+  const seals = [[], [], []];
+  // west: out of the hub's left side, then north into the west room's floor
+  carve(10, 46, hub.x - 10, 3);
+  carve(10, rooms[0].y + rooms[0].h, 3, 46 - (rooms[0].y + rooms[0].h));
+  for (let y = 46; y < 49; y++) for (let x = hub.x - 2; x < hub.x; x++) seals[0].push([x, y]);
+  // north: straight up from the hub's top side
+  carve(35, rooms[1].y + rooms[1].h, 3, hub.y - (rooms[1].y + rooms[1].h));
+  for (let y = hub.y - 2; y < hub.y; y++) for (let x = 35; x < 38; x++) seals[1].push([x, y]);
+  // east: mirror of west
+  carve(hub.x + hub.w, 46, 62 - (hub.x + hub.w), 3);
+  carve(59, rooms[2].y + rooms[2].h, 3, 46 - (rooms[2].y + rooms[2].h));
+  for (let y = 46; y < 49; y++) for (let x = hub.x + hub.w; x < hub.x + hub.w + 2; x++) seals[2].push([x, y]);
+  dungeonRooms = [hub].concat(rooms).map(r => ({ ...r }));
+  paintDungeonPalettes();
+  placeParty(hub.cx, hub.cy + 2);
+  const D = STORY.dungeon || {},
+    F = D.firstVisit || {};
+  const foe = EN[D.enemy] ? D.enemy : 'grunt',
+    bossType = EN[D.boss] ? D.boss : 'brute';
+  const defs = Array.isArray(STORY.pedestals) ? STORY.pedestals : [];
+  story.pedestals = [];
+  story.choiceRooms = rooms;
+  story.seals = seals;
+  story.sealed = false;
+  story.mainChest = null;
+  story.exitBlock = null;
+  story.exitArmed = true;
+  const [lo, hi] = Array.isArray(F.enemiesPerRoom) ? F.enemiesPerRoom : [2, 3];
+  rooms.forEach((r, i) => {
+    // the pedestal stands on the entrance side of the room, the treasure at the far side
+    const def = defs[i % Math.max(1, defs.length)];
+    const ex = r.dir === 'west' ? 11 : r.dir === 'east' ? 60 : 36;
+    const ey = r.y + r.h - 1;
+    const px = clamp(ex, r.x + 2, r.x + r.w - 3),
+      py = r.dir === 'north' ? r.y + r.h - 5 : r.y + r.h - 5;
+    if (def) {
+      addPrefabInstance('pedestal', px, py, 0);
+      story.pedestals.push({ x: px + 0.5, y: py + 0.5, def, taken: false, room: i, t: i });
+    }
+    const back = r.y + 2;
+    const ct = storyFloorTile(r, r.cx, back, 99, (x, y) => !!propAt(x, y) || Math.hypot(x - px, y - py) < 3) || [
+      r.cx,
+      back,
+    ];
+    const chest = addProp('chest', ct[0], ct[1]);
+    if (chest) {
+      chest.inv = [];
+      chest.main = true;
+      const pool = [];
+      for (const [id, n] of parseList(LT.table)) for (let k = 0; k < n; k++) pool.push(id);
+      for (let k = 0; k < (D.treasureRolls || 3) && pool.length; k++)
+        autoPlace(chest, pool[Math.floor(rnd() * pool.length)]);
+      if (!chest.inv.length && IT.health_potion) autoPlace(chest, 'health_potion');
+    }
+    r.chest = chest;
+    const spawn = (type, x, y) => {
+      spawnEnemy(type, x + 0.5, y + 0.5);
+      const e = ents[ents.length - 1];
+      e.z = 0;
+      e.room = i + 1;
+    };
+    const near = (x, y) => !!propAt(x, y) || Math.hypot(x - px, y - py) < 2.5 || Math.abs(y - ey) < 2;
+    if (F.boss !== false) {
+      const bt = storyFloorTile(r, r.cx, r.y + 4, 99, near);
+      if (bt) spawn(bossType, bt[0], bt[1]);
+    }
+    const n = ri(lo, hi);
+    for (let k = 0; k < n; k++) {
+      const t = storyFloorTile(r, ri(r.x + 2, r.x + r.w - 3), ri(r.y + 2, r.y + 7), 6, near);
+      if (t) spawn(foe, t[0], t[1]);
+    }
+  });
+  gate = null;
+}
+/** Wall off every hallway but the one into room k, and bring stray companions along. */
+function sealChoiceRooms(k) {
+  story.sealed = true;
+  story.chosenRoom = k;
+  story.seals.forEach((tiles, i) => {
+    if (i === k) return;
+    for (const [x, y] of tiles) {
+      map[y * MW + x] = 7;
+      if (rnd() < 0.5) emitFireFx(x + 0.5, y + 0.5, 1);
+    }
+  });
+  // enemies behind the new walls are gone for good
+  keepIf(ents, e => e.room === undefined || e.room === k + 1 || e.room === 0);
+  const r = story.choiceRooms[k];
+  story.mainChest = r.chest;
+  story.mainChestOpened = false;
+  story.bossRoom = r;
+  // anyone the walls cut off joins the player
+  const reach = new Uint8Array(MW * MH),
+    q = [Math.floor(ctrl.y) * MW + Math.floor(ctrl.x)];
+  reach[q[0]] = 1;
+  for (let h = 0; h < q.length; h++) {
+    const c = q[h],
+      cx = c % MW,
+      cy = (c / MW) | 0;
+    for (const [nx, ny] of [
+      [cx + 1, cy],
+      [cx - 1, cy],
+      [cx, cy + 1],
+      [cx, cy - 1],
+    ]) {
+      const ni = ny * MW + nx;
+      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || reach[ni] || solid(nx, ny)) continue;
+      reach[ni] = 1;
+      q.push(ni);
+    }
+  }
+  for (const m of party)
+    if (m !== ctrl && !reach[Math.floor(m.y) * MW + Math.floor(m.x)]) {
+      m.x = ctrl.x + 0.6;
+      m.y = ctrl.y + 0.6;
+      if (collides(m.x, m.y, m.r)) {
+        m.x = ctrl.x;
+        m.y = ctrl.y;
+      }
+      m.vx = m.vy = 0;
+    }
+  computeVis();
+  banner(String((STORY.prompts || {}).sealed || 'The other paths close').toUpperCase(), '#e14b4b');
+  sfx('tree_fall');
+}
+function nearPedestal(m) {
+  if (!story || !story.pedestals || depth === 0) return null;
+  let best = null,
+    bd = 1.6;
+  for (const p of story.pedestals) {
+    if (p.taken) continue;
+    const d = Math.hypot(p.x - m.x, p.y - m.y);
+    if (d < bd) {
+      bd = d;
+      best = p;
+    }
+  }
+  return best;
+}
+/** F near a pedestal (only while classless): ask before taking it, since it decides the class. */
+function storyInteract() {
+  const p = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
+  if (!p) return false;
+  const P = STORY.prompts || {};
+  const cls = CL[p.def.class] ? CL[p.def.class].name : p.def.class;
+  const text = String(P.pedestal || 'Take the {item}?')
+    .replace('{item}', p.def.label || p.def.id)
+    .replace('{class}', cls);
+  openChoice(P.pedestalTitle || 'Pedestal', text, () => takePedestal(p));
+  return true;
+}
+/** Turn the classless player into the pedestal's class, keeping level, XP, name, look and position. */
+function takePedestal(p) {
+  const old = ctrl,
+    def = p.def;
+  if (!CL[def.class]) return;
+  const m = makeMember(
+    {
+      cid: def.class,
+      subclass: def.subclass || def.class,
+      school: old.form,
+      gender: old.gender,
+      hair: old.hair,
+      hairColor: old.hairColor,
+    },
+    false
+  );
+  for (const k of ['x', 'y', 'z', 'face', 'dir', 'level', 'xp', 'name', 'storyId']) m[k] = old[k];
+  m.points = (old.level - 1) * LV.pointsPerLevel;
+  applyLevelGrowth(m, old.level - 1);
+  applyStoryStartKit(m);
+  const items = (def.items || []).filter(id => IT[id]);
+  const weaponItem = items.find(id => IT[id].type === 'weapon');
+  if (weaponItem) m.eq.weapon = weaponItem;
+  for (const id of items) if (id !== weaponItem) autoPlace(m, id);
+  m.hp = Math.max(1, (old.hp / old.maxhp) * m.maxhp);
+  m.sta = maxSta(m);
+  m.mana = m.c.mana;
+  party[party.indexOf(old)] = m;
+  ctrl = m;
+  faceTarget = m.face;
+  p.taken = true;
+  banner(String(def.label || def.id).toUpperCase() + ' · ' + CL[def.class].name.toUpperCase(), def.glow || '#f3c76a');
+  fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.4, t: 0.6, c: def.glow || '#f3c76a' });
+  sfx('level_up');
+}
+// Pedestal items float above their pedestals as flat glowing placeholder shapes.
+function drawPedestals() {
+  if (!story.pedestals) return;
+  const near = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
+  for (const p of story.pedestals) {
+    if (p.taken || !seen[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
+    const bob = Math.sin(time * 2.4 + p.t) * 5;
+    const s = toScreen(p.x, p.y);
+    const cx = s.x,
+      cy = s.y - 62 * ZS + bob;
+    const glow = p.def.glow || '#f3c76a';
+    ctx.fillStyle = glow;
+    ctx.globalAlpha = 0.22 + 0.1 * Math.sin(time * 4 + p.t);
+    ctx.fillRect(cx - 22 * ZS, cy - 26 * ZS, 44 * ZS, 52 * ZS);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = Math.max(2, 4 * ZS);
+    const id = p.def.id;
+    if (id === 'staff') {
+      ctx.strokeStyle = '#7a5530';
+      ctx.beginPath();
+      ctx.moveTo(cx - 8 * ZS, cy + 22 * ZS);
+      ctx.lineTo(cx + 6 * ZS, cy - 18 * ZS);
+      ctx.stroke();
+      ctx.fillStyle = '#7fe3ff';
+      ctx.fillRect(cx + 1 * ZS, cy - 26 * ZS, 10 * ZS, 10 * ZS);
+      ctx.fillStyle = '#e9e4d4';
+      ctx.fillRect(cx + 9 * ZS, cy + 4 * ZS, 9 * ZS, 14 * ZS);
+    } else if (id === 'bow') {
+      ctx.strokeStyle = '#bf9259';
+      ctx.beginPath();
+      ctx.arc(cx - 6 * ZS, cy, 20 * ZS, -1.1, 1.1);
+      ctx.stroke();
+      ctx.strokeStyle = '#e9e4d4';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - 6 * ZS + Math.cos(-1.1) * 20 * ZS, cy + Math.sin(-1.1) * 20 * ZS);
+      ctx.lineTo(cx - 6 * ZS + Math.cos(1.1) * 20 * ZS, cy + Math.sin(1.1) * 20 * ZS);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = glow;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 22 * ZS);
+      ctx.lineTo(cx, cy - 24 * ZS);
+      ctx.stroke();
+      ctx.fillStyle = '#5e5850';
+      ctx.fillRect(cx - 10 * ZS, cy + 10 * ZS, 20 * ZS, 4 * ZS);
+    }
+    ctx.lineWidth = 1;
+    if (p === near)
+      label(
+        p.x,
+        p.y,
+        110 * ZS + bob,
+        keyName(KB.interact) + ': TAKE ' + String(p.def.label).toUpperCase(),
+        glow,
+        '#000'
+      );
+  }
 }

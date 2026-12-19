@@ -25,6 +25,12 @@ function hud() {
     bar(30, y + 32, 170, m.sta, maxSta(m), '#c9a43a', 'ST ' + Math.ceil(m.sta));
     bar(30, y + 46, 82, m.mana, m.c.mana, '#3a5fa8', 'MP');
     bar(118, y + 46, 82, m.ink, m.c.ink, '#3fa89a', 'INK');
+    // thin XP bar to the next level
+    const need = m.level >= LV.maxLevel ? 1 : xpNeed(m.level);
+    ctx.fillStyle = '#141311';
+    ctx.fillRect(30, y + 59, 170, 4);
+    ctx.fillStyle = '#e9e4d4';
+    ctx.fillRect(30, y + 59, Math.round(170 * clamp(m.level >= LV.maxLevel ? 1 : m.xp / need, 0, 1)), 4);
     y += 70;
   }
   ctx.font = 'bold 15px "Courier New",monospace';

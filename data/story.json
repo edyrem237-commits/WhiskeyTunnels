@@ -13,7 +13,8 @@
   },
   "startKit": {
     "secondary": "dagger",
-    "spells": 1
+    "spells": 1,
+    "startClass": "knight"
   },
   "village": {
     "seed": 1207,
@@ -24,13 +25,21 @@
     "boss": "troll",
     "enemiesPerRoom": [2, 3],
     "bossRoomEnemies": 4,
-    "treasureRolls": 3
+    "treasureRolls": 3,
+    "firstVisit": {
+      "layout": "pedestal_rooms",
+      "enemiesPerRoom": [2, 3],
+      "boss": true
+    }
   },
   "prompts": {
     "gateTitle": "Village gate",
     "gate": "Leave through the gate and explore the dungeon?",
     "exitTitle": "Dungeon cleared",
-    "exit": "Finish exploring this dungeon and return to the village?"
+    "exit": "Finish exploring this dungeon and return to the village?",
+    "pedestal": "Take the {item}? This choice is your class: {class}.",
+    "pedestalTitle": "Pedestal",
+    "sealed": "The other paths close"
   },
   "events": [
     {
@@ -38,10 +47,22 @@
       "on": "dungeonEnter",
       "visit": 1,
       "lines": [
-        { "speaker": "venor", "text": "[Placeholder] Venor, line 1: first dungeon visit. The designer writes this." },
-        { "speaker": "player", "text": "[Placeholder] Player reply, line 2." },
-        { "speaker": "venor", "text": "[Placeholder] Venor, line 3." },
-        { "speaker": "player", "text": "[Placeholder] Player reply, line 4." }
+        {
+          "speaker": "venor",
+          "text": "[Placeholder] Venor, line 1: first dungeon visit. The designer writes this."
+        },
+        {
+          "speaker": "player",
+          "text": "[Placeholder] Player reply, line 2."
+        },
+        {
+          "speaker": "venor",
+          "text": "[Placeholder] Venor, line 3."
+        },
+        {
+          "speaker": "player",
+          "text": "[Placeholder] Player reply, line 4."
+        }
       ]
     },
     {
@@ -53,11 +74,49 @@
           "speaker": "venor",
           "text": "[Placeholder] Venor, line 1: the village has burned. The designer writes this."
         },
-        { "speaker": "player", "text": "[Placeholder] Player reply, line 2." },
-        { "speaker": "venor", "text": "[Placeholder] Venor, line 3." },
-        { "speaker": "player", "text": "[Placeholder] Player reply, line 4." },
-        { "speaker": "venor", "text": "[Placeholder] Venor, line 5." }
+        {
+          "speaker": "player",
+          "text": "[Placeholder] Player reply, line 2."
+        },
+        {
+          "speaker": "venor",
+          "text": "[Placeholder] Venor, line 3."
+        },
+        {
+          "speaker": "player",
+          "text": "[Placeholder] Player reply, line 4."
+        },
+        {
+          "speaker": "venor",
+          "text": "[Placeholder] Venor, line 5."
+        }
       ]
+    }
+  ],
+  "pedestals": [
+    {
+      "id": "staff",
+      "label": "Magic staff + scroll",
+      "items": ["magic_staff", "spell_scroll"],
+      "class": "mage",
+      "subclass": "mage",
+      "glow": "#7fe3ff"
+    },
+    {
+      "id": "bow",
+      "label": "Bow",
+      "items": ["shortbow"],
+      "class": "ranger",
+      "subclass": "ranger",
+      "glow": "#f3c76a"
+    },
+    {
+      "id": "sword",
+      "label": "Glowing green sword",
+      "items": ["glowing_green_sword"],
+      "class": "knight",
+      "subclass": "knight",
+      "glow": "#7dff7d"
     }
   ]
 }

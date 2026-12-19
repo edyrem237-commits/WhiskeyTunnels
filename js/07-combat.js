@@ -518,10 +518,31 @@ function gainXp(n) {
       m.xp -= xpNeed(m.level);
       m.level++;
       m.points += LV.pointsPerLevel;
+      applyLevelGrowth(m, 1);
+      if (m === ctrl)
+        banner(
+          'LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')',
+          '#f3c76a'
+        );
       say(m, 'LEVEL ' + m.level, '#f3c76a', 1.6);
       sfx('level_up');
       fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
     }
+  }
+}
+/** Stat growth for `levels` level-ups (levels.hpPerLevel / staminaPerLevel / manaPerLevel), then refill if healOnLevelUp. */
+function applyLevelGrowth(m, levels) {
+  if (!(levels > 0)) return;
+  const hp = (LV.hpPerLevel || 0) * levels;
+  m.c.hp += hp;
+  m.maxhp += hp;
+  m.hp += hp;
+  m.c.stamina += (LV.staminaPerLevel || 0) * levels;
+  if (m.c.mana > 0) m.c.mana += (LV.manaPerLevel || 0) * levels;
+  if (LV.healOnLevelUp) {
+    m.hp = m.maxhp;
+    m.sta = maxSta(m);
+    m.mana = m.c.mana;
   }
 }
 function buySkill(m, sk) {
