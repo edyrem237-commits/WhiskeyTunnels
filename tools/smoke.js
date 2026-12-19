@@ -1163,20 +1163,33 @@ const sim = (page, n) =>
     } catch {
       helmetOk = false;
     }
-    // every style has in-game side and back views (the portrait draws the side view)
+    // every style is a 3D model (only the bald style may be empty)
     const missingViews = HAIR_IDS.filter(id => {
       const st = HAIR_STYLES[id];
-      return (
-        !Array.isArray(st.parts.side) ||
-        !Array.isArray(st.parts.back) ||
-        (st.behind && (!st.behind.side || !st.behind.back))
-      );
+      return !Array.isArray(st.parts) || (id !== 'm_bald' && !st.parts.length);
     });
+    // 3D depth test: hair hidden behind the body stays hidden, hair over the shoulders shows from the front
+    const opaque = (id, view, belowHead) => {
+      const im = hairImage(id, view, '#808080', 13.2, 10 * ZS, -6);
+      const d = im.cv.getContext('2d').getImageData(0, 0, im.cv.width, im.cv.height).data;
+      let n = 0;
+      for (let y = belowHead ? Math.ceil(im.oy) : 0; y < im.cv.height; y++)
+        for (let x = 0; x < im.cv.width; x++) if (d[(y * im.cv.width + x) * 4 + 3] > 0) n++;
+      return n;
+    };
+    const depth3d = {
+      longFront: opaque('f_long', 'se', true),
+      longBack: opaque('f_long', 'ne', true),
+      drapeFront: opaque('f_parted', 'se', true),
+      cropBelow: opaque('m_crop', 'se', true),
+      views: ['se', 'sw', 'ne', 'nw'].map(v => opaque('f_twintails', v, false)),
+    };
     return {
       male,
       female,
       total: HAIR_IDS.length,
       missingViews,
+      depth3d,
       errors,
       views: [...views].sort(),
       femaleCycle: [...seenF],
@@ -1202,8 +1215,16 @@ const sim = (page, n) =>
       hairReg.missingViews.length === 0 &&
       ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
       ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
-    'hairstyle registry has 15 male + 15 female placeholder styles, each with side and back views ' +
+    'hairstyle registry has 15 male + 15 female placeholder styles, each a 3D model ' +
       JSON.stringify([hairReg.male, hairReg.female, hairReg.missingViews])
+  );
+  check(
+    hairReg.depth3d.longBack > hairReg.depth3d.longFront * 2 &&
+      hairReg.depth3d.drapeFront > 40 &&
+      hairReg.depth3d.cropBelow === 0 &&
+      hairReg.depth3d.views.every(n => n > 100),
+    '3D hair is depth-tested: long hair hides behind the body, shoulder locks show from the front ' +
+      JSON.stringify(hairReg.depth3d)
   );
   check(
     hairReg.errors.length === 0 && hairReg.views.join() === 'ne,nw,se,sw' && hairReg.helmetOk,
@@ -1221,7 +1242,7 @@ const sim = (page, n) =>
   );
   check(
     hairReg.defaults.every(id => hairReg.male.includes(id) || hairReg.female.includes(id)) &&
-      hairReg.colors >= 6 &&
+      hairReg.colors >= 20 &&
       !hairReg.purple,
     'party defaults pick valid hairstyles and the hair palette has no purple ' + JSON.stringify(hairReg.defaults)
   );

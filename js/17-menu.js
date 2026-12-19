@@ -602,31 +602,19 @@ function drawPortrait(canvas, color, hairId, hairColorId) {
     pen.lineTo(cx, y + rise);
     pen.fill();
   }
-  const style = HAIR_STYLES[hairId];
   const col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
   const u = 33 * sc,
     headTop = 58 * sc;
-  // Shadow first
+  // Shadow, body and head isometric prisms
   block(176 * sc, 76 * sc, 6 * sc, '#494236');
-  // Intercardinal ('se') behind-body hair layer BEFORE the body prism (identical to drawEnt/drawHair)
-  if (style && style.behind && style.behind.side) {
-    const saved = ctx;
-    ctx = pen;
-    try {
-      drawHairParts(style.behind.side, cx, headTop, u, false, col, -0.18, 0.04);
-    } finally {
-      ctx = saved;
-    }
-  }
-  // Body & head isometric prisms
   block(92 * sc, 53 * sc, 84 * sc, color);
   block(headTop, u, 34 * sc, '#e9e4d4');
-  // Intercardinal ('se') front hair layer AFTER the head prism (identical to drawEnt/drawHair)
-  if (style && style.parts && style.parts.side) {
+  // 3D hair seen from the front-right ('se'), depth-tested against the head and body like drawHair in game
+  if (HAIR_STYLES[hairId]) {
     const saved = ctx;
     ctx = pen;
     try {
-      drawHairParts(style.parts.side, cx, headTop, u, false, col, -0.18, 0.04);
+      drawHairAt(hairId, 'se', col, cx, headTop + 34 * sc, u, 34 * sc, (-2 * 84) / 34);
     } finally {
       ctx = saved;
     }
