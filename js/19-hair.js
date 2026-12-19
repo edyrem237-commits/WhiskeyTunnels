@@ -995,28 +995,29 @@ function cycleHair(o, dir = 1) {
   return o.hair;
 }
 
-// Screen direction of a facing angle: 'front' (toward the camera), 'back' (away), 'left' or 'right'.
+// Intercardinal isometric facing quadrant: the body/head prism is viewed diagonally (45 deg), so its 4 faces point
+// down-right ('se', +x), down-left ('sw', +y), up-right ('ne', -y) and up-left ('nw', -x) on screen.
 function hairView(face) {
   const fx = Math.cos(face) - Math.sin(face), // screen x of the facing direction (iso)
     fy = Math.cos(face) + Math.sin(face); // screen y
-  // diagonals (ties, give or take floating-point noise) count as front / back
-  if (Math.abs(fx) > Math.abs(fy) + 1e-9) return fx < 0 ? 'left' : 'right';
-  return fy > 0 ? 'front' : 'back';
+  if (fy >= -1e-9) return fx >= -1e-9 ? 'se' : 'sw';
+  return fx >= -1e-9 ? 'ne' : 'nw';
 }
 
-function hairPath(part, cx, top, u, mirror) {
+function hairPath(part, cx, top, u, mirror, skewY = 0, shiftX = 0) {
   ctx.beginPath();
   part.p.forEach(([x, y], i) => {
-    const px = cx + (mirror ? -x : x) * u,
-      py = top + y * u;
+    const lx = x + shiftX;
+    const px = cx + (mirror ? -lx : lx) * u,
+      py = top + (y + lx * skewY) * u;
     if (i) ctx.lineTo(px, py);
     else ctx.moveTo(px, py);
   });
 }
-function drawHairParts(parts, cx, top, u, mirror, col) {
+function drawHairParts(parts, cx, top, u, mirror, col, skewY = 0, shiftX = 0) {
   if (!parts) return;
   for (const part of parts) {
-    hairPath(part, cx, top, u, mirror);
+    hairPath(part, cx, top, u, mirror, skewY, shiftX);
     if (part.line) {
       ctx.strokeStyle = shade(col, 0.55);
       ctx.lineWidth = Math.max(1.5, u * 0.12);
@@ -1034,23 +1035,26 @@ function drawHairParts(parts, cx, top, u, mirror, col) {
   ctx.lineWidth = 1;
 }
 // layer: 'behind' (before the body) or 'front' (after the head). Helmets, if one is ever equipped in a head slot,
-// hide the hair.
+// hide the hair. Uses 3/4 intercardinal views (se/sw front-diagonal, ne/nw back-diagonal) aligned to the iso head prism.
 function drawHair(o, h, layer) {
   if (o.team !== 'party' || (o.eq && o.eq.head)) return;
   const style = HAIR_STYLES[hairOf(o)],
     view = hairView(o.face),
-    key = view === 'left' || view === 'right' ? 'side' : view,
-    mirror = view === 'left';
-  // seen from behind, the back of the head faces the camera, so long hair and tails are drawn over the body
-  const over = key === 'back';
+    back = view === 'ne' || view === 'nw',
+    key = back ? 'back' : 'side',
+    mirror = view === 'sw' || view === 'nw',
+    // Tilt the hairline along the isometric prism face (-0.18 lifts the front-facing cheek along the SE/SW face slope)
+    skewY = back ? 0.16 : -0.18,
+    shiftX = back ? -0.1 : 0.04;
+  // seen from behind (ne/nw), the back of the head faces the camera, so long hair and tails are drawn over the body
   let parts;
-  if (layer === 'behind') parts = over ? null : style.behind && style.behind[key];
-  else parts = over && style.behind ? [...style.behind[key], ...style.parts[key]] : style.parts[key];
+  if (layer === 'behind') parts = back ? null : style.behind && style.behind[key];
+  else parts = back && style.behind ? [...style.behind[key], ...style.parts[key]] : style.parts[key];
   if (!parts) return;
   const s = toScreen(o.x, o.y),
     u = o.r * 0.5 * 2 * HW, // head half-width in px: the head spans r*0.5 tiles each way, 2*HW px per tile across
     top = s.y - h - 10 * ZS;
-  drawHairParts(parts, s.x, top, u, mirror, o.flash > 0 || o.hurtT > 0 ? '#ffffff' : hairColorOf(o));
+  drawHairParts(parts, s.x, top, u, mirror, o.flash > 0 || o.hurtT > 0 ? '#ffffff' : hairColorOf(o), skewY, shiftX);
 }
 
 // ---------- walk bob ----------

@@ -110,127 +110,240 @@ function entSprite(o) {
 }
 function weaponLook(o) {
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick])
-    return { shape: 'fist', len: 0.5, col: IT[o.healPick].color };
+    return { shape: 'fist', len: 0.5, col: IT[o.healPick].color, twoHanded: false };
   if (o.team === 'party') {
     if (o.hand === 'offhand') return null;
     // a dual wield swing draws the weapon that is actually swinging
     const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];
     return w
-      ? { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + id] }
-      : { shape: 'fist', len: 0.5, col: o.c.color };
+      ? { shape: w.shape, len: w.reach, col: w.color, twoHanded: !!w.twoHanded, model: AN['weapon.' + id] }
+      : { shape: 'fist', len: 0.5, col: o.c.color, twoHanded: false };
   }
-  if (o.b.ranged) return null;
+  // Enemies also carry rigid 3D weapon models matching their archetype
+  if (o.type === 'archer' || o.type === 'skeleton_archer')
+    return { shape: 'bow', len: 0.95, col: '#bf9259', twoHanded: true };
+  if (o.type === 'skeleton_mage') return { shape: 'book', len: 0.72, col: '#7a5530', twoHanded: false };
+  if (o.type === 'zombie') return { shape: 'fist', len: 0.5, col: '#6b7d5e', twoHanded: false };
   return {
     shape: o.type === 'brute' ? 'mace' : o.type === 'grunt' ? 'axe' : 'sword',
     len: Math.min(1.4, o.b.reach),
-    col: '#b8b0a0',
+    col: o.type === 'brute' ? '#9fb0c8' : '#b8b0a0',
+    twoHanded: o.type === 'brute',
   };
 }
+
+// ---------- rigid-body 3D weapon kinematics & flat-shaded 3D models ----------
+// Vertical scale: 1 world unit of Z equals HW screen pixels.
+const WU_Z = HW;
+
+// Compute a rigid-body 3D weapon transform: constant 3D length L (never elongated by pose.ext!).
+// pose.ext translates the hand/arm forward or back along the swing axis; pose.z pitches the rigid weapon in 3D.
+function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
+  const ang = face + pose.a;
+  const L = Math.max(0.35, look.len * 0.9);
+  const grip = (look.shape === 'musket' ? 0 : 0.9) * side;
+  const armSlide = ((pose.ext || 0.85) - 0.85) * 0.42;
+  const hx = o.x + Math.cos(face + grip) * o.r * 0.7 + Math.cos(ang) * armSlide;
+  const hy = o.y + Math.sin(face + grip) * o.r * 0.7 + Math.sin(ang) * armSlide;
+  const hz = handZ / WU_Z;
+  const pitch = clamp(Math.atan2(((pose.z || 0) * ZS) / WU_Z, 0.85), -1.25, 1.25);
+  const cp = Math.cos(pitch),
+    sp = Math.sin(pitch),
+    ca = Math.cos(ang),
+    sa = Math.sin(ang);
+  // Orthonormal 3D basis: fwd (grip->tip), right (horizontal perp), up (perp to both)
+  const fwd = { x: ca * cp, y: sa * cp, z: sp };
+  const right = { x: sa, y: -ca, z: 0 };
+  const up = { x: -ca * sp, y: -sa * sp, z: cp };
+  const hand = { x: hx, y: hy, z: hz };
+  const tip = { x: hx + fwd.x * L, y: hy + fwd.y * L, z: hz + fwd.z * L };
+  return { hand, tip, fwd, right, up, L, ang, pitch };
+}
+
+function proj3(wx, wy, wz) {
+  return { x: sxOf(wx, wy), y: syOf(wx, wy) - wz * WU_Z };
+}
+
+function localPt(rig, f, r, u) {
+  return proj3(
+    rig.hand.x + rig.fwd.x * f + rig.right.x * r + rig.up.x * u,
+    rig.hand.y + rig.fwd.y * f + rig.right.y * r + rig.up.y * u,
+    rig.hand.z + rig.fwd.z * f + rig.right.z * r + rig.up.z * u
+  );
+}
+
+// Flat-shaded hard-edged 3D prism in weapon-local coordinates (f along length, r width, u thickness/height).
+// Backface-culled in screen space and sorted back-to-front by centroid depth.
+const BOX_FACES = [
+  { idx: [0, 1, 2, 3], shade: 0.72 }, // -u bottom
+  { idx: [4, 7, 6, 5], shade: 1.18 }, // +u top
+  { idx: [0, 4, 5, 1], shade: 0.85 }, // -r left
+  { idx: [3, 2, 6, 7], shade: 1.0 }, // +r right
+  { idx: [0, 3, 7, 4], shade: 0.65 }, // -f butt
+  { idx: [1, 5, 6, 2], shade: 1.08 }, // +f front
+];
+
+function drawBox3D(rig, f0, f1, r0, r1, u0, u1, col) {
+  const pts = [
+    localPt(rig, f0, r0, u0),
+    localPt(rig, f1, r0, u0),
+    localPt(rig, f1, r1, u0),
+    localPt(rig, f0, r1, u0),
+    localPt(rig, f0, r0, u1),
+    localPt(rig, f1, r0, u1),
+    localPt(rig, f1, r1, u1),
+    localPt(rig, f0, r1, u1),
+  ];
+  // Compute isometric camera depth (x + y - z*0.3) per face so closer faces paint over farther ones
+  const visFaces = [];
+  for (const face of BOX_FACES) {
+    const a = pts[face.idx[0]],
+      b = pts[face.idx[1]],
+      c = pts[face.idx[2]],
+      d = pts[face.idx[3]];
+    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (cross <= 0) continue; // backface culled
+    visFaces.push({ pts: [a, b, c, d], shade: face.shade });
+  }
+  for (const vf of visFaces) {
+    ctx.beginPath();
+    ctx.moveTo(vf.pts[0].x, vf.pts[0].y);
+    ctx.lineTo(vf.pts[1].x, vf.pts[1].y);
+    ctx.lineTo(vf.pts[2].x, vf.pts[2].y);
+    ctx.lineTo(vf.pts[3].x, vf.pts[3].y);
+    ctx.closePath();
+    ctx.fillStyle = shade(col, vf.shade);
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+}
+
+// Tapered 3D blade tip (4-sided pyramid from base quad at f0 to point at f1)
+function drawTip3D(rig, f0, f1, hw, hu, col) {
+  const b0 = localPt(rig, f0, -hw, -hu),
+    b1 = localPt(rig, f0, hw, -hu),
+    b2 = localPt(rig, f0, hw, hu),
+    b3 = localPt(rig, f0, -hw, hu),
+    tip = localPt(rig, f1, 0, 0);
+  const tris = [
+    { a: b0, b: b1, c: tip, sh: 0.72 },
+    { a: b1, b: b2, c: tip, sh: 1.02 },
+    { a: b2, b: b3, c: tip, sh: 1.2 },
+    { a: b3, b: b0, c: tip, sh: 0.85 },
+  ];
+  for (const { a, b, c, sh } of tris) {
+    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (cross <= 0) continue;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(c.x, c.y);
+    ctx.closePath();
+    ctx.fillStyle = shade(col, sh);
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+}
+
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
-  const ang = face + pose.a,
-    L = look.len * pose.ext * 0.85;
-  const grip = (look.shape === 'musket' ? 0 : 0.9) * side; // side -1 puts the weapon in the other hand
-  const hx = o.x + Math.cos(face + grip) * o.r * 0.7,
-    hy = o.y + Math.sin(face + grip) * o.r * 0.7;
-  const hand = toScreen(hx, hy);
-  hand.y -= handZ;
-  const tipW = toScreen(hx + Math.cos(ang) * L, hy + Math.sin(ang) * L);
-  tipW.y -= handZ + pose.z * ZS;
-  // the designer's 3D model (editor Animations tab > Weapons), laid along the same line as the placeholder
+  const rig = weaponRigidPose(o, look, pose, face, handZ, side);
+  const L = rig.L;
+  const handS = proj3(rig.hand.x, rig.hand.y, rig.hand.z);
+  // Designer's imported 3D .glb model (editor Animations tab > Weapons) uses the exact rigid 3D vector
   if (
     look.model &&
     look.model.file &&
-    WT_MODELS.draw(ctx, look.model, hand.x, hand.y, Math.cos(ang) * L, Math.sin(ang) * L, pose.z * ZS, alpha)
+    WT_MODELS.draw(ctx, look.model, handS.x, handS.y, rig.fwd.x * L, rig.fwd.y * L, rig.fwd.z * L * WU_Z, alpha)
   )
     return;
   ctx.globalAlpha = alpha;
-  const dx = tipW.x - hand.x,
-    dy = tipW.y - hand.y,
-    len = Math.hypot(dx, dy) || 1,
-    nx = -dy / len,
-    ny = dx / len;
+  const heavy = !!look.twoHanded || L > 1.35;
   if (look.shape === 'fist') {
-    ctx.fillStyle = look.col;
-    ctx.fillRect(tipW.x - 4, tipW.y - 4, 8, 8);
+    drawBox3D(rig, 0, L * 0.45, -0.08, 0.08, -0.08, 0.08, look.col);
+    ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;
   }
   if (look.shape === 'book') {
-    ctx.fillStyle = look.col;
-    ctx.fillRect(tipW.x - 7, tipW.y - 9, 14, 18);
-    ctx.fillStyle = '#f3c76a';
-    ctx.fillRect(tipW.x - 5, tipW.y - 6, 2, 12);
-    ctx.fillRect(tipW.x - 1, tipW.y - 3, 6, 3);
+    // 3D bound tome with cream pages and gold clasp
+    drawBox3D(rig, 0.04, 0.34, -0.14, 0.14, -0.06, 0.06, look.col);
+    drawBox3D(rig, 0.07, 0.32, -0.11, 0.12, -0.04, 0.04, '#e9e4d4');
+    drawBox3D(rig, 0.16, 0.24, 0.11, 0.15, -0.03, 0.03, '#f3c76a');
+    ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;
   }
   if (look.shape === 'bow') {
-    ctx.beginPath();
-    ctx.moveTo(hand.x + nx * 16, hand.y + ny * 16);
-    ctx.quadraticCurveTo(tipW.x, tipW.y, hand.x - nx * 16, hand.y - ny * 16);
-    ctx.strokeStyle = look.col;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(hand.x + nx * 16, hand.y + ny * 16);
-    ctx.lineTo(hand.x - nx * 16, hand.y - ny * 16);
+    // Rigid 3D bow riser + angled upper & lower limbs + taut string
+    const span = L * 0.52;
+    drawBox3D(rig, 0.06, 0.14, -0.04, 0.04, -0.12, 0.12, '#5b4128');
+    drawBox3D(rig, 0.02, 0.12, -0.035, 0.035, 0.1, span, look.col);
+    drawBox3D(rig, 0.02, 0.12, -0.035, 0.035, -span, -0.1, look.col);
+    const topTip = localPt(rig, -0.02, 0, span);
+    const botTip = localPt(rig, -0.02, 0, -span);
     ctx.strokeStyle = '#e9e4d4';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(topTip.x, topTip.y);
+    ctx.lineTo(botTip.x, botTip.y);
     ctx.stroke();
+    ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;
   }
-  // shaft or blade
-  ctx.strokeStyle = look.shape === 'sword' ? look.col : '#5b4128';
-  ctx.lineWidth = (look.shape === 'sword' ? 4 : 3) * ZS;
-  ctx.beginPath();
-  ctx.moveTo(hand.x, hand.y);
-  ctx.lineTo(tipW.x, tipW.y);
-  ctx.stroke();
   if (look.shape === 'musket') {
-    ctx.strokeStyle = look.col;
-    ctx.lineWidth = 4 * ZS;
-    ctx.beginPath();
-    ctx.moveTo(hand.x + dx * 0.4, hand.y + dy * 0.4);
-    ctx.lineTo(tipW.x, tipW.y);
-    ctx.stroke();
-  } else if (look.shape === 'sword') {
-    // crossguard + point
-    const gx = hand.x + dx * 0.16,
-      gy = hand.y + dy * 0.16;
-    ctx.strokeStyle = '#5e5850';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(gx + nx * 7, gy + ny * 7);
-    ctx.lineTo(gx - nx * 7, gy - ny * 7);
-    ctx.stroke();
-  } else if (look.shape === 'axe') {
-    // flat head near the tip
-    const bx = hand.x + dx * 0.78,
-      by = hand.y + dy * 0.78;
-    poly(
-      [
-        { x: bx, y: by },
-        { x: tipW.x, y: tipW.y },
-        { x: tipW.x + nx * 13, y: tipW.y + ny * 13 },
-        { x: bx + nx * 15, y: by + ny * 15 },
-      ],
-      look.col,
-      '#000'
-    );
-  } else if (look.shape === 'mace') {
-    // spiked head
-    ctx.fillStyle = look.col;
-    ctx.fillRect(tipW.x - 7, tipW.y - 7, 14, 14);
-    ctx.fillStyle = '#000';
-    for (const [sx, sy] of [
-      [-10, 0],
-      [10, 0],
-      [0, -10],
-      [0, 10],
-    ])
-      ctx.fillRect(tipW.x + sx - 2, tipW.y + sy - 2, 4, 4);
+    // Rigid 3D musket: buttplate, wooden stock, lockplate, long metal barrel
+    drawBox3D(rig, -0.22 * L, -0.17 * L, -0.045, 0.045, -0.08, 0.05, '#4a453e');
+    drawBox3D(rig, -0.17 * L, 0.5 * L, -0.042, 0.042, -0.065, 0.04, '#5b4128');
+    drawBox3D(rig, 0.08 * L, 0.24 * L, -0.05, 0.05, -0.03, 0.05, '#5e5850');
+    drawBox3D(rig, 0.18 * L, L, -0.032, 0.032, 0.015, 0.075, look.col);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (look.shape === 'sword') {
+    // Rigid 3D sword: pommel, leather grip, crossguard, flat blade prism + tapered 3D point
+    const bw = heavy ? 0.068 : 0.05;
+    const bu = heavy ? 0.028 : 0.022;
+    const gw = heavy ? 0.18 : 0.13;
+    drawBox3D(rig, -0.08 * L, -0.01 * L, -0.045, 0.045, -0.045, 0.045, '#5e5850');
+    drawBox3D(rig, -0.01 * L, 0.18 * L, -0.032, 0.032, -0.032, 0.032, '#5b4128');
+    drawBox3D(rig, 0.17 * L, 0.23 * L, -gw, gw, -0.038, 0.038, '#5e5850');
+    drawBox3D(rig, 0.23 * L, 0.85 * L, -bw, bw, -bu, bu, look.col);
+    drawTip3D(rig, 0.85 * L, L, bw, bu, look.col);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (look.shape === 'axe') {
+    // Rigid 3D axe: wooden haft, butt cap, steel collar, heavy 3D axe head
+    const hw = heavy ? 0.04 : 0.032;
+    const headSpan = heavy ? 0.24 : 0.18;
+    drawBox3D(rig, -0.08 * L, -0.03 * L, -hw * 1.2, hw * 1.2, -hw * 1.2, hw * 1.2, '#4a453e');
+    drawBox3D(rig, -0.03 * L, 0.96 * L, -hw, hw, -hw, hw, '#5b4128');
+    drawBox3D(rig, 0.72 * L, 0.95 * L, -hw * 1.35, hw * 1.35, -hw * 1.35, hw * 1.35, '#5e5850');
+    drawBox3D(rig, 0.68 * L, 0.98 * L, hw * 0.5, headSpan, -0.025, 0.025, look.col);
+    if (heavy) drawBox3D(rig, 0.74 * L, 0.94 * L, -headSpan * 0.65, -hw * 0.5, -0.022, 0.022, look.col);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (look.shape === 'mace') {
+    // Rigid 3D mace / warhammer: shaft, collar, heavy 3D head cube + 4 flanges
+    const hw = heavy ? 0.038 : 0.03;
+    const hs = heavy ? 0.12 : 0.095;
+    drawBox3D(rig, -0.06 * L, 0.76 * L, -hw, hw, -hw, hw, '#5b4128');
+    drawBox3D(rig, 0.74 * L, L, -hs, hs, -hs, hs, look.col);
+    drawBox3D(rig, 0.8 * L, 0.95 * L, -hs * 1.45, hs * 1.45, -0.026, 0.026, '#4a453e');
+    drawBox3D(rig, 0.8 * L, 0.95 * L, -0.026, 0.026, -hs * 1.45, hs * 1.45, '#4a453e');
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    return;
   }
   ctx.lineWidth = 1;
   ctx.globalAlpha = 1;

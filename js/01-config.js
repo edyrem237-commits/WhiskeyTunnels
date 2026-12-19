@@ -25,9 +25,48 @@ const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from data
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
-const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // Q cycles these
+const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // all spells in data/defaults.json
+// Modular magic categories for the 2-tier Q radial. Only integrated categories/spells can be picked;
+// locked or class-restricted entries stay visible and greyed out so nothing disappears.
+const MAGIC_CATEGORIES = [
+  {
+    id: 'fire',
+    name: 'Fire',
+    color: '#ff8a3d',
+    integrated: true,
+    clericOnly: false,
+    spells: ['firebolt', 'fireball', 'firewall'],
+  },
+  {
+    id: 'clerical',
+    name: 'Clerical',
+    color: '#7ee07e',
+    integrated: true,
+    clericOnly: true,
+    spells: ['simple_heal', 'healing_prayer'],
+  },
+  { id: 'water', name: 'Water', color: '#4ba8e1', integrated: false, clericOnly: false, spells: ['water'] },
+  { id: 'air', name: 'Air', color: '#cfd6de', integrated: false, clericOnly: false, spells: ['air'] },
+  { id: 'earth', name: 'Earth', color: '#a0723c', integrated: false, clericOnly: false, spells: ['earth'] },
+];
 const curSpell = () => (ctrl && ctrl.spell) || SPELLS[0];
 const spellEl = id => (SP[id] && SP[id].element) || id;
+// Default lightweight AI formation rank, enemy standoff distance, and allowed combat types per class.
+// Barbarian/frontline up front, Cleric 2nd, Mage/ranged in back.
+const AI_DIST = {
+  close: { label: 'CLOSE', min: 0, max: 1.5, formOffset: -1.35 },
+  mid: { label: 'MID', min: 2.2, max: 4.0, formOffset: 0.7 },
+  far: { label: 'FAR', min: 4.5, max: 6.5, formOffset: 2.3 },
+};
+const AI_CLASS_DEFAULTS = {
+  barbarian: { rank: 0, dist: 'close', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
+  knight: { rank: 0, dist: 'close', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
+  carpenter: { rank: 0, dist: 'close', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
+  cleric: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: false } },
+  darkpriest: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: true } },
+  mage: { rank: 2, dist: 'far', allowed: { melee: false, ranged: false, clerical: false, magic: true } },
+  ranger: { rank: 2, dist: 'far', allowed: { melee: false, ranged: true, clerical: false, magic: false } },
+};
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
 const KB_DEFAULT = {
   up: 'w',
@@ -60,6 +99,7 @@ const KB_DEFAULT = {
   buildGrid: 'x',
   rotate: 'r',
   menu: 'h',
+  rts: 'f1',
   perf: 'f3',
 };
 const KB_LABEL = {
@@ -93,6 +133,7 @@ const KB_LABEL = {
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (held item or build piece)',
   menu: 'Party menu',
+  rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
 };
 let SET = {

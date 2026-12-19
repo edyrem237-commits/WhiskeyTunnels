@@ -59,9 +59,34 @@ function field(path, val, def) {
   row.append(name, inp);
   return row;
 }
+let statsFilter = 'all';
 function build() {
   const forms = $('forms');
   forms.innerHTML = '';
+  // Filter bar so the designer can jump straight to any class's 10 weapons or other stat sections
+  const bar = document.createElement('div');
+  bar.className = 'mbar';
+  bar.style.marginBottom = '12px';
+  const filters = [
+    ['all', 'All'],
+    ['weapons', 'All weapons'],
+    ...Object.keys(DEF.classes).map(cid => ['w:' + cid, (data.classes[cid].name || label(cid)) + ' weapons']),
+    ['spells', 'Spells'],
+    ['classes', 'Classes'],
+    ['other', 'Other'],
+  ];
+  for (const [id, text] of filters) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    if (statsFilter === id) b.className = 'go';
+    b.onclick = () => {
+      statsFilter = id;
+      build();
+    };
+    bar.append(b);
+  }
+  forms.append(bar);
   const sec = (title, fill) => {
     const s = document.createElement('section');
     s.innerHTML = '<h2></h2>';
@@ -72,18 +97,42 @@ function build() {
     s.append(g);
     forms.append(s);
   };
+  const showEntry = (key, sub) => {
+    if (statsFilter === 'all') return true;
+    if (statsFilter === 'weapons') return key === 'items' && sub && DEF.items[sub].type === 'weapon';
+    if (statsFilter.startsWith('w:')) {
+      const cid = statsFilter.slice(2);
+      return key === 'items' && sub && DEF.items[sub].type === 'weapon' && DEF.items[sub].weaponClass === cid;
+    }
+    if (statsFilter === 'spells') return key === 'spells' || key === 'clerical' || key === 'glyphs';
+    if (statsFilter === 'classes') return key === 'classes';
+    return (
+      key !== 'classes' &&
+      key !== 'spells' &&
+      key !== 'clerical' &&
+      key !== 'glyphs' &&
+      !(key === 'items' && sub && DEF.items[sub].type === 'weapon')
+    );
+  };
   for (const key of Object.keys(DEF)) {
     const d = DEF[key],
       t = TITLES[key] || label(key);
     const scalars = Object.keys(d).filter(k => typeof d[k] !== 'object');
-    if (scalars.length)
+    if (scalars.length && showEntry(key, null))
       sec(t, g => {
         for (const f of scalars) g.append(field([key, f], data[key][f], d[f]));
       });
-    for (const sub of Object.keys(d).filter(k => typeof d[k] === 'object'))
-      sec(t + ': ' + (data[key][sub].name || label(sub)), g => {
+    for (const sub of Object.keys(d).filter(k => typeof d[k] === 'object')) {
+      if (!showEntry(key, sub)) continue;
+      const entry = data[key][sub];
+      const heading =
+        key === 'items' && entry.type === 'weapon' && entry.weaponClass
+          ? 'Weapon [' + label(entry.weaponClass) + ' · T' + (entry.tier || 1) + ']: ' + (entry.name || label(sub))
+          : t + ': ' + (entry.name || label(sub));
+      sec(heading, g => {
         for (const f of Object.keys(d[sub])) g.append(field([key, sub, f], data[key][sub][f], d[sub][f]));
       });
+    }
   }
   refresh();
 }

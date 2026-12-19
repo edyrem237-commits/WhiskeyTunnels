@@ -493,3 +493,130 @@ function updateBurst() {
     burst = null;
   }
 }
+
+// ---------- modular magic unlock helpers & Clerical spells ----------
+let healHoverTarget = null;
+let healBeam = null; // { from, to } while Simple Heal is actively channeling
+let healTextAcc = 0;
+
+function magicCatUnlocked(m, cat) {
+  if (!m || !cat || !cat.integrated) return false;
+  if (cat.clericOnly) return !!m.c.clerical;
+  return !!m.c.spells;
+}
+function magicSpellUnlocked(m, id) {
+  if (!m || !id || !SP[id]) return false;
+  const cat = MAGIC_CATEGORIES.find(c => c.spells.includes(id));
+  if (!cat) return false;
+  return magicCatUnlocked(m, cat);
+}
+function canOpenMagicRadial(m) {
+  return !!(m && (m.c.spells || m.c.clerical));
+}
+function isClericSimpleHeal(m) {
+  return !!(m && m.c.clerical && m.spell === 'simple_heal');
+}
+function isClericPrayer(m) {
+  return !!(m && m.c.clerical && m.spell === 'healing_prayer');
+}
+
+// Find the party member under the cursor for Simple Heal highlighting.
+function simpleHealHover(m) {
+  if (!isClericSimpleHeal(m) || !party) return null;
+  let best = null,
+    bestPx = 46;
+  for (const p of party) {
+    if (p.hp <= 0) continue;
+    const s = toScreen(p.x, p.y);
+    const d = Math.hypot(mouse.sx - s.x, mouse.sy - (s.y - 16 * ZS));
+    if (d < bestPx) {
+      bestPx = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
+// Simple Heal: max distance 2 tiles, highlight hovered teammate, holding left click heals 2 HP/s & drains 3 mana/s.
+function tickSimpleHeal(m, dt) {
+  healBeam = null;
+  if (!isClericSimpleHeal(m) || invOpen || radial || rtsRad || skillsOpen || book || buildOn || healRad) {
+    healHoverTarget = null;
+    healTextAcc = 0;
+    return false;
+  }
+  healHoverTarget = simpleHealHover(m);
+  if (!mouse.l || !healHoverTarget) {
+    healTextAcc = 0;
+    return false;
+  }
+  const sp = SP.simple_heal || { maxRange: 2, healPerSecond: 2, manaPerSecond: 3 };
+  const maxD = sp.maxRange || 2;
+  if (dist(m, healHoverTarget) > maxD) {
+    healTextAcc = 0;
+    return false;
+  }
+  if (healHoverTarget.hp >= healHoverTarget.maxhp || m.mana <= 0) {
+    healTextAcc = 0;
+    return false;
+  }
+  const manaCost = (sp.manaPerSecond || 3) * dt;
+  const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
+  m.mana = Math.max(0, m.mana - manaCost * frac);
+  const gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, (sp.healPerSecond || 2) * dt * frac);
+  healHoverTarget.hp += gained;
+  healBeam = { from: m, to: healHoverTarget };
+  healTextAcc += gained;
+  if (healTextAcc >= 1) {
+    const shown = Math.floor(healTextAcc);
+    healTextAcc -= shown;
+    texts.push({ x: healHoverTarget.x, y: healHoverTarget.y, z: 1.35, s: '+' + shown, c: '#7ee07e', t: 0.65 });
+  }
+  return true;
+}
+
+// Healing Prayer: holding E channels for 3.5s (letting go spills progress to 0).
+// Finishing heals all party within 2.5 tiles for 50 HP, costs 55 mana, 45s cooldown.
+function tickHealingPrayer(m, dt) {
+  if (!m) return;
+  if (m.prayerCd > 0) m.prayerCd = Math.max(0, m.prayerCd - dt);
+  if (m !== ctrl) return;
+  const sp = SP.healing_prayer || { holdTime: 3.5, radius: 2.5, heal: 50, mana: 55, cooldown: 45 };
+  const holding =
+    isClericPrayer(m) &&
+    !!keys[KB.magic] &&
+    !invOpen &&
+    !radial &&
+    !rtsRad &&
+    !skillsOpen &&
+    !book &&
+    !buildOn &&
+    !healRad;
+  if (!holding) {
+    m.prayerT = 0;
+    return;
+  }
+  if (m.prayerCd > 0 || m.mana < (sp.mana || 55)) {
+    m.prayerT = 0;
+    return;
+  }
+  m.prayerT = (m.prayerT || 0) + dt;
+  const holdTime = sp.holdTime || 3.5;
+  if (m.prayerT >= holdTime) {
+    m.prayerT = 0;
+    m.mana = Math.max(0, m.mana - (sp.mana || 55));
+    m.prayerCd = sp.cooldown || 45;
+    const rad = sp.radius || 2.5;
+    const amt = sp.heal || 50;
+    sfx('clerical', m);
+    fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
+    say(m, 'Healing Prayer!', '#7ee07e', 1.1);
+    for (const p of party) {
+      if (p.hp > 0 && dist(p, m) <= rad) {
+        const h = Math.min(amt, p.maxhp - p.hp);
+        p.hp += h;
+        if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + Math.round(h), c: '#7ee07e', t: 0.9 });
+      }
+    }
+  }
+}

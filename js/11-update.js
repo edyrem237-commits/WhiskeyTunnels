@@ -63,6 +63,7 @@ function updateMemberMove(m, dt) {
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * (1 + m.mul.manaRegen) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
+  tickHealingPrayer(m, dt);
   updateFlurry(m, dt);
   updateSwing(m, dt, ents);
   if (m.stunT > 0) {
@@ -73,7 +74,7 @@ function updateMemberMove(m, dt) {
   let sp = m.c.speed * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
     const scoped = m.aimTime !== null;
-    if (weaponId(m) === 'musket') m.face = musketFacing(m);
+    if (weapon(m).shape === 'musket') m.face = musketFacing(m);
     else steerFacing(m, dt);
     if (scoped) sp *= 0.5;
     m.blockDir = mouse.dir;
@@ -98,11 +99,14 @@ function updateMemberMove(m, dt) {
     }
     return;
   }
-  // AI companion
+  // AI companion (class formation defaults + F1 RTS distance & allowed combat rules)
   m.aiT -= dt;
   m.castT -= dt;
+  const rts = m.rts || AI_CLASS_DEFAULTS[m.cid] || AI_CLASS_DEFAULTS.knight;
+  const allow = rts.allowed || { melee: true, ranged: true, clerical: true, magic: true };
+  const band = AI_DIST[rts.dist] || AI_DIST.mid;
   const w = weapon(m),
-    foe = nearestFoe(m, w.range || 8);
+    foe = nearestFoe(m, Math.max(w.range || 0, 9));
   // block telegraphed attacks aimed at me
   m.blocking = false;
   for (const e of ents)
@@ -119,25 +123,32 @@ function updateMemberMove(m, dt) {
     if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3;
     else m.itemT = 1;
   }
-  // support magic
+  // support & offensive magic (strictly obeying RTS allowed flags)
   if (m.castT <= 0) {
-    const hurt = party.find(p => p.hp < p.maxhp * 0.55 && dist(p, m) < CR.radius);
-    if (m.c.clerical && hurt && clerical(m)) m.castT = 2.5;
-    else if (foe && m.c.clerical && foe.b.undead && dist(foe, m) < CR.radius && clerical(m)) m.castT = 2.5;
+    const hurt = party.find(p => p.hp > 0 && p.hp < p.maxhp * 0.65 && dist(p, m) < CR.radius);
+    const fireCast = ['firebolt', 'fireball'].filter(id => SP[id] && m.mana >= SP[id].mana);
+    if (allow.clerical && m.c.clerical && hurt && clerical(m)) m.castT = 2.5;
+    else if (allow.clerical && foe && m.c.clerical && foe.b.undead && dist(foe, m) < CR.radius && clerical(m))
+      m.castT = 2.5;
     else if (
+      allow.magic &&
       foe &&
       m.c.spells &&
-      dist(foe, m) > 2 &&
+      fireCast.length &&
+      dist(foe, m) > 1.8 &&
       los(m.x, m.y, foe.x, foe.y) &&
-      castSpell(
-        m,
-        SPELLS.filter(k => !SP[k].manaPerTile)[ri(0, SPELLS.filter(k => !SP[k].manaPerTile).length - 1)],
-        foe.x,
-        foe.y
-      )
+      castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y)
     )
       m.castT = 1.6;
-    else if (foe && m.c.glyphs && !m.c.spells && dist(foe, m) < 6 && m.mana >= GL.dark.mana && m.ink >= GL.dark.ink) {
+    else if (
+      allow.magic &&
+      foe &&
+      m.c.glyphs &&
+      !m.c.spells &&
+      dist(foe, m) < 6 &&
+      m.mana >= GL.dark.mana &&
+      m.ink >= GL.dark.ink
+    ) {
       castGlyph(m, { el: rnd() < 0.5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y, ex: foe.x, ey: foe.y });
       m.castT = 2.2;
     }
@@ -145,25 +156,43 @@ function updateMemberMove(m, dt) {
   if (foe && !m.blocking) {
     const d = dist(foe, m),
       a = Math.atan2(foe.y - m.y, foe.x - m.x);
-    const kiter = m.c.spells && m.mana > 15;
     if (!m.atk) m.face = a;
-    if (w.range && !kiter && los(m.x, m.y, foe.x, foe.y)) {
-      if (d < 3) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+    // Ranged weapon attack if allowed
+    if (w.range && allow.ranged && los(m.x, m.y, foe.x, foe.y)) {
+      const keepMin = Math.max(2.5, band.min);
+      if (d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+      else if (d > Math.min(w.range * 0.9, band.max + 2)) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
       if (m.sta >= w.staminaCost) startSwing(m, 'thrust');
       return;
     }
-    if (kiter && d < 3) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-    else if (!kiter && d > weapon(m).reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
-    if (!kiter && d < weapon(m).reach + foe.r && m.aiT <= 0 && m.sta > weapon(m).staminaCost + 5) {
+    // Respect ordered enemy standoff distance (CLOSE / MID / FAR)
+    if (rts.dist === 'close' && allow.melee && !w.range) {
+      if (d > w.reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+    } else {
+      if (d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+      else if (d > band.max) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+    }
+    if (allow.melee && !w.range && d < w.reach + foe.r && m.aiT <= 0 && m.sta > w.staminaCost + 5) {
       startSwing(m, DIRS[ri(0, 3)]);
       m.aiT = 0.5 + rnd() * 0.5;
     }
     return;
   }
+  // Out-of-combat class formation: Barbarian/frontline up front, Cleric 2nd rank, Mage/ranged in back
+  const mates = party.filter(p => p !== ctrl && p.hp > 0);
+  const slotIdx = Math.max(0, mates.indexOf(m));
+  const lateral = (slotIdx % 2 === 0 ? 1 : -1) * (0.7 + Math.floor(slotIdx / 2) * 0.55);
+  const fx = Math.cos(ctrl.face),
+    fy = Math.sin(ctrl.face);
+  // formOffset < 0 puts frontline ahead of leader, > 0 puts 2nd/rear rank behind leader
+  const tx = ctrl.x - fx * band.formOffset - fy * lateral;
+  const ty = ctrl.y - fy * band.formOffset + fx * lateral;
+  const dtgt = Math.hypot(tx - m.x, ty - m.y);
   const dl = dist(m, ctrl);
-  if (dl > 2.2) {
-    if (dl < 6 && los(m.x, m.y, ctrl.x, ctrl.y)) {
-      const a = Math.atan2(ctrl.y - m.y, ctrl.x - m.x);
+  if (dl > 7) stepFlow(m, nextP, sp * dt);
+  else if (dtgt > 0.55) {
+    if (los(m.x, m.y, tx, ty)) {
+      const a = Math.atan2(ty - m.y, tx - m.x);
       m.face = a;
       moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     } else stepFlow(m, nextP, sp * dt);
@@ -526,6 +555,7 @@ function update(dt) {
   mouse.x = w.x;
   mouse.y = w.y;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
+  tickSimpleHeal(ctrl, dt);
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   updateBurst();
@@ -536,7 +566,7 @@ function update(dt) {
     flowField(flowP, nextP, [ctrl], false, 60);
     flowT = W ? 0.35 : 0.25;
   }
-  if (!W) computeVis();
+  computeVis();
   if (W) updateWaves(dt);
   else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);

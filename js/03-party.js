@@ -61,12 +61,18 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
       else autoPlace(m, id);
     }
   }
-  // spells: the first SP.slots known spells sit on the radial bar, the rest go to spell memory
-  const known = c.spells ? SPELLS.slice() : [],
-    n = Math.max(1, SP.slots || 8);
+  // spells: integrated Fire spells for casters, Clerical spells for clerics
+  const known = [];
+  if (c.spells) known.push('firebolt', 'fireball', 'firewall');
+  if (c.clerical) known.push('simple_heal', 'healing_prayer');
+  const n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
   m.mem = known.slice(n);
   m.spell = known[0] || null;
+  m.prayerT = 0;
+  m.prayerCd = 0;
+  const rtsDef = AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
+  m.rts = { rank: rtsDef.rank, dist: rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null;
   m.form = school;

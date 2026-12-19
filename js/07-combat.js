@@ -33,9 +33,9 @@ function musketFacing(m) {
 // Half-angle: a 40 degree cone settles to 10 degrees over 1.2 seconds.
 const musketSpread = m => ((20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) / 180;
 function updateWeapons(m, dt) {
-  const musket = weaponId(m) === 'musket';
+  const musket = weapon(m).shape === 'musket';
   for (const id in m.reloads) {
-    if (id === 'musket' && !musket) continue;
+    if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     m.reloads[id] -= dt;
     if (m.reloads[id] < 1e-8) delete m.reloads[id];
   }
@@ -50,6 +50,7 @@ function updateWeapons(m, dt) {
     memOpen ||
     book ||
     radial ||
+    rtsRad ||
     healRad ||
     aiming ||
     burst

@@ -128,8 +128,21 @@ function hud() {
       ctrl.c.spells
         ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')'
         : null,
+      ctrl.c.clerical
+        ? (isClericPrayer(ctrl)
+            ? 'hold ' +
+              K('magic') +
+              ' HEALING PRAYER' +
+              (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
+            : isClericSimpleHeal(ctrl)
+              ? 'hover+LMB SIMPLE HEAL (2 TILES)'
+              : K('clerical') + ' clerical') +
+          ' (' +
+          K('spellCycle') +
+          ')'
+        : null,
       ctrl.c.glyphs ? 'hold ' + K('glyph') + ' spellbook / ' + K('burst') + ' burst' : null,
-      ctrl.c.clerical ? K('clerical') + ' clerical' : null,
+      party.length > 1 ? K('rts') + ' RTS' : null,
     ]
       .filter(Boolean)
       .join('   ');

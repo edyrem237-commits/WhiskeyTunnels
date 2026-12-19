@@ -224,8 +224,7 @@ function floorMap(d) {
 function buildWaves() {
   if (MAPS.waves) {
     buildFromMap(MAPS.waves);
-    vis.fill(1);
-    seen.fill(1);
+    computeVis();
     wave = 0;
     wphase = 'build';
     wT = WV.intermission;
@@ -243,9 +242,8 @@ function buildWaves() {
   for (let y = c - 3; y <= c + 3; y++) for (let x = c - 3; x <= c + 3; x++) map[y * S + x] = 9;
   addProp('chest', c - 3, c - 3);
   addProp('crate', c + 3, c - 3);
-  vis.fill(1);
-  seen.fill(1);
   placeParty(c, c);
+  computeVis();
   wave = 0;
   wphase = 'build';
   wT = WV.intermission;
@@ -258,8 +256,7 @@ function buildWaves() {
 function buildDevtest() {
   const m = MAPS.devtest;
   buildFromMap(m);
-  vis.fill(1);
-  seen.fill(1);
+  computeVis();
   wave = 0;
   wphase = 'build';
   wT = m.intermission === undefined ? WV.intermission : m.intermission;
@@ -305,6 +302,7 @@ function enterFloor() {
   healRad = null;
   healDown = null;
   radial = null;
+  rtsRad = null;
   memOpen = false;
   skillsOpen = false;
   texts = [];
@@ -328,6 +326,13 @@ function enterFloor() {
   } else {
     buildDungeon();
     banner('FLOOR ' + depth, '#f3c76a');
+  }
+  if (ctrl) {
+    camX = ctrl.x;
+    camY = ctrl.y;
+    camSX = (ctrl.x - ctrl.y) * HW;
+    camSY = (ctrl.x + ctrl.y) * HH;
+    faceTarget = ctrl.face;
   }
 }
 let bannerT = 0,

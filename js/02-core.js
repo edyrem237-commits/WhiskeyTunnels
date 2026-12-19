@@ -23,6 +23,7 @@ const ELCOL = {
   air: '#cfd6de',
   fire: '#ff8a3d',
   earth: '#a0723c',
+  clerical: '#7ee07e',
   light: '#fff6c0',
   dark: '#e14b4b',
 };
