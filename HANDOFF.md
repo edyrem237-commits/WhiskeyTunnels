@@ -92,7 +92,7 @@ These are plain scripts that share one global scope, not modules. A file may use
 
 ## Stamina tuning
 
-Designer's ask (2026-12-19): stamina drains less but also comes back slower. Swing costs (`items.*.staminaCost`) iron sword 10, morning star 11, two handed axe 15, one handed axe 8, `unarmed` 6 (all about 0.7x the old values); `sword.blockCostPerDamage` 0.8 (was 1.1); `sword.staminaRegen` 20 per second (was 30). Still placeholders for the designer to tune in the Stats tab.
+Designer's ask (2026-12-19): stamina drains less but also comes back slower. Swing costs (`items.*.staminaCost`) iron sword 10, morning star 11, two handed axe 15, one handed axe 8, `unarmed` 6 (all about 0.7x the old values); `sword.blockCostPerDamage` 0.8 (was 1.1); `sword.staminaRegen` 20 per second (was 30). Still placeholders for the designer to tune in the Stats tab. Sprint (hold Shift, rebindable): `sprint.speedMultiplier` 1.6, `sprint.staminaPerSecond` 14; at 0 stamina it stops with "Winded".
 
 ## Tree chopping
 
@@ -118,28 +118,29 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 
 ## Controls (defaults; rebindable in game with Esc)
 
-| Key                                           | Action                                                                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| WASD                                          | Move (screen-relative)                                                                                        |
-| Mouse                                         | Face the cursor; mouse movement also sets the attack and guard direction                                      |
-| Alt (hold or toggle, set in settings) + wheel | Turn with the scroll wheel instead (up = clockwise, weighted)                                                 |
-| Left click                                    | Hold to wind up and keep it wound, release to strike (holding costs no extra stamina)                         |
-| Space                                         | Block; a well-timed block parries                                                                             |
-| 1 / 2                                         | Hotbar: main weapon / healing. Hold 2 for the heal radial                                                     |
-| Q                                             | Magic radial (8 slots, MEMORY button for extra spells)                                                        |
-| E                                             | Hold to aim magic, release to cast. Firewall: hold E, then hold left click and drag                           |
-| R                                             | Hold for the glyph spellbook; draw with left click, release to cast. Also rotates in build mode and inventory |
-| G / C                                         | Burst glyph / clerical magic                                                                                  |
-| F                                             | Interact (containers)                                                                                         |
-| Tab                                           | Inventory                                                                                                     |
-| K                                             | Levels and skill tree                                                                                         |
-| B                                             | Build mode: 1-4 pieces, T wood or iron, X grid or free                                                        |
-| Z / V                                         | Bandage / health potion                                                                                       |
-| P                                             | Plant a seed                                                                                                  |
-| N                                             | Start the next wave                                                                                           |
-| ~                                             | Control the next party member                                                                                 |
-| Esc / H                                       | Settings (keys, turning, volume) / menu                                                                       |
-| F3                                            | Performance overlay                                                                                           |
+| Key                                           | Action                                                                                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| WASD                                          | Move (screen-relative)                                                                                                       |
+| Mouse                                         | Face the cursor; mouse movement also sets the attack and guard direction                                                     |
+| Alt (hold or toggle, set in settings) + wheel | Turn with the scroll wheel instead (up = clockwise, weighted)                                                                |
+| Left click                                    | Hold to wind up and keep it wound, release to strike (holding costs no extra stamina)                                        |
+| Space                                         | Block; a well-timed block parries                                                                                            |
+| Shift (hold)                                  | Sprint: faster (`sprint.speedMultiplier`), drains `sprint.staminaPerSecond` and pauses regen; not while blocking or swinging |
+| 1 / 2                                         | Hotbar: main weapon / healing. Hold 2 for the heal radial                                                                    |
+| Q                                             | Magic radial (8 slots, MEMORY button for extra spells)                                                                       |
+| E                                             | Hold to aim magic, release to cast. Firewall: hold E, then hold left click and drag                                          |
+| R                                             | Hold for the glyph spellbook; draw with left click, release to cast. Also rotates in build mode and inventory                |
+| G / C                                         | Burst glyph / clerical magic                                                                                                 |
+| F                                             | Interact (containers)                                                                                                        |
+| Tab                                           | Inventory                                                                                                                    |
+| K                                             | Levels and skill tree                                                                                                        |
+| B                                             | Build mode: 1-4 pieces, T wood or iron, X grid or free                                                                       |
+| Z / V                                         | Bandage / health potion                                                                                                      |
+| P                                             | Plant a seed                                                                                                                 |
+| N                                             | Start the next wave                                                                                                          |
+| ~                                             | Control the next party member                                                                                                |
+| Esc / H                                       | Settings (keys, turning, volume, and Exit to main menu during a run) / menu                                                  |
+| F3                                            | Performance overlay                                                                                                          |
 
 Class rules:
 

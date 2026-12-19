@@ -291,6 +291,10 @@
     "parryWindow": 0.22,
     "parryStun": 1.2
   },
+  "sprint": {
+    "speedMultiplier": 1.6,
+    "staminaPerSecond": 14
+  },
   "forms": {
     "attack": {
       "name": "Attack form",

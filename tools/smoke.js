@@ -152,6 +152,15 @@ const sim = (page, n) =>
   await page.keyboard.down('d');
   await sim(page, 30);
   await page.keyboard.up('d');
+  // sprint (hold Shift while moving) uses stamina
+  s = await page.evaluate(() => window.__game.ctrl.sta);
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('a');
+  await sim(page, 20);
+  await page.keyboard.up('a');
+  await page.keyboard.up('Shift');
+  const staAfterSprint = await page.evaluate(() => window.__game.ctrl.sta);
+  check(staAfterSprint < s, 'sprinting uses stamina (' + Math.round(s) + ' -> ' + Math.round(staAfterSprint) + ')');
   await page.mouse.down();
   await sim(page, 20);
   await page.mouse.up();
