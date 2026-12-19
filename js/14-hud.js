@@ -161,14 +161,16 @@ function hud() {
         ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')'
         : null,
       ctrl.c.clerical
-        ? (isClericPrayer(ctrl)
-            ? 'hold ' +
-              K('magic') +
-              ' HEALING PRAYER' +
-              (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
-            : isClericFatigueSapping(ctrl)
-              ? 'LMB/drag 2nd cursor FATIGUE SAPPING AOE (5 TILES)'
-              : 'hover+LMB SIMPLE HEAL (2 TILES)') +
+        ? (isFormSpell(curSpell())
+            ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase()
+            : isClericPrayer(ctrl)
+              ? 'hold ' +
+                K('magic') +
+                ' HEALING PRAYER' +
+                (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
+              : isClericFatigueSapping(ctrl)
+                ? 'LMB/drag 2nd cursor FATIGUE SAPPING AOE (5 TILES)'
+                : 'hover+LMB SIMPLE HEAL (2 TILES)') +
           ' (' +
           K('spellCycle') +
           ')'

@@ -1037,6 +1037,7 @@ function render() {
   devBayLabels();
   drawFireTiles();
   drawZones();
+  drawSpellWorld();
   drawSpellPreview();
   drawClericalOverlay();
   drawAuxCursor();
@@ -1956,7 +1957,8 @@ function drawElevationAim(m) {
   const shape = weapon(m).shape;
   const bow = shape === 'bow' && m.bowDrawing && m.bowDraw !== null;
   const musket = shape === 'musket' && m.aimTime !== null;
-  const spell = aiming && m.c.spells && SP[curSpell()] && !SP[curSpell()].manaPerTile;
+  const sp0 = SP[curSpell()];
+  const spell = aiming && canAimSpell(m) && sp0 && !sp0.manaPerTile && (!sp0.form || PROJECTILE_FORMS[sp0.form]);
   if (!bow && !musket && !spell) return;
   const c = cursorWorld();
   const aim = aimProjectile3D(m, c.x, c.y, 1, { floorZ: c.z });

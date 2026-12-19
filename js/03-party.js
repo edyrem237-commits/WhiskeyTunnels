@@ -88,6 +88,10 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     m.eq.secondary = 'dagger';
   if (c.spells) known.push('firebolt', 'fireball', 'firewall', 'water', 'air');
   if (c.clerical) known.push('simple_heal', 'fatigue_sapping', 'healing_prayer');
+  // every other spell of an unlocked category goes after them (into memory once the radial slots are full)
+  for (const cat of MAGIC_CATEGORIES)
+    if (cat.integrated && (cat.clericOnly ? c.clerical : c.spells))
+      for (const id of cat.spells) if (SP[id] && !known.includes(id)) known.push(id);
   const n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
   m.mem = known.slice(n);
@@ -174,7 +178,8 @@ function nearProp(m) {
 }
 const weaponId = m => (m.hand === 'weapon' || m.hand === 'secondary' ? m.eq[m.hand] : null);
 const weapon = m => IT[weaponId(m)] || UN;
-const armor = m => Math.min(0.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0));
+const armor = m =>
+  Math.min(0.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0) + buffVal(m, 'ward'));
 // Dual Wield is on: primary and secondary weapons are held, one in each hand.
 const dualWielding = m => !!(m.team === 'party' && m.dualWieldOn && m.abilities && m.abilities.dualWield);
 // The off-hand weapon while dual wielding (the one not in the ready hand), or null when missing.

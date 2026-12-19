@@ -1414,7 +1414,11 @@ const sim = (page, n) =>
       magRes.mageCats.find(c => c.id === 'water').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'clerical').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'fire').unlocked === false &&
-      magRes.clericSpells.map(s => s.id).join() === 'simple_heal,fatigue_sapping,healing_prayer',
+      magRes.clericSpells.length === 20 &&
+      magRes.clericSpells
+        .slice(0, 3)
+        .map(s => s.id)
+        .join() === 'simple_heal,fatigue_sapping,healing_prayer',
     '2-tier modular Q radial separates categories -> spells and keeps locked types visible & greyed out'
   );
   check(

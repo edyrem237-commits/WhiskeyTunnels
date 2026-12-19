@@ -1870,9 +1870,126 @@ async function suiteElevationProjectiles() {
   return out;
 }
 
+/** Every data-driven spell (one with a `form`): 20 per category, spends its mana, and lands its effect. */
+async function suiteFormSpells() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const SP = window.WT_DEFAULTS.spells;
+  for (const cat of MAGIC_CATEGORIES)
+    ok(cat.name + ': 20 spells in the Q radial category', cat.spells.length === 20, cat.spells.length);
+  const mage = mx.member('mage'),
+    cleric = mx.member('cleric');
+  window.WT_DEV.tpBay('combat');
+  mx.flat(36, 2, 56, 19);
+  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form);
+  for (const id of ids) {
+    const s = SP[id];
+    const m = s.element === 'clerical' ? cleric : mage;
+    mx.control(m.cid);
+    mx.park(m);
+    ents = [];
+    projs.length = 0;
+    fx.length = 0;
+    resetSpellWorld();
+    g.fireTiles.clear();
+    m.x = 42.5;
+    m.y = 11.5;
+    m.z = 0;
+    m.vx = m.vy = 0;
+    m.mana = m.c.mana;
+    m.spellCd = {};
+    m.buffs = {};
+    m.hp = m.maxhp;
+    const support = s.form === 'buff' || s.form === 'heal';
+    const ally = g.party.find(p => p !== m);
+    let tx = m.x + 3,
+      ty = m.y,
+      e = null;
+    if (support) {
+      ally.x = s.target === 'point' ? m.x + 2.5 : m.x + 1;
+      ally.y = m.y;
+      ally.hp = Math.max(1, ally.maxhp - 40);
+      ally.sta = 0;
+      ally.mana = 0;
+      ally.buffs = {};
+      m.hp = Math.max(1, m.maxhp - 40);
+      tx = ally.x;
+      ty = ally.y;
+    } else {
+      const d = s.form === 'nova' ? Math.min(1.5, (s.radius || 2) * 0.6) : s.form === 'dash' ? 2 : 3;
+      e = mx.dummy(s.undeadDamage || s.undeadOnly ? 'skeleton' : 'grunt', m.x + d, m.y);
+      tx = e.x;
+      ty = e.y;
+    }
+    const mana0 = m.mana,
+      hp0 = e ? e.hp : 0,
+      ex0 = e ? e.x : 0,
+      ally0 = ally ? { hp: ally.hp, sta: ally.sta, mana: ally.mana } : null,
+      self0 = m.hp;
+    const casted = g.castSpell(m, id, tx, ty, 0);
+    const spent = mana0 - m.mana;
+    const cdBlocks = s.cooldown ? spellCdLeft(m, id) > 0 && g.castSpell(m, id, tx, ty, 0) === false : true;
+    m.mana = mana0 - spent;
+    let kb = e ? Math.hypot(e.kx, e.ky) : 0,
+      stun = 0,
+      slow = 0;
+    for (let i = 0; i < 240; i++) {
+      g.update(1 / 60);
+      if (e) {
+        kb = Math.max(kb, Math.hypot(e.kx, e.ky));
+        stun = Math.max(stun, e.stunT || 0);
+        slow = Math.max(slow, e.slowT || 0);
+        e.st = 'stun';
+        e.t = 1e9;
+        if (hp0 - e.hp > 0 && i > 30) break;
+      }
+    }
+    let landed, info;
+    if (support) {
+      const buffed = p => p.buffs && Object.values(p.buffs).some(b => b.t > 0);
+      const who = s.target === 'self' && !s.radius ? m : ally;
+      landed =
+        who.hp > (who === m ? self0 : ally0.hp) ||
+        buffed(who) ||
+        (who === ally && (ally.sta > ally0.sta + 1 || ally.mana > ally0.mana + 1));
+      info = { hp: who.hp, buffs: who.buffs, sta: ally.sta, mana: ally.mana };
+    } else {
+      const dealt = hp0 - e.hp;
+      const wantsDamage = (s.damage || 0) + (s.damagePerSecond || 0) + (s.undeadDamage || 0) > 0;
+      landed = wantsDamage
+        ? dealt > 0
+        : s.stun || s.slowTime || s.knockback || s.pull
+          ? stun > 0 || slow > 0 || kb > 0.5 || Math.abs(e.x - ex0) > 0.05
+          : true; // utility only (douse)
+      info = { dealt, stun: +stun.toFixed(2), slow: +slow.toFixed(2), kb: +kb.toFixed(2) };
+    }
+    ok(
+      id + ' (' + s.element + ' ' + s.form + '): spends ' + s.mana + ' MP and lands its effect',
+      casted && Math.abs(spent - (s.mana || 0)) < 1e-9 && landed && cdBlocks,
+      Object.assign({ casted, spent, cdBlocks }, info)
+    );
+  }
+  // classes without magic can't cast them
+  const knight = mx.member('knight');
+  if (knight) {
+    knight.mana = knight.c.mana;
+    ok(
+      'a class without spells cannot cast a form spell',
+      g.castSpell(knight, 'fire_nova', knight.x + 2, knight.y) === false
+    );
+  }
+  ok('the mage cannot cast clerical form spells', g.castSpell(mage, 'mend', mage.x + 1, mage.y) === false);
+  resetSpellWorld();
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
+  ['Form spells x target (20 per category)', suiteFormSpells],
   ['Biome x fire spread', suiteBiomes],
   ['Elevation & bridge traversal', suiteElevation],
   ['Night darkness x torch x visibility', suiteNight],

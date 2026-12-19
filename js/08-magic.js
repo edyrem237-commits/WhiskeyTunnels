@@ -98,6 +98,7 @@ function emitAirGust(x, y, angle, scale = 1.0) {
 function castSpell(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (!s) return false;
+  if (s.form) return castFormSpell(m, id, tx, ty, floorZ); // data-driven spells (js/20-spells.js)
   if (!m.c.spells) {
     if (m === ctrl) say(m, 'This class has no spells', '#8c8578');
     return false;
@@ -144,6 +145,15 @@ function castSpell(m, id, tx, ty, floorZ) {
 function explode(p) {
   if (p.done) return;
   p.done = true;
+  if (p.form) {
+    // data-driven spell (js/20-spells.js): a ball bursts in its radius; a water bolt that meets fire douses it
+    const s = SP[p.spell];
+    spellArea(p.x, p.y, p.aoe || 0.9, p.aoe ? s : Object.assign({}, s, { damage: 0 }), p.kind, p.src, {
+      splash: true,
+      quiet: !p.aoe,
+    });
+    return;
+  }
   if (p.kind === 'water') {
     const rad = p.aoe || (SP.water && SP.water.radius) || 2.4;
     const wet = (SP.water && SP.water.wetDuration) || 14;
@@ -307,7 +317,8 @@ const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.fa
 // hold C: a long, thin path preview along your facing; the scroll wheel turns it; release to cast
 let aiming = false;
 function drawSpellPreview() {
-  if (!aiming || !ctrl || !ctrl.c.spells) return;
+  if (!aiming || !ctrl || !canAimSpell(ctrl)) return;
+  if (isFormSpell(curSpell()) && !PROJECTILE_FORMS[SP[curSpell()].form]) return drawFormPreview(ctrl, curSpell());
   const id = curSpell(),
     s = SP[id],
     el = spellEl(id),
