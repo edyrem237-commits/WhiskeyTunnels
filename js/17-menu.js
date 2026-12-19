@@ -6,6 +6,7 @@ const menuModes = document.getElementById('modes');
 const menuBack = document.getElementById('menuBack');
 const partySetup = document.getElementById('partySetup');
 const modeButtons = menuModes.querySelectorAll('button[data-mode]');
+let storyPick = false; // the "Dungeons" story mode is selected (it runs as mode 'dungeon' with a story)
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   playButton.hidden = screen !== 'home';
@@ -13,7 +14,7 @@ function menuScreen(screen) {
   menuBack.hidden = screen === 'home';
   partySetup.hidden = screen !== 'party';
   for (const b of modeButtons) {
-    const selected = screen === 'party' && b.getAttribute('data-mode') === mode;
+    const selected = screen === 'party' && b.getAttribute('data-mode') === (storyPick ? 'story' : mode);
     b.classList.toggle('on', selected);
     b.setAttribute('aria-pressed', String(selected));
   }
@@ -33,7 +34,9 @@ menuBack.onclick = () => {
 };
 for (const b of modeButtons)
   b.addEventListener('click', () => {
-    mode = b.getAttribute('data-mode');
+    const picked = b.getAttribute('data-mode');
+    storyPick = picked === 'story';
+    mode = storyPick ? 'dungeon' : picked;
     document.getElementById('setupTitle').textContent = b.textContent;
     buildMenu();
     menuScreen('party');
@@ -323,6 +326,16 @@ function buildMenu() {
   document.getElementById('go').textContent = goLabel();
   const sz = document.getElementById('sizes');
   sz.innerHTML = '';
+  sz.hidden = storyPick;
+  document.getElementById('sizesTitle').hidden = storyPick;
+  document.getElementById('partyHelp').textContent = storyPick
+    ? 'Create your character: class, subclass and school. You start at level 1 with almost nothing. ' +
+      Object.values(STORY.companions || {})
+        .map(c => c.name + ' (level ' + c.level + ')')
+        .join(', ') +
+      ' goes with you.'
+    : 'Subclass sets starting gear. School sets your fighting style.';
+  document.querySelector('#partySetup h3:not(#sizesTitle)').textContent = storyPick ? 'Your character' : 'Party';
   for (let n = 1; n <= 6; n++) {
     const b = document.createElement('button');
     b.textContent = String(n);
@@ -335,9 +348,11 @@ function buildMenu() {
   }
   const sl = document.getElementById('slots');
   sl.innerHTML = '';
-  for (let i = 0; i < partySize; i++) {
-    sl.append(partyCard(partySlots[i], i));
-  }
+  if (storyPick) sl.append(partyCard(storyPlayerSlot, 0));
+  else
+    for (let i = 0; i < partySize; i++) {
+      sl.append(partyCard(partySlots[i], i));
+    }
 }
 // Shared click-to-popout hair selector (never blocks the enlarged character portrait; hovers preview live).
 let hairPopEl = null;
@@ -445,6 +460,7 @@ function partyCard(slot, index) {
   card.innerHTML = `
     <div class="portrait"><canvas width="220" height="220"></canvas><b></b></div>
     <div class="slot-fields">
+      ${slot === storyPlayerSlot ? '<label>Name<input name="name" maxlength="24" placeholder="Your name" /></label>' : ''}
       <label>Class<select name="class"></select></label>
       <label>Subclass<select name="subclass"></select></label>
       <label>School<select name="school"></select></label>
@@ -459,6 +475,11 @@ function partyCard(slot, index) {
   const canvasEl = card.querySelector('canvas');
   const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('.hair-btn'));
   const [role, sub, form, gender, hairColor] = card.querySelectorAll('select');
+  const nameIn = /** @type {HTMLInputElement} */ (card.querySelector('input[name=name]'));
+  if (nameIn) {
+    nameIn.value = slot.name || '';
+    nameIn.oninput = () => (slot.name = nameIn.value);
+  }
   for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const id of Object.keys(FM)) form.add(new Option(FM[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
@@ -492,7 +513,8 @@ function partyCard(slot, index) {
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
-    for (const [id, n] of parseList(startingItems(slot.cid, slot.subclass))) {
+    const kit = slot === storyPlayerSlot ? storyKitList(slot) : parseList(startingItems(slot.cid, slot.subclass));
+    for (const [id, n] of kit) {
       const item = document.createElement('li');
       const it = IT[id];
       item.textContent = it.name + (n > 1 ? ' × ' + n : '');
@@ -623,6 +645,7 @@ function showMenu() {
   playButton.focus();
 }
 function goLabel() {
+  if (storyPick) return 'Begin';
   return mode === 'waves'
     ? 'Start the waves'
     : mode === 'devtest'
@@ -634,7 +657,8 @@ function goLabel() {
 document.getElementById('go').addEventListener('click', () => {
   closeHairPopout();
   menu.style.display = 'none';
-  startRun();
+  if (storyPick) startStory();
+  else startRun();
 });
 buildMenu();
 menuScreen('home');

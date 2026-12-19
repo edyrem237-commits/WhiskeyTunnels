@@ -30,6 +30,7 @@
     "js/07-combat.js",
     "js/08-magic.js",
     "js/20-spells.js",
+    "js/21-story.js",
     "js/09-panels.js",
     "js/10-input.js",
     "js/11-update.js",

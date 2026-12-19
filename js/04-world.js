@@ -1380,6 +1380,8 @@ function startRun() {
   rnd = mulberry32(
     mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : (Date.now() ^ 0x9e3779b9) & 0xffffffff
   );
+  story = null; // Dungeons Freeplay, zombie waves and dev test are not story runs
+  dialogue = null;
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
   ctrl = party[0];
@@ -1429,6 +1431,8 @@ function enterFloor() {
   } else if (mode === 'waves') {
     buildWaves();
     banner('ZOMBIE WAVES', '#e14b4b');
+  } else if (story) {
+    buildStoryFloor();
   } else if (depth === 0) {
     buildSurface();
     banner('COASTS OF GALVANIA', '#e14b4b');

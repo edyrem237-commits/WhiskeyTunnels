@@ -801,6 +801,7 @@ function updateWeatherAndTime(dt) {
 function update(dt) {
   audioFrame(dt);
   if (state !== 'play' || settingsOpen()) return;
+  if (dialogue) return; // dialogue and story prompts freeze time
   time += dt;
   bannerT -= dt;
   const w = screenToWorld(mouse.sx, mouse.sy);
@@ -1023,8 +1024,9 @@ function update(dt) {
   keepIf(texts, t => t.t > 0);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
+  if (story) updateStory(dt);
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
-  if (!W && (tt === 4 || tt === 5)) {
+  if (!W && !story && (tt === 4 || tt === 5)) {
     sfx('descend');
     if (godmode) jumpToFloor(depth + 1);
     else {
