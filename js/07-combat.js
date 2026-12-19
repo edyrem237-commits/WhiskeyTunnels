@@ -46,7 +46,7 @@ const BAYONET = {
   removeTime: 1.0, // seconds to remove it
   meleeTime: 0.45, // thrust animation length (reload is paused for this long)
   meleeCd: 0.7, // seconds between thrusts
-  damage: 0.6, // fraction of the musket's damage per thrust
+  damage: 0.16, // fraction of the musket's damage per thrust (Musket 100 dmg -> 16 per 0.7 s, ~22.9 DPS)
   reachBonus: 0.6, // extra reach from the blade past the muzzle
   staCost: 8,
   aimRaise: 0.16, // seconds for the ready -> aimed pose blend to cover most of the way
