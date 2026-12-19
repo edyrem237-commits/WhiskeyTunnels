@@ -83,7 +83,7 @@ These are plain scripts that share one global scope, not modules. A file may use
 - **Per-sound FX:** `pitch`, `pitchVar`, `volVar`, `lowpass`, `highpass` and a `reverb` send to one shared reverb (`mix.reverb`, `mix.reverbSeconds`).
 - **Music slots:** `music_menu`, `music_surface`, `music_dungeon`, `music_waves` and `music_wave_fight` (falls back to `music_waves` when empty) are sounds on the `music` bus with no placeholder: they stay silent until the designer adds tracks. They stream through `<audio>` elements (not decoded into memory) and `WT_SND.setMusic(id)` crossfades over `mix.musicFade` seconds. `musicSlot()` in `16-audio.js` picks the slot. Several tracks in a slot = one picked at random.
 - **Buses:** `sfx`, `ui`, `ambience` and `music`, each under `master`. The player's own volume sliders are on the game's settings screen (`SET.vol`).
-- The AudioContext starts on the first key press or click. `window.__game.sound` returns voice counts and how many sounds were played, skipped, replaced, held back by cooldowns or too far.
+- Audio files start preloading and decoding in a silent `OfflineAudioContext` as the page loads; `js/sound-worker.js` synthesizes placeholder PCM off the main thread using the existing recipes. The live AudioContext still starts only on the first user gesture; audio preparation never blocks menu navigation. `WT_SND.click()` plays menu/settings clicks immediately when possible or once the UI-click buffer and live output are ready, without waiting for the rest of the library. The smoke test covers an intentionally delayed UI click file on a fresh page. `window.__game.sound` returns voice counts and how many sounds were played, skipped, replaced, held back by cooldowns or too far.
 
 ## 3D weapon models
 

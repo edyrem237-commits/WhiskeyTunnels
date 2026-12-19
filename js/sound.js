@@ -18,7 +18,7 @@
 //   music         sounds on the "music" bus are slots for the designer's tracks, empty until they add files (no
 //                 placeholder). They stream through <audio> elements instead of being decoded, so long tracks cost
 //                 little memory. setMusic(id) crossfades to a slot over mix.musicFade seconds; an empty slot fades out
-// The AudioContext starts on the first key press or click (browsers block audio before that).
+// Prepare audio without opening the output device. The live AudioContext starts on the first user gesture.
 var WT_SOUNDS_KEY = 'wt-sounds-v1';
 
 /** The sound list: data/sounds.json with the editor's saved settings on top. */
@@ -163,6 +163,7 @@ var WT_SND = {
   mix: null,
   user: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's own volume settings (game settings screen)
   ctx: null,
+  assetCtx: null, // silent OfflineAudioContext for preparing buffers before any user gesture
   buses: null,
   master: null,
   buffers: {}, // id -> AudioBuffer[]
@@ -175,19 +176,27 @@ var WT_SND = {
   stats: { played: 0, skipped: 0, stolen: 0, cooled: 0, far: 0 },
   ready: false,
   loading: null,
+  clickReady: null,
+  clickPending: false,
+  synthWorker: null,
+  synthRequests: new Map(),
+  synthSerial: 0,
+  synthWorkerFailed: false,
 
   init(defs) {
     this.defs = defs || WT_loadSounds();
     this.mix = this.defs.mix;
     if (typeof window === 'undefined') return;
-    const unlock = () => {
-      this.start();
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    };
+    // Decoding and synthesis do not need a running output context. Prefetch while the menu is idle.
+    try {
+      if (typeof OfflineAudioContext !== 'undefined') this.assetCtx = new OfflineAudioContext(1, 1, 44100);
+    } catch (e) {}
+    if (this.assetCtx) this.reload();
+    const unlock = () => this.unlock();
     addEventListener('pointerdown', unlock, true);
     addEventListener('keydown', unlock, true);
   },
-  /** Make the AudioContext and the audio. Called on the first user gesture. */
+  /** Make just the live audio graph on the first gesture; asset preparation is independent. */
   start() {
     if (this.ctx || typeof AudioContext === 'undefined') return this.loading;
     const ctx = (this.ctx = new AudioContext());
@@ -198,10 +207,35 @@ var WT_SND = {
       this.buses[b] = ctx.createGain();
       this.buses[b].connect(this.master);
     }
-    this.makeReverb();
     this.applyVolumes();
-    this.loading = this.reload();
+    if (!this.loading) this.reload();
+    // Building the reverb impulse is not needed to respond to the first button press.
+    setTimeout(() => {
+      this.makeReverb();
+      this.applyVolumes();
+    }, 0);
     return this.loading;
+  },
+  /** Resume the output during a trusted user gesture, without waiting for asset loading. */
+  unlock() {
+    this.start();
+    if (!this.ctx) return Promise.resolve(false);
+    if (this.ctx.state === 'running') return Promise.resolve(true);
+    return this.ctx.resume().then(
+      () => true,
+      () => false
+    );
+  },
+  /** A cold menu click may beat decoding or the browser's audio resume. Play it once both are ready. */
+  click() {
+    const unlocked = this.unlock();
+    if (this.ctx && this.ctx.state === 'running' && this.buffers.ui_click) return this.play('ui_click');
+    if (this.clickPending || !this.ctx) return;
+    this.clickPending = true;
+    Promise.all([unlocked, this.clickReady]).then(([running]) => {
+      this.clickPending = false;
+      if (running) this.play('ui_click');
+    });
   },
   /** One shared reverb: a convolver with a made-up decaying noise impulse. */
   makeReverb() {
@@ -262,8 +296,16 @@ var WT_SND = {
   },
   /** (Re)build every sound's buffers: uploaded files, then repo files, then synth placeholders. */
   reload() {
-    if (!this.ctx) return Promise.resolve();
-    return WT_SND_DB.all().then(up => {
+    const ctx = this.assetCtx || this.ctx;
+    if (!ctx) return Promise.resolve();
+    // Editor file changes can arrive while the initial preload is running. Serialize reloads so an older
+    // synthesis or decode job can never overwrite a more recent upload.
+    if (this.loading && !this.ready) return this.loading.then(() => this.reload());
+    this.ready = false;
+    const uploads = WT_SND_DB.all();
+    // Give UI click its own promise; never put first-click playback behind all the synthesized sounds.
+    this.clickReady = uploads.then(up => this._loadSound('ui_click', this.defs.sounds.ui_click, up, ctx));
+    const rest = uploads.then(up => {
       const jobs = [];
       for (const u of Object.values(this.musicUrls))
         for (const x of u) if (x.startsWith('blob:')) URL.revokeObjectURL(x);
@@ -276,65 +318,113 @@ var WT_SND = {
             ? mine.map(f => URL.createObjectURL(new Blob([f.data], { type: f.type || 'audio/mpeg' })))
             : (d.files || []).slice();
           this.source[id] = mine ? 'file' : d.files && d.files.length ? 'repo' : 'empty';
-          if (this.music.id === id) this._restartMusic();
+          if (this.ctx && this.music.id === id) this._restartMusic();
           continue;
         }
-        if (mine) {
-          jobs.push(
-            this._decodeAll(
-              id,
-              mine.map(f => f.data.slice(0)),
-              'file'
-            )
-          );
-        } else if (d.files && d.files.length) {
-          jobs.push(
-            Promise.all(
-              d.files.map(f =>
-                fetch(f + '?v=' + (WT_G.WT_V || '')).then(r => {
-                  if (!r.ok) throw new Error(f + ': HTTP ' + r.status);
-                  return r.arrayBuffer();
-                })
-              )
-            )
-              .then(bufs => this._decodeAll(id, bufs, 'repo'))
-              .catch(err => {
-                console.warn('sound ' + id + ': ' + err.message + ', using the placeholder');
-                this.synthOne(id);
-              })
-          );
-        } else this.synthOne(id);
+        if (id !== 'ui_click') jobs.push(this._loadSound(id, d, up, ctx));
       }
-      return Promise.all(jobs).then(() => {
-        this.ready = true;
-      });
+      return Promise.all(jobs);
     });
+    this.loading = Promise.all([this.clickReady, rest]).then(() => {
+      this.ready = true;
+    });
+    return this.loading;
   },
-  _decodeAll(id, arrayBuffers, src) {
-    return Promise.all(arrayBuffers.map(b => this.ctx.decodeAudioData(b))).then(
+  async _loadSound(id, d, up, ctx) {
+    if (!d) return;
+    const mine = up[id] && up[id].length ? up[id] : null;
+    try {
+      if (mine)
+        return await this._decodeAll(
+          id,
+          mine.map(f => f.data.slice(0)),
+          'file',
+          ctx
+        );
+      if (d.files && d.files.length) {
+        const buffers = await Promise.all(
+          d.files.map(async f => {
+            const r = await fetch(f + '?v=' + (WT_G.WT_V || ''));
+            if (!r.ok) throw new Error(f + ': HTTP ' + r.status);
+            return r.arrayBuffer();
+          })
+        );
+        return await this._decodeAll(id, buffers, 'repo', ctx);
+      }
+    } catch (err) {
+      console.warn('sound ' + id + ': ' + err.message + ', using the placeholder');
+    }
+    return this.synthOne(id, ctx);
+  },
+  _decodeAll(id, arrayBuffers, src, ctx) {
+    return Promise.all(arrayBuffers.map(b => ctx.decodeAudioData(b))).then(
       list => {
         this.buffers[id] = list;
         this.source[id] = src;
       },
       err => {
         console.warn('sound ' + id + ': could not decode (' + err + '), using the placeholder');
-        this.synthOne(id);
+        return this.synthOne(id, ctx);
       }
     );
   },
-  synthOne(id) {
+  /** Generate PCM on a worker; a timed fallback remains for browsers without workers. */
+  _synthSamples(recipe, rate, n, loop) {
+    if (this.synthWorkerFailed || typeof Worker === 'undefined') return Promise.reject(new Error('no worker'));
+    if (!this.synthWorker) {
+      try {
+        const w = (this.synthWorker = new Worker('js/sound-worker.js?v=' + (WT_G.WT_V || '')));
+        w.onmessage = e => {
+          const job = this.synthRequests.get(e.data.job);
+          if (!job) return;
+          this.synthRequests.delete(e.data.job);
+          if (e.data.error) job.reject(new Error(e.data.error));
+          else job.resolve(e.data.samples);
+        };
+        w.onerror = e => {
+          e.preventDefault();
+          this.synthWorkerFailed = true;
+          for (const job of this.synthRequests.values()) job.reject(new Error('sound worker failed'));
+          this.synthRequests.clear();
+          w.terminate();
+          this.synthWorker = null;
+        };
+      } catch (e) {
+        this.synthWorkerFailed = true;
+        return Promise.reject(e);
+      }
+    }
+    return new Promise((resolve, reject) => {
+      const job = ++this.synthSerial;
+      this.synthRequests.set(job, { resolve, reject });
+      try {
+        this.synthWorker.postMessage({ job, recipe, rate, n, loop });
+      } catch (e) {
+        this.synthRequests.delete(job);
+        reject(e);
+      }
+    });
+  },
+  async synthOne(id, ctx) {
     const d = this.defs.sounds[id],
-      rate = this.ctx.sampleRate,
+      rate = ctx.sampleRate,
       list = [];
     const n = d.loop ? 1 : 3;
-    for (let v = 0; v < n; v++) {
-      const data = WT_synth(
-        d.synth || { dur: 0.1, layers: [{ wave: 'sine', f: [880, 880], d: 0.03 }] },
-        rate,
-        v + 1,
-        d.loop
-      );
-      const b = this.ctx.createBuffer(1, data.length, rate);
+    const recipe = d.synth || { dur: 0.1, layers: [{ wave: 'sine', f: [880, 880], d: 0.03 }] };
+    let samples;
+    try {
+      // The short click placeholder has priority even if the worker is busy with long ambience loops.
+      if (id === 'ui_click') samples = Array.from({ length: n }, (_, v) => WT_synth(recipe, rate, v + 1, d.loop));
+      else samples = await this._synthSamples(recipe, rate, n, d.loop);
+    } catch (e) {
+      samples = [];
+      for (let v = 0; v < n; v++) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        samples.push(WT_synth(recipe, rate, v + 1, d.loop));
+      }
+    }
+    for (const data of samples) {
+      const b = ctx.createBuffer(1, data.length, rate);
       b.copyToChannel(data, 0);
       list.push(b);
     }

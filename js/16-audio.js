@@ -61,7 +61,7 @@ const aud = {
 
 function audioFrame(dt) {
   const S = WT_SND;
-  if (!S.ctx) return;
+  if (!S.ctx || S.ctx.state !== 'running') return;
   S.setMusic(musicSlot());
   if (state !== 'play' || !ctrl) {
     S.stopLoops();
@@ -175,7 +175,7 @@ addEventListener(
   'click',
   e => {
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t && t.closest && t.closest('button, a.btn')) sfx('ui_click');
+    if (t && t.closest && t.closest('button, a.btn')) WT_SND.click();
   },
   true
 );
