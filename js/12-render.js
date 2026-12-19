@@ -298,6 +298,7 @@ function render() {
   }
   drawZones();
   drawSpellPreview();
+  if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   hud();
   drawGatePointer();
   drawBook();
@@ -307,6 +308,24 @@ function render() {
   drawHealRadial();
   drawMemory();
   drawSkills();
+}
+function drawMusketCone(m) {
+  const center = screenBearing(m.face),
+    spread = musketSpread(m);
+  const x = VW / 2,
+    y = VH / 2 - MUSKET_Z;
+  const radius = Math.min(Math.hypot(VW, VH), Math.max(110, Math.hypot(mouse.sx - x, mouse.sy - y)));
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, radius, center - spread, center + spread);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(243,199,106,0.12)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,219,140,0.85)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
 }
 function drawDeco(t, x, y) {
   if (drawSprite(t === 12 ? 'object.stump' : 'object.sapling', x + 0.5, y + 0.5, 0, false)) return;

@@ -129,10 +129,10 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 | Mouse                                         | Face the cursor; mouse movement also sets the attack and guard direction                                                     |
 | Alt (hold or toggle, set in settings) + wheel | Turn with the scroll wheel instead (up = clockwise, weighted)                                                                |
 | Left click                                    | Click to shoot a ranged weapon. Hold and release for melee.                                                                  |
-| Space                                         | Block; a well-timed block parries                                                                                            |
+| Right click                                   | Hold to block with melee weapons. With the musket, hold to aim at half speed and narrow the spread to 10 degrees.            |
 | Shift (hold)                                  | Sprint: faster (`sprint.speedMultiplier`), drains `sprint.staminaPerSecond` and pauses regen; not while blocking or swinging |
-| 1 / 2                                         | Hotbar: main weapon / healing. Hold 2 for the heal radial                                                                    |
-| 3                                             | Swap the active and secondary weapons outside build mode                                                                     |
+| 1 / 2                                         | Select the primary / secondary weapon outside build mode                                                                     |
+| 3 / 4                                         | Ready a torch / healing. Hold 4 for the heal radial                                                                          |
 | Q                                             | Magic radial (8 slots, MEMORY button for extra spells)                                                                       |
 | E                                             | Hold to aim magic, release to cast. Firewall: hold E, then hold left click and drag                                          |
 | R                                             | Hold for the glyph spellbook; draw with left click, release to cast. Also rotates in build mode and inventory                |
@@ -150,7 +150,7 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 
 Class rules:
 
-- Each member selects a school separately from their subclass. The base class supplies the default kit and school. alternateItems supplies the alternate subclass kit. Press 3 outside build mode to swap weapons.
+- Each member selects a school separately from their subclass. The base class supplies the default kit and school. alternateItems supplies the alternate subclass kit. The musket reloads only while held. Selecting another item pauses the remaining reload time.
 - Classes without magic can't use the magic keys.
 - The skill tree holds only common stat increases until the designer adds more.
 

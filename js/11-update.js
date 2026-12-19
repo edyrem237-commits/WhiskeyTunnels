@@ -43,6 +43,7 @@ function nearestFoe(m, maxD) {
 function updateMember(m, dt) {
   tickStatus(m, dt);
   if (m.hp <= 0) return;
+  updateWeapons(m, dt);
   m.hurtT = Math.max(0, m.hurtT - dt);
   const ms = maxSta(m);
   m.staT -= dt;
@@ -55,15 +56,18 @@ function updateMember(m, dt) {
     m.blocking = false;
     return;
   }
+  if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
   let sp = m.c.speed * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
-    steerFacing(m, dt); // face the cursor, or turn with the wheel (Alt)
-    m.blocking = !!keys[KB.block] && m.sta > 0;
+    const scoped = m.aimTime !== null;
+    if (weaponId(m) === 'musket') m.face = musketFacing(m);
+    else steerFacing(m, dt);
+    if (scoped) sp *= 0.5;
     m.blockDir = mouse.dir;
     m.dir = mouse.dir;
     const d = inputDir();
     // sprint: hold the sprint key while moving. Drains stamina and stops regen; not while blocking or swinging
-    m.sprint = !!(d && keys[KB.sprint] && !m.blocking && !m.atk && m.sta > 0);
+    m.sprint = !!(d && keys[KB.sprint] && !scoped && !m.blocking && !m.atk && m.sta > 0);
     if (m.sprint) {
       sp *= D.sprint.speedMultiplier;
       m.sta = Math.max(0, m.sta - D.sprint.staminaPerSecond * dt);
@@ -73,7 +77,12 @@ function updateMember(m, dt) {
         sfx('winded');
       }
     }
-    if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
+    if (d) {
+      const x = m.x,
+        y = m.y;
+      moveBody(m, d.x * sp * dt, d.y * sp * dt);
+      walkSound(m, Math.hypot(m.x - x, m.y - y));
+    }
     return;
   }
   // AI companion

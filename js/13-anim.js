@@ -112,9 +112,11 @@ function weaponLook(o) {
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick])
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color };
   if (o.team === 'party') {
-    const w = o.eq.weapon ? IT[o.eq.weapon] : null;
+    if (o.hand === 'offhand') return null;
+    const id = weaponId(o),
+      w = IT[id];
     return w
-      ? { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + o.eq.weapon] }
+      ? { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + id] }
       : { shape: 'fist', len: 0.5, col: o.c.color };
   }
   if (o.b.ranged) return null;
@@ -127,8 +129,9 @@ function weaponLook(o) {
 function drawBlade(o, look, pose, face, handZ, alpha) {
   const ang = face + pose.a,
     L = look.len * pose.ext * 0.85;
-  const hx = o.x + Math.cos(face + 0.9) * o.r * 0.7,
-    hy = o.y + Math.sin(face + 0.9) * o.r * 0.7;
+  const grip = look.shape === 'musket' ? 0 : 0.9;
+  const hx = o.x + Math.cos(face + grip) * o.r * 0.7,
+    hy = o.y + Math.sin(face + grip) * o.r * 0.7;
   const hand = toScreen(hx, hy);
   hand.y -= handZ;
   const tipW = toScreen(hx + Math.cos(ang) * L, hy + Math.sin(ang) * L);
@@ -237,7 +240,9 @@ function drawWeapon(o, h, pass) {
   const look = weaponLook(o);
   const an = o.team === 'party' ? o.atk : o.anim,
     handZ = h * 0.55;
-  if (look) {
+  if (look?.shape === 'musket') {
+    if ((pass === 'back') === behind(o, o.face, 1)) drawBlade(o, look, { a: 0, z: 0, ext: 1 }, o.face, MUSKET_Z, 1);
+  } else if (look) {
     const pose0 = !an ? (o.blocking ? blockPose() : restPose(o)) : poseAt(an, an.t),
       face0 = an ? an.face : o.face;
     const back = behind(o, face0 + pose0.a, 1);
@@ -256,12 +261,7 @@ function drawWeapon(o, h, pass) {
       }
     }
   }
-  if (
-    o.team === 'party' &&
-    o.eq.offhand &&
-    IT[o.eq.offhand].light &&
-    (pass === 'back') === behind(o, o.face - 0.9, 1)
-  ) {
+  if (o.team === 'party' && light(o) && (pass === 'back') === behind(o, o.face - 0.9, 1)) {
     // torch in the off hand
     const tx = o.x + Math.cos(o.face - 0.9) * o.r * 0.8,
       ty = o.y + Math.sin(o.face - 0.9) * o.r * 0.8,
@@ -274,7 +274,7 @@ function drawWeapon(o, h, pass) {
 }
 function drawProj(p) {
   const s = toScreen(p.x, p.y),
-    z = 18;
+    z = p.kind === 'bullet' ? MUSKET_Z : 18;
   ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
   if (p.kind === 'ballista') {
     const b = toScreen(p.x - p.vx * 0.05, p.y - p.vy * 0.05);

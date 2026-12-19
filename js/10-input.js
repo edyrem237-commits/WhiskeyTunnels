@@ -2,6 +2,21 @@
 // ---------- input ----------
 let rebinding = null; // action waiting for a key in the settings screen
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
+function canBlock(m) {
+  return (
+    (m.hand === 'weapon' || m.hand === 'secondary') &&
+    !weapon(m).range &&
+    !buildOn &&
+    !invOpen &&
+    !skillsOpen &&
+    !memOpen &&
+    !radial &&
+    !healRad &&
+    !book &&
+    !burst &&
+    !aiming
+  );
+}
 function setFacingMode(on) {
   wheelMode = on;
   faceTarget = ctrl ? ctrl.face : 0;
@@ -69,13 +84,8 @@ addEventListener('keydown', e => {
     setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true);
     return;
   }
-  if (!buildOn && k === KB.swapWeapon) {
-    swapWeapon(ctrl);
-    return;
-  }
-  if (!buildOn && k === KB.mainWeapon) {
-    ctrl.hand = 'weapon';
-    healRad = null;
+  if (!buildOn && (k === KB.mainWeapon || k === KB.secondaryWeapon || k === KB.torch)) {
+    readyHand(ctrl, k === KB.mainWeapon ? 'weapon' : k === KB.secondaryWeapon ? 'secondary' : 'offhand');
     return;
   }
   if (!buildOn && k === KB.healing) {
@@ -141,6 +151,9 @@ addEventListener('keydown', e => {
     closeInv();
     closeBook(false);
     aiming = false;
+    ctrl.aimTime = null;
+    keys.mouse2 = false;
+    if (ctrl.hand === 'heal' || ctrl.hand === 'offhand') ctrl.hand = 'weapon';
     ctrl.ai = true;
     ctrl.blocking = false;
     ctrl = party[(party.indexOf(ctrl) + 1) % party.length];
@@ -161,7 +174,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (buildOn || invOpen) return;
-  if (k === KB.block) {
+  if (k === KB.block && canBlock(ctrl)) {
     ctrl.parryT = SW.parryWindow;
   }
   if (k === KB.spellCycle) {
@@ -181,11 +194,11 @@ addEventListener('keyup', e => {
       updateHealHover();
       if (healRad.hover >= 0) {
         ctrl.healPick = HEALS[healRad.hover];
-        ctrl.hand = 'heal';
+        readyHand(ctrl, 'heal');
         say(ctrl, IT[ctrl.healPick].name, '#e9e4d4', 0.6);
       }
       healRad = null;
-    } else if (!buildOn) ctrl.hand = 'heal';
+    } else if (!buildOn) readyHand(ctrl, 'heal');
     healDown = null;
   }
   if (k === 'alt' || k === KB.facingMode || (e.altKey && state === 'play')) e.preventDefault();
@@ -208,6 +221,7 @@ addEventListener('keyup', e => {
   if (k === KB.glyph) closeBook(true);
 });
 addEventListener('blur', () => {
+  if (ctrl) ctrl.aimTime = null;
   for (const k in keys) keys[k] = false;
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
@@ -278,6 +292,18 @@ cv.addEventListener('mousedown', e => {
     return;
   } // laying a firewall
   if (healRad) return;
+  if (e.button === 2 && KB.block === 'mouse2' && canBlock(ctrl)) {
+    keys.mouse2 = true;
+    ctrl.parryT = SW.parryWindow;
+    return;
+  }
+  if (weaponId(ctrl) === 'musket' && !burst && !aiming) {
+    ctrl.face = musketFacing(ctrl);
+    if (e.button === 2) {
+      ctrl.aimTime = 0;
+      return;
+    }
+  }
   if (e.button === 0 && ctrl.hand === 'heal' && !burst) {
     mouse.l = true;
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
@@ -290,6 +316,10 @@ cv.addEventListener('mousedown', e => {
   }
 });
 addEventListener('mouseup', e => {
+  if (e.button === 2) {
+    keys.mouse2 = false;
+    if (ctrl) ctrl.aimTime = null;
+  }
   if (e.button === 0) {
     mouse.l = false;
     if (fireLay) fireLay.last = null;

@@ -125,7 +125,7 @@ const sim = (page, n) =>
     (await page.locator('#sVol tr:visible').count()) === 1 && (await page.locator('#sKeys tr:visible').count()) === 0,
     'settings filters sound rows'
   );
-  await search.fill('swap weapon');
+  await search.fill('secondary weapon');
   check(
     (await page.locator('#sKeys tr:visible').count()) === 1 && (await page.locator('#ctl tr:visible').count()) === 1,
     'settings searches bindings and controls guide'
@@ -199,7 +199,8 @@ const sim = (page, n) =>
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
     if (id === 'devtest') {
-      const result = await page.evaluate(() => {
+      await page.evaluate(() => {
+        window.__game.paused = true;
         // Isolate a straight firing lane on the dev stage before leaving this run.
         party = [ctrl];
         ents = [];
@@ -216,24 +217,70 @@ const sim = (page, n) =>
         mouse.sx = r.x + 5;
         mouse.sy = r.y + 5;
         invClick(0);
-        swapWeapon(ctrl);
-        const swapped = ctrl.eq.weapon === 'musket' && ctrl.eq.secondary === 'tome';
-        const fired = time;
-        startSwing(ctrl, 'right');
-        for (let i = 0; i < 48; i++) update(1 / 60);
-        const hits = ents.map(e => e.maxhp - e.hp);
-        swapWeapon(ctrl);
-        swapWeapon(ctrl);
-        time = fired + 6.99;
-        startSwing(ctrl, 'right');
-        const locked = projs.length === 0;
-        time = fired + 7;
-        startSwing(ctrl, 'right');
-        return { hits, swapped, locked, ready: projs.length === 1 };
+        ctrl.eq.offhand = 'torch';
       });
-      check(result.swapped, 'secondary slot holds a weapon and swaps with the tome');
-      check(result.hits.join(',') === '50,50,50,50,50,0', 'musket damage through six targets: ' + result.hits);
-      check(result.locked && result.ready, 'musket reload lasts seven seconds across weapon swaps');
+      await page.keyboard.press('2');
+      check(
+        await page.evaluate(() => weaponId(ctrl) === 'musket' && ctrl.eq.weapon === 'tome'),
+        'secondary is selected without swapping slots'
+      );
+      await page.mouse.move(904, 474);
+      await page.mouse.down({ button: 'right' });
+      const aim = await page.evaluate(() => {
+        const wide = musketSpread(ctrl);
+        for (let i = 0; i < 75; i++) update(1 / 60);
+        render();
+        return (
+          !ctrl.blocking &&
+          Math.abs(ctrl.face) < 1e-6 &&
+          wide > musketSpread(ctrl) &&
+          Math.abs((musketSpread(ctrl) * 360) / Math.PI - 10) < 0.01
+        );
+      });
+      check(aim, 'right click aligns the musket and narrows spread to ten degrees');
+      const result = await page.evaluate(() => {
+        // Center the shot so the penetration test is independent of spread.
+        const random = rnd;
+        rnd = () => 0.5;
+        startSwing(ctrl, 'right');
+        rnd = random;
+        for (let i = 0; i < 48; i++) update(1 / 60);
+        return ents.map(e => e.maxhp - e.hp);
+      });
+      check(result.join(',') === '50,50,50,50,50,0', 'musket damage through six targets: ' + result);
+      await page.mouse.up({ button: 'right' });
+      for (const [key, hand] of [
+        ['1', 'weapon'],
+        ['3', 'offhand'],
+        ['4', 'heal'],
+      ]) {
+        await page.keyboard.press(key);
+        check(
+          await page.evaluate(hand => {
+            updateWeapons(ctrl, 10);
+            return ctrl.hand === hand && Math.abs(ctrl.reloads.musket - 6.2) < 1e-6 && ctrl.aimTime === null;
+          }, hand),
+          'slot ' + key + ' selects ' + hand + ' and pauses reloading'
+        );
+      }
+      await page.keyboard.press('2');
+      check(
+        await page.evaluate(() => {
+          updateWeapons(ctrl, 6.19);
+          startSwing(ctrl, 'right');
+          return projs.length === 0;
+        }),
+        'musket cannot fire before seven held seconds'
+      );
+      await page.evaluate(() => updateWeapons(ctrl, 0.01));
+      await page.mouse.click(904, 474);
+      check(
+        await page.evaluate(() => projs.length === 1 && ctrl.reloads.musket === 7),
+        'left click fires after remaining reload time'
+      );
+      await page.evaluate(() => {
+        window.__game.paused = false;
+      });
     }
     await page.keyboard.press('Escape');
     await page.click('#sMenu');
@@ -327,9 +374,15 @@ const sim = (page, n) =>
   await sim(page, 20);
   await page.mouse.up();
   await sim(page, 30);
-  await page.keyboard.down(' ');
-  await sim(page, 10);
-  await page.keyboard.up(' ');
+  await page.mouse.down({ button: 'right' });
+  await sim(page, 1);
+  check(
+    await page.evaluate(() => ctrl.blocking && ctrl.parryT > 0),
+    'melee right click blocks and opens the parry window'
+  );
+  await page.mouse.up({ button: 'right' });
+  await sim(page, 1);
+  check(await page.evaluate(() => !ctrl.blocking), 'releasing right click stops blocking');
   for (const k of ['Tab', 'Tab', 'k', 'k', 'q', 'q']) {
     await page.keyboard.press(k);
     await sim(page, 5);

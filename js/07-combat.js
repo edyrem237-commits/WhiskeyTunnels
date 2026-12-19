@@ -13,12 +13,56 @@ function velocity(m) {
   return SW.minVelocity + (1 - SW.minVelocity) * clamp(m.sta / maxSta(m), 0, 1);
 }
 
+// Aim in screen space: the projected barrel, cone and bullets share a shoulder-height origin.
+const MUSKET_Z = 18;
+function screenBearing(face) {
+  const x = Math.cos(face),
+    y = Math.sin(face);
+  return Math.atan2((x + y) * HH, (x - y) * HW);
+}
+function worldBearing(angle) {
+  const x = Math.cos(angle) / HW,
+    y = Math.sin(angle) / HH;
+  return Math.atan2(y - x, y + x);
+}
+function musketFacing(m) {
+  const dx = mouse.sx - VW / 2,
+    dy = mouse.sy - VH / 2 + MUSKET_Z;
+  return dx || dy ? worldBearing(Math.atan2(dy, dx)) : m.face;
+}
+// Half-angle: a 40 degree cone settles to 10 degrees over 1.2 seconds.
+const musketSpread = m => ((20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) / 180;
+function updateWeapons(m, dt) {
+  const musket = weaponId(m) === 'musket';
+  for (const id in m.reloads) {
+    if (id === 'musket' && !musket) continue;
+    m.reloads[id] -= dt;
+    if (m.reloads[id] < 1e-8) delete m.reloads[id];
+  }
+  if (m.aimTime === null) return;
+  if (
+    !musket ||
+    m.ai ||
+    m.stunT > 0 ||
+    buildOn ||
+    invOpen ||
+    skillsOpen ||
+    memOpen ||
+    book ||
+    radial ||
+    healRad ||
+    aiming ||
+    burst
+  )
+    m.aimTime = null;
+  else m.aimTime += dt;
+}
 function startSwing(m, dir) {
   if (m.atk || m.stunT > 0 || !m.c.sword) return;
   const f = FM[memberForm(m)],
     v = velocity(m);
   const w = weapon(m);
-  if (m.reloads[m.eq.weapon] > time) return;
+  if (m.reloads[weaponId(m)] > 0) return;
   if (!useSta(m, w.staminaCost)) {
     if (m === ctrl) {
       say(m, 'Winded', '#8c8578');
@@ -27,7 +71,9 @@ function startSwing(m, dir) {
     return;
   }
   if (w.range) {
-    m.reloads[m.eq.weapon] = time + w.reload;
+    m.reloads[weaponId(m)] = w.reload;
+    const angle =
+      w.shape === 'musket' && !m.ai ? worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m)) : m.face;
     const bow = w.shape === 'bow';
     sfx(bow ? 'arrow_shot' : 'ballista', m);
     projs.push({
@@ -36,8 +82,8 @@ function startSwing(m, dir) {
       x: m.x,
       y: m.y,
       kind: bow ? 'arrow' : 'bullet',
-      vx: Math.cos(m.face) * w.projectileSpeed,
-      vy: Math.sin(m.face) * w.projectileSpeed,
+      vx: Math.cos(angle) * w.projectileSpeed,
+      vy: Math.sin(angle) * w.projectileSpeed,
       r: 0.15,
       life: w.range / w.projectileSpeed,
       dmg: w.damage * (1 + m.mul.damage),

@@ -54,11 +54,15 @@ function controlsTable() {
       'Left click',
       'Click to shoot a ranged weapon. For melee, hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
     ],
-    [K('swapWeapon'), 'Swap main and secondary weapons. Drag weapons into either slot in your pack.'],
-    [K('block'), 'Hold to block in your current direction (drains stamina). Press just before a hit to parry and stun'],
+    ['Hold right click', 'Aim the musket at half speed. Left click to fire. Keep the musket in hand to reload.'],
     [
-      K('mainWeapon') + ' / ' + K('healing'),
-      'Hotbar: ready your main weapon / ready healing (left click uses it). Hold ' +
+      K('mainWeapon') + ' / ' + K('secondaryWeapon') + ' / ' + K('torch'),
+      'Primary weapon / secondary weapon / torch. Drag weapons into either slot in your pack.',
+    ],
+    [K('block'), 'Hold with a melee weapon to block. Press just before a hit to parry and stun'],
+    [
+      K('healing'),
+      'Hotbar: ready healing (left click uses it). Hold ' +
         K('healing') +
         ' for the heal radial: point at bandage or health potion and let go',
     ],
@@ -164,6 +168,14 @@ settingsSearch.onkeydown = e => {
     filterSettings();
   }
 };
+setEl.addEventListener('contextmenu', e => {
+  if (rebinding !== 'block') return;
+  e.preventDefault();
+  KB.block = 'mouse2';
+  rebinding = null;
+  saveSettings();
+  buildSettings();
+});
 function buildSettings() {
   inputEl('sAlt').value = SET.altMode;
   inputEl('sStep').value = String(SET.wheelStep);
@@ -178,7 +190,7 @@ function buildSettings() {
       r = document.createElement('td'),
       b = document.createElement('button');
     l.textContent = KB_LABEL[a];
-    b.textContent = rebinding === a ? 'press a key' : keyName(KB[a]);
+    b.textContent = rebinding === a ? (a === 'block' ? 'key or right click' : 'press a key') : keyName(KB[a]);
     b.className = rebinding === a ? 'wait' : '';
     b.onclick = () => {
       rebinding = a;
@@ -224,6 +236,7 @@ function buildSettings() {
   filterSettings();
 }
 function openSettings(fromMenu) {
+  if (ctrl) ctrl.aimTime = null;
   setFromMenu = !!fromMenu;
   settingsSearch.value = '';
   guideWasOpen = settingsGuide.open;
