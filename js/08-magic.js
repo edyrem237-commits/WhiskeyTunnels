@@ -95,7 +95,7 @@ function emitAirGust(x, y, angle, scale = 1.0) {
     });
   }
 }
-function castSpell(m, id, tx, ty) {
+function castSpell(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (!s) return false;
   if (!m.c.spells) {
@@ -120,7 +120,7 @@ function castSpell(m, id, tx, ty) {
   if (el === 'fire') emitFireFx(cx, cy, id === 'fireball' ? 6 : 3);
   else if (el === 'water') emitWaterSplash(cx, cy, 5, true);
   else if (el === 'air') emitAirGust(cx, cy, a, 1.15);
-  projs.push({
+  const spellProj = {
     x: m.x + Math.cos(a) * 0.4,
     y: m.y + Math.sin(a) * 0.4,
     vx: Math.cos(a) * s.speed,
@@ -134,7 +134,10 @@ function castSpell(m, id, tx, ty) {
     life: SPELL_LIFE,
     r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
     src: m,
-  });
+  };
+  // Elevation-aware flight: aim at PROJECTILE_TARGET_Z_OFFSET above the floor under the target point.
+  applyAim3D(spellProj, aimProjectile3D(m, tx, ty, s.speed, { floorZ, angle: a }));
+  projs.push(spellProj);
   return true;
 }
 // fireball: bursts on whatever it hits, hurting everything around
@@ -162,7 +165,7 @@ function explode(p) {
     return;
   }
   sfx('fireball_boom', p);
-  fx.push({ kind: 'ring', x: p.x, y: p.y, r: p.aoe, t: 0.5, c: ELCOL.fire });
+  fx.push({ kind: 'ring', x: p.x, y: p.y, z: p.aim3d ? p.floorZ : undefined, r: p.aoe, t: 0.5, c: ELCOL.fire });
   emitFireFx(p.x, p.y, 10);
   for (const e of ents) {
     if (e.hp <= 0) continue;
@@ -183,8 +186,9 @@ function layFire(m, dt) {
     fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null };
     zones.push(fireLay);
   }
-  let x = mouse.x,
-    y = mouse.y;
+  const cur = cursorWorld();
+  let x = cur.x,
+    y = cur.y;
   const d0 = Math.hypot(x - m.x, y - m.y);
   if (d0 > s.maxRange) {
     x = m.x + ((x - m.x) / d0) * s.maxRange;
@@ -331,56 +335,7 @@ function drawSpellPreview() {
     );
     return;
   }
-  const range = s.speed * SPELL_LIFE;
-  let end = range;
-  for (let d = 0.4; d < range; d += 0.1)
-    if (solidAt(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d)) {
-      end = d;
-      break;
-    }
-  const z = 18,
-    a = toScreen(m.x + Math.cos(m.face) * 0.4, m.y + Math.sin(m.face) * 0.4),
-    b = toScreen(m.x + Math.cos(m.face) * end, m.y + Math.sin(m.face) * end);
-  ctx.strokeStyle = 'rgba(0,0,0,.6)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y - z);
-  ctx.lineTo(b.x, b.y - z);
-  ctx.stroke();
-  ctx.strokeStyle = col;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y - z);
-  ctx.lineTo(b.x, b.y - z);
-  ctx.stroke();
-  ctx.lineWidth = 1;
-  ctx.fillStyle = col;
-  for (let d = 1; d < end; d += 1) {
-    const p = toScreen(m.x + Math.cos(m.face) * d, m.y + Math.sin(m.face) * d);
-    ctx.fillRect(p.x - 2, p.y - z - 2, 4, 4);
-  }
-  ctx.fillRect(b.x - 6, b.y - z - 6, 12, 12);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(b.x - 2, b.y - z - 2, 4, 4);
-  ctx.font = 'bold 12px "Courier New",monospace';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = col;
-  ctx.fillText((s.name || id).toUpperCase() + ' ' + s.mana + ' MP', b.x, b.y - z - 12);
-  if (s.radius) {
-    const pts = [];
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * 6.283;
-      pts.push(
-        toScreen(
-          m.x + Math.cos(m.face) * end + Math.cos(a) * s.radius,
-          m.y + Math.sin(m.face) * end + Math.sin(a) * s.radius
-        )
-      );
-    }
-    ctx.lineWidth = 2;
-    poly(pts, null, col);
-    ctx.lineWidth = 1;
-  }
+  // Non-firewall spells use the 3D elevation-aware aim line + floor marker (drawElevationAim, js/12-render.js).
 }
 function castLight(m, x, y, scale) {
   const g = GL.light;
@@ -441,7 +396,7 @@ function castGlyph(m, shape) {
   else if (shape.el === 'cross_eight') castCrossEight(m, shape.cx, shape.cy, shape.scale);
   else {
     const a = Math.atan2(shape.ey - m.y, shape.ex - m.x);
-    projs.push({
+    const darkProj = {
       x: m.x,
       y: m.y,
       vx: Math.cos(a) * g.speed,
@@ -452,7 +407,9 @@ function castGlyph(m, shape) {
       life: 1.4,
       r: 0.2,
       src: m,
-    });
+    };
+    applyAim3D(darkProj, aimProjectile3D(m, shape.ex, shape.ey, g.speed, { floorZ: auxCursor.z, angle: a }));
+    projs.push(darkProj);
   }
   return true;
 }
@@ -823,6 +780,7 @@ function ensureAuxCursor() {
 function setAuxCursor(wx, wy) {
   auxCursor.x = clamp(wx, 0.5, (MW || 10) - 0.5);
   auxCursor.y = clamp(wy, 0.5, (MH || 10) - 0.5);
+  auxCursor.z = targetFloorZAt(auxCursor.x, auxCursor.y);
   auxCursor.active = true;
 }
 function aimShape(m, shape) {

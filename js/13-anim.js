@@ -408,38 +408,66 @@ function drawWeapon(o, h, pass) {
   }
 }
 function drawProj(p) {
-  const s = toScreen(p.x, p.y),
-    z = p.kind === 'bullet' ? MUSKET_Z : 18;
+  // True 3D elevation: every projectile and its tracer are projected through toScreenZ at their own z.
+  const hz = p.z != null ? p.z : (p.src && p.src.z) || 0;
+  const pz = hz + (p.aim3d ? 0 : 18 / Z_PX);
+  const s = toScreenZ(p.x, p.y, pz);
   ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
+  // Tracer: frame-start (px, py, pz) -> current (x, y, z), both endpoints at true elevation.
+  if (p.px != null && p.py != null && p.kind !== 'ballista') {
+    const tpz = (p.pz != null ? p.pz : hz) + (p.aim3d ? 0 : 18 / Z_PX);
+    const a = toScreenZ(p.px, p.py, tpz);
+    if (Math.hypot(s.x - a.x, s.y - a.y) > 2) {
+      ctx.save();
+      ctx.strokeStyle =
+        p.kind === 'bullet'
+          ? 'rgba(255,240,168,0.85)'
+          : p.kind === 'arrow'
+            ? 'rgba(233,228,212,0.7)'
+            : ELCOL[p.kind] || '#e9e4d4';
+      ctx.globalAlpha = p.kind === 'arrow' || p.kind === 'bullet' ? 0.8 : 0.55;
+      ctx.lineWidth = p.kind === 'bullet' ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
   if (p.kind === 'ballista') {
-    const b = toScreen(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+    const b = toScreenZ(p.x - p.vx * 0.05, p.y - p.vy * 0.05, pz);
     ctx.strokeStyle = '#7fe3ff';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y - 24);
-    ctx.lineTo(s.x, s.y - 24);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(s.x, s.y);
     ctx.stroke();
     ctx.fillStyle = '#fff';
-    ctx.fillRect(s.x - 3, s.y - 27, 6, 6);
+    ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
     ctx.lineWidth = 1;
     return;
   }
   if (p.kind === 'arrow' || p.kind === 'bullet') {
     ctx.strokeStyle = p.kind === 'bullet' ? '#f3c76a' : '#e9e4d4';
     ctx.lineWidth = 2;
-    const b = toScreen(p.x - p.vx * 0.04, p.y - p.vy * 0.04);
+    const back = p.kind === 'bullet' ? 0.5 : 0.45;
+    const sp = Math.hypot(p.vx, p.vy) || 1;
+    // Body tilts with the 3D flight slope so it lines up with the tracer (dz per tile = slope per second / speed).
+    const moved3d = p.aim3d && p.pz != null && p.px != null ? Math.hypot(p.x - p.px, p.y - p.py) : 0;
+    const slope = moved3d > 0.02 ? ((p.z || 0) - p.pz) / moved3d : 0;
+    const b = toScreenZ(p.x - (p.vx / sp) * back, p.y - (p.vy / sp) * back, pz - slope * back);
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y - z);
-    ctx.lineTo(s.x, s.y - z);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(s.x, s.y);
     ctx.stroke();
     ctx.lineWidth = 1;
     return;
   }
-  if (p.aoe && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
+  if (p.aoe && !p.aim3d && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
   const k = p.kind === 'earth' ? 9 : p.aoe ? 12 : p.spell === 'firebolt' ? 4 : 6;
-  ctx.fillRect(s.x - k, s.y - z - k, k * 2, k * 2);
+  ctx.fillRect(s.x - k, s.y - k, k * 2, k * 2);
   ctx.fillStyle = '#000';
-  ctx.fillRect(s.x - 2, s.y - z - 2, 4, 4);
+  ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
 }
 function bar(x, y, w, v, max, col, label) {
   if (max <= 0) return;

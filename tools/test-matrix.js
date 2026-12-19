@@ -1086,6 +1086,244 @@ async function suiteQGlyphs() {
   return out;
 }
 
+async function suiteElevationProjectiles() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  g.setMode('dungeon');
+  g.depth = 1;
+  g.buildDungeon();
+  const MW = g.MW;
+  // Authored floor 1: clear stair lane along y = 10 (x 25..28 steps 0.5 -> 2, flat floors on both sides).
+  const Y = 10.5,
+    LOW = 22.5,
+    HIGH = 31.5;
+  const mage = g.party.find(p => p.cid === 'mage');
+  const knight = g.party.find(p => p.cid === 'knight');
+  const laneClear = [24, 25, 26, 27, 28, 29].every(x => !(prefabSolidCells && prefabSolidCells[10 * MW + x]));
+  ok('dungeon stair lane y=10 has no pillars blocking shots', laneClear, laneClear);
+  const speeds = Object.values(window.WT_DEFAULTS.items)
+    .filter(it => it && (it.shape === 'bow' || it.shape === 'musket'))
+    .map(it => [it.shape, it.projectileSpeed]);
+  ok(
+    'every bow and musket projectileSpeed is 40 tiles/s',
+    speeds.length === 10 && speeds.every(([, s]) => s === 40),
+    speeds
+  );
+
+  /** Fire one projectile from px toward the cursor placed on the floor at tx; track its 3D path. */
+  const fire = (kind, px, tx, dt = 1 / 60, enemy = true) => {
+    const shooter = kind === 'arrow' || kind === 'bullet' ? knight : mage;
+    g.setCtrl(g.party.indexOf(shooter));
+    for (const p of g.party) if (p !== shooter) ((p.x = 2.5), (p.y = 2.5));
+    ents = [];
+    projs.length = 0;
+    shooter.vx = shooter.vy = shooter.kx = shooter.ky = 0;
+    shooter.x = px;
+    shooter.y = Y;
+    shooter.z = g.groundZ(shooter);
+    shooter.mana = 99;
+    shooter.sta = 100;
+    shooter.reloads = {};
+    let e = null;
+    if (enemy) {
+      e = mx.dummy('grunt', tx, Y);
+      e.z = g.groundZ(e);
+    }
+    cursorWorld();
+    const s = g.toScreenZ(tx, Y, g.elevAt(Math.floor(tx), 10));
+    g.setMouse(s.x, s.y);
+    const c = cursorWorld();
+    const random = rnd;
+    rnd = () => 0.5;
+    if (kind === 'arrow' || kind === 'bullet') {
+      shooter.eq.weapon = kind === 'arrow' ? 'shortbow' : 'musket';
+      shooter.hand = 'weapon';
+      shooter.bowDraw = kind === 'arrow' ? 1.0 : null;
+      shooter.bowDrawing = kind === 'arrow';
+      g.update(1 / 60);
+      shooter.x = px;
+      shooter.y = Y;
+      if (e) ((e.x = tx), (e.y = Y));
+      startSwing(shooter, 'right');
+      shooter.bowDraw = null;
+      shooter.bowDrawing = false;
+    } else g.castSpell(shooter, kind, c.x, c.y, c.z);
+    rnd = random;
+    const p0 = projs[0];
+    const res = {
+      kind,
+      cursor: [+c.x.toFixed(2), +c.y.toFixed(2), c.z],
+      spawned: !!p0,
+      z0: p0 ? +p0.z.toFixed(2) : null,
+      tz: p0 ? +p0.tz.toFixed(2) : null,
+      speed: p0 ? +Math.hypot(p0.vx, p0.vy).toFixed(2) : null,
+      maxStep: 0,
+      minClear: 99,
+      trailOk: true,
+      trail: null,
+      maxZ: -99,
+      hitStair: false,
+    };
+    const hp0 = e ? e.hp : 0;
+    let prev = p0 ? { x: p0.x, y: p0.y } : null;
+    for (let i = 0; i < 240 && projs.length; i++) {
+      const p = projs[0];
+      const terr = g.elevAt(Math.floor(p.x), Math.floor(p.y));
+      res.minClear = Math.min(res.minClear, p.z - terr);
+      res.maxZ = Math.max(res.maxZ, p.z);
+      if (e) ((e.x = tx), (e.y = Y), (e.st = 'stun'), (e.t = 1e9));
+      shooter.x = px;
+      shooter.y = Y;
+      g.update(dt);
+      if (projs.length) {
+        const q = projs[0];
+        res.maxStep = Math.max(res.maxStep, Math.hypot(q.x - prev.x, q.y - prev.y));
+        prev = { x: q.x, y: q.y };
+        if (i === 0) res.trail = { px: q.px, py: q.py, pz: q.pz, x: q.x, y: q.y, z: q.z };
+      }
+    }
+    res.dealt = e ? +(hp0 - e.hp).toFixed(1) : null;
+    res.minClear = +res.minClear.toFixed(2);
+    res.maxStep = +res.maxStep.toFixed(2);
+    res.maxZ = +res.maxZ.toFixed(2);
+    return res;
+  };
+
+  for (const kind of ['firebolt', 'fireball', 'arrow', 'bullet']) {
+    const up = fire(kind, LOW, HIGH);
+    ok(
+      kind +
+        ': downstairs -> upstairs cursor climbs to upperFloor + 0.5, clears the stairs and hits the upstairs enemy',
+      up.spawned && Math.abs(up.tz - 2.5) < 1e-6 && up.maxZ >= 2.4 && up.minClear > 0.15 && up.dealt > 0,
+      up
+    );
+    const down = fire(kind, HIGH, LOW);
+    ok(
+      kind + ': upstairs -> downstairs cursor descends to lowerFloor + 0.5 and hits the downstairs enemy',
+      down.spawned && Math.abs(down.tz - 1.0) < 1e-6 && down.minClear > 0.15 && down.dealt > 0,
+      down
+    );
+  }
+
+  // 40 tiles/s anti-tunnelling at a long 50 ms frame (2 tiles per frame).
+  for (const kind of ['arrow', 'bullet']) {
+    const r = fire(kind, LOW, HIGH, 0.05);
+    ok(
+      kind + ': 40 tiles/s shot still hits the upstairs enemy at dt = 50 ms (sub-stepped, no tunnelling)',
+      r.speed > 39 && r.dealt > 0,
+      r
+    );
+    const t = r.trail;
+    ok(
+      kind + ': tracer endpoints carry the projectile true 3D z (frame start pz -> current z, climbing upstairs)',
+      !!t && t.pz != null && t.z != null && Math.abs(t.pz - 1.05) < 0.2 && t.z > t.pz,
+      t
+    );
+  }
+  // Thin wall: a shot at 40 tiles/s into a dungeon wall stops at the wall.
+  {
+    g.setCtrl(g.party.indexOf(knight));
+    knight.x = LOW;
+    knight.y = Y;
+    knight.z = g.groundZ(knight);
+    // find a wall tile adjacent to the lane's lower floor
+    let wall = null;
+    for (let d = 1; d < 8 && wall === null; d++)
+      if (solidT(g.map[Math.floor(Y + d) * MW + Math.floor(LOW)])) wall = Math.floor(Y + d);
+    let stopped = null;
+    if (wall !== null) {
+      ents = [];
+      projs.length = 0;
+      knight.eq.weapon = 'musket';
+      knight.hand = 'weapon';
+      knight.reloads = {};
+      knight.sta = 100;
+      cursorWorld();
+      const s = g.toScreenZ(LOW, wall + 0.5, g.elevAt(Math.floor(LOW), Math.floor(wall)));
+      g.setMouse(s.x, s.y);
+      const random = rnd;
+      rnd = () => 0.5;
+      startSwing(knight, 'down');
+      rnd = random;
+      let maxY = knight.y;
+      for (let i = 0; i < 40 && projs.length; i++) {
+        maxY = Math.max(maxY, projs[0].y);
+        g.update(0.05);
+      }
+      stopped = { wall, maxY: +maxY.toFixed(2), alive: projs.length };
+    }
+    ok(
+      'musket bullet at 40 tiles/s is stopped by a wall (no tunnelling at dt = 50 ms)',
+      !!stopped && stopped.alive === 0 && stopped.maxY <= stopped.wall + 0.01,
+      stopped
+    );
+  }
+
+  // Bow aim: all 4 screen quadrants + diagonals, across elevation differences.
+  {
+    g.setCtrl(g.party.indexOf(knight));
+    knight.eq.weapon = 'shortbow';
+    knight.hand = 'weapon';
+    const quads = [];
+    for (const [dx, dy] of [
+      [4, 0],
+      [-4, 0],
+      [0, 4],
+      [0, -4],
+      [3, 3],
+      [-3, -3],
+      [3, -3],
+      [-3, 3],
+    ]) {
+      for (const px of [LOW, HIGH]) {
+        knight.vx = knight.vy = 0;
+        knight.x = px;
+        knight.y = Y;
+        knight.z = g.groundZ(knight);
+        const tx = px + dx * 0.6,
+          ty = Y + dy * 0.6;
+        cursorWorld();
+        const s = g.toScreenZ(tx, ty, g.elevAt(Math.floor(tx), Math.floor(ty)));
+        g.setMouse(s.x, s.y);
+        knight.bowDrawing = true;
+        knight.bowDraw = 1.0;
+        g.update(1 / 60);
+        knight.x = px;
+        knight.y = Y;
+        const c = cursorWorld();
+        const want = Math.atan2(c.y - knight.y, c.x - knight.x);
+        // screen direction from the archer to the cursor vs the drawn aim direction
+        const a = g.toScreenZ(knight.x, knight.y, knight.z + 0.55);
+        const b = g.toScreenZ(c.x, c.y, c.z + 0.5);
+        const f = g.toScreenZ(knight.x + Math.cos(knight.face), knight.y + Math.sin(knight.face), knight.z + 0.55);
+        const f0 = g.toScreenZ(knight.x, knight.y, knight.z + 0.55);
+        const scrErr = (Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(f.y - f0.y, f.x - f0.x)) * (180 / Math.PI);
+        quads.push({
+          dx,
+          dy,
+          px,
+          errDeg: +(Math.atan2(Math.sin(knight.face - want), Math.cos(knight.face - want)) * (180 / Math.PI)).toFixed(
+            2
+          ),
+          scrErrDeg:
+            +Math.atan2(Math.sin((scrErr * Math.PI) / 180), Math.cos((scrErr * Math.PI) / 180)) * (180 / Math.PI),
+        });
+        knight.bowDrawing = false;
+        knight.bowDraw = null;
+      }
+    }
+    ok(
+      'bow aim faces the height-aware cursor point in all 4 screen quadrants + diagonals, downstairs and upstairs',
+      quads.length === 16 && quads.every(q => Math.abs(q.errDeg) < 0.5),
+      quads
+    );
+  }
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -1096,6 +1334,7 @@ const SUITES = [
   ['Bow M&B draw x over-hold x 0.5x sta', suiteBowOverhaul],
   ['Vertical dungeon x stairs x arch', suiteVerticalDungeon],
   ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
+  ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
 ];
 
 (async () => {

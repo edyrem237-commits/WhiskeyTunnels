@@ -231,9 +231,12 @@ const sim = (page, n) =>
         const wide = musketSpread(ctrl);
         for (let i = 0; i < 75; i++) update(1 / 60);
         render();
+        const cwAim = cursorWorld();
+        const wantFace = Math.atan2(cwAim.y - ctrl.y, cwAim.x - ctrl.x);
         return (
           !ctrl.blocking &&
-          Math.abs(ctrl.face) < 1e-6 &&
+          // Musket faces the height-aware cursor point (the tile under the crosshair), not a screen-centre bearing.
+          Math.abs(Math.atan2(Math.sin(ctrl.face - wantFace), Math.cos(ctrl.face - wantFace))) < 1e-6 &&
           wide > musketSpread(ctrl) &&
           Math.abs((musketSpread(ctrl) * 360) / Math.PI - 10) < 0.01
         );

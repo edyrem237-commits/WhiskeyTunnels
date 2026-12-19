@@ -379,7 +379,9 @@ function render() {
       const pts = [];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * 6.283;
-        pts.push(toScreen(f.x + Math.cos(a) * f.r * (0.6 + 0.4 * k), f.y + Math.sin(a) * f.r * (0.6 + 0.4 * k)));
+        pts.push(
+          toScreenZ(f.x + Math.cos(a) * f.r * (0.6 + 0.4 * k), f.y + Math.sin(a) * f.r * (0.6 + 0.4 * k), f.z || 0)
+        );
       }
       poly(pts, null, f.c);
       ctx.globalAlpha = 1;
@@ -822,15 +824,15 @@ function render() {
     }
     if (f.kind === 'tracer') {
       const k = Math.max(0, f.t / (f.dur || 0.14));
-      const a = toScreen(f.x0, f.y0),
-        b = toScreen(f.x1, f.y1);
+      const a = f.z0 != null ? toScreenZ(f.x0, f.y0, f.z0) : toScreen(f.x0, f.y0),
+        b = f.z1 != null ? toScreenZ(f.x1, f.y1, f.z1) : toScreen(f.x1, f.y1);
       ctx.save();
       ctx.globalAlpha = Math.min(0.95, k * 1.1);
       ctx.strokeStyle = f.c || '#e9e4d4';
       ctx.lineWidth = f.w || 2;
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 20 * ZS);
-      ctx.lineTo(b.x, b.y - 20 * ZS);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
       ctx.stroke();
       ctx.restore();
     }
@@ -913,6 +915,7 @@ function render() {
   drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
+  if (state === 'play') drawElevationAim(ctrl);
   hud();
   drawDevBar();
   drawGatePointer();
@@ -1660,8 +1663,8 @@ function drawClericalOverlay() {
       ctx.strokeStyle = '#7ee07e';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 20 * ZS);
-      ctx.lineTo(b.x, b.y - 20 * ZS);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
     ctx.restore();
@@ -1815,4 +1818,85 @@ function drawWeatherOverlay() {
     }
     ctx.restore();
   }
+}
+
+// Rough-UI 3D elevation-aware aim indicator for bow, musket and aimed spells: a pixelated line from the launch
+// height to the aim point (PROJECTILE_TARGET_Z_OFFSET above the floor under the cursor), a vertical drop line and a
+// diamond marker on that floor tile, so the player sees both the tile and the height the shot will hit.
+function drawElevationAim(m) {
+  if (!m || m.hp <= 0) return;
+  const shape = weapon(m).shape;
+  const bow = shape === 'bow' && m.bowDrawing && m.bowDraw !== null;
+  const musket = shape === 'musket' && m.aimTime !== null;
+  const spell = aiming && m.c.spells && SP[curSpell()] && !SP[curSpell()].manaPerTile;
+  if (!bow && !musket && !spell) return;
+  const c = cursorWorld();
+  const aim = aimProjectile3D(m, c.x, c.y, 1, { floorZ: c.z });
+  const col = bow
+    ? bowDrawMetrics(m.bowDraw).phase === 'sweet'
+      ? '#7ee07e'
+      : '#f3c76a'
+    : musket
+      ? '#fff0a8'
+      : ELCOL[spellEl(curSpell())] || '#ff8a3d';
+  const a = toScreenZ(m.x, m.y, aim.z0);
+  const b = toScreenZ(c.x, c.y, aim.targetZ);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const n = Math.max(1, Math.floor(len / 6));
+  ctx.save();
+  // dashed pixel line along the true 3D path (sampled so a clearance arc shows)
+  for (let i = 0; i < n; i += 2) {
+    const f0 = i / n,
+      f1 = Math.min(1, (i + 1) / n);
+    const zA = aim.z0 + (aim.targetZ - aim.z0) * f0 + aim.arc * 4 * f0 * (1 - f0);
+    const zB = aim.z0 + (aim.targetZ - aim.z0) * f1 + aim.arc * 4 * f1 * (1 - f1);
+    const p0 = toScreenZ(m.x + (c.x - m.x) * f0, m.y + (c.y - m.y) * f0, zA);
+    const p1 = toScreenZ(m.x + (c.x - m.x) * f1, m.y + (c.y - m.y) * f1, zB);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  // drop line from aim height down to the target floor + diamond on the floor tile
+  const g = toScreenZ(c.x, c.y, aim.floorZ);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y);
+  ctx.lineTo(g.x, g.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const d = 7;
+  ctx.beginPath();
+  ctx.moveTo(g.x, g.y - d / 2);
+  ctx.lineTo(g.x + d, g.y);
+  ctx.lineTo(g.x, g.y + d / 2);
+  ctx.lineTo(g.x - d, g.y);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fill();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // aim point marker at target height
+  ctx.fillStyle = '#000';
+  ctx.fillRect(b.x - 4, b.y - 4, 8, 8);
+  ctx.fillStyle = col;
+  ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+  if (Math.abs(aim.floorZ - (m.z || 0)) > 0.05) {
+    const dz = aim.floorZ - (m.z || 0);
+    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText((dz > 0 ? '+' : '') + dz.toFixed(1) + ' Z', g.x + 1, g.y + 17);
+    ctx.fillStyle = col;
+    ctx.fillText((dz > 0 ? '+' : '') + dz.toFixed(1) + ' Z', g.x, g.y + 16);
+  }
+  ctx.restore();
 }
