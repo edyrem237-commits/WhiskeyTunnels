@@ -93,6 +93,7 @@ function startSwing(m, dir) {
     const bow = w.shape === 'bow';
     const musket = w.shape === 'musket';
     sfx(bow ? 'arrow_shot' : musket ? 'musket_shot' : 'ballista', m);
+    if (musket && WT_SND.muffle) WT_SND.muffle(); // brief global muffling right after the shot's crack
     if (musket) {
       const mx = m.x + Math.cos(angle) * 0.65,
         my = m.y + Math.sin(angle) * 0.65;
