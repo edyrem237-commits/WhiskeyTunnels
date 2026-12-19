@@ -14,15 +14,15 @@
             "y": 47.8,
             "name": "Knightly Training",
             "level": 1,
-            "entry": "+5 stamina/s\n+25% dmg with sword"
+            "entry": "+5 Stamina/s\n+25% Sword Damage"
           },
           {
             "id": 2,
             "x": 74,
             "y": 48.6,
             "name": "",
-            "level": 1,
-            "entry": "+5% stamina"
+            "level": 2,
+            "entry": "+5% Max Stamina"
           },
           {
             "id": 11,
@@ -30,7 +30,7 @@
             "y": 74.4,
             "name": "",
             "level": 1,
-            "entry": ""
+            "entry": "+5% Damage"
           },
           {
             "id": 12,
@@ -53,8 +53,16 @@
             "x": 86.1,
             "y": 48.4,
             "name": "Speed",
+            "level": 3,
+            "entry": "+25% Attack Speed\n+10% Max Stamina\nAbility [V]: Sword Flurry — 15 sword thrusts in 1s (35% damage each, 17s cooldown). Replaces Health Potion."
+          },
+          {
+            "id": 20,
+            "x": 55.8,
+            "y": 84.8,
+            "name": "",
             "level": 1,
-            "entry": "+25% atk speed\n+10% stamina\n(add functionality - ability - keybind v, replacing health potion)\nAbility - Sword Flurry (do chain atk of 5 thrusts with a sword only. each thrust is 75% damage, but all 5 thrusts are in 1 second. ability is every 17s)"
+            "entry": "Ability [V]: Dual Wield — Toggle primary and secondary weapons in either hand (+35% attack speed, -25% damage)."
           }
         ],
         "links": [
@@ -77,9 +85,13 @@
           {
             "from": 2,
             "to": 14
+          },
+          {
+            "from": 11,
+            "to": 20
           }
         ],
-        "nextId": 18
+        "nextId": 22
       },
       "skills": {
         "nodes": [],

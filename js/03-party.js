@@ -74,7 +74,10 @@ function makeMember({ cid, subclass, school, gender }, ai) {
   m.ranks = {};
   m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0, stamina: 0, swordDamage: 0, attackSpeed: 0 };
   m.add = { staminaRegen: 0 };
-  m.abilities = { swordFlurry: false };
+  m.abilities = { swordFlurry: false, dualWield: false };
+  m.activeAbility = null; // which unlocked V ability is equipped
+  m.dualWieldOn = false;
+  m.dualHand = 'weapon'; // which hand swings next while dual wielding
   m.abilityCd = { swordFlurry: 0 };
   m.flurry = null;
   return m;
@@ -140,8 +143,17 @@ function nearProp(m) {
 const weaponId = m => (m.hand === 'weapon' || m.hand === 'secondary' ? m.eq[m.hand] : null);
 const weapon = m => IT[weaponId(m)] || UN;
 const armor = m => Math.min(0.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0));
+// Dual Wield is on: primary and secondary weapons are held, one in each hand.
+const dualWielding = m => !!(m.team === 'party' && m.dualWieldOn && m.abilities && m.abilities.dualWield);
+// The off-hand weapon while dual wielding (the one not in the ready hand), or null when missing.
+function dualOffId(m) {
+  if (!dualWielding(m)) return null;
+  const other = m.hand === 'secondary' ? 'weapon' : 'secondary';
+  return m.eq[other] || null;
+}
 // The torch stays in its slot but is stowed while both hands are busy.
-const light = m => (m.eq.offhand && !weapon(m).twoHanded ? IT[m.eq.offhand].light || 0 : 0);
+const light = m =>
+  m.eq.offhand && !weapon(m).twoHanded && !(dualWielding(m) && dualOffId(m)) ? IT[m.eq.offhand].light || 0 : 0;
 function useItem(m, entry) {
   const it = IT[entry.id];
   if (it.type === 'consumable') {
