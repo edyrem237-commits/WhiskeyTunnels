@@ -43,9 +43,9 @@ const MAGIC_CATEGORIES = [
     color: '#7ee07e',
     integrated: true,
     clericOnly: true,
-    spells: ['simple_heal', 'healing_prayer'],
+    spells: ['simple_heal', 'fatigue_sapping', 'healing_prayer'],
   },
-  { id: 'water', name: 'Water', color: '#4ba8e1', integrated: false, clericOnly: false, spells: ['water'] },
+  { id: 'water', name: 'Water', color: '#4ba8e1', integrated: true, clericOnly: false, spells: ['water'] },
   { id: 'air', name: 'Air', color: '#cfd6de', integrated: false, clericOnly: false, spells: ['air'] },
   { id: 'earth', name: 'Earth', color: '#a0723c', integrated: false, clericOnly: false, spells: ['earth'] },
 ];
@@ -78,7 +78,6 @@ const KB_DEFAULT = {
   spellCycle: 'q',
   glyph: 'r',
   burst: 'g',
-  clerical: 'c',
   inventory: 'tab',
   settings: 'escape',
   build: 'b',
@@ -86,6 +85,8 @@ const KB_DEFAULT = {
   facingMode: 'alt',
   block: 'mouse2',
   sprint: 'shift',
+  slide: 'control',
+  jump: ' ',
   skills: 'l',
   mainWeapon: '1',
   secondaryWeapon: '2',
@@ -112,7 +113,6 @@ const KB_LABEL = {
   spellCycle: 'Magic radial (spell slots)',
   glyph: 'Glyphs: hold for the spellbook',
   burst: 'Burst glyph',
-  clerical: 'Clerical magic',
   inventory: 'Inventory',
   settings: 'Settings',
   build: 'Build mode',
@@ -120,6 +120,8 @@ const KB_LABEL = {
   facingMode: 'Facing: cursor / wheel rotation',
   block: 'Block / parry',
   sprint: 'Sprint (hold; uses stamina)',
+  slide: 'Slide / grind floor (hold; gains momentum)',
+  jump: 'Jump (traverse 1 block up; bhop out of slide)',
   skills: 'Levels and skill tree',
   mainWeapon: 'Hotbar: primary weapon',
   secondaryWeapon: 'Hotbar: secondary weapon',
@@ -141,6 +143,7 @@ let SET = {
   altMode: CT.altMode,
   wheelStep: CT.wheelDegreesPerNotch,
   smoothing: CT.turnSmoothing,
+  guardCtrlW: true,
   vol: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's volume sliders (js/16-audio.js)
 };
 try {
@@ -156,9 +159,10 @@ try {
       rest.torch = free('3', '4', '5', '6', '7');
       o.keys = rest;
     }
-    if (o.keys && 'potion' in o.keys) {
+    if (o.keys && ('potion' in o.keys || 'clerical' in o.keys)) {
       o.keys = Object.assign({}, o.keys);
       delete o.keys.potion;
+      delete o.keys.clerical;
     }
     SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) });
     if (!o.mouseBlockMigrated && SET.keys.block === ' ') SET.keys.block = 'mouse2';

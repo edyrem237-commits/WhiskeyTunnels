@@ -402,7 +402,6 @@ const sim = (page, n) =>
     const f = g.addFort('wall', 'wood', 13.5, 11.5, 0);
     g.castSpell(m, 'firebolt', m.x + 3, m.y);
     g.castSpell(m, 'fireball', m.x + 4, m.y + 1);
-    g.clerical(m);
     render();
     return { forts: g.forts.length, placed: draws.some(o => o.fort === f && o.ghost === undefined) };
   });
@@ -1366,10 +1365,10 @@ const sim = (page, n) =>
     magRes.mageCats.length === 5 &&
       magRes.mageCats.find(c => c.id === 'fire').unlocked === true &&
       magRes.mageCats.find(c => c.id === 'clerical').unlocked === false &&
-      magRes.mageCats.find(c => c.id === 'water').unlocked === false &&
+      magRes.mageCats.find(c => c.id === 'water').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'clerical').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'fire').unlocked === false &&
-      magRes.clericSpells.map(s => s.id).join() === 'simple_heal,healing_prayer',
+      magRes.clericSpells.map(s => s.id).join() === 'simple_heal,fatigue_sapping,healing_prayer',
     '2-tier modular Q radial separates categories -> spells and keeps locked types visible & greyed out'
   );
   check(
@@ -1460,6 +1459,277 @@ const sim = (page, n) =>
     'editor.html devkit exposes all 10 class weapons per class for editing ' + JSON.stringify(edWInfo)
   );
   await edWPage.close();
+
+  // ---- New feature checks: Ctrl+W guard, enlarged menu portrait + non-blocking hair popout, fire spread + water extinguish, Fatigue Sapping + no C clerical, Movement overhaul (slide/jump/bhop/5x cap) ----
+  const fPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await fPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
+  await fPage.waitForSelector('#play');
+  await fPage.click('#play');
+  await fPage.click('#modes button[data-mode="dungeon"]');
+  await fPage.waitForSelector('#slots .slot .hair-btn');
+
+  // 1. Menu enlarged portrait + intercardinal hair + non-blocking click-to-popout hover preview
+  const menuUi = await fPage.evaluate(() => {
+    const slot = document.querySelector('#slots .slot');
+    const portrait = slot.querySelector('.portrait');
+    const canvas = portrait.querySelector('canvas');
+    const btn = slot.querySelector('.hair-btn');
+    const origHair = btn.dataset.hairId;
+    const slotRect = slot.getBoundingClientRect();
+    const portRect = portrait.getBoundingClientRect();
+    const guardOnMenu = window.__game.shouldGuardUnload();
+    btn.click();
+    const pop = document.getElementById('hairPopout');
+    const popRect = pop ? pop.getBoundingClientRect() : null;
+    const overlaps =
+      popRect &&
+      popRect.left < portRect.right &&
+      popRect.right > portRect.left &&
+      popRect.top < portRect.bottom &&
+      popRect.bottom > portRect.top;
+    const opts = pop ? Array.from(pop.querySelectorAll('button[data-hair-id]')) : [];
+    const alt = opts.find(o => o.dataset.hairId !== origHair);
+    let hoverRendered = null,
+      hoverCommitted = null,
+      leaveRendered = null,
+      clickedCommitted = null,
+      popClosedAfterClick = false;
+    if (alt) {
+      alt.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      hoverRendered = canvas.dataset.hairRendered;
+      hoverCommitted = btn.dataset.hairId;
+      pop.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+      leaveRendered = canvas.dataset.hairRendered;
+      alt.click();
+      clickedCommitted = btn.dataset.hairId;
+      popClosedAfterClick = !document.getElementById('hairPopout');
+    }
+    return {
+      guardOnMenu,
+      canvasW: canvas.width,
+      portFrac: portRect.width / slotRect.width,
+      hasPop: !!pop,
+      overlaps: !!overlaps,
+      origHair,
+      altHair: alt ? alt.dataset.hairId : null,
+      hoverRendered,
+      hoverCommitted,
+      leaveRendered,
+      clickedCommitted,
+      popClosedAfterClick,
+    };
+  });
+  check(
+    menuUi.guardOnMenu === false &&
+      menuUi.canvasW >= 200 &&
+      menuUi.portFrac >= 0.48 &&
+      menuUi.hasPop &&
+      menuUi.overlaps === false &&
+      menuUi.hoverRendered === menuUi.altHair &&
+      menuUi.hoverCommitted === menuUi.origHair &&
+      menuUi.leaveRendered === menuUi.origHair &&
+      menuUi.clickedCommitted === menuUi.altHair &&
+      menuUi.popClosedAfterClick,
+    'menu portrait is enlarged, hair popout does not block preview, hover previews & reverts, click commits ' +
+      JSON.stringify(menuUi)
+  );
+
+  // Start a Dungeon forest run (4 party members: Knight, Mage, Cleric, Barbarian)
+  await fPage.click('#go');
+  await fPage.waitForFunction(() => window.__game.state === 'play');
+  await fPage.evaluate(() => {
+    window.__game.paused = true;
+  });
+
+  // 2. Ctrl+W guard (keydown preventDefault + active-play beforeunload guard)
+  const ctrlWRes = await fPage.evaluate(() => {
+    const g = window.__game;
+    const guardPlay = g.shouldGuardUnload();
+    const ev = new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', ctrlKey: true, cancelable: true });
+    window.dispatchEvent(ev);
+    const upActive = !!keys[KB.up];
+    const slideActive = !!keys[KB.slide];
+    keys[KB.up] = false;
+    keys[KB.slide] = false;
+    return { guardPlay, prevented: ev.defaultPrevented, upActive, slideActive };
+  });
+  check(
+    ctrlWRes.guardPlay && ctrlWRes.prevented && ctrlWRes.upActive && ctrlWRes.slideActive,
+    'Ctrl+W is guarded in active play (beforeunload + keydown preventDefault while keeping W/slide active) ' +
+      JSON.stringify(ctrlWRes)
+  );
+
+  // 3. Spreadable forest fire + charred stumps + Water magic negation
+  const fireWaterRes = await fPage.evaluate(() => {
+    const g = window.__game;
+    // Build a dense 7x7 tree patch in the forest so spread is deterministic and clear
+    const bx = 6,
+      by = 16;
+    for (let y = by; y < by + 7; y++) for (let x = bx; x < bx + 7; x++) g.map[y * g.MW + x] = 2;
+    g.fireTiles.clear();
+    g.wetTiles.clear();
+    g.igniteTile(bx + 3, by + 3);
+    const initialFires = g.fireTiles.size;
+    // Simulate 8 seconds so fire spreads across adjacent trees and burns the first tree to a charred stump (13)
+    for (let i = 0; i < 160; i++) g.update(0.05);
+    const spreadFires = g.fireTiles.size;
+    let charredStumps = 0;
+    for (let y = by; y < by + 7; y++) for (let x = bx; x < bx + 7; x++) if (g.map[y * g.MW + x] === 13) charredStumps++;
+    // Now douse with Water magic and verify fires are extinguished & wet tiles refuse immediate re-ignition
+    const putOut = g.douseFire(bx + 3.5, by + 3.5, 4.5, 14);
+    const afterDouse = g.fireTiles.size;
+    const wetCount = g.wetTiles.size;
+    // Try to ignite a wet tree tile right after dousing
+    g.map[by * g.MW + bx] = 2;
+    const reignited = g.igniteTile(bx, by);
+    return { initialFires, spreadFires, charredStumps, putOut, afterDouse, wetCount, reignited };
+  });
+  check(
+    fireWaterRes.initialFires === 1 &&
+      fireWaterRes.spreadFires > 3 &&
+      fireWaterRes.charredStumps >= 1 &&
+      fireWaterRes.putOut > 0 &&
+      fireWaterRes.afterDouse < fireWaterRes.spreadFires &&
+      fireWaterRes.wetCount > 10 &&
+      fireWaterRes.reignited === false,
+    'forest fire spreads across trees, burns them to charred stumps, and Water magic extinguishes & wets tiles ' +
+      JSON.stringify(fireWaterRes)
+  );
+
+  // 4. Cleric Fatigue Sapping (5-tile range, +5 sta/s, -7 mana/s) + removal of C clerical button/ability
+  const clericRes = await fPage.evaluate(() => {
+    const g = window.__game;
+    const noClericalFn = typeof g.clerical === 'undefined' && typeof window.clerical === 'undefined';
+    const noClericalKey = !('clerical' in KB);
+    g.setCtrl(2); // Cleric
+    const cleric = g.ctrl;
+    const ally = g.party[0];
+    cleric.mana = 100;
+    // Pressing 'c' does nothing (no mana spent, no clerical ability)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', code: 'KeyC' }));
+    const manaAfterC = cleric.mana;
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'c', code: 'KeyC' }));
+
+    // Test Fatigue Sapping within 5 tiles (place ally 4.2 tiles away: > 2 tiles Simple Heal, <= 5 tiles Fatigue Sapping)
+    g.ents.length = 0; // isolate stamina measurement from AI melee swings
+    cleric.spell = 'fatigue_sapping';
+    cleric.x = 20;
+    cleric.y = 20;
+    ally.x = 24.2;
+    ally.y = 20;
+    ally.sta = 10;
+    ally.staT = 5; // pause passive stamina regen so we measure pure Fatigue Sapping (+5/s)
+    cleric.mana = cleric.c.mana; // start at full mana so net drain (-7/s + 4/s regen = -3/s) is exact
+    const manaBeforeSap = cleric.mana;
+    for (let i = 0; i < 40; i++) {
+      g.render();
+      const as = g.toScreen(ally.x, ally.y);
+      g.setMouse(as.x, as.y - 16 * ZS, true);
+      g.update(0.05);
+    }
+    const staAfter = ally.sta;
+    const manaAfter = cleric.mana;
+    // Move ally out of 5-tile range (6.2 tiles away) and verify no stamina beam
+    ally.x = 26.2;
+    ally.sta = 10;
+    g.render();
+    const farAs = g.toScreen(ally.x, ally.y);
+    g.setMouse(farAs.x, farAs.y - 16 * ZS, true);
+    g.update(0.05);
+    const hoveredFar = !!g.fatigueHoverTarget;
+    g.setMouse(0, 0, false);
+    return { noClericalFn, noClericalKey, manaAfterC, manaBeforeSap, staAfter, manaAfter, hoveredFar };
+  });
+  check(
+    clericRes.noClericalFn &&
+      clericRes.noClericalKey &&
+      clericRes.manaAfterC === 100 &&
+      clericRes.staAfter >= 19.5 &&
+      clericRes.manaAfter < clericRes.manaBeforeSap - 4 &&
+      clericRes.hoveredFar,
+    'C clerical button/ability is completely removed and Fatigue Sapping restores +5 sta/s for -7 mana/s up to 5 tiles ' +
+      JSON.stringify(clericRes)
+  );
+
+  // 5. Movement overhaul: Ctrl slide gains momentum, Space jump reaches >= 1.0 block up & traverses 1-block obstacle, slide->jump bhops, capped at 5x base speed
+  const moveRes = await fPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0); // Knight
+    const m = g.ctrl;
+    const baseSp = m.c.speed;
+    // Clear an open horizontal strip & place a 1-block wall at (24, 24) to test 1-block traversal
+    for (let y = 21; y <= 27; y++) for (let x = 15; x <= 32; x++) g.map[y * g.MW + x] = 0;
+    g.map[24 * g.MW + 24] = 1; // 1-block obstacle
+    m.x = 18;
+    m.y = 24.5;
+    m.vx = 0;
+    m.vy = 0;
+    m.z = 0;
+    m.vz = 0;
+    m.face = 0;
+    // Hold Right + Ctrl (slide) for 0.6s -> should gain momentum above baseSp
+    g.setKey(KB.right, true);
+    g.setKey(KB.slide, true);
+    for (let i = 0; i < 12; i++) g.update(0.05);
+    const slideSpeed = Math.hypot(m.vx, m.vy);
+    const wasSliding = m.sliding;
+    // Trigger Space jump out of slide -> bhop boost + vertical apex >= 1.0
+    m.jumpBufT = g.MOVE.jumpBuf;
+    let maxZ = 0;
+    let bhopSpeed = 0;
+    for (let i = 0; i < 20; i++) {
+      g.update(0.025);
+      if (m.z > maxZ) maxZ = m.z;
+      const sp = Math.hypot(m.vx, m.vy);
+      if (sp > bhopSpeed) bhopSpeed = sp;
+    }
+    const bhopChain = m.bhopChain;
+    // Test 1-block obstacle traversal: jump right onto/over tile (24, 24)
+    g.setKey(KB.slide, false);
+    g.setKey(KB.right, true);
+    m.x = 23.0;
+    m.y = 24.5;
+    m.z = 0;
+    m.vz = 0;
+    m.vx = baseSp * 1.5;
+    m.vy = 0;
+    m.jumpBufT = g.MOVE.jumpBuf;
+    let landedOnBlock = false;
+    for (let i = 0; i < 30; i++) {
+      g.update(0.025);
+      if (Math.floor(m.x) === 24 && Math.floor(m.y) === 24 && m.z >= 0.85) landedOnBlock = true;
+    }
+    // Test strict 5x max velocity cap even after repeated massive velocity injection
+    m.vx = baseSp * 20;
+    m.vy = baseSp * 20;
+    g.update(0.025);
+    const cappedSpeed = Math.hypot(m.vx, m.vy);
+    g.setKey(KB.right, false);
+    g.setKey(KB.slide, false);
+    return {
+      baseSp,
+      slideSpeed,
+      wasSliding,
+      maxZ,
+      bhopSpeed,
+      bhopChain,
+      landedOnBlock,
+      cappedSpeed,
+      maxAllowed: baseSp * 5,
+    };
+  });
+  check(
+    moveRes.wasSliding &&
+      moveRes.slideSpeed > moveRes.baseSp * 1.25 &&
+      moveRes.maxZ >= 1.0 &&
+      moveRes.bhopSpeed > moveRes.slideSpeed &&
+      moveRes.bhopChain >= 1 &&
+      moveRes.landedOnBlock &&
+      moveRes.cappedSpeed <= moveRes.maxAllowed + 1e-6,
+    'movement overhaul: Ctrl slide gains momentum, Space jumps >=1 block & traverses 1-block obstacle, slide->jump bhops, capped at 5x speed ' +
+      JSON.stringify(moveRes)
+  );
+  await fPage.close();
 
   await browser.close();
   server.close();

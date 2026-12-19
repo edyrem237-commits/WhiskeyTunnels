@@ -41,6 +41,21 @@ function castSpell(m, id, tx, ty) {
 function explode(p) {
   if (p.done) return;
   p.done = true;
+  if (p.kind === 'water') {
+    const rad = p.aoe || (SP.water && SP.water.radius) || 2.4;
+    const wet = (SP.water && SP.water.wetDuration) || 14;
+    sfx('cast_water', p);
+    douseFire(p.x, p.y, rad, wet);
+    for (const e of ents) {
+      if (e.hp <= 0) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d > rad + e.r) continue;
+      damage(e, p.dmg * (1 - (0.4 * d) / rad), p, { col: ELCOL.water, kb: 2 });
+      e.slowT = Math.max(e.slowT || 0, (SP.water && SP.water.slowTime) || 2.5);
+      e.burn = 0;
+    }
+    return;
+  }
   sfx('fireball_boom', p);
   fx.push({ kind: 'ring', x: p.x, y: p.y, r: p.aoe, t: 0.5, c: ELCOL.fire });
   fx.push({ kind: 'puff', x: p.x, y: p.y, t: 0.5, c: ELCOL.fire });
@@ -51,6 +66,7 @@ function explode(p) {
     damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, { col: ELCOL.fire, kb: 4 });
     e.burn = p.burn || 0;
   }
+  if (p.kind === 'fire') igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85));
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
@@ -79,6 +95,7 @@ function layFire(m, dt) {
     }
     m.mana -= s.manaPerTile * 0.34;
     fireLay.pts.push({ x, y, t: s.duration });
+    igniteArea(x, y, 0.9);
     fireLay.last = { x, y };
     return;
   }
@@ -94,6 +111,7 @@ function layFire(m, dt) {
     const px = L.x + ((x - L.x) * k) / d,
       py = L.y + ((y - L.y) * k) / d;
     fireLay.pts.push({ x: px, y: py, t: s.duration });
+    igniteArea(px, py, 0.9);
     fireLay.last = { x: px, y: py };
   }
 }
@@ -136,6 +154,28 @@ function updateZones(dt) {
     }
   }
   zones = zones.filter(z => z.pts.length || z === fireLay);
+}
+function drawFireTiles() {
+  if (!fireTiles || !fireTiles.size) return;
+  const f = Math.floor(time * 12);
+  for (const fl of fireTiles.values()) {
+    const idx = fl.y * MW + fl.x;
+    if (!seen[idx]) continue;
+    const q = toScreen(fl.x + 0.5, fl.y + 0.5);
+    if (q.x < -60 || q.x > VW + 60 || q.y < -80 || q.y > VH + 80) continue;
+    const hBase = fl.isTree ? 34 : 15;
+    const flick = ((fl.x * 13 + fl.y * 7 + f) % 4) * (fl.isTree ? 5 : 3);
+    const h = hBase + flick;
+    const w = fl.isTree ? 18 : 13;
+    ctx.globalAlpha = vis[idx] ? 0.92 : 0.45;
+    ctx.fillStyle = '#e14b4b';
+    ctx.fillRect(q.x - w / 2, q.y - h, w, h);
+    ctx.fillStyle = '#ff8a3d';
+    ctx.fillRect(q.x - w * 0.36, q.y - h * 0.78, w * 0.72, h * 0.78);
+    ctx.fillStyle = '#f3c76a';
+    ctx.fillRect(q.x - w * 0.18, q.y - h * 0.48, w * 0.36, h * 0.48);
+  }
+  ctx.globalAlpha = 1;
 }
 function drawZones() {
   const f = Math.floor(time * 10);
@@ -286,31 +326,143 @@ function castGlyph(m, shape) {
     });
   }
 }
-function clerical(m) {
-  if (!m.c.clerical) {
-    if (m === ctrl) say(m, 'This class has no clerical magic', '#8c8578');
-    return false;
-  }
-  if (m.mana < CR.mana) {
-    if (m === ctrl) {
-      say(m, 'Not enough mana', '#8c8578');
-      sfx('no_mana');
-    }
-    return false;
-  }
-  m.mana -= CR.mana;
-  sfx('clerical', m);
-  fx.push({ kind: 'ring', x: m.x, y: m.y, r: CR.radius, t: 0.5, c: '#7ee07e' });
-  for (const p of party)
-    if (Math.hypot(p.x - m.x, p.y - m.y) < CR.radius) {
-      const h = Math.min(CR.heal, p.maxhp - p.hp);
-      p.hp += h;
-      if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.3, s: '+' + Math.round(h), c: '#7ee07e', t: 0.8 });
-    }
-  for (const e of ents)
-    if (e.hp > 0 && e.b.undead && Math.hypot(e.x - m.x, e.y - m.y) < CR.radius)
-      damage(e, CR.undeadDamage, m, { col: '#7ee07e', kb: 3 });
+// ---------- spreadable forest fire & Water fire negation ----------
+const FIRE_CAP = 220;
+let fireDmgTick = 0;
+
+function isFlammableTile(t) {
+  // Trees (2), grass/forest floor (0), saplings (10), and unburnt stumps (12) can catch fire.
+  // Stone/roads (9), dungeon floors (3), walls (1,7,8), and already charred tiles (13,14) do not burn.
+  return t === 2 || t === 0 || t === 10 || t === 12;
+}
+function igniteTile(tx, ty, force = false) {
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
+  const i = ty * MW + tx;
+  const t = map[i];
+  if (!isFlammableTile(t)) return false;
+  if (!force && wetTiles.has(i)) return false;
+  if (fireTiles.has(i)) return false;
+  if (fireTiles.size >= FIRE_CAP) return false;
+  const isTree = t === 2;
+  const maxLife = isTree ? 6.2 + rnd() * 1.6 : t === 12 ? 5.0 : 4.2 + rnd() * 1.2;
+  fireTiles.set(i, { x: tx, y: ty, life: maxLife, maxLife, spreadT: 0.65 + rnd() * 0.55, isTree });
   return true;
+}
+function igniteArea(wx, wy, radius) {
+  const r = Math.ceil(radius);
+  const cx = Math.floor(wx),
+    cy = Math.floor(wy);
+  let count = 0;
+  for (let y = cy - r; y <= cy + r; y++)
+    for (let x = cx - r; x <= cx + r; x++) {
+      if (Math.hypot(x + 0.5 - wx, y + 0.5 - wy) <= radius + 0.35) {
+        if (igniteTile(x, y)) count++;
+      }
+    }
+  return count;
+}
+// Water magic extinguishes active fire tiles & firewall points, clears burn status, and wets tiles against re-ignition.
+function douseFire(wx, wy, radius, wetDuration = 14) {
+  const r = Math.ceil(radius);
+  const cx = Math.floor(wx),
+    cy = Math.floor(wy);
+  let putOut = 0;
+  for (let y = cy - r; y <= cy + r; y++)
+    for (let x = cx - r; x <= cx + r; x++) {
+      if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
+      if (Math.hypot(x + 0.5 - wx, y + 0.5 - wy) > radius + 0.35) continue;
+      const i = y * MW + x;
+      if (fireTiles.delete(i)) {
+        putOut++;
+        fx.push({ kind: 'puff', x: x + 0.5, y: y + 0.5, t: 0.35, c: '#cfe8f7' });
+      }
+      wetTiles.set(i, Math.max(wetTiles.get(i) || 0, wetDuration));
+    }
+  for (const z of zones) {
+    if (z.kind !== 'fire') continue;
+    const before = z.pts.length;
+    z.pts = z.pts.filter(pt => Math.hypot(pt.x - wx, pt.y - wy) > radius);
+    putOut += before - z.pts.length;
+  }
+  for (const p of party) if (p.hp > 0 && Math.hypot(p.x - wx, p.y - wy) <= radius + p.r) p.burn = 0;
+  for (const e of ents) if (e.hp > 0 && Math.hypot(e.x - wx, e.y - wy) <= radius + e.r) e.burn = 0;
+  fx.push({ kind: 'ring', x: wx, y: wy, r: radius, t: 0.45, c: ELCOL.water });
+  fx.push({ kind: 'puff', x: wx, y: wy, t: 0.4, c: ELCOL.water });
+  return putOut;
+}
+function updateFireTiles(dt) {
+  if (wetTiles.size) {
+    for (const [i, rem] of wetTiles) {
+      if (rem - dt <= 0) wetTiles.delete(i);
+      else wetTiles.set(i, rem - dt);
+    }
+  }
+  if (!fireTiles.size) return;
+  fireDmgTick -= dt;
+  const doDmg = fireDmgTick <= 0;
+  if (doDmg) fireDmgTick = 0.5;
+  const toSpread = [];
+  const burnedOut = [];
+  for (const [i, f] of fireTiles) {
+    f.life -= dt;
+    f.spreadT -= dt;
+    if (f.spreadT <= 0) {
+      f.spreadT = 0.7 + rnd() * 0.6;
+      toSpread.push(f);
+    }
+    if (f.life <= 0) burnedOut.push([i, f]);
+  }
+  for (const f of toSpread) {
+    if (fireTiles.size >= FIRE_CAP) break;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = f.x + dx,
+          ny = f.y + dy;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
+        const nt = map[ny * MW + nx];
+        if (!isFlammableTile(nt)) continue;
+        const diag = dx && dy ? 0.72 : 1;
+        // High spread rate into trees & forest undergrowth so an unchecked fire can burn down the forest
+        const chance = (nt === 2 ? 0.68 : nt === 10 || nt === 12 ? 0.52 : 0.38) * diag;
+        if (rnd() < chance) igniteTile(nx, ny);
+      }
+  }
+  for (const [i, f] of burnedOut) {
+    fireTiles.delete(i);
+    const t = map[i];
+    if (t === 2 || t === 12) {
+      map[i] = 13; // charred stump
+      treeHp.delete(i);
+      flowT = 0;
+    } else if (t === 0 || t === 10) {
+      map[i] = 14; // scorched ground
+      saplings.delete(i);
+    }
+    fx.push({ kind: 'puff', x: f.x + 0.5, y: f.y + 0.5, t: 0.35, c: '#3a3631' });
+  }
+  if (doDmg && fireTiles.size) {
+    for (const e of ents) {
+      if (e.hp <= 0) continue;
+      const i = Math.floor(e.y) * MW + Math.floor(e.x);
+      if (fireTiles.has(i)) {
+        damage(e, 6, { x: e.x, y: e.y }, { col: ELCOL.fire, kb: 0 });
+        e.burn = Math.max(e.burn || 0, 1.5);
+      }
+    }
+    for (const p of party) {
+      if (p.hp <= 0 || (p.z || 0) >= 0.5) continue;
+      const i = Math.floor(p.y) * MW + Math.floor(p.x);
+      if (fireTiles.has(i)) {
+        damage(p, 4, { x: p.x, y: p.y }, { col: ELCOL.fire, kb: 0 });
+        p.burn = Math.max(p.burn || 0, 1.2);
+      }
+    }
+    for (const f of forts.slice()) {
+      if (f.mat !== 'wood') continue;
+      if (f.cells.some(ci => fireTiles.has(ci))) fortHit(f, 8);
+    }
+  }
 }
 // glyph recognition: closed shape = light, open stroke = dark. Size on the page sets strength.
 function classify(strokes, pageDiag) {
@@ -498,6 +650,9 @@ function updateBurst() {
 let healHoverTarget = null;
 let healBeam = null; // { from, to } while Simple Heal is actively channeling
 let healTextAcc = 0;
+let fatigueHoverTarget = null;
+let fatigueBeam = null; // { from, to } while Fatigue Sapping is actively channeling
+let fatigueTextAcc = 0;
 
 function magicCatUnlocked(m, cat) {
   if (!m || !cat || !cat.integrated) return false;
@@ -516,13 +671,16 @@ function canOpenMagicRadial(m) {
 function isClericSimpleHeal(m) {
   return !!(m && m.c.clerical && m.spell === 'simple_heal');
 }
+function isClericFatigueSapping(m) {
+  return !!(m && m.c.clerical && m.spell === 'fatigue_sapping');
+}
 function isClericPrayer(m) {
   return !!(m && m.c.clerical && m.spell === 'healing_prayer');
 }
 
-// Find the party member under the cursor for Simple Heal highlighting.
-function simpleHealHover(m) {
-  if (!isClericSimpleHeal(m) || !party) return null;
+// Find the party member under the cursor for targeted Clerical spells (Simple Heal & Fatigue Sapping).
+function clericalAllyHover() {
+  if (!party) return null;
   let best = null,
     bestPx = 46;
   for (const p of party) {
@@ -535,6 +693,12 @@ function simpleHealHover(m) {
     }
   }
   return best;
+}
+function simpleHealHover(m) {
+  return isClericSimpleHeal(m) ? clericalAllyHover() : null;
+}
+function fatigueSappingHover(m) {
+  return isClericFatigueSapping(m) ? clericalAllyHover() : null;
 }
 
 // Simple Heal: max distance 2 tiles, highlight hovered teammate, holding left click heals 2 HP/s & drains 3 mana/s.
@@ -571,6 +735,52 @@ function tickSimpleHeal(m, dt) {
     const shown = Math.floor(healTextAcc);
     healTextAcc -= shown;
     texts.push({ x: healHoverTarget.x, y: healHoverTarget.y, z: 1.35, s: '+' + shown, c: '#7ee07e', t: 0.65 });
+  }
+  return true;
+}
+
+// Fatigue Sapping: parallel to Simple Heal with 5-tile range; holding LMB restores +5 stamina/s & drains 7 mana/s.
+function tickFatigueSapping(m, dt) {
+  fatigueBeam = null;
+  if (!isClericFatigueSapping(m) || invOpen || radial || rtsRad || skillsOpen || book || buildOn || healRad) {
+    fatigueHoverTarget = null;
+    fatigueTextAcc = 0;
+    return false;
+  }
+  fatigueHoverTarget = fatigueSappingHover(m);
+  if (!mouse.l || !fatigueHoverTarget) {
+    fatigueTextAcc = 0;
+    return false;
+  }
+  const sp = SP.fatigue_sapping || { maxRange: 5, staminaPerSecond: 5, manaPerSecond: 7 };
+  const maxD = sp.maxRange || 5;
+  if (dist(m, fatigueHoverTarget) > maxD) {
+    fatigueTextAcc = 0;
+    return false;
+  }
+  const ms = maxSta(fatigueHoverTarget);
+  if (fatigueHoverTarget.sta >= ms || m.mana <= 0) {
+    fatigueTextAcc = 0;
+    return false;
+  }
+  const manaCost = (sp.manaPerSecond || 7) * dt;
+  const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
+  m.mana = Math.max(0, m.mana - manaCost * frac);
+  const gained = Math.min(ms - fatigueHoverTarget.sta, (sp.staminaPerSecond || 5) * dt * frac);
+  fatigueHoverTarget.sta += gained;
+  fatigueBeam = { from: m, to: fatigueHoverTarget };
+  fatigueTextAcc += gained;
+  if (fatigueTextAcc >= 1) {
+    const shown = Math.floor(fatigueTextAcc);
+    fatigueTextAcc -= shown;
+    texts.push({
+      x: fatigueHoverTarget.x,
+      y: fatigueHoverTarget.y,
+      z: 1.35,
+      s: '+' + shown + ' STA',
+      c: '#f3c76a',
+      t: 0.65,
+    });
   }
   return true;
 }

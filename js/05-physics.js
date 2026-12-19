@@ -1,12 +1,85 @@
 // Movement and collision, line of sight and fog, and flow-field pathing for crowds.
 // ---------- physics ----------
-function collides(x, y, r) {
-  return solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
+// Movement & jump physics constants (max velocity strictly capped at 5x base speed).
+const MOVE = {
+  maxMult: 5,
+  gravity: 24,
+  jumpV: 7.8, // apex ~1.27 blocks: clears 1-block-high obstacles cleanly
+  stepClearZ: 0.45,
+  slideAccel: 9.5,
+  slideMinMult: 1.35,
+  slideMaxMult: 2.35,
+  slideFriction: 1.5,
+  groundAccel: 26,
+  groundFriction: 14,
+  airAccel: 10,
+  airDrag: 0.45,
+  bhopBoost: 1.32,
+  coyote: 0.12,
+  jumpBuf: 0.14,
+};
+// One-block-high obstacles that a jumping player (z >= MOVE.stepClearZ) can traverse/stand atop.
+function jumpableTileAt(tx, ty) {
+  if (tx <= 0 || ty <= 0 || tx >= MW - 1 || ty >= MH - 1) return false; // map border is never climbable
+  const t = tileAt(tx, ty);
+  return t === 1 || t === 6; // 1-block walls & props (crates/chests/barrels); tall keep walls/towers/trees stay solid
+}
+function solidAtFor(x, y, z) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true;
+  const t = tileAt(tx, ty);
+  if (!solidT(t)) return false;
+  if (z >= MOVE.stepClearZ && jumpableTileAt(tx, ty)) return false;
+  return true;
+}
+function collides(x, y, r, z = 0) {
+  return (
+    solidAtFor(x - r, y - r, z) ||
+    solidAtFor(x + r, y - r, z) ||
+    solidAtFor(x - r, y + r, z) ||
+    solidAtFor(x + r, y + r, z)
+  );
+}
+// Floor height beneath an entity (0 on normal ground, 1.0 when standing atop a 1-block obstacle or low fort).
+function groundZ(o) {
+  const z = o.z || 0;
+  if (z < MOVE.stepClearZ) return 0;
+  const r = o.r;
+  const corners = [
+    [o.x - r, o.y - r],
+    [o.x + r, o.y - r],
+    [o.x - r, o.y + r],
+    [o.x + r, o.y + r],
+  ];
+  for (const [cx, cy] of corners) {
+    if (jumpableTileAt(Math.floor(cx), Math.floor(cy))) return 1;
+  }
+  if (forts.length) {
+    for (let ty = Math.floor(o.y - r); ty <= Math.floor(o.y + r); ty++)
+      for (let tx = Math.floor(o.x - r); tx <= Math.floor(o.x + r); tx++) {
+        if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+        const L = fortCells[ty * MW + tx];
+        if (!L) continue;
+        for (const f of L) if (fortPen(f, o.x, o.y, r) > 0) return 1;
+      }
+  }
+  return 0;
 }
 function moveBody(o, dx, dy) {
-  if (collides(o.x, o.y, o.r)) unstick(o);
-  if (!blocked(o, o.x + dx, o.y)) o.x += dx;
-  if (!blocked(o, o.x, o.y + dy)) o.y += dy;
+  const z = o.z || 0;
+  if (z < MOVE.stepClearZ && collides(o.x, o.y, o.r, 0)) unstick(o);
+  const mag = Math.hypot(dx, dy);
+  // Sub-step fast movement (e.g. 5x bhop velocity) so entities never tunnel through walls.
+  const steps = mag > 0.16 ? Math.min(16, Math.ceil(mag / 0.14)) : 1;
+  const sx = dx / steps,
+    sy = dy / steps;
+  for (let i = 0; i < steps; i++) {
+    if (!blocked(o, o.x + sx, o.y)) o.x += sx;
+    else if (o.vx) o.vx = 0;
+    if (!blocked(o, o.x, o.y + sy)) o.y += sy;
+    else if (o.vy) o.vy = 0;
+  }
 }
 // A body that already overlaps a wall or tree would refuse every move (each step still collides).
 // Pull it back fully inside its own tile, which is always free when the tile itself isn't solid.
@@ -19,7 +92,8 @@ function unstick(o) {
   o.y = Math.min(Math.max(o.y, ty + m), ty + 1 - m);
 }
 function blocked(o, x, y) {
-  if (collides(x, y, o.r)) return true;
+  const z = o.z || 0;
+  if (collides(x, y, o.r, z)) return true;
   if (!forts.length) return false;
   const enemy = o.team !== 'party';
   for (let ty = Math.floor(y - o.r); ty <= Math.floor(y + o.r); ty++)
@@ -29,6 +103,7 @@ function blocked(o, x, y) {
       if (!L) continue;
       for (const f of L) {
         if (!enemy && !f.d.blocksParty) continue;
+        if (!enemy && z >= MOVE.stepClearZ) continue; // player can vault 1-block forts
         const pn = fortPen(f, x, y, o.r);
         if (pn <= 0) continue;
         if (pn >= fortPen(f, o.x, o.y, o.r) - 1e-6) return true; // already inside (pushed in): only allow moves that get out
@@ -66,6 +141,18 @@ function computeVis() {
           seen[i] = 1;
         }
       }
+  }
+  // Active forest fires cast a small local glow through Fog of War
+  if (fireTiles && fireTiles.size) {
+    for (const f of fireTiles.values()) {
+      for (let yy = f.y - 2; yy <= f.y + 2; yy++)
+        for (let xx = f.x - 2; xx <= f.x + 2; xx++) {
+          if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+          if ((xx - f.x) ** 2 + (yy - f.y) ** 2 > 4) continue;
+          const idx = yy * MW + xx;
+          if (seen[idx]) vis[idx] = 1;
+        }
+    }
   }
 }
 // Flow fields. One search from the party serves every enemy, so a thousand zombies cost the same as one.

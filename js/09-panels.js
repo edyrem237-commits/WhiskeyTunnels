@@ -316,7 +316,7 @@ function radialItems() {
     const unlocked = magicSpellUnlocked(ctrl, id);
     let sub = 'LOCKED';
     if (unlocked && sp) {
-      if (id === 'simple_heal') sub = (sp.manaPerSecond || 3) + ' MP/S';
+      if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
       else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
       else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
       else sub = (sp.mana || 0) + ' MP';

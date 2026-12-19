@@ -1567,11 +1567,13 @@
     "water": {
       "name": "Water",
       "element": "water",
-      "mana": 14,
+      "mana": 10,
       "damage": 10,
       "slow": 0.5,
       "slowTime": 2.5,
-      "speed": 9
+      "radius": 2.4,
+      "wetDuration": 14,
+      "speed": 10
     },
     "air": {
       "name": "Air",
@@ -1634,6 +1636,15 @@
       "radius": 2.5,
       "holdTime": 3.5,
       "cooldown": 45,
+      "speed": 0
+    },
+    "fatigue_sapping": {
+      "name": "Fatigue Sapping",
+      "element": "clerical",
+      "mana": 0,
+      "manaPerSecond": 7,
+      "staminaPerSecond": 5,
+      "maxRange": 5,
       "speed": 0
     }
   },

@@ -36,6 +36,16 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     staT: 0,
     aiT: 0,
     castT: 0,
+    vx: 0,
+    vy: 0,
+    z: 0,
+    vz: 0,
+    sliding: false,
+    slideT: 0,
+    slideTrailT: 0,
+    coyoteT: 0,
+    jumpBufT: 0,
+    bhopChain: 0,
     kx: 0,
     ky: 0,
     dir: 'right',
@@ -61,10 +71,10 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
       else autoPlace(m, id);
     }
   }
-  // spells: integrated Fire spells for casters, Clerical spells for clerics
+  // spells: integrated Fire & Water spells for casters, Clerical spells for clerics
   const known = [];
-  if (c.spells) known.push('firebolt', 'fireball', 'firewall');
-  if (c.clerical) known.push('simple_heal', 'healing_prayer');
+  if (c.spells) known.push('firebolt', 'fireball', 'firewall', 'water');
+  if (c.clerical) known.push('simple_heal', 'fatigue_sapping', 'healing_prayer');
   const n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
   m.mem = known.slice(n);
