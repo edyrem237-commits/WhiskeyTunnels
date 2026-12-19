@@ -7193,6 +7193,14 @@
             "speed": {
               "type": "number",
               "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wetDuration": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": ["name", "element", "mana", "damage", "slow", "slowTime", "speed"],
@@ -7439,6 +7447,39 @@
           },
           "required": ["name", "element", "mana", "heal", "radius", "holdTime", "cooldown", "speed"],
           "additionalProperties": false
+        },
+        "fatigue_sapping": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "mana", "manaPerSecond", "staminaPerSecond", "maxRange", "speed"],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -7451,7 +7492,8 @@
         "firewall",
         "earth",
         "simple_heal",
-        "healing_prayer"
+        "healing_prayer",
+        "fatigue_sapping"
       ],
       "additionalProperties": false
     },

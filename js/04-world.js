@@ -15,6 +15,8 @@ function newMap(w, h, fill) {
   forts = [];
   treeHp = new Map();
   saplings = new Map();
+  fireTiles = new Map();
+  wetTiles = new Map();
 }
 const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? 1 : map[y * MW + x]);
 const solid = (tx, ty) => solidT(tileAt(tx, ty));
@@ -274,6 +276,13 @@ function placeParty(tx, ty) {
     }
     m.x = px;
     m.y = py;
+    m.vx = 0;
+    m.vy = 0;
+    m.z = 0;
+    m.vz = 0;
+    m.sliding = false;
+    m.slideT = 0;
+    m.bhopChain = 0;
     m.atk = null;
   });
 }
@@ -299,6 +308,8 @@ function enterFloor() {
   fx = [];
   zones = [];
   fireLay = null;
+  fireTiles = new Map();
+  wetTiles = new Map();
   healRad = null;
   healDown = null;
   radial = null;

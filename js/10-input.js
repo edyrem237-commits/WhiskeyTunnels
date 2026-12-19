@@ -23,8 +23,54 @@ function setFacingMode(on) {
   faceTarget = ctrl ? ctrl.face : 0;
   if (ctrl) say(ctrl, on ? 'Wheel rotation' : 'Face the cursor', '#f3c76a', 0.7);
 }
+// ---------- Ctrl+W guard (keydown + beforeunload + Fullscreen Keyboard Lock) ----------
+let kbLocked = false;
+function shouldGuardUnload() {
+  return state === 'play' && SET.guardCtrlW !== false;
+}
+function syncKeyboardLock() {
+  const kb = /** @type {any} */ (navigator).keyboard;
+  if (!kb) return;
+  if (document.fullscreenElement && SET.guardCtrlW !== false) {
+    if (typeof kb.lock === 'function') {
+      kb.lock(['KeyW']).then(
+        () => {
+          kbLocked = true;
+        },
+        () => {
+          kbLocked = false;
+        }
+      );
+    }
+  } else if (kbLocked && typeof kb.unlock === 'function') {
+    kb.unlock();
+    kbLocked = false;
+  }
+}
+function toggleFullscreenLock() {
+  if (document.fullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } else if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().then(syncKeyboardLock, () => {});
+  }
+}
+document.addEventListener('fullscreenchange', syncKeyboardLock);
+addEventListener('beforeunload', e => {
+  if (!shouldGuardUnload()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
 addEventListener('keydown', e => {
   const k = normKey(e);
+  const isCtrlW = (e.ctrlKey || e.metaKey) && (e.code === 'KeyW' || k === 'w');
+  if (isCtrlW && state === 'play' && !settingsOpen() && SET.guardCtrlW !== false) {
+    e.preventDefault();
+    e.stopPropagation();
+    keys[KB.up] = true;
+    if (e.ctrlKey) keys[KB.slide] = true;
+    return;
+  }
   if (rebinding) {
     e.preventDefault();
     if (k !== 'escape') {
@@ -113,11 +159,14 @@ addEventListener('keydown', e => {
     return;
   }
   // magic keys do nothing for a class without that kind of magic
+  if (k === KB.jump && !invOpen && !radial && !rtsRad && !skillsOpen && !book && !healRad) {
+    ctrl.jumpBufT = MOVE.jumpBuf;
+    return;
+  }
   if (
     (k === KB.spellCycle && !canOpenMagicRadial(ctrl)) ||
     (k === KB.magic && !ctrl.c.spells && !isClericPrayer(ctrl)) ||
-    ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs) ||
-    (k === KB.clerical && !ctrl.c.clerical)
+    ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs)
   ) {
     if (!(k === KB.rotate && (invOpen || buildOn))) return;
   }
@@ -203,7 +252,6 @@ addEventListener('keydown', e => {
   }
   if (k === KB.glyph && !book) openBook();
   if (k === KB.burst && !burst) startBurst();
-  if (k === KB.clerical) clerical(ctrl);
 });
 addEventListener('keyup', e => {
   const k = normKey(e);
@@ -333,7 +381,11 @@ cv.addEventListener('mousedown', e => {
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
     return;
   }
-  if (e.button === 0 && isClericSimpleHeal(ctrl) && simpleHealHover(ctrl) && !burst) {
+  if (
+    e.button === 0 &&
+    !burst &&
+    ((isClericSimpleHeal(ctrl) && simpleHealHover(ctrl)) || (isClericFatigueSapping(ctrl) && fatigueSappingHover(ctrl)))
+  ) {
     mouse.l = true;
     return;
   }

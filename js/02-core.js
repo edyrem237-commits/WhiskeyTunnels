@@ -62,6 +62,8 @@ let mode = 'dungeon',
   fortCells = [],
   treeHp = new Map(),
   saplings = new Map(),
+  fireTiles = new Map(),
+  wetTiles = new Map(),
   nextE,
   nextP,
   hashHead,
@@ -90,7 +92,7 @@ const mouse = { sx: 0, sy: 0, x: 0, y: 0, l: false, mdx: 0, mdy: 0, dir: 'right'
 try {
   best = +localStorage.getItem('wt-best') || 0;
 } catch (e) {}
-// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road
+// tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road, 10 sapling, 12 stump, 13 charred stump, 14 scorched ground
 const solidT = t => t === 1 || t === 2 || t === 6 || t === 7 || t === 8;
 const opaqueT = t => t === 1 || t === 2 || t === 7 || t === 8;
 let props = [],

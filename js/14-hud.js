@@ -134,9 +134,9 @@ function hud() {
               K('magic') +
               ' HEALING PRAYER' +
               (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
-            : isClericSimpleHeal(ctrl)
-              ? 'hover+LMB SIMPLE HEAL (2 TILES)'
-              : K('clerical') + ' clerical') +
+            : isClericFatigueSapping(ctrl)
+              ? 'hover+LMB FATIGUE SAPPING (5 TILES)'
+              : 'hover+LMB SIMPLE HEAL (2 TILES)') +
           ' (' +
           K('spellCycle') +
           ')'
@@ -163,6 +163,31 @@ function hud() {
       16,
       VH - 40
     );
+    const spdNow = Math.hypot(ctrl.vx || 0, ctrl.vy || 0);
+    const spdRatio = ctrl.c.speed > 0 ? spdNow / ctrl.c.speed : 0;
+    if (ctrl.sliding || (ctrl.z || 0) > 0.05 || spdRatio > 1.25) {
+      const mw = 176,
+        mh = 24,
+        mx = VW - mw - 16,
+        my = VH - 102;
+      const tag = ctrl.sliding
+        ? 'SLIDE'
+        : ctrl.bhopChain > 0
+          ? 'BHOP x' + ctrl.bhopChain
+          : (ctrl.z || 0) > 0.05
+            ? 'AIR'
+            : 'MOMENTUM';
+      ctx.fillStyle = '#141311';
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = ctrl.sliding || ctrl.bhopChain > 0 ? '#f3c76a' : '#7fe3ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mx, my, mw, mh);
+      ctx.lineWidth = 1;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px "Courier New",monospace';
+      ctx.fillStyle = '#e9e4d4';
+      ctx.fillText(tag + '  ' + spdRatio.toFixed(1) + 'X / 5.0X', mx + 8, my + 16);
+    }
     const vAbility = activeAbility(ctrl);
     if (vAbility === 'dualWield') {
       const on = !!ctrl.dualWieldOn;

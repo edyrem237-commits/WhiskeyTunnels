@@ -81,7 +81,10 @@ function controlsTable() {
       'Spellbook: draw a glyph on the page with the left mouse button. Closed shape = light, open stroke = dark. Let go to cast',
     ],
     [K('burst'), 'Burst glyph: click the five points in order as their rings close'],
-    [K('clerical'), 'Clerical: heal the party around you and harm nearby undead'],
+    [
+      K('slide') + ' / ' + K('jump'),
+      'Hold to slide on the floor (gains momentum); press Jump to traverse 1 block up or bhop out of a slide (capped at 5x speed)',
+    ],
     [K('interact'), 'Open a chest, crate or barrel next to you'],
     [
       K('inventory'),
@@ -183,6 +186,8 @@ function buildSettings() {
   document.getElementById('sStepV').textContent = String(SET.wheelStep);
   inputEl('sSmooth').value = String(SET.smoothing);
   document.getElementById('sSmoothV').textContent = String(SET.smoothing);
+  const ctrlWEl = inputEl('sCtrlW');
+  if (ctrlWEl) ctrlWEl.checked = SET.guardCtrlW !== false;
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -272,11 +277,21 @@ document.getElementById('sSmooth').oninput = e => {
   document.getElementById('sSmoothV').textContent = String(SET.smoothing);
   saveSettings();
 };
+const ctrlWInput = inputEl('sCtrlW');
+if (ctrlWInput)
+  ctrlWInput.onchange = () => {
+    SET.guardCtrlW = ctrlWInput.checked;
+    saveSettings();
+    syncKeyboardLock();
+  };
+const fsLockBtn = document.getElementById('sFsLock');
+if (fsLockBtn) fsLockBtn.onclick = () => toggleFullscreenLock();
 document.getElementById('sReset').onclick = () => {
   Object.assign(KB, KB_DEFAULT);
   SET.altMode = CT.altMode;
   SET.wheelStep = CT.wheelDegreesPerNotch;
   SET.smoothing = CT.turnSmoothing;
+  SET.guardCtrlW = true;
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);
   WT_SND.applyVolumes();
@@ -313,21 +328,126 @@ function buildMenu() {
     sl.append(partyCard(partySlots[i], i));
   }
 }
+// Shared click-to-popout hair selector (never blocks the enlarged character portrait; hovers preview live).
+let hairPopEl = null;
+let hairPopAnchor = null;
+let hairPopCleanup = null;
+function closeHairPopout() {
+  if (hairPopCleanup) {
+    const fn = hairPopCleanup;
+    hairPopCleanup = null;
+    fn();
+  }
+  if (hairPopEl) {
+    hairPopEl.remove();
+    hairPopEl = null;
+  }
+  hairPopAnchor = null;
+}
+function rectsOverlap(a, b) {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+function openHairPopout(btn, portraitEl, slot, onPreview, onCommit) {
+  const alreadySame = hairPopEl && hairPopAnchor === btn;
+  closeHairPopout();
+  if (alreadySame) return;
+  const pop = document.createElement('div');
+  pop.id = 'hairPopout';
+  pop.className = 'hair-popout';
+  pop.setAttribute('role', 'listbox');
+  hairPopAnchor = btn;
+  const group = hairGroupFor(slot.gender);
+  for (const g of ['male', 'female']) {
+    if (group !== 'all' && group !== g) continue;
+    const hdr = document.createElement('div');
+    hdr.className = 'hair-popout-group';
+    hdr.textContent = g === 'male' ? 'Male styles' : 'Female styles';
+    pop.append(hdr);
+    for (const id of hairIdsFor(g)) {
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.dataset.hairId = id;
+      opt.textContent = HAIR_STYLES[id].label;
+      if (id === slot.hair) opt.classList.add('on');
+      opt.onmouseenter = () => onPreview(id);
+      opt.onfocus = () => onPreview(id);
+      opt.onclick = e => {
+        e.stopPropagation();
+        onCommit(id);
+        closeHairPopout();
+      };
+      pop.append(opt);
+    }
+  }
+  pop.onmouseleave = () => onPreview(slot.hair);
+  document.body.append(pop);
+  // Position beside the button/controls while explicitly avoiding any overlap with the portrait preview.
+  const br = btn.getBoundingClientRect();
+  const pr = portraitEl.getBoundingClientRect();
+  const pw = pop.offsetWidth || 210;
+  const ph = pop.offsetHeight || 260;
+  const pad = 8;
+  const candidates = [
+    { left: br.right + pad, top: clamp(br.top, pad, innerHeight - ph - pad) },
+    { left: br.left, top: br.bottom + pad },
+    { left: br.left, top: br.top - ph - pad },
+    { left: pr.right + pad, top: clamp(pr.top, pad, innerHeight - ph - pad) },
+    { left: pr.left - pw - pad, top: clamp(pr.top, pad, innerHeight - ph - pad) },
+  ];
+  let chosen = null;
+  for (const c of candidates) {
+    const left = clamp(c.left, pad, Math.max(pad, innerWidth - pw - pad));
+    const top = clamp(c.top, pad, Math.max(pad, innerHeight - ph - pad));
+    const box = { left, top, right: left + pw, bottom: top + ph };
+    if (!rectsOverlap(box, pr)) {
+      chosen = { left, top };
+      break;
+    }
+  }
+  if (!chosen) {
+    const left = pr.right + pad + pw <= innerWidth ? pr.right + pad : Math.max(pad, pr.left - pw - pad);
+    chosen = { left, top: pad };
+  }
+  pop.style.left = Math.round(chosen.left) + 'px';
+  pop.style.top = Math.round(chosen.top) + 'px';
+  btn.classList.add('open');
+  const onDocClick = e => {
+    if (!pop.contains(e.target) && e.target !== btn) closeHairPopout();
+  };
+  const onKey = e => {
+    if (e.key === 'Escape') closeHairPopout();
+  };
+  document.addEventListener('click', onDocClick);
+  document.addEventListener('keydown', onKey);
+  hairPopEl = pop;
+  hairPopCleanup = () => {
+    btn.classList.remove('open');
+    document.removeEventListener('click', onDocClick);
+    document.removeEventListener('keydown', onKey);
+    onPreview(slot.hair);
+  };
+}
+
 function partyCard(slot, index) {
   const card = document.createElement('div');
   card.className = 'slot';
   card.innerHTML = `
-    <div class="portrait"><canvas width="100" height="100"></canvas><b></b></div>
-    <label>Class<select name="class"></select></label>
-    <label>Subclass<select name="subclass"></select></label>
-    <label>School<select name="school"></select></label>
-    <label>Gender<select name="gender"></select></label>
-    <label>Hair<select name="hair"></select></label>
-    <label>Hair color<select name="hairColor"></select></label>
+    <div class="portrait"><canvas width="220" height="220"></canvas><b></b></div>
+    <div class="slot-fields">
+      <label>Class<select name="class"></select></label>
+      <label>Subclass<select name="subclass"></select></label>
+      <label>School<select name="school"></select></label>
+      <label>Gender<select name="gender"></select></label>
+      <label>Hair<button type="button" class="hair-btn" name="hair"></button></label>
+      <label>Hair color<select name="hairColor"></select></label>
+    </div>
     <small></small>
     <details><summary>Inventory</summary><ul></ul></details>`;
   card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
-  const [role, sub, form, gender, hair, hairColor] = card.querySelectorAll('select');
+  const portraitEl = card.querySelector('.portrait');
+  const canvasEl = card.querySelector('canvas');
+  const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('.hair-btn'));
+  const [role, sub, form, gender, hairColor] = card.querySelectorAll('select');
   for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const id of Object.keys(FM)) form.add(new Option(FM[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
@@ -338,18 +458,15 @@ function partyCard(slot, index) {
   // Female / Male offer their own five placeholder styles; Unspecified and Nonbinary offer all ten
   function fillHair() {
     const group = hairGroupFor(slot.gender);
-    hair.replaceChildren();
-    for (const g of ['male', 'female']) {
-      if (group !== 'all' && group !== g) continue;
-      const og = document.createElement('optgroup');
-      og.label = g === 'male' ? 'Male styles' : 'Female styles';
-      for (const id of hairIdsFor(g)) og.append(new Option(HAIR_STYLES[id].label, id));
-      hair.append(og);
-    }
     if (!slot.hair || !hairIdsFor(group).includes(slot.hair)) slot.hair = defaultHair(slot.gender, index);
     if (!slot.hairColor) slot.hairColor = defaultHairColor(index);
-    hair.value = slot.hair;
     hairColor.value = slot.hairColor;
+    hairBtn.dataset.hairId = slot.hair;
+    hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
+  }
+  function previewHair(hairId) {
+    const c = CL[slot.cid];
+    drawPortrait(canvasEl, c.color, hairId, slot.hairColor);
   }
   function refresh() {
     const c = CL[slot.cid];
@@ -358,7 +475,9 @@ function partyCard(slot, index) {
     sub.value = slot.subclass;
     form.value = slot.school;
     card.querySelector('small').textContent = c.blurb;
-    drawPortrait(card.querySelector('canvas'), c.color, slot.hair, slot.hairColor);
+    hairBtn.dataset.hairId = slot.hair;
+    hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
+    drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor);
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
@@ -395,15 +514,25 @@ function partyCard(slot, index) {
     slot.school = form.value;
   };
   gender.onchange = () => {
+    closeHairPopout();
     slot.gender = gender.value;
     if (slot.hair && !hairIdsFor(hairGroupFor(slot.gender)).includes(slot.hair))
       slot.hair = defaultHair(slot.gender, index);
     fillHair();
     refresh();
   };
-  hair.onchange = () => {
-    slot.hair = hair.value;
-    refresh();
+  hairBtn.onclick = e => {
+    e.stopPropagation();
+    openHairPopout(
+      hairBtn,
+      portraitEl,
+      slot,
+      id => previewHair(id),
+      id => {
+        slot.hair = id;
+        refresh();
+      }
+    );
   };
   hairColor.onchange = () => {
     slot.hairColor = hairColor.value;
@@ -413,46 +542,63 @@ function partyCard(slot, index) {
   refresh();
   return card;
 }
-// Match the two isometric blocks used by drawEnt without touching the game camera.
+// Match the isometric blocks & intercardinal ('se') hair projection used by drawEnt / drawHair 1:1.
 function drawPortrait(canvas, color, hairId, hairColorId) {
+  const w = canvas.width || 220,
+    h = canvas.height || 220,
+    cx = w / 2,
+    sc = w / 220;
   const pen = canvas.getContext('2d');
-  pen.clearRect(0, 0, 100, 100);
+  pen.clearRect(0, 0, w, h);
   function block(y, width, height, tint) {
     const rise = width / 2;
     for (const side of [-1, 1]) {
       pen.fillStyle = shade(tint, side < 0 ? 0.6 : 0.8);
       pen.beginPath();
-      pen.moveTo(50, y + rise);
-      pen.lineTo(50 + side * width, y);
-      pen.lineTo(50 + side * width, y + height);
-      pen.lineTo(50, y + height + rise);
+      pen.moveTo(cx, y + rise);
+      pen.lineTo(cx + side * width, y);
+      pen.lineTo(cx + side * width, y + height);
+      pen.lineTo(cx, y + height + rise);
       pen.fill();
     }
     pen.fillStyle = shade(tint, 1.15);
     pen.beginPath();
-    pen.moveTo(50 - width, y);
-    pen.lineTo(50, y - rise);
-    pen.lineTo(50 + width, y);
-    pen.lineTo(50, y + rise);
+    pen.moveTo(cx - width, y);
+    pen.lineTo(cx, y - rise);
+    pen.lineTo(cx + width, y);
+    pen.lineTo(cx, y + rise);
     pen.fill();
   }
-  block(79, 36, 3, '#494236');
-  block(40, 24, 39, color);
-  block(23, 15, 17, '#e9e4d4');
   const style = HAIR_STYLES[hairId];
-  if (style) {
-    // same placeholder hair shapes as in the game, front view, drawn on the portrait canvas
+  const col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
+  const u = 33 * sc,
+    headTop = 58 * sc;
+  // Shadow first
+  block(176 * sc, 76 * sc, 6 * sc, '#494236');
+  // Intercardinal ('se') behind-body hair layer BEFORE the body prism (identical to drawEnt/drawHair)
+  if (style && style.behind && style.behind.side) {
     const saved = ctx;
     ctx = pen;
     try {
-      const u = 15,
-        col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
-      if (style.behind) drawHairParts(style.behind.front, 50, 15, u, false, col);
-      drawHairParts(style.parts.front, 50, 15, u, false, col);
+      drawHairParts(style.behind.side, cx, headTop, u, false, col, -0.18, 0.04);
     } finally {
       ctx = saved;
     }
   }
+  // Body & head isometric prisms
+  block(92 * sc, 53 * sc, 84 * sc, color);
+  block(headTop, u, 34 * sc, '#e9e4d4');
+  // Intercardinal ('se') front hair layer AFTER the head prism (identical to drawEnt/drawHair)
+  if (style && style.parts && style.parts.side) {
+    const saved = ctx;
+    ctx = pen;
+    try {
+      drawHairParts(style.parts.side, cx, headTop, u, false, col, -0.18, 0.04);
+    } finally {
+      ctx = saved;
+    }
+  }
+  canvas.dataset.hairRendered = hairId || '';
 }
 function showMenu() {
   if (godmode) {
@@ -475,6 +621,7 @@ function goLabel() {
         : 'Enter the forest';
 }
 document.getElementById('go').addEventListener('click', () => {
+  closeHairPopout();
   menu.style.display = 'none';
   startRun();
 });
@@ -545,8 +692,14 @@ window.__game = {
   render,
   startRun,
   castSpell,
-  clerical,
   castGlyph,
+  igniteTile,
+  igniteArea,
+  douseFire,
+  shouldGuardUnload,
+  toggleFullscreenLock,
+  groundZ,
+  MOVE,
   startBurst,
   setDepth(d) {
     depth = d;
@@ -588,6 +741,15 @@ window.__game = {
   },
   get healHoverTarget() {
     return healHoverTarget;
+  },
+  get fatigueHoverTarget() {
+    return fatigueHoverTarget;
+  },
+  get fireTiles() {
+    return fireTiles;
+  },
+  get wetTiles() {
+    return wetTiles;
   },
   openRadial,
   closeRadial,

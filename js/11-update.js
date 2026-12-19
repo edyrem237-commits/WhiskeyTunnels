@@ -45,8 +45,12 @@ function updateMember(m, dt) {
     by = m.y,
     strideBefore = m.stride;
   updateMemberMove(m, dt);
-  // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js)
-  updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
+  // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
+  if (m.sliding || (m.z || 0) > 0.02 || (!m.ai && !inputDir())) {
+    m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
+    if (m.bob < 0.05) m.bob = 0;
+    m.bobWalk = false;
+  } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -91,11 +95,108 @@ function updateMemberMove(m, dt) {
         sfx('winded');
       }
     }
-    if (d) {
+    const maxSp = m.c.speed * MOVE.maxMult; // strict 5x base speed velocity cap
+    const gZ = groundZ(m);
+    const grounded = (m.z || 0) <= gZ + 0.002 && (m.vz || 0) <= 0;
+    m.coyoteT = grounded ? MOVE.coyote : Math.max(0, (m.coyoteT || 0) - dt);
+    m.jumpBufT = Math.max(0, (m.jumpBufT || 0) - dt);
+    const wantSlide = !!keys[KB.slide] && !scoped && !m.blocking;
+    let vx = m.vx || 0,
+      vy = m.vy || 0;
+    if (grounded && wantSlide) {
+      m.sliding = true;
+      m.slideT = (m.slideT || 0) + dt;
+      const curSp = Math.hypot(vx, vy);
+      let sdx = d ? d.x : curSp > 0.2 ? vx / curSp : Math.cos(m.face);
+      let sdy = d ? d.y : curSp > 0.2 ? vy / curSp : Math.sin(m.face);
+      const sl = Math.hypot(sdx, sdy) || 1;
+      sdx /= sl;
+      sdy /= sl;
+      // Floor-grind slide builds momentum cleanly and preserves bhop speed with low friction
+      const floorSp = Math.max(curSp, sp * MOVE.slideMinMult);
+      const targetSlide = Math.min(maxSp, Math.max(floorSp, sp * MOVE.slideMaxMult));
+      const nextSp =
+        curSp < targetSlide
+          ? Math.min(targetSlide, curSp + MOVE.slideAccel * dt)
+          : curSp * Math.exp(-MOVE.slideFriction * dt);
+      vx = sdx * nextSp;
+      vy = sdy * nextSp;
+      m.slideTrailT = (m.slideTrailT || 0) - dt;
+      if (m.slideTrailT <= 0 && nextSp > 1.2) {
+        m.slideTrailT = 0.09;
+        fx.push({ kind: 'puff', x: m.x, y: m.y, t: 0.22, c: '#d8d0b8' });
+      }
+    } else if (grounded) {
+      m.sliding = false;
+      m.slideT = 0;
+      const tx = d ? d.x * sp : 0,
+        ty = d ? d.y * sp : 0;
+      const rate = d ? MOVE.groundAccel : MOVE.groundFriction;
+      const blend = 1 - Math.exp(-rate * dt);
+      vx += (tx - vx) * blend;
+      vy += (ty - vy) * blend;
+      if (Math.hypot(vx, vy) < 0.03 && !d) vx = vy = 0;
+      if (Math.hypot(vx, vy) <= sp * 1.15) m.bhopChain = 0;
+    } else {
+      // Airborne: preserve horizontal bhop momentum with gentle air steering
+      m.sliding = false;
+      const drag = Math.exp(-MOVE.airDrag * dt);
+      vx *= drag;
+      vy *= drag;
+      if (d) {
+        vx += d.x * MOVE.airAccel * dt;
+        vy += d.y * MOVE.airAccel * dt;
+      }
+    }
+    // Space jump + slide->jump bhop momentum boost
+    if (m.jumpBufT > 0 && (grounded || m.coyoteT > 0)) {
+      const fromSlide = m.sliding || wantSlide || (m.slideT || 0) > 0;
+      m.vz = MOVE.jumpV;
+      m.z = Math.max(m.z || 0, gZ) + 0.002;
+      m.coyoteT = 0;
+      m.jumpBufT = 0;
+      if (fromSlide) {
+        let curSp = Math.hypot(vx, vy);
+        let jx = curSp > 0.15 ? vx / curSp : d ? d.x : Math.cos(m.face);
+        let jy = curSp > 0.15 ? vy / curSp : d ? d.y : Math.sin(m.face);
+        const jl = Math.hypot(jx, jy) || 1;
+        jx /= jl;
+        jy /= jl;
+        const boosted = Math.min(maxSp, Math.max(curSp, sp * MOVE.slideMinMult) * MOVE.bhopBoost);
+        vx = jx * boosted;
+        vy = jy * boosted;
+        m.bhopChain = (m.bhopChain || 0) + 1;
+        fx.push({ kind: 'ring', x: m.x, y: m.y, r: 0.55, t: 0.25, c: '#f3c76a' });
+      }
+      m.sliding = false;
+      m.slideT = 0;
+    }
+    // Strictly cap horizontal velocity at 5x base speed
+    const spd = Math.hypot(vx, vy);
+    if (spd > maxSp) {
+      const sc = maxSp / spd;
+      vx *= sc;
+      vy *= sc;
+    }
+    m.vx = vx;
+    m.vy = vy;
+    // Integrate vertical jump height & landing onto ground or 1-block ledges
+    if (!grounded || m.vz > 0) {
+      m.vz -= MOVE.gravity * dt;
+      m.z = (m.z || 0) + m.vz * dt;
+      const newGZ = groundZ(m);
+      if (m.z <= newGZ) {
+        m.z = newGZ;
+        m.vz = 0;
+      }
+    } else {
+      m.z = gZ;
+    }
+    if (Math.hypot(m.vx, m.vy) > 0.01) {
       const x = m.x,
         y = m.y;
-      moveBody(m, d.x * sp * dt, d.y * sp * dt);
-      walkSound(m, Math.hypot(m.x - x, m.y - y));
+      moveBody(m, m.vx * dt, m.vy * dt);
+      if (grounded && !m.sliding) walkSound(m, Math.hypot(m.x - x, m.y - y));
     }
     return;
   }
@@ -125,12 +226,16 @@ function updateMemberMove(m, dt) {
   }
   // support & offensive magic (strictly obeying RTS allowed flags)
   if (m.castT <= 0) {
-    const hurt = party.find(p => p.hp > 0 && p.hp < p.maxhp * 0.65 && dist(p, m) < CR.radius);
+    const sh = SP.simple_heal || { maxRange: 2, healPerSecond: 2, manaPerSecond: 3 };
+    const hurt = party.find(p => p.hp > 0 && p.hp < p.maxhp * 0.75 && dist(p, m) <= (sh.maxRange || 2));
     const fireCast = ['firebolt', 'fireball'].filter(id => SP[id] && m.mana >= SP[id].mana);
-    if (allow.clerical && m.c.clerical && hurt && clerical(m)) m.castT = 2.5;
-    else if (allow.clerical && foe && m.c.clerical && foe.b.undead && dist(foe, m) < CR.radius && clerical(m))
-      m.castT = 2.5;
-    else if (
+    if (allow.clerical && m.c.clerical && hurt && m.mana >= (sh.manaPerSecond || 3)) {
+      m.mana = Math.max(0, m.mana - (sh.manaPerSecond || 3));
+      const h = Math.min(sh.healPerSecond || 2, hurt.maxhp - hurt.hp);
+      hurt.hp += h;
+      if (h > 0) texts.push({ x: hurt.x, y: hurt.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });
+      m.castT = 1.0;
+    } else if (
       allow.magic &&
       foe &&
       m.c.spells &&
@@ -182,11 +287,11 @@ function updateMemberMove(m, dt) {
   const mates = party.filter(p => p !== ctrl && p.hp > 0);
   const slotIdx = Math.max(0, mates.indexOf(m));
   const lateral = (slotIdx % 2 === 0 ? 1 : -1) * (0.7 + Math.floor(slotIdx / 2) * 0.55);
-  const fx = Math.cos(ctrl.face),
-    fy = Math.sin(ctrl.face);
+  const faceX = Math.cos(ctrl.face),
+    faceY = Math.sin(ctrl.face);
   // formOffset < 0 puts frontline ahead of leader, > 0 puts 2nd/rear rank behind leader
-  const tx = ctrl.x - fx * band.formOffset - fy * lateral;
-  const ty = ctrl.y - fy * band.formOffset + fx * lateral;
+  const tx = ctrl.x - faceX * band.formOffset - faceY * lateral;
+  const ty = ctrl.y - faceY * band.formOffset + faceX * lateral;
   const dtgt = Math.hypot(tx - m.x, ty - m.y);
   const dl = dist(m, ctrl);
   if (dl > 7) stepFlow(m, nextP, sp * dt);
@@ -556,6 +661,7 @@ function update(dt) {
   mouse.y = w.y;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   tickSimpleHeal(ctrl, dt);
+  tickFatigueSapping(ctrl, dt);
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   updateBurst();
@@ -631,8 +737,16 @@ function update(dt) {
         continue;
       }
     }
-    if (solidAt(p.x, p.y)) {
+    if (p.kind === 'water' && fireTiles.has(Math.floor(p.y) * MW + Math.floor(p.x))) {
       p.life = 0;
+      explode(p);
+      continue;
+    }
+    if (solidAt(p.x, p.y)) {
+      const hitTx = Math.floor(p.x),
+        hitTy = Math.floor(p.y);
+      p.life = 0;
+      if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy);
       if (p.aoe) {
         p.x -= p.vx * dt;
         p.y -= p.vy * dt;
@@ -663,7 +777,10 @@ function update(dt) {
         { x: p.x - p.vx, y: p.y - p.vy },
         { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
       );
-      if (p.kind === 'fire') t.burn = p.burn ?? 3;
+      if (p.kind === 'fire') {
+        t.burn = p.burn ?? 3;
+        igniteTile(Math.floor(t.x), Math.floor(t.y));
+      }
       if (p.kind === 'water') t.slowT = SP.water.slowTime;
       if (p.kind === 'earth') {
         t.stunT = SP.earth.stun;
@@ -688,6 +805,7 @@ function update(dt) {
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
+  updateFireTiles(dt);
   for (const f of fx) {
     f.t -= dt;
     if (f.kind === 'smoke') {

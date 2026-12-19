@@ -37,6 +37,8 @@ const FLOORC = {
   0: ['#2b3523', '#2f3a26'],
   10: ['#2b3523', '#2f3a26'],
   12: ['#2b3523', '#2f3a26'],
+  13: ['#1d1916', '#181412'],
+  14: ['#221d19', '#1c1815'],
   3: ['#2b2825', '#282522'],
   9: ['#5a554d', '#524d46'],
   4: ['#f3c76a', '#f3c76a'],
@@ -113,7 +115,7 @@ function render() {
       const col = FLOORC[t] || FLOORC[3];
       floorBucket(col[(x + y) & 1], v).push(sx, sy);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
-      if (t === 10 || t === 12) {
+      if (t === 10 || t === 12 || t === 13) {
         const o = dpush(x + y + 1);
         o.deco = t;
         o.x = x;
@@ -163,6 +165,26 @@ function render() {
           '#000'
         );
       }
+  }
+  // Wet/damp ground overlay from Water magic (flat color, no gradient)
+  if (wetTiles && wetTiles.size) {
+    ctx.fillStyle = '#4ba8e1';
+    for (const [idx, rem] of wetTiles) {
+      if (!seen[idx]) continue;
+      const wx = idx % MW,
+        wy = (idx / MW) | 0;
+      if (wx < x0 || wx > x1 || wy < y0 || wy > y1) continue;
+      const sx = sxOf(wx, wy),
+        sy = syOf(wx, wy);
+      ctx.globalAlpha = (vis[idx] ? 0.24 : 0.11) * Math.min(1, rem / 3);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + HW, sy + HH);
+      ctx.lineTo(sx, sy + 2 * HH);
+      ctx.lineTo(sx - HW, sy + HH);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
   // glyph-in-progress and rings on the ground
@@ -316,6 +338,7 @@ function render() {
     ctx.arc(VW / 2, VH / 2, RR * r, 0, 7, true);
     ctx.fill();
   }
+  drawFireTiles();
   drawZones();
   drawSpellPreview();
   drawClericalOverlay();
@@ -350,6 +373,10 @@ function drawMusketCone(m) {
   ctx.restore();
 }
 function drawDeco(t, x, y) {
+  if (t === 13) {
+    prismAt(x + 0.38, y + 0.38, x + 0.62, y + 0.62, 0, 5 * ZS, '#2e2824', '#161311', '#221d19');
+    return;
+  } // charred stump from forest fire
   if (drawSprite(t === 12 ? 'object.stump' : 'object.sapling', x + 0.5, y + 0.5, 0, false)) return;
   if (t === 12) {
     prismAt(x + 0.38, y + 0.38, x + 0.62, y + 0.62, 0, 6 * ZS, '#a0723c', '#5b4128', '#7a5530');
@@ -711,17 +738,23 @@ function shadeRaw(hex, f) {
 function drawEnt(o) {
   const col = o.team === 'party' ? o.c.color : o.b.color,
     r = o.r,
-    h = (o.team === 'party' ? 30 : o.type === 'brute' ? 34 : 24) * ZS;
+    baseH = (o.team === 'party' ? 30 : o.type === 'brute' ? 34 : 24) * ZS,
+    h = o.sliding ? baseH * 0.72 : baseH;
   const flash = o.flash > 0 || o.hurtT > 0;
-  // shadow
+  // shadow (stays anchored on the floor while jumping/bobbing)
   poly(
     [toScreen(o.x - r, o.y - r), toScreen(o.x + r, o.y - r), toScreen(o.x + r, o.y + r), toScreen(o.x - r, o.y + r)],
     'rgba(0,0,0,.45)'
   );
+  if (o.sliding) {
+    const ss = toScreen(o.x, o.y);
+    ctx.fillStyle = '#f3c76a';
+    ctx.fillRect(ss.x - 14, ss.y - 2, 28, 4);
+  }
   const c = flash ? '#ffffff' : col;
   const spr = entSprite(o); // your sprite sheet, if this action has one
-  // walk bob: the body, head, hair and held items rise; the shadow and ground markers stay on the floor
-  const bob = bobOf(o);
+  // walk bob + vertical jump height: body, head, hair and held items rise; shadow stays on the floor
+  const bob = bobOf(o) + (o.z || 0) * 28 * ZS;
   if (bob) ctx.translate(0, -bob);
   if (!spr) {
     drawHair(o, h, 'behind'); // long hair, tails and braids behind the body
@@ -857,6 +890,49 @@ function drawClericalOverlay() {
       const a = toScreen(healBeam.from.x, healBeam.from.y);
       const b = toScreen(healBeam.to.x, healBeam.to.y);
       ctx.strokeStyle = '#7ee07e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 20 * ZS);
+      ctx.lineTo(b.x, b.y - 20 * ZS);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Fatigue Sapping: 5-tile range ring, hover highlight & active stamina beam
+  if (isClericFatigueSapping(ctrl)) {
+    const sp = SP.fatigue_sapping || { maxRange: 5 };
+    const maxD = sp.maxRange || 5;
+    const pts = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      pts.push(toScreen(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD));
+    }
+    ctx.save();
+    ctx.strokeStyle = 'rgba(243,199,106,0.35)';
+    ctx.lineWidth = 1.5;
+    poly(pts, null, 'rgba(243,199,106,0.35)');
+    if (fatigueHoverTarget) {
+      const inRange = dist(ctrl, fatigueHoverTarget) <= maxD;
+      const hs = toScreen(fatigueHoverTarget.x, fatigueHoverTarget.y);
+      const col = inRange ? '#f3c76a' : '#c63d3d';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(hs.x - 22, hs.y - 54 * ZS, 44, 56 * ZS);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(hs.x - 54, hs.y - 54 * ZS - 18, 108, 16);
+      ctx.fillStyle = col;
+      ctx.font = 'bold 10px "Courier New",monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        inRange ? (fatigueBeam ? 'SAPPING +5 STA/S' : 'HOLD LMB: +STA') : 'OUT OF RANGE',
+        hs.x,
+        hs.y - 54 * ZS - 6
+      );
+    }
+    if (fatigueBeam) {
+      const a = toScreen(fatigueBeam.from.x, fatigueBeam.from.y);
+      const b = toScreen(fatigueBeam.to.x, fatigueBeam.to.y);
+      ctx.strokeStyle = '#f3c76a';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y - 20 * ZS);
