@@ -28,7 +28,7 @@
       "mana": 120,
       "ink": 80,
       "speed": 3,
-      "items": "tome, bandage x2, health_potion, mage_robes",
+      "items": "tome, dagger, bandage x2, health_potion, mage_robes",
       "sword": true,
       "spells": true,
       "glyphs": true,
@@ -1480,6 +1480,24 @@
       "w": 2,
       "h": 3,
       "color": "#7a2f2f"
+    },
+    "dagger": {
+      "name": "Dagger",
+      "type": "weapon",
+      "shape": "dagger",
+      "weaponClass": "sidearm",
+      "tier": 1,
+      "damage": 14,
+      "speed": 1.35,
+      "reach": 0.9,
+      "staminaCost": 4,
+      "twoHanded": false,
+      "w": 1,
+      "h": 3,
+      "color": "#cfd6de",
+      "chopHits": 0,
+      "chopOneHitChance": 0,
+      "chopRadius": 0
     }
   },
   "props": {
@@ -1645,7 +1663,8 @@
       "manaPerSecond": 7,
       "staminaPerSecond": 5,
       "maxRange": 5,
-      "speed": 0
+      "speed": 0,
+      "radius": 2.8
     }
   },
   "glyphs": {
@@ -1872,15 +1891,18 @@
     },
     "door": {
       "name": "Door",
-      "length": 1,
+      "length": 2,
       "thickness": 0.3,
-      "height": 30,
+      "height": 34,
       "woodCost": 5,
-      "woodHp": 80,
+      "woodHp": 100,
       "ironCost": 3,
-      "ironHp": 220,
+      "ironHp": 280,
       "blocksParty": false,
-      "blocksShots": true
+      "blocksShots": true,
+      "isDoor": true,
+      "connectsTo": "wall",
+      "autoConnect": 1.1
     },
     "wall": {
       "name": "Wall",
@@ -1911,6 +1933,49 @@
       "blocksParty": true,
       "blocksShots": false,
       "color": "#7fe3ff"
+    },
+    "effortSeconds": 5,
+    "connectRadius": 1.1,
+    "plank": {
+      "name": "Plank",
+      "length": 1,
+      "thickness": 1,
+      "height": 3,
+      "woodCost": 1,
+      "woodHp": 45,
+      "ironCost": 1,
+      "ironHp": 130,
+      "blocksParty": false,
+      "blocksShots": false,
+      "isFloor": true
+    },
+    "palisade": {
+      "name": "Palisade",
+      "length": 2,
+      "thickness": 0.28,
+      "height": 42,
+      "woodCost": 4,
+      "woodHp": 130,
+      "ironCost": 3,
+      "ironHp": 340,
+      "blocksParty": true,
+      "blocksShots": true,
+      "autoConnect": 1.1
+    },
+    "gate": {
+      "name": "Gate",
+      "length": 2,
+      "thickness": 0.28,
+      "height": 42,
+      "woodCost": 6,
+      "woodHp": 120,
+      "ironCost": 4,
+      "ironHp": 320,
+      "blocksParty": false,
+      "blocksShots": true,
+      "isGate": true,
+      "connectsTo": "palisade",
+      "autoConnect": 1.1
     }
   }
 }

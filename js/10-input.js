@@ -261,7 +261,10 @@ addEventListener('keydown', e => {
       sfx('no_mana');
     }
   }
-  if (k === KB.glyph && !book) openBook();
+  if (k === KB.glyph) {
+    if (book) closeBook(false);
+    else openBook();
+  }
   if (k === KB.burst && !burst) startBurst();
 });
 addEventListener('keyup', e => {
@@ -297,7 +300,6 @@ addEventListener('keyup', e => {
       castSpell(ctrl, id, f.x, f.y);
     }
   }
-  if (k === KB.glyph) closeBook(true);
 });
 addEventListener('blur', () => {
   if (ctrl) ctrl.aimTime = null;
@@ -309,6 +311,10 @@ cv.addEventListener('mousemove', e => {
     dy = e.clientY - mouse.sy;
   mouse.sx = e.clientX;
   mouse.sy = e.clientY;
+  if (auxCursor.dragging && auxCursor.active && state === 'play') {
+    const w = pickWorld(mouse.sx, mouse.sy);
+    setAuxCursor(w.x, w.y);
+  }
   if (book && book.cur) {
     const L = bookLayout();
     if (inPage(L, mouse.sx, mouse.sy)) {
@@ -358,7 +364,13 @@ cv.addEventListener('mousedown', e => {
   if (book) {
     if (e.button === 0) {
       const L = bookLayout();
-      if (inPage(L, mouse.sx, mouse.sy)) book.cur = [{ x: mouse.sx, y: mouse.sy }];
+      if (inPage(L, mouse.sx, mouse.sy)) {
+        book.cur = [{ x: mouse.sx, y: mouse.sy }];
+      } else if (!inBook(L, mouse.sx, mouse.sy)) {
+        const w = pickWorld(mouse.sx, mouse.sy);
+        setAuxCursor(w.x, w.y);
+        auxCursor.dragging = true;
+      }
     }
     return;
   }
@@ -393,13 +405,26 @@ cv.addEventListener('mousedown', e => {
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
     return;
   }
-  if (
-    e.button === 0 &&
-    !burst &&
-    ((isClericSimpleHeal(ctrl) && simpleHealHover(ctrl)) || (isClericFatigueSapping(ctrl) && fatigueSappingHover(ctrl)))
-  ) {
+  if (e.button === 0 && !burst && isClericFatigueSapping(ctrl)) {
+    const w = pickWorld(mouse.sx, mouse.sy);
+    setAuxCursor(w.x, w.y);
+    auxCursor.dragging = true;
     mouse.l = true;
     return;
+  }
+  if (e.button === 0 && !burst && isClericSimpleHeal(ctrl) && simpleHealHover(ctrl)) {
+    mouse.l = true;
+    return;
+  }
+  if (e.button === 0 && !burst) {
+    const w = pickWorld(mouse.sx, mouse.sy);
+    const bp = fortAt(w.x, w.y, f => !f.built) || nearestBlueprint(ctrl, 4.5);
+    if (bp && Math.hypot(w.x - bp.x, w.y - bp.y) <= 1.6 && Math.hypot(bp.x - ctrl.x, bp.y - ctrl.y) <= 4.5) {
+      mouse.x = w.x;
+      mouse.y = w.y;
+      mouse.l = true;
+      return;
+    }
   }
   if (e.button === 0) {
     mouse.l = true;
@@ -414,11 +439,13 @@ addEventListener('mouseup', e => {
   }
   if (e.button === 0) {
     mouse.l = false;
+    auxCursor.dragging = false;
     if (fireLay) fireLay.last = null;
   }
   if (e.button === 0 && book && book.cur) {
     if (book.cur.length > 1) book.strokes.push(book.cur);
     book.cur = null;
+    if (book.strokes.length) castBookStroke();
   }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());

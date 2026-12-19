@@ -73,7 +73,9 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
   }
   // spells: integrated Fire & Water spells for casters, Clerical spells for clerics
   const known = [];
-  if (c.spells) known.push('firebolt', 'fireball', 'firewall', 'water');
+  if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
+    m.eq.secondary = 'dagger';
+  if (c.spells) known.push('firebolt', 'fireball', 'firewall', 'water', 'air');
   if (c.clerical) known.push('simple_heal', 'fatigue_sapping', 'healing_prayer');
   const n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);

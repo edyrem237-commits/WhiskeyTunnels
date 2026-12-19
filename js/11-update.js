@@ -525,6 +525,7 @@ function spawnZombieEdge() {
     const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
     spawnInTile('zombie', x, y, mult);
     ents[ents.length - 1].aggro = true;
+    ents[ents.length - 1].z = elevAt(x, y);
     return true;
   }
   for (let t = 0; t < 12; t++) {
@@ -708,6 +709,27 @@ function nearHash(all, x, y) {
     }
   return out;
 }
+function updateWeatherAndTime(dt) {
+  if (wavesMode()) {
+    dayTime = (dayTime + dt) % CYCLE_SECONDS;
+  }
+  weather.windPhase += dt;
+  if (weather.flashT > 0) weather.flashT = Math.max(0, weather.flashT - dt);
+  weather.timer -= dt;
+  if (weather.timer <= 0) {
+    weather.type = WEATHER_TYPES[Math.floor(rnd() * WEATHER_TYPES.length)];
+    weather.timer = 75 + rnd() * 60;
+    weather.lightningT = 3 + rnd() * 8;
+  }
+  if (weather.type === 'thunder') {
+    weather.lightningT -= dt;
+    if (weather.lightningT <= 0) {
+      weather.lightningT = 5 + rnd() * 11;
+      if (!isDungeonUnderground()) weather.flashT = 0.22;
+      if (typeof playWeatherThunder === 'function') playWeatherThunder(isDungeonUnderground());
+    }
+  }
+}
 function update(dt) {
   audioFrame(dt);
   if (state !== 'play' || settingsOpen()) return;
@@ -717,6 +739,8 @@ function update(dt) {
   mouse.x = w.x;
   mouse.y = w.y;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
+  updateWeatherAndTime(dt);
+  tickBuildEffort(ctrl, dt);
   tickSimpleHeal(ctrl, dt);
   tickFatigueSapping(ctrl, dt);
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
@@ -735,7 +759,7 @@ function update(dt) {
   for (const m of party.slice()) updateMember(m, dt);
   if (state !== 'play') return;
   for (const e of ents) updateEnemy(e, dt);
-  for (const f of forts) if (f.d.manaCost) updateBallista(f, dt);
+  for (const f of forts) if (f.built && f.d.manaCost) updateBallista(f, dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -783,11 +807,15 @@ function update(dt) {
   }
   keepIf(ents, e => e.hp > 0);
   for (const p of projs) {
+    p.px = p.x;
+    p.py = p.y;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     p.life -= dt;
+    if (p.kind === 'water' && rnd() < dt * 10) addPuddle(p.x, p.y, 0.45, 10);
+    if (p.kind === 'fire' && rnd() < dt * 18) emitFireFx(p.x, p.y, 1);
     if (forts.length && p.kind !== 'ballista') {
-      const f = fortAt(p.x, p.y, f => f.d.blocksShots);
+      const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots);
       if (f) {
         p.life = 0;
         if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
@@ -863,14 +891,23 @@ function update(dt) {
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
   updateFireTiles(dt);
+  if (puddles && puddles.length) {
+    for (const pd of puddles) pd.t -= dt;
+    keepIf(puddles, pd => pd.t > 0);
+  }
   for (const f of fx) {
     f.t -= dt;
-    if (f.kind === 'smoke') {
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      f.z += f.vz * dt;
-      f.vx *= Math.pow(0.15, dt);
-      f.vy *= Math.pow(0.15, dt);
+    if (f.kind === 'smoke' || f.kind === 'dark_smoke' || f.kind === 'blaze') {
+      f.x += (f.vx || 0) * dt;
+      f.y += (f.vy || 0) * dt;
+      f.z = (f.z || 0) + (f.vz || 0) * dt;
+      f.vx = (f.vx || 0) * Math.pow(0.2, dt);
+      f.vy = (f.vy || 0) * Math.pow(0.2, dt);
+    } else if (f.kind === 'splash') {
+      f.x += (f.vx || 0) * dt;
+      f.y += (f.vy || 0) * dt;
+      f.vz = (f.vz || 0) - 140 * dt;
+      f.z = Math.max(0, (f.z || 0) + f.vz * dt);
     }
   }
   keepIf(fx, f => f.t > 0);

@@ -6760,6 +6760,89 @@
           },
           "required": ["name", "type", "armor", "w", "h", "color"],
           "additionalProperties": false
+        },
+        "dagger": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -6839,7 +6922,8 @@
         "knight_gear",
         "mage_robes",
         "cleric_robes",
-        "dark_priest_robes"
+        "dark_priest_robes",
+        "dagger"
       ],
       "additionalProperties": false
     },
@@ -7190,10 +7274,6 @@
               "type": "number",
               "minimum": 0
             },
-            "speed": {
-              "type": "number",
-              "minimum": 0
-            },
             "radius": {
               "type": "number",
               "minimum": 0
@@ -7201,9 +7281,13 @@
             "wetDuration": {
               "type": "number",
               "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "damage", "slow", "slowTime", "speed"],
+          "required": ["name", "element", "mana", "damage", "slow", "slowTime", "radius", "wetDuration", "speed"],
           "additionalProperties": false
         },
         "air": {
@@ -7476,9 +7560,13 @@
             "speed": {
               "type": "number",
               "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "manaPerSecond", "staminaPerSecond", "maxRange", "speed"],
+          "required": ["name", "element", "mana", "manaPerSecond", "staminaPerSecond", "maxRange", "speed", "radius"],
           "additionalProperties": false
         }
       },
@@ -8534,6 +8622,16 @@
             },
             "blocksShots": {
               "type": "boolean"
+            },
+            "isDoor": {
+              "type": "boolean"
+            },
+            "connectsTo": {
+              "type": "string"
+            },
+            "autoConnect": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -8546,7 +8644,10 @@
             "ironCost",
             "ironHp",
             "blocksParty",
-            "blocksShots"
+            "blocksShots",
+            "isDoor",
+            "connectsTo",
+            "autoConnect"
           ],
           "additionalProperties": false
         },
@@ -8690,6 +8791,201 @@
             "color"
           ],
           "additionalProperties": false
+        },
+        "effortSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "connectRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "plank": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            },
+            "isFloor": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "woodHp",
+            "ironCost",
+            "ironHp",
+            "blocksParty",
+            "blocksShots",
+            "isFloor"
+          ],
+          "additionalProperties": false
+        },
+        "palisade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            },
+            "autoConnect": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "woodHp",
+            "ironCost",
+            "ironHp",
+            "blocksParty",
+            "blocksShots",
+            "autoConnect"
+          ],
+          "additionalProperties": false
+        },
+        "gate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            },
+            "isGate": {
+              "type": "boolean"
+            },
+            "connectsTo": {
+              "type": "string"
+            },
+            "autoConnect": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "length",
+            "thickness",
+            "height",
+            "woodCost",
+            "woodHp",
+            "ironCost",
+            "ironHp",
+            "blocksParty",
+            "blocksShots",
+            "isGate",
+            "connectsTo",
+            "autoConnect"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -8701,7 +8997,12 @@
         "barricade",
         "door",
         "wall",
-        "ballista"
+        "ballista",
+        "effortSeconds",
+        "connectRadius",
+        "plank",
+        "palisade",
+        "gate"
       ],
       "additionalProperties": false
     }

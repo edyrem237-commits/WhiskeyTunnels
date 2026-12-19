@@ -109,7 +109,7 @@ function hud() {
         '   ' +
         keyName(KB.buildGrid) +
         ': ' +
-        (buildGrid ? 'GRID' : 'FREE') +
+        (buildGrid && !keys.alt ? 'GRID (ALT=FREE)' : 'FREE') +
         '   ' +
         keyName(KB.rotate) +
         ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' +
@@ -119,6 +119,38 @@ function hud() {
       by - 11
     );
     ctx.textAlign = 'right';
+  }
+  if (state === 'play') {
+    const wt = weather ? weather.type.toUpperCase() : 'SUNNY';
+    const muffledTag = isDungeonUnderground() && (wt === 'RAINY' || wt === 'THUNDER') ? ' (MUFFLED)' : '';
+    let labelTxt = 'WEATHER: ' + wt + muffledTag;
+    let badgeCol = wt === 'THUNDER' ? '#7fe3ff' : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : '#f3c76a';
+    if (wavesMode()) {
+      const cyc = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
+      const nightNow = cyc >= DAY_SECONDS;
+      const rem = Math.ceil(nightNow ? CYCLE_SECONDS - cyc : DAY_SECONDS - cyc);
+      const mm = Math.floor(rem / 60);
+      const ss = String(rem % 60).padStart(2, '0');
+      const torchWarn = nightNow && ctrl && light(ctrl) <= 0 ? '  [NO TORCH!]' : '';
+      labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
+      if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f3c76a';
+    }
+    ctx.font = 'bold 12px "Courier New",monospace';
+    const tw = Math.ceil(ctx.measureText(labelTxt).width) + 20;
+    const tx = Math.round(VW / 2 - tw / 2);
+    const ty = wavesMode() ? 42 : 12;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(tx - 2, ty - 2, tw + 4, 24);
+    ctx.fillStyle = '#141311';
+    ctx.fillRect(tx, ty, tw, 20);
+    ctx.strokeStyle = badgeCol;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(tx, ty, tw, 20);
+    ctx.lineWidth = 1;
+    ctx.fillStyle = badgeCol;
+    ctx.textAlign = 'center';
+    ctx.fillText(labelTxt, tx + tw / 2, ty + 14);
+    ctx.textAlign = 'left';
   }
   if (state === 'play' || state === 'dead') {
     ctx.textAlign = 'left';
@@ -135,13 +167,13 @@ function hud() {
               ' HEALING PRAYER' +
               (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
             : isClericFatigueSapping(ctrl)
-              ? 'hover+LMB FATIGUE SAPPING (5 TILES)'
+              ? 'LMB/drag 2nd cursor FATIGUE SAPPING AOE (5 TILES)'
               : 'hover+LMB SIMPLE HEAL (2 TILES)') +
           ' (' +
           K('spellCycle') +
           ')'
         : null,
-      ctrl.c.glyphs ? 'hold ' + K('glyph') + ' spellbook / ' + K('burst') + ' burst' : null,
+      ctrl.c.glyphs ? K('glyph') + ' spellbook (2nd cursor) / ' + K('burst') + ' burst' : null,
       party.length > 1 ? K('rts') + ' RTS' : null,
     ]
       .filter(Boolean)

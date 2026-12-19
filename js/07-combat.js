@@ -124,11 +124,24 @@ function startSwing(m, dir) {
       m.kx += rx * 5.2;
       m.ky += ry * 5.2;
     }
+    fx.push({
+      kind: 'tracer',
+      x0: m.x,
+      y0: m.y,
+      x1: m.x + Math.cos(angle) * Math.min(w.range * 0.45, bow ? 3.2 : 4.5),
+      y1: m.y + Math.sin(angle) * Math.min(w.range * 0.45, bow ? 3.2 : 4.5),
+      c: bow ? '#e9e4d4' : '#fff0a8',
+      t: bow ? 0.16 : 0.12,
+      dur: bow ? 0.16 : 0.12,
+      w: bow ? 2 : 3,
+    });
     projs.push({
       team: 'party',
       src: m,
       x: m.x,
       y: m.y,
+      px: m.x,
+      py: m.y,
       kind: bow ? 'arrow' : 'bullet',
       vx: Math.cos(angle) * w.projectileSpeed,
       vy: Math.sin(angle) * w.projectileSpeed,
@@ -158,6 +171,8 @@ function startSwing(m, dir) {
     hit: new Set(),
     hold: m === ctrl && !m.ai,
     wid: m.team === 'party' && dualWielding(m) ? wid : null, // which weapon this swing uses
+    shape: w.shape || 'sword',
+    col: w.color || '#e9e4d4',
   };
 }
 function updateSwing(m, dt, foes) {
@@ -173,6 +188,19 @@ function updateSwing(m, dt, foes) {
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
     sfx('swing', m);
+    fx.push({
+      kind: 'slash',
+      x: m.x,
+      y: m.y,
+      z: m.z || 0,
+      face: a.face,
+      dir: a.dir,
+      reach: a.reach,
+      shape: a.shape || 'sword',
+      c: a.col || '#e9e4d4',
+      t: 0.18,
+      dur: 0.18,
+    });
   }
   if (a.t > a.wind && a.t < a.wind + a.strike) {
     const arc = a.dir === 'thrust' ? 0.45 : 1.15,
