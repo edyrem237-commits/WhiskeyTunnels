@@ -1,7 +1,13 @@
 // Party members, enemies and the grid inventory data.
 // ---------- party / entities ----------
-function makeMember({ cid, subclass, gender }, ai) {
+function startingItems(cid, subclass) {
+  const c = CL[cid];
+  return subclass === c.alternate ? c.alternateItems : c.items;
+}
+function makeMember({ cid, subclass, school, gender }, ai) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
+  c.items = startingItems(cid, subclass);
+  c.form = school;
   const m = {
     team: 'party',
     cid,
@@ -36,16 +42,15 @@ function makeMember({ cid, subclass, gender }, ai) {
     inv: [],
     gw: INV.width,
     gh: INV.height,
-    eq: { weapon: null, offhand: null, body: null },
+    reloads: {},
+    eq: { weapon: null, secondary: null, offhand: null, body: null },
     itemT: 0,
   };
-  for (const part of String(c.items || '').split(',')) {
-    const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i);
-    if (!mm || !IT[mm[1]]) continue;
-    for (let k = 0; k < (+mm[2] || 1); k++) {
-      const id = mm[1],
-        it = IT[id];
+  for (const [id, count] of parseList(c.items)) {
+    const it = IT[id];
+    for (let k = 0; k < count; k++) {
       if (it.type === 'weapon' && !m.eq.weapon) m.eq.weapon = id;
+      else if (it.type === 'weapon' && !m.eq.secondary) m.eq.secondary = id;
       else if (it.type === 'light' && !m.eq.offhand && !(m.eq.weapon && IT[m.eq.weapon].twoHanded)) m.eq.offhand = id;
       else if (it.type === 'armor' && !m.eq.body) m.eq.body = id;
       else autoPlace(m, id);
@@ -59,7 +64,7 @@ function makeMember({ cid, subclass, gender }, ai) {
   m.spell = known[0] || null;
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null; // hotbar: 1 main weapon, 2 healing
-  m.form = subclass;
+  m.form = school;
   m.forms = [m.form];
   m.level = 1;
   m.xp = 0;
@@ -151,33 +156,37 @@ function useItem(m, entry) {
 function slotFor(it) {
   return it.type === 'weapon' ? 'weapon' : it.type === 'light' ? 'offhand' : it.type === 'armor' ? 'body' : null;
 }
+// A stowed weapon leaves the off hand free. Make space before changing the active loadout.
+function clearConflict(m, slot, id) {
+  const conflict =
+    slot === 'weapon' && IT[id].twoHanded ? 'offhand' : slot === 'offhand' && weapon(m).twoHanded ? 'weapon' : null;
+  if (!conflict || !m.eq[conflict]) return true;
+  if (!autoPlace(m, m.eq[conflict])) return false;
+  m.eq[conflict] = null;
+  return true;
+}
+function swapWeapon(m) {
+  if (!m.eq.secondary || m.atk) return;
+  if (!clearConflict(m, 'weapon', m.eq.secondary)) {
+    say(m, 'No room in the pack', '#8c8578');
+    return;
+  }
+  [m.eq.weapon, m.eq.secondary] = [m.eq.secondary, m.eq.weapon];
+  m.hand = 'weapon';
+  healRad = null;
+}
 function equipFromGrid(m, entry) {
-  const it = IT[entry.id],
-    slot = slotFor(it);
+  const slot = slotFor(IT[entry.id]);
   if (!slot) return false;
-  const old = m.eq[slot];
+  const old = m.eq[slot],
+    before = m.inv.slice();
   m.inv.splice(m.inv.indexOf(entry), 1);
-  m.eq[slot] = entry.id;
-  if (old && !autoPlace(m, old)) {
-    m.inv.push(entry);
-    m.eq[slot] = old;
+  if ((old && !autoPlace(m, old)) || !clearConflict(m, slot, entry.id)) {
+    m.inv = before;
     if (m === ctrl) say(m, 'No room in the pack', '#8c8578');
     return false;
   }
-  if (slot === 'weapon' && it.twoHanded && m.eq.offhand) {
-    const oh = m.eq.offhand;
-    m.eq.offhand = null;
-    if (!autoPlace(m, oh)) m.eq.offhand = oh;
-  }
-  if (slot === 'offhand' && m.eq.weapon && IT[m.eq.weapon].twoHanded) {
-    const w = m.eq.weapon;
-    m.eq.weapon = null;
-    if (!autoPlace(m, w)) {
-      m.eq.weapon = w;
-      m.eq.offhand = null;
-      autoPlace(m, entry.id);
-    }
-  }
+  m.eq[slot] = entry.id;
   return true;
 }
 const HEALS = Object.keys(IT).filter(id => IT[id].heal); // anything that heals goes on the heal radial

@@ -125,7 +125,7 @@ canvas {
 }
 .menu-party .slots {
   container-type: inline-size;
-  grid-template-columns: repeat(auto-fill, minmax(min(305px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(327px, 100%), 1fr));
 }
 #partyHelp {
   margin-bottom: 12px;
@@ -163,6 +163,25 @@ summary:focus-visible {
   justify-content: center;
   background: rgba(0, 0, 0, 0.85);
   z-index: 6;
+}
+.settings-search {
+  position: sticky;
+  top: -18px;
+  z-index: 1;
+  padding: 12px 0;
+  background: #141311;
+}
+#sSearch {
+  width: 100%;
+  padding: 10px 12px;
+  background: #0a0908;
+  color: #e9e4d4;
+  border: 2px solid #4a453e;
+  font: inherit;
+}
+#sSearch:focus {
+  outline: 2px solid #f3c76a;
+  outline-offset: 1px;
 }
 #settings .card {
   max-width: 860px;
@@ -263,7 +282,7 @@ a.btn:active {
   padding: 16px;
 }
 .portrait {
-  grid-row: span 3;
+  grid-row: span 4;
   align-self: start;
   text-align: center;
   color: #f3c76a;
@@ -306,14 +325,10 @@ a.btn:active {
   margin: 6px 0;
   padding-left: 22px;
 }
-@container (min-width: 430px) {
+@container (min-width: 565px) {
   .slot:first-child {
-    grid-template-columns: auto 1fr 1fr;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
   }
-  .slot:first-child .portrait {
-    grid-row: span 4;
-  }
-  .slot:first-child label:first-of-type,
   .slot:first-child small,
   .slot:first-child details {
     grid-column: 2/-1;
@@ -364,7 +379,7 @@ input[type='range'] {
   margin-top: 14px;
   flex-wrap: wrap;
 }
-@container (max-width: 295px) {
+@container (max-width: 326px) {
   .slot .portrait {
     grid-row: auto;
     grid-column: 1/-1;

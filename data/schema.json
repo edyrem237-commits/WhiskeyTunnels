@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "classes": {
-      "description": "Playable classes. form: the one sword form this class uses. items: starting items, \"id\" or \"id xN\". skills: the class skill tree, \"stat +amount xRanks\" (hp, stamina, mana, ink, speed, damage %, armor %, manaRegen %, staminaRegen %); common stat increases only for now.",
+      "description": "Playable classes. form: default school. alternate and alternateItems: optional subclass id and starting kit. items: starting items, \"id\" or \"id xN\". skills: the class skill tree, \"stat +amount xRanks\" (hp, stamina, mana, ink, speed, damage %, armor %, manaRegen %, staminaRegen %); common stat increases only for now.",
       "type": "object",
       "properties": {
         "knight": {
@@ -59,6 +59,12 @@
             },
             "skills": {
               "type": "string"
+            },
+            "alternate": {
+              "type": "string"
+            },
+            "alternateItems": {
+              "type": "string"
             }
           },
           "required": [
@@ -76,7 +82,9 @@
             "glyphs",
             "clerical",
             "form",
-            "skills"
+            "skills",
+            "alternate",
+            "alternateItems"
           ],
           "additionalProperties": false
         },
@@ -449,9 +457,91 @@
             "skills"
           ],
           "additionalProperties": false
+        },
+        "ranger": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "form": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "string"
+            },
+            "alternate": {
+              "type": "string"
+            },
+            "alternateItems": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "form",
+            "skills",
+            "alternate",
+            "alternateItems"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": ["knight", "mage", "cleric", "darkpriest", "barbarian", "carpenter"],
+      "required": ["knight", "mage", "cleric", "darkpriest", "barbarian", "carpenter", "ranger"],
       "additionalProperties": false
     },
     "items": {
@@ -763,6 +853,28 @@
             "type": {
               "type": "string"
             },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
             "w": {
               "type": "number",
               "minimum": 0
@@ -774,9 +886,36 @@
             "color": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
             }
           },
-          "required": ["name", "type", "w", "h", "color"],
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius"
+          ],
           "additionalProperties": false
         },
         "torch": {
@@ -981,6 +1120,194 @@
           },
           "required": ["name", "type", "armor", "w", "h", "color"],
           "additionalProperties": false
+        },
+        "shortbow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets"
+          ],
+          "additionalProperties": false
+        },
+        "musket": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -995,7 +1322,9 @@
         "knight_gear",
         "mage_robes",
         "cleric_robes",
-        "dark_priest_robes"
+        "dark_priest_robes",
+        "shortbow",
+        "musket"
       ],
       "additionalProperties": false
     },

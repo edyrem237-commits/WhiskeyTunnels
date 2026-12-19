@@ -152,6 +152,31 @@ function drawBlade(o, look, pose, face, handZ, alpha) {
     ctx.globalAlpha = 1;
     return;
   }
+  if (look.shape === 'book') {
+    ctx.fillStyle = look.col;
+    ctx.fillRect(tipW.x - 7, tipW.y - 9, 14, 18);
+    ctx.fillStyle = '#f3c76a';
+    ctx.fillRect(tipW.x - 5, tipW.y - 6, 2, 12);
+    ctx.fillRect(tipW.x - 1, tipW.y - 3, 6, 3);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (look.shape === 'bow') {
+    ctx.beginPath();
+    ctx.moveTo(hand.x + nx * 16, hand.y + ny * 16);
+    ctx.quadraticCurveTo(tipW.x, tipW.y, hand.x - nx * 16, hand.y - ny * 16);
+    ctx.strokeStyle = look.col;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(hand.x + nx * 16, hand.y + ny * 16);
+    ctx.lineTo(hand.x - nx * 16, hand.y - ny * 16);
+    ctx.strokeStyle = '#e9e4d4';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    return;
+  }
   // shaft or blade
   ctx.strokeStyle = look.shape === 'sword' ? look.col : '#5b4128';
   ctx.lineWidth = (look.shape === 'sword' ? 4 : 3) * ZS;
@@ -159,7 +184,14 @@ function drawBlade(o, look, pose, face, handZ, alpha) {
   ctx.moveTo(hand.x, hand.y);
   ctx.lineTo(tipW.x, tipW.y);
   ctx.stroke();
-  if (look.shape === 'sword') {
+  if (look.shape === 'musket') {
+    ctx.strokeStyle = look.col;
+    ctx.lineWidth = 4 * ZS;
+    ctx.beginPath();
+    ctx.moveTo(hand.x + dx * 0.4, hand.y + dy * 0.4);
+    ctx.lineTo(tipW.x, tipW.y);
+    ctx.stroke();
+  } else if (look.shape === 'sword') {
     // crossguard + point
     const gx = hand.x + dx * 0.16,
       gy = hand.y + dy * 0.16;
@@ -257,8 +289,8 @@ function drawProj(p) {
     ctx.lineWidth = 1;
     return;
   }
-  if (p.kind === 'arrow') {
-    ctx.strokeStyle = '#e9e4d4';
+  if (p.kind === 'arrow' || p.kind === 'bullet') {
+    ctx.strokeStyle = p.kind === 'bullet' ? '#f3c76a' : '#e9e4d4';
     ctx.lineWidth = 2;
     const b = toScreen(p.x - p.vx * 0.04, p.y - p.vy * 0.04);
     ctx.beginPath();

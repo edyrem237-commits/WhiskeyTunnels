@@ -35,7 +35,7 @@
             <h3>Party size</h3>
             <div class="sizes" id="sizes"></div>
             <h3>Party</h3>
-            <p id="partyHelp">Subclass sets your starting sword form.</p>
+            <p id="partyHelp">Subclass sets starting gear. School sets your fighting style.</p>
             <div class="slots" id="slots"></div>
             <div class="row"><button class="on" id="go">Enter the forest</button></div>
           </section>
@@ -45,41 +45,56 @@
     <div id="settings">
       <div class="card">
         <h1>Settings</h1>
+        <div class="settings-search">
+          <input
+            id="sSearch"
+            type="search"
+            aria-label="Search settings"
+            placeholder="Search settings, keys and controls"
+          />
+        </div>
         <div class="row"><button class="warn" id="sMenu">Exit to main menu</button></div>
-        <h2>Facing</h2>
-        <p>
-          You face the cursor. Hold or toggle the facing key to turn with the scroll wheel instead (scroll up =
-          clockwise).
-        </p>
-        <table>
-          <tr>
-            <td>Facing key</td>
-            <td>
-              <select id="sAlt">
-                <option value="hold">Hold to use wheel rotation</option>
-                <option value="toggle">Press to switch between cursor and wheel</option>
-              </select>
-            </td>
-          </tr>
-          <tr>
-            <td>Wheel step</td>
-            <td>
-              <input id="sStep" type="range" min="0.5" max="15" step="0.5" /> <b id="sStepV"></b> degrees per notch
-            </td>
-          </tr>
-          <tr>
-            <td>Smoothing</td>
-            <td>
-              <input id="sSmooth" type="range" min="0" max="0.97" step="0.01" /> <b id="sSmoothV"></b> (0 = instant,
-              higher = heavier, like a stabilizer)
-            </td>
-          </tr>
-        </table>
-        <h2>Sound and music</h2>
-        <table id="sVol"></table>
-        <h2>Keys (click one, then press the new key. Esc cancels)</h2>
-        <table id="sKeys"></table>
-        <details class="controls-guide">
+        <p id="sEmpty" role="status" hidden>No matching settings. Try another term or clear your search.</p>
+        <section data-search="facing rotation mouse">
+          <h2>Facing</h2>
+          <p>
+            You face the cursor. Hold or toggle the facing key to turn with the scroll wheel instead (scroll up =
+            clockwise).
+          </p>
+          <table>
+            <tr>
+              <td>Facing key</td>
+              <td>
+                <select id="sAlt">
+                  <option value="hold">Hold to use wheel rotation</option>
+                  <option value="toggle">Press to switch between cursor and wheel</option>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td>Wheel step</td>
+              <td>
+                <input id="sStep" type="range" min="0.5" max="15" step="0.5" /> <b id="sStepV"></b> degrees per notch
+              </td>
+            </tr>
+            <tr>
+              <td>Smoothing</td>
+              <td>
+                <input id="sSmooth" type="range" min="0" max="0.97" step="0.01" /> <b id="sSmoothV"></b> (0 = instant,
+                higher = heavier, like a stabilizer)
+              </td>
+            </tr>
+          </table>
+        </section>
+        <section data-search="sound audio volume">
+          <h2>Sound and music</h2>
+          <table id="sVol"></table>
+        </section>
+        <section data-search="keys bindings controls keyboard">
+          <h2>Keys (click one, then press the new key. Esc cancels)</h2>
+          <table id="sKeys"></table>
+        </section>
+        <details class="controls-guide" data-search="controls guide">
           <summary>Controls guide</summary>
           <table id="ctl"></table>
         </details>

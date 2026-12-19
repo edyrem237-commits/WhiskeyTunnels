@@ -69,6 +69,10 @@ addEventListener('keydown', e => {
     setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true);
     return;
   }
+  if (!buildOn && k === KB.swapWeapon) {
+    swapWeapon(ctrl);
+    return;
+  }
   if (!buildOn && k === KB.mainWeapon) {
     ctrl.hand = 'weapon';
     healRad = null;

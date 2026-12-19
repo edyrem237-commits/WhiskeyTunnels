@@ -52,8 +52,9 @@ function controlsTable() {
     ],
     [
       'Left click',
-      'Hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
+      'Click to shoot a ranged weapon. For melee, hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
     ],
+    [K('swapWeapon'), 'Swap main and secondary weapons. Drag weapons into either slot in your pack.'],
     [K('block'), 'Hold to block in your current direction (drains stamina). Press just before a hit to parry and stun'],
     [
       K('mainWeapon') + ' / ' + K('healing'),
@@ -63,7 +64,7 @@ function controlsTable() {
     ],
     [
       K('skills'),
-      'Levels and skill tree. Kills give the party XP; each level gives a skill point. Each class keeps one sword form',
+      'Levels and skill tree. Kills give the party XP; each level gives a skill point. Your school affects melee attacks and blocking',
     ],
     [
       K('spellCycle') + ' / hold ' + K('magic'),
@@ -115,7 +116,7 @@ function controlsTable() {
     t.append(tr);
   }
   document.getElementById('partyHelp').textContent =
-    'Subclass sets your starting sword form. ' + K('switchChar') + ' switches who you control.';
+    'Subclass sets starting gear. School sets your fighting style. ' + K('switchChar') + ' switches who you control.';
 }
 const setEl = document.getElementById('settings');
 let setFromMenu = false;
@@ -123,6 +124,46 @@ let setFromMenu = false;
 const inputEl = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
 /** @param {Event} e */
 const inputVal = e => /** @type {HTMLInputElement} */ (e.target).value;
+const settingsSearch = inputEl('sSearch');
+const settingsGuide = setEl.querySelector('details');
+let guideWasOpen = false;
+function filterSettings() {
+  const words = settingsSearch.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  let any = false;
+  for (const group of setEl.querySelectorAll('[data-search]')) {
+    let found = false;
+    for (const row of group.querySelectorAll('tr')) {
+      const text = [group.getAttribute('data-search'), ...Array.from(row.cells, cell => cell.textContent)]
+        .join(' ')
+        .toLowerCase();
+      row.hidden = !words.every(word => text.includes(word));
+      if (!row.hidden) found = true;
+    }
+    group.toggleAttribute('hidden', !found);
+    if (found) any = true;
+  }
+  settingsGuide.open = words.length ? !settingsGuide.hidden : guideWasOpen;
+  document.getElementById('sEmpty').hidden = any;
+}
+settingsSearch.onfocus = () => {
+  if (rebinding) {
+    rebinding = null;
+    buildSettings();
+  }
+};
+settingsSearch.oninput = () => {
+  filterSettings();
+  setEl.querySelector('.card').scrollTop = 0;
+};
+settingsSearch.onkeydown = e => {
+  if (e.key === 'Escape' && !settingsSearch.value) return;
+  e.stopPropagation();
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    settingsSearch.value = '';
+    filterSettings();
+  }
+};
 function buildSettings() {
   inputEl('sAlt').value = SET.altMode;
   inputEl('sStep').value = String(SET.wheelStep);
@@ -180,11 +221,15 @@ function buildSettings() {
     vt.append(tr);
   }
   controlsTable();
+  filterSettings();
 }
 function openSettings(fromMenu) {
   setFromMenu = !!fromMenu;
+  settingsSearch.value = '';
+  guideWasOpen = settingsGuide.open;
   buildSettings();
   setEl.style.display = 'flex';
+  setEl.querySelector('.card').scrollTop = 0;
   // in a run, settings can also leave to the main menu
   document.getElementById('sMenu').style.display = setFromMenu || state === 'menu' ? 'none' : '';
   for (const k in keys) keys[k] = false;
@@ -193,6 +238,7 @@ function openSettings(fromMenu) {
 function closeSettings() {
   rebinding = null;
   setEl.style.display = 'none';
+  if (settingsSearch.value.trim()) settingsGuide.open = guideWasOpen;
   saveSettings();
   controlsTable();
   if (setFromMenu) document.getElementById('openSet').focus();
@@ -260,11 +306,12 @@ function partyCard(slot, index) {
     <div class="portrait"><canvas width="100" height="100"></canvas><b></b></div>
     <label>Class<select name="class"></select></label>
     <label>Subclass<select name="subclass"></select></label>
+    <label>School<select name="school"></select></label>
     <label>Gender<select name="gender"></select></label>
     <small></small>
     <details><summary>Inventory</summary><ul></ul></details>`;
   card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
-  const [role, form, gender] = card.querySelectorAll('select');
+  const [role, sub, form, gender] = card.querySelectorAll('select');
   for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const id of Object.keys(FM)) form.add(new Option(FM[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
@@ -272,15 +319,29 @@ function partyCard(slot, index) {
   gender.value = slot.gender;
   function refresh() {
     const c = CL[slot.cid];
-    form.value = slot.subclass;
+    sub.replaceChildren(new Option(c.alternate ? slot.cid[0].toUpperCase() + slot.cid.slice(1) : c.name, slot.cid));
+    if (c.alternate) sub.add(new Option(c.alternate[0].toUpperCase() + c.alternate.slice(1), c.alternate));
+    sub.value = slot.subclass;
+    form.value = slot.school;
     card.querySelector('small').textContent = c.blurb;
     drawPortrait(card.querySelector('canvas'), c.color);
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
-    for (const [id, n] of parseList(c.items)) {
+    for (const [id, n] of parseList(startingItems(slot.cid, slot.subclass))) {
       const item = document.createElement('li');
-      item.textContent = IT[id].name + (n > 1 ? ' × ' + n : '');
+      const it = IT[id];
+      item.textContent = it.name + (n > 1 ? ' × ' + n : '');
+      if (it.range)
+        item.textContent +=
+          ' · ' +
+          it.damage +
+          ' damage · ' +
+          it.maxTargets +
+          (it.maxTargets === 1 ? ' target' : ' targets') +
+          ' · ' +
+          it.reload +
+          's reload';
       list.append(item);
       count += n;
     }
@@ -288,11 +349,16 @@ function partyCard(slot, index) {
   }
   role.onchange = () => {
     slot.cid = role.value;
-    slot.subclass = CL[slot.cid].form || 'attack';
+    slot.subclass = slot.cid;
+    slot.school = CL[slot.cid].form || 'attack';
+    refresh();
+  };
+  sub.onchange = () => {
+    slot.subclass = sub.value;
     refresh();
   };
   form.onchange = () => {
-    slot.subclass = form.value;
+    slot.school = form.value;
   };
   gender.onchange = () => {
     slot.gender = gender.value;

@@ -8,7 +8,7 @@ const CELL = 34;
 function invLayout() {
   const gw = INV.width * CELL,
     gh = INV.height * CELL,
-    pw = gw + 40,
+    pw = Math.max(334, gw + 40),
     ph = gh + 210;
   const x = VW - pw - 16,
     y = Math.max(16, (VH - ph) / 2);
@@ -20,9 +20,10 @@ function invLayout() {
     gx: x + 20,
     gy: y + 170,
     slots: {
-      weapon: { x: x + 20, y: y + 50, w: 90, h: 96 },
-      offhand: { x: x + 120, y: y + 50, w: 64, h: 96 },
-      body: { x: x + 194, y: y + 50, w: pw - 214, h: 96 },
+      weapon: { x: x + 20, y: y + 50, w: 70, h: 96 },
+      secondary: { x: x + 96, y: y + 50, w: 70, h: 96 },
+      offhand: { x: x + 172, y: y + 50, w: 64, h: 96 },
+      body: { x: x + 242, y: y + 50, w: pw - 262, h: 96 },
     },
   };
 }
@@ -123,7 +124,7 @@ function drawInventory() {
   ctx.fillStyle = '#f3c76a';
   ctx.font = 'bold 15px "Courier New",monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('PACK: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  ctx.fillText('PACK: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28, m.c.spells ? L.pw - 180 : L.pw - 40);
   for (const [k, r] of Object.entries(L.slots)) {
     ctx.fillStyle = '#0a0908';
     ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -238,18 +239,17 @@ function invClick(button) {
   if (held) {
     if (hit.slot) {
       const it = IT[held.id];
-      if (slotFor(it) !== hit.slot) {
+      if (slotFor(it) !== hit.slot && !(hit.slot === 'secondary' && it.type === 'weapon')) {
         say(m, 'That does not go there', '#8c8578');
+        return true;
+      }
+      if (!clearConflict(m, hit.slot, held.id)) {
+        say(m, 'No room in the pack', '#8c8578');
         return true;
       }
       const old = m.eq[hit.slot];
       m.eq[hit.slot] = held.id;
       held = old ? { id: old, rot: 0 } : null;
-      if (hit.slot === 'weapon' && it.twoHanded && m.eq.offhand) {
-        const oh = m.eq.offhand;
-        m.eq.offhand = null;
-        if (!autoPlace(m, oh)) m.eq.offhand = oh;
-      }
       return true;
     }
     const [w, h] = dims(held.id, held.rot),
@@ -274,7 +274,8 @@ function closeInv() {
   if (held && ctrl) {
     if (!autoPlace(ctrl, held.id) && !(openProp && autoPlace(openProp, held.id))) {
       const s = slotFor(IT[held.id]);
-      if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id;
+      if (s && !ctrl.eq[s] && clearConflict(ctrl, s, held.id)) ctrl.eq[s] = held.id;
+      else if (s === 'weapon' && !ctrl.eq.secondary) ctrl.eq.secondary = held.id;
       else say(ctrl, 'No room: ' + IT[held.id].name + ' left behind', '#e14b4b', 1.5);
     }
   }
@@ -556,11 +557,14 @@ function drawHealRadial() {
   ctx.font = 'bold 11px "Courier New",monospace';
   ctx.fillText('HEAL', healRad.cx, healRad.cy + 4);
 }
-// hotbar: 1 main weapon, 2 healing
+function weaponLabel(m, id) {
+  const remaining = m.reloads[id] - time;
+  return IT[id].name + (remaining > 0 ? ' · ' + remaining.toFixed(1) + 's' : '');
+}
 function drawHotbar() {
   if (!ctrl || state !== 'play') return;
   const items = [
-    [keyName(KB.mainWeapon), ctrl.eq.weapon ? IT[ctrl.eq.weapon].name : 'Unarmed', ctrl.hand !== 'heal'],
+    [keyName(KB.mainWeapon), ctrl.eq.weapon ? weaponLabel(ctrl, ctrl.eq.weapon) : 'Unarmed', ctrl.hand !== 'heal'],
     [
       keyName(KB.healing),
       ctrl.healPick
@@ -569,8 +573,9 @@ function drawHotbar() {
       ctrl.hand === 'heal',
     ],
   ];
-  const w = 170,
-    x0 = VW / 2 - w - 4,
+  if (ctrl.eq.secondary) items.push([keyName(KB.swapWeapon), weaponLabel(ctrl, ctrl.eq.secondary), false]);
+  const w = Math.min(170, Math.floor(VW / items.length) - 10),
+    x0 = (VW - (w + 8) * items.length + 8) / 2,
     y = VH - 78;
   items.forEach(([k, t, on], i) => {
     const x = x0 + i * (w + 8);
@@ -583,6 +588,6 @@ function drawHotbar() {
     ctx.fillStyle = on ? '#000' : '#b8b0a0';
     ctx.font = 'bold 12px "Courier New",monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(k + '  ' + t.toUpperCase(), x + 8, y + 16);
+    ctx.fillText(k + '  ' + t.toUpperCase(), x + 8, y + 16, w - 16);
   });
 }
