@@ -282,12 +282,18 @@ function updateBallista(f, dt) {
     src: f,
   });
 }
+// spawn somewhere inside tile (x, y) with the whole body inside it, so a spawn beside a tree or the
+// map edge never starts the body overlapping a solid tile
+function spawnInTile(type, x, y, mult) {
+  const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
+  spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
+}
 function spawnZombieEdge() {
   const S = MW,
     mult = 1 + WV.hpPerWave * (wave - 1);
   if (zSpawns.length) {
     const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
-    spawnEnemy('zombie', x + 0.2 + rnd() * 0.6, y + 0.2 + rnd() * 0.6, mult);
+    spawnInTile('zombie', x, y, mult);
     ents[ents.length - 1].aggro = true;
     return true;
   }
@@ -297,7 +303,7 @@ function spawnZombieEdge() {
       x = side === 0 ? 0 : side === 1 ? S - 1 : k,
       y = side === 2 ? 0 : side === 3 ? S - 1 : k;
     if (solid(x, y) || fortCells[y * MW + x]) continue;
-    spawnEnemy('zombie', x + 0.2 + rnd() * 0.6, y + 0.2 + rnd() * 0.6, mult);
+    spawnInTile('zombie', x, y, mult);
     ents[ents.length - 1].aggro = true;
     return true;
   }

@@ -4,8 +4,19 @@ function collides(x, y, r) {
   return solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
 }
 function moveBody(o, dx, dy) {
+  if (collides(o.x, o.y, o.r)) unstick(o);
   if (!blocked(o, o.x + dx, o.y)) o.x += dx;
   if (!blocked(o, o.x, o.y + dy)) o.y += dy;
+}
+// A body that already overlaps a wall or tree would refuse every move (each step still collides).
+// Pull it back fully inside its own tile, which is always free when the tile itself isn't solid.
+function unstick(o) {
+  const tx = Math.floor(o.x),
+    ty = Math.floor(o.y);
+  if (solid(tx, ty) || o.r >= 0.5) return;
+  const m = o.r + 0.001;
+  o.x = Math.min(Math.max(o.x, tx + m), tx + 1 - m);
+  o.y = Math.min(Math.max(o.y, ty + m), ty + 1 - m);
 }
 function blocked(o, x, y) {
   if (collides(x, y, o.r)) return true;

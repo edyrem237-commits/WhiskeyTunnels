@@ -240,6 +240,23 @@ const sim = (page, n) =>
     'horde beds play in a big wave ' + JSON.stringify(s.loopIds)
   );
   check(s.voices <= 32, 'voice limit holds in a big wave (' + s.voices + ' voices)');
+  // nobody stays stuck at the spawn points on the map edges (bodies used to spawn overlapping the edge or a tree)
+  await page.evaluate(() => {
+    window.__snap = new Map(window.__game.ents.filter(e => e.zombie).map(e => [e, [e.x, e.y]]));
+  });
+  await sim(page, 60 * 2);
+  s = await page.evaluate(() => {
+    const g = window.__game,
+      W = g.MW,
+      H = g.map.length / W;
+    let n = 0;
+    for (const [e, [x, y]] of window.__snap) {
+      const edge = x < 1.5 || y < 1.5 || x > W - 1.5 || y > H - 1.5;
+      if (edge && e.hp > 0 && g.ents.includes(e) && Math.hypot(e.x - x, e.y - y) < 0.1) n++;
+    }
+    return n;
+  });
+  check(s === 0, 'zombies leave the edge spawn points (' + s + ' stuck)');
   await page.evaluate(() => {
     const g = window.__game;
     g.setMode('dungeon');
