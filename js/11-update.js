@@ -62,6 +62,17 @@ function updateMember(m, dt) {
     m.blockDir = mouse.dir;
     m.dir = mouse.dir;
     const d = inputDir();
+    // sprint: hold the sprint key while moving. Drains stamina and stops regen; not while blocking or swinging
+    m.sprint = !!(d && keys[KB.sprint] && !m.blocking && !m.atk && m.sta > 0);
+    if (m.sprint) {
+      sp *= D.sprint.speedMultiplier;
+      m.sta = Math.max(0, m.sta - D.sprint.staminaPerSecond * dt);
+      m.staT = 0.5;
+      if (m.sta <= 0) {
+        say(m, 'Winded', '#8c8578');
+        sfx('winded');
+      }
+    }
     if (d) moveBody(m, d.x * sp * dt, d.y * sp * dt);
     return;
   }

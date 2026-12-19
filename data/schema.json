@@ -1235,6 +1235,21 @@
       ],
       "additionalProperties": false
     },
+    "sprint": {
+      "type": "object",
+      "properties": {
+        "speedMultiplier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staminaPerSecond": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["speedMultiplier", "staminaPerSecond"],
+      "additionalProperties": false
+    },
     "forms": {
       "type": "object",
       "properties": {
@@ -2734,6 +2749,7 @@
     "vision",
     "controls",
     "sword",
+    "sprint",
     "forms",
     "spells",
     "glyphs",

@@ -105,6 +105,10 @@ a.btn {
   display: inline-flex;
   align-items: center;
 }
+button.warn {
+  background: #c63d3d;
+  color: #fff;
+}
 button.on {
   background: #f3c76a;
 }

@@ -146,6 +146,8 @@ function openSettings(fromMenu) {
   setFromMenu = !!fromMenu;
   buildSettings();
   setEl.style.display = 'flex';
+  // in a run, settings can also leave to the main menu
+  document.getElementById('sMenu').style.display = setFromMenu || state === 'menu' ? 'none' : '';
   for (const k in keys) keys[k] = false;
   aiming = false;
 }
@@ -182,6 +184,13 @@ document.getElementById('sReset').onclick = () => {
   buildSettings();
 };
 document.getElementById('sClose').onclick = closeSettings;
+document.getElementById('sMenu').onclick = () => {
+  closeSettings();
+  closeInv();
+  closeBook(false);
+  aiming = false;
+  showMenu();
+};
 document.getElementById('openSet').onclick = () => openSettings(true);
 function buildMenu() {
   controlsTable();

@@ -111,7 +111,7 @@
       "damage": 28,
       "speed": 1,
       "reach": 1.35,
-      "staminaCost": 14,
+      "staminaCost": 10,
       "twoHanded": false,
       "w": 2,
       "h": 5,
@@ -127,7 +127,7 @@
       "damage": 26,
       "speed": 0.9,
       "reach": 1.2,
-      "staminaCost": 15,
+      "staminaCost": 11,
       "twoHanded": false,
       "w": 2,
       "h": 4,
@@ -143,7 +143,7 @@
       "damage": 26,
       "speed": 0.72,
       "reach": 1.55,
-      "staminaCost": 22,
+      "staminaCost": 15,
       "twoHanded": true,
       "w": 2,
       "h": 6,
@@ -159,7 +159,7 @@
       "damage": 23,
       "speed": 1.05,
       "reach": 1.15,
-      "staminaCost": 12,
+      "staminaCost": 8,
       "twoHanded": false,
       "w": 2,
       "h": 3,
@@ -264,7 +264,7 @@
     "damage": 7,
     "speed": 1.1,
     "reach": 0.9,
-    "staminaCost": 8,
+    "staminaCost": 6,
     "chopHits": 0,
     "chopOneHitChance": 0,
     "chopRadius": 0
@@ -283,13 +283,17 @@
   },
   "sword": {
     "minVelocity": 0.4,
-    "staminaRegen": 30,
+    "staminaRegen": 5,
     "windup": 0.16,
     "recover": 0.22,
-    "blockCostPerDamage": 1.1,
+    "blockCostPerDamage": 0.8,
     "wrongGuardDamage": 0.5,
     "parryWindow": 0.22,
     "parryStun": 1.2
+  },
+  "sprint": {
+    "speedMultiplier": 1.6,
+    "staminaPerSecond": 14
   },
   "forms": {
     "attack": {
