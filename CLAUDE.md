@@ -9,7 +9,7 @@ Read `HANDOFF.md` first. It has the file layout, controls, data, tools and how c
 - **Visible changes come with a screenshot** (or a short GIF for motion). Skip it for data, tooling or backend-only changes.
 - **Call it the beta**, not the demo. Its numbers and content are placeholders the designer tunes in the editor.
 - **UI style is rough:** hard edges, flat colours, chunky borders. No rounded corners, no gradients, no purple.
-- **Test before pushing:** `npm run check && npm run smoke` (the smoke test plays the dev-test stage). Add new mechanics to the dev-test stage and `tools/smoke.js`.
+- **Test before pushing:** `npm run check && npm run smoke` (the smoke test plays the dev-test stage, then runs the X-vs-Y matrix `npm run test:matrix`). Add new mechanics to the dev-test stage bays and `tools/smoke.js` or `tools/test-matrix.js`. `npm run capture:bays` screenshots each `?stage=devtest` bay (see `HANDOFF.md`, "Dev-test gym and X-vs-Y test matrix").
 - **Editor exports go in with the import command:** `npm run import -- path/to/export.json`. Don't hand-edit what an export covers.
 - **Big design ideas go to the designer first.** Pitch them; don't build them in without an OK.
 - **One feature per session.** Start fresh between unrelated tasks.

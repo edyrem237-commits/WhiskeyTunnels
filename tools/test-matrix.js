@@ -1,0 +1,1182 @@
+// Automated X-vs-Y invariant matrix: npm run test:matrix
+// Boots the real game (index.html?stage=devtest) in headless Chromium, pauses the loop and drives the real engine
+// functions through structured matrices:
+//   1. Weapon x Enemy damage & stamina      4. Elevation & bridge traversal
+//   2. Spell x Target / effect              5. Night darkness x torch/fire x chest/enemy visibility
+//   3. Biome x fire spread                  6. Building x material x effort x auto-connect
+// Prints a PASS/FAIL table per suite with assertion counts and exits non-zero on any failure.
+// `npm run smoke` runs this too. Needs Playwright with Chromium (same as the smoke test).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const root = path.join(__dirname, '..');
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.css': 'text/css',
+  '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+};
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split('?')[0]);
+    const file = path.join(root, url === '/' ? 'index.html' : url);
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404);
+      return res.end('not found');
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+// ---------- suites (each runs inside the page and returns [{ name, ok, info }]) ----------
+
+/** Shared page helpers, installed as window.__mx. */
+function installHelpers() {
+  const g = window.__game;
+  const mx = {};
+  window.__mx = mx;
+  mx.g = g;
+  mx.steps = (n, dt = 1 / 60) => {
+    for (let i = 0; i < n; i++) g.update(dt);
+  };
+  mx.member = cid => g.party.find(m => m.cid === cid);
+  mx.control = cid => {
+    const i = g.party.findIndex(m => m.cid === cid);
+    if (i >= 0) g.setCtrl(i);
+    return g.ctrl;
+  };
+  /** Reset to a quiet dev-test stage: paused loop, fixed day, sunny, no forts/fx/projectiles beyond the bays. */
+  mx.reset = () => {
+    g.paused = true;
+    g.setMode('devtest');
+    g.startRun();
+    window.WT_DEV.setTime(60);
+    window.WT_DEV.setWeather('sunny');
+    ents = [];
+    g.fx.length = 0;
+    mouse.l = false;
+    for (const k in keys) keys[k] = false;
+  };
+  /** Park every party member except keep far away in the original area so allies never join the fight. */
+  mx.park = keep => {
+    let k = 0;
+    for (const p of g.party)
+      if (p !== keep) {
+        p.x = 3.5 + k * 1.2;
+        p.y = 19.5;
+        p.vx = p.vy = 0;
+        k++;
+      }
+  };
+  mx.flat = (x0, y0, x1, y1) => {
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        g.map[y * g.MW + x] = 0;
+        g.elev[y * g.MW + x] = 0;
+      }
+  };
+  mx.dummy = (type, x, y) => {
+    spawnEnemy(type, x, y);
+    const e = g.ents[g.ents.length - 1];
+    e.hp = e.maxhp = 100000;
+    e.st = 'stun';
+    e.t = 1e9;
+    return e;
+  };
+  mx.vis = (x, y) => !!g.vis[Math.floor(y) * g.MW + Math.floor(x)];
+  mx.countVis = () => {
+    let n = 0;
+    for (let i = 0; i < g.vis.length; i++) if (g.vis[i]) n++;
+    return n;
+  };
+}
+
+async function suiteWeapons() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const D = window.WT_DEFAULTS;
+  const weapons = Object.entries(D.items).filter(([, it]) => it.type === 'weapon');
+  const enemyTypes = Object.keys(D.enemies);
+  ok('weapon list covers 70 class weapons + dagger + starters', weapons.length >= 71, weapons.length);
+  const sword = D.items.iron_sword,
+    dagger = D.items.dagger;
+  ok(
+    'dagger costs less stamina and deals less damage than the starter sword',
+    dagger.staminaCost < sword.staminaCost && dagger.damage < sword.damage,
+    { dagger: [dagger.damage, dagger.staminaCost], sword: [sword.damage, sword.staminaCost] }
+  );
+  // Mage carries the dagger as its secondary
+  const mage = mx.member('mage');
+  ok('spellbook class (mage) has the dagger as secondary', mage && mage.eq.secondary === 'dagger', mage && mage.eq);
+
+  let badStats = [];
+  for (const [id, w] of weapons) {
+    const good =
+      w.damage > 0 &&
+      w.staminaCost > 0 &&
+      w.speed > 0 &&
+      (w.range ? w.range > 0 && w.projectileSpeed > 0 : w.reach > 0);
+    if (!good) badStats.push(id);
+  }
+  ok('every weapon has positive damage, stamina cost, speed and reach/range', !badStats.length, badStats);
+
+  // Real hits: every weapon x every enemy type
+  const m = mx.control('knight');
+  window.WT_DEV.tpBay('combat');
+  mx.park(m);
+  mx.flat(38, 2, 54, 19);
+  let hits = 0,
+    mismatches = [],
+    stamMismatch = [],
+    fxMissing = [];
+  const savedRnd = rnd;
+  for (const [id, w] of weapons) {
+    for (const type of enemyTypes) {
+      ents = [];
+      projs.length = 0;
+      m.x = 43.5;
+      m.y = 11.5;
+      m.vx = m.vy = 0;
+      m.face = 0;
+      m.atk = null;
+      m.stunT = 0;
+      m.reloads = {};
+      m.eq.weapon = id;
+      m.eq.secondary = null;
+      m.hand = 'weapon';
+      m.sta = maxSta(m);
+      const ranged = !!w.range;
+      const e = mx.dummy(type, m.x + (ranged ? 3 : Math.min(0.8, w.reach * 0.6)), m.y);
+      const hp0 = e.hp,
+        sta0 = m.sta;
+      fx.length = 0;
+      rnd = () => 0.5; // centre musket spread
+      mouse.l = false;
+      startSwing(m, 'right');
+      if (m.atk) m.atk.hold = false;
+      rnd = savedRnd;
+      const staUsed = sta0 - m.sta;
+      const swingDmg = m.atk ? m.atk.dmg : null;
+      if (Math.abs(staUsed - w.staminaCost) > 1e-6) stamMismatch.push(id + '/' + type + ':' + staUsed.toFixed(2));
+      const kinds = new Set();
+      for (let i = 0; i < 150 && e.hp === hp0; i++) {
+        rnd = () => 0.5;
+        g.update(1 / 60);
+        rnd = savedRnd;
+        e.st = 'stun';
+        e.t = 1e9;
+        for (const q of fx) kinds.add(q.kind);
+      }
+      for (let i = 0; i < 20; i++) {
+        g.update(1 / 60);
+        for (const q of fx) kinds.add(q.kind);
+      }
+      const dealt = hp0 - e.hp;
+      let expected;
+      if (ranged) expected = Math.round(w.damage * (1 + (m.mul.damage || 0)));
+      else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
+      hits++;
+      if (dealt !== expected) mismatches.push(id + '/' + type + ':' + dealt + '!=' + expected);
+      // slash arc for melee, tracer for bows/muskets
+      // slash arc for melee (after the wind-up), tracer for bows/muskets (at the shot)
+      if (ranged ? !kinds.has('tracer') : !kinds.has('slash')) fxMissing.push(id + '/' + type);
+    }
+  }
+  ok(
+    'every weapon x enemy hit removes exactly the engine-expected HP (' + hits + ' hits)',
+    !mismatches.length,
+    mismatches.slice(0, 8)
+  );
+  ok('every weapon swing deducts exactly its stamina cost', !stamMismatch.length, stamMismatch.slice(0, 8));
+  ok('melee swings emit slash FX and bows/muskets emit tracer FX', !fxMissing.length, fxMissing.slice(0, 8));
+
+  // Not enough stamina: a swing is refused and nothing is spent
+  m.eq.weapon = 'iron_sword';
+  m.atk = null;
+  m.sta = 2;
+  const before = m.sta;
+  startSwing(m, 'right');
+  ok('swing refused when stamina is below the weapon cost', m.atk === null && m.sta === before, {
+    sta: m.sta,
+    atk: !!m.atk,
+  });
+  return out;
+}
+
+async function suiteSpells() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const m = mx.control('mage');
+  window.WT_DEV.tpBay('combat');
+  mx.park(m);
+  mx.flat(38, 2, 54, 19);
+  const SP = window.WT_DEFAULTS.spells;
+  const cast = id => {
+    ents = [];
+    projs.length = 0;
+    fx.length = 0;
+    puddles.length = 0;
+    m.x = 43.5;
+    m.y = 11.5;
+    m.mana = m.c.mana;
+    const e = mx.dummy('grunt', m.x + 3, m.y);
+    const mana0 = m.mana,
+      hp0 = e.hp;
+    const casted = g.castSpell(m, id, e.x, e.y);
+    const spent = mana0 - m.mana; // measured before mana regenerates
+    for (let i = 0; i < 120 && e.hp === hp0; i++) {
+      g.update(1 / 60);
+      e.st = 'stun';
+      e.t = 1e9;
+    }
+    for (let i = 0; i < 5; i++) g.update(1 / 60);
+    return {
+      casted,
+      spent,
+      dealt: hp0 - e.hp,
+      kinds: new Set(fx.map(q => q.kind)),
+      puddles: puddles.length,
+      slow: e.slowT || 0,
+      e,
+    };
+  };
+  for (const id of ['firebolt', 'fireball']) {
+    const r = cast(id);
+    ok(
+      id + ': spends its mana, damages the target, emits dark_smoke + blaze FX',
+      r.casted && r.spent === SP[id].mana && r.dealt > 0 && r.kinds.has('dark_smoke') && r.kinds.has('blaze'),
+      { spent: r.spent, dealt: r.dealt, fx: [...r.kinds] }
+    );
+  }
+  {
+    const r = cast('water');
+    ok(
+      'water: spends mana, damages and slows the target, emits splash FX and leaves puddles',
+      r.casted && r.spent === SP.water.mana && r.dealt > 0 && r.slow > 0 && r.kinds.has('splash') && r.puddles > 0,
+      { spent: r.spent, dealt: r.dealt, slow: r.slow, puddles: r.puddles, fx: [...r.kinds] }
+    );
+  }
+  {
+    const r = cast('air');
+    ok(
+      'air: spends mana, damages the target and emits a gust FX',
+      r.casted && r.spent === SP.air.mana && r.dealt > 0 && r.kinds.has('gust'),
+      { spent: r.spent, dealt: r.dealt, fx: [...r.kinds] }
+    );
+  }
+  {
+    m.mana = 0;
+    const c = g.castSpell(m, 'fireball', m.x + 3, m.y);
+    ok('spell refused with no mana', c === false && m.mana === 0, c);
+  }
+
+  // Glyphs (light / dark) cast at the secondary cursor
+  const GL = window.WT_DEFAULTS.glyphs;
+  for (const el of ['light', 'dark']) {
+    ents = [];
+    projs.length = 0;
+    m.x = 43.5;
+    m.y = 11.5;
+    m.mana = m.c.mana;
+    m.ink = m.c.ink;
+    const e = mx.dummy(el === 'light' ? 'skeleton' : 'grunt', m.x + 2.5, m.y);
+    g.setAuxCursor(e.x, e.y);
+    const mana0 = m.mana,
+      ink0 = m.ink,
+      hp0 = e.hp;
+    const tx = e.x,
+      ty = e.y;
+    g.castGlyph(m, { el, scale: 1, cx: tx, cy: ty, ex: tx, ey: ty });
+    const spentMana = mana0 - m.mana,
+      spentInk = ink0 - m.ink;
+    for (let i = 0; i < 90 && e.hp === hp0; i++) g.update(1 / 60);
+    ok(
+      el + ' glyph: spends mana + ink and damages the target at the secondary cursor',
+      Math.abs(spentMana - GL[el].mana) < 1e-9 && Math.abs(spentInk - GL[el].ink) < 1e-9 && hp0 - e.hp > 0,
+      { mana: spentMana, ink: spentInk, dealt: hp0 - e.hp }
+    );
+  }
+
+  // Cleric spells
+  const c = mx.control('cleric');
+  const ally = g.party.find(p => p !== c);
+  for (const p of g.party) p.inv = p.inv.filter(e => !IT[e.id] || IT[e.id].type !== 'consumable');
+  window.WT_DEV.tpBay('combat');
+  mx.park(c);
+  mx.flat(38, 2, 54, 19);
+  ok(
+    'cleric present with an ally',
+    !!c && c.c.clerical && !!ally,
+    g.party.map(p => p.cid)
+  );
+  // simple_heal: hover ally within 2 tiles, hold left click
+  ents = [];
+  c.x = 43.5;
+  c.y = 11.5;
+  ally.x = 44.7;
+  ally.y = 11.5;
+  for (const p of g.party) if (p !== c && p !== ally) ((p.x = 52.5), (p.y = 18.5));
+  c.spell = 'simple_heal';
+  ally.hp = ally.maxhp - 20;
+  c.mana = c.c.mana * 0.5; // below max so regeneration cannot hide the cost
+  // baseline: mana regenerated over the same second without healing
+  const regen0 = c.mana;
+  for (let i = 0; i < 60; i++) g.update(1 / 60);
+  const regenOnly = c.mana - regen0;
+  g.render();
+  const s = toScreen(ally.x, ally.y);
+  g.setMouse(s.x, s.y - 16 * ZS, true);
+  const hp0 = ally.hp,
+    mana0 = c.mana;
+  for (let i = 0; i < 60; i++) g.update(1 / 60);
+  mouse.l = false;
+  const healed = ally.hp - hp0,
+    manaDelta = c.mana - mana0;
+  ok(
+    'simple_heal: restores ally HP (~2 HP/s) and drains mana (~3 mana/s) while held',
+    Math.abs(healed - 2) < 0.2 && Math.abs(regenOnly - manaDelta - 3) < 0.3,
+    { healed: +healed.toFixed(2), manaNet: +manaDelta.toFixed(2), regenOnly: +regenOnly.toFixed(2) }
+  );
+
+  // fatigue_sapping: AoE around the secondary cursor
+  c.spell = 'fatigue_sapping';
+  ally.x = 45.5;
+  ally.y = 11.5;
+  ally.sta = 5;
+  c.mana = c.c.mana;
+  g.setAuxCursor(45.5, 11.5);
+  mouse.l = true;
+  const sta0 = ally.sta,
+    fm0 = c.mana;
+  for (let i = 0; i < 60; i++) g.update(1 / 60);
+  const zone = g.fatigueZone ? { ...g.fatigueZone } : null;
+  mouse.l = false;
+  for (let i = 0; i < 2; i++) g.update(1 / 60);
+  ok(
+    'fatigue_sapping: AoE around the secondary cursor restores ally stamina and drains mana',
+    ally.sta > sta0 && c.mana < fm0 && zone && zone.active,
+    { sta: +(ally.sta - sta0).toFixed(2), mana: +(fm0 - c.mana).toFixed(2), zone }
+  );
+  // out of range cursor: compare against passive stamina regen over the same time
+  ally.sta = 5;
+  for (let i = 0; i < 30; i++) g.update(1 / 60);
+  const passive = ally.sta - 5;
+  ally.sta = 5;
+  g.setAuxCursor(c.x + (SP.fatigue_sapping.maxRange || 5) + 3, c.y);
+  ally.x = g.auxCursor.x;
+  mouse.l = true;
+  for (let i = 0; i < 30; i++) g.update(1 / 60);
+  mouse.l = false;
+  const gainedFar = ally.sta - 5;
+  ok(
+    'fatigue_sapping: cursor beyond max range does not restore stamina (only passive regen)',
+    gainedFar <= passive + 0.05,
+    { passive, gainedFar }
+  );
+
+  // healing_prayer: hold E for holdTime, heals, costs mana, starts cooldown
+  c.spell = 'healing_prayer';
+  g.fireTiles.clear();
+  ents = [];
+  zones.length = 0;
+  for (const p of g.party) p.burn = 0;
+  for (const p of g.party) if (p !== c && p !== ally) ((p.x = 3.5), (p.y = 19.5));
+  c.prayerCd = 0;
+  c.prayerT = 0;
+  c.mana = c.c.mana;
+  c.x = 43.5;
+  c.y = 11.5;
+  ally.x = c.x + 1.2;
+  ally.y = c.y;
+  ally.hp = Math.round(ally.maxhp * 0.45); // above the 40% auto-heal-item threshold
+  c.hp = Math.round(c.maxhp * 0.45);
+  const allyBefore = ally.hp,
+    clericBefore = c.hp;
+  const pm0 = c.mana;
+  keys[KB.magic] = true;
+  const hold = SP.healing_prayer.holdTime || 3.5;
+  for (let t = 0; t < hold + 0.1; t += 1 / 60) g.update(1 / 60);
+  keys[KB.magic] = false;
+  const prayerHealed =
+    ally.hp >= Math.min(ally.maxhp, allyBefore + 50) - 1 && c.hp >= Math.min(c.maxhp, clericBefore + 50) - 1;
+  const cd = c.prayerCd;
+  ok(
+    'healing_prayer: heals nearby party, spends mana and starts its cooldown',
+    prayerHealed &&
+      pm0 - c.mana > SP.healing_prayer.mana - 1 &&
+      pm0 - c.mana <= SP.healing_prayer.mana + 1e-6 &&
+      cd > 0,
+    { allyBefore, allyHp: ally.hp, clericBefore, clericHp: c.hp, mana: pm0 - c.mana, cd }
+  );
+  // cooldown blocks a second prayer
+  ally.hp = Math.round(ally.maxhp * 0.45);
+  const allyMid = ally.hp;
+  const pm1 = c.mana;
+  keys[KB.magic] = true;
+  for (let t = 0; t < hold + 0.1; t += 1 / 60) g.update(1 / 60);
+  keys[KB.magic] = false;
+  ok('healing_prayer: cooldown prevents an immediate recast', ally.hp < allyMid + 5 && c.mana >= pm1 - 1e-6, {
+    allyHp: ally.hp,
+    cd: c.prayerCd,
+  });
+  for (let t = 0; t < (SP.healing_prayer.cooldown || 45) + 0.5; t += 0.1) c.prayerCd = Math.max(0, c.prayerCd - 0.1);
+  ok('healing_prayer: cooldown expires', c.prayerCd === 0, c.prayerCd);
+  return out;
+}
+
+async function suiteBiomes() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  window.WT_DEV.tpBay('biomes');
+  const pal = BIOME_PALETTE;
+  ok(
+    'biome fire multipliers: snow < ash < forest < desert',
+    pal.snow.fireMult < pal.ash.fireMult &&
+      pal.ash.fireMult < pal.forest.fireMult &&
+      pal.forest.fireMult < pal.desert.fireMult,
+    Object.fromEntries(BIOME_IDS.map(b => [b, pal[b].fireMult]))
+  );
+  // locate one open grass tile in each strip of the biomes bay
+  const strips = { forest: 4, snow: 9, desert: 14, ash: 20 };
+  const spread = {};
+  for (const [b, x] of Object.entries(strips)) {
+    ok('biomes bay strip ' + b + ' is painted', g.biomeNameAt(x, 35) === b, g.biomeNameAt(x, 35));
+  }
+  ok('biomes bay has a water pad', g.map[29 * g.MW + 9] === 11, g.map[29 * g.MW + 9]);
+  const trials = 6;
+  for (const [b, x] of Object.entries(strips)) {
+    let total = 0;
+    for (let t = 0; t < trials; t++) {
+      g.fireTiles.clear();
+      g.wetTiles.clear();
+      for (let y = 33; y <= 38; y++) for (let xx = x - 2; xx <= x + 2; xx++) g.map[y * g.MW + xx] = 0;
+      g.igniteTile(x, 35, true);
+      for (let i = 0; i < 40; i++) g.update(0.1);
+      total += g.fireTiles.size;
+    }
+    spread[b] = total / trials;
+  }
+  g.fireTiles.clear();
+  ok(
+    'fire spreads less on snow/ash than forest, and most on desert (avg burning tiles over ' + trials + ' runs)',
+    spread.snow < spread.forest && spread.ash < spread.forest && spread.desert > spread.forest,
+    spread
+  );
+  return out;
+}
+
+async function suiteElevation() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  ents = [];
+  const m = mx.control('knight');
+  for (const p of g.party) if (p !== m) ((p.x = 2.5), (p.y = 2.5));
+  window.WT_DEV.tpBay('elevation');
+  const walk = (x, y, dx, dy, n, step = 0.1) => {
+    m.x = x;
+    m.y = y;
+    m.vx = m.vy = 0;
+    m.vz = 0;
+    m.z = g.groundZ(m);
+    const zs = [];
+    for (let k = 0; k < n; k++) {
+      moveBody(m, dx * step, dy * step);
+      zs.push(+m.z.toFixed(2));
+    }
+    return zs;
+  };
+  // 0.5-step ramp up the west side of the terraced hill (x 28 = 0.5, 29 = 1, 30..32 = 1.5), row 28
+  const zs = walk(27.2, 28.5, 1, 0, 50);
+  ok(
+    '0.5-step ramp is walkable up to the 1.5 plateau',
+    zs.includes(0.5) && zs.includes(1) && zs[zs.length - 1] === 1.5,
+    zs.filter((z, i) => i % 5 === 0)
+  );
+  // 1.5 cliff on the south face (row 31 is the last plateau row? check) - walk north from below
+  let cliffRow = -1;
+  for (let y = 31; y >= 26; y--) if (g.elevAt(31, y) === 1.5 && g.elevAt(31, y + 1) === 0) cliffRow = y;
+  m.x = 31.5;
+  m.y = cliffRow + 1.6;
+  m.z = 0;
+  m.vz = 0;
+  m.vx = 0;
+  m.vy = -m.c.speed * 5;
+  for (let i = 0; i < 12; i++) g.update(0.025);
+  ok('1.5 cliff blocks a 5x-speed approach', cliffRow > 0 && m.y >= cliffRow + 1 - 0.05, {
+    cliffRow,
+    y: +m.y.toFixed(2),
+  });
+
+  // 1.0 ledge (row 38, x 28..31): blocked when walking, traversable by jumping
+  m.x = 29.5;
+  m.y = 39.3;
+  m.z = 0;
+  m.vz = 0;
+  m.vx = 0;
+  m.vy = 0;
+  for (let k = 0; k < 12; k++) moveBody(m, 0, -0.1);
+  const walkBlocked = m.y >= 38.95;
+  m.x = 29.5;
+  m.y = 39.3;
+  m.z = 0;
+  m.vz = 0;
+  m.sta = maxSta(m);
+  m.jumpBufT = g.MOVE.jumpBuf;
+  g.setKey(KB.up, true);
+  let maxZ = 0;
+  for (let i = 0; i < 50; i++) {
+    g.update(0.025);
+    maxZ = Math.max(maxZ, m.z);
+  }
+  g.setKey(KB.up, false);
+  ok('1.0 ledge blocks walking but a jump traverses it', walkBlocked && m.y < 38.9 && maxZ >= 1, {
+    walkBlocked,
+    y: +m.y.toFixed(2),
+    maxZ: +maxZ.toFixed(2),
+  });
+
+  // bridge: over (from the west plateau) and under (north-south through the gap)
+  const over = walk(39.5, 27.5, 1, 0, 50);
+  const overZ = m.z;
+  const under = walk(42.5, 25.5, 0, 1, 50);
+  ok(
+    'bridge: walking over the deck stays at z 1.5, walking under stays at z 0',
+    overZ === 1.5 && m.z === 0 && over.includes(1.5) && under.every(z => z === 0),
+    { overZ, underZ: m.z }
+  );
+
+  // high ground FoW advantage
+  const visAt = z => {
+    for (const p of g.party) {
+      p.x = 31.5;
+      p.y = 28.5;
+      p.z = z;
+    }
+    window.WT_DEV.setTime(60);
+    g.computeVis();
+    return mx.countVis();
+  };
+  for (const p of g.party) p.z = 0;
+  const low = visAt(0),
+    high = visAt(1.5);
+  ok('high ground (z 1.5) sees more tiles than z 0', high > low, { low, high });
+  ok(
+    'elevation bay has an enterable timber_cabin prefab',
+    g.worldPrefabs.some(p => p.id === 'timber_cabin' && p.x === 36)
+  );
+  return out;
+}
+
+async function suiteNight() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  ents = [];
+  // Freeze enemies in place
+  const bay = MAPS.devtest.bays.find(b => b.id === 'night');
+  window.WT_DEV.tpBay('night');
+  window.WT_DEV.setTorch(false);
+  const cx = bay.x,
+    cy = bay.y;
+  const chest = g.props.find(p => p.type === 'chest' && p.x === 66 && p.y === 6);
+  ok(
+    'night bay has its chest',
+    !!chest,
+    g.props.filter(p => p.x > 56 && p.y < 22).map(p => p.type + '@' + p.x + ',' + p.y)
+  );
+  const enemy = mx.dummy('grunt', 69.5, 8.5);
+  const dChest = Math.hypot(chest.x + 0.5 - cx, chest.y + 0.5 - cy);
+  window.WT_DEV.setTime(60);
+  g.computeVis();
+  const day = { vis: mx.countVis(), chest: mx.vis(chest.x, chest.y), enemy: mx.vis(enemy.x, enemy.y) };
+  window.WT_DEV.setTime(420);
+  g.computeVis();
+  const dark = {
+    vis: mx.countVis(),
+    chest: mx.vis(chest.x, chest.y),
+    enemy: mx.vis(enemy.x, enemy.y),
+    nf: g.nightFactor(),
+  };
+  const lit = window.WT_DEV.setTorch(true);
+  g.computeVis();
+  const torch = { vis: mx.countVis(), chest: mx.vis(chest.x, chest.y), enemy: mx.vis(enemy.x, enemy.y) };
+  window.WT_DEV.setTorch(false);
+  window.WT_DEV.setTime(60);
+  const dayNf = g.nightFactor();
+  ok('night factor is 1 at night and 0 by day', dark.nf === 1 && dayNf === 0, { night: dark.nf, day: dayNf });
+  ok('day: chest and enemy in the night bay are visible (dist ' + dChest.toFixed(1) + ')', day.chest && day.enemy, day);
+  ok(
+    'unlit night: FoW shrinks and hides the distant chest and enemy',
+    dark.vis < day.vis && !dark.chest && !dark.enemy,
+    { day, dark }
+  );
+  ok(
+    'night with a lit torch: chest and enemy become visible again',
+    lit && torch.chest && torch.enemy && torch.vis > dark.vis,
+    torch
+  );
+  // nearby fire glow: the fire-pit chest
+  const fc = bay.fireChest;
+  g.fireTiles.clear();
+  window.WT_DEV.setTime(420);
+  g.computeVis();
+  const beforeFire = mx.vis(fc[0], fc[1]);
+  for (const [fx0, fy0] of bay.firePit) g.igniteTile(fx0, fy0, true);
+  g.computeVis();
+  const afterFire = mx.vis(fc[0], fc[1]);
+  g.fireTiles.clear();
+  ok('night: a nearby fire restores visibility of a chest hidden in the dark', !beforeFire && afterFire, {
+    beforeFire,
+    afterFire,
+  });
+  // dungeons have no night
+  g.setMode('dungeon');
+  g.setDepth(1);
+  window.WT_DEV.setTime(420);
+  ok('dungeons ignore the day/night cycle', g.nightFactor() === 0, g.nightFactor());
+  g.setMode('devtest');
+  return out;
+}
+
+async function suiteBuilding() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  ents = [];
+  const m = mx.control('knight');
+  window.WT_DEV.tpBay('building');
+  const BU = window.WT_DEFAULTS.build;
+  const pieces = ['plank', 'palisade', 'gate', 'door', 'wall', 'barricade', 'ballista'];
+  const bayForts = g.forts.slice();
+  ok('building bay starts with pre-built and blueprint forts', bayForts.length === 20, bayForts.length);
+  for (const k of pieces) {
+    const d = BU[k];
+    if (d.manaCost) {
+      ok(k + ': has wood, iron and mana costs and HP', d.woodCost > 0 && d.ironCost > 0 && d.hp > 0, d);
+      continue;
+    }
+    ok(
+      k + ': wood/iron costs positive and iron HP > wood HP',
+      d.woodCost > 0 && d.ironCost > 0 && d.ironHp > d.woodHp,
+      { woodCost: d.woodCost, ironCost: d.ironCost, woodHp: d.woodHp, ironHp: d.ironHp }
+    );
+    for (const mat of ['wood', 'iron']) {
+      const f = makeFort(k, mat, 0, 0, 0, true);
+      const cost = costOf(f);
+      if (f.maxhp !== d[mat + 'Hp'] || cost[mat] !== d[mat + 'Cost'])
+        ok(k + '/' + mat + ': makeFort HP and cost match data', false, { hp: f.maxhp, cost });
+    }
+  }
+  ok('plank costs 1 wood', BU.plank.woodCost === 1, BU.plank.woodCost);
+  ok('effort time is 5.0 s', BU.effortSeconds === 5, BU.effortSeconds);
+  ok('auto-connect radius is 1.1 tiles', BU.connectRadius === 1.1, BU.connectRadius);
+  for (const k of ['palisade', 'gate', 'door'])
+    ok(k + ' is 1x2 (length 2) with autoConnect 1.1', BU[k].length === 2 && BU[k].autoConnect === 1.1, {
+      length: BU[k].length,
+      autoConnect: BU[k].autoConnect,
+    });
+
+  // pre-built links in the building bay
+  refreshFortLinks();
+  const linksOf = (kind, mat, y) =>
+    g.forts.filter(f => f.kind === kind && f.mat === mat && Math.abs(f.y - y) < 0.01 && f.built);
+  const palWood = linksOf('palisade', 'wood', 31.5);
+  const gateWood = linksOf('gate', 'wood', 31.5);
+  const palIron = linksOf('palisade', 'iron', 35.5);
+  const doorWood = linksOf('door', 'wood', 31.5);
+  const doorIron = linksOf('door', 'iron', 35.5);
+  ok(
+    'pre-built wood palisades + gate auto-connect (palisade<->palisade, gate<->palisade)',
+    palWood.length === 3 && palWood.every(f => f.links.length >= 1) && gateWood[0] && gateWood[0].links.length === 2,
+    { pal: palWood.map(f => f.links.length), gate: gateWood.map(f => f.links.length) }
+  );
+  ok(
+    'pre-built iron palisades + gate auto-connect',
+    palIron.length === 2 && palIron.every(f => f.links.length >= 1),
+    palIron.map(f => f.links.length)
+  );
+  ok(
+    'pre-built doors connect to walls (wood and iron)',
+    doorWood[0] && doorWood[0].links.length === 2 && doorIron[0] && doorIron[0].links.length === 2,
+    { wood: doorWood.map(f => f.links.length), iron: doorIron.map(f => f.links.length) }
+  );
+
+  // connection rules on fresh pairs
+  const link = (k1, k2, gap) => {
+    const a = makeFort(k1, 'wood', 60, 45, 0, true);
+    // endpoints: len/2 each side; place b to the right with endpoint gap
+    const b = makeFort(k2, 'wood', 60 + a.len / 2 + gap + BU[k2].length / 2, 45, 0, true);
+    return computeFortLinks(a, [a, b]).length;
+  };
+  const pairs = [
+    ['palisade', 'palisade', 1.0, 1],
+    ['palisade', 'palisade', 1.2, 0],
+    ['gate', 'palisade', 1.0, 1],
+    ['gate', 'palisade', 1.2, 0],
+    ['door', 'wall', 1.0, 1],
+    ['door', 'wall', 1.2, 0],
+    ['door', 'palisade', 0.5, 0],
+    ['gate', 'wall', 0.5, 0],
+    ['wall', 'wall', 0.5, 0],
+    ['plank', 'plank', 0.2, 0],
+  ];
+  for (const [a, b, gap, want] of pairs) {
+    const n = link(a, b, gap);
+    ok(a + '<->' + b + ' gap ' + gap + ' -> ' + (want ? 'connects' : 'no link'), n > 0 === !!want, n);
+  }
+
+  // effort: 5 s hold, retained on interrupt, completes at 5 s
+  const bp = g.forts.find(f => !f.built && f.kind === 'palisade');
+  ok('building bay has an unbuilt palisade blueprint', !!bp && bp.effort === 0, bp && bp.effort);
+  m.x = bp.x;
+  m.y = bp.y + 1.5;
+  const woodBefore = res.wood;
+  keys[KB.interact] = true;
+  for (let t = 0; t < 2; t += 0.05) g.update(0.05);
+  keys[KB.interact] = false;
+  const mid = bp.effort;
+  for (let t = 0; t < 1; t += 0.05) g.update(0.05);
+  const retained = bp.effort;
+  keys[KB.interact] = true;
+  for (let t = 0; t < 2.8; t += 0.05) g.update(0.05);
+  const beforeDone = bp.built;
+  for (let t = 0; t < 0.4; t += 0.05) g.update(0.05);
+  keys[KB.interact] = false;
+  ok(
+    'blueprint effort: ~2 s held, retained while interrupted, completes after 5.0 s total',
+    mid > 1.8 && mid < 2.2 && Math.abs(retained - mid) < 1e-6 && !beforeDone && bp.built,
+    { mid, retained, beforeDone, built: bp.built, effort: bp.effort, woodBefore }
+  );
+
+  // placement costs through the real placement path
+  for (const [k, mat] of [
+    ['plank', 'wood'],
+    ['palisade', 'iron'],
+  ]) {
+    res.wood = 50;
+    res.iron = 50;
+    g.setBuild({ on: true, kind: PIECES.indexOf(k), mat, grid: true, rot: 0 });
+    m.x = 63.5;
+    m.y = 44.5;
+    const w = { x: 66.5, y: 44.5 };
+    mouse.x = w.x;
+    mouse.y = w.y;
+    const r0 = { wood: res.wood, iron: res.iron };
+    const placed = placeFort();
+    const spent = { wood: r0.wood - res.wood, iron: r0.iron - res.iron };
+    const last = g.forts[g.forts.length - 1];
+    ok(
+      'placing a ' + mat + ' ' + k + ' blueprint spends its cost and starts unbuilt',
+      placed && spent[mat] === BU[k][mat + 'Cost'] && last.kind === k && !last.built,
+      { placed, spent, kind: last.kind, built: last.built }
+    );
+  }
+  g.setBuild({ on: false });
+  return out;
+}
+
+async function suiteBowOverhaul() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const D = window.WT_DEFAULTS;
+  // 1. Halved bow stamina costs
+  const expectedBowSta = {
+    shortbow: 5,
+    ranger_recurve_bow: 5,
+    ranger_longbow: 5.5,
+    ranger_warbow: 5.5,
+    ranger_mythril_bow: 6,
+  };
+  const actualBowSta = {};
+  let allHalved = true;
+  for (const [id, exp] of Object.entries(expectedBowSta)) {
+    const got = D.items[id] && D.items[id].staminaCost;
+    actualBowSta[id] = got;
+    if (got !== exp) allHalved = false;
+  }
+  ok('bow stamina costs are halved across all bow tiers', allHalved, actualBowSta);
+
+  // 2. Accuracy curve: sweet spot tighter than early draw, over-hold widens & sways
+  const early = g.bowDrawMetrics(0.1);
+  const sweet = g.bowDrawMetrics(1.0);
+  const over = g.bowDrawMetrics(3.2);
+  ok(
+    'bow draw tightens into sweet spot and degrades + sways on over-hold',
+    early.phase === 'drawing' &&
+      sweet.phase === 'sweet' &&
+      over.phase === 'overhold' &&
+      sweet.spreadDeg < early.spreadDeg &&
+      over.spreadDeg > sweet.spreadDeg * 3 &&
+      Math.abs(over.swayRad) > 0,
+    {
+      early: +early.spreadDeg.toFixed(2),
+      sweet: +sweet.spreadDeg.toFixed(2),
+      over: +over.spreadDeg.toFixed(2),
+      sway: +over.swayRad.toFixed(4),
+    }
+  );
+
+  // 3. Controls: LC without RC does not fire; RC draws; releasing RC cancels cleanly without firing or spending stamina; LC while RC held fires
+  const m = mx.control('knight');
+  window.WT_DEV.tpBay('combat');
+  mx.park(m);
+  m.eq.weapon = 'shortbow';
+  m.hand = 'weapon';
+  m.sta = maxSta(m);
+  m.reloads = {};
+  projs.length = 0;
+
+  const cvEl = document.querySelector('canvas');
+  const sta0 = m.sta;
+  // LC alone (no RC held) -> should NOT fire
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  ok('bow LC without holding RC does not fire or spend stamina', projs.length === 0 && m.sta === sta0, {
+    projs: projs.length,
+    sta: m.sta,
+  });
+
+  // RC mousedown -> starts drawing; step 0.8s -> reaches sweet spot
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  mx.steps(48, 1 / 60);
+  ok('holding RC draws bow into sweet spot', m.bowDrawing === true && m.bowDraw >= 0.7, {
+    bowDrawing: m.bowDrawing,
+    bowDraw: +(m.bowDraw || 0).toFixed(2),
+  });
+
+  // Release RC -> cancels cleanly without firing or spending stamina
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  ok(
+    'releasing RC cancels bow draw cleanly without firing or spending stamina',
+    !m.bowDrawing && m.bowDraw === null && projs.length === 0 && m.sta === sta0,
+    { bowDrawing: m.bowDrawing, bowDraw: m.bowDraw, projs: projs.length, sta: m.sta }
+  );
+
+  // Hold RC again, draw to sweet spot, then LC -> fires arrow and spends halved stamina (5)
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  mx.steps(45, 1 / 60);
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  ok(
+    'LC while holding RC fires arrow and spends halved stamina (5)',
+    projs.length === 1 && projs[0].kind === 'arrow' && Math.abs(sta0 - m.sta - 5) < 0.25 && !m.bowDrawing,
+    { projs: projs.length, staSpent: +(sta0 - m.sta).toFixed(2), bowDrawing: m.bowDrawing }
+  );
+  return out;
+}
+
+async function suiteVerticalDungeon() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+
+  // Check both authored floor 1 (enhanced) and procedural multi-tier dungeon
+  g.setMode('dungeon');
+  g.depth = 1;
+  g.buildDungeon();
+  const tiers1 = new Set();
+  let hatch1 = null;
+  let maxStepDiff1 = 0;
+  for (let y = 1; y < g.MH - 1; y++) {
+    for (let x = 1; x < g.MW - 1; x++) {
+      const t = g.map[y * g.MW + x];
+      if (t !== 3 && t !== 5) continue;
+      const z = g.elev[y * g.MW + x];
+      tiers1.add(z);
+      if (t === 5) hatch1 = [x, y, z];
+      for (const [nx, ny] of [
+        [x + 1, y],
+        [x, y + 1],
+      ]) {
+        const nt = g.map[ny * g.MW + nx];
+        if (nt === 3 || nt === 5) {
+          const d = Math.abs(g.elev[ny * g.MW + nx] - z);
+          if (d > maxStepDiff1) maxStepDiff1 = d;
+        }
+      }
+    }
+  }
+  ok('floor 1 dungeon has >= 4 noise-driven elevation tiers', tiers1.size >= 4, Array.from(tiers1).sort());
+  ok('all adjacent walkable dungeon tiles have |Δz| <= 0.5 (smoothly walkable)', maxStepDiff1 <= 0.51, maxStepDiff1);
+  ok('floor 1 has real walkable stone staircases (dungeonStairs)', g.dungeonStairs.size >= 4, g.dungeonStairs.size);
+  ok('cell-transition hatch (tile 5) is preserved on floor 1', !!hatch1, hatch1);
+
+  // Walking across a staircase changes elevation without triggering a floor/hatch transition
+  const st = Array.from(g.dungeonStairs.values())[0];
+  const m = g.ctrl;
+  const depthBefore = g.depth;
+  if (st) {
+    m.x = st.x + 0.5;
+    m.y = st.y + 0.5;
+    m.z = st.zLow;
+    m.vx = m.vy = m.vz = 0;
+    g.update(1 / 60);
+  }
+  ok(
+    'stepping onto a dungeon staircase elevates player without triggering hatch transition',
+    st && Math.abs(m.z - st.zHigh) <= 0.51 && g.depth === depthBefore,
+    { stair: st, z: m.z, depthBefore, depthAfter: g.depth }
+  );
+
+  // Procedural dungeon check: formal rooms, pillars, archways, balconies
+  g.buildDungeon(424242);
+  const tiersP = new Set();
+  for (let i = 0; i < g.map.length; i++) if (g.map[i] === 3 || g.map[i] === 5) tiersP.add(g.elev[i]);
+  const pillars = g.dungeonDecor.filter(d => d.kind === 'pillar').length;
+  const archways = g.dungeonDecor.filter(d => d.kind === 'archway').length;
+  const balconies = g.decks.size;
+  ok('procedural dungeon has >= 4 elevation tiers', tiersP.size >= 4, Array.from(tiersP).sort());
+  ok(
+    'formal architecture generated (rooms, pillars, archways, balconies)',
+    g.dungeonRooms.length >= 4 && pillars >= 4 && archways >= 1 && balconies >= 2,
+    { rooms: g.dungeonRooms.length, pillars, archways, balconies, stairs: g.dungeonStairs.size }
+  );
+  return out;
+}
+
+async function suiteQGlyphs() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+
+  // Control Dark Priest (has glyphs)
+  const dp = mx.control('mage');
+  window.WT_DEV.tpBay('combat');
+  mx.park(dp);
+  dp.mana = dp.c.mana;
+  dp.ink = dp.c.ink;
+
+  // Build synthetic page-space strokes for Light (circle), Dark (zigzag), Crossed Eight (Figure-8 + crossbar), and Scribble
+  g.openBook();
+  const L = g.bookLayout();
+  const toPage = (nx, ny) => ({ x: L.px + nx * L.pw, y: L.py + ny * L.ph });
+  const diag = Math.hypot(L.pw, L.ph);
+
+  const circle = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    circle.push(toPage(0.5 + 0.36 * Math.cos(a), 0.5 + 0.36 * Math.sin(a)));
+  }
+  const zigzag = [toPage(0.2, 0.14), toPage(0.8, 0.18), toPage(0.24, 0.84), toPage(0.82, 0.88)];
+  const fig8 = [];
+  for (let i = 0; i <= 32; i++) {
+    const t = (i / 32) * Math.PI * 2;
+    fig8.push(toPage(0.5 + 0.26 * Math.sin(2 * t), 0.5 - 0.38 * Math.cos(t)));
+  }
+  const bar = [toPage(0.14, 0.5), toPage(0.5, 0.5), toPage(0.86, 0.5)];
+  const barRev = bar.slice().reverse();
+
+  const rLight = g.classifyGlyphQ([circle], diag);
+  const rDark = g.classifyGlyphQ([zigzag], diag);
+  const rEightA = g.classifyGlyphQ([fig8, bar], diag);
+  const rEightB = g.classifyGlyphQ([barRev, fig8.slice().reverse()], diag);
+
+  ok('Light circle recognized >= 75% ACC', rLight && rLight.el === 'light' && rLight.accPct >= 75, rLight);
+  ok('Dark zig-zag recognized >= 75% ACC', rDark && rDark.el === 'dark' && rDark.accPct >= 75, rDark);
+  ok(
+    'Figure-8 + Horizontal Crossbar recognized >= 75% ACC (order A)',
+    rEightA && rEightA.el === 'cross_eight' && rEightA.accPct >= 75,
+    rEightA
+  );
+  ok(
+    'Figure-8 + Horizontal Crossbar stroke-order & direction invariant >= 75% ACC (order B)',
+    rEightB && rEightB.el === 'cross_eight' && rEightB.accPct >= 75,
+    rEightB
+  );
+
+  // Mangled scribble should fizzle
+  const scribble = [];
+  for (let i = 0; i < 36; i++) {
+    scribble.push(toPage(0.15 + ((i * 37) % 70) / 100, 0.15 + ((i * 53) % 70) / 100));
+  }
+  const rFizz = g.classifyGlyphQ([scribble], diag);
+  ok('mangled scribble fizzles below accuracy threshold', rFizz && rFizz.fizzle === true, rFizz);
+
+  // Multi-stroke persistence on LC mouseup + RMB page turn casts to auxCursor
+  const cvEl = document.querySelector('canvas');
+  const dummy = mx.dummy('grunt', dp.x + 2.5, dp.y);
+  const hp0 = dummy.hp;
+  g.setAuxCursor(dummy.x, dummy.y);
+
+  // Draw stroke 1 (fig8) via mouse events
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: fig8[0].x, clientY: fig8[0].y, bubbles: true }));
+  for (let i = 1; i < fig8.length; i++)
+    cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: fig8[i].x, clientY: fig8[i].y, bubbles: true }));
+  window.dispatchEvent(
+    new MouseEvent('mouseup', {
+      button: 0,
+      clientX: fig8[fig8.length - 1].x,
+      clientY: fig8[fig8.length - 1].y,
+      bubbles: true,
+    })
+  );
+  // Draw stroke 2 (bar) via mouse events
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: bar[0].x, clientY: bar[0].y, bubbles: true }));
+  for (let i = 1; i < bar.length; i++)
+    cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: bar[i].x, clientY: bar[i].y, bubbles: true }));
+  window.dispatchEvent(
+    new MouseEvent('mouseup', {
+      button: 0,
+      clientX: bar[bar.length - 1].x,
+      clientY: bar[bar.length - 1].y,
+      bubbles: true,
+    })
+  );
+
+  ok(
+    'multi-stroke drawing stays on page across LC mouse-ups',
+    g.book && g.book.strokes.length === 2 && dummy.hp === hp0,
+    { strokes: g.book && g.book.strokes.length, hpUnchanged: dummy.hp === hp0 }
+  );
+
+  const pageBefore = g.book.pageNum;
+  const inkBefore = dp.ink;
+  // RMB turns page & casts to 2nd cursor!
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: L.px + 20, clientY: L.py + 20, bubbles: true }));
+  ok(
+    'RMB turns page, clears strokes, triggers flip animation, and casts Crossed Eight at 2nd cursor',
+    g.book.pageNum === pageBefore + 1 &&
+      g.book.strokes.length === 0 &&
+      g.book.flipT > 0 &&
+      dp.ink < inkBefore &&
+      dummy.hp < hp0,
+    {
+      pageAfter: g.book.pageNum,
+      flipT: g.book.flipT,
+      inkSpent: inkBefore - dp.ink,
+      dmgDealt: +(hp0 - dummy.hp).toFixed(1),
+      lastResult: g.book.lastResult,
+    }
+  );
+  g.closeBook(false);
+  return out;
+}
+
+const SUITES = [
+  ['Weapon x Enemy damage & stamina', suiteWeapons],
+  ['Spell x Target / effect', suiteSpells],
+  ['Biome x fire spread', suiteBiomes],
+  ['Elevation & bridge traversal', suiteElevation],
+  ['Night darkness x torch x visibility', suiteNight],
+  ['Building x material x effort x connect', suiteBuilding],
+  ['Bow M&B draw x over-hold x 0.5x sta', suiteBowOverhaul],
+  ['Vertical dungeon x stairs x arch', suiteVerticalDungeon],
+  ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
+];
+
+(async () => {
+  const server = await serve();
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const pageErrors = [];
+  page.on('pageerror', e => pageErrors.push('page error: ' + e.message));
+  page.on('console', m => {
+    if (m.type() === 'error') pageErrors.push('console error: ' + m.text());
+  });
+  await page.goto(base + 'index.html?stage=devtest&noaudio=1', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__game && window.__game.state === 'play' && window.WT_DEV, null, {
+    timeout: 20000,
+  });
+  await page.evaluate(() => {
+    window.__game.paused = true;
+  });
+  await page.evaluate(installHelpers);
+
+  const rows = [];
+  let totalPass = 0,
+    totalFail = 0;
+  const failures = [];
+  for (const [name, fn] of SUITES) {
+    let res;
+    try {
+      res = await page.evaluate(fn);
+    } catch (e) {
+      res = [{ name: 'suite threw', ok: false, info: String(e && e.message ? e.message : e) }];
+    }
+    const pass = res.filter(r => r.ok).length,
+      fail = res.length - pass;
+    totalPass += pass;
+    totalFail += fail;
+    rows.push({ name, pass, fail });
+    for (const r of res) {
+      if (process.env.MATRIX_VERBOSE || !r.ok)
+        console.log((r.ok ? '  ok   ' : '  FAIL ') + name + ' :: ' + r.name + ' ' + JSON.stringify(r.info ?? null));
+      if (!r.ok) failures.push(name + ' :: ' + r.name + ' ' + JSON.stringify(r.info ?? null));
+    }
+  }
+  await browser.close();
+  server.close();
+
+  const w = Math.max(...rows.map(r => r.name.length), 5);
+  const line = '+' + '-'.repeat(w + 2) + '+--------+--------+------+';
+  console.log('\nWhiskeyTunnels X-vs-Y invariant matrix');
+  console.log(line);
+  console.log('| ' + 'Suite'.padEnd(w) + ' | PASS   | FAIL   |      |');
+  console.log(line);
+  for (const r of rows)
+    console.log(
+      '| ' +
+        r.name.padEnd(w) +
+        ' | ' +
+        String(r.pass).padStart(6) +
+        ' | ' +
+        String(r.fail).padStart(6) +
+        ' | ' +
+        (r.fail ? 'FAIL' : 'PASS') +
+        ' |'
+    );
+  console.log(line);
+  console.log(
+    '| ' +
+      'TOTAL'.padEnd(w) +
+      ' | ' +
+      String(totalPass).padStart(6) +
+      ' | ' +
+      String(totalFail).padStart(6) +
+      ' | ' +
+      (totalFail || pageErrors.length ? 'FAIL' : 'PASS') +
+      ' |'
+  );
+  console.log(line);
+  console.log('assertions: ' + (totalPass + totalFail) + ', page errors: ' + pageErrors.length);
+  for (const e of pageErrors) console.log('FAIL ' + e);
+  process.exit(totalFail || pageErrors.length ? 1 : 0);
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

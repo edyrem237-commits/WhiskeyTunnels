@@ -7672,9 +7672,73 @@
           },
           "required": ["mana", "ink", "damagePerHit", "radius"],
           "additionalProperties": false
+        },
+        "minAccuracy": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cross_eight": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadMultiplier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
+          "additionalProperties": false
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "el": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "strokes": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["el", "name", "strokes"],
+            "additionalProperties": false
+          }
         }
       },
-      "required": ["inkRegen", "light", "dark", "burst"],
+      "required": ["inkRegen", "light", "dark", "burst", "minAccuracy", "cross_eight", "templates"],
       "additionalProperties": false
     },
     "clerical": {

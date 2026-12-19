@@ -9,10 +9,12 @@
     "lint": "eslint .",
     "types": "tsc -p tsconfig.json && tsc -p tsconfig.editor.json",
     "data": "node tools/check-data.js",
-    "smoke": "node tools/smoke.js",
+    "smoke": "node tools/smoke.js && node tools/test-matrix.js",
     "schema": "node tools/make-schema.js",
     "import": "node tools/import.js",
-    "vendor": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --legal-comments=none --outfile=js/vendor/three-gltf.min.js"
+    "vendor": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --legal-comments=none --outfile=js/vendor/three-gltf.min.js",
+    "test:matrix": "node tools/test-matrix.js",
+    "capture:bays": "node tools/capture-bays.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

@@ -64,6 +64,7 @@ function dpush(d) {
   o.lintel = false;
   o.cliff = 0;
   o.bridge = null;
+  o.darch = null;
   o.pbox = null;
   o.pinst = null;
   o.v = 0;
@@ -403,6 +404,19 @@ function render() {
       o.v = vis[dk.y * MW + dk.x] ? 1 : 0;
     }
   }
+  // Formal dungeon architecture: stone pillars & framed doorway archways
+  if (dungeonDecor && dungeonDecor.length) {
+    for (const da of dungeonDecor) {
+      if (da.x < x0 - 1 || da.x > x1 + 1 || da.y < y0 - 1 || da.y > y1 + 1) continue;
+      const idx = da.y * MW + da.x;
+      if (!seen[idx]) continue;
+      const o = dpush(da.x + da.y + 1.05 + (da.z || 0) * 0.35);
+      o.darch = da;
+      o.x = da.x;
+      o.y = da.y;
+      o.v = vis[idx] ? 1 : 0;
+    }
+  }
   // Voxel-prism buildings & props
   if (worldPrefabs && worldPrefabs.length) {
     for (let pi = 0; pi < worldPrefabs.length; pi++) {
@@ -446,22 +460,132 @@ function render() {
     ps = toScreen(ctrl.x, ctrl.y);
   for (const o of draws) {
     if (o.cliff) {
+      const tidx = o.y * MW + o.x;
+      const mt = map[tidx];
+      const isStone = mt === 3 || mt === 5 || mt === 1 || (mode === 'dungeon' && depth > 0);
       const bPal = BIOME_PALETTE[biomeNameAt(o.x, o.y)] || BIOME_PALETTE.forest;
       const occ = checkCliffTranslucency(o.x, o.y, o.cliff);
       if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);
       ctx.globalAlpha = occ ? 0.32 : o.v ? 1 : 0.45;
-      prismAt(
-        o.x,
-        o.y,
-        o.x + 1,
-        o.y + 1,
-        0,
-        o.cliff * Z_PX,
-        tileColorFor(map[o.y * MW + o.x], o.x, o.y),
-        bPal.sideL,
-        bPal.sideR
-      );
+      const st = dungeonStairs && dungeonStairs.get(tidx);
+      const sideL = isStone ? '#3d3934' : bPal.sideL;
+      const sideR = isStone ? '#504b44' : bPal.sideR;
+      if (st) {
+        // Real walkable 0.5-step stone staircase: base plinth + 3 crisp stepped stone treads + side balustrades
+        if (st.zLow > 0) {
+          prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, st.zLow * Z_PX, '#5b564e', sideL, sideR);
+        }
+        const steps = 3;
+        for (let k = 0; k < steps; k++) {
+          const f0 = k / steps,
+            f1 = (k + 1) / steps;
+          const th = ((k + 1) / steps) * 0.5 * Z_PX;
+          const zBase = st.zLow * Z_PX;
+          let sx0 = o.x,
+            sy0 = o.y,
+            sx1 = o.x + 1,
+            sy1 = o.y + 1;
+          if (st.dir === 'E') {
+            sx0 = o.x + (1 - f1);
+            sx1 = o.x + (1 - f0);
+          } else if (st.dir === 'W') {
+            sx0 = o.x + f0;
+            sx1 = o.x + f1;
+          } else if (st.dir === 'S') {
+            sy0 = o.y + (1 - f1);
+            sy1 = o.y + (1 - f0);
+          } else {
+            sy0 = o.y + f0;
+            sy1 = o.y + f1;
+          }
+          const topCol = k === 1 ? '#7d776d' : '#6f6a61';
+          prismAt(sx0, sy0, sx1, sy1, zBase, th, topCol, '#3a3631', '#4c4740');
+        }
+        // Chunky flat-shaded stone balustrades along stair sides
+        if (st.balustrade) {
+          const horiz = st.dir === 'E' || st.dir === 'W';
+          const bz = st.zHigh * Z_PX;
+          const bh = 0.34 * Z_PX;
+          if (horiz) {
+            prismAt(o.x, o.y, o.x + 1, o.y + 0.14, bz, bh, '#857f74', '#46413b', '#5d574f');
+            prismAt(o.x, o.y + 0.86, o.x + 1, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+          } else {
+            prismAt(o.x, o.y, o.x + 0.14, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+            prismAt(o.x + 0.86, o.y, o.x + 1, o.y + 1, bz, bh, '#857f74', '#46413b', '#5d574f');
+          }
+        }
+      } else {
+        prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, o.cliff * Z_PX, tileColorFor(mt, o.x, o.y), sideL, sideR);
+        // Subtle flat-shaded stone masonry cornice trim on elevated dungeon tiers
+        if (isStone && mt !== 1 && o.cliff >= 0.5) {
+          prismAt(
+            o.x + 0.02,
+            o.y + 0.02,
+            o.x + 0.98,
+            o.y + 0.98,
+            Math.max(0, o.cliff * Z_PX - 4),
+            4,
+            tileColorFor(mt, o.x, o.y),
+            '#635d54',
+            '#746e64'
+          );
+        }
+        // Cell-transition hatch marker on raised dungeon tile
+        if (mt === 5) {
+          const hz = o.cliff * Z_PX;
+          prismAt(o.x + 0.16, o.y + 0.16, o.x + 0.84, o.y + 0.84, hz, 3, '#1f1c18', '#000', '#000');
+          prismAt(o.x + 0.24, o.y + 0.24, o.x + 0.76, o.y + 0.76, hz + 3, 2, '#f3c76a', '#8c6e2f', '#a6843b');
+        }
+      }
       ctx.globalAlpha = 1;
+    } else if (o.darch) {
+      const da = o.darch;
+      const bz = (da.z || 0) * Z_PX;
+      if (da.kind === 'pillar') {
+        const ps = toScreenZ(da.x + 0.5, da.y + 0.5, da.z || 0);
+        const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
+        ctx.globalAlpha = fade ? 0.32 : o.v ? 1 : 0.45;
+        // Plinth, carved shaft, and capital
+        prismAt(da.x + 0.16, da.y + 0.16, da.x + 0.84, da.y + 0.84, bz, 0.26 * Z_PX, '#7d776d', '#44403a', '#59544c');
+        prismAt(
+          da.x + 0.26,
+          da.y + 0.26,
+          da.x + 0.74,
+          da.y + 0.74,
+          bz + 0.26 * Z_PX,
+          (da.h - 0.52) * Z_PX,
+          '#8b847a',
+          '#4e4942',
+          '#656057'
+        );
+        prismAt(
+          da.x + 0.14,
+          da.y + 0.14,
+          da.x + 0.86,
+          da.y + 0.86,
+          bz + (da.h - 0.26) * Z_PX,
+          0.26 * Z_PX,
+          '#989186',
+          '#555048',
+          '#6d675e'
+        );
+        ctx.globalAlpha = 1;
+      } else if (da.kind === 'archway') {
+        const nearParty = party.some(m => m.hp > 0 && Math.hypot(m.x - (da.x + 0.5), m.y - (da.y + 0.5)) < 1.8);
+        ctx.globalAlpha = nearParty ? 0.3 : o.v ? 1 : 0.45;
+        const jh = 1.65 * Z_PX;
+        const lh = 0.42 * Z_PX;
+        if (da.orient === 'H') {
+          prismAt(da.x, da.y + 0.35, da.x + 0.18, da.y + 0.65, bz, jh, '#7e786e', '#433f39', '#58534b');
+          prismAt(da.x + 0.82, da.y + 0.35, da.x + 1, da.y + 0.65, bz, jh, '#7e786e', '#433f39', '#58534b');
+          prismAt(da.x - 0.04, da.y + 0.28, da.x + 1.04, da.y + 0.72, bz + jh, lh, '#958e83', '#4f4a42', '#686259');
+        } else {
+          prismAt(da.x + 0.35, da.y, da.x + 0.65, da.y + 0.18, bz, jh, '#7e786e', '#433f39', '#58534b');
+          prismAt(da.x + 0.35, da.y + 0.82, da.x + 0.65, da.y + 1, bz, jh, '#7e786e', '#433f39', '#58534b');
+          prismAt(da.x + 0.28, da.y - 0.04, da.x + 0.72, da.y + 1.04, bz + jh, lh, '#958e83', '#4f4a42', '#686259');
+        }
+        ctx.globalAlpha = 1;
+      }
     } else if (o.bridge) {
       const dk = o.bridge;
       const occ = checkBridgeTranslucency(dk);
@@ -501,13 +625,18 @@ function render() {
       let alpha = o.v ? 1 : 0.45;
       if (o.d > pd + 0.5 && o.d < pd + 6 && Math.abs(s.x - ps.x) < 120 && s.y > ps.y - 10) alpha = 0.25; // cutaway
       ctx.globalAlpha = alpha;
-      if (o.tile === 1)
-        stamp(
-          bake('wall', 100, 160, 50, 110, () => prism(0, 0, 1, 1, WALLH, '#5e5850', '#3a3631', '#4a453e')),
-          o.x,
-          o.y
-        );
-      else if (o.tile === 7)
+      if (o.tile === 1) {
+        const wez = elevAt(o.x, o.y);
+        if (wez > 0) {
+          prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, '#5e5850', '#3a3631', '#4a453e');
+        } else {
+          stamp(
+            bake('wall', 100, 160, 50, 110, () => prism(0, 0, 1, 1, WALLH, '#5e5850', '#3a3631', '#4a453e')),
+            o.x,
+            o.y
+          );
+        }
+      } else if (o.tile === 7)
         stamp(
           bake('keepwall', 100, 160, 50, 110, () => prism(0, 0, 1, 1, WALLH * 1.6, '#8a8378', '#55504a', '#6b655d')),
           o.x,
@@ -776,13 +905,16 @@ function render() {
     }
   }
   drawWeatherOverlay();
+  devBayLabels();
   drawFireTiles();
   drawZones();
   drawSpellPreview();
   drawClericalOverlay();
   drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
+  if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   hud();
+  drawDevBar();
   drawGatePointer();
   drawBook();
   drawInventory();
@@ -809,6 +941,99 @@ function drawMusketCone(m) {
   ctx.strokeStyle = 'rgba(255,219,140,0.85)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
+  ctx.restore();
+}
+function drawBowReticle(m) {
+  const bm = bowDrawMetrics(m.bowDraw);
+  const center = screenBearing(m.face) + bm.swayRad;
+  const x = VW / 2,
+    y = VH / 2 - MUSKET_Z;
+  const distPx = Math.max(100, Math.hypot(mouse.sx - x, mouse.sy - y));
+  const radius = Math.min(Math.hypot(VW, VH), distPx);
+  const col = bm.phase === 'sweet' ? '#7ee07e' : bm.phase === 'overhold' ? '#e14b4b' : '#f3c76a';
+  const fillCol =
+    bm.phase === 'sweet'
+      ? 'rgba(126,224,126,0.12)'
+      : bm.phase === 'overhold'
+        ? 'rgba(225,75,75,0.14)'
+        : 'rgba(243,199,106,0.11)';
+  ctx.save();
+  // Accuracy cone from archer toward cursor (sways on over-hold)
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, radius, center - bm.spreadRad, center + bm.spreadRad);
+  ctx.closePath();
+  ctx.fillStyle = fillCol;
+  ctx.fill();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Chunky flat-color crosshair brackets around the swayed aim point
+  const rx = x + Math.cos(center) * distPx;
+  const ry = y + Math.sin(center) * distPx;
+  const gap = Math.round(clamp(bm.spreadDeg * 2.1, 5, 42));
+  const arm = 10;
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(rx - gap - arm, ry);
+  ctx.lineTo(rx - gap, ry);
+  ctx.moveTo(rx + gap, ry);
+  ctx.lineTo(rx + gap + arm, ry);
+  ctx.moveTo(rx, ry - gap - arm);
+  ctx.lineTo(rx, ry - gap);
+  ctx.moveTo(rx, ry + gap);
+  ctx.lineTo(rx, ry + gap + arm);
+  ctx.stroke();
+
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(rx - gap - arm, ry);
+  ctx.lineTo(rx - gap, ry);
+  ctx.moveTo(rx + gap, ry);
+  ctx.lineTo(rx + gap + arm, ry);
+  ctx.moveTo(rx, ry - gap - arm);
+  ctx.lineTo(rx, ry - gap);
+  ctx.moveTo(rx, ry + gap);
+  ctx.lineTo(rx, ry + gap + arm);
+  ctx.stroke();
+  ctx.fillStyle = col;
+  ctx.fillRect(rx - 2, ry - 2, 4, 4);
+
+  // Rough-UI draw progress bar & phase label under crosshair
+  const bw = 96,
+    bh = 10,
+    bx = Math.round(rx - bw / 2),
+    by = Math.round(ry + gap + arm + 8);
+  const fillFrac =
+    bm.phase === 'drawing'
+      ? clamp(bm.t / BOW_DRAW.fullDraw, 0, 1)
+      : bm.phase === 'sweet'
+        ? 1
+        : clamp(1 - bm.over, 0.15, 1);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+  ctx.fillStyle = '#141311';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = col;
+  ctx.fillRect(bx, by, Math.round(bw * fillFrac), bh);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx, by, bw, bh);
+  const lbl =
+    bm.phase === 'sweet'
+      ? 'FULL DRAW  LMB FIRE'
+      : bm.phase === 'overhold'
+        ? 'OVER-HOLD SWAY (' + Math.round(bm.spreadDeg) + '°)'
+        : 'DRAWING...';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(bx - 16, by + bh + 3, bw + 32, 14);
+  ctx.fillStyle = col;
+  ctx.font = 'bold 10px "Courier New",monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(lbl, rx, by + bh + 13);
   ctx.restore();
 }
 function drawDeco(t, x, y) {

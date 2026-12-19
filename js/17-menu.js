@@ -242,7 +242,11 @@ function buildSettings() {
   filterSettings();
 }
 function openSettings(fromMenu) {
-  if (ctrl) ctrl.aimTime = null;
+  if (ctrl) {
+    ctrl.aimTime = null;
+    ctrl.bowDrawing = false;
+    ctrl.bowDraw = null;
+  }
   setFromMenu = !!fromMenu;
   settingsSearch.value = '';
   guideWasOpen = settingsGuide.open;
@@ -868,7 +872,22 @@ window.__game = {
   openBook,
   closeBook,
   castBookStroke,
+  turnBookPage,
+  classifyGlyphQ,
   bookLayout,
+  bowDrawMetrics,
+  BOW_DRAW,
+  buildDungeon,
+  enterFloor,
+  get dungeonStairs() {
+    return dungeonStairs;
+  },
+  get dungeonDecor() {
+    return dungeonDecor;
+  },
+  get dungeonRooms() {
+    return dungeonRooms;
+  },
   setAuxCursor,
   emitFireFx,
   emitWaterSplash,
@@ -888,5 +907,32 @@ window.__game = {
     if ('kind' in o) buildKind = o.kind;
     if ('mat' in o) buildMat = o.mat;
     if ('rot' in o) buildRot = o.rot;
+  },
+};
+// Dev-test gym API (only meaningful on the dev-test stage): jump between bays, set time, weather and torch.
+window.WT_DEV = {
+  get bays() {
+    return devBays().map(b => ({ id: b.id, label: b.label, x: b.x, y: b.y, rect: b.rect.slice() }));
+  },
+  get currentBay() {
+    return devBayCur;
+  },
+  tpBay,
+  setTime(t) {
+    dayTime = ((Number(t) % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
+    computeVis();
+    return dayTime;
+  },
+  setWeather(t) {
+    if (!WEATHER_TYPES.includes(t)) return false;
+    weather.type = t;
+    weather.timer = 1e9; // hold the chosen weather for inspection
+    if (t === 'thunder') weather.flashT = 0.15;
+    updateWeatherAudio();
+    return true;
+  },
+  setTorch,
+  get isNight() {
+    return isNight();
   },
 };

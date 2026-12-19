@@ -54,6 +54,8 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     gh: INV.height,
     reloads: {},
     aimTime: null,
+    bowDraw: null,
+    bowDrawing: false,
     stride: 0,
     bob: 0, // walk bob offset in px (js/19-hair.js)
     hair: hair || null, // placeholder hairstyle id; null = default for gender and slot
@@ -209,6 +211,8 @@ function readyHand(m, slot) {
   }
   if (m.hand !== slot) {
     m.aimTime = null;
+    m.bowDraw = null;
+    m.bowDrawing = false;
     m.blocking = false;
     m.parryT = 0;
     keys.mouse2 = false;

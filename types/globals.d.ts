@@ -116,6 +116,7 @@ declare var WT_PREFABS_DEFAULT: Record<string, WTPrefab>;
 
 interface Window {
   __game: any;
+  WT_DEV: any;
 }
 interface Performance {
   /** Chrome only */

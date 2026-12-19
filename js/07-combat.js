@@ -32,16 +32,59 @@ function musketFacing(m) {
 }
 // Half-angle: a 40 degree cone settles to 10 degrees over 1.2 seconds.
 const musketSpread = m => ((20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) / 180;
+// Mount & Blade bow draw curve: tightens to sweet spot (0.55s–1.8s), then arm fatigue/sway degrades accuracy.
+const BOW_DRAW = {
+  fullDraw: 0.55,
+  sweetEnd: 1.8,
+  maxOverhold: 4.0,
+  baseSpreadDeg: 16,
+  sweetSpreadDeg: 1.8,
+  maxSpreadDeg: 18,
+  maxSwayDeg: 8,
+};
+function bowDrawMetrics(t) {
+  const dt = Math.max(0, t || 0);
+  let spreadDeg,
+    power,
+    swayRad = 0,
+    phase = 'drawing',
+    over = 0;
+  if (dt <= BOW_DRAW.fullDraw) {
+    const frac = dt / BOW_DRAW.fullDraw;
+    spreadDeg = BOW_DRAW.baseSpreadDeg - (BOW_DRAW.baseSpreadDeg - BOW_DRAW.sweetSpreadDeg) * frac;
+    power = 0.55 + 0.45 * frac;
+    phase = 'drawing';
+  } else if (dt <= BOW_DRAW.sweetEnd) {
+    spreadDeg = BOW_DRAW.sweetSpreadDeg;
+    power = 1.0;
+    phase = 'sweet';
+  } else {
+    over = clamp((dt - BOW_DRAW.sweetEnd) / (BOW_DRAW.maxOverhold - BOW_DRAW.sweetEnd), 0, 1);
+    spreadDeg = BOW_DRAW.sweetSpreadDeg + (BOW_DRAW.maxSpreadDeg - BOW_DRAW.sweetSpreadDeg) * over;
+    power = 1.0 - 0.12 * over;
+    swayRad = ((Math.sin(dt * 17) * 0.65 + Math.cos(dt * 29) * 0.35) * over * BOW_DRAW.maxSwayDeg * Math.PI) / 180;
+    phase = 'overhold';
+  }
+  return {
+    t: dt,
+    spreadDeg,
+    spreadRad: (spreadDeg * Math.PI) / 180,
+    swayRad,
+    power,
+    phase,
+    over,
+  };
+}
 function updateWeapons(m, dt) {
-  const musket = weapon(m).shape === 'musket';
+  const shape = weapon(m).shape;
+  const musket = shape === 'musket';
+  const bow = shape === 'bow';
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     m.reloads[id] -= dt;
     if (m.reloads[id] < 1e-8) delete m.reloads[id];
   }
-  if (m.aimTime === null) return;
-  if (
-    !musket ||
+  const blocked =
     m.ai ||
     m.stunT > 0 ||
     buildOn ||
@@ -53,10 +96,19 @@ function updateWeapons(m, dt) {
     rtsRad ||
     healRad ||
     aiming ||
-    burst
-  )
-    m.aimTime = null;
-  else m.aimTime += dt;
+    burst;
+  if (m.aimTime !== null) {
+    if (!musket || blocked) m.aimTime = null;
+    else m.aimTime += dt;
+  }
+  if (m.bowDrawing) {
+    if (!bow || blocked) {
+      m.bowDrawing = false;
+      m.bowDraw = null;
+    } else {
+      m.bowDraw = (m.bowDraw || 0) + dt;
+    }
+  }
 }
 // Dual Wield: attacks are 35% quicker and deal 25% less damage while toggled on.
 const DUAL_WIELD_SPEED = 0.35;
@@ -89,10 +141,17 @@ function startSwing(m, dir) {
     m.reloads[wid] = w.reload / attackSpeedOf(m);
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
-    const angle =
-      w.shape === 'musket' && !m.ai ? worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m)) : m.face;
     const bow = w.shape === 'bow';
     const musket = w.shape === 'musket';
+    const bowMetrics = bow && !m.ai && m.bowDraw !== null ? bowDrawMetrics(m.bowDraw) : null;
+    let angle = m.face;
+    if (musket && !m.ai) {
+      angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m));
+    } else if (bowMetrics) {
+      angle = worldBearing(screenBearing(m.face) + bowMetrics.swayRad + (rnd() * 2 - 1) * bowMetrics.spreadRad);
+      m.bowDrawing = false;
+      m.bowDraw = null;
+    }
     sfx(bow ? 'arrow_shot' : musket ? 'musket_shot' : 'ballista', m);
     if (musket && WT_SND.muffle) WT_SND.muffle(); // brief global muffling right after the shot's crack
     if (musket) {
@@ -143,11 +202,11 @@ function startSwing(m, dir) {
       px: m.x,
       py: m.y,
       kind: bow ? 'arrow' : 'bullet',
-      vx: Math.cos(angle) * w.projectileSpeed,
-      vy: Math.sin(angle) * w.projectileSpeed,
+      vx: Math.cos(angle) * w.projectileSpeed * (bowMetrics ? 0.75 + 0.25 * bowMetrics.power : 1),
+      vy: Math.sin(angle) * w.projectileSpeed * (bowMetrics ? 0.75 + 0.25 * bowMetrics.power : 1),
       r: 0.15,
       life: w.range / w.projectileSpeed,
-      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m),
+      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
       // Projectile collision counts extra targets beyond the first hit.
       pierce: w.maxTargets - 1,
       hits: new Set(),

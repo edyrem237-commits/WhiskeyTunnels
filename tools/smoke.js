@@ -303,8 +303,36 @@ const sim = (page, n) =>
   });
   check(s.problems.length === 0, 'data check has no errors ' + JSON.stringify(s.problems.slice(0, 3)));
   check(s.party >= 1, 'party is placed (' + s.party + ')');
-  check(s.enemies.length === 8, 'dev-test stage has one of each enemy: ' + s.enemies.join(', '));
-  check(s.props === 3, 'dev-test stage has a chest, a crate and a barrel (' + s.props + ')');
+  // The original dev-test area (top-left 36x22) keeps one of each enemy and its chest, crate and barrel;
+  // the gym bays to the right add their own targets and props.
+  const orig = await page.evaluate(() => {
+    const g = window.__game;
+    const inOrig = o => o.x < 36 && o.y < 22;
+    return {
+      enemies: g.ents
+        .filter(inOrig)
+        .map(e => e.type)
+        .sort(),
+      props: g.props
+        .filter(inOrig)
+        .map(p => p.type)
+        .sort(),
+      bays: window.WT_DEV.bays.map(b => b.id),
+      bayForts: g.forts.length,
+    };
+  });
+  check(
+    orig.enemies.length === 8 && new Set(orig.enemies).size === 8,
+    'dev-test stage has one of each enemy: ' + orig.enemies.join(', ')
+  );
+  check(
+    orig.props.join(',') === 'barrel,chest,crate',
+    'dev-test stage has a chest, a crate and a barrel (' + orig.props.join(',') + ')'
+  );
+  check(
+    orig.bays.join(',') === 'combat,night,biomes,elevation,building' && orig.bayForts === 20,
+    'dev-test gym has five bays and the building bay forts ' + JSON.stringify(orig)
+  );
   check(s.wave === 0 && s.wphase === 'build', 'starts in the build phase before wave 1');
 
   // tree chopping by weapon (data: chopHits, chopOneHitChance, chopRadius), on a copy of the map that is put back
@@ -392,7 +420,7 @@ const sim = (page, n) =>
   await page.keyboard.press('F3');
   await sim(page, 30);
   s = await page.evaluate(() => window.__game.perf);
-  check(s.fps > 0 && s.zombies === 1 && s.enemies === 7, 'perf overlay reports numbers ' + JSON.stringify(s));
+  check(s.fps > 0 && s.zombies === 2 && s.enemies === 12, 'perf overlay reports numbers ' + JSON.stringify(s));
   await page.screenshot({ path: path.join(shots, '1-devtest.png') });
 
   // build a wall, cast spells and the cleric heal through the hooks
@@ -2407,7 +2435,7 @@ const sim = (page, n) =>
     const pal1 = g.addFort('palisade', 'wood', c.x - 2.0, c.y - 2.0, 0, true);
     const pal2 = g.addFort('palisade', 'iron', c.x + 0.6, c.y - 2.0, 0, true); // endpoint gap = 0.6 <= 1.1!
     const gateIron = g.addFort('gate', 'iron', c.x + 3.2, c.y - 2.0, 0, true); // endpoint gap = 0.6 <= 1.1!
-    const wallWood = g.addFort('wall', 'wood', c.x - 2.0, c.y + 2.0, 0, true);
+    g.addFort('wall', 'wood', c.x - 2.0, c.y + 2.0, 0, true);
     const doorIron = g.addFort('door', 'iron', c.x - 0.1, c.y + 2.0, 0, true); // connects to wall!
     // Also place one active blueprint mid-progress (2.5/5.0s) for screenshot 4
     const bpShow = g.addFort('palisade', 'wood', c.x + 2.0, c.y + 2.0, 0, false);
