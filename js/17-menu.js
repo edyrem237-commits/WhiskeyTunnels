@@ -115,7 +115,7 @@ function controlsTable() {
     t.append(tr);
   }
   document.getElementById('partyHelp').textContent =
-    'Slot 1 is you; the rest are AI. ' + K('switchChar') + ' switches who you control.';
+    'Subclass sets your starting sword form. ' + K('switchChar') + ' switches who you control.';
 }
 const setEl = document.getElementById('settings');
 let setFromMenu = false;
@@ -250,40 +250,82 @@ function buildMenu() {
   const sl = document.getElementById('slots');
   sl.innerHTML = '';
   for (let i = 0; i < partySize; i++) {
-    const d = document.createElement('div');
-    d.className = 'slot';
-    const t = document.createElement('b');
-    t.textContent = i === 0 ? 'You' : 'AI ' + i;
-    const s = document.createElement('select');
-    for (const id of CLASS_IDS) {
-      const o = document.createElement('option');
-      o.value = id;
-      o.textContent = CL[id].name;
-      s.append(o);
-    }
-    const kitText = id =>
-      CL[id].blurb +
-      ' Starts with: ' +
-      String(CL[id].items)
-        .split(',')
-        .map(p => {
-          const mm = p.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i);
-          return mm && IT[mm[1]] ? (mm[2] ? mm[2] + ' ' : '') + IT[mm[1]].name.toLowerCase() : p.trim();
-        })
-        .join(', ') +
-      '. Sword form: ' +
-      (FM[CL[id].form] || FM.attack).name +
-      '.';
-    s.value = slotClasses[i];
-    const sm = document.createElement('small');
-    sm.textContent = kitText(slotClasses[i]);
-    s.onchange = () => {
-      slotClasses[i] = s.value;
-      sm.textContent = kitText(s.value);
-    };
-    d.append(t, s, sm);
-    sl.append(d);
+    sl.append(partyCard(partySlots[i], i));
   }
+}
+function partyCard(slot, index) {
+  const card = document.createElement('div');
+  card.className = 'slot';
+  card.innerHTML = `
+    <div class="portrait"><canvas width="100" height="100"></canvas><b></b></div>
+    <label>Class<select name="class"></select></label>
+    <label>Subclass<select name="subclass"></select></label>
+    <label>Gender<select name="gender"></select></label>
+    <small></small>
+    <details><summary>Inventory</summary><ul></ul></details>`;
+  card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
+  const [role, form, gender] = card.querySelectorAll('select');
+  for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
+  for (const id of Object.keys(FM)) form.add(new Option(FM[id].name, id));
+  for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
+  role.value = slot.cid;
+  gender.value = slot.gender;
+  function refresh() {
+    const c = CL[slot.cid];
+    form.value = slot.subclass;
+    card.querySelector('small').textContent = c.blurb;
+    drawPortrait(card.querySelector('canvas'), c.color);
+    const list = card.querySelector('ul');
+    list.replaceChildren();
+    let count = 0;
+    for (const [id, n] of parseList(c.items)) {
+      const item = document.createElement('li');
+      item.textContent = IT[id].name + (n > 1 ? ' × ' + n : '');
+      list.append(item);
+      count += n;
+    }
+    card.querySelector('summary').textContent = 'Inventory (' + count + ')';
+  }
+  role.onchange = () => {
+    slot.cid = role.value;
+    slot.subclass = CL[slot.cid].form || 'attack';
+    refresh();
+  };
+  form.onchange = () => {
+    slot.subclass = form.value;
+  };
+  gender.onchange = () => {
+    slot.gender = gender.value;
+  };
+  refresh();
+  return card;
+}
+// Match the two isometric blocks used by drawEnt without touching the game camera.
+function drawPortrait(canvas, color) {
+  const pen = canvas.getContext('2d');
+  pen.clearRect(0, 0, 100, 100);
+  function block(y, width, height, tint) {
+    const rise = width / 2;
+    for (const side of [-1, 1]) {
+      pen.fillStyle = shade(tint, side < 0 ? 0.6 : 0.8);
+      pen.beginPath();
+      pen.moveTo(50, y + rise);
+      pen.lineTo(50 + side * width, y);
+      pen.lineTo(50 + side * width, y + height);
+      pen.lineTo(50, y + height + rise);
+      pen.fill();
+    }
+    pen.fillStyle = shade(tint, 1.15);
+    pen.beginPath();
+    pen.moveTo(50 - width, y);
+    pen.lineTo(50, y - rise);
+    pen.lineTo(50 + width, y);
+    pen.lineTo(50, y + rise);
+    pen.fill();
+  }
+  block(79, 36, 3, '#494236');
+  block(40, 24, 39, color);
+  block(23, 15, 17, '#e9e4d4');
 }
 function showMenu() {
   state = 'menu';

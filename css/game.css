@@ -124,7 +124,8 @@ canvas {
   justify-content: center;
 }
 .menu-party .slots {
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  container-type: inline-size;
+  grid-template-columns: repeat(auto-fill, minmax(min(305px, 100%), 1fr));
 }
 #partyHelp {
   margin-bottom: 12px;
@@ -244,18 +245,79 @@ a.btn:active {
   gap: 8px;
 }
 .slot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 10px;
+  align-content: start;
+  padding: 12px;
   border: 2px solid #3a3631;
-  padding: 8px;
   background: #0a0908;
 }
-.slot b {
+.slot:nth-child(2):last-child {
+  grid-column: 1/-1;
+}
+.slot:first-child {
+  grid-column: 1/-1;
+  border-color: #f3c76a;
+  background: linear-gradient(110deg, #2b2215, #100e0b);
+  padding: 16px;
+}
+.portrait {
+  grid-row: span 3;
+  align-self: start;
+  text-align: center;
+  color: #f3c76a;
+  background: #191714;
+  border: 1px solid #514939;
+  text-transform: uppercase;
+}
+.portrait canvas {
+  width: 74px;
+  height: auto;
+  cursor: default;
+  background: radial-gradient(#403a30, #12110f);
+}
+.slot:first-child .portrait {
+  border-color: #f3c76a;
+  font-size: 18px;
+}
+.slot:first-child canvas {
+  width: clamp(86px, 12vw, 138px);
+}
+.slot label {
+  font-size: 12px;
+  color: #c1b6a3;
+}
+.slot select {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+}
+.slot small,
+.slot details {
+  grid-column: 1/-1;
+  color: #c1b6a3;
+}
+.slot summary {
+  cursor: pointer;
   color: #f3c76a;
 }
-.slot small {
-  display: block;
-  color: #8c8578;
-  margin-top: 4px;
-  min-height: 3em;
+.slot ul {
+  margin: 6px 0;
+  padding-left: 22px;
+}
+@container (min-width: 430px) {
+  .slot:first-child {
+    grid-template-columns: auto 1fr 1fr;
+  }
+  .slot:first-child .portrait {
+    grid-row: span 4;
+  }
+  .slot:first-child label:first-of-type,
+  .slot:first-child small,
+  .slot:first-child details {
+    grid-column: 2/-1;
+  }
 }
 select {
   font: inherit;
@@ -301,4 +363,16 @@ input[type='range'] {
   gap: 10px;
   margin-top: 14px;
   flex-wrap: wrap;
+}
+@container (max-width: 295px) {
+  .slot .portrait {
+    grid-row: auto;
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .slot label {
+    grid-column: 1/-1;
+  }
 }
