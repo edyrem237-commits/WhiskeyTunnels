@@ -132,6 +132,7 @@ A small fixed map (`devtest` in `data/maps.json`, editable in the editor's Maps 
 | Alt (hold or toggle, set in settings) + wheel | Turn with the scroll wheel instead (up = clockwise, weighted)                                                                |
 | Left click                                    | Click to shoot a ranged weapon. Hold and release for melee.                                                                  |
 | Right click                                   | Hold to block with melee weapons. With the musket, hold to aim at half speed and narrow the spread to 10 degrees.            |
+| J                                             | Musket: fix the bayonet (1.0 s), press again to remove it (1.0 s). With it fixed, left click thrusts, shooting is off        |
 | Shift (hold)                                  | Sprint: faster (`sprint.speedMultiplier`), drains `sprint.staminaPerSecond` and pauses regen; not while blocking or swinging |
 | 1 / 2                                         | Select the primary / secondary weapon outside build mode                                                                     |
 | 3 / 4                                         | Ready a torch / healing. Hold 4 for the heal radial                                                                          |
@@ -155,6 +156,14 @@ Class rules:
 - Each member selects a school separately from their subclass. The base class supplies the default kit and school. alternateItems supplies the alternate subclass kit. The musket reloads only while held. Selecting another item pauses the remaining reload time.
 - Classes without magic can't use the magic keys.
 - The skill tree holds only common stat increases until the designer adds more.
+
+## Party select layout and musket bayonet
+
+- **Party select is two columns.** `#slots` uses `repeat(2, minmax(0, 1fr))` and the setup panel (`.menu-party`) is up to 1180 px wide. Cards in a row share a height, the YOU card keeps its gold border without spanning the row, and an odd last card keeps one column's width. At a window width of 980 px or less the grid drops to one column. The earlier rules that made the first card (and the second card when there were exactly two) span the full row are gone.
+- **Musket poses** (`musketPose` in `js/13-anim.js`): a musket is carried at low ready (angled down and across the body) while `aimBlend` is 0. Holding RMB raises it to a level shouldered aim as `aimBlend` goes to 1 (`updateWeapons` in `js/07-combat.js`). LMB still hip-fires without RMB at the wide 20 degree half-spread. Aiming narrows it to 5 degrees over 1.2 s, and the cursor shows a wide box for hip fire or a tight cross while aiming.
+- **Bayonet** (`BAYONET` tuning and `toggleBayonet`, `bayonetThrust`, `updateBayonet` in `js/07-combat.js`). State on each member: `bayonetFixed`, `bayonetAction` (`null`, `fixing` or `removing`) and `bayonetTimer`. Fixing and removing each take 1.0 s, and the blade slides onto or off the muzzle while the musket tilts up. Default key **J** (`KB.bayonet`, rebindable in Esc; saved settings get J or the next free key). While the bayonet is fixed, or being fixed or removed, shooting and RMB aiming are off. While it is fixed, LMB does a bayonet thrust (0.45 s animation, 0.6x musket damage, +0.6 reach, 8 stamina). Reloading still runs with the bayonet fixed, except that musket reload progress pauses while `bayonetMeleeT` is above 0. The HUD badge above the hotbar shows the bayonet state, and a progress bar appears above anyone fixing or removing one.
+- **Musketeer AI** (`musketeerAI` in `js/11-update.js`): an enemy within 3.0 tiles counts as close, and stays close until every enemy is beyond 4.5 tiles. If the musket is loaded and ranged is allowed, the AI fires once, then fixes the bayonet. If it is not loaded, the AI fixes the bayonet right away. Once the bayonet is fixed it closes in and thrusts. When nothing is close it removes the bayonet and goes back to ranged spacing. If the F1 RTS melee flag is off, the AI never switches to the bayonet.
+- **Tests:** matrix suite 10 (`Musketeer aim x bayonet x AI`) and a smoke check that party select renders two side-by-side columns.
 
 ## Editor workflow and integrating the designer's files
 

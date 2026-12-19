@@ -54,7 +54,14 @@ function controlsTable() {
       'Left click',
       'Click to shoot a ranged weapon. For melee, hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
     ],
-    ['Hold right click', 'Aim the musket at half speed. Left click to fire. Keep the musket in hand to reload.'],
+    [
+      'Hold right click',
+      'Aim the musket at half speed: it rises from low ready to the shoulder and the spread narrows. Left click fires (hip fire without right click). Keep the musket in hand to reload.',
+    ],
+    [
+      K('bayonet'),
+      'Musket: fix the bayonet (1s), press again to remove it (1s). With the bayonet fixed, left click thrusts, shooting is off, and reloading continues except during a thrust',
+    ],
     [
       K('mainWeapon') + ' / ' + K('secondaryWeapon') + ' / ' + K('torch'),
       'Primary weapon / secondary weapon / torch. Drag weapons into either slot in your pack.',

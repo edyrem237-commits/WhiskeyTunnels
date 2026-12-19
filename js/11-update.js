@@ -319,6 +319,8 @@ function updateMemberMove(m, dt) {
     const d = dist(foe, m),
       a = Math.atan2(foe.y - m.y, foe.x - m.x);
     if (!m.atk) m.face = a;
+    // Musketeer AI: close enemies -> shoot if loaded, then fix the bayonet and thrust; remove it when clear
+    if (w.shape === 'musket' && musketeerAI(m, foe, d, a, sp, dt, allow, band)) return;
     // Ranged weapon attack if allowed
     if (w.range && allow.ranged && los(m.x, m.y, foe.x, foe.y)) {
       const keepMin = Math.max(2.5, band.min);
@@ -340,6 +342,12 @@ function updateMemberMove(m, dt) {
     }
     return;
   }
+  // Musketeer AI with no enemy in sight: take the bayonet off and forget the close-range state
+  if (weapon(m).shape === 'musket' && !foe) {
+    m.bayonetClose = false;
+    m.bayonetShotDone = false;
+    if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
+  }
   // Out-of-combat class formation: Barbarian/frontline up front, Cleric 2nd rank, Mage/ranged in back
   const mates = party.filter(p => p !== ctrl && p.hp > 0);
   const slotIdx = Math.max(0, mates.indexOf(m));
@@ -359,6 +367,61 @@ function updateMemberMove(m, dt) {
       moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     } else stepFlow(m, nextP, sp * dt);
   }
+}
+// Musketeer companion AI. Returns true when it handled this frame.
+// Close enemy (<= BAYONET.closeIn): shoot first if a loaded shot is ready, then fix the bayonet (1s) and thrust.
+// Unloaded / reloading: fix the bayonet right away. No enemy within BAYONET.closeOut: remove the bayonet and shoot again.
+function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
+  // Hysteresis so the AI does not flip between bayonet and musket every frame
+  let nearest = d;
+  for (const e of ents) if (e.hp > 0 && e.team !== 'party') nearest = Math.min(nearest, dist(e, m));
+  if (m.bayonetClose) {
+    if (nearest > BAYONET.closeOut) m.bayonetClose = false;
+  } else if (nearest <= BAYONET.closeIn) m.bayonetClose = true;
+  const wid = weaponId(m);
+  const loaded = !(m.reloads[wid] > 0);
+  const sees = los(m.x, m.y, foe.x, foe.y);
+  if (m.bayonetClose && allow.melee) {
+    if (!m.bayonetFixed && !m.bayonetAction) {
+      if (loaded && allow.ranged && sees && !m.bayonetShotDone) {
+        // Loaded: fire the shot first, then switch to the bayonet
+        if (m.sta >= weapon(m).staminaCost) {
+          startSwing(m, 'thrust');
+          m.bayonetShotDone = true;
+        }
+        return true;
+      }
+      startBayonetFix(m);
+    }
+    if (m.bayonetAction === 'removing') {
+      // Enemy closed in again while taking the bayonet off: finish removal, then re-fix next frames
+      return true;
+    }
+    if (m.bayonetFixed && !m.bayonetAction) {
+      const reach = (weapon(m).reach || 1.65) + BAYONET.reachBonus;
+      if (d > reach * 0.85 + foe.r * 0.5) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+      else if (!m.atk) startSwing(m, 'thrust');
+    } else if (d > BAYONET.closeIn * 0.8) {
+      // Keep contact while fixing
+      moveBody(m, Math.cos(a) * sp * 0.6 * dt, Math.sin(a) * sp * 0.6 * dt);
+    }
+    return true;
+  }
+  // Not close (or melee not allowed): take the bayonet off so the musket can fire again
+  m.bayonetShotDone = false;
+  if (!allow.melee && m.bayonetClose) m.bayonetClose = false;
+  if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
+  if (m.bayonetFixed || m.bayonetAction) {
+    // While the bayonet is on / coming off, keep ranged spacing but do not shoot
+    if (allow.ranged) {
+      const keepMin = Math.max(2.5, band.min);
+      if (d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+      else if (d > Math.min(weapon(m).range * 0.9, band.max + 2))
+        moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+    }
+    return true;
+  }
+  return false;
 }
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.

@@ -302,6 +302,17 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     drawBox3D(rig, -0.17 * L, 0.5 * L, -0.042, 0.042, -0.065, 0.04, '#5b4128');
     drawBox3D(rig, 0.08 * L, 0.24 * L, -0.05, 0.05, -0.03, 0.05, '#5e5850');
     drawBox3D(rig, 0.18 * L, L, -0.032, 0.032, 0.015, 0.075, look.col);
+    const seat = o.team === 'party' ? bayonetSeat(o) : 0;
+    if (seat > 0.001) {
+      // Placeholder steel bayonet under the barrel, sliding forward onto the muzzle as it is fixed
+      const slide = (1 - seat) * 0.55;
+      const b0 = 0.8 * L - slide,
+        b1 = L - slide;
+      drawBox3D(rig, b0, b0 + 0.1, -0.04, 0.04, -0.075, 0.02, '#5e5850'); // socket collar
+      drawBox3D(rig, b1 - 0.02, b1 + 0.06, -0.03, 0.03, -0.07, -0.02, '#5e5850');
+      drawBox3D(rig, b1 + 0.06, b1 + 0.42, -0.022, 0.022, -0.058, -0.032, '#cfd6de');
+      drawTip3D(rig, b1 + 0.42, b1 + 0.56, 0.022, 0.013, '#e3e8ee');
+    }
     ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;
@@ -360,6 +371,42 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   ctx.lineWidth = 1;
   ctx.globalAlpha = 1;
 }
+// Musket carry poses (placeholder kinematics):
+//  - low ready: barrel angled down and slightly across the body, held at chest height
+//  - aimed (aimBlend -> 1): shouldered, level, pointed along the facing
+//  - fixing / removing the bayonet: muzzle tilted up and forward while the blade slides on / off
+//  - bayonet thrust: lunges forward along the facing during the melee animation
+function musketPose(o) {
+  const party = o.team === 'party';
+  const aim = party ? clamp(o.aimBlend || 0, 0, 1) : 0;
+  let a = 0.42 * (1 - aim);
+  let z = -15 * (1 - aim);
+  let handZ = MUSKET_Z - 6 * (1 - aim);
+  let ext = 1;
+  if (party && o.bayonetAction) {
+    const p = bayonetProgress(o);
+    // tilt peaks mid-animation
+    const tilt = Math.sin(Math.PI * (o.bayonetAction === 'fixing' ? p : 1 - p));
+    a = 0.42 * (1 - tilt) - 0.12 * tilt;
+    z = -15 + 33 * tilt;
+    handZ = MUSKET_Z - 6 + 8 * tilt;
+  } else if (party && o.bayonetFixed) {
+    // Bayonet fixed: carried level and forward, ready to thrust
+    a = 0.1;
+    z = -3;
+    handZ = MUSKET_Z - 2;
+  }
+  if (party && o.bayonetMeleeT > 0) {
+    const dur = o.bayonetMeleeDur || 0.45;
+    const t = clamp(1 - o.bayonetMeleeT / dur, 0, 1);
+    const lunge = t < 0.25 ? t / 0.25 : t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45);
+    ext = 1 + 0.9 * lunge;
+    a = 0;
+    z = 0;
+    handZ = MUSKET_Z;
+  }
+  return { a, z, ext, handZ };
+}
 // depth: a point further up the screen than the body's centre (smaller x + y) is behind it
 const behind = (o, ang, len) => Math.cos(ang) * len + Math.sin(ang) * len < -0.05;
 function drawWeapon(o, h, pass) {
@@ -367,7 +414,8 @@ function drawWeapon(o, h, pass) {
   const an = o.team === 'party' ? o.atk : o.anim,
     handZ = h * 0.55;
   if (look?.shape === 'musket') {
-    if ((pass === 'back') === behind(o, o.face, 1)) drawBlade(o, look, { a: 0, z: 0, ext: 1 }, o.face, MUSKET_Z, 1);
+    const mp = musketPose(o);
+    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mp.handZ, 1);
   } else if (look) {
     const pose0 = !an ? (o.blocking ? blockPose() : restPose(o)) : poseAt(an, an.t),
       face0 = an ? an.face : o.face;

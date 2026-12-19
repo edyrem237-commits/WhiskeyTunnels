@@ -185,6 +185,13 @@ addEventListener('keydown', e => {
     held.rot ^= 1;
     return;
   }
+  if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !rtsRad && !book && ctrl) {
+    if (holdingMusket(ctrl)) {
+      if (!toggleBayonet(ctrl) && ctrl.bayonetAction)
+        say(ctrl, ctrl.bayonetAction === 'fixing' ? 'Fixing bayonet...' : 'Removing bayonet...', '#8c8578', 0.5);
+    }
+    return;
+  }
   if (k === KB.build) {
     buildOn = !buildOn;
     closeInv();
@@ -406,7 +413,9 @@ cv.addEventListener('mousedown', e => {
   if (weapon(ctrl).shape === 'musket' && !burst && !aiming) {
     ctrl.face = musketFacing(ctrl);
     if (e.button === 2) {
-      ctrl.aimTime = 0;
+      e.preventDefault();
+      // No aiming with the bayonet fixed or while fixing / removing it
+      ctrl.aimTime = ctrl.bayonetFixed || ctrl.bayonetAction ? null : 0;
       return;
     }
   }

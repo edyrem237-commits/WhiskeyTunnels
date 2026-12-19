@@ -914,6 +914,7 @@ function render() {
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   hud();
+  drawBayonetHud();
   drawDevBar();
   drawGatePointer();
   drawBook();
