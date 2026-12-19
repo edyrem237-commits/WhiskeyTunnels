@@ -202,8 +202,17 @@ function buildFromMap(m) {
 }
 // dungeon floor N comes from map floorN; deeper floors reuse the deepest map
 function floorMap(d) {
-  let best = null;
-  for (let k = 1; k <= d; k++) if (MAPS['floor' + k]) best = MAPS['floor' + k];
+  // Godmode can jump straight to any floor. Scan authored maps, not every intervening depth.
+  let best = null,
+    highest = 0;
+  for (const key of Object.keys(MAPS)) {
+    if (!/^floor[1-9]\d*$/.test(key)) continue;
+    const n = Number(key.slice(5));
+    if (n <= d && n > highest) {
+      best = MAPS[key];
+      highest = n;
+    }
+  }
   return (
     best ||
     Object.keys(MAPS)

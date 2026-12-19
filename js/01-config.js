@@ -47,7 +47,7 @@ const KB_DEFAULT = {
   facingMode: 'alt',
   block: ' ',
   sprint: 'shift',
-  skills: 'k',
+  skills: 'l',
   mainWeapon: '1',
   swapWeapon: '3',
   healing: '2',
@@ -104,12 +104,14 @@ try {
   const o = JSON.parse(localStorage.getItem('wt-settings-v1') || 'null');
   if (o) {
     SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) });
+    // Migrate the old default once, preserving custom controls and an occupied L.
+    if (!o.skillKeyMigrated && SET.keys.skills === 'k' && !Object.values(SET.keys).includes('l')) SET.keys.skills = 'l';
   }
 } catch (e) {}
 const KB = SET.keys;
 const saveSettings = () => {
   try {
-    localStorage.setItem('wt-settings-v1', JSON.stringify(SET));
+    localStorage.setItem('wt-settings-v1', JSON.stringify({ ...SET, skillKeyMigrated: true }));
   } catch (e) {}
 };
 const keyName = k =>

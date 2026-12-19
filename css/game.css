@@ -391,3 +391,52 @@ input[type='range'] {
     grid-column: 1/-1;
   }
 }
+#godPanel {
+  position: fixed;
+  z-index: 4;
+  top: 36px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+  width: 290px;
+  padding: 10px;
+  border: 2px solid #f3c76a;
+  background: #141311f5;
+  max-height: calc(100vh - 55px);
+  overflow: auto;
+}
+#godPanel summary {
+  cursor: pointer;
+  color: #f3c76a;
+  font-weight: bold;
+}
+#godPanel p {
+  font-size: 12px;
+}
+#godPanel input,
+#godPanel textarea {
+  background: #090807;
+  color: #e9e4d4;
+  font: inherit;
+  width: 100%;
+  border: 1px solid #635b51;
+  padding: 6px;
+}
+#godPanel button {
+  padding: 5px 10px;
+  min-height: 30px;
+  justify-content: center;
+}
+#godPanel button:disabled {
+  opacity: 0.35;
+}
+.godStep {
+  display: grid;
+  grid-template-columns: 1fr 36px 76px 36px;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+#godPanel textarea {
+  resize: vertical;
+  margin-bottom: 6px;
+}

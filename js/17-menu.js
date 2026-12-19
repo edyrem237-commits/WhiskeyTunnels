@@ -394,6 +394,10 @@ function drawPortrait(canvas, color) {
   block(23, 15, 17, '#e9e4d4');
 }
 function showMenu() {
+  if (godmode) {
+    godmode = false;
+    document.getElementById('godPanel').hidden = true;
+  }
   state = 'menu';
   buildMenu();
   menuScreen('home');

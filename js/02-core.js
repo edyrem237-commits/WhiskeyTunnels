@@ -54,6 +54,7 @@ let MW,
   time,
   best = 0;
 // mode: 'dungeon', 'waves', or 'devtest' (the dev-test stage: a fixed waves-style map, see data/maps.json)
+let godmode = false;
 let mode = 'dungeon',
   res = { wood: 0, iron: 0, seeds: 0 },
   forts = [],

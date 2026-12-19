@@ -460,6 +460,71 @@ const sim = (page, n) =>
   check(/No problems found/.test(report), 'editor Check finds no problems: ' + report.slice(0, 120));
   await ed.screenshot({ path: path.join(shots, '4-editor.png') });
 
+  // Author two class-specific boards, then test cross-tab notes and a real JSON download.
+  await ed.click('[data-tab="skills"]');
+  await ed.selectOption('#draftClass', 'ranger');
+  const board = ed.locator('#draftCanvas');
+  await board.click({ position: { x: 100, y: 110 } });
+  await ed.fill('#draftName', 'Scout');
+  await ed.fill('#draftEntry', 'Spot hidden paths');
+  await board.click({ position: { x: 260, y: 220 } });
+  await ed.fill('#draftName', 'Tracker');
+  await ed.fill('#draftLevel', '3');
+  await board.locator('button').first().click();
+  await ed.click('#draftConnect');
+  await board.locator('button').last().click();
+  check((await ed.locator('#draftLines line').count()) === 1, 'tree dots can be connected');
+  await ed.selectOption('#draftBoard', 'skills');
+  await board.click({ position: { x: 140, y: 140 } });
+  await ed.fill('#draftEntry', 'Active tracking skill');
+  await ed.selectOption('#draftClass', 'knight');
+  check((await board.locator('button').count()) === 0, 'drafts are isolated by class');
+  await ed.selectOption('#draftClass', 'ranger');
+  const [god] = await Promise.all([ed.context().waitForEvent('page'), ed.click('#draftRun')]);
+  watch(god, 'godmode');
+  await god.waitForSelector('#godClass:not(:empty)');
+  await god.click('#levelNext');
+  await god.fill('#levelNote', 'Level two');
+  await god.click('#floorNext');
+  await god.fill('#floorNote', 'First floor');
+  await god.click('#floorNext');
+  await god.click('#floorBack');
+  await god.click('#levelBack');
+  await god.click('#levelNext');
+  check(
+    (await god.inputValue('#levelNote')) === 'Level two' && (await god.inputValue('#floorNote')) === 'First floor',
+    'level and floor notes survive navigation'
+  );
+  await god.keyboard.press('l');
+  check(
+    await god.evaluate(() => {
+      const hp = ctrl.hp;
+      damage(ctrl, 9999, ctrl);
+      return (
+        skillsOpen &&
+        godmode &&
+        ctrl.cid === 'ranger' &&
+        ctrl.level === 2 &&
+        ctrl.points === 1 &&
+        depth === 1 &&
+        ctrl.hp === hp
+      );
+    }),
+    'L opens skills on an invulnerable Ranger at the selected level and floor'
+  );
+  const [file] = await Promise.all([ed.waitForEvent('download'), ed.click('#draftExport')]);
+  const draft = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes.ranger;
+  check(
+    draft.tree.nodes[1].level === 3 &&
+      draft.tree.links[0].from === 1 &&
+      draft.tree.links[0].to === 2 &&
+      draft.skills.nodes[0].entry === 'Active tracking skill' &&
+      draft.notes.levels[2] === 'Level two' &&
+      draft.notes.floors[1] === 'First floor',
+    'skill export includes nodes, links, class skills and Godmode notes'
+  );
+  await god.close();
+
   await browser.close();
   server.close();
   const unique = [...new Set(failures)];

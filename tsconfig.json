@@ -17,6 +17,7 @@
     "types/globals.d.ts",
     "js/boot.js",
     "js/data.js",
+    "js/skill-drafts.js",
     "js/sound.js",
     "js/sound-worker.js",
     "js/models.js",
@@ -36,6 +37,7 @@
     "js/14-hud.js",
     "js/15-perf.js",
     "js/16-audio.js",
-    "js/17-menu.js"
+    "js/17-menu.js",
+    "js/18-godmode.js"
   ]
 }

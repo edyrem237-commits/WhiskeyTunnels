@@ -134,6 +134,7 @@ function meleeHit(att, def, dmg, dir) {
   damage(def, dmg, att, { kb: 3 });
 }
 function damage(t, dmg, src, o = {}) {
+  if (godmode && t.team === 'party') return;
   if (t.hp <= 0) return;
   if (t.team === 'party') dmg *= 1 - armor(t);
   dmg = Math.round(dmg);
@@ -184,6 +185,7 @@ const SKILL_NAME = {
   staminaRegen: 'Stamina regen',
 };
 function gainXp(n) {
+  if (godmode) return; // Manual level selection stays fixed while testing.
   for (const m of party) {
     if (m.level >= LV.maxLevel) continue;
     m.xp += n;
