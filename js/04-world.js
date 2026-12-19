@@ -24,6 +24,9 @@ function newMap(w, h, fill) {
   wetTiles = new Map();
   waterfalls = [];
   puddles = [];
+  dungeonStairs = new Map();
+  dungeonDecor = [];
+  dungeonRooms = [];
 }
 const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? 1 : map[y * MW + x]);
 const biomeAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH || !biome ? 0 : biome[y * MW + x]);
@@ -158,21 +161,328 @@ function buildSurface() {
   }
 }
 
-function buildDungeon() {
-  const fm = floorMap(depth);
+function addDungeonPillar(tx, ty) {
+  if (tx <= 0 || ty <= 0 || tx >= MW - 1 || ty >= MH - 1) return;
+  const idx = ty * MW + tx;
+  if (map[idx] !== 3) return;
+  const z0 = elevAt(tx, ty);
+  const bx = { x0: tx + 0.22, y0: ty + 0.22, x1: tx + 0.78, y1: ty + 0.78, z0, z1: z0 + 2.4 };
+  if (!prefabSolidCells[idx]) prefabSolidCells[idx] = [];
+  prefabSolidCells[idx].push(bx);
+  dungeonDecor.push({ kind: 'pillar', x: tx, y: ty, z: z0, h: 2.4 });
+}
+
+function addDungeonArchway(tx, ty, orient) {
+  if (tx <= 0 || ty <= 0 || tx >= MW - 1 || ty >= MH - 1) return;
+  const z0 = elevAt(tx, ty);
+  dungeonDecor.push({ kind: 'archway', x: tx, y: ty, z: z0, orient: orient || 'H' });
+}
+
+function addDungeonBalcony(x0, y0, x1, y1, z) {
+  const bz = Math.round(z * 2) / 2;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (x <= 0 || y <= 0 || x >= MW - 1 || y >= MH - 1) continue;
+      if (map[y * MW + x] !== 3) continue;
+      decks.set(y * MW + x, {
+        x,
+        y,
+        z: bz,
+        thick: 0.24,
+        color: '#787268',
+        mat: 'stone',
+      });
+    }
+  }
+}
+
+function isDungeonWalkable(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
+  const t = map[ty * MW + tx];
+  return t === 3 || t === 5;
+}
+
+// Relax elevation across all walkable dungeon tiles so every adjacent walkable pair has |Δz| <= 0.5,
+// then mark step transitions as real walkable stone staircases (with treads & balustrades).
+function smoothDungeonElevAndStairs() {
+  for (let pass = 0; pass < 48; pass++) {
+    let changed = false;
+    for (let y = 1; y < MH - 1; y++) {
+      for (let x = 1; x < MW - 1; x++) {
+        if (!isDungeonWalkable(x, y)) continue;
+        const i = y * MW + x;
+        const z = elev[i];
+        const nbs = [
+          [x + 1, y],
+          [x - 1, y],
+          [x, y + 1],
+          [x, y - 1],
+        ];
+        for (const [nx, ny] of nbs) {
+          if (!isDungeonWalkable(nx, ny)) continue;
+          const ni = ny * MW + nx;
+          const diff = elev[ni] - z;
+          if (diff > 0.51) {
+            elev[ni] = Math.round((z + 0.5) * 2) / 2;
+            changed = true;
+          }
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  // Keep walls raised to at least the highest adjacent floor tile so masonry sits flush
+  for (let y = 0; y < MH; y++) {
+    for (let x = 0; x < MW; x++) {
+      const i = y * MW + x;
+      if (map[i] !== 1) continue;
+      let maxZ = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (isDungeonWalkable(x + dx, y + dy)) {
+            const nz = elev[(y + dy) * MW + (x + dx)];
+            if (nz > maxZ) maxZ = nz;
+          }
+        }
+      }
+      elev[i] = maxZ;
+    }
+  }
+  // Register real walkable stone staircases wherever walkable tiles step up/down by 0.5
+  dungeonStairs = new Map();
+  for (let y = 1; y < MH - 1; y++) {
+    for (let x = 1; x < MW - 1; x++) {
+      if (!isDungeonWalkable(x, y) || map[y * MW + x] === 5) continue;
+      const z = elev[y * MW + x];
+      /** @type {[string, number, number][]} */
+      const dirs = [
+        ['E', x + 1, y],
+        ['W', x - 1, y],
+        ['S', x, y + 1],
+        ['N', x, y - 1],
+      ];
+      let lowDir = null;
+      for (const [d, nx, ny] of dirs) {
+        if (isDungeonWalkable(nx, ny) && Math.abs(elev[ny * MW + nx] - (z - 0.5)) < 0.05) {
+          lowDir = d;
+          break;
+        }
+      }
+      if (lowDir) {
+        const horiz = lowDir === 'E' || lowDir === 'W';
+        const hasSideWall = horiz
+          ? !isDungeonWalkable(x, y - 1) || !isDungeonWalkable(x, y + 1)
+          : !isDungeonWalkable(x - 1, y) || !isDungeonWalkable(x + 1, y);
+        dungeonStairs.set(y * MW + x, {
+          x,
+          y,
+          zLow: Math.max(0, z - 0.5),
+          zHigh: z,
+          dir: lowDir,
+          balustrade: hasSideWall,
+        });
+      }
+    }
+  }
+}
+
+// Detect rectangular open rooms in an authored dungeon map so we can apply noise verticality + formal architecture
+function detectDungeonRooms() {
+  const visited = new Uint8Array(MW * MH);
+  const rooms = [];
+  for (let y = 1; y < MH - 1; y++) {
+    for (let x = 1; x < MW - 1; x++) {
+      const i = y * MW + x;
+      if (visited[i] || !isDungeonWalkable(x, y)) continue;
+      // Check if (x, y) is inside a >= 3x3 open patch (room, not a 1-2 tile corridor)
+      let open3 = true;
+      for (let dy = 0; dy < 3 && open3; dy++)
+        for (let dx = 0; dx < 3 && open3; dx++) if (!isDungeonWalkable(x + dx, y + dy)) open3 = false;
+      if (!open3) continue;
+      // Flood-fill room tiles (tiles with >= 5 walkable 8-neighbors)
+      const q = [[x, y]];
+      visited[i] = 1;
+      let x0 = x,
+        y0 = y,
+        x1 = x,
+        y1 = y;
+      while (q.length) {
+        const [cx, cy] = q.pop();
+        if (cx < x0) x0 = cx;
+        if (cx > x1) x1 = cx;
+        if (cy < y0) y0 = cy;
+        if (cy > y1) y1 = cy;
+        for (const [nx, ny] of [
+          [cx + 1, cy],
+          [cx - 1, cy],
+          [cx, cy + 1],
+          [cx, cy - 1],
+        ]) {
+          if (nx <= 0 || ny <= 0 || nx >= MW - 1 || ny >= MH - 1) continue;
+          if (nx - x0 > 9 || ny - y0 > 9 || x1 - nx > 9 || y1 - ny > 9) continue;
+          const ni = ny * MW + nx;
+          if (visited[ni] || !isDungeonWalkable(nx, ny)) continue;
+          let nb = 0;
+          for (let oy = -1; oy <= 1; oy++)
+            for (let ox = -1; ox <= 1; ox++) if (isDungeonWalkable(nx + ox, ny + oy)) nb++;
+          if (nb >= 6) {
+            visited[ni] = 1;
+            q.push([nx, ny]);
+          }
+        }
+      }
+      const w = x1 - x0 + 1,
+        h = y1 - y0 + 1;
+      if (w >= 4 && h >= 4) {
+        rooms.push({ x: x0, y: y0, w, h, cx: x0 + (w >> 1), cy: y0 + (h >> 1), z: 0, style: 'hall' });
+      }
+    }
+  }
+  return rooms;
+}
+
+// Apply seeded noise-driven multi-tier height (0.0 -> 2.5), walkable stairs, and formal architecture to a dungeon floor
+function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
+  const s = (seed || depth * 7919 + 1337) | 0;
+  // 1. Continuous seeded noise elevation across all walkable tiles (0.0 -> 2.5 in 0.5 steps)
+  let minN = 1e9,
+    maxN = -1e9;
+  const rawN = new Float32Array(MW * MH);
+  for (let y = 1; y < MH - 1; y++) {
+    for (let x = 1; x < MW - 1; x++) {
+      if (!isDungeonWalkable(x, y)) continue;
+      const n = fbm2D(x * 0.09, y * 0.09, s + 17, 3) * 0.45 + ((x + y) / Math.max(1, MW + MH)) * 0.55;
+      rawN[y * MW + x] = n;
+      if (n < minN) minN = n;
+      if (n > maxN) maxN = n;
+    }
+  }
+  const span = Math.max(0.05, maxN - minN);
+  const tiers = [0, 0.5, 1.0, 1.5, 2.0, 2.5];
+  for (let y = 1; y < MH - 1; y++) {
+    for (let x = 1; x < MW - 1; x++) {
+      if (!isDungeonWalkable(x, y)) continue;
+      const norm = clamp((rawN[y * MW + x] - minN) / span, 0, 0.999);
+      const ti = Math.min(tiers.length - 1, Math.floor(norm * tiers.length));
+      elev[y * MW + x] = tiers[ti];
+    }
+  }
+
+  // 2. Flatten each formal room to its dominant tier and give it architectural character
+  const sx = spawnPos ? Math.floor(spawnPos[0]) : -99;
+  const sy = spawnPos ? Math.floor(spawnPos[1]) : -99;
+  const isBlockedSpot = (tx, ty) => {
+    if (Math.hypot(tx - sx, ty - sy) < 2.2) return true;
+    if (map[ty * MW + tx] === 5) return true;
+    if (propAt(tx, ty)) return true;
+    return false;
+  };
+
+  dungeonRooms = [];
+  const styles = ['grand_chamber', 'pillared_hall', 'colonnade', 'alcove_wing'];
+  rooms.forEach((r, idx) => {
+    const rNorm = clamp((rawN[r.cy * MW + r.cx] - minN) / span, 0, 0.999);
+    const rz = tiers[Math.min(tiers.length - 1, Math.floor(rNorm * tiers.length))];
+    const style = r.w >= 7 && r.h >= 7 ? 'grand_chamber' : styles[(idx + 1) % styles.length];
+    r.z = rz;
+    r.style = style;
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        if (isDungeonWalkable(x, y)) elev[y * MW + x] = rz;
+      }
+    }
+    // Grand chamber: raised central dais (+0.5) or sunken pit (-0.5)
+    if (style === 'grand_chamber' && r.w >= 7 && r.h >= 7) {
+      const dz = rz >= 2.0 ? -0.5 : 0.5;
+      for (let y = r.y + 2; y < r.y + r.h - 2; y++) {
+        for (let x = r.x + 2; x < r.x + r.w - 2; x++) {
+          if (isDungeonWalkable(x, y) && map[y * MW + x] !== 5) elev[y * MW + x] = Math.max(0, rz + dz);
+        }
+      }
+    }
+    // Alcove wing: carve formal recessed side alcoves into surrounding solid walls
+    if (style === 'alcove_wing' || idx % 3 === 2) {
+      const ax = r.cx;
+      const ay = r.y - 1;
+      if (ay > 1 && map[ay * MW + ax] === 1 && map[(ay - 1) * MW + ax] === 1) {
+        map[ay * MW + ax] = 3;
+        elev[ay * MW + ax] = rz;
+        if (!propAt(ax, ay) && rnd() < 0.7) addProp(rnd() < 0.45 ? 'chest' : 'barrel', ax, ay);
+      }
+    }
+    dungeonRooms.push(r);
+  });
+
+  // 3. Relax elevation so every walkable transition is <= 0.5 and build real staircases
+  smoothDungeonElevAndStairs();
+
+  // 4. Place formal stone pillars, overhanging balconies, and framed doorway archways
+  for (const r of dungeonRooms) {
+    if (r.style === 'grand_chamber' && r.w >= 7 && r.h >= 7) {
+      const corners = [
+        [r.x + 1, r.y + 1],
+        [r.x + r.w - 2, r.y + 1],
+        [r.x + 1, r.y + r.h - 2],
+        [r.x + r.w - 2, r.y + r.h - 2],
+      ];
+      for (const [px, py] of corners) if (!isBlockedSpot(px, py)) addDungeonPillar(px, py);
+      // Overhanging stone gallery/balcony along top edge of grand chamber (walkable under & over with partial translucency!)
+      addDungeonBalcony(r.x + 1, r.y, r.x + r.w - 2, r.y + 1, r.z + 1.5);
+    } else if ((r.style === 'pillared_hall' || r.style === 'colonnade') && r.w >= 5 && r.h >= 5) {
+      for (let x = r.x + 1; x <= r.x + r.w - 2; x += 3) {
+        if (!isBlockedSpot(x, r.y + 1)) addDungeonPillar(x, r.y + 1);
+        if (r.h >= 6 && !isBlockedSpot(x, r.y + r.h - 2)) addDungeonPillar(x, r.y + r.h - 2);
+      }
+    }
+    // Framed stone doorways where corridors meet this room's perimeter
+    for (let x = r.x + 1; x < r.x + r.w - 1; x++) {
+      if (isDungeonWalkable(x, r.y - 1) && !isDungeonWalkable(x - 1, r.y - 1) && !isDungeonWalkable(x + 1, r.y - 1))
+        addDungeonArchway(x, r.y - 1, 'H');
+      if (
+        isDungeonWalkable(x, r.y + r.h) &&
+        !isDungeonWalkable(x - 1, r.y + r.h) &&
+        !isDungeonWalkable(x + 1, r.y + r.h)
+      )
+        addDungeonArchway(x, r.y + r.h, 'H');
+    }
+    for (let y = r.y + 1; y < r.y + r.h - 1; y++) {
+      if (isDungeonWalkable(r.x - 1, y) && !isDungeonWalkable(r.x - 1, y - 1) && !isDungeonWalkable(r.x - 1, y + 1))
+        addDungeonArchway(r.x - 1, y, 'V');
+      if (
+        isDungeonWalkable(r.x + r.w, y) &&
+        !isDungeonWalkable(r.x + r.w, y - 1) &&
+        !isDungeonWalkable(r.x + r.w, y + 1)
+      )
+        addDungeonArchway(r.x + r.w, y, 'V');
+    }
+  }
+
+  // Sync entity heights to final elevation
+  for (const m of party || []) m.z = elevAt(Math.floor(m.x), Math.floor(m.y));
+  for (const e of ents || []) e.z = elevAt(Math.floor(e.x), Math.floor(e.y));
+}
+
+function buildDungeon(customSeed) {
+  const fm = customSeed == null ? floorMap(depth) : null;
   if (fm) {
     buildFromMap(fm);
+    if (!Array.isArray(fm.elev)) {
+      const rooms = detectDungeonRooms();
+      const sp = ctrl ? [ctrl.x, ctrl.y] : [MW >> 1, MH >> 1];
+      applyDungeonVerticalityAndArchitecture(rooms, (depth || 1) * 7919 + 421, sp);
+    }
     return;
   }
-  newMap(52, 52, 1);
+  const seed = customSeed != null ? customSeed | 0 : ((depth || 1) * 7919 + Math.floor(rnd() * 99991)) | 0;
+  newMap(56, 56, 1);
   const rooms = [];
-  for (let tries = 0; tries < 300 && rooms.length < 12; tries++) {
-    const w = ri(5, 10),
-      h = ri(5, 9),
-      x = ri(1, MW - w - 2),
-      y = ri(1, MH - h - 2);
+  for (let tries = 0; tries < 360 && rooms.length < 13; tries++) {
+    const w = ri(6, 11),
+      h = ri(6, 10),
+      x = ri(2, MW - w - 3),
+      y = ri(2, MH - h - 3);
     if (rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
-    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
+    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), z: 0, style: 'hall' });
   }
   for (const r of rooms)
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) map[y * MW + x] = 3;
@@ -188,12 +498,12 @@ function buildDungeon() {
   }
   const r0 = rooms[0],
     rl = rooms[rooms.length - 1];
+  // Hatch (tile 5) strictly for actual cell/floor separation
   map[rl.cy * MW + rl.cx] = 5;
   const kinds = Object.keys(PR);
   for (const r of rooms) {
     let n = Math.floor(LT.propsPerRoom) + (rnd() < LT.propsPerRoom % 1 ? 1 : 0);
     for (let k = 0; k < n; k++) {
-      // along a wall, never on a corridor mouth
       for (let t = 0; t < 12; t++) {
         const side = ri(0, 3),
           x = side < 2 ? ri(r.x + 1, r.x + r.w - 2) : side === 2 ? r.x : r.x + r.w - 1,
@@ -221,6 +531,7 @@ function buildDungeon() {
       spawnEnemy(pickEnemy(), ri(r.x + 1, r.x + r.w - 2) + 0.5, ri(r.y + 1, r.y + r.h - 2) + 0.5);
     }
   }
+  applyDungeonVerticalityAndArchitecture(rooms, seed, [r0.cx, r0.cy]);
 }
 
 function pickEnemy() {

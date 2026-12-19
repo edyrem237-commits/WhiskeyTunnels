@@ -274,8 +274,7 @@ function hud() {
         ')   ' +
         K('interact') +
         ' interact   ' +
-        K('block') +
-        ' block   ' +
+        (weapon(ctrl).shape === 'bow' ? 'RMB draw  LMB fire   ' : K('block') + ' block   ') +
         K('inventory') +
         ' pack   ' +
         K('bandage') +
@@ -296,7 +295,7 @@ function hud() {
       16,
       VH - 18
     );
-    if (weaponId(ctrl) !== 'musket') {
+    if (weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
       // direction indicator at cursor
       ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a';
       ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);

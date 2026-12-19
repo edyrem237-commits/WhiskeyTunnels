@@ -740,6 +740,7 @@ function update(dt) {
   mouse.y = w.y;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   updateWeatherAndTime(dt);
+  updateBook(dt);
   tickBuildEffort(ctrl, dt);
   tickSimpleHeal(ctrl, dt);
   tickFatigueSapping(ctrl, dt);

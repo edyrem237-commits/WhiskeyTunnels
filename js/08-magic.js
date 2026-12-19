@@ -394,28 +394,51 @@ function castLight(m, x, y, scale) {
       e.t = g.stun;
     }
 }
+function castCrossEight(m, x, y, scale) {
+  const g = GL.cross_eight || { damage: 24, radius: 2.8, stun: 0.9, undeadMultiplier: 1.5 };
+  const R = g.radius * (0.75 + 0.35 * scale);
+  fx.push({ kind: 'ring', x, y, r: R, t: 0.55, c: ELCOL.cross_eight });
+  fx.push({ kind: 'ring', x, y, r: R * 0.55, t: 0.42, c: '#f3c76a' });
+  fx.push({ kind: 'puff', x, y, t: 0.45, c: ELCOL.cross_eight });
+  for (const e of ents) {
+    if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r) {
+      damage(
+        e,
+        g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
+        { x, y },
+        { col: ELCOL.cross_eight, kb: 4.2 }
+      );
+      e.stunT = Math.max(e.stunT, g.stun);
+      e.st = 'stun';
+      e.t = g.stun;
+    }
+  }
+}
 function castGlyph(m, shape) {
-  if (!shape) return;
+  if (!shape) return false;
   if (!m.c.glyphs) {
     say(m, 'This class has no glyphs', '#8c8578');
-    return;
+    return false;
   }
-  const g = GL[shape.el];
+  const accPct = shape.accPct != null ? shape.accPct : Math.round((shape.accuracy ?? 1) * 100);
+  if (shape.fizzle) {
+    say(m, 'Glyph fizzled (' + accPct + '% ACC)', '#8c8578', 1.1);
+    if (m === ctrl) sfx('burst_miss');
+    return false;
+  }
+  const g = GL[shape.el] || GL.light;
   if (m.mana < g.mana || m.ink < g.ink) {
     say(m, 'Not enough mana or ink', '#8c8578');
     if (m === ctrl) sfx('no_mana');
-    return;
+    return false;
   }
   m.mana -= g.mana;
   m.ink -= g.ink;
-  sfx(shape.el === 'light' ? 'glyph_light' : 'glyph_dark', m);
-  say(
-    m,
-    (shape.el === 'light' ? 'Light' : 'Dark') + ' glyph ' + Math.round(shape.scale * 100) + '%',
-    ELCOL[shape.el],
-    1
-  );
+  sfx(shape.el === 'dark' ? 'glyph_dark' : 'glyph_light', m);
+  const label = shape.name || (shape.el === 'cross_eight' ? 'Crossed Eight' : shape.el === 'light' ? 'Light' : 'Dark');
+  say(m, label + ' ' + accPct + '% ACC', ELCOL[shape.el] || '#f3c76a', 1.1);
   if (shape.el === 'light') castLight(m, shape.cx, shape.cy, shape.scale);
+  else if (shape.el === 'cross_eight') castCrossEight(m, shape.cx, shape.cy, shape.scale);
   else {
     const a = Math.atan2(shape.ey - m.y, shape.ex - m.x);
     projs.push({
@@ -431,6 +454,7 @@ function castGlyph(m, shape) {
       src: m,
     });
   }
+  return true;
 }
 // ---------- spreadable forest fire & Water fire negation ----------
 const FIRE_CAP = 220;
@@ -583,30 +607,209 @@ function updateFireTiles(dt) {
     }
   }
 }
-// glyph recognition: closed shape = light, open stroke = dark. Size on the page sets strength.
-function classify(strokes, pageDiag) {
-  const raw = strokes.reduce((a, b) => (b.length > a.length ? b : a), []);
-  if (raw.length < 6) return null;
+// ---------- $P/$Q multi-stroke point-cloud glyph recognizer (< 1 ms, stroke-order & direction invariant) ----------
+const Q_N = 32;
+let qTemplatesCache = null;
+
+function qStrokeLen(pts) {
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) d += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return d;
+}
+function qResampleStroke(pts, n, sid) {
+  if (!pts.length || n <= 0) return [];
+  if (n === 1 || pts.length === 1) return [{ x: pts[0].x, y: pts[0].y, sid }];
+  const total = qStrokeLen(pts);
+  if (total < 1e-6) {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ x: pts[0].x, y: pts[0].y, sid });
+    return out;
+  }
+  const I = total / (n - 1);
+  let D = 0;
+  const out = [{ x: pts[0].x, y: pts[0].y, sid }];
+  const src = pts.map(p => ({ x: p.x, y: p.y }));
+  for (let i = 1; i < src.length; i++) {
+    const d = Math.hypot(src[i].x - src[i - 1].x, src[i].y - src[i - 1].y);
+    if (D + d >= I) {
+      const qx = src[i - 1].x + ((I - D) / d) * (src[i].x - src[i - 1].x);
+      const qy = src[i - 1].y + ((I - D) / d) * (src[i].y - src[i - 1].y);
+      const q = { x: qx, y: qy, sid };
+      out.push(q);
+      src.splice(i, 0, { x: qx, y: qy });
+      D = 0;
+    } else {
+      D += d;
+    }
+  }
+  while (out.length < n) out.push({ x: src[src.length - 1].x, y: src[src.length - 1].y, sid });
+  if (out.length > n) out.length = n;
+  return out;
+}
+function qNormalizeCloud(strokes, N = Q_N) {
+  const clean = [];
+  for (const st of strokes || []) {
+    if (!st || st.length < 2) continue;
+    clean.push(st.map(p => (Array.isArray(p) ? { x: p[0], y: p[1] } : { x: p.x, y: p.y })));
+  }
+  if (!clean.length) return null;
+  const lens = clean.map(qStrokeLen);
+  const sumLen = lens.reduce((a, b) => a + b, 0);
+  if (sumLen < 1e-4) return null;
+  // Allocate N points proportionally across strokes (each stroke gets >= 2 points)
+  const counts = lens.map(l => Math.max(2, Math.round((l / sumLen) * N)));
+  let diff = counts.reduce((a, b) => a + b, 0) - N;
+  while (diff > 0) {
+    let best = 0;
+    for (let i = 1; i < counts.length; i++) if (counts[i] > counts[best]) best = i;
+    if (counts[best] <= 2) break;
+    counts[best]--;
+    diff--;
+  }
+  while (diff < 0) {
+    let best = 0;
+    for (let i = 1; i < lens.length; i++) if (lens[i] > lens[best]) best = i;
+    counts[best]++;
+    diff++;
+  }
+  const pts = [];
+  for (let i = 0; i < clean.length; i++) {
+    for (const p of qResampleStroke(clean[i], counts[i], i)) pts.push(p);
+  }
+  let minx = 1e9,
+    miny = 1e9,
+    maxx = -1e9,
+    maxy = -1e9;
+  for (const p of pts) {
+    if (p.x < minx) minx = p.x;
+    if (p.x > maxx) maxx = p.x;
+    if (p.y < miny) miny = p.y;
+    if (p.y > maxy) maxy = p.y;
+  }
+  const scale = Math.max(maxx - minx, maxy - miny);
+  if (scale < 1e-4) return null;
+  let cx = 0,
+    cy = 0;
+  for (const p of pts) {
+    p.x = (p.x - minx) / scale;
+    p.y = (p.y - miny) / scale;
+    cx += p.x;
+    cy += p.y;
+  }
+  cx /= pts.length;
+  cy /= pts.length;
+  for (const p of pts) {
+    p.x -= cx;
+    p.y -= cy;
+  }
+  return pts;
+}
+function qCloudDistance(ptsA, ptsB, start) {
+  const n = ptsA.length;
+  const matched = new Uint8Array(n);
+  let sum = 0,
+    wSum = 0;
+  let i = start;
+  do {
+    let best = 1e9,
+      idx = -1;
+    for (let j = 0; j < n; j++) {
+      if (matched[j]) continue;
+      const d = Math.hypot(ptsA[i].x - ptsB[j].x, ptsA[i].y - ptsB[j].y);
+      if (d < best) {
+        best = d;
+        idx = j;
+      }
+    }
+    if (idx >= 0) matched[idx] = 1;
+    const w = 1 - ((i - start + n) % n) / n;
+    sum += w * best;
+    wSum += w;
+    i = (i + 1) % n;
+  } while (i !== start);
+  return sum / Math.max(1e-6, wSum);
+}
+function qGreedyCloudMatch(ptsA, ptsB) {
+  const n = ptsA.length;
+  const step = Math.max(1, Math.floor(Math.sqrt(n)));
+  let best = 1e9;
+  for (let i = 0; i < n; i += step) {
+    const d1 = qCloudDistance(ptsA, ptsB, i);
+    const d2 = qCloudDistance(ptsB, ptsA, i);
+    if (d1 < best) best = d1;
+    if (d2 < best) best = d2;
+  }
+  return best;
+}
+function getQTemplates() {
+  if (qTemplatesCache && qTemplatesCache.src === GL.templates) return qTemplatesCache.list;
+  const raw = Array.isArray(GL.templates) ? GL.templates : [];
+  const list = [];
+  for (const t of raw) {
+    const cloud = qNormalizeCloud(t.strokes, Q_N);
+    if (cloud) list.push({ el: t.el, name: t.name || t.el, strokeCount: t.strokes.length, cloud });
+  }
+  qTemplatesCache = { src: GL.templates, list };
+  return list;
+}
+function classifyGlyphQ(strokes, pageDiag) {
+  const valid = (strokes || []).filter(s => s && s.length >= 2);
+  if (!valid.length) return null;
   let minx = 1e9,
     miny = 1e9,
     maxx = -1e9,
     maxy = -1e9,
-    L = 0;
-  for (let i = 0; i < raw.length; i++) {
-    const p = raw[i];
-    minx = Math.min(minx, p.x);
-    maxx = Math.max(maxx, p.x);
-    miny = Math.min(miny, p.y);
-    maxy = Math.max(maxy, p.y);
-    if (i) L += Math.hypot(p.x - raw[i - 1].x, p.y - raw[i - 1].y);
+    ptCount = 0;
+  for (const s of valid) {
+    for (const p of s) {
+      const px = Array.isArray(p) ? p[0] : p.x;
+      const py = Array.isArray(p) ? p[1] : p.y;
+      if (px < minx) minx = px;
+      if (px > maxx) maxx = px;
+      if (py < miny) miny = py;
+      if (py > maxy) maxy = py;
+      ptCount++;
+    }
   }
+  if (ptCount < 4) return null;
   const diag = Math.hypot(maxx - minx, maxy - miny);
-  if (diag < 25) return null;
-  const s = raw[0],
-    e = raw[raw.length - 1],
-    gap = Math.hypot(e.x - s.x, e.y - s.y);
-  const closed = gap < diag * 0.3 && L > diag * 1.6;
-  return { el: closed ? 'light' : 'dark', scale: clamp(diag / (pageDiag * 0.5), 0.6, 1.6) };
+  if (diag < 22) return null;
+  const cloud = qNormalizeCloud(valid, Q_N);
+  if (!cloud) return null;
+  const templates = getQTemplates();
+  if (!templates.length) return null;
+  let bestT = null,
+    bestDist = 1e9;
+  for (const t of templates) {
+    let d = qGreedyCloudMatch(cloud, t.cloud);
+    // Light nudge so multi-stroke templates (e.g. Figure-8 + crossbar) don't collide with single-stroke circles
+    if (t.strokeCount >= 2 && valid.length === 1) d += 0.08;
+    if (d < bestDist) {
+      bestDist = d;
+      bestT = t;
+    }
+  }
+  let totalLen = 0;
+  for (const s of valid) totalLen += qStrokeLen(s.map(p => (Array.isArray(p) ? { x: p[0], y: p[1] } : p)));
+  const chaosPen = totalLen / Math.max(1, diag) > 6.5 ? 0.12 : 0;
+  const accuracy = clamp(1 - (bestDist + chaosPen) / 0.27, 0, 1);
+  const accPct = Math.round(accuracy * 100);
+  const minAcc = GL.minAccuracy != null ? GL.minAccuracy : 0.45;
+  const fizzle = accuracy < minAcc;
+  const sizeFactor = clamp(diag / Math.max(40, (pageDiag || 160) * 0.55), 0.75, 1.25);
+  const scale = clamp((0.55 + 0.95 * accuracy) * (0.85 + 0.15 * sizeFactor), 0.5, 1.6);
+  return {
+    el: bestT.el,
+    name: bestT.name,
+    accuracy,
+    accPct,
+    dist: bestDist,
+    scale,
+    fizzle,
+  };
+}
+function classify(strokes, pageDiag) {
+  return classifyGlyphQ(strokes, pageDiag);
 }
 function ensureAuxCursor() {
   if (!ctrl) return;
@@ -628,14 +831,14 @@ function aimShape(m, shape) {
   const ty = auxCursor.active ? auxCursor.y : front(m, 2.6).y;
   return Object.assign(shape, { cx: tx, cy: ty, ex: tx, ey: ty });
 }
-// ---------- spellbook (toggle with G, anchored bottom-right, casts at 2nd cursor) ----------
+// ---------- spellbook (toggle with G, anchored bottom-right, RMB turns page & casts at 2nd cursor) ----------
 let book = null;
 function bookLayout() {
-  const w = Math.min(368, VW - 24),
-    h = Math.min(244, VH - 90),
+  const w = Math.min(392, VW - 24),
+    h = Math.min(256, VH - 90),
     x = VW - w - 14,
     y = VH - h - 72;
-  return { x, y, w, h, px: x + Math.round(w * 0.48) + 8, py: y + 26, pw: Math.round(w * 0.52) - 18, ph: h - 54 };
+  return { x, y, w, h, px: x + Math.round(w * 0.48) + 8, py: y + 26, pw: Math.round(w * 0.52) - 18, ph: h - 56 };
 }
 function inBook(L, x, y) {
   return x >= L.x - 8 && x <= L.x + L.w + 8 && y >= L.y - 8 && y <= L.y + L.h + 8;
@@ -645,30 +848,51 @@ function openBook() {
     if (ctrl) say(ctrl, 'This class has no glyphs', '#8c8578');
     return;
   }
-  book = { strokes: [], cur: null };
+  book = { strokes: [], cur: null, flipT: 0, flipDur: 0.24, pageNum: 1, lastResult: null };
   ensureAuxCursor();
 }
 function closeBook(cast) {
   if (!book) return;
   const L = bookLayout(),
-    shape = cast ? classify(book.strokes, Math.hypot(L.pw, L.ph)) : null;
+    shape = cast ? classifyGlyphQ(book.strokes, Math.hypot(L.pw, L.ph)) : null;
   book = null;
   auxCursor.dragging = false;
   if (!isClericFatigueSapping(ctrl)) auxCursor.active = false;
   if (cast && shape) castGlyph(ctrl, aimShape(ctrl, shape));
 }
-function castBookStroke() {
-  if (!book || !ctrl) return false;
-  const L = bookLayout();
-  const shape = classify(book.strokes, Math.hypot(L.pw, L.ph));
-  book.strokes = [];
+function turnBookPage() {
+  if (!book || !ctrl) return null;
+  if (book.cur && book.cur.length > 1) book.strokes.push(book.cur);
   book.cur = null;
+  const L = bookLayout();
+  const shape = classifyGlyphQ(book.strokes, Math.hypot(L.pw, L.ph));
+  book.strokes = [];
+  book.flipT = book.flipDur || 0.24;
+  book.pageNum = (book.pageNum || 1) + 1;
+  if (typeof playPageTurnSfx === 'function') playPageTurnSfx();
   if (!shape) {
-    say(ctrl, 'No glyph drawn', '#8c8578');
-    return false;
+    say(ctrl, 'Blank page turned', '#8c8578', 0.8);
+    book.lastResult = { name: 'BLANK', accPct: 0, fizzle: true, el: 'light', t: 1.8 };
+    return null;
   }
-  castGlyph(ctrl, aimShape(ctrl, shape));
-  return true;
+  const aimed = aimShape(ctrl, shape);
+  const castOk = castGlyph(ctrl, aimed);
+  book.lastResult = {
+    name: shape.name || shape.el,
+    accPct: shape.accPct,
+    fizzle: shape.fizzle || !castOk,
+    el: shape.el,
+    t: 2.6,
+  };
+  return aimed;
+}
+function castBookStroke() {
+  return !!turnBookPage();
+}
+function updateBook(dt) {
+  if (!book) return;
+  if (book.flipT > 0) book.flipT = Math.max(0, book.flipT - dt);
+  if (book.lastResult && book.lastResult.t > 0) book.lastResult.t = Math.max(0, book.lastResult.t - dt);
 }
 function inPage(L, x, y) {
   return x >= L.px && x < L.px + L.pw && y >= L.py && y < L.py + L.ph;
@@ -694,31 +918,45 @@ function drawBook() {
   ctx.fillRect(mid - 2, L.y, 4, L.h);
   ctx.fillStyle = '#1a1408';
   ctx.textAlign = 'left';
-  ctx.font = 'bold 14px "Courier New",monospace';
-  ctx.fillText('SPELLBOOK [' + keyName(KB.glyph) + ']', L.x + 10, L.y + 22);
+  ctx.font = 'bold 13px "Courier New",monospace';
+  ctx.fillText('SPELLBOOK [' + keyName(KB.glyph) + '] P.' + (book.pageNum || 1), L.x + 8, L.y + 20);
   ctx.font = '11px "Courier New",monospace';
+  const c8 = GL.cross_eight || { mana: 12, ink: 20 };
   const lines = [
-    'LMB map: place/drag',
-    '2nd cast cursor.',
+    'LMB page: draw strokes',
+    'RMB: turn page & cast',
+    'LMB map: 2nd cursor',
     '',
-    'Draw on right page:',
-    'Closed = LIGHT',
-    'Open   = DARK',
-    'Release to cast at',
-    '2nd cursor.',
+    'GLYPHS ($Q):',
+    'O     = LIGHT',
+    'Z /   = DARK',
+    '8+BAR = CROSSED EIGHT',
     '',
     'MP ' + Math.floor(m.mana) + '  INK ' + Math.floor(m.ink),
-    'L:' + GL.light.mana + 'MP/' + GL.light.ink + 'I D:' + GL.dark.mana + 'MP/' + GL.dark.ink + 'I',
+    'L:' + GL.light.mana + ' D:' + GL.dark.mana + ' 8:' + c8.mana + ' MP',
   ];
-  lines.forEach((t, i) => ctx.fillText(t, L.x + 10, L.y + 42 + i * 16));
+  lines.forEach((t, i) => ctx.fillText(t, L.x + 8, L.y + 39 + i * 16));
+  if (book.lastResult && book.lastResult.t > 0) {
+    const lr = book.lastResult;
+    ctx.fillStyle = '#1a1408';
+    ctx.fillRect(L.x + 8, L.y + L.h - 24, mid - L.x - 18, 18);
+    ctx.fillStyle = lr.fizzle ? '#e14b4b' : '#7ee07e';
+    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.fillText(
+      (lr.fizzle ? 'FIZZLE ' : 'CAST ') + lr.name.toUpperCase().slice(0, 10) + ' ' + lr.accPct + '%',
+      L.x + 12,
+      L.y + L.h - 11
+    );
+  }
   ctx.strokeStyle = '#8c8578';
   ctx.setLineDash([4, 4]);
   ctx.strokeRect(L.px, L.py, L.pw, L.ph);
   ctx.setLineDash([]);
+  const allStrokes = book.strokes.concat(book.cur ? [book.cur] : []);
   ctx.strokeStyle = '#1a1408';
   ctx.lineWidth = 3;
   ctx.lineJoin = 'miter';
-  for (const st of book.strokes.concat(book.cur ? [book.cur] : [])) {
+  for (const st of allStrokes) {
     if (st.length < 2) continue;
     ctx.beginPath();
     ctx.moveTo(st[0].x, st[0].y);
@@ -726,10 +964,47 @@ function drawBook() {
     ctx.stroke();
   }
   ctx.lineWidth = 1;
-  const g = classify(book.strokes.concat(book.cur ? [book.cur] : []), Math.hypot(L.pw, L.ph));
-  ctx.fillStyle = g ? (g.el === 'light' ? '#7a5530' : '#7a2f2f') : '#8c8578';
+  // Flat-color rough-UI page-flip animation sweeping from right page across spine to left
+  if (book.flipT > 0) {
+    const prog = 1 - book.flipT / (book.flipDur || 0.24); // 0 -> 1
+    const rw = L.x + L.w - mid - 2;
+    const lw = mid - L.x - 2;
+    if (prog < 0.5) {
+      const w = Math.max(4, Math.round(rw * (1 - prog * 2)));
+      ctx.fillStyle = '#c8bfa4';
+      ctx.fillRect(mid + 2, L.y + 2, w, L.h - 4);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mid + 2, L.y + 2, w, L.h - 4);
+    } else {
+      const w = Math.max(4, Math.round(lw * ((prog - 0.5) * 2)));
+      ctx.fillStyle = '#dfd8c2';
+      ctx.fillRect(mid - 2 - w, L.y + 2, w, L.h - 4);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mid - 2 - w, L.y + 2, w, L.h - 4);
+    }
+    ctx.lineWidth = 1;
+  }
+  const g = classifyGlyphQ(allStrokes, Math.hypot(L.pw, L.ph));
+  ctx.fillStyle = '#1a1408';
+  ctx.fillRect(L.px, L.y + L.h - 24, L.pw, 18);
+  ctx.strokeStyle = '#000';
+  ctx.strokeRect(L.px, L.y + L.h - 24, L.pw, 18);
   ctx.font = 'bold 11px "Courier New",monospace';
-  ctx.fillText(g ? g.el.toUpperCase() + ' ' + Math.round(g.scale * 100) + '%' : 'DRAW GLYPH HERE', L.px, L.y + L.h - 8);
+  if (g) {
+    ctx.fillStyle = g.fizzle
+      ? '#e14b4b'
+      : g.el === 'cross_eight'
+        ? '#7fe3ff'
+        : g.el === 'light'
+          ? '#f3c76a'
+          : '#ff8a3d';
+    ctx.fillText(g.name.toUpperCase() + '  ' + g.accPct + '% ACC', L.px + 6, L.y + L.h - 11);
+  } else {
+    ctx.fillStyle = '#c8bfa4';
+    ctx.fillText(allStrokes.length ? 'RMB: TURN PAGE & CAST' : 'DRAW GLYPH (MULTI-STROKE)', L.px + 6, L.y + L.h - 11);
+  }
 }
 function startBurst() {
   const m = ctrl,

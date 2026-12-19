@@ -801,6 +801,291 @@ async function suiteBuilding() {
   return out;
 }
 
+async function suiteBowOverhaul() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const D = window.WT_DEFAULTS;
+  // 1. Halved bow stamina costs
+  const expectedBowSta = {
+    shortbow: 5,
+    ranger_recurve_bow: 5,
+    ranger_longbow: 5.5,
+    ranger_warbow: 5.5,
+    ranger_mythril_bow: 6,
+  };
+  const actualBowSta = {};
+  let allHalved = true;
+  for (const [id, exp] of Object.entries(expectedBowSta)) {
+    const got = D.items[id] && D.items[id].staminaCost;
+    actualBowSta[id] = got;
+    if (got !== exp) allHalved = false;
+  }
+  ok('bow stamina costs are halved across all bow tiers', allHalved, actualBowSta);
+
+  // 2. Accuracy curve: sweet spot tighter than early draw, over-hold widens & sways
+  const early = g.bowDrawMetrics(0.1);
+  const sweet = g.bowDrawMetrics(1.0);
+  const over = g.bowDrawMetrics(3.2);
+  ok(
+    'bow draw tightens into sweet spot and degrades + sways on over-hold',
+    early.phase === 'drawing' &&
+      sweet.phase === 'sweet' &&
+      over.phase === 'overhold' &&
+      sweet.spreadDeg < early.spreadDeg &&
+      over.spreadDeg > sweet.spreadDeg * 3 &&
+      Math.abs(over.swayRad) > 0,
+    {
+      early: +early.spreadDeg.toFixed(2),
+      sweet: +sweet.spreadDeg.toFixed(2),
+      over: +over.spreadDeg.toFixed(2),
+      sway: +over.swayRad.toFixed(4),
+    }
+  );
+
+  // 3. Controls: LC without RC does not fire; RC draws; releasing RC cancels cleanly without firing or spending stamina; LC while RC held fires
+  const m = mx.control('knight');
+  window.WT_DEV.tpBay('combat');
+  mx.park(m);
+  m.eq.weapon = 'shortbow';
+  m.hand = 'weapon';
+  m.sta = maxSta(m);
+  m.reloads = {};
+  projs.length = 0;
+
+  const cvEl = document.querySelector('canvas');
+  const sta0 = m.sta;
+  // LC alone (no RC held) -> should NOT fire
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  ok('bow LC without holding RC does not fire or spend stamina', projs.length === 0 && m.sta === sta0, {
+    projs: projs.length,
+    sta: m.sta,
+  });
+
+  // RC mousedown -> starts drawing; step 0.8s -> reaches sweet spot
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  mx.steps(48, 1 / 60);
+  ok('holding RC draws bow into sweet spot', m.bowDrawing === true && m.bowDraw >= 0.7, {
+    bowDrawing: m.bowDrawing,
+    bowDraw: +(m.bowDraw || 0).toFixed(2),
+  });
+
+  // Release RC -> cancels cleanly without firing or spending stamina
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  ok(
+    'releasing RC cancels bow draw cleanly without firing or spending stamina',
+    !m.bowDrawing && m.bowDraw === null && projs.length === 0 && m.sta === sta0,
+    { bowDrawing: m.bowDrawing, bowDraw: m.bowDraw, projs: projs.length, sta: m.sta }
+  );
+
+  // Hold RC again, draw to sweet spot, then LC -> fires arrow and spends halved stamina (5)
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  mx.steps(45, 1 / 60);
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: 780, clientY: 400, bubbles: true }));
+  window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 780, clientY: 400, bubbles: true }));
+  ok(
+    'LC while holding RC fires arrow and spends halved stamina (5)',
+    projs.length === 1 && projs[0].kind === 'arrow' && Math.abs(sta0 - m.sta - 5) < 0.25 && !m.bowDrawing,
+    { projs: projs.length, staSpent: +(sta0 - m.sta).toFixed(2), bowDrawing: m.bowDrawing }
+  );
+  return out;
+}
+
+async function suiteVerticalDungeon() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+
+  // Check both authored floor 1 (enhanced) and procedural multi-tier dungeon
+  g.setMode('dungeon');
+  g.depth = 1;
+  g.buildDungeon();
+  const tiers1 = new Set();
+  let hatch1 = null;
+  let maxStepDiff1 = 0;
+  for (let y = 1; y < g.MH - 1; y++) {
+    for (let x = 1; x < g.MW - 1; x++) {
+      const t = g.map[y * g.MW + x];
+      if (t !== 3 && t !== 5) continue;
+      const z = g.elev[y * g.MW + x];
+      tiers1.add(z);
+      if (t === 5) hatch1 = [x, y, z];
+      for (const [nx, ny] of [
+        [x + 1, y],
+        [x, y + 1],
+      ]) {
+        const nt = g.map[ny * g.MW + nx];
+        if (nt === 3 || nt === 5) {
+          const d = Math.abs(g.elev[ny * g.MW + nx] - z);
+          if (d > maxStepDiff1) maxStepDiff1 = d;
+        }
+      }
+    }
+  }
+  ok('floor 1 dungeon has >= 4 noise-driven elevation tiers', tiers1.size >= 4, Array.from(tiers1).sort());
+  ok('all adjacent walkable dungeon tiles have |Δz| <= 0.5 (smoothly walkable)', maxStepDiff1 <= 0.51, maxStepDiff1);
+  ok('floor 1 has real walkable stone staircases (dungeonStairs)', g.dungeonStairs.size >= 4, g.dungeonStairs.size);
+  ok('cell-transition hatch (tile 5) is preserved on floor 1', !!hatch1, hatch1);
+
+  // Walking across a staircase changes elevation without triggering a floor/hatch transition
+  const st = Array.from(g.dungeonStairs.values())[0];
+  const m = g.ctrl;
+  const depthBefore = g.depth;
+  if (st) {
+    m.x = st.x + 0.5;
+    m.y = st.y + 0.5;
+    m.z = st.zLow;
+    m.vx = m.vy = m.vz = 0;
+    g.update(1 / 60);
+  }
+  ok(
+    'stepping onto a dungeon staircase elevates player without triggering hatch transition',
+    st && Math.abs(m.z - st.zHigh) <= 0.51 && g.depth === depthBefore,
+    { stair: st, z: m.z, depthBefore, depthAfter: g.depth }
+  );
+
+  // Procedural dungeon check: formal rooms, pillars, archways, balconies
+  g.buildDungeon(424242);
+  const tiersP = new Set();
+  for (let i = 0; i < g.map.length; i++) if (g.map[i] === 3 || g.map[i] === 5) tiersP.add(g.elev[i]);
+  const pillars = g.dungeonDecor.filter(d => d.kind === 'pillar').length;
+  const archways = g.dungeonDecor.filter(d => d.kind === 'archway').length;
+  const balconies = g.decks.size;
+  ok('procedural dungeon has >= 4 elevation tiers', tiersP.size >= 4, Array.from(tiersP).sort());
+  ok(
+    'formal architecture generated (rooms, pillars, archways, balconies)',
+    g.dungeonRooms.length >= 4 && pillars >= 4 && archways >= 1 && balconies >= 2,
+    { rooms: g.dungeonRooms.length, pillars, archways, balconies, stairs: g.dungeonStairs.size }
+  );
+  return out;
+}
+
+async function suiteQGlyphs() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+
+  // Control Dark Priest (has glyphs)
+  const dp = mx.control('mage');
+  window.WT_DEV.tpBay('combat');
+  mx.park(dp);
+  dp.mana = dp.c.mana;
+  dp.ink = dp.c.ink;
+
+  // Build synthetic page-space strokes for Light (circle), Dark (zigzag), Crossed Eight (Figure-8 + crossbar), and Scribble
+  g.openBook();
+  const L = g.bookLayout();
+  const toPage = (nx, ny) => ({ x: L.px + nx * L.pw, y: L.py + ny * L.ph });
+  const diag = Math.hypot(L.pw, L.ph);
+
+  const circle = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    circle.push(toPage(0.5 + 0.36 * Math.cos(a), 0.5 + 0.36 * Math.sin(a)));
+  }
+  const zigzag = [toPage(0.2, 0.14), toPage(0.8, 0.18), toPage(0.24, 0.84), toPage(0.82, 0.88)];
+  const fig8 = [];
+  for (let i = 0; i <= 32; i++) {
+    const t = (i / 32) * Math.PI * 2;
+    fig8.push(toPage(0.5 + 0.26 * Math.sin(2 * t), 0.5 - 0.38 * Math.cos(t)));
+  }
+  const bar = [toPage(0.14, 0.5), toPage(0.5, 0.5), toPage(0.86, 0.5)];
+  const barRev = bar.slice().reverse();
+
+  const rLight = g.classifyGlyphQ([circle], diag);
+  const rDark = g.classifyGlyphQ([zigzag], diag);
+  const rEightA = g.classifyGlyphQ([fig8, bar], diag);
+  const rEightB = g.classifyGlyphQ([barRev, fig8.slice().reverse()], diag);
+
+  ok('Light circle recognized >= 75% ACC', rLight && rLight.el === 'light' && rLight.accPct >= 75, rLight);
+  ok('Dark zig-zag recognized >= 75% ACC', rDark && rDark.el === 'dark' && rDark.accPct >= 75, rDark);
+  ok(
+    'Figure-8 + Horizontal Crossbar recognized >= 75% ACC (order A)',
+    rEightA && rEightA.el === 'cross_eight' && rEightA.accPct >= 75,
+    rEightA
+  );
+  ok(
+    'Figure-8 + Horizontal Crossbar stroke-order & direction invariant >= 75% ACC (order B)',
+    rEightB && rEightB.el === 'cross_eight' && rEightB.accPct >= 75,
+    rEightB
+  );
+
+  // Mangled scribble should fizzle
+  const scribble = [];
+  for (let i = 0; i < 36; i++) {
+    scribble.push(toPage(0.15 + ((i * 37) % 70) / 100, 0.15 + ((i * 53) % 70) / 100));
+  }
+  const rFizz = g.classifyGlyphQ([scribble], diag);
+  ok('mangled scribble fizzles below accuracy threshold', rFizz && rFizz.fizzle === true, rFizz);
+
+  // Multi-stroke persistence on LC mouseup + RMB page turn casts to auxCursor
+  const cvEl = document.querySelector('canvas');
+  const dummy = mx.dummy('grunt', dp.x + 2.5, dp.y);
+  const hp0 = dummy.hp;
+  g.setAuxCursor(dummy.x, dummy.y);
+
+  // Draw stroke 1 (fig8) via mouse events
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: fig8[0].x, clientY: fig8[0].y, bubbles: true }));
+  for (let i = 1; i < fig8.length; i++)
+    cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: fig8[i].x, clientY: fig8[i].y, bubbles: true }));
+  window.dispatchEvent(
+    new MouseEvent('mouseup', {
+      button: 0,
+      clientX: fig8[fig8.length - 1].x,
+      clientY: fig8[fig8.length - 1].y,
+      bubbles: true,
+    })
+  );
+  // Draw stroke 2 (bar) via mouse events
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: bar[0].x, clientY: bar[0].y, bubbles: true }));
+  for (let i = 1; i < bar.length; i++)
+    cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: bar[i].x, clientY: bar[i].y, bubbles: true }));
+  window.dispatchEvent(
+    new MouseEvent('mouseup', {
+      button: 0,
+      clientX: bar[bar.length - 1].x,
+      clientY: bar[bar.length - 1].y,
+      bubbles: true,
+    })
+  );
+
+  ok(
+    'multi-stroke drawing stays on page across LC mouse-ups',
+    g.book && g.book.strokes.length === 2 && dummy.hp === hp0,
+    { strokes: g.book && g.book.strokes.length, hpUnchanged: dummy.hp === hp0 }
+  );
+
+  const pageBefore = g.book.pageNum;
+  const inkBefore = dp.ink;
+  // RMB turns page & casts to 2nd cursor!
+  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: L.px + 20, clientY: L.py + 20, bubbles: true }));
+  ok(
+    'RMB turns page, clears strokes, triggers flip animation, and casts Crossed Eight at 2nd cursor',
+    g.book.pageNum === pageBefore + 1 &&
+      g.book.strokes.length === 0 &&
+      g.book.flipT > 0 &&
+      dp.ink < inkBefore &&
+      dummy.hp < hp0,
+    {
+      pageAfter: g.book.pageNum,
+      flipT: g.book.flipT,
+      inkSpent: inkBefore - dp.ink,
+      dmgDealt: +(hp0 - dummy.hp).toFixed(1),
+      lastResult: g.book.lastResult,
+    }
+  );
+  g.closeBook(false);
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -808,6 +1093,9 @@ const SUITES = [
   ['Elevation & bridge traversal', suiteElevation],
   ['Night darkness x torch x visibility', suiteNight],
   ['Building x material x effort x connect', suiteBuilding],
+  ['Bow M&B draw x over-hold x 0.5x sta', suiteBowOverhaul],
+  ['Vertical dungeon x stairs x arch', suiteVerticalDungeon],
+  ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
 ];
 
 (async () => {

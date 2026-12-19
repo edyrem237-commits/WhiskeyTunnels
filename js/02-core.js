@@ -26,6 +26,7 @@ const ELCOL = {
   clerical: '#7ee07e',
   light: '#fff6c0',
   dark: '#e14b4b',
+  cross_eight: '#7fe3ff',
 };
 
 // ---------- state ----------
@@ -71,6 +72,9 @@ let mode = 'dungeon',
   wetTiles = new Map(),
   waterfalls = [],
   puddles = [],
+  dungeonStairs = new Map(),
+  dungeonDecor = [],
+  dungeonRooms = [],
   nextE,
   nextP,
   hashHead,

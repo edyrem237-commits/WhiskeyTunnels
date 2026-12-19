@@ -242,7 +242,11 @@ function buildSettings() {
   filterSettings();
 }
 function openSettings(fromMenu) {
-  if (ctrl) ctrl.aimTime = null;
+  if (ctrl) {
+    ctrl.aimTime = null;
+    ctrl.bowDrawing = false;
+    ctrl.bowDraw = null;
+  }
   setFromMenu = !!fromMenu;
   settingsSearch.value = '';
   guideWasOpen = settingsGuide.open;
@@ -868,7 +872,22 @@ window.__game = {
   openBook,
   closeBook,
   castBookStroke,
+  turnBookPage,
+  classifyGlyphQ,
   bookLayout,
+  bowDrawMetrics,
+  BOW_DRAW,
+  buildDungeon,
+  enterFloor,
+  get dungeonStairs() {
+    return dungeonStairs;
+  },
+  get dungeonDecor() {
+    return dungeonDecor;
+  },
+  get dungeonRooms() {
+    return dungeonRooms;
+  },
   setAuxCursor,
   emitFireFx,
   emitWaterSplash,

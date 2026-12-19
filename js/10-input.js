@@ -302,7 +302,11 @@ addEventListener('keyup', e => {
   }
 });
 addEventListener('blur', () => {
-  if (ctrl) ctrl.aimTime = null;
+  if (ctrl) {
+    ctrl.aimTime = null;
+    ctrl.bowDrawing = false;
+    ctrl.bowDraw = null;
+  }
   for (const k in keys) keys[k] = false;
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
@@ -363,6 +367,11 @@ cv.addEventListener('mousedown', e => {
   }
   if (invOpen && invClick(e.button)) return;
   if (book) {
+    if (e.button === 2) {
+      e.preventDefault();
+      turnBookPage();
+      return;
+    }
     if (e.button === 0) {
       const L = bookLayout();
       if (inPage(L, mouse.sx, mouse.sy)) {
@@ -401,6 +410,15 @@ cv.addEventListener('mousedown', e => {
       return;
     }
   }
+  if (weapon(ctrl).shape === 'bow' && !burst && !aiming) {
+    ctrl.face = musketFacing(ctrl);
+    if (e.button === 2) {
+      ctrl.bowDrawing = true;
+      ctrl.bowDraw = 0;
+      sfx('draw_weapon', ctrl);
+      return;
+    }
+  }
   if (e.button === 0 && ctrl.hand === 'heal' && !burst) {
     mouse.l = true;
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
@@ -430,13 +448,22 @@ cv.addEventListener('mousedown', e => {
   if (e.button === 0) {
     mouse.l = true;
     if (burst) burstClick();
-    else startSwing(ctrl, mouse.dir);
+    else if (weapon(ctrl).shape === 'bow') {
+      if (ctrl.bowDrawing) {
+        ctrl.face = musketFacing(ctrl);
+        startSwing(ctrl, mouse.dir);
+      }
+    } else startSwing(ctrl, mouse.dir);
   }
 });
 addEventListener('mouseup', e => {
   if (e.button === 2) {
     keys.mouse2 = false;
-    if (ctrl) ctrl.aimTime = null;
+    if (ctrl) {
+      ctrl.aimTime = null;
+      ctrl.bowDrawing = false;
+      ctrl.bowDraw = null;
+    }
   }
   if (e.button === 0) {
     mouse.l = false;
@@ -446,10 +473,12 @@ addEventListener('mouseup', e => {
   if (e.button === 0 && book && book.cur) {
     if (book.cur.length > 1) book.strokes.push(book.cur);
     book.cur = null;
-    if (book.strokes.length) castBookStroke();
   }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => {
+  if (state === 'play' || book) e.preventDefault();
+});
 // Scroll wheel (in wheel rotation mode): each notch nudges a target angle a few degrees, up = clockwise.
 // Your facing then eases toward the target (the stabilizer), so turning feels weighted instead of snapping.
 addEventListener(

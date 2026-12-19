@@ -142,6 +142,36 @@ function playWeatherThunder(muffled) {
   gain.connect(ac.destination);
   src.start(now);
 }
+
+function playPageTurnSfx() {
+  const S = WT_SND;
+  if (!S.ctx || S.ctx.state !== 'running') return;
+  const ac = S.ctx;
+  const now = ac.currentTime;
+  const dur = 0.16;
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / d.length;
+    const env = Math.sin(t * Math.PI) * (1 - t * 0.4);
+    d[i] = (Math.random() * 2 - 1) * env;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const filt = ac.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.frequency.setValueAtTime(1400, now);
+  filt.frequency.exponentialRampToValueAtTime(2800, now + dur);
+  filt.Q.setValueAtTime(1.4, now);
+  const gain = ac.createGain();
+  const vol = (S.user.master ?? 1) * (S.user.sfx ?? 1) * 0.22;
+  gain.gain.setValueAtTime(Math.max(0.001, vol), now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  src.connect(filt);
+  filt.connect(gain);
+  gain.connect(ac.destination);
+  src.start(now);
+}
 function audioFrame(dt) {
   updateWeatherAudio();
   const S = WT_SND;
