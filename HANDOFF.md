@@ -26,6 +26,7 @@ The URL path is case-sensitive.
 
 | File                                                   | What it holds                                                                                                                                                                                 |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md`                                            | Short standing rules every Claude Code session reads first; points here for details                                                                                                           |
 | `index.html`                                           | Game page: menu and settings markup, then `WT_boot([...])` with the game scripts in load order                                                                                                |
 | `editor.html`                                          | Editor page: Stats, Assets, Maps, Animations and Raw data tabs, and the Check button                                                                                                          |
 | `data/defaults.json`                                   | Every tunable number and list (classes, items, sword, forms, spells, glyphs, enemies, floors, waves, build pieces, levels, controls). Becomes `WT_DEFAULTS`                                   |
