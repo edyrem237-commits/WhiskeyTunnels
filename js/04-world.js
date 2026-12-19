@@ -243,7 +243,7 @@ function pickEnemy() {
 }
 // zombie waves map: open field with trees around a clearing
 // Build a level from an authored map (one character per tile, see the legend in data/maps.json)
-const MAPT = { '.': 0, '#': 1, T: 2, ',': 3, '=': 9, K: 7, '>': 5, '?': 15 };
+const MAPT = { '.': 0, '#': 1, T: 2, ',': 3, '=': 9, K: 7, '>': 5, '?': 15, '~': 11 };
 const MAPE = {
   g: 'grunt',
   u: 'undead',
@@ -606,6 +606,8 @@ function buildWaves(customSeed) {
 function buildDevtest() {
   const m = MAPS.devtest;
   buildFromMap(m);
+  placeDevBayForts();
+  devBayCur = null;
   computeVis();
   wave = 0;
   wphase = 'build';
@@ -711,4 +713,47 @@ function banner(s, c) {
   bannerS = s;
   bannerC = c;
   bannerT = 2.6;
+}
+
+// ---------- dev-test gym: labeled test bays (data/maps.json devtest.bays / bayForts) ----------
+// The original dev-test area stays in the top-left; five bays sit to its right and below it:
+// combat, night (chests/props/enemies for day vs night vs torch), biomes, elevation, building.
+const devBays = () => (mode === 'devtest' && MAPS.devtest && Array.isArray(MAPS.devtest.bays) ? MAPS.devtest.bays : []);
+let devBayCur = null;
+function placeDevBayForts() {
+  const list = MAPS.devtest && Array.isArray(MAPS.devtest.bayForts) ? MAPS.devtest.bayForts : [];
+  for (const b of list) {
+    if (!BU[b.kind]) continue;
+    addFort(makeFort(b.kind, b.mat || 'wood', b.x, b.y, b.a || 0, b.built !== false));
+  }
+  refreshFortLinks();
+}
+/** Teleport the whole party to a bay centre. Returns the bay, or null if unknown. */
+function tpBay(name) {
+  const key = String(name || '').toLowerCase();
+  const bay = devBays().find(b => b.id === key || String(b.label).toLowerCase() === key);
+  if (!bay || !party.length) return null;
+  party.forEach((m, i) => {
+    m.x = bay.x + ((i % 2) - 0.5) * 0.9;
+    m.y = bay.y + (Math.floor(i / 2) - 0.5) * 0.9;
+    if (collides(m.x, m.y, m.r)) {
+      m.x = bay.x;
+      m.y = bay.y;
+    }
+    m.vx = 0;
+    m.vy = 0;
+    m.vz = 0;
+    m.z = groundZ(m);
+  });
+  devBayCur = bay.id;
+  computeVis();
+  return bay;
+}
+/** Equip (true) or stow (false) a torch in the controlled member's offhand. */
+function setTorch(on) {
+  if (!ctrl) return false;
+  if (on) ctrl.eq.offhand = 'torch';
+  else if (ctrl.eq.offhand === 'torch') ctrl.eq.offhand = null;
+  computeVis();
+  return light(ctrl) > 0;
 }

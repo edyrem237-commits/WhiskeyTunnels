@@ -776,6 +776,7 @@ function render() {
     }
   }
   drawWeatherOverlay();
+  devBayLabels();
   drawFireTiles();
   drawZones();
   drawSpellPreview();
@@ -783,6 +784,7 @@ function render() {
   drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   hud();
+  drawDevBar();
   drawGatePointer();
   drawBook();
   drawInventory();

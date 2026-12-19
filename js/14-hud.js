@@ -338,3 +338,85 @@ function hud() {
     );
   }
 }
+
+// ---------- dev-test gym: bay labels and the top-centre Dev Bays jump bar (?stage=devtest only) ----------
+// Rough UI: hard edges, flat colours, chunky borders. No rounded corners, no gradients, no purple.
+let devBarRects = [];
+function devBayLabels() {
+  if (mode !== 'devtest') return;
+  for (const b of devBays()) {
+    const [x0, y0] = b.rect;
+    const lx = x0 + 0.5 + (b.rect[2] - x0) / 2,
+      ly = y0 + 0.6;
+    const sp = toScreen(lx, ly);
+    if (sp.x < 90 || sp.x > VW - 90 || sp.y < 0 || sp.y > VH + 40) continue; // skip labels outside the view
+    label(
+      x0 + 0.5 + (b.rect[2] - x0) / 2,
+      y0 + 0.6,
+      46 * ZS,
+      'BAY: ' + String(b.id).toUpperCase(),
+      '#e9e4d4',
+      '#141311'
+    );
+  }
+}
+function devBarLayout() {
+  const items = [];
+  for (const b of devBays()) items.push({ kind: 'bay', id: b.id, text: b.label });
+  items.push({ kind: 'time', id: 'time', text: isNight() ? 'NIGHT' : 'DAY' });
+  items.push({ kind: 'torch', id: 'torch', text: ctrl && light(ctrl) > 0 ? 'TORCH ON' : 'TORCH OFF' });
+  ctx.font = 'bold 12px "Courier New",monospace';
+  const h = 22,
+    gap = 4,
+    y = 8;
+  const ws = items.map(it => Math.ceil(ctx.measureText(it.text).width) + 16);
+  const total = ws.reduce((a, w) => a + w, 0) + gap * (items.length - 1) + 70;
+  let x = Math.round(VW / 2 - total / 2) + 70;
+  return items.map((it, i) => {
+    const r = Object.assign({ x, y, w: ws[i], h, titleX: Math.round(VW / 2 - total / 2) }, it);
+    x += ws[i] + gap;
+    return r;
+  });
+}
+function drawDevBar() {
+  devBarRects = [];
+  if (mode !== 'devtest' || state !== 'play' || !devBays().length) return;
+  const rects = devBarLayout();
+  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f3c76a';
+  ctx.fillText('DEV BAYS', rects[0].titleX, rects[0].y + 15);
+  for (const r of rects) {
+    const active =
+      (r.kind === 'bay' && devBayCur === r.id) ||
+      (r.kind === 'time' && isNight()) ||
+      (r.kind === 'torch' && ctrl && light(ctrl) > 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(r.x + 3, r.y + 3, r.w, r.h);
+    ctx.fillStyle = active ? '#f3c76a' : '#141311';
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = '#e9e4d4';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.lineWidth = 1;
+    ctx.fillStyle = active ? '#141311' : '#e9e4d4';
+    ctx.textAlign = 'center';
+    ctx.fillText(r.text, r.x + r.w / 2, r.y + 15);
+  }
+  ctx.textAlign = 'left';
+  devBarRects = rects;
+}
+/** Click on the Dev Bays bar. Returns true when the click was consumed. */
+function devBarClick(sx, sy) {
+  if (mode !== 'devtest' || state !== 'play') return false;
+  for (const r of devBarRects) {
+    if (sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) continue;
+    if (r.kind === 'bay') tpBay(r.id);
+    else if (r.kind === 'time') {
+      dayTime = isNight() ? 60 : DAY_SECONDS + 120;
+      computeVis();
+    } else if (r.kind === 'torch') setTorch(!(ctrl && light(ctrl) > 0));
+    return true;
+  }
+  return false;
+}

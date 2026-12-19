@@ -344,6 +344,7 @@ cv.addEventListener('mousedown', e => {
   mouse.sx = e.clientX;
   mouse.sy = e.clientY;
   if (state !== 'play') return;
+  if (e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (skillsOpen) {
     skillClick(e.button);
     return;
