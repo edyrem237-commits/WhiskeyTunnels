@@ -75,6 +75,7 @@ let mode = 'dungeon',
   dungeonStairs = new Map(),
   dungeonDecor = [],
   dungeonRooms = [],
+  dungeonPal = null, // per-tile bleak palette id for dungeon floors
   nextE,
   nextP,
   hashHead,
