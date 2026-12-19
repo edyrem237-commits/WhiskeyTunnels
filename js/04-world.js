@@ -1396,6 +1396,7 @@ function enterFloor() {
   projs = [];
   fx = [];
   zones = [];
+  resetSpellWorld();
   fireLay = null;
   fireTiles = new Map();
   wetTiles = new Map();

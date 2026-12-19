@@ -68,6 +68,7 @@ function updateMemberMove(m, dt) {
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * (1 + m.mul.manaRegen) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   tickHealingPrayer(m, dt);
+  tickBuffs(m, dt);
   updateFlurry(m, dt);
   updateSwing(m, dt, ents);
   if (m.stunT > 0) {
@@ -75,7 +76,7 @@ function updateMemberMove(m, dt) {
     return;
   }
   if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
-  let sp = m.c.speed * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
+  let sp = m.c.speed * hasteMul(m) * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
     const scoped = m.aimTime !== null;
     if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing)) m.face = musketFacing(m);
@@ -946,6 +947,18 @@ function update(dt) {
           p.life = 0;
           break;
         }
+        if (p.form) {
+          // data-driven spell bolt (js/20-spells.js)
+          spellHit(t, SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy }, p.dmg);
+          if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y));
+          if (p.pierce > 0) {
+            p.pierce--;
+            p.hits.add(t);
+            continue;
+          }
+          p.life = 0;
+          break;
+        }
         damage(
           t,
           p.dmg,
@@ -981,6 +994,7 @@ function update(dt) {
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
+  updateSpellWorld(dt);
   updateFireTiles(dt);
   if (puddles && puddles.length) {
     for (const pd of puddles) pd.t -= dt;

@@ -512,7 +512,15 @@ function drawProj(p) {
     return;
   }
   if (p.aoe && !p.aim3d && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
-  const k = p.kind === 'earth' ? 9 : p.aoe ? 12 : p.spell === 'firebolt' ? 4 : 6;
+  const k = p.form
+    ? Math.max(3, Math.round(p.r * 28))
+    : p.kind === 'earth'
+      ? 9
+      : p.aoe
+        ? 12
+        : p.spell === 'firebolt'
+          ? 4
+          : 6;
   ctx.fillRect(s.x - k, s.y - k, k * 2, k * 2);
   ctx.fillStyle = '#000';
   ctx.fillRect(s.x - 2, s.y - 2, 4, 4);

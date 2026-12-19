@@ -319,7 +319,8 @@ function radialItems() {
       if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
       else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
       else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
-      else sub = (sp.mana || 0) + ' MP';
+      else if (spellCdLeft(ctrl, id) > 0) sub = 'CD ' + Math.ceil(spellCdLeft(ctrl, id)) + 'S';
+      else sub = (sp.mana || 0) + ' MP' + (sp.cooldown ? ' / ' + sp.cooldown + 'S' : '');
     }
     return {
       kind: 'spell',
@@ -331,16 +332,32 @@ function radialItems() {
     };
   });
 }
+// More than RADIAL_RING spells: the first 8 sit on an inner ring, the rest on an outer ring (up to 20 per category).
+const RADIAL_RING = 8,
+  RADIAL_R1 = 150,
+  RADIAL_R2 = 265;
+const radialDense = () => !!radial && radial.stage === 'spell' && radialItems().length > RADIAL_RING;
 function radialLayout() {
   const items = radialItems(),
-    n = Math.max(1, items.length),
-    R = 132;
+    n = Math.max(1, items.length);
+  if (radialDense()) {
+    const nOut = n - RADIAL_RING;
+    return items.map((item, i) => {
+      const inner = i < RADIAL_RING,
+        k = inner ? i : i - RADIAL_RING,
+        m = inner ? RADIAL_RING : nOut,
+        R = inner ? RADIAL_R1 : RADIAL_R2,
+        a = -Math.PI / 2 + (k / m) * Math.PI * 2;
+      return Object.assign({}, item, { i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a });
+    });
+  }
+  const R = 132;
   return items.map((item, i) => {
     const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
     return Object.assign({}, item, { i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a });
   });
 }
-const memBtn = () => ({ x: radial.cx + 190, y: radial.cy - 20, w: 96, h: 40 });
+const memBtn = () => ({ x: radial.cx + (radialDense() ? 330 : 190), y: radial.cy - 20, w: 96, h: 40 });
 function updateRadialHover() {
   if (!radial) return;
   const dx = mouse.sx - radial.cx,
@@ -355,7 +372,15 @@ function updateRadialHover() {
     radial.hover = -1;
     return;
   }
-  radial.hover = ((Math.round(((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2)) * n) % n) + n) % n;
+  const turn = (Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2),
+    slot = m => ((Math.round(turn * m) % m) + m) % m;
+  if (radialDense()) {
+    // inner or outer ring by distance from the hub, then the slot by angle
+    const outer = Math.hypot(dx, dy) > (RADIAL_R1 + RADIAL_R2) / 2;
+    radial.hover = outer ? RADIAL_RING + slot(n - RADIAL_RING) : slot(RADIAL_RING);
+    return;
+  }
+  radial.hover = slot(n);
 }
 function closeRadial(pick) {
   if (pick && radial && radial.hover >= 0) {
@@ -371,6 +396,11 @@ function closeRadial(pick) {
         radial.cat = it.cat;
         radial.hover = -1;
         radial.moved = false;
+        if (radialDense()) {
+          // keep both rings and the MEMORY button on screen
+          radial.cx = clamp(radial.cx, 330, Math.max(330, VW - 440));
+          radial.cy = clamp(radial.cy, 300, Math.max(300, VH - 300));
+        }
         sfx('ui_click');
         return;
       }
@@ -425,8 +455,9 @@ function drawRadial() {
     const on = s.i === radial.hover,
       cur = s.kind === 'spell' && s.id === ctrl.spell,
       locked = !s.unlocked,
-      w = 112,
-      h = 56;
+      dense = radialDense(),
+      w = dense ? 104 : 112,
+      h = dense ? 44 : 56;
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
     ctx.fillStyle = locked ? '#1f1d1b' : on ? '#e9e4d4' : '#141311';
@@ -438,11 +469,11 @@ function drawRadial() {
     ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.lineWidth = 1;
     ctx.fillStyle = locked ? '#5e5850' : on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 12px "Courier New",monospace';
-    ctx.fillText(s.name.toUpperCase(), s.x, s.y + 3);
+    ctx.font = (dense ? 'bold 10px' : 'bold 12px') + ' "Courier New",monospace';
+    ctx.fillText(s.name.toUpperCase(), s.x, s.y + (dense ? 1 : 3), w - 6);
     ctx.font = '10px "Courier New",monospace';
     ctx.fillStyle = locked ? '#4a453e' : on ? '#3a3631' : s.color;
-    ctx.fillText(s.sub, s.x, s.y + 19);
+    ctx.fillText(s.sub, s.x, s.y + (dense ? 15 : 19), w - 6);
   }
   // Center hub
   const hv = radial.hover >= 0 ? layout[radial.hover] : null;
@@ -477,16 +508,19 @@ function drawRadial() {
       ? 'click a magic category   greyed out = locked   right click / ' + keyName(KB.spellCycle) + ': close'
       : 'click a spell to equip   click center / right click: back   ' + keyName(KB.spellCycle) + ': close',
     radial.cx,
-    radial.cy + 195
+    radialDense() ? Math.min(VH - 10, radial.cy + RADIAL_R2 + 44) : radial.cy + 195
   );
 }
 // spell memory: every known spell that is not on the radial. Click one, then a slot, to swap them
+// The memory side grows extra columns so a long spell list (up to 100 spells) still fits on screen.
 function memLayout() {
   const n = ctrl.slots.length,
-    w = 520,
-    rows = Math.max(Math.ceil(n / 2), Math.ceil(Math.max(1, ctrl.mem.length) / 2)),
+    m = Math.max(1, ctrl.mem.length),
+    cols = clamp(Math.ceil(m / 8), 2, 8),
+    w = 274 + cols * 118,
+    rows = Math.max(Math.ceil(n / 2), Math.ceil(m / cols)),
     h = 110 + rows * 44;
-  return { x: (VW - w) / 2, y: (VH - h) / 2, w, h, rows };
+  return { x: Math.max(4, (VW - w) / 2), y: Math.max(4, (VH - h) / 2), w, h, rows, cols };
 }
 function memCells() {
   const L = memLayout(),
@@ -495,7 +529,15 @@ function memCells() {
     out.push({ where: 'slot', i, id, x: L.x + 20 + (i % 2) * 118, y: L.y + 70 + Math.floor(i / 2) * 44, w: 110, h: 38 })
   );
   ctrl.mem.forEach((id, i) =>
-    out.push({ where: 'mem', i, id, x: L.x + 274 + (i % 2) * 118, y: L.y + 70 + Math.floor(i / 2) * 44, w: 110, h: 38 })
+    out.push({
+      where: 'mem',
+      i,
+      id,
+      x: L.x + 274 + (i % L.cols) * 118,
+      y: L.y + 70 + Math.floor(i / L.cols) * 44,
+      w: 110,
+      h: 38,
+    })
   );
   return out;
 }
@@ -558,7 +600,12 @@ function drawMemory() {
     ctx.lineWidth = 1;
     ctx.fillStyle = sel ? '#000' : sp ? '#e9e4d4' : '#4a453e';
     ctx.font = 'bold 11px "Courier New",monospace';
-    ctx.fillText((c.where === 'slot' ? c.i + 1 + ' ' : '') + (sp ? sp.name.toUpperCase() : 'EMPTY'), c.x + 6, c.y + 16);
+    ctx.fillText(
+      (c.where === 'slot' ? c.i + 1 + ' ' : '') + (sp ? sp.name.toUpperCase() : 'EMPTY'),
+      c.x + 6,
+      c.y + 16,
+      c.w - 10
+    );
     if (sp) {
       ctx.font = '10px "Courier New",monospace';
       ctx.fillText(sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : sp.mana + ' MP', c.x + 6, c.y + 30);

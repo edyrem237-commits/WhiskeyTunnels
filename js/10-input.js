@@ -176,7 +176,7 @@ addEventListener('keydown', e => {
   }
   if (
     (k === KB.spellCycle && !canOpenMagicRadial(ctrl)) ||
-    (k === KB.magic && !ctrl.c.spells && !isClericPrayer(ctrl)) ||
+    (k === KB.magic && !canAimSpell(ctrl) && !isClericPrayer(ctrl)) ||
     ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs)
   ) {
     if (!(k === KB.rotate && (invOpen || buildOn))) return;
@@ -259,7 +259,7 @@ addEventListener('keydown', e => {
     if (radial) closeRadial(false);
     else openRadial();
   }
-  if (k === KB.magic && ctrl.c.spells && !isClericPrayer(ctrl)) aiming = true;
+  if (k === KB.magic && canAimSpell(ctrl)) aiming = true;
   if (k === KB.magic && isClericPrayer(ctrl)) {
     const sp = SP.healing_prayer || { mana: 55 };
     if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
