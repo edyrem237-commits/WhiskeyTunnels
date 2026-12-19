@@ -65,14 +65,14 @@ function updateSwing(m, dt, foes) {
       meleeHit(m, e, a.dmg, a.dir);
     }
     if (m.team === 'party' && !a.chop && !m.ai) {
-      // cut the tree you are swinging at
+      // cut the tree you are swinging at (a weapon with chopRadius also cuts every tree near it)
       for (let d = 0.4; d <= a.reach + 0.3; d += 0.2) {
         const tx = Math.floor(m.x + Math.cos(a.face) * d),
           ty = Math.floor(m.y + Math.sin(a.face) * d),
           t = tileAt(tx, ty);
         if (t === 2) {
           a.chop = true;
-          chopTree(m, tx, ty, a.dmg);
+          chopSwing(m, weapon(m), a.dmg, tx, ty);
           break;
         }
         if (solidT(t)) break;

@@ -98,9 +98,10 @@
         <p class="note">
           Every animation in the game, labelled and grouped. <b>Pose</b> actions are keyframes for a held weapon: drag
           the markers on the timeline, pick one and set its angle, height and reach. <b>Sprite</b> actions take your own
-          sprite sheet; once one has a sheet, the game draws it instead of the placeholder block. Press
-          <b>Save animations</b> to try them in the game, then <b>Export animations</b> and send the file to have it
-          built in for good. Ctrl+Z undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes.
+          sprite sheet; once one has a sheet, the game draws it instead of the placeholder block. <b>Weapons</b> take
+          your own 3D model (.glb) per weapon, drawn in the hand through every pose. Press <b>Save animations</b> to try
+          them in the game, then <b>Export animations</b> and send the file to have it built in for good. Ctrl+Z undoes,
+          Ctrl+Y (or Ctrl+Shift+Z) redoes.
         </p>
         <div class="mbar">
           <button class="go" id="anSave">Save animations</button>
@@ -153,6 +154,7 @@
       WT_boot([
         'js/data.js',
         'js/sound.js',
+        'js/models.js',
         'js/editor/1-stats.js',
         'js/editor/2-maps.js',
         'js/editor/3-anims.js',

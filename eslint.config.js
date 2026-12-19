@@ -4,7 +4,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['node_modules/**'] },
+  { ignores: ['node_modules/**', 'js/vendor/**'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],

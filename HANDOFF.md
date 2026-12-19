@@ -35,6 +35,9 @@ The URL path is case-sensitive.
 | `data/sounds.json`                                     | `mix` (bus volumes, voice limit, distances, reverb) and `sounds`: every sound with its label, category, bus, `files`, tuning and FX, and the `synth` recipe of its placeholder                |
 | `sounds/`                                              | The designer's audio, written by `npm run import` from a sounds export as `<id>-<n>.wav/mp3/ogg`                                                                                              |
 | `js/sound.js`                                          | Shared by game and editor: the sound manager `WT_SND` (Web Audio), the placeholder synth, the IndexedDB store of uploaded files and `WT_checkSounds`                                          |
+| `js/models.js`                                         | Shared by game and editor: `WT_MODELS`, the designer's 3D weapon models (.glb) drawn into the 2D canvas (see "3D weapon models")                                                              |
+| `js/vendor/three-gltf.min.js`                          | The parts of three.js the models need (MIT, licence beside it), bundled from `tools/three-entry.mjs` with `npm run vendor`. Loaded only once a weapon has a model                             |
+| `models/`                                              | The designer's weapon models, written by `npm run import` from an animations export as `models/weapon.<item id>.glb`                                                                          |
 | `js/boot.js`                                           | Fetches `data/*.json`, then loads the page's scripts in order. Holds the build id used for cache busting                                                                                      |
 | `js/data.js`                                           | Shared by game, editor and CI: loaders that merge the editor's localStorage overrides (`wt-data-v2`, `wt-maps-v1`, `wt-anims-v1`), the built-in animation list, and the data check `WT_check` |
 | `css/game.css`, `css/editor.css`                       | Page styles                                                                                                                                                                                   |
@@ -76,6 +79,20 @@ These are plain scripts that share one global scope, not modules. A file may use
 - **Music slots:** `music_menu`, `music_surface`, `music_dungeon`, `music_waves` and `music_wave_fight` (falls back to `music_waves` when empty) are sounds on the `music` bus with no placeholder: they stay silent until the designer adds tracks. They stream through `<audio>` elements (not decoded into memory) and `WT_SND.setMusic(id)` crossfades over `mix.musicFade` seconds. `musicSlot()` in `16-audio.js` picks the slot. Several tracks in a slot = one picked at random.
 - **Buses:** `sfx`, `ui`, `ambience` and `music`, each under `master`. The player's own volume sliders are on the game's settings screen (`SET.vol`).
 - The AudioContext starts on the first key press or click. `window.__game.sound` returns voice counts and how many sounds were played, skipped, replaced, held back by cooldowns or too far.
+
+## 3D weapon models
+
+- **Every weapon item gets an action `weapon.<item id>`** (kind `model`, category Weapons in the editor's Animations tab), made from `data/defaults.json` so new weapons appear by themselves. With no `file` the game keeps the placeholder shape.
+- **Editor:** load a `.glb` (or a `.gltf` with everything embedded). `axis` is the model's length axis (`auto` = longest side of its bounding box), `flip` puts the tip at the low end of that axis, `grip` is where the hand holds it (0 butt, 1 tip), `roll` turns it about its length (degrees), `scale` is its grip-to-tip length against the weapon's reach. The preview plays the right swing in the game's view at 2x and shows the inventory picture.
+- **Game:** `drawBlade` in `13-anim.js` calls `WT_MODELS.draw` with the hand's screen point and the same hand-to-tip line the placeholder uses, so rest, block, every swing pose and the motion trail all use the model. Inventory boxes (`itemBox` in `09-panels.js`) show `WT_MODELS.icon`.
+- **How it draws:** one 320 px WebGL canvas with an orthographic camera that matches the game's projection exactly (from the +x +y corner, 30 degrees up, 44 px per half tile; game (x, y, up) = three (x, up, y)). Each weapon draw poses the model, renders it and stamps the canvas at the hand with `drawImage`. Lit by an ambient and one directional light; the model's own materials and textures are used. If WebGL is unavailable the game keeps the placeholders and the editor says so.
+- **Cost:** one small render per held weapon per frame (plus trail ghosts during a strike). Fine for a party of 6. Don't put models on crowd enemies without batching first.
+- **Integrating:** the designer exports animations; `npm run import -- whiskeytunnels-animations.json` writes each model to `models/<action id>.glb` and stores that path in `data/anims.json`. The data check fails if a listed model file is missing.
+- **Updating three.js:** change the version in `package.json`, `npm i`, `npm run vendor`.
+
+## Tree chopping
+
+Per weapon in `data/defaults.json` items (and `unarmed`): `chopHits` (> 0: fells a tree in that many hits; 0: the swing's damage against `resources.treeHp`), `chopOneHitChance` (chance the first hit on an uncut tree fells it at once) and `chopRadius` (> 0: also hits every tree within that many tiles of the one struck). Defaults from the designer: morning star cuts every tree within 1.6 tiles (2 hits each), the large two handed axe fells in one hit, the one handed axe usually in one hit (75%) and otherwise two. Swords keep damage against tree HP. Code: `treeDamage` and `chopSwing` in `06-build.js`.
 
 ## The dev-test stage
 
@@ -131,7 +148,7 @@ Class rules:
 - **Import any export with one command:** `npm run import -- path/to/file.json`. It works out the kind of file, merges it into the right `data/*.json` file and runs the data check:
   - **Stats and items** (`whiskeytunnels-data.json`) are merged into `data/defaults.json`.
   - **Maps** (`whiskeytunnels-map-*.json`) replace the map with the same id in `data/maps.json`. `?` tiles mark areas the designer wants Claude to finish. Fill only those; the check warns while any are left.
-  - **Animations** (`whiskeytunnels-animations.json`) are added to `data/anims.json`.
+  - **Animations** (`whiskeytunnels-animations.json`) are added to `data/anims.json`. 3D weapon models in it are written to `models/<action id>.glb`.
   - **Sounds** (`whiskeytunnels-sounds.json`, from the editor's Sounds tab) are written to `sounds/<id>-<n>.<ext>` (replacing that sound's old files), and their settings and `files` lists are merged into `data/sounds.json`. The check fails if a listed file is missing.
 - **Sounds tab:** Play and Play x5 (to hear the variation) for every sound. **Use my file** takes wav, mp3 or ogg (several files = random variations), and the game uses them at once. Per-sound volume, FX, voice cap, cooldown and priority, plus the mix. **Crowd test** fires 300 zombie sounds around you and reports what the rules did.
 - **Check button** in the editor runs the same check over what is being edited (it also runs on Save): wrong types, unknown keys, item, enemy and form ids that don't exist, map characters missing from the legend, uneven map rows, waves maps without spawn points.
@@ -142,7 +159,7 @@ Class rules:
 Run `npm ci` once, then:
 
 - `npm run check`: Prettier formatting, ESLint, TypeScript type checking of the plain JS (game and editor), and the data check. `npm run fix` formats and fixes what it can.
-- `npm run smoke`: the headless smoke test. It serves the folder, plays the dev-test stage with real keys and mouse plus the `window.__game` hooks (moving, swinging, blocking, panels, building, spells, a scripted wave, a same-seed replay), starts the forest, zombie waves (checking that no zombie stays stuck at the edge spawn points) and floor 1, then opens the editor and runs Check. Any page error, console error, failed request or broken expectation fails it. Screenshots go to `smoke-shots/`. It needs Playwright with Chromium (`npm i --no-save playwright`); CI installs it.
+- `npm run smoke`: the headless smoke test. It serves the folder, plays the dev-test stage with real keys and mouse plus the `window.__game` hooks (tree chopping per weapon, a 3D weapon model from `tools/fixtures/test-weapon.glb`, moving, swinging, blocking, panels, building, spells, a scripted wave, a same-seed replay), starts the forest, zombie waves (checking that no zombie stays stuck at the edge spawn points) and floor 1, then opens the editor and runs Check. Any page error, console error, failed request or broken expectation fails it. Screenshots go to `smoke-shots/`. It needs Playwright with Chromium (`npm i --no-save playwright`); CI installs it.
 - Types: the data's shape comes straight from `data/defaults.json` (see `types/globals.d.ts`), so a misspelled data key like `SW.windupp` is a type error. Use JSDoc casts such as `/** @type {HTMLInputElement} */ (el)` for DOM elements.
 
 ## Shipping

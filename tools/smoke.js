@@ -17,6 +17,7 @@ const TYPES = {
   '.json': 'application/json',
   '.css': 'text/css',
   '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
@@ -96,6 +97,55 @@ const sim = (page, n) =>
   check(s.enemies.length === 8, 'dev-test stage has one of each enemy: ' + s.enemies.join(', '));
   check(s.props === 3, 'dev-test stage has a chest, a crate and a barrel (' + s.props + ')');
   check(s.wave === 0 && s.wphase === 'build', 'starts in the build phase before wave 1');
+
+  // tree chopping by weapon (data: chopHits, chopOneHitChance, chopRadius), on a copy of the map that is put back
+  s = await page.evaluate(() => {
+    const keep = map.slice(),
+      wood = res.wood,
+      seeds = res.seeds,
+      out = {};
+    const firstTree = () => map.indexOf(2);
+    for (const id of ['two_handed_axe', 'one_handed_axe', 'morning_star', 'iron_sword']) {
+      map.set(keep);
+      treeHp.clear();
+      const i = firstTree(),
+        n0 = map.filter(t => t === 2).length;
+      let hits = 0;
+      while (map[i] === 2 && hits < 9) {
+        chopSwing(ctrl, IT[id], IT[id].damage, i % MW, Math.floor(i / MW));
+        hits++;
+      }
+      out[id] = { hits, felled: n0 - map.filter(t => t === 2).length };
+    }
+    map.set(keep);
+    treeHp.clear();
+    res.wood = wood;
+    res.seeds = seeds;
+    return out;
+  });
+  check(s.two_handed_axe.hits === 1, 'two handed axe fells a tree in one hit ' + JSON.stringify(s.two_handed_axe));
+  check(
+    s.one_handed_axe.hits <= 2,
+    'one handed axe fells a tree in one or two hits ' + JSON.stringify(s.one_handed_axe)
+  );
+  check(s.morning_star.felled > 1, 'morning star cuts several trees at once ' + JSON.stringify(s.morning_star));
+  check(s.iron_sword.felled === 1, 'a sword cuts one tree at a time ' + JSON.stringify(s.iron_sword));
+
+  // a 3D weapon model (tools/fixtures/test-weapon.glb) loads and draws, or is skipped cleanly where WebGL is off
+  s = await page.evaluate(async () => {
+    const A = Object.assign({}, AN['weapon.iron_sword'], { file: 'tools/fixtures/test-weapon.glb' });
+    let info = WT_MODELS.info(A);
+    for (let k = 0; k < 100 && (info.state === 'loading' || info.state === 'none'); k++) {
+      await new Promise(r => setTimeout(r, 50));
+      info = WT_MODELS.info(A);
+    }
+    const drew = info.state === 'ready' && WT_MODELS.draw(ctx, A, 100, 100, 1, 0, 10);
+    return { state: info.state, msg: info.msg, drew };
+  });
+  check(
+    s.state === 'ready' ? s.drew : s.state === 'error' && /WebGL/.test(s.msg),
+    '3D weapon model loads and draws: ' + s.state + ', ' + s.msg
+  );
 
   // real input: move, look around, swing, block, open and close panels, perf overlay
   await page.mouse.move(900, 300);

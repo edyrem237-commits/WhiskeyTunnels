@@ -1,4 +1,4 @@
-// Editor: Animations tab (pose keyframes, sprite sheets, orbit preview).
+// Editor: Animations tab (pose keyframes, sprite sheets, 3D weapon models, orbit preview).
 // ---------- animations ----------
 let anims = WT_loadAnims(data),
   anDef = WT_animDefaults(data),
@@ -39,13 +39,14 @@ function anList() {
   const box = $('anItems');
   box.innerHTML = '';
   const f = $('anFilter').value.toLowerCase();
-  for (const cat of ['player', 'enemy', 'object']) {
+  for (const cat of ['player', 'enemy', 'weapon', 'object']) {
     const ids = Object.keys(anims).filter(
       id => anims[id].cat === cat && (!f || anims[id].label.toLowerCase().includes(f))
     );
     if (!ids.length) continue;
     const h = document.createElement('h3');
-    h.textContent = cat === 'player' ? 'Player' : cat === 'enemy' ? 'Enemies' : 'Objects';
+    h.textContent =
+      cat === 'player' ? 'Player' : cat === 'enemy' ? 'Enemies' : cat === 'weapon' ? 'Weapons (3D models)' : 'Objects';
     box.append(h);
     for (const id of ids) {
       const A = anims[id],
@@ -54,8 +55,9 @@ function anList() {
       const t = document.createElement('span');
       t.textContent = A.label + (anChanged(id) ? ' *' : '');
       const tag = document.createElement('i');
-      tag.textContent = A.kind === 'pose' ? 'POSE' : A.sheet ? 'SHEET' : 'SPRITE';
-      if (A.sheet) tag.className = 'sheet';
+      tag.textContent =
+        A.kind === 'pose' ? 'POSE' : A.kind === 'model' ? (A.file ? '3D' : 'MODEL') : A.sheet ? 'SHEET' : 'SPRITE';
+      if (A.sheet || A.file) tag.className = 'sheet';
       b.append(t, tag);
       b.onclick = () => {
         anSel = id;
@@ -81,9 +83,11 @@ function anPanel() {
   h.textContent = A.label;
   const sm = document.createElement('small');
   sm.style.color = '#8c8578';
-  sm.textContent = anSel + ' / ' + (A.kind === 'pose' ? 'pose keyframes' : 'sprite sheet');
+  sm.textContent =
+    anSel + ' / ' + (A.kind === 'pose' ? 'pose keyframes' : A.kind === 'model' ? '3D weapon model' : 'sprite sheet');
   E.append(h, sm);
   if (A.kind === 'pose') posePanel(E, A);
+  else if (A.kind === 'model') modelPanel(E, A);
   else spritePanel(E, A);
 }
 function rowEl() {
@@ -794,6 +798,167 @@ function spritePanel(E, A) {
     img.src = A.sheet;
   }
 }
+// ---------- 3D weapon models ----------
+function modelPanel(E, A) {
+  const r1 = rowEl();
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = '.glb,.gltf,model/gltf-binary,model/gltf+json';
+  file.onchange = async () => {
+    const f = file.files[0];
+    if (!f) return;
+    A.file = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(f);
+    });
+    changed();
+    anPanel();
+  };
+  const clr = document.createElement('button');
+  clr.className = 'warn';
+  clr.textContent = 'Remove model';
+  clr.onclick = () => {
+    A.file = '';
+    changed();
+    anPanel();
+  };
+  r1.append(lab('Model (.glb, or .gltf with everything embedded)', file), clr);
+  const axis = document.createElement('select');
+  for (const [v, t] of [
+    ['auto', 'auto (longest side)'],
+    ['x', 'X'],
+    ['y', 'Y'],
+    ['z', 'Z'],
+  ]) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = t;
+    axis.append(o);
+  }
+  axis.value = A.axis;
+  axis.onchange = () => {
+    A.axis = axis.value;
+    changed();
+  };
+  const flip = document.createElement('input');
+  flip.type = 'checkbox';
+  flip.checked = A.flip;
+  flip.onchange = () => {
+    A.flip = flip.checked;
+    changed();
+  };
+  const r2 = rowEl();
+  r2.append(lab('Length axis', axis), lab('Tip at the low end (flip)', flip));
+  const r3 = rowEl();
+  r3.append(
+    lab(
+      'Grip (0 butt, 1 tip)',
+      num(A.grip, 0, 0.9, 0.01, v => {
+        A.grip = v;
+        changed();
+      })
+    ),
+    lab(
+      'Roll (degrees)',
+      num(A.roll, -180, 180, 5, v => {
+        A.roll = v;
+        changed();
+      })
+    ),
+    lab(
+      'Length x reach',
+      num(A.scale, 0.3, 2.5, 0.05, v => {
+        A.scale = v;
+        changed();
+      })
+    )
+  );
+  const pv = document.createElement('canvas');
+  pv.width = 420;
+  pv.height = 300;
+  pv.id = 'anModel';
+  const info = document.createElement('p');
+  info.className = 'note';
+  info.id = 'anModelInfo';
+  const note = document.createElement('p');
+  note.className = 'note';
+  note.textContent =
+    'The game draws the model from the hand along the weapon line in every pose (rest, block, all four swings), lit and seen from the isometric camera. Preview: the right swing on a loop, and the inventory picture. Point the tip with Length axis and flip, set where the hand holds it with Grip, turn the edge with Roll. Keep files small (low poly, small textures): they are saved in this browser, and exporting includes them.';
+  E.append(r1, r2, r3, pv, info, note);
+}
+function drawModelPreview() {
+  const cv = /** @type {HTMLCanvasElement} */ ($('anModel')),
+    A = anims[anSel];
+  if (!cv || !A || A.kind !== 'model') return;
+  const c = cv.getContext('2d'),
+    inf = WT_MODELS.info(A);
+  $('anModelInfo').textContent = inf.msg;
+  $('anModelInfo').style.color = inf.state === 'error' ? '#e14b4b' : '#8c8578';
+  c.fillStyle = '#0a0908';
+  c.fillRect(0, 0, cv.width, cv.height);
+  // ground diamond and a placeholder body at the centre, as in the game (44 x 22 px half tiles), shown at 2x
+  c.save();
+  c.translate(170, 150);
+  c.scale(2, 2);
+  const cx = 0,
+    cy = 40,
+    S = (x, y) => ({ x: cx + (x - y) * 44, y: cy + (x + y) * 22 });
+  c.fillStyle = '#2b2825';
+  c.beginPath();
+  for (const [x, y] of [
+    [-0.7, -0.7],
+    [0.7, -0.7],
+    [0.7, 0.7],
+    [-0.7, 0.7],
+  ]) {
+    const p = S(x, y);
+    c.lineTo(p.x, p.y);
+  }
+  c.fill();
+  c.fillStyle = '#4a453e';
+  c.fillRect(cx - 10, cy - 46, 20, 46);
+  const it = data.items[anSel.replace(/^weapon\./, '')],
+    reach = it && it.reach ? it.reach : 1.2,
+    sw = anims['player.swing_right'],
+    u = (performance.now() / 1600) % 1,
+    p =
+      sw && sw.kind === 'pose'
+        ? poseAtU(
+            [...sw.keys].sort((a, b) => a.t - b.t),
+            u
+          )
+        : { a: 40, z: 16, ext: 0.85 },
+    face = -Math.PI / 4,
+    ang = face + (p.a * Math.PI) / 180,
+    Lw = reach * p.ext * 0.85,
+    hand = S(Math.cos(face + 0.9) * 0.25, Math.sin(face + 0.9) * 0.25);
+  hand.y -= 46 * 0.55;
+  const ok = A.file && WT_MODELS.draw(c, A, hand.x, hand.y, Math.cos(ang) * Lw, Math.sin(ang) * Lw, p.z * (44 / 32));
+  if (!ok) {
+    const t = S(Math.cos(face + 0.9) * 0.25 + Math.cos(ang) * Lw, Math.sin(face + 0.9) * 0.25 + Math.sin(ang) * Lw);
+    c.strokeStyle = '#8c8578';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(hand.x, hand.y);
+    c.lineTo(t.x, t.y - 46 * 0.55 - p.z * (44 / 32));
+    c.stroke();
+    c.lineWidth = 1;
+  }
+  c.restore();
+  // inventory picture
+  c.strokeStyle = '#4a453e';
+  c.strokeRect(340, 20, 60, 150);
+  const ic = A.file ? WT_MODELS.icon(A) : null;
+  if (ic) {
+    const k = 142 / (ic.height * 0.8);
+    c.drawImage(ic, 370 - (ic.width * k) / 2, 95 - (ic.height * k) / 2, ic.width * k, ic.height * k);
+  }
+  c.fillStyle = '#8c8578';
+  c.font = '12px "Courier New",monospace';
+  c.fillText('swing right (game view, 2x)', 10, 18);
+  c.fillText('inventory', 336, 186);
+}
 const spImg = {};
 function drawSpritePreview() {
   const cv = $('anSp'),
@@ -854,6 +1019,7 @@ function drawSpritePreview() {
   if (!$('anims').hidden) {
     drawPosePreview();
     drawSpritePreview();
+    drawModelPreview();
   }
   requestAnimationFrame(anLoop);
 })();

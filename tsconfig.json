@@ -18,6 +18,7 @@
     "js/boot.js",
     "js/data.js",
     "js/sound.js",
+    "js/models.js",
     "js/01-config.js",
     "js/02-core.js",
     "js/03-party.js",

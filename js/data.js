@@ -57,9 +57,14 @@ function WT_loadMaps() {
   return JSON.parse(JSON.stringify(WT_G.WT_MAPS_DEFAULT));
 }
 
-// Animations. Two kinds:
+// Animations. Three kinds:
 //   pose   - keyframes for a held weapon over the action's time (t 0..1). a = angle from facing (degrees), z = height (px), ext = reach (x weapon length), ease = 'ease' | 'linear'.
 //   sprite - a sprite sheet (the designer's art): cols x rows frames, played in "order" at fps. When a sprite has a sheet, the game draws it instead of the placeholder block.
+//   model  - the designer's 3D model of a held weapon (category weapon, one per weapon item): a .glb file (data URL from the editor, or a
+//            path such as models/weapon.iron_sword.glb once imported). The game draws it in 3D from the hand along the weapon's line in every
+//            pose, so all swing animations use it. axis = the model's length axis ('auto' = its longest side), flip = the tip is at the
+//            low end of that axis, grip = where the hand holds it (0 = butt end, 1 = tip), roll = turn about its length (degrees),
+//            scale = its length against the weapon's reach.
 // Every action has a label and a category (player, enemy, object). Built-in actions are created from the game data, so new classes and enemies appear on their own.
 function WT_animDefaults(D) {
   const A = {},
@@ -135,6 +140,19 @@ function WT_animDefaults(D) {
   for (const [id, p] of Object.entries(D.props || {})) A['object.' + id] = sprite('object', p.name + ' (container)');
   for (const [id, p] of Object.entries(D.build || {}))
     if (p && typeof p === 'object') A['object.build.' + id] = sprite('object', p.name + ' (fortification)');
+  for (const [id, it] of Object.entries(D.items || {}))
+    if (it && it.type === 'weapon')
+      A['weapon.' + id] = {
+        cat: 'weapon',
+        label: it.name,
+        kind: 'model',
+        file: '',
+        axis: 'auto',
+        flip: false,
+        grip: 0.12,
+        roll: 0,
+        scale: 1,
+      };
   A['object.tree'] = sprite('object', 'Tree');
   A['object.sapling'] = sprite('object', 'Sapling');
   A['object.stump'] = sprite('object', 'Stump');
