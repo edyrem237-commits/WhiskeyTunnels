@@ -105,8 +105,16 @@ function updateMemberMove(m, dt) {
     let vx = m.vx || 0,
       vy = m.vy || 0;
     m.slideGraceT = Math.max(0, (m.slideGraceT || 0) - dt);
-    if (grounded && wantSlide) {
+    const canStartSlide = m.sliding || godmode || m.sta >= SLIDE_STAM_COST;
+    if (grounded && wantSlide && canStartSlide) {
       const startingSlide = !m.sliding;
+      if (startingSlide) {
+        if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_COST);
+        m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
+      } else {
+        if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_PER_SEC * dt);
+        m.staT = Math.max(m.staT, 0.25);
+      }
       m.sliding = true;
       m.slideT = (m.slideT || 0) + dt;
       m.slideGraceT = MOVE.slideRecoverGrace;
@@ -165,35 +173,42 @@ function updateMemberMove(m, dt) {
         vy += d.y * MOVE.airAccel * dt;
       }
     }
-    // Space jump + Apex slide-jump momentum retention/recovery (capped at 5x base speed)
+    // Space jump + Apex slide-jump momentum retention/recovery (gated by stamina, capped at 5x base speed)
     if (m.jumpBufT > 0 && (grounded || m.coyoteT > 0)) {
-      const fromSlide = m.sliding || wantSlide || (m.slideT || 0) > 0 || (m.slideGraceT || 0) > 0;
-      const inPeakWindow = (m.slideT || 0) <= MOVE.slidePeakWindow + 0.03;
-      m.vz = MOVE.jumpV;
-      m.z = Math.max(m.z || 0, gZ) + 0.002;
-      m.coyoteT = 0;
-      m.jumpBufT = 0;
-      if (fromSlide) {
-        let curSp = Math.hypot(vx, vy);
-        let jx = curSp > 0.15 ? vx / curSp : d ? d.x : Math.cos(m.face);
-        let jy = curSp > 0.15 ? vy / curSp : d ? d.y : Math.sin(m.face);
-        const jl = Math.hypot(jx, jy) || 1;
-        jx /= jl;
-        jy /= jl;
-        const peak = Math.max(curSp, m.slidePeakSp || 0, sp * MOVE.slideMinMult);
-        // Inside 0.25s peak window: full bhop boost; after 0.25s decay: recover/retain the lost peak slide speed!
-        const boosted = inPeakWindow
-          ? Math.min(maxSp, peak * MOVE.bhopBoost)
-          : Math.min(maxSp, Math.max(peak, curSp * MOVE.bhopBoost));
-        vx = jx * boosted;
-        vy = jy * boosted;
-        m.bhopChain = (m.bhopChain || 0) + 1;
-        fx.push({ kind: 'ring', x: m.x, y: m.y, r: 0.55, t: 0.25, c: '#f3c76a' });
+      const fromSlide = m.sliding || (m.slideT || 0) > 0 || (m.slideGraceT || 0) > 0;
+      const jumpCost = fromSlide ? BHOP_JUMP_STAM_COST : JUMP_STAM_COST;
+      if (!godmode && m.sta < jumpCost) {
+        m.jumpBufT = 0;
+      } else {
+        if (!godmode) m.sta = Math.max(0, m.sta - jumpCost);
+        m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
+        const inPeakWindow = (m.slideT || 0) <= MOVE.slidePeakWindow + 0.03;
+        m.vz = MOVE.jumpV;
+        m.z = Math.max(m.z || 0, gZ) + 0.002;
+        m.coyoteT = 0;
+        m.jumpBufT = 0;
+        if (fromSlide) {
+          let curSp = Math.hypot(vx, vy);
+          let jx = curSp > 0.15 ? vx / curSp : d ? d.x : Math.cos(m.face);
+          let jy = curSp > 0.15 ? vy / curSp : d ? d.y : Math.sin(m.face);
+          const jl = Math.hypot(jx, jy) || 1;
+          jx /= jl;
+          jy /= jl;
+          const peak = Math.max(curSp, m.slidePeakSp || 0, sp * MOVE.slideMinMult);
+          // Inside 0.25s peak window: full bhop boost; after 0.25s decay: recover/retain the lost peak slide speed!
+          const boosted = inPeakWindow
+            ? Math.min(maxSp, peak * MOVE.bhopBoost)
+            : Math.min(maxSp, Math.max(peak, curSp * MOVE.bhopBoost));
+          vx = jx * boosted;
+          vy = jy * boosted;
+          m.bhopChain = (m.bhopChain || 0) + 1;
+          fx.push({ kind: 'ring', x: m.x, y: m.y, r: 0.55, t: 0.25, c: '#f3c76a' });
+        }
+        m.sliding = false;
+        m.slideT = 0;
+        m.slidePeakSp = 0;
+        m.slideGraceT = 0;
       }
-      m.sliding = false;
-      m.slideT = 0;
-      m.slidePeakSp = 0;
-      m.slideGraceT = 0;
     }
     // Strictly cap horizontal velocity at 5x base speed
     const spd = Math.hypot(vx, vy);

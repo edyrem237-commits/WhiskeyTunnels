@@ -1666,6 +1666,7 @@ const sim = (page, n) =>
     m.vy = 0;
     m.z = 0;
     m.vz = 0;
+    m.sta = 100;
     m.face = 0;
     // Hold Right + Ctrl (slide) for 0.20s (inside 0.25s Apex peak window) -> should gain momentum above baseSp
     g.setKey(KB.right, true);
@@ -1973,6 +1974,81 @@ const sim = (page, n) =>
       apexCtrlRes.jumpRecoveredSp <= apexCtrlRes.maxAllowed + 1e-6,
     'Firefox/Chrome Ctrl+S/D/F/R/W guard + C slide key + Apex 0.25s slide -> decay -> jump speed recovery ' +
       JSON.stringify(apexCtrlRes)
+  );
+
+  // 9b. Stamina costs for sliding and jumping (and blocking when stamina is insufficient)
+  const stamMoveRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0);
+    const m = g.ctrl;
+    m.x = 6;
+    m.y = 12;
+    m.z = 0;
+    m.vz = 0;
+    m.vx = 0;
+    m.vy = 0;
+    m.sliding = false;
+    m.slideT = 0;
+    m.slideGraceT = 0;
+    m.sta = 100;
+    m.staT = 0;
+    // Slide deducts SLIDE_STAM_COST (14)
+    g.setKey(KB.right, true);
+    g.setKey('c', true);
+    g.update(0.025);
+    const staAfterSlide = m.sta;
+    const slidWithSta = m.sliding;
+    g.setKey('c', false);
+    g.setKey(KB.right, false);
+    // Reset to grounded non-sliding and test standalone jump deducts JUMP_STAM_COST (12)
+    m.sliding = false;
+    m.slideT = 0;
+    m.slideGraceT = 0;
+    m.z = 0;
+    m.vz = 0;
+    m.sta = 100;
+    m.staT = 0;
+    m.jumpBufT = g.MOVE.jumpBuf;
+    g.update(0.025);
+    const staAfterJump = m.sta;
+    const jumpedWithSta = m.vz > 0;
+    // Insufficient stamina (< cost) blocks both initiating a slide and jumping
+    m.z = 0;
+    m.vz = 0;
+    m.sliding = false;
+    m.slideT = 0;
+    m.slideGraceT = 0;
+    m.sta = 5;
+    m.staT = 1;
+    g.setKey(KB.right, true);
+    g.setKey('c', true);
+    g.update(0.025);
+    const slidLowSta = m.sliding;
+    g.setKey('c', false);
+    g.setKey(KB.right, false);
+    m.jumpBufT = g.MOVE.jumpBuf;
+    g.update(0.025);
+    const jumpedLowSta = m.vz > 0;
+    return {
+      slideCost: g.SLIDE_STAM_COST,
+      jumpCost: g.JUMP_STAM_COST,
+      staAfterSlide,
+      slidWithSta,
+      staAfterJump,
+      jumpedWithSta,
+      slidLowSta,
+      jumpedLowSta,
+    };
+  });
+  check(
+    stamMoveRes.slidWithSta &&
+      stamMoveRes.staAfterSlide <= 100 - stamMoveRes.slideCost + 0.25 &&
+      stamMoveRes.jumpedWithSta &&
+      stamMoveRes.staAfterJump <= 100 - stamMoveRes.jumpCost + 0.25 &&
+      !stamMoveRes.slidLowSta &&
+      !stamMoveRes.jumpedLowSta,
+    'sliding and jumping deduct stamina (14 slide / 12 jump) and are blocked when stamina is insufficient ' +
+      JSON.stringify(stamMoveRes)
   );
 
   // 10. Editor Prefabs tab + Ctrl+Z undo/redo check

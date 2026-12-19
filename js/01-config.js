@@ -257,6 +257,12 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+// Movement stamina costs (balanced so Cleric's Fatigue Sapping is valuable while keeping short bhop chains snappy)
+const SLIDE_STAM_COST = 14;
+const SLIDE_STAM_PER_SEC = 4;
+const JUMP_STAM_COST = 12;
+const BHOP_JUMP_STAM_COST = 10;
+const MOVE_STAM_DELAY = 0.55;
 const HW = 44,
   HH = 22,
   ZS = HW / 32,

@@ -700,6 +700,9 @@ window.__game = {
   toggleFullscreenLock,
   groundZ,
   MOVE,
+  SLIDE_STAM_COST,
+  JUMP_STAM_COST,
+  BHOP_JUMP_STAM_COST,
   startBurst,
   setDepth(d) {
     depth = d;
