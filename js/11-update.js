@@ -41,6 +41,14 @@ function nearestFoe(m, maxD) {
   return best;
 }
 function updateMember(m, dt) {
+  const bx = m.x,
+    by = m.y,
+    strideBefore = m.stride;
+  updateMemberMove(m, dt);
+  // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js)
+  updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
+}
+function updateMemberMove(m, dt) {
   tickStatus(m, dt);
   if (m.hp <= 0) return;
   updateWeapons(m, dt);

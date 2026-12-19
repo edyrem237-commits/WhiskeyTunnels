@@ -322,15 +322,35 @@ function partyCard(slot, index) {
     <label>Subclass<select name="subclass"></select></label>
     <label>School<select name="school"></select></label>
     <label>Gender<select name="gender"></select></label>
+    <label>Hair<select name="hair"></select></label>
+    <label>Hair color<select name="hairColor"></select></label>
     <small></small>
     <details><summary>Inventory</summary><ul></ul></details>`;
   card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
-  const [role, sub, form, gender] = card.querySelectorAll('select');
+  const [role, sub, form, gender, hair, hairColor] = card.querySelectorAll('select');
   for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const id of Object.keys(FM)) form.add(new Option(FM[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;
+  const colorName = id => id.replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
+  for (const id of HAIR_COLOR_IDS) hairColor.add(new Option(colorName(id), id));
+  // Female / Male offer their own five placeholder styles; Unspecified and Nonbinary offer all ten
+  function fillHair() {
+    const group = hairGroupFor(slot.gender);
+    hair.replaceChildren();
+    for (const g of ['male', 'female']) {
+      if (group !== 'all' && group !== g) continue;
+      const og = document.createElement('optgroup');
+      og.label = g === 'male' ? 'Male styles' : 'Female styles';
+      for (const id of hairIdsFor(g)) og.append(new Option(HAIR_STYLES[id].label, id));
+      hair.append(og);
+    }
+    if (!slot.hair || !hairIdsFor(group).includes(slot.hair)) slot.hair = defaultHair(slot.gender, index);
+    if (!slot.hairColor) slot.hairColor = defaultHairColor(index);
+    hair.value = slot.hair;
+    hairColor.value = slot.hairColor;
+  }
   function refresh() {
     const c = CL[slot.cid];
     sub.replaceChildren(new Option(c.alternate ? slot.cid[0].toUpperCase() + slot.cid.slice(1) : c.name, slot.cid));
@@ -338,7 +358,7 @@ function partyCard(slot, index) {
     sub.value = slot.subclass;
     form.value = slot.school;
     card.querySelector('small').textContent = c.blurb;
-    drawPortrait(card.querySelector('canvas'), c.color);
+    drawPortrait(card.querySelector('canvas'), c.color, slot.hair, slot.hairColor);
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
@@ -376,12 +396,25 @@ function partyCard(slot, index) {
   };
   gender.onchange = () => {
     slot.gender = gender.value;
+    if (slot.hair && !hairIdsFor(hairGroupFor(slot.gender)).includes(slot.hair))
+      slot.hair = defaultHair(slot.gender, index);
+    fillHair();
+    refresh();
   };
+  hair.onchange = () => {
+    slot.hair = hair.value;
+    refresh();
+  };
+  hairColor.onchange = () => {
+    slot.hairColor = hairColor.value;
+    refresh();
+  };
+  fillHair();
   refresh();
   return card;
 }
 // Match the two isometric blocks used by drawEnt without touching the game camera.
-function drawPortrait(canvas, color) {
+function drawPortrait(canvas, color, hairId, hairColorId) {
   const pen = canvas.getContext('2d');
   pen.clearRect(0, 0, 100, 100);
   function block(y, width, height, tint) {
@@ -406,6 +439,20 @@ function drawPortrait(canvas, color) {
   block(79, 36, 3, '#494236');
   block(40, 24, 39, color);
   block(23, 15, 17, '#e9e4d4');
+  const style = HAIR_STYLES[hairId];
+  if (style) {
+    // same placeholder hair shapes as in the game, front view, drawn on the portrait canvas
+    const saved = ctx;
+    ctx = pen;
+    try {
+      const u = 15,
+        col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
+      if (style.behind) drawHairParts(style.behind.front, 50, 15, u, false, col);
+      drawHairParts(style.parts.front, 50, 15, u, false, col);
+    } finally {
+      ctx = saved;
+    }
+  }
 }
 function showMenu() {
   if (godmode) {

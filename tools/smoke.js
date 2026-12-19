@@ -996,6 +996,179 @@ const sim = (page, n) =>
       JSON.stringify(muffleAgain)
   );
 
+  // 4. Walk bobbing synced to footsteps, and the 10 placeholder anime hairstyles
+  const bobIdle = await godKnight.evaluate(() => {
+    window.__game.paused = true;
+    ents = [];
+    party = [ctrl];
+    for (const k in keys) keys[k] = false;
+    ctrl.bob = 0;
+    for (let i = 0; i < 30; i++) updateMember(ctrl, 1 / 60);
+    return { bob: ctrl.bob || 0, stride: ctrl.stride };
+  });
+  check(bobIdle.bob === 0, 'walk bob is 0 while standing still ' + JSON.stringify(bobIdle));
+  const bobWalk = await godKnight.evaluate(() => {
+    const samples = [];
+    const stepBobs = [];
+    const orig = WT_SND.play.bind(WT_SND);
+    WT_SND.play = (id, ...a) => {
+      if (String(id).startsWith('step_')) stepBobs.push(ctrl.bob || 0);
+      return orig(id, ...a);
+    };
+    keys.d = true;
+    for (let i = 0; i < 150; i++) {
+      updateMember(ctrl, 1 / 60);
+      samples.push({ stride: ctrl.stride, bob: ctrl.bob || 0 });
+    }
+    keys.d = false;
+    WT_SND.play = orig;
+    const peak = Math.max(...samples.map(s => s.bob));
+    // the bob follows sin(pi * stride / stepDistance): 0 at a footstep, highest half-way between steps
+    const worst = Math.max(
+      ...samples.map(s => Math.abs(s.bob - BOB.height * ZS * Math.sin((Math.PI * s.stride) / AUD.stepDistance)))
+    );
+    const mid = samples.filter(s => Math.abs(s.stride / AUD.stepDistance - 0.5) < 0.06).map(s => s.bob);
+    const settle = [];
+    for (let i = 0; i < 40; i++) {
+      updateMember(ctrl, 1 / 60);
+      settle.push(ctrl.bob || 0);
+    }
+    const monotone = settle.every((v, i) => i === 0 || v <= settle[i - 1] + 1e-9);
+    return { peak, worst, stepBobs, midMin: Math.min(...mid), settleEnd: settle[settle.length - 1], monotone };
+  });
+  check(
+    bobWalk.peak > 5 && bobWalk.worst < 0.01 && bobWalk.midMin > bobWalk.peak * 0.95,
+    'walk bob rises while walking and follows the footstep stride phase (peak mid-stride) ' + JSON.stringify(bobWalk)
+  );
+  check(
+    bobWalk.stepBobs.length >= 3 && bobWalk.stepBobs.every(b => b < bobWalk.peak * 0.2),
+    'each footstep sound lands at the bottom of a bob ' + JSON.stringify(bobWalk.stepBobs)
+  );
+  check(
+    bobWalk.settleEnd === 0 && bobWalk.monotone,
+    'walk bob eases smoothly back to 0 after stopping ' + JSON.stringify([bobWalk.monotone, bobWalk.settleEnd])
+  );
+  const bobAI = await godKnight.evaluate(() => {
+    const m = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
+    m.stride = 0;
+    m.bob = 0;
+    updateWalkBob(m, 1 / 60, AUD.stepDistance / 2, 0);
+    const mid = m.bob;
+    updateWalkBob(m, 1 / 60, AUD.stepDistance / 2, 0);
+    const land = m.bob;
+    return { mid, land };
+  });
+  check(
+    bobAI.mid > 5 && bobAI.land < 0.01,
+    'AI party members bob on their own stride at the same cadence ' + JSON.stringify(bobAI)
+  );
+
+  const hairReg = await godKnight.evaluate(() => {
+    const male = hairIdsFor('male'),
+      female = hairIdsFor('female');
+    const errors = [];
+    const faces = [
+      0,
+      Math.PI / 4,
+      Math.PI / 2,
+      (3 * Math.PI) / 4,
+      Math.PI,
+      -Math.PI / 4,
+      -Math.PI / 2,
+      (-3 * Math.PI) / 4,
+    ];
+    const views = new Set();
+    for (const f of faces) views.add(hairView(f));
+    // render every style in every direction, bobbed and flashing, on the real canvas
+    for (const id of HAIR_IDS) {
+      for (const f of faces) {
+        const m = makeMember(
+          { cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified', hair: id },
+          true
+        );
+        m.x = ctrl.x;
+        m.y = ctrl.y;
+        m.face = f;
+        m.bob = 5;
+        try {
+          drawEnt(m);
+          m.hurtT = 1;
+          drawEnt(m);
+        } catch (e) {
+          errors.push(id + ' ' + f.toFixed(2) + ': ' + e.message);
+        }
+      }
+    }
+    render();
+    // cycling visits every style of the gender group and wraps
+    const c = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Female' }, true);
+    const seenF = new Set();
+    for (let i = 0; i < 5; i++) seenF.add(cycleHair(c, 1));
+    const wrapped = cycleHair(c, 1) === [...seenF][0];
+    const all = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
+    const seenAll = new Set();
+    for (let i = 0; i < 10; i++) seenAll.add(cycleHair(all, 1));
+    // defaults are deterministic and follow gender
+    const defaults = partySlots.map((s, i) => defaultHair(s.gender, i));
+    const helmet = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Male' }, true);
+    helmet.eq.head = 'x';
+    let helmetOk = true;
+    try {
+      drawEnt(helmet);
+    } catch {
+      helmetOk = false;
+    }
+    return {
+      male,
+      female,
+      total: HAIR_IDS.length,
+      errors,
+      views: [...views].sort(),
+      femaleCycle: [...seenF],
+      wrapped,
+      allCycle: seenAll.size,
+      defaults,
+      colors: HAIR_COLOR_IDS.length,
+      purple: Object.values(HAIR_COLORS).some(h => {
+        const n = parseInt(h.slice(1), 16),
+          r = n >> 16,
+          g = (n >> 8) & 255,
+          b = n & 255;
+        return b > g + 40 && r > g + 40;
+      }),
+      helmetOk,
+      godOptions: document.querySelectorAll('#godHair option').length,
+    };
+  });
+  check(
+    hairReg.male.length === 5 &&
+      hairReg.female.length === 5 &&
+      hairReg.total === 10 &&
+      ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
+      ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
+    'hairstyle registry has 5 male + 5 female placeholder styles ' + JSON.stringify([hairReg.male, hairReg.female])
+  );
+  check(
+    hairReg.errors.length === 0 && hairReg.views.join() === 'back,front,left,right' && hairReg.helmetOk,
+    'every hairstyle renders in front, back, left and right views (bobbed and flashing) ' +
+      JSON.stringify([hairReg.errors, hairReg.views])
+  );
+  check(
+    hairReg.femaleCycle.length === 5 &&
+      hairReg.femaleCycle.every(id => hairReg.female.includes(id)) &&
+      hairReg.wrapped &&
+      hairReg.allCycle === 10 &&
+      hairReg.godOptions === 10,
+    'hairstyles can be assigned and cycled (gender group or all ten) ' +
+      JSON.stringify([hairReg.femaleCycle, hairReg.allCycle, hairReg.godOptions])
+  );
+  check(
+    hairReg.defaults.every(id => hairReg.male.includes(id) || hairReg.female.includes(id)) &&
+      hairReg.colors >= 6 &&
+      !hairReg.purple,
+    'party defaults pick valid hairstyles and the hair palette has no purple ' + JSON.stringify(hairReg.defaults)
+  );
+
   await godKnight.close();
 
   await browser.close();

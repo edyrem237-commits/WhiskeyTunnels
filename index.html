@@ -35,6 +35,15 @@
         rows="3"
         placeholder="Notes for this floor (0 = surface)"
       ></textarea>
+      <div class="godStep">
+        <label for="godHair">Hair</label><button id="hairBack" aria-label="Previous hairstyle">−</button>
+        <select id="godHair"></select
+        ><button id="hairNext" aria-label="Next hairstyle">+</button>
+      </div>
+      <div class="godStep">
+        <label for="godHairColor">Hair color</label
+        ><select id="godHairColor"></select>
+      </div>
       <button class="on" id="godExport">Export all drafts</button>
       <p role="status" id="godStatus"></p>
     </details>
@@ -152,6 +161,7 @@
         'js/14-hud.js',
         'js/15-perf.js',
         'js/16-audio.js',
+        'js/19-hair.js',
         'js/17-menu.js',
         'js/18-godmode.js',
       ]);
