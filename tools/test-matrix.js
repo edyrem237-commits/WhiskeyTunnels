@@ -964,6 +964,75 @@ async function suiteVerticalDungeon() {
     { rooms: g.dungeonRooms.length, pillars, archways, balconies, stairs: g.dungeonStairs.size }
   );
 
+  // Room pacing: oversized central chamber, treasure vault with guaranteed chests, hatch sanctum landmark, varied topology
+  const pacing = [];
+  for (const d of [1, 2, 3, 4, 5, 6]) {
+    g.setDepth(d);
+    const W = g.MW;
+    const rooms = g.dungeonRooms;
+    const central = rooms.find(r => r.role === 'central');
+    const vault = rooms.find(r => r.role === 'treasure');
+    const sanctum = rooms.find(r => r.role === 'hatch');
+    const others = rooms.filter(r => r !== central);
+    const area = r => (r ? r.w * r.h : 0);
+    const maxOtherArea = Math.max(...others.map(area));
+    const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    const vaultChests = vault ? g.props.filter(p => p.type === 'chest' && inRect(vault, p.x, p.y)).length : 0;
+    let hatch = null;
+    for (let i = 0; i < g.map.length; i++) if (g.map[i] === 5) hatch = [i % W, (i / W) | 0];
+    let ring = 0;
+    const pillarsNear = sanctum
+      ? g.dungeonDecor.filter(q => q.kind === 'pillar' && inRect(sanctum, q.x, q.y)).length
+      : 0;
+    if (sanctum && hatch) {
+      const [hx, hy] = hatch;
+      for (let y = hy - 2; y <= hy + 2; y++)
+        for (let x = hx - 2; x <= hx + 2; x++)
+          if (
+            Math.max(Math.abs(x - hx), Math.abs(y - hy)) === 2 &&
+            Math.abs(g.elev[y * W + x] - (sanctum.z + 0.5)) < 0.01
+          )
+            ring++;
+    }
+    pacing.push({
+      d,
+      rooms: rooms.length,
+      central: central ? central.w + 'x' + central.h : null,
+      centralArea: area(central),
+      maxOtherArea,
+      centralBigger: !!central && area(central) > maxOtherArea,
+      vault: !!vault,
+      vaultChests,
+      vaultPal: vault ? vault.pal : null,
+      vaultAlcoves: vault ? !!vault.alcove : false,
+      sanctum: !!sanctum,
+      hatchInSanctum: !!(sanctum && hatch && inRect(sanctum, hatch[0], hatch[1])),
+      ring,
+      pillarsNear,
+      sanctumPal: sanctum ? sanctum.pal : null,
+    });
+  }
+  ok(
+    'room pacing: every floor has an oversized central chamber larger than every other room',
+    pacing.every(p => p.centralBigger),
+    pacing.map(p => ({ d: p.d, central: p.central, area: p.centralArea, maxOther: p.maxOtherArea }))
+  );
+  ok(
+    'room pacing: every floor has a treasure vault with >= 2 guaranteed chests and the ochre palette',
+    pacing.every(p => p.vault && p.vaultChests >= 2 && p.vaultPal === 3),
+    pacing.map(p => ({ d: p.d, chests: p.vaultChests, pal: p.vaultPal, alcove: p.vaultAlcoves }))
+  );
+  ok(
+    'room pacing: the hatch sits in a landmark sanctum with a raised ring and corner pillars',
+    pacing.every(p => p.sanctum && p.hatchInSanctum && p.ring >= 12 && p.pillarsNear >= 3),
+    pacing.map(p => ({ d: p.d, hatch: p.hatchInSanctum, ring: p.ring, pillars: p.pillarsNear }))
+  );
+  ok(
+    'room pacing: layout topology varies across floors (room counts differ between floors 1, 2 and 3)',
+    new Set(pacing.slice(0, 3).map(p => p.rooms)).size >= 3,
+    pacing.map(p => p.d + ':' + p.rooms)
+  );
+
   // Large room-based dungeons: spacious floors, distinct big rooms, 5-wide hallways, wide stairs, bleak palettes
   const layouts = [];
   for (const d of [1, 2, 3, 4]) {

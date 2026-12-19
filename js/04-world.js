@@ -410,7 +410,18 @@ function detectDungeonRooms() {
     const w = x1 - x0 + 1,
       h = y1 - y0 + 1;
     if (w >= 6 && h >= 6)
-      out.push({ x: x0, y: y0, w, h, cx: x0 + (w >> 1), cy: y0 + (h >> 1), z: 0, style: 'hall', pal: 0 });
+      out.push({
+        x: x0,
+        y: y0,
+        w,
+        h,
+        cx: x0 + (w >> 1),
+        cy: y0 + (h >> 1),
+        z: 0,
+        style: 'hall',
+        pal: 0,
+        role: 'standard',
+      });
   }
   return out;
 }
@@ -521,6 +532,17 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
     r.style = r.w >= 12 && r.h >= 11 ? (idx % 2 ? 'pillared_hall' : 'grand_chamber') : styles[(idx + 1) % 4];
     if (r.style === 'alcove_wing') r.style = 'colonnade';
   });
+  // Pacing roles override the generic style and palette
+  for (const r of dungeonRooms) {
+    if (r.role === 'central') r.style = 'grand_chamber';
+    else if (r.role === 'hatch') {
+      r.style = 'hatch_sanctum';
+      r.pal = 1; // soot-black basalt sanctum, bone landmark ring around the hatch
+    } else if (r.role === 'treasure') {
+      r.style = 'treasure_vault';
+      r.pal = 3; // weathered ochre / iron-rust vault
+    }
+  }
   // spawn room starts low so the climb reads naturally
   const spawnRoom = dungeonRoomIndexAt(sx, sy);
   if (spawnRoom >= 0) dungeonRooms[spawnRoom].z = 0;
@@ -644,6 +666,67 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
       for (const [px, py] of corners) if (!isBlockedSpot(px, py) && map[py * MW + px] !== 5) addDungeonPillar(px, py);
       // overhanging gallery along the north wall, leaving the room centre open
       addDungeonBalcony(r.x + 2, r.y, r.x + r.w - 3, r.y + 1, r.z + 1.5);
+    } else if (r.style === 'hatch_sanctum') {
+      // Landmark: raised bone-limestone dais ring around the hatch, flanked by 4 symmetric corner pillars
+      let hx = r.cx,
+        hy = r.cy;
+      for (let y = r.y; y < r.y + r.h; y++)
+        for (let x = r.x; x < r.x + r.w; x++)
+          if (map[y * MW + x] === 5) {
+            hx = x;
+            hy = y;
+          }
+      r.hatch = [hx, hy];
+      for (let y = hy - 2; y <= hy + 2; y++)
+        for (let x = hx - 2; x <= hx + 2; x++) {
+          if (!roomHas(r, x, y) || !isDungeonWalkable(x, y) || map[y * MW + x] === 5) continue;
+          if (Math.max(Math.abs(x - hx), Math.abs(y - hy)) === 2) elev[y * MW + x] = r.z + 0.5;
+        }
+      const corners = [
+        [r.x + 2, r.y + 2],
+        [r.x + r.w - 3, r.y + 2],
+        [r.x + 2, r.y + r.h - 3],
+        [r.x + r.w - 3, r.y + r.h - 3],
+      ];
+      for (const [px, py] of corners)
+        if (!isBlockedSpot(px, py) && Math.max(Math.abs(px - hx), Math.abs(py - hy)) > 2) addDungeonPillar(px, py);
+    } else if (r.style === 'treasure_vault') {
+      // Vault: guaranteed chests along the walls, plus columns flanking the hoard
+      let placed = 0;
+      const spots = [];
+      for (let x = r.x + 1; x < r.x + r.w - 1; x++) spots.push([x, r.y], [x, r.y + r.h - 1]);
+      for (let y = r.y + 1; y < r.y + r.h - 1; y++) spots.push([r.x, y], [r.x + r.w - 1, y]);
+      for (const [x, y] of spots) {
+        if (placed >= 4) break;
+        if (map[y * MW + x] !== 3 || propAt(x, y) || isBlockedSpot(x, y)) continue;
+        // keep doorway lanes clear: skip tiles next to a hallway mouth
+        let mouth = false;
+        for (const [ox, oy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          if (isDungeonWalkable(x + ox, y + oy) && !roomHas(r, x + ox, y + oy)) mouth = true;
+        if (mouth) continue;
+        if ((x + y) % 2) continue;
+        addProp('chest', x, y);
+        placed++;
+      }
+      for (const [px, py] of [
+        [r.x + 2, r.y + 2],
+        [r.x + r.w - 3, r.y + r.h - 3],
+      ])
+        if (!isBlockedSpot(px, py)) addDungeonPillar(px, py);
+      if (placed < 2) {
+        for (const [x, y] of spots) {
+          if (placed >= 2) break;
+          if (map[y * MW + x] !== 3 || propAt(x, y)) continue;
+          addProp('chest', x, y);
+          placed++;
+        }
+      }
+      r.vaultChests = placed;
     } else if (r.style === 'pillared_hall' || r.style === 'colonnade') {
       // two colonnades inset from the long walls, leaving wide aisles (>= 3 tiles) between columns
       for (let x = r.x + 3; x <= r.x + r.w - 4; x += 4) {
@@ -652,8 +735,8 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
       }
     }
     // recessed side alcove (3 wide, 2 deep) in the north wall, away from hallway mouths
-    if (idx % 2 === 1) {
-      const ax = r.x + 2;
+    if (idx % 2 === 1 || r.role === 'treasure') {
+      const ax = r.role === 'treasure' ? r.x + r.w - 5 : r.x + 2;
       const ay = r.y - 1;
       let clear = ay - 2 > 0;
       for (let y = ay - 2; y <= ay && clear; y++)
@@ -693,8 +776,11 @@ function generateRoomDungeon(seed) {
   const s = seed | 0;
   const lr = mulberry32(s ^ 0x6c8e9cf5);
   const rr = (a, b) => a + Math.floor(lr() * (b - a + 1));
-  const cols = 3,
-    rows = 3;
+  // Room pacing: layout topology varies with depth so deeper floors are not identical 3x3 stamps
+  const fd = Math.max(1, depth || 1);
+  const topo = (fd - 1) % 3; // 0: 3x3 (9 rooms), 1: 4x2 (8 rooms), 2: 3x2 (6 rooms, larger cells)
+  const cols = topo === 1 ? 4 : 3,
+    rows = topo === 0 ? 3 : 2;
   const W = 84 + rr(0, 2) * 4,
     H = 64 + rr(0, 2) * 3;
   newMap(W, H, 1);
@@ -710,7 +796,20 @@ function generateRoomDungeon(seed) {
         h = rr(Math.max(10, maxH - 2), maxH);
       const x = 2 + c * cw + DUNGEON_WALL_GAP + Math.floor((cw - 2 * DUNGEON_WALL_GAP - w) / 2) + rr(0, 1);
       const y = 3 + r * ch + DUNGEON_WALL_GAP + Math.floor((ch - 2 * DUNGEON_WALL_GAP - h) / 2);
-      rooms.push({ x, y, w, h, c, r, cx: x + (w >> 1), cy: y + (h >> 1), z: 0, style: 'hall', pal: 0 });
+      rooms.push({
+        x,
+        y,
+        w,
+        h,
+        c,
+        r,
+        cx: x + (w >> 1),
+        cy: y + (h >> 1),
+        z: 0,
+        style: 'hall',
+        pal: 0,
+        role: 'standard',
+      });
     }
   const carve = (x, y) => {
     if (x > 0 && y > 0 && x < W - 1 && y < H - 1) map[y * MW + x] = 3;
@@ -749,8 +848,56 @@ function generateRoomDungeon(seed) {
       for (let y = a.y + a.h; y < b.y; y++) for (let x = x0; x < x0 + hw; x++) carve(x, y);
     }
   }
+  // Central chamber: the room nearest the floor centre becomes a distinctly oversized centrepiece
+  let central = rooms[0],
+    bestC = Infinity;
+  for (const R of rooms) {
+    const d = Math.abs(R.cx - W / 2) + Math.abs(R.cy - H / 2);
+    if (d < bestC) {
+      bestC = d;
+      central = R;
+    }
+  }
+  {
+    const gapOk = (x, y, w, h) =>
+      rooms.every(
+        o =>
+          o === central ||
+          x >= o.x + o.w + DUNGEON_WALL_GAP ||
+          o.x >= x + w + DUNGEON_WALL_GAP ||
+          y >= o.y + o.h + DUNGEON_WALL_GAP ||
+          o.y >= y + h + DUNGEON_WALL_GAP
+      );
+    for (let pass = 0; pass < 8; pass++) {
+      // grow one tile on each side while inside the map margin and keeping the stone buffer to neighbours
+      const tries = [
+        [central.x - 1, central.y, central.w + 1, central.h],
+        [central.x, central.y, central.w + 1, central.h],
+        [central.x, central.y - 1, central.w, central.h + 1],
+        [central.x, central.y, central.w, central.h + 1],
+      ];
+      for (const [x, y, w, h] of tries) {
+        if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) continue;
+        if (w > central.w && w > 22) continue;
+        if (h > central.h && h > 18) continue;
+        if (!gapOk(x, y, w, h)) continue;
+        central.x = x;
+        central.y = y;
+        central.w = w;
+        central.h = h;
+      }
+    }
+    central.cx = central.x + (central.w >> 1);
+    central.cy = central.y + (central.h >> 1);
+    central.role = 'central';
+    central.style = 'grand_chamber';
+    for (let y = central.y; y < central.y + central.h; y++)
+      for (let x = central.x; x < central.x + central.w; x++) carve(x, y);
+  }
+  dungeonLayout = { cols, rows, topo };
   return rooms;
 }
+let dungeonLayout = null;
 
 function buildDungeon(customSeed) {
   // Large room-based floors are generated; the small legacy floor1-3 maps (< 72 wide) are superseded.
@@ -780,6 +927,11 @@ function buildDungeon(customSeed) {
     }
     // Hatch (tile 5) strictly for actual cell/floor separation
     map[rl.cy * MW + rl.cx] = 5;
+    rl.role = 'hatch';
+    // Treasure vault: a non-spawn, non-central, non-hatch room, preferably a dead end or side room
+    const vaultCands = rooms.filter(r => r !== r0 && r !== rl && r.role !== 'central');
+    const vault = vaultCands.length ? vaultCands[(seed >>> 3) % vaultCands.length] : null;
+    if (vault) vault.role = 'treasure';
     const kinds = Object.keys(PR);
     for (const r of rooms) {
       let n = Math.floor(LT.propsPerRoom) + (rnd() < LT.propsPerRoom % 1 ? 1 : 0) + 1;
