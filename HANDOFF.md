@@ -92,7 +92,7 @@ These are plain scripts that share one global scope, not modules. A file may use
 
 ## Stamina tuning
 
-Designer's ask (2026-12-19): stamina drains less but also comes back slower. Swing costs (`items.*.staminaCost`) iron sword 10, morning star 11, two handed axe 15, one handed axe 8, `unarmed` 6 (all about 0.7x the old values); `sword.blockCostPerDamage` 0.8 (was 1.1); `sword.staminaRegen` 20 per second (was 30). Still placeholders for the designer to tune in the Stats tab. Sprint (hold Shift, rebindable): `sprint.speedMultiplier` 1.6, `sprint.staminaPerSecond` 14; at 0 stamina it stops with "Winded".
+Designer's ask (2026-12-19): stamina drains less but also comes back slower. Swing costs (`items.*.staminaCost`) iron sword 10, morning star 11, two handed axe 15, one handed axe 8, `unarmed` 6 (all about 0.7x the old values); `sword.blockCostPerDamage` 0.8 (was 1.1); `sword.staminaRegen` 5 per second (designer's number; was 30). Still placeholders for the designer to tune in the Stats tab. Sprint (hold Shift, rebindable): `sprint.speedMultiplier` 1.6, `sprint.staminaPerSecond` 14; at 0 stamina it stops with "Winded".
 
 ## Tree chopping
 

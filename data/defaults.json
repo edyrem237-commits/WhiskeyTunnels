@@ -283,7 +283,7 @@
   },
   "sword": {
     "minVelocity": 0.4,
-    "staminaRegen": 20,
+    "staminaRegen": 5,
     "windup": 0.16,
     "recover": 0.22,
     "blockCostPerDamage": 0.8,
