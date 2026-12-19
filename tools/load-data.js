@@ -14,6 +14,7 @@ function loadData() {
   globalThis.WT_ANIMS_SAVED = read('data/anims.json').actions || {};
   globalThis.WT_SOUNDS_DEFAULT = read('data/sounds.json');
   globalThis.WT_SKILLS_DEFAULT = read('data/skills.json');
+  globalThis.WT_PREFABS_DEFAULT = (read('data/prefabs.json') || {}).prefabs || {};
   globalThis.localStorage = { getItem: () => null };
   require(path.join(root, 'js/data.js'));
   require(path.join(root, 'js/sound.js'));

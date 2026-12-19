@@ -22,6 +22,55 @@ const D = WT_load(),
   BU = D.build;
 const PIECES = ['barricade', 'door', 'wall', 'ballista'];
 const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from data/maps.json / the editor
+const PREFABS = window.WT_loadPrefabs ? WT_loadPrefabs() : {}; // voxel-prism prefabs from data/prefabs.json / the editor
+const BIOME_IDS = ['forest', 'snow', 'desert', 'ash'];
+const BIOME_CHAR = { f: 0, s: 1, d: 2, a: 3 };
+const BIOME_PALETTE = {
+  forest: {
+    floor: ['#2b3523', '#2f3a26'],
+    road: ['#5a554d', '#524d46'],
+    sideL: '#3a2e1f',
+    sideR: '#4a3b2a',
+    treeTop: '#3f5a2c',
+    treeL: '#2a3d1d',
+    treeR: '#334a24',
+    fireMult: 1.0,
+    fireRate: 1.0,
+  },
+  snow: {
+    floor: ['#cfd8df', '#c3cdd6'],
+    road: ['#8b949e', '#7d8690'],
+    sideL: '#62707d',
+    sideR: '#7b8a99',
+    treeTop: '#e6eef2',
+    treeL: '#243c32',
+    treeR: '#2d4a3e',
+    fireMult: 0.15,
+    fireRate: 0.55,
+  },
+  desert: {
+    floor: ['#c9a86a', '#be9c5d'],
+    road: ['#9e8355', '#8f754a'],
+    sideL: '#806133',
+    sideR: '#9e7a45',
+    treeTop: '#588c4f',
+    treeL: '#365c30',
+    treeR: '#4a7a42',
+    fireMult: 1.45,
+    fireRate: 1.35,
+  },
+  ash: {
+    floor: ['#3a3532', '#322d2a'],
+    road: ['#524c48', '#48423e'],
+    sideL: '#1d1a18',
+    sideR: '#262220',
+    treeTop: '#4a3b32',
+    treeL: '#2a221d',
+    treeR: '#362b25',
+    fireMult: 0.2,
+    fireRate: 0.7,
+  },
+};
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
@@ -208,7 +257,14 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+// Movement stamina costs (balanced so Cleric's Fatigue Sapping is valuable while keeping short bhop chains snappy)
+const SLIDE_STAM_COST = 14;
+const SLIDE_STAM_PER_SEC = 4;
+const JUMP_STAM_COST = 12;
+const BHOP_JUMP_STAM_COST = 10;
+const MOVE_STAM_DELAY = 0.55;
 const HW = 44,
   HH = 22,
   ZS = HW / 32,
-  WALLH = 34 * ZS; // half tile width/height in px, wall height
+  WALLH = 34 * ZS,
+  Z_PX = 2 * HH; // 1.0 world Z = 44 px, so a 0.5 elevation step = 22 px (1 * HH)

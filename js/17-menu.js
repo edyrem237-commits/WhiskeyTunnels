@@ -700,6 +700,9 @@ window.__game = {
   toggleFullscreenLock,
   groundZ,
   MOVE,
+  SLIDE_STAM_COST,
+  JUMP_STAM_COST,
+  BHOP_JUMP_STAM_COST,
   startBurst,
   setDepth(d) {
     depth = d;
@@ -721,6 +724,29 @@ window.__game = {
   get map() {
     return map;
   },
+  get biome() {
+    return biome;
+  },
+  get elev() {
+    return elev;
+  },
+  get decks() {
+    return decks;
+  },
+  get worldPrefabs() {
+    return worldPrefabs;
+  },
+  get lastOcclusion() {
+    return lastOcclusion;
+  },
+  biomeAt,
+  biomeNameAt,
+  elevAt,
+  deckAt,
+  floorZAt,
+  pickWorld,
+  toScreenZ,
+  addPrefabInstance,
   get seen() {
     return seen;
   },

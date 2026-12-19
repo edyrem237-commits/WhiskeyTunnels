@@ -20,7 +20,12 @@ const W = loadData();
 const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 const write = (f, v, indent) => fs.writeFileSync(path.join(root, f), JSON.stringify(v, null, indent) + '\n');
 
-if (j.format === 'whiskeytunnels-skill-drafts-v1') {
+if (j.format === 'whiskeytunnels-prefabs-v1' && j.prefabs && typeof j.prefabs === 'object') {
+  const cur = read('data/prefabs.json');
+  cur.prefabs = Object.assign(cur.prefabs || {}, j.prefabs);
+  write('data/prefabs.json', cur, 2);
+  console.log('merged ' + Object.keys(j.prefabs).length + ' prefab(s) into data/prefabs.json');
+} else if (j.format === 'whiskeytunnels-skill-drafts-v1') {
   const cur = read('data/skills.json');
   cur.classes = Object.assign(cur.classes || {}, j.classes || {});
   write('data/skills.json', cur, 2);

@@ -343,9 +343,21 @@ function igniteTile(tx, ty, force = false) {
   if (!force && wetTiles.has(i)) return false;
   if (fireTiles.has(i)) return false;
   if (fireTiles.size >= FIRE_CAP) return false;
+  const bName = biomeNameAt(tx, ty);
+  const bPal = BIOME_PALETTE[bName] || BIOME_PALETTE.forest;
+  // Snow/frozen ground resists ignition unless forced
+  if (!force && bName === 'snow' && t !== 2 && rnd() > 0.35) return false;
   const isTree = t === 2;
-  const maxLife = isTree ? 6.2 + rnd() * 1.6 : t === 12 ? 5.0 : 4.2 + rnd() * 1.2;
-  fireTiles.set(i, { x: tx, y: ty, life: maxLife, maxLife, spreadT: 0.65 + rnd() * 0.55, isTree });
+  const lifeMult = bName === 'snow' ? 0.55 : bName === 'desert' ? 0.85 : 1;
+  const maxLife = (isTree ? 6.2 + rnd() * 1.6 : t === 12 ? 5.0 : 4.2 + rnd() * 1.2) * lifeMult;
+  fireTiles.set(i, {
+    x: tx,
+    y: ty,
+    life: maxLife,
+    maxLife,
+    spreadT: (0.65 + rnd() * 0.55) / (bPal.fireRate || 1),
+    isTree,
+  });
   return true;
 }
 function igniteArea(wx, wy, radius) {
@@ -423,8 +435,9 @@ function updateFireTiles(dt) {
         const nt = map[ny * MW + nx];
         if (!isFlammableTile(nt)) continue;
         const diag = dx && dy ? 0.72 : 1;
-        // High spread rate into trees & forest undergrowth so an unchecked fire can burn down the forest
-        const chance = (nt === 2 ? 0.68 : nt === 10 || nt === 12 ? 0.52 : 0.38) * diag;
+        const nb = BIOME_PALETTE[biomeNameAt(nx, ny)] || BIOME_PALETTE.forest;
+        // High spread rate into Forest & dry Desert; Snow resists/slows fire spread cleanly
+        const chance = (nt === 2 ? 0.68 : nt === 10 || nt === 12 ? 0.52 : 0.38) * diag * (nb.fireMult ?? 1);
         if (rnd() < chance) igniteTile(nx, ny);
       }
   }

@@ -11,6 +11,68 @@ var WT_G = typeof window !== 'undefined' ? window : globalThis;
 WT_G.WT_KEY = 'wt-data-v2';
 WT_G.WT_MAPS_KEY = 'wt-maps-v1';
 WT_G.WT_ANIMS_KEY = 'wt-anims-v1';
+WT_G.WT_PREFABS_KEY = 'wt-prefabs-v1';
+
+/** Voxel-prism prefabs: the editor's saved prefabs if valid, else data/prefabs.json. */
+function WT_loadPrefabs() {
+  const base = WT_G.WT_PREFABS_DEFAULT || {};
+  const over = WT_stored(WT_G.WT_PREFABS_KEY);
+  const okBox = b =>
+    b &&
+    typeof b === 'object' &&
+    typeof b.x === 'number' &&
+    typeof b.y === 'number' &&
+    typeof b.z === 'number' &&
+    typeof b.w === 'number' &&
+    typeof b.d === 'number' &&
+    typeof b.h === 'number' &&
+    typeof b.color === 'string';
+  const ok = p => p && typeof p === 'object' && Array.isArray(p.boxes) && p.boxes.every(okBox);
+  if (over && typeof over === 'object') {
+    const out = {};
+    for (const k of Object.keys(over)) if (ok(over[k])) out[k] = over[k];
+    if (Object.keys(out).length) return out;
+  }
+  return JSON.parse(JSON.stringify(base));
+}
+
+/** Validate voxel-prism prefabs. Returns a list of { level, path, msg }. */
+function WT_checkPrefabs(prefabs) {
+  const out = [];
+  if (!prefabs || typeof prefabs !== 'object') {
+    out.push({ level: 'error', path: 'prefabs', msg: 'should be an object' });
+    return out;
+  }
+  const PARTS = ['base', 'wall', 'roof', 'prop'];
+  const BIOMES = ['forest', 'snow', 'desert', 'ash', 'any'];
+  for (const [id, p] of Object.entries(prefabs)) {
+    const base = 'prefabs.' + id;
+    if (!p || typeof p !== 'object') {
+      out.push({ level: 'error', path: base, msg: 'should be an object' });
+      continue;
+    }
+    if (!p.name || typeof p.name !== 'string')
+      out.push({ level: 'error', path: base + '.name', msg: 'should be a non-empty string' });
+    if (p.biome && !BIOMES.includes(p.biome))
+      out.push({ level: 'warn', path: base + '.biome', msg: 'unknown biome ' + JSON.stringify(p.biome) });
+    if (!Array.isArray(p.boxes) || !p.boxes.length) {
+      out.push({ level: 'error', path: base + '.boxes', msg: 'should have at least one box' });
+      continue;
+    }
+    p.boxes.forEach((b, idx) => {
+      const bp = base + '.boxes[' + idx + ']';
+      for (const k of ['x', 'y', 'z', 'w', 'd', 'h'])
+        if (typeof b[k] !== 'number' || !isFinite(b[k]))
+          out.push({ level: 'error', path: bp + '.' + k, msg: 'should be a finite number' });
+      if (b.w <= 0 || b.d <= 0 || b.h <= 0) out.push({ level: 'error', path: bp, msg: 'w, d, h must be > 0' });
+      if (typeof b.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(b.color))
+        out.push({ level: 'error', path: bp + '.color', msg: 'should be a #rrggbb hex color' });
+      if (b.part && !PARTS.includes(b.part))
+        out.push({ level: 'error', path: bp + '.part', msg: 'invalid part ' + JSON.stringify(b.part) });
+    });
+  }
+  return out;
+}
 
 /** Read a localStorage key as JSON, or null. */
 function WT_stored(key) {
@@ -310,4 +372,6 @@ WT_G.WT_animDefaults = WT_animDefaults;
 WT_G.WT_loadAnims = WT_loadAnims;
 WT_G.WT_checkSchema = WT_checkSchema;
 WT_G.WT_splitList = WT_splitList;
+WT_G.WT_loadPrefabs = WT_loadPrefabs;
+WT_G.WT_checkPrefabs = WT_checkPrefabs;
 WT_G.WT_check = WT_check;

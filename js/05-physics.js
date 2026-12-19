@@ -1,15 +1,20 @@
-// Movement and collision, line of sight and fog, and flow-field pathing for crowds.
+// Movement and collision, hybrid 0.5-step Z-levels & bridges, height-aware picking, high-ground FoW, and flow-field pathing.
 // ---------- physics ----------
-// Movement & jump physics constants (max velocity strictly capped at 5x base speed).
+// Movement & jump physics constants (Apex-style 0.25s slide window + strict 5x base speed velocity cap).
 const MOVE = {
   maxMult: 5,
   gravity: 24,
-  jumpV: 7.8, // apex ~1.27 blocks: clears 1-block-high obstacles cleanly
+  jumpV: 7.8, // apex ~1.27 blocks: clears 1.0-block ledges cleanly, blocked by >= 1.5 cliffs
   stepClearZ: 0.45,
-  slideAccel: 9.5,
-  slideMinMult: 1.35,
+  walkStep: 0.51, // Δz <= 0.5 walkable/slideable/bhoppable smoothly
+  slideAccel: 11.5,
+  slideMinMult: 1.45,
   slideMaxMult: 2.35,
-  slideFriction: 1.5,
+  slidePeakWindow: 0.25, // 0.25s of sustained Apex slide momentum before decay kicks in
+  slideFriction: 1.1, // minimal friction during the 0.25s peak window
+  slideDecayFriction: 6.8, // noticeable momentum loss after 0.25s if you stay grounded
+  slideRecoverGrace: 0.65, // jumping while sliding or right after decay retains/recovers peak slide speed
+  downhillSlideAccel: 14, // extra acceleration when sliding down 0.5-step slopes
   groundAccel: 26,
   groundFriction: 14,
   airAccel: 10,
@@ -18,60 +23,118 @@ const MOVE = {
   coyote: 0.12,
   jumpBuf: 0.14,
 };
-// One-block-high obstacles that a jumping player (z >= MOVE.stepClearZ) can traverse/stand atop.
+
+// Effective walkable surface height at tile (tx, ty) for an entity currently at height curZ.
+// Sparse bridge decks allow walking UNDER (curZ < deck.z - 0.5) and OVER (curZ >= deck.z - 0.5).
+function floorZAt(tx, ty, curZ) {
+  const ez = elevAt(tx, ty);
+  const dk = deckAt(tx, ty);
+  if (dk && curZ >= dk.z - 0.5) return dk.z;
+  return ez;
+}
+
+// One-block-high obstacles that a jumping player (z >= ez + MOVE.stepClearZ) can traverse/stand atop.
 function jumpableTileAt(tx, ty) {
   if (tx <= 0 || ty <= 0 || tx >= MW - 1 || ty >= MH - 1) return false; // map border is never climbable
   const t = tileAt(tx, ty);
   return t === 1 || t === 6; // 1-block walls & props (crates/chests/barrels); tall keep walls/towers/trees stay solid
 }
-function solidAtFor(x, y, z) {
+
+function prefabBlocksAt(x, y, z) {
+  if (!prefabSolidCells) return false;
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
+  const list = prefabSolidCells[ty * MW + tx];
+  if (!list) return false;
+  for (const b of list) {
+    if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && z + 0.85 > b.z0 && z + 0.08 < b.z1) return true;
+  }
+  return false;
+}
+
+function solidAtFor(x, y, z, grounded = true) {
   const tx = Math.floor(x),
     ty = Math.floor(y);
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true;
+  const ez = elevAt(tx, ty);
+  const fz = floorZAt(tx, ty, z);
   const t = tileAt(tx, ty);
-  if (!solidT(t)) return false;
-  if (z >= MOVE.stepClearZ && jumpableTileAt(tx, ty)) return false;
-  return true;
+  if (solidT(t)) {
+    if (!(jumpableTileAt(tx, ty) && z >= ez + MOVE.stepClearZ)) return true;
+  }
+  const maxStep = grounded ? MOVE.walkStep : 0.12;
+  if (fz > z + maxStep) return true;
+  if (prefabBlocksAt(x, y, z)) return true;
+  return false;
 }
-function collides(x, y, r, z = 0) {
+
+function collides(x, y, r, z = 0, grounded = true) {
   return (
-    solidAtFor(x - r, y - r, z) ||
-    solidAtFor(x + r, y - r, z) ||
-    solidAtFor(x - r, y + r, z) ||
-    solidAtFor(x + r, y + r, z)
+    solidAtFor(x - r, y - r, z, grounded) ||
+    solidAtFor(x + r, y - r, z, grounded) ||
+    solidAtFor(x - r, y + r, z, grounded) ||
+    solidAtFor(x + r, y + r, z, grounded)
   );
 }
-// Floor height beneath an entity (0 on normal ground, 1.0 when standing atop a 1-block obstacle or low fort).
+
+// Floor height beneath an entity (0.5-step heightmap, upper bridge deck if on top, or 1-block obstacle/fort when vaulted).
 function groundZ(o) {
   const z = o.z || 0;
-  if (z < MOVE.stepClearZ) return 0;
   const r = o.r;
-  const corners = [
+  const pts = [
+    [o.x, o.y],
     [o.x - r, o.y - r],
     [o.x + r, o.y - r],
     [o.x - r, o.y + r],
     [o.x + r, o.y + r],
   ];
-  for (const [cx, cy] of corners) {
-    if (jumpableTileAt(Math.floor(cx), Math.floor(cy))) return 1;
+  let best = 0;
+  let found = false;
+  for (const [cx, cy] of pts) {
+    const tx = Math.floor(cx),
+      ty = Math.floor(cy);
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+    let h = floorZAt(tx, ty, z);
+    if (jumpableTileAt(tx, ty) && z >= elevAt(tx, ty) + MOVE.stepClearZ) {
+      h = Math.max(h, elevAt(tx, ty) + 1);
+    }
+    if (h <= z + MOVE.walkStep) {
+      if (!found || h > best) {
+        best = h;
+        found = true;
+      }
+    }
   }
-  if (forts.length) {
+  if (!found) best = floorZAt(Math.floor(o.x), Math.floor(o.y), z);
+  if (forts.length && z >= best + MOVE.stepClearZ) {
     for (let ty = Math.floor(o.y - r); ty <= Math.floor(o.y + r); ty++)
       for (let tx = Math.floor(o.x - r); tx <= Math.floor(o.x + r); tx++) {
         if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
         const L = fortCells[ty * MW + tx];
         if (!L) continue;
-        for (const f of L) if (fortPen(f, o.x, o.y, r) > 0) return 1;
+        for (const f of L) if (fortPen(f, o.x, o.y, r) > 0) best = Math.max(best, elevAt(tx, ty) + 1);
       }
   }
-  return 0;
+  return best;
 }
+
+// Ceiling height under an overhead bridge deck when entity is below the deck, or Infinity.
+function ceilingZ(o) {
+  const z = o.z || 0;
+  const dk = deckAt(Math.floor(o.x), Math.floor(o.y));
+  if (dk && z < dk.z - 0.5) return dk.z - 0.55;
+  return Infinity;
+}
+
 function moveBody(o, dx, dy) {
   const z = o.z || 0;
-  if (z < MOVE.stepClearZ && collides(o.x, o.y, o.r, 0)) unstick(o);
+  const gZ = groundZ(o);
+  const grounded = z <= gZ + 0.05;
+  if (grounded && collides(o.x, o.y, o.r, z, true)) unstick(o);
   const mag = Math.hypot(dx, dy);
-  // Sub-step fast movement (e.g. 5x bhop velocity) so entities never tunnel through walls.
-  const steps = mag > 0.16 ? Math.min(16, Math.ceil(mag / 0.14)) : 1;
+  // Sub-step fast movement (e.g. 5x bhop velocity) so entities never tunnel through cliffs, walls, or prefabs.
+  const steps = mag > 0.12 ? Math.min(24, Math.ceil(mag / 0.1)) : 1;
   const sx = dx / steps,
     sy = dy / steps;
   for (let i = 0; i < steps; i++) {
@@ -79,8 +142,14 @@ function moveBody(o, dx, dy) {
     else if (o.vx) o.vx = 0;
     if (!blocked(o, o.x, o.y + sy)) o.y += sy;
     else if (o.vy) o.vy = 0;
+    // Smoothly step up/down walkable 0.5-step ramps while grounded
+    if (grounded) {
+      const ng = groundZ(o);
+      if (Math.abs(ng - (o.z || 0)) <= MOVE.walkStep) o.z = ng;
+    }
   }
 }
+
 // A body that already overlaps a wall or tree would refuse every move (each step still collides).
 // Pull it back fully inside its own tile, which is always free when the tile itself isn't solid.
 function unstick(o) {
@@ -91,9 +160,12 @@ function unstick(o) {
   o.x = Math.min(Math.max(o.x, tx + m), tx + 1 - m);
   o.y = Math.min(Math.max(o.y, ty + m), ty + 1 - m);
 }
+
 function blocked(o, x, y) {
   const z = o.z || 0;
-  if (collides(x, y, o.r, z)) return true;
+  const gZ = groundZ(o);
+  const grounded = z <= gZ + 0.05;
+  if (collides(x, y, o.r, z, grounded)) return true;
   if (!forts.length) return false;
   const enemy = o.team !== 'party';
   for (let ty = Math.floor(y - o.r); ty <= Math.floor(y + o.r); ty++)
@@ -103,7 +175,7 @@ function blocked(o, x, y) {
       if (!L) continue;
       for (const f of L) {
         if (!enemy && !f.d.blocksParty) continue;
-        if (!enemy && z >= MOVE.stepClearZ) continue; // player can vault 1-block forts
+        if (!enemy && z >= elevAt(tx, ty) + MOVE.stepClearZ) continue; // player can vault 1-block forts
         const pn = fortPen(f, x, y, o.r);
         if (pn <= 0) continue;
         if (pn >= fortPen(f, o.x, o.y, o.r) - 1e-6) return true; // already inside (pushed in): only allow moves that get out
@@ -112,17 +184,64 @@ function blocked(o, x, y) {
   return false;
 }
 
-// ---------- line of sight, fog, and flow-field pathing ----------
-function los(ax, ay, bx, by) {
+// Height-aware mouse picking: tests elevated tiles & bridge decks from top down (3.0 -> 0.0 in 0.5 steps).
+// If hovering over a translucent bridge deck whose under-tile is visible in Fog of War, picks through to the ground below.
+function pickWorld(sx, sy) {
+  if (!MW || !MH) return { x: 0, y: 0, z: 0, onDeck: false };
+  for (let h = 3.0; h >= 0; h -= 0.5) {
+    const w = screenToWorldAtZ(sx, sy, h);
+    const tx = Math.floor(w.x),
+      ty = Math.floor(w.y);
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+    const dk = deckAt(tx, ty);
+    if (dk && Math.abs(dk.z - h) < 0.25) {
+      const underVis = vis && vis[ty * MW + tx] > 0;
+      const partyUnder =
+        party &&
+        party.some(p => p.hp > 0 && (p.z || 0) < dk.z - 0.5 && Math.hypot(p.x - (tx + 0.5), p.y - (ty + 0.5)) < 1.8);
+      if (!partyUnder && !underVis) return { x: w.x, y: w.y, z: dk.z, onDeck: true };
+      if (!partyUnder && ctrl && (ctrl.z || 0) >= dk.z - 0.5) return { x: w.x, y: w.y, z: dk.z, onDeck: true };
+    }
+    const ez = elevAt(tx, ty);
+    if (Math.abs(ez - h) < 0.25) return { x: w.x, y: w.y, z: ez, onDeck: false };
+  }
+  const fallbackZ = ctrl ? ctrl.z || 0 : 0;
+  const w0 = screenToWorldAtZ(sx, sy, fallbackZ);
+  return { x: w0.x, y: w0.y, z: fallbackZ, onDeck: false };
+}
+
+// ---------- line of sight, high-ground Fog of War, and flow-field pathing ----------
+function losZ(ax, ay, az, bx, by, bz) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.25);
-  for (let i = 1; i < n; i++) if (opaqueAt(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n)) return false;
+  for (let i = 1; i < n; i++) {
+    const f = i / n;
+    const rx = ax + (bx - ax) * f,
+      ry = ay + (by - ay) * f,
+      rz = az + (bz - az) * f;
+    const tx = Math.floor(rx),
+      ty = Math.floor(ry);
+    const ez = elevAt(tx, ty);
+    const t = tileAt(tx, ty);
+    if (opaqueT(t) && ez + (t === 2 ? 1.8 : 1.0) > rz) return false;
+    if (ez >= rz + 0.15) return false; // cliff wall higher than ray blocks low-ground LoS
+  }
   return true;
 }
+
+function los(ax, ay, bx, by) {
+  const az = elevAt(Math.floor(ax), Math.floor(ay)) + 0.85;
+  const bz = elevAt(Math.floor(bx), Math.floor(by)) + 0.85;
+  return losZ(ax, ay, az, bx, by, bz);
+}
+
 function computeVis() {
   vis.fill(0);
   for (const m of party) {
-    const R = D.vision.base + light(m);
+    const mz = m.z || 0;
+    // High-ground sight advantage: elevated characters gain extra vision radius and see over lower ledges
+    const R = D.vision.base + light(m) + Math.floor(mz * 2.5);
+    const eyeZ = mz + 0.85;
     const px = Math.floor(m.x),
       py = Math.floor(m.y);
     for (let y = py - R; y <= py + R; y++)
@@ -136,7 +255,8 @@ function computeVis() {
           cy = y + 0.5;
         const tx = s ? cx + Math.sign(m.x - cx) * 0.45 : cx,
           ty = s ? cy + Math.sign(m.y - cy) * 0.45 : cy;
-        if (los(m.x, m.y, tx, ty)) {
+        const targetZ = elevAt(x, y) + 0.55;
+        if (losZ(m.x, m.y, eyeZ, tx, ty, targetZ)) {
           vis[i] = 1;
           seen[i] = 1;
         }
@@ -155,10 +275,23 @@ function computeVis() {
     }
   }
 }
+
 // Flow fields. One search from the party serves every enemy, so a thousand zombies cost the same as one.
-// Tiles under fortifications cost extra (more for stronger pieces), so the crowd walks around them when it can, and breaks them when it can't.
+// Respects 0.5-step elevation transitions (cliffs > 0.55 block flow unless connected by a bridge deck).
 let heapI = new Int32Array(0),
   heapD = new Float32Array(0);
+function flowEdgeOk(cx, cy, nx, ny) {
+  if (solid(nx, ny)) return false;
+  const ce = elevAt(cx, cy),
+    ne = elevAt(nx, ny);
+  if (Math.abs(ne - ce) <= 0.55) return true;
+  const cd = deckAt(cx, cy),
+    nd = deckAt(nx, ny);
+  if (cd && Math.abs(ne - cd.z) <= 0.55) return true;
+  if (nd && Math.abs(nd.z - ce) <= 0.55) return true;
+  if (cd && nd && Math.abs(nd.z - cd.z) <= 0.55) return true;
+  return false;
+}
 function flowField(flow, next, sources, enemy, cap) {
   const N = MW * MH;
   flow.fill(-1);
@@ -229,8 +362,8 @@ function flowField(flow, next, sources, enemy, cap) {
         oy = OY8[k],
         nx = cx + ox,
         ny = cy + oy;
-      if (solid(nx, ny)) continue;
-      if (ox && oy && (solid(cx + ox, cy) || solid(cx, cy + oy))) continue; // no corner cutting
+      if (!flowEdgeOk(cx, cy, nx, ny)) continue;
+      if (ox && oy && (!flowEdgeOk(cx, cy, cx + ox, cy) || !flowEdgeOk(cx, cy, cx, cy + oy))) continue; // no corner cutting
       const ni = ny * MW + nx,
         nd = d0 + cost(ni) * (ox && oy ? 1.414 : 1);
       if (nd < dist[ni]) {
@@ -252,8 +385,8 @@ function flowField(flow, next, sources, enemy, cap) {
         oy = OY8[k],
         nx = cx + ox,
         ny = cy + oy;
-      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || solid(nx, ny)) continue;
-      if (ox && oy && (solid(cx + ox, cy) || solid(cx, cy + oy))) continue;
+      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || !flowEdgeOk(cx, cy, nx, ny)) continue;
+      if (ox && oy && (!flowEdgeOk(cx, cy, cx + ox, cy) || !flowEdgeOk(cx, cy, cx, cy + oy))) continue;
       const ni = ny * MW + nx;
       if (dist[ni] < bv) {
         bv = dist[ni];

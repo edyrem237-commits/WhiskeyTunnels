@@ -4,10 +4,48 @@
 /** The shape of data/defaults.json. Property typos in the game's data access become type errors. */
 type WTData = typeof import('../data/defaults.json');
 
+interface WTPrefabBox {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  color: string;
+  part: 'base' | 'wall' | 'roof' | 'prop' | string;
+  solid?: boolean;
+}
+interface WTPrefab {
+  name: string;
+  category?: 'building' | 'prop' | string;
+  biome?: 'forest' | 'snow' | 'desert' | 'ash' | 'any' | string;
+  enterable?: boolean;
+  w: number;
+  d: number;
+  boxes: WTPrefabBox[];
+}
+interface WTMapBridge {
+  x: number;
+  y: number;
+  z: number;
+  thick?: number;
+  color?: string;
+  mat?: string;
+}
+interface WTMapPrefab {
+  id: string;
+  x: number;
+  y: number;
+  rot?: number;
+}
 interface WTMap {
   name: string;
   kind: 'waves' | 'dungeon' | 'devtest' | string;
   rows: string[];
+  biomes?: string[];
+  elev?: number[][];
+  bridges?: WTMapBridge[];
+  prefabs?: WTMapPrefab[];
   /** devtest only: random seed, seconds between waves, zombies per scripted wave (the last one repeats) */
   seed?: number;
   intermission?: number;
@@ -73,6 +111,8 @@ interface WTSound {
 declare var WT_KEY: string;
 declare var WT_MAPS_KEY: string;
 declare var WT_ANIMS_KEY: string;
+declare var WT_PREFABS_KEY: string;
+declare var WT_PREFABS_DEFAULT: Record<string, WTPrefab>;
 
 interface Window {
   __game: any;

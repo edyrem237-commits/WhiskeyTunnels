@@ -3,7 +3,7 @@
 // Exits with an error code when there are errors (warnings are printed but pass).
 const fs = require('fs');
 const path = require('path');
-const { loadData } = require('./load-data');
+const { loadData, read } = require('./load-data');
 
 const W = loadData();
 let D = W.WT_DEFAULTS,
@@ -42,6 +42,27 @@ if (!skills || skills.format !== 'whiskeytunnels-skill-drafts-v1' || typeof skil
             msg: 'link ' + e.from + ' -> ' + e.to + ' references a missing node',
           });
       }
+    }
+  }
+}
+// voxel prefabs (data/prefabs.json)
+const prefabsFile = read('data/prefabs.json');
+if (!prefabsFile || prefabsFile.format !== 'whiskeytunnels-prefabs-v1' || typeof prefabsFile.prefabs !== 'object') {
+  out.push({ level: 'error', path: 'prefabs', msg: 'invalid whiskeytunnels-prefabs-v1 file' });
+} else {
+  out.push(...W.WT_checkPrefabs(prefabsFile.prefabs));
+  for (const [mid, m] of Object.entries(W.WT_MAPS_DEFAULT || {})) {
+    for (const inst of m.prefabs || []) {
+      if (!prefabsFile.prefabs[inst.id])
+        out.push({
+          level: 'error',
+          path: 'maps.' + mid + '.prefabs',
+          msg: 'unknown prefab ' + JSON.stringify(inst.id),
+        });
+    }
+    for (const br of m.bridges || []) {
+      if (typeof br.x !== 'number' || typeof br.y !== 'number' || typeof br.z !== 'number')
+        out.push({ level: 'error', path: 'maps.' + mid + '.bridges', msg: 'bridge must have numeric x, y, z' });
     }
   }
 }
