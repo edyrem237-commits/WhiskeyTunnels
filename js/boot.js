@@ -17,9 +17,11 @@ function WT_boot(scripts) {
     get('data/maps.json'),
     get('data/anims.json'),
     get('data/sounds.json'),
+    get('data/skills.json'),
   ])
-    .then(([defaults, schema, maps, anims, sounds]) => {
+    .then(([defaults, schema, maps, anims, sounds, skills]) => {
       window.WT_SOUNDS_DEFAULT = sounds;
+      window.WT_SKILLS_DEFAULT = skills;
       window.WT_DEFAULTS = defaults;
       window.WT_SCHEMA = schema;
       window.WT_LEGEND = maps.legend;

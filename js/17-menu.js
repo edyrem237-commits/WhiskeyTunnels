@@ -87,7 +87,8 @@ function controlsTable() {
       K('inventory'),
       'Inventory grid. Click to pick up and place, ' + K('rotate') + ' to rotate, right click to use or equip',
     ],
-    [K('bandage') + ' / ' + K('potion'), 'Use a bandage / health potion'],
+    [K('bandage'), 'Use a bandage'],
+    [K('ability'), 'Use unlocked class ability (e.g. Galvanian Knight Sword Flurry)'],
     [
       K('build'),
       'Build: 1 barricade, 2 door, 3 wall, 4 magical ballista. ' +

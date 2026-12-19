@@ -150,6 +150,27 @@ function hud() {
       16,
       VH - 40
     );
+    if (ctrl.abilities && ctrl.abilities.swordFlurry) {
+      const cd = ctrl.abilityCd ? ctrl.abilityCd.swordFlurry || 0 : 0;
+      const bw = 210,
+        bh = 26,
+        bx = VW - bw - 16,
+        by = VH - 72;
+      ctx.fillStyle = '#141311';
+      ctx.fillRect(bx, by, bw, bh);
+      if (cd > 0) {
+        ctx.fillStyle = '#3a3631';
+        ctx.fillRect(bx + 2, by + 2, Math.round(((bw - 4) * (17 - cd)) / 17), bh - 4);
+      }
+      ctx.strokeStyle = cd > 0 ? '#5e5850' : '#f3c76a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.lineWidth = 1;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px "Courier New",monospace';
+      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f3c76a';
+      ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 8, by + 17);
+    }
     ctx.fillStyle = '#f3c76a';
     ctx.textAlign = 'right';
     ctx.fillText(
@@ -174,9 +195,8 @@ function hud() {
         ' bandage x' +
         ctrl.inv.filter(e => e.id === 'bandage').length +
         '   ' +
-        K('potion') +
-        ' potion x' +
-        ctrl.inv.filter(e => e.id === 'health_potion').length +
+        K('ability') +
+        ' ability' +
         '   ' +
         K('build') +
         ' build   ' +

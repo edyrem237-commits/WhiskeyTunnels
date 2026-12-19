@@ -2639,6 +2639,59 @@
           }
         ]
       }
+    },
+    "musket_shot": {
+      "label": "Musket shot (heavy black-powder blast)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 1,
+      "pitchVar": 0.05,
+      "volVar": 0.08,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.35,
+      "maxVoices": 4,
+      "cooldown": 0.08,
+      "priority": 8,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.7,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [4500, 1100],
+            "a": 0.001,
+            "d": 0.032,
+            "gain": 1,
+            "hp": 900
+          },
+          {
+            "wave": "sine",
+            "f": [155, 34],
+            "a": 0.002,
+            "d": 0.22,
+            "gain": 1
+          },
+          {
+            "wave": "saw",
+            "f": [210, 52],
+            "a": 0.002,
+            "d": 0.09,
+            "gain": 0.45
+          },
+          {
+            "wave": "noise",
+            "f": [1500, 180],
+            "a": 0.008,
+            "d": 0.42,
+            "gain": 0.85,
+            "hp": 75
+          }
+        ]
+      }
     }
   }
 }

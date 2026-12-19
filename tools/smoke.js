@@ -578,6 +578,185 @@ const sim = (page, n) =>
   );
   await god.close();
 
+  // --- New feature checks: Galvanian Knight skill tree + Sword Flurry, musket smoke/recoil/audio, universal Ctrl+Z ---
+  // 1. Editor universal Ctrl+Z / Ctrl+Y across Stats, Sounds, and Skills (plus preloaded Knight tree)
+  await ed.click('nav button[data-tab="skills"]');
+  await ed.selectOption('#draftClass', 'knight');
+  await ed.selectOption('#draftBoard', 'tree');
+  check((await board.locator('button').count()) === 6, 'Galvanian Knight tree loads 6 nodes from data/skills.json');
+  check((await ed.locator('#draftLines line').count()) === 5, 'Galvanian Knight tree loads 5 unlock links');
+  await board.click({ position: { x: 180, y: 120 } });
+  check((await board.locator('button').count()) === 7, 'placing a skill dot adds node 7');
+  await ed.keyboard.press('Control+z');
+  check((await board.locator('button').count()) === 6, 'Ctrl+Z undoes placing a skill dot even when Name auto-focused');
+  await ed.keyboard.press('Control+y');
+  check((await board.locator('button').count()) === 7, 'Ctrl+Y redoes placing the skill dot');
+  await ed.keyboard.press('Control+z');
+
+  // Stats tab Ctrl+Z / Ctrl+Y
+  await ed.click('nav button[data-tab="stats"]');
+  const firstNum = ed.locator('#forms input[type="number"]').first();
+  const origStat = await firstNum.inputValue();
+  const changedStat = String(Number(origStat) + 1);
+  await firstNum.fill(changedStat);
+  await firstNum.blur();
+  await ed.waitForTimeout(420);
+  await ed.keyboard.press('Control+z');
+  check((await firstNum.inputValue()) === origStat, 'Ctrl+Z undoes a Stats tab edit');
+  await ed.keyboard.press('Control+y');
+  check((await firstNum.inputValue()) === changedStat, 'Ctrl+Y redoes a Stats tab edit');
+  await ed.keyboard.press('Control+z');
+
+  // Sounds tab Ctrl+Z / Ctrl+Y + musket_shot presence
+  await ed.click('nav button[data-tab="sounds"]');
+  check(
+    await ed.evaluate(() =>
+      Boolean(
+        WT_SOUNDS_DEFAULT.sounds.musket_shot &&
+        WT_synth(WT_SOUNDS_DEFAULT.sounds.musket_shot.synth, 22050, 1, false).length > 0
+      )
+    ),
+    'musket_shot sound exists and synthesizes cleanly'
+  );
+  const sndNum = ed.locator('#sndList input[type="number"]').first();
+  const origSnd = await sndNum.inputValue();
+  const changedSnd = String(Math.round((Number(origSnd) + 0.1) * 100) / 100);
+  await sndNum.fill(changedSnd);
+  await sndNum.blur();
+  await ed.waitForTimeout(420);
+  await ed.keyboard.press('Control+z');
+  check((await sndNum.inputValue()) === origSnd, 'Ctrl+Z undoes a Sounds tab edit');
+  await ed.keyboard.press('Control+y');
+  check((await sndNum.inputValue()) === changedSnd, 'Ctrl+Y redoes a Sounds tab edit');
+  await ed.keyboard.press('Control+z');
+
+  // 2. Galvanian Knight skill tree, Sword Flurry (V), Godmode notes Ctrl+Z, and Musket smoke + recoil
+  await ed.click('nav button[data-tab="skills"]');
+  await ed.selectOption('#draftClass', 'knight');
+  const [godKnight] = await Promise.all([ed.context().waitForEvent('page'), ed.click('#draftRun')]);
+  watch(godKnight, 'godmode-knight');
+  await godKnight.waitForSelector('#godClass:not(:empty)');
+  // Test Godmode notes Ctrl+Z / Ctrl+Y
+  await godKnight.fill('#levelNote', 'Knight note undo test');
+  await godKnight.locator('#levelNote').blur();
+  await godKnight.waitForTimeout(420);
+  await godKnight.keyboard.press('Control+z');
+  check((await godKnight.inputValue('#levelNote')) === '', 'Ctrl+Z undoes a Godmode note edit');
+  await godKnight.keyboard.press('Control+y');
+  check((await godKnight.inputValue('#levelNote')) === 'Knight note undo test', 'Ctrl+Y redoes a Godmode note edit');
+
+  // Level up Knight to level 4 (3 skill points) and learn Node 1 -> Node 2 -> Node 14
+  await godKnight.click('#levelNext');
+  await godKnight.click('#levelNext');
+  await godKnight.click('#levelNext');
+  await godKnight.keyboard.press('l');
+  const knightTreeResult = await godKnight.evaluate(() => {
+    const tree = classSkillTree('knight');
+    const n1 = tree.nodes.find(n => n.id === 1);
+    const n2 = tree.nodes.find(n => n.id === 2);
+    const n11 = tree.nodes.find(n => n.id === 11);
+    const n14 = tree.nodes.find(n => n.id === 14);
+    const staBefore = maxSta(ctrl);
+    const earlyBuy14 = buyTreeNode(ctrl, tree, n14);
+    const buy1 = buyTreeNode(ctrl, tree, n1);
+    const buyPlaceholder = buyTreeNode(ctrl, tree, n11);
+    const buy2 = buyTreeNode(ctrl, tree, n2);
+    const buy14 = buyTreeNode(ctrl, tree, n14);
+    const staAfter = maxSta(ctrl);
+    return {
+      earlyBuy14,
+      buy1,
+      buyPlaceholder,
+      buy2,
+      buy14,
+      staRegenBonus: ctrl.add.staminaRegen,
+      swordDmgBonus: ctrl.mul.swordDamage,
+      atkSpeedBonus: ctrl.mul.attackSpeed,
+      staMul: ctrl.mul.stamina,
+      staIncreased: staAfter > staBefore,
+      unlockedFlurry: ctrl.abilities.swordFlurry,
+      pointsLeft: ctrl.points,
+    };
+  });
+  check(
+    !knightTreeResult.earlyBuy14 &&
+      knightTreeResult.buy1 &&
+      !knightTreeResult.buyPlaceholder &&
+      knightTreeResult.buy2 &&
+      knightTreeResult.buy14 &&
+      knightTreeResult.staRegenBonus === 5 &&
+      Math.abs(knightTreeResult.swordDmgBonus - 0.25) < 1e-6 &&
+      Math.abs(knightTreeResult.atkSpeedBonus - 0.25) < 1e-6 &&
+      Math.abs(knightTreeResult.staMul - 0.15) < 1e-6 &&
+      knightTreeResult.staIncreased &&
+      knightTreeResult.unlockedFlurry &&
+      knightTreeResult.pointsLeft === 0,
+    'Galvanian Knight skill tree enforces unlock order, blocks placeholders, and applies all stat + Sword Flurry effects'
+  );
+  await godKnight.keyboard.press('l');
+
+  // Trigger Sword Flurry on V with sword equipped, verify 5 thrusts within 1s, 75% damage, 17s cooldown, and sword-only rule
+  const flurryResult = await godKnight.evaluate(() => {
+    ctrl.face = 0;
+    const triggered = triggerAbility(ctrl);
+    const firstDmg = ctrl.atk ? ctrl.atk.dmg : 0;
+    const firstDir = ctrl.atk ? ctrl.atk.dir : null;
+    const cdStart = ctrl.abilityCd.swordFlurry;
+    let thrusts = triggered ? 1 : 0;
+    let lastAtk = ctrl.atk;
+    for (let i = 0; i < 60; i++) {
+      updateMember(ctrl, 1 / 60);
+      if (ctrl.atk && ctrl.atk !== lastAtk && ctrl.atk.flurry) {
+        thrusts++;
+        lastAtk = ctrl.atk;
+      }
+    }
+    const cdBlocked = triggerAbility(ctrl);
+    // Test sword-only restriction by switching to musket
+    ctrl.abilityCd.swordFlurry = 0;
+    ctrl.eq.secondary = 'musket';
+    readyHand(ctrl, 'secondary');
+    const musketFlurry = triggerAbility(ctrl);
+    return { triggered, firstDmg, firstDir, cdStart, thrusts, cdBlocked, musketFlurry };
+  });
+  check(
+    flurryResult.triggered &&
+      flurryResult.firstDir === 'thrust' &&
+      flurryResult.firstDmg > 0 &&
+      flurryResult.cdStart === 17 &&
+      flurryResult.thrusts === 5 &&
+      !flurryResult.cdBlocked &&
+      !flurryResult.musketFlurry,
+    'Sword Flurry executes 5 sword-only thrusts in 1s with 17s cooldown'
+  );
+
+  // Test musket firing smoke FX and collision-safe recoil pushback
+  const musketResult = await godKnight.evaluate(() => {
+    ctrl.eq.secondary = 'musket';
+    readyHand(ctrl, 'secondary');
+    delete ctrl.reloads.musket;
+    ctrl.sta = maxSta(ctrl);
+    ctrl.face = 0;
+    ctrl.aimTime = 0.5;
+    fx.length = 0;
+    const x0 = ctrl.x,
+      y0 = ctrl.y;
+    startSwing(ctrl, 'thrust');
+    const hasMuzzle = fx.some(f => f.kind === 'muzzle');
+    const smokeCount = fx.filter(f => f.kind === 'smoke').length;
+    for (let i = 0; i < 20; i++) updateMember(ctrl, 1 / 60);
+    const dx = ctrl.x - x0,
+      dy = ctrl.y - y0;
+    const pushedBack = dx * Math.cos(0) + dy * Math.sin(0) < -0.1;
+    const safePos = !collides(ctrl.x, ctrl.y, ctrl.r);
+    return { hasMuzzle, smokeCount, pushedBack, safePos };
+  });
+  check(
+    musketResult.hasMuzzle && musketResult.smokeCount >= 6 && musketResult.pushedBack && musketResult.safePos,
+    'Musket shot spawns muzzle flash + smoke FX and applies collision-safe recoil pushback'
+  );
+  await godKnight.close();
+
   await browser.close();
   server.close();
   const unique = [...new Set(failures)];

@@ -251,6 +251,24 @@ function render() {
       for (let k = 0; k < 8; k++) ctx.fillRect(s.x + (rnd() - 0.5) * 34, s.y - 10 + (rnd() - 0.5) * 24, 5, 5);
       ctx.globalAlpha = 1;
     }
+    if (f.kind === 'muzzle') {
+      const k = Math.max(0, f.t / (f.dur || 0.09));
+      const sz = Math.round(12 + (1 - k) * 10);
+      ctx.globalAlpha = k;
+      ctx.fillStyle = '#fff0a8';
+      ctx.fillRect(s.x - sz / 2, s.y - f.z - sz / 2, sz, sz);
+      ctx.fillStyle = '#f3c76a';
+      ctx.fillRect(s.x - sz / 4, s.y - f.z - sz / 4, sz / 2, sz / 2);
+      ctx.globalAlpha = 1;
+    }
+    if (f.kind === 'smoke') {
+      const k = Math.max(0, f.t / (f.dur || 0.7));
+      const sz = Math.round((f.size || 8) * (1.85 - 0.85 * k));
+      ctx.globalAlpha = Math.min(0.85, k * 0.9);
+      ctx.fillStyle = f.c || '#b8b1a3';
+      ctx.fillRect(s.x - sz / 2, s.y - f.z - sz / 2, sz, sz);
+      ctx.globalAlpha = 1;
+    }
   }
   // texts
   ctx.textAlign = 'center';

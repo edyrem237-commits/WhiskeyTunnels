@@ -4,6 +4,7 @@
 //   Animations export (whiskeytunnels-animations*)  -> data/anims.json (adds or replaces those actions); 3D weapon
 //                                                      models in it are written to models/<action id>.glb
 //   Sounds export (whiskeytunnels-sounds*)          -> sounds/<id>-<n>.<ext> files and data/sounds.json (settings,
+//   Skills export (whiskeytunnels-skills*.json)     -> data/skills.json (merges class boards and notes)
 //                                                      and "files" for every sound that has the designer's audio)
 // Then it runs the data check. Fill any '?' tiles in an imported map before shipping it.
 const fs = require('fs');
@@ -19,7 +20,12 @@ const W = loadData();
 const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 const write = (f, v, indent) => fs.writeFileSync(path.join(root, f), JSON.stringify(v, null, indent) + '\n');
 
-if (j.type === 'whiskeytunnels-sounds') {
+if (j.format === 'whiskeytunnels-skill-drafts-v1') {
+  const cur = read('data/skills.json');
+  cur.classes = Object.assign(cur.classes || {}, j.classes || {});
+  write('data/skills.json', cur, 2);
+  console.log('merged ' + Object.keys(j.classes || {}).length + ' class skill draft(s) into data/skills.json');
+} else if (j.type === 'whiskeytunnels-sounds') {
   const s = read('data/sounds.json');
   s.mix = W.WT_merge(s.mix, j.mix);
   for (const [id, o] of Object.entries(j.sounds || {}))

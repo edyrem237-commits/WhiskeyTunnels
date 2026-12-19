@@ -75,7 +75,37 @@ function startSwing(m, dir) {
     const angle =
       w.shape === 'musket' && !m.ai ? worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m)) : m.face;
     const bow = w.shape === 'bow';
-    sfx(bow ? 'arrow_shot' : 'ballista', m);
+    const musket = w.shape === 'musket';
+    sfx(bow ? 'arrow_shot' : musket ? 'musket_shot' : 'ballista', m);
+    if (musket) {
+      const mx = m.x + Math.cos(angle) * 0.65,
+        my = m.y + Math.sin(angle) * 0.65;
+      fx.push({ kind: 'muzzle', x: mx, y: my, z: MUSKET_Z, t: 0.11, dur: 0.11 });
+      const cols = ['#e9e4d4', '#cfc9bc', '#9e9789', '#6e685e'];
+      for (let i = 0; i < 12; i++) {
+        const spA = angle + (rnd() - 0.5) * 0.85;
+        const spd = 1.3 + rnd() * 2.8;
+        const dur = 0.65 + rnd() * 0.45;
+        fx.push({
+          kind: 'smoke',
+          x: mx + (rnd() - 0.5) * 0.22,
+          y: my + (rnd() - 0.5) * 0.22,
+          z: MUSKET_Z + (rnd() - 0.5) * 6,
+          vx: Math.cos(spA) * spd,
+          vy: Math.sin(spA) * spd,
+          vz: 18 + rnd() * 16,
+          size: 10 + rnd() * 8,
+          c: cols[i % cols.length],
+          t: dur,
+          dur,
+        });
+      }
+      const rx = -Math.cos(angle),
+        ry = -Math.sin(angle);
+      moveBody(m, rx * 0.14, ry * 0.14);
+      m.kx += rx * 5.2;
+      m.ky += ry * 5.2;
+    }
     projs.push({
       team: 'party',
       src: m,
@@ -93,14 +123,16 @@ function startSwing(m, dir) {
     });
     return;
   }
-  const sp = f.speed * w.speed * (0.6 + 0.4 * v);
+  const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
+  const atkSpeed = 1 + (m.mul ? m.mul.attackSpeed || 0 : 0);
+  const sp = f.speed * w.speed * atkSpeed * (0.6 + 0.4 * v);
   m.atk = {
     dir,
     t: 0,
     wind: SW.windup / sp,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
-    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0)),
+    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus),
     reach: w.reach,
     face: m.face,
     hit: new Set(),
@@ -259,15 +291,158 @@ function buySkill(m, sk) {
   } else if (sk.stat in m.c) m.c[sk.stat] += sk.amt;
   return true;
 }
+// ---------- class abilities (Sword Flurry) ----------
+const SWORD_FLURRY_HITS = 5;
+const SWORD_FLURRY_INTERVAL = 0.2; // 5 thrusts at 0.0, 0.2, 0.4, 0.6, 0.8s (all complete within 1.0s)
+const SWORD_FLURRY_DMG_MULT = 0.75;
+const SWORD_FLURRY_COOLDOWN = 17;
+
+function startFlurryThrust(m) {
+  const f = FM[memberForm(m)],
+    v = velocity(m),
+    w = weapon(m);
+  if (w.shape !== 'sword') return;
+  const swordBonus = m.mul ? m.mul.swordDamage || 0 : 0;
+  m.atk = {
+    dir: 'thrust',
+    t: 0,
+    wind: 0.04,
+    strike: 0.1,
+    rec: 0.04,
+    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
+    reach: w.reach,
+    face: m.face,
+    hit: new Set(),
+    hold: false,
+    flurry: true,
+  };
+}
+function triggerAbility(m) {
+  if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  if (!m.abilities || !m.abilities.swordFlurry) {
+    if (m === ctrl) {
+      say(m, 'No ability unlocked', '#8c8578');
+      sfx('ui_denied');
+    }
+    return false;
+  }
+  if (m.flurry) return false;
+  const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
+  if (cd > 0) {
+    if (m === ctrl) {
+      say(m, 'Sword Flurry: ' + Math.ceil(cd) + 's', '#8c8578');
+      sfx('ui_denied');
+    }
+    return false;
+  }
+  if (weapon(m).shape !== 'sword') {
+    if (m === ctrl) {
+      say(m, 'Sword required', '#e14b4b');
+      sfx('ui_denied');
+    }
+    return false;
+  }
+  m.blocking = false;
+  m.parryT = 0;
+  m.aimTime = null;
+  m.abilityCd.swordFlurry = SWORD_FLURRY_COOLDOWN;
+  m.flurry = { left: SWORD_FLURRY_HITS - 1, timer: SWORD_FLURRY_INTERVAL, interval: SWORD_FLURRY_INTERVAL };
+  startFlurryThrust(m);
+  if (m === ctrl) say(m, 'Sword Flurry!', '#f3c76a', 0.9);
+  return true;
+}
+function updateFlurry(m, dt) {
+  if (m.abilityCd && m.abilityCd.swordFlurry > 0) m.abilityCd.swordFlurry = Math.max(0, m.abilityCd.swordFlurry - dt);
+  if (!m.flurry) return;
+  if (m.stunT > 0 || weapon(m).shape !== 'sword') {
+    m.flurry = null;
+    return;
+  }
+  m.flurry.timer -= dt;
+  if (m.flurry.timer <= 0) {
+    if (m.flurry.left > 0) {
+      m.flurry.left--;
+      m.flurry.timer += m.flurry.interval;
+      startFlurryThrust(m);
+    } else if (!m.atk) {
+      m.flurry = null;
+    }
+  }
+}
+
+// ---------- authored class skill trees (data/skills.json) ----------
+function classSkillTree(cid) {
+  const cls = window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes && WT_SKILLS_DEFAULT.classes[cid];
+  return cls && cls.tree && cls.tree.nodes && cls.tree.nodes.length ? cls.tree : null;
+}
+const treeRankKey = id => 'node:' + id;
+const treeNodeIsPlaceholder = n => !n.entry || !n.entry.trim();
+function treeNodeUnlocked(m, tree, n) {
+  if (treeNodeIsPlaceholder(n)) return false;
+  if (m.level < (n.level || 1)) return false;
+  const parents = tree.links.filter(e => e.to === n.id);
+  return parents.every(e => (m.ranks[treeRankKey(e.from)] || 0) > 0);
+}
+function applyTreeNodeEffect(m, n) {
+  const text = String(n.entry || '');
+  const staRegen = text.match(/\+([\d.]+)\s*stamina\/s/i);
+  if (staRegen) m.add.staminaRegen += +staRegen[1];
+  const swordDmg = text.match(/\+([\d.]+)%\s*dmg\s+with\s+sword/i);
+  if (swordDmg) m.mul.swordDamage += +swordDmg[1] / 100;
+  const staPct = text.match(/\+([\d.]+)%\s*stamina(?!\/s)/i);
+  if (staPct) {
+    const prevMax = maxSta(m);
+    m.mul.stamina += +staPct[1] / 100;
+    const gain = maxSta(m) - prevMax;
+    if (gain > 0) m.sta = Math.min(maxSta(m), m.sta + gain);
+  }
+  const atkSpd = text.match(/\+([\d.]+)%\s*atk\s*speed/i);
+  if (atkSpd) m.mul.attackSpeed += +atkSpd[1] / 100;
+  if (/Ability\s*-\s*Sword\s+Flurry/i.test(text)) m.abilities.swordFlurry = true;
+}
+function buyTreeNode(m, tree, n) {
+  const key = treeRankKey(n.id);
+  if (m.points <= 0 || m.ranks[key] || !treeNodeUnlocked(m, tree, n)) return false;
+  m.points--;
+  m.ranks[key] = 1;
+  applyTreeNodeEffect(m, n);
+  return true;
+}
 let skillsOpen = false;
 function skillLayout() {
+  const tree = classSkillTree(ctrl.cid);
+  if (tree) {
+    const w = Math.min(780, VW - 32),
+      h = Math.min(560, VH - 32);
+    const x = Math.round((VW - w) / 2),
+      y = Math.max(16, Math.round((VH - h) / 2));
+    const board = { x: x + 20, y: y + 96, w: w - 40, h: h - 240 };
+    return { x, y, w, h, tree, board, sk: [] };
+  }
   const sk = parseSkills(ctrl.c.skills),
     w = 560,
     h = 150 + sk.length * 62;
-  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, sk };
+  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, tree: null, board: null, sk };
 }
 function skillNodes() {
   const L = skillLayout();
+  if (L.tree && L.board) {
+    const bw = 84,
+      bh = 36;
+    return L.tree.nodes.map(node => {
+      const cx = L.board.x + (node.x / 100) * L.board.w,
+        cy = L.board.y + (node.y / 100) * L.board.h;
+      return {
+        node,
+        cx,
+        cy,
+        x: Math.round(clamp(cx - bw / 2, L.board.x + 4, L.board.x + L.board.w - bw - 4)),
+        y: Math.round(clamp(cy - bh / 2, L.board.y + 4, L.board.y + L.board.h - bh - 4)),
+        w: bw,
+        h: bh,
+      };
+    });
+  }
   return L.sk.map((sk, i) => ({ sk, x: L.x + 40, y: L.y + 110 + i * 62, w: L.w - 80, h: 46 }));
 }
 function skillClick(button) {
@@ -277,10 +452,34 @@ function skillClick(button) {
     return;
   }
   const n = skillNodes().find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
-  if (n && !buySkill(ctrl, n.sk)) {
+  if (!n) return;
+  if (L.tree && n.node) {
+    if (treeNodeIsPlaceholder(n.node)) {
+      say(ctrl, 'Placeholder node', '#8c8578', 0.6);
+      sfx('ui_denied');
+      return;
+    }
+    if (ctrl.ranks[treeRankKey(n.node.id)]) {
+      say(ctrl, 'Already learned', '#8c8578', 0.6);
+      sfx('ui_denied');
+      return;
+    }
+    if (!buyTreeNode(ctrl, L.tree, n.node)) {
+      const msg =
+        ctrl.points <= 0
+          ? 'No skill points'
+          : ctrl.level < (n.node.level || 1)
+            ? 'Requires level ' + n.node.level
+            : 'Unlock prior node first';
+      say(ctrl, msg, '#8c8578', 0.7);
+      sfx('ui_denied');
+    } else sfx('ui_click');
+    return;
+  }
+  if (!buySkill(ctrl, n.sk)) {
     say(ctrl, ctrl.points <= 0 ? 'No skill points' : 'Maxed', '#8c8578', 0.6);
     sfx('ui_denied');
-  } else if (n) sfx('ui_click');
+  } else sfx('ui_click');
 }
 function drawSkills() {
   if (!skillsOpen || !ctrl) return;
@@ -318,6 +517,117 @@ function drawSkills() {
     full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level)
   );
   const nodes = skillNodes();
+  if (L.tree && L.board) {
+    const B = L.board;
+    ctx.fillStyle = '#0a0908';
+    ctx.fillRect(B.x, B.y, B.w, B.h);
+    ctx.strokeStyle = '#4a453e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(B.x, B.y, B.w, B.h);
+    const byId = new Map(nodes.map(n => [n.node.id, n]));
+    // draw unlock links
+    for (const edge of L.tree.links) {
+      const a = byId.get(edge.from),
+        b = byId.get(edge.to);
+      if (!a || !b) continue;
+      const ax = a.x + a.w / 2,
+        ay = a.y + a.h / 2,
+        bx = b.x + b.w / 2,
+        by = b.y + b.h / 2;
+      const owned = !!m.ranks[treeRankKey(edge.from)];
+      ctx.strokeStyle = owned ? '#f3c76a' : '#4a453e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      const ang = Math.atan2(by - ay, bx - ax),
+        mx = (ax + bx) / 2,
+        my = (ay + by) / 2;
+      ctx.fillStyle = owned ? '#f3c76a' : '#4a453e';
+      ctx.beginPath();
+      ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
+      ctx.lineTo(mx + Math.cos(ang + 2.4) * 6, my + Math.sin(ang + 2.4) * 6);
+      ctx.lineTo(mx + Math.cos(ang - 2.4) * 6, my + Math.sin(ang - 2.4) * 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.lineWidth = 1;
+    let hovered = null;
+    for (const n of nodes) {
+      const nd = n.node;
+      const placeholder = treeNodeIsPlaceholder(nd);
+      const owned = !!m.ranks[treeRankKey(nd.id)];
+      const can = !owned && !placeholder && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
+      const hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
+      if (hov) hovered = n;
+      ctx.fillStyle = owned ? '#3a3118' : hov && can ? '#f3c76a' : placeholder ? '#12110f' : '#1b1916';
+      ctx.fillRect(n.x, n.y, n.w, n.h);
+      ctx.strokeStyle = owned ? '#f3c76a' : can ? '#e9e4d4' : placeholder ? '#2f2c28' : '#4a453e';
+      ctx.lineWidth = owned || can ? 2 : 1;
+      ctx.strokeRect(n.x, n.y, n.w, n.h);
+      ctx.lineWidth = 1;
+      const label = nd.name || (placeholder ? 'TBD #' + nd.id : nd.entry.split('\n')[0] || 'Node #' + nd.id);
+      const short = label.length > 11 ? label.slice(0, 10) + '…' : label;
+      ctx.fillStyle = hov && can ? '#000' : owned ? '#f3c76a' : placeholder ? '#5e5850' : '#e9e4d4';
+      ctx.font = 'bold 11px "Courier New",monospace';
+      ctx.fillText(short, n.x + 6, n.y + 15);
+      ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#8c8578';
+      ctx.font = '10px "Courier New",monospace';
+      ctx.fillText(
+        owned ? 'LEARNED' : placeholder ? 'PLACEHOLDER' : can ? 'CLICK: LEARN' : 'LV ' + (nd.level || 1),
+        n.x + 6,
+        n.y + 30
+      );
+    }
+    // detail box below board
+    const dx = L.x + 20,
+      dy = B.y + B.h + 10,
+      dw = L.w - 40,
+      dh = 104;
+    ctx.fillStyle = '#0a0908';
+    ctx.fillRect(dx, dy, dw, dh);
+    ctx.strokeStyle = '#4a453e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(dx, dy, dw, dh);
+    ctx.lineWidth = 1;
+    const focus =
+      hovered || nodes.find(n => !m.ranks[treeRankKey(n.node.id)] && !treeNodeIsPlaceholder(n.node)) || nodes[0];
+    if (focus) {
+      const nd = focus.node;
+      const title = (nd.name || (treeNodeIsPlaceholder(nd) ? 'Placeholder #' + nd.id : 'Node #' + nd.id)).toUpperCase();
+      ctx.fillStyle = '#f3c76a';
+      ctx.font = 'bold 12px "Courier New",monospace';
+      ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')', dx + 10, dy + 18);
+      const lines = (nd.entry || 'Empty placeholder node.').split('\n');
+      ctx.fillStyle = '#e9e4d4';
+      ctx.font = '11px "Courier New",monospace';
+      let ly = dy + 34;
+      for (const raw of lines) {
+        const clean = raw.replace(
+          /^\(add functionality[^)]*\)$/i,
+          'Keybind: ' + keyName(KB.ability) + ' (replaces health potion)'
+        );
+        // simple character wrap at ~82 chars
+        for (let i = 0; i < clean.length && ly < dy + dh - 6; i += 92) {
+          ctx.fillText(clean.slice(i, i + 92), dx + 10, ly);
+          ly += 14;
+        }
+      }
+    }
+    ctx.fillStyle = '#8c8578';
+    ctx.font = '11px "Courier New",monospace';
+    ctx.fillText(
+      'Click unlocked nodes to learn. ' +
+        keyName(KB.skills) +
+        ' or right click: close   ' +
+        keyName(KB.switchChar) +
+        ': next member',
+      L.x + 20,
+      L.y + L.h - 12
+    );
+    return;
+  }
   ctx.strokeStyle = '#4a453e';
   ctx.lineWidth = 4;
   if (nodes.length) {

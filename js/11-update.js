@@ -47,10 +47,15 @@ function updateMember(m, dt) {
   m.hurtT = Math.max(0, m.hurtT - dt);
   const ms = maxSta(m);
   m.staT -= dt;
-  if (m.staT <= 0 && !m.blocking) m.sta = Math.min(ms, m.sta + SW.staminaRegen * (1 + m.mul.staminaRegen) * dt);
+  if (m.staT <= 0 && !m.blocking)
+    m.sta = Math.min(
+      ms,
+      m.sta + (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) * (1 + m.mul.staminaRegen) * dt
+    );
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * (1 + m.mul.manaRegen) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
+  updateFlurry(m, dt);
   updateSwing(m, dt, ents);
   if (m.stunT > 0) {
     m.blocking = false;
@@ -645,7 +650,16 @@ function update(dt) {
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
-  for (const f of fx) f.t -= dt;
+  for (const f of fx) {
+    f.t -= dt;
+    if (f.kind === 'smoke') {
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.z += f.vz * dt;
+      f.vx *= Math.pow(0.15, dt);
+      f.vy *= Math.pow(0.15, dt);
+    }
+  }
   keepIf(fx, f => f.t > 0);
   for (const t of texts) {
     t.t -= dt;

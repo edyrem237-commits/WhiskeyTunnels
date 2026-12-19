@@ -2,24 +2,50 @@
 // Also checks a file exported from the editor before it is merged: node tools/check-data.js path/to/export.json
 // Exits with an error code when there are errors (warnings are printed but pass).
 const fs = require('fs');
+const path = require('path');
 const { loadData } = require('./load-data');
 
 const W = loadData();
 let D = W.WT_DEFAULTS,
   maps = W.WT_MAPS_DEFAULT,
   anims = W.WT_ANIMS_SAVED,
-  sounds = W.WT_SOUNDS_DEFAULT;
+  sounds = W.WT_SOUNDS_DEFAULT,
+  skills = W.WT_SKILLS_DEFAULT;
 const file = process.argv[2];
 if (file) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (j.type === 'whiskeytunnels-animations') anims = j.actions;
+  if (j.format === 'whiskeytunnels-skill-drafts-v1') skills = j;
+  else if (j.type === 'whiskeytunnels-animations') anims = j.actions;
   else if (j.type === 'whiskeytunnels-sounds') sounds = W.WT_merge(sounds, j);
   else if (Array.isArray(j.rows)) maps = { [j.id || 'imported']: j };
   else D = j;
 }
 const out = W.WT_check(D, maps, anims).concat(W.WT_checkSounds(sounds));
+// validate skill trees and drafts
+if (!skills || skills.format !== 'whiskeytunnels-skill-drafts-v1' || typeof skills.classes !== 'object') {
+  out.push({ level: 'error', path: 'skills', msg: 'invalid whiskeytunnels-skill-drafts-v1 file' });
+} else {
+  for (const [cid, cls] of Object.entries(skills.classes)) {
+    if (!D.classes[cid]) out.push({ level: 'warn', path: 'skills.classes.' + cid, msg: 'unknown class id' });
+    for (const board of ['tree', 'skills']) {
+      const b = cls && cls[board];
+      if (!b || !Array.isArray(b.nodes) || !Array.isArray(b.links)) {
+        out.push({ level: 'error', path: 'skills.classes.' + cid + '.' + board, msg: 'missing nodes or links array' });
+        continue;
+      }
+      const ids = new Set(b.nodes.map(n => n.id));
+      for (const e of b.links) {
+        if (!ids.has(e.from) || !ids.has(e.to))
+          out.push({
+            level: 'error',
+            path: 'skills.classes.' + cid + '.' + board + '.links',
+            msg: 'link ' + e.from + ' -> ' + e.to + ' references a missing node',
+          });
+      }
+    }
+  }
+}
 // sound files named in data/sounds.json must exist
-const path = require('path');
 for (const [id, s] of Object.entries(W.WT_SOUNDS_DEFAULT.sounds))
   for (const f of s.files || [])
     if (!fs.existsSync(path.join(__dirname, '..', f)))
