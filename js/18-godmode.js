@@ -124,6 +124,30 @@ function launchGodmode(cid) {
   floorNote.oninput = () => note(godNotes.floors, depth, floorNote.value);
   levelNote.onfocus = () => (levelNote.dataset.wtFocusVal = levelNote.value);
   floorNote.onfocus = () => (floorNote.dataset.wtFocusVal = floorNote.value);
+  // placeholder hairstyles: pick or step through all ten, and pick a hair color
+  const godHair = /** @type {HTMLSelectElement} */ (document.getElementById('godHair')),
+    godHairColor = /** @type {HTMLSelectElement} */ (document.getElementById('godHairColor'));
+  for (const g of ['male', 'female']) {
+    const og = document.createElement('optgroup');
+    og.label = g === 'male' ? 'Male styles' : 'Female styles';
+    for (const id of hairIdsFor(g)) og.append(new Option(HAIR_STYLES[id].label, id));
+    godHair.append(og);
+  }
+  for (const id of HAIR_COLOR_IDS) godHairColor.append(new Option(id.replace('_', ' '), id));
+  const showHair = () => {
+    godHair.value = hairOf(ctrl);
+    godHairColor.value = ctrl.hairColor || defaultHairColor(0);
+  };
+  const stepHair = dir => {
+    const i = HAIR_IDS.indexOf(hairOf(ctrl));
+    ctrl.hair = HAIR_IDS[(i + dir + HAIR_IDS.length) % HAIR_IDS.length];
+    showHair();
+  };
+  godHair.onchange = () => (ctrl.hair = godHair.value);
+  godHairColor.onchange = () => (ctrl.hairColor = godHairColor.value);
+  document.getElementById('hairBack').onclick = () => stepHair(-1);
+  document.getElementById('hairNext').onclick = () => stepHair(1);
+  showHair();
   document.getElementById('godExport').onclick = () => skillDrafts.download(CL);
   // Do not send text-entry keystrokes to the game, and support Ctrl+Z / Ctrl+Y for Godmode notes.
   godPanel.onkeydown = e => {

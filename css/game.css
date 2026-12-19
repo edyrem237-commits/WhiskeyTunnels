@@ -413,6 +413,7 @@ input[type='range'] {
   font-size: 12px;
 }
 #godPanel input,
+#godPanel select,
 #godPanel textarea {
   background: #090807;
   color: #e9e4d4;
@@ -435,6 +436,14 @@ input[type='range'] {
   align-items: center;
   gap: 8px;
   margin: 10px 0;
+}
+#godPanel .godStep select {
+  grid-column: 3 / 4;
+  margin-top: 0;
+  padding: 4px;
+}
+#godPanel .godStep:has(#godHairColor) select {
+  grid-column: 3 / 5;
 }
 #godPanel textarea {
   resize: vertical;

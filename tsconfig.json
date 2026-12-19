@@ -38,6 +38,7 @@
     "js/15-perf.js",
     "js/16-audio.js",
     "js/17-menu.js",
-    "js/18-godmode.js"
+    "js/18-godmode.js",
+    "js/19-hair.js"
   ]
 }

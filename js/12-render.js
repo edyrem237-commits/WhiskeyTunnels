@@ -716,7 +716,11 @@ function drawEnt(o) {
   );
   const c = flash ? '#ffffff' : col;
   const spr = entSprite(o); // your sprite sheet, if this action has one
+  // walk bob: the body, head, hair and held items rise; the shadow and ground markers stay on the floor
+  const bob = bobOf(o);
+  if (bob) ctx.translate(0, -bob);
   if (!spr) {
+    drawHair(o, h, 'behind'); // long hair, tails and braids behind the body
     drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
     prismAt(
       o.x - r * 0.8,
@@ -731,7 +735,10 @@ function drawEnt(o) {
     );
     if (o.team === 'party')
       prismAt(o.x - r * 0.5, o.y - r * 0.5, o.x + r * 0.5, o.y + r * 0.5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
-    else if (o.type.startsWith('skeleton')) {
+    if (o.team === 'party') drawHair(o, h, 'front'); // cap, bangs and spikes over the head
+  }
+  if (!spr && o.team !== 'party') {
+    if (o.type.startsWith('skeleton')) {
       prismAt(
         o.x - r * 0.45,
         o.y - r * 0.45,
@@ -757,13 +764,14 @@ function drawEnt(o) {
         );
     }
   }
-  const s = toScreen(o.x, o.y);
   // weapon, animated through wind-up, strike and recovery
   if (!spr) drawWeapon(o, h, 'front');
+  if (bob) ctx.translate(0, bob);
+  const s = toScreen(o.x, o.y);
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = 'bold 15px "Courier New",monospace';
-  const ty = s.y - h - (o.team === 'party' ? 16 : 8);
+  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bob; // labels follow the bobbing head
   if (o.st === 'wind' && !o.b.ranged) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 11, ty - 15, 22, 20);
