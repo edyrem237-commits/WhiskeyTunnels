@@ -1172,6 +1172,49 @@
           "solid": false
         }
       ]
+    },
+    "pedestal": {
+      "name": "Pedestal",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0.05,
+          "y": 0.05,
+          "z": 0,
+          "w": 0.9,
+          "d": 0.9,
+          "h": 0.18,
+          "color": "#6e6a62",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.22,
+          "y": 0.22,
+          "z": 0.18,
+          "w": 0.56,
+          "d": 0.56,
+          "h": 0.62,
+          "color": "#8a8478",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0.8,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.14,
+          "color": "#9a9488",
+          "part": "prop",
+          "solid": false
+        }
+      ]
     }
   }
 }

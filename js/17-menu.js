@@ -329,7 +329,7 @@ function buildMenu() {
   sz.hidden = storyPick;
   document.getElementById('sizesTitle').hidden = storyPick;
   document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character: class, subclass and school. You start at level 1 with almost nothing. ' +
+    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take in the first dungeon. ' +
       Object.values(STORY.companions || {})
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +
@@ -475,6 +475,11 @@ function partyCard(slot, index) {
   const canvasEl = card.querySelector('canvas');
   const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('.hair-btn'));
   const [role, sub, form, gender, hairColor] = card.querySelectorAll('select');
+  if (slot === storyPlayerSlot) {
+    // story mode: the class comes from a pedestal in the first dungeon
+    role.closest('label').hidden = true;
+    sub.closest('label').hidden = true;
+  }
   const nameIn = /** @type {HTMLInputElement} */ (card.querySelector('input[name=name]'));
   if (nameIn) {
     nameIn.value = slot.name || '';
@@ -506,7 +511,7 @@ function partyCard(slot, index) {
     if (c.alternate) sub.add(new Option(c.alternate[0].toUpperCase() + c.alternate.slice(1), c.alternate));
     sub.value = slot.subclass;
     form.value = slot.school;
-    card.querySelector('small').textContent = c.blurb;
+    card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
     hairBtn.dataset.hairId = slot.hair;
     hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
     drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor);
