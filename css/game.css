@@ -27,10 +27,132 @@ canvas {
   position: fixed;
   inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.9);
+  align-items: flex-start;
+  background: #0a0908;
+  overflow: auto;
   z-index: 5;
+}
+#menu [hidden] {
+  display: none;
+}
+.menu-shell {
+  width: 100%;
+  max-width: 1420px;
+  min-height: 100%;
+  padding: clamp(24px, 5vw, 76px);
+}
+.menu-title {
+  padding-bottom: 20px;
+  border-bottom: 3px solid #3a3631;
+  margin-bottom: clamp(32px, 6vh, 64px);
+}
+.menu-title h1 {
+  font-size: clamp(28px, 5.2vw, 72px);
+  letter-spacing: 0.035em;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+.menu-title span {
+  color: #b8b0a0;
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.menu-content {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 5vw, 74px);
+}
+.menu-nav,
+.menu-modes {
+  display: grid;
+  gap: 12px;
+}
+.menu-nav button,
+.menu-nav .btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border: 3px solid #e9e4d4;
+  font-size: 17px;
+  box-shadow: 4px 4px 0 #25221d;
+}
+.menu-nav .on {
+  border-color: #f3c76a;
+}
+.menu-nav button:hover,
+.menu-nav .btn:hover {
+  border-color: #f3c76a;
+}
+.menu-nav .menu-secondary,
+.menu-nav .menu-back,
+.menu-nav .menu-editor {
+  color: #e9e4d4;
+  background: #141311;
+  border-color: #4a453e;
+}
+.menu-nav .menu-back,
+.menu-nav .menu-editor {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 13px;
+}
+.menu-nav .menu-editor {
+  margin-top: 12px;
+}
+.menu-party {
+  max-width: 860px;
+  padding: 20px 24px;
+  background: #141311;
+  border: 3px solid #e9e4d4;
+  box-shadow: 6px 6px 0 #000;
+}
+.menu-party h2 {
+  margin-top: 0;
+  font-size: 22px;
+}
+.menu-party h3 {
+  margin: 16px 0 8px;
+  color: #f3c76a;
+  text-transform: uppercase;
+  font-size: 15px;
+}
+.menu-party .sizes button {
+  min-width: 40px;
+  justify-content: center;
+}
+.menu-party .slots {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+#partyHelp {
+  margin-bottom: 12px;
+}
+.controls-guide {
+  margin-top: 16px;
+}
+.controls-guide summary {
+  color: #f3c76a;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:focus-visible,
+a.btn:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #f3c76a;
+  outline-offset: 4px;
+}
+@media (max-width: 680px) {
+  .menu-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .menu-nav {
+    max-width: 280px;
+  }
+  .menu-party {
+    padding: 16px;
+  }
 }
 #settings {
   position: fixed;
@@ -41,8 +163,7 @@ canvas {
   background: rgba(0, 0, 0, 0.85);
   z-index: 6;
 }
-#settings .card,
-#menu .card {
+#settings .card {
   max-width: 860px;
   width: calc(100% - 24px);
   background: #141311;

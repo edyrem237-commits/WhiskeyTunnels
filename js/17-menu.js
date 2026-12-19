@@ -1,6 +1,43 @@
 // Start menu, settings screen, main loop, test hooks.
 // ---------- menu ----------
 const menu = document.getElementById('menu');
+const playButton = document.getElementById('play');
+const menuModes = document.getElementById('modes');
+const menuBack = document.getElementById('menuBack');
+const partySetup = document.getElementById('partySetup');
+const modeButtons = menuModes.querySelectorAll('button[data-mode]');
+// Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
+function menuScreen(screen) {
+  playButton.hidden = screen !== 'home';
+  menuModes.hidden = screen === 'home';
+  menuBack.hidden = screen === 'home';
+  partySetup.hidden = screen !== 'party';
+  for (const b of modeButtons) {
+    const selected = screen === 'party' && b.getAttribute('data-mode') === mode;
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  }
+}
+playButton.onclick = () => {
+  menuScreen('modes');
+  /** @type {HTMLElement} */ (modeButtons[0]).focus();
+};
+menuBack.onclick = () => {
+  if (!partySetup.hidden) {
+    menuScreen('modes');
+    /** @type {HTMLElement} */ (modeButtons[0]).focus();
+  } else {
+    menuScreen('home');
+    playButton.focus();
+  }
+};
+for (const b of modeButtons)
+  b.addEventListener('click', () => {
+    mode = b.getAttribute('data-mode');
+    document.getElementById('setupTitle').textContent = b.textContent;
+    buildMenu();
+    menuScreen('party');
+  });
 function controlsTable() {
   const K = a => keyName(KB[a]);
   const rows = [
@@ -77,6 +114,8 @@ function controlsTable() {
     tr.append(a, b);
     t.append(tr);
   }
+  document.getElementById('partyHelp').textContent =
+    'Slot 1 is you; the rest are AI. ' + K('switchChar') + ' switches who you control.';
 }
 const setEl = document.getElementById('settings');
 let setFromMenu = false;
@@ -156,6 +195,7 @@ function closeSettings() {
   setEl.style.display = 'none';
   saveSettings();
   controlsTable();
+  if (setFromMenu) document.getElementById('openSet').focus();
 }
 document.getElementById('sAlt').onchange = e => {
   SET.altMode = inputVal(e);
@@ -194,23 +234,7 @@ document.getElementById('sMenu').onclick = () => {
 document.getElementById('openSet').onclick = () => openSettings(true);
 function buildMenu() {
   controlsTable();
-  const md = document.getElementById('modes');
-  md.innerHTML = '';
-  for (const [id, name] of [
-    ['dungeon', 'Dungeon run'],
-    ['waves', 'Zombie waves'],
-    ['devtest', 'Dev test stage'],
-  ]) {
-    const b = document.createElement('button');
-    b.textContent = name;
-    b.className = id === mode ? 'on' : '';
-    b.onclick = () => {
-      mode = id;
-      buildMenu();
-      document.getElementById('go').textContent = goLabel();
-    };
-    md.append(b);
-  }
+  document.getElementById('go').textContent = goLabel();
   const sz = document.getElementById('sizes');
   sz.innerHTML = '';
   for (let n = 1; n <= 6; n++) {
@@ -264,8 +288,9 @@ function buildMenu() {
 function showMenu() {
   state = 'menu';
   buildMenu();
+  menuScreen('home');
   menu.style.display = 'flex';
-  document.getElementById('go').textContent = goLabel();
+  playButton.focus();
 }
 function goLabel() {
   return mode === 'waves'
@@ -281,6 +306,7 @@ document.getElementById('go').addEventListener('click', () => {
   startRun();
 });
 buildMenu();
+menuScreen('home');
 state = 'menu';
 // index.html?stage=devtest skips the menu and starts the dev-test stage (also used by the smoke test)
 if (new URLSearchParams(location.search).get('stage') === 'devtest' && MAPS.devtest) {
