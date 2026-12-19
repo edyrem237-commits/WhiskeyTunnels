@@ -2165,6 +2165,34 @@ const sim = (page, n) =>
     'story start: level 1 mage (tome + dagger + firebolt only), level 10 Venor, village with fountain/houses/market/fence/gate ' +
       JSON.stringify(st1)
   );
+  // Depth sorting: a character at the back of a house floor draws after the floor (not under it),
+  // and one standing behind the house draws before its back wall.
+  const depthRes = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    const h = worldPrefabs.find(p => p.category === 'building');
+    const [a, v] = party;
+    const keep = [a.x, a.y, v.x, v.y];
+    a.x = h.x + 1.2;
+    a.y = h.y + 1.0;
+    v.x = h.x + 2.5;
+    v.y = h.y - 0.6;
+    g.render();
+    const idx = f => draws.findIndex(f);
+    const base = h.boxes.find(b => b.part === 'base');
+    const back = h.boxes.find(b => b.part === 'wall' && b.y0 === h.y);
+    const r = {
+      inside: idx(o => o.ent === a) > idx(o => o.pbox === base),
+      behind: idx(o => o.ent === v) < idx(o => o.pbox === back),
+    };
+    [a.x, a.y, v.x, v.y] = keep;
+    g.paused = false;
+    return r;
+  });
+  check(
+    depthRes.inside && depthRes.behind,
+    'depth sort: inside a house over its floor, behind it under its back wall ' + JSON.stringify(depthRes)
+  );
   const st2 = await sPage.evaluate(() => {
     const g = window.__game;
     g.paused = true;
