@@ -1041,7 +1041,7 @@ const sim = (page, n) =>
       JSON.stringify(muffleAgain)
   );
 
-  // 4. Walk bobbing synced to footsteps, and the 10 placeholder anime hairstyles
+  // 4. Walk bobbing synced to footsteps, and the 30 placeholder anime hairstyles
   const bobIdle = await godKnight.evaluate(() => {
     window.__game.paused = true;
     ents = [];
@@ -1148,11 +1148,11 @@ const sim = (page, n) =>
     // cycling visits every style of the gender group and wraps
     const c = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Female' }, true);
     const seenF = new Set();
-    for (let i = 0; i < 5; i++) seenF.add(cycleHair(c, 1));
+    for (let i = 0; i < female.length; i++) seenF.add(cycleHair(c, 1));
     const wrapped = cycleHair(c, 1) === [...seenF][0];
     const all = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
     const seenAll = new Set();
-    for (let i = 0; i < 10; i++) seenAll.add(cycleHair(all, 1));
+    for (let i = 0; i < HAIR_IDS.length; i++) seenAll.add(cycleHair(all, 1));
     // defaults are deterministic and follow gender
     const defaults = partySlots.map((s, i) => defaultHair(s.gender, i));
     const helmet = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Male' }, true);
@@ -1163,10 +1163,20 @@ const sim = (page, n) =>
     } catch {
       helmetOk = false;
     }
+    // every style has in-game side and back views (the portrait draws the side view)
+    const missingViews = HAIR_IDS.filter(id => {
+      const st = HAIR_STYLES[id];
+      return (
+        !Array.isArray(st.parts.side) ||
+        !Array.isArray(st.parts.back) ||
+        (st.behind && (!st.behind.side || !st.behind.back))
+      );
+    });
     return {
       male,
       female,
       total: HAIR_IDS.length,
+      missingViews,
       errors,
       views: [...views].sort(),
       femaleCycle: [...seenF],
@@ -1186,12 +1196,14 @@ const sim = (page, n) =>
     };
   });
   check(
-    hairReg.male.length === 5 &&
-      hairReg.female.length === 5 &&
-      hairReg.total === 10 &&
+    hairReg.male.length === 15 &&
+      hairReg.female.length === 15 &&
+      hairReg.total === 30 &&
+      hairReg.missingViews.length === 0 &&
       ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
       ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
-    'hairstyle registry has 5 male + 5 female placeholder styles ' + JSON.stringify([hairReg.male, hairReg.female])
+    'hairstyle registry has 15 male + 15 female placeholder styles, each with side and back views ' +
+      JSON.stringify([hairReg.male, hairReg.female, hairReg.missingViews])
   );
   check(
     hairReg.errors.length === 0 && hairReg.views.join() === 'ne,nw,se,sw' && hairReg.helmetOk,
@@ -1199,12 +1211,12 @@ const sim = (page, n) =>
       JSON.stringify([hairReg.errors, hairReg.views])
   );
   check(
-    hairReg.femaleCycle.length === 5 &&
+    hairReg.femaleCycle.length === 15 &&
       hairReg.femaleCycle.every(id => hairReg.female.includes(id)) &&
       hairReg.wrapped &&
-      hairReg.allCycle === 10 &&
-      hairReg.godOptions === 10,
-    'hairstyles can be assigned and cycled (gender group or all ten) ' +
+      hairReg.allCycle === 30 &&
+      hairReg.godOptions === 30,
+    'hairstyles can be assigned and cycled (gender group or all thirty) ' +
       JSON.stringify([hairReg.femaleCycle, hairReg.allCycle, hairReg.godOptions])
   );
   check(

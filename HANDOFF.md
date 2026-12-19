@@ -131,7 +131,7 @@ During play, \`Ctrl+W\` and other interceptable browser shortcuts are blocked so
 
 **Movement.** Momentum-based movement with a 5x base speed cap. Sliding (\`Ctrl\`/\`C\`) builds momentum with a short peak window; jumping (\`Space\`) clears 1-block obstacles; jumping out of a slide bhops. Slides and jumps cost stamina. Heights use 0.5-step elevation: steps up to 0.5 are walkable, up to 1.0 need a jump, 1.5+ is a cliff. Characters can walk under or over bridge decks.
 
-**Vision and presentation.** Three-state fog of war (unexplored, explored but dimmed with enemies hidden, visible) in every mode. Building roofs, front walls, bridges and cliffs fade when a party member is inside, under or behind them, or on cursor hover over visible tiles. Placeholder hairstyles and a walk bob synced to footsteps.
+**Vision and presentation.** Three-state fog of war (unexplored, explored but dimmed with enemies hidden, visible) in every mode. Building roofs, front walls, bridges and cliffs fade when a party member is inside, under or behind them, or on cursor hover over visible tiles. Thirty placeholder hairstyles (15 male, 15 female; Unspecified and Nonbinary see all 30), half of them modelled on the most-favorited anime characters but labelled only by the cut (no character names ship), and a walk bob synced to footsteps.
 
 **Zombie world.** Zombie waves procedurally generate a 144×144 map with hills, a river with bridges and waterfalls, snow, cliffs and mountains. Tiles carry biomes (forest, snow, desert, ash); snow slows fire and desert speeds it up. Weather cycles through sunny, rainy, thunder and windy. Zombie waves run a 5-minute day and 5-minute night; night is dark with reduced vision unless a torch or fire is lit. Dungeons have no day/night cycle.
 
