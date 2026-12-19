@@ -90,6 +90,10 @@ These are plain scripts that share one global scope, not modules. A file may use
 - **Integrating:** the designer exports animations; `npm run import -- whiskeytunnels-animations.json` writes each model to `models/<action id>.glb` and stores that path in `data/anims.json`. The data check fails if a listed model file is missing.
 - **Updating three.js:** change the version in `package.json`, `npm i`, `npm run vendor`.
 
+## Stamina tuning
+
+Designer's ask (2026-12-19): stamina drains less but also comes back slower. Swing costs (`items.*.staminaCost`) iron sword 10, morning star 11, two handed axe 15, one handed axe 8, `unarmed` 6 (all about 0.7x the old values); `sword.blockCostPerDamage` 0.8 (was 1.1); `sword.staminaRegen` 20 per second (was 30). Still placeholders for the designer to tune in the Stats tab.
+
 ## Tree chopping
 
 Per weapon in `data/defaults.json` items (and `unarmed`): `chopHits` (> 0: fells a tree in that many hits; 0: the swing's damage against `resources.treeHp`), `chopOneHitChance` (chance the first hit on an uncut tree fells it at once) and `chopRadius` (> 0: also hits every tree within that many tiles of the one struck). Defaults from the designer: morning star cuts every tree within 1.6 tiles (2 hits each), the large two handed axe fells in one hit, the one handed axe usually in one hit (75%) and otherwise two. Swords keep damage against tree HP. Code: `treeDamage` and `chopSwing` in `06-build.js`.
