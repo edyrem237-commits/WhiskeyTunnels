@@ -11,6 +11,7 @@ function canBlock(m) {
     !skillsOpen &&
     !memOpen &&
     !radial &&
+    !rtsRad &&
     !healRad &&
     !book &&
     !burst &&
@@ -45,6 +46,7 @@ addEventListener('keydown', e => {
       k.startsWith('arrow') ||
       k === KB.inventory ||
       k === KB.facingMode ||
+      k === KB.rts ||
       k === KB.perf ||
       e.altKey)
   )
@@ -67,6 +69,7 @@ addEventListener('keydown', e => {
   if (k === KB.settings) {
     if (skillsOpen) skillsOpen = false;
     else if (memOpen) memOpen = false;
+    else if (rtsRad) closeRtsRadial();
     else if (radial) closeRadial(false);
     else if (invOpen) closeInv();
     else if (book) closeBook(false);
@@ -92,9 +95,15 @@ addEventListener('keydown', e => {
     healDown = time;
     return;
   } // tap: ready healing; hold: heal radial (see update)
+  if (k === KB.rts) {
+    if (rtsRad) closeRtsRadial();
+    else openRtsRadial();
+    return;
+  }
   if (k === KB.skills) {
     skillsOpen = !skillsOpen;
     radial = null;
+    rtsRad = null;
     memOpen = false;
     return;
   }
@@ -105,7 +114,8 @@ addEventListener('keydown', e => {
   }
   // magic keys do nothing for a class without that kind of magic
   if (
-    ((k === KB.magic || k === KB.spellCycle) && !ctrl.c.spells) ||
+    (k === KB.spellCycle && !canOpenMagicRadial(ctrl)) ||
+    (k === KB.magic && !ctrl.c.spells && !isClericPrayer(ctrl)) ||
     ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs) ||
     (k === KB.clerical && !ctrl.c.clerical)
   ) {
@@ -147,6 +157,7 @@ addEventListener('keydown', e => {
   if (k === KB.ability) triggerAbility(ctrl);
   if (k === KB.switchChar && party.length > 1) {
     radial = null;
+    rtsRad = null;
     /* the skill screen follows the new member */ memOpen = false;
     closeInv();
     closeBook(false);
@@ -178,10 +189,18 @@ addEventListener('keydown', e => {
     ctrl.parryT = SW.parryWindow;
   }
   if (k === KB.spellCycle) {
-    if (radial) closeRadial(true);
+    if (radial) closeRadial(false);
     else openRadial();
   }
-  if (k === KB.magic) aiming = true;
+  if (k === KB.magic && ctrl.c.spells && !isClericPrayer(ctrl)) aiming = true;
+  if (k === KB.magic && isClericPrayer(ctrl)) {
+    const sp = SP.healing_prayer || { mana: 55 };
+    if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
+    else if (ctrl.mana < (sp.mana || 55)) {
+      say(ctrl, 'Not enough mana', '#8c8578', 0.8);
+      sfx('no_mana');
+    }
+  }
   if (k === KB.glyph && !book) openBook();
   if (k === KB.burst && !burst) startBurst();
   if (k === KB.clerical) clerical(ctrl);
@@ -208,7 +227,8 @@ addEventListener('keyup', e => {
     book = null;
     return;
   }
-  if (k === KB.spellCycle && radial && radial.hover >= 0 && radial.moved) closeRadial(true);
+  if (k === KB.spellCycle && radial && radial.stage === 'spell' && radial.hover >= 0 && radial.moved) closeRadial(true);
+  if (k === KB.magic && ctrl) ctrl.prayerT = 0;
   if (k === KB.magic && aiming) {
     aiming = false;
     fireLay = null;
@@ -267,6 +287,10 @@ cv.addEventListener('mousedown', e => {
     memClick(e.button);
     return;
   }
+  if (rtsRad) {
+    rtsClick(e.button);
+    return;
+  }
   if (radial) {
     radialClick(e.button);
     return;
@@ -297,7 +321,7 @@ cv.addEventListener('mousedown', e => {
     ctrl.parryT = SW.parryWindow;
     return;
   }
-  if (weaponId(ctrl) === 'musket' && !burst && !aiming) {
+  if (weapon(ctrl).shape === 'musket' && !burst && !aiming) {
     ctrl.face = musketFacing(ctrl);
     if (e.button === 2) {
       ctrl.aimTime = 0;
@@ -307,6 +331,10 @@ cv.addEventListener('mousedown', e => {
   if (e.button === 0 && ctrl.hand === 'heal' && !burst) {
     mouse.l = true;
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
+    return;
+  }
+  if (e.button === 0 && isClericSimpleHeal(ctrl) && simpleHealHover(ctrl) && !burst) {
+    mouse.l = true;
     return;
   }
   if (e.button === 0) {
@@ -346,7 +374,7 @@ addEventListener(
 );
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function steerFacing(m, dt) {
-  if (m.atk || radial || memOpen || skillsOpen || healRad) return; // no turning mid-swing
+  if (m.atk || radial || rtsRad || memOpen || skillsOpen || healRad) return; // no turning mid-swing
   let target;
   if (wheelMode) {
     if (faceTarget === null) faceTarget = m.face;

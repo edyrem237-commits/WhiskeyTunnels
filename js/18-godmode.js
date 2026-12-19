@@ -142,6 +142,33 @@ function launchGodmode(cid) {
     const i = HAIR_IDS.indexOf(hairOf(ctrl));
     ctrl.hair = HAIR_IDS[(i + dir + HAIR_IDS.length) % HAIR_IDS.length];
     showHair();
+    // weapon selector: equip any of the class weapons directly in Godmode
+    const godWeapon = /** @type {HTMLSelectElement} */ (document.getElementById('godWeapon'));
+    const weaponIds = Object.keys(IT).filter(id => IT[id].type === 'weapon');
+    for (const c of CLASS_IDS) {
+      const list = weaponIds.filter(id => IT[id].weaponClass === c);
+      if (!list.length) continue;
+      const og = document.createElement('optgroup');
+      og.label = CL[c].name;
+      for (const id of list) og.append(new Option('T' + (IT[id].tier || 1) + ' ' + IT[id].name, id));
+      godWeapon.append(og);
+    }
+    const showWeapon = () => {
+      if (ctrl.eq.weapon) godWeapon.value = ctrl.eq.weapon;
+    };
+    const stepWeapon = dir => {
+      const i = Math.max(0, weaponIds.indexOf(ctrl.eq.weapon));
+      ctrl.eq.weapon = weaponIds[(i + dir + weaponIds.length) % weaponIds.length];
+      ctrl.hand = 'weapon';
+      showWeapon();
+    };
+    godWeapon.onchange = () => {
+      ctrl.eq.weapon = godWeapon.value;
+      ctrl.hand = 'weapon';
+    };
+    document.getElementById('weaponBack').onclick = () => stepWeapon(-1);
+    document.getElementById('weaponNext').onclick = () => stepWeapon(1);
+    showWeapon();
   };
   godHair.onchange = () => (ctrl.hair = godHair.value);
   godHairColor.onchange = () => (ctrl.hairColor = godHairColor.value);

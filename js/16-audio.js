@@ -138,18 +138,21 @@ function audioFrame(dt) {
       prop: !!openProp,
       skills: skillsOpen,
       radial: !!radial,
+      rts: !!rtsRad,
       mem: memOpen,
       book: !!book,
       build: buildOn,
       rh: radial ? radial.hover : -1,
       hh: healRad ? healRad.hover : -1,
+      rtsh: rtsRad ? rtsRad.hover : -1,
     };
   if (now.prop && !P.prop) sfx('container_open');
   else if (now.inv !== P.inv) sfx(now.inv ? 'ui_open' : 'ui_close');
-  for (const k of ['skills', 'radial', 'mem', 'book', 'build'])
+  for (const k of ['skills', 'radial', 'rts', 'mem', 'book', 'build'])
     if (now[k] !== P[k] && !(k === 'radial' && now.mem)) sfx(now[k] ? 'ui_open' : 'ui_close');
   if (now.held !== P.held && invOpen) sfx(now.held ? 'inv_pick' : 'inv_place');
-  if ((now.rh !== P.rh && now.rh >= 0) || (now.hh !== P.hh && now.hh >= 0)) sfx('ui_hover');
+  if ((now.rh !== P.rh && now.rh >= 0) || (now.hh !== P.hh && now.hh >= 0) || (now.rtsh !== P.rtsh && now.rtsh >= 0))
+    sfx('ui_hover');
   aud.prev = now;
 }
 

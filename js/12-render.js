@@ -189,14 +189,16 @@ function render() {
   };
   for (const e of ents)
     if (vis[Math.floor(e.y) * MW + Math.floor(e.x)] && onScreen(e.x, e.y, 60)) dpush(e.x + e.y).ent = e;
-  for (const f of forts) if (onScreen(f.x, f.y, 90)) dpush(f.x + f.y + 0.3).fort = f;
+  for (const f of forts)
+    if (seen[Math.floor(f.y) * MW + Math.floor(f.x)] && onScreen(f.x, f.y, 90)) dpush(f.x + f.y + 0.3).fort = f;
   if (buildOn && state === 'play') {
     const g = ghostFort(),
       o = dpush(g.x + g.y + 0.3);
     o.fort = g;
     o.ghost = canPlace(g);
   }
-  for (const p of projs) dpush(p.x + p.y).proj = p;
+  for (const p of projs)
+    if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
   if (gate && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   draws.sort((a, b) => a.d - b.d);
   const pd = ctrl.x + ctrl.y,
@@ -316,6 +318,7 @@ function render() {
   }
   drawZones();
   drawSpellPreview();
+  drawClericalOverlay();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   hud();
   drawGatePointer();
@@ -323,6 +326,7 @@ function render() {
   drawInventory();
   if (!buildOn) drawHotbar();
   drawRadial();
+  drawRtsRadial();
   drawHealRadial();
   drawMemory();
   drawSkills();
@@ -817,5 +821,81 @@ function drawEnt(o) {
       '#f3c76a'
     );
     ctx.lineWidth = 1;
+  }
+}
+
+function drawClericalOverlay() {
+  if (!ctrl || state !== 'play' || !ctrl.c.clerical) return;
+  // Simple Heal hover highlight & 2-tile range ring + active heal beam
+  if (isClericSimpleHeal(ctrl)) {
+    const sp = SP.simple_heal || { maxRange: 2 };
+    const maxD = sp.maxRange || 2;
+    const pts = [];
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      pts.push(toScreen(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD));
+    }
+    ctx.save();
+    ctx.strokeStyle = 'rgba(126,224,126,0.35)';
+    ctx.lineWidth = 1.5;
+    poly(pts, null, 'rgba(126,224,126,0.35)');
+    if (healHoverTarget) {
+      const inRange = dist(ctrl, healHoverTarget) <= maxD;
+      const hs = toScreen(healHoverTarget.x, healHoverTarget.y);
+      const col = inRange ? '#7ee07e' : '#c63d3d';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(hs.x - 22, hs.y - 54 * ZS, 44, 56 * ZS);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(hs.x - 44, hs.y - 54 * ZS - 18, 88, 16);
+      ctx.fillStyle = col;
+      ctx.font = 'bold 10px "Courier New",monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(inRange ? (healBeam ? 'HEALING +2/S' : 'HOLD LMB: HEAL') : 'OUT OF RANGE', hs.x, hs.y - 54 * ZS - 6);
+    }
+    if (healBeam) {
+      const a = toScreen(healBeam.from.x, healBeam.from.y);
+      const b = toScreen(healBeam.to.x, healBeam.to.y);
+      ctx.strokeStyle = '#7ee07e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 20 * ZS);
+      ctx.lineTo(b.x, b.y - 20 * ZS);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Healing Prayer: 2.5-tile AoE ring + progress bar while holding E
+  if (isClericPrayer(ctrl) && ctrl.prayerT > 0) {
+    const sp = SP.healing_prayer || { holdTime: 3.5, radius: 2.5 };
+    const holdTime = sp.holdTime || 3.5;
+    const rad = sp.radius || 2.5;
+    const frac = clamp(ctrl.prayerT / holdTime, 0, 1);
+    const pts = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      pts.push(toScreen(ctrl.x + Math.cos(a) * rad, ctrl.y + Math.sin(a) * rad));
+    }
+    ctx.save();
+    poly(pts, 'rgba(126,224,126,0.12)', '#7ee07e');
+    const s = toScreen(ctrl.x, ctrl.y);
+    const bw = 112,
+      bh = 16,
+      bx = s.x - bw / 2,
+      by = s.y - 68 * ZS;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+    ctx.fillStyle = '#141311';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = '#7ee07e';
+    ctx.fillRect(bx, by, Math.round(bw * frac), bh);
+    ctx.strokeStyle = '#f3c76a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.fillStyle = '#e9e4d4';
+    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('PRAYER ' + ctrl.prayerT.toFixed(1) + '/' + holdTime.toFixed(1) + 'S', s.x, by - 5);
+    ctx.restore();
   }
 }

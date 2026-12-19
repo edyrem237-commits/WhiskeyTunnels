@@ -280,123 +280,204 @@ function closeInv() {
   openProp = null;
 }
 
-// ---------- magic radial (Q) and spell memory ----------
+// ---------- 2-tier modular magic radial (Q) and spell memory ----------
 let radial = null,
   memOpen = false,
   memSel = null;
 function openRadial() {
+  if (!canOpenMagicRadial(ctrl)) return;
   aiming = false;
-  radial = { cx: clamp(mouse.sx, 200, VW - 280), cy: clamp(mouse.sy, 190, VH - 190), hover: -1, moved: false };
+  rtsRad = null;
+  radial = {
+    stage: 'category', // 'category' -> 'spell'
+    cat: null,
+    cx: clamp(mouse.sx, 210, VW - 280),
+    cy: clamp(mouse.sy, 195, VH - 195),
+    hover: -1,
+    moved: false,
+  };
 }
-function radialLayout() {
-  const n = ctrl.slots.length,
-    R = 128;
-  return ctrl.slots.map((id, i) => {
-    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
-    return { id, i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a };
+function radialItems() {
+  if (!radial) return [];
+  if (radial.stage === 'category') {
+    return MAGIC_CATEGORIES.map(c => ({
+      kind: 'cat',
+      id: c.id,
+      cat: c,
+      name: c.name,
+      color: c.color,
+      unlocked: magicCatUnlocked(ctrl, c),
+      sub: !c.integrated ? 'LOCKED' : c.clericOnly && !ctrl.c.clerical ? 'CLERIC ONLY' : c.spells.length + ' SPELLS',
+    }));
+  }
+  const cat = radial.cat;
+  return (cat ? cat.spells : []).map(id => {
+    const sp = SP[id];
+    const unlocked = magicSpellUnlocked(ctrl, id);
+    let sub = 'LOCKED';
+    if (unlocked && sp) {
+      if (id === 'simple_heal') sub = (sp.manaPerSecond || 3) + ' MP/S';
+      else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
+      else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
+      else sub = (sp.mana || 0) + ' MP';
+    }
+    return {
+      kind: 'spell',
+      id,
+      name: sp ? sp.name : id,
+      color: cat ? cat.color : '#8c8578',
+      unlocked,
+      sub,
+    };
   });
 }
-const memBtn = () => ({ x: radial.cx + 186, y: radial.cy - 20, w: 96, h: 40 });
+function radialLayout() {
+  const items = radialItems(),
+    n = Math.max(1, items.length),
+    R = 132;
+  return items.map((item, i) => {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    return Object.assign({}, item, { i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a });
+  });
+}
+const memBtn = () => ({ x: radial.cx + 190, y: radial.cy - 20, w: 96, h: 40 });
 function updateRadialHover() {
   if (!radial) return;
   const dx = mouse.sx - radial.cx,
     dy = mouse.sy - radial.cy;
-  if (Math.hypot(dx, dy) < 40) {
+  if (Math.hypot(dx, dy) < 42) {
     radial.hover = -1;
     return;
   }
   radial.moved = true;
-  const n = ctrl.slots.length;
+  const n = radialItems().length;
+  if (!n) {
+    radial.hover = -1;
+    return;
+  }
   radial.hover = ((Math.round(((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2)) * n) % n) + n) % n;
 }
 function closeRadial(pick) {
-  if (pick && radial && radial.hover >= 0 && ctrl.slots[radial.hover]) {
-    ctrl.spell = ctrl.slots[radial.hover];
-    say(ctrl, SP[ctrl.spell].name, ELCOL[spellEl(ctrl.spell)], 0.6);
+  if (pick && radial && radial.hover >= 0) {
+    const items = radialItems(),
+      it = items[radial.hover];
+    if (it) {
+      if (!it.unlocked) {
+        say(ctrl, it.sub === 'CLERIC ONLY' ? 'Cleric only' : it.name + ' not unlocked', '#8c8578', 0.8);
+        return;
+      }
+      if (it.kind === 'cat') {
+        radial.stage = 'spell';
+        radial.cat = it.cat;
+        radial.hover = -1;
+        radial.moved = false;
+        sfx('ui_click');
+        return;
+      }
+      if (it.kind === 'spell') {
+        ctrl.spell = it.id;
+        say(ctrl, it.name, it.color, 0.7);
+      }
+    }
   }
   radial = null;
 }
 function radialClick(button) {
+  if (!radial) return;
   const b = memBtn();
-  if (mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h) {
+  if (ctrl.c.spells && mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h) {
     radial = null;
     memOpen = true;
     memSel = null;
     return;
   }
+  // Clicking the center box in spell stage returns to categories
+  if (
+    button === 0 &&
+    radial.stage === 'spell' &&
+    Math.abs(mouse.sx - radial.cx) <= 50 &&
+    Math.abs(mouse.sy - radial.cy) <= 20
+  ) {
+    radial.stage = 'category';
+    radial.cat = null;
+    radial.hover = -1;
+    sfx('ui_click');
+    return;
+  }
   updateRadialHover();
   if (button === 0 && radial.hover >= 0) closeRadial(true);
-  else if (button === 2) radial = null;
+  else if (button === 2) {
+    if (radial.stage === 'spell') {
+      radial.stage = 'category';
+      radial.cat = null;
+      radial.hover = -1;
+    } else radial = null;
+  }
 }
 function drawRadial() {
   if (!radial || !ctrl) return;
   updateRadialHover();
-  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.fillStyle = 'rgba(0,0,0,.48)';
   ctx.fillRect(0, 0, VW, VH);
   ctx.textAlign = 'center';
-  for (const s of radialLayout()) {
+  const layout = radialLayout();
+  for (const s of layout) {
     const on = s.i === radial.hover,
-      cur = s.id && s.id === ctrl.spell,
-      sp = s.id && SP[s.id],
-      col = sp ? ELCOL[spellEl(s.id)] : '#3a3631';
-    const w = 92,
+      cur = s.kind === 'spell' && s.id === ctrl.spell,
+      locked = !s.unlocked,
+      w = 112,
       h = 56;
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = on ? '#e9e4d4' : '#141311';
+    ctx.fillStyle = locked ? '#1f1d1b' : on ? '#e9e4d4' : '#141311';
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.fillStyle = col;
+    ctx.fillStyle = locked ? '#4a453e' : s.color;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = cur ? '#f3c76a' : '#4a453e';
-    ctx.lineWidth = cur ? 3 : 2;
+    ctx.strokeStyle = cur ? '#f3c76a' : locked ? '#3a3631' : on ? '#f3c76a' : '#5e5850';
+    ctx.lineWidth = cur || (on && !locked) ? 3 : 2;
     ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = on ? '#000' : '#8c8578';
-    ctx.font = 'bold 10px "Courier New",monospace';
-    ctx.fillText(String(s.i + 1), s.x - w / 2 + 8, s.y - h / 2 + 18);
-    if (sp) {
-      ctx.fillStyle = on ? '#000' : '#e9e4d4';
-      ctx.font = 'bold 12px "Courier New",monospace';
-      ctx.fillText(sp.name.toUpperCase(), s.x, s.y + 4);
-      ctx.font = '11px "Courier New",monospace';
-      ctx.fillStyle = on ? '#3a3631' : col;
-      ctx.fillText(sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : sp.mana + ' MP', s.x, s.y + 19);
-    } else {
-      ctx.fillStyle = '#4a453e';
-      ctx.font = '11px "Courier New",monospace';
-      ctx.fillText('EMPTY', s.x, s.y + 6);
-    }
+    ctx.fillStyle = locked ? '#5e5850' : on ? '#000' : '#e9e4d4';
+    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.fillText(s.name.toUpperCase(), s.x, s.y + 3);
+    ctx.font = '10px "Courier New",monospace';
+    ctx.fillStyle = locked ? '#4a453e' : on ? '#3a3631' : s.color;
+    ctx.fillText(s.sub, s.x, s.y + 19);
   }
-  // centre: what is under the cursor
-  const hv = radial.hover >= 0 && ctrl.slots[radial.hover];
+  // Center hub
+  const hv = radial.hover >= 0 ? layout[radial.hover] : null;
   ctx.fillStyle = '#000';
-  ctx.fillRect(radial.cx - 46, radial.cy - 18, 92, 36);
+  ctx.fillRect(radial.cx - 52, radial.cy - 20, 104, 40);
   ctx.strokeStyle = '#f3c76a';
-  ctx.strokeRect(radial.cx - 46, radial.cy - 18, 92, 36);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(radial.cx - 52, radial.cy - 20, 104, 40);
+  ctx.lineWidth = 1;
   ctx.fillStyle = '#f3c76a';
   ctx.font = 'bold 11px "Courier New",monospace';
-  ctx.fillText(hv ? SP[hv].name.toUpperCase() : 'MAGIC', radial.cx, radial.cy + 4);
-  const b = memBtn(),
-    bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(b.x + 4, b.y + 4, b.w, b.h);
-  ctx.fillStyle = bon ? '#f3c76a' : '#e9e4d4';
-  ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = '#000';
-  ctx.font = 'bold 12px "Courier New",monospace';
-  ctx.fillText('MEMORY', b.x + b.w / 2, b.y + 17);
-  ctx.font = '10px "Courier New",monospace';
-  ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 31);
+  const centerLabel =
+    radial.stage === 'spell' ? (hv ? hv.name.toUpperCase() : 'BACK') : hv ? hv.name.toUpperCase() : 'CATEGORIES';
+  ctx.fillText(centerLabel, radial.cx, radial.cy + 4);
+  if (ctrl.c.spells) {
+    const b = memBtn(),
+      bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(b.x + 4, b.y + 4, b.w, b.h);
+    ctx.fillStyle = bon ? '#f3c76a' : '#e9e4d4';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.fillText('MEMORY', b.x + b.w / 2, b.y + 17);
+    ctx.font = '10px "Courier New",monospace';
+    ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 31);
+  }
   ctx.fillStyle = '#e9e4d4';
   ctx.font = '12px "Courier New",monospace';
   ctx.fillText(
-    'point and click (or let go of ' +
-      keyName(KB.spellCycle) +
-      ') to pick   right click / ' +
-      keyName(KB.spellCycle) +
-      ': close',
+    radial.stage === 'category'
+      ? 'click a magic category   greyed out = locked   right click / ' + keyName(KB.spellCycle) + ': close'
+      : 'click a spell to equip   click center / right click: back   ' + keyName(KB.spellCycle) + ': close',
     radial.cx,
-    radial.cy + 190
+    radial.cy + 195
   );
 }
 // spell memory: every known spell that is not on the radial. Click one, then a slot, to swap them
@@ -596,4 +677,219 @@ function drawHotbar() {
     ctx.textAlign = 'left';
     ctx.fillText(k + '  ' + t.toUpperCase(), x + 8, y + 16, w - 16);
   });
+}
+
+// ---------- F1 RTS 2-step teammate radial ----------
+let rtsRad = null;
+function rtsTeammates() {
+  return (party || []).filter(m => m !== ctrl && m.hp > 0);
+}
+function openRtsRadial() {
+  const mates = rtsTeammates();
+  if (!mates.length) {
+    if (ctrl) say(ctrl, 'No AI teammates', '#8c8578', 0.8);
+    return;
+  }
+  aiming = false;
+  radial = null;
+  rtsRad = {
+    stage: 'member', // 'member' -> 'command'
+    target: null,
+    cx: clamp(mouse.sx || VW / 2, 220, VW - 220),
+    cy: clamp(mouse.sy || VH / 2, 200, VH - 200),
+    hover: -1,
+  };
+}
+function closeRtsRadial() {
+  rtsRad = null;
+}
+function rtsFlagSummary(m) {
+  const a = m.rts.allowed;
+  const tags = [];
+  if (a.melee) tags.push('MEL');
+  if (a.ranged) tags.push('RNG');
+  if (a.clerical) tags.push('CLR');
+  if (a.magic) tags.push('MAG');
+  return (AI_DIST[m.rts.dist] ? AI_DIST[m.rts.dist].label : 'MID') + ' · ' + (tags.length ? tags.join(' ') : 'HOLD');
+}
+function rtsItems() {
+  if (!rtsRad) return [];
+  if (rtsRad.stage === 'member') {
+    return rtsTeammates().map(m => ({
+      kind: 'member',
+      member: m,
+      label: m.c.name.toUpperCase(),
+      sub: rtsFlagSummary(m),
+      color: m.c.color,
+      active: false,
+    }));
+  }
+  const t = rtsRad.target;
+  if (!t) return [];
+  return [
+    {
+      kind: 'dist',
+      key: 'close',
+      label: 'DIST: CLOSE',
+      sub: 'FRONT RANK',
+      color: '#e14b4b',
+      active: t.rts.dist === 'close',
+    },
+    { kind: 'dist', key: 'mid', label: 'DIST: MID', sub: '2ND RANK', color: '#f3c76a', active: t.rts.dist === 'mid' },
+    { kind: 'dist', key: 'far', label: 'DIST: FAR', sub: 'BACK RANK', color: '#4ba8e1', active: t.rts.dist === 'far' },
+    {
+      kind: 'flag',
+      key: 'melee',
+      label: 'MELEE',
+      sub: t.rts.allowed.melee ? 'ALLOWED' : 'OFF',
+      color: t.rts.allowed.melee ? '#7ee07e' : '#c63d3d',
+      active: t.rts.allowed.melee,
+    },
+    {
+      kind: 'flag',
+      key: 'ranged',
+      label: 'RANGED',
+      sub: t.rts.allowed.ranged ? 'ALLOWED' : 'OFF',
+      color: t.rts.allowed.ranged ? '#7ee07e' : '#c63d3d',
+      active: t.rts.allowed.ranged,
+    },
+    {
+      kind: 'flag',
+      key: 'clerical',
+      label: 'CLERICAL',
+      sub: t.rts.allowed.clerical ? 'ALLOWED' : 'OFF',
+      color: t.rts.allowed.clerical ? '#7ee07e' : '#c63d3d',
+      active: t.rts.allowed.clerical,
+    },
+    {
+      kind: 'flag',
+      key: 'magic',
+      label: 'MAGIC',
+      sub: t.rts.allowed.magic ? 'ALLOWED' : 'OFF',
+      color: t.rts.allowed.magic ? '#7ee07e' : '#c63d3d',
+      active: t.rts.allowed.magic,
+    },
+  ];
+}
+function rtsLayout() {
+  const items = rtsItems(),
+    n = Math.max(1, items.length),
+    R = rtsRad.stage === 'member' ? 124 : 146;
+  return items.map((it, i) => {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    return Object.assign({}, it, { i, x: rtsRad.cx + Math.cos(a) * R, y: rtsRad.cy + Math.sin(a) * R, a });
+  });
+}
+function updateRtsHover() {
+  if (!rtsRad) return;
+  const dx = mouse.sx - rtsRad.cx,
+    dy = mouse.sy - rtsRad.cy;
+  if (Math.hypot(dx, dy) < 44) {
+    rtsRad.hover = -1;
+    return;
+  }
+  const n = rtsItems().length;
+  if (!n) {
+    rtsRad.hover = -1;
+    return;
+  }
+  rtsRad.hover = ((Math.round(((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2)) * n) % n) + n) % n;
+}
+function rtsClick(button) {
+  if (!rtsRad) return;
+  if (button === 2) {
+    if (rtsRad.stage === 'command') {
+      rtsRad.stage = 'member';
+      rtsRad.target = null;
+      rtsRad.hover = -1;
+    } else closeRtsRadial();
+    return;
+  }
+  if (button !== 0) return;
+  if (rtsRad.stage === 'command' && Math.abs(mouse.sx - rtsRad.cx) <= 56 && Math.abs(mouse.sy - rtsRad.cy) <= 22) {
+    rtsRad.stage = 'member';
+    rtsRad.target = null;
+    rtsRad.hover = -1;
+    sfx('ui_click');
+    return;
+  }
+  updateRtsHover();
+  const items = rtsItems(),
+    it = rtsRad.hover >= 0 ? items[rtsRad.hover] : null;
+  if (!it) return;
+  sfx('ui_click');
+  if (it.kind === 'member') {
+    rtsRad.stage = 'command';
+    rtsRad.target = it.member;
+    rtsRad.hover = -1;
+    return;
+  }
+  if (it.kind === 'dist' && rtsRad.target) {
+    rtsRad.target.rts.dist = it.key;
+    say(rtsRad.target, 'Range: ' + it.key.toUpperCase(), '#f3c76a', 0.8);
+    return;
+  }
+  if (it.kind === 'flag' && rtsRad.target) {
+    rtsRad.target.rts.allowed[it.key] = !rtsRad.target.rts.allowed[it.key];
+    say(
+      rtsRad.target,
+      it.key.toUpperCase() + (rtsRad.target.rts.allowed[it.key] ? ' ON' : ' OFF'),
+      rtsRad.target.rts.allowed[it.key] ? '#7ee07e' : '#c63d3d',
+      0.8
+    );
+  }
+}
+function drawRtsRadial() {
+  if (!rtsRad || !ctrl) return;
+  updateRtsHover();
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.textAlign = 'center';
+  const layout = rtsLayout();
+  for (const s of layout) {
+    const on = s.i === rtsRad.hover,
+      w = rtsRad.stage === 'member' ? 136 : 112,
+      h = 54;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
+    ctx.fillStyle = on ? '#e9e4d4' : '#141311';
+    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
+    ctx.fillStyle = s.color;
+    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
+    ctx.strokeStyle = s.active ? '#f3c76a' : on ? '#f3c76a' : '#5e5850';
+    ctx.lineWidth = s.active || on ? 3 : 2;
+    ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
+    ctx.lineWidth = 1;
+    ctx.fillStyle = on ? '#000' : '#e9e4d4';
+    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.fillText(s.label, s.x, s.y + 3);
+    ctx.font = '10px "Courier New",monospace';
+    ctx.fillStyle = on ? '#3a3631' : s.color;
+    ctx.fillText(s.sub, s.x, s.y + 18);
+  }
+  ctx.fillStyle = '#000';
+  ctx.fillRect(rtsRad.cx - 58, rtsRad.cy - 22, 116, 44);
+  ctx.strokeStyle = '#f3c76a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(rtsRad.cx - 58, rtsRad.cy - 22, 116, 44);
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#f3c76a';
+  ctx.font = 'bold 11px "Courier New",monospace';
+  ctx.fillText(
+    rtsRad.stage === 'member' ? 'RTS TEAM' : rtsRad.target ? rtsRad.target.c.name.toUpperCase().slice(0, 14) : 'BACK',
+    rtsRad.cx,
+    rtsRad.cy - 2
+  );
+  ctx.fillStyle = '#b8b0a0';
+  ctx.font = '10px "Courier New",monospace';
+  ctx.fillText(rtsRad.stage === 'member' ? 'SELECT ALLY' : 'CLICK: BACK', rtsRad.cx, rtsRad.cy + 14);
+  ctx.fillStyle = '#e9e4d4';
+  ctx.font = '12px "Courier New",monospace';
+  ctx.fillText(
+    rtsRad.stage === 'member'
+      ? 'click a teammate to set distance and combat rules   F1 / right click: close'
+      : 'click distance or toggle combat types   center / right click: back   F1: close',
+    rtsRad.cx,
+    rtsRad.cy + 205
+  );
 }

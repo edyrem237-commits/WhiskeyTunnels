@@ -568,9 +568,55 @@ window.__game = {
   get map() {
     return map;
   },
+  get seen() {
+    return seen;
+  },
+  get vis() {
+    return vis;
+  },
   get MW() {
     return MW;
   },
+  get MH() {
+    return MH;
+  },
+  get radial() {
+    return radial;
+  },
+  get rtsRad() {
+    return rtsRad;
+  },
+  get healHoverTarget() {
+    return healHoverTarget;
+  },
+  openRadial,
+  closeRadial,
+  radialItems,
+  radialClick,
+  openRtsRadial,
+  closeRtsRadial,
+  rtsItems,
+  rtsClick,
+  setCtrl(i) {
+    if (!party || !party[i]) return;
+    ctrl.ai = true;
+    ctrl = party[i];
+    ctrl.ai = false;
+    faceTarget = ctrl.face;
+  },
+  setMouse(sx, sy, l) {
+    mouse.sx = sx;
+    mouse.sy = sy;
+    if (l !== undefined) mouse.l = l;
+  },
+  setKey(k, v) {
+    keys[k] = v;
+  },
+  computeVis,
+  weaponRigidPose,
+  weaponLook,
+  poseAt,
+  drawBlade,
   setMode(m) {
     mode = m;
   },
