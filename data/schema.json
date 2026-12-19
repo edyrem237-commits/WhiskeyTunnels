@@ -12312,9 +12312,168 @@
             "color"
           ],
           "additionalProperties": false
+        },
+        "goblin": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "troll": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": ["grunt", "undead", "brute", "archer", "skeleton", "skeleton_archer", "skeleton_mage", "zombie"],
+      "required": [
+        "grunt",
+        "undead",
+        "brute",
+        "archer",
+        "skeleton",
+        "skeleton_archer",
+        "skeleton_mage",
+        "zombie",
+        "goblin",
+        "troll"
+      ],
       "additionalProperties": false
     },
     "levels": {

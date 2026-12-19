@@ -62,7 +62,8 @@
           <nav class="menu-nav" aria-label="Main menu">
             <button class="on" id="play" aria-controls="modes">Play</button>
             <div id="modes" class="menu-modes" hidden>
-              <button data-mode="dungeon" aria-pressed="false">Dungeon</button>
+              <button data-mode="story" aria-pressed="false">Dungeons</button>
+              <button data-mode="dungeon" aria-pressed="false">Dungeons Freeplay</button>
               <button data-mode="waves" aria-pressed="false">Zombie waves</button>
               <button data-mode="devtest" aria-pressed="false">Dev test</button>
             </div>
@@ -72,7 +73,7 @@
           </nav>
           <section class="menu-party" id="partySetup" aria-labelledby="setupTitle" hidden>
             <h2 id="setupTitle">Dungeon</h2>
-            <h3>Party size</h3>
+            <h3 id="sizesTitle">Party size</h3>
             <div class="sizes" id="sizes"></div>
             <h3>Party</h3>
             <p id="partyHelp">Subclass sets starting gear. School sets your fighting style.</p>
@@ -171,6 +172,7 @@
         'js/07-combat.js',
         'js/08-magic.js',
         'js/20-spells.js',
+        'js/21-story.js',
         'js/09-panels.js',
         'js/10-input.js',
         'js/11-update.js',

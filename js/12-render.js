@@ -838,6 +838,7 @@ function render() {
     else drawProj(o.proj);
   }
   drawLabels();
+  drawStoryWorld();
   // fx
   for (const f of fx) {
     const s = toScreen(f.x, f.y);
@@ -1056,6 +1057,7 @@ function render() {
   drawHealRadial();
   drawMemory();
   drawSkills();
+  drawDialogue();
 }
 function drawMusketCone(m) {
   const center = screenBearing(m.face),
@@ -1535,6 +1537,11 @@ function label(wx, wy, z, text, bg, fg) {
 }
 function drawLabels() {
   if (!gate) return;
+  if (gate.label) {
+    if (seen[Math.floor(gate.y) * MW + Math.floor(gate.x)])
+      label(gate.x, gate.y, WALLH * 2.2 + Math.sin(time * 4) * 4, gate.label, '#f3c76a', '#000');
+    return;
+  }
   const bob = Math.sin(time * 4) * 4;
   label(20, 10, WALLH * 2.9 + bob, 'KEEP ENTRANCE', '#f3c76a', '#000');
   if (seen[3 * MW + 19]) label(20, 3.5, 40 * ZS + bob, 'WAY DOWN', '#e9e4d4', '#000');
@@ -1567,7 +1574,7 @@ function drawGatePointer() {
   ctx.fillStyle = '#f3c76a';
   ctx.font = 'bold 12px "Courier New",monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('KEEP ' + d + ' TILES', px, py + 32);
+  ctx.fillText((gate.label || 'KEEP') + ' ' + d + ' TILES', px, py + 32);
 }
 function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   const ax = sxOf(x0, y0),

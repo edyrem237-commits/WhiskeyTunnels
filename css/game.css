@@ -328,6 +328,19 @@ a.btn:active {
   color: #c1b6a3;
   display: block;
 }
+.slot input[name='name'] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px;
+  font: inherit;
+  font-size: 13px;
+  background: #1b1a17;
+  color: #e9e4d4;
+  border: 2px solid #4a453e;
+  border-radius: 0;
+}
 .slot select {
   display: block;
   margin-top: 2px;

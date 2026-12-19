@@ -3007,6 +3007,38 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#7f9a6a"
+    },
+    "goblin": {
+      "name": "Goblin",
+      "hp": 48,
+      "speed": 2.9,
+      "size": 0.24,
+      "damage": 6,
+      "reach": 1.05,
+      "windup": 0.4,
+      "recover": 0.45,
+      "guard": 0.1,
+      "undead": false,
+      "ranged": false,
+      "bolt": "",
+      "boltSpeed": 9,
+      "color": "#7c9a3a"
+    },
+    "troll": {
+      "name": "Troll",
+      "hp": 560,
+      "speed": 1.35,
+      "size": 0.62,
+      "damage": 28,
+      "reach": 1.7,
+      "windup": 1,
+      "recover": 0.9,
+      "guard": 0.35,
+      "undead": false,
+      "ranged": false,
+      "bolt": "",
+      "boltSpeed": 9,
+      "color": "#6b7f5e"
     }
   },
   "levels": {

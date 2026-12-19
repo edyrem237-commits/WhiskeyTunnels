@@ -1,0 +1,63 @@
+{
+  "format": "whiskeytunnels-story-v1",
+  "notes": "Story Dungeons mode. Every dialogue line here is a placeholder for the designer to replace. Events fire on a trigger ('villageStart', 'dungeonEnter', 'dungeonComplete', 'villageReturn') when the dungeon visit count matches 'visit' (exact) or 'fromVisit' (that visit or later). Speakers: 'player' (the created character) or a companion id.",
+  "companions": {
+    "venor": {
+      "name": "Venor",
+      "class": "ranger",
+      "subclass": "musketeer",
+      "school": "attack",
+      "gender": "Male",
+      "level": 10
+    }
+  },
+  "startKit": {
+    "secondary": "dagger",
+    "spells": 1
+  },
+  "village": {
+    "seed": 1207,
+    "burnAfterVisit": 1
+  },
+  "dungeon": {
+    "enemy": "goblin",
+    "boss": "troll",
+    "enemiesPerRoom": [2, 3],
+    "bossRoomEnemies": 4,
+    "treasureRolls": 3
+  },
+  "prompts": {
+    "gateTitle": "Village gate",
+    "gate": "Leave through the gate and explore the dungeon?",
+    "exitTitle": "Dungeon cleared",
+    "exit": "Finish exploring this dungeon and return to the village?"
+  },
+  "events": [
+    {
+      "id": "venor_first_visit",
+      "on": "dungeonEnter",
+      "visit": 1,
+      "lines": [
+        { "speaker": "venor", "text": "[Placeholder] Venor, line 1: first dungeon visit. The designer writes this." },
+        { "speaker": "player", "text": "[Placeholder] Player reply, line 2." },
+        { "speaker": "venor", "text": "[Placeholder] Venor, line 3." },
+        { "speaker": "player", "text": "[Placeholder] Player reply, line 4." }
+      ]
+    },
+    {
+      "id": "venor_burned_village",
+      "on": "villageReturn",
+      "visit": 1,
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "[Placeholder] Venor, line 1: the village has burned. The designer writes this."
+        },
+        { "speaker": "player", "text": "[Placeholder] Player reply, line 2." },
+        { "speaker": "venor", "text": "[Placeholder] Venor, line 3." },
+        { "speaker": "player", "text": "[Placeholder] Player reply, line 4." },
+        { "speaker": "venor", "text": "[Placeholder] Venor, line 5." }
+      ]
+    }
+  ]
+}

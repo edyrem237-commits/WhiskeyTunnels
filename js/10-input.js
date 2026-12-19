@@ -123,6 +123,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (state !== 'play') return;
+  if (dialogue && dialogueKey(k)) return;
   if (k === KB.settings) {
     if (skillsOpen) skillsOpen = false;
     else if (memOpen) memOpen = false;
@@ -356,6 +357,10 @@ cv.addEventListener('mousedown', e => {
   mouse.sx = e.clientX;
   mouse.sy = e.clientY;
   if (state !== 'play') return;
+  if (dialogue) {
+    if (e.button === 0) dialogueClick();
+    return;
+  }
   if (e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (skillsOpen) {
     skillClick(e.button);
