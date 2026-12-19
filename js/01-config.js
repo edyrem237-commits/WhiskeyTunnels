@@ -101,8 +101,11 @@ const MAGIC_CATEGORIES = [
   },
   { id: 'water', name: 'Water', color: '#4ba8e1', integrated: true, clericOnly: false, spells: ['water'] },
   { id: 'air', name: 'Air', color: '#cfd6de', integrated: true, clericOnly: false, spells: ['air'] },
-  { id: 'earth', name: 'Earth', color: '#a0723c', integrated: false, clericOnly: false, spells: ['earth'] },
+  { id: 'earth', name: 'Earth', color: '#a0723c', integrated: true, clericOnly: false, spells: ['earth'] },
 ];
+// Every other spell in the data joins its element's category (data-driven spells, js/20-spells.js).
+for (const cat of MAGIC_CATEGORIES)
+  for (const id of SPELLS) if (SP[id].element === cat.id && !cat.spells.includes(id)) cat.spells.push(id);
 const curSpell = () => (ctrl && ctrl.spell) || SPELLS[0];
 const spellEl = id => (SP[id] && SP[id].element) || id;
 // Default lightweight AI formation rank, enemy standoff distance, and allowed combat types per class.

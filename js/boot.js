@@ -19,8 +19,10 @@ function WT_boot(scripts) {
     get('data/sounds.json'),
     get('data/skills.json'),
     get('data/prefabs.json'),
+    get('data/story.json'),
   ])
-    .then(([defaults, schema, maps, anims, sounds, skills, prefabs]) => {
+    .then(([defaults, schema, maps, anims, sounds, skills, prefabs, story]) => {
+      window.WT_STORY_DEFAULT = story || {};
       window.WT_SOUNDS_DEFAULT = sounds;
       window.WT_SKILLS_DEFAULT = skills;
       window.WT_PREFABS_DEFAULT = (prefabs && prefabs.prefabs) || {};

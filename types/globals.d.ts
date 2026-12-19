@@ -113,6 +113,7 @@ declare var WT_MAPS_KEY: string;
 declare var WT_ANIMS_KEY: string;
 declare var WT_PREFABS_KEY: string;
 declare var WT_PREFABS_DEFAULT: Record<string, WTPrefab>;
+declare var WT_STORY_DEFAULT: any;
 
 interface Window {
   __game: any;

@@ -143,13 +143,13 @@ const sim = (page, n) =>
   await page.keyboard.press('Space');
   await page.waitForSelector('#modes', { state: 'visible' });
   check(!(await page.locator('#play').isVisible()), 'Play is replaced by the mode buttons');
-  check((await page.locator('#modes button').count()) === 3, 'Play reveals exactly three modes');
+  check((await page.locator('#modes button').count()) === 4, 'Play reveals exactly four modes');
   check(await page.locator('#openSet').isVisible(), 'Settings remains available below the modes');
   await page.screenshot({ path: path.join(shots, '0-mode-menu.png') });
   await page.click('#menuBack');
   check(await page.locator('#play').isVisible(), 'Back restores Play');
   for (const [id, label] of [
-    ['dungeon', 'Dungeon'],
+    ['dungeon', 'Dungeons Freeplay'],
     ['waves', 'Zombie waves'],
     ['devtest', 'Dev test'],
   ]) {
@@ -1414,7 +1414,11 @@ const sim = (page, n) =>
       magRes.mageCats.find(c => c.id === 'water').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'clerical').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'fire').unlocked === false &&
-      magRes.clericSpells.map(s => s.id).join() === 'simple_heal,fatigue_sapping,healing_prayer',
+      magRes.clericSpells.length === 20 &&
+      magRes.clericSpells
+        .slice(0, 3)
+        .map(s => s.id)
+        .join() === 'simple_heal,fatigue_sapping,healing_prayer',
     '2-tier modular Q radial separates categories -> spells and keeps locked types visible & greyed out'
   );
   check(
@@ -2115,6 +2119,144 @@ const sim = (page, n) =>
       JSON.stringify({ ...pfRes, afterUndo })
   );
   await pfPage.close();
+
+  // 10b. Story Dungeons mode: character creation, village, gate prompt, frozen dialogue, goblin dungeon, exit block, burned village
+  const sPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  sPage.on('pageerror', e => failures.push('story pageerror: ' + e.message));
+  await sPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
+  await sPage.click('#play');
+  await sPage.click('#modes button[data-mode="story"]');
+  check(
+    (await sPage.locator('#slots .slot').count()) === 1 && !(await sPage.locator('#sizes').isVisible()),
+    'Dungeons shows one character card and no party size'
+  );
+  await sPage.locator('#slots select[name=class]').selectOption('mage');
+  await sPage.fill('#slots input[name=name]', 'Smoke');
+  await sPage.click('#go');
+  await sPage.waitForFunction(() => window.__game.state === 'play');
+  const st1 = await sPage.evaluate(() => ({
+    story: !!story,
+    mode,
+    names: party.map(m => m.name),
+    venorLv: party[1] && party[1].level,
+    venorGun: party[1] && party[1].eq.weapon,
+    kit: [ctrl.eq.weapon, ctrl.eq.secondary, ctrl.eq.offhand, ctrl.eq.body, ctrl.inv.length],
+    spells: ctrl.slots.filter(Boolean).concat(ctrl.mem),
+    fountain: worldPrefabs.filter(p => p.id === 'fountain').length,
+    houses: worldPrefabs.filter(p => p.category === 'building').length,
+    stalls: worldPrefabs.filter(p => p.id === 'market_stall').length,
+    fence: worldPrefabs.filter(p => p.id === 'village_fence').length,
+    gate: !!story.gate,
+  }));
+  check(
+    st1.story &&
+      st1.mode === 'dungeon' &&
+      st1.names[0] === 'Smoke' &&
+      st1.names[1] === 'Venor' &&
+      st1.venorLv === 10 &&
+      st1.venorGun === 'musket' &&
+      st1.kit.join() === 'tome,dagger,,,0' &&
+      st1.spells.join() === 'firebolt' &&
+      st1.fountain === 1 &&
+      st1.houses >= 8 &&
+      st1.stalls >= 3 &&
+      st1.fence > 100 &&
+      st1.gate,
+    'story start: level 1 mage (tome + dagger + firebolt only), level 10 Venor, village with fountain/houses/market/fence/gate ' +
+      JSON.stringify(st1)
+  );
+  const st2 = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    for (const m of party) {
+      m.x = story.gate.x;
+      m.y = story.gate.y + 0.6;
+    }
+    g.update(1 / 60);
+    const prompt = dialogue && dialogue.kind;
+    const t0 = time;
+    g.update(1 / 60);
+    const frozen = time === t0;
+    dialogueKey(KB.interact); // Yes: enter the dungeon
+    const talk = dialogue && dialogue.kind;
+    const visits = story.visits;
+    while (dialogue) dialogueKey(' ');
+    const types = ents.map(e => e.type);
+    return {
+      prompt,
+      frozen,
+      talk,
+      visits,
+      depth,
+      goblins: types.filter(t => t === 'goblin').length,
+      trolls: types.filter(t => t === 'troll').length,
+      chest: !!(story.mainChest && story.mainChest.main && story.mainChest.inv.length),
+      hatch: Array.from(map).includes(5),
+    };
+  });
+  check(
+    st2.prompt === 'choice' &&
+      st2.frozen &&
+      st2.talk === 'talk' &&
+      st2.visits === 1 &&
+      st2.depth === 1 &&
+      st2.goblins >= 6 &&
+      st2.trolls === 1 &&
+      st2.chest &&
+      !st2.hatch,
+    'gate prompt freezes time, Yes counts visit 1, plays the Venor dialogue, and builds the goblin dungeon with troll + main chest ' +
+      JSON.stringify(st2)
+  );
+  const st3 = await sPage.evaluate(() => {
+    const g = window.__game;
+    const c = story.mainChest;
+    for (const e of ents) e.hp = 0;
+    ctrl.x = c.x + 0.5;
+    ctrl.y = c.y + 1.4;
+    openProp = c;
+    invOpen = true;
+    g.update(1 / 60);
+    const beforeEmpty = !!story.exitBlock;
+    for (const e of c.inv.slice()) autoPlace(ctrl, e.id);
+    c.inv = [];
+    invOpen = false;
+    openProp = null;
+    g.update(1 / 60);
+    const block = !!story.exitBlock;
+    ctrl.x = story.exitBlock.x;
+    ctrl.y = story.exitBlock.y;
+    g.update(1 / 60);
+    const prompt = dialogue && dialogue.kind;
+    dialogueKey(KB.interact); // Yes: finish exploring
+    const talk = dialogue && dialogue.kind;
+    while (dialogue) dialogueKey(' ');
+    g.render();
+    const res = {
+      beforeEmpty,
+      block,
+      prompt,
+      talk,
+      depth,
+      completed: story.completed,
+      burned: worldPrefabs.filter(p => p.burned).length,
+      fence: worldPrefabs.filter(p => p.id === 'village_fence' && !p.burned).length,
+    };
+    g.paused = false;
+    return res;
+  });
+  check(
+    !st3.beforeEmpty &&
+      st3.block &&
+      st3.prompt === 'choice' &&
+      st3.talk === 'talk' &&
+      st3.depth === 0 &&
+      st3.completed === 1 &&
+      st3.burned > 10 &&
+      st3.fence === 0,
+    'looting the main chest spawns the exit block; its prompt returns to a burned village (fence gone) with the Venor dialogue ' +
+      JSON.stringify(st3)
+  );
+  await sPage.close();
 
   // 11. 4x Procedural Noise-Generated Zombie Map, Weather/Day-Night, Magic/Weapon FX + Dagger, G-Book 2nd Cursor, Building Overhaul
   const shotDir = process.env.SMOKE_SHOTS_DIR || path.join(os.tmpdir(), 'whiskeytunnels-shots');

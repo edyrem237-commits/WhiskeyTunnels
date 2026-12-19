@@ -11,7 +11,7 @@ function hud() {
     ctx.fillStyle = me ? '#f3c76a' : '#b8b0a0';
     ctx.fillText(
       (me ? '> ' : '  ') +
-        m.c.name.toUpperCase() +
+        (m.name || m.c.name).toUpperCase() +
         (m.ai ? ' (AI)' : '') +
         '  LV ' +
         m.level +
@@ -41,7 +41,8 @@ function hud() {
       VW - 16,
       44
     );
-  } else ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
+  } else if (story) ctx.fillText((depth === 0 ? 'HOME VILLAGE' : 'DUNGEON') + ' / VISITS ' + story.visits, VW - 16, 24);
+  else ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
   {
     // resources
     ctx.font = 'bold 13px "Courier New",monospace';
@@ -161,14 +162,16 @@ function hud() {
         ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')'
         : null,
       ctrl.c.clerical
-        ? (isClericPrayer(ctrl)
-            ? 'hold ' +
-              K('magic') +
-              ' HEALING PRAYER' +
-              (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
-            : isClericFatigueSapping(ctrl)
-              ? 'LMB/drag 2nd cursor FATIGUE SAPPING AOE (5 TILES)'
-              : 'hover+LMB SIMPLE HEAL (2 TILES)') +
+        ? (isFormSpell(curSpell())
+            ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase()
+            : isClericPrayer(ctrl)
+              ? 'hold ' +
+                K('magic') +
+                ' HEALING PRAYER' +
+                (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
+              : isClericFatigueSapping(ctrl)
+                ? 'LMB/drag 2nd cursor FATIGUE SAPPING AOE (5 TILES)'
+                : 'hover+LMB SIMPLE HEAL (2 TILES)') +
           ' (' +
           K('spellCycle') +
           ')'
@@ -324,7 +327,16 @@ function hud() {
     ctx.fillStyle = '#e14b4b';
     ctx.font = 'bold 40px "Courier New",monospace';
     ctx.fillText(
-      'PARTY LOST ' + (wavesMode() ? 'ON WAVE ' + wave : depth === 0 ? 'IN THE FOREST' : 'ON FLOOR ' + depth),
+      'PARTY LOST ' +
+        (wavesMode()
+          ? 'ON WAVE ' + wave
+          : story
+            ? depth === 0
+              ? 'IN THE VILLAGE'
+              : 'ON DUNGEON VISIT ' + story.visits
+            : depth === 0
+              ? 'IN THE FOREST'
+              : 'ON FLOOR ' + depth),
       VW / 2,
       VH / 2 - 10
     );

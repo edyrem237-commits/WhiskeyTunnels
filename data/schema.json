@@ -7568,6 +7568,3868 @@
           },
           "required": ["name", "element", "mana", "manaPerSecond", "staminaPerSecond", "maxRange", "speed", "radius"],
           "additionalProperties": false
+        },
+        "fire_cone": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "burnTime"],
+          "additionalProperties": false
+        },
+        "fire_nova": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "burnTime", "knockback", "cooldown"],
+          "additionalProperties": false
+        },
+        "fire_lance": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "burnTime"],
+          "additionalProperties": false
+        },
+        "twin_firebolt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "burnTime"],
+          "additionalProperties": false
+        },
+        "scatter_flames": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "life": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "life", "burnTime"],
+          "additionalProperties": false
+        },
+        "fire_pillar": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "burnTime"],
+          "additionalProperties": false
+        },
+        "ember_rain": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "burnTime",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "meteor": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "burnTime",
+            "knockback",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "burning_ground": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damagePerSecond", "radius", "duration", "range", "burnTime"],
+          "additionalProperties": false
+        },
+        "ring_of_fire": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "at",
+            "mana",
+            "damagePerSecond",
+            "radius",
+            "duration",
+            "burnTime",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "ignite": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "burnTime"],
+          "additionalProperties": false
+        },
+        "flame_step": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "burnTime", "cooldown"],
+          "additionalProperties": false
+        },
+        "heat_wave": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "knockback", "burnTime"],
+          "additionalProperties": false
+        },
+        "fire_orb": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "life": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce", "life", "size", "burnTime"],
+          "additionalProperties": false
+        },
+        "flash_fire": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "stun"],
+          "additionalProperties": false
+        },
+        "sparks": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "burnTime"],
+          "additionalProperties": false
+        },
+        "inferno": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damagePerSecond",
+            "radius",
+            "duration",
+            "range",
+            "burnTime",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "water_jet": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "knockback", "slowTime", "douse"],
+          "additionalProperties": false
+        },
+        "ice_shard": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "slowTime"],
+          "additionalProperties": false
+        },
+        "ice_shards": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "slowTime"],
+          "additionalProperties": false
+        },
+        "frost_nova": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "slowTime", "stun", "cooldown"],
+          "additionalProperties": false
+        },
+        "wave": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "knockback", "slowTime", "douse"],
+          "additionalProperties": false
+        },
+        "tidal_wave": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "range",
+            "width",
+            "knockback",
+            "slowTime",
+            "douse",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "hail": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "slowTime",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "whirlpool": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pull": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damagePerSecond",
+            "radius",
+            "duration",
+            "range",
+            "pull",
+            "slowTime",
+            "douse"
+          ],
+          "additionalProperties": false
+        },
+        "geyser": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "stun", "knockback", "douse"],
+          "additionalProperties": false
+        },
+        "bubble": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "life": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "stun", "size", "life"],
+          "additionalProperties": false
+        },
+        "frost_lance": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce", "slowTime"],
+          "additionalProperties": false
+        },
+        "mist": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "at",
+            "mana",
+            "damagePerSecond",
+            "radius",
+            "duration",
+            "slowTime",
+            "douse"
+          ],
+          "additionalProperties": false
+        },
+        "douse": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "douse"],
+          "additionalProperties": false
+        },
+        "deluge": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "douse": {
+              "type": "boolean"
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "slowTime",
+            "douse",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "ice_spikes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "stun"],
+          "additionalProperties": false
+        },
+        "healing_water": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "heal", "radius", "range", "cooldown"],
+          "additionalProperties": false
+        },
+        "frost_armor": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ward": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "ward", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "water_slide": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "slowTime", "cooldown"],
+          "additionalProperties": false
+        },
+        "freeze": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "stun", "cooldown"],
+          "additionalProperties": false
+        },
+        "gust_cone": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "knockback"],
+          "additionalProperties": false
+        },
+        "wind_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce", "knockback"],
+          "additionalProperties": false
+        },
+        "wind_blades": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "knockback"],
+          "additionalProperties": false
+        },
+        "cyclone": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pull": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damagePerSecond", "radius", "duration", "range", "pull"],
+          "additionalProperties": false
+        },
+        "tornado": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "life": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "speed",
+            "pierce",
+            "life",
+            "size",
+            "knockback",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "lightning": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "stun"],
+          "additionalProperties": false
+        },
+        "chain_lightning": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "jumps": {
+              "type": "number",
+              "minimum": 0
+            },
+            "jumpRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "falloff": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "range",
+            "jumps",
+            "jumpRange",
+            "falloff",
+            "stun",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "thunderclap": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "stun", "knockback", "cooldown"],
+          "additionalProperties": false
+        },
+        "air_dash": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "knockback", "cooldown"],
+          "additionalProperties": false
+        },
+        "tailwind": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "haste": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "haste", "radius", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "storm": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seek": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "stun",
+            "cooldown",
+            "seek"
+          ],
+          "additionalProperties": false
+        },
+        "vacuum": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pull": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "pull"],
+          "additionalProperties": false
+        },
+        "repulse": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "knockback"],
+          "additionalProperties": false
+        },
+        "wind_ward": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ward": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "ward", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "static_field": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damagePerSecond", "radius", "duration", "range", "slowTime"],
+          "additionalProperties": false
+        },
+        "air_needle": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed"],
+          "additionalProperties": false
+        },
+        "downdraft": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "stun"],
+          "additionalProperties": false
+        },
+        "wind_lance": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "knockback"],
+          "additionalProperties": false
+        },
+        "storm_ball": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "speed", "stun"],
+          "additionalProperties": false
+        },
+        "stone_shards": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed"],
+          "additionalProperties": false
+        },
+        "boulder": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "life": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "speed",
+            "pierce",
+            "knockback",
+            "size",
+            "life",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "earthquake": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "stun", "cooldown"],
+          "additionalProperties": false
+        },
+        "stone_spikes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "stun"],
+          "additionalProperties": false
+        },
+        "stone_pillar": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "stun"],
+          "additionalProperties": false
+        },
+        "rockfall": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "stun",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "quicksand": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damagePerSecond", "radius", "duration", "range", "slowTime"],
+          "additionalProperties": false
+        },
+        "mud_ball": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "speed", "slowTime"],
+          "additionalProperties": false
+        },
+        "stone_skin": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ward": {
+              "type": "number",
+              "minimum": 0
+            },
+            "haste": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "ward", "haste", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "tremor": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "stun"],
+          "additionalProperties": false
+        },
+        "pebble_shot": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed"],
+          "additionalProperties": false
+        },
+        "falling_stone": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "stun",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "sand_blast": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowTime": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "slowTime"],
+          "additionalProperties": false
+        },
+        "iron_spike": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce"],
+          "additionalProperties": false
+        },
+        "stone_ball": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "speed", "stun"],
+          "additionalProperties": false
+        },
+        "ground_wave": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "knockback"],
+          "additionalProperties": false
+        },
+        "fissure": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damagePerSecond", "radius", "duration", "range"],
+          "additionalProperties": false
+        },
+        "shockwave": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "radius", "knockback"],
+          "additionalProperties": false
+        },
+        "stone_grip": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "speed", "stun", "cooldown"],
+          "additionalProperties": false
+        },
+        "mend": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "heal", "radius", "range"],
+          "additionalProperties": false
+        },
+        "heal_circle": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "heal", "radius", "cooldown"],
+          "additionalProperties": false
+        },
+        "regeneration": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "regen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "regen", "radius", "range", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "sanctuary": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "healPerSecond",
+            "damagePerSecond",
+            "undeadDamage",
+            "radius",
+            "duration",
+            "range",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "smite": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "speed"],
+          "additionalProperties": false
+        },
+        "holy_bolt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "speed", "pierce"],
+          "additionalProperties": false
+        },
+        "turn_undead": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadOnly": {
+              "type": "boolean"
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "undeadDamage",
+            "radius",
+            "knockback",
+            "undeadOnly",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "holy_nova": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "heal", "radius", "cooldown"],
+          "additionalProperties": false
+        },
+        "blessing": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ward": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "ward", "radius", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "vigor": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "stamina", "radius", "cooldown"],
+          "additionalProperties": false
+        },
+        "swiftness": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "haste": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "haste", "radius", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "purify": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cleanse": {
+              "type": "boolean"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "heal", "cleanse", "radius", "cooldown"],
+          "additionalProperties": false
+        },
+        "holy_light": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "range", "width"],
+          "additionalProperties": false
+        },
+        "consecrate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damagePerSecond",
+            "undeadDamage",
+            "radius",
+            "duration",
+            "range",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "judgement": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impactRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "undeadDamage",
+            "radius",
+            "impactRadius",
+            "count",
+            "delay",
+            "duration",
+            "range",
+            "cooldown"
+          ],
+          "additionalProperties": false
+        },
+        "divine_shield": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ward": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "ward", "radius", "range", "duration", "cooldown"],
+          "additionalProperties": false
+        },
+        "clarity": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRestore": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "excludeSelf": {
+              "type": "boolean"
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "element", "form", "target", "mana", "manaRestore", "radius", "excludeSelf", "cooldown"],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -7581,7 +11443,98 @@
         "earth",
         "simple_heal",
         "healing_prayer",
-        "fatigue_sapping"
+        "fatigue_sapping",
+        "fire_cone",
+        "fire_nova",
+        "fire_lance",
+        "twin_firebolt",
+        "scatter_flames",
+        "fire_pillar",
+        "ember_rain",
+        "meteor",
+        "burning_ground",
+        "ring_of_fire",
+        "ignite",
+        "flame_step",
+        "heat_wave",
+        "fire_orb",
+        "flash_fire",
+        "sparks",
+        "inferno",
+        "water_jet",
+        "ice_shard",
+        "ice_shards",
+        "frost_nova",
+        "wave",
+        "tidal_wave",
+        "hail",
+        "whirlpool",
+        "geyser",
+        "bubble",
+        "frost_lance",
+        "mist",
+        "douse",
+        "deluge",
+        "ice_spikes",
+        "healing_water",
+        "frost_armor",
+        "water_slide",
+        "freeze",
+        "gust_cone",
+        "wind_blade",
+        "wind_blades",
+        "cyclone",
+        "tornado",
+        "lightning",
+        "chain_lightning",
+        "thunderclap",
+        "air_dash",
+        "tailwind",
+        "storm",
+        "vacuum",
+        "repulse",
+        "wind_ward",
+        "static_field",
+        "air_needle",
+        "downdraft",
+        "wind_lance",
+        "storm_ball",
+        "stone_shards",
+        "boulder",
+        "earthquake",
+        "stone_spikes",
+        "stone_pillar",
+        "rockfall",
+        "quicksand",
+        "mud_ball",
+        "stone_skin",
+        "tremor",
+        "pebble_shot",
+        "falling_stone",
+        "sand_blast",
+        "iron_spike",
+        "stone_ball",
+        "ground_wave",
+        "fissure",
+        "shockwave",
+        "stone_grip",
+        "mend",
+        "heal_circle",
+        "regeneration",
+        "sanctuary",
+        "smite",
+        "holy_bolt",
+        "turn_undead",
+        "holy_nova",
+        "blessing",
+        "vigor",
+        "swiftness",
+        "purify",
+        "holy_light",
+        "consecrate",
+        "judgement",
+        "divine_shield",
+        "clarity"
       ],
       "additionalProperties": false
     },
@@ -8359,9 +12312,168 @@
             "color"
           ],
           "additionalProperties": false
+        },
+        "goblin": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "troll": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "undead",
+            "ranged",
+            "bolt",
+            "boltSpeed",
+            "color"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": ["grunt", "undead", "brute", "archer", "skeleton", "skeleton_archer", "skeleton_mage", "zombie"],
+      "required": [
+        "grunt",
+        "undead",
+        "brute",
+        "archer",
+        "skeleton",
+        "skeleton_archer",
+        "skeleton_mage",
+        "zombie",
+        "goblin",
+        "troll"
+      ],
       "additionalProperties": false
     },
     "levels": {

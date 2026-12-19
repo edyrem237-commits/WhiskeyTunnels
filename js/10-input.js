@@ -123,6 +123,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (state !== 'play') return;
+  if (dialogue && dialogueKey(k)) return;
   if (k === KB.settings) {
     if (skillsOpen) skillsOpen = false;
     else if (memOpen) memOpen = false;
@@ -176,7 +177,7 @@ addEventListener('keydown', e => {
   }
   if (
     (k === KB.spellCycle && !canOpenMagicRadial(ctrl)) ||
-    (k === KB.magic && !ctrl.c.spells && !isClericPrayer(ctrl)) ||
+    (k === KB.magic && !canAimSpell(ctrl) && !isClericPrayer(ctrl)) ||
     ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs)
   ) {
     if (!(k === KB.rotate && (invOpen || buildOn))) return;
@@ -259,7 +260,7 @@ addEventListener('keydown', e => {
     if (radial) closeRadial(false);
     else openRadial();
   }
-  if (k === KB.magic && ctrl.c.spells && !isClericPrayer(ctrl)) aiming = true;
+  if (k === KB.magic && canAimSpell(ctrl)) aiming = true;
   if (k === KB.magic && isClericPrayer(ctrl)) {
     const sp = SP.healing_prayer || { mana: 55 };
     if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
@@ -356,6 +357,10 @@ cv.addEventListener('mousedown', e => {
   mouse.sx = e.clientX;
   mouse.sy = e.clientY;
   if (state !== 'play') return;
+  if (dialogue) {
+    if (e.button === 0) dialogueClick();
+    return;
+  }
   if (e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (skillsOpen) {
     skillClick(e.button);
