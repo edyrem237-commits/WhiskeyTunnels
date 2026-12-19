@@ -788,15 +788,20 @@ function updateWeatherAndTime(dt) {
     weather.type = WEATHER_TYPES[Math.floor(rnd() * WEATHER_TYPES.length)];
     weather.timer = 75 + rnd() * 60;
     weather.lightningT = 3 + rnd() * 8;
+    rollWeatherWind();
   }
   if (weather.type === 'thunder') {
     weather.lightningT -= dt;
     if (weather.lightningT <= 0) {
       weather.lightningT = 5 + rnd() * 11;
-      if (!isDungeonUnderground()) weather.flashT = 0.22;
+      if (!isDungeonUnderground()) {
+        weather.flashT = 0.34;
+        weather.boltId++;
+      }
       if (typeof playWeatherThunder === 'function') playWeatherThunder(isDungeonUnderground());
     }
   }
+  tickWeatherFx(dt);
 }
 function update(dt) {
   audioFrame(dt);

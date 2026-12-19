@@ -94,7 +94,25 @@ let buildOn = false,
   buildRot = 0,
   buildChannelFort = null;
 const auxCursor = { active: false, x: 0, y: 0, z: 0, dragging: false };
-const weather = { type: 'sunny', timer: 95, lightningT: 6, flashT: 0, windPhase: 0 };
+// rain, wind, gust*, wet and ripT drive the visuals in js/22-weather.js; boltId counts lightning strikes
+const weather = {
+  type: 'sunny',
+  timer: 95,
+  lightningT: 6,
+  flashT: 0,
+  windPhase: 0,
+  rain: 0,
+  wind: 0,
+  windDir: 1,
+  gust: 0,
+  gustT: 2,
+  gustAge: 99,
+  gustLen: 1,
+  gustPeak: 0,
+  wet: 0,
+  ripT: 0,
+  boltId: 0,
+};
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;
 let zombieSeed = 0;

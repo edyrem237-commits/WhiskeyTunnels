@@ -891,6 +891,7 @@ window.__game = {
       weather.type = t;
       weather.timer = 120;
       if (t === 'thunder') weather.flashT = 0.15;
+      snapWeatherFx();
     }
     updateWeatherAudio();
   },
@@ -959,6 +960,7 @@ window.WT_DEV = {
     weather.type = t;
     weather.timer = 1e9; // hold the chosen weather for inspection
     if (t === 'thunder') weather.flashT = 0.15;
+    snapWeatherFx();
     updateWeatherAudio();
     return true;
   },

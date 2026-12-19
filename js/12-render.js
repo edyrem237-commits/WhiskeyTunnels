@@ -441,6 +441,7 @@ function render() {
         );
       }
   }
+  drawWeatherGround(x0, x1, y0, y1); // rain puddles and ripples
   // Wet/damp ground overlay from Water magic (flat color, no gradient)
   if (wetTiles && wetTiles.size) {
     ctx.fillStyle = '#4ba8e1';
@@ -2065,50 +2066,6 @@ function drawAuxCursor() {
   ctx.textAlign = 'center';
   ctx.fillText(book ? 'GLYPH CURSOR' : 'AOE CURSOR', s.x, s.y + 29);
   ctx.restore();
-}
-
-function drawWeatherOverlay() {
-  if (state !== 'play' || isDungeonUnderground()) return;
-  const wt = weather ? weather.type : 'sunny';
-  if (wt === 'rainy' || wt === 'thunder') {
-    const count = wt === 'thunder' ? 110 : 65;
-    ctx.save();
-    ctx.strokeStyle = wt === 'thunder' ? '#92b6d4' : '#7fa8c8';
-    ctx.lineWidth = wt === 'thunder' ? 2 : 1.5;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const rx = ((i * 97 + Math.floor(time * 260)) % (VW + 80)) - 40;
-      const ry = ((i * 173 + Math.floor(time * 740)) % (VH + 80)) - 40;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 7, ry + 18);
-    }
-    ctx.stroke();
-    if (weather.flashT > 0) {
-      ctx.fillStyle = 'rgba(235,244,255,' + Math.min(0.45, weather.flashT * 2.2).toFixed(3) + ')';
-      ctx.fillRect(0, 0, VW, VH);
-    }
-    ctx.restore();
-  } else if (wt === 'windy') {
-    ctx.save();
-    ctx.strokeStyle = '#cfd6de';
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.45;
-    ctx.beginPath();
-    for (let i = 0; i < 28; i++) {
-      const rx = ((i * 131 + Math.floor(time * 520)) % (VW + 160)) - 80;
-      const ry = (i * 89) % VH;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx + 42, ry + 4);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#8aa36b';
-    for (let i = 0; i < 18; i++) {
-      const lx = ((i * 193 + Math.floor(time * 340)) % (VW + 40)) - 20;
-      const ly = (((i * 67 + Math.floor(Math.sin(time * 3 + i) * 18)) % VH) + VH) % VH;
-      ctx.fillRect(lx, ly, 4, 4);
-    }
-    ctx.restore();
-  }
 }
 
 // Rough-UI 3D elevation-aware aim indicator for bow, musket and aimed spells: a pixelated line from the launch
