@@ -1425,6 +1425,9 @@ function enterFloor() {
   weather.timer = 75 + rnd() * 60;
   weather.lightningT = 4 + rnd() * 8;
   weather.flashT = 0;
+  weather.wet = 0;
+  rollWeatherWind();
+  snapWeatherFx();
   if (mode === 'devtest' && MAPS.devtest) {
     buildDevtest();
     banner('DEV TEST STAGE', '#7fe3ff');
