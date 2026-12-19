@@ -1,0 +1,94 @@
+{
+  "format": "whiskeytunnels-skill-drafts-v1",
+  "coordinates": "Percent from top left",
+  "links": "from unlocks to",
+  "floorZero": "Surface",
+  "classes": {
+    "knight": {
+      "className": "Galvanian Knight",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 52,
+            "y": 47.8,
+            "name": "Knightly Training",
+            "level": 1,
+            "entry": "+5 stamina/s\n+25% dmg with sword"
+          },
+          {
+            "id": 2,
+            "x": 74,
+            "y": 48.6,
+            "name": "",
+            "level": 1,
+            "entry": "+5% stamina"
+          },
+          {
+            "id": 11,
+            "x": 52.2,
+            "y": 74.4,
+            "name": "",
+            "level": 1,
+            "entry": ""
+          },
+          {
+            "id": 12,
+            "x": 54,
+            "y": 21.2,
+            "name": "",
+            "level": 1,
+            "entry": ""
+          },
+          {
+            "id": 13,
+            "x": 31.5,
+            "y": 45.8,
+            "name": "",
+            "level": 1,
+            "entry": ""
+          },
+          {
+            "id": 14,
+            "x": 86.1,
+            "y": 48.4,
+            "name": "Speed",
+            "level": 1,
+            "entry": "+25% atk speed\n+10% stamina\n(add functionality - ability - keybind v, replacing health potion)\nAbility - Sword Flurry (do chain atk of 5 thrusts with a sword only. each thrust is 75% damage, but all 5 thrusts are in 1 second. ability is every 17s)"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 2
+          },
+          {
+            "from": 1,
+            "to": 11
+          },
+          {
+            "from": 1,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 13
+          },
+          {
+            "from": 2,
+            "to": 14
+          }
+        ],
+        "nextId": 18
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    }
+  }
+}

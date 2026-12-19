@@ -45,7 +45,11 @@ const MKEYS = [
   ['maxDistance', 'Silent beyond (tiles)', 1],
 ];
 const sStatus = t => ($('sndStatus').textContent = t);
-const sDirty = () => sStatus('Unsaved sound settings');
+let sndHist;
+const sDirty = () => {
+  sStatus('Unsaved sound settings');
+  if (sndHist) sndHist.mark();
+};
 
 function tunables() {
   const out = { mix: Object.assign({}, sdata.mix), sounds: {} };
@@ -339,6 +343,18 @@ $('sndClearFiles').onclick = async () => {
 };
 $('sndCrowd').onclick = crowdTest;
 $('sndFilter').oninput = sndUI;
+sndHist = makeSnapHist(
+  () => tunables(),
+  next => {
+    sdata.mix = WT_merge(sdata.mix, next.mix);
+    for (const [id, o] of Object.entries(next.sounds || {}))
+      if (sdata.sounds[id]) sdata.sounds[id] = WT_merge(sdata.sounds[id], o);
+    WT_SND.applyVolumes();
+    sndUI();
+    sStatus('Unsaved sound settings');
+  }
+);
+registerTabHist('sounds', sndHist);
 WT_SND_DB.all().then(f => {
   myFiles = f;
   sndUI();

@@ -144,7 +144,7 @@ addEventListener('keydown', e => {
   if (k === KB.plant) plant(ctrl);
   if (k === KB.nextWave && wavesMode() && wphase === 'build') wT = 0;
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
-  if (k === KB.potion) quickUse(ctrl, 'health_potion');
+  if (k === KB.ability) triggerAbility(ctrl);
   if (k === KB.switchChar && party.length > 1) {
     radial = null;
     /* the skill screen follows the new member */ memOpen = false;

@@ -13,6 +13,7 @@ function loadData() {
   globalThis.WT_MAPS_DEFAULT = maps.maps;
   globalThis.WT_ANIMS_SAVED = read('data/anims.json').actions || {};
   globalThis.WT_SOUNDS_DEFAULT = read('data/sounds.json');
+  globalThis.WT_SKILLS_DEFAULT = read('data/skills.json');
   globalThis.localStorage = { getItem: () => null };
   require(path.join(root, 'js/data.js'));
   require(path.join(root, 'js/sound.js'));

@@ -13,6 +13,8 @@
       <a class="btn go" href="index.html" id="play">Play</a>
       <button id="export">Export JSON</button>
       <label class="btn">Import<input type="file" id="import" accept=".json,application/json" hidden /></label>
+      <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="redoBtn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">Redo</button>
       <button id="check">Check</button>
       <button class="warn" id="reset">Reset all</button>
       <span id="status">Saved</span>
@@ -51,7 +53,7 @@
         </div>
         <p class="note">
           Click empty space to place a dot. Drag dots to move them. Select a dot, choose Connect, then select a second
-          dot. Repeat to remove the arrow.
+          dot. Repeat to remove the arrow. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.
         </p>
         <div class="draftLayout">
           <div id="draftCanvas" aria-label="Skill board">

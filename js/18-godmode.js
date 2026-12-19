@@ -5,17 +5,21 @@ const godLevel = inputEl('godLevel'),
 const levelNote = inputEl('levelNote'),
   floorNote = inputEl('floorNote');
 let godNotes;
+let godHist = null;
 function refreshGodPanel() {
   godLevel.value = String(ctrl.level);
   godFloor.value = String(depth);
   levelNote.value = godNotes.levels[ctrl.level] || '';
   floorNote.value = godNotes.floors[depth] || '';
+  levelNote.dataset.wtFocusVal = levelNote.value;
+  floorNote.dataset.wtFocusVal = floorNote.value;
   document.getElementById('levelBack').toggleAttribute('disabled', ctrl.level <= 1);
   document.getElementById('levelNext').toggleAttribute('disabled', ctrl.level >= LV.maxLevel);
   document.getElementById('floorBack').toggleAttribute('disabled', depth === 0);
 }
 function jumpToFloor(value) {
   if (!godmode) return;
+  if (godHist) godHist.commit();
   if (Number.isSafeInteger(value) && value >= 0 && value !== depth) {
     closeInv();
     closeBook(false);
@@ -27,11 +31,26 @@ function jumpToFloor(value) {
 }
 function jumpToLevel(value) {
   if (!godmode) return;
+  if (godHist) godHist.commit();
   const next = clamp(Math.round(value) || ctrl.level, 1, LV.maxLevel);
   if (next < ctrl.level) {
     // Rebuild the skill-dependent stats without replacing equipment or moving the character.
     const base = makeMember(partySlots[0], false);
-    for (const key of ['c', 'ranks', 'mul', 'hp', 'maxhp', 'sta', 'mana', 'ink']) ctrl[key] = base[key];
+    for (const key of [
+      'c',
+      'ranks',
+      'mul',
+      'add',
+      'abilities',
+      'abilityCd',
+      'flurry',
+      'hp',
+      'maxhp',
+      'sta',
+      'mana',
+      'ink',
+    ])
+      ctrl[key] = base[key];
     ctrl.points = (next - 1) * LV.pointsPerLevel;
   } else ctrl.points += (next - ctrl.level) * LV.pointsPerLevel;
   ctrl.level = next;
@@ -46,6 +65,42 @@ function launchGodmode(cid) {
   menu.style.display = 'none';
   startRun();
   godNotes = skillDrafts.read(cid, 'notes');
+  const godStatus = document.getElementById('godStatus');
+  // Undo / redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z) for Godmode notes
+  godHist = (() => {
+    let snap = JSON.stringify(godNotes),
+      timer = 0;
+    const undo = [],
+      redo = [];
+    const H = {
+      commit() {
+        clearTimeout(timer);
+        const cur = JSON.stringify(godNotes);
+        if (cur === snap) return;
+        undo.push({ b: snap, a: cur });
+        if (undo.length > 200) undo.shift();
+        redo.length = 0;
+        snap = cur;
+      },
+      mark() {
+        clearTimeout(timer);
+        timer = setTimeout(H.commit, 350);
+      },
+      step(back) {
+        H.commit();
+        const e = (back ? undo : redo).pop();
+        if (!e) return false;
+        const next = back ? e.b : e.a;
+        (back ? redo : undo).push(e);
+        snap = next;
+        godNotes = JSON.parse(next);
+        skillDrafts.save(cid, 'notes', godNotes, godStatus);
+        refreshGodPanel();
+        return true;
+      },
+    };
+    return H;
+  })();
   godPanel.hidden = false;
   godLevel.max = String(LV.maxLevel);
   document.getElementById('godClass').textContent = CL[cid].name;
@@ -59,18 +114,40 @@ function launchGodmode(cid) {
   function note(table, key, value) {
     if (value) table[key] = value;
     else delete table[key];
-    skillDrafts.save(cid, 'notes', godNotes, document.getElementById('godStatus'));
+    skillDrafts.save(cid, 'notes', godNotes, godStatus);
+    godHist.mark();
   }
   levelNote.oninput = () => note(godNotes.levels, ctrl.level, levelNote.value);
   floorNote.oninput = () => note(godNotes.floors, depth, floorNote.value);
+  levelNote.onfocus = () => (levelNote.dataset.wtFocusVal = levelNote.value);
+  floorNote.onfocus = () => (floorNote.dataset.wtFocusVal = floorNote.value);
   document.getElementById('godExport').onclick = () => skillDrafts.download(CL);
-  // Do not send text-entry keystrokes to the game.
+  // Do not send text-entry keystrokes to the game, and support Ctrl+Z / Ctrl+Y for Godmode notes.
   godPanel.onkeydown = e => {
+    if ((e.ctrlKey || e.metaKey) && ['z', 'y'].includes(e.key.toLowerCase())) {
+      const t = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (e.target);
+      const isText = t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement;
+      if (!isText || t.value === t.dataset.wtFocusVal) {
+        e.preventDefault();
+        e.stopPropagation();
+        godHist.step(e.key.toLowerCase() === 'z' && !e.shiftKey);
+        return;
+      }
+    }
     if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) {
       e.stopPropagation();
       if (e.key === 'Escape' || (e.key === 'Enter' && e.target instanceof HTMLInputElement)) e.target.blur();
     }
   };
+  addEventListener('keydown', e => {
+    if (!godmode || !(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k !== 'z' && k !== 'y') return;
+    const t = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (e.target);
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') && t.value !== t.dataset.wtFocusVal) return;
+    e.preventDefault();
+    godHist.step(k === 'z' && !e.shiftKey);
+  });
   refreshGodPanel();
 }
 launchGodmode(new URLSearchParams(location.search).get('godmode'));

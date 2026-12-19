@@ -72,7 +72,11 @@ function makeMember({ cid, subclass, school, gender }, ai) {
   m.xp = 0;
   m.points = 0;
   m.ranks = {};
-  m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0 };
+  m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0, stamina: 0, swordDamage: 0, attackSpeed: 0 };
+  m.add = { staminaRegen: 0 };
+  m.abilities = { swordFlurry: false };
+  m.abilityCd = { swordFlurry: 0 };
+  m.flurry = null;
   return m;
 }
 // ---------- inventory (grid, rotatable) ----------
@@ -202,7 +206,7 @@ function quickUse(m, id) {
   }
   return useItem(m, e);
 }
-const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina;
+const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina * (1 + (m.mul ? m.mul.stamina || 0 : 0));
 function memberForm(m) {
   return FM[m.form] ? m.form : 'attack';
 } // one starting form per member; levels may add more later (m.forms)

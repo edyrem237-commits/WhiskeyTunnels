@@ -1,20 +1,29 @@
 // The editor and a Godmode tab can write independently. Each board and each note set has its own key.
+// Saved repo defaults from data/skills.json load automatically when no browser draft overrides them.
 const skillDrafts = (() => {
   const key = (cid, part) => 'wt-skill-design-v1:' + cid + ':' + part;
   const pending = new Map();
+  const clone = v => JSON.parse(JSON.stringify(v));
+  function basePart(cid, part) {
+    const saved = window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes && WT_SKILLS_DEFAULT.classes[cid];
+    if (saved && saved[part]) return clone(saved[part]);
+    return part === 'notes' ? { levels: {}, floors: {} } : { nodes: [], links: [] };
+  }
   function read(cid, part) {
     const k = key(cid, part);
-    return pending.get(k) ?? WT_stored(k) ?? (part === 'notes' ? { levels: {}, floors: {} } : { nodes: [], links: [] });
+    const stored = pending.get(k) ?? WT_stored(k);
+    return stored ? clone(stored) : basePart(cid, part);
   }
   function save(cid, part, value, status) {
     const k = key(cid, part);
+    const copy = clone(value);
     try {
-      localStorage.setItem(k, JSON.stringify(value));
+      localStorage.setItem(k, JSON.stringify(copy));
       pending.delete(k);
-      status.textContent = 'Saved in this browser';
+      if (status) status.textContent = 'Saved in this browser';
     } catch {
-      pending.set(k, value);
-      status.textContent = 'Storage unavailable. Export before leaving this page.';
+      pending.set(k, copy);
+      if (status) status.textContent = 'Storage unavailable. Export before leaving this page.';
     }
   }
   function download(classes) {

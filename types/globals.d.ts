@@ -28,6 +28,33 @@ declare var WT_MAPS_DEFAULT: Record<string, WTMap>;
 declare var WT_ANIMS_SAVED: Record<string, any>;
 /** data/sounds.json */
 declare var WT_SOUNDS_DEFAULT: { mix: Record<string, number>; sounds: Record<string, WTSound> };
+/** data/skills.json */
+interface WTSkillNode {
+  id: number;
+  x: number;
+  y: number;
+  name: string;
+  level: number;
+  entry: string;
+}
+interface WTSkillBoard {
+  nodes: WTSkillNode[];
+  links: { from: number; to: number }[];
+  nextId?: number;
+}
+interface WTSkillClassDraft {
+  className: string;
+  tree: WTSkillBoard;
+  skills: WTSkillBoard;
+  notes: { levels: Record<string, string>; floors: Record<string, string> };
+}
+declare var WT_SKILLS_DEFAULT: {
+  format: string;
+  coordinates: string;
+  links: string;
+  floorZero: string;
+  classes: Record<string, WTSkillClassDraft>;
+};
 interface WTSound {
   label: string;
   cat: string;

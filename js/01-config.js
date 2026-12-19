@@ -53,7 +53,7 @@ const KB_DEFAULT = {
   torch: '3',
   healing: '4',
   bandage: 'z',
-  potion: 'v',
+  ability: 'v',
   plant: 'p',
   nextWave: 'n',
   buildMaterial: 't',
@@ -86,7 +86,7 @@ const KB_LABEL = {
   torch: 'Hotbar: torch',
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
-  potion: 'Use health potion',
+  ability: 'Class ability',
   plant: 'Plant a seed',
   nextWave: 'Start next wave now',
   buildMaterial: 'Build: wood / iron',
@@ -114,6 +114,10 @@ try {
       rest.secondaryWeapon = free(defaults ? '2' : swapWeapon, '2', '3', '4', '5', '6');
       rest.torch = free('3', '4', '5', '6', '7');
       o.keys = rest;
+    }
+    if (o.keys && 'potion' in o.keys) {
+      o.keys = Object.assign({}, o.keys);
+      delete o.keys.potion;
     }
     SET = Object.assign(SET, o, { keys: Object.assign({}, KB_DEFAULT, o.keys || {}) });
     if (!o.mouseBlockMigrated && SET.keys.block === ' ') SET.keys.block = 'mouse2';

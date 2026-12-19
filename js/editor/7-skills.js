@@ -12,7 +12,39 @@
   let graph,
     selected,
     connecting = false;
-  const save = () => skillDrafts.save(role.value, board.value, graph, status);
+  const boardHists = new Map();
+  const boardKey = () => role.value + ':' + board.value;
+  function currentHist() {
+    const k = boardKey();
+    if (!boardHists.has(k)) {
+      boardHists.set(
+        k,
+        makeSnapHist(
+          () => ({ graph, selectedId: selected ? selected.id : null }),
+          snap => {
+            graph = snap.graph;
+            connecting = false;
+            selected = snap.selectedId !== null ? node(snap.selectedId) || null : null;
+            name.value = selected?.name ?? '';
+            level.value = selected?.level ?? 1;
+            entry.value = selected?.entry ?? '';
+            name.dataset.wtFocusVal = name.value;
+            level.dataset.wtFocusVal = level.value;
+            entry.dataset.wtFocusVal = entry.value;
+            skillDrafts.save(role.value, board.value, graph, status);
+            render();
+          }
+        )
+      );
+    }
+    return boardHists.get(k);
+  }
+  const save = (immediate = false) => {
+    skillDrafts.save(role.value, board.value, graph, status);
+    const h = currentHist();
+    if (immediate) h.commit();
+    else h.mark();
+  };
   const node = id => graph.nodes.find(n => n.id === id);
   function drawLines() {
     lines.replaceChildren();
@@ -41,13 +73,16 @@
       const i = graph.links.findIndex(e => e.from === selected.id && e.to === n.id);
       if (i >= 0) graph.links.splice(i, 1);
       else graph.links.push({ from: selected.id, to: n.id });
-      save();
+      save(true);
     }
     selected = n;
     connecting = false;
     name.value = n?.name ?? '';
     level.value = n?.level ?? 1;
     entry.value = n?.entry ?? '';
+    name.dataset.wtFocusVal = name.value;
+    level.dataset.wtFocusVal = level.value;
+    entry.dataset.wtFocusVal = entry.value;
     render();
   }
   function render() {
@@ -91,7 +126,7 @@
         };
         dot.onpointerup = dot.onpointercancel = () => {
           dot.onpointermove = null;
-          save();
+          save(true);
         };
       };
       canvas.append(dot);
@@ -113,7 +148,7 @@
     const n = { id, ...point(e), name: '', level: 1, entry: '' };
     graph.nodes.push(n);
     select(n);
-    save();
+    save(true);
     name.focus({ preventScroll: true });
   };
   connect.onclick = () => {
@@ -125,7 +160,7 @@
     graph.nodes = graph.nodes.filter(n => n !== selected);
     graph.links = graph.links.filter(e => e.from !== selected.id && e.to !== selected.id);
     select(null);
-    save();
+    save(true);
   };
   name.oninput = () => {
     selected.name = name.value;
@@ -150,9 +185,21 @@
     $('draftRun').href = 'index.html?godmode=' + encodeURIComponent(role.value);
     status.textContent = 'Autosaves in this browser';
     select(graph.nodes[0]);
+    currentHist();
   }
+  registerTabHist('skills', {
+    commit: () => currentHist().commit(),
+    mark: () => currentHist().mark(),
+    step: back => currentHist().step(back),
+    get counts() {
+      return currentHist().counts;
+    },
+  });
   for (const id of Object.keys(data.classes)) role.add(new Option(data.classes[id].name, id));
-  role.onchange = board.onchange = load;
+  role.onchange = board.onchange = () => {
+    currentHist().commit();
+    load();
+  };
   $('draftExport').onclick = () => skillDrafts.download(data.classes);
   new ResizeObserver(drawLines).observe(canvas);
   load();
