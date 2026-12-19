@@ -19,6 +19,8 @@
 //                 placeholder). They stream through <audio> elements instead of being decoded, so long tracks cost
 //                 little memory. setMusic(id) crossfades to a slot over mix.musicFade seconds; an empty slot fades out
 // Prepare audio without opening the output device. The live AudioContext starts on the first user gesture.
+// Global musket muffle tuning (seconds, Hz): see WT_SND.muffle().
+var WT_MUFFLE = { open: 20000, dip: 1000, delay: 0.035, attack: 0.025, hold: 0.2, release: 0.85 };
 var WT_SOUNDS_KEY = 'wt-sounds-v1';
 
 /** The sound list: data/sounds.json with the editor's saved settings on top. */
@@ -166,6 +168,8 @@ var WT_SND = {
   assetCtx: null, // silent OfflineAudioContext for preparing buffers before any user gesture
   buses: null,
   master: null,
+  globalLowpass: null, // master lowpass, open unless a musket shot muffles everything for a moment
+  muffles: 0, // how many musket muffles were triggered (tests)
   buffers: {}, // id -> AudioBuffer[]
   source: {}, // id -> 'file' | 'repo' | 'synth'
   voices: [],
@@ -201,7 +205,16 @@ var WT_SND = {
     if (this.ctx || typeof AudioContext === 'undefined') return this.loading;
     const ctx = (this.ctx = new AudioContext());
     this.master = ctx.createGain();
-    this.master.connect(ctx.destination);
+    // Global muffling filter: every bus and the reverb reach master, then pass through this lowpass to the output.
+    // Idle it sits wide open (transparent); a musket shot dips it for a moment (muffle()).
+    if (typeof ctx.createBiquadFilter === 'function') {
+      this.globalLowpass = ctx.createBiquadFilter();
+      this.globalLowpass.type = 'lowpass';
+      this.globalLowpass.frequency.value = WT_MUFFLE.open;
+      this.globalLowpass.Q.value = 0.7;
+      this.master.connect(this.globalLowpass);
+      this.globalLowpass.connect(ctx.destination);
+    } else this.master.connect(ctx.destination);
     this.buses = {};
     for (const b of ['sfx', 'ui', 'ambience', 'music']) {
       this.buses[b] = ctx.createGain();
@@ -293,6 +306,47 @@ var WT_SND = {
     for (const b of Object.keys(this.buses)) this.buses[b].gain.value = (M[b] ?? 1) * (U[b] ?? 1);
     if (this.reverbOut) this.reverbOut.gain.value = M.reverb ?? 1;
     if (this.reverb && Math.abs((M.reverbSeconds || 1.6) - this.reverbSecs) > 0.01) this.makeReverb();
+  },
+  /**
+   * Global musket muffle: dip the master lowpass for a short, noticeable (not heavy) moment, then ease it back open.
+   * The shot's own crack plays first for `delay` seconds; then the cutoff falls to `dip` Hz over `attack`, holds for
+   * `hold`, and rises back to `open` Hz over `release`. Firing again mid-recovery restarts cleanly from the current
+   * cutoff (cancelScheduledValues + setValueAtTime), so there are no jumps or clicks.
+   * Does nothing (and never throws) without a live context or filter.
+   */
+  muffle(o) {
+    const f = this.globalLowpass,
+      ctx = this.ctx;
+    if (!f || !ctx || !f.frequency) return false;
+    const p = Object.assign({}, WT_MUFFLE, o || {}),
+      q = f.frequency;
+    try {
+      const now = ctx.currentTime,
+        t0 = now + p.delay,
+        tDip = t0 + p.attack,
+        tUp = tDip + p.hold,
+        tEnd = tUp + p.release;
+      // a cutoff part-way through a ramp has no readable .value history; fall back to the last scheduled target
+      let cur = Number.isFinite(q.value) && q.value > 0 ? q.value : p.open;
+      cur = Math.max(10, cur);
+      if (typeof q.cancelScheduledValues === 'function') q.cancelScheduledValues(now);
+      q.setValueAtTime(cur, now);
+      // if a previous shot still has the sound muffled, reopen quickly so this shot's crack punches through too
+      if (cur < p.open * 0.95) q.exponentialRampToValueAtTime(p.open, t0);
+      else q.setValueAtTime(p.open, t0);
+      q.exponentialRampToValueAtTime(p.dip, tDip);
+      q.setValueAtTime(p.dip, tUp);
+      q.exponentialRampToValueAtTime(p.open, tEnd);
+      this.muffles++;
+      this.muffleEnd = tEnd;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+  /** Current cutoff of the global lowpass in Hz (null without a live filter). */
+  muffleCutoff() {
+    return this.globalLowpass && this.globalLowpass.frequency ? this.globalLowpass.frequency.value : null;
   },
   /** (Re)build every sound's buffers: uploaded files, then repo files, then synth placeholders. */
   reload() {
