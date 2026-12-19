@@ -150,7 +150,24 @@ function hud() {
       16,
       VH - 40
     );
-    if (ctrl.abilities && ctrl.abilities.swordFlurry) {
+    const vAbility = activeAbility(ctrl);
+    if (vAbility === 'dualWield') {
+      const on = !!ctrl.dualWieldOn;
+      const bw = 210,
+        bh = 26,
+        bx = VW - bw - 16,
+        by = VH - 72;
+      ctx.fillStyle = on ? '#3a3118' : '#141311';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = on ? '#f3c76a' : '#5e5850';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.lineWidth = 1;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px "Courier New",monospace';
+      ctx.fillStyle = on ? '#f3c76a' : '#b8b0a0';
+      ctx.fillText('[' + K('ability') + '] DUAL WIELD ' + (on ? 'ON' : 'OFF'), bx + 8, by + 17);
+    } else if (vAbility === 'swordFlurry') {
       const cd = ctrl.abilityCd ? ctrl.abilityCd.swordFlurry || 0 : 0;
       const bw = 210,
         bh = 26,

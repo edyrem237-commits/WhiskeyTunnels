@@ -57,12 +57,26 @@ function updateWeapons(m, dt) {
     m.aimTime = null;
   else m.aimTime += dt;
 }
+// Dual Wield: attacks are 35% quicker and deal 25% less damage while toggled on.
+const DUAL_WIELD_SPEED = 0.35;
+const DUAL_WIELD_DAMAGE = 0.75;
+// Skill bonuses and Dual Wield stack additively on attack speed.
+const attackSpeedOf = m =>
+  1 + (m.mul ? m.mul.attackSpeed || 0 : 0) + (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_SPEED : 0);
+const dualDamageOf = m => (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_DAMAGE : 1);
+// While dual wielding, swings alternate between the ready hand and the other hand.
+function swingWeaponId(m) {
+  if (m.team === 'party' && dualWielding(m) && m.dualHand && m.dualHand !== m.hand && m.eq[m.dualHand])
+    return m.eq[m.dualHand];
+  return weaponId(m);
+}
 function startSwing(m, dir) {
   if (m.atk || m.stunT > 0 || !m.c.sword) return;
   const f = FM[memberForm(m)],
     v = velocity(m);
-  const w = weapon(m);
-  if (m.reloads[weaponId(m)] > 0) return;
+  const wid = swingWeaponId(m),
+    w = IT[wid] || UN;
+  if (m.reloads[wid] > 0) return;
   if (!useSta(m, w.staminaCost)) {
     if (m === ctrl) {
       say(m, 'Winded', '#8c8578');
@@ -71,7 +85,9 @@ function startSwing(m, dir) {
     return;
   }
   if (w.range) {
-    m.reloads[weaponId(m)] = w.reload;
+    m.reloads[wid] = w.reload / attackSpeedOf(m);
+    if (m.team === 'party' && dualWielding(m) && dualOffId(m))
+      m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
     const angle =
       w.shape === 'musket' && !m.ai ? worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m)) : m.face;
     const bow = w.shape === 'bow';
@@ -116,7 +132,7 @@ function startSwing(m, dir) {
       vy: Math.sin(angle) * w.projectileSpeed,
       r: 0.15,
       life: w.range / w.projectileSpeed,
-      dmg: w.damage * (1 + m.mul.damage),
+      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m),
       // Projectile collision counts extra targets beyond the first hit.
       pierce: w.maxTargets - 1,
       hits: new Set(),
@@ -124,19 +140,22 @@ function startSwing(m, dir) {
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
-  const atkSpeed = 1 + (m.mul ? m.mul.attackSpeed || 0 : 0);
+  const atkSpeed = attackSpeedOf(m);
   const sp = f.speed * w.speed * atkSpeed * (0.6 + 0.4 * v);
+  if (m.team === 'party' && dualWielding(m) && dualOffId(m))
+    m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
   m.atk = {
     dir,
     t: 0,
     wind: SW.windup / sp,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
-    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus),
+    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * dualDamageOf(m),
     reach: w.reach,
     face: m.face,
     hit: new Set(),
     hold: m === ctrl && !m.ai,
+    wid: m.team === 'party' && dualWielding(m) ? wid : null, // which weapon this swing uses
   };
 }
 function updateSwing(m, dt, foes) {
@@ -292,9 +311,9 @@ function buySkill(m, sk) {
   return true;
 }
 // ---------- class abilities (Sword Flurry) ----------
-const SWORD_FLURRY_HITS = 5;
-const SWORD_FLURRY_INTERVAL = 0.2; // 5 thrusts at 0.0, 0.2, 0.4, 0.6, 0.8s (all complete within 1.0s)
-const SWORD_FLURRY_DMG_MULT = 0.75;
+const SWORD_FLURRY_HITS = 15;
+const SWORD_FLURRY_INTERVAL = 1 / 15; // 15 thrusts at 0, 1/15 ... 14/15s (all start within 1.0s)
+const SWORD_FLURRY_DMG_MULT = 0.35;
 const SWORD_FLURRY_COOLDOWN = 17;
 
 function startFlurryThrust(m) {
@@ -317,15 +336,51 @@ function startFlurryThrust(m) {
     flurry: true,
   };
 }
+// Which V abilities the member has unlocked, in tree order.
+const ABILITY_IDS = ['swordFlurry', 'dualWield'];
+const ABILITY_NAME = { swordFlurry: 'Sword Flurry', dualWield: 'Dual Wield' };
+const unlockedAbilities = m => (m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
+// The V ability in use: the equipped one if still unlocked, else the only unlocked one.
+function activeAbility(m) {
+  const list = unlockedAbilities(m);
+  if (m.activeAbility && list.includes(m.activeAbility)) return m.activeAbility;
+  return list.length ? list[0] : null;
+}
+// Equip an unlocked V ability. Leaving Dual Wield switches it off.
+function equipAbility(m, id) {
+  if (!m.abilities || !m.abilities[id]) return false;
+  if (id !== 'dualWield') m.dualWieldOn = false;
+  m.activeAbility = id;
+  return true;
+}
+function toggleDualWield(m) {
+  m.dualWieldOn = !m.dualWieldOn;
+  m.dualHand = m.hand === 'secondary' ? 'secondary' : 'weapon';
+  m.blocking = false;
+  m.parryT = 0;
+  if (m === ctrl) {
+    const missing = m.dualWieldOn && !(m.eq.weapon && m.eq.secondary);
+    say(
+      m,
+      'Dual Wield ' + (m.dualWieldOn ? 'ON' : 'OFF') + (missing ? ' (no secondary weapon)' : ''),
+      m.dualWieldOn ? '#f3c76a' : '#b8b0a0',
+      0.9
+    );
+    sfx('ui_click');
+  }
+  return true;
+}
 function triggerAbility(m) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
-  if (!m.abilities || !m.abilities.swordFlurry) {
+  const ability = activeAbility(m);
+  if (!ability) {
     if (m === ctrl) {
       say(m, 'No ability unlocked', '#8c8578');
       sfx('ui_denied');
     }
     return false;
   }
+  if (ability === 'dualWield') return toggleDualWield(m);
   if (m.flurry) return false;
   const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
   if (cd > 0) {
@@ -383,22 +438,43 @@ function treeNodeUnlocked(m, tree, n) {
   const parents = tree.links.filter(e => e.to === n.id);
   return parents.every(e => (m.ranks[treeRankKey(e.from)] || 0) > 0);
 }
+// Polished entry lines (see HANDOFF.md rules) drive the effects; older raw phrasings are still accepted.
 function applyTreeNodeEffect(m, n) {
-  const text = String(n.entry || '');
+  // Stat lines only: numbers inside an ability description (e.g. Dual Wield's +35% attack speed) are not passive bonuses.
+  const entry = String(n.entry || '');
+  const text = entry
+    .split('\n')
+    .filter(line => !/ability/i.test(line))
+    .join('\n');
   const staRegen = text.match(/\+([\d.]+)\s*stamina\/s/i);
   if (staRegen) m.add.staminaRegen += +staRegen[1];
-  const swordDmg = text.match(/\+([\d.]+)%\s*dmg\s+with\s+sword/i);
+  const swordDmg = text.match(/\+([\d.]+)%\s*(?:dmg\s+with\s+sword|sword\s+damage)/i);
   if (swordDmg) m.mul.swordDamage += +swordDmg[1] / 100;
-  const staPct = text.match(/\+([\d.]+)%\s*stamina(?!\/s)/i);
+  const staPct = text.match(/\+([\d.]+)%\s*(?:max\s+)?stamina(?!\/s)/i);
   if (staPct) {
     const prevMax = maxSta(m);
     m.mul.stamina += +staPct[1] / 100;
     const gain = maxSta(m) - prevMax;
     if (gain > 0) m.sta = Math.min(maxSta(m), m.sta + gain);
   }
-  const atkSpd = text.match(/\+([\d.]+)%\s*atk\s*speed/i);
+  const atkSpd = text.match(/\+([\d.]+)%\s*(?:atk|attack)\s*speed/i);
   if (atkSpd) m.mul.attackSpeed += +atkSpd[1] / 100;
-  if (/Ability\s*-\s*Sword\s+Flurry/i.test(text)) m.abilities.swordFlurry = true;
+  // "+5% Damage" is all damage; the Sword Damage and Dual Wield lines are matched above or excluded.
+  const allDmg = text.match(/\+([\d.]+)%\s*(?:all\s+)?damage\b/i);
+  if (allDmg) m.mul.damage += +allDmg[1] / 100;
+  const before = unlockedAbilities(m).length;
+  if (/Sword\s+Flurry/i.test(entry) && /ability/i.test(entry)) m.abilities.swordFlurry = true;
+  if (/Dual\s+Wield/i.test(entry) && /ability/i.test(entry)) m.abilities.dualWield = true;
+  // The first ability unlocked equips itself on V.
+  if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
+}
+// Which V ability a node grants, or null.
+function treeNodeAbility(n) {
+  const text = String((n && n.entry) || '');
+  if (!/ability/i.test(text)) return null;
+  if (/Sword\s+Flurry/i.test(text)) return 'swordFlurry';
+  if (/Dual\s+Wield/i.test(text)) return 'dualWield';
+  return null;
 }
 function buyTreeNode(m, tree, n) {
   const key = treeRankKey(n.id);
@@ -451,7 +527,10 @@ function skillClick(button) {
     skillsOpen = false;
     return;
   }
-  const n = skillNodes().find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
+  // Later nodes are drawn on top, so hit-test them first where designer-placed nodes overlap (Nodes 11 and 20).
+  const n = skillNodes()
+    .reverse()
+    .find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
   if (!n) return;
   if (L.tree && n.node) {
     if (treeNodeIsPlaceholder(n.node)) {
@@ -460,6 +539,18 @@ function skillClick(button) {
       return;
     }
     if (ctrl.ranks[treeRankKey(n.node.id)]) {
+      // Clicking a learned ability node equips that ability on V.
+      const ab = treeNodeAbility(n.node);
+      if (ab && unlockedAbilities(ctrl).length > 1) {
+        if (activeAbility(ctrl) === ab)
+          say(ctrl, ABILITY_NAME[ab] + ' already on ' + keyName(KB.ability), '#8c8578', 0.7);
+        else {
+          equipAbility(ctrl, ab);
+          say(ctrl, ABILITY_NAME[ab] + ' equipped on ' + keyName(KB.ability), '#f3c76a', 0.9);
+        }
+        sfx('ui_click');
+        return;
+      }
       say(ctrl, 'Already learned', '#8c8578', 0.6);
       sfx('ui_denied');
       return;
@@ -574,8 +665,22 @@ function drawSkills() {
       ctx.fillText(short, n.x + 6, n.y + 15);
       ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#8c8578';
       ctx.font = '10px "Courier New",monospace';
+      const ab = owned ? treeNodeAbility(nd) : null;
+      const equipped = ab && unlockedAbilities(m).length > 1 && activeAbility(m) === ab;
       ctx.fillText(
-        owned ? 'LEARNED' : placeholder ? 'PLACEHOLDER' : can ? 'CLICK: LEARN' : 'LV ' + (nd.level || 1),
+        equipped
+          ? '[EQUIPPED]'
+          : owned
+            ? ab && unlockedAbilities(m).length > 1
+              ? 'CLICK: EQUIP'
+              : 'LEARNED'
+            : placeholder
+              ? 'PLACEHOLDER'
+              : can
+                ? 'CLICK: LEARN'
+                : m.level < (nd.level || 1)
+                  ? 'NEEDS LV ' + nd.level
+                  : 'LV ' + (nd.level || 1),
         n.x + 6,
         n.y + 30
       );
@@ -598,16 +703,27 @@ function drawSkills() {
       const title = (nd.name || (treeNodeIsPlaceholder(nd) ? 'Placeholder #' + nd.id : 'Node #' + nd.id)).toUpperCase();
       ctx.fillStyle = '#f3c76a';
       ctx.font = 'bold 12px "Courier New",monospace';
-      ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')', dx + 10, dy + 18);
+      const fab = treeNodeAbility(nd);
+      const fOwned = !!m.ranks[treeRankKey(nd.id)];
+      const status = treeNodeIsPlaceholder(nd)
+        ? ''
+        : fOwned
+          ? fab && unlockedAbilities(m).length > 1
+            ? activeAbility(m) === fab
+              ? '   [EQUIPPED ON ' + keyName(KB.ability) + ']'
+              : '   [CLICK TO EQUIP ON ' + keyName(KB.ability) + ']'
+            : '   [LEARNED]'
+          : m.level < (nd.level || 1)
+            ? '   [NEEDS LEVEL ' + nd.level + ']'
+            : '';
+      ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')' + status, dx + 10, dy + 18);
       const lines = (nd.entry || 'Empty placeholder node.').split('\n');
       ctx.fillStyle = '#e9e4d4';
       ctx.font = '11px "Courier New",monospace';
       let ly = dy + 34;
       for (const raw of lines) {
-        const clean = raw.replace(
-          /^\(add functionality[^)]*\)$/i,
-          'Keybind: ' + keyName(KB.ability) + ' (replaces health potion)'
-        );
+        // Raw designer notes in parentheses are never shown to the player.
+        const clean = raw.replace(/\s*\(\s*(add\b|press v\b)[^)]*\)\s*/gi, ' ').trim();
         // simple character wrap at ~82 chars
         for (let i = 0; i < clean.length && ly < dy + dh - 6; i += 92) {
           ctx.fillText(clean.slice(i, i + 92), dx + 10, ly);
@@ -618,7 +734,9 @@ function drawSkills() {
     ctx.fillStyle = '#8c8578';
     ctx.font = '11px "Courier New",monospace';
     ctx.fillText(
-      'Click unlocked nodes to learn. ' +
+      (unlockedAbilities(m).length > 1
+        ? 'Click unlocked nodes to learn; click a learned ability to equip it on ' + keyName(KB.ability) + '. '
+        : 'Click unlocked nodes to learn. ') +
         keyName(KB.skills) +
         ' or right click: close   ' +
         keyName(KB.switchChar) +

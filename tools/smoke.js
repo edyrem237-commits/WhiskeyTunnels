@@ -583,14 +583,14 @@ const sim = (page, n) =>
   await ed.click('nav button[data-tab="skills"]');
   await ed.selectOption('#draftClass', 'knight');
   await ed.selectOption('#draftBoard', 'tree');
-  check((await board.locator('button').count()) === 6, 'Galvanian Knight tree loads 6 nodes from data/skills.json');
-  check((await ed.locator('#draftLines line').count()) === 5, 'Galvanian Knight tree loads 5 unlock links');
+  check((await board.locator('button').count()) === 7, 'Galvanian Knight tree loads 7 nodes from data/skills.json');
+  check((await ed.locator('#draftLines line').count()) === 6, 'Galvanian Knight tree loads 6 unlock links');
   await board.click({ position: { x: 180, y: 120 } });
-  check((await board.locator('button').count()) === 7, 'placing a skill dot adds node 7');
+  check((await board.locator('button').count()) === 8, 'placing a skill dot adds a node');
   await ed.keyboard.press('Control+z');
-  check((await board.locator('button').count()) === 6, 'Ctrl+Z undoes placing a skill dot even when Name auto-focused');
+  check((await board.locator('button').count()) === 7, 'Ctrl+Z undoes placing a skill dot even when Name auto-focused');
   await ed.keyboard.press('Control+y');
-  check((await board.locator('button').count()) === 7, 'Ctrl+Y redoes placing the skill dot');
+  check((await board.locator('button').count()) === 8, 'Ctrl+Y redoes placing the skill dot');
   await ed.keyboard.press('Control+z');
 
   // Stats tab Ctrl+Z / Ctrl+Y
@@ -645,59 +645,116 @@ const sim = (page, n) =>
   await godKnight.keyboard.press('Control+y');
   check((await godKnight.inputValue('#levelNote')) === 'Knight note undo test', 'Ctrl+Y redoes a Godmode note edit');
 
-  // Level up Knight to level 4 (3 skill points) and learn Node 1 -> Node 2 -> Node 14
-  await godKnight.click('#levelNext');
-  await godKnight.click('#levelNext');
-  await godKnight.click('#levelNext');
+  // Polished data/skills.json: 7 nodes incl. Node 20, link 11 -> 20, no raw dev-note parentheticals
+  const skillsFile = JSON.parse(fs.readFileSync(path.join(root, 'data/skills.json'), 'utf8')).classes.knight.tree;
+  check(
+    skillsFile.nodes.length === 7 &&
+      skillsFile.nodes.some(n => n.id === 20) &&
+      skillsFile.links.some(e => e.from === 11 && e.to === 20) &&
+      skillsFile.nextId === 22 &&
+      skillsFile.nodes.every(n => !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
+      skillsFile.nodes.find(n => n.id === 2).level === 2 &&
+      skillsFile.nodes.find(n => n.id === 14).level === 3 &&
+      skillsFile.nodes.find(n => n.id === 12).entry === '' &&
+      skillsFile.nodes.find(n => n.id === 13).entry === '' &&
+      skillsFile.nodes.find(n => n.id === 11).entry === '+5% Damage',
+    'data/skills.json has 7 polished Knight nodes incl. Node 20 and link 11 -> 20, with no dev-note parentheticals'
+  );
+
+  // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
   await godKnight.keyboard.press('l');
-  const knightTreeResult = await godKnight.evaluate(() => {
+  const levelGate = await godKnight.evaluate(() => {
     const tree = classSkillTree('knight');
     const n1 = tree.nodes.find(n => n.id === 1);
     const n2 = tree.nodes.find(n => n.id === 2);
+    ctrl.points = 5;
+    const buy1 = buyTreeNode(ctrl, tree, n1);
+    const early2 = buyTreeNode(ctrl, tree, n2); // level 1 < 2
+    return { buy1, early2, level: ctrl.level };
+  });
+  await godKnight.click('#levelNext');
+  await godKnight.click('#levelNext');
+  await godKnight.click('#levelNext');
+  const knightTreeResult = await godKnight.evaluate(() => {
+    const tree = classSkillTree('knight');
+    const n2 = tree.nodes.find(n => n.id === 2);
     const n11 = tree.nodes.find(n => n.id === 11);
+    const n12 = tree.nodes.find(n => n.id === 12);
     const n14 = tree.nodes.find(n => n.id === 14);
+    const n20 = tree.nodes.find(n => n.id === 20);
+    ctrl.points = 5;
     const staBefore = maxSta(ctrl);
     const earlyBuy14 = buyTreeNode(ctrl, tree, n14);
-    const buy1 = buyTreeNode(ctrl, tree, n1);
-    const buyPlaceholder = buyTreeNode(ctrl, tree, n11);
     const buy2 = buyTreeNode(ctrl, tree, n2);
+    const early20 = buyTreeNode(ctrl, tree, n20); // needs Node 11
+    const buyPlaceholder = buyTreeNode(ctrl, tree, n12);
+    const dmgBefore = ctrl.mul.damage;
+    const buy11 = buyTreeNode(ctrl, tree, n11);
+    const dmgGain = ctrl.mul.damage - dmgBefore;
+    ctrl.level = 2;
+    const lowLevel14 = buyTreeNode(ctrl, tree, n14); // level 2 < 3
+    ctrl.level = 4;
     const buy14 = buyTreeNode(ctrl, tree, n14);
+    const activeAfter14 = activeAbility(ctrl);
+    const buy20 = buyTreeNode(ctrl, tree, n20);
     const staAfter = maxSta(ctrl);
     return {
       earlyBuy14,
-      buy1,
-      buyPlaceholder,
       buy2,
+      early20,
+      buyPlaceholder,
+      buy11,
+      dmgGain,
+      lowLevel14,
       buy14,
+      activeAfter14,
+      buy20,
       staRegenBonus: ctrl.add.staminaRegen,
       swordDmgBonus: ctrl.mul.swordDamage,
       atkSpeedBonus: ctrl.mul.attackSpeed,
       staMul: ctrl.mul.stamina,
       staIncreased: staAfter > staBefore,
       unlockedFlurry: ctrl.abilities.swordFlurry,
-      pointsLeft: ctrl.points,
+      unlockedDual: ctrl.abilities.dualWield,
+      activeBoth: activeAbility(ctrl),
+      dbg: [lowLevel14, ctrl.level, ctrl.points],
     };
   });
   check(
+    levelGate.buy1 && !levelGate.early2 && levelGate.level === 1,
+    'Node 2 (level 2) cannot be learned at character level 1'
+  );
+  check(
     !knightTreeResult.earlyBuy14 &&
-      knightTreeResult.buy1 &&
-      !knightTreeResult.buyPlaceholder &&
       knightTreeResult.buy2 &&
+      !knightTreeResult.early20 &&
+      !knightTreeResult.buyPlaceholder &&
+      knightTreeResult.buy11 &&
+      Math.abs(knightTreeResult.dmgGain - 0.05) < 1e-6 &&
+      !knightTreeResult.lowLevel14 &&
       knightTreeResult.buy14 &&
+      knightTreeResult.buy20 &&
       knightTreeResult.staRegenBonus === 5 &&
       Math.abs(knightTreeResult.swordDmgBonus - 0.25) < 1e-6 &&
       Math.abs(knightTreeResult.atkSpeedBonus - 0.25) < 1e-6 &&
       Math.abs(knightTreeResult.staMul - 0.15) < 1e-6 &&
       knightTreeResult.staIncreased &&
       knightTreeResult.unlockedFlurry &&
-      knightTreeResult.pointsLeft === 0,
-    'Galvanian Knight skill tree enforces unlock order, blocks placeholders, and applies all stat + Sword Flurry effects'
+      knightTreeResult.unlockedDual &&
+      knightTreeResult.activeAfter14 === 'swordFlurry' &&
+      knightTreeResult.activeBoth === 'swordFlurry',
+    'Galvanian Knight skill tree enforces unlock order and level gates, blocks placeholders, applies stats, Node 11 +5% damage, and unlocks Sword Flurry + Dual Wield ' +
+      JSON.stringify(knightTreeResult)
   );
   await godKnight.keyboard.press('l');
 
-  // Trigger Sword Flurry on V with sword equipped, verify 5 thrusts within 1s, 75% damage, 17s cooldown, and sword-only rule
+  // Trigger Sword Flurry on V with sword equipped, verify 15 thrusts within 1s, 35% damage, 17s cooldown, and sword-only rule
   const flurryResult = await godKnight.evaluate(() => {
     ctrl.face = 0;
+    ctrl.sta = maxSta(ctrl);
+    startSwing(ctrl, 'thrust');
+    const normalDmg = ctrl.atk ? ctrl.atk.dmg : 0;
+    ctrl.atk = null;
     const triggered = triggerAbility(ctrl);
     const firstDmg = ctrl.atk ? ctrl.atk.dmg : 0;
     const firstDir = ctrl.atk ? ctrl.atk.dir : null;
@@ -717,17 +774,119 @@ const sim = (page, n) =>
     ctrl.eq.secondary = 'musket';
     readyHand(ctrl, 'secondary');
     const musketFlurry = triggerAbility(ctrl);
-    return { triggered, firstDmg, firstDir, cdStart, thrusts, cdBlocked, musketFlurry };
+    readyHand(ctrl, 'weapon');
+    return { triggered, firstDmg, normalDmg, firstDir, cdStart, thrusts, cdBlocked, musketFlurry };
   });
   check(
     flurryResult.triggered &&
       flurryResult.firstDir === 'thrust' &&
       flurryResult.firstDmg > 0 &&
+      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - 0.35) < 0.02 &&
       flurryResult.cdStart === 17 &&
-      flurryResult.thrusts === 5 &&
+      flurryResult.thrusts === 15 &&
       !flurryResult.cdBlocked &&
       !flurryResult.musketFlurry,
-    'Sword Flurry executes 5 sword-only thrusts in 1s with 17s cooldown'
+    'Sword Flurry executes 15 sword-only thrusts at 35% damage in 1s with 17s cooldown ' + JSON.stringify(flurryResult)
+  );
+
+  // Dual Wield on V: switch the equipped V ability, toggle on/off, +35% attack speed, -25% damage, both hands
+  const dualResult = await godKnight.evaluate(() => {
+    ctrl.eq.secondary = 'one_handed_axe';
+    readyHand(ctrl, 'weapon');
+    ctrl.sta = maxSta(ctrl);
+    delete ctrl.reloads.one_handed_axe;
+    const tree = classSkillTree('knight');
+    const n20 = tree.nodes.find(n => n.id === 20);
+    // click the learned Dual Wield node in the L panel to equip it
+    skillsOpen = true;
+    const node = skillNodes().find(n => n.node.id === 20);
+    mouse.sx = node.x + 5;
+    mouse.sy = node.y + 5;
+    skillClick(0);
+    skillsOpen = false;
+    const equipped = activeAbility(ctrl);
+    ctrl.flurry = null;
+    ctrl.atk = null;
+    ctrl.sta = maxSta(ctrl);
+    startSwing(ctrl, 'thrust');
+    const baseDur = ctrl.atk.wind + ctrl.atk.strike + ctrl.atk.rec;
+    const baseDmg = ctrl.atk.dmg;
+    ctrl.atk = null;
+    const onToggle = triggerAbility(ctrl);
+    const on = ctrl.dualWieldOn;
+    ctrl.sta = maxSta(ctrl);
+    const offId = dualOffId(ctrl);
+    startSwing(ctrl, 'thrust');
+    const dualDur = ctrl.atk.wind + ctrl.atk.strike + ctrl.atk.rec;
+    const dualDmg = ctrl.atk.dmg;
+    const firstWid = ctrl.atk.wid;
+    ctrl.atk = null;
+    ctrl.sta = maxSta(ctrl);
+    startSwing(ctrl, 'thrust');
+    const secondWid = ctrl.atk.wid;
+    ctrl.atk = null;
+    // Speed stacks additively with Node 14 (+25%): 1 + 0.25 + 0.35
+    const speedMul = attackSpeedOf(ctrl);
+    const offToggle = triggerAbility(ctrl);
+    const off = ctrl.dualWieldOn;
+    const offAfter = dualOffId(ctrl);
+    // switch back to Sword Flurry via its node; Dual Wield stays off
+    triggerAbility(ctrl);
+    equipAbility(ctrl, 'swordFlurry');
+    const backToFlurry = activeAbility(ctrl);
+    const dualOffAfterSwitch = ctrl.dualWieldOn;
+    // missing secondary is handled gracefully
+    equipAbility(ctrl, 'dualWield');
+    ctrl.eq.secondary = null;
+    triggerAbility(ctrl);
+    const missingOff = dualOffId(ctrl);
+    startSwing(ctrl, 'thrust');
+    const missingSwing = !!ctrl.atk;
+    ctrl.atk = null;
+    triggerAbility(ctrl);
+    return {
+      equipped,
+      onToggle,
+      on,
+      offId,
+      baseDur,
+      dualDur,
+      baseDmg,
+      dualDmg,
+      firstWid,
+      secondWid,
+      speedMul,
+      offToggle,
+      off,
+      offAfter,
+      backToFlurry,
+      dualOffAfterSwitch,
+      missingOff,
+      missingSwing,
+      endOff: ctrl.dualWieldOn,
+      n20: n20.id,
+    };
+  });
+  check(
+    dualResult.equipped === 'dualWield' &&
+      dualResult.onToggle &&
+      dualResult.on &&
+      dualResult.offId === 'one_handed_axe' &&
+      dualResult.dualDur < dualResult.baseDur &&
+      Math.abs(dualResult.dualDmg / dualResult.baseDmg - 0.75) < 0.02 &&
+      dualResult.firstWid === 'iron_sword' &&
+      dualResult.secondWid === 'one_handed_axe' &&
+      Math.abs(dualResult.speedMul - 1.6) < 1e-6 &&
+      dualResult.offToggle &&
+      !dualResult.off &&
+      dualResult.offAfter === null &&
+      dualResult.backToFlurry === 'swordFlurry' &&
+      !dualResult.dualOffAfterSwitch &&
+      dualResult.missingOff === null &&
+      dualResult.missingSwing &&
+      !dualResult.endOff,
+    'Dual Wield toggles on V, swings 35% quicker for 25% less damage, alternates hands, and switches with Sword Flurry ' +
+      JSON.stringify(dualResult)
   );
 
   // Test musket firing smoke FX and collision-safe recoil pushback

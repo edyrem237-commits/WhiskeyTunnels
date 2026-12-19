@@ -113,7 +113,8 @@ function weaponLook(o) {
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color };
   if (o.team === 'party') {
     if (o.hand === 'offhand') return null;
-    const id = weaponId(o),
+    // a dual wield swing draws the weapon that is actually swinging
+    const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];
     return w
       ? { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + id] }
@@ -126,10 +127,10 @@ function weaponLook(o) {
     col: '#b8b0a0',
   };
 }
-function drawBlade(o, look, pose, face, handZ, alpha) {
+function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   const ang = face + pose.a,
     L = look.len * pose.ext * 0.85;
-  const grip = look.shape === 'musket' ? 0 : 0.9;
+  const grip = (look.shape === 'musket' ? 0 : 0.9) * side; // side -1 puts the weapon in the other hand
   const hx = o.x + Math.cos(face + grip) * o.r * 0.7,
     hy = o.y + Math.sin(face + grip) * o.r * 0.7;
   const hand = toScreen(hx, hy);
@@ -260,6 +261,15 @@ function drawWeapon(o, h, pass) {
         drawBlade(o, look, poseAt(an, an.t), an.face, handZ, 1);
       }
     }
+  }
+  const offId = o.team === 'party' ? dualOffId(o) : null;
+  if (offId && IT[offId]) {
+    // Dual Wield: the other weapon rests in the other hand (placeholder shapes / the weapon's model)
+    const ow = IT[offId];
+    const olook = { shape: ow.shape, len: ow.reach || 1, col: ow.color, model: AN['weapon.' + offId] };
+    const opose = restPose(o);
+    if ((pass === 'back') === behind(o, o.face - 0.9 + opose.a, 1))
+      drawBlade(o, olook, opose, o.face, ow.shape === 'musket' ? MUSKET_Z : handZ, 1, -1);
   }
   if (o.team === 'party' && light(o) && (pass === 'back') === behind(o, o.face - 0.9, 1)) {
     // torch in the off hand
