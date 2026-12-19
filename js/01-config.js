@@ -135,6 +135,7 @@ const KB_DEFAULT = {
   inventory: 'tab',
   settings: 'escape',
   build: 'b',
+  bayonet: 'j',
   switchChar: '`',
   facingMode: 'alt',
   block: 'mouse2',
@@ -170,6 +171,7 @@ const KB_LABEL = {
   inventory: 'Inventory',
   settings: 'Settings',
   build: 'Build mode',
+  bayonet: 'Musket: fix / remove bayonet',
   switchChar: 'Change character',
   facingMode: 'Facing: cursor / wheel rotation',
   block: 'Block / parry',
@@ -222,6 +224,11 @@ try {
     if (!o.mouseBlockMigrated && SET.keys.block === ' ') SET.keys.block = 'mouse2';
     // Migrate the old default once, preserving custom controls and an occupied L.
     if (!o.skillKeyMigrated && SET.keys.skills === 'k' && !Object.values(SET.keys).includes('l')) SET.keys.skills = 'l';
+    // Saved settings from before the bayonet: give Fix Bayonet J, or the next free key if J is taken.
+    if (o.keys && !o.keys.bayonet) {
+      const taken = new Set(Object.values(SET.keys).filter(v => v !== KB_DEFAULT.bayonet));
+      SET.keys.bayonet = ['j', 'k', 'u', 'i', 'o', 'm'].find(k => !taken.has(k)) || 'j';
+    }
     if (!o.glyphKeyMigrated && SET.keys.glyph === 'r' && SET.keys.burst === 'g') {
       SET.keys.glyph = 'g';
       SET.keys.burst = 'y';

@@ -176,6 +176,20 @@ const sim = (page, n) =>
       'each slot has a portrait and the mage kit updates'
     );
     if (id === 'dungeon') {
+      const cols = await page.evaluate(() => {
+        const slots = document.getElementById('slots');
+        const cards = [...slots.querySelectorAll('.slot')].map(c => c.getBoundingClientRect());
+        return {
+          tracks: getComputedStyle(slots).gridTemplateColumns.trim().split(/\s+/).length,
+          n: cards.length,
+          tops: cards.map(c => Math.round(c.top)),
+          lefts: cards.map(c => Math.round(c.left)),
+        };
+      });
+      check(
+        cols.tracks === 2 && cols.n >= 2 && cols.tops[0] === cols.tops[1] && cols.lefts[1] > cols.lefts[0],
+        'party select shows member cards in 2 columns side by side ' + JSON.stringify(cols)
+      );
       await page.screenshot({ path: path.join(shots, '0-party-setup.png') });
       await page.click('#menuBack');
       check(!(await page.locator('#partySetup').isVisible()), 'Back from party setup returns to mode selection');

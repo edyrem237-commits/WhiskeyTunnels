@@ -1086,6 +1086,322 @@ async function suiteQGlyphs() {
   return out;
 }
 
+async function suiteMusketeerBayonet() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const cvEl = document.querySelector('canvas');
+  const down = (button, x = 900, y = 400) =>
+    cvEl.dispatchEvent(new MouseEvent('mousedown', { button, clientX: x, clientY: y, bubbles: true }));
+  const up = button =>
+    window.dispatchEvent(new MouseEvent('mouseup', { button, clientX: 900, clientY: 400, bubbles: true }));
+  const keyTap = k => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));
+  };
+  /** Fresh musketeer (ranger subclass) under player control in the combat bay. */
+  const setup = () => {
+    mx.reset();
+    window.WT_DEV.tpBay('combat');
+    const m = g.party[0];
+    g.setCtrl(0);
+    m.eq.weapon = 'musket';
+    m.hand = 'weapon';
+    m.sta = maxSta(m);
+    m.reloads = {};
+    m.atk = null;
+    m.aimTime = null;
+    m.aimBlend = 0;
+    m.bayonetFixed = false;
+    m.bayonetAction = null;
+    m.bayonetTimer = 0;
+    m.bayonetMeleeT = 0;
+    m.bayonetCd = 0;
+    m.bayonetClose = false;
+    m.bayonetShotDone = false;
+    m.stunT = 0;
+    mx.park(m);
+    mx.flat(Math.floor(m.x) - 8, Math.floor(m.y) - 8, Math.floor(m.x) + 8, Math.floor(m.y) + 8);
+    ents = [];
+    projs.length = 0;
+    return m;
+  };
+
+  // 0. Keybind has no conflict with any other default binding
+  const bound = Object.entries(KB_DEFAULT).filter(([, v]) => v === KB_DEFAULT.bayonet);
+  ok('Fix Bayonet default key is bound exactly once (no conflicts)', bound.length === 1 && !!KB_LABEL.bayonet, {
+    key: KB_DEFAULT.bayonet,
+    bound,
+  });
+
+  // 1. Low ready by default, RMB hold raises into aiming
+  let m = setup();
+  mx.steps(5);
+  const readyBlend = m.aimBlend;
+  const readyPose = musketPose(m);
+  down(2);
+  mx.steps(20);
+  const aimBlend = m.aimBlend;
+  const aimPose = musketPose(m);
+  up(2);
+  mx.steps(30);
+  ok(
+    'musket starts at low ready (aimBlend 0) and holding RMB raises it into aiming (aimBlend > 0)',
+    readyBlend === 0 && aimBlend > 0.8 && m.aimBlend === 0,
+    {
+      readyBlend,
+      aimBlend: +aimBlend.toFixed(3),
+      afterRelease: m.aimBlend,
+    }
+  );
+  ok('low-ready pose is angled down; aimed pose is level', readyPose.z < -5 && Math.abs(aimPose.z) < 2, {
+    readyZ: readyPose.z,
+    aimZ: aimPose.z,
+  });
+
+  // Hip fire vs aimed spread
+  m = setup();
+  const hip = musketSpread(m);
+  m.aimTime = 1.2;
+  const aimed = musketSpread(m);
+  m.aimTime = null;
+  down(0);
+  up(0);
+  ok('LMB hip fire works without RMB and is wider than a fully aimed shot', projs.length === 1 && hip > aimed * 2, {
+    projs: projs.length,
+    hipDeg: +((hip * 180) / Math.PI).toFixed(1),
+    aimedDeg: +((aimed * 180) / Math.PI).toFixed(1),
+  });
+
+  // 2. Fix takes 1.0s, remove takes 1.0s
+  m = setup();
+  keyTap(KB.bayonet);
+  const started = m.bayonetAction;
+  mx.steps(54, 1 / 60); // 0.9s
+  const beforeDone = m.bayonetFixed;
+  const seatMid = bayonetSeat(m);
+  mx.steps(8, 1 / 60); // past 1.0s
+  ok(
+    'Fix Bayonet key starts fixing and bayonetFixed flips true only after 1.0s',
+    started === 'fixing' && beforeDone === false && m.bayonetFixed === true && !m.bayonetAction,
+    {
+      started,
+      at09: beforeDone,
+      seatMid: +seatMid.toFixed(2),
+      after: m.bayonetFixed,
+    }
+  );
+  keyTap(KB.bayonet);
+  const removing = m.bayonetAction;
+  mx.steps(54, 1 / 60);
+  const stillFixed = m.bayonetFixed;
+  mx.steps(8, 1 / 60);
+  ok(
+    'pressing it again removes the bayonet after 1.0s',
+    removing === 'removing' && stillFixed === true && m.bayonetFixed === false && !m.bayonetAction,
+    {
+      removing,
+      at09: stillFixed,
+      after: m.bayonetFixed,
+    }
+  );
+
+  // 3. Fixed bayonet: shooting blocked, thrust damages, reload runs idle, reload pauses during thrust
+  m = setup();
+  m.bayonetFixed = true;
+  projs.length = 0;
+  down(0);
+  up(0);
+  const thrustStarted = m.bayonetMeleeT > 0 && !!m.atk && m.atk.bayonet;
+  ok('bayonet fixed: LMB does not fire a shot and starts a bayonet thrust', projs.length === 0 && thrustStarted, {
+    projs: projs.length,
+    meleeT: +m.bayonetMeleeT.toFixed(2),
+  });
+  // RMB cannot aim with bayonet fixed
+  down(2);
+  mx.steps(5);
+  ok('bayonet fixed: RMB does not aim', m.aimTime === null, { aimTime: m.aimTime });
+  up(2);
+
+  m = setup();
+  m.bayonetFixed = true;
+  m.face = 0;
+  const foe = mx.dummy('grunt', m.x + 1.6, m.y);
+  // Musketeers face the cursor, so put the cursor on the dummy before clicking
+  const fs = toScreen(foe.x, foe.y);
+  cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: fs.x, clientY: fs.y - 18, bubbles: true }));
+  m.face = Math.atan2(foe.y - m.y, foe.x - m.x);
+  const hp0 = foe.hp;
+  down(0, fs.x, fs.y - 18);
+  up(0);
+  mx.steps(20);
+  ok('bayonet thrust hits and damages an enemy in reach', foe.hp < hp0, { dmg: +(hp0 - foe.hp).toFixed(1) });
+
+  // reload while idle with bayonet fixed
+  m = setup();
+  m.bayonetFixed = true;
+  ents = [];
+  m.reloads.musket = 5;
+  mx.steps(30, 1 / 60);
+  const idleReload = m.reloads.musket;
+  ok('bayonet fixed: reloading progresses while idle', idleReload < 4.55 && idleReload > 4.4, {
+    remaining: +idleReload.toFixed(3),
+  });
+
+  // reload paused during thrust animation
+  m = setup();
+  m.bayonetFixed = true;
+  m.reloads.musket = 5;
+  down(0);
+  up(0);
+  const dur = m.bayonetMeleeDur;
+  let frozen = true;
+  let stepsInMelee = 0;
+  const r0 = m.reloads.musket;
+  while (m.bayonetMeleeT > 0 && stepsInMelee < 120) {
+    mx.steps(1, 1 / 120);
+    stepsInMelee++;
+    if (m.bayonetMeleeT > 0 && Math.abs(m.reloads.musket - r0) > 1e-9) frozen = false;
+  }
+  const rAfter = m.reloads.musket;
+  mx.steps(12, 1 / 120);
+  ok(
+    'reload progress is frozen during the bayonet melee animation and resumes after it',
+    frozen && stepsInMelee > 10 && m.reloads.musket < rAfter - 0.05,
+    {
+      frozen,
+      meleeSeconds: +(stepsInMelee / 120).toFixed(3),
+      dur,
+      afterMelee: +rAfter.toFixed(3),
+      resumed: +m.reloads.musket.toFixed(3),
+    }
+  );
+
+  // 4a. AI: enemy close and musket loaded -> shoots first, then fixes bayonet, then thrusts
+  const aiSetup = loaded => {
+    mx.reset();
+    window.WT_DEV.tpBay('combat');
+    // make a second member the musketeer AI
+    const player = g.party[0];
+    let ai = g.party.find(p => p !== player);
+    if (!ai) return null;
+    g.setCtrl(0);
+    for (const p of g.party) p.ai = p !== player;
+    ai.eq.weapon = 'musket';
+    ai.hand = 'weapon';
+    ai.sta = maxSta(ai);
+    ai.reloads = loaded ? {} : { musket: 5 };
+    ai.atk = null;
+    ai.bayonetFixed = false;
+    ai.bayonetAction = null;
+    ai.bayonetTimer = 0;
+    ai.bayonetMeleeT = 0;
+    ai.bayonetCd = 0;
+    ai.bayonetClose = false;
+    ai.bayonetShotDone = false;
+    ai.rts = { rank: 2, dist: 'far', allowed: { melee: true, ranged: true, clerical: false, magic: false } };
+    mx.flat(Math.floor(player.x) - 10, Math.floor(player.y) - 10, Math.floor(player.x) + 10, Math.floor(player.y) + 10);
+    ai.x = player.x + 6;
+    ai.y = player.y;
+    ai.vx = ai.vy = 0;
+    for (const p of g.party)
+      if (p !== player && p !== ai) {
+        p.x = 3.5;
+        p.y = 19.5;
+      }
+    player.x = 3.5;
+    player.y = 18;
+    ents = [];
+    projs.length = 0;
+    const e = mx.dummy('grunt', ai.x + 2.2, ai.y);
+    return { ai, e };
+  };
+  let s = aiSetup(true);
+  if (!s) {
+    ok('AI test needs a second party member', false, { party: g.party.length });
+  } else {
+    let shotAt = -1,
+      fixAt = -1,
+      fixedAt = -1,
+      thrustAt = -1,
+      shotBeforeFix = false;
+    const hp0 = s.e.hp;
+    for (let i = 0; i < 60 * 5; i++) {
+      mx.steps(1, 1 / 60);
+      const t = i / 60;
+      if (shotAt < 0 && projs.some(p => p.src === s.ai)) shotAt = t;
+      if (fixAt < 0 && s.ai.bayonetAction === 'fixing') fixAt = t;
+      if (fixedAt < 0 && s.ai.bayonetFixed) fixedAt = t;
+      if (thrustAt < 0 && s.ai.atk && s.ai.atk.bayonet) thrustAt = t;
+    }
+    shotBeforeFix = shotAt >= 0 && fixAt >= 0 && shotAt <= fixAt;
+    ok(
+      'AI: close enemy + loaded musket -> shoots first, then fixes the bayonet and thrusts',
+      shotBeforeFix && fixedAt > fixAt && thrustAt >= fixedAt && s.e.hp < hp0,
+      {
+        shotAt,
+        fixAt,
+        fixedAt,
+        thrustAt,
+        dmg: +(hp0 - s.e.hp).toFixed(1),
+      }
+    );
+    // enemy leaves: move it far away -> AI removes bayonet after hysteresis
+    s.e.x = s.ai.x + 7;
+    let removed = false;
+    for (let i = 0; i < 60 * 3; i++) {
+      mx.steps(1, 1 / 60);
+      s.e.x = s.ai.x + 7;
+      if (!s.ai.bayonetFixed && !s.ai.bayonetAction) {
+        removed = true;
+        break;
+      }
+    }
+    ok('AI: removes the bayonet once no enemy stays close', removed, {
+      fixed: s.ai.bayonetFixed,
+      action: s.ai.bayonetAction,
+    });
+  }
+
+  // 4b. AI: enemy close and musket reloading -> fixes bayonet right away, no shot
+  s = aiSetup(false);
+  if (s) {
+    let fixAt = -1,
+      thrustAt = -1,
+      shot = false;
+    for (let i = 0; i < 60 * 3; i++) {
+      mx.steps(1, 1 / 60);
+      const t = i / 60;
+      if (projs.some(p => p.src === s.ai)) shot = true;
+      if (fixAt < 0 && s.ai.bayonetAction === 'fixing') fixAt = t;
+      if (thrustAt < 0 && s.ai.atk && s.ai.atk.bayonet) thrustAt = t;
+    }
+    ok(
+      'AI: close enemy + reloading musket -> fixes bayonet immediately and melees, no shot',
+      !shot && fixAt >= 0 && fixAt < 0.2 && thrustAt > fixAt,
+      {
+        shot,
+        fixAt,
+        thrustAt,
+      }
+    );
+    // RTS: melee disallowed -> never fixes the bayonet
+    s.ai.rts.allowed.melee = false;
+    s.ai.bayonetFixed = false;
+    s.ai.bayonetAction = null;
+    s.ai.bayonetClose = false;
+    let fixedEver = false;
+    for (let i = 0; i < 90; i++) {
+      mx.steps(1, 1 / 60);
+      if (s.ai.bayonetFixed || s.ai.bayonetAction) fixedEver = true;
+    }
+    ok('AI: F1 RTS melee disabled -> musketeer does not switch to the bayonet', !fixedEver, { fixedEver });
+  }
+  mx.reset();
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -1096,6 +1412,7 @@ const SUITES = [
   ['Bow M&B draw x over-hold x 0.5x sta', suiteBowOverhaul],
   ['Vertical dungeon x stairs x arch', suiteVerticalDungeon],
   ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
+  ['Musketeer aim x bayonet x AI', suiteMusketeerBayonet],
 ];
 
 (async () => {
