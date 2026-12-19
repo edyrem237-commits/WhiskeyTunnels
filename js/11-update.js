@@ -79,7 +79,8 @@ function updateMember(m, dt) {
   // AI companion
   m.aiT -= dt;
   m.castT -= dt;
-  const foe = nearestFoe(m, 8);
+  const w = weapon(m),
+    foe = nearestFoe(m, w.range || 8);
   // block telegraphed attacks aimed at me
   m.blocking = false;
   for (const e of ents)
@@ -124,6 +125,11 @@ function updateMember(m, dt) {
       a = Math.atan2(foe.y - m.y, foe.x - m.x);
     const kiter = m.c.spells && m.mana > 15;
     if (!m.atk) m.face = a;
+    if (w.range && !kiter && los(m.x, m.y, foe.x, foe.y)) {
+      if (d < 3) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+      if (m.sta >= w.staminaCost) startSwing(m, 'thrust');
+      return;
+    }
     if (kiter && d < 3) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
     else if (!kiter && d > weapon(m).reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     if (!kiter && d < weapon(m).reach + foe.r && m.aiT <= 0 && m.sta > weapon(m).staminaCost + 5) {

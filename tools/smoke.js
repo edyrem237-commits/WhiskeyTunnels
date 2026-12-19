@@ -119,6 +119,24 @@ const sim = (page, n) =>
   await page.screenshot({ path: path.join(shots, '0-main-menu.png') });
   await page.click('#openSet');
   check(await page.locator('#settings').isVisible(), 'home Settings opens');
+  const search = page.locator('#sSearch');
+  await search.fill('MUSIC');
+  check(
+    (await page.locator('#sVol tr:visible').count()) === 1 && (await page.locator('#sKeys tr:visible').count()) === 0,
+    'settings filters sound rows'
+  );
+  await search.fill('swap weapon');
+  check(
+    (await page.locator('#sKeys tr:visible').count()) === 1 && (await page.locator('#ctl tr:visible').count()) === 1,
+    'settings searches bindings and controls guide'
+  );
+  await search.fill('nothing-matches-this');
+  check(await page.locator('#sEmpty').isVisible(), 'settings reports no matches');
+  await search.press('Escape');
+  check(
+    (await search.inputValue()) === '' && (await page.locator('#sSmooth').isVisible()),
+    'Escape clears settings search before closing'
+  );
   await page.click('#sClose');
   await page.locator('#play').focus();
   await page.keyboard.press('Space');
@@ -140,8 +158,16 @@ const sim = (page, n) =>
     check((await page.locator('#setupTitle').textContent()) === label, label + ' is the selected mode');
     await page.click('#sizes button:nth-child(2)');
     check((await page.locator('#slots select[name=class]').count()) === 2, label + ' party size can be changed');
+    const companion = page.locator('#slots .slot').last();
+    await companion.locator('[name=class]').selectOption(id === 'dungeon' ? 'knight' : 'ranger');
+    const sub = companion.locator('[name=subclass]');
+    if (id !== 'devtest') {
+      check((await sub.inputValue()) === (id === 'dungeon' ? 'knight' : 'ranger'), label + ' default subclass');
+      await sub.selectOption(id === 'dungeon' ? 'bowman' : 'musketeer');
+    }
+    await companion.locator('[name=school]').selectOption('defense');
     await page.locator('#slots select[name=class]').first().selectOption('mage');
-    await page.locator('#slots select[name=subclass]').first().selectOption('attack');
+    await page.locator('#slots select[name=school]').first().selectOption('attack');
     await page.locator('#slots select[name=gender]').last().selectOption('Female');
     check(
       (await page.locator('#slots canvas').count()) === 2 &&
@@ -163,12 +189,52 @@ const sim = (page, n) =>
           party.length === 2 &&
           ctrl.cid === 'mage' &&
           ctrl.form === 'attack' &&
+          ctrl.eq.weapon === 'tome' &&
+          party[1].form === 'defense' &&
+          party[1].eq.weapon === (id === 'waves' ? 'musket' : 'shortbow') &&
           party[1].gender === 'Female',
         id
       ),
       label + ' starts with the chosen party'
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
+    if (id === 'devtest') {
+      const result = await page.evaluate(() => {
+        // Isolate a straight firing lane on the dev stage before leaving this run.
+        party = [ctrl];
+        ents = [];
+        projs = [];
+        ctrl.x = 4.5;
+        ctrl.y = 7.5;
+        ctrl.face = 0;
+        for (let i = 0; i < 6; i++) {
+          spawnEnemy('grunt', 6.5 + i, 7.5, 10);
+          Object.assign(ents[i], { st: 'stun', t: 5 });
+        }
+        held = { id: 'musket', rot: 0 };
+        const r = invLayout().slots.secondary;
+        mouse.sx = r.x + 5;
+        mouse.sy = r.y + 5;
+        invClick(0);
+        swapWeapon(ctrl);
+        const swapped = ctrl.eq.weapon === 'musket' && ctrl.eq.secondary === 'tome';
+        const fired = time;
+        startSwing(ctrl, 'right');
+        for (let i = 0; i < 48; i++) update(1 / 60);
+        const hits = ents.map(e => e.maxhp - e.hp);
+        swapWeapon(ctrl);
+        swapWeapon(ctrl);
+        time = fired + 6.99;
+        startSwing(ctrl, 'right');
+        const locked = projs.length === 0;
+        time = fired + 7;
+        startSwing(ctrl, 'right');
+        return { hits, swapped, locked, ready: projs.length === 1 };
+      });
+      check(result.swapped, 'secondary slot holds a weapon and swaps with the tome');
+      check(result.hits.join(',') === '50,50,50,50,50,0', 'musket damage through six targets: ' + result.hits);
+      check(result.locked && result.ready, 'musket reload lasts seven seconds across weapon swaps');
+    }
     await page.keyboard.press('Escape');
     await page.click('#sMenu');
     check(await page.locator('#play').isVisible(), label + ' exits to the home menu');

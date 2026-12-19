@@ -18,11 +18,33 @@ function startSwing(m, dir) {
   const f = FM[memberForm(m)],
     v = velocity(m);
   const w = weapon(m);
+  if (m.reloads[m.eq.weapon] > time) return;
   if (!useSta(m, w.staminaCost)) {
     if (m === ctrl) {
       say(m, 'Winded', '#8c8578');
       sfx('winded');
     }
+    return;
+  }
+  if (w.range) {
+    m.reloads[m.eq.weapon] = time + w.reload;
+    const bow = w.shape === 'bow';
+    sfx(bow ? 'arrow_shot' : 'ballista', m);
+    projs.push({
+      team: 'party',
+      src: m,
+      x: m.x,
+      y: m.y,
+      kind: bow ? 'arrow' : 'bullet',
+      vx: Math.cos(m.face) * w.projectileSpeed,
+      vy: Math.sin(m.face) * w.projectileSpeed,
+      r: 0.15,
+      life: w.range / w.projectileSpeed,
+      dmg: w.damage * (1 + m.mul.damage),
+      // Projectile collision counts extra targets beyond the first hit.
+      pierce: w.maxTargets - 1,
+      hits: new Set(),
+    });
     return;
   }
   const sp = f.speed * w.speed * (0.6 + 0.4 * v);
@@ -233,7 +255,7 @@ function drawSkills() {
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px "Courier New",monospace';
   ctx.fillText(
-    'LEVEL ' + m.level + '   POINTS ' + m.points + '   FORM: ' + FM[memberForm(m)].name.toUpperCase(),
+    'LEVEL ' + m.level + '   POINTS ' + m.points + '   ' + FM[memberForm(m)].name.toUpperCase(),
     L.x + 20,
     L.y + 52
   );
