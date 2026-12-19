@@ -3,8 +3,14 @@
 let maps = WT_loadMaps(),
   curMap = 'waves',
   paintCh = 'T',
+  mapLayer = 'tiles', // 'tiles' | 'biome' | 'elev' | 'bridges' | 'prefabs'
+  paintBiome = 'f',
+  bridgeZ = 1.5,
+  paintPrefab = 'timber_cabin',
   mapDirty = false,
   painting = 0;
+const BIOMECOL = { f: '#2f4526', s: '#cfd8df', d: '#c9a86a', a: '#3a3532' };
+const BIOMELABEL = { f: 'Forest', s: 'Snow', d: 'Desert', a: 'Ash' };
 const TILECOL = {
   '.': '#2f3a26',
   '#': '#5e5850',
@@ -58,19 +64,69 @@ function mapList() {
 function palette() {
   const p = $('palette');
   p.innerHTML = '';
-  for (const [ch, name] of Object.entries(WT_LEGEND)) {
-    if (outdoor(maps[curMap]) ? ch === '>' : ch === 'Z') continue;
-    const b = document.createElement('button');
-    b.className = ch === paintCh ? 'on' : '';
-    const sw = document.createElement('i');
-    sw.style.background = TILECOL[ch] || enemyCol(ch) || '#e9e4d4';
-    sw.textContent = ch;
-    b.append(sw, document.createTextNode(name.replace(/_/g, ' ')));
-    b.onclick = () => {
-      paintCh = ch;
-      palette();
-    };
+  const hint = $('mapLayerHint');
+  if (mapLayer === 'tiles') {
+    if (hint) hint.textContent = 'Left-click paints tile, right-click erases';
+    for (const [ch, name] of Object.entries(WT_LEGEND)) {
+      if (outdoor(maps[curMap]) ? ch === '>' : ch === 'Z') continue;
+      const b = document.createElement('button');
+      b.className = ch === paintCh ? 'on' : '';
+      const sw = document.createElement('i');
+      sw.style.background = TILECOL[ch] || enemyCol(ch) || '#e9e4d4';
+      sw.textContent = ch;
+      b.append(sw, document.createTextNode(name.replace(/_/g, ' ')));
+      b.onclick = () => {
+        paintCh = ch;
+        palette();
+      };
+      p.append(b);
+    }
+  } else if (mapLayer === 'biome') {
+    if (hint) hint.textContent = 'Left-click paints biome, right-click resets to Forest';
+    for (const [ch, name] of Object.entries(BIOMELABEL)) {
+      const b = document.createElement('button');
+      b.className = ch === paintBiome ? 'on' : '';
+      const sw = document.createElement('i');
+      sw.style.background = BIOMECOL[ch];
+      sw.textContent = ch;
+      b.append(sw, document.createTextNode(name));
+      b.onclick = () => {
+        paintBiome = ch;
+        palette();
+      };
+      p.append(b);
+    }
+  } else if (mapLayer === 'elev') {
+    if (hint) hint.textContent = 'Left-click raises +0.5, right-click lowers -0.5';
+    const b = document.createElement('span');
+    b.className = 'note';
+    b.textContent = '0.5-step heightmap: ≤ 0.5 walkable, 1.0 jumpable, ≥ 1.5 cliff wall.';
     p.append(b);
+  } else if (mapLayer === 'bridges') {
+    if (hint) hint.textContent = 'Left-click places bridge deck, right-click removes';
+    for (const z of [1.0, 1.5, 2.0]) {
+      const b = document.createElement('button');
+      b.className = z === bridgeZ ? 'on' : '';
+      b.textContent = 'Deck Z = ' + z.toFixed(1);
+      b.onclick = () => {
+        bridgeZ = z;
+        palette();
+      };
+      p.append(b);
+    }
+  } else if (mapLayer === 'prefabs') {
+    if (hint) hint.textContent = 'Left-click places prefab, right-click removes prefab at tile';
+    const pfMap = typeof prefabs !== 'undefined' ? prefabs : WT_PREFABS_DEFAULT || {};
+    for (const [id, pf] of Object.entries(pfMap)) {
+      const b = document.createElement('button');
+      b.className = id === paintPrefab ? 'on' : '';
+      b.textContent = (pf.name || id) + ' (' + (pf.w || 1) + 'x' + (pf.d || 1) + ')';
+      b.onclick = () => {
+        paintPrefab = id;
+        palette();
+      };
+      p.append(b);
+    }
   }
 }
 function cellSize(m) {
@@ -97,8 +153,24 @@ function drawMap() {
       const ch = m.rows[y][x] || baseCh(m),
         ec = enemyCol(ch),
         obj = !TILECOL[ch] || '@CcbZ'.includes(ch);
-      c.fillStyle = obj ? TILECOL[outdoor(m) ? '.' : ','] : TILECOL[ch];
+      const bCh = m.biomes && m.biomes[y] ? m.biomes[y][x] || 'f' : 'f';
+      const baseFill =
+        ch === '.' && bCh !== 'f' && BIOMECOL[bCh]
+          ? BIOMECOL[bCh]
+          : obj
+            ? BIOMECOL[bCh] || TILECOL[outdoor(m) ? '.' : ',']
+            : TILECOL[ch];
+      c.fillStyle = baseFill;
       c.fillRect(x * S, y * S, S, S);
+      const ez = m.elev && m.elev[y] ? Number(m.elev[y][x]) || 0 : 0;
+      if (ez > 0) {
+        c.fillStyle = 'rgba(243,199,106,' + Math.min(0.45, ez * 0.16) + ')';
+        c.fillRect(x * S, y * S, S, S);
+        if (mapLayer === 'elev' || S >= 14) {
+          c.fillStyle = '#000';
+          c.fillText(String(ez), x * S + S / 2, y * S + S / 2 + 1);
+        }
+      }
       if (ch === '?') {
         c.strokeStyle = '#f3c76a';
         c.beginPath();
@@ -117,6 +189,31 @@ function drawMap() {
         c.fillText('>', x * S + S / 2, y * S + S / 2 + 1);
       }
     }
+  // Draw bridges & placed prefabs on map canvas
+  if (Array.isArray(m.bridges)) {
+    for (const br of m.bridges) {
+      c.strokeStyle = '#7fe3ff';
+      c.lineWidth = 2;
+      c.strokeRect(br.x * S + 1, br.y * S + 1, S - 2, S - 2);
+      c.fillStyle = '#7fe3ff';
+      c.fillText('B', br.x * S + S / 2, br.y * S + S / 2 + 1);
+    }
+    c.lineWidth = 1;
+  }
+  if (Array.isArray(m.prefabs)) {
+    const pfMap = typeof prefabs !== 'undefined' ? prefabs : WT_PREFABS_DEFAULT || {};
+    for (const inst of m.prefabs) {
+      const pf = pfMap[inst.id];
+      const pw = (pf && pf.w) || 1,
+        pd = (pf && pf.d) || 1;
+      c.strokeStyle = '#f3c76a';
+      c.lineWidth = 2;
+      c.strokeRect(inst.x * S + 1, inst.y * S + 1, pw * S - 2, pd * S - 2);
+      c.fillStyle = 'rgba(243,199,106,0.18)';
+      c.fillRect(inst.x * S + 1, inst.y * S + 1, pw * S - 2, pd * S - 2);
+    }
+    c.lineWidth = 1;
+  }
   c.strokeStyle = 'rgba(0,0,0,.35)';
   c.beginPath();
   for (let x = 0; x <= W; x++) {
@@ -142,11 +239,52 @@ function paintAt(e) {
     cy = Math.floor((e.clientY - r.top) / S),
     W = Math.max(...m.rows.map(r => r.length));
   if (cx < 0 || cy < 0 || cx >= W || cy >= m.rows.length) return;
-  const ch = painting === 2 ? baseCh(m) : paintCh,
-    b = ch === '@' ? 1 : +$('brush').value,
-    h = b >> 1;
-  if (ch === '@') m.rows = m.rows.map(row => row.replace(/@/g, outdoor(m) ? '.' : ',')); // one party start
-  for (let y = cy - h; y <= cy + h; y++) for (let x = cx - h; x <= cx + h; x++) if (x < W) setCell(m, x, y, ch);
+  const H = m.rows.length;
+  const b = mapLayer === 'prefabs' || mapLayer === 'bridges' || paintCh === '@' ? 1 : +$('brush').value;
+  const h = b >> 1;
+  if (mapLayer === 'tiles') {
+    const ch = painting === 2 ? baseCh(m) : paintCh;
+    if (ch === '@') m.rows = m.rows.map(row => row.replace(/@/g, outdoor(m) ? '.' : ',')); // one party start
+    for (let y = cy - h; y <= cy + h; y++) for (let x = cx - h; x <= cx + h; x++) if (x < W) setCell(m, x, y, ch);
+  } else if (mapLayer === 'biome') {
+    if (!Array.isArray(m.biomes)) m.biomes = Array.from({ length: H }, () => 'f'.repeat(W));
+    const bCh = painting === 2 ? 'f' : paintBiome;
+    for (let y = cy - h; y <= cy + h; y++)
+      for (let x = cx - h; x <= cx + h; x++) {
+        if (y < 0 || y >= H || x < 0 || x >= W) continue;
+        const r = (m.biomes[y] || '').padEnd(W, 'f');
+        m.biomes[y] = r.slice(0, x) + bCh + r.slice(x + 1);
+      }
+  } else if (mapLayer === 'elev') {
+    if (!Array.isArray(m.elev)) m.elev = Array.from({ length: H }, () => Array(W).fill(0));
+    const delta = painting === 2 ? -0.5 : 0.5;
+    for (let y = cy - h; y <= cy + h; y++)
+      for (let x = cx - h; x <= cx + h; x++) {
+        if (y < 0 || y >= H || x < 0 || x >= W) continue;
+        if (!Array.isArray(m.elev[y])) m.elev[y] = Array(W).fill(0);
+        const cur = Number(m.elev[y][x]) || 0;
+        m.elev[y][x] = Math.max(0, Math.min(3.0, Math.round((cur + delta) * 2) / 2));
+      }
+  } else if (mapLayer === 'bridges') {
+    if (!Array.isArray(m.bridges)) m.bridges = [];
+    const idx = m.bridges.findIndex(br => br.x === cx && br.y === cy);
+    if (painting === 2) {
+      if (idx >= 0) m.bridges.splice(idx, 1);
+    } else if (idx >= 0) {
+      m.bridges[idx].z = bridgeZ;
+    } else {
+      m.bridges.push({ x: cx, y: cy, z: bridgeZ, thick: 0.22, color: '#8a6a3a', mat: 'wood' });
+    }
+  } else if (mapLayer === 'prefabs') {
+    if (!Array.isArray(m.prefabs)) m.prefabs = [];
+    if (painting === 2) {
+      m.prefabs = m.prefabs.filter(inst => !(inst.x === cx && inst.y === cy));
+    } else {
+      const idx = m.prefabs.findIndex(inst => inst.x === cx && inst.y === cy);
+      if (idx >= 0) m.prefabs[idx].id = paintPrefab;
+      else m.prefabs.push({ id: paintPrefab, x: cx, y: cy });
+    }
+  }
   mapStatus(true);
   drawMap();
 }
@@ -244,3 +382,16 @@ $('save').addEventListener('click', () => {
   mapStatus(false);
 });
 mapStatus(false);
+
+if ($('mapLayerBar')) {
+  /** @type {NodeListOf<HTMLButtonElement>} */ ($('mapLayerBar').querySelectorAll('button[data-mlayer]')).forEach(
+    btn =>
+      (btn.onclick = () => {
+        mapLayer = btn.dataset.mlayer || 'tiles';
+        $('mapLayerBar')
+          .querySelectorAll('button[data-mlayer]')
+          .forEach(x => x.classList.toggle('on', x === btn));
+        drawMap();
+      })
+  );
+}

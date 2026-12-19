@@ -33,7 +33,7 @@ function syncKeyboardLock() {
   if (!kb) return;
   if (document.fullscreenElement && SET.guardCtrlW !== false) {
     if (typeof kb.lock === 'function') {
-      kb.lock(['KeyW']).then(
+      kb.lock(['KeyW', 'KeyR', 'KeyT', 'KeyN', 'Tab']).then(
         () => {
           kbLocked = true;
         },
@@ -59,17 +59,28 @@ addEventListener('beforeunload', e => {
   if (!shouldGuardUnload()) return;
   e.preventDefault();
   e.returnValue = '';
+  return '';
 });
 
 addEventListener('keydown', e => {
   const k = normKey(e);
-  const isCtrlW = (e.ctrlKey || e.metaKey) && (e.code === 'KeyW' || k === 'w');
-  if (isCtrlW && state === 'play' && !settingsOpen() && SET.guardCtrlW !== false) {
-    e.preventDefault();
-    e.stopPropagation();
-    keys[KB.up] = true;
-    if (e.ctrlKey) keys[KB.slide] = true;
-    return;
+  // Protect Firefox & Chrome against browser Ctrl/Cmd shortcuts during active gameplay without breaking movement
+  const CTRL_BLOCKED = new Set(['s', 'd', 'f', 'p', 'a', 'g', 'r', 'w', 'u', 'l', 'k', ' ']);
+  if ((e.ctrlKey || e.metaKey) && state === 'play' && !settingsOpen() && SET.guardCtrlW !== false) {
+    if (e.code === 'KeyW' || k === 'w') {
+      e.preventDefault();
+      e.stopPropagation();
+      keys[KB.up] = true;
+      if (e.ctrlKey) keys[KB.slide] = true;
+      return;
+    }
+    if (CTRL_BLOCKED.has(k)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (k === KB.jump && ctrl) ctrl.jumpBufT = MOVE.jumpBuf;
+      keys[k] = true;
+      return;
+    }
   }
   if (rebinding) {
     e.preventDefault();
@@ -352,9 +363,10 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (buildOn) {
-    const w = screenToWorld(mouse.sx, mouse.sy);
+    const w = pickWorld(mouse.sx, mouse.sy);
     mouse.x = w.x;
     mouse.y = w.y;
+    mouse.z = w.z;
     if (e.button === 0) placeFort();
     else if (e.button === 2) removeFortAtCursor();
     return;

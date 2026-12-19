@@ -61,9 +61,111 @@ function dpush(d) {
   o.ghost = undefined; // Only previews carry a placement result (null or an error message).
   o.proj = null;
   o.lintel = false;
+  o.cliff = 0;
+  o.bridge = null;
+  o.pbox = null;
+  o.pinst = null;
   o.v = 0;
   draws.push(o);
   return o;
+}
+
+// Unified partial translucency state for buildings (roofs & front-blocking walls), overhead bridges, and tall front-blocking cliffs.
+// Rule 1: Party occlusion (any living party member inside/under/behind) -> translucent (~0.30).
+// Rule 2: Cursor hover -> translucent ONLY IF at least one underlying/behind tile is currently visible in Fog of War (vis > 0).
+const lastOcclusion = { prefabs: new Map(), bridges: new Map(), cliffs: new Map() };
+function tileColorFor(t, x, y) {
+  const b = BIOME_PALETTE[biomeNameAt(x, y)] || BIOME_PALETTE.forest;
+  if (t === 0 || t === 10 || t === 12) return b.floor[(x + y) & 1];
+  if (t === 9) return b.road[(x + y) & 1];
+  const col = FLOORC[t] || FLOORC[3];
+  return col[(x + y) & 1];
+}
+function prefabScreenBounds(inst) {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (const bx of inst.boxes) {
+    const corners = [
+      toScreenZ(bx.x0, bx.y0, bx.z0),
+      toScreenZ(bx.x1, bx.y0, bx.z0),
+      toScreenZ(bx.x1, bx.y1, bx.z0),
+      toScreenZ(bx.x0, bx.y1, bx.z0),
+      toScreenZ(bx.x0, bx.y0, bx.z1),
+      toScreenZ(bx.x1, bx.y0, bx.z1),
+      toScreenZ(bx.x1, bx.y1, bx.z1),
+      toScreenZ(bx.x0, bx.y1, bx.z1),
+    ];
+    for (const p of corners) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  return { minX, minY, maxX, maxY };
+}
+function checkPrefabTranslucency(inst) {
+  if (!inst.enterable && inst.category !== 'building') return false;
+  // Rule 1: Any living party member inside or immediately behind front wall
+  for (const m of party) {
+    if (m.hp <= 0) continue;
+    if (
+      m.x >= inst.x - 0.35 &&
+      m.x <= inst.x + inst.w + 0.35 &&
+      m.y >= inst.y - 0.35 &&
+      m.y <= inst.y + inst.d + 0.35
+    ) {
+      return true;
+    }
+  }
+  // Rule 2: Cursor hovering over building AND at least one interior tile is currently visible through Fog of War
+  const sb = prefabScreenBounds(inst);
+  const hovered = mouse.sx >= sb.minX && mouse.sx <= sb.maxX && mouse.sy >= sb.minY && mouse.sy <= sb.maxY;
+  if (!hovered) return false;
+  const x0 = Math.max(0, Math.floor(inst.x)),
+    x1 = Math.min(MW - 1, Math.floor(inst.x + inst.w - 0.01));
+  const y0 = Math.max(0, Math.floor(inst.y)),
+    y1 = Math.min(MH - 1, Math.floor(inst.y + inst.d - 0.01));
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (vis[ty * MW + tx] > 0) return true;
+  return false;
+}
+function checkBridgeTranslucency(dk) {
+  // Rule 1: Any living party member walking underneath the bridge deck
+  for (const m of party) {
+    if (m.hp <= 0) continue;
+    if ((m.z || 0) < dk.z - 0.5 && Math.hypot(m.x - (dk.x + 0.5), m.y - (dk.y + 0.5)) < 1.8) return true;
+  }
+  // Rule 2: Cursor hovering over the bridge deck AND underlying tile is visible through Fog of War
+  const top = toScreenZ(dk.x + 0.5, dk.y + 0.5, dk.z);
+  const hovered = Math.abs(mouse.sx - top.x) <= HW && Math.abs(mouse.sy - top.y) <= HH * 1.5;
+  if (!hovered) return false;
+  return vis[dk.y * MW + dk.x] > 0;
+}
+function checkCliffTranslucency(tx, ty, ez) {
+  if (ez < 1.0) return false;
+  const depth = tx + ty + 1;
+  const cs = toScreenZ(tx + 0.5, ty + 0.5, ez * 0.5);
+  // Rule 1: Any living party member occluded behind this raised cliff
+  for (const m of party) {
+    if (m.hp <= 0) continue;
+    if ((m.z || 0) >= ez - 0.45) continue;
+    if (m.x + m.y >= depth - 0.1 || m.x + m.y < depth - 4.5) continue;
+    const ms = toScreenZ(m.x, m.y, m.z || 0);
+    if (Math.abs(ms.x - cs.x) < HW * 1.4 && ms.y <= cs.y + HH && ms.y >= cs.y - ez * Z_PX - 40) return true;
+  }
+  // Rule 2: Cursor hovering over cliff face AND tile behind it (tx-1, ty-1) is visible in Fog of War
+  const hovered = Math.abs(mouse.sx - cs.x) <= HW && mouse.sy >= cs.y - ez * Z_PX - HH && mouse.sy <= cs.y + HH;
+  if (!hovered) return false;
+  for (const [bx, by] of [
+    [tx - 1, ty],
+    [tx, ty - 1],
+    [tx - 1, ty - 1],
+  ]) {
+    if (bx >= 0 && by >= 0 && bx < MW && by < MH && elevAt(bx, by) < ez - 0.5 && vis[by * MW + bx] > 0) return true;
+  }
+  return false;
 }
 const floorBuckets = {},
   floorSpecial = [];
@@ -78,7 +180,10 @@ function render() {
   camX = ctrl.x;
   camY = ctrl.y;
   camSX = (camX - camY) * HW;
-  camSY = (camX + camY) * HH;
+  camSY = (camX + camY) * HH - (ctrl.z || 0) * Z_PX;
+  lastOcclusion.prefabs.clear();
+  lastOcclusion.bridges.clear();
+  lastOcclusion.cliffs.clear();
   const R = Math.ceil(Math.max(VW, VH) / HH / 2) + 2;
   const cx = Math.floor(camX),
     cy = Math.floor(camY);
@@ -103,17 +208,33 @@ function render() {
       if (sx < -HW - 4 || sx > VW + HW + 4 || sy < (solid ? -2 * HH - 4 : -2 * HH - 4) || sy > VH + (solid ? 130 : 4))
         continue;
       const v = vis[i] ? 1 : 0;
+      const ez = elev ? elev[i] : 0;
+      if (ez > 0) {
+        // Raised 0.5-step terrace / cliff tile: depth-sorted prism with flat-shaded side skirts
+        const o = dpush(x + y + 1 + (ez - 0.2) * 0.35);
+        o.cliff = ez;
+        o.x = x;
+        o.y = y;
+        o.v = v;
+        if (solid) {
+          const s = dpush(x + y + 1 + (ez + 0.1) * 0.35);
+          s.tile = t;
+          s.x = x;
+          s.y = y;
+          s.v = vis[i];
+        }
+        continue;
+      }
       if (solid) {
         const o = dpush(x + y + 1);
         o.tile = t;
         o.x = x;
         o.y = y;
         o.v = vis[i];
-        if (t === 2) floorBucket('#2b3523', v).push(sx, sy);
+        if (t === 2) floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
         continue;
       }
-      const col = FLOORC[t] || FLOORC[3];
-      floorBucket(col[(x + y) & 1], v).push(sx, sy);
+      floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
       if (t === 10 || t === 12 || t === 13) {
         const o = dpush(x + y + 1);
@@ -203,14 +324,52 @@ function render() {
       ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
     }
-  for (const m of party) dpush(m.x + m.y).ent = m;
+  for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   const onScreen = (x, y, m) => {
     const sx = sxOf(x, y),
       sy = syOf(x, y);
     return sx > -m && sx < VW + m && sy > -m && sy < VH + m * 2;
   };
   for (const e of ents)
-    if (vis[Math.floor(e.y) * MW + Math.floor(e.x)] && onScreen(e.x, e.y, 60)) dpush(e.x + e.y).ent = e;
+    if (vis[Math.floor(e.y) * MW + Math.floor(e.x)] && onScreen(e.x, e.y, 60))
+      dpush(e.x + e.y + (e.z || 0) * 0.35).ent = e;
+  // Sparse upper bridge / overpass decks
+  if (decks && decks.size) {
+    for (const dk of decks.values()) {
+      if (dk.x < x0 || dk.x > x1 || dk.y < y0 || dk.y > y1) continue;
+      if (!seen[dk.y * MW + dk.x]) continue;
+      const o = dpush(dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35);
+      o.bridge = dk;
+      o.v = vis[dk.y * MW + dk.x] ? 1 : 0;
+    }
+  }
+  // Voxel-prism buildings & props
+  if (worldPrefabs && worldPrefabs.length) {
+    for (let pi = 0; pi < worldPrefabs.length; pi++) {
+      const inst = worldPrefabs[pi];
+      if (inst.x + inst.w < x0 || inst.x > x1 || inst.y + inst.d < y0 || inst.y > y1) continue;
+      let anySeen = false,
+        anyVis = false;
+      for (let ty = Math.max(0, Math.floor(inst.y)); ty <= Math.min(MH - 1, Math.floor(inst.y + inst.d)); ty++)
+        for (let tx = Math.max(0, Math.floor(inst.x)); tx <= Math.min(MW - 1, Math.floor(inst.x + inst.w)); tx++) {
+          const idx = ty * MW + tx;
+          if (seen[idx]) anySeen = true;
+          if (vis[idx]) anyVis = true;
+        }
+      if (!anySeen) continue;
+      const occ = checkPrefabTranslucency(inst);
+      lastOcclusion.prefabs.set(inst.id + '@' + inst.x + ',' + inst.y, occ);
+      for (const bx of inst.boxes) {
+        const cx = (bx.x0 + bx.x1) * 0.5,
+          cy = (bx.y0 + bx.y1) * 0.5;
+        const zBias = bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18;
+        const o = dpush(cx + cy + zBias * 0.35);
+        o.pbox = bx;
+        o.pinst = inst;
+        o.v = anyVis ? 1 : 0;
+      }
+    }
+  }
   for (const f of forts)
     if (seen[Math.floor(f.y) * MW + Math.floor(f.x)] && onScreen(f.x, f.y, 90)) dpush(f.x + f.y + 0.3).fort = f;
   if (buildOn && state === 'play') {
@@ -226,7 +385,58 @@ function render() {
   const pd = ctrl.x + ctrl.y,
     ps = toScreen(ctrl.x, ctrl.y);
   for (const o of draws) {
-    if (o.tile) {
+    if (o.cliff) {
+      const bPal = BIOME_PALETTE[biomeNameAt(o.x, o.y)] || BIOME_PALETTE.forest;
+      const occ = checkCliffTranslucency(o.x, o.y, o.cliff);
+      if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);
+      ctx.globalAlpha = occ ? 0.32 : o.v ? 1 : 0.45;
+      prismAt(
+        o.x,
+        o.y,
+        o.x + 1,
+        o.y + 1,
+        0,
+        o.cliff * Z_PX,
+        tileColorFor(map[o.y * MW + o.x], o.x, o.y),
+        bPal.sideL,
+        bPal.sideR
+      );
+      ctx.globalAlpha = 1;
+    } else if (o.bridge) {
+      const dk = o.bridge;
+      const occ = checkBridgeTranslucency(dk);
+      lastOcclusion.bridges.set(dk.x + ',' + dk.y, occ);
+      ctx.globalAlpha = occ ? 0.3 : o.v ? 1 : 0.45;
+      const c = dk.color || '#8a6a3a';
+      const th = (dk.thick || 0.22) * Z_PX;
+      const topZ = dk.z * Z_PX;
+      prismAt(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
+      // Subtle support edge rail on north/south border of bridge deck
+      if (!deckAt(dk.x, dk.y - 1))
+        prismAt(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+      if (!deckAt(dk.x, dk.y + 1))
+        prismAt(dk.x, dk.y + 0.88, dk.x + 1, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+      ctx.globalAlpha = 1;
+    } else if (o.pbox) {
+      const bx = o.pbox,
+        inst = o.pinst;
+      const occ = !!lastOcclusion.prefabs.get(inst.id + '@' + inst.x + ',' + inst.y);
+      const isFrontWall = bx.part === 'wall' && (bx.y1 >= inst.y + inst.d - 0.5 || bx.x1 >= inst.x + inst.w - 0.5);
+      const fade = occ && (bx.part === 'roof' || isFrontWall);
+      ctx.globalAlpha = fade ? 0.28 : o.v ? 1 : 0.45;
+      prismAt(
+        bx.x0,
+        bx.y0,
+        bx.x1,
+        bx.y1,
+        bx.z0 * Z_PX,
+        bx.h * Z_PX,
+        shade(bx.color, 1.14),
+        shade(bx.color, 0.62),
+        shade(bx.color, 0.84)
+      );
+      ctx.globalAlpha = 1;
+    } else if (o.tile) {
       const s = toScreen(o.x + 0.5, o.y + 0.5);
       let alpha = o.v ? 1 : 0.45;
       if (o.d > pd + 0.5 && o.d < pd + 6 && Math.abs(s.x - ps.x) < 120 && s.y > ps.y - 10) alpha = 0.25; // cutaway
@@ -245,15 +455,18 @@ function render() {
         );
       else if (o.tile === 8) drawTower(o.x, o.y);
       else if (o.tile === 6) drawProp(propAt(o.x, o.y));
-      else if (!drawSprite('object.tree', o.x + 0.5, o.y + 0.5, 0, false))
+      else if (!drawSprite('object.tree', o.x + 0.5, o.y + 0.5, 0, false)) {
+        const bn = biomeNameAt(o.x, o.y);
+        const bp = BIOME_PALETTE[bn] || BIOME_PALETTE.forest;
         stamp(
-          bake('tree', 100, 160, 50, 110, () => {
+          bake('tree_' + bn, 100, 160, 50, 110, () => {
             prism(0.4, 0.4, 0.6, 0.6, 16 * ZS, '#5b4128', '#3d2c1b', '#4a3521');
-            prismAt(0.15, 0.15, 0.85, 0.85, 16 * ZS, 44 * ZS, '#3f5a2c', '#2a3d1d', '#334a24');
+            prismAt(0.15, 0.15, 0.85, 0.85, 16 * ZS, 44 * ZS, bp.treeTop, bp.treeL, bp.treeR);
           }),
           o.x,
           o.y
         );
+      }
       ctx.globalAlpha = 1;
     } else if (o.deco) drawDeco(o.deco, o.x, o.y);
     else if (o.fort) drawFort(o.fort, o.ghost);
@@ -522,6 +735,8 @@ function drawFort(f, ghost) {
 }
 // cheap draw for crowds: one box, a head, a hit flash
 function drawZombie(o) {
+  const zLift = (o.z || 0) * Z_PX;
+  if (zLift) ctx.translate(0, -zLift);
   const r = o.r * 0.8,
     h = 22 * ZS,
     c = o.flash > 0 ? '#ffffff' : o.b.color;
@@ -553,6 +768,7 @@ function drawZombie(o) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 3, s.y - h - 22, 6, 10);
   }
+  if (zLift) ctx.translate(0, zLift);
 }
 // keep entrance: tall towers with lit braziers, a lintel over the gate, and labels
 function drawTower(x, y) {
@@ -741,20 +957,26 @@ function drawEnt(o) {
     baseH = (o.team === 'party' ? 30 : o.type === 'brute' ? 34 : 24) * ZS,
     h = o.sliding ? baseH * 0.72 : baseH;
   const flash = o.flash > 0 || o.hurtT > 0;
-  // shadow (stays anchored on the floor while jumping/bobbing)
+  const gZ = groundZ(o);
+  // shadow (stays anchored on the supporting floor/terrace/bridge while jumping/bobbing)
   poly(
-    [toScreen(o.x - r, o.y - r), toScreen(o.x + r, o.y - r), toScreen(o.x + r, o.y + r), toScreen(o.x - r, o.y + r)],
+    [
+      toScreenZ(o.x - r, o.y - r, gZ),
+      toScreenZ(o.x + r, o.y - r, gZ),
+      toScreenZ(o.x + r, o.y + r, gZ),
+      toScreenZ(o.x - r, o.y + r, gZ),
+    ],
     'rgba(0,0,0,.45)'
   );
   if (o.sliding) {
-    const ss = toScreen(o.x, o.y);
+    const ss = toScreenZ(o.x, o.y, gZ);
     ctx.fillStyle = '#f3c76a';
     ctx.fillRect(ss.x - 14, ss.y - 2, 28, 4);
   }
   const c = flash ? '#ffffff' : col;
   const spr = entSprite(o); // your sprite sheet, if this action has one
-  // walk bob + vertical jump height: body, head, hair and held items rise; shadow stays on the floor
-  const bob = bobOf(o) + (o.z || 0) * 28 * ZS;
+  // walk bob + vertical Z elevation/jump height (1.0 world Z = Z_PX = 44 px, 0.5 step = 22 px)
+  const bob = bobOf(o) + (o.z || 0) * Z_PX;
   if (bob) ctx.translate(0, -bob);
   if (!spr) {
     drawHair(o, h, 'behind'); // long hair, tails and braids behind the body

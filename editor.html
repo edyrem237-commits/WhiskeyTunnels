@@ -23,8 +23,8 @@
     <nav>
       <button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button
       ><button data-tab="skills">Skills</button><button data-tab="maps">Maps</button
-      ><button data-tab="anims">Animations</button><button data-tab="sounds">Sounds</button
-      ><button data-tab="json">Raw data</button>
+      ><button data-tab="prefabs">Prefabs</button><button data-tab="anims">Animations</button
+      ><button data-tab="sounds">Sounds</button><button data-tab="json">Raw data</button>
     </nav>
     <main>
       <div id="stats">
@@ -160,8 +160,98 @@
           <button class="warn" id="mapReset">Reset maps</button>
           <span id="mapStatus"></span>
         </div>
+        <div class="mbar" id="mapLayerBar">
+          <span>Layer:</span>
+          <button type="button" data-mlayer="tiles" class="on">Tiles</button>
+          <button type="button" data-mlayer="biome">Biome</button>
+          <button type="button" data-mlayer="elev">Elevation (0.5)</button>
+          <button type="button" data-mlayer="bridges">Bridges</button>
+          <button type="button" data-mlayer="prefabs">Prefabs</button>
+          <span id="mapLayerHint" class="note" style="margin: 0 0 0 8px"></span>
+        </div>
         <div id="palette"></div>
         <div id="mapWrap"><canvas id="mapCv"></canvas></div>
+      </div>
+      <div id="prefabs" hidden>
+        <p class="note">
+          Build and edit flat-shaded voxel-prism buildings and props (data/prefabs.json). Stack 3D boxes, click a box in
+          the preview or list to edit its position, size, color, part (base / wall / roof / prop), and collision. Ctrl+Z
+          undoes, Ctrl+Y redoes.
+        </p>
+        <div class="mbar">
+          <select id="pfSel"></select>
+          <button id="pfNew">+ New prefab</button>
+          <button id="pfDup">Duplicate</button>
+          <button class="warn" id="pfDel">Delete</button>
+          <button id="pfRot">Rotate 90°</button>
+          <button id="pfFade">Preview roof fade</button>
+          <button class="go" id="pfSave">Save prefabs</button>
+          <button id="pfExport">Export prefabs</button>
+          <label class="btn">Import<input type="file" id="pfImport" accept=".json,application/json" hidden /></label>
+          <button class="warn" id="pfReset">Reset defaults</button>
+          <span id="pfStatus"></span>
+        </div>
+        <div class="pfLayout">
+          <div class="pfLeft">
+            <canvas id="pfCv" width="480" height="360"></canvas>
+            <div class="mbar" style="margin-top: 8px">
+              <button id="pfAddBox">+ Add box</button>
+              <button id="pfDupBox">Duplicate box</button>
+              <button class="warn" id="pfDelBox">Delete box</button>
+            </div>
+            <div id="pfBoxList" class="pfBoxList"></div>
+          </div>
+          <div class="pfRight">
+            <section>
+              <h2>Prefab settings</h2>
+              <div class="pfGrid">
+                <label>Name <input id="pfName" type="text" /></label>
+                <label
+                  >Category
+                  <select id="pfCat">
+                    <option value="building">building</option>
+                    <option value="prop">prop</option>
+                  </select></label
+                >
+                <label
+                  >Biome
+                  <select id="pfBiome">
+                    <option value="any">any</option>
+                    <option value="forest">forest</option>
+                    <option value="snow">snow</option>
+                    <option value="desert">desert</option>
+                    <option value="ash">ash</option>
+                  </select></label
+                >
+                <label>Footprint W <input id="pfW" type="number" min="1" max="16" step="1" /></label>
+                <label>Footprint D <input id="pfD" type="number" min="1" max="16" step="1" /></label>
+                <label><input id="pfEnter" type="checkbox" /> Enterable</label>
+              </div>
+            </section>
+            <section style="margin-top: 10px">
+              <h2>Selected box</h2>
+              <fieldset id="pfBoxFields" class="pfGrid">
+                <label>X <input id="pfBx" type="number" step="0.1" /></label>
+                <label>Y <input id="pfBy" type="number" step="0.1" /></label>
+                <label>Z <input id="pfBz" type="number" step="0.1" min="0" /></label>
+                <label>W <input id="pfBw" type="number" step="0.1" min="0.05" /></label>
+                <label>D <input id="pfBd" type="number" step="0.1" min="0.05" /></label>
+                <label>H <input id="pfBh" type="number" step="0.1" min="0.05" /></label>
+                <label>Color <input id="pfBcol" type="color" /></label>
+                <label
+                  >Part
+                  <select id="pfBpart">
+                    <option value="base">base</option>
+                    <option value="wall">wall</option>
+                    <option value="roof">roof</option>
+                    <option value="prop">prop</option>
+                  </select></label
+                >
+                <label><input id="pfBsolid" type="checkbox" /> Solid</label>
+              </fieldset>
+            </section>
+          </div>
+        </div>
       </div>
       <div id="anims" hidden>
         <p class="note">
@@ -232,6 +322,7 @@
         'js/editor/5-check.js',
         'js/editor/6-sounds.js',
         'js/editor/7-skills.js',
+        'js/editor/8-prefabs.js',
       ]);
     </script>
   </body>

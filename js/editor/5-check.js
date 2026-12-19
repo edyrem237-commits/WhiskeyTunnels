@@ -1,7 +1,10 @@
 // Editor: the Check button. Runs the same data check as CI (WT_check in js/data.js) over what is being edited,
 // so mistakes show up before the designer exports a file. It also runs after every Save.
 function runCheck() {
-  const out = WT_check(data, maps, anEdits()).concat(WT_checkSounds(sdata));
+  const out = WT_check(data, maps, anEdits()).concat(
+    WT_checkSounds(sdata),
+    typeof prefabs !== 'undefined' ? WT_checkPrefabs(prefabs) : []
+  );
   const box = $('problems');
   box.innerHTML = '';
   box.hidden = false;

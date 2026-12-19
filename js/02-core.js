@@ -32,6 +32,11 @@ const ELCOL = {
 let MW,
   MH,
   map,
+  biome,
+  elev,
+  decks,
+  worldPrefabs,
+  prefabSolidCells,
   seen,
   vis,
   flowE,
@@ -88,7 +93,7 @@ const partySlots = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carp
   gender: 'Unspecified',
 }));
 const keys = {};
-const mouse = { sx: 0, sy: 0, x: 0, y: 0, l: false, mdx: 0, mdy: 0, dir: 'right' };
+const mouse = { sx: 0, sy: 0, x: 0, y: 0, z: 0, l: false, mdx: 0, mdy: 0, dir: 'right' };
 try {
   best = +localStorage.getItem('wt-best') || 0;
 } catch (e) {}
@@ -100,6 +105,15 @@ let props = [],
 
 // ---------- iso ----------
 const toScreen = (x, y) => ({ x: (x - y) * HW - camSX + VW / 2, y: (x + y) * HH - camSY + VH / 2 });
+const toScreenZ = (x, y, z) => ({
+  x: (x - y) * HW - camSX + VW / 2,
+  y: (x + y) * HH - camSY + VH / 2 - (z || 0) * Z_PX,
+});
+function screenToWorldAtZ(sx, sy, wz) {
+  const ux = sx - VW / 2 + camSX,
+    uy = sy + (wz || 0) * Z_PX - VH / 2 + camSY;
+  return { x: (ux / HW + uy / HH) / 2, y: (uy / HH - ux / HW) / 2 };
+}
 let camSX = 0,
   camSY = 0;
 function screenToWorld(sx, sy) {

@@ -538,3 +538,55 @@ nav {
     height: 380px;
   }
 }
+
+/* Prefabs voxel box-stacking editor (rough flat UI) */
+.pfLayout {
+  display: grid;
+  grid-template-columns: 500px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.pfLeft canvas {
+  display: block;
+  width: 480px;
+  height: 360px;
+  border: 2px solid #5e5850;
+  background: #141311;
+  cursor: crosshair;
+}
+.pfBoxList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.pfBoxList button {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.pfBoxList button i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #000;
+}
+.pfGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(110px, 1fr));
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.pfGrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #b8b0a0;
+}

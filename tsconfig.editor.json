@@ -15,6 +15,7 @@
     "js/editor/4-history.js",
     "js/editor/5-check.js",
     "js/editor/6-sounds.js",
-    "js/editor/7-skills.js"
+    "js/editor/7-skills.js",
+    "js/editor/8-prefabs.js"
   ]
 }

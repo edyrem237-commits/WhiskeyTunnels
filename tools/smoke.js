@@ -1667,10 +1667,10 @@ const sim = (page, n) =>
     m.z = 0;
     m.vz = 0;
     m.face = 0;
-    // Hold Right + Ctrl (slide) for 0.6s -> should gain momentum above baseSp
+    // Hold Right + Ctrl (slide) for 0.20s (inside 0.25s Apex peak window) -> should gain momentum above baseSp
     g.setKey(KB.right, true);
     g.setKey(KB.slide, true);
-    for (let i = 0; i < 12; i++) g.update(0.05);
+    for (let i = 0; i < 4; i++) g.update(0.05);
     const slideSpeed = Math.hypot(m.vx, m.vy);
     const wasSliding = m.sliding;
     // Trigger Space jump out of slide -> bhop boost + vertical apex >= 1.0
@@ -1729,7 +1729,274 @@ const sim = (page, n) =>
     'movement overhaul: Ctrl slide gains momentum, Space jumps >=1 block & traverses 1-block obstacle, slide->jump bhops, capped at 5x speed ' +
       JSON.stringify(moveRes)
   );
+
   await fPage.close();
+
+  // Open a fresh Dev test stage page for Multi-Biome, Hybrid Z-levels, Bridges, Voxel Prefabs, Translucency, and Apex Slide tests
+  const dtPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  dtPage.on('pageerror', e => failures.push('devtest pageerror: ' + e.message));
+  await dtPage.goto(base + 'index.html?stage=devtest', { waitUntil: 'networkidle' });
+  await dtPage.evaluate(() => {
+    window.__game.paused = true;
+  });
+
+  // 6. Multi-biome regions (Forest, Snow, Desert) & Snow fire-spread resistance vs Forest/Desert
+  const biomeFireRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    const bForest = g.biomeNameAt(5, 10);
+    const bSnow = g.biomeNameAt(22, 4);
+    const bDesert = g.biomeNameAt(18, 17);
+    // Test fire spread on Snow vs Desert over identical open grass patches
+    g.fireTiles.clear();
+    g.wetTiles.clear();
+    for (let y = 5; y <= 9; y++)
+      for (let x = 20; x <= 24; x++) {
+        g.map[y * g.MW + x] = 0;
+        g.biome[y * g.MW + x] = 1;
+      }
+    g.igniteTile(22, 7, true);
+    for (let i = 0; i < 40; i++) g.update(0.1);
+    const snowSpread = g.fireTiles.size;
+
+    g.fireTiles.clear();
+    g.wetTiles.clear();
+    for (let y = 15; y <= 19; y++)
+      for (let x = 20; x <= 24; x++) {
+        g.map[y * g.MW + x] = 0;
+        g.biome[y * g.MW + x] = 2;
+      }
+    g.igniteTile(22, 17, true);
+    for (let i = 0; i < 40; i++) g.update(0.1);
+    const desertSpread = g.fireTiles.size;
+    g.fireTiles.clear();
+    return { bForest, bSnow, bDesert, snowSpread, desertSpread };
+  });
+  check(
+    biomeFireRes.bForest === 'forest' &&
+      biomeFireRes.bSnow === 'snow' &&
+      biomeFireRes.bDesert === 'desert' &&
+      biomeFireRes.desertSpread > biomeFireRes.snowSpread,
+    'multi-biome devtest (forest/snow/desert) with Snow resisting fire spread vs Desert ' + JSON.stringify(biomeFireRes)
+  );
+
+  // 7. Hybrid Z-levels: 0.5-step walkable ramp, 1.5 cliff wall blocked, walking UNDER and OVER bridge, height-aware pickWorld & high-ground FoW
+  const zLevelRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0);
+    const m = g.ctrl;
+    // Start at foot of west ramp (13.5, 3.5, z=0), walk east up 0.5 -> 1.0 -> 1.5 terrace & OVER bridge (18..20, 2..3)
+    m.x = 13.5;
+    m.y = 3.2;
+    m.z = 0;
+    m.vz = 0;
+    m.vx = 0;
+    m.vy = 0;
+    const stepsUp = [];
+    for (let tx = 14; tx <= 19; tx++) {
+      // step smoothly across each 0.5 tile
+      for (let k = 0; k < 10; k++) {
+        m.x += 0.1;
+        m.z = g.groundZ(m);
+      }
+      stepsUp.push(Number(m.z.toFixed(2)));
+    }
+    const overBridgeZ = m.z; // should be 1.5 on deck at x=19, y=3
+    // Walk UNDER the same bridge at (19.5, 1.5, z=0) moving south through y=2..3
+    m.x = 19.5;
+    m.y = 1.5;
+    m.z = 0;
+    m.vz = 0;
+    m.vx = 0;
+    m.vy = 0;
+    for (let k = 0; k < 20; k++) {
+      m.y += 0.1;
+      m.z = g.groundZ(m);
+    }
+    const underBridgeZ = m.z; // should remain 0.0 underneath deckZ=1.5
+    // High cliff (>= 1.5) from z=0 at (17, 5) trying to enter (17, 4) which has elev=1.5 must be blocked
+    m.x = 17.5;
+    m.y = 5.4;
+    m.z = 0;
+    m.vz = 0;
+    m.vx = 0;
+    m.vy = -m.c.speed * 5;
+    for (let i = 0; i < 10; i++) g.update(0.025);
+    const blockedByCliff = m.y >= 4.95;
+
+    // Height-aware mouse picking on elevated 1.5 terrace at (16.5, 3.5)
+    m.x = 16.5;
+    m.y = 3.5;
+    m.z = 1.5;
+    m.vz = 0;
+    g.render();
+    const sTop = g.toScreenZ(16.5, 3.5, 1.5);
+    const picked = g.pickWorld(sTop.x, sTop.y);
+
+    // High-ground FoW advantage: compare visible tile count at z=1.5 vs z=0.0 at same (x,y)
+    for (const p of g.party) {
+      p.x = 16.5;
+      p.y = 3.5;
+      p.z = 0;
+    }
+    g.computeVis();
+    let visLow = 0;
+    for (let i = 0; i < g.vis.length; i++) if (g.vis[i]) visLow++;
+    for (const p of g.party) {
+      p.x = 16.5;
+      p.y = 3.5;
+      p.z = 1.5;
+    }
+    g.computeVis();
+    let visHigh = 0;
+    for (let i = 0; i < g.vis.length; i++) if (g.vis[i]) visHigh++;
+
+    return { stepsUp, overBridgeZ, underBridgeZ, blockedByCliff, pickedZ: picked.z, visLow, visHigh };
+  });
+  check(
+    zLevelRes.overBridgeZ === 1.5 &&
+      zLevelRes.underBridgeZ === 0 &&
+      zLevelRes.blockedByCliff &&
+      zLevelRes.pickedZ === 1.5 &&
+      zLevelRes.visHigh > zLevelRes.visLow,
+    'hybrid Z-levels: 0.5-step ramp, walk over & under bridge, 1.5 cliff blocks 5x bhop, height-aware pickWorld, high-ground FoW ' +
+      JSON.stringify(zLevelRes)
+  );
+
+  // 8. Unified partial translucency (party inside enterable building + FoW-gated cursor hover!)
+  const occRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    const cabin = g.worldPrefabs.find(p => p.id === 'timber_cabin');
+    const key = cabin.id + '@' + cabin.x + ',' + cabin.y;
+    // Move party inside timber_cabin (x: 8..13, y: 1..6)
+    for (const p of g.party) {
+      p.x = 10.5;
+      p.y = 3.5;
+      p.z = 0;
+    }
+    g.computeVis();
+    g.setMouse(0, 0, false);
+    g.render();
+    const partyInsideFade = !!g.lastOcclusion.prefabs.get(key);
+
+    // Move party away so cabin interior is NOT visible in FoW (vis = 0), hover cursor over cabin -> MUST NOT fade!
+    for (const p of g.party) {
+      p.x = 28.5;
+      p.y = 18.5;
+      p.z = 0;
+    }
+    g.computeVis();
+    for (let ty = cabin.y; ty < cabin.y + cabin.d; ty++)
+      for (let tx = cabin.x; tx < cabin.x + cabin.w; tx++) {
+        g.seen[ty * g.MW + tx] = 1;
+        g.vis[ty * g.MW + tx] = 0;
+      }
+    g.render();
+    const cs = g.toScreenZ(cabin.x + 2.5, cabin.y + 2.5, 1.5);
+    g.setMouse(cs.x, cs.y, false);
+    g.render();
+    const hoverUnseenFade = !!g.lastOcclusion.prefabs.get(key);
+
+    // Now mark one interior tile visible in FoW (vis = 1), hover cursor over cabin -> MUST fade!
+    g.vis[(cabin.y + 2) * g.MW + (cabin.x + 2)] = 1;
+    g.render();
+    const hoverSeenFade = !!g.lastOcclusion.prefabs.get(key);
+    g.setMouse(0, 0, false);
+    return { partyInsideFade, hoverUnseenFade, hoverSeenFade };
+  });
+  check(
+    occRes.partyInsideFade && !occRes.hoverUnseenFade && occRes.hoverSeenFade,
+    'unified partial translucency: fades when party inside & on cursor hover ONLY when interior is FoW-visible ' +
+      JSON.stringify(occRes)
+  );
+
+  // 9. Requirement A (C slide key + Ctrl+S/D/F/R/W blocked in gameplay) & Requirement B (Apex 0.25s slide -> decay -> jump retains peak speed)
+  const apexCtrlRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0);
+    const m = g.ctrl;
+    const baseSp = m.c.speed;
+    // Clear flat strip for Apex slide test
+    for (let y = 10; y <= 14; y++)
+      for (let x = 2; x <= 20; x++) {
+        g.map[y * g.MW + x] = 0;
+        g.elev[y * g.MW + x] = 0;
+      }
+    // Test Ctrl+S/D/F/R/W defaultPrevented in gameplay
+    const prevented = {};
+    for (const k of ['s', 'd', 'f', 'r', 'w']) {
+      const ev = new KeyboardEvent('keydown', {
+        key: k,
+        code: 'Key' + k.toUpperCase(),
+        ctrlKey: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(ev);
+      prevented[k] = ev.defaultPrevented;
+      g.setKey(k, false);
+    }
+    g.setKey(KB.slide, false);
+    g.setKey(KB.up, false);
+
+    // Test built-in 'c' slide key + Apex 0.25s peak window -> post-0.25s decay -> jump recovers peak speed
+    m.x = 4;
+    m.y = 12;
+    m.z = 0;
+    m.vz = 0;
+    m.vx = 0;
+    m.vy = 0;
+    m.sliding = false;
+    m.slideT = 0;
+    m.slidePeakSp = 0;
+    g.setKey(KB.right, true);
+    g.setKey('c', true);
+    // Run 0.20s inside the 0.25s Apex peak window
+    for (let i = 0; i < 4; i++) g.update(0.05);
+    const peakSp = Math.hypot(m.vx, m.vy);
+    const cSlideActive = m.sliding;
+    // Keep sliding past 0.25s (another 0.55s) -> speed should decay noticeably
+    for (let i = 0; i < 11; i++) g.update(0.05);
+    const decayedSp = Math.hypot(m.vx, m.vy);
+    // Now jump out of the decayed slide -> Apex jump-cancel should recover/retain peakSp!
+    m.jumpBufT = g.MOVE.jumpBuf;
+    g.update(0.025);
+    const jumpRecoveredSp = Math.hypot(m.vx, m.vy);
+    g.setKey(KB.right, false);
+    g.setKey('c', false);
+    return { prevented, baseSp, cSlideActive, peakSp, decayedSp, jumpRecoveredSp, maxAllowed: baseSp * 5 };
+  });
+  check(
+    Object.values(apexCtrlRes.prevented).every(Boolean) &&
+      apexCtrlRes.cSlideActive &&
+      apexCtrlRes.peakSp > apexCtrlRes.baseSp * 1.4 &&
+      apexCtrlRes.decayedSp < apexCtrlRes.peakSp * 0.85 &&
+      apexCtrlRes.jumpRecoveredSp >= apexCtrlRes.peakSp * 0.95 &&
+      apexCtrlRes.jumpRecoveredSp <= apexCtrlRes.maxAllowed + 1e-6,
+    'Firefox/Chrome Ctrl+S/D/F/R/W guard + C slide key + Apex 0.25s slide -> decay -> jump speed recovery ' +
+      JSON.stringify(apexCtrlRes)
+  );
+
+  // 10. Editor Prefabs tab + Ctrl+Z undo/redo check
+  const pfPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  pfPage.on('pageerror', e => failures.push('editor prefabs pageerror: ' + e.message));
+  await pfPage.goto(base + 'editor.html', { waitUntil: 'networkidle' });
+  await pfPage.click('nav button[data-tab="prefabs"]');
+  const pfRes = await pfPage.evaluate(() => {
+    const before = document.querySelectorAll('#pfBoxList button').length;
+    document.getElementById('pfAddBox').click();
+    const afterAdd = document.querySelectorAll('#pfBoxList button').length;
+    return { before, afterAdd };
+  });
+  await pfPage.waitForTimeout(450); // allow debounced history commit
+  await pfPage.keyboard.press('Control+z');
+  const afterUndo = await pfPage.evaluate(() => document.querySelectorAll('#pfBoxList button').length);
+  check(
+    pfRes.before >= 5 && pfRes.afterAdd === pfRes.before + 1 && afterUndo === pfRes.before,
+    'editor Prefabs tab loads voxel prefabs, adds box, and Ctrl+Z undoes cleanly ' +
+      JSON.stringify({ ...pfRes, afterUndo })
+  );
+  await pfPage.close();
+
+  await dtPage.close();
 
   await browser.close();
   server.close();
