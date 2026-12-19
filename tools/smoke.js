@@ -265,7 +265,7 @@ const sim = (page, n) =>
         for (let i = 0; i < 48; i++) update(1 / 60);
         return ents.map(e => e.maxhp - e.hp);
       });
-      check(result.join(',') === '50,50,50,50,50,0', 'musket damage through six targets: ' + result);
+      check(result.join(',') === '100,100,100,100,100,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
       for (const [key, hand] of [
         ['1', 'weapon'],
