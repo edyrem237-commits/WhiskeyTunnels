@@ -419,3 +419,139 @@ function stepFlow(o, next, sp) {
   moveBody(o, Math.cos(a) * sp, Math.sin(a) * sp);
   return n;
 }
+
+// ---------- unified 3D elevation-aware projectile aiming (spells, glyphs, bow arrows, musket balls, ballista bolts) ----------
+// Shots fly in true 3D from the shooter's launch height to a point PROJECTILE_TARGET_Z_OFFSET above the floor the
+// cursor (or target) is on, so a shot from downstairs climbs over the stairs to an upstairs cursor and vice versa.
+const PROJECTILE_TARGET_Z_OFFSET = 0.5; // tiles above the target floor (chest height of anyone standing there)
+const PROJECTILE_LAUNCH_Z = 0.55; // tiles above the shooter's feet
+const PROJECTILE_CLEAR_Z = 0.3; // minimum clearance kept over intermediate steps / ledges along the flight path
+const PROJECTILE_SUBSTEP = 0.2; // max tiles per collision sub-step (anti-tunnelling at 40 tiles/s)
+
+/** Height-aware cursor point: the world (x, y) and floor height z of the surface under screen point (sx, sy). */
+function cursorWorld(sx = mouse.sx, sy = mouse.sy) {
+  // The camera is centred on the controlled member; sync it so picking is correct even before this frame's render
+  // (update runs before render, and tests step update without rendering).
+  if (ctrl) {
+    camSX = (ctrl.x - ctrl.y) * HW;
+    camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX;
+  }
+  const w = pickWorld(sx, sy);
+  return { x: w.x, y: w.y, z: w.z || 0, onDeck: !!w.onDeck };
+}
+
+/** Floor height at world (x, y) for something flying at height refZ (bridge deck if above it, else terrain/stairs). */
+function flightFloorZ(x, y, refZ) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return 0;
+  return floorZAt(tx, ty, refZ);
+}
+
+/** Floor height under a targeted point: an entity's own z when given, otherwise the terrain/deck there. */
+function targetFloorZAt(x, y, hintZ) {
+  if (hintZ != null) return hintZ;
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  const dk = deckAt(tx, ty);
+  if (dk && ctrl && (ctrl.z || 0) >= dk.z - 0.5) return dk.z;
+  return elevAt(tx, ty);
+}
+
+/**
+ * Shared 3D aim solution from shooter to (tx, ty) on floor targetFloorZ.
+ * Returns launch point, target point (targetFloorZ + offset), horizontal unit direction, speeds and clearance arc.
+ */
+function aimProjectile3D(shooter, tx, ty, speed, opts = {}) {
+  const floorZ = opts.floorZ != null ? opts.floorZ : targetFloorZAt(tx, ty, opts.hintZ);
+  const targetZ = floorZ + (opts.offset != null ? opts.offset : PROJECTILE_TARGET_Z_OFFSET);
+  const z0 = (shooter.z || 0) + (opts.launch != null ? opts.launch : PROJECTILE_LAUNCH_Z);
+  let dx = tx - shooter.x,
+    dy = ty - shooter.y;
+  let dist = Math.hypot(dx, dy);
+  let angle = dist > 1e-4 ? Math.atan2(dy, dx) : shooter.face || 0;
+  if (opts.angle != null) angle = opts.angle; // spread / sway already applied by the caller
+  if (dist < 0.5) dist = 0.5;
+  const ux = Math.cos(angle),
+    uy = Math.sin(angle);
+  // Straight 3D line launch -> target; add a parabolic arc if any intermediate step/ledge would be hit.
+  let arc = 0;
+  const n = Math.max(2, Math.ceil(dist / 0.2));
+  for (let i = 1; i < n; i++) {
+    const f = i / n;
+    const px = shooter.x + ux * dist * f,
+      py = shooter.y + uy * dist * f;
+    const lineZ = z0 + (targetZ - z0) * f;
+    const terr = elevAt(Math.floor(px), Math.floor(py));
+    const need = terr + PROJECTILE_CLEAR_Z - lineZ;
+    if (need > 0) arc = Math.max(arc, need / (4 * f * (1 - f)));
+  }
+  arc = Math.min(arc, 1.5);
+  return { tx, ty, floorZ, targetZ, z0, dist, angle, ux, uy, arc, speed };
+}
+
+/** Attach a 3D aim solution to a projectile (sets z, vz-equivalent path parameters and trail start). */
+function applyAim3D(p, aim) {
+  p.z = aim.z0;
+  p.pz = aim.z0;
+  p.z0 = aim.z0;
+  p.tz = aim.targetZ;
+  p.floorZ = aim.floorZ;
+  p.aimDist = aim.dist;
+  p.arc = aim.arc;
+  p.traveled = 0;
+  p.aim3d = true;
+  p.tx = aim.tx;
+  p.ty = aim.ty;
+  return p;
+}
+
+/** Height of a 3D-aimed projectile after travelling `traveled` tiles horizontally. */
+function aim3DHeight(p, traveled) {
+  const f = Math.min(1, traveled / Math.max(0.01, p.aimDist));
+  let z = p.z0 + (p.tz - p.z0) * f + (p.arc || 0) * 4 * f * (1 - f);
+  if (traveled > p.aimDist) {
+    // Past the aim point: hold the target height, rising only to stay above higher ground ahead.
+    z = p.tz;
+    const terr = elevAt(Math.floor(p.x), Math.floor(p.y));
+    if (terr + PROJECTILE_CLEAR_Z > z && !solidT(tileAt(Math.floor(p.x), Math.floor(p.y))))
+      z = terr + PROJECTILE_CLEAR_Z;
+  }
+  return z;
+}
+
+/** Top height of a solid tile (walls, trees, props, keep walls, towers). */
+function solidTopZ(tx, ty) {
+  const t = tileAt(tx, ty),
+    ez = elevAt(tx, ty);
+  if (t === 2) return ez + 1.8;
+  if (t === 7 || t === 8) return ez + 2.2;
+  return ez + 1.0;
+}
+
+/**
+ * 3D terrain collision for projectiles: solid walls/trees block only below their top; walkable steps, stairs and
+ * ledges block only when their surface is above the projectile. Returns 'wall' | 'terrain' | null.
+ */
+function projectileTerrainHit(p) {
+  if (!p.aim3d) return solidAt(p.x, p.y) ? 'wall' : null;
+  const tx = Math.floor(p.x),
+    ty = Math.floor(p.y);
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return 'wall';
+  const z = p.z == null ? 0 : p.z;
+  if (solidT(tileAt(tx, ty))) return z < solidTopZ(tx, ty) ? 'wall' : null;
+  if (prefabBlocksAt(p.x, p.y, z - 0.1)) return 'wall';
+  const surf = floorZAt(tx, ty, z + 0.5);
+  if (surf > z + 0.02) return 'terrain';
+  const dk = deckAt(tx, ty);
+  if (dk && p.pz != null && ((p.pz >= dk.z && z < dk.z) || (p.pz < dk.z - 0.55 && z >= dk.z - 0.55 && z < dk.z)))
+    return 'terrain';
+  return null;
+}
+
+/** Vertical overlap between a projectile and a target body (feet .. feet + 1.15). */
+function projectileHitsHeight(p, t) {
+  if (!p.aim3d || p.z == null) return true;
+  const bz = t.z || 0;
+  return p.z >= bz - 0.15 && p.z <= bz + 1.2;
+}

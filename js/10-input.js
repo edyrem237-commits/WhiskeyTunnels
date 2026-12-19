@@ -303,8 +303,9 @@ addEventListener('keyup', e => {
     fireLay = null;
     const id = curSpell();
     if (!SP[id].manaPerTile) {
-      const f = front(ctrl, 10);
-      castSpell(ctrl, id, f.x, f.y);
+      // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
+      const c = cursorWorld();
+      castSpell(ctrl, id, c.x, c.y, c.z);
     }
   }
 });

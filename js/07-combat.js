@@ -15,6 +15,16 @@ function velocity(m) {
 
 // Aim in screen space: the projected barrel, cone and bullets share a shoulder-height origin.
 const MUSKET_Z = 18;
+/**
+ * World aim angle from member m to the height-aware cursor point (pickWorld), so aiming at an upstairs or
+ * downstairs floor points at the tile actually under the cursor instead of its flat z = 0 projection.
+ */
+function cursorAimAngle(m) {
+  const c = cursorWorld();
+  const dx = c.x - m.x,
+    dy = c.y - m.y;
+  return Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : m.face;
+}
 function screenBearing(face) {
   const x = Math.cos(face),
     y = Math.sin(face);
@@ -26,9 +36,7 @@ function worldBearing(angle) {
   return Math.atan2(y - x, y + x);
 }
 function musketFacing(m) {
-  const dx = mouse.sx - VW / 2,
-    dy = mouse.sy - VH / 2 + MUSKET_Z;
-  return dx || dy ? worldBearing(Math.atan2(dy, dx)) : m.face;
+  return cursorAimAngle(m);
 }
 
 // ---------- musket bayonet: fix / remove (1.0s each), bayonet thrust, reload pause ----------
@@ -139,6 +147,7 @@ const BOW_DRAW = {
   sweetSpreadDeg: 1.8,
   maxSpreadDeg: 18,
   maxSwayDeg: 8,
+  minSpeedFrac: 0.7, // partial draws launch slower; scales linearly with draw power up to full draw
 };
 function bowDrawMetrics(t) {
   const dt = Math.max(0, t || 0);
@@ -297,18 +306,25 @@ function startSwing(m, dir) {
       m.kx += rx * 5.2;
       m.ky += ry * 5.2;
     }
+    const tl = Math.min(w.range * 0.45, bow ? 3.2 : 4.5);
     fx.push({
       kind: 'tracer',
       x0: m.x,
       y0: m.y,
-      x1: m.x + Math.cos(angle) * Math.min(w.range * 0.45, bow ? 3.2 : 4.5),
-      y1: m.y + Math.sin(angle) * Math.min(w.range * 0.45, bow ? 3.2 : 4.5),
+      x1: m.x + Math.cos(angle) * tl,
+      y1: m.y + Math.sin(angle) * tl,
+      z0: (m.z || 0) + PROJECTILE_LAUNCH_Z,
+      z1: (m.z || 0) + PROJECTILE_LAUNCH_Z,
       c: bow ? '#e9e4d4' : '#fff0a8',
       t: bow ? 0.16 : 0.12,
       dur: bow ? 0.16 : 0.12,
       w: bow ? 2 : 3,
     });
-    projs.push({
+    const shotSpeed =
+      w.projectileSpeed * (bowMetrics ? BOW_DRAW.minSpeedFrac + (1 - BOW_DRAW.minSpeedFrac) * bowMetrics.power : 1);
+    const cw = cursorWorld();
+    const aim = aimProjectile3D(m, cw.x, cw.y, shotSpeed, { floorZ: cw.z, angle });
+    const shot = {
       team: 'party',
       src: m,
       x: m.x,
@@ -316,15 +332,24 @@ function startSwing(m, dir) {
       px: m.x,
       py: m.y,
       kind: bow ? 'arrow' : 'bullet',
-      vx: Math.cos(angle) * w.projectileSpeed * (bowMetrics ? 0.75 + 0.25 * bowMetrics.power : 1),
-      vy: Math.sin(angle) * w.projectileSpeed * (bowMetrics ? 0.75 + 0.25 * bowMetrics.power : 1),
+      vx: Math.cos(angle) * shotSpeed,
+      vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
-      life: w.range / w.projectileSpeed,
+      life: w.range / shotSpeed,
       dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
       // Projectile collision counts extra targets beyond the first hit.
       pierce: w.maxTargets - 1,
       hits: new Set(),
-    });
+    };
+    applyAim3D(shot, aim);
+    if (m.ai && m.team === 'party') {
+      // AI shooters aim along their own facing; use the floor along that line instead of the player's cursor.
+      applyAim3D(
+        shot,
+        aimProjectile3D(m, m.x + Math.cos(angle) * w.range, m.y + Math.sin(angle) * w.range, shotSpeed, { angle })
+      );
+    }
+    projs.push(shot);
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;

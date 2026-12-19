@@ -78,7 +78,7 @@ function updateMemberMove(m, dt) {
   let sp = m.c.speed * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
     const scoped = m.aimTime !== null;
-    if (weapon(m).shape === 'musket') m.face = musketFacing(m);
+    if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing)) m.face = musketFacing(m);
     else steerFacing(m, dt);
     if (scoped) sp *= 0.5;
     m.blockDir = mouse.dir;
@@ -299,7 +299,7 @@ function updateMemberMove(m, dt) {
       fireCast.length &&
       dist(foe, m) > 1.8 &&
       los(m.x, m.y, foe.x, foe.y) &&
-      castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y)
+      castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y, foe.z || 0)
     )
       m.castT = 1.6;
     else if (
@@ -560,7 +560,7 @@ function updateBallista(f, dt) {
   f.aim = a;
   f.cd = f.d.reload;
   sfx('ballista', f);
-  projs.push({
+  const bolt = {
     x: f.x + Math.cos(a) * 0.5,
     y: f.y + Math.sin(a) * 0.5,
     vx: Math.cos(a) * sp,
@@ -573,7 +573,9 @@ function updateBallista(f, dt) {
     pierce: f.d.pierce,
     hits: new Set(),
     src: f,
-  });
+  };
+  applyAim3D(bolt, aimProjectile3D(f, best.x, best.y, sp, { hintZ: best.z || 0 }));
+  projs.push(bolt);
 }
 // spawn somewhere inside tile (x, y) with the whole body inside it, so a spawn beside a tree or the
 // map edge never starts the body overlapping a solid tile
@@ -690,8 +692,8 @@ function updateEnemy(e, dt) {
   if (e.st === 'wind') {
     if (e.t <= 0) {
       if (b.ranged) sfx(b.bolt === 'arrow' || !b.bolt ? 'arrow_shot' : 'mage_bolt', e);
-      if (b.ranged)
-        projs.push({
+      if (b.ranged) {
+        const ebolt = {
           x: e.x,
           y: e.y,
           vx: Math.cos(e.face) * (b.boltSpeed || 9),
@@ -702,8 +704,10 @@ function updateEnemy(e, dt) {
           life: 1.4,
           r: 0.1,
           src: e,
-        });
-      else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
+        };
+        applyAim3D(ebolt, aimProjectile3D(e, tgt.x, tgt.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
+        projs.push(ebolt);
+      } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       e.st = 'rec';
       e.t = b.recover;
     }
@@ -801,6 +805,10 @@ function update(dt) {
   const w = screenToWorld(mouse.sx, mouse.sy);
   mouse.x = w.x;
   mouse.y = w.y;
+  const cw = cursorWorld(mouse.sx, mouse.sy);
+  mouse.wx = cw.x;
+  mouse.wy = cw.y;
+  mouse.wz = cw.z;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   updateWeatherAndTime(dt);
   updateBook(dt);
@@ -870,85 +878,104 @@ function update(dt) {
       }
   }
   keepIf(ents, e => e.hp > 0);
-  for (const p of projs) {
+  projLoop: for (const p of projs) {
+    // Frame-start position (3D) for tracers, kept across all sub-steps of this frame.
     p.px = p.x;
     p.py = p.y;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.life -= dt;
-    if (p.kind === 'water' && rnd() < dt * 10) addPuddle(p.x, p.y, 0.45, 10);
-    if (p.kind === 'fire' && rnd() < dt * 18) emitFireFx(p.x, p.y, 1);
-    if (forts.length && p.kind !== 'ballista') {
-      const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots);
-      if (f) {
-        p.life = 0;
-        if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
-        continue;
+    p.pz = p.z;
+    const speed2d = Math.hypot(p.vx, p.vy);
+    const nSub = Math.max(1, Math.ceil((speed2d * dt) / PROJECTILE_SUBSTEP));
+    const sdt = dt / nSub;
+    for (let sub = 0; sub < nSub && p.life > 0; sub++) {
+      p.x += p.vx * sdt;
+      p.y += p.vy * sdt;
+      if (p.aim3d) {
+        p.traveled = (p.traveled || 0) + Math.hypot(p.vx, p.vy) * sdt;
+        p.z = aim3DHeight(p, p.traveled);
       }
-    }
-    if (p.kind === 'water' && fireTiles.has(Math.floor(p.y) * MW + Math.floor(p.x))) {
-      p.life = 0;
-      explode(p);
-      continue;
-    }
-    if (solidAt(p.x, p.y)) {
-      const hitTx = Math.floor(p.x),
-        hitTy = Math.floor(p.y);
-      p.life = 0;
-      if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy);
-      if (p.aoe) {
-        p.x -= p.vx * dt;
-        p.y -= p.vy * dt;
-        explode(p);
-        continue;
-      }
-      if (p.kind === 'earth') fx.push({ kind: 'puff', x: p.x - p.vx * dt, y: p.y - p.vy * dt, t: 0.3, c: ELCOL.earth });
-      continue;
-    }
-    const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
-    for (const t of foes) {
-      if (t.hp <= 0 || Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r || (p.hits && p.hits.has(t))) continue;
-      if (p.team === 'enemy' && t.blocking && t.sta > 0) {
-        t.sta -= p.dmg * SW.blockCostPerDamage;
-        t.staT = 0.7;
-        say(t, 'Block', '#9fb0c8', 0.5);
-        p.life = 0;
-        break;
-      }
-      if (p.aoe) {
-        explode(p);
-        p.life = 0;
-        break;
-      }
-      damage(
-        t,
-        p.dmg,
-        { x: p.x - p.vx, y: p.y - p.vy },
-        { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
-      );
-      if (p.kind === 'fire') {
-        t.burn = p.burn ?? 3;
-        igniteTile(Math.floor(t.x), Math.floor(t.y));
-      }
-      if (p.kind === 'water') t.slowT = SP.water.slowTime;
-      if (p.kind === 'earth') {
-        t.stunT = SP.earth.stun;
-        if (t.team === 'enemy') {
-          t.st = 'stun';
-          t.t = SP.earth.stun;
+      p.life -= sdt;
+      if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
+      if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
+      if (forts.length && p.kind !== 'ballista') {
+        const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots);
+        if (f) {
+          p.life = 0;
+          if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
+          continue projLoop;
         }
       }
-      if (p.kind === 'dark' && p.src && p.src.hp > 0) {
-        const h = Math.round(p.dmg * GL.dark.drain);
-        p.src.hp = Math.min(p.src.maxhp, p.src.hp + h);
+      if (p.kind === 'water' && fireTiles.has(Math.floor(p.y) * MW + Math.floor(p.x))) {
+        p.life = 0;
+        explode(p);
+        continue projLoop;
       }
-      if (p.pierce > 0) {
-        p.pierce--;
-        p.hits.add(t);
-        continue;
+      const terrainHit = projectileTerrainHit(p);
+      if (terrainHit) {
+        const hitTx = Math.floor(p.x),
+          hitTy = Math.floor(p.y);
+        p.life = 0;
+        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy);
+        if (p.aoe) {
+          p.x -= p.vx * sdt;
+          p.y -= p.vy * sdt;
+          explode(p);
+          continue projLoop;
+        }
+        if (p.kind === 'earth')
+          fx.push({ kind: 'puff', x: p.x - p.vx * sdt, y: p.y - p.vy * sdt, t: 0.3, c: ELCOL.earth });
+        continue projLoop;
       }
-      p.life = 0;
-      break;
+      const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
+      for (const t of foes) {
+        if (
+          t.hp <= 0 ||
+          Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r ||
+          (p.hits && p.hits.has(t)) ||
+          !projectileHitsHeight(p, t)
+        )
+          continue;
+        if (p.team === 'enemy' && t.blocking && t.sta > 0) {
+          t.sta -= p.dmg * SW.blockCostPerDamage;
+          t.staT = 0.7;
+          say(t, 'Block', '#9fb0c8', 0.5);
+          p.life = 0;
+          break;
+        }
+        if (p.aoe) {
+          explode(p);
+          p.life = 0;
+          break;
+        }
+        damage(
+          t,
+          p.dmg,
+          { x: p.x - p.vx, y: p.y - p.vy },
+          { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
+        );
+        if (p.kind === 'fire') {
+          t.burn = p.burn ?? 3;
+          igniteTile(Math.floor(t.x), Math.floor(t.y));
+        }
+        if (p.kind === 'water') t.slowT = SP.water.slowTime;
+        if (p.kind === 'earth') {
+          t.stunT = SP.earth.stun;
+          if (t.team === 'enemy') {
+            t.st = 'stun';
+            t.t = SP.earth.stun;
+          }
+        }
+        if (p.kind === 'dark' && p.src && p.src.hp > 0) {
+          const h = Math.round(p.dmg * GL.dark.drain);
+          p.src.hp = Math.min(p.src.maxhp, p.src.hp + h);
+        }
+        if (p.pierce > 0) {
+          p.pierce--;
+          p.hits.add(t);
+          continue;
+        }
+        p.life = 0;
+        break;
+      }
     }
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);

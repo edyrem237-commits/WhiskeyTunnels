@@ -1223,7 +1223,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 10,
-      "projectileSpeed": 10,
+      "projectileSpeed": 40,
       "reload": 1,
       "maxTargets": 1
     },
@@ -1245,7 +1245,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 11,
-      "projectileSpeed": 11,
+      "projectileSpeed": 40,
       "reload": 0.95,
       "maxTargets": 1
     },
@@ -1267,7 +1267,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 12,
-      "projectileSpeed": 12,
+      "projectileSpeed": 40,
       "reload": 0.92,
       "maxTargets": 1
     },
@@ -1289,7 +1289,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 13,
-      "projectileSpeed": 13,
+      "projectileSpeed": 40,
       "reload": 0.88,
       "maxTargets": 1
     },
@@ -1311,7 +1311,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 14,
-      "projectileSpeed": 14,
+      "projectileSpeed": 40,
       "reload": 0.82,
       "maxTargets": 1
     },
@@ -1333,7 +1333,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 16,
-      "projectileSpeed": 14,
+      "projectileSpeed": 40,
       "reload": 7,
       "maxTargets": 5
     },
@@ -1355,7 +1355,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 17,
-      "projectileSpeed": 15,
+      "projectileSpeed": 40,
       "reload": 6.4,
       "maxTargets": 5
     },
@@ -1377,7 +1377,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 18,
-      "projectileSpeed": 16,
+      "projectileSpeed": 40,
       "reload": 5.8,
       "maxTargets": 6
     },
@@ -1399,7 +1399,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 19,
-      "projectileSpeed": 17,
+      "projectileSpeed": 40,
       "reload": 5.4,
       "maxTargets": 6
     },
@@ -1421,7 +1421,7 @@
       "chopOneHitChance": 0,
       "chopRadius": 0,
       "range": 20,
-      "projectileSpeed": 18,
+      "projectileSpeed": 40,
       "reload": 4.8,
       "maxTargets": 7
     },
