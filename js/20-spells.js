@@ -92,7 +92,10 @@ function spellArea(x, y, r, s, el, src, o = {}) {
   const from = o.from || { x, y };
   let n = 0;
   if (s.damage || s.undeadDamage || s.stun || s.slowTime || s.knockback || s.burnTime)
-    for (const e of enemiesNear(x, y, r)) if (spellHit(e, s, el, from, o.base, o.scale)) n++;
+    for (const e of enemiesNear(x, y, r)) {
+      if (src && src.team === 'party') e.lastBy = src; // kill credit (mana per kill)
+      if (spellHit(e, s, el, from, o.base, o.scale)) n++;
+    }
   if (s.pull)
     for (const e of enemiesNear(x, y, r)) {
       const d = Math.hypot(x - e.x, y - e.y) || 1;
@@ -129,6 +132,7 @@ function supportAllies(list, s, src, scale = 1) {
     }
     if (s.stamina) p.sta = Math.min(maxSta(p), p.sta + s.stamina * scale);
     if (s.manaRestore) p.mana = Math.min(p.c.mana, p.mana + s.manaRestore * scale);
+    if (s.heal) spikeCleanse(src, p);
     if (s.cleanse) {
       p.burn = 0;
       p.slowT = 0;
@@ -158,14 +162,13 @@ function castFormSpell(m, id, tx, ty, floorZ) {
     if (m === ctrl) say(m, s.name + ' ' + Math.ceil(cd) + 's', '#8c8578', 0.6);
     return false;
   }
-  if (m.mana < (s.mana || 0)) {
+  if (!payMana(m, s.mana || 0)) {
     if (m === ctrl) {
       say(m, 'Not enough mana', '#8c8578');
       sfx('no_mana');
     }
     return false;
   }
-  m.mana -= s.mana || 0;
   if (s.cooldown) (m.spellCd = m.spellCd || {})[id] = s.cooldown;
   sfx(el === 'clerical' ? 'clerical' : 'cast_' + el, m);
   const a = Math.atan2(ty - m.y, tx - m.x);

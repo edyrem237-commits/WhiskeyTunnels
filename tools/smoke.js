@@ -666,14 +666,17 @@ const sim = (page, n) =>
   await ed.click('nav button[data-tab="skills"]');
   await ed.selectOption('#draftClass', 'knight');
   await ed.selectOption('#draftBoard', 'tree');
-  check((await board.locator('button').count()) === 7, 'Galvanian Knight tree loads 7 nodes from data/skills.json');
-  check((await ed.locator('#draftLines line').count()) === 6, 'Galvanian Knight tree loads 6 unlock links');
+  check((await board.locator('button').count()) === 25, 'Galvanian Knight tree loads 25 nodes from data/skills.json');
+  check((await ed.locator('#draftLines line').count()) === 24, 'Galvanian Knight tree loads 24 unlock links');
   await board.click({ position: { x: 180, y: 120 } });
-  check((await board.locator('button').count()) === 8, 'placing a skill dot adds a node');
+  check((await board.locator('button').count()) === 26, 'placing a skill dot adds a node');
   await ed.keyboard.press('Control+z');
-  check((await board.locator('button').count()) === 7, 'Ctrl+Z undoes placing a skill dot even when Name auto-focused');
+  check(
+    (await board.locator('button').count()) === 25,
+    'Ctrl+Z undoes placing a skill dot even when Name auto-focused'
+  );
   await ed.keyboard.press('Control+y');
-  check((await board.locator('button').count()) === 8, 'Ctrl+Y redoes placing the skill dot');
+  check((await board.locator('button').count()) === 26, 'Ctrl+Y redoes placing the skill dot');
   await ed.keyboard.press('Control+z');
 
   // Stats tab Ctrl+Z / Ctrl+Y
@@ -728,20 +731,21 @@ const sim = (page, n) =>
   await godKnight.keyboard.press('Control+y');
   check((await godKnight.inputValue('#levelNote')) === 'Knight note undo test', 'Ctrl+Y redoes a Godmode note edit');
 
-  // Polished data/skills.json: 7 nodes incl. Node 20, link 11 -> 20, no raw dev-note parentheticals
+  // Polished data/skills.json: the 25-node Knight tree to level 20, keeps the designer's nodes, no dev-note parentheticals
   const skillsFile = JSON.parse(fs.readFileSync(path.join(root, 'data/skills.json'), 'utf8')).classes.knight.tree;
   check(
-    skillsFile.nodes.length === 7 &&
+    skillsFile.nodes.length === 25 &&
       skillsFile.nodes.some(n => n.id === 20) &&
       skillsFile.links.some(e => e.from === 11 && e.to === 20) &&
-      skillsFile.nextId === 22 &&
-      skillsFile.nodes.every(n => !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
+      skillsFile.nextId === 41 &&
+      skillsFile.nodes.every(n => n.entry && !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
+      skillsFile.nodes.every(n => n.level >= 1 && n.level <= 20) &&
+      skillsFile.nodes.some(n => n.level === 20) &&
+      skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Training' &&
       skillsFile.nodes.find(n => n.id === 2).level === 2 &&
       skillsFile.nodes.find(n => n.id === 14).level === 3 &&
-      skillsFile.nodes.find(n => n.id === 12).entry === '' &&
-      skillsFile.nodes.find(n => n.id === 13).entry === '' &&
       skillsFile.nodes.find(n => n.id === 11).entry === '+5% Damage',
-    'data/skills.json has 7 polished Knight nodes incl. Node 20 and link 11 -> 20, with no dev-note parentheticals'
+    'data/skills.json has the 25-node Knight tree to level 20 incl. Node 20 and link 11 -> 20, with no dev-note parentheticals'
   );
 
   // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
@@ -770,7 +774,9 @@ const sim = (page, n) =>
     const earlyBuy14 = buyTreeNode(ctrl, tree, n14);
     const buy2 = buyTreeNode(ctrl, tree, n2);
     const early20 = buyTreeNode(ctrl, tree, n20); // needs Node 11
-    const buyPlaceholder = buyTreeNode(ctrl, tree, n12);
+    const parryBefore = ctrl.add.parryWindow;
+    const buyGuard = buyTreeNode(ctrl, tree, n12);
+    const parryGain = ctrl.add.parryWindow - parryBefore;
     const dmgBefore = ctrl.mul.damage;
     const buy11 = buyTreeNode(ctrl, tree, n11);
     const dmgGain = ctrl.mul.damage - dmgBefore;
@@ -785,7 +791,8 @@ const sim = (page, n) =>
       earlyBuy14,
       buy2,
       early20,
-      buyPlaceholder,
+      buyGuard,
+      parryGain,
       buy11,
       dmgGain,
       lowLevel14,
@@ -811,7 +818,8 @@ const sim = (page, n) =>
     !knightTreeResult.earlyBuy14 &&
       knightTreeResult.buy2 &&
       !knightTreeResult.early20 &&
-      !knightTreeResult.buyPlaceholder &&
+      knightTreeResult.buyGuard &&
+      Math.abs(knightTreeResult.parryGain - 0.05) < 1e-6 &&
       knightTreeResult.buy11 &&
       Math.abs(knightTreeResult.dmgGain - 0.05) < 1e-6 &&
       !knightTreeResult.lowLevel14 &&
@@ -826,7 +834,7 @@ const sim = (page, n) =>
       knightTreeResult.unlockedDual &&
       knightTreeResult.activeAfter14 === 'swordFlurry' &&
       knightTreeResult.activeBoth === 'swordFlurry',
-    'Galvanian Knight skill tree enforces unlock order and level gates, blocks placeholders, applies stats, Node 11 +5% damage, and unlocks Sword Flurry + Dual Wield ' +
+    'Galvanian Knight skill tree enforces unlock order and level gates, applies stats (Guard +0.05s parry window, Node 11 +5% damage), and unlocks Sword Flurry + Dual Wield ' +
       JSON.stringify(knightTreeResult)
   );
   await godKnight.keyboard.press('l');
@@ -1404,6 +1412,7 @@ const sim = (page, n) =>
 
     // Test Healing Prayer: hold E -> release early resets progress to 0 -> hold full 3.5s heals within 2.5 tiles for +50 HP, costs 55 mana, 45s cd
     cleric.spell = 'healing_prayer';
+    cleric.known.healing_prayer = true; // tier 3: learned at level 5, granted here for the prayer check
     cleric.mana = 100;
     cleric.prayerCd = 0;
     ally.hp = 65; // above 40% AI self-bandage threshold
@@ -2528,6 +2537,7 @@ const sim = (page, n) =>
     const dagger = window.WT_DEFAULTS.items.dagger;
     const sword = window.WT_DEFAULTS.items.iron_sword;
     mage.mana = 200;
+    mage.known.fireball = true; // tier 3: learned at level 5, granted here for the FX check
     g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
     g.castSpell(mage, 'water', mage.x, mage.y + 4);
     g.castSpell(mage, 'air', mage.x + 3, mage.y + 3);
@@ -2740,6 +2750,112 @@ const sim = (page, n) =>
       buildRes.ironStronger,
     'building overhaul: 1x1 plank (1 wood), 5s retained effort, 1x2 palisades/gate/door auto-connect within 1.1 tiles & iron variants ' +
       JSON.stringify(buildRes)
+  );
+
+  // Progression: cap 20, per-enemy XP, spell tiers + learning, level 5 power spikes, mana skills
+  const progRes = await zPage.evaluate(() => {
+    const mk = cid =>
+      makeMember({ cid, subclass: cid, school: CL[cid].form || 'attack', gender: 'Unspecified' }, false);
+    const lvUp = (m, to) => {
+      const from = m.level;
+      m.level = to;
+      m.points += (to - from) * LV.pointsPerLevel;
+      applyLevelGrowth(m, to - from);
+      gainLevelPerks(m, from, to);
+    };
+    const mage = mk('mage');
+    const startKnown = Object.keys(mage.known).sort().join();
+    const fireballAt1 = canLearnSpell(mage, 'fireball');
+    const manaAt1 = mage.c.mana;
+    const hpAt1 = mage.c.hp;
+    lvUp(mage, 5);
+    const picks5 = mage.spellPicks;
+    const tier5 = maxSpellTier(mage);
+    const mana5 = mage.c.mana;
+    const learned = learnSpell(mage, 'fireball');
+    const meteorLearnable = canLearnSpell(mage, 'meteor');
+    // mana skills: cost reduction and Overchannel
+    mage.mul.manaCost = 0.15;
+    mage.mana = 100;
+    payMana(mage, 20);
+    const paid = 100 - mage.mana;
+    mage.mana = 0;
+    const noOver = payMana(mage, 10);
+    mage.add.overchannel = 1;
+    mage.hp = 100;
+    const over = payMana(mage, 10);
+    const overHp = 100 - mage.hp;
+    // knight follow-through
+    const knight = mk('knight');
+    knight.sta = maxSta(knight);
+    startSwing(knight, 'right');
+    const normalWind = knight.atk.wind;
+    knight.atk = null;
+    lvUp(knight, 5);
+    knight.sta = maxSta(knight);
+    noteSwingEnd(knight, { hit: new Set([1]) });
+    const followT = knight.followT;
+    startSwing(knight, 'right');
+    const followWind = knight.atk.wind;
+    // cleric Turn Undead on V, ranger musket reload, per-enemy XP
+    const cleric = mk('cleric');
+    lvUp(cleric, 5);
+    const ranger = mk('ranger');
+    ranger.eq.weapon = 'musket';
+    ranger.hand = 'weapon';
+    ranger.sta = maxSta(ranger);
+    startSwing(ranger, 'thrust');
+    const reload1 = ranger.reloads.musket;
+    delete ranger.reloads.musket;
+    lvUp(ranger, 5);
+    ranger.sta = maxSta(ranger);
+    startSwing(ranger, 'thrust');
+    const reload5 = ranger.reloads.musket;
+    const goblinXp = enemyXp({ b: EN.goblin, maxhp: EN.goblin.hp });
+    return {
+      cap: LV.maxLevel,
+      startKnown,
+      fireballAt1,
+      hpGain: mage.c.hp - hpAt1,
+      picks5,
+      tier5,
+      manaSpike: mana5 > (manaAt1 + 4 * CL.mage.manaPerLevel) * 1.3,
+      learned,
+      meteorLearnable,
+      paid,
+      noOver,
+      over,
+      overHp,
+      normalWind,
+      followT,
+      followWind,
+      turnUndead: activeAbility(cleric),
+      reload1,
+      reload5,
+      goblinXp,
+    };
+  });
+  check(
+    progRes.cap === 20 &&
+      progRes.startKnown === 'air,earth,firebolt,water' &&
+      !progRes.fireballAt1 &&
+      progRes.hpGain === 4 * 5 &&
+      progRes.picks5 === 8 &&
+      progRes.tier5 === 3 &&
+      progRes.manaSpike &&
+      progRes.learned &&
+      !progRes.meteorLearnable &&
+      Math.abs(progRes.paid - 17) < 1e-6 &&
+      !progRes.noOver &&
+      progRes.over &&
+      progRes.overHp === 17 &&
+      progRes.followT > 0.3 &&
+      progRes.followWind < progRes.normalWind * 0.2 &&
+      progRes.turnUndead === 'turnUndead' &&
+      Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
+      progRes.goblinXp === 15,
+    'progression: cap 20, starter spells, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+      JSON.stringify(progRes)
   );
   await zPage.close();
 

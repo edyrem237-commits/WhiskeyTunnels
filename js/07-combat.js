@@ -261,12 +261,22 @@ function startSwing(m, dir) {
     return;
   }
   if (w.range) {
-    m.reloads[wid] = w.reload / attackSpeedOf(m);
+    const musketSpike = w.shape === 'musket' && spikeIs(m, 'ranger');
+    // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at full draw with no draw or reload.
+    const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
+    m.quickNockT = 0;
+    m.reloads[wid] = quickNock ? 0 : (w.reload / attackSpeedOf(m)) * (musketSpike ? SPK().musketReload || 0.6 : 1);
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
     const bow = w.shape === 'bow';
     const musket = w.shape === 'musket';
-    const bowMetrics = bow && !m.ai && m.bowDraw !== null ? bowDrawMetrics(m.bowDraw) : null;
+    const bowMetrics =
+      bow && quickNock
+        ? bowDrawMetrics(BOW_DRAW.fullDraw)
+        : bow && !m.ai && m.bowDraw !== null
+          ? bowDrawMetrics(m.bowDraw)
+          : null;
+    if (quickNock && m === ctrl) say(m, 'Quick Nock', '#f3c76a', 0.45);
     let angle = m.face;
     if (musket && !m.ai) {
       angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m));
@@ -338,7 +348,7 @@ function startSwing(m, dir) {
       life: w.range / shotSpeed,
       dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
       // Projectile collision counts extra targets beyond the first hit.
-      pierce: w.maxTargets - 1,
+      pierce: w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0),
       hits: new Set(),
     };
     applyAim3D(shot, aim);
@@ -357,14 +367,23 @@ function startSwing(m, dir) {
   const sp = f.speed * w.speed * atkSpeed * (0.6 + 0.4 * v);
   if (m.team === 'party' && dualWielding(m) && dualOffId(m))
     m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
+  // Level 5 Follow-through: right after a strike lands, the next swing skips most of its wind-up.
+  const follow = m.followT > 0 && hasFollowThrough(m);
+  m.followT = 0;
+  if (follow && m === ctrl) say(m, 'Follow-through', '#f3c76a', 0.45);
+  const windMul = (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) * (follow ? SPK().followWindup || 0.1 : 1);
+  // Level 5 Cleave (Barbarian): two-handed swings cover a wider arc with more reach.
+  const cleave = spikeIs(m, 'barbarian') && w.twoHanded;
   m.atk = {
     dir,
     t: 0,
-    wind: SW.windup / sp,
+    follow,
+    cleave,
+    wind: (SW.windup / sp) * windMul,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
     dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * dualDamageOf(m),
-    reach: w.reach,
+    reach: w.reach * (cleave ? SPK().cleaveReach || 1.2 : 1),
     face: m.face,
     hit: new Set(),
     hold: m === ctrl && !m.ai,
@@ -401,7 +420,7 @@ function updateSwing(m, dt, foes) {
     });
   }
   if (a.t > a.wind && a.t < a.wind + a.strike) {
-    const arc = a.dir === 'thrust' ? 0.45 : 1.15,
+    const arc = (a.dir === 'thrust' ? 0.45 : 1.15) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
       reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
     for (const e of foes) {
       if (e.hp <= 0 || a.hit.has(e)) continue;
@@ -426,21 +445,28 @@ function updateSwing(m, dt, foes) {
       }
     }
   }
-  if (a.t > a.wind + a.strike + a.rec) m.atk = null;
+  if (a.t > a.wind + a.strike + a.rec) {
+    if (!a.flurry) noteSwingEnd(m, a);
+    m.atk = null;
+  }
 }
 // resolve a melee hit, including directional block and parry
 function meleeHit(att, def, dmg, dir) {
   if (def.blocking && def.stunT <= 0) {
     const right = def.blockDir === dir;
-    const bc = def.team === 'party' ? FM[memberForm(def)].blockCost : 1;
+    const bc =
+      def.team === 'party'
+        ? FM[memberForm(def)].blockCost * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0))
+        : 1;
     def.sta = Math.max(0, (def.sta ?? 0) - dmg * SW.blockCostPerDamage * bc);
     def.staT = 0.7;
     if (right && def.parryT > 0) {
-      att.stunT = SW.parryStun;
+      const stun = SW.parryStun + ((def.add && def.add.parryStun) || 0);
+      att.stunT = stun;
       if (att.atk) att.atk = null;
       if (att.st) {
         att.st = 'stun';
-        att.t = SW.parryStun;
+        att.t = stun;
       }
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
@@ -453,7 +479,7 @@ function meleeHit(att, def, dmg, dir) {
       fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.2 });
       return;
     }
-    dmg *= SW.wrongGuardDamage;
+    dmg *= Math.max(0.1, SW.wrongGuardDamage - ((def.add && def.add.wrongGuard) || 0));
     say(def, 'Wrong guard', '#ff6b6b', 0.6);
   }
   damage(def, dmg, att, { kb: 3 });
@@ -485,16 +511,34 @@ function damage(t, dmg, src, o = {}) {
     fx.push({ kind: 'puff', x: t.x, y: t.y, t: 0.4, c: t.team === 'party' ? t.c.color : t.b.color });
     sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
     if (t.team === 'party') memberDied(t);
-    else gainXp(t.maxhp * LV.xpPerEnemyHp * (t.zombie ? LV.zombieXp : 1));
+    else {
+      onPartyKill(src && src.team === 'party' ? src : o.by || t.lastBy);
+      gainXp(enemyXp(t));
+    }
   }
 }
 // ---------- levels and skills ----------
 const xpNeed = lv => Math.round(LV.xpFirst * Math.pow(LV.xpGrowth, lv - 1));
+/** XP for a kill: the enemy type's `xp` (scaled with its floor HP scaling), else the old HP-based fallback. */
+function enemyXp(t) {
+  const b = t.b || {};
+  if (typeof b.xp === 'number') return b.xp * (b.hp > 0 ? t.maxhp / b.hp : 1);
+  return t.maxhp * LV.xpPerEnemyHp * (t.zombie ? LV.zombieXp : 1);
+}
+// "stat +N[%] [xMax] [at-sign Level]" entries, e.g. "manaCost +5% x3" or "overchannel +1 x1 @5".
 function parseSkills(str) {
   const out = [];
   for (const part of String(str || '').split(',')) {
-    const mm = part.trim().match(/^([a-zA-Z]+)\s*\+?\s*([\d.]+)\s*(%?)\s*(?:x\s*(\d+))?$/);
-    if (mm) out.push({ id: mm[1] + (mm[3] ? '%' : ''), stat: mm[1], amt: +mm[2], pct: !!mm[3], max: +mm[4] || 1 });
+    const mm = part.trim().match(/^([a-zA-Z]+)\s*\+?\s*([\d.]+)\s*(%?)\s*(?:x\s*(\d+))?\s*(?:@\s*(\d+))?$/);
+    if (mm)
+      out.push({
+        id: mm[1] + (mm[3] ? '%' : ''),
+        stat: mm[1],
+        amt: +mm[2],
+        pct: !!mm[3],
+        max: +mm[4] || 1,
+        level: +mm[5] || 1,
+      });
   }
   return out;
 }
@@ -508,7 +552,16 @@ const SKILL_NAME = {
   armor: 'Armour',
   manaRegen: 'Mana regen',
   staminaRegen: 'Stamina regen',
+  manaCost: 'Spell cost reduction',
+  manaIdle: 'Focused regen (3s idle)',
+  manaOnKill: 'Mana per kill',
+  overchannel: 'Overchannel',
 };
+/** Player-facing line for a stat board skill. */
+function skillLabel(sk) {
+  if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
+  return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
+}
 function gainXp(n) {
   if (godmode) return; // Manual level selection stays fixed while testing.
   for (const m of party) {
@@ -519,6 +572,7 @@ function gainXp(n) {
       m.level++;
       m.points += LV.pointsPerLevel;
       applyLevelGrowth(m, 1);
+      gainLevelPerks(m, m.level - 1, m.level);
       if (m === ctrl)
         banner(
           'LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')',
@@ -533,12 +587,15 @@ function gainXp(n) {
 /** Stat growth for `levels` level-ups (levels.hpPerLevel / staminaPerLevel / manaPerLevel), then refill if healOnLevelUp. */
 function applyLevelGrowth(m, levels) {
   if (!(levels > 0)) return;
-  const hp = (LV.hpPerLevel || 0) * levels;
+  // Per-class growth (classes.<id>.hpPerLevel ...) falls back to the shared levels numbers.
+  const cl = CL[m.cid] || {};
+  const per = k => (typeof cl[k] === 'number' ? cl[k] : LV[k] || 0);
+  const hp = per('hpPerLevel') * levels;
   m.c.hp += hp;
   m.maxhp += hp;
   m.hp += hp;
-  m.c.stamina += (LV.staminaPerLevel || 0) * levels;
-  if (m.c.mana > 0) m.c.mana += (LV.manaPerLevel || 0) * levels;
+  m.c.stamina += per('staminaPerLevel') * levels;
+  if (m.c.mana > 0) m.c.mana += per('manaPerLevel') * levels;
   if (LV.healOnLevelUp) {
     m.hp = m.maxhp;
     m.sta = maxSta(m);
@@ -547,7 +604,7 @@ function applyLevelGrowth(m, levels) {
 }
 function buySkill(m, sk) {
   const r = m.ranks[sk.id] || 0;
-  if (m.points <= 0 || r >= sk.max) return false;
+  if (m.points <= 0 || r >= sk.max || m.level < (sk.level || 1)) return false;
   m.points--;
   m.ranks[sk.id] = r + 1;
   if (sk.pct) {
@@ -557,6 +614,7 @@ function buySkill(m, sk) {
     m.maxhp += sk.amt;
     m.hp += sk.amt;
   } else if (sk.stat in m.c) m.c[sk.stat] += sk.amt;
+  else if (sk.stat in m.add) m.add[sk.stat] += sk.amt;
   return true;
 }
 // ---------- class abilities (Sword Flurry) ----------
@@ -586,8 +644,8 @@ function startFlurryThrust(m) {
   };
 }
 // Which V abilities the member has unlocked, in tree order.
-const ABILITY_IDS = ['swordFlurry', 'dualWield'];
-const ABILITY_NAME = { swordFlurry: 'Sword Flurry', dualWield: 'Dual Wield' };
+const ABILITY_IDS = ['swordFlurry', 'dualWield', 'turnUndead'];
+const ABILITY_NAME = { swordFlurry: 'Sword Flurry', dualWield: 'Dual Wield', turnUndead: 'Turn Undead' };
 const unlockedAbilities = m => (m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
 // The V ability in use: the equipped one if still unlocked, else the only unlocked one.
 function activeAbility(m) {
@@ -630,6 +688,7 @@ function triggerAbility(m) {
     return false;
   }
   if (ability === 'dualWield') return toggleDualWield(m);
+  if (ability === 'turnUndead') return castTurnUndeadAbility(m);
   if (m.flurry) return false;
   const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
   if (cd > 0) {
@@ -649,14 +708,18 @@ function triggerAbility(m) {
   m.blocking = false;
   m.parryT = 0;
   m.aimTime = null;
-  m.abilityCd.swordFlurry = SWORD_FLURRY_COOLDOWN;
-  m.flurry = { left: SWORD_FLURRY_HITS - 1, timer: SWORD_FLURRY_INTERVAL, interval: SWORD_FLURRY_INTERVAL };
+  const hits = SWORD_FLURRY_HITS + ((m.add && m.add.flurryHits) || 0);
+  m.abilityCd.swordFlurry = Math.max(3, SWORD_FLURRY_COOLDOWN - ((m.add && m.add.flurryCd) || 0));
+  m.flurry = { left: hits - 1, timer: 1 / hits, interval: 1 / hits };
   startFlurryThrust(m);
   if (m === ctrl) say(m, 'Sword Flurry!', '#f3c76a', 0.9);
   return true;
 }
 function updateFlurry(m, dt) {
   if (m.abilityCd && m.abilityCd.swordFlurry > 0) m.abilityCd.swordFlurry = Math.max(0, m.abilityCd.swordFlurry - dt);
+  if (m.abilityCd && m.abilityCd.turnUndead > 0) m.abilityCd.turnUndead = Math.max(0, m.abilityCd.turnUndead - dt);
+  if (m.followT > 0) m.followT = Math.max(0, m.followT - dt);
+  if (m.quickNockT > 0) m.quickNockT = Math.max(0, m.quickNockT - dt);
   if (!m.flurry) return;
   if (m.stunT > 0 || weapon(m).shape !== 'sword') {
     m.flurry = null;
@@ -711,6 +774,31 @@ function applyTreeNodeEffect(m, n) {
   // "+5% Damage" is all damage; the Sword Damage and Dual Wield lines are matched above or excluded.
   const allDmg = text.match(/\+([\d.]+)%\s*(?:all\s+)?damage\b/i);
   if (allDmg) m.mul.damage += +allDmg[1] / 100;
+  const maxHp = text.match(/\+([\d.]+)\s*max\s*hp\b/i);
+  if (maxHp) {
+    m.c.hp += +maxHp[1];
+    m.maxhp += +maxHp[1];
+    m.hp += +maxHp[1];
+  }
+  const armour = text.match(/\+([\d.]+)%\s*armou?r\b/i);
+  if (armour) m.mul.armor += +armour[1] / 100;
+  const parryWin = text.match(/parry\s+window\s*\+([\d.]+)\s*s/i);
+  if (parryWin) m.add.parryWindow += +parryWin[1];
+  const parryStun = text.match(/parry\s+stun\s*\+([\d.]+)\s*s/i);
+  if (parryStun) m.add.parryStun += +parryStun[1];
+  const blockCost = text.match(/-([\d.]+)%\s*block\s+stamina\s+cost/i);
+  if (blockCost) m.mul.blockCost += +blockCost[1] / 100;
+  const wrongGuard = text.match(/wrong-guard\s+damage\s+taken\s*-([\d.]+)%/i);
+  if (wrongGuard) m.add.wrongGuard += +wrongGuard[1] / 100;
+  const followWin = text.match(/follow-through\s+window\s*\+([\d.]+)\s*s/i);
+  if (followWin) m.add.followWindow += +followWin[1];
+  const windup = text.match(/-([\d.]+)%\s*wind-up\s+time/i);
+  if (windup) m.mul.windup += +windup[1] / 100;
+  const flurry = entry.match(/sword\s+flurry:\s*\+(\d+)\s*thrusts?,\s*-([\d.]+)\s*s\s*cooldown/i);
+  if (flurry) {
+    m.add.flurryHits += +flurry[1];
+    m.add.flurryCd += +flurry[2];
+  }
   const before = unlockedAbilities(m).length;
   if (/Sword\s+Flurry/i.test(entry) && /ability/i.test(entry)) m.abilities.swordFlurry = true;
   if (/Dual\s+Wield/i.test(entry) && /ability/i.test(entry)) m.abilities.dualWield = true;
@@ -744,10 +832,12 @@ function skillLayout() {
     const board = { x: x + 20, y: y + 96, w: w - 40, h: h - 240 };
     return { x, y, w, h, tree, board, sk: [] };
   }
+  // Long stat boards (the casters' mana skills) use two columns.
   const sk = parseSkills(ctrl.c.skills),
-    w = 560,
-    h = 150 + sk.length * 62;
-  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, tree: null, board: null, sk };
+    cols = sk.length > 5 && VW >= 940 ? 2 : 1,
+    w = cols === 2 ? 900 : 560,
+    h = 150 + Math.ceil(sk.length / cols) * 62;
+  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, tree: null, board: null, sk, cols };
 }
 function skillNodes() {
   const L = skillLayout();
@@ -768,7 +858,14 @@ function skillNodes() {
       };
     });
   }
-  return L.sk.map((sk, i) => ({ sk, x: L.x + 40, y: L.y + 110 + i * 62, w: L.w - 80, h: 46 }));
+  const cols = L.cols || 1,
+    rows = Math.ceil(L.sk.length / cols),
+    cw = (L.w - 40) / cols;
+  return L.sk.map((sk, i) => {
+    const col = Math.floor(i / rows),
+      row = i % rows;
+    return { sk, col, x: L.x + 40 + col * cw, y: L.y + 110 + row * 62, w: cw - 40, h: 46 };
+  });
 }
 function skillClick(button) {
   const L = skillLayout();
@@ -817,7 +914,9 @@ function skillClick(button) {
     return;
   }
   if (!buySkill(ctrl, n.sk)) {
-    say(ctrl, ctrl.points <= 0 ? 'No skill points' : 'Maxed', '#8c8578', 0.6);
+    const msg =
+      ctrl.points <= 0 ? 'No skill points' : ctrl.level < (n.sk.level || 1) ? 'Requires level ' + n.sk.level : 'Maxed';
+    say(ctrl, msg, '#8c8578', 0.6);
     sfx('ui_denied');
   } else sfx('ui_click');
 }
@@ -837,7 +936,13 @@ function drawSkills() {
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(
-    'LEVEL ' + m.level + '   POINTS ' + m.points + '   ' + FM[memberForm(m)].name.toUpperCase(),
+    'LEVEL ' +
+      m.level +
+      '   POINTS ' +
+      m.points +
+      (castsSpells(m) ? '   SPELLS TO LEARN ' + (m.spellPicks || 0) : '') +
+      '   ' +
+      FM[memberForm(m)].name.toUpperCase(),
     L.x + 20,
     L.y + 52
   );
@@ -851,6 +956,18 @@ function drawSkills() {
     '#f0ede4',
     full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level)
   );
+  // The class's level 5 power spike, reached or not.
+  if (!m.classless && CL[m.cid].spike) {
+    const on = hasSpike(m);
+    ctx.fillStyle = on ? '#f3c76a' : '#8c8578';
+    ctx.font = '11px system-ui';
+    ctx.fillText(
+      'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + CL[m.cid].spike,
+      L.x + 20,
+      L.y + 91,
+      L.w - 40
+    );
+  }
   const nodes = skillNodes();
   if (L.tree && L.board) {
     const B = L.board;
@@ -1005,20 +1122,23 @@ function drawSkills() {
   }
   ctx.strokeStyle = '#626267';
   ctx.lineWidth = 4;
-  if (nodes.length) {
+  for (let col = 0; col < (L.cols || 1); col++) {
+    const cn = nodes.filter(n => n.col === col);
+    if (!cn.length) continue;
     ctx.beginPath();
-    ctx.moveTo(L.x + 30, nodes[0].y + 23);
-    ctx.lineTo(L.x + 30, nodes[nodes.length - 1].y + 23);
+    ctx.moveTo(cn[0].x - 10, cn[0].y + 23);
+    ctx.lineTo(cn[0].x - 10, cn[cn.length - 1].y + 23);
     ctx.stroke();
   }
   ctx.lineWidth = 1;
   for (const n of nodes) {
     const r = m.ranks[n.sk.id] || 0,
       maxed = r >= n.sk.max,
-      can = !maxed && m.points > 0,
+      gated = m.level < (n.sk.level || 1),
+      can = !maxed && !gated && m.points > 0,
       hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
     ctx.fillStyle = '#626267';
-    ctx.fillRect(L.x + 30, n.y + 21, 10, 4);
+    ctx.fillRect(n.x - 10, n.y + 21, 10, 4);
     ctx.fillStyle = hov && can ? '#f0ede4' : r ? '#2a2724' : '#1e1e20';
     ctx.fillRect(n.x, n.y, n.w, n.h);
     ctx.strokeStyle = maxed ? '#f0ede4' : can ? '#e9e4d4' : '#3a3631';
@@ -1027,24 +1147,26 @@ function drawSkills() {
     ctx.lineWidth = 1;
     ctx.fillStyle = hov && can ? '#000' : '#e9e4d4';
     ctx.font = 'bold 13px system-ui';
-    ctx.fillText(
-      (SKILL_NAME[n.sk.stat] || n.sk.stat).toUpperCase() + '  +' + n.sk.amt + (n.sk.pct ? '%' : '') + ' per rank',
-      n.x + 12,
-      n.y + 20
-    );
+    ctx.fillText(skillLabel(n.sk), n.x + 12, n.y + 20, n.w - 110);
     for (let k = 0; k < n.sk.max; k++) {
       ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f0ede4') : hov && can ? '#c9a43a' : '#3a3631';
       ctx.fillRect(n.x + 12 + k * 18, n.y + 28, 14, 10);
     }
     ctx.textAlign = 'right';
     ctx.font = '11px system-ui';
-    ctx.fillText(maxed ? 'MAXED' : can ? 'CLICK: +1' : r + ' / ' + n.sk.max, n.x + n.w - 12, n.y + 20);
+    ctx.fillText(
+      maxed ? 'MAXED' : gated ? 'NEEDS LV ' + n.sk.level : can ? 'CLICK: +1' : r + ' / ' + n.sk.max,
+      n.x + n.w - 12,
+      n.y + 20
+    );
     ctx.textAlign = 'left';
   }
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '11px system-ui';
   ctx.fillText(
-    'Only common stat increases for now. ' +
+    (castsSpells(m)
+      ? 'Spells to learn: ' + (m.spellPicks || 0) + ' (pick them in the ' + keyName(KB.spellCycle) + ' radial). '
+      : '') +
       keyName(KB.skills) +
       ' or right click: close   ' +
       keyName(KB.switchChar) +

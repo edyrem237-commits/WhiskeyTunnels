@@ -10,59 +10,203 @@
         "nodes": [
           {
             "id": 1,
-            "x": 52,
-            "y": 47.8,
+            "x": 51,
+            "y": 52,
             "name": "Knightly Training",
             "level": 1,
             "entry": "+5 Stamina/s\n+25% Sword Damage"
           },
           {
             "id": 2,
-            "x": 74,
-            "y": 48.6,
+            "x": 66,
+            "y": 52,
             "name": "",
             "level": 2,
             "entry": "+5% Max Stamina"
           },
           {
-            "id": 11,
-            "x": 52.2,
-            "y": 74.4,
-            "name": "",
-            "level": 1,
-            "entry": "+5% Damage"
-          },
-          {
-            "id": 12,
-            "x": 54,
-            "y": 21.2,
-            "name": "",
-            "level": 1,
-            "entry": ""
-          },
-          {
-            "id": 13,
-            "x": 31.5,
-            "y": 45.8,
-            "name": "",
-            "level": 1,
-            "entry": ""
-          },
-          {
             "id": 14,
-            "x": 86.1,
-            "y": 48.4,
+            "x": 80,
+            "y": 52,
             "name": "Speed",
             "level": 3,
             "entry": "+25% Attack Speed\n+10% Max Stamina\nAbility [V]: Sword Flurry — 15 sword thrusts in 1s (35% damage each, 17s cooldown). Replaces Health Potion."
           },
           {
+            "id": 22,
+            "x": 93,
+            "y": 30,
+            "name": "Flurry Mastery",
+            "level": 7,
+            "entry": "Sword Flurry: +5 thrusts, -4s cooldown"
+          },
+          {
+            "id": 23,
+            "x": 93,
+            "y": 74,
+            "name": "Tempo",
+            "level": 11,
+            "entry": "+10% Attack Speed\n+10% Max Stamina"
+          },
+          {
+            "id": 35,
+            "x": 93,
+            "y": 94,
+            "name": "Paragon",
+            "level": 20,
+            "entry": "+20% Sword Damage\n+15% Attack Speed"
+          },
+          {
+            "id": 11,
+            "x": 51,
+            "y": 74,
+            "name": "",
+            "level": 1,
+            "entry": "+5% Damage"
+          },
+          {
             "id": 20,
-            "x": 55.8,
-            "y": 84.8,
+            "x": 36,
+            "y": 94,
             "name": "",
             "level": 1,
             "entry": "Ability [V]: Dual Wield — Toggle primary and secondary weapons in either hand (+35% attack speed, -25% damage)."
+          },
+          {
+            "id": 25,
+            "x": 66,
+            "y": 94,
+            "name": "Edge",
+            "level": 6,
+            "entry": "+10% Sword Damage"
+          },
+          {
+            "id": 38,
+            "x": 66,
+            "y": 74,
+            "name": "Cleaving Edge",
+            "level": 9,
+            "entry": "+8% Damage"
+          },
+          {
+            "id": 26,
+            "x": 80,
+            "y": 94,
+            "name": "Momentum",
+            "level": 13,
+            "entry": "Follow-through window +0.2s\n-15% Wind-up time"
+          },
+          {
+            "id": 12,
+            "x": 51,
+            "y": 30,
+            "name": "Guard",
+            "level": 2,
+            "entry": "Parry window +0.05s"
+          },
+          {
+            "id": 27,
+            "x": 51,
+            "y": 8,
+            "name": "Bulwark",
+            "level": 4,
+            "entry": "-20% Block stamina cost"
+          },
+          {
+            "id": 37,
+            "x": 66,
+            "y": 30,
+            "name": "Counter",
+            "level": 6,
+            "entry": "Parry stun +0.2s\n+5% Sword Damage"
+          },
+          {
+            "id": 39,
+            "x": 36,
+            "y": 30,
+            "name": "Shield Arm",
+            "level": 7,
+            "entry": "+5% Armour\n-10% Block stamina cost"
+          },
+          {
+            "id": 28,
+            "x": 66,
+            "y": 8,
+            "name": "Riposte",
+            "level": 8,
+            "entry": "Parry stun +0.3s"
+          },
+          {
+            "id": 30,
+            "x": 80,
+            "y": 8,
+            "name": "Iron Guard",
+            "level": 16,
+            "entry": "Parry window +0.05s\n-15% Block stamina cost"
+          },
+          {
+            "id": 29,
+            "x": 36,
+            "y": 8,
+            "name": "Steadfast",
+            "level": 12,
+            "entry": "Wrong-guard damage taken -15%"
+          },
+          {
+            "id": 40,
+            "x": 21,
+            "y": 8,
+            "name": "Unyielding",
+            "level": 15,
+            "entry": "+25 Max HP"
+          },
+          {
+            "id": 13,
+            "x": 36,
+            "y": 52,
+            "name": "Vitality",
+            "level": 2,
+            "entry": "+15 Max HP"
+          },
+          {
+            "id": 31,
+            "x": 21,
+            "y": 52,
+            "name": "Mail Training",
+            "level": 5,
+            "entry": "+5% Armour"
+          },
+          {
+            "id": 32,
+            "x": 7,
+            "y": 30,
+            "name": "Endurance",
+            "level": 9,
+            "entry": "+20 Max HP\n+3 Stamina/s"
+          },
+          {
+            "id": 21,
+            "x": 21,
+            "y": 74,
+            "name": "Second Wind",
+            "level": 10,
+            "entry": "+5 Stamina/s"
+          },
+          {
+            "id": 33,
+            "x": 7,
+            "y": 74,
+            "name": "Hardened",
+            "level": 14,
+            "entry": "+5% Armour\n+20 Max HP"
+          },
+          {
+            "id": 36,
+            "x": 7,
+            "y": 94,
+            "name": "Last Stand",
+            "level": 18,
+            "entry": "+30 Max HP\n+10% Max Stamina"
           }
         ],
         "links": [
@@ -89,9 +233,81 @@
           {
             "from": 11,
             "to": 20
+          },
+          {
+            "from": 14,
+            "to": 22
+          },
+          {
+            "from": 14,
+            "to": 23
+          },
+          {
+            "from": 23,
+            "to": 35
+          },
+          {
+            "from": 11,
+            "to": 25
+          },
+          {
+            "from": 25,
+            "to": 38
+          },
+          {
+            "from": 25,
+            "to": 26
+          },
+          {
+            "from": 12,
+            "to": 27
+          },
+          {
+            "from": 12,
+            "to": 37
+          },
+          {
+            "from": 12,
+            "to": 39
+          },
+          {
+            "from": 27,
+            "to": 28
+          },
+          {
+            "from": 28,
+            "to": 30
+          },
+          {
+            "from": 27,
+            "to": 29
+          },
+          {
+            "from": 29,
+            "to": 40
+          },
+          {
+            "from": 13,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          },
+          {
+            "from": 31,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 33
+          },
+          {
+            "from": 33,
+            "to": 36
           }
         ],
-        "nextId": 22
+        "nextId": 41
       },
       "skills": {
         "nodes": [],

@@ -46,6 +46,10 @@ const versionNotes = [
     'Gothic interface',
     'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
   ],
+  [
+    'Progression',
+    'Added spell tiers learned on level-up, level 5 class power spikes, mana skills, per-class growth and a full Knight tree.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1103,6 +1107,18 @@ window.WT_DEV = {
     return true;
   },
   setTorch,
+  /** Raise the controlled member to level n with its growth, skill points, spell picks and level 5 spike. */
+  setLevel(n) {
+    if (!ctrl) return 0;
+    const to = clamp(Math.round(n) || 1, 1, LV.maxLevel),
+      from = ctrl.level;
+    if (to <= from) return from;
+    ctrl.level = to;
+    ctrl.points += (to - from) * LV.pointsPerLevel;
+    applyLevelGrowth(ctrl, to - from);
+    gainLevelPerks(ctrl, from, to);
+    return to;
+  },
   get isNight() {
     return isNight();
   },

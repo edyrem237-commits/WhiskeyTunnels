@@ -255,7 +255,7 @@ addEventListener('keydown', e => {
   }
   if (buildOn || invOpen) return;
   if (k === KB.block && canBlock(ctrl)) {
-    ctrl.parryT = SW.parryWindow;
+    ctrl.parryT = SW.parryWindow + (ctrl.add ? ctrl.add.parryWindow || 0 : 0);
   }
   if (k === KB.spellCycle) {
     if (radial) closeRadial(false);
@@ -414,7 +414,7 @@ cv.addEventListener('mousedown', e => {
   if (healRad) return;
   if (e.button === 2 && KB.block === 'mouse2' && canBlock(ctrl)) {
     keys.mouse2 = true;
-    ctrl.parryT = SW.parryWindow;
+    ctrl.parryT = SW.parryWindow + (ctrl.add ? ctrl.add.parryWindow || 0 : 0);
     return;
   }
   if (weapon(ctrl).shape === 'musket' && !burst && !aiming) {
@@ -465,7 +465,7 @@ cv.addEventListener('mousedown', e => {
     mouse.l = true;
     if (burst) burstClick();
     else if (weapon(ctrl).shape === 'bow') {
-      if (ctrl.bowDrawing) {
+      if (ctrl.bowDrawing || (ctrl.quickNockT > 0 && spikeIs(ctrl, 'ranger'))) {
         ctrl.face = musketFacing(ctrl);
         startSwing(ctrl, mouse.dir);
       }

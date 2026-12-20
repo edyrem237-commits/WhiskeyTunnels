@@ -82,16 +82,14 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
       else autoPlace(m, id);
     }
   }
-  // spells: integrated Fire & Water spells for casters, Clerical spells for clerics
-  const known = [];
+  // spells: casters start with the starter tier 1 spells of their categories and learn the rest on level-up
+  // (spell tiers, js/23-progress.js); unknown spells stay greyed out in the Q radial
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
     m.eq.secondary = 'dagger';
-  if (c.spells) known.push('firebolt', 'fireball', 'firewall', 'water', 'air');
-  if (c.clerical) known.push('simple_heal', 'fatigue_sapping', 'healing_prayer');
-  // every other spell of an unlocked category goes after them (into memory once the radial slots are full)
-  for (const cat of MAGIC_CATEGORIES)
-    if (cat.integrated && (cat.clericOnly ? c.clerical : c.spells))
-      for (const id of cat.spells) if (SP[id] && !known.includes(id)) known.push(id);
+  const known = startingSpells(c);
+  m.known = {};
+  for (const id of known) m.known[id] = true;
+  m.spellPicks = 0;
   const n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
   m.mem = known.slice(n);
@@ -108,13 +106,38 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
   m.xp = 0;
   m.points = 0;
   m.ranks = {};
-  m.mul = { damage: 0, armor: 0, manaRegen: 0, staminaRegen: 0, stamina: 0, swordDamage: 0, attackSpeed: 0 };
-  m.add = { staminaRegen: 0 };
-  m.abilities = { swordFlurry: false, dualWield: false };
+  m.mul = {
+    damage: 0,
+    armor: 0,
+    manaRegen: 0,
+    staminaRegen: 0,
+    stamina: 0,
+    swordDamage: 0,
+    attackSpeed: 0,
+    manaCost: 0, // spell cost reduction
+    manaIdle: 0, // focused regen bonus after not casting for a while
+    blockCost: 0, // block stamina cost reduction
+    windup: 0, // wind-up time reduction
+  };
+  m.add = {
+    staminaRegen: 0,
+    manaOnKill: 0,
+    overchannel: 0,
+    parryWindow: 0,
+    parryStun: 0,
+    wrongGuard: 0,
+    followWindow: 0,
+    flurryHits: 0,
+    flurryCd: 0,
+  };
+  m.abilities = { swordFlurry: false, dualWield: false, turnUndead: false };
+  m.spikeDone = false;
+  m.followT = 0;
+  m.quickNockT = 0;
   m.activeAbility = null; // which unlocked V ability is equipped
   m.dualWieldOn = false;
   m.dualHand = 'weapon'; // which hand swings next while dual wielding
-  m.abilityCd = { swordFlurry: 0 };
+  m.abilityCd = { swordFlurry: 0, turnUndead: 0 };
   m.flurry = null;
   return m;
 }

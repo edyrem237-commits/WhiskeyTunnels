@@ -60,6 +60,8 @@ function installHelpers() {
     g.paused = true;
     g.setMode('devtest');
     g.startRun();
+    // The matrix tests every spell's mechanics, so casters know every spell regardless of spell tiers.
+    for (const m of g.party) if (m.known) for (const id of SPELLS) m.known[id] = true;
     window.WT_DEV.setTime(60);
     window.WT_DEV.setWeather('sunny');
     ents = [];

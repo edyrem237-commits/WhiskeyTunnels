@@ -103,15 +103,18 @@ function castSpell(m, id, tx, ty, floorZ) {
     if (m === ctrl) say(m, 'This class has no spells', '#8c8578');
     return false;
   }
-  if (m.mana < s.mana) {
+  if (!spellKnown(m, id)) {
+    if (m === ctrl) say(m, 'Not learned', '#8c8578');
+    return false;
+  }
+  if (s.manaPerTile) return false;
+  if (!payMana(m, s.mana)) {
     if (m === ctrl) {
       say(m, 'Not enough mana', '#8c8578');
       sfx('no_mana');
     }
     return false;
   }
-  if (s.manaPerTile) return false;
-  m.mana -= s.mana;
   const a = Math.atan2(ty - m.y, tx - m.x),
     el = spellEl(id);
   if (s.manaPerTile) return false; // firewall is laid with the mouse (layFire), not cast
@@ -207,12 +210,11 @@ function layFire(m, dt) {
   if (solidAt(x, y)) return;
   const L = fireLay.last;
   if (!L) {
-    if (m.mana < s.manaPerTile * 0.34) {
+    if (!payMana(m, s.manaPerTile * 0.34)) {
       say(m, 'Not enough mana', '#8c8578');
       sfx('no_mana');
       return;
     }
-    m.mana -= s.manaPerTile * 0.34;
     fireLay.pts.push({ x, y, t: s.duration });
     emitFireFx(x, y, 3);
     igniteArea(x, y, 0.9);
@@ -222,12 +224,10 @@ function layFire(m, dt) {
   const d = Math.hypot(x - L.x, y - L.y),
     step = 0.34;
   for (let k = step; k <= d; k += step) {
-    const cost = s.manaPerTile * step;
-    if (m.mana < cost) {
+    if (!payMana(m, s.manaPerTile * step)) {
       say(m, 'Out of mana', '#8c8578', 0.5);
       return;
     }
-    m.mana -= cost;
     const px = L.x + ((x - L.x) * k) / d,
       py = L.y + ((y - L.y) * k) / d;
     fireLay.pts.push({ x: px, y: py, t: s.duration });
@@ -393,12 +393,12 @@ function castGlyph(m, shape) {
     return false;
   }
   const g = GL[shape.el] || GL.light;
-  if (m.mana < g.mana || m.ink < g.ink) {
+  if (m.ink < g.ink || !canPayMana(m, g.mana)) {
     say(m, 'Not enough mana or ink', '#8c8578');
     if (m === ctrl) sfx('no_mana');
     return false;
   }
-  m.mana -= g.mana;
+  payMana(m, g.mana);
   m.ink -= g.ink;
   sfx(shape.el === 'dark' ? 'glyph_dark' : 'glyph_light', m);
   const label = shape.name || (shape.el === 'cross_eight' ? 'Crossed Eight' : shape.el === 'light' ? 'Light' : 'Dark');
@@ -982,12 +982,12 @@ function startBurst() {
     say(m, 'This class has no glyphs', '#8c8578');
     return;
   }
-  if (m.mana < g.mana || m.ink < g.ink) {
+  if (m.ink < g.ink || !canPayMana(m, g.mana)) {
     say(m, 'Not enough mana or ink', '#8c8578');
     if (m === ctrl) sfx('no_mana');
     return;
   }
-  m.mana -= g.mana;
+  payMana(m, g.mana);
   m.ink -= g.ink;
   const pts = [],
     w = front(m, 2.6),
@@ -1057,7 +1057,7 @@ function magicSpellUnlocked(m, id) {
   if (!m || !id || !SP[id]) return false;
   const cat = MAGIC_CATEGORIES.find(c => c.spells.includes(id));
   if (!cat) return false;
-  return magicCatUnlocked(m, cat);
+  return magicCatUnlocked(m, cat) && spellKnown(m, id);
 }
 function canOpenMagicRadial(m) {
   return !!(m && (m.c.spells || m.c.clerical));
@@ -1118,11 +1118,13 @@ function tickSimpleHeal(m, dt) {
     healTextAcc = 0;
     return false;
   }
-  const manaCost = (sp.manaPerSecond || 3) * dt;
+  const manaCost = manaCostOf(m, (sp.manaPerSecond || 3) * dt);
   const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
   m.mana = Math.max(0, m.mana - manaCost * frac);
+  m.lastCast = time;
   const gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, (sp.healPerSecond || 2) * dt * frac);
   healHoverTarget.hp += gained;
+  spikeCleanse(m, healHoverTarget);
   healBeam = { from: m, to: healHoverTarget };
   healTextAcc += gained;
   if (healTextAcc >= 1) {
@@ -1167,9 +1169,10 @@ function tickFatigueSapping(m, dt) {
     fatigueZone.count = allies.length;
     return true;
   }
-  const manaCost = (sp.manaPerSecond || 7) * dt;
+  const manaCost = manaCostOf(m, (sp.manaPerSecond || 7) * dt);
   const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
   m.mana = Math.max(0, m.mana - manaCost * frac);
+  m.lastCast = time;
   let totalGained = 0;
   for (const ally of needy) {
     const ms = maxSta(ally);
@@ -1219,7 +1222,7 @@ function tickHealingPrayer(m, dt) {
     m.prayerT = 0;
     return;
   }
-  if (m.prayerCd > 0 || m.mana < (sp.mana || 55)) {
+  if (m.prayerCd > 0 || !spellKnown(m, 'healing_prayer') || !canPayMana(m, sp.mana || 55)) {
     m.prayerT = 0;
     return;
   }
@@ -1227,7 +1230,7 @@ function tickHealingPrayer(m, dt) {
   const holdTime = sp.holdTime || 3.5;
   if (m.prayerT >= holdTime) {
     m.prayerT = 0;
-    m.mana = Math.max(0, m.mana - (sp.mana || 55));
+    payMana(m, sp.mana || 55);
     m.prayerCd = sp.cooldown || 45;
     const rad = sp.radius || 2.5;
     const amt = sp.heal || 50;
@@ -1238,6 +1241,7 @@ function tickHealingPrayer(m, dt) {
       if (p.hp > 0 && dist(p, m) <= rad) {
         const h = Math.min(amt, p.maxhp - p.hp);
         p.hp += h;
+        spikeCleanse(m, p);
         if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + Math.round(h), c: '#7ee07e', t: 0.9 });
       }
     }

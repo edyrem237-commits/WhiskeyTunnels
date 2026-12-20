@@ -29,6 +29,8 @@ function applyClasslessKit(m) {
   m.slots = m.slots.map(() => null);
   m.mem = [];
   m.spell = null;
+  m.known = {};
+  m.spellPicks = 0;
   m.c.spells = false;
   m.c.glyphs = false;
   m.c.clerical = false;
@@ -52,6 +54,8 @@ function applyStoryStartKit(m) {
   m.slots = m.slots.map((_, i) => known[i] || null);
   m.mem = [];
   m.spell = known[0] || null;
+  m.known = {};
+  for (const id of known) m.known[id] = true;
 }
 /** Spend a member's skill points on whatever the class board offers (used for companions above level 1). */
 function autoSpendPoints(m) {
@@ -88,6 +92,7 @@ function makeCompanion(id) {
   m.level = lv;
   m.points = (lv - 1) * LV.pointsPerLevel;
   applyLevelGrowth(m, lv - 1);
+  gainLevelPerks(m, 1, lv);
   autoSpendPoints(m);
   m.hp = m.maxhp;
   m.sta = maxSta(m);
@@ -944,6 +949,8 @@ function takePedestal(p) {
   m.points = (old.level - 1) * LV.pointsPerLevel;
   applyLevelGrowth(m, old.level - 1);
   applyStoryStartKit(m);
+  m.spikeDone = false;
+  gainLevelPerks(m, 1, old.level);
   const items = (def.items || []).filter(id => IT[id]);
   const weaponItem = items.find(id => IT[id].type === 'weapon');
   if (weaponItem) m.eq.weapon = weaponItem;
