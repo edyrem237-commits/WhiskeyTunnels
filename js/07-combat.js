@@ -739,7 +739,7 @@ function skillLayout() {
   if (tree) {
     const w = Math.min(780, VW - 32),
       h = Math.min(560, VH - 32);
-    const x = Math.round((VW - w) / 2),
+    const x = Math.round((VW - w - (VW >= 1160 && VH >= 700 ? 326 : 0)) / 2),
       y = Math.max(16, Math.round((VH - h) / 2));
     const board = { x: x + 20, y: y + 96, w: w - 40, h: h - 240 };
     return { x, y, w, h, tree, board, sk: [] };
@@ -825,22 +825,17 @@ function drawSkills() {
   if (!skillsOpen || !ctrl) return;
   const L = skillLayout(),
     m = ctrl;
-  ctx.fillStyle = 'rgba(0,0,0,.5)';
-  ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h);
-  ctx.fillStyle = '#141311';
-  ctx.fillRect(L.x, L.y, L.w, L.h);
-  ctx.strokeStyle = '#e9e4d4';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(L.x, L.y, L.w, L.h);
-  ctx.lineWidth = 1;
+  ctx.save();
+  ctx.globalAlpha = 0.78;
+  woodBackdrop();
+  ctx.restore();
+  drawArchPanel(L.x, L.y, L.w, L.h);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f3c76a';
-  ctx.font = 'bold 15px "Courier New",monospace';
+  ctx.fillStyle = '#f0ede4';
+  ctx.font = '23px Cormorant, Georgia';
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
   ctx.fillStyle = '#e9e4d4';
-  ctx.font = 'bold 13px "Courier New",monospace';
+  ctx.font = 'bold 13px system-ui';
   ctx.fillText(
     'LEVEL ' + m.level + '   POINTS ' + m.points + '   ' + FM[memberForm(m)].name.toUpperCase(),
     L.x + 20,
@@ -853,15 +848,15 @@ function drawSkills() {
     L.w - 40,
     full ? 1 : m.xp,
     full ? 1 : xpNeed(m.level),
-    '#f3c76a',
+    '#f0ede4',
     full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level)
   );
   const nodes = skillNodes();
   if (L.tree && L.board) {
     const B = L.board;
-    ctx.fillStyle = '#0a0908';
+    ctx.fillStyle = '#1e1e20';
     ctx.fillRect(B.x, B.y, B.w, B.h);
-    ctx.strokeStyle = '#4a453e';
+    ctx.strokeStyle = '#626267';
     ctx.lineWidth = 2;
     ctx.strokeRect(B.x, B.y, B.w, B.h);
     const byId = new Map(nodes.map(n => [n.node.id, n]));
@@ -875,7 +870,7 @@ function drawSkills() {
         bx = b.x + b.w / 2,
         by = b.y + b.h / 2;
       const owned = !!m.ranks[treeRankKey(edge.from)];
-      ctx.strokeStyle = owned ? '#f3c76a' : '#4a453e';
+      ctx.strokeStyle = owned ? '#f0ede4' : '#626267';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(ax, ay);
@@ -884,7 +879,7 @@ function drawSkills() {
       const ang = Math.atan2(by - ay, bx - ax),
         mx = (ax + bx) / 2,
         my = (ay + by) / 2;
-      ctx.fillStyle = owned ? '#f3c76a' : '#4a453e';
+      ctx.fillStyle = owned ? '#f0ede4' : '#626267';
       ctx.beginPath();
       ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
       ctx.lineTo(mx + Math.cos(ang + 2.4) * 6, my + Math.sin(ang + 2.4) * 6);
@@ -901,19 +896,19 @@ function drawSkills() {
       const can = !owned && !placeholder && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
       const hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
       if (hov) hovered = n;
-      ctx.fillStyle = owned ? '#3a3118' : hov && can ? '#f3c76a' : placeholder ? '#12110f' : '#1b1916';
+      ctx.fillStyle = owned ? '#48484c' : hov && can ? '#f0ede4' : placeholder ? '#12110f' : '#1b1916';
       ctx.fillRect(n.x, n.y, n.w, n.h);
-      ctx.strokeStyle = owned ? '#f3c76a' : can ? '#e9e4d4' : placeholder ? '#2f2c28' : '#4a453e';
+      ctx.strokeStyle = owned ? '#f0ede4' : can ? '#e9e4d4' : placeholder ? '#2f2c28' : '#626267';
       ctx.lineWidth = owned || can ? 2 : 1;
       ctx.strokeRect(n.x, n.y, n.w, n.h);
       ctx.lineWidth = 1;
       const label = nd.name || (placeholder ? 'TBD #' + nd.id : nd.entry.split('\n')[0] || 'Node #' + nd.id);
       const short = label.length > 11 ? label.slice(0, 10) + '…' : label;
-      ctx.fillStyle = hov && can ? '#000' : owned ? '#f3c76a' : placeholder ? '#5e5850' : '#e9e4d4';
-      ctx.font = 'bold 11px "Courier New",monospace';
+      ctx.fillStyle = hov && can ? '#000' : owned ? '#f0ede4' : placeholder ? '#5e5850' : '#e9e4d4';
+      ctx.font = 'bold 11px system-ui';
       ctx.fillText(short, n.x + 6, n.y + 15);
-      ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#8c8578';
-      ctx.font = '10px "Courier New",monospace';
+      ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#bfbcb6';
+      ctx.font = '10px system-ui';
       const ab = owned ? treeNodeAbility(nd) : null;
       const equipped = ab && unlockedAbilities(m).length > 1 && activeAbility(m) === ab;
       ctx.fillText(
@@ -934,24 +929,29 @@ function drawSkills() {
         n.y + 30
       );
     }
-    // detail box below board
-    const dx = L.x + 20,
-      dy = B.y + B.h + 10,
-      dw = L.w - 40,
-      dh = 104;
-    ctx.fillStyle = '#0a0908';
-    ctx.fillRect(dx, dy, dw, dh);
-    ctx.strokeStyle = '#4a453e';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(dx, dy, dw, dh);
-    ctx.lineWidth = 1;
+    // Keep the interactive board at full width. Short screens put details below it.
+    const beside = VW >= 1160 && VH >= 700;
+    const dx = beside ? L.x + L.w + 28 : L.x + 20,
+      dy = beside ? L.y + 252 : B.y + B.h + 10,
+      dw = beside ? 298 : L.w - 40,
+      dh = beside ? L.h - 252 : 104;
+    if (beside) {
+      drawArchPanel(dx, L.y + 56, dw, L.h - 56);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f0ede4';
+      ctx.font = '26px Cormorant, Georgia';
+      ctx.fillText('SKILL DETAILS', dx + dw / 2, L.y + 95);
+      const icon = gameArt[m.cid];
+      if (icon?.naturalWidth) ctx.drawImage(icon, dx + dw / 2 - 64, L.y + 110, 128, 128);
+      ctx.textAlign = 'left';
+    } else drawSlate(dx, dy, dw, dh);
     const focus =
       hovered || nodes.find(n => !m.ranks[treeRankKey(n.node.id)] && !treeNodeIsPlaceholder(n.node)) || nodes[0];
     if (focus) {
       const nd = focus.node;
       const title = (nd.name || (treeNodeIsPlaceholder(nd) ? 'Placeholder #' + nd.id : 'Node #' + nd.id)).toUpperCase();
-      ctx.fillStyle = '#f3c76a';
-      ctx.font = 'bold 12px "Courier New",monospace';
+      ctx.fillStyle = '#f0ede4';
+      ctx.font = 'bold 12px system-ui';
       const fab = treeNodeAbility(nd);
       const fOwned = !!m.ranks[treeRankKey(nd.id)];
       const status = treeNodeIsPlaceholder(nd)
@@ -965,23 +965,31 @@ function drawSkills() {
           : m.level < (nd.level || 1)
             ? '   [NEEDS LEVEL ' + nd.level + ']'
             : '';
-      ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')' + status, dx + 10, dy + 18);
+      ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')' + (beside ? '' : status), dx + 14, dy + 18, dw - 28);
+      if (beside) ctx.fillText(status.trim(), dx + 14, dy + 40, dw - 28);
       const lines = (nd.entry || 'Empty placeholder node.').split('\n');
       ctx.fillStyle = '#e9e4d4';
-      ctx.font = '11px "Courier New",monospace';
-      let ly = dy + 34;
+      ctx.font = '11px system-ui';
+      if (beside) ctx.font = '14px system-ui';
+      let ly = dy + (beside ? 68 : 34);
       for (const raw of lines) {
         // Raw designer notes in parentheses are never shown to the player.
         const clean = raw.replace(/\s*\(\s*(add\b|press v\b)[^)]*\)\s*/gi, ' ').trim();
-        // simple character wrap at ~82 chars
-        for (let i = 0; i < clean.length && ly < dy + dh - 6; i += 92) {
-          ctx.fillText(clean.slice(i, i + 92), dx + 10, ly);
-          ly += 14;
+        let line = '';
+        for (const word of clean.split(' ')) {
+          if (ctx.measureText(line + word).width > dw - 28 && line) {
+            if (ly < dy + dh - 6) ctx.fillText(line, dx + 14, ly, dw - 28);
+            line = '';
+            ly += beside ? 20 : 14;
+          }
+          line += word + ' ';
         }
+        if (ly < dy + dh - 6) ctx.fillText(line, dx + 14, ly, dw - 28);
+        ly += beside ? 20 : 14;
       }
     }
-    ctx.fillStyle = '#8c8578';
-    ctx.font = '11px "Courier New",monospace';
+    ctx.fillStyle = '#bfbcb6';
+    ctx.font = '11px system-ui';
     ctx.fillText(
       (unlockedAbilities(m).length > 1
         ? 'Click unlocked nodes to learn; click a learned ability to equip it on ' + keyName(KB.ability) + '. '
@@ -995,7 +1003,7 @@ function drawSkills() {
     );
     return;
   }
-  ctx.strokeStyle = '#4a453e';
+  ctx.strokeStyle = '#626267';
   ctx.lineWidth = 4;
   if (nodes.length) {
     ctx.beginPath();
@@ -1009,32 +1017,32 @@ function drawSkills() {
       maxed = r >= n.sk.max,
       can = !maxed && m.points > 0,
       hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
-    ctx.fillStyle = '#4a453e';
+    ctx.fillStyle = '#626267';
     ctx.fillRect(L.x + 30, n.y + 21, 10, 4);
-    ctx.fillStyle = hov && can ? '#f3c76a' : r ? '#2a2724' : '#0a0908';
+    ctx.fillStyle = hov && can ? '#f0ede4' : r ? '#2a2724' : '#1e1e20';
     ctx.fillRect(n.x, n.y, n.w, n.h);
-    ctx.strokeStyle = maxed ? '#f3c76a' : can ? '#e9e4d4' : '#3a3631';
+    ctx.strokeStyle = maxed ? '#f0ede4' : can ? '#e9e4d4' : '#3a3631';
     ctx.lineWidth = 2;
     ctx.strokeRect(n.x, n.y, n.w, n.h);
     ctx.lineWidth = 1;
     ctx.fillStyle = hov && can ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 13px "Courier New",monospace';
+    ctx.font = 'bold 13px system-ui';
     ctx.fillText(
       (SKILL_NAME[n.sk.stat] || n.sk.stat).toUpperCase() + '  +' + n.sk.amt + (n.sk.pct ? '%' : '') + ' per rank',
       n.x + 12,
       n.y + 20
     );
     for (let k = 0; k < n.sk.max; k++) {
-      ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f3c76a') : hov && can ? '#c9a43a' : '#3a3631';
+      ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f0ede4') : hov && can ? '#c9a43a' : '#3a3631';
       ctx.fillRect(n.x + 12 + k * 18, n.y + 28, 14, 10);
     }
     ctx.textAlign = 'right';
-    ctx.font = '11px "Courier New",monospace';
+    ctx.font = '11px system-ui';
     ctx.fillText(maxed ? 'MAXED' : can ? 'CLICK: +1' : r + ' / ' + n.sk.max, n.x + n.w - 12, n.y + 20);
     ctx.textAlign = 'left';
   }
-  ctx.fillStyle = '#8c8578';
-  ctx.font = '11px "Courier New",monospace';
+  ctx.fillStyle = '#bfbcb6';
+  ctx.font = '11px system-ui';
   ctx.fillText(
     'Only common stat increases for now. ' +
       keyName(KB.skills) +

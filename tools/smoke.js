@@ -157,6 +157,24 @@ const sim = (page, n) =>
     await page.click('#modes button[data-mode="' + id + '"]');
     check(await page.locator('#partySetup').isVisible(), label + ' reveals party setup');
     check((await page.locator('#setupTitle').textContent()) === label, label + ' is the selected mode');
+    if (id === 'dungeon') {
+      for (const cid of await page.evaluate(() => CLASS_IDS)) {
+        await page.click('#classList [data-cid="' + cid + '"]');
+        check(
+          await page.evaluate(async id => {
+            const sigil = document.getElementById('sigil');
+            await sigil.decode();
+            return (
+              document.querySelector('#slots [name=class]').value === id &&
+              document.getElementById('className').textContent === CL[id].name &&
+              sigil.src.includes('/' + id + '.webp') &&
+              document.querySelectorAll('#stats progress').length === 4
+            );
+          }, cid),
+          'Class picker updates the selection, emblem and attributes for ' + cid
+        );
+      }
+    }
     await page.click('#sizes button:nth-child(2)');
     check((await page.locator('#slots select[name=class]').count()) === 2, label + ' party size can be changed');
     const companion = page.locator('#slots .slot').last();
