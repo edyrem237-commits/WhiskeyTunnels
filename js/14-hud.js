@@ -212,7 +212,7 @@ function hud() {
     );
     const spdNow = Math.hypot(ctrl.vx || 0, ctrl.vy || 0);
     const spdRatio = ctrl.c.speed > 0 ? spdNow / ctrl.c.speed : 0;
-    if (ctrl.sliding || (ctrl.z || 0) > 0.05 || spdRatio > 1.25) {
+    if (ctrl.sliding || airZ(ctrl) > 0.05 || spdRatio > 1.25) {
       const mw = 176,
         mh = 24,
         mx = VW - mw - 16,
@@ -221,7 +221,7 @@ function hud() {
         ? 'SLIDE'
         : ctrl.bhopChain > 0
           ? 'BHOP x' + ctrl.bhopChain
-          : (ctrl.z || 0) > 0.05
+          : airZ(ctrl) > 0.05
             ? 'AIR'
             : 'MOMENTUM';
       drawUiTile(mx, my, mw, mh, { cur: true, accent: ctrl.sliding || ctrl.bhopChain > 0 ? UI.paper : '#7fe3ff' });
@@ -358,7 +358,7 @@ function drawBayonetHud() {
   // Progress bars above every party musketeer that is fixing / removing the bayonet
   for (const m of party) {
     if (m.hp <= 0 || !m.bayonetAction || !holdingMusket(m)) continue;
-    const s = toScreen(m.x, m.y),
+    const s = toScreenZ(m.x, m.y, m.z),
       y = s.y - 78,
       w = 84,
       h = 8;

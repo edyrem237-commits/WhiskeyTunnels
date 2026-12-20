@@ -572,6 +572,25 @@ async function suiteElevation() {
     { overZ, underZ: m.z }
   );
 
+  // walk animation keeps playing on raised floors (the bob used to treat any z > 0 as airborne)
+  m.x = 31.5;
+  m.y = 28.5;
+  m.vx = m.vy = m.vz = 0;
+  m.z = g.groundZ(m);
+  m.bob = 0;
+  g.setKey(KB.right, true);
+  let plateauBob = 0;
+  for (let i = 0; i < 12; i++) {
+    g.update(0.02);
+    plateauBob = Math.max(plateauBob, m.bob || 0);
+  }
+  g.setKey(KB.right, false);
+  ok('walking on the 1.5 plateau counts as grounded and bobs', airZ(m) === 0 && m.z === 1.5 && plateauBob > 0, {
+    z: m.z,
+    air: airZ(m),
+    plateauBob: +plateauBob.toFixed(2),
+  });
+
   // high ground FoW advantage
   const visAt = z => {
     for (const p of g.party) {

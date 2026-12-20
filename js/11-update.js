@@ -46,7 +46,7 @@ function updateMember(m, dt) {
     strideBefore = m.stride;
   updateMemberMove(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
-  if (m.sliding || (m.z || 0) > 0.02 || (!m.ai && !inputDir())) {
+  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir())) {
     m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
     if (m.bob < 0.05) m.bob = 0;
     m.bobWalk = false;

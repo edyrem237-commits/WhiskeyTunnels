@@ -1,7 +1,7 @@
 // Swings (hold to strike), blocking, damage, levels and the skill tree.
 // ---------- combat ----------
 function say(o, s, c, t = 0.8) {
-  texts.push({ x: o.x, y: o.y, z: 1.6, s, c, t });
+  texts.push({ x: o.x, y: o.y, gz: o.z, z: 1.6, s, c, t });
 }
 function useSta(m, n) {
   if (m.sta < n) return false;
@@ -290,7 +290,7 @@ function startSwing(m, dir) {
     if (musket) {
       const mx = m.x + Math.cos(angle) * 0.65,
         my = m.y + Math.sin(angle) * 0.65;
-      fx.push({ kind: 'muzzle', x: mx, y: my, z: MUSKET_Z, t: 0.11, dur: 0.11 });
+      fx.push({ kind: 'muzzle', x: mx, y: my, gz: m.z || 0, z: MUSKET_Z, t: 0.11, dur: 0.11 });
       const cols = ['#e9e4d4', '#cfc9bc', '#9e9789', '#6e685e'];
       for (let i = 0; i < 12; i++) {
         const spA = angle + (rnd() - 0.5) * 0.85;
@@ -298,6 +298,7 @@ function startSwing(m, dir) {
         const dur = 0.65 + rnd() * 0.45;
         fx.push({
           kind: 'smoke',
+          gz: m.z || 0,
           x: mx + (rnd() - 0.5) * 0.22,
           y: my + (rnd() - 0.5) * 0.22,
           z: MUSKET_Z + (rnd() - 0.5) * 6,

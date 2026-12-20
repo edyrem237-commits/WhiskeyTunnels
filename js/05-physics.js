@@ -127,6 +127,16 @@ function ceilingZ(o) {
   return Infinity;
 }
 
+/** Height above the floor under an entity (0 when standing on any floor, terrace, stair or bridge deck). */
+function airZ(o) {
+  return Math.max(0, (o.z || 0) - groundZ(o));
+}
+
+/** Terrain floor height under world point (x, y), for ground markers drawn there. */
+function surfaceZAt(x, y) {
+  return elevAt(Math.floor(x), Math.floor(y));
+}
+
 function moveBody(o, dx, dy) {
   const z = o.z || 0;
   const gZ = groundZ(o);
