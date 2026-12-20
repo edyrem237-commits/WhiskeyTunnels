@@ -3,50 +3,50 @@
 // Edits go to a draft copy of the keys; nothing changes in play until Save (Ctrl+S).
 /** @type {[string, string, string, string[]][]} */
 const KM_CATS = [
-  ['movement', 'Movement', '#5fa8d3', ['up', 'down', 'left', 'right', 'sprint', 'slide', 'jump', 'facingMode']],
-  ['combat', 'Combat', '#d9534f', ['block', 'mainWeapon', 'secondaryWeapon', 'bayonet', 'ability']],
-  ['magic', 'Magic', '#3fb6a8', ['magic', 'spellCycle', 'glyph', 'burst']],
-  ['items', 'Items', '#e0a83a', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
-  ['build', 'Build and waves', '#8bbf4c', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
-  ['party', 'Party', '#e07b39', ['switchChar', 'menu', 'rts', 'skills']],
-  ['interface', 'Interface', '#c9c3b6', ['settings', 'perf', 'keyMap']],
+  ['movement', 'Movement', '#7f9fb5', ['up', 'down', 'left', 'right', 'sprint', 'slide', 'jump', 'facingMode']],
+  ['combat', 'Combat', '#b0544c', ['block', 'mainWeapon', 'secondaryWeapon', 'bayonet', 'ability']],
+  ['magic', 'Magic', '#5f9d92', ['magic', 'spellCycle', 'glyph', 'burst']],
+  ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
+  ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
+  ['party', 'Party', '#b8794a', ['switchChar', 'menu', 'rts', 'skills']],
+  ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap']],
 ];
 const KM_SHORT = {
   up: 'Up',
   down: 'Down',
   left: 'Left',
   right: 'Right',
-  interact: 'Interact',
+  interact: 'Use',
   magic: 'Cast',
   spellCycle: 'Radial',
-  glyph: 'Spellbook',
+  glyph: 'Book',
   burst: 'Burst',
-  inventory: 'Inventory',
-  settings: 'Settings',
+  inventory: 'Pack',
+  settings: 'Menu',
   build: 'Build',
-  bayonet: 'Bayonet',
-  switchChar: 'Swap char',
+  bayonet: 'Bayo',
+  switchChar: 'Char',
   facingMode: 'Facing',
   block: 'Block',
   sprint: 'Sprint',
   slide: 'Slide',
   jump: 'Jump',
   skills: 'Skills',
-  mainWeapon: 'Primary',
-  secondaryWeapon: 'Secondary',
+  mainWeapon: 'Wpn 1',
+  secondaryWeapon: 'Wpn 2',
   torch: 'Torch',
   healing: 'Heal',
-  bandage: 'Bandage',
-  ability: 'Ability',
+  bandage: 'Bndg',
+  ability: 'Abil',
   plant: 'Plant',
-  nextWave: 'Next wave',
-  buildMaterial: 'Material',
+  nextWave: 'Wave',
+  buildMaterial: 'Mat',
   buildGrid: 'Grid',
-  rotate: 'Rotate',
+  rotate: 'Rot',
   menu: 'Party',
-  rts: 'Orders',
+  rts: 'RTS',
   perf: 'Perf',
-  keyMap: 'Key map',
+  keyMap: 'Map',
 };
 /** Built-in uses that can't be rebound, shown as context on their keys. */
 const KM_FIXED = {
@@ -401,19 +401,15 @@ function kmRender() {
   const dirty = new Set(kmDirty());
   const shown = a => !km.hiddenCats.has(kmCat(a)[0]) && (!hits || hits.has(a));
 
-  // ---- top bar ----
-  const top = kmNode('div', 'km-top');
-  top.append(kmNode('h2', '', 'Keyboard map'));
-  const search = /** @type {HTMLInputElement} */ (kmNode('input', 'km-search'));
-  search.type = 'search';
-  search.placeholder = 'Search actions or keys (press / or Ctrl+F)';
-  search.setAttribute('aria-label', 'Search keybinds');
-  search.value = km.search;
-  search.oninput = () => {
-    km.search = search.value;
-    kmRender();
-  };
-  top.append(search);
+  // ---- left: Gothic arch with the title, save/undo controls and presets (like the Settings nav) ----
+  const nav = kmNode('nav', 'arch km-arch');
+  nav.setAttribute('aria-label', 'Keyboard map controls');
+  const card = kmNode('div', 'km-card');
+  kmEl.append(nav, card);
+  nav.append(kmNode('h1', '', 'Keyboard map'));
+  nav.append(
+    kmNode('p', 'km-label', dirty.size ? dirty.size + ' unsaved change' + (dirty.size > 1 ? 's' : '') : 'All saved')
+  );
   const btn = (label, fn, cls, title) => {
     const b = /** @type {HTMLButtonElement} */ (kmNode('button', cls || '', label));
     b.type = 'button';
@@ -424,20 +420,30 @@ function kmRender() {
     };
     return b;
   };
+  const saveB = btn('Save', kmSave, dirty.size ? 'on km-save' : 'km-save', 'Ctrl+S');
+  const discardB = btn('Discard', kmDiscard, 'km-discard');
+  discardB.disabled = !dirty.size;
   const undoB = btn('Undo', kmUndo, 'km-undo', 'Ctrl+Z');
   undoB.disabled = !km.undo.length;
   const redoB = btn('Redo', kmRedo, 'km-redo', 'Ctrl+Y');
   redoB.disabled = !km.redo.length;
-  const saveB = btn(
-    'Save' + (dirty.size ? ' (' + dirty.size + ')' : ''),
-    kmSave,
-    dirty.size ? 'on km-save' : 'km-save',
-    'Ctrl+S'
-  );
-  const discardB = btn('Discard', kmDiscard, 'km-discard');
-  discardB.disabled = !dirty.size;
-  top.append(undoB, redoB, saveB, discardB, btn('Close', closeKeyMap, 'km-close', 'Esc'));
-  kmEl.append(top);
+  const pair = kmNode('div', 'km-pair');
+  pair.append(undoB, redoB);
+  nav.append(saveB, discardB, pair, btn('Close', closeKeyMap, 'km-close', 'Esc'), kmPresetPanel());
+
+  // ---- right: charcoal card with search, map, actions and key details ----
+  const searchBar = kmNode('div', 'settings-search');
+  const search = /** @type {HTMLInputElement} */ (kmNode('input', 'km-search'));
+  search.type = 'search';
+  search.placeholder = 'Search actions or keys (press / or Ctrl+F)';
+  search.setAttribute('aria-label', 'Search keybinds');
+  search.value = km.search;
+  search.oninput = () => {
+    km.search = search.value;
+    kmRender();
+  };
+  searchBar.append(search);
+  card.append(searchBar);
 
   // ---- status line ----
   const status = kmNode('div', 'km-status' + (km.armed ? ' armed' : km.confirmClose ? ' warn' : ''));
@@ -449,9 +455,10 @@ function kmRender() {
       (km.armed === 'block' ? ' (right click works too)' : '') +
       '. Esc cancels.'
     : km.msg || 'Click an action, then press a key or click one on the map. Hover a key to see what it does.';
-  kmEl.append(status);
+  card.append(status);
 
   // ---- legend / category filter ----
+  card.append(kmNode('h2', '', 'Keyboard and mouse'));
   const legend = kmNode('div', 'km-legend');
   for (const [id, name, col] of KM_CATS) {
     const b = /** @type {HTMLButtonElement} */ (kmNode('button', 'km-cat' + (km.hiddenCats.has(id) ? ' off' : '')));
@@ -472,7 +479,7 @@ function kmRender() {
   const chgL = kmNode('span', 'km-cat changed');
   chgL.append(kmNode('i'), 'Unsaved change');
   legend.append(fixedL, chgL);
-  kmEl.append(legend);
+  card.append(legend);
 
   // ---- keyboard + mouse ----
   const board = kmNode('div', 'km-board');
@@ -548,10 +555,11 @@ function kmRender() {
   mtop.append(keyCap('mouse0', 'LMB', 1.4), keyCap('wheel', 'Wheel', 0.9), keyCap('mouse2', 'RMB', 1.4));
   mouse.append(mtop, kmNode('div', 'km-mbody', 'Mouse'));
   board.append(mouse);
-  kmEl.append(board);
+  card.append(board);
 
   // ---- bottom: actions list, key details, presets ----
   const bottom = kmNode('div', 'km-bottom');
+  card.append(kmNode('h2', '', 'Actions'));
   const list = kmNode('div', 'km-list');
   for (const [id, name, col, acts] of KM_CATS) {
     if (km.hiddenCats.has(id)) continue;
@@ -559,7 +567,7 @@ function kmRender() {
     if (!vis.length) continue;
     const g = kmNode('section');
     g.style.setProperty('--c', col);
-    g.append(kmNode('h3', '', name));
+    g.append(kmNode('h3', 'km-label', name));
     for (const a of vis) {
       const r = /** @type {HTMLButtonElement} */ (
         kmNode('button', 'km-act' + (km.armed === a ? ' armed' : '') + (dirty.has(a) ? ' changed' : ''))
@@ -580,9 +588,8 @@ function kmRender() {
     list.append(kmNode('p', 'km-empty', 'No actions match. Clear the search or show more categories.'));
   const side = kmNode('div', 'km-side');
   side.append(kmNode('div', 'km-info'));
-  side.append(kmPresetPanel());
   bottom.append(list, side);
-  kmEl.append(bottom);
+  card.append(bottom);
   kmInfo();
   if (focusCls) {
     const again = /** @type {HTMLElement} */ (kmEl.getElementsByClassName(focusCls.split(' ')[0])[0]);
@@ -623,7 +630,7 @@ function kmInfo() {
 }
 function kmPresetPanel() {
   const box = kmNode('div', 'km-presets');
-  box.append(kmNode('h3', '', 'Presets'));
+  box.append(kmNode('p', 'km-label', 'Presets'));
   const row = (name, keys, del) => {
     const r = kmNode('div', 'km-preset');
     r.append(kmNode('span', '', name));
@@ -653,7 +660,8 @@ function kmPresetPanel() {
   name.placeholder = 'New preset name';
   name.maxLength = 32;
   name.setAttribute('aria-label', 'New preset name');
-  const add = /** @type {HTMLButtonElement} */ (kmNode('button', '', 'Save as preset'));
+  const add = /** @type {HTMLButtonElement} */ (kmNode('button', '', 'Add'));
+  add.title = 'Save the current layout as a preset';
   add.type = 'button';
   const store = () => {
     const n = name.value.trim();
