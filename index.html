@@ -90,7 +90,16 @@
             <button class="menu-secondary" id="openSet">Settings</button>
             <button class="menu-back" id="menuBack" hidden>Back</button>
             <a class="menu-editor btn" href="editor.html">Open editor</a>
+            <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
           </nav>
+          <dialog id="versionHistory" aria-labelledby="versionTitle">
+            <header>
+              <span id="versionBuild"></span>
+              <h2 id="versionTitle">Version history</h2>
+              <form method="dialog"><button autofocus>Close</button></form>
+            </header>
+            <ol reversed tabindex="0" aria-label="Updates, newest first"></ol>
+          </dialog>
           <section class="menu-party" id="partySetup" aria-labelledby="setupTitle" hidden>
             <h2 id="setupTitle">Dungeon</h2>
             <div class="triptych">

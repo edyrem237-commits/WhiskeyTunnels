@@ -118,6 +118,25 @@ const sim = (page, n) =>
   check(!(await page.locator('#modes').isVisible()), 'home hides the mode buttons');
   check(!(await page.locator('#partySetup').isVisible()), 'home hides party setup');
   await page.screenshot({ path: path.join(shots, '0-main-menu.png') });
+  const historyButton = page.locator('#versionButton');
+  const historyPanel = page.locator('#versionHistory');
+  await historyButton.click();
+  const updates = historyPanel.locator('li');
+  const latest = 'Beta ' + (await updates.count());
+  check(
+    (await historyPanel.isVisible()) &&
+      (await historyButton.textContent()).startsWith(latest) &&
+      (await updates.first().locator('span').textContent()) === latest,
+    'Menu version matches newest history entry'
+  );
+  await page.keyboard.press('Escape');
+  check(
+    !(await historyPanel.isVisible()) && (await historyButton.evaluate(el => el === document.activeElement)),
+    'Escape closes version history and restores focus'
+  );
+  await historyButton.click();
+  await historyPanel.locator('button').click();
+  check(!(await historyPanel.isVisible()), 'Close returns to the home menu');
   await page.click('#openSet');
   check(await page.locator('#settings').isVisible(), 'home Settings opens');
   const search = page.locator('#sSearch');
@@ -142,6 +161,7 @@ const sim = (page, n) =>
   await page.locator('#play').focus();
   await page.keyboard.press('Space');
   await page.waitForSelector('#modes', { state: 'visible' });
+  check(!(await historyButton.isVisible()), 'Version history only appears on the home screen');
   check(!(await page.locator('#play').isVisible()), 'Play is replaced by the mode buttons');
   check((await page.locator('#modes button').count()) === 4, 'Play reveals exactly four modes');
   check(await page.locator('#openSet').isVisible(), 'Settings remains available below the modes');
