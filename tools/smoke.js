@@ -157,6 +157,37 @@ const sim = (page, n) =>
     (await search.inputValue()) === '' && (await page.locator('#sSmooth').isVisible()),
     'Escape clears settings search before closing'
   );
+  // ---- keyboard map: open from Settings, rebind on the map, undo/redo, discard, presets ----
+  await page.click('#sKeyMap');
+  check(await page.locator('#keymap').isVisible(), 'Settings opens the keyboard map');
+  check((await page.locator('#keymap .km-key[data-key="w"] .km-chip').textContent()) === 'Up', 'map shows W as Up');
+  await page.click('#keymap .km-act[data-action="magic"]');
+  await page.click('#keymap .km-key[data-key="t"]');
+  check(
+    (await page.evaluate(() => [km.draft.magic, km.draft.buildMaterial, KB.magic].join())) === 't,e,e',
+    'map rebinds on click and swaps the displaced action, unsaved'
+  );
+  await page.keyboard.press('Control+z');
+  check((await page.evaluate(() => km.draft.magic)) === 'e', 'Ctrl+Z undoes a map rebind');
+  await page.keyboard.press('Control+y');
+  check((await page.evaluate(() => km.draft.magic)) === 't', 'Ctrl+Y redoes it');
+  await page.fill('#keymap .km-search', 'bayonet');
+  check(
+    (await page.locator('#keymap .km-key.hit').count()) === 1 &&
+      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'j',
+    'map search highlights the bound key'
+  );
+  await page.fill('#keymap .km-search', '');
+  await page.click('#keymap .km-discard');
+  check((await page.evaluate(() => km.draft.magic)) === 'e', 'Discard restores the saved keys');
+  await page.click('#keymap .km-preset button >> nth=1');
+  check((await page.evaluate(() => km.draft.up + KB.up)) === 'ew', 'ESDF preset loads into the draft only');
+  await page.click('#keymap .km-discard');
+  await page.click('#keymap .km-close');
+  check(
+    !(await page.locator('#keymap').isVisible()) && (await page.locator('#sSmooth').isVisible()),
+    'map closes back to Settings'
+  );
   await page.click('#sClose');
   await page.locator('#play').focus();
   await page.keyboard.press('Space');

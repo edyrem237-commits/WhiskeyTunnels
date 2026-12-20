@@ -46,6 +46,7 @@ const versionNotes = [
     'Gothic interface',
     'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
   ],
+  ['Keyboard map', 'Press K to see and edit every keybind on a keyboard layout, with search, undo, save and presets.'],
   [
     'Progression',
     'Added spell tiers learned on level-up, level 5 class power spikes, mana skills, per-class growth and a full Knight tree.',

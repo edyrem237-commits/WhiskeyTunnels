@@ -123,6 +123,10 @@ addEventListener('keydown', e => {
     return;
   }
   if (state !== 'play') return;
+  if (k === KB.keyMap && !dialogue) {
+    openKeyMap(false);
+    return;
+  }
   if (dialogue && dialogueKey(k)) return;
   if (k === KB.settings) {
     if (skillsOpen) skillsOpen = false;
