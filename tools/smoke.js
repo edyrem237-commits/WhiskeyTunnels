@@ -161,25 +161,25 @@ const sim = (page, n) =>
   await page.click('#sKeyMap');
   check(await page.locator('#keymap').isVisible(), 'Settings opens the keyboard map');
   check((await page.locator('#keymap .km-key[data-key="w"] .km-chip').textContent()) === 'Up', 'map shows W as Up');
-  await page.click('#keymap .km-act[data-action="magic"]');
-  await page.click('#keymap .km-key[data-key="t"]');
+  await page.click('#keymap .km-act[data-action="bandage"]');
+  await page.click('#keymap .km-key[data-key="p"]');
   check(
-    (await page.evaluate(() => [km.draft.magic, km.draft.buildMaterial, KB.magic].join())) === 't,e,e',
+    (await page.evaluate(() => [km.draft.bandage, km.draft.plant, KB.bandage].join())) === 'p,z,z',
     'map rebinds on click and swaps the displaced action, unsaved'
   );
   await page.keyboard.press('Control+z');
-  check((await page.evaluate(() => km.draft.magic)) === 'e', 'Ctrl+Z undoes a map rebind');
+  check((await page.evaluate(() => km.draft.bandage)) === 'z', 'Ctrl+Z undoes a map rebind');
   await page.keyboard.press('Control+y');
-  check((await page.evaluate(() => km.draft.magic)) === 't', 'Ctrl+Y redoes it');
+  check((await page.evaluate(() => km.draft.bandage)) === 'p', 'Ctrl+Y redoes it');
   await page.fill('#keymap .km-search', 'bayonet');
   check(
     (await page.locator('#keymap .km-key.hit').count()) === 1 &&
-      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'j',
+      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'r',
     'map search highlights the bound key'
   );
   await page.fill('#keymap .km-search', '');
   await page.click('#keymap .km-discard');
-  check((await page.evaluate(() => km.draft.magic)) === 'e', 'Discard restores the saved keys');
+  check((await page.evaluate(() => km.draft.bandage)) === 'z', 'Discard restores the saved keys');
   await page.click('#keymap .km-preset button >> nth=1');
   check((await page.evaluate(() => km.draft.up + KB.up)) === 'ew', 'ESDF preset loads into the draft only');
   await page.click('#keymap .km-discard');
@@ -1409,6 +1409,7 @@ const sim = (page, n) =>
     const cleric = g.ctrl;
     const ally = g.party[0];
     cleric.spell = 'simple_heal';
+    cleric.hand = 'spell';
     cleric.mana = 100;
     ally.hp = 50;
     // Place ally 3 tiles away (out of 2-tile range) -> must NOT heal
@@ -1433,8 +1434,9 @@ const sim = (page, n) =>
     const healGain = ally.hp - hpBefore;
     const hovered = g.healHoverTarget === ally;
 
-    // Test Healing Prayer: hold E -> release early resets progress to 0 -> hold full 3.5s heals within 2.5 tiles for +50 HP, costs 55 mana, 45s cd
+    // Test Healing Prayer: hold left click (spell hand) -> release early resets progress to 0 -> hold full 3.5s heals within 2.5 tiles for +50 HP, costs 55 mana, 45s cd
     cleric.spell = 'healing_prayer';
+    cleric.hand = 'spell';
     cleric.mana = 100;
     cleric.prayerCd = 0;
     ally.hp = 65; // above 40% AI self-bandage threshold
@@ -1444,22 +1446,22 @@ const sim = (page, n) =>
     farAlly.hp = 80;
     farAlly.x = cleric.x + 9; // far beyond 2.5-tile prayer radius even after moving
     farAlly.y = cleric.y;
-    g.setKey('e', true);
+    g.setMouse(400, 300, true);
     for (let i = 0; i < 60; i++) g.update(1 / 60); // 1s held
     const midPrayerT = cleric.prayerT;
-    g.setKey('e', false);
+    g.setMouse(400, 300, false);
     g.update(1 / 60); // release spills to 0
     const resetPrayerT = cleric.prayerT;
 
-    // Now hold E for 3.6s to complete
+    // Now hold left click (spell hand) for 3.6s to complete
     const manaPrePrayer = cleric.mana;
-    g.setKey('e', true);
+    g.setMouse(400, 300, true);
     for (let i = 0; i < 216; i++) {
       farAlly.x = cleric.x + 4;
       farAlly.y = cleric.y;
       g.update(1 / 60);
     }
-    g.setKey('e', false);
+    g.setMouse(400, 300, false);
     return {
       mageCats,
       clericCats,
@@ -1502,7 +1504,7 @@ const sim = (page, n) =>
       magRes.farAllyHpAfterPrayer === 80 &&
       magRes.prayerCd > 44 &&
       magRes.manaSpent > 35,
-    'Healing Prayer resets on early E release and at 3.5s heals within 2.5 tiles for +50 HP (55 mana, 45s CD) ' +
+    'Healing Prayer resets on early release and at 3.5s heals within 2.5 tiles for +50 HP (55 mana, 45s CD) ' +
       JSON.stringify({
         mid: magRes.midPrayerT,
         rst: magRes.resetPrayerT,
@@ -1732,6 +1734,7 @@ const sim = (page, n) =>
     // Test Fatigue Sapping within 5 tiles (place ally 4.2 tiles away: > 2 tiles Simple Heal, <= 5 tiles Fatigue Sapping)
     g.ents.length = 0; // isolate stamina measurement from AI melee swings
     cleric.spell = 'fatigue_sapping';
+    cleric.hand = 'spell';
     cleric.x = 20;
     cleric.y = 20;
     ally.x = 24.2;
@@ -2655,7 +2658,7 @@ const sim = (page, n) =>
     const ringAtCursor = g.fx.some(f => f.kind === 'ring' && Math.hypot(f.x - tx, f.y - ty) < 0.25);
     // Re-open book briefly for screenshot 3
     return {
-      glyphKey: KB.glyph,
+      glyphKey: KB.ultimate,
       bottomRight,
       cursorActive,
       casted,
@@ -2670,6 +2673,7 @@ const sim = (page, n) =>
     g.setCtrl(2); // Cleric
     const cleric = g.ctrl;
     cleric.spell = 'fatigue_sapping';
+    cleric.hand = 'spell';
     cleric.mana = 150;
     const a1 = g.party[0],
       a2 = g.party[1];
@@ -2686,7 +2690,7 @@ const sim = (page, n) =>
     return { a1Sta: a1.sta, a2Sta: a2.sta, activeCount: g.fatigueZone ? g.fatigueZone.count : 0 };
   });
   check(
-    glyphRes.glyphKey === 'g' &&
+    glyphRes.glyphKey === 'q' &&
       glyphRes.bottomRight &&
       glyphRes.cursorActive &&
       glyphRes.casted &&
@@ -2694,7 +2698,7 @@ const sim = (page, n) =>
       glyphRes.ringAtCursor &&
       aoeFatigueRes.a1Sta > 21 &&
       aoeFatigueRes.a2Sta > 21,
-    'G opens bottom-right spellbook with 2nd cursor, casts glyph at 2nd cursor, and Fatigue Sapping AoE assists multiple teammates ' +
+    'Q opens bottom-right spellbook with 2nd cursor, casts glyph at 2nd cursor, and Fatigue Sapping AoE assists multiple teammates ' +
       JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
   );
 
