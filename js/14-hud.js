@@ -193,25 +193,20 @@ function hud() {
     ctx.font = 'bold 14px system-ui';
     const K = a => keyName(KB[a]);
     const kit = [
-      ctrl.c.spells
-        ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase() + ' (' + K('spellCycle') + ')'
-        : null,
-      ctrl.c.clerical
-        ? (isFormSpell(curSpell())
-            ? 'hold ' + K('magic') + ' ' + (SP[curSpell()].name || '').toUpperCase()
-            : isClericPrayer(ctrl)
-              ? 'hold ' +
-                K('magic') +
-                ' HEALING PRAYER' +
-                (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
+      ctrl.c.spells || ctrl.c.clerical
+        ? K('ability') +
+          ' radial   ' +
+          (ctrl.hand === 'spell'
+            ? isClericPrayer(ctrl)
+              ? 'hold LMB HEALING PRAYER' + (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
               : isClericFatigueSapping(ctrl)
-                ? 'LMB/drag 2nd cursor FATIGUE SAPPING AOE (5 TILES)'
-                : 'hover+LMB SIMPLE HEAL (2 TILES)') +
-          ' (' +
-          K('spellCycle') +
-          ')'
+                ? 'LMB/drag 2nd cursor FATIGUE SAPPING'
+                : isClericSimpleHeal(ctrl)
+                  ? 'hover+LMB SIMPLE HEAL'
+                  : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
+            : 'pick a spell to cast')
         : null,
-      ctrl.c.glyphs ? K('glyph') + ' spellbook (2nd cursor) / ' + K('burst') + ' burst' : null,
+      ctrl.c.glyphs ? K('ultimate') + ' spellbook / hold ' + K('ultimate') + ' burst' : null,
       party.length > 1 ? K('rts') + ' RTS' : null,
     ]
       .filter(Boolean)
@@ -222,11 +217,13 @@ function hud() {
         '   ' +
         (ctrl.hand === 'heal'
           ? 'Healing'
-          : ctrl.hand === 'offhand'
-            ? 'Torch'
-            : weaponId(ctrl)
-              ? weapon(ctrl).name
-              : 'Unarmed'
+          : ctrl.hand === 'spell'
+            ? SP[curSpell()].name || 'Spell'
+            : ctrl.hand === 'offhand'
+              ? 'Torch'
+              : weaponId(ctrl)
+                ? weapon(ctrl).name
+                : 'Unarmed'
         ).toUpperCase() +
         '   ' +
         kit,
@@ -319,9 +316,11 @@ function hud() {
         ' bandage x' +
         ctrl.inv.filter(e => e.id === 'bandage').length +
         '   ' +
-        K('ability') +
-        ' ability' +
-        '   ' +
+        (canOpenMagicRadial(ctrl)
+          ? ctrl.c.glyphs
+            ? ''
+            : K('ultimate') + ' ability   '
+          : K('ability') + ' ability   ' + K('ultimate') + ' ultimate   ') +
         K('build') +
         ' build   ' +
         K('plant') +

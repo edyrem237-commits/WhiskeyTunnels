@@ -1,6 +1,7 @@
 // Keyboard, mouse and wheel handlers.
 // ---------- input ----------
 let rebinding = null; // action waiting for a key in the settings screen
+let ultDown = null; // time the ultimate key went down (glyph users: tap = spellbook, hold = burst glyph)
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
 function canBlock(m) {
   return (
@@ -85,8 +86,7 @@ addEventListener('keydown', e => {
   if (rebinding) {
     e.preventDefault();
     if (k !== 'escape') {
-      for (const a of Object.keys(KB)) if (KB[a] === k && a !== rebinding) KB[a] = KB[rebinding];
-      KB[rebinding] = k;
+      bindKey(KB, rebinding, k);
       saveSettings();
     }
     rebinding = null;
@@ -179,13 +179,6 @@ addEventListener('keydown', e => {
     ctrl.jumpBufT = MOVE.jumpBuf;
     return;
   }
-  if (
-    (k === KB.spellCycle && !canOpenMagicRadial(ctrl)) ||
-    (k === KB.magic && !canAimSpell(ctrl) && !isClericPrayer(ctrl)) ||
-    ((k === KB.glyph || k === KB.burst) && !ctrl.c.glyphs)
-  ) {
-    if (!(k === KB.rotate && (invOpen || buildOn))) return;
-  }
   if (k === KB.rotate && invOpen && held) {
     held.rot ^= 1;
     return;
@@ -226,7 +219,16 @@ addEventListener('keydown', e => {
   if (k === KB.plant) plant(ctrl);
   if (k === KB.nextWave && wavesMode() && wphase === 'build') wT = 0;
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
-  if (k === KB.ability) triggerAbility(ctrl);
+  // E: magic users open the spell radial (below); everyone else fires their class ability at once (no tap delay)
+  if (k === KB.ability && !canOpenMagicRadial(ctrl)) triggerAbility(ctrl);
+  // Q: glyph users tap for the spellbook, hold for the burst glyph (see 11-update); others use their ultimate
+  if (k === KB.ultimate && !buildOn && !invOpen) {
+    if (ctrl.c.glyphs) ultDown = time;
+    else if (canOpenMagicRadial(ctrl))
+      triggerAbility(ctrl); // E is their radial, so their class abilities live on Q
+    else triggerUltimate(ctrl);
+    return;
+  }
   if (k === KB.switchChar && party.length > 1) {
     radial = null;
     rtsRad = null;
@@ -236,7 +238,7 @@ addEventListener('keydown', e => {
     aiming = false;
     ctrl.aimTime = null;
     keys.mouse2 = false;
-    if (ctrl.hand === 'heal' || ctrl.hand === 'offhand') ctrl.hand = 'weapon';
+    if (ctrl.hand === 'heal' || ctrl.hand === 'offhand' || ctrl.hand === 'spell') ctrl.hand = 'weapon';
     ctrl.ai = true;
     ctrl.blocking = false;
     ctrl = party[(party.indexOf(ctrl) + 1) % party.length];
@@ -261,24 +263,10 @@ addEventListener('keydown', e => {
   if (k === KB.block && canBlock(ctrl)) {
     ctrl.parryT = SW.parryWindow;
   }
-  if (k === KB.spellCycle) {
+  if (k === KB.ability && canOpenMagicRadial(ctrl)) {
     if (radial) closeRadial(false);
     else openRadial();
   }
-  if (k === KB.magic && canAimSpell(ctrl)) aiming = true;
-  if (k === KB.magic && isClericPrayer(ctrl)) {
-    const sp = SP.healing_prayer || { mana: 55 };
-    if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
-    else if (ctrl.mana < (sp.mana || 55)) {
-      say(ctrl, 'Not enough mana', '#8c8578', 0.8);
-      sfx('no_mana');
-    }
-  }
-  if (k === KB.glyph) {
-    if (book) closeBook(false);
-    else openBook();
-  }
-  if (k === KB.burst && !burst) startBurst();
 });
 addEventListener('keyup', e => {
   const k = normKey(e);
@@ -302,19 +290,27 @@ addEventListener('keyup', e => {
     book = null;
     return;
   }
-  if (k === KB.spellCycle && radial && radial.stage === 'spell' && radial.hover >= 0 && radial.moved) closeRadial(true);
-  if (k === KB.magic && ctrl) ctrl.prayerT = 0;
-  if (k === KB.magic && aiming) {
-    aiming = false;
-    fireLay = null;
-    const id = curSpell();
-    if (!SP[id].manaPerTile) {
-      // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
-      const c = cursorWorld();
-      castSpell(ctrl, id, c.x, c.y, c.z);
-    }
+  if (k === KB.ability && radial && radial.stage === 'spell' && radial.hover >= 0 && radial.moved) closeRadial(true);
+  if (k === KB.ultimate && ultDown !== null && ctrl) {
+    // a tap (released before the burst glyph started) toggles the spellbook
+    ultDown = null;
+    if (book) closeBook(false);
+    else openBook();
   }
 });
+/** Spell hand: release the left button to cast what you aimed. */
+function releaseSpell() {
+  if (ctrl) ctrl.prayerT = 0;
+  if (!aiming) return;
+  aiming = false;
+  fireLay = null;
+  const id = curSpell();
+  if (!SP[id].manaPerTile) {
+    // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
+    const c = cursorWorld();
+    castSpell(ctrl, id, c.x, c.y, c.z);
+  }
+}
 addEventListener('blur', () => {
   if (ctrl) {
     ctrl.aimTime = null;
@@ -411,11 +407,31 @@ cv.addEventListener('mousedown', e => {
     else if (e.button === 2) removeFortAtCursor();
     return;
   }
-  if (e.button === 0 && aiming && SP[curSpell()].manaPerTile) {
-    mouse.l = true;
-    return;
-  } // laying a firewall
   if (healRad) return;
+  // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall, or pray), let go to cast; right click cancels
+  if (ctrl.hand === 'spell' && !burst) {
+    if (e.button === 2) {
+      aiming = false;
+      fireLay = null;
+      ctrl.prayerT = 0;
+      return;
+    }
+    if (e.button !== 0) return;
+    mouse.l = true;
+    if (isClericFatigueSapping(ctrl)) {
+      const w = pickWorld(mouse.sx, mouse.sy);
+      setAuxCursor(w.x, w.y);
+      auxCursor.dragging = true;
+    } else if (isClericPrayer(ctrl)) {
+      const sp = SP.healing_prayer || { mana: 55 };
+      if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
+      else if (ctrl.mana < (sp.mana || 55)) {
+        say(ctrl, 'Not enough mana', '#8c8578', 0.8);
+        sfx('no_mana');
+      }
+    } else if (canAimSpell(ctrl)) aiming = true;
+    return;
+  }
   if (e.button === 2 && KB.block === 'mouse2' && canBlock(ctrl)) {
     keys.mouse2 = true;
     ctrl.parryT = SW.parryWindow;
@@ -442,17 +458,6 @@ cv.addEventListener('mousedown', e => {
   if (e.button === 0 && ctrl.hand === 'heal' && !burst) {
     mouse.l = true;
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
-    return;
-  }
-  if (e.button === 0 && !burst && isClericFatigueSapping(ctrl)) {
-    const w = pickWorld(mouse.sx, mouse.sy);
-    setAuxCursor(w.x, w.y);
-    auxCursor.dragging = true;
-    mouse.l = true;
-    return;
-  }
-  if (e.button === 0 && !burst && isClericSimpleHeal(ctrl) && simpleHealHover(ctrl)) {
-    mouse.l = true;
     return;
   }
   if (e.button === 0 && !burst) {
@@ -489,6 +494,7 @@ addEventListener('mouseup', e => {
     mouse.l = false;
     auxCursor.dragging = false;
     if (fireLay) fireLay.last = null;
+    if (ctrl && ctrl.hand === 'spell' && state === 'play') releaseSpell();
   }
   if (e.button === 0 && book && book.cur) {
     if (book.cur.length > 1) book.strokes.push(book.cur);
