@@ -160,6 +160,7 @@ const KB_DEFAULT = {
   menu: 'h',
   rts: 'f1',
   perf: 'f3',
+  keyMap: 'k',
 };
 const KB_LABEL = {
   up: 'Move up',
@@ -196,6 +197,7 @@ const KB_LABEL = {
   menu: 'Party menu',
   rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
+  keyMap: 'Keyboard map (view and edit keys)',
 };
 let SET = {
   keys: Object.assign({}, KB_DEFAULT),
@@ -232,6 +234,15 @@ try {
       const taken = new Set(Object.values(SET.keys).filter(v => v !== KB_DEFAULT.bayonet));
       SET.keys.bayonet = ['j', 'k', 'u', 'i', 'o', 'm'].find(k => !taken.has(k)) || 'j';
     }
+    // Saved settings from before the keyboard map: give it K, or the next free key if K is taken.
+    if (o.keys && !o.keys.keyMap) {
+      const taken = new Set(
+        Object.entries(SET.keys)
+          .filter(([a]) => a !== 'keyMap')
+          .map(([, v]) => v)
+      );
+      SET.keys.keyMap = ['k', 'u', 'i', 'o', 'm', ';', "'"].find(k => !taken.has(k)) || 'k';
+    }
     if (!o.glyphKeyMigrated && SET.keys.glyph === 'r' && SET.keys.burst === 'g') {
       SET.keys.glyph = 'g';
       SET.keys.burst = 'y';
@@ -258,6 +269,16 @@ const keyName = k =>
     shift: 'SHIFT',
     control: 'CTRL',
     enter: 'ENTER',
+    backspace: 'BKSP',
+    capslock: 'CAPS',
+    arrowup: '↑',
+    arrowdown: '↓',
+    arrowleft: '←',
+    arrowright: '→',
+    pageup: 'PGUP',
+    pagedown: 'PGDN',
+    delete: 'DEL',
+    insert: 'INS',
   })[k] || k.toUpperCase();
 const normKey = e => {
   let k = e.key.toLowerCase();
