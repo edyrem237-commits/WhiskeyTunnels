@@ -21,7 +21,7 @@ function canBlock(m) {
 function setFacingMode(on) {
   wheelMode = on;
   faceTarget = ctrl ? ctrl.face : 0;
-  if (ctrl) say(ctrl, on ? 'Wheel rotation' : 'Face the cursor', '#f3c76a', 0.7);
+  if (ctrl) say(ctrl, on ? 'Wheel rotation' : 'Face the cursor', '#f0ede4', 0.7);
 }
 // ---------- Ctrl+W guard (keydown + beforeunload + Fullscreen Keyboard Lock) ----------
 let kbLocked = false;
@@ -202,7 +202,7 @@ addEventListener('keydown', e => {
     closeInv();
     closeBook(false);
     aiming = false;
-    say(ctrl, buildOn ? 'Build mode' : 'Build mode off', '#f3c76a');
+    say(ctrl, buildOn ? 'Build mode' : 'Build mode off', '#f0ede4');
     return;
   }
   if (buildOn) {
@@ -242,7 +242,7 @@ addEventListener('keydown', e => {
     ctrl = party[(party.indexOf(ctrl) + 1) % party.length];
     ctrl.ai = false;
     faceTarget = ctrl.face;
-    say(ctrl, 'You: ' + ctrl.c.name, '#f3c76a', 1.2);
+    say(ctrl, 'You: ' + ctrl.c.name, '#f0ede4', 1.2);
     return;
   }
   if (k === KB.interact) {

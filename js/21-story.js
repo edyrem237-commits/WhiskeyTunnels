@@ -269,14 +269,13 @@ function drawDialogue() {
   const B = dialogueBox();
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.fillRect(0, 0, VW, VH);
-  // hard-edged box with a chunky border and a drop shadow
+  // charcoal card like Settings: thick slate border, side bars and a hard drop shadow
   ctx.fillStyle = '#000';
-  ctx.fillRect(B.x + 6, B.y + 6, B.w, B.h);
-  ctx.fillStyle = '#141311';
-  ctx.fillRect(B.x, B.y, B.w, B.h);
-  ctx.strokeStyle = '#f3c76a';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(B.x + 2, B.y + 2, B.w - 4, B.h - 4);
+  ctx.fillRect(B.x + 8, B.y + 8, B.w, B.h);
+  drawSlate(B.x, B.y, B.w, B.h);
+  ctx.strokeStyle = '#343437';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(B.x + 3.5, B.y + 3.5, B.w - 7, B.h - 7);
   ctx.lineWidth = 1;
   ctx.textAlign = 'left';
   if (dialogue.kind === 'talk') {
@@ -287,28 +286,26 @@ function drawDialogue() {
     const P = B.h - 24,
       px = B.x + B.w - P - 12,
       py = B.y + 12;
-    ctx.fillStyle = '#26231f';
+    ctx.fillStyle = '#1e1e20';
     ctx.fillRect(px, py, P, P);
     const pc = speakerPortrait(m);
     if (pc) ctx.drawImage(pc, px, py, P, P);
-    ctx.strokeStyle = '#6b6559';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(px, py, P, P);
-    ctx.lineWidth = 1;
-    // name, top left
-    ctx.font = 'bold 18px "Courier New",monospace';
-    const nw = ctx.measureText(name.toUpperCase()).width + 24;
-    ctx.fillStyle = m && m.storyId === 'player' ? '#f3c76a' : '#7fe3ff';
-    ctx.fillRect(B.x + 14, B.y - 16, nw, 30);
-    ctx.fillStyle = '#000';
-    ctx.fillText(name.toUpperCase(), B.x + 26, B.y + 5);
+    ctx.strokeStyle = UI.edge;
+    ctx.strokeRect(px + 0.5, py + 0.5, P - 1, P - 1);
+    // name, top left: an ivory nameplate for the player, charcoal with a cyan strip for others
+    const you = !!(m && m.storyId === 'player');
+    ctx.font = uiDisplay(24);
+    const nw = ctx.measureText(name.toUpperCase()).width + 30;
+    drawUiTile(B.x + 14, B.y - 16, nw, 32, { on: you, accent: you ? '' : '#7fe3ff' });
+    ctx.fillStyle = uiTileInk({ on: you });
+    ctx.fillText(name.toUpperCase(), B.x + 29, B.y + 8);
     // text
-    ctx.font = '17px "Courier New",monospace';
+    ctx.font = uiText(17);
     ctx.fillStyle = '#e9e4d4';
     const lines = wrapText(line.text || '', px - B.x - 48);
-    lines.slice(0, 5).forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
-    ctx.font = 'bold 12px "Courier New",monospace';
-    ctx.fillStyle = '#8c8578';
+    lines.slice(0, 5).forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 48 + i * 24));
+    ctx.font = uiText(12);
+    ctx.fillStyle = UI.muted;
     ctx.fillText(
       dialogue.i + 1 + '/' + dialogue.lines.length + '  ·  ' + keyName(KB.interact) + ' / SPACE / CLICK: NEXT',
       B.x + 26,
@@ -316,14 +313,13 @@ function drawDialogue() {
     );
     return;
   }
-  ctx.font = 'bold 18px "Courier New",monospace';
+  ctx.font = uiDisplay(24);
   const title = String(dialogue.title || '').toUpperCase();
-  const nw = ctx.measureText(title).width + 24;
-  ctx.fillStyle = '#7fe3ff';
-  ctx.fillRect(B.x + 14, B.y - 16, nw, 30);
-  ctx.fillStyle = '#000';
-  ctx.fillText(title, B.x + 26, B.y + 5);
-  ctx.font = '17px "Courier New",monospace';
+  const nw = ctx.measureText(title).width + 30;
+  drawUiTile(B.x + 14, B.y - 16, nw, 32, { cur: true });
+  ctx.fillStyle = UI.paper;
+  ctx.fillText(title, B.x + 25, B.y + 8);
+  ctx.font = uiText(17);
   ctx.fillStyle = '#e9e4d4';
   wrapText(dialogue.text || '', B.w - 52)
     .slice(0, 3)
@@ -334,12 +330,9 @@ function drawDialogue() {
     const over = mouse.sx >= r.x && mouse.sx < r.x + r.w && mouse.sy >= r.y && mouse.sy < r.y + r.h;
     if (over) dialogue.sel = i;
     const on = dialogue.sel === i;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(r.x + 4, r.y + 4, r.w, r.h);
-    ctx.fillStyle = on ? '#f3c76a' : '#26231f';
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 15px "Courier New",monospace';
+    drawUiTile(r.x, r.y, r.w, r.h, { on });
+    ctx.fillStyle = uiTileInk({ on });
+    ctx.font = uiDisplay(20);
     ctx.textAlign = 'center';
     ctx.fillText(labels[i], r.x + r.w / 2, r.y + 25);
     ctx.textAlign = 'left';
@@ -641,12 +634,12 @@ function buildStoryFloor() {
   if (depth === 0) {
     const burned = storyBurned();
     buildVillage(burned);
-    banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : '#f3c76a');
+    banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : '#f0ede4');
   } else {
     const first = (STORY.dungeon || {}).firstVisit;
     if (story.visits === 1 && first && first.layout === 'pedestal_rooms') buildPedestalDungeon();
     else buildStoryDungeon();
-    banner('DUNGEON · VISIT ' + story.visits, '#f3c76a');
+    banner('DUNGEON · VISIT ' + story.visits, '#f0ede4');
   }
   if (ctrl) computeVis(); // a dialogue can freeze the first frame, so light the floor now
 }
@@ -742,7 +735,7 @@ function drawStoryWorld() {
   ctx.lineWidth = 2;
   ctx.strokeRect(s.x - r - 4, cy - r * 1.8, r * 2 + 8, r * 2.6);
   ctx.lineWidth = 1;
-  label(b.x, b.y, 104 * ZS + bob, 'FINISH EXPLORING', '#7fe3ff', '#000');
+  label(b.x, b.y, 104 * ZS + bob, 'FINISH EXPLORING', '#7fe3ff');
 }
 /** The story start kit for the character card: [[item id, count], ...]. */
 function storyKitList(slot) {
@@ -955,7 +948,7 @@ function takePedestal(p) {
   ctrl = m;
   faceTarget = m.face;
   p.taken = true;
-  banner(String(def.label || def.id).toUpperCase() + ' · ' + CL[def.class].name.toUpperCase(), def.glow || '#f3c76a');
+  banner(String(def.label || def.id).toUpperCase() + ' · ' + CL[def.class].name.toUpperCase(), def.glow || '#f0ede4');
   fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.4, t: 0.6, c: def.glow || '#f3c76a' });
   sfx('level_up');
 }
@@ -1008,13 +1001,6 @@ function drawPedestals() {
     }
     ctx.lineWidth = 1;
     if (p === near)
-      label(
-        p.x,
-        p.y,
-        110 * ZS + bob,
-        keyName(KB.interact) + ': TAKE ' + String(p.def.label).toUpperCase(),
-        glow,
-        '#000'
-      );
+      label(p.x, p.y, 110 * ZS + bob, keyName(KB.interact) + ': TAKE ' + String(p.def.label).toUpperCase(), glow);
   }
 }

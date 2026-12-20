@@ -557,7 +557,7 @@ function bar(x, y, w, v, max, col, label) {
   ctx.fillStyle = '#000';
   for (let k = 16; k < w; k += 16) ctx.fillRect(x + k, y, 2, 10);
   if (label) {
-    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.font = uiText(10, true);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#000';
     ctx.fillText(label, x + 4, y + 9);

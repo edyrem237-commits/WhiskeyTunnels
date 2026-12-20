@@ -47,6 +47,10 @@ const versionNotes = [
     'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
   ],
   ['Keyboard map', 'Press K to see and edit every keybind on a keyboard layout, with search, undo, save and presets.'],
+  [
+    'Gothic in-game UI',
+    'Restyled the radials, spell memory, spellbook, build bar, prompts and dialogue; Tab opens a left-side satchel.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

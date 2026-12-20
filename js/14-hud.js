@@ -53,7 +53,7 @@ function drawRoster() {
 }
 function hud() {
   if (!party) return;
-  drawRoster();
+  if (!invOpen) drawRoster(); // the satchel panel takes the left side
   drawSlate(VW - 292, 10, 280, 72);
   ctx.font = '19px Cormorant, Georgia';
   ctx.textAlign = 'right';
@@ -113,31 +113,23 @@ function hud() {
       const d = BU[k],
         on = i === buildKind,
         x = bx + i * (bw + 8);
-      ctx.fillStyle = on ? '#f0ede4' : '#242426';
-      ctx.fillRect(x, by, bw, 58);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, by, bw, 58);
-      ctx.lineWidth = 1;
-      ctx.fillStyle = on ? '#000' : '#e9e4d4';
+      drawUiTile(x, by, bw, 58, { on, accent: d.manaCost ? '#7fe3ff' : '#a0723c' });
+      ctx.fillStyle = uiTileInk({ on });
       ctx.textAlign = 'left';
-      ctx.font = 'bold 13px system-ui';
-      ctx.fillText(i + 1 + ' ' + d.name.toUpperCase(), x + 8, by + 18);
-      ctx.font = '12px system-ui';
+      ctx.font = uiDisplay(18);
+      ctx.fillText(i + 1 + '  ' + d.name, x + 12, by + 19, bw - 18);
+      ctx.font = uiText(12);
       if (d.manaCost) {
-        ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 8, by + 34);
-        ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 8, by + 49);
+        ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 12, by + 36);
+        ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 12, by + 51);
       } else {
-        ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 8, by + 34);
-        ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 8, by + 49);
+        ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 12, by + 36);
+        ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 12, by + 51);
       }
     });
-    ctx.fillStyle = '#000';
-    ctx.fillRect(bx, by - 26, bw * n + 8 * (n - 1), 22);
-    ctx.fillStyle = '#f0ede4';
-    ctx.font = 'bold 12px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText(
+    drawUiHint(
+      VW / 2,
+      by - 16,
       'BUILD  ' +
         keyName(KB.buildMaterial) +
         ': ' +
@@ -150,9 +142,7 @@ function hud() {
         keyName(KB.rotate) +
         ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' +
         keyName(KB.build) +
-        ': DONE',
-      VW / 2,
-      by - 11
+        ': DONE'
     );
     ctx.textAlign = 'right';
   }
@@ -171,21 +161,11 @@ function hud() {
       labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
       if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
     }
-    ctx.font = 'bold 12px system-ui';
-    const tw = Math.ceil(ctx.measureText(labelTxt).width) + 20;
-    const tx = Math.round(VW / 2 - tw / 2);
-    const ty = wavesMode() ? 42 : 12;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(tx - 2, ty - 2, tw + 4, 24);
-    ctx.fillStyle = '#242426';
-    ctx.fillRect(tx, ty, tw, 20);
-    ctx.strokeStyle = badgeCol;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(tx, ty, tw, 20);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = badgeCol;
-    ctx.textAlign = 'center';
-    ctx.fillText(labelTxt, tx + tw / 2, ty + 14);
+    drawUiTag(VW / 2, (wavesMode() ? 42 : 12) + 11, labelTxt, {
+      color: badgeCol === '#f0ede4' ? UI.paper : badgeCol,
+      accent: badgeCol === '#f0ede4' ? '' : badgeCol,
+      h: 22,
+    });
     ctx.textAlign = 'left';
   }
   if (state === 'play' || state === 'dead') {
@@ -216,7 +196,7 @@ function hud() {
     ]
       .filter(Boolean)
       .join('   ');
-    ctx.fillStyle = '#e9e4d4';
+    ctx.fillStyle = invOpen ? 'transparent' : '#e9e4d4'; // the satchel panel covers the bottom-left lines
     ctx.fillText(
       FM[memberForm(ctrl)].name.toUpperCase() +
         '   ' +
@@ -247,16 +227,11 @@ function hud() {
           : (ctrl.z || 0) > 0.05
             ? 'AIR'
             : 'MOMENTUM';
-      ctx.fillStyle = '#242426';
-      ctx.fillRect(mx, my, mw, mh);
-      ctx.strokeStyle = ctrl.sliding || ctrl.bhopChain > 0 ? '#f0ede4' : '#7fe3ff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(mx, my, mw, mh);
-      ctx.lineWidth = 1;
+      drawUiTile(mx, my, mw, mh, { cur: true, accent: ctrl.sliding || ctrl.bhopChain > 0 ? UI.paper : '#7fe3ff' });
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = '#e9e4d4';
-      ctx.fillText(tag + '  ' + spdRatio.toFixed(1) + 'X / 5.0X', mx + 8, my + 16);
+      ctx.fillText(tag + '  ' + spdRatio.toFixed(1) + 'X / 5.0X', mx + 12, my + 16);
     }
     const vAbility = activeAbility(ctrl);
     if (vAbility === 'dualWield') {
@@ -265,36 +240,26 @@ function hud() {
         bh = 26,
         bx = VW - bw - 16,
         by = VH - 72;
-      ctx.fillStyle = on ? '#3a3118' : '#242426';
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = on ? '#f0ede4' : '#5e5850';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(bx, by, bw, bh);
-      ctx.lineWidth = 1;
+      drawUiTile(bx, by, bw, bh, { cur: on });
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = on ? '#f0ede4' : '#b8b0a0';
-      ctx.fillText('[' + K('ability') + '] DUAL WIELD ' + (on ? 'ON' : 'OFF'), bx + 8, by + 17);
+      ctx.fillText('[' + K('ability') + '] DUAL WIELD ' + (on ? 'ON' : 'OFF'), bx + 9, by + 17);
     } else if (vAbility === 'swordFlurry') {
       const cd = ctrl.abilityCd ? ctrl.abilityCd.swordFlurry || 0 : 0;
       const bw = 210,
         bh = 26,
         bx = VW - bw - 16,
         by = VH - 72;
-      ctx.fillStyle = '#242426';
-      ctx.fillRect(bx, by, bw, bh);
+      drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
       if (cd > 0) {
-        ctx.fillStyle = '#3a3631';
-        ctx.fillRect(bx + 2, by + 2, Math.round(((bw - 4) * (17 - cd)) / 17), bh - 4);
+        ctx.fillStyle = '#3a3a3d';
+        ctx.fillRect(bx + 1, by + 1, Math.round(((bw - 2) * (17 - cd)) / 17), bh - 2);
       }
-      ctx.strokeStyle = cd > 0 ? '#5e5850' : '#f0ede4';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(bx, by, bw, bh);
-      ctx.lineWidth = 1;
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
-      ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 8, by + 17);
+      ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 9, by + 17);
     }
     ctx.fillStyle = '#f0ede4';
     ctx.textAlign = 'right';
@@ -304,7 +269,7 @@ function hud() {
       VH - 18
     );
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#bbb8b1';
+    ctx.fillStyle = invOpen ? 'transparent' : '#bbb8b1';
     ctx.fillText(
       (wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') +
         ' (' +
@@ -347,21 +312,23 @@ function hud() {
   if (bannerT > 0 && state === 'play') {
     ctx.globalAlpha = Math.min(1, bannerT);
     ctx.textAlign = 'center';
-    ctx.font = 'bold 34px system-ui';
-    const w = ctx.measureText(bannerS).width + 30;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(VW / 2 - w / 2, 70, w, 50);
+    ctx.font = uiDisplay(38);
+    const w = ctx.measureText(bannerS).width + 56;
+    drawSlate(VW / 2 - w / 2, 70, w, 52, '#49494b');
+    ctx.fillStyle = '#343437';
+    for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, 70, 6, 52);
     ctx.fillStyle = bannerC;
-    ctx.fillRect(VW / 2 - w / 2, 116, w, 4);
-    ctx.fillText(bannerS, VW / 2, 106);
+    ctx.fillRect(VW / 2 - w / 2 + 6, 119, w - 12, 3);
+    ctx.fillStyle = UI.paper;
+    ctx.fillText(bannerS, VW / 2, 108);
     ctx.globalAlpha = 1;
   }
   if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
     ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#e14b4b';
-    ctx.font = 'bold 40px system-ui';
+    ctx.fillStyle = '#e3b3ad';
+    ctx.font = uiDisplay(48);
     ctx.fillText(
       'PARTY LOST ' +
         (wavesMode()
@@ -397,10 +364,7 @@ function drawBayonetHud() {
       w = 84,
       h = 8;
     const done = m.bayonetAction === 'fixing' ? bayonetProgress(m) : 1 - bayonetProgress(m);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - w / 2 - 3, y - 19, w + 6, h + 22);
-    ctx.fillStyle = '#242426';
-    ctx.fillRect(s.x - w / 2, y - 16, w, h + 16);
+    drawSlate(s.x - w / 2, y - 16, w, h + 16);
     ctx.fillStyle = '#f0ede4';
     ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
@@ -429,14 +393,7 @@ function drawBayonetHud() {
   const w = Math.ceil(ctx.measureText(text).width) + 18,
     x = 16,
     y = VH - 96;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(x + 3, y + 3, w, 24);
-  ctx.fillStyle = '#242426';
-  ctx.fillRect(x, y, w, 24);
-  ctx.strokeStyle = ctrl.bayonetFixed ? '#e9e4d4' : '#4a453e';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, w, 24);
-  ctx.lineWidth = 1;
+  drawUiTile(x, y, w, 24, { cur: !!ctrl.bayonetFixed });
   ctx.fillStyle = col;
   ctx.fillText(text, x + 9, y + 16);
   // Cursor reticle: wide box for hip fire, tight cross while aiming, bayonet mark when fixed
@@ -478,14 +435,7 @@ function devBayLabels() {
       ly = y0 + 0.6;
     const sp = toScreen(lx, ly);
     if (sp.x < 90 || sp.x > VW - 90 || sp.y < 0 || sp.y > VH + 40) continue; // skip labels outside the view
-    label(
-      x0 + 0.5 + (b.rect[2] - x0) / 2,
-      y0 + 0.6,
-      46 * ZS,
-      'BAY: ' + String(b.id).toUpperCase(),
-      '#e9e4d4',
-      '#242426'
-    );
+    label(x0 + 0.5 + (b.rect[2] - x0) / 2, y0 + 0.6, 46 * ZS, 'BAY: ' + String(b.id).toUpperCase());
   }
 }
 function devBarLayout() {
@@ -519,15 +469,8 @@ function drawDevBar() {
       (r.kind === 'bay' && devBayCur === r.id) ||
       (r.kind === 'time' && isNight()) ||
       (r.kind === 'torch' && ctrl && light(ctrl) > 0);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(r.x + 3, r.y + 3, r.w, r.h);
-    ctx.fillStyle = active ? '#f0ede4' : '#242426';
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = '#e9e4d4';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(r.x, r.y, r.w, r.h);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = active ? '#242426' : '#e9e4d4';
+    drawUiTile(r.x, r.y, r.w, r.h, { on: active });
+    ctx.fillStyle = uiTileInk({ on: active });
     ctx.textAlign = 'center';
     ctx.fillText(r.text, r.x + r.w / 2, r.y + 15);
   }
