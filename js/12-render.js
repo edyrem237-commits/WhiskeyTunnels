@@ -1663,7 +1663,11 @@ function drawEnt(o) {
   // walk bob + vertical Z elevation/jump height (1.0 world Z = Z_PX = 44 px, 0.5 step = 22 px)
   const bob = bobOf(o) + (o.z || 0) * Z_PX;
   if (bob) ctx.translate(0, -bob);
-  if (!spr) {
+  const pawn = !spr && o.team === 'party' && PAWN.ready; // toon pawn sprite sheets (js/23-pawns.js)
+  if (pawn) {
+    drawWeapon(o, h, 'back');
+    drawPawn(o, flash);
+  } else if (!spr) {
     drawHair(o, h, 'behind'); // long hair, tails and braids behind the body
     drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
     prismAt(
@@ -1715,7 +1719,7 @@ function drawEnt(o) {
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = 'bold 15px "Courier New",monospace';
-  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bob; // labels follow the bobbing head
+  const ty = s.y - (pawn ? pawnHeadTop() : h) - (o.team === 'party' ? 16 : 8) - bob; // labels follow the bobbing head
   if (o.st === 'wind' && !o.b.ranged) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 11, ty - 15, 22, 20);

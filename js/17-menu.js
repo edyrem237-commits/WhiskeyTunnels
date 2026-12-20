@@ -583,6 +583,18 @@ function drawPortrait(canvas, color, hairId, hairColorId) {
     sc = w / 220;
   const pen = canvas.getContext('2d');
   pen.clearRect(0, 0, w, h);
+  const col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
+  canvas.dataset.hairRendered = hairId || '';
+  if (PAWN.ready) {
+    // toon pawn turned towards the viewer (js/23-pawns.js), feet near the bottom of the frame
+    pen.fillStyle = 'rgba(0,0,0,.35)';
+    pen.fillRect(cx - 34 * sc, h - 22 * sc, 68 * sc, 8 * sc);
+    drawPawnAt(pen, cx, h - 18 * sc, 1, color, HAIR_STYLES[hairId] ? hairId : null, col, 2.6 * sc);
+    return;
+  }
+  if (!PAWN.failed) {
+    PAWN.waiting.set(canvas, [color, hairId, hairColorId]);
+  }
   function block(y, width, height, tint) {
     const rise = width / 2;
     for (const side of [-1, 1]) {
@@ -602,7 +614,6 @@ function drawPortrait(canvas, color, hairId, hairColorId) {
     pen.lineTo(cx, y + rise);
     pen.fill();
   }
-  const col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
   const u = 33 * sc,
     headTop = 58 * sc;
   // Shadow, body and head isometric prisms
@@ -619,7 +630,6 @@ function drawPortrait(canvas, color, hairId, hairColorId) {
       ctx = saved;
     }
   }
-  canvas.dataset.hairRendered = hairId || '';
 }
 function showMenu() {
   if (godmode) {

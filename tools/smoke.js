@@ -1247,6 +1247,89 @@ const sim = (page, n) =>
     'party defaults pick valid hairstyles and the hair palette has no purple ' + JSON.stringify(hairReg.defaults)
   );
 
+  // toon pawn sprite sheets (js/23-pawns.js): every sheet loads, facings map to cells, recolouring keeps skin
+  await godKnight.waitForFunction(() => PAWN.ready || PAWN.failed, null, { timeout: 15000 });
+  const pawnReg = await godKnight.evaluate(() => {
+    const m = PAWN.meta;
+    const sheets = ['body_F', 'body_M', ...HAIR_IDS.map(id => 'hair_' + id)];
+    const missing = sheets.filter(n => !PAWN.img[n] || PAWN.img[n].width !== m.cell[0] * m.dirs);
+    const dirs = [0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2, -Math.PI / 4, 2 * Math.PI].map(pawnDir);
+    // pixels of one cell after tinting: grey cloth turns the class colour, skin stays skin
+    const cellPx = (name, hex, k) => {
+      const cv = pawnSheet(name, hex);
+      return cv.getContext('2d').getImageData(k * m.cell[0], 0, m.cell[0], m.cell[1]).data;
+    };
+    const body = cellPx('body_M', '#e14b4b', 1);
+    let red = 0,
+      grey = 0,
+      skin = 0;
+    for (let i = 0; i < body.length; i += 4) {
+      if (body[i + 3] < 250) continue;
+      const [r, g, b] = [body[i], body[i + 1], body[i + 2]];
+      if (r > g + 60 && r > b + 60) red++;
+      else if (Math.abs(r - g) < 4 && Math.abs(g - b) < 4) grey++;
+      if (r > 230 && g > 200 && g < 230 && b > 185 && b < 215) skin++;
+    }
+    const opaque = d => {
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+      return n;
+    };
+    // hair is held out by the body: long hair seen from the front shows far less than from the back
+    const longFront = opaque(cellPx('hair_f_long', '#f2dc3c', 1)),
+      longBack = opaque(cellPx('hair_f_long', '#f2dc3c', 5)),
+      bald = opaque(cellPx('hair_m_bald', '#f2dc3c', 0));
+    // drawEnt uses the pawn for party members and the portrait uses it too
+    const mem = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Female' }, true);
+    mem.x = ctrl.x;
+    mem.y = ctrl.y;
+    let drawn = true;
+    try {
+      drawEnt(mem);
+      mem.sliding = true;
+      drawEnt(mem);
+    } catch {
+      drawn = false;
+    }
+    const pc = document.createElement('canvas');
+    pc.width = pc.height = 220;
+    drawPortrait(pc, '#4f86c6', 'f_twintails', 'pink');
+    const portrait = opaque(pc.getContext('2d').getImageData(0, 0, 220, 220).data);
+    return {
+      ready: PAWN.ready,
+      missing,
+      dirs,
+      red,
+      grey,
+      skin,
+      longFront,
+      longBack,
+      bald,
+      drawn,
+      build: [pawnBuild('f_long'), pawnBuild('m_spiky'), pawnBuild('nope')],
+      portrait,
+    };
+  });
+  check(
+    pawnReg.ready &&
+      pawnReg.missing.length === 0 &&
+      pawnReg.dirs.join() === '0,1,2,4,6,7,0' &&
+      pawnReg.build.join() === 'F,M,M',
+    'toon pawn sheets load (2 builds + 30 hairstyles, 8 facings each) ' +
+      JSON.stringify([pawnReg.missing, pawnReg.dirs, pawnReg.build])
+  );
+  check(
+    pawnReg.red > 500 &&
+      pawnReg.grey === 0 &&
+      pawnReg.skin > 50 &&
+      pawnReg.longBack > pawnReg.longFront * 1.5 &&
+      pawnReg.bald === 0 &&
+      pawnReg.drawn &&
+      pawnReg.portrait > 3000,
+    'pawn cloth recolours to the class colour, skin stays, hair is cut by the body, game and portrait draw it ' +
+      JSON.stringify(pawnReg)
+  );
+
   await godKnight.close();
 
   // ---- Reworks 1-4: AI formations, F1 RTS radial, Fog of War, 70 weapons in devkit, 2-tier Q magic & Clerical, intercardinal hair ----

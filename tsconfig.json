@@ -41,6 +41,7 @@
     "js/16-audio.js",
     "js/17-menu.js",
     "js/18-godmode.js",
-    "js/19-hair.js"
+    "js/19-hair.js",
+    "js/23-pawns.js"
   ]
 }
