@@ -131,7 +131,7 @@ function updateBayonet(m, dt, musket) {
       m.bayonetTimer -= dt;
       if (m.bayonetTimer <= 1e-9) {
         m.bayonetFixed = m.bayonetAction === 'fixing';
-        if (m === ctrl) say(m, m.bayonetFixed ? 'Bayonet fixed' : 'Bayonet removed', '#f3c76a', 0.7);
+        if (m === ctrl) say(m, m.bayonetFixed ? 'Bayonet fixed' : 'Bayonet removed', '#f0ede4', 0.7);
         m.bayonetAction = null;
         m.bayonetTimer = 0;
       }
@@ -576,9 +576,9 @@ function gainXp(n) {
       if (m === ctrl)
         banner(
           'LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')',
-          '#f3c76a'
+          '#f0ede4'
         );
-      say(m, 'LEVEL ' + m.level, '#f3c76a', 1.6);
+      say(m, 'LEVEL ' + m.level, '#f0ede4', 1.6);
       sfx('level_up');
       fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
     }
@@ -670,7 +670,7 @@ function toggleDualWield(m) {
     say(
       m,
       'Dual Wield ' + (m.dualWieldOn ? 'ON' : 'OFF') + (missing ? ' (no secondary weapon)' : ''),
-      m.dualWieldOn ? '#f3c76a' : '#b8b0a0',
+      m.dualWieldOn ? '#f0ede4' : '#b8b0a0',
       0.9
     );
     sfx('ui_click');
@@ -721,7 +721,7 @@ function triggerAbility(m) {
   m.abilityCd.swordFlurry = Math.max(3, SWORD_FLURRY_COOLDOWN - ((m.add && m.add.flurryCd) || 0));
   m.flurry = { left: hits - 1, timer: 1 / hits, interval: 1 / hits };
   startFlurryThrust(m);
-  if (m === ctrl) say(m, 'Sword Flurry!', '#f3c76a', 0.9);
+  if (m === ctrl) say(m, 'Sword Flurry!', '#f0ede4', 0.9);
   return true;
 }
 function updateFlurry(m, dt) {
@@ -901,7 +901,7 @@ function skillClick(button) {
           say(ctrl, ABILITY_NAME[ab] + ' already on ' + keyName(KB.ability), '#8c8578', 0.7);
         else {
           equipAbility(ctrl, ab);
-          say(ctrl, ABILITY_NAME[ab] + ' equipped on ' + keyName(KB.ability), '#f3c76a', 0.9);
+          say(ctrl, ABILITY_NAME[ab] + ' equipped on ' + keyName(KB.ability), '#f0ede4', 0.9);
         }
         sfx('ui_click');
         return;
@@ -968,7 +968,7 @@ function drawSkills() {
   // The class's level 5 power spike, reached or not.
   if (!m.classless && CL[m.cid].spike) {
     const on = hasSpike(m);
-    ctx.fillStyle = on ? '#f3c76a' : '#8c8578';
+    ctx.fillStyle = on ? '#f0ede4' : '#8c8578';
     ctx.font = '11px system-ui';
     ctx.fillText(
       'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + CL[m.cid].spike,

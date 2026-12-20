@@ -55,6 +55,10 @@ const versionNotes = [
     'Progression',
     'Added spell tiers learned on level-up, level 5 class power spikes, mana skills, per-class growth and a full Knight tree.',
   ],
+  [
+    'Gothic in-game UI',
+    'Restyled the radials, spell memory, spellbook, build bar, prompts and dialogue; Tab opens a left-side satchel.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

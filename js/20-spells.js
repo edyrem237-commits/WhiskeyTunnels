@@ -574,12 +574,10 @@ function drawFormPreview(m, id) {
   }
   ctx.restore();
   const cd = spellCdLeft(m, id);
-  ctx.font = 'bold 12px "Courier New",monospace';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = col;
-  ctx.fillText(
-    s.name.toUpperCase() + '  ' + (s.mana || 0) + ' MP' + (cd > 0 ? '  CD ' + Math.ceil(cd) + 'S' : ''),
+  drawUiTag(
     mouse.sx,
-    mouse.sy - 18
+    mouse.sy - 24,
+    s.name.toUpperCase() + '  ' + (s.mana || 0) + ' MP' + (cd > 0 ? '  CD ' + Math.ceil(cd) + 'S' : ''),
+    { color: col }
   );
 }

@@ -308,6 +308,20 @@ const sim = (page, n) =>
         await page.evaluate(() => weaponId(ctrl) === 'musket' && ctrl.eq.weapon === 'tome'),
         'secondary is selected without swapping slots'
       );
+      const side = await page.evaluate(() => {
+        invOpen = true;
+        const L = invLayout();
+        mouse.sx = VW - 40;
+        mouse.sy = VH / 2;
+        const rightFree = !invClick(0);
+        mouse.sx = L.gx + 5;
+        mouse.sy = L.gy + 5;
+        const gridHit = !!invHit(L, mouse.sx, mouse.sy);
+        render();
+        invOpen = false;
+        return { left: L.x < 40 && L.x + L.pw < VW / 2, rightFree, gridHit };
+      });
+      check(side.left && side.rightFree && side.gridHit, 'Tab inventory is a left-side panel ' + JSON.stringify(side));
       await page.mouse.move(904, 474);
       await page.mouse.down({ button: 'right' });
       const aim = await page.evaluate(() => {

@@ -635,7 +635,7 @@ function clearWave() {
   wphase = 'build';
   sfx('wave_clear');
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
-  banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f3c76a');
+  banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f0ede4');
 }
 function updateWaves(dt) {
   if (wphase === 'build') {

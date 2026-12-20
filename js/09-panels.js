@@ -25,87 +25,111 @@ function woodBackdrop() {
   ctx.fillRect(0, 0, VW, VH);
   if (gameArt.wood.naturalWidth) ctx.drawImage(gameArt.wood, 0, 0, VW, VH);
 }
-// Inventory screen, magic radial, spell memory, heal radial.
-// ---------- inventory screen ----------
+// ---------- shared Gothic UI kit for canvas panels (matches the menus, Settings and the keyboard map) ----------
+const UI = {
+  paper: '#f0ede4',
+  ink: '#19191a',
+  face: '#1e1e20',
+  edge: '#565658',
+  muted: '#b8b6b0',
+  dim: '#6b6964',
+};
+const uiDisplay = px => px + 'px Cormorant, Georgia';
+const uiText = (px, bold = false) => (bold ? '600 ' : '') + px + 'px system-ui';
+/** Button-like tile: charcoal face and a thin edge; hovered it turns ivory with dark type, like the menu buttons. */
+function drawUiTile(x, y, w, h, { on = false, cur = false, locked = false, accent = '' } = {}) {
+  ctx.fillStyle = locked ? '#1a1a1c' : on ? UI.paper : UI.face;
+  ctx.fillRect(x, y, w, h);
+  ctx.lineWidth = cur && !on ? 2 : 1;
+  const i = ctx.lineWidth / 2;
+  ctx.strokeStyle = on || cur ? UI.paper : locked ? '#353537' : UI.edge;
+  ctx.strokeRect(x + i, y + i, w - i * 2, h - i * 2);
+  ctx.lineWidth = 1;
+  if (accent) {
+    ctx.fillStyle = locked ? '#3a3a3d' : accent;
+    ctx.fillRect(x, y, 4, h);
+  }
+}
+/** Type colour for a tile drawn with the same options. */
+const uiTileInk = ({ on = false, locked = false } = {}) => (locked ? UI.dim : on ? UI.ink : UI.paper);
+/** Small charcoal label box centred on (cx, cy): world prompts, cursor tags, status lines. Returns its rect. */
+function drawUiTag(
+  cx,
+  cy,
+  text,
+  { font = uiText(12, true), color = UI.paper, accent = '', edge = UI.edge, h = 20 } = {}
+) {
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + 16 + (accent ? 4 : 0),
+    x = Math.round(cx - w / 2),
+    y = Math.round(cy - h / 2);
+  ctx.fillStyle = '#242426f2';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = edge;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (accent) {
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, y, 4, h);
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx + (accent ? 2 : 0), y + h / 2 + 1);
+  ctx.textBaseline = 'alphabetic';
+  return { x, y, w, h };
+}
+/** Hint line under a radial or panel, on a charcoal strip so it reads over the world. */
+function drawUiHint(cx, cy, text) {
+  drawUiTag(cx, cy, text, { font: uiText(12), color: '#dedbd3', edge: '#3c3c3e', h: 22 });
+}
+// Inventory side panel, magic radial, spell memory, heal radial.
+// ---------- inventory: one arch panel on the left side; the game stays visible on the right ----------
 let invOpen = false,
   held = null,
   invRects = null,
   openProp = null;
 const CELL = 34;
+const INV_SLOTS = ['weapon', 'secondary', 'offhand', 'body'];
 function invLayout() {
   const gw = INV.width * CELL,
     gh = INV.height * CELL,
-    pw = Math.max(334, gw + 40),
-    ph = gh + 210;
-  const wide = !openProp && VW >= pw + 650 && VH >= ph + 128;
-  const x = wide ? Math.floor((VW - pw) / 2) : VW - pw - 16,
-    y = Math.max(16, (VH - ph) / 2);
-  const layout = {
-    x,
-    y,
-    pw,
-    ph,
-    wide,
-    gx: x + 20,
-    gy: y + 170,
-    slots: {
-      weapon: { x: x + 20, y: y + 50, w: 70, h: 96 },
-      secondary: { x: x + 96, y: y + 50, w: 70, h: 96 },
-      offhand: { x: x + 172, y: y + 50, w: 64, h: 96 },
-      body: { x: x + 242, y: y + 50, w: pw - 262, h: 96 },
-    },
-  };
-  if (wide) {
-    Object.values(layout.slots).forEach((r, i) => {
-      r.x = x - 248;
-      r.y = y + 89 + i * 86;
-      r.w = 200;
-      r.h = 54;
-    });
-    layout.gy = y + 88;
-    layout.gx = x + Math.floor((pw - gw) / 2);
-  }
-  return layout;
+    pw = Math.max(300, gw + 48),
+    ph = 44 + 140 + 22 + gh + 44 + 92,
+    x = 16,
+    y = Math.max(16, Math.min(118, VH - ph - 16));
+  const sw = Math.floor((pw - 56) / 2),
+    gy = y + 44 + 140 + 22;
+  /** @type {Record<string, {x: number, y: number, w: number, h: number}>} */
+  const slots = {};
+  INV_SLOTS.forEach((k, i) => {
+    slots[k] = { x: x + 24 + (i % 2) * (sw + 8), y: y + 62 + Math.floor(i / 2) * 70, w: sw, h: 44 };
+  });
+  return { x, y, pw, ph, gx: x + Math.floor((pw - gw) / 2), gy, slots, detailY: gy + gh + 48 };
 }
-function drawSatchelSides(L) {
-  const left = L.x - 280,
-    right = L.x + L.pw + 16;
-  // Preserve situational awareness while inventory is open.
-  ctx.save();
-  ctx.globalAlpha = 0.65;
-  woodBackdrop();
-  ctx.restore();
-  ctx.textAlign = 'center';
-  for (const [x, title] of [
-    [left, 'EQUIPMENT'],
-    [right, 'ITEM DETAILS'],
-  ]) {
-    drawArchPanel(x, L.y + 14, 264, L.ph - 14);
-    ctx.font = '26px Cormorant, Georgia';
-    ctx.fillStyle = '#f0ede4';
-    ctx.fillText(title, x + 132, L.y + 48);
-  }
+/** Hovered or held item details at the bottom of the satchel panel. */
+function drawInvDetails(L) {
   const hit = invHit(L, mouse.sx, mouse.sy);
   const id = held?.id || (hit?.slot ? ctrl.eq[hit.slot] : hit?.entry?.id);
-  const it = IT[id];
-  const cx = right + 132;
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = '23px Cormorant, Georgia';
-  ctx.fillText(it ? it.name : 'Hover over an item', cx, L.y + 124, 220);
-  if (it) {
-    const [w, h] = dims(id, held?.rot || hit?.entry?.rot || 0);
-    ctx.font = '15px system-ui';
-    const lines = [
-      it.type,
-      w + ' × ' + h,
-      it.heal ? 'Health restored   +' + it.heal : '',
-      it.damage ? 'Damage   ' + it.damage : '',
-      it.range ? 'Range   ' + it.range : '',
-    ].filter(Boolean);
-    lines.forEach((text, i) => ctx.fillText(text, cx, L.y + 160 + i * 29, 216));
-  }
-  ctx.font = '14px system-ui';
-  ctx.fillText('Items   ' + ctrl.inv.length, L.x + L.pw / 2, L.y + L.ph - 25);
+  const it = IT[id],
+    x = L.x + 24,
+    y = L.detailY;
+  ctx.fillStyle = '#49494b';
+  ctx.fillRect(x, y - 4, L.pw - 48, 1);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(21);
+  ctx.fillText(it ? it.name : 'Hover over an item', x, y + 20, L.pw - 48);
+  if (!it) return;
+  const [w, h] = dims(id, held?.rot || hit?.entry?.rot || 0);
+  ctx.font = uiText(13);
+  ctx.fillStyle = '#dedbd3';
+  const lines = [
+    it.type + '   ' + w + ' × ' + h,
+    [it.heal ? 'Heals +' + it.heal : '', it.damage ? 'Damage ' + it.damage : '', it.range ? 'Range ' + it.range : '']
+      .filter(Boolean)
+      .join('   '),
+  ].filter(Boolean);
+  lines.forEach((text, i) => ctx.fillText(text, x, y + 42 + i * 19, L.pw - 48));
 }
 function itemBox(x, y, w, h, id, a) {
   const it = IT[id];
@@ -128,10 +152,10 @@ function itemBox(x, y, w, h, id, a) {
     ctx.restore();
   }
   ctx.fillStyle = '#f0ead8';
-  ctx.font = 'bold 10px "Courier New",monospace';
+  ctx.font = uiText(9, true);
   ctx.textAlign = 'left';
-  if (w >= 160) {
-    ctx.font = '19px Cormorant, Georgia';
+  if (w >= 120) {
+    ctx.font = uiDisplay(18);
     ctx.fillText(it.name, x + 10, y + h / 2 + 6, w - 20);
     ctx.globalAlpha = 1;
     return;
@@ -166,9 +190,10 @@ function itemBox(x, y, w, h, id, a) {
 function propLayout(L) {
   const p = openProp;
   if (!p) return null;
-  const pw = p.gw * CELL + 40,
-    ph = p.gh * CELL + 100;
-  return { x: L.x - pw - 20, y: L.y, pw, ph, gx: L.x - pw, gy: L.y + 50 };
+  const pw = Math.max(220, p.gw * CELL + 48),
+    ph = p.gh * CELL + 104,
+    x = L.x + L.pw + 16;
+  return { x, y: L.y, pw, ph, gx: x + Math.floor((pw - p.gw * CELL) / 2), gy: L.y + 52 };
 }
 function drawGrid(c, gx, gy) {
   for (let y = 0; y < c.gh; y++)
@@ -194,64 +219,65 @@ function drawHeldTarget(c, gx, gy) {
 }
 function drawInventory() {
   if (!invOpen || !ctrl) return;
-  if (openProp) {
-    const P = propLayout(invLayout()),
-      p = openProp;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(P.x + 8, P.y + 8, P.pw, P.ph);
-    ctx.fillStyle = '#242426';
-    ctx.fillRect(P.x, P.y, P.pw, P.ph);
-    ctx.strokeStyle = p.d.color;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(P.x, P.y, P.pw, P.ph);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#f0ede4';
-    ctx.font = 'bold 15px "Courier New",monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(p.d.name.toUpperCase() + ' ' + p.gw + 'x' + p.gh, P.x + 20, P.y + 28);
-    drawGrid(p, P.gx, P.gy);
-    ctx.fillStyle = '#b8b6b0';
-    ctx.font = '11px "Courier New",monospace';
-    ctx.fillText(p.inv.length ? 'drag items to your pack' : 'empty', P.gx, P.gy + p.gh * CELL + 18);
-    ctx.fillText('E: close', P.gx, P.gy + p.gh * CELL + 32);
-    if (held) drawHeldTarget(p, P.gx, P.gy);
-  }
   const L = invLayout(),
     m = ctrl;
   invRects = L;
-  if (L.wide) drawSatchelSides(L);
+  if (openProp) {
+    const P = propLayout(L),
+      p = openProp;
+    drawArchPanel(P.x, P.y, P.pw, P.ph);
+    ctx.fillStyle = p.d.color;
+    ctx.fillRect(P.x + 7, P.y, P.pw - 14, 3);
+    ctx.fillStyle = UI.paper;
+    ctx.font = uiDisplay(23);
+    ctx.textAlign = 'left';
+    ctx.fillText(p.d.name.toUpperCase(), P.x + 24, P.y + 32, P.pw - 90);
+    ctx.font = uiText(12);
+    ctx.fillStyle = UI.muted;
+    ctx.textAlign = 'right';
+    ctx.fillText(p.gw + ' × ' + p.gh, P.x + P.pw - 24, P.y + 32);
+    ctx.textAlign = 'left';
+    drawGrid(p, P.gx, P.gy);
+    ctx.fillStyle = UI.muted;
+    ctx.fillText(p.inv.length ? 'Drag items to your satchel' : 'Empty', P.gx, P.gy + p.gh * CELL + 20);
+    ctx.fillText(keyName(KB.interact) + ': close', P.gx, P.gy + p.gh * CELL + 37);
+    if (held) drawHeldTarget(p, P.gx, P.gy);
+  }
   drawArchPanel(L.x, L.y, L.pw, L.ph);
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = '23px Cormorant, Georgia';
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(25);
   ctx.textAlign = 'left';
-  ctx.fillText('SATCHEL', L.x + 20, L.y + 28, m.c.spells ? L.pw - 180 : L.pw - 40);
+  ctx.fillText('SATCHEL', L.x + 24, L.y + 33, m.c.spells ? L.pw - 190 : L.pw - 48);
   for (const [k, r] of Object.entries(L.slots)) {
     ctx.fillStyle = '#0a0908';
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = '#555558';
-    ctx.strokeRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = '#b8b6b0';
-    ctx.font = L.wide ? '12px system-ui' : 'bold 10px monospace';
-    ctx.fillText(k === 'offhand' ? 'TORCH' : k === 'weapon' ? 'PRIMARY' : k.toUpperCase(), r.x + 3, r.y - 4);
+    ctx.strokeStyle = UI.edge;
+    ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+    ctx.fillStyle = UI.muted;
+    ctx.font = uiText(11);
+    ctx.fillText(k === 'offhand' ? 'TORCH' : k === 'weapon' ? 'PRIMARY' : k.toUpperCase(), r.x + 1, r.y - 5);
     if (m.eq[k]) itemBox(r.x, r.y, r.w, r.h, m.eq[k], 1);
   }
-  ctx.fillStyle = '#b8b6b0';
-  ctx.fillText('GRID ' + INV.width + 'x' + INV.height, L.gx, L.gy - 6);
+  ctx.fillStyle = UI.muted;
+  ctx.font = uiText(11);
+  ctx.fillText('GRID ' + INV.width + ' × ' + INV.height, L.gx, L.gy - 7);
+  ctx.textAlign = 'right';
+  ctx.fillText('ITEMS ' + m.inv.length, L.gx + INV.width * CELL, L.gy - 7);
+  ctx.textAlign = 'left';
   drawGrid(m, L.gx, L.gy);
-  ctx.fillStyle = '#b8b6b0';
-  ctx.font = '11px "Courier New",monospace';
-  ctx.fillText('click: pick up / place   R: rotate', L.gx, L.gy + INV.height * CELL + 16);
-  ctx.fillText('right click: use or equip   ' + keyName(KB.inventory) + ': close', L.gx, L.gy + INV.height * CELL + 30);
+  ctx.fillStyle = UI.muted;
+  ctx.font = uiText(12);
+  ctx.fillText('Click: pick up / place   ' + keyName(KB.rotate) + ': rotate', L.gx, L.gy + INV.height * CELL + 18);
+  ctx.fillText('Right click: use or equip   ' + keyName(KB.inventory) + ': close', L.gx, L.gy + INV.height * CELL + 35);
+  drawInvDetails(L);
   if (m.c.spells) {
-    const b = invMemBtn(L);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(b.x + 3, b.y + 3, b.w, b.h);
-    ctx.fillStyle = '#e9e4d4';
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 11px "Courier New",monospace';
+    const b = invMemBtn(L),
+      on = !held && mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
+    drawUiTile(b.x, b.y, b.w, b.h, { on });
+    ctx.fillStyle = uiTileInk({ on });
+    ctx.font = uiDisplay(16);
     ctx.textAlign = 'center';
-    ctx.fillText('SPELL MEMORY (' + m.mem.length + ')', b.x + b.w / 2, b.y + 15);
+    ctx.fillText('Spell memory (' + m.mem.length + ')', b.x + b.w / 2, b.y + 17, b.w - 8);
     ctx.textAlign = 'left';
   }
   if (held) {
@@ -260,7 +286,7 @@ function drawInventory() {
     itemBox(mouse.sx - (w * CELL) / 2, mouse.sy - (h * CELL) / 2, w * CELL, h * CELL, held.id, 0.85);
   }
 }
-const invMemBtn = L => ({ x: L.x + L.pw - 150, y: L.y + 12, w: 134, h: 22 });
+const invMemBtn = L => ({ x: L.x + L.pw - 164, y: L.y + 14, w: 140, h: 26 });
 function invHit(L, mx, my) {
   for (const [k, r] of Object.entries(L.slots))
     if (mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h) return { slot: k };
@@ -329,14 +355,8 @@ function invClick(button) {
     }
   }
   const hit = invHit(L, mouse.sx, mouse.sy);
-  const inside =
-    (L.wide &&
-      mouse.sx >= L.x - 280 &&
-      mouse.sx < L.x + L.pw + 280 &&
-      mouse.sy >= L.y - 116 &&
-      mouse.sy < L.y + L.ph + 14) ||
-    !!hit ||
-    (mouse.sx >= L.x && mouse.sx < L.x + L.pw && mouse.sy >= L.y && mouse.sy < L.y + L.ph);
+  // the arch cap above the panel counts as the panel; clicks on the visible game to the right fall through
+  const inside = !!hit || (mouse.sx >= L.x && mouse.sx < L.x + L.pw && mouse.sy >= L.y - 100 && mouse.sy < L.y + L.ph);
   if (!inside) return false;
   if (!hit) return true;
   if (button === 2) {
@@ -565,6 +585,34 @@ function radialClick(button) {
     } else radial = null;
   }
 }
+/** Radial centre: a small Gothic arch-topped slate with the hovered name in the display face. */
+function drawHub(cx, cy, w, h, text, sub = '') {
+  const x = cx - w / 2,
+    y = cy - h / 2;
+  ctx.fillStyle = '#242426';
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y);
+  ctx.lineTo(cx, y - 12);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = UI.paper;
+  ctx.stroke();
+  ctx.fillStyle = '#343437';
+  ctx.fillRect(x + 1, y + 1, 4, h - 2);
+  ctx.fillRect(x + w - 5, y + 1, 4, h - 2);
+  ctx.fillStyle = UI.paper;
+  ctx.textAlign = 'center';
+  ctx.font = uiDisplay(17);
+  ctx.fillText(text, cx, cy + (sub ? 1 : 6), w - 14);
+  if (sub) {
+    ctx.font = uiText(10);
+    ctx.fillStyle = UI.muted;
+    ctx.fillText(sub, cx, cy + 15, w - 14);
+  }
+}
 function drawRadial() {
   if (!radial || !ctrl) return;
   updateRadialHover();
@@ -580,60 +628,37 @@ function drawRadial() {
       dense = radialDense(),
       w = dense ? 104 : 112,
       h = dense ? 44 : 56;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = locked ? '#1f1d1b' : on ? '#e9e4d4' : '#242426';
-    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.fillStyle = locked ? '#555558' : s.color;
-    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = learn ? '#7fe3ff' : cur ? '#f0ede4' : locked ? '#3a3631' : on ? '#f0ede4' : '#5e5850';
-    ctx.lineWidth = cur || learn || (on && !locked) ? 3 : 2;
-    ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = learn ? (on ? '#f0ede4' : '#bfeefa') : locked ? '#5e5850' : on ? '#000' : '#e9e4d4';
-    ctx.font = (dense ? 'bold 10px' : 'bold 12px') + ' "Courier New",monospace';
-    ctx.fillText(s.name.toUpperCase(), s.x, s.y + (dense ? 1 : 3), w - 6);
-    ctx.font = '10px "Courier New",monospace';
-    ctx.fillStyle = learn ? '#7fe3ff' : locked ? '#555558' : on ? '#3a3631' : s.color;
-    ctx.fillText(s.sub, s.x, s.y + (dense ? 15 : 19), w - 6);
+    const o = { on: on && !locked, cur: cur || learn, locked: locked && !learn, accent: learn ? '#7fe3ff' : s.color };
+    drawUiTile(s.x - w / 2, s.y - h / 2, w, h, o);
+    ctx.fillStyle = learn && !o.on ? '#bfeefa' : uiTileInk(o);
+    ctx.font = uiDisplay(dense ? 15 : 18);
+    ctx.fillText(s.name, s.x + 2, s.y + (dense ? 0 : 1), w - 12);
+    ctx.font = uiText(10);
+    ctx.fillStyle = learn ? (o.on ? '#245f8f' : '#7fe3ff') : o.locked ? '#55534f' : o.on ? '#3a3a3c' : UI.muted;
+    ctx.fillText(s.sub, s.x + 2, s.y + (dense ? 14 : 18), w - 12);
   }
   // Center hub
   const hv = radial.hover >= 0 ? layout[radial.hover] : null;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(radial.cx - 52, radial.cy - 20, 104, 40);
-  ctx.strokeStyle = '#f0ede4';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(radial.cx - 52, radial.cy - 20, 104, 40);
-  ctx.lineWidth = 1;
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = 'bold 11px "Courier New",monospace';
-  const centerLabel =
-    radial.stage === 'spell' ? (hv ? hv.name.toUpperCase() : 'BACK') : hv ? hv.name.toUpperCase() : 'CATEGORIES';
-  ctx.fillText(centerLabel, radial.cx, radial.cy + 4);
+  drawHub(radial.cx, radial.cy, 104, 40, radial.stage === 'spell' ? (hv ? hv.name : 'Back') : hv ? hv.name : 'Magic');
   if (ctrl.c.spells) {
     const b = memBtn(),
       bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(b.x + 4, b.y + 4, b.w, b.h);
-    ctx.fillStyle = bon ? '#f0ede4' : '#e9e4d4';
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 12px "Courier New",monospace';
-    ctx.fillText('MEMORY', b.x + b.w / 2, b.y + 17);
-    ctx.font = '10px "Courier New",monospace';
-    ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 31);
+    drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
+    ctx.fillStyle = uiTileInk({ on: bon });
+    ctx.font = uiDisplay(18);
+    ctx.fillText('Memory', b.x + b.w / 2, b.y + 18);
+    ctx.font = uiText(10);
+    ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 32);
   }
-  ctx.fillStyle = '#e9e4d4';
-  ctx.font = '12px "Courier New",monospace';
-  ctx.fillText(
-    radial.stage === 'category'
-      ? 'click a magic category   greyed out = locked   right click / ' + keyName(KB.ability) + ': close'
-      : (ctrl.spellPicks > 0 ? ctrl.spellPicks + ' to learn: click a LEARN spell   ' : 'click a spell to equip   ') +
-          'click center / right click: back   ' +
-          keyName(KB.ability) +
-          ': close',
+  drawUiHint(
     radial.cx,
-    radialDense() ? Math.min(VH - 10, radial.cy + RADIAL_R2 + 44) : radial.cy + 195
+    radialDense() ? Math.min(VH - 14, radial.cy + RADIAL_R2 + 40) : radial.cy + 191,
+    radial.stage === 'category'
+      ? 'Click a magic category   greyed out = locked   right click / ' + keyName(KB.ability) + ': close'
+      : (ctrl.spellPicks > 0 ? ctrl.spellPicks + ' to learn: click a LEARN spell   ' : 'Click a spell to equip   ') +
+          'center / right click: back   ' +
+          keyName(KB.ability) +
+          ': close'
   );
 }
 // spell memory: every known spell that is not on the radial. Click one, then a slot, to swap them
@@ -697,49 +722,45 @@ function drawMemory() {
   ctx.fillRect(0, 0, VW, VH);
   ctx.fillStyle = '#000';
   ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h);
-  ctx.fillStyle = '#242426';
-  ctx.fillRect(L.x, L.y, L.w, L.h);
-  ctx.strokeStyle = '#e9e4d4';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(L.x, L.y, L.w, L.h);
-  ctx.lineWidth = 1;
+  drawSlate(L.x, L.y, L.w, L.h);
+  ctx.fillStyle = '#343437';
+  for (const left of [L.x, L.x + L.w - 7]) ctx.fillRect(left, L.y, 7, L.h);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = 'bold 15px "Courier New",monospace';
-  ctx.fillText('SPELL MEMORY: ' + ctrl.c.name.toUpperCase(), L.x + 20, L.y + 28);
-  ctx.fillStyle = '#b8b6b0';
-  ctx.font = 'bold 11px "Courier New",monospace';
-  ctx.fillText('RADIAL SLOTS', L.x + 20, L.y + 60);
-  ctx.fillText('MEMORY', L.x + 274, L.y + 60);
-  ctx.font = '11px "Courier New",monospace';
-  ctx.fillText('click one, then another, to swap   right click: close', L.x + 20, L.y + L.h - 14);
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(24);
+  ctx.fillText('SPELL MEMORY', L.x + 20, L.y + 32);
+  ctx.font = uiText(13);
+  ctx.fillStyle = UI.muted;
+  ctx.textAlign = 'right';
+  ctx.fillText(ctrl.c.name, L.x + L.w - 20, L.y + 32);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#49494b';
+  ctx.fillRect(L.x + 20, L.y + 42, L.w - 40, 1);
+  ctx.fillStyle = UI.muted;
+  ctx.font = uiText(11);
+  ctx.fillText('RADIAL SLOTS', L.x + 20, L.y + 62);
+  ctx.fillText('MEMORY', L.x + 274, L.y + 62);
+  ctx.font = uiText(12);
+  ctx.fillText('Click one, then another, to swap   right click: close', L.x + 20, L.y + L.h - 14);
   for (const c of memCells()) {
     const sel = memSel && memSel.where === c.where && memSel.i === c.i,
       hov = mouse.sx >= c.x && mouse.sx < c.x + c.w && mouse.sy >= c.y && mouse.sy < c.y + c.h,
       sp = c.id && SP[c.id];
-    ctx.fillStyle = sel ? '#f0ede4' : hov ? '#2a2724' : '#0a0908';
-    ctx.fillRect(c.x, c.y, c.w, c.h);
-    ctx.strokeStyle = sp ? ELCOL[spellEl(c.id)] : '#3a3631';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(c.x, c.y, c.w, c.h);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = sel ? '#000' : sp ? '#e9e4d4' : '#555558';
-    ctx.font = 'bold 11px "Courier New",monospace';
-    ctx.fillText(
-      (c.where === 'slot' ? c.i + 1 + ' ' : '') + (sp ? sp.name.toUpperCase() : 'EMPTY'),
-      c.x + 6,
-      c.y + 16,
-      c.w - 10
-    );
+    const o = { on: sel, cur: hov && !sel, locked: !sp, accent: sp ? ELCOL[spellEl(c.id)] : '' };
+    drawUiTile(c.x, c.y, c.w, c.h, o);
+    ctx.fillStyle = uiTileInk(o);
+    ctx.font = uiDisplay(16);
+    ctx.fillText((c.where === 'slot' ? c.i + 1 + '  ' : '') + (sp ? sp.name : 'Empty'), c.x + 9, c.y + 16, c.w - 14);
     if (sp) {
-      ctx.font = '10px "Courier New",monospace';
-      ctx.fillText(sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : sp.mana + ' MP', c.x + 6, c.y + 30);
+      ctx.font = uiText(10);
+      ctx.fillStyle = sel ? '#3a3a3c' : UI.muted;
+      ctx.fillText(sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : sp.mana + ' MP', c.x + 9, c.y + 31);
     }
   }
   if (!ctrl.mem.length) {
-    ctx.fillStyle = '#555558';
-    ctx.font = '11px "Courier New",monospace';
-    ctx.fillText('nothing stored yet', L.x + 274, L.y + 88);
+    ctx.fillStyle = UI.dim;
+    ctx.font = uiText(12);
+    ctx.fillText('Nothing stored yet', L.x + 274, L.y + 88);
   }
 }
 
@@ -784,34 +805,22 @@ function drawHealRadial() {
       n = ctrl.inv.filter(e => e.id === s.id).length,
       w = 104,
       h = 50;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = on ? '#e9e4d4' : '#242426';
-    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.fillStyle = it.color;
-    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = s.id === ctrl.healPick ? '#f0ede4' : '#555558';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = on ? '#000' : n ? '#e9e4d4' : '#555558';
-    ctx.font = 'bold 12px "Courier New",monospace';
-    ctx.fillText(it.name.toUpperCase(), s.x, s.y + 2);
-    ctx.font = '11px "Courier New",monospace';
-    ctx.fillText('x' + n + '  +' + it.heal + ' HP', s.x, s.y + 17);
+    const o = { on, cur: s.id === ctrl.healPick, locked: !n && !on, accent: it.color };
+    drawUiTile(s.x - w / 2, s.y - h / 2, w, h, o);
+    ctx.fillStyle = uiTileInk(o);
+    ctx.font = uiDisplay(17);
+    ctx.fillText(it.name, s.x + 2, s.y + 1, w - 12);
+    ctx.font = uiText(11);
+    ctx.fillText('x' + n + '   +' + it.heal + ' HP', s.x + 2, s.y + 17);
   }
-  ctx.fillStyle = '#000';
-  ctx.fillRect(healRad.cx - 30, healRad.cy - 12, 60, 24);
-  ctx.fillStyle = '#c63d3d';
-  ctx.font = 'bold 11px "Courier New",monospace';
-  ctx.fillText('HEAL', healRad.cx, healRad.cy + 4);
+  drawHub(healRad.cx, healRad.cy, 64, 28, 'Heal');
 }
 function weaponLabel(m, id) {
   const remaining = m.reloads[id];
   return IT[id].name + (remaining > 0 ? ' · ' + remaining.toFixed(1) + 's' : '');
 }
 function drawHotbar() {
-  if (!ctrl || state !== 'play' || invOpen || skillsOpen) return;
+  if (!ctrl || state !== 'play' || invOpen || skillsOpen || radial || memOpen || rtsRad) return;
   const items = [
     [keyName(KB.mainWeapon), ctrl.eq.weapon ? weaponLabel(ctrl, ctrl.eq.weapon) : 'Unarmed', ctrl.hand === 'weapon'],
     [
@@ -1025,46 +1034,28 @@ function drawRtsRadial() {
     const on = s.i === rtsRad.hover,
       w = rtsRad.stage === 'member' ? 136 : 112,
       h = 54;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = on ? '#e9e4d4' : '#242426';
-    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.fillStyle = s.color;
-    ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = s.active ? '#f0ede4' : on ? '#f0ede4' : '#5e5850';
-    ctx.lineWidth = s.active || on ? 3 : 2;
-    ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 11px "Courier New",monospace';
-    ctx.fillText(s.label, s.x, s.y + 3);
-    ctx.font = '10px "Courier New",monospace';
-    ctx.fillStyle = on ? '#3a3631' : s.color;
-    ctx.fillText(s.sub, s.x, s.y + 18);
+    const o = { on, cur: s.active, accent: s.color };
+    drawUiTile(s.x - w / 2, s.y - h / 2, w, h, o);
+    ctx.fillStyle = uiTileInk(o);
+    ctx.font = uiText(11, true);
+    ctx.fillText(s.label, s.x + 2, s.y + 1, w - 12);
+    ctx.font = uiText(10);
+    ctx.fillStyle = on ? '#3a3a3c' : UI.muted;
+    ctx.fillText(s.sub, s.x + 2, s.y + 17, w - 12);
   }
-  ctx.fillStyle = '#000';
-  ctx.fillRect(rtsRad.cx - 58, rtsRad.cy - 22, 116, 44);
-  ctx.strokeStyle = '#f0ede4';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(rtsRad.cx - 58, rtsRad.cy - 22, 116, 44);
-  ctx.lineWidth = 1;
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = 'bold 11px "Courier New",monospace';
-  ctx.fillText(
-    rtsRad.stage === 'member' ? 'RTS TEAM' : rtsRad.target ? rtsRad.target.c.name.toUpperCase().slice(0, 14) : 'BACK',
+  drawHub(
     rtsRad.cx,
-    rtsRad.cy - 2
+    rtsRad.cy,
+    116,
+    44,
+    rtsRad.stage === 'member' ? 'Team orders' : rtsRad.target ? rtsRad.target.c.name : 'Back',
+    rtsRad.stage === 'member' ? 'SELECT ALLY' : 'CLICK: BACK'
   );
-  ctx.fillStyle = '#b8b0a0';
-  ctx.font = '10px "Courier New",monospace';
-  ctx.fillText(rtsRad.stage === 'member' ? 'SELECT ALLY' : 'CLICK: BACK', rtsRad.cx, rtsRad.cy + 14);
-  ctx.fillStyle = '#e9e4d4';
-  ctx.font = '12px "Courier New",monospace';
-  ctx.fillText(
-    rtsRad.stage === 'member'
-      ? 'click a teammate to set distance and combat rules   F1 / right click: close'
-      : 'click distance or toggle combat types   center / right click: back   F1: close',
+  drawUiHint(
     rtsRad.cx,
-    rtsRad.cy + 205
+    rtsRad.cy + 201,
+    rtsRad.stage === 'member'
+      ? 'Click a teammate to set distance and combat rules   ' + keyName(KB.rts) + ' / right click: close'
+      : 'Click distance or toggle combat types   center / right click: back   ' + keyName(KB.rts) + ': close'
   );
 }

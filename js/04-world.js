@@ -1441,7 +1441,7 @@ function enterFloor() {
     banner('COASTS OF GALVANIA', '#e14b4b');
   } else {
     buildDungeon();
-    banner('FLOOR ' + depth, '#f3c76a');
+    banner('FLOOR ' + depth, '#f0ede4');
   }
   if (ctrl) {
     camX = ctrl.x;

@@ -78,9 +78,9 @@ function drawPerf() {
     x0 = VW - W - 8,
     y0 = 84; // below the wave and resource readouts
   ctx.save();
-  ctx.fillStyle = 'rgba(10,9,8,0.88)';
+  ctx.fillStyle = 'rgba(36,36,38,0.94)';
   ctx.fillRect(x0, y0, W, H);
-  ctx.strokeStyle = '#f3c76a';
+  ctx.strokeStyle = '#565658';
   ctx.lineWidth = 2;
   ctx.strokeRect(x0, y0, W, H);
   ctx.font = '12px monospace';
@@ -99,7 +99,7 @@ function drawPerf() {
     const h = Math.min(GH, v * scale);
     ctx.fillRect(x0 + 8 + k * bw, gy + GH - h, Math.max(1, bw - 0.5), h);
   }
-  ctx.fillStyle = '#f3c76a';
+  ctx.fillStyle = '#f0ede4';
   ctx.fillRect(x0 + 8, gy + GH - 16.7 * scale, W - 16, 1);
   ctx.restore();
 }
