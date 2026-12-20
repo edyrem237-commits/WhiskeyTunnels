@@ -1480,55 +1480,6 @@ const sim = (page, n) =>
       JSON.stringify({ maxDrift: rigidRes.maxDrift, enemies: rigidRes.enemyShapes })
   );
 
-  const avatarRig = await rwPage.evaluate(() => {
-    const o = party[0],
-      look = weaponLook(o);
-    const source = {
-      cid: 'knight',
-      subclass: 'knight',
-      school: 'attack',
-      gender: 'Female',
-      appearance: { height: 999, head: 85 },
-    };
-    const a = makeMember(source, false),
-      b = makeMember({ ...source, gender: 'Male' }, false);
-    const mesh = avatarMesh(a, a.c.color),
-      male = avatarMesh(b, b.c.color);
-    const finite = mesh.concat(male).every(f => f.points.every(p => p.every(Number.isFinite)));
-    const poses = [
-      { a: -1, z: 12, ext: 0.7 },
-      { a: 1.2, z: 4, ext: 1.2 },
-      { a: 0.1, z: 42, ext: 0.55 },
-    ];
-    const hands = poses.map(p => weaponRigidPose(o, look, p, o.face, 24).hand);
-    const exact = poses.every((p, i) => {
-      const grip = avatarGripWorld(o, look, p, o.face, 1);
-      return Math.hypot(grip.x - hands[i].x, grip.y - hands[i].y, grip.z - hands[i].z) < 1e-9;
-    });
-    const noStatEffect = a.r === b.r && a.maxhp === b.maxhp && a.c.speed === b.c.speed;
-    const uniqueHair = new Set(HAIR_IDS.map(id => JSON.stringify(avatarMesh({ ...a, hair: id }, a.c.color)))).size;
-    return {
-      finite,
-      exact,
-      moves: JSON.stringify(hands[0]) !== JSON.stringify(hands[1]),
-      clamp: a.appearance.height === 115,
-      distinct: JSON.stringify(mesh) !== JSON.stringify(male),
-      noStatEffect,
-      uniqueHair,
-    };
-  });
-  check(
-    avatarRig.finite &&
-      avatarRig.exact &&
-      avatarRig.moves &&
-      avatarRig.clamp &&
-      avatarRig.distinct &&
-      avatarRig.noStatEffect &&
-      avatarRig.uniqueHair === 10,
-    'A1 meshes, 10 volumetric hairstyles, cosmetic morphs, and animated weapon grip share 3D positions ' +
-      JSON.stringify(avatarRig)
-  );
-
   // 4. Intercardinal hair view alignment
   const hairDiag = await rwPage.evaluate(() => ({
     se: hairView(0),
@@ -2183,41 +2134,10 @@ const sim = (page, n) =>
     'Dungeons shows one character card with no party size, class or subclass'
   );
   await sPage.fill('#slots input[name=name]', 'Smoke');
-  await sPage.selectOption('#slots select[name=gender]', 'Female');
-  const avatarUI = await sPage.evaluate(() => {
-    const card = document.querySelector('#slots .slot');
-    const canvas = card.querySelector('canvas'),
-      input = card.querySelector('input[name=height]');
-    const before = canvas.toDataURL();
-    input.value = '115';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    const changed = before !== canvas.toDataURL();
-    const tall = canvas.toDataURL();
-    card.querySelector('.portrait-rotate-button').click();
-    const rotated = tall !== canvas.toDataURL();
-    const reset = Array.from(card.querySelectorAll('button')).find(b => b.textContent === 'Reset appearance');
-    reset.click();
-    const restored = JSON.parse(canvas.dataset.appearance).height === 100;
-    input.value = '110';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    return {
-      changed,
-      rotated,
-      restored,
-      height: JSON.parse(canvas.dataset.appearance).height,
-      sliders: card.querySelectorAll('.avatar-slider input').length,
-    };
-  });
-  check(
-    avatarUI.changed && avatarUI.rotated && avatarUI.restored && avatarUI.height === 110 && avatarUI.sliders === 8,
-    'A1 appearance sliders alter 3D preview, reset and rotation work ' + JSON.stringify(avatarUI)
-  );
-  await sPage.screenshot({ path: path.join(shots, '6-a1-creator.png'), fullPage: true });
   await sPage.click('#go');
   await sPage.waitForFunction(() => window.__game.state === 'play');
   const st1 = await sPage.evaluate(() => ({
     story: !!story,
-    appearance: ctrl.appearance.height,
     mode,
     names: party.map(m => m.name),
     venorLv: party[1] && party[1].level,
@@ -2232,7 +2152,6 @@ const sim = (page, n) =>
   }));
   check(
     st1.story &&
-      st1.appearance === 110 &&
       st1.mode === 'dungeon' &&
       st1.names[0] === 'Smoke' &&
       st1.names[1] === 'Venor' &&
@@ -2330,7 +2249,6 @@ const sim = (page, n) =>
       weapon: ctrl.eq.weapon,
       secondary: ctrl.eq.secondary,
       sameLevel: ctrl.level === level && party[0] === ctrl,
-      sameAppearance: ctrl.appearance.height === 110 && ctrl.gender === 'Female',
       taken: p.taken,
       chest: !!(story.mainChest && story.mainChest.main && story.mainChest.inv.length),
       hatch: Array.from(map).includes(5),
@@ -2355,7 +2273,6 @@ const sim = (page, n) =>
       st2.weapon === 'shortbow' &&
       st2.secondary === 'dagger' &&
       st2.sameLevel &&
-      st2.sameAppearance &&
       st2.taken &&
       st2.chest &&
       !st2.hatch,

@@ -45,7 +45,6 @@ function updateMember(m, dt) {
     by = m.y,
     strideBefore = m.stride;
   updateMemberMove(m, dt);
-  m.avatarWalk = ((m.avatarWalk || 0) + Math.hypot(m.x - bx, m.y - by) * 12) % (2 * Math.PI);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
   if (m.sliding || (m.z || 0) > 0.02 || (!m.ai && !inputDir())) {
     m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
