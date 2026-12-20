@@ -9,6 +9,27 @@
       content="Playable beta of an isometric party dungeon crawler. Placeholder shapes; all lore and art belong to the designer."
     />
     <link rel="stylesheet" href="css/game.css?v=__BUILD__" />
+    <style>
+      @font-face {
+        font-family: Cormorant;
+        src: url('ui/cormorant.woff?v=__BUILD__');
+        font-display: swap;
+      }
+
+      /* Asset URLs live here so the Pages build stamps each one. */
+      #menu,
+      #settings {
+        background-image: url('ui/wood.webp?v=__BUILD__');
+      }
+      #menu:not([data-screen='party']) .menu-shell:before {
+        background-image: url('ui/window.webp?v=__BUILD__');
+      }
+      .arch:before,
+      .menu-nav:before,
+      .story .slot > :is(.portrait, .slot-fields, details):before {
+        background-image: url('ui/arch.webp?v=__BUILD__');
+      }
+    </style>
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -55,12 +76,11 @@
     <div id="menu">
       <div class="menu-shell">
         <header class="menu-title">
-          <h1>WhiskeyTunnels</h1>
-          <span>Beta</span>
+          <h1>Whiskey<br /><em>Tunnels</em></h1>
         </header>
         <div class="menu-content">
           <nav class="menu-nav" aria-label="Main menu">
-            <button class="on" id="play" aria-controls="modes">Play</button>
+            <span class="screen-label">Main menu</span><button class="on" id="play" aria-controls="modes">Play</button>
             <div id="modes" class="menu-modes" hidden>
               <button data-mode="story" aria-pressed="false">Dungeons</button>
               <button data-mode="dungeon" aria-pressed="false">Dungeons Freeplay</button>
@@ -70,20 +90,52 @@
             <button class="menu-secondary" id="openSet">Settings</button>
             <button class="menu-back" id="menuBack" hidden>Back</button>
             <a class="menu-editor btn" href="editor.html">Open editor</a>
+            <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
           </nav>
+          <dialog id="versionHistory" aria-labelledby="versionTitle">
+            <header>
+              <span id="versionBuild"></span>
+              <h2 id="versionTitle">Version history</h2>
+              <form method="dialog"><button autofocus>Close</button></form>
+            </header>
+            <ol reversed tabindex="0" aria-label="Updates, newest first"></ol>
+          </dialog>
           <section class="menu-party" id="partySetup" aria-labelledby="setupTitle" hidden>
             <h2 id="setupTitle">Dungeon</h2>
-            <h3 id="sizesTitle">Party size</h3>
-            <div class="sizes" id="sizes"></div>
-            <h3>Party</h3>
+            <div class="triptych">
+              <div class="arch classes">
+                <h3>Classes</h3>
+                <div id="classList"></div>
+              </div>
+              <div class="arch character">
+                <span>Your character</span><strong id="className"></strong>
+                <img id="sigil" alt="" />
+                <div id="schoolName"></div>
+                <h3 id="sizesTitle">Party size</h3>
+                <div class="sizes" id="sizes"></div>
+                <button class="on" id="go">Enter the forest</button>
+                <button id="customize">Customize party ↓</button>
+              </div>
+              <div class="arch attributes">
+                <h3>Attributes</h3>
+                <div id="stats"></div>
+                <h3>Starting kit</h3>
+                <ul id="kit"></ul>
+              </div>
+            </div>
+            <h3 id="partyLabel">Party</h3>
             <p id="partyHelp">Subclass sets starting gear. School sets your fighting style.</p>
             <div class="slots" id="slots"></div>
-            <div class="row"><button class="on" id="go">Enter the forest</button></div>
+            <button id="partyStart" class="on">Start</button>
           </section>
         </div>
       </div>
     </div>
     <div id="settings">
+      <nav class="arch" aria-label="Settings sections">
+        <h1>Settings</h1>
+        <button>Facing</button><button>Sound and music</button><button>Keyboard</button><button>Controls guide</button>
+      </nav>
       <div class="card">
         <h1>Settings</h1>
         <div class="settings-search">

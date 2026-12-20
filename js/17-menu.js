@@ -6,10 +6,76 @@ const menuModes = document.getElementById('modes');
 const menuBack = document.getElementById('menuBack');
 const partySetup = document.getElementById('partySetup');
 const modeButtons = menuModes.querySelectorAll('button[data-mode]');
+// One entry per update, oldest first. Append new notes to keep existing numbers stable.
+const versionNotes = [
+  ['Rendering', 'Split the game into smaller files and improved rendering speed.'],
+  ['Dev test', 'Added a test stage, editable game data and the F3 performance display.'],
+  ['Sound system', 'Added sound effects and the tools to edit them.'],
+  ['Music', 'Added music slots and fixed sound loading on the live site.'],
+  ['Ambience', 'Added environmental sounds and the first custom recordings.'],
+  ['Weapons', 'Added 3D weapon models and made chopping speed depend on the weapon.'],
+  ['Stamina', 'Reworked stamina, added Shift to sprint and added a way back to the main menu.'],
+  ['Project guide', 'Documented development guidelines for the game.'],
+  ['Main menu', 'Added a Play button that opens mode selection.'],
+  ['Startup', 'Fixed the delay and missing sound on the first menu click.'],
+  ['Party setup', 'Added individual party customization and cleared building previews after placement.'],
+  ['Ranger', 'Added the Ranger, subclass equipment, weapon swapping and settings search.'],
+  ['Skill editor', 'Added skill boards, class exports and Godmode navigation.'],
+  ['Combat', 'Updated combat controls, musket aiming and movement sounds.'],
+  ['Knight skills', 'Added the Knight skill tree, Sword Flurry, musket effects and editor undo and redo.'],
+  ['Dual Wield', 'Added Dual Wield and adjusted Sword Flurry.'],
+  ['Musket audio', 'Added a custom shot sound and a brief muffling effect after firing.'],
+  ['Hairstyles', 'Added ten hairstyles and synchronized walking motion with footsteps.'],
+  ['Party tactics', 'Added formations, F1 commands, fog of war, spell selection and clerical magic.'],
+  ['Movement', 'Added sliding and jumping, hair previews, spreading fire and water magic.'],
+  ['Terrain', 'Added biomes, bridges, half-height terrain and voxel structures.'],
+  ['Zombie world', 'Expanded the map and added weather, a day and night cycle, and palisades.'],
+  ['Dungeon traversal', 'Added stairs, bow aiming, multi-stroke glyphs and new Dev test areas.'],
+  ['Test captures', 'Fixed where automated tests save screenshots.'],
+  ['Musketeer', 'Added bayonets, larger dungeon rooms, elevation aiming and two-column party setup.'],
+  ['Development guide', 'Consolidated the project rules and handoff notes.'],
+  ['Magic', 'Expanded each spell category to 20 spells.'],
+  ['Story mode', 'Added story Dungeons and kept the original mode as Dungeons Freeplay.'],
+  ['Weapon balance', 'Raised musket damage to 100 and reduced bayonet damage per second by 20.'],
+  ['Class pedestals', 'Added class selection in the first story dungeon and growth on level-up.'],
+  ['Depth sorting', 'Fixed characters drawing behind floors, walls and raised tiles.'],
+  ['Weather', 'Reworked rain and weather effects.'],
+  ['Character models', 'Introduced customizable character models and weapon animations. Reverted in Beta 34.'],
+  ['Original characters', 'Restored the character models and animations used before Beta 33.'],
+  [
+    'Gothic interface',
+    'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
+  ],
+];
+const versionButton = document.getElementById('versionButton');
+const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
+const versionList = versionHistory.querySelector('ol');
+const versionLabel = 'Beta ' + versionNotes.length;
+versionButton.textContent = versionLabel + '   ·   Version history';
+document.getElementById('versionBuild').textContent =
+  versionLabel + '   ◆   ' + (WT_BUILD.startsWith('__') ? 'Local build' : 'Build ' + WT_BUILD);
+versionNotes.forEach(([title, note], i) => {
+  const row = document.createElement('li'),
+    heading = document.createElement('strong'),
+    summary = document.createElement('p'),
+    number = document.createElement('span');
+  number.textContent = 'Beta ' + (i + 1);
+  heading.textContent = title;
+  summary.textContent = note;
+  row.append(number, heading, summary);
+  versionList.prepend(row);
+});
+versionButton.onclick = () => {
+  versionHistory.showModal();
+  versionList.scrollTop = 0;
+};
 let storyPick = false; // the "Dungeons" story mode is selected (it runs as mode 'dungeon' with a story)
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
-  playButton.hidden = screen !== 'home';
+  menu.dataset.screen = screen;
+  menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
+  menu.scrollTop = 0;
+  playButton.hidden = versionButton.hidden = screen !== 'home';
   menuModes.hidden = screen === 'home';
   menuBack.hidden = screen === 'home';
   partySetup.hidden = screen !== 'party';
@@ -251,6 +317,14 @@ function buildSettings() {
   controlsTable();
   filterSettings();
 }
+document.querySelectorAll('#settings nav button').forEach((btn, i) =>
+  btn.addEventListener('click', () => {
+    settingsSearch.value = '';
+    filterSettings();
+    if (i === 3) settingsGuide.open = true;
+    setEl.querySelectorAll('[data-search]')[i].scrollIntoView({ block: 'start' });
+  })
+);
 function openSettings(fromMenu) {
   if (ctrl) {
     ctrl.aimTime = null;
@@ -321,8 +395,64 @@ document.getElementById('sMenu').onclick = () => {
   showMenu();
 };
 document.getElementById('openSet').onclick = () => openSettings(true);
+
+document.getElementById('customize').onclick = () => document.getElementById('partyLabel').scrollIntoView();
+document.getElementById('partyStart').onclick = () => document.getElementById('go').click();
+const classListEl = document.getElementById('classList');
+for (const id of CLASS_IDS) {
+  const button = document.createElement('button');
+  button.dataset.cid = id;
+  button.textContent = id === 'darkpriest' ? 'Dark Priest' : id[0].toUpperCase() + id.slice(1);
+  button.onclick = () => {
+    const select = document.querySelector('#slots select[name=class]');
+    if (select instanceof HTMLSelectElement && select.value !== id) {
+      select.value = id;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  classListEl.append(button);
+}
+function showClassPreview(slot, kit) {
+  const c = CL[slot.cid];
+  for (const button of classListEl.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.cid === slot.cid));
+  }
+  document.getElementById('className').textContent = c.name;
+  document.getElementById('sigil').setAttribute('src', 'ui/' + slot.cid + '.webp?v=' + WT_V);
+  document.getElementById('schoolName').textContent = FM[slot.school].name;
+  const stats = document.getElementById('stats');
+  stats.replaceChildren();
+  const values = {
+    Health: c.hp,
+    Stamina: Math.round(maxSta({ c, form: slot.school })),
+    Mana: c.mana,
+    Ink: c.ink,
+  };
+  for (const [label, n] of Object.entries(values)) {
+    const row = document.createElement('div'),
+      bar = document.createElement('progress'),
+      value = document.createElement('span');
+    row.textContent = label;
+    value.textContent = String(n);
+    bar.max = Math.max(150, n);
+    bar.value = n;
+    bar.setAttribute('aria-label', label);
+    row.append(value, bar);
+    stats.append(row);
+  }
+  const list = document.getElementById('kit');
+  list.replaceChildren();
+  for (const [id, n] of kit) {
+    const item = document.createElement('li');
+    item.textContent = IT[id].name + (n > 1 ? ' × ' + n : '');
+    list.append(item);
+  }
+}
 function buildMenu() {
+  closeHairPopout();
   controlsTable();
+  partySetup.classList.toggle('story', storyPick);
+  document.getElementById('partyStart').textContent = goLabel();
   document.getElementById('go').textContent = goLabel();
   const sz = document.getElementById('sizes');
   sz.innerHTML = '';
@@ -335,7 +465,7 @@ function buildMenu() {
         .join(', ') +
       ' goes with you.'
     : 'Subclass sets starting gear. School sets your fighting style.';
-  document.querySelector('#partySetup h3:not(#sizesTitle)').textContent = storyPick ? 'Your character' : 'Party';
+  document.getElementById('partyLabel').textContent = storyPick ? 'Your character' : 'Party';
   for (let n = 1; n <= 6; n++) {
     const b = document.createElement('button');
     b.textContent = String(n);
@@ -476,6 +606,7 @@ function partyCard(slot, index) {
   const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('.hair-btn'));
   const [role, sub, form, gender, hairColor] = card.querySelectorAll('select');
   if (slot === storyPlayerSlot) {
+    card.querySelector('details').open = true;
     // story mode: the class comes from a pedestal in the first dungeon
     role.closest('label').hidden = true;
     sub.closest('label').hidden = true;
@@ -519,6 +650,7 @@ function partyCard(slot, index) {
     list.replaceChildren();
     let count = 0;
     const kit = slot === storyPlayerSlot ? storyKitList(slot) : parseList(startingItems(slot.cid, slot.subclass));
+    if (index === 0 && !storyPick) showClassPreview(slot, kit);
     for (const [id, n] of kit) {
       const item = document.createElement('li');
       const it = IT[id];
@@ -550,6 +682,7 @@ function partyCard(slot, index) {
   };
   form.onchange = () => {
     slot.school = form.value;
+    refresh();
   };
   gender.onchange = () => {
     closeHairPopout();

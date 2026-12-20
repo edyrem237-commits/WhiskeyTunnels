@@ -1,44 +1,71 @@
 // Bars, hotbar, prompts and on-screen text.
+
+function drawRoster() {
+  let y = 12;
+  const large = VW >= 940 && VH >= 600;
+  for (const m of party) {
+    const me = m === ctrl,
+      expanded = me && large,
+      w = expanded ? 292 : 208,
+      h = expanded ? (m.c.ink ? 164 : 144) : 66;
+    drawSlate(12, y, w, h, me ? '#aaa9a4' : '#555558');
+    const icon = m.classless ? null : gameArt[m.cid];
+    const size = m.classless ? 0 : expanded ? 54 : 28;
+    if (icon?.naturalWidth) ctx.drawImage(icon, 20, y + 5, size, size);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f0ede4';
+    ctx.font = expanded ? '24px Cormorant, Georgia' : '16px Cormorant, Georgia';
+    const level = 'Lv ' + m.level + (m.points ? '  +' + m.points : '') + (m.ai ? '   AI' : '');
+    ctx.fillText(
+      (me && !expanded ? '◆ ' : '') + (m.name || m.c.name) + (expanded ? '' : '   ' + level),
+      28 + size,
+      y + (expanded ? 29 : 22),
+      w - size - 26
+    );
+    if (expanded) {
+      ctx.font = '12px system-ui';
+      ctx.fillText(level, 28 + size, y + 48);
+    }
+    function meter(label, value, limit, color, index) {
+      const x = expanded ? 24 : 20 + (index % 2) * 97,
+        top = y + (expanded ? 73 + 20 * index : 39 + 13 * Math.floor(index / 2)),
+        track = x + (expanded ? 68 : 23),
+        width = expanded ? 152 : 42;
+      ctx.fillStyle = '#f0ede4';
+      ctx.font = expanded ? '13px system-ui' : '10px system-ui';
+      ctx.fillText(label, x, top);
+      ctx.textAlign = 'right';
+      ctx.fillText(String(Math.ceil(value)), x + (expanded ? 264 : 91), top);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#505055';
+      ctx.fillRect(track, top - 7, width, 5);
+      ctx.fillStyle = color;
+      ctx.fillRect(track, top - 7, width * clamp(limit ? value / limit : 0, 0, 1), 5);
+    }
+    meter(expanded ? 'Health' : 'HP', m.hp, m.maxhp, '#d49387', 0);
+    meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
+    meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
+    if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
+    ctx.fillStyle = '#f0ede4';
+    ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
+    y += h + 6;
+  }
+}
 function hud() {
   if (!party) return;
-  let y = 14;
-  for (const m of party) {
-    const me = m === ctrl;
-    ctx.fillStyle = me ? '#f3c76a' : '#141311';
-    ctx.fillRect(10, y - 4, 196, 4);
-    ctx.font = 'bold 12px "Courier New",monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = me ? '#f3c76a' : '#b8b0a0';
-    ctx.fillText(
-      (me ? '> ' : '  ') +
-        (m.name || m.c.name).toUpperCase() +
-        (m.ai ? ' (AI)' : '') +
-        '  LV ' +
-        m.level +
-        (m.points ? ' +' + m.points : ''),
-      14,
-      y + 12
-    );
-    ctx.fillStyle = m.c.color;
-    ctx.fillRect(14, y + 18, 8, 38);
-    bar(30, y + 18, 170, m.hp, m.maxhp, '#c63d3d', 'HP ' + Math.ceil(m.hp));
-    bar(30, y + 32, 170, m.sta, maxSta(m), '#c9a43a', 'ST ' + Math.ceil(m.sta));
-    bar(30, y + 46, 82, m.mana, m.c.mana, '#3a5fa8', 'MP');
-    bar(118, y + 46, 82, m.ink, m.c.ink, '#3fa89a', 'INK');
-    // thin XP bar to the next level
-    const need = m.level >= LV.maxLevel ? 1 : xpNeed(m.level);
-    ctx.fillStyle = '#141311';
-    ctx.fillRect(30, y + 59, 170, 4);
-    ctx.fillStyle = '#e9e4d4';
-    ctx.fillRect(30, y + 59, Math.round(170 * clamp(m.level >= LV.maxLevel ? 1 : m.xp / need, 0, 1)), 4);
-    y += 70;
-  }
-  ctx.font = 'bold 15px "Courier New",monospace';
+  drawRoster();
+  drawSlate(VW - 292, 10, 280, 72);
+  ctx.font = '19px Cormorant, Georgia';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#f3c76a';
+  ctx.fillStyle = '#f0ede4';
   if (wavesMode()) {
-    ctx.fillText('WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)), VW - 16, 24);
-    ctx.font = 'bold 13px "Courier New",monospace';
+    ctx.fillText(
+      'WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)),
+      VW - 24,
+      30,
+      264
+    );
+    ctx.font = 'bold 13px system-ui';
     ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
     ctx.fillText(
       wphase === 'fight'
@@ -47,11 +74,13 @@ function hud() {
       VW - 16,
       44
     );
-  } else if (story) ctx.fillText((depth === 0 ? 'HOME VILLAGE' : 'DUNGEON') + ' / VISITS ' + story.visits, VW - 16, 24);
-  else ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 16, 24);
+  } else if (story)
+    ctx.fillText((depth === 0 ? 'HOME VILLAGE' : 'DUNGEON') + ' / VISITS ' + story.visits, VW - 24, 30, 264);
+  else
+    ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 24, 30, 264);
   {
     // resources
-    ctx.font = 'bold 13px "Courier New",monospace';
+    ctx.font = 'bold 13px system-ui';
     /** @type {[string, number, string][]} */
     const items = [
       ['WOOD', res.wood, '#a0723c'],
@@ -64,7 +93,7 @@ function hud() {
         t = n + ' ' + v,
         w = ctx.measureText(t).width + 14;
       x -= w;
-      ctx.fillStyle = '#000';
+      ctx.fillStyle = '#212124';
       ctx.fillRect(x, 54, w - 4, 20);
       ctx.fillStyle = c;
       ctx.fillRect(x, 54, 4, 20);
@@ -84,7 +113,7 @@ function hud() {
       const d = BU[k],
         on = i === buildKind,
         x = bx + i * (bw + 8);
-      ctx.fillStyle = on ? '#f3c76a' : '#141311';
+      ctx.fillStyle = on ? '#f0ede4' : '#242426';
       ctx.fillRect(x, by, bw, 58);
       ctx.strokeStyle = '#000';
       ctx.lineWidth = 2;
@@ -92,9 +121,9 @@ function hud() {
       ctx.lineWidth = 1;
       ctx.fillStyle = on ? '#000' : '#e9e4d4';
       ctx.textAlign = 'left';
-      ctx.font = 'bold 13px "Courier New",monospace';
+      ctx.font = 'bold 13px system-ui';
       ctx.fillText(i + 1 + ' ' + d.name.toUpperCase(), x + 8, by + 18);
-      ctx.font = '12px "Courier New",monospace';
+      ctx.font = '12px system-ui';
       if (d.manaCost) {
         ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 8, by + 34);
         ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 8, by + 49);
@@ -105,8 +134,8 @@ function hud() {
     });
     ctx.fillStyle = '#000';
     ctx.fillRect(bx, by - 26, bw * n + 8 * (n - 1), 22);
-    ctx.fillStyle = '#f3c76a';
-    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.fillStyle = '#f0ede4';
+    ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText(
       'BUILD  ' +
@@ -131,7 +160,7 @@ function hud() {
     const wt = weather ? weather.type.toUpperCase() : 'SUNNY';
     const muffledTag = isDungeonUnderground() && (wt === 'RAINY' || wt === 'THUNDER') ? ' (MUFFLED)' : '';
     let labelTxt = 'WEATHER: ' + wt + muffledTag;
-    let badgeCol = wt === 'THUNDER' ? '#7fe3ff' : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : '#f3c76a';
+    let badgeCol = wt === 'THUNDER' ? '#7fe3ff' : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : '#f0ede4';
     if (wavesMode()) {
       const cyc = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
       const nightNow = cyc >= DAY_SECONDS;
@@ -140,15 +169,15 @@ function hud() {
       const ss = String(rem % 60).padStart(2, '0');
       const torchWarn = nightNow && ctrl && light(ctrl) <= 0 ? '  [NO TORCH!]' : '';
       labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
-      if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f3c76a';
+      if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
     }
-    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.font = 'bold 12px system-ui';
     const tw = Math.ceil(ctx.measureText(labelTxt).width) + 20;
     const tx = Math.round(VW / 2 - tw / 2);
     const ty = wavesMode() ? 42 : 12;
     ctx.fillStyle = '#000';
     ctx.fillRect(tx - 2, ty - 2, tw + 4, 24);
-    ctx.fillStyle = '#141311';
+    ctx.fillStyle = '#242426';
     ctx.fillRect(tx, ty, tw, 20);
     ctx.strokeStyle = badgeCol;
     ctx.lineWidth = 2;
@@ -161,7 +190,7 @@ function hud() {
   }
   if (state === 'play' || state === 'dead') {
     ctx.textAlign = 'left';
-    ctx.font = 'bold 14px "Courier New",monospace';
+    ctx.font = 'bold 14px system-ui';
     const K = a => keyName(KB[a]);
     const kit = [
       ctrl.c.spells
@@ -218,14 +247,14 @@ function hud() {
           : (ctrl.z || 0) > 0.05
             ? 'AIR'
             : 'MOMENTUM';
-      ctx.fillStyle = '#141311';
+      ctx.fillStyle = '#242426';
       ctx.fillRect(mx, my, mw, mh);
-      ctx.strokeStyle = ctrl.sliding || ctrl.bhopChain > 0 ? '#f3c76a' : '#7fe3ff';
+      ctx.strokeStyle = ctrl.sliding || ctrl.bhopChain > 0 ? '#f0ede4' : '#7fe3ff';
       ctx.lineWidth = 2;
       ctx.strokeRect(mx, my, mw, mh);
       ctx.lineWidth = 1;
       ctx.textAlign = 'left';
-      ctx.font = 'bold 11px "Courier New",monospace';
+      ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = '#e9e4d4';
       ctx.fillText(tag + '  ' + spdRatio.toFixed(1) + 'X / 5.0X', mx + 8, my + 16);
     }
@@ -236,15 +265,15 @@ function hud() {
         bh = 26,
         bx = VW - bw - 16,
         by = VH - 72;
-      ctx.fillStyle = on ? '#3a3118' : '#141311';
+      ctx.fillStyle = on ? '#3a3118' : '#242426';
       ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = on ? '#f3c76a' : '#5e5850';
+      ctx.strokeStyle = on ? '#f0ede4' : '#5e5850';
       ctx.lineWidth = 2;
       ctx.strokeRect(bx, by, bw, bh);
       ctx.lineWidth = 1;
       ctx.textAlign = 'left';
-      ctx.font = 'bold 11px "Courier New",monospace';
-      ctx.fillStyle = on ? '#f3c76a' : '#b8b0a0';
+      ctx.font = 'bold 11px system-ui';
+      ctx.fillStyle = on ? '#f0ede4' : '#b8b0a0';
       ctx.fillText('[' + K('ability') + '] DUAL WIELD ' + (on ? 'ON' : 'OFF'), bx + 8, by + 17);
     } else if (vAbility === 'swordFlurry') {
       const cd = ctrl.abilityCd ? ctrl.abilityCd.swordFlurry || 0 : 0;
@@ -252,22 +281,22 @@ function hud() {
         bh = 26,
         bx = VW - bw - 16,
         by = VH - 72;
-      ctx.fillStyle = '#141311';
+      ctx.fillStyle = '#242426';
       ctx.fillRect(bx, by, bw, bh);
       if (cd > 0) {
         ctx.fillStyle = '#3a3631';
         ctx.fillRect(bx + 2, by + 2, Math.round(((bw - 4) * (17 - cd)) / 17), bh - 4);
       }
-      ctx.strokeStyle = cd > 0 ? '#5e5850' : '#f3c76a';
+      ctx.strokeStyle = cd > 0 ? '#5e5850' : '#f0ede4';
       ctx.lineWidth = 2;
       ctx.strokeRect(bx, by, bw, bh);
       ctx.lineWidth = 1;
       ctx.textAlign = 'left';
-      ctx.font = 'bold 11px "Courier New",monospace';
-      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f3c76a';
+      ctx.font = 'bold 11px system-ui';
+      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
       ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 8, by + 17);
     }
-    ctx.fillStyle = '#f3c76a';
+    ctx.fillStyle = '#f0ede4';
     ctx.textAlign = 'right';
     ctx.fillText(
       'FACING ' + String(((Math.round((ctrl.face * 180) / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0',
@@ -275,7 +304,7 @@ function hud() {
       VH - 18
     );
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#8c8578';
+    ctx.fillStyle = '#bbb8b1';
     ctx.fillText(
       (wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') +
         ' (' +
@@ -302,22 +331,23 @@ function hud() {
         K('settings') +
         ' settings',
       16,
-      VH - 18
+      VH - 18,
+      Math.max(120, VW - 160)
     );
     if (weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
       // direction indicator at cursor
-      ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f3c76a';
+      ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f0ede4';
       ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
       ctx.fillStyle = '#000';
       ctx.textAlign = 'center';
-      ctx.font = 'bold 15px "Courier New",monospace';
+      ctx.font = 'bold 15px system-ui';
       ctx.fillText(DIRSYM[mouse.dir], mouse.sx + 25, mouse.sy + 25);
     }
   }
   if (bannerT > 0 && state === 'play') {
     ctx.globalAlpha = Math.min(1, bannerT);
     ctx.textAlign = 'center';
-    ctx.font = 'bold 34px "Courier New",monospace';
+    ctx.font = 'bold 34px system-ui';
     const w = ctx.measureText(bannerS).width + 30;
     ctx.fillStyle = '#000';
     ctx.fillRect(VW / 2 - w / 2, 70, w, 50);
@@ -331,7 +361,7 @@ function hud() {
     ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e14b4b';
-    ctx.font = 'bold 40px "Courier New",monospace';
+    ctx.font = 'bold 40px system-ui';
     ctx.fillText(
       'PARTY LOST ' +
         (wavesMode()
@@ -347,7 +377,7 @@ function hud() {
       VH / 2 - 10
     );
     ctx.fillStyle = '#e9e4d4';
-    ctx.font = '17px "Courier New",monospace';
+    ctx.font = '17px system-ui';
     ctx.fillText(
       (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
       VW / 2,
@@ -369,10 +399,10 @@ function drawBayonetHud() {
     const done = m.bayonetAction === 'fixing' ? bayonetProgress(m) : 1 - bayonetProgress(m);
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 - 3, y - 19, w + 6, h + 22);
-    ctx.fillStyle = '#141311';
+    ctx.fillStyle = '#242426';
     ctx.fillRect(s.x - w / 2, y - 16, w, h + 16);
-    ctx.fillStyle = '#f3c76a';
-    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.fillStyle = '#f0ede4';
+    ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText(m.bayonetAction === 'fixing' ? 'FIXING BAYONET' : 'REMOVING BAYONET', s.x, y - 5);
     ctx.fillStyle = '#3a3631';
@@ -386,22 +416,22 @@ function drawBayonetHud() {
   if (ctrl.bayonetAction) {
     const done = ctrl.bayonetAction === 'fixing' ? bayonetProgress(ctrl) : 1 - bayonetProgress(ctrl);
     text = (ctrl.bayonetAction === 'fixing' ? 'FIXING BAYONET ' : 'REMOVING BAYONET ') + Math.round(done * 100) + '%';
-    col = '#f3c76a';
+    col = '#f0ede4';
   } else if (ctrl.bayonetFixed) {
     text = '[' + key + '] BAYONET: FIXED  ·  LMB THRUST  ·  NO SHOOTING';
     col = '#e9e4d4';
   } else {
     text = '[' + key + '] BAYONET: READY (OFF)  ·  ' + (ctrl.aimTime !== null ? 'AIMING' : 'LOW READY');
-    col = ctrl.aimTime !== null ? '#f3c76a' : '#b8b0a0';
+    col = ctrl.aimTime !== null ? '#f0ede4' : '#b8b0a0';
   }
-  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'left';
   const w = Math.ceil(ctx.measureText(text).width) + 18,
     x = 16,
     y = VH - 96;
   ctx.fillStyle = '#000';
   ctx.fillRect(x + 3, y + 3, w, 24);
-  ctx.fillStyle = '#141311';
+  ctx.fillStyle = '#242426';
   ctx.fillRect(x, y, w, 24);
   ctx.strokeStyle = ctrl.bayonetFixed ? '#e9e4d4' : '#4a453e';
   ctx.lineWidth = 2;
@@ -412,7 +442,7 @@ function drawBayonetHud() {
   // Cursor reticle: wide box for hip fire, tight cross while aiming, bayonet mark when fixed
   const cx = mouse.sx,
     cy = mouse.sy;
-  ctx.strokeStyle = ctrl.aimTime !== null ? '#f3c76a' : '#b8b0a0';
+  ctx.strokeStyle = ctrl.aimTime !== null ? '#f0ede4' : '#b8b0a0';
   ctx.lineWidth = 2;
   if (ctrl.bayonetFixed || ctrl.bayonetAction) {
     ctx.beginPath();
@@ -454,7 +484,7 @@ function devBayLabels() {
       46 * ZS,
       'BAY: ' + String(b.id).toUpperCase(),
       '#e9e4d4',
-      '#141311'
+      '#242426'
     );
   }
 }
@@ -463,7 +493,7 @@ function devBarLayout() {
   for (const b of devBays()) items.push({ kind: 'bay', id: b.id, text: b.label });
   items.push({ kind: 'time', id: 'time', text: isNight() ? 'NIGHT' : 'DAY' });
   items.push({ kind: 'torch', id: 'torch', text: ctrl && light(ctrl) > 0 ? 'TORCH ON' : 'TORCH OFF' });
-  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.font = 'bold 12px system-ui';
   const h = 22,
     gap = 4,
     y = 8;
@@ -480,9 +510,9 @@ function drawDevBar() {
   devBarRects = [];
   if (mode !== 'devtest' || state !== 'play' || !devBays().length) return;
   const rects = devBarLayout();
-  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f3c76a';
+  ctx.fillStyle = '#f0ede4';
   ctx.fillText('DEV BAYS', rects[0].titleX, rects[0].y + 15);
   for (const r of rects) {
     const active =
@@ -491,13 +521,13 @@ function drawDevBar() {
       (r.kind === 'torch' && ctrl && light(ctrl) > 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(r.x + 3, r.y + 3, r.w, r.h);
-    ctx.fillStyle = active ? '#f3c76a' : '#141311';
+    ctx.fillStyle = active ? '#f0ede4' : '#242426';
     ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = '#e9e4d4';
     ctx.lineWidth = 2;
     ctx.strokeRect(r.x, r.y, r.w, r.h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = active ? '#141311' : '#e9e4d4';
+    ctx.fillStyle = active ? '#242426' : '#e9e4d4';
     ctx.textAlign = 'center';
     ctx.fillText(r.text, r.x + r.w / 2, r.y + 15);
   }
