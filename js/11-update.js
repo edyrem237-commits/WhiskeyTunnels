@@ -826,6 +826,11 @@ function update(dt) {
   tickFatigueSapping(ctrl, dt);
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
+  // glyph users holding Q: the burst glyph starts once the hold passes the tap window
+  if (ultDown !== null && keys[KB.ultimate] && time - ultDown > 0.3) {
+    ultDown = null;
+    if (ctrl && ctrl.c.glyphs && !burst && !book) startBurst();
+  }
   updateBurst();
   const W = wavesMode();
   flowT -= dt;

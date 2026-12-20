@@ -131,14 +131,10 @@ const KB_DEFAULT = {
   left: 'a',
   right: 'd',
   interact: 'f',
-  magic: 'e',
-  spellCycle: 'q',
-  glyph: 'g',
-  burst: 'y',
   inventory: 'tab',
   settings: 'escape',
   build: 'b',
-  bayonet: 'j',
+  bayonet: 'r',
   switchChar: '`',
   facingMode: 'alt',
   block: 'mouse2',
@@ -151,7 +147,8 @@ const KB_DEFAULT = {
   torch: '3',
   healing: '4',
   bandage: 'z',
-  ability: 'v',
+  ability: 'e',
+  ultimate: 'q',
   plant: 'p',
   nextWave: 'n',
   buildMaterial: 't',
@@ -168,14 +165,10 @@ const KB_LABEL = {
   left: 'Move left',
   right: 'Move right',
   interact: 'Interact (open containers)',
-  magic: 'Magic: hold to aim, let go to cast',
-  spellCycle: 'Magic radial (spell slots)',
-  glyph: 'Glyphs: toggle bottom-right spellbook',
-  burst: 'Burst glyph',
   inventory: 'Inventory',
   settings: 'Settings',
   build: 'Build mode',
-  bayonet: 'Musket: fix / remove bayonet',
+  bayonet: 'Musket: fix / remove bayonet (outside build mode)',
   switchChar: 'Change character',
   facingMode: 'Facing: cursor / wheel rotation',
   block: 'Block / parry',
@@ -188,17 +181,33 @@ const KB_LABEL = {
   torch: 'Hotbar: torch',
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
-  ability: 'Class ability',
+  ability: 'Class ability (magic users: spell radial)',
+  ultimate: 'Ultimate (glyph users: tap spellbook, hold burst glyph)',
   plant: 'Plant a seed',
   nextWave: 'Start next wave now',
   buildMaterial: 'Build: wood / iron',
   buildGrid: 'Build: grid / free',
-  rotate: 'Rotate (held item or build piece)',
+  rotate: 'Rotate (inventory item or build piece)',
   menu: 'Party menu',
   rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',
 };
+// Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, fixes the bayonet elsewhere).
+const KB_CONTEXT = { buildMaterial: 'build', buildGrid: 'build', rotate: 'build' };
+const kbCtx = a => KB_CONTEXT[a] || 'field';
+/** Bind action a to key k in map; an action in the same context that had k takes a's old key. Returns the actions moved. */
+function bindKey(map, a, k) {
+  const old = map[a],
+    moved = [];
+  for (const b of Object.keys(map))
+    if (b !== a && map[b] === k && kbCtx(b) === kbCtx(a)) {
+      map[b] = old;
+      moved.push(b);
+    }
+  map[a] = k;
+  return moved;
+}
 let SET = {
   keys: Object.assign({}, KB_DEFAULT),
   altMode: CT.altMode,
@@ -243,6 +252,20 @@ try {
       );
       SET.keys.keyMap = ['k', 'u', 'i', 'o', 'm', ';', "'"].find(k => !taken.has(k)) || 'k';
     }
+    // Class keys rework: E = class ability / spell radial, Q = ultimate / glyphs, R = bayonet. Old magic keys are gone.
+    if (!o.classKeysMigrated) {
+      for (const a of Object.keys(SET.keys)) if (!(a in KB_DEFAULT)) delete SET.keys[a];
+      SET.keys.ability = 'e';
+      SET.keys.ultimate = 'q';
+      SET.keys.bayonet = 'r';
+      const fixed = new Set(['ability', 'ultimate', 'bayonet', 'rotate']);
+      for (const a of Object.keys(SET.keys)) {
+        if (fixed.has(a) || !['e', 'q', 'r'].includes(SET.keys[a])) continue;
+        const used = new Set(Object.values(SET.keys));
+        SET.keys[a] = [KB_DEFAULT[a], 'g', 'y', 'v', 'j', 'u', 'i', 'o', 'm'].find(k => !used.has(k)) || KB_DEFAULT[a];
+      }
+      if (SET.keys.rotate !== 'r' && !Object.values(SET.keys).includes('r')) SET.keys.rotate = 'r';
+    }
     if (!o.glyphKeyMigrated && SET.keys.glyph === 'r' && SET.keys.burst === 'g') {
       SET.keys.glyph = 'g';
       SET.keys.burst = 'y';
@@ -254,7 +277,13 @@ const saveSettings = () => {
   try {
     localStorage.setItem(
       'wt-settings-v1',
-      JSON.stringify({ ...SET, skillKeyMigrated: true, mouseBlockMigrated: true, glyphKeyMigrated: true })
+      JSON.stringify({
+        ...SET,
+        skillKeyMigrated: true,
+        mouseBlockMigrated: true,
+        glyphKeyMigrated: true,
+        classKeysMigrated: true,
+      })
     );
   } catch (e) {}
 };

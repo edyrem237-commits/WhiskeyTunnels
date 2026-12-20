@@ -888,7 +888,7 @@ function drawBook() {
   ctx.fillStyle = '#1a1408';
   ctx.textAlign = 'left';
   ctx.font = 'bold 13px "Courier New",monospace';
-  ctx.fillText('SPELLBOOK [' + keyName(KB.glyph) + '] P.' + (book.pageNum || 1), L.x + 8, L.y + 20);
+  ctx.fillText('SPELLBOOK [' + keyName(KB.ultimate) + '] P.' + (book.pageNum || 1), L.x + 8, L.y + 20);
   ctx.font = '11px "Courier New",monospace';
   const c8 = GL.cross_eight || { mana: 12, ink: 20 };
   const lines = [
@@ -1098,7 +1098,17 @@ function fatigueSappingHover(m) {
 // Simple Heal: max distance 2 tiles, highlight hovered teammate, holding left click heals 2 HP/s & drains 3 mana/s.
 function tickSimpleHeal(m, dt) {
   healBeam = null;
-  if (!isClericSimpleHeal(m) || invOpen || radial || rtsRad || skillsOpen || book || buildOn || healRad) {
+  if (
+    !isClericSimpleHeal(m) ||
+    m.hand !== 'spell' ||
+    invOpen ||
+    radial ||
+    rtsRad ||
+    skillsOpen ||
+    book ||
+    buildOn ||
+    healRad
+  ) {
     healHoverTarget = null;
     healTextAcc = 0;
     return false;
@@ -1141,7 +1151,17 @@ let fatigueZone = null; // { x, y, r, active, count } while Fatigue Sapping AoE 
 function tickFatigueSapping(m, dt) {
   fatigueBeam = null;
   fatigueZone = null;
-  if (!isClericFatigueSapping(m) || invOpen || radial || rtsRad || skillsOpen || book || buildOn || healRad) {
+  if (
+    !isClericFatigueSapping(m) ||
+    m.hand !== 'spell' ||
+    invOpen ||
+    radial ||
+    rtsRad ||
+    skillsOpen ||
+    book ||
+    buildOn ||
+    healRad
+  ) {
     fatigueHoverTarget = null;
     fatigueTextAcc = 0;
     if (!book) {
@@ -1156,7 +1176,7 @@ function tickFatigueSapping(m, dt) {
   const rad = sp.radius || 2.8;
   const dCur = Math.hypot(auxCursor.x - m.x, auxCursor.y - m.y);
   const inRange = dCur <= maxD;
-  const channeling = (mouse.l || !!keys[KB.magic]) && inRange && m.mana > 0;
+  const channeling = mouse.l && inRange && m.mana > 0;
   fatigueZone = { x: auxCursor.x, y: auxCursor.y, r: rad, inRange, active: false, count: 0 };
   if (!channeling) {
     fatigueTextAcc = 0;
@@ -1210,7 +1230,8 @@ function tickHealingPrayer(m, dt) {
   const sp = SP.healing_prayer || { holdTime: 3.5, radius: 2.5, heal: 50, mana: 55, cooldown: 45 };
   const holding =
     isClericPrayer(m) &&
-    !!keys[KB.magic] &&
+    m.hand === 'spell' &&
+    mouse.l &&
     !invOpen &&
     !radial &&
     !rtsRad &&

@@ -526,7 +526,8 @@ function closeRadial(pick) {
       }
       if (it.kind === 'spell') {
         ctrl.spell = it.id;
-        say(ctrl, it.name, it.color, 0.7);
+        readyHand(ctrl, 'spell');
+        say(ctrl, it.name + ': hold left click to cast', it.color, 0.9);
       }
     }
   }
@@ -626,10 +627,10 @@ function drawRadial() {
   ctx.font = '12px "Courier New",monospace';
   ctx.fillText(
     radial.stage === 'category'
-      ? 'click a magic category   greyed out = locked   right click / ' + keyName(KB.spellCycle) + ': close'
+      ? 'click a magic category   greyed out = locked   right click / ' + keyName(KB.ability) + ': close'
       : (ctrl.spellPicks > 0 ? ctrl.spellPicks + ' to learn: click a LEARN spell   ' : 'click a spell to equip   ') +
           'click center / right click: back   ' +
-          keyName(KB.spellCycle) +
+          keyName(KB.ability) +
           ': close',
     radial.cx,
     radialDense() ? Math.min(VH - 10, radial.cy + RADIAL_R2 + 44) : radial.cy + 195
@@ -831,6 +832,13 @@ function drawHotbar() {
       ctrl.hand === 'heal',
     ],
   ];
+  // magic users: the spell picked from the E radial is its own hand (left click casts it)
+  if (canOpenMagicRadial(ctrl))
+    items.push([
+      keyName(KB.ability),
+      ctrl.spell && SP[ctrl.spell] ? SP[ctrl.spell].name : 'No spell',
+      ctrl.hand === 'spell',
+    ]);
 
   const w = Math.min(170, Math.floor(VW / items.length) - 10),
     x0 = (VW - (w + 8) * items.length + 8) / 2,

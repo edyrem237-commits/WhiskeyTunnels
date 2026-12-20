@@ -677,6 +677,15 @@ function toggleDualWield(m) {
   }
   return true;
 }
+// Q: each class's ultimate. None are designed yet, so non-glyph classes get a placeholder notice.
+function triggerUltimate(m) {
+  if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  if (m === ctrl) {
+    say(m, 'No ultimate unlocked yet', '#8c8578');
+    sfx('ui_denied');
+  }
+  return false;
+}
 function triggerAbility(m) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
   const ability = activeAbility(m);
@@ -1165,7 +1174,7 @@ function drawSkills() {
   ctx.font = '11px system-ui';
   ctx.fillText(
     (castsSpells(m)
-      ? 'Spells to learn: ' + (m.spellPicks || 0) + ' (pick them in the ' + keyName(KB.spellCycle) + ' radial). '
+      ? 'Spells to learn: ' + (m.spellPicks || 0) + ' (pick them in the ' + keyName(KB.ability) + ' radial). '
       : '') +
       keyName(KB.skills) +
       ' or right click: close   ' +

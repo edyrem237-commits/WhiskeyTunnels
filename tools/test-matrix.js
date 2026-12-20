@@ -335,6 +335,7 @@ async function suiteSpells() {
   ally.y = 11.5;
   for (const p of g.party) if (p !== c && p !== ally) ((p.x = 52.5), (p.y = 18.5));
   c.spell = 'simple_heal';
+  c.hand = 'spell';
   ally.hp = ally.maxhp - 20;
   c.mana = c.c.mana * 0.5; // below max so regeneration cannot hide the cost
   // baseline: mana regenerated over the same second without healing
@@ -411,10 +412,11 @@ async function suiteSpells() {
   const allyBefore = ally.hp,
     clericBefore = c.hp;
   const pm0 = c.mana;
-  keys[KB.magic] = true;
+  c.hand = 'spell';
+  mouse.l = true;
   const hold = SP.healing_prayer.holdTime || 3.5;
   for (let t = 0; t < hold + 0.1; t += 1 / 60) g.update(1 / 60);
-  keys[KB.magic] = false;
+  mouse.l = false;
   const prayerHealed =
     ally.hp >= Math.min(ally.maxhp, allyBefore + 50) - 1 && c.hp >= Math.min(c.maxhp, clericBefore + 50) - 1;
   const cd = c.prayerCd;
@@ -430,9 +432,10 @@ async function suiteSpells() {
   ally.hp = Math.round(ally.maxhp * 0.45);
   const allyMid = ally.hp;
   const pm1 = c.mana;
-  keys[KB.magic] = true;
+  c.hand = 'spell';
+  mouse.l = true;
   for (let t = 0; t < hold + 0.1; t += 1 / 60) g.update(1 / 60);
-  keys[KB.magic] = false;
+  mouse.l = false;
   ok('healing_prayer: cooldown prevents an immediate recast', ally.hp < allyMid + 5 && c.mana >= pm1 - 1e-6, {
     allyHp: ally.hp,
     cd: c.prayerCd,
@@ -1349,12 +1352,16 @@ async function suiteMusketeerBayonet() {
     return m;
   };
 
-  // 0. Keybind has no conflict with any other default binding
-  const bound = Object.entries(KB_DEFAULT).filter(([, v]) => v === KB_DEFAULT.bayonet);
-  ok('Fix Bayonet default key is bound exactly once (no conflicts)', bound.length === 1 && !!KB_LABEL.bayonet, {
-    key: KB_DEFAULT.bayonet,
-    bound,
-  });
+  // 0. Keybind has no conflict with any other field (non build-mode) binding
+  const bound = Object.entries(KB_DEFAULT).filter(([a, v]) => v === KB_DEFAULT.bayonet && kbCtx(a) === 'field');
+  ok(
+    'Fix Bayonet default key is bound once outside build mode (no conflicts)',
+    bound.length === 1 && !!KB_LABEL.bayonet,
+    {
+      key: KB_DEFAULT.bayonet,
+      bound,
+    }
+  );
 
   // 1. Low ready by default, RMB hold raises into aiming
   let m = setup();
