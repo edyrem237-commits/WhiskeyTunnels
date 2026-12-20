@@ -52,11 +52,23 @@ function jumpToLevel(value) {
       'sta',
       'mana',
       'ink',
+      'known',
+      'spellPicks',
+      'slots',
+      'mem',
+      'spell',
+      'spikeDone',
     ])
       ctrl[key] = base[key];
     ctrl.points = (next - 1) * LV.pointsPerLevel;
-  } else ctrl.points += (next - ctrl.level) * LV.pointsPerLevel;
-  ctrl.level = next;
+    ctrl.level = next;
+    gainLevelPerks(ctrl, 1, next);
+  } else {
+    ctrl.points += (next - ctrl.level) * LV.pointsPerLevel;
+    const prev = ctrl.level;
+    ctrl.level = next;
+    gainLevelPerks(ctrl, prev, next);
+  }
   refreshGodPanel();
 }
 function launchGodmode(cid) {

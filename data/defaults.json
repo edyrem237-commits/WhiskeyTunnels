@@ -17,7 +17,11 @@
       "form": "defense",
       "skills": "hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5",
       "alternate": "bowman",
-      "alternateItems": "shortbow, torch, bandage x3, knight_gear"
+      "alternateItems": "shortbow, torch, bandage x3, knight_gear",
+      "hpPerLevel": 10,
+      "staminaPerLevel": 5,
+      "manaPerLevel": 2,
+      "spike": "Follow-through: a strike that lands lets your next swing skip its wind-up for 0.4s."
     },
     "mage": {
       "name": "Wandering Mage",
@@ -34,7 +38,11 @@
       "glyphs": true,
       "clerical": false,
       "form": "defense",
-      "skills": "mana +10 x5, ink +8 x5, manaRegen +10% x5, hp +6 x5"
+      "skills": "mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, hp +6 x5, overchannel +1 x1 @5",
+      "hpPerLevel": 5,
+      "staminaPerLevel": 3,
+      "manaPerLevel": 8,
+      "spike": "Tier 3 spells, +40% max mana, and the Overchannel skill opens."
     },
     "cleric": {
       "name": "Adolescent Cleric",
@@ -51,7 +59,11 @@
       "glyphs": false,
       "clerical": true,
       "form": "defense",
-      "skills": "mana +10 x5, manaRegen +10% x5, hp +8 x5, stamina +6 x5"
+      "skills": "mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaOnKill +3 x2, hp +8 x5, stamina +6 x5",
+      "hpPerLevel": 7,
+      "staminaPerLevel": 4,
+      "manaPerLevel": 6,
+      "spike": "Tier 3 clerical spells, your heals clear burning and slows, and Turn Undead becomes a free ability on V."
     },
     "darkpriest": {
       "name": "Dark Priest",
@@ -68,7 +80,11 @@
       "glyphs": true,
       "clerical": true,
       "form": "attack",
-      "skills": "mana +10 x5, ink +8 x5, hp +8 x5, damage +4% x5"
+      "skills": "mana +10 x5, ink +8 x5, manaCost +5% x3, manaOnKill +3 x3, hp +8 x5, damage +4% x5, overchannel +1 x1 @5",
+      "hpPerLevel": 7,
+      "staminaPerLevel": 4,
+      "manaPerLevel": 6,
+      "spike": "Tier 3 clerical spells, dark glyphs heal you for double, and the Overchannel skill opens."
     },
     "barbarian": {
       "name": "Barbarian",
@@ -85,7 +101,11 @@
       "glyphs": false,
       "clerical": false,
       "form": "attack",
-      "skills": "hp +12 x5, stamina +12 x5, damage +5% x5, speed +0.1 x3"
+      "skills": "hp +12 x5, stamina +12 x5, damage +5% x5, speed +0.1 x3",
+      "hpPerLevel": 12,
+      "staminaPerLevel": 6,
+      "manaPerLevel": 0,
+      "spike": "Follow-through, plus Cleave: two-handed swings cover a 40% wider arc with 20% more reach."
     },
     "carpenter": {
       "name": "Carpenter",
@@ -102,7 +122,11 @@
       "glyphs": false,
       "clerical": false,
       "form": "attack",
-      "skills": "hp +8 x5, stamina +10 x5, speed +0.1 x3, damage +4% x5"
+      "skills": "hp +8 x5, stamina +10 x5, speed +0.1 x3, damage +4% x5",
+      "hpPerLevel": 8,
+      "staminaPerLevel": 5,
+      "manaPerLevel": 0,
+      "spike": "Follow-through, plus builds cost 30% less wood and go up 50% faster."
     },
     "ranger": {
       "name": "Ranger",
@@ -121,7 +145,11 @@
       "form": "attack",
       "skills": "hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5",
       "alternate": "musketeer",
-      "alternateItems": "musket, bandage x3"
+      "alternateItems": "musket, bandage x3",
+      "hpPerLevel": 8,
+      "staminaPerLevel": 6,
+      "manaPerLevel": 2,
+      "spike": "Bow: Quick Nock, a hit lets you loose the next arrow at full draw without drawing. Musket: 40% faster reload and the shot pierces 1 more enemy."
     }
   },
   "items": {
@@ -1636,7 +1664,9 @@
       "slowTime": 2.5,
       "radius": 2.4,
       "wetDuration": 14,
-      "speed": 10
+      "speed": 10,
+      "tier": 1,
+      "starter": true
     },
     "air": {
       "name": "Air",
@@ -1644,7 +1674,9 @@
       "mana": 12,
       "damage": 6,
       "knockback": 7,
-      "speed": 12
+      "speed": 12,
+      "tier": 1,
+      "starter": true
     },
     "fireball": {
       "name": "Fireball",
@@ -1653,7 +1685,8 @@
       "damage": 70,
       "radius": 2.6,
       "burnTime": 3,
-      "speed": 8
+      "speed": 8,
+      "tier": 3
     },
     "firebolt": {
       "name": "Firebolt",
@@ -1661,7 +1694,9 @@
       "mana": 9,
       "damage": 16,
       "burnTime": 0,
-      "speed": 15
+      "speed": 15,
+      "tier": 1,
+      "starter": true
     },
     "firewall": {
       "name": "Firewall",
@@ -1672,7 +1707,8 @@
       "damagePerSecond": 12,
       "burnTime": 1,
       "maxRange": 8,
-      "speed": 0
+      "speed": 0,
+      "tier": 2
     },
     "earth": {
       "name": "Earth",
@@ -1680,7 +1716,9 @@
       "mana": 20,
       "damage": 22,
       "stun": 0.8,
-      "speed": 7
+      "speed": 7,
+      "tier": 1,
+      "starter": true
     },
     "simple_heal": {
       "name": "Simple Heal",
@@ -1689,7 +1727,9 @@
       "manaPerSecond": 3,
       "healPerSecond": 2,
       "maxRange": 2,
-      "speed": 0
+      "speed": 0,
+      "tier": 1,
+      "starter": true
     },
     "healing_prayer": {
       "name": "Healing Prayer",
@@ -1699,7 +1739,8 @@
       "radius": 2.5,
       "holdTime": 3.5,
       "cooldown": 45,
-      "speed": 0
+      "speed": 0,
+      "tier": 3
     },
     "fatigue_sapping": {
       "name": "Fatigue Sapping",
@@ -1709,7 +1750,9 @@
       "staminaPerSecond": 5,
       "maxRange": 5,
       "speed": 0,
-      "radius": 2.8
+      "radius": 2.8,
+      "tier": 1,
+      "starter": true
     },
     "fire_cone": {
       "name": "Flame Cone",
@@ -1719,7 +1762,8 @@
       "damage": 14,
       "range": 4,
       "arc": 70,
-      "burnTime": 2
+      "burnTime": 2,
+      "tier": 2
     },
     "fire_nova": {
       "name": "Fire Nova",
@@ -1730,7 +1774,8 @@
       "radius": 3,
       "burnTime": 2,
       "knockback": 4,
-      "cooldown": 4
+      "cooldown": 4,
+      "tier": 4
     },
     "fire_lance": {
       "name": "Fire Lance",
@@ -1740,7 +1785,8 @@
       "damage": 30,
       "range": 9,
       "width": 0.6,
-      "burnTime": 1
+      "burnTime": 1,
+      "tier": 3
     },
     "twin_firebolt": {
       "name": "Twin Firebolts",
@@ -1751,7 +1797,8 @@
       "count": 2,
       "spread": 14,
       "speed": 15,
-      "burnTime": 0
+      "burnTime": 0,
+      "tier": 2
     },
     "scatter_flames": {
       "name": "Scatter Flames",
@@ -1763,7 +1810,8 @@
       "spread": 40,
       "speed": 13,
       "life": 0.6,
-      "burnTime": 1
+      "burnTime": 1,
+      "tier": 2
     },
     "fire_pillar": {
       "name": "Fire Pillar",
@@ -1773,7 +1821,8 @@
       "damage": 40,
       "radius": 1.4,
       "range": 8,
-      "burnTime": 2
+      "burnTime": 2,
+      "tier": 4
     },
     "ember_rain": {
       "name": "Ember Rain",
@@ -1788,7 +1837,8 @@
       "duration": 2,
       "range": 9,
       "burnTime": 1,
-      "cooldown": 6
+      "cooldown": 6,
+      "tier": 5
     },
     "meteor": {
       "name": "Meteor",
@@ -1804,7 +1854,8 @@
       "range": 10,
       "burnTime": 3,
       "knockback": 6,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 5
     },
     "burning_ground": {
       "name": "Burning Ground",
@@ -1815,7 +1866,8 @@
       "radius": 1.8,
       "duration": 5,
       "range": 8,
-      "burnTime": 1
+      "burnTime": 1,
+      "tier": 4
     },
     "ring_of_fire": {
       "name": "Ring of Fire",
@@ -1827,7 +1879,8 @@
       "radius": 3,
       "duration": 5,
       "burnTime": 1,
-      "cooldown": 10
+      "cooldown": 10,
+      "tier": 5
     },
     "ignite": {
       "name": "Ignite",
@@ -1836,7 +1889,8 @@
       "mana": 10,
       "damage": 4,
       "speed": 14,
-      "burnTime": 8
+      "burnTime": 8,
+      "tier": 1
     },
     "flame_step": {
       "name": "Flame Step",
@@ -1846,7 +1900,8 @@
       "damage": 16,
       "range": 4,
       "burnTime": 2,
-      "cooldown": 3
+      "cooldown": 3,
+      "tier": 3
     },
     "heat_wave": {
       "name": "Heat Wave",
@@ -1857,7 +1912,8 @@
       "range": 6,
       "arc": 40,
       "knockback": 6,
-      "burnTime": 1
+      "burnTime": 1,
+      "tier": 3
     },
     "fire_orb": {
       "name": "Fire Orb",
@@ -1869,7 +1925,8 @@
       "pierce": 99,
       "life": 3,
       "size": 0.4,
-      "burnTime": 2
+      "burnTime": 2,
+      "tier": 4
     },
     "flash_fire": {
       "name": "Flash Fire",
@@ -1878,7 +1935,8 @@
       "mana": 12,
       "damage": 18,
       "radius": 1.8,
-      "stun": 0.4
+      "stun": 0.4,
+      "tier": 1
     },
     "sparks": {
       "name": "Sparks",
@@ -1887,7 +1945,8 @@
       "mana": 5,
       "damage": 9,
       "speed": 22,
-      "burnTime": 0
+      "burnTime": 0,
+      "tier": 1
     },
     "inferno": {
       "name": "Inferno",
@@ -1899,7 +1958,8 @@
       "duration": 8,
       "range": 9,
       "burnTime": 2,
-      "cooldown": 25
+      "cooldown": 25,
+      "tier": 5
     },
     "water_jet": {
       "name": "Water Jet",
@@ -1911,7 +1971,8 @@
       "width": 0.6,
       "knockback": 4,
       "slowTime": 2,
-      "douse": true
+      "douse": true,
+      "tier": 2
     },
     "ice_shard": {
       "name": "Ice Shard",
@@ -1920,7 +1981,8 @@
       "mana": 10,
       "damage": 14,
       "speed": 16,
-      "slowTime": 2
+      "slowTime": 2,
+      "tier": 1
     },
     "ice_shards": {
       "name": "Ice Shards",
@@ -1931,7 +1993,8 @@
       "count": 4,
       "spread": 30,
       "speed": 15,
-      "slowTime": 1.5
+      "slowTime": 1.5,
+      "tier": 2
     },
     "frost_nova": {
       "name": "Frost Nova",
@@ -1942,7 +2005,8 @@
       "radius": 3,
       "slowTime": 4,
       "stun": 1,
-      "cooldown": 6
+      "cooldown": 6,
+      "tier": 4
     },
     "wave": {
       "name": "Wave",
@@ -1954,7 +2018,8 @@
       "arc": 90,
       "knockback": 6,
       "slowTime": 1.5,
-      "douse": true
+      "douse": true,
+      "tier": 2
     },
     "tidal_wave": {
       "name": "Tidal Wave",
@@ -1967,7 +2032,8 @@
       "knockback": 7,
       "slowTime": 2,
       "douse": true,
-      "cooldown": 8
+      "cooldown": 8,
+      "tier": 5
     },
     "hail": {
       "name": "Hail",
@@ -1982,7 +2048,8 @@
       "duration": 2.5,
       "range": 9,
       "slowTime": 2,
-      "cooldown": 6
+      "cooldown": 6,
+      "tier": 5
     },
     "whirlpool": {
       "name": "Whirlpool",
@@ -1995,7 +2062,8 @@
       "range": 8,
       "pull": 2,
       "slowTime": 1,
-      "douse": true
+      "douse": true,
+      "tier": 5
     },
     "geyser": {
       "name": "Geyser",
@@ -2007,7 +2075,8 @@
       "range": 8,
       "stun": 0.6,
       "knockback": 5,
-      "douse": true
+      "douse": true,
+      "tier": 4
     },
     "bubble": {
       "name": "Bubble",
@@ -2018,7 +2087,8 @@
       "speed": 5,
       "stun": 1.5,
       "size": 0.3,
-      "life": 2.4
+      "life": 2.4,
+      "tier": 2
     },
     "frost_lance": {
       "name": "Frost Lance",
@@ -2028,7 +2098,8 @@
       "damage": 18,
       "speed": 18,
       "pierce": 3,
-      "slowTime": 2
+      "slowTime": 2,
+      "tier": 3
     },
     "mist": {
       "name": "Mist",
@@ -2040,7 +2111,8 @@
       "radius": 3,
       "duration": 6,
       "slowTime": 1,
-      "douse": true
+      "douse": true,
+      "tier": 3
     },
     "douse": {
       "name": "Douse",
@@ -2050,7 +2122,8 @@
       "damage": 0,
       "radius": 2.5,
       "range": 8,
-      "douse": true
+      "douse": true,
+      "tier": 1
     },
     "deluge": {
       "name": "Deluge",
@@ -2066,7 +2139,8 @@
       "range": 9,
       "slowTime": 3,
       "douse": true,
-      "cooldown": 12
+      "cooldown": 12,
+      "tier": 5
     },
     "ice_spikes": {
       "name": "Ice Spikes",
@@ -2076,7 +2150,8 @@
       "damage": 14,
       "range": 6,
       "width": 0.9,
-      "stun": 0.5
+      "stun": 0.5,
+      "tier": 4
     },
     "healing_water": {
       "name": "Healing Water",
@@ -2087,7 +2162,8 @@
       "heal": 20,
       "radius": 2,
       "range": 6,
-      "cooldown": 6
+      "cooldown": 6,
+      "tier": 4
     },
     "frost_armor": {
       "name": "Frost Armor",
@@ -2097,7 +2173,8 @@
       "mana": 20,
       "ward": 0.3,
       "duration": 10,
-      "cooldown": 15
+      "cooldown": 15,
+      "tier": 3
     },
     "water_slide": {
       "name": "Water Slide",
@@ -2107,7 +2184,8 @@
       "damage": 0,
       "range": 5,
       "slowTime": 1.5,
-      "cooldown": 3
+      "cooldown": 3,
+      "tier": 1
     },
     "freeze": {
       "name": "Freeze",
@@ -2117,7 +2195,8 @@
       "damage": 6,
       "speed": 14,
       "stun": 2.5,
-      "cooldown": 8
+      "cooldown": 8,
+      "tier": 3
     },
     "gust_cone": {
       "name": "Gust Cone",
@@ -2127,7 +2206,8 @@
       "damage": 4,
       "range": 5,
       "arc": 80,
-      "knockback": 9
+      "knockback": 9,
+      "tier": 1
     },
     "wind_blade": {
       "name": "Wind Blade",
@@ -2137,7 +2217,8 @@
       "damage": 14,
       "speed": 20,
       "pierce": 2,
-      "knockback": 2
+      "knockback": 2,
+      "tier": 2
     },
     "wind_blades": {
       "name": "Wind Blades",
@@ -2148,7 +2229,8 @@
       "count": 3,
       "spread": 24,
       "speed": 19,
-      "knockback": 2
+      "knockback": 2,
+      "tier": 3
     },
     "cyclone": {
       "name": "Cyclone",
@@ -2159,7 +2241,8 @@
       "radius": 2,
       "duration": 4,
       "range": 8,
-      "pull": 3
+      "pull": 3,
+      "tier": 4
     },
     "tornado": {
       "name": "Tornado",
@@ -2172,7 +2255,8 @@
       "life": 3.5,
       "size": 0.6,
       "knockback": 3,
-      "cooldown": 6
+      "cooldown": 6,
+      "tier": 5
     },
     "lightning": {
       "name": "Lightning Bolt",
@@ -2182,7 +2266,8 @@
       "damage": 34,
       "range": 10,
       "width": 0.4,
-      "stun": 0.3
+      "stun": 0.3,
+      "tier": 4
     },
     "chain_lightning": {
       "name": "Chain Lightning",
@@ -2195,7 +2280,8 @@
       "jumpRange": 4,
       "falloff": 0.8,
       "stun": 0.2,
-      "cooldown": 4
+      "cooldown": 4,
+      "tier": 5
     },
     "thunderclap": {
       "name": "Thunderclap",
@@ -2206,7 +2292,8 @@
       "radius": 2.6,
       "stun": 0.8,
       "knockback": 5,
-      "cooldown": 5
+      "cooldown": 5,
+      "tier": 3
     },
     "air_dash": {
       "name": "Air Dash",
@@ -2216,7 +2303,8 @@
       "damage": 0,
       "range": 5,
       "knockback": 4,
-      "cooldown": 2
+      "cooldown": 2,
+      "tier": 1
     },
     "tailwind": {
       "name": "Tailwind",
@@ -2227,7 +2315,8 @@
       "haste": 1.4,
       "radius": 3,
       "duration": 8,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 4
     },
     "storm": {
       "name": "Storm",
@@ -2243,7 +2332,8 @@
       "range": 9,
       "stun": 0.3,
       "cooldown": 12,
-      "seek": true
+      "seek": true,
+      "tier": 5
     },
     "vacuum": {
       "name": "Vacuum",
@@ -2253,7 +2343,8 @@
       "damage": 6,
       "radius": 3,
       "range": 8,
-      "pull": 6
+      "pull": 6,
+      "tier": 2
     },
     "repulse": {
       "name": "Repulse",
@@ -2262,7 +2353,8 @@
       "mana": 16,
       "damage": 2,
       "radius": 3,
-      "knockback": 12
+      "knockback": 12,
+      "tier": 2
     },
     "wind_ward": {
       "name": "Wind Ward",
@@ -2272,7 +2364,8 @@
       "mana": 18,
       "ward": 0.25,
       "duration": 10,
-      "cooldown": 15
+      "cooldown": 15,
+      "tier": 2
     },
     "static_field": {
       "name": "Static Field",
@@ -2283,7 +2376,8 @@
       "radius": 2.2,
       "duration": 6,
       "range": 8,
-      "slowTime": 1
+      "slowTime": 1,
+      "tier": 4
     },
     "air_needle": {
       "name": "Air Needle",
@@ -2291,7 +2385,8 @@
       "form": "bolt",
       "mana": 4,
       "damage": 8,
-      "speed": 25
+      "speed": 25,
+      "tier": 1
     },
     "downdraft": {
       "name": "Downdraft",
@@ -2301,7 +2396,8 @@
       "damage": 20,
       "radius": 1.8,
       "range": 8,
-      "stun": 1
+      "stun": 1,
+      "tier": 3
     },
     "wind_lance": {
       "name": "Wind Lance",
@@ -2311,7 +2407,8 @@
       "damage": 12,
       "range": 8,
       "width": 0.8,
-      "knockback": 8
+      "knockback": 8,
+      "tier": 3
     },
     "storm_ball": {
       "name": "Storm Ball",
@@ -2321,7 +2418,8 @@
       "damage": 26,
       "radius": 2.2,
       "speed": 9,
-      "stun": 0.4
+      "stun": 0.4,
+      "tier": 5
     },
     "stone_shards": {
       "name": "Stone Shards",
@@ -2331,7 +2429,8 @@
       "damage": 9,
       "count": 4,
       "spread": 34,
-      "speed": 13
+      "speed": 13,
+      "tier": 1
     },
     "boulder": {
       "name": "Boulder",
@@ -2344,7 +2443,8 @@
       "knockback": 6,
       "size": 0.45,
       "life": 2.2,
-      "cooldown": 4
+      "cooldown": 4,
+      "tier": 5
     },
     "earthquake": {
       "name": "Earthquake",
@@ -2354,7 +2454,8 @@
       "damage": 18,
       "radius": 4,
       "stun": 1.2,
-      "cooldown": 12
+      "cooldown": 12,
+      "tier": 5
     },
     "stone_spikes": {
       "name": "Stone Spikes",
@@ -2364,7 +2465,8 @@
       "damage": 24,
       "range": 7,
       "width": 0.8,
-      "stun": 0.5
+      "stun": 0.5,
+      "tier": 3
     },
     "stone_pillar": {
       "name": "Stone Pillar",
@@ -2374,7 +2476,8 @@
       "damage": 30,
       "radius": 1.2,
       "range": 8,
-      "stun": 1
+      "stun": 1,
+      "tier": 3
     },
     "rockfall": {
       "name": "Rockfall",
@@ -2389,7 +2492,8 @@
       "duration": 2,
       "range": 9,
       "stun": 0.4,
-      "cooldown": 8
+      "cooldown": 8,
+      "tier": 5
     },
     "quicksand": {
       "name": "Quicksand",
@@ -2400,7 +2504,8 @@
       "radius": 2.2,
       "duration": 6,
       "range": 8,
-      "slowTime": 1
+      "slowTime": 1,
+      "tier": 4
     },
     "mud_ball": {
       "name": "Mud Ball",
@@ -2410,7 +2515,8 @@
       "damage": 12,
       "radius": 1.8,
       "speed": 8,
-      "slowTime": 3
+      "slowTime": 3,
+      "tier": 2
     },
     "stone_skin": {
       "name": "Stone Skin",
@@ -2421,7 +2527,8 @@
       "ward": 0.4,
       "haste": 0.8,
       "duration": 12,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 3
     },
     "tremor": {
       "name": "Tremor",
@@ -2431,7 +2538,8 @@
       "damage": 14,
       "range": 5,
       "arc": 70,
-      "stun": 0.6
+      "stun": 0.6,
+      "tier": 2
     },
     "pebble_shot": {
       "name": "Pebble Shot",
@@ -2439,7 +2547,8 @@
       "form": "bolt",
       "mana": 4,
       "damage": 8,
-      "speed": 18
+      "speed": 18,
+      "tier": 1
     },
     "falling_stone": {
       "name": "Falling Stone",
@@ -2454,7 +2563,8 @@
       "duration": 0,
       "range": 9,
       "stun": 1,
-      "cooldown": 15
+      "cooldown": 15,
+      "tier": 5
     },
     "sand_blast": {
       "name": "Sand Blast",
@@ -2464,7 +2574,8 @@
       "damage": 8,
       "range": 4,
       "arc": 60,
-      "slowTime": 2
+      "slowTime": 2,
+      "tier": 1
     },
     "iron_spike": {
       "name": "Iron Spike",
@@ -2473,7 +2584,8 @@
       "mana": 20,
       "damage": 26,
       "speed": 20,
-      "pierce": 2
+      "pierce": 2,
+      "tier": 3
     },
     "stone_ball": {
       "name": "Stone Ball",
@@ -2483,7 +2595,8 @@
       "damage": 36,
       "radius": 2.2,
       "speed": 7,
-      "stun": 0.5
+      "stun": 0.5,
+      "tier": 4
     },
     "ground_wave": {
       "name": "Ground Wave",
@@ -2493,7 +2606,8 @@
       "damage": 16,
       "range": 8,
       "width": 1.6,
-      "knockback": 5
+      "knockback": 5,
+      "tier": 4
     },
     "fissure": {
       "name": "Fissure",
@@ -2503,7 +2617,8 @@
       "damagePerSecond": 12,
       "radius": 1.6,
       "duration": 5,
-      "range": 8
+      "range": 8,
+      "tier": 4
     },
     "shockwave": {
       "name": "Shockwave",
@@ -2512,7 +2627,8 @@
       "mana": 16,
       "damage": 10,
       "radius": 3,
-      "knockback": 8
+      "knockback": 8,
+      "tier": 2
     },
     "stone_grip": {
       "name": "Stone Grip",
@@ -2522,7 +2638,8 @@
       "damage": 6,
       "speed": 12,
       "stun": 2.5,
-      "cooldown": 8
+      "cooldown": 8,
+      "tier": 2
     },
     "mend": {
       "name": "Mend",
@@ -2532,7 +2649,8 @@
       "mana": 18,
       "heal": 25,
       "radius": 1.5,
-      "range": 6
+      "range": 6,
+      "tier": 2
     },
     "heal_circle": {
       "name": "Heal Circle",
@@ -2542,7 +2660,8 @@
       "mana": 30,
       "heal": 18,
       "radius": 4,
-      "cooldown": 8
+      "cooldown": 8,
+      "tier": 4
     },
     "regeneration": {
       "name": "Regeneration",
@@ -2554,7 +2673,8 @@
       "radius": 2,
       "range": 6,
       "duration": 10,
-      "cooldown": 10
+      "cooldown": 10,
+      "tier": 3
     },
     "sanctuary": {
       "name": "Sanctuary",
@@ -2567,7 +2687,8 @@
       "radius": 2.4,
       "duration": 8,
       "range": 7,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 5
     },
     "smite": {
       "name": "Smite",
@@ -2576,7 +2697,9 @@
       "mana": 12,
       "damage": 6,
       "undeadDamage": 24,
-      "speed": 14
+      "speed": 14,
+      "tier": 1,
+      "starter": true
     },
     "holy_bolt": {
       "name": "Holy Bolt",
@@ -2586,7 +2709,8 @@
       "damage": 10,
       "undeadDamage": 14,
       "speed": 16,
-      "pierce": 2
+      "pierce": 2,
+      "tier": 2
     },
     "turn_undead": {
       "name": "Turn Undead",
@@ -2598,7 +2722,8 @@
       "radius": 4,
       "knockback": 6,
       "undeadOnly": true,
-      "cooldown": 10
+      "cooldown": 10,
+      "tier": 3
     },
     "holy_nova": {
       "name": "Holy Nova",
@@ -2609,7 +2734,8 @@
       "undeadDamage": 25,
       "heal": 15,
       "radius": 3,
-      "cooldown": 10
+      "cooldown": 10,
+      "tier": 5
     },
     "blessing": {
       "name": "Blessing",
@@ -2620,7 +2746,8 @@
       "ward": 0.25,
       "radius": 3,
       "duration": 15,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 4
     },
     "vigor": {
       "name": "Vigor",
@@ -2630,7 +2757,8 @@
       "mana": 16,
       "stamina": 40,
       "radius": 3,
-      "cooldown": 8
+      "cooldown": 8,
+      "tier": 2
     },
     "swiftness": {
       "name": "Swiftness",
@@ -2641,7 +2769,8 @@
       "haste": 1.3,
       "radius": 3,
       "duration": 10,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 2
     },
     "purify": {
       "name": "Purify",
@@ -2652,7 +2781,8 @@
       "heal": 5,
       "cleanse": true,
       "radius": 3,
-      "cooldown": 6
+      "cooldown": 6,
+      "tier": 1
     },
     "holy_light": {
       "name": "Holy Light",
@@ -2662,7 +2792,8 @@
       "damage": 6,
       "undeadDamage": 30,
       "range": 9,
-      "width": 0.6
+      "width": 0.6,
+      "tier": 3
     },
     "consecrate": {
       "name": "Consecrate",
@@ -2674,7 +2805,8 @@
       "radius": 2.5,
       "duration": 8,
       "range": 8,
-      "cooldown": 15
+      "cooldown": 15,
+      "tier": 5
     },
     "judgement": {
       "name": "Judgement",
@@ -2689,7 +2821,8 @@
       "delay": 1,
       "duration": 0,
       "range": 9,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 5
     },
     "divine_shield": {
       "name": "Divine Shield",
@@ -2701,7 +2834,8 @@
       "radius": 1.2,
       "range": 6,
       "duration": 4,
-      "cooldown": 20
+      "cooldown": 20,
+      "tier": 4
     },
     "clarity": {
       "name": "Clarity",
@@ -2712,7 +2846,8 @@
       "manaRestore": 20,
       "radius": 3,
       "excludeSelf": true,
-      "cooldown": 15
+      "cooldown": 15,
+      "tier": 4
     }
   },
   "glyphs": {
@@ -2939,7 +3074,8 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#6fae4a"
+      "color": "#6fae4a",
+      "xp": 20
     },
     "undead": {
       "name": "Undead",
@@ -2955,7 +3091,8 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#d8d0b8"
+      "color": "#d8d0b8",
+      "xp": 30
     },
     "brute": {
       "name": "Brute",
@@ -2971,7 +3108,8 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#8fa3b8"
+      "color": "#8fa3b8",
+      "xp": 60
     },
     "archer": {
       "name": "Archer",
@@ -2987,7 +3125,8 @@
       "ranged": true,
       "bolt": "arrow",
       "boltSpeed": 9,
-      "color": "#c58a4a"
+      "color": "#c58a4a",
+      "xp": 16
     },
     "skeleton": {
       "name": "Skeleton",
@@ -3003,7 +3142,8 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#e6e0cc"
+      "color": "#e6e0cc",
+      "xp": 24
     },
     "skeleton_archer": {
       "name": "Skeleton Archer",
@@ -3019,7 +3159,8 @@
       "ranged": true,
       "bolt": "arrow",
       "boltSpeed": 10,
-      "color": "#cfc6a8"
+      "color": "#cfc6a8",
+      "xp": 16
     },
     "skeleton_mage": {
       "name": "Skeleton Mage",
@@ -3035,7 +3176,8 @@
       "ranged": true,
       "bolt": "fire",
       "boltSpeed": 6.5,
-      "color": "#b9c4d8"
+      "color": "#b9c4d8",
+      "xp": 22
     },
     "zombie": {
       "name": "Zombie",
@@ -3051,7 +3193,8 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#7f9a6a"
+      "color": "#7f9a6a",
+      "xp": 3
     },
     "goblin": {
       "name": "Goblin",
@@ -3067,7 +3210,8 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#7c9a3a"
+      "color": "#7c9a3a",
+      "xp": 15
     },
     "troll": {
       "name": "Troll",
@@ -3083,20 +3227,41 @@
       "ranged": false,
       "bolt": "",
       "boltSpeed": 9,
-      "color": "#6b7f5e"
+      "color": "#6b7f5e",
+      "xp": 120
     }
   },
   "levels": {
     "maxLevel": 20,
-    "xpFirst": 40,
-    "xpGrowth": 1.35,
+    "xpFirst": 160,
+    "xpGrowth": 1.25,
     "pointsPerLevel": 1,
     "xpPerEnemyHp": 0.2,
     "zombieXp": 0.25,
     "hpPerLevel": 6,
     "staminaPerLevel": 4,
     "manaPerLevel": 5,
-    "healOnLevelUp": true
+    "healOnLevelUp": true,
+    "spikeLevel": 5,
+    "spellTierLevels": [1, 3, 5, 9, 13],
+    "spellsPerLevel": 2,
+    "spike": {
+      "followWindow": 0.4,
+      "followWindup": 0.1,
+      "cleaveArc": 1.4,
+      "cleaveReach": 1.2,
+      "carpenterWood": 0.7,
+      "carpenterBuild": 1.5,
+      "quickNockTime": 1.5,
+      "musketReload": 0.6,
+      "musketPierce": 1,
+      "mageMana": 1.4,
+      "darkDrain": 2,
+      "turnUndeadCooldown": 20,
+      "turnUndeadRadius": 1.5
+    },
+    "overchannelHpPerMana": 2,
+    "focusedRegenDelay": 3
   },
   "floors": {
     "enemyScalingPerFloor": 0.15,

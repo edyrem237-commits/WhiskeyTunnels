@@ -65,7 +65,7 @@ function updateMemberMove(m, dt) {
       m.sta + (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) * (1 + m.mul.staminaRegen) * dt
     );
   m.sta = Math.min(m.sta, ms);
-  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * (1 + m.mul.manaRegen) * dt);
+  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   tickHealingPrayer(m, dt);
   tickBuffs(m, dt);
@@ -286,7 +286,9 @@ function updateMemberMove(m, dt) {
   if (m.castT <= 0) {
     const sh = SP.simple_heal || { maxRange: 2, healPerSecond: 2, manaPerSecond: 3 };
     const hurt = party.find(p => p.hp > 0 && p.hp < p.maxhp * 0.75 && dist(p, m) <= (sh.maxRange || 2));
-    const fireCast = ['firebolt', 'fireball'].filter(id => SP[id] && m.mana >= SP[id].mana);
+    const fireCast = ['firebolt', 'fireball'].filter(
+      id => SP[id] && spellKnown(m, id) && m.mana >= manaCostOf(m, SP[id].mana)
+    );
     if (allow.clerical && m.c.clerical && hurt && m.mana >= (sh.manaPerSecond || 3)) {
       m.mana = Math.max(0, m.mana - (sh.manaPerSecond || 3));
       const h = Math.min(sh.healPerSecond || 2, hurt.maxhp - hurt.hp);
@@ -946,6 +948,11 @@ function update(dt) {
           !projectileHitsHeight(p, t)
         )
           continue;
+        if (p.team === 'party' && p.src && p.src.team === 'party') {
+          t.lastBy = p.src; // kill credit (mana per kill)
+          // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
+          if (p.kind === 'arrow' && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
+        }
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
           t.sta -= p.dmg * SW.blockCostPerDamage;
           t.staT = 0.7;
@@ -989,7 +996,8 @@ function update(dt) {
           }
         }
         if (p.kind === 'dark' && p.src && p.src.hp > 0) {
-          const h = Math.round(p.dmg * GL.dark.drain);
+          // Dark Priest level 5 spike: dark glyphs heal for double.
+          const h = Math.round(p.dmg * GL.dark.drain * (spikeIs(p.src, 'darkpriest') ? SPK().darkDrain || 2 : 1));
           p.src.hp = Math.min(p.src.maxhp, p.src.hp + h);
         }
         if (p.pierce > 0) {

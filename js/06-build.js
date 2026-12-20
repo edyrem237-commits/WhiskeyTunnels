@@ -69,9 +69,12 @@ function refreshFortLinks() {
 }
 // what a piece costs. A ballista takes wood, iron and the party's mana; other pieces take one material
 function costOf(f) {
-  return f.d.manaCost
+  const c = f.d.manaCost
     ? { wood: f.d.woodCost, iron: f.d.ironCost, mana: f.d.manaCost }
     : { [f.mat]: f.d[f.mat + 'Cost'] };
+  // Carpenter level 5 spike: builds take less wood for the whole party.
+  if (c.wood && partyCarpenterSpike()) c.wood = Math.ceil(c.wood * ((LV.spike || {}).carpenterWood || 0.7));
+  return c;
 }
 const partyMana = () => party.reduce((a, m) => a + m.mana, 0);
 function spendMana(n) {
@@ -285,7 +288,8 @@ function tickBuildEffort(m, dt) {
   else if (mouse.l && !buildOn && nearBp && Math.hypot(mouse.x - nearBp.x, mouse.y - nearBp.y) <= 1.6) target = nearBp;
   if (!target) return false;
   buildChannelFort = target;
-  target.effort = Math.min(target.effortMax, (target.effort || 0) + dt);
+  const rate = spikeIs(m, 'carpenter') ? (LV.spike || {}).carpenterBuild || 1.5 : 1;
+  target.effort = Math.min(target.effortMax, (target.effort || 0) + dt * rate);
   if (rnd() < dt * 7) {
     fx.push({ kind: 'spark', x: target.x, y: target.y, t: 0.16 });
   }
