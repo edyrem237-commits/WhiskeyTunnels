@@ -4,8 +4,8 @@
 /** @type {[string, string, string, string[]][]} */
 const KM_CATS = [
   ['movement', 'Movement', '#7f9fb5', ['up', 'down', 'left', 'right', 'sprint', 'slide', 'jump', 'facingMode']],
-  ['combat', 'Combat', '#b0544c', ['block', 'mainWeapon', 'secondaryWeapon', 'bayonet', 'ability']],
-  ['magic', 'Magic', '#5f9d92', ['magic', 'spellCycle', 'glyph', 'burst']],
+  ['combat', 'Combat', '#b0544c', ['block', 'mainWeapon', 'secondaryWeapon', 'bayonet']],
+  ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
   ['party', 'Party', '#b8794a', ['switchChar', 'menu', 'rts', 'skills']],
@@ -17,10 +17,6 @@ const KM_SHORT = {
   left: 'Left',
   right: 'Right',
   interact: 'Use',
-  magic: 'Cast',
-  spellCycle: 'Radial',
-  glyph: 'Book',
-  burst: 'Burst',
   inventory: 'Pack',
   settings: 'Menu',
   build: 'Build',
@@ -37,7 +33,8 @@ const KM_SHORT = {
   torch: 'Torch',
   healing: 'Heal',
   bandage: 'Bndg',
-  ability: 'Abil',
+  ability: 'Ability',
+  ultimate: 'Ult',
   plant: 'Plant',
   nextWave: 'Wave',
   buildMaterial: 'Mat',
@@ -288,16 +285,11 @@ function kmAssign(a, k) {
   const old = km.draft[a];
   if (old === k) return (km.msg = KM_SHORT[a] + ' is already on ' + kmName(k) + '.');
   kmPush();
-  const by = kmByKey();
-  km.draft[a] = k;
-  const moved = (by[k] || []).filter(b => b !== a);
+  const moved = bindKey(km.draft, a, k);
   for (const b of moved) {
-    let to = old;
-    if (to === 'mouse2') {
-      const used = new Set(Object.values(km.draft));
-      to = [...KM_ALL_KEYS].find(x => !used.has(x) && !KM_RESERVED[x] && !KM_FIXED[x]) || old;
-    }
-    km.draft[b] = to;
+    if (km.draft[b] !== 'mouse2') continue;
+    const used = new Set(Object.values(km.draft));
+    km.draft[b] = [...KM_ALL_KEYS].find(x => !used.has(x) && !KM_RESERVED[x] && !KM_FIXED[x]) || old;
   }
   km.pickKey = k;
   km.msg =
@@ -336,7 +328,8 @@ function kmDiscard() {
 /** @param {Record<string,string>} keys */
 function kmLoad(name, keys) {
   kmPush();
-  km.draft = Object.assign({}, KB_DEFAULT, keys);
+  km.draft = Object.assign({}, KB_DEFAULT);
+  for (const a of Object.keys(KB_DEFAULT)) if (typeof keys[a] === 'string') km.draft[a] = keys[a];
   km.armed = null;
   km.msg = 'Loaded preset "' + name + '". Save to use it.';
 }
@@ -497,7 +490,8 @@ function kmRender() {
     k.style.setProperty('--w', String(w || 1));
     if (KM_RESERVED[id]) k.classList.add('reserved');
     if (!acts.length) k.classList.add('free');
-    if (acts.length > 1) k.classList.add('clash');
+    const kmClash = acts.length > 1 && new Set(acts.map(kbCtx)).size < acts.length;
+    if (kmClash) k.classList.add('clash');
     if (hits && vis.length) k.classList.add('hit');
     if (hits && !vis.length) k.classList.add('dim');
     if (acts.some(a => dirty.has(a))) k.classList.add('changed');
@@ -625,7 +619,16 @@ function kmInfo() {
     };
     box.append(r);
   }
-  if (acts.length > 1) box.append(kmNode('p', 'km-warn', 'Several actions share this key.'));
+  if (acts.length > 1)
+    box.append(
+      new Set(acts.map(kbCtx)).size < acts.length
+        ? kmNode('p', 'km-warn', 'Several actions share this key.')
+        : kmNode(
+            'p',
+            'km-fixed',
+            'Shared on purpose: one works in build mode or the inventory, the other everywhere else.'
+          )
+    );
   for (const f of KM_FIXED[id] || []) box.append(kmNode('p', 'km-fixed', '◆ ' + f));
 }
 function kmPresetPanel() {

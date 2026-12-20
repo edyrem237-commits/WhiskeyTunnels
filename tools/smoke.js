@@ -161,25 +161,25 @@ const sim = (page, n) =>
   await page.click('#sKeyMap');
   check(await page.locator('#keymap').isVisible(), 'Settings opens the keyboard map');
   check((await page.locator('#keymap .km-key[data-key="w"] .km-chip').textContent()) === 'Up', 'map shows W as Up');
-  await page.click('#keymap .km-act[data-action="magic"]');
-  await page.click('#keymap .km-key[data-key="t"]');
+  await page.click('#keymap .km-act[data-action="bandage"]');
+  await page.click('#keymap .km-key[data-key="p"]');
   check(
-    (await page.evaluate(() => [km.draft.magic, km.draft.buildMaterial, KB.magic].join())) === 't,e,e',
+    (await page.evaluate(() => [km.draft.bandage, km.draft.plant, KB.bandage].join())) === 'p,z,z',
     'map rebinds on click and swaps the displaced action, unsaved'
   );
   await page.keyboard.press('Control+z');
-  check((await page.evaluate(() => km.draft.magic)) === 'e', 'Ctrl+Z undoes a map rebind');
+  check((await page.evaluate(() => km.draft.bandage)) === 'z', 'Ctrl+Z undoes a map rebind');
   await page.keyboard.press('Control+y');
-  check((await page.evaluate(() => km.draft.magic)) === 't', 'Ctrl+Y redoes it');
+  check((await page.evaluate(() => km.draft.bandage)) === 'p', 'Ctrl+Y redoes it');
   await page.fill('#keymap .km-search', 'bayonet');
   check(
     (await page.locator('#keymap .km-key.hit').count()) === 1 &&
-      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'j',
+      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'r',
     'map search highlights the bound key'
   );
   await page.fill('#keymap .km-search', '');
   await page.click('#keymap .km-discard');
-  check((await page.evaluate(() => km.draft.magic)) === 'e', 'Discard restores the saved keys');
+  check((await page.evaluate(() => km.draft.bandage)) === 'z', 'Discard restores the saved keys');
   await page.click('#keymap .km-preset button >> nth=1');
   check((await page.evaluate(() => km.draft.up + KB.up)) === 'ew', 'ESDF preset loads into the draft only');
   await page.click('#keymap .km-discard');
@@ -711,14 +711,17 @@ const sim = (page, n) =>
   await ed.click('nav button[data-tab="skills"]');
   await ed.selectOption('#draftClass', 'knight');
   await ed.selectOption('#draftBoard', 'tree');
-  check((await board.locator('button').count()) === 7, 'Galvanian Knight tree loads 7 nodes from data/skills.json');
-  check((await ed.locator('#draftLines line').count()) === 6, 'Galvanian Knight tree loads 6 unlock links');
+  check((await board.locator('button').count()) === 25, 'Galvanian Knight tree loads 25 nodes from data/skills.json');
+  check((await ed.locator('#draftLines line').count()) === 24, 'Galvanian Knight tree loads 24 unlock links');
   await board.click({ position: { x: 180, y: 120 } });
-  check((await board.locator('button').count()) === 8, 'placing a skill dot adds a node');
+  check((await board.locator('button').count()) === 26, 'placing a skill dot adds a node');
   await ed.keyboard.press('Control+z');
-  check((await board.locator('button').count()) === 7, 'Ctrl+Z undoes placing a skill dot even when Name auto-focused');
+  check(
+    (await board.locator('button').count()) === 25,
+    'Ctrl+Z undoes placing a skill dot even when Name auto-focused'
+  );
   await ed.keyboard.press('Control+y');
-  check((await board.locator('button').count()) === 8, 'Ctrl+Y redoes placing the skill dot');
+  check((await board.locator('button').count()) === 26, 'Ctrl+Y redoes placing the skill dot');
   await ed.keyboard.press('Control+z');
 
   // Stats tab Ctrl+Z / Ctrl+Y
@@ -773,20 +776,21 @@ const sim = (page, n) =>
   await godKnight.keyboard.press('Control+y');
   check((await godKnight.inputValue('#levelNote')) === 'Knight note undo test', 'Ctrl+Y redoes a Godmode note edit');
 
-  // Polished data/skills.json: 7 nodes incl. Node 20, link 11 -> 20, no raw dev-note parentheticals
+  // Polished data/skills.json: the 25-node Knight tree to level 20, keeps the designer's nodes, no dev-note parentheticals
   const skillsFile = JSON.parse(fs.readFileSync(path.join(root, 'data/skills.json'), 'utf8')).classes.knight.tree;
   check(
-    skillsFile.nodes.length === 7 &&
+    skillsFile.nodes.length === 25 &&
       skillsFile.nodes.some(n => n.id === 20) &&
       skillsFile.links.some(e => e.from === 11 && e.to === 20) &&
-      skillsFile.nextId === 22 &&
-      skillsFile.nodes.every(n => !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
+      skillsFile.nextId === 41 &&
+      skillsFile.nodes.every(n => n.entry && !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
+      skillsFile.nodes.every(n => n.level >= 1 && n.level <= 20) &&
+      skillsFile.nodes.some(n => n.level === 20) &&
+      skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Training' &&
       skillsFile.nodes.find(n => n.id === 2).level === 2 &&
       skillsFile.nodes.find(n => n.id === 14).level === 3 &&
-      skillsFile.nodes.find(n => n.id === 12).entry === '' &&
-      skillsFile.nodes.find(n => n.id === 13).entry === '' &&
       skillsFile.nodes.find(n => n.id === 11).entry === '+5% Damage',
-    'data/skills.json has 7 polished Knight nodes incl. Node 20 and link 11 -> 20, with no dev-note parentheticals'
+    'data/skills.json has the 25-node Knight tree to level 20 incl. Node 20 and link 11 -> 20, with no dev-note parentheticals'
   );
 
   // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
@@ -815,7 +819,9 @@ const sim = (page, n) =>
     const earlyBuy14 = buyTreeNode(ctrl, tree, n14);
     const buy2 = buyTreeNode(ctrl, tree, n2);
     const early20 = buyTreeNode(ctrl, tree, n20); // needs Node 11
-    const buyPlaceholder = buyTreeNode(ctrl, tree, n12);
+    const parryBefore = ctrl.add.parryWindow;
+    const buyGuard = buyTreeNode(ctrl, tree, n12);
+    const parryGain = ctrl.add.parryWindow - parryBefore;
     const dmgBefore = ctrl.mul.damage;
     const buy11 = buyTreeNode(ctrl, tree, n11);
     const dmgGain = ctrl.mul.damage - dmgBefore;
@@ -830,7 +836,8 @@ const sim = (page, n) =>
       earlyBuy14,
       buy2,
       early20,
-      buyPlaceholder,
+      buyGuard,
+      parryGain,
       buy11,
       dmgGain,
       lowLevel14,
@@ -856,7 +863,8 @@ const sim = (page, n) =>
     !knightTreeResult.earlyBuy14 &&
       knightTreeResult.buy2 &&
       !knightTreeResult.early20 &&
-      !knightTreeResult.buyPlaceholder &&
+      knightTreeResult.buyGuard &&
+      Math.abs(knightTreeResult.parryGain - 0.05) < 1e-6 &&
       knightTreeResult.buy11 &&
       Math.abs(knightTreeResult.dmgGain - 0.05) < 1e-6 &&
       !knightTreeResult.lowLevel14 &&
@@ -871,7 +879,7 @@ const sim = (page, n) =>
       knightTreeResult.unlockedDual &&
       knightTreeResult.activeAfter14 === 'swordFlurry' &&
       knightTreeResult.activeBoth === 'swordFlurry',
-    'Galvanian Knight skill tree enforces unlock order and level gates, blocks placeholders, applies stats, Node 11 +5% damage, and unlocks Sword Flurry + Dual Wield ' +
+    'Galvanian Knight skill tree enforces unlock order and level gates, applies stats (Guard +0.05s parry window, Node 11 +5% damage), and unlocks Sword Flurry + Dual Wield ' +
       JSON.stringify(knightTreeResult)
   );
   await godKnight.keyboard.press('l');
@@ -1423,6 +1431,7 @@ const sim = (page, n) =>
     const cleric = g.ctrl;
     const ally = g.party[0];
     cleric.spell = 'simple_heal';
+    cleric.hand = 'spell';
     cleric.mana = 100;
     ally.hp = 50;
     // Place ally 3 tiles away (out of 2-tile range) -> must NOT heal
@@ -1447,8 +1456,10 @@ const sim = (page, n) =>
     const healGain = ally.hp - hpBefore;
     const hovered = g.healHoverTarget === ally;
 
-    // Test Healing Prayer: hold E -> release early resets progress to 0 -> hold full 3.5s heals within 2.5 tiles for +50 HP, costs 55 mana, 45s cd
+    // Test Healing Prayer: hold left click (spell hand) -> release early resets progress to 0 -> hold full 3.5s heals within 2.5 tiles for +50 HP, costs 55 mana, 45s cd
     cleric.spell = 'healing_prayer';
+    cleric.hand = 'spell';
+    cleric.known.healing_prayer = true; // tier 3: learned at level 5, granted here for the prayer check
     cleric.mana = 100;
     cleric.prayerCd = 0;
     ally.hp = 65; // above 40% AI self-bandage threshold
@@ -1458,22 +1469,22 @@ const sim = (page, n) =>
     farAlly.hp = 80;
     farAlly.x = cleric.x + 9; // far beyond 2.5-tile prayer radius even after moving
     farAlly.y = cleric.y;
-    g.setKey('e', true);
+    g.setMouse(400, 300, true);
     for (let i = 0; i < 60; i++) g.update(1 / 60); // 1s held
     const midPrayerT = cleric.prayerT;
-    g.setKey('e', false);
+    g.setMouse(400, 300, false);
     g.update(1 / 60); // release spills to 0
     const resetPrayerT = cleric.prayerT;
 
-    // Now hold E for 3.6s to complete
+    // Now hold left click (spell hand) for 3.6s to complete
     const manaPrePrayer = cleric.mana;
-    g.setKey('e', true);
+    g.setMouse(400, 300, true);
     for (let i = 0; i < 216; i++) {
       farAlly.x = cleric.x + 4;
       farAlly.y = cleric.y;
       g.update(1 / 60);
     }
-    g.setKey('e', false);
+    g.setMouse(400, 300, false);
     return {
       mageCats,
       clericCats,
@@ -1516,7 +1527,7 @@ const sim = (page, n) =>
       magRes.farAllyHpAfterPrayer === 80 &&
       magRes.prayerCd > 44 &&
       magRes.manaSpent > 35,
-    'Healing Prayer resets on early E release and at 3.5s heals within 2.5 tiles for +50 HP (55 mana, 45s CD) ' +
+    'Healing Prayer resets on early release and at 3.5s heals within 2.5 tiles for +50 HP (55 mana, 45s CD) ' +
       JSON.stringify({
         mid: magRes.midPrayerT,
         rst: magRes.resetPrayerT,
@@ -1746,6 +1757,7 @@ const sim = (page, n) =>
     // Test Fatigue Sapping within 5 tiles (place ally 4.2 tiles away: > 2 tiles Simple Heal, <= 5 tiles Fatigue Sapping)
     g.ents.length = 0; // isolate stamina measurement from AI melee swings
     cleric.spell = 'fatigue_sapping';
+    cleric.hand = 'spell';
     cleric.x = 20;
     cleric.y = 20;
     ally.x = 24.2;
@@ -2573,6 +2585,7 @@ const sim = (page, n) =>
     const dagger = window.WT_DEFAULTS.items.dagger;
     const sword = window.WT_DEFAULTS.items.iron_sword;
     mage.mana = 200;
+    mage.known.fireball = true; // tier 3: learned at level 5, granted here for the FX check
     g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
     g.castSpell(mage, 'water', mage.x, mage.y + 4);
     g.castSpell(mage, 'air', mage.x + 3, mage.y + 3);
@@ -2669,7 +2682,7 @@ const sim = (page, n) =>
     const ringAtCursor = g.fx.some(f => f.kind === 'ring' && Math.hypot(f.x - tx, f.y - ty) < 0.25);
     // Re-open book briefly for screenshot 3
     return {
-      glyphKey: KB.glyph,
+      glyphKey: KB.ultimate,
       bottomRight,
       cursorActive,
       casted,
@@ -2684,6 +2697,7 @@ const sim = (page, n) =>
     g.setCtrl(2); // Cleric
     const cleric = g.ctrl;
     cleric.spell = 'fatigue_sapping';
+    cleric.hand = 'spell';
     cleric.mana = 150;
     const a1 = g.party[0],
       a2 = g.party[1];
@@ -2700,7 +2714,7 @@ const sim = (page, n) =>
     return { a1Sta: a1.sta, a2Sta: a2.sta, activeCount: g.fatigueZone ? g.fatigueZone.count : 0 };
   });
   check(
-    glyphRes.glyphKey === 'g' &&
+    glyphRes.glyphKey === 'q' &&
       glyphRes.bottomRight &&
       glyphRes.cursorActive &&
       glyphRes.casted &&
@@ -2708,7 +2722,7 @@ const sim = (page, n) =>
       glyphRes.ringAtCursor &&
       aoeFatigueRes.a1Sta > 21 &&
       aoeFatigueRes.a2Sta > 21,
-    'G opens bottom-right spellbook with 2nd cursor, casts glyph at 2nd cursor, and Fatigue Sapping AoE assists multiple teammates ' +
+    'Q opens bottom-right spellbook with 2nd cursor, casts glyph at 2nd cursor, and Fatigue Sapping AoE assists multiple teammates ' +
       JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
   );
 
@@ -2785,6 +2799,112 @@ const sim = (page, n) =>
       buildRes.ironStronger,
     'building overhaul: 1x1 plank (1 wood), 5s retained effort, 1x2 palisades/gate/door auto-connect within 1.1 tiles & iron variants ' +
       JSON.stringify(buildRes)
+  );
+
+  // Progression: cap 20, per-enemy XP, spell tiers + learning, level 5 power spikes, mana skills
+  const progRes = await zPage.evaluate(() => {
+    const mk = cid =>
+      makeMember({ cid, subclass: cid, school: CL[cid].form || 'attack', gender: 'Unspecified' }, false);
+    const lvUp = (m, to) => {
+      const from = m.level;
+      m.level = to;
+      m.points += (to - from) * LV.pointsPerLevel;
+      applyLevelGrowth(m, to - from);
+      gainLevelPerks(m, from, to);
+    };
+    const mage = mk('mage');
+    const startKnown = Object.keys(mage.known).sort().join();
+    const fireballAt1 = canLearnSpell(mage, 'fireball');
+    const manaAt1 = mage.c.mana;
+    const hpAt1 = mage.c.hp;
+    lvUp(mage, 5);
+    const picks5 = mage.spellPicks;
+    const tier5 = maxSpellTier(mage);
+    const mana5 = mage.c.mana;
+    const learned = learnSpell(mage, 'fireball');
+    const meteorLearnable = canLearnSpell(mage, 'meteor');
+    // mana skills: cost reduction and Overchannel
+    mage.mul.manaCost = 0.15;
+    mage.mana = 100;
+    payMana(mage, 20);
+    const paid = 100 - mage.mana;
+    mage.mana = 0;
+    const noOver = payMana(mage, 10);
+    mage.add.overchannel = 1;
+    mage.hp = 100;
+    const over = payMana(mage, 10);
+    const overHp = 100 - mage.hp;
+    // knight follow-through
+    const knight = mk('knight');
+    knight.sta = maxSta(knight);
+    startSwing(knight, 'right');
+    const normalWind = knight.atk.wind;
+    knight.atk = null;
+    lvUp(knight, 5);
+    knight.sta = maxSta(knight);
+    noteSwingEnd(knight, { hit: new Set([1]) });
+    const followT = knight.followT;
+    startSwing(knight, 'right');
+    const followWind = knight.atk.wind;
+    // cleric Turn Undead on V, ranger musket reload, per-enemy XP
+    const cleric = mk('cleric');
+    lvUp(cleric, 5);
+    const ranger = mk('ranger');
+    ranger.eq.weapon = 'musket';
+    ranger.hand = 'weapon';
+    ranger.sta = maxSta(ranger);
+    startSwing(ranger, 'thrust');
+    const reload1 = ranger.reloads.musket;
+    delete ranger.reloads.musket;
+    lvUp(ranger, 5);
+    ranger.sta = maxSta(ranger);
+    startSwing(ranger, 'thrust');
+    const reload5 = ranger.reloads.musket;
+    const goblinXp = enemyXp({ b: EN.goblin, maxhp: EN.goblin.hp });
+    return {
+      cap: LV.maxLevel,
+      startKnown,
+      fireballAt1,
+      hpGain: mage.c.hp - hpAt1,
+      picks5,
+      tier5,
+      manaSpike: mana5 > (manaAt1 + 4 * CL.mage.manaPerLevel) * 1.3,
+      learned,
+      meteorLearnable,
+      paid,
+      noOver,
+      over,
+      overHp,
+      normalWind,
+      followT,
+      followWind,
+      turnUndead: activeAbility(cleric),
+      reload1,
+      reload5,
+      goblinXp,
+    };
+  });
+  check(
+    progRes.cap === 20 &&
+      progRes.startKnown === 'air,earth,firebolt,water' &&
+      !progRes.fireballAt1 &&
+      progRes.hpGain === 4 * 5 &&
+      progRes.picks5 === 8 &&
+      progRes.tier5 === 3 &&
+      progRes.manaSpike &&
+      progRes.learned &&
+      !progRes.meteorLearnable &&
+      Math.abs(progRes.paid - 17) < 1e-6 &&
+      !progRes.noOver &&
+      progRes.over &&
+      progRes.overHp === 17 &&
+      progRes.followT > 0.3 &&
+      progRes.followWind < progRes.normalWind * 0.2 &&
+      progRes.turnUndead === 'turnUndead' &&
+      Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
+      progRes.goblinXp === 15,
+    'progression: cap 20, starter spells, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+      JSON.stringify(progRes)
   );
   await zPage.close();
 

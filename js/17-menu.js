@@ -48,6 +48,14 @@ const versionNotes = [
   ],
   ['Keyboard map', 'Press K to see and edit every keybind on a keyboard layout, with search, undo, save and presets.'],
   [
+    'Class keys',
+    'E is your class ability (magic users: spell radial, then left click casts), Q your ultimate (glyph users: spellbook, hold for burst), R fixes the bayonet.',
+  ],
+  [
+    'Progression',
+    'Added spell tiers learned on level-up, level 5 class power spikes, mana skills, per-class growth and a full Knight tree.',
+  ],
+  [
     'Gothic in-game UI',
     'Restyled the radials, spell memory, spellbook, build bar, prompts and dialogue; Tab opens a left-side satchel.',
   ],
@@ -152,16 +160,13 @@ function controlsTable() {
       'Levels and skill tree. Kills give the party XP; each level gives a skill point. Your school affects melee attacks and blocking',
     ],
     [
-      K('spellCycle') + ' / hold ' + K('magic'),
-      'Magic: open the radial bar (8 slots; point and click or let go to pick, MEMORY button holds extra spells, also in the inventory) / hold to aim along your facing, let go to cast. Firewall: hold ' +
-        K('magic') +
-        ', then hold left click and drag to lay fire (mana per tile, lasts 6 s, passable)',
+      K('ability'),
+      'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell radial instead (8 slots; point and click or let go to pick, MEMORY holds extra spells). Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
     ],
     [
-      'Hold ' + K('glyph'),
-      'Spellbook (bottom-right, G toggles): LMB on map places/drags 2nd cursor; draw on right page to cast at 2nd cursor',
+      K('ultimate'),
+      'Ultimate. Glyph users: tap for the spellbook (bottom-right; LMB on the map places the 2nd cursor, draw on the right page to cast there), hold for the burst glyph (click the five points as their rings close)',
     ],
-    [K('burst'), 'Burst glyph: click the five points in order as their rings close'],
     [
       K('slide') + ' / ' + K('jump'),
       'Hold to slide on the floor (gains momentum); press Jump to traverse 1 block up or bhop out of a slide (capped at 5x speed)',
@@ -172,7 +177,6 @@ function controlsTable() {
       'Inventory grid. Click to pick up and place, ' + K('rotate') + ' to rotate, right click to use or equip',
     ],
     [K('bandage'), 'Use a bandage'],
-    [K('ability'), 'Use unlocked class ability (e.g. Galvanian Knight Sword Flurry)'],
     [
       K('build'),
       'Build: 1 plank, 2 palisade, 3 gate, 4 door, 5 wall, 6 barricade, 7 ballista (hold F or LMB 5s to finish blueprint). ' +
@@ -1108,6 +1112,18 @@ window.WT_DEV = {
     return true;
   },
   setTorch,
+  /** Raise the controlled member to level n with its growth, skill points, spell picks and level 5 spike. */
+  setLevel(n) {
+    if (!ctrl) return 0;
+    const to = clamp(Math.round(n) || 1, 1, LV.maxLevel),
+      from = ctrl.level;
+    if (to <= from) return from;
+    ctrl.level = to;
+    ctrl.points += (to - from) * LV.pointsPerLevel;
+    applyLevelGrowth(ctrl, to - from);
+    gainLevelPerks(ctrl, from, to);
+    return to;
+  },
   get isNight() {
     return isNight();
   },

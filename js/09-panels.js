@@ -441,7 +441,15 @@ function radialItems() {
   return (cat ? cat.spells : []).map(id => {
     const sp = SP[id];
     const unlocked = magicSpellUnlocked(ctrl, id);
+    const learnable = !unlocked && canLearnSpell(ctrl, id);
     let sub = 'LOCKED';
+    // Spell tiers: unknown spells show when they open, and LEARN while you have spells to learn.
+    if (!unlocked && sp && magicCatUnlocked(ctrl, cat))
+      sub = learnable
+        ? 'LEARN · T' + spellTier(id)
+        : spellTier(id) > maxSpellTier(ctrl)
+          ? 'LV ' + tierLevel(spellTier(id))
+          : 'T' + spellTier(id) + ' · NOT LEARNED';
     if (unlocked && sp) {
       if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
       else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
@@ -455,6 +463,7 @@ function radialItems() {
       name: sp ? sp.name : id,
       color: cat ? cat.color : '#b8b6b0',
       unlocked,
+      learnable,
       sub,
     };
   });
@@ -514,6 +523,10 @@ function closeRadial(pick) {
     const items = radialItems(),
       it = items[radial.hover];
     if (it) {
+      if (!it.unlocked && it.learnable) {
+        learnSpell(ctrl, it.id);
+        return;
+      }
       if (!it.unlocked) {
         say(ctrl, it.sub === 'CLERIC ONLY' ? 'Cleric only' : it.name + ' not unlocked', '#b8b6b0', 0.8);
         return;
@@ -533,7 +546,8 @@ function closeRadial(pick) {
       }
       if (it.kind === 'spell') {
         ctrl.spell = it.id;
-        say(ctrl, it.name, it.color, 0.7);
+        readyHand(ctrl, 'spell');
+        say(ctrl, it.name + ': hold left click to cast', it.color, 0.9);
       }
     }
   }
@@ -610,16 +624,17 @@ function drawRadial() {
     const on = s.i === radial.hover,
       cur = s.kind === 'spell' && s.id === ctrl.spell,
       locked = !s.unlocked,
+      learn = !!s.learnable,
       dense = radialDense(),
       w = dense ? 104 : 112,
       h = dense ? 44 : 56;
-    const o = { on: on && !locked, cur, locked, accent: s.color };
+    const o = { on: on && !locked, cur: cur || learn, locked: locked && !learn, accent: learn ? '#7fe3ff' : s.color };
     drawUiTile(s.x - w / 2, s.y - h / 2, w, h, o);
-    ctx.fillStyle = uiTileInk(o);
+    ctx.fillStyle = learn && !o.on ? '#bfeefa' : uiTileInk(o);
     ctx.font = uiDisplay(dense ? 15 : 18);
     ctx.fillText(s.name, s.x + 2, s.y + (dense ? 0 : 1), w - 12);
     ctx.font = uiText(10);
-    ctx.fillStyle = locked ? '#55534f' : o.on ? '#3a3a3c' : UI.muted;
+    ctx.fillStyle = learn ? (o.on ? '#245f8f' : '#7fe3ff') : o.locked ? '#55534f' : o.on ? '#3a3a3c' : UI.muted;
     ctx.fillText(s.sub, s.x + 2, s.y + (dense ? 14 : 18), w - 12);
   }
   // Center hub
@@ -639,8 +654,11 @@ function drawRadial() {
     radial.cx,
     radialDense() ? Math.min(VH - 14, radial.cy + RADIAL_R2 + 40) : radial.cy + 191,
     radial.stage === 'category'
-      ? 'Click a magic category   greyed out = locked   right click / ' + keyName(KB.spellCycle) + ': close'
-      : 'Click a spell to equip   center / right click: back   ' + keyName(KB.spellCycle) + ': close'
+      ? 'Click a magic category   greyed out = locked   right click / ' + keyName(KB.ability) + ': close'
+      : (ctrl.spellPicks > 0 ? ctrl.spellPicks + ' to learn: click a LEARN spell   ' : 'Click a spell to equip   ') +
+          'center / right click: back   ' +
+          keyName(KB.ability) +
+          ': close'
   );
 }
 // spell memory: every known spell that is not on the radial. Click one, then a slot, to swap them
@@ -823,6 +841,13 @@ function drawHotbar() {
       ctrl.hand === 'heal',
     ],
   ];
+  // magic users: the spell picked from the E radial is its own hand (left click casts it)
+  if (canOpenMagicRadial(ctrl))
+    items.push([
+      keyName(KB.ability),
+      ctrl.spell && SP[ctrl.spell] ? SP[ctrl.spell].name : 'No spell',
+      ctrl.hand === 'spell',
+    ]);
 
   const w = Math.min(170, Math.floor(VW / items.length) - 10),
     x0 = (VW - (w + 8) * items.length + 8) / 2,
