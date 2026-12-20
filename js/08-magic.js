@@ -402,7 +402,7 @@ function castGlyph(m, shape) {
   m.ink -= g.ink;
   sfx(shape.el === 'dark' ? 'glyph_dark' : 'glyph_light', m);
   const label = shape.name || (shape.el === 'cross_eight' ? 'Crossed Eight' : shape.el === 'light' ? 'Light' : 'Dark');
-  say(m, label + ' ' + accPct + '% ACC', ELCOL[shape.el] || '#f3c76a', 1.1);
+  say(m, label + ' ' + accPct + '% ACC', ELCOL[shape.el] || UI.paper, 1.1);
   if (shape.el === 'light') castLight(m, shape.cx, shape.cy, shape.scale);
   else if (shape.el === 'cross_eight') castCrossEight(m, shape.cx, shape.cy, shape.scale);
   else {
@@ -873,21 +873,21 @@ function drawBook() {
     mid = L.x + Math.round(L.w * 0.48);
   ctx.fillStyle = '#000';
   ctx.fillRect(L.x + 6, L.y + 6, L.w, L.h);
-  ctx.fillStyle = '#3d2c1b';
+  ctx.fillStyle = UI.frame;
   ctx.fillRect(L.x - 6, L.y - 6, L.w + 12, L.h + 12); // leather cover
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 2;
   ctx.strokeRect(L.x - 6, L.y - 6, L.w + 12, L.h + 12);
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#d8d0b8';
+  ctx.fillStyle = UI.panel;
   ctx.fillRect(L.x, L.y, mid - L.x - 2, L.h);
-  ctx.fillStyle = '#e8e2d0';
+  ctx.fillStyle = UI.deep;
   ctx.fillRect(mid + 2, L.y, L.x + L.w - mid - 2, L.h);
   ctx.fillStyle = '#000';
   ctx.fillRect(mid - 2, L.y, 4, L.h);
-  ctx.fillStyle = '#1a1408';
+  ctx.fillStyle = UI.paper;
   ctx.textAlign = 'left';
-  ctx.font = 'bold 13px "Courier New",monospace';
+  ctx.font = '16px Cormorant, Georgia';
   ctx.fillText('SPELLBOOK [' + keyName(KB.glyph) + '] P.' + (book.pageNum || 1), L.x + 8, L.y + 20);
   ctx.font = '11px "Courier New",monospace';
   const c8 = GL.cross_eight || { mana: 12, ink: 20 };
@@ -907,7 +907,7 @@ function drawBook() {
   lines.forEach((t, i) => ctx.fillText(t, L.x + 8, L.y + 39 + i * 16));
   if (book.lastResult && book.lastResult.t > 0) {
     const lr = book.lastResult;
-    ctx.fillStyle = '#1a1408';
+    ctx.fillStyle = UI.deep;
     ctx.fillRect(L.x + 8, L.y + L.h - 24, mid - L.x - 18, 18);
     ctx.fillStyle = lr.fizzle ? '#e14b4b' : '#7ee07e';
     ctx.font = 'bold 10px "Courier New",monospace';
@@ -917,12 +917,12 @@ function drawBook() {
       L.y + L.h - 11
     );
   }
-  ctx.strokeStyle = '#8c8578';
+  ctx.strokeStyle = UI.muted;
   ctx.setLineDash([4, 4]);
   ctx.strokeRect(L.px, L.py, L.pw, L.ph);
   ctx.setLineDash([]);
   const allStrokes = book.strokes.concat(book.cur ? [book.cur] : []);
-  ctx.strokeStyle = '#1a1408';
+  ctx.strokeStyle = UI.paper;
   ctx.lineWidth = 3;
   ctx.lineJoin = 'miter';
   for (const st of allStrokes) {
@@ -940,14 +940,14 @@ function drawBook() {
     const lw = mid - L.x - 2;
     if (prog < 0.5) {
       const w = Math.max(4, Math.round(rw * (1 - prog * 2)));
-      ctx.fillStyle = '#c8bfa4';
+      ctx.fillStyle = UI.frame;
       ctx.fillRect(mid + 2, L.y + 2, w, L.h - 4);
       ctx.strokeStyle = '#000';
       ctx.lineWidth = 2;
       ctx.strokeRect(mid + 2, L.y + 2, w, L.h - 4);
     } else {
       const w = Math.max(4, Math.round(lw * ((prog - 0.5) * 2)));
-      ctx.fillStyle = '#dfd8c2';
+      ctx.fillStyle = UI.raised;
       ctx.fillRect(mid - 2 - w, L.y + 2, w, L.h - 4);
       ctx.strokeStyle = '#000';
       ctx.lineWidth = 2;
@@ -956,22 +956,16 @@ function drawBook() {
     ctx.lineWidth = 1;
   }
   const g = classifyGlyphQ(allStrokes, Math.hypot(L.pw, L.ph));
-  ctx.fillStyle = '#1a1408';
+  ctx.fillStyle = UI.deep;
   ctx.fillRect(L.px, L.y + L.h - 24, L.pw, 18);
   ctx.strokeStyle = '#000';
   ctx.strokeRect(L.px, L.y + L.h - 24, L.pw, 18);
   ctx.font = 'bold 11px "Courier New",monospace';
   if (g) {
-    ctx.fillStyle = g.fizzle
-      ? '#e14b4b'
-      : g.el === 'cross_eight'
-        ? '#7fe3ff'
-        : g.el === 'light'
-          ? '#f3c76a'
-          : '#ff8a3d';
+    ctx.fillStyle = g.fizzle ? '#e14b4b' : g.el === 'light' ? UI.paper : UI.ice;
     ctx.fillText(g.name.toUpperCase() + '  ' + g.accPct + '% ACC', L.px + 6, L.y + L.h - 11);
   } else {
-    ctx.fillStyle = '#c8bfa4';
+    ctx.fillStyle = UI.muted;
     ctx.fillText(allStrokes.length ? 'RMB: TURN PAGE & CAST' : 'DRAW GLYPH (MULTI-STROKE)', L.px + 6, L.y + L.h - 11);
   }
 }
@@ -1033,7 +1027,7 @@ function updateBurst() {
             { x: burst.wx, y: burst.wy },
             { col: '#f3c76a', kb: 4 }
           );
-      say(ctrl, 'Burst ' + burst.hits + '/5', '#f3c76a');
+      say(ctrl, 'Burst ' + burst.hits + '/5', UI.paper);
       sfx('glyph_light', { x: burst.wx, y: burst.wy });
     } else say(ctrl, 'Burst fizzles', '#8c8578');
     burst = null;

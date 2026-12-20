@@ -78,15 +78,15 @@ function drawPerf() {
     x0 = VW - W - 8,
     y0 = 84; // below the wave and resource readouts
   ctx.save();
-  ctx.fillStyle = 'rgba(10,9,8,0.88)';
+  ctx.fillStyle = 'rgba(11,18,28,0.92)';
   ctx.fillRect(x0, y0, W, H);
-  ctx.strokeStyle = '#f3c76a';
+  ctx.strokeStyle = UI.paper;
   ctx.lineWidth = 2;
   ctx.strokeRect(x0, y0, W, H);
   ctx.font = '12px monospace';
   ctx.textBaseline = 'top';
   lines.forEach((t, k) => {
-    ctx.fillStyle = k === lines.length - 1 && s.problems ? '#e14b4b' : '#e9e4d4';
+    ctx.fillStyle = k === lines.length - 1 && s.problems ? '#e14b4b' : UI.paper;
     ctx.fillText(t, x0 + 8, y0 + 6 + k * 16);
   });
   // frame-time graph: one bar per frame, red above 16.7 ms (60 FPS), the line marks 16.7 ms
@@ -99,7 +99,7 @@ function drawPerf() {
     const h = Math.min(GH, v * scale);
     ctx.fillRect(x0 + 8 + k * bw, gy + GH - h, Math.max(1, bw - 0.5), h);
   }
-  ctx.fillStyle = '#f3c76a';
+  ctx.fillStyle = UI.paper;
   ctx.fillRect(x0 + 8, gy + GH - 16.7 * scale, W - 16, 1);
   ctx.restore();
 }

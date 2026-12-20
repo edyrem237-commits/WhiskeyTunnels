@@ -1,4 +1,12 @@
 :root {
+  --paper: #f0ede4;
+  --panel: #131c27;
+  --deep: #0b121c;
+  --frame: #263546;
+  --line: #465d72;
+  --raised: #30445a;
+  --muted: #b5c4d4;
+  --ice: #aecde9;
   color-scheme: dark;
 }
 * {
@@ -9,8 +17,8 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #0a0908;
-  color: #e9e4d4;
+  background: var(--deep);
+  color: var(--paper);
   font:
     14px/1.4 'Courier New',
     ui-monospace,
@@ -28,7 +36,7 @@ canvas {
   inset: 0;
   display: flex;
   align-items: flex-start;
-  background: #0a0908;
+  background: var(--deep);
   overflow: auto;
   z-index: 5;
 }
@@ -53,14 +61,14 @@ canvas {
   margin-top: 16px;
 }
 .controls-guide summary {
-  color: #f0ede4;
+  color: var(--paper);
   font-weight: bold;
   cursor: pointer;
 }
 button:focus-visible,
 a.btn:focus-visible,
 summary:focus-visible {
-  outline: 2px solid #f0ede4;
+  outline: 2px solid var(--paper);
   outline-offset: 4px;
 }
 /* Party select falls back to one column when the window is narrow */
@@ -83,25 +91,25 @@ summary:focus-visible {
   top: -18px;
   z-index: 1;
   padding: 12px 0;
-  background: #252527;
+  background: var(--panel);
 }
 #sSearch {
   width: 100%;
   padding: 10px 12px;
-  background: #0a0908;
-  color: #e9e4d4;
-  border: 2px solid #4a453e;
+  background: var(--deep);
+  color: var(--paper);
+  border: 2px solid var(--line);
   font: inherit;
 }
 #sSearch:focus {
-  outline: 2px solid #f0ede4;
+  outline: 2px solid var(--paper);
   outline-offset: 1px;
 }
 #settings .card {
   max-width: 860px;
   width: calc(100% - 24px);
-  background: #252527;
-  border: 3px solid #e9e4d4;
+  background: var(--panel);
+  border: 3px solid var(--paper);
   box-shadow: 8px 8px 0 #000;
   padding: 18px 22px;
   max-height: calc(100vh - 24px);
@@ -111,7 +119,7 @@ h1 {
   margin: 0 0 4px;
   font-size: 32px;
   line-height: 1;
-  color: #f0ede4;
+  color: var(--paper);
   text-transform: uppercase;
   letter-spacing: 2px;
 }
@@ -120,8 +128,8 @@ h2 {
   font-size: 15px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #f0ede4;
-  border-bottom: 2px solid #3a3631;
+  color: var(--paper);
+  border-bottom: 2px solid var(--frame);
   padding-bottom: 3px;
 }
 .red {
@@ -136,7 +144,7 @@ h2 {
 }
 p {
   margin: 6px 0;
-  color: #b8b0a0;
+  color: var(--muted);
 }
 .sizes {
   display: flex;
@@ -149,8 +157,8 @@ a.btn {
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 1px;
-  background: #e9e4d4;
-  color: #0a0908;
+  background: var(--paper);
+  color: var(--deep);
   border: 2px solid #000;
   box-shadow: 3px 3px 0 #000;
   padding: 8px 12px;
@@ -165,7 +173,7 @@ button.warn {
   color: #fff;
 }
 button.on {
-  background: #f0ede4;
+  background: var(--paper);
 }
 button:active,
 a.btn:active {
@@ -183,12 +191,12 @@ a.btn:active {
   gap: 8px 12px;
   align-content: start;
   padding: 12px;
-  border: 2px solid #3a3631;
-  background: #0a0908;
+  border: 2px solid var(--frame);
+  background: var(--deep);
 }
 .slot:first-child {
-  border-color: #f0ede4;
-  background: #171410;
+  border-color: var(--paper);
+  background: var(--panel);
   padding: 14px;
 }
 .portrait {
@@ -201,9 +209,9 @@ a.btn:active {
   gap: 6px;
   padding: 8px;
   text-align: center;
-  color: #f0ede4;
-  background: #191714;
-  border: 2px solid #514939;
+  color: var(--paper);
+  background: var(--deep);
+  border: 2px solid var(--line);
   text-transform: uppercase;
 }
 .portrait canvas {
@@ -212,11 +220,11 @@ a.btn:active {
   height: auto;
   display: block;
   cursor: default;
-  background: #12110f;
-  border: 1px solid #3a3631;
+  background: var(--deep);
+  border: 1px solid var(--frame);
 }
 .slot:first-child .portrait {
-  border-color: #f0ede4;
+  border-color: var(--paper);
   font-size: 18px;
 }
 .slot:first-child .portrait canvas {
@@ -229,7 +237,7 @@ a.btn:active {
 }
 .slot label {
   font-size: 12px;
-  color: #c1b6a3;
+  color: var(--muted);
   display: block;
 }
 .slot input[name='name'] {
@@ -240,9 +248,9 @@ a.btn:active {
   padding: 5px;
   font: inherit;
   font-size: 13px;
-  background: #1b1a17;
-  color: #e9e4d4;
-  border: 2px solid #4a453e;
+  background: var(--deep);
+  color: var(--paper);
+  border: 2px solid var(--line);
   border-radius: 0;
 }
 .slot select {
@@ -259,15 +267,15 @@ a.btn:active {
   text-transform: none;
   letter-spacing: 0;
   justify-content: space-between;
-  background: #1b1a17;
-  color: #e9e4d4;
-  border: 2px solid #4a453e;
+  background: var(--deep);
+  color: var(--paper);
+  border: 2px solid var(--line);
   box-shadow: 2px 2px 0 #000;
 }
 .hair-btn:hover,
 .hair-btn.open {
-  border-color: #f0ede4;
-  color: #f0ede4;
+  border-color: var(--paper);
+  color: var(--paper);
 }
 .hair-popout {
   position: fixed;
@@ -275,8 +283,8 @@ a.btn:active {
   width: 210px;
   max-height: 340px;
   overflow: auto;
-  background: #252527;
-  border: 3px solid #f0ede4;
+  background: var(--panel);
+  border: 3px solid var(--paper);
   box-shadow: 6px 6px 0 #000;
   padding: 8px;
   display: flex;
@@ -288,8 +296,8 @@ a.btn:active {
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #f0ede4;
-  border-bottom: 1px solid #3a3631;
+  color: var(--paper);
+  border-bottom: 1px solid var(--frame);
   padding: 4px 2px 2px;
   margin-top: 2px;
 }
@@ -301,30 +309,30 @@ a.btn:active {
   text-transform: none;
   letter-spacing: 0;
   justify-content: flex-start;
-  background: #1b1a17;
-  color: #e9e4d4;
-  border: 2px solid #3a3631;
+  background: var(--deep);
+  color: var(--paper);
+  border: 2px solid var(--frame);
   box-shadow: none;
 }
 .hair-popout button:hover,
 .hair-popout button:focus-visible {
-  background: #2b261c;
-  border-color: #f0ede4;
-  color: #f0ede4;
+  background: var(--frame);
+  border-color: var(--paper);
+  color: var(--paper);
 }
 .hair-popout button.on {
-  background: #f0ede4;
-  color: #0a0908;
+  background: var(--paper);
+  color: var(--deep);
   border-color: #000;
 }
 .slot small,
 .slot details {
   grid-column: 1/-1;
-  color: #c1b6a3;
+  color: var(--muted);
 }
 .slot summary {
   cursor: pointer;
-  color: #f0ede4;
+  color: var(--paper);
 }
 .slot ul {
   margin: 6px 0;
@@ -333,9 +341,9 @@ a.btn:active {
 select {
   font: inherit;
   width: 100%;
-  background: #1b1a17;
-  color: #e9e4d4;
-  border: 2px solid #4a453e;
+  background: var(--deep);
+  color: var(--paper);
+  border: 2px solid var(--line);
   padding: 5px;
   margin-top: 4px;
 }
@@ -345,12 +353,12 @@ table {
 }
 td {
   padding: 3px 6px;
-  border-top: 1px dashed #3a3631;
+  border-top: 1px dashed var(--frame);
   vertical-align: top;
-  color: #b8b0a0;
+  color: var(--muted);
 }
 td:first-child {
-  color: #f0ede4;
+  color: var(--paper);
   white-space: nowrap;
   width: 9em;
 }
@@ -365,7 +373,7 @@ td:first-child {
   color: #fff;
 }
 input[type='range'] {
-  accent-color: #f0ede4;
+  accent-color: var(--paper);
   width: 220px;
   vertical-align: middle;
 }
@@ -395,14 +403,14 @@ input[type='range'] {
   max-width: calc(100% - 24px);
   width: 290px;
   padding: 10px;
-  border: 2px solid #f0ede4;
-  background: #252527f5;
+  border: 2px solid var(--paper);
+  background: #131c27f5;
   max-height: calc(100vh - 55px);
   overflow: auto;
 }
 #godPanel summary {
   cursor: pointer;
-  color: #f0ede4;
+  color: var(--paper);
   font-weight: bold;
 }
 #godPanel p {
@@ -411,11 +419,11 @@ input[type='range'] {
 #godPanel input,
 #godPanel select,
 #godPanel textarea {
-  background: #090807;
-  color: #e9e4d4;
+  background: var(--deep);
+  color: var(--paper);
   font: inherit;
   width: 100%;
-  border: 1px solid #635b51;
+  border: 1px solid var(--line);
   padding: 6px;
 }
 #godPanel button {
@@ -448,8 +456,6 @@ input[type='range'] {
 
 #menu,
 #settings {
-  --paper: #f0ede4;
-  --slate: #252527;
   --display: Cormorant, Georgia, serif;
   font:
     15px/1.4 system-ui,
@@ -460,8 +466,8 @@ input[type='range'] {
 #menu :is(button, a.btn),
 #settings button {
   color: var(--paper);
-  background: #1e1e20;
-  border: 1px solid #565658;
+  background: var(--deep);
+  border: 1px solid var(--line);
   box-shadow: none;
   justify-content: center;
   font: 20px var(--display);
@@ -471,7 +477,7 @@ input[type='range'] {
 }
 #menu :is(button.on, [aria-pressed='true'], button:hover, a.btn:hover),
 #settings :is(button.on, button:hover) {
-  color: #19191a;
+  color: var(--deep);
   background: var(--paper);
 }
 #menu :is(button, a):focus-visible,
@@ -489,8 +495,14 @@ input[type='range'] {
 #menu:not([data-screen='party']) .menu-shell:before {
   content: '';
   position: absolute;
-  inset: 5% 5% 0 50%;
-  background: center bottom/contain no-repeat;
+  /* Align the crown with the title even on tall or zoomed-out screens. */
+  top: 7vh;
+  aspect-ratio: 608 / 843;
+  width: min(45%, 67.07vh);
+  left: 72.5%;
+
+  transform: translateX(-50%);
+  background: center top/contain no-repeat;
   z-index: -1;
 }
 .menu-title,
@@ -516,11 +528,11 @@ input[type='range'] {
 .menu-nav,
 .story .slot > :is(.portrait, .slot-fields, details) {
   position: relative;
-  background: var(--slate);
-  border-inline: 8px solid #343437;
+  background: var(--panel);
+  border-inline: 8px solid var(--frame);
   box-shadow:
     0 8px 16px #0006,
-    inset 0 0 0 2px #303033;
+    inset 0 0 0 2px var(--frame);
   padding: 0 8% 26px;
 }
 .arch:before,
@@ -566,18 +578,18 @@ input[type='range'] {
   background: transparent;
   color: var(--paper);
   border: 0;
-  border-top: 1px solid #555558;
+  border-top: 1px solid var(--line);
   padding: 12px 0 4px;
 }
 #menu .menu-nav #versionButton:hover {
-  background: #353537;
+  background: var(--raised);
 }
 #versionHistory {
   width: min(590px, 94vw);
   padding: 0;
   color: var(--paper);
-  background: var(--slate);
-  border: 6px double #555558;
+  background: var(--panel);
+  border: 6px double var(--line);
   box-shadow: 0 12px 42px #0009;
 }
 #versionHistory::backdrop {
@@ -586,7 +598,7 @@ input[type='range'] {
 #versionHistory header {
   position: relative;
   padding: 20px 24px 12px;
-  border-bottom: 1px solid #575759;
+  border-bottom: 1px solid var(--line);
 }
 #versionHistory h2 {
   font: clamp(22px, 4vw, 32px) var(--display);
@@ -605,7 +617,7 @@ input[type='range'] {
   font: 12px system-ui;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #d1cdc4;
+  color: var(--muted);
 }
 #versionHistory ol {
   max-height: min(56vh, 470px);
@@ -614,11 +626,11 @@ input[type='range'] {
   margin: 0;
   padding: 0 24px;
   list-style: none;
-  scrollbar-color: #8b8983 #1c1c1e;
+  scrollbar-color: var(--muted) var(--deep);
 }
 #versionHistory li {
   padding: 16px 0;
-  border-bottom: 1px solid #454548;
+  border-bottom: 1px solid var(--line);
   display: grid;
   grid-template-columns: 76px 1fr;
   align-items: baseline;
@@ -632,7 +644,7 @@ input[type='range'] {
 #versionHistory p {
   grid-column: 2;
   margin: 4px 0;
-  color: #ccc9c4;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -814,11 +826,11 @@ input[type='range'] {
   height: 6px;
   margin: 6px 0 15px;
   border: none;
-  background: #49494b;
+  background: var(--line);
   color: var(--paper);
 }
 #stats progress::-webkit-progress-bar {
-  background: #49494b;
+  background: var(--line);
 }
 #stats progress::-webkit-progress-value {
   background: var(--paper);
@@ -846,23 +858,23 @@ input[type='range'] {
 #menu .portrait,
 #settings .card,
 .settings-search {
-  background: var(--slate);
+  background: var(--panel);
   color: inherit;
-  border-color: #49494b;
+  border-color: var(--line);
 }
 #menu .slot {
-  border: 6px solid #343437;
+  border: 6px solid var(--frame);
 }
 #menu :is(.portrait canvas, select, input),
 #settings :is(select, input[type='search']) {
   color: inherit;
-  background: #1e1e20;
-  border: 1px solid #555;
+  background: var(--deep);
+  border: 1px solid var(--line);
   font: 14px system-ui;
 }
 #menu .slot :is(small, label, details),
 #settings :is(h2, p, summary, td) {
-  color: #dedbd3;
+  color: var(--muted);
 }
 #menu .hair-btn {
   font: 14px system-ui;
@@ -918,9 +930,9 @@ input[type='range'] {
 }
 #menu .story .slot > :is(details, .slot-fields, .portrait) {
   border: 0;
-  border-inline: 8px solid #343437;
+  border-inline: 8px solid var(--frame);
   padding: 10px 8% 20px;
-  background: var(--slate);
+  background: var(--panel);
   font-size: 15px;
 }
 .story .slot-fields:before {
@@ -939,7 +951,7 @@ input[type='range'] {
   margin: 6px auto;
 }
 #settings .card {
-  border: 7px solid #343437;
+  border: 7px solid var(--frame);
   max-width: 680px;
   max-height: 85vh;
 }
@@ -948,7 +960,7 @@ input[type='range'] {
 }
 #settings h2 {
   font: 22px var(--display);
-  border-color: #555;
+  border-color: var(--line);
 }
 #settings button {
   font-size: 17px;
@@ -1013,11 +1025,11 @@ input[type='range'] {
   display: none;
 }
 #menu #classList button:hover:not([aria-pressed='true']) {
-  background: #414143;
+  background: var(--raised);
   color: var(--paper);
 }
 #settings nav button:hover {
-  color: #19191a;
+  color: var(--deep);
 }
 @media (min-width: 881px) {
   #settings .card h1 {

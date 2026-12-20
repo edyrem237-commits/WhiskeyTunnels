@@ -131,7 +131,7 @@ function updateBayonet(m, dt, musket) {
       m.bayonetTimer -= dt;
       if (m.bayonetTimer <= 1e-9) {
         m.bayonetFixed = m.bayonetAction === 'fixing';
-        if (m === ctrl) say(m, m.bayonetFixed ? 'Bayonet fixed' : 'Bayonet removed', '#f3c76a', 0.7);
+        if (m === ctrl) say(m, m.bayonetFixed ? 'Bayonet fixed' : 'Bayonet removed', UI.paper, 0.7);
         m.bayonetAction = null;
         m.bayonetTimer = 0;
       }
@@ -520,11 +520,8 @@ function gainXp(n) {
       m.points += LV.pointsPerLevel;
       applyLevelGrowth(m, 1);
       if (m === ctrl)
-        banner(
-          'LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')',
-          '#f3c76a'
-        );
-      say(m, 'LEVEL ' + m.level, '#f3c76a', 1.6);
+        banner('LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')', UI.paper);
+      say(m, 'LEVEL ' + m.level, UI.paper, 1.6);
       sfx('level_up');
       fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
     }
@@ -612,7 +609,7 @@ function toggleDualWield(m) {
     say(
       m,
       'Dual Wield ' + (m.dualWieldOn ? 'ON' : 'OFF') + (missing ? ' (no secondary weapon)' : ''),
-      m.dualWieldOn ? '#f3c76a' : '#b8b0a0',
+      m.dualWieldOn ? UI.paper : UI.muted,
       0.9
     );
     sfx('ui_click');
@@ -652,7 +649,7 @@ function triggerAbility(m) {
   m.abilityCd.swordFlurry = SWORD_FLURRY_COOLDOWN;
   m.flurry = { left: SWORD_FLURRY_HITS - 1, timer: SWORD_FLURRY_INTERVAL, interval: SWORD_FLURRY_INTERVAL };
   startFlurryThrust(m);
-  if (m === ctrl) say(m, 'Sword Flurry!', '#f3c76a', 0.9);
+  if (m === ctrl) say(m, 'Sword Flurry!', UI.paper, 0.9);
   return true;
 }
 function updateFlurry(m, dt) {
@@ -795,7 +792,7 @@ function skillClick(button) {
           say(ctrl, ABILITY_NAME[ab] + ' already on ' + keyName(KB.ability), '#8c8578', 0.7);
         else {
           equipAbility(ctrl, ab);
-          say(ctrl, ABILITY_NAME[ab] + ' equipped on ' + keyName(KB.ability), '#f3c76a', 0.9);
+          say(ctrl, ABILITY_NAME[ab] + ' equipped on ' + keyName(KB.ability), UI.paper, 0.9);
         }
         sfx('ui_click');
         return;
@@ -831,10 +828,10 @@ function drawSkills() {
   ctx.restore();
   drawArchPanel(L.x, L.y, L.w, L.h);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
+  ctx.fillStyle = UI.paper;
   ctx.font = '23px Cormorant, Georgia';
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
-  ctx.fillStyle = '#e9e4d4';
+  ctx.fillStyle = UI.paper;
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(
     'LEVEL ' + m.level + '   POINTS ' + m.points + '   ' + FM[memberForm(m)].name.toUpperCase(),
@@ -848,15 +845,15 @@ function drawSkills() {
     L.w - 40,
     full ? 1 : m.xp,
     full ? 1 : xpNeed(m.level),
-    '#f0ede4',
+    UI.paper,
     full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level)
   );
   const nodes = skillNodes();
   if (L.tree && L.board) {
     const B = L.board;
-    ctx.fillStyle = '#1e1e20';
+    ctx.fillStyle = UI.deep;
     ctx.fillRect(B.x, B.y, B.w, B.h);
-    ctx.strokeStyle = '#626267';
+    ctx.strokeStyle = UI.line;
     ctx.lineWidth = 2;
     ctx.strokeRect(B.x, B.y, B.w, B.h);
     const byId = new Map(nodes.map(n => [n.node.id, n]));
@@ -870,7 +867,7 @@ function drawSkills() {
         bx = b.x + b.w / 2,
         by = b.y + b.h / 2;
       const owned = !!m.ranks[treeRankKey(edge.from)];
-      ctx.strokeStyle = owned ? '#f0ede4' : '#626267';
+      ctx.strokeStyle = owned ? UI.paper : UI.line;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(ax, ay);
@@ -879,7 +876,7 @@ function drawSkills() {
       const ang = Math.atan2(by - ay, bx - ax),
         mx = (ax + bx) / 2,
         my = (ay + by) / 2;
-      ctx.fillStyle = owned ? '#f0ede4' : '#626267';
+      ctx.fillStyle = owned ? UI.paper : UI.line;
       ctx.beginPath();
       ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
       ctx.lineTo(mx + Math.cos(ang + 2.4) * 6, my + Math.sin(ang + 2.4) * 6);
@@ -896,18 +893,18 @@ function drawSkills() {
       const can = !owned && !placeholder && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
       const hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
       if (hov) hovered = n;
-      ctx.fillStyle = owned ? '#48484c' : hov && can ? '#f0ede4' : placeholder ? '#12110f' : '#1b1916';
+      ctx.fillStyle = owned ? UI.raised : hov && can ? UI.paper : placeholder ? UI.deep : UI.panel;
       ctx.fillRect(n.x, n.y, n.w, n.h);
-      ctx.strokeStyle = owned ? '#f0ede4' : can ? '#e9e4d4' : placeholder ? '#2f2c28' : '#626267';
+      ctx.strokeStyle = owned ? UI.ice : can ? UI.paper : placeholder ? UI.frame : UI.line;
       ctx.lineWidth = owned || can ? 2 : 1;
       ctx.strokeRect(n.x, n.y, n.w, n.h);
       ctx.lineWidth = 1;
       const label = nd.name || (placeholder ? 'TBD #' + nd.id : nd.entry.split('\n')[0] || 'Node #' + nd.id);
       const short = label.length > 11 ? label.slice(0, 10) + '…' : label;
-      ctx.fillStyle = hov && can ? '#000' : owned ? '#f0ede4' : placeholder ? '#5e5850' : '#e9e4d4';
+      ctx.fillStyle = hov && can ? '#000' : placeholder ? UI.muted : UI.paper;
       ctx.font = 'bold 11px system-ui';
       ctx.fillText(short, n.x + 6, n.y + 15);
-      ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#bfbcb6';
+      ctx.fillStyle = hov && can ? '#000' : owned ? UI.paper : UI.muted;
       ctx.font = '10px system-ui';
       const ab = owned ? treeNodeAbility(nd) : null;
       const equipped = ab && unlockedAbilities(m).length > 1 && activeAbility(m) === ab;
@@ -938,7 +935,7 @@ function drawSkills() {
     if (beside) {
       drawArchPanel(dx, L.y + 56, dw, L.h - 56);
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#f0ede4';
+      ctx.fillStyle = UI.paper;
       ctx.font = '26px Cormorant, Georgia';
       ctx.fillText('SKILL DETAILS', dx + dw / 2, L.y + 95);
       const icon = gameArt[m.cid];
@@ -950,7 +947,7 @@ function drawSkills() {
     if (focus) {
       const nd = focus.node;
       const title = (nd.name || (treeNodeIsPlaceholder(nd) ? 'Placeholder #' + nd.id : 'Node #' + nd.id)).toUpperCase();
-      ctx.fillStyle = '#f0ede4';
+      ctx.fillStyle = UI.paper;
       ctx.font = 'bold 12px system-ui';
       const fab = treeNodeAbility(nd);
       const fOwned = !!m.ranks[treeRankKey(nd.id)];
@@ -968,7 +965,7 @@ function drawSkills() {
       ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')' + (beside ? '' : status), dx + 14, dy + 18, dw - 28);
       if (beside) ctx.fillText(status.trim(), dx + 14, dy + 40, dw - 28);
       const lines = (nd.entry || 'Empty placeholder node.').split('\n');
-      ctx.fillStyle = '#e9e4d4';
+      ctx.fillStyle = UI.paper;
       ctx.font = '11px system-ui';
       if (beside) ctx.font = '14px system-ui';
       let ly = dy + (beside ? 68 : 34);
@@ -988,7 +985,7 @@ function drawSkills() {
         ly += beside ? 20 : 14;
       }
     }
-    ctx.fillStyle = '#bfbcb6';
+    ctx.fillStyle = UI.muted;
     ctx.font = '11px system-ui';
     ctx.fillText(
       (unlockedAbilities(m).length > 1
@@ -1003,7 +1000,7 @@ function drawSkills() {
     );
     return;
   }
-  ctx.strokeStyle = '#626267';
+  ctx.strokeStyle = UI.line;
   ctx.lineWidth = 4;
   if (nodes.length) {
     ctx.beginPath();
@@ -1017,15 +1014,15 @@ function drawSkills() {
       maxed = r >= n.sk.max,
       can = !maxed && m.points > 0,
       hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
-    ctx.fillStyle = '#626267';
+    ctx.fillStyle = UI.line;
     ctx.fillRect(L.x + 30, n.y + 21, 10, 4);
-    ctx.fillStyle = hov && can ? '#f0ede4' : r ? '#2a2724' : '#1e1e20';
+    ctx.fillStyle = hov && can ? UI.paper : r ? UI.frame : UI.deep;
     ctx.fillRect(n.x, n.y, n.w, n.h);
-    ctx.strokeStyle = maxed ? '#f0ede4' : can ? '#e9e4d4' : '#3a3631';
+    ctx.strokeStyle = maxed ? UI.ice : can ? UI.paper : UI.frame;
     ctx.lineWidth = 2;
     ctx.strokeRect(n.x, n.y, n.w, n.h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = hov && can ? '#000' : '#e9e4d4';
+    ctx.fillStyle = hov && can ? '#000' : UI.paper;
     ctx.font = 'bold 13px system-ui';
     ctx.fillText(
       (SKILL_NAME[n.sk.stat] || n.sk.stat).toUpperCase() + '  +' + n.sk.amt + (n.sk.pct ? '%' : '') + ' per rank',
@@ -1033,7 +1030,7 @@ function drawSkills() {
       n.y + 20
     );
     for (let k = 0; k < n.sk.max; k++) {
-      ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f0ede4') : hov && can ? '#c9a43a' : '#3a3631';
+      ctx.fillStyle = k < r ? (hov && can ? '#000' : UI.paper) : hov && can ? UI.ice : UI.frame;
       ctx.fillRect(n.x + 12 + k * 18, n.y + 28, 14, 10);
     }
     ctx.textAlign = 'right';
@@ -1041,7 +1038,7 @@ function drawSkills() {
     ctx.fillText(maxed ? 'MAXED' : can ? 'CLICK: +1' : r + ' / ' + n.sk.max, n.x + n.w - 12, n.y + 20);
     ctx.textAlign = 'left';
   }
-  ctx.fillStyle = '#bfbcb6';
+  ctx.fillStyle = UI.muted;
   ctx.font = '11px system-ui';
   ctx.fillText(
     'Only common stat increases for now. ' +

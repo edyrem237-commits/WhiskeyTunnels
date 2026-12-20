@@ -24,7 +24,7 @@ const ELCOL = {
   fire: '#ff8a3d',
   earth: '#a0723c',
   clerical: '#7ee07e',
-  light: '#fff6c0',
+  light: UI.paper,
   dark: '#e14b4b',
   cross_eight: '#7fe3ff',
 };

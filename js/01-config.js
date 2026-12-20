@@ -1,3 +1,15 @@
+// Resolve the same palette as the DOM menus once, outside the render loop.
+const uiStyles = getComputedStyle(document.documentElement);
+const UI = Object.freeze({
+  paper: uiStyles.getPropertyValue('--paper').trim(),
+  panel: uiStyles.getPropertyValue('--panel').trim(),
+  deep: uiStyles.getPropertyValue('--deep').trim(),
+  frame: uiStyles.getPropertyValue('--frame').trim(),
+  line: uiStyles.getPropertyValue('--line').trim(),
+  raised: uiStyles.getPropertyValue('--raised').trim(),
+  muted: uiStyles.getPropertyValue('--muted').trim(),
+  ice: uiStyles.getPropertyValue('--ice').trim(),
+});
 // Data from data/*.json (loaded by js/boot.js), constants, settings and keybinds, canvas setup.
 const D = WT_load(),
   PR = D.props,

@@ -550,18 +550,18 @@ function bar(x, y, w, v, max, col, label) {
   if (max <= 0) return;
   ctx.fillStyle = '#000';
   ctx.fillRect(x - 2, y - 2, w + 4, 14);
-  ctx.fillStyle = '#1b1a17';
+  ctx.fillStyle = UI.frame;
   ctx.fillRect(x, y, w, 10);
   ctx.fillStyle = col;
   ctx.fillRect(x, y, Math.round(w * clamp(v / max, 0, 1)), 10);
   ctx.fillStyle = '#000';
   for (let k = 16; k < w; k += 16) ctx.fillRect(x + k, y, 2, 10);
   if (label) {
-    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#000';
-    ctx.fillText(label, x + 4, y + 9);
-    ctx.fillStyle = '#f0ead8';
+    ctx.fillRect(x, y, ctx.measureText(label).width + 7, 10);
+    ctx.fillStyle = UI.paper;
     ctx.fillText(label, x + 3, y + 8);
   }
 }

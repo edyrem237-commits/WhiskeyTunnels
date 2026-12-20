@@ -256,7 +256,7 @@ function placeFort() {
   }
   addFort(f);
   sfx('build_place');
-  say(ctrl, 'Blueprint placed (hold ' + keyName(KB.interact) + ' or LMB 5s)', '#f3c76a', 1.1);
+  say(ctrl, 'Blueprint placed (hold ' + keyName(KB.interact) + ' or LMB 5s)', UI.paper, 1.1);
   return true;
 }
 function nearestBlueprint(m, maxD = 4.5) {
@@ -313,7 +313,7 @@ function removeFortAtCursor() {
     }
   removeFort(f);
   sfx('build_remove');
-  say(ctrl, '+' + costText(back), '#f3c76a');
+  say(ctrl, '+' + costText(back), UI.paper);
 }
 
 // ---------- trees and seeds ----------
@@ -353,7 +353,7 @@ function chopTree(m, tx, ty, dmg) {
   res.wood += RS.woodPerTree;
   res.seeds += sd;
   flowT = 0;
-  say({ x: tx + 0.5, y: ty + 0.5 }, '+' + RS.woodPerTree + ' wood' + (sd ? ' +' + sd + ' seed' : ''), '#f3c76a', 1.2);
+  say({ x: tx + 0.5, y: ty + 0.5 }, '+' + RS.woodPerTree + ' wood' + (sd ? ' +' + sd + ' seed' : ''), UI.paper, 1.2);
 }
 function plant(m) {
   if (res.seeds <= 0) {

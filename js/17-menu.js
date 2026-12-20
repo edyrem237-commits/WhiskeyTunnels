@@ -46,6 +46,10 @@ const versionNotes = [
     'Gothic interface',
     'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
   ],
+  [
+    'Midnight palette',
+    'Darkened the Gothic panels to blue-grey, replaced gold interface accents and raised the dungeon window on tall screens.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

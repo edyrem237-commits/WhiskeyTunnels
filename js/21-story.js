@@ -272,9 +272,9 @@ function drawDialogue() {
   // hard-edged box with a chunky border and a drop shadow
   ctx.fillStyle = '#000';
   ctx.fillRect(B.x + 6, B.y + 6, B.w, B.h);
-  ctx.fillStyle = '#141311';
+  ctx.fillStyle = UI.panel;
   ctx.fillRect(B.x, B.y, B.w, B.h);
-  ctx.strokeStyle = '#f3c76a';
+  ctx.strokeStyle = UI.paper;
   ctx.lineWidth = 4;
   ctx.strokeRect(B.x + 2, B.y + 2, B.w - 4, B.h - 4);
   ctx.lineWidth = 1;
@@ -287,28 +287,28 @@ function drawDialogue() {
     const P = B.h - 24,
       px = B.x + B.w - P - 12,
       py = B.y + 12;
-    ctx.fillStyle = '#26231f';
+    ctx.fillStyle = UI.frame;
     ctx.fillRect(px, py, P, P);
     const pc = speakerPortrait(m);
     if (pc) ctx.drawImage(pc, px, py, P, P);
-    ctx.strokeStyle = '#6b6559';
+    ctx.strokeStyle = UI.line;
     ctx.lineWidth = 3;
     ctx.strokeRect(px, py, P, P);
     ctx.lineWidth = 1;
     // name, top left
-    ctx.font = 'bold 18px "Courier New",monospace';
+    ctx.font = '21px Cormorant, Georgia';
     const nw = ctx.measureText(name.toUpperCase()).width + 24;
-    ctx.fillStyle = m && m.storyId === 'player' ? '#f3c76a' : '#7fe3ff';
+    ctx.fillStyle = m && m.storyId === 'player' ? UI.paper : UI.ice;
     ctx.fillRect(B.x + 14, B.y - 16, nw, 30);
     ctx.fillStyle = '#000';
     ctx.fillText(name.toUpperCase(), B.x + 26, B.y + 5);
     // text
-    ctx.font = '17px "Courier New",monospace';
-    ctx.fillStyle = '#e9e4d4';
+    ctx.font = '17px system-ui';
+    ctx.fillStyle = UI.paper;
     const lines = wrapText(line.text || '', px - B.x - 48);
     lines.slice(0, 5).forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
-    ctx.font = 'bold 12px "Courier New",monospace';
-    ctx.fillStyle = '#8c8578';
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillStyle = UI.muted;
     ctx.fillText(
       dialogue.i + 1 + '/' + dialogue.lines.length + '  ·  ' + keyName(KB.interact) + ' / SPACE / CLICK: NEXT',
       B.x + 26,
@@ -316,15 +316,15 @@ function drawDialogue() {
     );
     return;
   }
-  ctx.font = 'bold 18px "Courier New",monospace';
+  ctx.font = '21px Cormorant, Georgia';
   const title = String(dialogue.title || '').toUpperCase();
   const nw = ctx.measureText(title).width + 24;
-  ctx.fillStyle = '#7fe3ff';
+  ctx.fillStyle = UI.ice;
   ctx.fillRect(B.x + 14, B.y - 16, nw, 30);
   ctx.fillStyle = '#000';
   ctx.fillText(title, B.x + 26, B.y + 5);
-  ctx.font = '17px "Courier New",monospace';
-  ctx.fillStyle = '#e9e4d4';
+  ctx.font = '17px system-ui';
+  ctx.fillStyle = UI.paper;
   wrapText(dialogue.text || '', B.w - 52)
     .slice(0, 3)
     .forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
@@ -336,10 +336,10 @@ function drawDialogue() {
     const on = dialogue.sel === i;
     ctx.fillStyle = '#000';
     ctx.fillRect(r.x + 4, r.y + 4, r.w, r.h);
-    ctx.fillStyle = on ? '#f3c76a' : '#26231f';
+    ctx.fillStyle = on ? UI.paper : UI.frame;
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 15px "Courier New",monospace';
+    ctx.fillStyle = on ? '#000' : UI.paper;
+    ctx.font = 'bold 15px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText(labels[i], r.x + r.w / 2, r.y + 25);
     ctx.textAlign = 'left';
@@ -641,12 +641,12 @@ function buildStoryFloor() {
   if (depth === 0) {
     const burned = storyBurned();
     buildVillage(burned);
-    banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : '#f3c76a');
+    banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : UI.paper);
   } else {
     const first = (STORY.dungeon || {}).firstVisit;
     if (story.visits === 1 && first && first.layout === 'pedestal_rooms') buildPedestalDungeon();
     else buildStoryDungeon();
-    banner('DUNGEON · VISIT ' + story.visits, '#f3c76a');
+    banner('DUNGEON · VISIT ' + story.visits, UI.paper);
   }
   if (ctrl) computeVis(); // a dialogue can freeze the first frame, so light the floor now
 }
@@ -955,7 +955,7 @@ function takePedestal(p) {
   ctrl = m;
   faceTarget = m.face;
   p.taken = true;
-  banner(String(def.label || def.id).toUpperCase() + ' · ' + CL[def.class].name.toUpperCase(), def.glow || '#f3c76a');
+  banner(String(def.label || def.id).toUpperCase() + ' · ' + CL[def.class].name.toUpperCase(), UI.paper);
   fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.4, t: 0.6, c: def.glow || '#f3c76a' });
   sfx('level_up');
 }
@@ -1013,7 +1013,7 @@ function drawPedestals() {
         p.y,
         110 * ZS + bob,
         keyName(KB.interact) + ': TAKE ' + String(p.def.label).toUpperCase(),
-        glow,
+        UI.paper,
         '#000'
       );
   }

@@ -8,12 +8,12 @@ function drawRoster() {
       expanded = me && large,
       w = expanded ? 292 : 208,
       h = expanded ? (m.c.ink ? 164 : 144) : 66;
-    drawSlate(12, y, w, h, me ? '#aaa9a4' : '#555558');
+    drawSlate(12, y, w, h, me ? UI.muted : UI.line);
     const icon = m.classless ? null : gameArt[m.cid];
     const size = m.classless ? 0 : expanded ? 54 : 28;
     if (icon?.naturalWidth) ctx.drawImage(icon, 20, y + 5, size, size);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f0ede4';
+    ctx.fillStyle = UI.paper;
     ctx.font = expanded ? '24px Cormorant, Georgia' : '16px Cormorant, Georgia';
     const level = 'Lv ' + m.level + (m.points ? '  +' + m.points : '') + (m.ai ? '   AI' : '');
     ctx.fillText(
@@ -31,22 +31,22 @@ function drawRoster() {
         top = y + (expanded ? 73 + 20 * index : 39 + 13 * Math.floor(index / 2)),
         track = x + (expanded ? 68 : 23),
         width = expanded ? 152 : 42;
-      ctx.fillStyle = '#f0ede4';
+      ctx.fillStyle = UI.paper;
       ctx.font = expanded ? '13px system-ui' : '10px system-ui';
       ctx.fillText(label, x, top);
       ctx.textAlign = 'right';
       ctx.fillText(String(Math.ceil(value)), x + (expanded ? 264 : 91), top);
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#505055';
+      ctx.fillStyle = UI.line;
       ctx.fillRect(track, top - 7, width, 5);
       ctx.fillStyle = color;
       ctx.fillRect(track, top - 7, width * clamp(limit ? value / limit : 0, 0, 1), 5);
     }
     meter(expanded ? 'Health' : 'HP', m.hp, m.maxhp, '#d49387', 0);
-    meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
+    meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), UI.ice, 1);
     meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
     if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
-    ctx.fillStyle = '#f0ede4';
+    ctx.fillStyle = UI.paper;
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
   }
@@ -57,7 +57,7 @@ function hud() {
   drawSlate(VW - 292, 10, 280, 72);
   ctx.font = '19px Cormorant, Georgia';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#f0ede4';
+  ctx.fillStyle = UI.paper;
   if (wavesMode()) {
     ctx.fillText(
       'WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)),
@@ -66,7 +66,7 @@ function hud() {
       264
     );
     ctx.font = 'bold 13px system-ui';
-    ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
+    ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : UI.paper;
     ctx.fillText(
       wphase === 'fight'
         ? 'ZOMBIES ' + ents.reduce((n, e) => n + (e.zombie ? 1 : 0), 0) + (toSpawn ? ' + ' + toSpawn + ' COMING' : '')
@@ -83,7 +83,7 @@ function hud() {
     ctx.font = 'bold 13px system-ui';
     /** @type {[string, number, string][]} */
     const items = [
-      ['WOOD', res.wood, '#a0723c'],
+      ['WOOD', res.wood, UI.ice],
       ['IRON', res.iron, '#8fa3b8'],
       ['SEEDS', res.seeds, '#6fae4a'],
     ];
@@ -93,11 +93,11 @@ function hud() {
         t = n + ' ' + v,
         w = ctx.measureText(t).width + 14;
       x -= w;
-      ctx.fillStyle = '#212124';
+      ctx.fillStyle = UI.panel;
       ctx.fillRect(x, 54, w - 4, 20);
       ctx.fillStyle = c;
       ctx.fillRect(x, 54, 4, 20);
-      ctx.fillStyle = '#e9e4d4';
+      ctx.fillStyle = UI.paper;
       ctx.textAlign = 'left';
       ctx.fillText(t, x + 8, 68);
     }
@@ -113,13 +113,13 @@ function hud() {
       const d = BU[k],
         on = i === buildKind,
         x = bx + i * (bw + 8);
-      ctx.fillStyle = on ? '#f0ede4' : '#242426';
+      ctx.fillStyle = on ? UI.paper : UI.panel;
       ctx.fillRect(x, by, bw, 58);
       ctx.strokeStyle = '#000';
       ctx.lineWidth = 2;
       ctx.strokeRect(x, by, bw, 58);
       ctx.lineWidth = 1;
-      ctx.fillStyle = on ? '#000' : '#e9e4d4';
+      ctx.fillStyle = on ? '#000' : UI.paper;
       ctx.textAlign = 'left';
       ctx.font = 'bold 13px system-ui';
       ctx.fillText(i + 1 + ' ' + d.name.toUpperCase(), x + 8, by + 18);
@@ -134,7 +134,7 @@ function hud() {
     });
     ctx.fillStyle = '#000';
     ctx.fillRect(bx, by - 26, bw * n + 8 * (n - 1), 22);
-    ctx.fillStyle = '#f0ede4';
+    ctx.fillStyle = UI.paper;
     ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText(
@@ -160,7 +160,7 @@ function hud() {
     const wt = weather ? weather.type.toUpperCase() : 'SUNNY';
     const muffledTag = isDungeonUnderground() && (wt === 'RAINY' || wt === 'THUNDER') ? ' (MUFFLED)' : '';
     let labelTxt = 'WEATHER: ' + wt + muffledTag;
-    let badgeCol = wt === 'THUNDER' ? '#7fe3ff' : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : '#f0ede4';
+    let badgeCol = wt === 'THUNDER' ? UI.ice : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : UI.paper;
     if (wavesMode()) {
       const cyc = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
       const nightNow = cyc >= DAY_SECONDS;
@@ -169,7 +169,7 @@ function hud() {
       const ss = String(rem % 60).padStart(2, '0');
       const torchWarn = nightNow && ctrl && light(ctrl) <= 0 ? '  [NO TORCH!]' : '';
       labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
-      if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
+      if (nightNow) badgeCol = torchWarn ? '#e14b4b' : UI.paper;
     }
     ctx.font = 'bold 12px system-ui';
     const tw = Math.ceil(ctx.measureText(labelTxt).width) + 20;
@@ -177,7 +177,7 @@ function hud() {
     const ty = wavesMode() ? 42 : 12;
     ctx.fillStyle = '#000';
     ctx.fillRect(tx - 2, ty - 2, tw + 4, 24);
-    ctx.fillStyle = '#242426';
+    ctx.fillStyle = UI.panel;
     ctx.fillRect(tx, ty, tw, 20);
     ctx.strokeStyle = badgeCol;
     ctx.lineWidth = 2;
@@ -216,7 +216,7 @@ function hud() {
     ]
       .filter(Boolean)
       .join('   ');
-    ctx.fillStyle = '#e9e4d4';
+    ctx.fillStyle = UI.paper;
     ctx.fillText(
       FM[memberForm(ctrl)].name.toUpperCase() +
         '   ' +
@@ -247,15 +247,15 @@ function hud() {
           : (ctrl.z || 0) > 0.05
             ? 'AIR'
             : 'MOMENTUM';
-      ctx.fillStyle = '#242426';
+      ctx.fillStyle = UI.panel;
       ctx.fillRect(mx, my, mw, mh);
-      ctx.strokeStyle = ctrl.sliding || ctrl.bhopChain > 0 ? '#f0ede4' : '#7fe3ff';
+      ctx.strokeStyle = ctrl.sliding || ctrl.bhopChain > 0 ? UI.paper : UI.ice;
       ctx.lineWidth = 2;
       ctx.strokeRect(mx, my, mw, mh);
       ctx.lineWidth = 1;
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
-      ctx.fillStyle = '#e9e4d4';
+      ctx.fillStyle = UI.paper;
       ctx.fillText(tag + '  ' + spdRatio.toFixed(1) + 'X / 5.0X', mx + 8, my + 16);
     }
     const vAbility = activeAbility(ctrl);
@@ -265,15 +265,15 @@ function hud() {
         bh = 26,
         bx = VW - bw - 16,
         by = VH - 72;
-      ctx.fillStyle = on ? '#3a3118' : '#242426';
+      ctx.fillStyle = on ? UI.frame : UI.panel;
       ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = on ? '#f0ede4' : '#5e5850';
+      ctx.strokeStyle = on ? UI.paper : UI.line;
       ctx.lineWidth = 2;
       ctx.strokeRect(bx, by, bw, bh);
       ctx.lineWidth = 1;
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
-      ctx.fillStyle = on ? '#f0ede4' : '#b8b0a0';
+      ctx.fillStyle = on ? UI.paper : UI.muted;
       ctx.fillText('[' + K('ability') + '] DUAL WIELD ' + (on ? 'ON' : 'OFF'), bx + 8, by + 17);
     } else if (vAbility === 'swordFlurry') {
       const cd = ctrl.abilityCd ? ctrl.abilityCd.swordFlurry || 0 : 0;
@@ -281,22 +281,22 @@ function hud() {
         bh = 26,
         bx = VW - bw - 16,
         by = VH - 72;
-      ctx.fillStyle = '#242426';
+      ctx.fillStyle = UI.panel;
       ctx.fillRect(bx, by, bw, bh);
       if (cd > 0) {
-        ctx.fillStyle = '#3a3631';
+        ctx.fillStyle = UI.frame;
         ctx.fillRect(bx + 2, by + 2, Math.round(((bw - 4) * (17 - cd)) / 17), bh - 4);
       }
-      ctx.strokeStyle = cd > 0 ? '#5e5850' : '#f0ede4';
+      ctx.strokeStyle = cd > 0 ? UI.line : UI.paper;
       ctx.lineWidth = 2;
       ctx.strokeRect(bx, by, bw, bh);
       ctx.lineWidth = 1;
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
-      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
+      ctx.fillStyle = cd > 0 ? UI.muted : UI.paper;
       ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 8, by + 17);
     }
-    ctx.fillStyle = '#f0ede4';
+    ctx.fillStyle = UI.paper;
     ctx.textAlign = 'right';
     ctx.fillText(
       'FACING ' + String(((Math.round((ctrl.face * 180) / Math.PI) % 360) + 360) % 360).padStart(3, '0') + '\u00b0',
@@ -304,7 +304,7 @@ function hud() {
       VH - 18
     );
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#bbb8b1';
+    ctx.fillStyle = UI.muted;
     ctx.fillText(
       (wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') +
         ' (' +
@@ -336,7 +336,7 @@ function hud() {
     );
     if (weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
       // direction indicator at cursor
-      ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f0ede4';
+      ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : UI.paper;
       ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
       ctx.fillStyle = '#000';
       ctx.textAlign = 'center';
@@ -361,7 +361,7 @@ function hud() {
     ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e14b4b';
-    ctx.font = 'bold 40px system-ui';
+    ctx.font = '44px Cormorant, Georgia';
     ctx.fillText(
       'PARTY LOST ' +
         (wavesMode()
@@ -376,7 +376,7 @@ function hud() {
       VW / 2,
       VH / 2 - 10
     );
-    ctx.fillStyle = '#e9e4d4';
+    ctx.fillStyle = UI.paper;
     ctx.font = '17px system-ui';
     ctx.fillText(
       (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
@@ -399,15 +399,15 @@ function drawBayonetHud() {
     const done = m.bayonetAction === 'fixing' ? bayonetProgress(m) : 1 - bayonetProgress(m);
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 - 3, y - 19, w + 6, h + 22);
-    ctx.fillStyle = '#242426';
+    ctx.fillStyle = UI.panel;
     ctx.fillRect(s.x - w / 2, y - 16, w, h + 16);
-    ctx.fillStyle = '#f0ede4';
+    ctx.fillStyle = UI.paper;
     ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText(m.bayonetAction === 'fixing' ? 'FIXING BAYONET' : 'REMOVING BAYONET', s.x, y - 5);
-    ctx.fillStyle = '#3a3631';
+    ctx.fillStyle = UI.frame;
     ctx.fillRect(s.x - w / 2 + 3, y, w - 6, h - 2);
-    ctx.fillStyle = '#e9e4d4';
+    ctx.fillStyle = UI.paper;
     ctx.fillRect(s.x - w / 2 + 3, y, Math.round((w - 6) * done), h - 2);
   }
   if (!holdingMusket(ctrl)) return;
@@ -416,13 +416,13 @@ function drawBayonetHud() {
   if (ctrl.bayonetAction) {
     const done = ctrl.bayonetAction === 'fixing' ? bayonetProgress(ctrl) : 1 - bayonetProgress(ctrl);
     text = (ctrl.bayonetAction === 'fixing' ? 'FIXING BAYONET ' : 'REMOVING BAYONET ') + Math.round(done * 100) + '%';
-    col = '#f0ede4';
+    col = UI.paper;
   } else if (ctrl.bayonetFixed) {
     text = '[' + key + '] BAYONET: FIXED  ·  LMB THRUST  ·  NO SHOOTING';
-    col = '#e9e4d4';
+    col = UI.paper;
   } else {
     text = '[' + key + '] BAYONET: READY (OFF)  ·  ' + (ctrl.aimTime !== null ? 'AIMING' : 'LOW READY');
-    col = ctrl.aimTime !== null ? '#f0ede4' : '#b8b0a0';
+    col = ctrl.aimTime !== null ? UI.paper : UI.muted;
   }
   ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'left';
@@ -431,9 +431,9 @@ function drawBayonetHud() {
     y = VH - 96;
   ctx.fillStyle = '#000';
   ctx.fillRect(x + 3, y + 3, w, 24);
-  ctx.fillStyle = '#242426';
+  ctx.fillStyle = UI.panel;
   ctx.fillRect(x, y, w, 24);
-  ctx.strokeStyle = ctrl.bayonetFixed ? '#e9e4d4' : '#4a453e';
+  ctx.strokeStyle = ctrl.bayonetFixed ? UI.paper : UI.line;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, 24);
   ctx.lineWidth = 1;
@@ -442,7 +442,7 @@ function drawBayonetHud() {
   // Cursor reticle: wide box for hip fire, tight cross while aiming, bayonet mark when fixed
   const cx = mouse.sx,
     cy = mouse.sy;
-  ctx.strokeStyle = ctrl.aimTime !== null ? '#f0ede4' : '#b8b0a0';
+  ctx.strokeStyle = ctrl.aimTime !== null ? UI.paper : UI.muted;
   ctx.lineWidth = 2;
   if (ctrl.bayonetFixed || ctrl.bayonetAction) {
     ctx.beginPath();
@@ -478,14 +478,7 @@ function devBayLabels() {
       ly = y0 + 0.6;
     const sp = toScreen(lx, ly);
     if (sp.x < 90 || sp.x > VW - 90 || sp.y < 0 || sp.y > VH + 40) continue; // skip labels outside the view
-    label(
-      x0 + 0.5 + (b.rect[2] - x0) / 2,
-      y0 + 0.6,
-      46 * ZS,
-      'BAY: ' + String(b.id).toUpperCase(),
-      '#e9e4d4',
-      '#242426'
-    );
+    label(x0 + 0.5 + (b.rect[2] - x0) / 2, y0 + 0.6, 46 * ZS, 'BAY: ' + String(b.id).toUpperCase(), UI.paper, UI.panel);
   }
 }
 function devBarLayout() {
@@ -512,7 +505,7 @@ function drawDevBar() {
   const rects = devBarLayout();
   ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
+  ctx.fillStyle = UI.paper;
   ctx.fillText('DEV BAYS', rects[0].titleX, rects[0].y + 15);
   for (const r of rects) {
     const active =
@@ -521,13 +514,13 @@ function drawDevBar() {
       (r.kind === 'torch' && ctrl && light(ctrl) > 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(r.x + 3, r.y + 3, r.w, r.h);
-    ctx.fillStyle = active ? '#f0ede4' : '#242426';
+    ctx.fillStyle = active ? UI.paper : UI.panel;
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = '#e9e4d4';
+    ctx.strokeStyle = UI.paper;
     ctx.lineWidth = 2;
     ctx.strokeRect(r.x, r.y, r.w, r.h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = active ? '#242426' : '#e9e4d4';
+    ctx.fillStyle = active ? UI.panel : UI.paper;
     ctx.textAlign = 'center';
     ctx.fillText(r.text, r.x + r.w / 2, r.y + 15);
   }

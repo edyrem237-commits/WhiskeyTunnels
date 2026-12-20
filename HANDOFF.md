@@ -6,7 +6,7 @@ This file is the single summary and rulebook for WhiskeyTunnels. Read it before 
 
 - **Code only, zero invented lore.** Never invent names, lore, factions, places, or art; use placeholder shapes.
 - **Placeholder numbers.** All stats, kits, and maps are tunable by the designer in \`editor.html\`. Don't treat current numbers as final.
-- **Game UI.** Dark mahogany, pointed Gothic arches, charcoal panels, ivory type and class emblems. Keep straight edges on controls. Use the local assets in `ui/` and keep the editor separate.
+- **Game UI.** Dark mahogany, pointed Gothic arches, midnight blue-grey panels, ivory type, cool blue highlights and class emblems. Keep straight edges on controls. Share the CSS root palette with the canvas via `UI`. Use the local assets in `ui/` and keep the editor separate.
 - **Always polish JSON entries.** Rewrite \`data/skills.json\` and future JSON exports into one clean, consistent attribute/ability format (for example \`+5 Stamina/s\`, \`+25% Sword Damage\`, \`Ability [V]: Sword Flurry — ...\`). Carry out and strip raw developer-note parentheticals such as \`(add functionality ...)\` from player-facing text. Leave designer node names as written (unnamed nodes stay unnamed).
 - **Constructive critique.** Proactively suggest real, high-value improvements to incoming feature specs and existing game systems. Be honest, not harsh, and skip nitpicks.
 - **Pitch big ideas first.** Suggest big design changes before building them in, and wait for the designer's OK.

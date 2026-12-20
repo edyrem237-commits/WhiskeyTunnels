@@ -1123,7 +1123,7 @@ function render() {
   }
   // texts
   ctx.textAlign = 'center';
-  ctx.font = 'bold 13px "Courier New",monospace';
+  ctx.font = 'bold 13px system-ui';
   for (const t of texts) {
     const s = toScreen(t.x, t.y);
     const yy = s.y - t.z * 30;
@@ -1139,14 +1139,14 @@ function render() {
     burst.pts.forEach((p, i) => {
       if (p.res) return;
       const until = p.at - time;
-      ctx.fillStyle = i === burst.idx ? '#f3c76a' : '#5e5850';
+      ctx.fillStyle = i === burst.idx ? UI.paper : UI.line;
       ctx.fillRect(p.sx - 13, p.sy - 13, 26, 26);
       ctx.fillStyle = '#000';
       ctx.textAlign = 'center';
-      ctx.font = 'bold 14px "Courier New",monospace';
+      ctx.font = 'bold 14px system-ui';
       ctx.fillText(String(i + 1), p.sx, p.sy + 5);
       const r = 13 + Math.max(0, until) * 45;
-      ctx.strokeStyle = '#f3c76a';
+      ctx.strokeStyle = UI.paper;
       ctx.lineWidth = 2;
       ctx.strokeRect(p.sx - r, p.sy - r, r * 2, r * 2);
       ctx.lineWidth = 1;
@@ -1226,9 +1226,9 @@ function drawMusketCone(m) {
   ctx.moveTo(x, y);
   ctx.arc(x, y, radius, center - spread, center + spread);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(243,199,106,0.12)';
+  ctx.fillStyle = 'rgba(174,205,233,0.12)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,219,140,0.85)';
+  ctx.strokeStyle = 'rgba(174,205,233,0.85)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.restore();
@@ -1240,13 +1240,13 @@ function drawBowReticle(m) {
     y = VH / 2 - MUSKET_Z;
   const distPx = Math.max(100, Math.hypot(mouse.sx - x, mouse.sy - y));
   const radius = Math.min(Math.hypot(VW, VH), distPx);
-  const col = bm.phase === 'sweet' ? '#7ee07e' : bm.phase === 'overhold' ? '#e14b4b' : '#f3c76a';
+  const col = bm.phase === 'sweet' ? '#7ee07e' : bm.phase === 'overhold' ? '#e14b4b' : UI.paper;
   const fillCol =
     bm.phase === 'sweet'
       ? 'rgba(126,224,126,0.12)'
       : bm.phase === 'overhold'
         ? 'rgba(225,75,75,0.14)'
-        : 'rgba(243,199,106,0.11)';
+        : 'rgba(174,205,233,0.11)';
   ctx.save();
   // Accuracy cone from archer toward cursor (sways on over-hold)
   ctx.beginPath();
@@ -1305,7 +1305,7 @@ function drawBowReticle(m) {
         : clamp(1 - bm.over, 0.15, 1);
   ctx.fillStyle = '#000';
   ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-  ctx.fillStyle = '#141311';
+  ctx.fillStyle = UI.panel;
   ctx.fillRect(bx, by, bw, bh);
   ctx.fillStyle = col;
   ctx.fillRect(bx, by, Math.round(bw * fillFrac), bh);
@@ -1321,7 +1321,7 @@ function drawBowReticle(m) {
   ctx.fillStyle = '#000';
   ctx.fillRect(bx - 16, by + bh + 3, bw + 32, 14);
   ctx.fillStyle = col;
-  ctx.font = 'bold 10px "Courier New",monospace';
+  ctx.font = 'bold 10px system-ui';
   ctx.textAlign = 'center';
   ctx.fillText(lbl, rx, by + bh + 13);
   ctx.restore();
@@ -1506,7 +1506,7 @@ function drawFort(f, ghost) {
       ctx.lineWidth = 2;
       poly(pts, null, '#7fe3ff');
     }
-    ctx.strokeStyle = ghost ? '#e14b4b' : f.links && f.links.length ? '#7ee07e' : '#f3c76a';
+    ctx.strokeStyle = ghost ? '#e14b4b' : f.links && f.links.length ? '#7ee07e' : UI.paper;
     ctx.lineWidth = 3;
     poly(
       cs.map(p => toScreen(p.x, p.y)),
@@ -1515,7 +1515,7 @@ function drawFort(f, ghost) {
     );
     ctx.lineWidth = 1;
     const m = toScreen(f.x, f.y);
-    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
     const linkNote = f.links && f.links.length ? ' [LINKED]' : '';
     const txt =
@@ -1524,7 +1524,7 @@ function drawFort(f, ghost) {
         ? f.d.name + ' -' + costText(costOf(f))
         : f.d.name + ' ' + f.mat + ' -' + f.d[f.mat + 'Cost'] + linkNote);
     const w = ctx.measureText(txt).width + 10;
-    ctx.fillStyle = ghost ? '#e14b4b' : '#f3c76a';
+    ctx.fillStyle = ghost ? '#e14b4b' : UI.paper;
     ctx.fillRect(m.x - w / 2, m.y - h - 34, w, 18);
     ctx.fillStyle = '#000';
     ctx.fillText(txt, m.x, m.y - h - 21);
@@ -1532,7 +1532,7 @@ function drawFort(f, ghost) {
     // Blueprint wireframe outline & retained 5s build effort progress bar
     ctx.save();
     ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = buildChannelFort === f ? '#7ee07e' : '#f3c76a';
+    ctx.strokeStyle = buildChannelFort === f ? '#7ee07e' : UI.paper;
     ctx.lineWidth = 2;
     poly(
       cs.map(p => toScreen(p.x, p.y)),
@@ -1548,13 +1548,13 @@ function drawFort(f, ghost) {
     const frac = clamp((f.effort || 0) / Math.max(0.1, f.effortMax || 5), 0, 1);
     ctx.fillStyle = '#000';
     ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-    ctx.fillStyle = '#1b1a18';
+    ctx.fillStyle = UI.frame;
     ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = buildChannelFort === f ? '#7ee07e' : '#f3c76a';
+    ctx.fillStyle = buildChannelFort === f ? '#7ee07e' : UI.paper;
     ctx.fillRect(bx, by, Math.round(bw * frac), bh);
-    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#e9e4d4';
+    ctx.fillStyle = UI.paper;
     ctx.fillText(
       (buildChannelFort === f ? 'BUILDING ' : 'EFFORT ') + (f.effort || 0).toFixed(1) + '/' + (f.effortMax || 5) + 'S',
       m.x,
@@ -1565,7 +1565,7 @@ function drawFort(f, ghost) {
     const m = toScreen(f.x, f.y);
     ctx.fillStyle = '#000';
     ctx.fillRect(m.x - 16, m.y - h - 10, 32, 5);
-    ctx.fillStyle = '#f3c76a';
+    ctx.fillStyle = UI.paper;
     ctx.fillRect(m.x - 16, m.y - h - 10, (32 * f.hp) / f.maxhp, 5);
   }
 }
@@ -1664,17 +1664,17 @@ function drawProp(p) {
   }
   if (ctrl && nearProp(ctrl) === p && !invOpen) {
     const s = toScreen(x + 0.5, y + 0.5);
-    ctx.fillStyle = '#f3c76a';
+    ctx.fillStyle = UI.paper;
     ctx.fillRect(s.x - 46, s.y - 58 * ZS, 92, 20);
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText(keyName(KB.interact) + ': OPEN ' + p.d.name.toUpperCase(), s.x, s.y - 58 * ZS + 14);
   }
 }
 function label(wx, wy, z, text, bg, fg) {
   const s = toScreen(wx, wy);
-  ctx.font = 'bold 14px "Courier New",monospace';
+  ctx.font = 'bold 14px system-ui';
   ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 16,
     y = s.y - z;
@@ -1695,12 +1695,12 @@ function drawLabels() {
   if (!gate) return;
   if (gate.label) {
     if (seen[Math.floor(gate.y) * MW + Math.floor(gate.x)])
-      label(gate.x, gate.y, WALLH * 2.2 + Math.sin(time * 4) * 4, gate.label, '#f3c76a', '#000');
+      label(gate.x, gate.y, WALLH * 2.2 + Math.sin(time * 4) * 4, gate.label, UI.paper, '#000');
     return;
   }
   const bob = Math.sin(time * 4) * 4;
-  label(20, 10, WALLH * 2.9 + bob, 'KEEP ENTRANCE', '#f3c76a', '#000');
-  if (seen[3 * MW + 19]) label(20, 3.5, 40 * ZS + bob, 'WAY DOWN', '#e9e4d4', '#000');
+  label(20, 10, WALLH * 2.9 + bob, 'KEEP ENTRANCE', UI.paper, '#000');
+  if (seen[3 * MW + 19]) label(20, 3.5, 40 * ZS + bob, 'WAY DOWN', UI.paper, '#000');
 }
 // points to the keep gate from the edge of the screen when it is off-screen
 function drawGatePointer() {
@@ -1718,7 +1718,7 @@ function drawGatePointer() {
   ctx.save();
   ctx.translate(px, py);
   ctx.rotate(a);
-  ctx.fillStyle = '#f3c76a';
+  ctx.fillStyle = UI.paper;
   ctx.beginPath();
   ctx.moveTo(22, 0);
   ctx.lineTo(-8, -14);
@@ -1727,8 +1727,8 @@ function drawGatePointer() {
   ctx.restore();
   ctx.fillStyle = '#000';
   ctx.fillRect(px - 52, py + 18, 104, 20);
-  ctx.fillStyle = '#f3c76a';
-  ctx.font = 'bold 12px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'center';
   ctx.fillText((gate.label || 'KEEP') + ' ' + d + ' TILES', px, py + 32);
 }
@@ -1811,7 +1811,7 @@ function drawEnt(o) {
   );
   if (o.sliding) {
     const ss = toScreenZ(o.x, o.y, gZ);
-    ctx.fillStyle = '#f3c76a';
+    ctx.fillStyle = UI.paper;
     ctx.fillRect(ss.x - 14, ss.y - 2, 28, 4);
   }
   const c = flash ? '#ffffff' : col;
@@ -1870,7 +1870,7 @@ function drawEnt(o) {
   const s = toScreen(o.x, o.y);
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
-  ctx.font = 'bold 15px "Courier New",monospace';
+  ctx.font = 'bold 15px system-ui';
   const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bob; // labels follow the bobbing head
   if (o.st === 'wind' && !o.b.ranged) {
     ctx.fillStyle = '#e14b4b';
@@ -1886,8 +1886,8 @@ function drawEnt(o) {
     ctx.fillText('[' + DIRSYM[o.blockDir] + ']', s.x + 24, ty + 4);
   }
   if (o.stunT > 0 || o.st === 'stun') {
-    ctx.fillStyle = '#f3c76a';
-    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.fillStyle = UI.paper;
+    ctx.font = 'bold 11px system-ui';
     ctx.fillText('STUN', s.x, ty - 14);
   }
   // hp tick for enemies
@@ -1901,10 +1901,10 @@ function drawEnt(o) {
     const f1 = toScreen(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55)),
       f2 = toScreen(o.x + Math.cos(o.face + 0.35) * (r + 0.25), o.y + Math.sin(o.face + 0.35) * (r + 0.25)),
       f3 = toScreen(o.x + Math.cos(o.face - 0.35) * (r + 0.25), o.y + Math.sin(o.face - 0.35) * (r + 0.25));
-    poly([f1, f2, f3], '#f3c76a');
+    poly([f1, f2, f3], UI.ice);
   }
   if (o === ctrl) {
-    ctx.strokeStyle = '#f3c76a';
+    ctx.strokeStyle = UI.ice;
     ctx.lineWidth = 2;
     poly(
       [
@@ -1914,7 +1914,7 @@ function drawEnt(o) {
         toScreen(o.x - r - 0.15, o.y + r + 0.15),
       ],
       null,
-      '#f3c76a'
+      UI.ice
     );
     ctx.lineWidth = 1;
   }
@@ -1945,7 +1945,7 @@ function drawClericalOverlay() {
       ctx.fillStyle = '#000';
       ctx.fillRect(hs.x - 44, hs.y - 54 * ZS - 18, 88, 16);
       ctx.fillStyle = col;
-      ctx.font = 'bold 10px "Courier New",monospace';
+      ctx.font = 'bold 10px system-ui';
       ctx.textAlign = 'center';
       ctx.fillText(inRange ? (healBeam ? 'HEALING +2/S' : 'HOLD LMB: HEAL') : 'OUT OF RANGE', hs.x, hs.y - 54 * ZS - 6);
     }
@@ -1972,22 +1972,22 @@ function drawClericalOverlay() {
       pts.push(toScreen(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD));
     }
     ctx.save();
-    poly(pts, null, 'rgba(243,199,106,0.32)');
+    poly(pts, null, 'rgba(174,205,233,0.32)');
     if (fatigueZone) {
       const aoePts = [];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
         aoePts.push(toScreen(fatigueZone.x + Math.cos(a) * rad, fatigueZone.y + Math.sin(a) * rad));
       }
-      const col = fatigueZone.inRange ? (fatigueZone.active ? '#f3c76a' : '#7ee07e') : '#c63d3d';
+      const col = fatigueZone.inRange ? (fatigueZone.active ? UI.paper : '#7ee07e') : '#c63d3d';
       ctx.lineWidth = fatigueZone.active ? 3 : 2;
-      poly(aoePts, fatigueZone.active ? 'rgba(243,199,106,0.16)' : 'rgba(126,224,126,0.08)', col);
+      poly(aoePts, fatigueZone.active ? 'rgba(174,205,233,0.16)' : 'rgba(126,224,126,0.08)', col);
       ctx.lineWidth = 1;
       const cs = toScreen(fatigueZone.x, fatigueZone.y);
       ctx.fillStyle = '#000';
       ctx.fillRect(cs.x - 66, cs.y - 34, 132, 16);
       ctx.fillStyle = col;
-      ctx.font = 'bold 10px "Courier New",monospace';
+      ctx.font = 'bold 10px system-ui';
       ctx.textAlign = 'center';
       ctx.fillText(
         fatigueZone.inRange
@@ -2002,7 +2002,7 @@ function drawClericalOverlay() {
     if (fatigueBeam) {
       const a = toScreen(fatigueBeam.from.x, fatigueBeam.from.y);
       const b = toScreen(fatigueBeam.to.x, fatigueBeam.to.y);
-      ctx.strokeStyle = '#f3c76a';
+      ctx.strokeStyle = UI.paper;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y - 20 * ZS);
@@ -2031,15 +2031,15 @@ function drawClericalOverlay() {
       by = s.y - 68 * ZS;
     ctx.fillStyle = '#000';
     ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-    ctx.fillStyle = '#141311';
+    ctx.fillStyle = UI.panel;
     ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = '#7ee07e';
     ctx.fillRect(bx, by, Math.round(bw * frac), bh);
-    ctx.strokeStyle = '#f3c76a';
+    ctx.strokeStyle = UI.paper;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(bx, by, bw, bh);
-    ctx.fillStyle = '#e9e4d4';
-    ctx.font = 'bold 10px "Courier New",monospace';
+    ctx.fillStyle = UI.paper;
+    ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText('PRAYER ' + ctrl.prayerT.toFixed(1) + '/' + holdTime.toFixed(1) + 'S', s.x, by - 5);
     ctx.restore();
@@ -2049,7 +2049,7 @@ function drawClericalOverlay() {
 function drawAuxCursor() {
   if (!auxCursor.active || state !== 'play') return;
   const s = toScreenZ(auxCursor.x, auxCursor.y, elevAt(Math.floor(auxCursor.x), Math.floor(auxCursor.y)));
-  const col = book ? '#f3c76a' : '#7ee07e';
+  const col = book ? UI.paper : '#7ee07e';
   ctx.save();
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 4;
@@ -2062,7 +2062,7 @@ function drawAuxCursor() {
   ctx.fillStyle = '#000';
   ctx.fillRect(s.x - 52, s.y + 18, 104, 15);
   ctx.fillStyle = col;
-  ctx.font = 'bold 10px "Courier New",monospace';
+  ctx.font = 'bold 10px system-ui';
   ctx.textAlign = 'center';
   ctx.fillText(book ? 'GLYPH CURSOR' : 'AOE CURSOR', s.x, s.y + 29);
   ctx.restore();
@@ -2084,9 +2084,9 @@ function drawElevationAim(m) {
   const col = bow
     ? bowDrawMetrics(m.bowDraw).phase === 'sweet'
       ? '#7ee07e'
-      : '#f3c76a'
+      : UI.paper
     : musket
-      ? '#fff0a8'
+      ? UI.ice
       : ELCOL[spellEl(curSpell())] || '#ff8a3d';
   const a = toScreenZ(m.x, m.y, aim.z0);
   const b = toScreenZ(c.x, c.y, aim.targetZ);
@@ -2140,7 +2140,7 @@ function drawElevationAim(m) {
   ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
   if (Math.abs(aim.floorZ - (m.z || 0)) > 0.05) {
     const dz = aim.floorZ - (m.z || 0);
-    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
     ctx.fillText((dz > 0 ? '+' : '') + dz.toFixed(1) + ' Z', g.x + 1, g.y + 17);

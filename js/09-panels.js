@@ -6,8 +6,8 @@ const gameArt = Object.fromEntries(
     return [id, image];
   })
 );
-function drawSlate(x, y, w, h, edge = '#565659') {
-  ctx.fillStyle = '#242426f7';
+function drawSlate(x, y, w, h, edge = UI.line) {
+  ctx.fillStyle = UI.panel + 'f7';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = edge;
   ctx.lineWidth = 1;
@@ -16,7 +16,7 @@ function drawSlate(x, y, w, h, edge = '#565659') {
 function drawArchPanel(x, y, w, h) {
   const cap = Math.min(y - 4, 116);
   drawSlate(x, y, w, h);
-  ctx.fillStyle = '#343437';
+  ctx.fillStyle = UI.frame;
   for (const left of [x, x + w - 7]) ctx.fillRect(left, y, 7, h);
   if (cap > 20 && gameArt.arch.naturalWidth) ctx.drawImage(gameArt.arch, x - w * 0.021, y - cap, w * 1.042, cap + 3);
 }
@@ -82,14 +82,14 @@ function drawSatchelSides(L) {
   ]) {
     drawArchPanel(x, L.y + 14, 264, L.ph - 14);
     ctx.font = '26px Cormorant, Georgia';
-    ctx.fillStyle = '#f0ede4';
+    ctx.fillStyle = UI.paper;
     ctx.fillText(title, x + 132, L.y + 48);
   }
   const hit = invHit(L, mouse.sx, mouse.sy);
   const id = held?.id || (hit?.slot ? ctrl.eq[hit.slot] : hit?.entry?.id);
   const it = IT[id];
   const cx = right + 132;
-  ctx.fillStyle = '#f0ede4';
+  ctx.fillStyle = UI.paper;
   ctx.font = '23px Cormorant, Georgia';
   ctx.fillText(it ? it.name : 'Hover over an item', cx, L.y + 124, 220);
   if (it) {
@@ -110,9 +110,9 @@ function drawSatchelSides(L) {
 function itemBox(x, y, w, h, id, a) {
   const it = IT[id];
   ctx.globalAlpha = a;
-  ctx.fillStyle = '#303033';
+  ctx.fillStyle = UI.frame;
   ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-  ctx.strokeStyle = '#aaa9a4';
+  ctx.strokeStyle = UI.muted;
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
   ctx.lineWidth = 1;
@@ -127,8 +127,8 @@ function itemBox(x, y, w, h, id, a) {
     ctx.drawImage(ic, (-ic.width * k) / 2, (-ic.height * k) / 2, ic.width * k, ic.height * k);
     ctx.restore();
   }
-  ctx.fillStyle = '#f0ead8';
-  ctx.font = 'bold 10px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = 'bold 10px system-ui';
   ctx.textAlign = 'left';
   if (w >= 160) {
     ctx.font = '19px Cormorant, Georgia';
@@ -173,9 +173,9 @@ function propLayout(L) {
 function drawGrid(c, gx, gy) {
   for (let y = 0; y < c.gh; y++)
     for (let x = 0; x < c.gw; x++) {
-      ctx.fillStyle = '#4b4b4e';
+      ctx.fillStyle = UI.line;
       ctx.fillRect(gx + x * CELL, gy + y * CELL, CELL, CELL);
-      ctx.fillStyle = '#1c1c1e';
+      ctx.fillStyle = UI.deep;
       ctx.fillRect(gx + x * CELL + 1, gy + y * CELL + 1, CELL - 2, CELL - 2);
     }
   for (const e of c.inv) {
@@ -199,19 +199,19 @@ function drawInventory() {
       p = openProp;
     ctx.fillStyle = '#000';
     ctx.fillRect(P.x + 8, P.y + 8, P.pw, P.ph);
-    ctx.fillStyle = '#242426';
+    ctx.fillStyle = UI.panel;
     ctx.fillRect(P.x, P.y, P.pw, P.ph);
     ctx.strokeStyle = p.d.color;
     ctx.lineWidth = 3;
     ctx.strokeRect(P.x, P.y, P.pw, P.ph);
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#f0ede4';
-    ctx.font = 'bold 15px "Courier New",monospace';
+    ctx.fillStyle = UI.paper;
+    ctx.font = '19px Cormorant, Georgia';
     ctx.textAlign = 'left';
     ctx.fillText(p.d.name.toUpperCase() + ' ' + p.gw + 'x' + p.gh, P.x + 20, P.y + 28);
     drawGrid(p, P.gx, P.gy);
-    ctx.fillStyle = '#b8b6b0';
-    ctx.font = '11px "Courier New",monospace';
+    ctx.fillStyle = UI.muted;
+    ctx.font = '11px system-ui';
     ctx.fillText(p.inv.length ? 'drag items to your pack' : 'empty', P.gx, P.gy + p.gh * CELL + 18);
     ctx.fillText('E: close', P.gx, P.gy + p.gh * CELL + 32);
     if (held) drawHeldTarget(p, P.gx, P.gy);
@@ -221,35 +221,35 @@ function drawInventory() {
   invRects = L;
   if (L.wide) drawSatchelSides(L);
   drawArchPanel(L.x, L.y, L.pw, L.ph);
-  ctx.fillStyle = '#f0ede4';
+  ctx.fillStyle = UI.paper;
   ctx.font = '23px Cormorant, Georgia';
   ctx.textAlign = 'left';
   ctx.fillText('SATCHEL', L.x + 20, L.y + 28, m.c.spells ? L.pw - 180 : L.pw - 40);
   for (const [k, r] of Object.entries(L.slots)) {
-    ctx.fillStyle = '#0a0908';
+    ctx.fillStyle = UI.deep;
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = '#555558';
+    ctx.strokeStyle = UI.line;
     ctx.strokeRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = '#b8b6b0';
+    ctx.fillStyle = UI.muted;
     ctx.font = L.wide ? '12px system-ui' : 'bold 10px monospace';
     ctx.fillText(k === 'offhand' ? 'TORCH' : k === 'weapon' ? 'PRIMARY' : k.toUpperCase(), r.x + 3, r.y - 4);
     if (m.eq[k]) itemBox(r.x, r.y, r.w, r.h, m.eq[k], 1);
   }
-  ctx.fillStyle = '#b8b6b0';
+  ctx.fillStyle = UI.muted;
   ctx.fillText('GRID ' + INV.width + 'x' + INV.height, L.gx, L.gy - 6);
   drawGrid(m, L.gx, L.gy);
-  ctx.fillStyle = '#b8b6b0';
-  ctx.font = '11px "Courier New",monospace';
+  ctx.fillStyle = UI.muted;
+  ctx.font = '11px system-ui';
   ctx.fillText('click: pick up / place   R: rotate', L.gx, L.gy + INV.height * CELL + 16);
   ctx.fillText('right click: use or equip   ' + keyName(KB.inventory) + ': close', L.gx, L.gy + INV.height * CELL + 30);
   if (m.c.spells) {
     const b = invMemBtn(L);
     ctx.fillStyle = '#000';
     ctx.fillRect(b.x + 3, b.y + 3, b.w, b.h);
-    ctx.fillStyle = '#e9e4d4';
+    ctx.fillStyle = UI.paper;
     ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
     ctx.fillText('SPELL MEMORY (' + m.mem.length + ')', b.x + b.w / 2, b.y + 15);
     ctx.textAlign = 'left';
@@ -300,7 +300,7 @@ function invClick(button) {
           p.inv.splice(p.inv.indexOf(h), 1);
           if (!autoPlace(m, h.id)) {
             p.inv.push(h);
-            say(m, 'No room in the pack', '#b8b6b0');
+            say(m, 'No room in the pack', UI.muted);
           }
         }
         return true;
@@ -347,7 +347,7 @@ function invClick(button) {
     if (hit.slot) {
       const it = IT[held.id];
       if (slotFor(it) !== hit.slot && !(hit.slot === 'secondary' && it.type === 'weapon')) {
-        say(m, 'That does not go there', '#b8b6b0');
+        say(m, 'That does not go there', UI.muted);
         return true;
       }
       const old = m.eq[hit.slot];
@@ -433,7 +433,7 @@ function radialItems() {
       kind: 'spell',
       id,
       name: sp ? sp.name : id,
-      color: cat ? cat.color : '#b8b6b0',
+      color: cat ? cat.color : UI.muted,
       unlocked,
       sub,
     };
@@ -495,7 +495,7 @@ function closeRadial(pick) {
       it = items[radial.hover];
     if (it) {
       if (!it.unlocked) {
-        say(ctrl, it.sub === 'CLERIC ONLY' ? 'Cleric only' : it.name + ' not unlocked', '#b8b6b0', 0.8);
+        say(ctrl, it.sub === 'CLERIC ONLY' ? 'Cleric only' : it.name + ' not unlocked', UI.muted, 0.8);
         return;
       }
       if (it.kind === 'cat') {
@@ -567,31 +567,31 @@ function drawRadial() {
       h = dense ? 44 : 56;
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = locked ? '#1f1d1b' : on ? '#e9e4d4' : '#242426';
+    ctx.fillStyle = locked ? UI.deep : on ? UI.paper : UI.panel;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
-    ctx.fillStyle = locked ? '#555558' : s.color;
+    ctx.fillStyle = locked ? UI.line : s.color;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = cur ? '#f0ede4' : locked ? '#3a3631' : on ? '#f0ede4' : '#5e5850';
+    ctx.strokeStyle = cur ? UI.ice : locked ? UI.frame : on ? UI.paper : UI.muted;
     ctx.lineWidth = cur || (on && !locked) ? 3 : 2;
     ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = locked ? '#5e5850' : on ? '#000' : '#e9e4d4';
-    ctx.font = (dense ? 'bold 10px' : 'bold 12px') + ' "Courier New",monospace';
+    ctx.fillStyle = locked ? UI.muted : on ? '#000' : UI.paper;
+    ctx.font = (dense ? 'bold 10px' : 'bold 12px') + ' system-ui';
     ctx.fillText(s.name.toUpperCase(), s.x, s.y + (dense ? 1 : 3), w - 6);
-    ctx.font = '10px "Courier New",monospace';
-    ctx.fillStyle = locked ? '#555558' : on ? '#3a3631' : s.color;
+    ctx.font = '10px system-ui';
+    ctx.fillStyle = locked ? UI.muted : on ? UI.frame : s.color;
     ctx.fillText(s.sub, s.x, s.y + (dense ? 15 : 19), w - 6);
   }
   // Center hub
   const hv = radial.hover >= 0 ? layout[radial.hover] : null;
   ctx.fillStyle = '#000';
   ctx.fillRect(radial.cx - 52, radial.cy - 20, 104, 40);
-  ctx.strokeStyle = '#f0ede4';
+  ctx.strokeStyle = UI.paper;
   ctx.lineWidth = 2;
   ctx.strokeRect(radial.cx - 52, radial.cy - 20, 104, 40);
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = 'bold 11px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = 'bold 11px system-ui';
   const centerLabel =
     radial.stage === 'spell' ? (hv ? hv.name.toUpperCase() : 'BACK') : hv ? hv.name.toUpperCase() : 'CATEGORIES';
   ctx.fillText(centerLabel, radial.cx, radial.cy + 4);
@@ -600,16 +600,16 @@ function drawRadial() {
       bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
     ctx.fillStyle = '#000';
     ctx.fillRect(b.x + 4, b.y + 4, b.w, b.h);
-    ctx.fillStyle = bon ? '#f0ede4' : '#e9e4d4';
+    ctx.fillStyle = bon ? UI.ice : UI.paper;
     ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.font = 'bold 12px system-ui';
     ctx.fillText('MEMORY', b.x + b.w / 2, b.y + 17);
-    ctx.font = '10px "Courier New",monospace';
+    ctx.font = '10px system-ui';
     ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 31);
   }
-  ctx.fillStyle = '#e9e4d4';
-  ctx.font = '12px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = '12px system-ui';
   ctx.fillText(
     radial.stage === 'category'
       ? 'click a magic category   greyed out = locked   right click / ' + keyName(KB.spellCycle) + ': close'
@@ -679,34 +679,34 @@ function drawMemory() {
   ctx.fillRect(0, 0, VW, VH);
   ctx.fillStyle = '#000';
   ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h);
-  ctx.fillStyle = '#242426';
+  ctx.fillStyle = UI.panel;
   ctx.fillRect(L.x, L.y, L.w, L.h);
-  ctx.strokeStyle = '#e9e4d4';
+  ctx.strokeStyle = UI.paper;
   ctx.lineWidth = 3;
   ctx.strokeRect(L.x, L.y, L.w, L.h);
   ctx.lineWidth = 1;
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = 'bold 15px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = '19px Cormorant, Georgia';
   ctx.fillText('SPELL MEMORY: ' + ctrl.c.name.toUpperCase(), L.x + 20, L.y + 28);
-  ctx.fillStyle = '#b8b6b0';
-  ctx.font = 'bold 11px "Courier New",monospace';
+  ctx.fillStyle = UI.muted;
+  ctx.font = 'bold 11px system-ui';
   ctx.fillText('RADIAL SLOTS', L.x + 20, L.y + 60);
   ctx.fillText('MEMORY', L.x + 274, L.y + 60);
-  ctx.font = '11px "Courier New",monospace';
+  ctx.font = '11px system-ui';
   ctx.fillText('click one, then another, to swap   right click: close', L.x + 20, L.y + L.h - 14);
   for (const c of memCells()) {
     const sel = memSel && memSel.where === c.where && memSel.i === c.i,
       hov = mouse.sx >= c.x && mouse.sx < c.x + c.w && mouse.sy >= c.y && mouse.sy < c.y + c.h,
       sp = c.id && SP[c.id];
-    ctx.fillStyle = sel ? '#f0ede4' : hov ? '#2a2724' : '#0a0908';
+    ctx.fillStyle = sel ? UI.paper : hov ? UI.frame : UI.deep;
     ctx.fillRect(c.x, c.y, c.w, c.h);
-    ctx.strokeStyle = sp ? ELCOL[spellEl(c.id)] : '#3a3631';
+    ctx.strokeStyle = sp ? ELCOL[spellEl(c.id)] : UI.frame;
     ctx.lineWidth = 2;
     ctx.strokeRect(c.x, c.y, c.w, c.h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = sel ? '#000' : sp ? '#e9e4d4' : '#555558';
-    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.fillStyle = sel ? '#000' : sp ? UI.paper : UI.muted;
+    ctx.font = 'bold 11px system-ui';
     ctx.fillText(
       (c.where === 'slot' ? c.i + 1 + ' ' : '') + (sp ? sp.name.toUpperCase() : 'EMPTY'),
       c.x + 6,
@@ -714,13 +714,13 @@ function drawMemory() {
       c.w - 10
     );
     if (sp) {
-      ctx.font = '10px "Courier New",monospace';
+      ctx.font = '10px system-ui';
       ctx.fillText(sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : sp.mana + ' MP', c.x + 6, c.y + 30);
     }
   }
   if (!ctrl.mem.length) {
-    ctx.fillStyle = '#555558';
-    ctx.font = '11px "Courier New",monospace';
+    ctx.fillStyle = UI.line;
+    ctx.font = '11px system-ui';
     ctx.fillText('nothing stored yet', L.x + 274, L.y + 88);
   }
 }
@@ -768,24 +768,24 @@ function drawHealRadial() {
       h = 50;
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = on ? '#e9e4d4' : '#242426';
+    ctx.fillStyle = on ? UI.paper : UI.panel;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.fillStyle = it.color;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = s.id === ctrl.healPick ? '#f0ede4' : '#555558';
+    ctx.strokeStyle = s.id === ctrl.healPick ? UI.paper : UI.line;
     ctx.lineWidth = 2;
     ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = on ? '#000' : n ? '#e9e4d4' : '#555558';
-    ctx.font = 'bold 12px "Courier New",monospace';
+    ctx.fillStyle = on ? '#000' : n ? UI.paper : UI.muted;
+    ctx.font = 'bold 12px system-ui';
     ctx.fillText(it.name.toUpperCase(), s.x, s.y + 2);
-    ctx.font = '11px "Courier New",monospace';
+    ctx.font = '11px system-ui';
     ctx.fillText('x' + n + '  +' + it.heal + ' HP', s.x, s.y + 17);
   }
   ctx.fillStyle = '#000';
   ctx.fillRect(healRad.cx - 30, healRad.cy - 12, 60, 24);
   ctx.fillStyle = '#c63d3d';
-  ctx.font = 'bold 11px "Courier New",monospace';
+  ctx.font = 'bold 11px system-ui';
   ctx.fillText('HEAL', healRad.cx, healRad.cy + 4);
 }
 function weaponLabel(m, id) {
@@ -820,8 +820,8 @@ function drawHotbar() {
     y = VH - 85;
   items.forEach(([k, t, on], i) => {
     const x = x0 + i * (w + 8);
-    drawSlate(x, y, w, 32, on ? '#f0ede4' : '#555558');
-    ctx.fillStyle = on ? '#f0ede4' : '#bcb9b3';
+    drawSlate(x, y, w, 32, on ? UI.paper : UI.muted);
+    ctx.fillStyle = on ? UI.paper : UI.muted;
     ctx.textAlign = 'center';
     ctx.font = '16px Cormorant, Georgia';
     ctx.fillText(k + '   ' + t, x + w / 2, y + 21, w - 12);
@@ -837,7 +837,7 @@ function rtsTeammates() {
 function openRtsRadial() {
   const mates = rtsTeammates();
   if (!mates.length) {
-    if (ctrl) say(ctrl, 'No AI teammates', '#b8b6b0', 0.8);
+    if (ctrl) say(ctrl, 'No AI teammates', UI.muted, 0.8);
     return;
   }
   aiming = false;
@@ -885,7 +885,7 @@ function rtsItems() {
       color: '#e14b4b',
       active: t.rts.dist === 'close',
     },
-    { kind: 'dist', key: 'mid', label: 'DIST: MID', sub: '2ND RANK', color: '#f0ede4', active: t.rts.dist === 'mid' },
+    { kind: 'dist', key: 'mid', label: 'DIST: MID', sub: '2ND RANK', color: UI.paper, active: t.rts.dist === 'mid' },
     { kind: 'dist', key: 'far', label: 'DIST: FAR', sub: 'BACK RANK', color: '#4ba8e1', active: t.rts.dist === 'far' },
     {
       kind: 'flag',
@@ -976,7 +976,7 @@ function rtsClick(button) {
   }
   if (it.kind === 'dist' && rtsRad.target) {
     rtsRad.target.rts.dist = it.key;
-    say(rtsRad.target, 'Range: ' + it.key.toUpperCase(), '#f0ede4', 0.8);
+    say(rtsRad.target, 'Range: ' + it.key.toUpperCase(), UI.paper, 0.8);
     return;
   }
   if (it.kind === 'flag' && rtsRad.target) {
@@ -1002,39 +1002,39 @@ function drawRtsRadial() {
       h = 54;
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x - w / 2 + 5, s.y - h / 2 + 5, w, h);
-    ctx.fillStyle = on ? '#e9e4d4' : '#242426';
+    ctx.fillStyle = on ? UI.paper : UI.panel;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.fillStyle = s.color;
     ctx.fillRect(s.x - w / 2, s.y - h / 2, w, 6);
-    ctx.strokeStyle = s.active ? '#f0ede4' : on ? '#f0ede4' : '#5e5850';
+    ctx.strokeStyle = s.active ? UI.ice : on ? UI.paper : UI.muted;
     ctx.lineWidth = s.active || on ? 3 : 2;
     ctx.strokeRect(s.x - w / 2, s.y - h / 2, w, h);
     ctx.lineWidth = 1;
-    ctx.fillStyle = on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 11px "Courier New",monospace';
+    ctx.fillStyle = on ? '#000' : UI.paper;
+    ctx.font = 'bold 11px system-ui';
     ctx.fillText(s.label, s.x, s.y + 3);
-    ctx.font = '10px "Courier New",monospace';
-    ctx.fillStyle = on ? '#3a3631' : s.color;
+    ctx.font = '10px system-ui';
+    ctx.fillStyle = on ? UI.frame : s.color;
     ctx.fillText(s.sub, s.x, s.y + 18);
   }
   ctx.fillStyle = '#000';
   ctx.fillRect(rtsRad.cx - 58, rtsRad.cy - 22, 116, 44);
-  ctx.strokeStyle = '#f0ede4';
+  ctx.strokeStyle = UI.paper;
   ctx.lineWidth = 2;
   ctx.strokeRect(rtsRad.cx - 58, rtsRad.cy - 22, 116, 44);
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = 'bold 11px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = 'bold 11px system-ui';
   ctx.fillText(
     rtsRad.stage === 'member' ? 'RTS TEAM' : rtsRad.target ? rtsRad.target.c.name.toUpperCase().slice(0, 14) : 'BACK',
     rtsRad.cx,
     rtsRad.cy - 2
   );
-  ctx.fillStyle = '#b8b0a0';
-  ctx.font = '10px "Courier New",monospace';
+  ctx.fillStyle = UI.muted;
+  ctx.font = '10px system-ui';
   ctx.fillText(rtsRad.stage === 'member' ? 'SELECT ALLY' : 'CLICK: BACK', rtsRad.cx, rtsRad.cy + 14);
-  ctx.fillStyle = '#e9e4d4';
-  ctx.font = '12px "Courier New",monospace';
+  ctx.fillStyle = UI.paper;
+  ctx.font = '12px system-ui';
   ctx.fillText(
     rtsRad.stage === 'member'
       ? 'click a teammate to set distance and combat rules   F1 / right click: close'
