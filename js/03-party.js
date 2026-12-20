@@ -4,7 +4,7 @@ function startingItems(cid, subclass) {
   const c = CL[cid];
   return subclass === c.alternate ? c.alternateItems : c.items;
 }
-function makeMember({ cid, subclass, school, gender, hair = null, hairColor = null, appearance = null }, ai) {
+function makeMember({ cid, subclass, school, gender, hair = null, hairColor = null }, ai) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   c.items = startingItems(cid, subclass);
   c.form = school;
@@ -69,9 +69,6 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     bob: 0, // walk bob offset in px (js/19-hair.js)
     hair: hair || null, // placeholder hairstyle id; null = default for gender and slot
     hairColor: hairColor || null,
-    appearance: avatarAppearance(appearance),
-    avatarShotT: 0,
-    avatarWalk: 0,
     eq: { weapon: null, secondary: null, offhand: null, body: null },
     itemT: 0,
   };

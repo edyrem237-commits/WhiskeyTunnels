@@ -183,7 +183,6 @@ function bowDrawMetrics(t) {
   };
 }
 function updateWeapons(m, dt) {
-  m.avatarShotT = Math.max(0, (m.avatarShotT || 0) - dt);
   const shape = weapon(m).shape;
   const musket = shape === 'musket';
   const bow = shape === 'bow';
@@ -262,7 +261,6 @@ function startSwing(m, dir) {
     return;
   }
   if (w.range) {
-    m.avatarShotT = 0.18; // cosmetic release/recoil pose; not part of combat timing
     m.reloads[wid] = w.reload / attackSpeedOf(m);
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';

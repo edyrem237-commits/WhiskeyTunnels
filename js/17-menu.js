@@ -456,9 +456,9 @@ function openHairPopout(btn, portraitEl, slot, onPreview, onCommit) {
 
 function partyCard(slot, index) {
   const card = document.createElement('div');
-  card.className = 'slot' + (slot === storyPlayerSlot ? ' story-slot' : '');
+  card.className = 'slot';
   card.innerHTML = `
-    <div class="portrait"><canvas width="360" height="360"></canvas><div class="portrait-rotate"><button type="button" class="portrait-rotate-button" aria-label="Rotate preview left">◀</button><button type="button" class="portrait-rotate-button" aria-label="Rotate preview right">▶</button></div><b></b></div>
+    <div class="portrait"><canvas width="220" height="220"></canvas><b></b></div>
     <div class="slot-fields">
       ${slot === storyPlayerSlot ? '<label>Name<input name="name" maxlength="24" placeholder="Your name" /></label>' : ''}
       <label>Class<select name="class"></select></label>
@@ -467,80 +467,14 @@ function partyCard(slot, index) {
       <label>Gender<select name="gender"></select></label>
       <label>Hair<button type="button" class="hair-btn" name="hair"></button></label>
       <label>Hair color<select name="hairColor"></select></label>
-      <details class="appearance-controls" ${slot === storyPlayerSlot ? 'open' : ''}><summary>Appearance</summary><div class="avatar-fields"></div></details>
     </div>
     <small></small>
-    <details class="inventory-preview"><summary>Inventory</summary><ul></ul></details>`;
+    <details><summary>Inventory</summary><ul></ul></details>`;
   card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
   const portraitEl = card.querySelector('.portrait');
   const canvasEl = card.querySelector('canvas');
   const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('.hair-btn'));
   const [role, sub, form, gender, hairColor] = card.querySelectorAll('select');
-  let previewAngle = 0.24;
-  slot.appearance = avatarAppearance(slot.appearance);
-  for (const [i, btn] of Array.from(card.querySelectorAll('button.portrait-rotate-button')).entries())
-    /** @type {HTMLButtonElement} */ (btn).onclick = () => {
-      previewAngle += ((i ? 1 : -1) * Math.PI) / 4;
-      previewHair(slot.hair);
-    };
-  const appearanceFields = card.querySelector('.avatar-fields');
-  const sliderInputs = [];
-  for (const [key, label, min, max] of AVATAR_SLIDERS) {
-    const row = document.createElement('label');
-    row.className = 'avatar-slider';
-    const heading = document.createElement('span');
-    const output = document.createElement('output');
-    heading.textContent = label;
-    const input = document.createElement('input');
-    input.type = 'range';
-    input.name = key;
-    input.min = String(min);
-    input.max = String(max);
-    input.step = '1';
-    const sync = () => {
-      input.value = String(slot.appearance[key]);
-      output.textContent = input.value + '%';
-    };
-    input.oninput = () => {
-      slot.appearance[key] = Number(input.value);
-      sync();
-      previewHair(slot.hair);
-    };
-    row.append(heading, output, input);
-    appearanceFields.append(row);
-    sliderInputs.push(sync);
-    sync();
-  }
-  /** @type {[string,string,string[],string[]][]} */
-  const appearancePalettes = [
-    ['skin', 'Skin tone', AVATAR_SKIN, ['Light', 'Warm', 'Tan', 'Brown', 'Deep']],
-    ['eyeColor', 'Eye color', AVATAR_EYES, ['Brown', 'Blue', 'Green', 'Amber', 'Gray']],
-  ];
-  for (const [key, name, palette, labels] of appearancePalettes) {
-    const row = document.createElement('label');
-    row.textContent = name;
-    const select = document.createElement('select');
-    select.name = key;
-    palette.forEach((color, i) => select.add(new Option(labels[i], color)));
-    const sync = () => (select.value = slot.appearance[key]);
-    sliderInputs.push(sync);
-    sync();
-    select.onchange = () => {
-      slot.appearance[key] = select.value;
-      previewHair(slot.hair);
-    };
-    row.append(select);
-    appearanceFields.append(row);
-  }
-  const resetAppearance = document.createElement('button');
-  resetAppearance.type = 'button';
-  resetAppearance.textContent = 'Reset appearance';
-  resetAppearance.onclick = () => {
-    slot.appearance = avatarAppearance(null);
-    sliderInputs.forEach(sync => sync());
-    previewHair(slot.hair);
-  };
-  appearanceFields.append(resetAppearance);
   if (slot === storyPlayerSlot) {
     // story mode: the class comes from a pedestal in the first dungeon
     role.closest('label').hidden = true;
@@ -569,7 +503,7 @@ function partyCard(slot, index) {
   }
   function previewHair(hairId) {
     const c = CL[slot.cid];
-    drawPortrait(canvasEl, c.color, hairId, slot.hairColor, slot, previewAngle);
+    drawPortrait(canvasEl, c.color, hairId, slot.hairColor);
   }
   function refresh() {
     const c = CL[slot.cid];
@@ -580,7 +514,7 @@ function partyCard(slot, index) {
     card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
     hairBtn.dataset.hairId = slot.hair;
     hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
-    drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor, slot, previewAngle);
+    drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor);
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
@@ -602,7 +536,7 @@ function partyCard(slot, index) {
       list.append(item);
       count += n;
     }
-    card.querySelector('.inventory-preview summary').textContent = 'Inventory (' + count + ')';
+    card.querySelector('summary').textContent = 'Inventory (' + count + ')';
   }
   role.onchange = () => {
     slot.cid = role.value;
@@ -646,16 +580,63 @@ function partyCard(slot, index) {
   refresh();
   return card;
 }
-// The character creator and dialogue portraits render the same mesh used in the world.
-function drawPortrait(canvas, color, hairId, hairColorId, source = {}, angle = 0.43) {
-  drawAvatarPreview(
-    canvas,
-    color,
-    { ...source, hair: hairId, hairColor: hairColorId, bobWalk: false, sliding: false, flash: 0, hurtT: 0 },
-    angle
-  );
+// Match the isometric blocks & intercardinal ('se') hair projection used by drawEnt / drawHair 1:1.
+function drawPortrait(canvas, color, hairId, hairColorId) {
+  const w = canvas.width || 220,
+    h = canvas.height || 220,
+    cx = w / 2,
+    sc = w / 220;
+  const pen = canvas.getContext('2d');
+  pen.clearRect(0, 0, w, h);
+  function block(y, width, height, tint) {
+    const rise = width / 2;
+    for (const side of [-1, 1]) {
+      pen.fillStyle = shade(tint, side < 0 ? 0.6 : 0.8);
+      pen.beginPath();
+      pen.moveTo(cx, y + rise);
+      pen.lineTo(cx + side * width, y);
+      pen.lineTo(cx + side * width, y + height);
+      pen.lineTo(cx, y + height + rise);
+      pen.fill();
+    }
+    pen.fillStyle = shade(tint, 1.15);
+    pen.beginPath();
+    pen.moveTo(cx - width, y);
+    pen.lineTo(cx, y - rise);
+    pen.lineTo(cx + width, y);
+    pen.lineTo(cx, y + rise);
+    pen.fill();
+  }
+  const style = HAIR_STYLES[hairId];
+  const col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
+  const u = 33 * sc,
+    headTop = 58 * sc;
+  // Shadow first
+  block(176 * sc, 76 * sc, 6 * sc, '#494236');
+  // Intercardinal ('se') behind-body hair layer BEFORE the body prism (identical to drawEnt/drawHair)
+  if (style && style.behind && style.behind.side) {
+    const saved = ctx;
+    ctx = pen;
+    try {
+      drawHairParts(style.behind.side, cx, headTop, u, false, col, -0.18, 0.04);
+    } finally {
+      ctx = saved;
+    }
+  }
+  // Body & head isometric prisms
+  block(92 * sc, 53 * sc, 84 * sc, color);
+  block(headTop, u, 34 * sc, '#e9e4d4');
+  // Intercardinal ('se') front hair layer AFTER the head prism (identical to drawEnt/drawHair)
+  if (style && style.parts && style.parts.side) {
+    const saved = ctx;
+    ctx = pen;
+    try {
+      drawHairParts(style.parts.side, cx, headTop, u, false, col, -0.18, 0.04);
+    } finally {
+      ctx = saved;
+    }
+  }
   canvas.dataset.hairRendered = hairId || '';
-  canvas.dataset.appearance = JSON.stringify(avatarAppearance(source['appearance']));
 }
 function showMenu() {
   if (godmode) {
