@@ -59,6 +59,10 @@ const versionNotes = [
     'Gothic in-game UI',
     'Restyled the radials, spell memory, spellbook, build bar, prompts and dialogue; Tab opens a left-side satchel.',
   ],
+  [
+    'Raised floor fixes',
+    'Walking animation keeps playing on raised floors, and the player marker, HP bars and effects sit on the right floor height.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

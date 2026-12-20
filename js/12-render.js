@@ -997,7 +997,8 @@ function render() {
   drawStoryWorld();
   // fx
   for (const f of fx) {
-    const s = toScreen(f.x, f.y);
+    // effects sit on the floor they happen on (or the shooter's own height when given as gz)
+    const s = toScreenZ(f.x, f.y, f.gz != null ? f.gz : surfaceZAt(f.x, f.y));
     if (f.kind === 'spark') {
       ctx.fillStyle = '#fff6c0';
       for (let k = 0; k < 6; k++) ctx.fillRect(s.x + (rnd() - 0.5) * 26, s.y - 20 + (rnd() - 0.5) * 26, 3, 3);
@@ -1056,7 +1057,7 @@ function render() {
         const pts = [];
         for (let seg = -3; seg <= 3; seg++) {
           const ang = f.angle + (seg / 3) * halfArc;
-          const p = toScreen(f.x + Math.cos(ang) * distNow, f.y + Math.sin(ang) * distNow);
+          const p = toScreenZ(f.x + Math.cos(ang) * distNow, f.y + Math.sin(ang) * distNow, surfaceZAt(f.x, f.y));
           pts.push({ x: p.x, y: p.y - 16 * ZS });
         }
         ctx.strokeStyle = band === 0 ? '#ffffff' : band === 1 ? '#cfd6de' : '#9aa6b2';
@@ -1128,7 +1129,7 @@ function render() {
   ctx.lineJoin = 'miter';
   ctx.strokeStyle = '#19191a';
   for (const t of texts) {
-    const s = toScreen(t.x, t.y);
+    const s = toScreenZ(t.x, t.y, t.gz != null ? t.gz : surfaceZAt(t.x, t.y));
     const yy = s.y - t.z * 30;
     ctx.globalAlpha = Math.min(1, t.t * 2);
     ctx.strokeText(t.s, s.x, yy);
@@ -1838,11 +1839,11 @@ function drawEnt(o) {
   // weapon, animated through wind-up, strike and recovery
   if (!spr) drawWeapon(o, h, 'front');
   if (bob) ctx.translate(0, bob);
-  const s = toScreen(o.x, o.y);
+  const s = toScreenZ(o.x, o.y, o.z); // feet, at the entity's own height
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = uiText(15, true);
-  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bob; // labels follow the bobbing head
+  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bobOf(o); // labels follow the bobbing head
   if (o.st === 'wind' && !o.b.ranged) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 11, ty - 15, 22, 20);
@@ -1869,9 +1870,9 @@ function drawEnt(o) {
     ctx.fillRect(s.x - 15, s.y + 6, 30 * Math.max(0, o.hp / o.maxhp), 5);
   }
   if (o === ctrl) {
-    const f1 = toScreen(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55)),
-      f2 = toScreen(o.x + Math.cos(o.face + 0.35) * (r + 0.25), o.y + Math.sin(o.face + 0.35) * (r + 0.25)),
-      f3 = toScreen(o.x + Math.cos(o.face - 0.35) * (r + 0.25), o.y + Math.sin(o.face - 0.35) * (r + 0.25));
+    const f1 = toScreenZ(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55), gZ),
+      f2 = toScreenZ(o.x + Math.cos(o.face + 0.35) * (r + 0.25), o.y + Math.sin(o.face + 0.35) * (r + 0.25), gZ),
+      f3 = toScreenZ(o.x + Math.cos(o.face - 0.35) * (r + 0.25), o.y + Math.sin(o.face - 0.35) * (r + 0.25), gZ);
     poly([f1, f2, f3], UI.paper);
   }
   if (o === ctrl) {
@@ -1879,10 +1880,10 @@ function drawEnt(o) {
     ctx.lineWidth = 2;
     poly(
       [
-        toScreen(o.x - r - 0.15, o.y - r - 0.15),
-        toScreen(o.x + r + 0.15, o.y - r - 0.15),
-        toScreen(o.x + r + 0.15, o.y + r + 0.15),
-        toScreen(o.x - r - 0.15, o.y + r + 0.15),
+        toScreenZ(o.x - r - 0.15, o.y - r - 0.15, gZ),
+        toScreenZ(o.x + r + 0.15, o.y - r - 0.15, gZ),
+        toScreenZ(o.x + r + 0.15, o.y + r + 0.15, gZ),
+        toScreenZ(o.x - r - 0.15, o.y + r + 0.15, gZ),
       ],
       null,
       UI.paper
@@ -1900,7 +1901,7 @@ function drawClericalOverlay() {
     const pts = [];
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2;
-      pts.push(toScreen(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD));
+      pts.push(toScreenZ(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD, groundZ(ctrl)));
     }
     ctx.save();
     ctx.strokeStyle = 'rgba(126,224,126,0.35)';
@@ -1908,7 +1909,7 @@ function drawClericalOverlay() {
     poly(pts, null, 'rgba(126,224,126,0.35)');
     if (healHoverTarget) {
       const inRange = dist(ctrl, healHoverTarget) <= maxD;
-      const hs = toScreen(healHoverTarget.x, healHoverTarget.y);
+      const hs = toScreenZ(healHoverTarget.x, healHoverTarget.y, healHoverTarget.z || 0);
       const col = inRange ? '#7ee07e' : '#c63d3d';
       ctx.strokeStyle = col;
       ctx.lineWidth = 3;
@@ -1920,8 +1921,8 @@ function drawClericalOverlay() {
       });
     }
     if (healBeam) {
-      const a = toScreen(healBeam.from.x, healBeam.from.y);
-      const b = toScreen(healBeam.to.x, healBeam.to.y);
+      const a = toScreenZ(healBeam.from.x, healBeam.from.y, healBeam.from.z || 0);
+      const b = toScreenZ(healBeam.to.x, healBeam.to.y, healBeam.to.z || 0);
       ctx.strokeStyle = '#7ee07e';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1939,7 +1940,7 @@ function drawClericalOverlay() {
     const pts = [];
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      pts.push(toScreen(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD));
+      pts.push(toScreenZ(ctrl.x + Math.cos(a) * maxD, ctrl.y + Math.sin(a) * maxD, groundZ(ctrl)));
     }
     ctx.save();
     poly(pts, null, 'rgba(240,237,228,0.3)');
@@ -1947,13 +1948,19 @@ function drawClericalOverlay() {
       const aoePts = [];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
-        aoePts.push(toScreen(fatigueZone.x + Math.cos(a) * rad, fatigueZone.y + Math.sin(a) * rad));
+        aoePts.push(
+          toScreenZ(
+            fatigueZone.x + Math.cos(a) * rad,
+            fatigueZone.y + Math.sin(a) * rad,
+            surfaceZAt(fatigueZone.x, fatigueZone.y)
+          )
+        );
       }
       const col = fatigueZone.inRange ? (fatigueZone.active ? UI.paper : '#7ee07e') : '#c63d3d';
       ctx.lineWidth = fatigueZone.active ? 3 : 2;
       poly(aoePts, fatigueZone.active ? 'rgba(240,237,228,0.14)' : 'rgba(126,224,126,0.08)', col);
       ctx.lineWidth = 1;
-      const cs = toScreen(fatigueZone.x, fatigueZone.y);
+      const cs = toScreenZ(fatigueZone.x, fatigueZone.y, surfaceZAt(fatigueZone.x, fatigueZone.y));
       drawUiTag(
         cs.x,
         cs.y - 26,
@@ -1966,8 +1973,8 @@ function drawClericalOverlay() {
       );
     }
     if (fatigueBeam) {
-      const a = toScreen(fatigueBeam.from.x, fatigueBeam.from.y);
-      const b = toScreen(fatigueBeam.to.x, fatigueBeam.to.y);
+      const a = toScreenZ(fatigueBeam.from.x, fatigueBeam.from.y, fatigueBeam.from.z || 0);
+      const b = toScreenZ(fatigueBeam.to.x, fatigueBeam.to.y, surfaceZAt(fatigueBeam.to.x, fatigueBeam.to.y));
       ctx.strokeStyle = UI.paper;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1986,11 +1993,11 @@ function drawClericalOverlay() {
     const pts = [];
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      pts.push(toScreen(ctrl.x + Math.cos(a) * rad, ctrl.y + Math.sin(a) * rad));
+      pts.push(toScreenZ(ctrl.x + Math.cos(a) * rad, ctrl.y + Math.sin(a) * rad, groundZ(ctrl)));
     }
     ctx.save();
     poly(pts, 'rgba(126,224,126,0.12)', '#7ee07e');
-    const s = toScreen(ctrl.x, ctrl.y);
+    const s = toScreenZ(ctrl.x, ctrl.y, groundZ(ctrl));
     const bw = 112,
       bh = 16,
       bx = s.x - bw / 2,

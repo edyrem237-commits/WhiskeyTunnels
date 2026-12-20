@@ -281,7 +281,7 @@ function drawFireTiles() {
   for (const fl of fireTiles.values()) {
     const idx = fl.y * MW + fl.x;
     if (!seen[idx]) continue;
-    const q = toScreen(fl.x + 0.5, fl.y + 0.5);
+    const q = toScreenZ(fl.x + 0.5, fl.y + 0.5, elevAt(fl.x, fl.y));
     if (q.x < -60 || q.x > VW + 60 || q.y < -80 || q.y > VH + 80) continue;
     const hBase = fl.isTree ? 34 : 15;
     const flick = ((fl.x * 13 + fl.y * 7 + f) % 4) * (fl.isTree ? 5 : 3);
@@ -302,7 +302,7 @@ function drawZones() {
   for (const z of zones)
     z.pts.forEach((p, i) => {
       if (drawSprite('object.fx.firewall', p.x, p.y, -i * 0.13, false, Math.min(1, p.t))) return;
-      const q = toScreen(p.x, p.y),
+      const q = toScreenZ(p.x, p.y, surfaceZAt(p.x, p.y)),
         h = 10 + ((i * 7 + f) % 4) * 5;
       ctx.globalAlpha = Math.min(1, p.t);
       ctx.fillStyle = '#ff8a3d';
@@ -329,7 +329,7 @@ function drawSpellPreview() {
     const pts = [];
     for (let i = 0; i < 40; i++) {
       const a = (i / 40) * 6.283;
-      pts.push(toScreen(m.x + Math.cos(a) * s.maxRange, m.y + Math.sin(a) * s.maxRange));
+      pts.push(toScreenZ(m.x + Math.cos(a) * s.maxRange, m.y + Math.sin(a) * s.maxRange, groundZ(m)));
     }
     ctx.setLineDash([8, 6]);
     ctx.lineWidth = 2;
@@ -560,7 +560,7 @@ function updateFireTiles(dt) {
       }
     }
     for (const p of party) {
-      if (p.hp <= 0 || (p.z || 0) >= 0.5) continue;
+      if (p.hp <= 0 || (p.z || 0) >= elevAt(Math.floor(p.x), Math.floor(p.y)) + 0.5) continue;
       const i = Math.floor(p.y) * MW + Math.floor(p.x);
       if (fireTiles.has(i)) {
         damage(p, 4, { x: p.x, y: p.y }, { col: ELCOL.fire, kb: 0 });
