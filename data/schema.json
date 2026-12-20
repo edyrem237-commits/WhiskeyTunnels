@@ -6843,6 +6843,207 @@
             "chopRadius"
           ],
           "additionalProperties": false
+        },
+        "magic_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow"
+          ],
+          "additionalProperties": false
+        },
+        "glowing_green_sword": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow"
+          ],
+          "additionalProperties": false
+        },
+        "spell_scroll": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["name", "type", "w", "h", "color"],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -6923,7 +7124,10 @@
         "mage_robes",
         "cleric_robes",
         "dark_priest_robes",
-        "dagger"
+        "dagger",
+        "magic_staff",
+        "glowing_green_sword",
+        "spell_scroll"
       ],
       "additionalProperties": false
     },
@@ -12477,7 +12681,7 @@
       "additionalProperties": false
     },
     "levels": {
-      "description": "XP from kills (enemy hp x xpPerEnemyHp, zombies x zombieXp), shared by the party. Each level gives skill points.",
+      "description": "XP from kills (enemy hp x xpPerEnemyHp, zombies x zombieXp), shared by the party. Each level gives skill points and the per-level stat growth (hpPerLevel, staminaPerLevel, manaPerLevel; mana only for classes that have mana). healOnLevelUp refills HP, stamina and mana.",
       "type": "object",
       "properties": {
         "maxLevel": {
@@ -12503,9 +12707,35 @@
         "zombieXp": {
           "type": "number",
           "minimum": 0
+        },
+        "hpPerLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staminaPerLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "manaPerLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "healOnLevelUp": {
+          "type": "boolean"
         }
       },
-      "required": ["maxLevel", "xpFirst", "xpGrowth", "pointsPerLevel", "xpPerEnemyHp", "zombieXp"],
+      "required": [
+        "maxLevel",
+        "xpFirst",
+        "xpGrowth",
+        "pointsPerLevel",
+        "xpPerEnemyHp",
+        "zombieXp",
+        "hpPerLevel",
+        "staminaPerLevel",
+        "manaPerLevel",
+        "healOnLevelUp"
+      ],
       "additionalProperties": false
     },
     "floors": {

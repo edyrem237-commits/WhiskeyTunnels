@@ -117,7 +117,14 @@ function weaponLook(o) {
     const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];
     return w
-      ? { shape: w.shape, len: w.reach, col: w.color, twoHanded: !!w.twoHanded, model: AN['weapon.' + id] }
+      ? {
+          shape: w.shape,
+          len: w.reach,
+          col: w.color,
+          twoHanded: !!w.twoHanded,
+          model: AN['weapon.' + id],
+          glow: w.glow || null,
+        }
       : { shape: 'fist', len: 0.5, col: o.c.color, twoHanded: false };
   }
   // Enemies also carry rigid 3D weapon models matching their archetype
@@ -329,8 +336,21 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     ctx.globalAlpha = 1;
     return;
   }
+  if (look.shape === 'staff') {
+    // Rigid 3D staff: long wooden shaft, metal collar, glowing crystal head
+    drawBox3D(rig, -0.12 * L, 0.88 * L, -0.03, 0.03, -0.03, 0.03, look.col);
+    drawBox3D(rig, 0.84 * L, 0.9 * L, -0.05, 0.05, -0.05, 0.05, '#5e5850');
+    drawBox3D(rig, 0.9 * L, L, -0.07, 0.07, -0.07, 0.07, look.glow || '#7fe3ff');
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    return;
+  }
   if (look.shape === 'sword') {
     // Rigid 3D sword: pommel, leather grip, crossguard, flat blade prism + tapered 3D point
+    if (look.glow) {
+      ctx.shadowColor = look.glow;
+      ctx.shadowBlur = 14;
+    }
     const bw = heavy ? 0.068 : 0.05;
     const bu = heavy ? 0.028 : 0.022;
     const gw = heavy ? 0.18 : 0.13;
@@ -339,6 +359,7 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     drawBox3D(rig, 0.17 * L, 0.23 * L, -gw, gw, -0.038, 0.038, '#5e5850');
     drawBox3D(rig, 0.23 * L, 0.85 * L, -bw, bw, -bu, bu, look.col);
     drawTip3D(rig, 0.85 * L, L, bw, bu, look.col);
+    ctx.shadowBlur = 0;
     ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;

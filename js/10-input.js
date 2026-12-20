@@ -242,6 +242,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.interact) {
+    if (!invOpen && story && storyInteract()) return;
     if (invOpen && openProp) closeInv();
     else {
       const p = nearProp(ctrl);

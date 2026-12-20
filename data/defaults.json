@@ -1321,7 +1321,7 @@
       "shape": "musket",
       "weaponClass": "ranger",
       "tier": 6,
-      "damage": 50,
+      "damage": 100,
       "speed": 1,
       "reach": 1.65,
       "staminaCost": 10,
@@ -1498,6 +1498,51 @@
       "chopHits": 0,
       "chopOneHitChance": 0,
       "chopRadius": 0
+    },
+    "magic_staff": {
+      "name": "Magic staff",
+      "type": "weapon",
+      "shape": "staff",
+      "weaponClass": "relic",
+      "tier": 1,
+      "damage": 16,
+      "speed": 0.9,
+      "reach": 1.45,
+      "staminaCost": 8,
+      "twoHanded": true,
+      "w": 1,
+      "h": 6,
+      "color": "#7a5530",
+      "chopHits": 0,
+      "chopOneHitChance": 0,
+      "chopRadius": 0,
+      "glow": "#7fe3ff"
+    },
+    "glowing_green_sword": {
+      "name": "Glowing green sword",
+      "type": "weapon",
+      "shape": "sword",
+      "weaponClass": "relic",
+      "tier": 1,
+      "damage": 32,
+      "speed": 1,
+      "reach": 1.35,
+      "staminaCost": 10,
+      "twoHanded": false,
+      "w": 2,
+      "h": 5,
+      "color": "#7dff7d",
+      "chopHits": 0,
+      "chopOneHitChance": 0,
+      "chopRadius": 0,
+      "glow": "#7dff7d"
+    },
+    "spell_scroll": {
+      "name": "Scroll",
+      "type": "scroll",
+      "w": 1,
+      "h": 2,
+      "color": "#e9e4d4"
     }
   },
   "props": {
@@ -3047,7 +3092,11 @@
     "xpGrowth": 1.35,
     "pointsPerLevel": 1,
     "xpPerEnemyHp": 0.2,
-    "zombieXp": 0.25
+    "zombieXp": 0.25,
+    "hpPerLevel": 6,
+    "staminaPerLevel": 4,
+    "manaPerLevel": 5,
+    "healOnLevelUp": true
   },
   "floors": {
     "enemyScalingPerFloor": 0.15,

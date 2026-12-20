@@ -116,7 +116,23 @@ function prefabScreenBounds(inst) {
   return { minX, minY, maxX, maxY };
 }
 function checkPrefabTranslucency(inst) {
-  if (!inst.enterable && inst.category !== 'building') return false;
+  if (!inst.enterable && inst.category !== 'building') {
+    // Props with a canopy or lintel (market stalls, wells, gates): fade the roof over anyone under it.
+    for (const bx of inst.boxes) {
+      if (bx.part !== 'roof') continue;
+      for (const m of party)
+        if (
+          m.hp > 0 &&
+          (m.z || 0) + 1 < bx.z0 &&
+          m.x > bx.x0 - 0.3 &&
+          m.x < bx.x1 + 0.3 &&
+          m.y > bx.y0 - 0.3 &&
+          m.y < bx.y1 + 0.3
+        )
+          return true;
+    }
+    return false;
+  }
   // Rule 1: Any living party member inside or immediately behind front wall
   for (const m of party) {
     if (m.hp <= 0) continue;
@@ -176,6 +192,131 @@ function checkCliffTranslucency(tx, ty, ez) {
   }
   return false;
 }
+// Character depth fix-up. Every draw has one sort key, which is exact for a 1x1 tile but not for a
+// big prefab box: a house floor, a long wall or a roof sorts by its centre, so a character at the
+// back of a house sorted before its floor and vanished under it. After everything is pushed, each
+// character's key is clamped between the volumes it stands in front of (or on) and the ones it is
+// behind, judged from their 3D boxes, for the volumes whose silhouette overlaps it on screen.
+// Volumes are prefab boxes, dungeon pillars and archways (indexed per frame in a coarse grid) and
+// raised terrain and wall tiles (looked up around the character).
+const DEPTH_CELL = 4,
+  depthVols = [],
+  depthGrid = new Map();
+let depthVolN = 0;
+function depthVol(x0, y0, x1, y1, z0, z1, key) {
+  let v = depthVols[depthVolN];
+  if (!v) v = depthVols[depthVolN] = {};
+  depthVolN++;
+  v.x0 = x0;
+  v.y0 = y0;
+  v.x1 = x1;
+  v.y1 = y1;
+  v.z0 = z0;
+  v.z1 = z1;
+  v.key = key;
+  // A tall box can hide what stands behind it, so its cells reach back by twice its height.
+  const back = 2 * Math.max(0, z1) + 1;
+  const cx0 = Math.floor((x0 - back) / DEPTH_CELL),
+    cx1 = Math.floor((x1 + 1) / DEPTH_CELL),
+    cy0 = Math.floor((y0 - back) / DEPTH_CELL),
+    cy1 = Math.floor((y1 + 1) / DEPTH_CELL);
+  for (let cy = cy0; cy <= cy1; cy++)
+    for (let cx = cx0; cx <= cx1; cx++) {
+      const k = cy * 4096 + cx;
+      let a = depthGrid.get(k);
+      if (!a) depthGrid.set(k, (a = []));
+      a.push(v);
+    }
+}
+const prefabBoxKey = bx =>
+  (bx.x0 + bx.x1) * 0.5 +
+  (bx.y0 + bx.y1) * 0.5 +
+  (bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18) * 0.35;
+const cliffKey = (x, y, ez) => x + y + 1 + (ez - 0.2) * 0.35;
+const raisedSolidKey = (x, y, ez) => x + y + 1 + (ez + 0.1) * 0.35;
+const decorKey = da => da.x + da.y + 1.05 + (da.z || 0) * 0.35;
+// The character's screen silhouette in iso units: u = x - y across, w = x + y - 2z down the screen.
+const dsil = { u0: 0, u1: 0, w0: 0, w1: 0, x: 0, y: 0, z0: 0, z1: 0, lo: 0, hi: 0 };
+function silOverlaps(v) {
+  const bu0 = v.x0 - v.y1,
+    bu1 = v.x1 - v.y0;
+  const u0 = Math.max(dsil.u0, bu0),
+    u1 = Math.min(dsil.u1, bu1);
+  if (u0 > u1) return false;
+  // The box outline is convex, so test a few columns across the shared width.
+  for (let i = 0; i <= 4; i++) {
+    const u = u0 + ((u1 - u0) * i) / 4;
+    const sMin = Math.max(2 * v.x0 - u, 2 * v.y0 + u),
+      sMax = Math.min(2 * v.x1 - u, 2 * v.y1 + u);
+    if (sMin > sMax) continue;
+    if (sMin - 2 * v.z1 < dsil.w1 && sMax - 2 * v.z0 > dsil.w0) return true;
+  }
+  return false;
+}
+// +1: the character is in front of (or on top of) the volume; -1: behind or under it; 0: unknown.
+function depthRel(v) {
+  // Feet at or above the top: nothing of the volume can cover the character. A thin floor (a house
+  // base, a collapsed roof) counts as underfoot when the character stands on its footprint.
+  const onIt = dsil.x > v.x0 && dsil.x < v.x1 && dsil.y > v.y0 && dsil.y < v.y1;
+  if (dsil.z0 >= v.z1 - (onIt ? 0.25 : 0.01)) return 1;
+  if (dsil.z1 <= v.z0 + 0.05) return -1;
+  if (dsil.x >= v.x1 || dsil.y >= v.y1) return 1;
+  if (dsil.x <= v.x0 || dsil.y <= v.y0) return -1;
+  return 0;
+}
+function depthConsider(v) {
+  if (!silOverlaps(v)) return;
+  const r = depthRel(v);
+  if (r > 0) {
+    if (v.key > dsil.lo) dsil.lo = v.key;
+  } else if (r < 0 && v.key < dsil.hi) dsil.hi = v.key;
+}
+const tileVol = { x0: 0, y0: 0, x1: 0, y1: 0, z0: 0, z1: 0, key: 0 };
+function depthTile(x, y, z0, z1, key) {
+  tileVol.x0 = x;
+  tileVol.y0 = y;
+  tileVol.x1 = x + 1;
+  tileVol.y1 = y + 1;
+  tileVol.z0 = z0;
+  tileVol.z1 = z1;
+  tileVol.key = key;
+  depthConsider(tileVol);
+}
+function resolveEntDepth(o) {
+  const e = o.ent;
+  const z0 = e.z || 0,
+    hgt = e.r > 0.5 ? 1.9 : 1.4,
+    ru = Math.max(0.6, e.r * 1.2);
+  dsil.x = e.x;
+  dsil.y = e.y;
+  dsil.z0 = z0;
+  dsil.z1 = z0 + hgt;
+  dsil.u0 = e.x - e.y - ru;
+  dsil.u1 = e.x - e.y + ru;
+  dsil.w0 = e.x + e.y - 2 * dsil.z1 - e.r;
+  dsil.w1 = e.x + e.y - 2 * z0 + e.r;
+  dsil.lo = -Infinity;
+  dsil.hi = Infinity;
+  const cell = depthGrid.get(Math.floor(e.y / DEPTH_CELL) * 4096 + Math.floor(e.x / DEPTH_CELL));
+  if (cell) for (const v of cell) depthConsider(v);
+  const fx = Math.floor(e.x),
+    fy = Math.floor(e.y);
+  for (let ty = Math.max(0, fy - 3); ty <= Math.min(MH - 1, fy + 3); ty++)
+    for (let tx = Math.max(0, fx - 3); tx <= Math.min(MW - 1, fx + 3); tx++) {
+      const i = ty * MW + tx;
+      if (!seen[i]) continue;
+      const t = map[i],
+        ez = elev ? elev[i] : 0;
+      if (ez > 0) {
+        depthTile(tx, ty, 0, ez, cliffKey(tx, ty, ez));
+        if (solidT(t)) depthTile(tx, ty, ez, ez + WALLH / Z_PX, raisedSolidKey(tx, ty, ez));
+      } else if (t === 1 || t === 7) depthTile(tx, ty, 0, ((t === 7 ? 1.6 : 1) * WALLH) / Z_PX, tx + ty + 1);
+    }
+  // Front constraints win a conflict: what a character stands on must never cover it.
+  const tie = 0.001 + 0.0001 * (o.d - Math.floor(o.d));
+  if (o.d <= dsil.lo) o.d = dsil.lo + tie;
+  else if (o.d >= dsil.hi && dsil.hi > dsil.lo) o.d = dsil.hi - tie;
+}
 const floorBuckets = {},
   floorSpecial = [];
 const floorBucket = (col, v) => floorBuckets[col + v] || (floorBuckets[col + v] = []);
@@ -202,6 +343,8 @@ function render() {
     y1 = Math.min(MH - 1, cy + R);
   drawN = 0;
   draws.length = 0;
+  depthVolN = 0;
+  depthGrid.clear();
   // floors first. Tiles off screen are skipped (culling), and floor diamonds are grouped by colour
   // so the whole floor is a handful of fill() calls instead of one per tile.
   for (const k in floorBuckets) floorBuckets[k].length = 0;
@@ -220,13 +363,13 @@ function render() {
       const ez = elev ? elev[i] : 0;
       if (ez > 0) {
         // Raised 0.5-step terrace / cliff tile: depth-sorted prism with flat-shaded side skirts
-        const o = dpush(x + y + 1 + (ez - 0.2) * 0.35);
+        const o = dpush(cliffKey(x, y, ez));
         o.cliff = ez;
         o.x = x;
         o.y = y;
         o.v = v;
         if (solid) {
-          const s = dpush(x + y + 1 + (ez + 0.1) * 0.35);
+          const s = dpush(raisedSolidKey(x, y, ez));
           s.tile = t;
           s.x = x;
           s.y = y;
@@ -298,6 +441,7 @@ function render() {
         );
       }
   }
+  drawWeatherGround(x0, x1, y0, y1); // rain puddles and ripples
   // Wet/damp ground overlay from Water magic (flat color, no gradient)
   if (wetTiles && wetTiles.size) {
     ctx.fillStyle = '#4ba8e1';
@@ -419,8 +563,20 @@ function render() {
       if (da.x < x0 - 1 || da.x > x1 + 1 || da.y < y0 - 1 || da.y > y1 + 1) continue;
       const idx = da.y * MW + da.x;
       if (!seen[idx]) continue;
-      const o = dpush(da.x + da.y + 1.05 + (da.z || 0) * 0.35);
+      const dk = decorKey(da),
+        z = da.z || 0;
+      const o = dpush(dk);
       o.darch = da;
+      if (da.kind === 'pillar') depthVol(da.x + 0.14, da.y + 0.14, da.x + 0.86, da.y + 0.86, z, z + da.h, dk);
+      else if (da.orient === 'H') {
+        depthVol(da.x, da.y + 0.35, da.x + 0.18, da.y + 0.65, z, z + 1.65, dk);
+        depthVol(da.x + 0.82, da.y + 0.35, da.x + 1, da.y + 0.65, z, z + 1.65, dk);
+        depthVol(da.x - 0.04, da.y + 0.28, da.x + 1.04, da.y + 0.72, z + 1.65, z + 2.07, dk);
+      } else {
+        depthVol(da.x + 0.35, da.y, da.x + 0.65, da.y + 0.18, z, z + 1.65, dk);
+        depthVol(da.x + 0.35, da.y + 0.82, da.x + 0.65, da.y + 1, z, z + 1.65, dk);
+        depthVol(da.x + 0.28, da.y - 0.04, da.x + 0.72, da.y + 1.04, z + 1.65, z + 2.07, dk);
+      }
       o.x = da.x;
       o.y = da.y;
       o.v = vis[idx] ? 1 : 0;
@@ -443,10 +599,9 @@ function render() {
       const occ = checkPrefabTranslucency(inst);
       lastOcclusion.prefabs.set(inst.id + '@' + inst.x + ',' + inst.y, occ);
       for (const bx of inst.boxes) {
-        const cx = (bx.x0 + bx.x1) * 0.5,
-          cy = (bx.y0 + bx.y1) * 0.5;
-        const zBias = bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18;
-        const o = dpush(cx + cy + zBias * 0.35);
+        const key = prefabBoxKey(bx);
+        const o = dpush(key);
+        depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
         o.pbox = bx;
         o.pinst = inst;
         o.v = anyVis ? 1 : 0;
@@ -464,6 +619,7 @@ function render() {
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
   if (gate && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
+  for (const o of draws) if (o.ent) resolveEntDepth(o);
   draws.sort((a, b) => a.d - b.d);
   const pd = ctrl.x + ctrl.y,
     ps = toScreen(ctrl.x, ctrl.y);
@@ -1914,50 +2070,6 @@ function drawAuxCursor() {
   ctx.textAlign = 'center';
   ctx.fillText(book ? 'GLYPH CURSOR' : 'AOE CURSOR', s.x, s.y + 29);
   ctx.restore();
-}
-
-function drawWeatherOverlay() {
-  if (state !== 'play' || isDungeonUnderground()) return;
-  const wt = weather ? weather.type : 'sunny';
-  if (wt === 'rainy' || wt === 'thunder') {
-    const count = wt === 'thunder' ? 110 : 65;
-    ctx.save();
-    ctx.strokeStyle = wt === 'thunder' ? '#92b6d4' : '#7fa8c8';
-    ctx.lineWidth = wt === 'thunder' ? 2 : 1.5;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const rx = ((i * 97 + Math.floor(time * 260)) % (VW + 80)) - 40;
-      const ry = ((i * 173 + Math.floor(time * 740)) % (VH + 80)) - 40;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 7, ry + 18);
-    }
-    ctx.stroke();
-    if (weather.flashT > 0) {
-      ctx.fillStyle = 'rgba(235,244,255,' + Math.min(0.45, weather.flashT * 2.2).toFixed(3) + ')';
-      ctx.fillRect(0, 0, VW, VH);
-    }
-    ctx.restore();
-  } else if (wt === 'windy') {
-    ctx.save();
-    ctx.strokeStyle = '#cfd6de';
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.45;
-    ctx.beginPath();
-    for (let i = 0; i < 28; i++) {
-      const rx = ((i * 131 + Math.floor(time * 520)) % (VW + 160)) - 80;
-      const ry = (i * 89) % VH;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx + 42, ry + 4);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#8aa36b';
-    for (let i = 0; i < 18; i++) {
-      const lx = ((i * 193 + Math.floor(time * 340)) % (VW + 40)) - 20;
-      const ly = (((i * 67 + Math.floor(Math.sin(time * 3 + i) * 18)) % VH) + VH) % VH;
-      ctx.fillRect(lx, ly, 4, 4);
-    }
-    ctx.restore();
-  }
 }
 
 // Rough-UI 3D elevation-aware aim indicator for bow, musket and aimed spells: a pixelated line from the launch
