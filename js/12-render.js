@@ -1820,22 +1820,20 @@ function drawEnt(o) {
   const bob = bobOf(o) + (o.z || 0) * Z_PX;
   if (bob) ctx.translate(0, -bob);
   if (!spr) {
-    drawHair(o, h, 'behind'); // long hair, tails and braids behind the body
     drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
-    prismAt(
-      o.x - r * 0.8,
-      o.y - r * 0.8,
-      o.x + r * 0.8,
-      o.y + r * 0.8,
-      0,
-      h,
-      shade(c, 1.15),
-      shade(c, 0.6),
-      shade(c, 0.8)
-    );
-    if (o.team === 'party')
-      prismAt(o.x - r * 0.5, o.y - r * 0.5, o.x + r * 0.5, o.y + r * 0.5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
-    if (o.team === 'party') drawHair(o, h, 'front'); // cap, bangs and spikes over the head
+    if (o.team === 'party') drawAvatar(o, c);
+    else
+      prismAt(
+        o.x - r * 0.8,
+        o.y - r * 0.8,
+        o.x + r * 0.8,
+        o.y + r * 0.8,
+        0,
+        h,
+        shade(c, 1.15),
+        shade(c, 0.6),
+        shade(c, 0.8)
+      );
   }
   if (!spr && o.team !== 'party') {
     if (o.type.startsWith('skeleton')) {
@@ -1871,7 +1869,8 @@ function drawEnt(o) {
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = 'bold 15px "Courier New",monospace';
-  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bob; // labels follow the bobbing head
+  const ty =
+    s.y - (o.team === 'party' ? avatarDimensions(o).scale * WU_Z * avatarDimensions(o).crouch * 1.06 + 6 : h + 8) - bob; // labels follow the bobbing head
   if (o.st === 'wind' && !o.b.ranged) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 11, ty - 15, 22, 20);

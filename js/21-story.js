@@ -16,6 +16,7 @@ const storyPlayerSlot = {
   gender: 'Unspecified',
   hair: null,
   hairColor: null,
+  appearance: null,
   name: '',
 };
 
@@ -232,7 +233,7 @@ function speakerMember(id) {
 const portraitCache = new Map();
 function speakerPortrait(m) {
   if (!m) return null;
-  const key = m.storyId + '|' + m.cid + '|' + m.hair + '|' + m.hairColor;
+  const key = m.storyId + '|' + m.cid + '|' + m.hair + '|' + m.hairColor + '|' + JSON.stringify(m.appearance);
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');
@@ -243,7 +244,8 @@ function speakerPortrait(m) {
       cv2,
       CL[m.cid].color,
       m.hair || defaultHair(m.gender, Math.max(0, slotIdx)),
-      m.hairColor || defaultHairColor(Math.max(0, slotIdx))
+      m.hairColor || defaultHairColor(Math.max(0, slotIdx)),
+      m
     );
     portraitCache.set(key, cv2);
   }
@@ -937,6 +939,7 @@ function takePedestal(p) {
       gender: old.gender,
       hair: old.hair,
       hairColor: old.hairColor,
+      appearance: old.appearance,
     },
     false
   );
