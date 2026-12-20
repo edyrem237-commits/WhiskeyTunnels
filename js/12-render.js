@@ -1820,9 +1820,12 @@ function drawEnt(o) {
   const bob = bobOf(o) + (o.z || 0) * Z_PX;
   if (bob) ctx.translate(0, -bob);
   const pawn = !spr && o.team === 'party' && PAWN.ready; // toon pawn sprite sheets (js/23-pawns.js)
+  // pawns are taller than the block body: hands, and so weapons, sit at belt height (PAWN_HAND_H in js/23-pawns.js)
+  const wh = pawn ? h * PAWN_HAND_H : h;
+  o.pawnDrawn = pawn; // the musket's fixed carry height is raised the same way (js/13-anim.js)
   if (pawn) {
-    drawWeapon(o, h, 'back');
-    drawPawn(o, flash);
+    drawWeapon(o, wh, 'back');
+    drawPawn(o, flash, wh);
   } else if (!spr) {
     drawHair(o, h, 'behind'); // long hair, tails and braids behind the body
     drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
@@ -1869,7 +1872,7 @@ function drawEnt(o) {
     }
   }
   // weapon, animated through wind-up, strike and recovery
-  if (!spr) drawWeapon(o, h, 'front');
+  if (!spr) drawWeapon(o, wh, 'front');
   if (bob) ctx.translate(0, bob);
   const s = toScreen(o.x, o.y);
   // labels: enemy wind-up direction, guard direction, stun

@@ -436,7 +436,8 @@ function drawWeapon(o, h, pass) {
     handZ = h * 0.55;
   if (look?.shape === 'musket') {
     const mp = musketPose(o);
-    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mp.handZ, 1);
+    const mz = mp.handZ * (o.pawnDrawn ? PAWN_HAND_H : 1);
+    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mz, 1);
   } else if (look) {
     const pose0 = !an ? (o.blocking ? blockPose() : restPose(o)) : poseAt(an, an.t),
       face0 = an ? an.face : o.face;
@@ -463,7 +464,15 @@ function drawWeapon(o, h, pass) {
     const olook = { shape: ow.shape, len: ow.reach || 1, col: ow.color, model: AN['weapon.' + offId] };
     const opose = restPose(o);
     if ((pass === 'back') === behind(o, o.face - 0.9 + opose.a, 1))
-      drawBlade(o, olook, opose, o.face, ow.shape === 'musket' ? MUSKET_Z : handZ, 1, -1);
+      drawBlade(
+        o,
+        olook,
+        opose,
+        o.face,
+        ow.shape === 'musket' ? MUSKET_Z * (o.pawnDrawn ? PAWN_HAND_H : 1) : handZ,
+        1,
+        -1
+      );
   }
   if (o.team === 'party' && light(o) && (pass === 'back') === behind(o, o.face - 0.9, 1)) {
     // torch in the off hand

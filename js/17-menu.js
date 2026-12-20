@@ -594,7 +594,7 @@ function drawPortrait(canvas, color, hairId, hairColorId) {
     // toon pawn turned towards the viewer (js/23-pawns.js), feet near the bottom of the frame
     pen.fillStyle = 'rgba(0,0,0,.35)';
     pen.fillRect(cx - 34 * sc, h - 22 * sc, 68 * sc, 8 * sc);
-    drawPawnAt(pen, cx, h - 18 * sc, 1, color, HAIR_STYLES[hairId] ? hairId : null, col, 2.6 * sc);
+    drawPawnAt(pen, cx, h - 18 * sc, Math.PI / 4, color, HAIR_STYLES[hairId] ? hairId : null, col, 2.6 * sc);
     return;
   }
   if (!PAWN.failed) {

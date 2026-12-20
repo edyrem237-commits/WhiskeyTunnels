@@ -1291,6 +1291,13 @@ const sim = (page, n) =>
     } catch {
       drawn = false;
     }
+    // arms follow the weapon: the main hand sits on the weapon grip; walking advances the stride
+    const hands = pawnHands(mem, 30 * ZS * PAWN_HAND_H);
+    mem.sliding = false;
+    pawnWalk(mem);
+    mem.x += 0.3;
+    const w1 = pawnWalk(mem);
+    const limbs = { mainHand: !!hands.r && hands.r.z > 25, walkPhase: w1.phase > 0.5, walkAmp: w1.amp > 0 };
     const pc = document.createElement('canvas');
     pc.width = pc.height = 220;
     drawPortrait(pc, '#4f86c6', 'f_twintails', 'pink');
@@ -1308,6 +1315,7 @@ const sim = (page, n) =>
       drawn,
       build: [pawnBuild('f_long'), pawnBuild('m_spiky'), pawnBuild('nope')],
       portrait,
+      limbs,
     };
   });
   check(
@@ -1325,8 +1333,9 @@ const sim = (page, n) =>
       pawnReg.longBack > pawnReg.longFront * 1.5 &&
       pawnReg.bald === 0 &&
       pawnReg.drawn &&
-      pawnReg.portrait > 3000,
-    'pawn cloth recolours to the class colour, skin stays, hair is cut by the body, game and portrait draw it ' +
+      pawnReg.portrait > 3000 &&
+      Object.values(pawnReg.limbs).every(Boolean),
+    'pawn cloth recolours to the class colour, skin stays, hair is cut by the body, arms hold the weapon and walk, game and portrait draw it ' +
       JSON.stringify(pawnReg)
   );
 

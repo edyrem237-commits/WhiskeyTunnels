@@ -5,6 +5,9 @@
   162
  ],
  "dirs": 8,
+ "pxu": 12,
+ "footZ": -8.2,
+ "zsquash": 0.9,
  "scale": 0.62,
  "anchor": [
   48.0,
