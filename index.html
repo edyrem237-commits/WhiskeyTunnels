@@ -197,6 +197,10 @@
         </section>
         <section data-search="keys bindings controls keyboard">
           <h2>Keys (click one, then press the new key. Esc cancels)</h2>
+          <p>
+            <button id="sKeyMap" type="button">Open keyboard map</button> See every key on a keyboard layout, search,
+            edit, undo and save presets.
+          </p>
           <table id="sKeys"></table>
         </section>
         <details class="controls-guide" data-search="controls guide">
@@ -207,6 +211,7 @@
           <button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button>
         </div>
       </div>
+      <div id="keymap" hidden></div>
     </div>
     <script src="js/boot.js?v=__BUILD__"></script>
     <script>
@@ -236,6 +241,7 @@
         'js/16-audio.js',
         'js/19-hair.js',
         'js/17-menu.js',
+        'js/23-keymap.js',
         'js/18-godmode.js',
       ]);
     </script>

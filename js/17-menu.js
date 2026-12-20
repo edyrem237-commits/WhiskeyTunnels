@@ -46,6 +46,7 @@ const versionNotes = [
     'Gothic interface',
     'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
   ],
+  ['Keyboard map', 'Press K to see and edit every keybind on a keyboard layout, with search, undo, save and presets.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

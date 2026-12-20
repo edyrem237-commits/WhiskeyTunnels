@@ -1037,3 +1037,328 @@ input[type='range'] {
 #menu .story .character:before {
   content: none;
 }
+
+/* ---------- Keyboard map (js/23-keymap.js): rough, straight edges, mahogany and charcoal ---------- */
+#settings.km-on > :not(#keymap) {
+  display: none;
+}
+#keymap {
+  --u: min(60px, calc((100vw - 140px) / 24.5));
+  width: min(100%, 1500px);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  background: var(--slate);
+  border: 7px solid #343437;
+  box-shadow: 8px 8px 0 #000;
+  padding: 12px 18px 18px;
+  font: 14px system-ui;
+}
+#keymap[hidden] {
+  display: none;
+}
+#keymap h2,
+#keymap h3 {
+  font-family: var(--display);
+  margin: 0;
+  color: var(--paper);
+}
+#keymap h2 {
+  font-size: 28px;
+}
+#keymap h3 {
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+#keymap button {
+  font: 15px var(--display);
+  padding: 4px 10px;
+  min-height: 0;
+}
+#keymap button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+#keymap input {
+  color: inherit;
+  background: #0a0908;
+  border: 2px solid #4a453e;
+  padding: 6px 10px;
+  font: 14px system-ui;
+}
+.km-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.km-top .km-search {
+  flex: 1;
+  min-width: 220px;
+}
+.km-status {
+  margin: 8px 0;
+  padding: 6px 10px;
+  background: #1e1e20;
+  border-left: 5px solid #565658;
+  color: #dedbd3;
+}
+.km-status.armed {
+  border-color: #f3c76a;
+  color: #f3c76a;
+}
+.km-status.warn {
+  border-color: #d9534f;
+  color: #f0b0a8;
+}
+.km-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#keymap .km-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 13px system-ui;
+  padding: 3px 8px;
+  background: #1e1e20;
+  border: 1px solid #565658;
+  color: var(--paper);
+}
+#keymap .km-cat i {
+  width: 12px;
+  height: 12px;
+  background: var(--c, #777);
+}
+#keymap .km-cat.off {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+#keymap .km-cat.fixed i {
+  background: none;
+  width: auto;
+  height: auto;
+  font: 10px system-ui;
+  color: #9a958a;
+}
+#keymap .km-cat.changed i {
+  background: none;
+  border: 2px solid #f3c76a;
+}
+.km-board {
+  display: flex;
+  gap: calc(var(--u) * 0.4);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px;
+  background: #1a1210;
+  border: 1px solid #49494b;
+}
+.km-row {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 3px;
+}
+.km-main .km-row:first-child {
+  margin-bottom: calc(var(--u) * 0.3);
+}
+.km-gap {
+  width: calc(var(--u) * var(--w) + 3px * (var(--w) - 1));
+  flex: none;
+}
+#keymap .km-key {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * var(--w) + 3px * (var(--w) - 1));
+  height: var(--u);
+  padding: 2px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1px;
+  overflow: hidden;
+  background: #2b2b2e;
+  border: 1px solid #555;
+  border-top: 4px solid var(--c, #555);
+  color: var(--paper);
+  text-align: left;
+}
+#keymap .km-key b {
+  font: 600 11px system-ui;
+  line-height: 1.1;
+}
+#keymap .km-key.free {
+  background: #222224;
+  color: #8d8a84;
+  border-top-color: #3a3a3c;
+}
+#keymap .km-key.reserved {
+  background: repeating-linear-gradient(45deg, #222224 0 5px, #19191a 5px 10px);
+  color: #6c6a66;
+}
+#keymap .km-key.clash {
+  outline: 2px solid #d9534f;
+  outline-offset: -2px;
+}
+#keymap .km-key.changed {
+  box-shadow: inset 0 0 0 2px #f3c76a;
+}
+#keymap .km-key.hit {
+  background: #4a3a1a;
+  box-shadow: 0 0 0 2px #f3c76a;
+}
+#keymap .km-key.dim {
+  opacity: 0.3;
+}
+#keymap .km-key.picked,
+#keymap .km-key.current {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+}
+#keymap .km-key:hover {
+  background: #3a3a3e;
+  color: var(--paper);
+}
+#keymap .km-key em {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font: 9px system-ui;
+  color: #9a958a;
+  font-style: normal;
+}
+.km-chip {
+  max-width: 100%;
+  font: 9px/1.15 system-ui;
+  padding: 0 2px;
+  background: var(--c);
+  color: #141414;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.km-mouse {
+  width: calc(var(--u) * 3.9);
+  flex: none;
+}
+.km-mtop {
+  display: flex;
+  gap: 3px;
+}
+.km-mtop .km-key {
+  height: calc(var(--u) * 1.7) !important;
+}
+.km-mbody {
+  height: calc(var(--u) * 2.2);
+  margin-top: 3px;
+  background: #2b2b2e;
+  border: 1px solid #555;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  color: #8d8a84;
+  font: 12px system-ui;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 80% 100%, 20% 100%, 0 70%);
+}
+.km-bottom {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 14px;
+  margin-top: 12px;
+}
+.km-list {
+  columns: 3 230px;
+  column-gap: 14px;
+}
+.km-list section {
+  break-inside: avoid;
+  margin-bottom: 12px;
+  border-left: 5px solid var(--c);
+  padding-left: 8px;
+}
+#keymap .km-act {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  font: 13px system-ui;
+  padding: 3px 6px;
+  margin-bottom: 2px;
+  background: #1e1e20;
+  border: 1px solid #3c3c3e;
+  text-align: left;
+}
+#keymap .km-act kbd {
+  font: 600 12px system-ui;
+  padding: 0 5px;
+  background: #0a0908;
+  border: 1px solid #555;
+  white-space: nowrap;
+}
+#keymap .km-act.changed kbd {
+  border-color: #f3c76a;
+  color: #f3c76a;
+}
+#keymap .km-act.armed {
+  background: #f3c76a;
+  color: #19191a;
+}
+#keymap .km-act:hover kbd {
+  color: var(--paper);
+}
+.km-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.km-info,
+.km-presets {
+  background: #1e1e20;
+  border: 1px solid #49494b;
+  padding: 8px 10px;
+}
+.km-info p {
+  margin: 4px 0;
+  color: #dedbd3;
+}
+.km-info .km-act {
+  border-left: 5px solid var(--c) !important;
+}
+.km-warn {
+  color: #f0b0a8 !important;
+}
+.km-fixed {
+  color: #b8b0a0 !important;
+}
+.km-preset {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.km-preset span {
+  flex: 1;
+  color: #dedbd3;
+}
+.km-preset input {
+  flex: 1;
+  min-width: 0;
+}
+#keymap .km-preset button.warn {
+  border-color: #8a3b36;
+}
+@media (max-width: 1100px) {
+  .km-bottom {
+    grid-template-columns: 1fr;
+  }
+  .km-nav,
+  .km-mouse {
+    display: none;
+  }
+  #keymap {
+    --u: calc((100vw - 90px) / 15.5);
+  }
+}
