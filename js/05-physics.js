@@ -82,16 +82,12 @@ function collides(x, y, r, z = 0, grounded = true) {
 function groundZ(o) {
   const z = o.z || 0;
   const r = o.r;
-  const pts = [
-    [o.x, o.y],
-    [o.x - r, o.y - r],
-    [o.x + r, o.y - r],
-    [o.x - r, o.y + r],
-    [o.x + r, o.y + r],
-  ];
   let best = 0;
   let found = false;
-  for (const [cx, cy] of pts) {
+  // the centre and the four corners of the body (no per-call arrays: this runs several times per body per frame)
+  for (let k = 0; k < 5; k++) {
+    const cx = k === 0 ? o.x : k & 1 ? o.x - r : o.x + r,
+      cy = k === 0 ? o.y : k < 3 ? o.y - r : o.y + r;
     const tx = Math.floor(cx),
       ty = Math.floor(cy);
     if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
@@ -139,23 +135,31 @@ function surfaceZAt(x, y) {
 
 function moveBody(o, dx, dy) {
   const z = o.z || 0;
-  const gZ = groundZ(o);
+  let gZ = groundZ(o);
   const grounded = z <= gZ + 0.05;
-  if (grounded && collides(o.x, o.y, o.r, z, true)) unstick(o);
+  if (grounded && collides(o.x, o.y, o.r, z, true)) {
+    unstick(o);
+    gZ = groundZ(o);
+  }
   const mag = Math.hypot(dx, dy);
   // Sub-step fast movement (e.g. 5x bhop velocity) so entities never tunnel through cliffs, walls, or prefabs.
   const steps = mag > 0.12 ? Math.min(24, Math.ceil(mag / 0.1)) : 1;
   const sx = dx / steps,
     sy = dy / steps;
+  // gZ always holds groundZ(o) for the body's current position and height, so blocked() needn't recompute it
   for (let i = 0; i < steps; i++) {
-    if (!blocked(o, o.x + sx, o.y)) o.x += sx;
-    else if (o.vx) o.vx = 0;
-    if (!blocked(o, o.x, o.y + sy)) o.y += sy;
-    else if (o.vy) o.vy = 0;
+    if (!blocked(o, o.x + sx, o.y, gZ)) {
+      o.x += sx;
+      gZ = groundZ(o);
+    } else if (o.vx) o.vx = 0;
+    if (!blocked(o, o.x, o.y + sy, gZ)) {
+      o.y += sy;
+      gZ = groundZ(o);
+    } else if (o.vy) o.vy = 0;
     // Smoothly step up/down walkable 0.5-step ramps while grounded
-    if (grounded) {
-      const ng = groundZ(o);
-      if (Math.abs(ng - (o.z || 0)) <= MOVE.walkStep) o.z = ng;
+    if (grounded && Math.abs(gZ - (o.z || 0)) <= MOVE.walkStep && gZ !== o.z) {
+      o.z = gZ;
+      gZ = groundZ(o);
     }
   }
 }
@@ -171,9 +175,9 @@ function unstick(o) {
   o.y = Math.min(Math.max(o.y, ty + m), ty + 1 - m);
 }
 
-function blocked(o, x, y) {
+/** Would the body collide at (x, y)? gZ: groundZ(o) at its current spot, when the caller already has it. */
+function blocked(o, x, y, gZ = groundZ(o)) {
   const z = o.z || 0;
-  const gZ = groundZ(o);
   const grounded = z <= gZ + 0.05;
   if (collides(x, y, o.r, z, grounded)) return true;
   if (!forts.length) return false;

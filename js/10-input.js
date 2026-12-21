@@ -119,7 +119,10 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.perf) {
-    perf.on = !perf.on;
+    // F3 cycles: off -> overlay -> overlay with exact draw timing -> off
+    if (!perf.on) perf.on = true;
+    else if (!perf.sync) perf.sync = true;
+    else perf.on = perf.sync = false;
     return;
   }
   if (state !== 'play') return;

@@ -64,6 +64,10 @@ const versionNotes = [
     'Walking animation keeps playing on raised floors, and the player marker, HP bars and effects sit on the right floor height.',
   ],
   [
+    'Performance pass',
+    'Rain costs about a third of what it did, big zombie waves simulate about twice as fast, and F3 can show exact draw timing.',
+  ],
+  [
     'Loot and coins',
     'Chests and enemies drop class weapons that get better deeper in, plus coins; a visiting trader buys and sells.',
   ],
@@ -837,6 +841,7 @@ function frame(now) {
     update(dt);
     const t1 = performance.now();
     render();
+    if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
     console.error(err);

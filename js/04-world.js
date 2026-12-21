@@ -33,7 +33,25 @@ const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? 1 : map[y * MW 
 const biomeAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH || !biome ? 0 : biome[y * MW + x]);
 const biomeNameAt = (x, y) => BIOME_IDS[biomeAt(x, y)] || 'forest';
 const elevAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH || !elev ? 0 : elev[y * MW + x]);
-const deckAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH || !decks ? null : decks.get(y * MW + x) || null);
+// Bridge decks are sparse (a Map), but deckAt runs for every collision probe, so a flat per-tile mask skips the Map
+// lookup on the many tiles without a deck. syncDeckMask (start of every update) rebuilds it when the deck set
+// changes; decks are only ever added, so a size change is enough. Until it is in sync, deckAt asks the Map.
+let deckMask = null,
+  deckMaskOf = null,
+  deckMaskN = -1;
+function syncDeckMask() {
+  if (!decks || (deckMaskOf === decks && deckMaskN === decks.size && deckMask && deckMask.length === MW * MH)) return;
+  deckMask = new Uint8Array(MW * MH);
+  for (const k of decks.keys()) if (k >= 0 && k < deckMask.length) deckMask[k] = 1;
+  deckMaskOf = decks;
+  deckMaskN = decks.size;
+}
+const deckAt = (x, y) => {
+  if (x < 0 || y < 0 || x >= MW || y >= MH || !decks || !decks.size) return null;
+  const i = y * MW + x;
+  if (deckMaskOf === decks && deckMaskN === decks.size && !deckMask[i]) return null;
+  return decks.get(i) || null;
+};
 function addPrefabInstance(id, x, y, rot = 0) {
   const def = PREFABS && PREFABS[id];
   if (!def || !Array.isArray(def.boxes)) return null;
@@ -1384,6 +1402,7 @@ function startRun() {
   );
   story = null; // Dungeons Freeplay, zombie waves and dev test are not story runs
   dialogue = null;
+  simFrame = lodSeed = 0; // zombie simulation LOD phases (11-update.js), so a seeded run replays exactly
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
   ctrl = party[0];

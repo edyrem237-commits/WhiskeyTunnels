@@ -1,5 +1,9 @@
 // Performance overlay (F3 by default, rebindable). Shows frame, update and render times over the last second,
 // a frame-time graph, what is alive, and how many problems the data check found at load.
+// Render time normally counts only the script that issues draw calls; the browser rasterises the pixels later,
+// and that cost shows up as "browser" (frame minus update minus render). Pressing F3 a second time turns on exact
+// draw timing: the loop waits for the canvas to finish drawing (perfFlush) so render includes the pixel work.
+// That wait slows the game slightly, so it is a diagnostic mode; a third press closes the overlay.
 // The main loop (17-menu.js) calls perfFrame() with each frame's timings. window.__game.perf exposes the numbers.
 const PERF_N = 120;
 const perf = {
@@ -8,8 +12,13 @@ const perf = {
   upd: new Float32Array(PERF_N),
   rnd: new Float32Array(PERF_N),
   i: 0,
+  sync: false,
   problems: [],
 };
+/** Wait for the canvas to finish drawing (exact draw timing for F3 and npm run bench). */
+function perfFlush() {
+  ctx.getImageData(0, 0, 1, 1);
+}
 try {
   perf.problems = WT_check(D, MAPS, null);
   for (const p of perf.problems) console.warn('[data] ' + p.level + ' ' + p.path + ' ' + p.msg);
@@ -40,6 +49,11 @@ function perfSummary() {
   const [fa, fm] = perfStat(perf.frame, n),
     [ua, um] = perfStat(perf.upd, n),
     [ra, rm] = perfStat(perf.rnd, n);
+  // frames that missed a 60 Hz refresh, and the slowest 1% (shown as "1% low" FPS)
+  let dropped = 0;
+  const sorted = Array.from(perf.frame).sort((a, b) => b - a);
+  for (const v of perf.frame) if (v > 16.7 * 1.5) dropped++;
+  const low = sorted[Math.max(0, Math.floor(PERF_N / 100) - 1)] || 0;
   let zombies = 0;
   for (const e of ents || []) if (e.zombie) zombies++;
   return {
@@ -50,6 +64,10 @@ function perfSummary() {
     updateMax: um,
     renderAvg: ra,
     renderMax: rm,
+    browserAvg: Math.max(0, fa - ua - ra),
+    dropped,
+    low1: low > 0 ? Math.round(1000 / low) : 0,
+    sync: perf.sync,
     zombies,
     enemies: (ents || []).length - zombies,
     party: (party || []).length,
@@ -64,15 +82,16 @@ function drawPerf() {
     f = v => v.toFixed(1);
   const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'n/a';
   const lines = [
-    s.fps + ' FPS   frame ' + f(s.frameAvg) + ' ms (worst ' + f(s.frameMax) + ')',
+    s.fps + ' FPS (1% low ' + s.low1 + ')  frame ' + f(s.frameAvg) + ' ms (worst ' + f(s.frameMax) + ')',
     'update ' + f(s.updateAvg) + ' ms (worst ' + f(s.updateMax) + ')',
-    'render ' + f(s.renderAvg) + ' ms (worst ' + f(s.renderMax) + ')',
+    'render ' + f(s.renderAvg) + ' ms (worst ' + f(s.renderMax) + ')' + (s.sync ? ' exact' : ' script only'),
+    'browser ' + f(s.browserAvg) + ' ms   dropped ' + s.dropped + '/' + PERF_N + (s.sync ? '' : '   F3 again: exact'),
     'zombies ' + s.zombies + '  enemies ' + s.enemies + '  party ' + s.party,
     'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
     'heap ' + mem + '  ' + VW + 'x' + VH + '  build ' + WT_V.slice(0, 8),
     s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
   ];
-  const W = 330,
+  const W = 370,
     GH = 48,
     H = lines.length * 16 + GH + 18,
     x0 = VW - W - 8,
@@ -84,6 +103,7 @@ function drawPerf() {
   ctx.lineWidth = 2;
   ctx.strokeRect(x0, y0, W, H);
   ctx.font = '12px monospace';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   lines.forEach((t, k) => {
     ctx.fillStyle = k === lines.length - 1 && s.problems ? '#e14b4b' : '#e9e4d4';
