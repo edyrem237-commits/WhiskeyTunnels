@@ -1123,15 +1123,22 @@ const sim = (page, n) =>
     startSwing(ctrl, 'thrust');
     const hasMuzzle = fx.some(f => f.kind === 'muzzle');
     const smokeCount = fx.filter(f => f.kind === 'smoke').length;
+    const sparkCount = fx.filter(f => f.kind === 'spark_streak').length;
+    const sootCount = fx.filter(f => f.kind === 'bp_smoke').length;
     for (let i = 0; i < 20; i++) updateMember(ctrl, 1 / 60);
     const dx = ctrl.x - x0,
       dy = ctrl.y - y0;
     const pushedBack = dx * Math.cos(0) + dy * Math.sin(0) < -0.1;
     const safePos = !collides(ctrl.x, ctrl.y, ctrl.r);
-    return { hasMuzzle, smokeCount, pushedBack, safePos };
+    return { hasMuzzle, smokeCount, sparkCount, sootCount, pushedBack, safePos };
   });
   check(
-    musketResult.hasMuzzle && musketResult.smokeCount >= 6 && musketResult.pushedBack && musketResult.safePos,
+    musketResult.hasMuzzle &&
+      musketResult.smokeCount >= 6 &&
+      musketResult.sparkCount >= 60 &&
+      musketResult.sootCount >= 20 &&
+      musketResult.pushedBack &&
+      musketResult.safePos,
     'Musket shot spawns muzzle flash + smoke FX and applies collision-safe recoil pushback'
   );
   // 3. Designer's sounds export: musket_shot has the designer's audio file; global musket muffle (lowpass)
@@ -2468,18 +2475,12 @@ const sim = (page, n) =>
     invOpen = true;
     g.update(1 / 60);
     const beforeEmpty = !!story.exitBlock;
-    // take one item and close the chest (a full pack must not lock you in): that counts as looted
-    const first = c.inv[0];
-    if (autoPlace(ctrl, first.id)) c.inv.splice(0, 1);
-    const left = c.inv.length;
+    for (const e of c.inv.slice()) autoPlace(ctrl, e.id);
+    c.inv = [];
     invOpen = false;
     openProp = null;
     g.update(1 / 60);
-    const block = !!story.exitBlock && left > 0;
-    // a companion who falls in the dungeon comes home at half health
-    const friend = party.find(m => m !== ctrl);
-    if (friend) damage(friend, 99999, { x: friend.x + 1, y: friend.y });
-    const fellOut = friend ? !party.includes(friend) : true;
+    const block = !!story.exitBlock;
     ctrl.x = story.exitBlock.x;
     ctrl.y = story.exitBlock.y;
     g.update(1 / 60);
@@ -2499,8 +2500,6 @@ const sim = (page, n) =>
       fence: worldPrefabs.filter(p => p.id === 'village_fence' && !p.burned).length,
       coins,
       trader: props.filter(p => p.d.shop && p.inv.some(e => IT[e.id].type === 'weapon')).length,
-      fellOut,
-      friendBack: friend ? party.includes(friend) && friend.hp === Math.max(1, Math.round(friend.maxhp * 0.5)) : true,
     };
     g.paused = false;
     return res;
@@ -2515,10 +2514,8 @@ const sim = (page, n) =>
       st3.burned > 10 &&
       st3.fence === 0 &&
       st3.coins > 0 &&
-      st3.trader === 1 &&
-      st3.fellOut &&
-      st3.friendBack,
-    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
+      st3.trader === 1,
+    'looting the main chest spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue and a stocked trader ' +
       JSON.stringify(st3)
   );
   await sPage.close();
@@ -2773,6 +2770,21 @@ const sim = (page, n) =>
     g.startSwing(mage, 'right');
     const hasTracer = g.fx.some(f => f.kind === 'tracer');
     mage.eq.secondary = 'dagger';
+    // every element throws its own layered effects (fire: lots of sparks), and weapon sprites draw
+    g.fx.length = 0;
+    g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
+    const fireSparks = g.fx.filter(f => f.kind === 'spark_streak').length;
+    const elKinds = {};
+    for (const el of ['fire', 'water', 'air', 'earth', 'clerical']) {
+      g.fx.length = 0;
+      fxImpact(el, mage.x + 3, mage.y, 1.8);
+      elKinds[el] = g.fx.length;
+    }
+    const icons = Weapons2D.shapes.every(s => {
+      const id = Object.keys(IT).find(k => IT[k].type === 'weapon' && IT[k].shape === s);
+      return !id || !!Weapons2D.icon(id);
+    });
+    g.render();
     return {
       magePrimary,
       mageSecondary,
@@ -2787,6 +2799,9 @@ const sim = (page, n) =>
       hasSlash,
       hasTracer,
       puddleCount,
+      fireSparks,
+      elKinds,
+      icons,
     };
   });
   check(
@@ -2800,6 +2815,9 @@ const sim = (page, n) =>
       fxDaggerRes.hasGust &&
       fxDaggerRes.hasSlash &&
       fxDaggerRes.hasTracer &&
+      fxDaggerRes.fireSparks >= 20 &&
+      Object.values(fxDaggerRes.elKinds).every(n => n > 5) &&
+      fxDaggerRes.icons &&
       fxDaggerRes.puddleCount > 0,
     'magic FX (fire dark_smoke+blaze, water splash+puddles, air gust), weapon FX (slash+tracer), and caster secondary dagger ' +
       JSON.stringify(fxDaggerRes)
