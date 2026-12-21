@@ -312,8 +312,12 @@ const keyName = k =>
 const normKey = e => {
   let k = e.key.toLowerCase();
   if (k === '~') k = '`';
+  // Shift (sprint) turns 1 into ! and so on: number keys still count as their digit
+  if (e.shiftKey && /^Digit\d$/.test(e.code || '')) k = e.code.slice(5);
   return k;
 };
+/** The key each physical key was pressed as, so its release clears that one even if Shift or Ctrl changed in between. */
+const downAs = {};
 let wheelMode = false,
   faceTarget = null; // false: you face the cursor. true: the scroll wheel turns you
 const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));

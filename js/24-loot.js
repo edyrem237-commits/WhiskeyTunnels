@@ -228,6 +228,7 @@ function maybeFreeplayTrader(cx, cy) {
 function buyFromTrader(p, entry) {
   const m = ctrl,
     price = buyPrice(entry.id);
+  if (p.inv.indexOf(entry) < 0) return false; // stale click: never splice(-1), which takes the last item
   if (coins < price) {
     say(m, 'Not enough ' + TR.currencyName.toLowerCase() + ' (' + price + ')', '#b8b6b0');
     sfx('ui_denied');

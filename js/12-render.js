@@ -1927,6 +1927,14 @@ function drawEnt(o) {
     ctx.fillStyle = '#c63d3d';
     ctx.fillRect(s.x - 15, s.y + 6, 30 * Math.max(0, o.hp / o.maxhp), 5);
   }
+  // stamina tick for enemies that have blocked (empty = the next block breaks their guard)
+  if (o.team === 'enemy' && o.maxSta > 0 && o.sta < o.maxSta) {
+    const y = s.y + (o.hp < o.maxhp ? 12 : 6);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(s.x - 15, y, 30, 3);
+    ctx.fillStyle = '#cac09f'; // same colour as the party stamina meter
+    ctx.fillRect(s.x - 15, y, 30 * Math.max(0, o.sta / o.maxSta), 3);
+  }
   if (o === ctrl) {
     const f1 = toScreenZ(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55), gZ),
       f2 = toScreenZ(o.x + Math.cos(o.face + 0.35) * (r + 0.25), o.y + Math.sin(o.face + 0.35) * (r + 0.25), gZ),

@@ -8069,6 +8069,10 @@
         "parryStun": {
           "type": "number",
           "minimum": 0
+        },
+        "guardBreakStun": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -8079,7 +8083,8 @@
         "blockCostPerDamage",
         "wrongGuardDamage",
         "parryWindow",
-        "parryStun"
+        "parryStun",
+        "guardBreakStun"
       ],
       "additionalProperties": false
     },
@@ -13314,6 +13319,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13354,6 +13367,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13403,6 +13418,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13443,6 +13466,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13492,6 +13517,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13532,6 +13565,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13581,6 +13616,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13621,6 +13664,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13670,6 +13715,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13710,6 +13763,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13759,6 +13814,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13799,6 +13862,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13848,6 +13913,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13888,6 +13961,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -13937,6 +14012,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -13977,6 +14060,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -14026,6 +14111,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -14066,6 +14159,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",
@@ -14115,6 +14210,14 @@
               "type": "number",
               "minimum": 0
             },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
             "undead": {
               "type": "boolean"
             },
@@ -14155,6 +14258,8 @@
             "windup",
             "recover",
             "guard",
+            "stamina",
+            "staminaRegen",
             "undead",
             "ranged",
             "bolt",

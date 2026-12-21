@@ -71,6 +71,10 @@ const versionNotes = [
     'Loot and coins',
     'Chests and enemies drop class weapons that get better deeper in, plus coins; a visiting trader buys and sells.',
   ],
+  [
+    'Audit fixes and enemy stamina',
+    'Editor saves no longer break glyphs or spell tiers, Shift no longer sticks keys, a full pack drops items instead of deleting them, fallen story companions come home, and enemy guards break when their stamina runs out.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -294,6 +294,9 @@ function spawnEnemy(type, x, y, mult) {
     r: b.size,
     hp: b.hp * m,
     maxhp: b.hp * m,
+    sta: b.stamina ?? 40, // blocking drains it; at 0 the guard breaks (meleeHit)
+    maxSta: b.stamina ?? 40,
+    staT: 0,
     st: 'idle',
     t: 0,
     face: 0,

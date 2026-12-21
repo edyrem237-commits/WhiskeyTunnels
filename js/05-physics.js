@@ -320,9 +320,10 @@ function flowField(flow, next, sources, enemy, cap) {
   const N = MW * MH;
   flow.fill(-1);
   next.fill(-1);
-  if (heapI.length < N * 4) {
-    heapI = new Int32Array(N * 4);
-    heapD = new Float32Array(N * 4);
+  // lazy deletion pushes once per improved edge: at most 8 per tile, plus the sources
+  if (heapI.length < N * 8 + sources.length) {
+    heapI = new Int32Array(N * 8 + sources.length + 16);
+    heapD = new Float32Array(N * 8 + sources.length + 16);
   }
   const dist = new Float32Array(N).fill(1e9);
   let n = 0;
