@@ -1123,15 +1123,22 @@ const sim = (page, n) =>
     startSwing(ctrl, 'thrust');
     const hasMuzzle = fx.some(f => f.kind === 'muzzle');
     const smokeCount = fx.filter(f => f.kind === 'smoke').length;
+    const sparkCount = fx.filter(f => f.kind === 'spark_streak').length;
+    const sootCount = fx.filter(f => f.kind === 'bp_smoke').length;
     for (let i = 0; i < 20; i++) updateMember(ctrl, 1 / 60);
     const dx = ctrl.x - x0,
       dy = ctrl.y - y0;
     const pushedBack = dx * Math.cos(0) + dy * Math.sin(0) < -0.1;
     const safePos = !collides(ctrl.x, ctrl.y, ctrl.r);
-    return { hasMuzzle, smokeCount, pushedBack, safePos };
+    return { hasMuzzle, smokeCount, sparkCount, sootCount, pushedBack, safePos };
   });
   check(
-    musketResult.hasMuzzle && musketResult.smokeCount >= 6 && musketResult.pushedBack && musketResult.safePos,
+    musketResult.hasMuzzle &&
+      musketResult.smokeCount >= 6 &&
+      musketResult.sparkCount >= 60 &&
+      musketResult.sootCount >= 20 &&
+      musketResult.pushedBack &&
+      musketResult.safePos,
     'Musket shot spawns muzzle flash + smoke FX and applies collision-safe recoil pushback'
   );
   // 3. Designer's sounds export: musket_shot has the designer's audio file; global musket muffle (lowpass)
@@ -2773,6 +2780,21 @@ const sim = (page, n) =>
     g.startSwing(mage, 'right');
     const hasTracer = g.fx.some(f => f.kind === 'tracer');
     mage.eq.secondary = 'dagger';
+    // every element throws its own layered effects (fire: lots of sparks), and weapon sprites draw
+    g.fx.length = 0;
+    g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
+    const fireSparks = g.fx.filter(f => f.kind === 'spark_streak').length;
+    const elKinds = {};
+    for (const el of ['fire', 'water', 'air', 'earth', 'clerical']) {
+      g.fx.length = 0;
+      fxImpact(el, mage.x + 3, mage.y, 1.8);
+      elKinds[el] = g.fx.length;
+    }
+    const icons = Weapons2D.shapes.every(s => {
+      const id = Object.keys(IT).find(k => IT[k].type === 'weapon' && IT[k].shape === s);
+      return !id || !!Weapons2D.icon(id);
+    });
+    g.render();
     return {
       magePrimary,
       mageSecondary,
@@ -2787,6 +2809,9 @@ const sim = (page, n) =>
       hasSlash,
       hasTracer,
       puddleCount,
+      fireSparks,
+      elKinds,
+      icons,
     };
   });
   check(
@@ -2800,6 +2825,9 @@ const sim = (page, n) =>
       fxDaggerRes.hasGust &&
       fxDaggerRes.hasSlash &&
       fxDaggerRes.hasTracer &&
+      fxDaggerRes.fireSparks >= 20 &&
+      Object.values(fxDaggerRes.elKinds).every(n => n > 5) &&
+      fxDaggerRes.icons &&
       fxDaggerRes.puddleCount > 0,
     'magic FX (fire dark_smoke+blaze, water splash+puddles, air gust), weapon FX (slash+tracer), and caster secondary dagger ' +
       JSON.stringify(fxDaggerRes)

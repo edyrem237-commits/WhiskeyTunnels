@@ -75,6 +75,10 @@ const versionNotes = [
     'Audit fixes and enemy stamina',
     'Editor saves no longer break glyphs or spell tiers, Shift no longer sticks keys, a full pack drops items instead of deleting them, fallen story companions come home, and enemy guards break when their stamina runs out.',
   ],
+  [
+    'Weapon art and effects',
+    'Weapons are now layered 2D anime sprites that match the party, and each element and the musket have richer effects with lots of sparks.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

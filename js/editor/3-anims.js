@@ -824,6 +824,30 @@ function modelPanel(E, A) {
     anPanel();
   };
   r1.append(lab('Model (.glb, or .gltf with everything embedded)', file), clr);
+  const png = document.createElement('input');
+  png.type = 'file';
+  png.accept = 'image/png,image/webp';
+  png.onchange = async () => {
+    const f = png.files[0];
+    if (!f) return;
+    A.png = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(f);
+    });
+    changed();
+    anPanel();
+  };
+  const clrPng = document.createElement('button');
+  clrPng.className = 'warn';
+  clrPng.textContent = 'Remove 2D sprite';
+  clrPng.onclick = () => {
+    A.png = '';
+    changed();
+    anPanel();
+  };
+  const r1b = rowEl();
+  r1b.append(lab('2D sprite (transparent side view: grip 25% from the left, point to the right)', png), clrPng);
   const axis = document.createElement('select');
   for (const [v, t] of [
     ['auto', 'auto (longest side)'],
@@ -885,7 +909,7 @@ function modelPanel(E, A) {
   note.className = 'note';
   note.textContent =
     'The game draws the model from the hand along the weapon line in every pose (rest, block, all four swings), lit and seen from the isometric camera. Preview: the right swing on a loop, and the inventory picture. Point the tip with Length axis and flip, set where the hand holds it with Grip, turn the edge with Roll. Keep files small (low poly, small textures): they are saved in this browser, and exporting includes them.';
-  E.append(r1, r2, r3, pv, info, note);
+  E.append(r1, r1b, r2, r3, pv, info, note);
 }
 function drawModelPreview() {
   const cv = /** @type {HTMLCanvasElement} */ ($('anModel')),

@@ -234,108 +234,13 @@ function drawBox3D(rig, f0, f1, r0, r1, u0, u1, col) {
   }
 }
 
-// Tapered 3D blade tip (4-sided pyramid from base quad at f0 to point at f1)
-function drawTip3D(rig, f0, f1, hw, hu, col) {
-  const b0 = localPt(rig, f0, -hw, -hu),
-    b1 = localPt(rig, f0, hw, -hu),
-    b2 = localPt(rig, f0, hw, hu),
-    b3 = localPt(rig, f0, -hw, hu),
-    tip = localPt(rig, f1, 0, 0);
-  const tris = [
-    { a: b0, b: b1, c: tip, sh: 0.72 },
-    { a: b1, b: b2, c: tip, sh: 1.02 },
-    { a: b2, b: b3, c: tip, sh: 1.2 },
-    { a: b3, b: b0, c: tip, sh: 0.85 },
-  ];
-  for (const { a, b, c, sh } of tris) {
-    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    if (cross <= 0) continue;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.lineTo(c.x, c.y);
-    ctx.closePath();
-    ctx.fillStyle = shade(col, sh);
-    ctx.fill();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-  }
-}
-
-// Designer prototype. The stock, barrel and lock are flat color layers on one screen-space card.
-function drawFlatMusket(o, rig, alpha) {
-  const grip = localPt(rig, 0, 0, 0);
-  const muzzle = localPt(rig, rig.L, 0, 0);
-  const dx = muzzle.x - grip.x,
-    dy = muzzle.y - grip.y;
-  const size = Math.hypot(dx, dy);
-  if (size < 0.1) return;
-  ctx.save();
-  ctx.translate(grip.x, grip.y);
-  ctx.rotate(Math.atan2(dy, dx));
-  ctx.globalAlpha = alpha;
-  const layer = (points, color) =>
-    poly(
-      points.map(([x, y]) => ({ x, y })),
-      color
-    );
-  layer(
-    [
-      [-size * 0.24, -2],
-      [-size * 0.23, 2.5],
-      [-size * 0.09, 3],
-      [size * 0.55, 1.7],
-      [size * 0.53, -1.7],
-      [-size * 0.04, -1.7],
-    ],
-    '#542e22'
-  );
-  layer(
-    [
-      [-size * 0.22, 1],
-      [-size * 0.08, 0.8],
-      [size * 0.51, -0.5],
-      [size * 0.51, 1.6],
-      [-size * 0.1, 2.7],
-    ],
-    '#a86239'
-  );
-  ctx.fillStyle = '#21282b';
-  ctx.fillRect(size * 0.16, -2.8, size * 0.84, 3.3);
-  ctx.fillStyle = '#adb9b5';
-  ctx.fillRect(size * 0.18, -2.35, size * 0.8, 1);
-  ctx.fillStyle = '#bd8a54';
-  ctx.fillRect(-0.5, -2.1, 4.5, 2.9);
-  ctx.fillRect(size * 0.53, -2.8, 1.6, 3.4);
-  const shotAge = time - o.firedAt;
-  if (shotAge >= 0 && shotAge < 0.08 && !rig.stowed) {
-    ctx.globalAlpha *= 1 - shotAge / 0.08;
-    layer(
-      [
-        [size, -1],
-        [size + 4, -4],
-        [size + 3, -1],
-        [size + 9, 0],
-        [size + 3, 1],
-        [size + 4, 4],
-        [size, 1],
-      ],
-      '#f6c987'
-    );
-  }
-  ctx.restore();
-}
-
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   const rig = weaponRigidPose(o, look, pose, face, handZ, side);
-  if (o.previewMotion && look.shape === 'musket') drawFlatMusket(o, rig, alpha);
-  else renderWeaponRig(o, look, rig, alpha);
+  renderWeaponRig(o, look, rig, alpha);
   if (alpha !== 1 || o.team !== 'party' || pose.stowed) return;
   Dolls.hand(o, localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0), side);
   if (look.twoHanded && !dualOffId(o)) {
-    const f =
-      look.shape === 'bow' ? bowStringPoint(o) : look.shape === 'musket' ? rig.L * 0.36 : Math.min(0.14, rig.L * 0.14);
+    const f = look.shape === 'bow' ? bowStringPoint(o) : Weapons2D.grip2(look, rig.L);
     Dolls.hand(o, localPt(rig, f, 0, 0), -side);
   }
 }
@@ -343,7 +248,6 @@ function bowStringPoint(o) {
   return -0.02 - (o.bowDrawing ? 0.38 * clamp(o.bowDraw / BOW_DRAW.fullDraw, 0, 1) : 0);
 }
 function renderWeaponRig(o, look, rig, alpha) {
-  const L = rig.L;
   const handS = proj3(rig.hand.x, rig.hand.y, rig.hand.z);
   // Designer's imported 3D .glb model (editor Animations tab > Weapons) uses the exact rigid 3D vector
   if (
@@ -361,125 +265,14 @@ function renderWeaponRig(o, look, rig, alpha) {
     )
   )
     return;
+  // the layered 2D anime weapon sprite (js/25-weapons2d.js), or the designer's PNG side view
+  if (Weapons2D.render(look, o, rig, alpha)) {
+    ctx.globalAlpha = 1;
+    return;
+  }
   ctx.globalAlpha = alpha;
-  const heavy = !!look.twoHanded || L > 1.35;
   if (look.shape === 'fist') {
-    drawBox3D(rig, 0, L * 0.45, -0.08, 0.08, -0.08, 0.08, look.col);
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'book') {
-    // 3D bound tome with cream pages and gold clasp
-    drawBox3D(rig, 0.04, 0.34, -0.14, 0.14, -0.06, 0.06, look.col);
-    drawBox3D(rig, 0.07, 0.32, -0.11, 0.12, -0.04, 0.04, '#e9e4d4');
-    drawBox3D(rig, 0.16, 0.24, 0.11, 0.15, -0.03, 0.03, '#f3c76a');
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'bow') {
-    // Rigid 3D bow riser + angled upper & lower limbs + taut string
-    const span = L * 0.52;
-    drawBox3D(rig, 0.06, 0.14, -0.04, 0.04, -0.12, 0.12, '#5b4128');
-    drawBox3D(rig, 0.02, 0.12, -0.035, 0.035, 0.1, span, look.col);
-    drawBox3D(rig, 0.02, 0.12, -0.035, 0.035, -span, -0.1, look.col);
-    const topTip = localPt(rig, -0.02, 0, span);
-    const botTip = localPt(rig, -0.02, 0, -span);
-    ctx.strokeStyle = '#e9e4d4';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(topTip.x, topTip.y);
-    const nock = localPt(rig, bowStringPoint(o), 0, 0);
-    ctx.lineTo(nock.x, nock.y);
-    ctx.lineTo(botTip.x, botTip.y);
-    ctx.stroke();
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'musket') {
-    // Rigid 3D musket: buttplate, wooden stock, lockplate, long metal barrel
-    drawBox3D(rig, -0.22 * L, -0.17 * L, -0.045, 0.045, -0.08, 0.05, '#4a453e');
-    drawBox3D(rig, -0.17 * L, 0.5 * L, -0.042, 0.042, -0.065, 0.04, '#5b4128');
-    drawBox3D(rig, 0.08 * L, 0.24 * L, -0.05, 0.05, -0.03, 0.05, '#5e5850');
-    drawBox3D(rig, 0.18 * L, L, -0.032, 0.032, 0.015, 0.075, look.col);
-    const seat = o.team === 'party' ? bayonetSeat(o) : 0;
-    if (seat > 0.001 && !rig.stowed) {
-      // Placeholder steel bayonet under the barrel, sliding forward onto the muzzle as it is fixed
-      const slide = (1 - seat) * 0.55;
-      const b0 = 0.8 * L - slide,
-        b1 = L - slide;
-      drawBox3D(rig, b0, b0 + 0.1, -0.04, 0.04, -0.075, 0.02, '#5e5850'); // socket collar
-      drawBox3D(rig, b1 - 0.02, b1 + 0.06, -0.03, 0.03, -0.07, -0.02, '#5e5850');
-      drawBox3D(rig, b1 + 0.06, b1 + 0.42, -0.022, 0.022, -0.058, -0.032, '#cfd6de');
-      drawTip3D(rig, b1 + 0.42, b1 + 0.56, 0.022, 0.013, '#e3e8ee');
-    }
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'dagger') {
-    // Rigid 3D dagger: compact pommel, short grip, narrow crossguard, short tapered blade
-    const dL = L * 0.62;
-    drawBox3D(rig, -0.06 * dL, 0, -0.035, 0.035, -0.035, 0.035, '#5e5850');
-    drawBox3D(rig, 0, 0.24 * dL, -0.026, 0.026, -0.026, 0.026, '#5b4128');
-    drawBox3D(rig, 0.23 * dL, 0.3 * dL, -0.09, 0.09, -0.03, 0.03, '#5e5850');
-    drawBox3D(rig, 0.3 * dL, 0.78 * dL, -0.036, 0.036, -0.016, 0.016, look.col);
-    drawTip3D(rig, 0.78 * dL, dL, 0.036, 0.016, look.col);
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'staff') {
-    // Rigid 3D staff: long wooden shaft, metal collar, glowing crystal head
-    drawBox3D(rig, -0.12 * L, 0.88 * L, -0.03, 0.03, -0.03, 0.03, look.col);
-    drawBox3D(rig, 0.84 * L, 0.9 * L, -0.05, 0.05, -0.05, 0.05, '#5e5850');
-    drawBox3D(rig, 0.9 * L, L, -0.07, 0.07, -0.07, 0.07, look.glow || '#7fe3ff');
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'sword') {
-    // Rigid 3D sword: pommel, leather grip, crossguard, flat blade prism + tapered 3D point
-    if (look.glow) {
-      ctx.shadowColor = look.glow;
-      ctx.shadowBlur = 14;
-    }
-    const bw = heavy ? 0.068 : 0.05;
-    const bu = heavy ? 0.028 : 0.022;
-    const gw = heavy ? 0.18 : 0.13;
-    drawBox3D(rig, -0.08 * L, -0.01 * L, -0.045, 0.045, -0.045, 0.045, '#5e5850');
-    drawBox3D(rig, -0.01 * L, 0.18 * L, -0.032, 0.032, -0.032, 0.032, '#5b4128');
-    drawBox3D(rig, 0.17 * L, 0.23 * L, -gw, gw, -0.038, 0.038, '#5e5850');
-    drawBox3D(rig, 0.23 * L, 0.85 * L, -bw, bw, -bu, bu, look.col);
-    drawTip3D(rig, 0.85 * L, L, bw, bu, look.col);
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'axe') {
-    // Rigid 3D axe: wooden haft, butt cap, steel collar, heavy 3D axe head
-    const hw = heavy ? 0.04 : 0.032;
-    const headSpan = heavy ? 0.24 : 0.18;
-    drawBox3D(rig, -0.08 * L, -0.03 * L, -hw * 1.2, hw * 1.2, -hw * 1.2, hw * 1.2, '#4a453e');
-    drawBox3D(rig, -0.03 * L, 0.96 * L, -hw, hw, -hw, hw, '#5b4128');
-    drawBox3D(rig, 0.72 * L, 0.95 * L, -hw * 1.35, hw * 1.35, -hw * 1.35, hw * 1.35, '#5e5850');
-    drawBox3D(rig, 0.68 * L, 0.98 * L, hw * 0.5, headSpan, -0.025, 0.025, look.col);
-    if (heavy) drawBox3D(rig, 0.74 * L, 0.94 * L, -headSpan * 0.65, -hw * 0.5, -0.022, 0.022, look.col);
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 1;
-    return;
-  }
-  if (look.shape === 'mace') {
-    // Rigid 3D mace / warhammer: shaft, collar, heavy 3D head cube + 4 flanges
-    const hw = heavy ? 0.038 : 0.03;
-    const hs = heavy ? 0.12 : 0.095;
-    drawBox3D(rig, -0.06 * L, 0.76 * L, -hw, hw, -hw, hw, '#5b4128');
-    drawBox3D(rig, 0.74 * L, L, -hs, hs, -hs, hs, look.col);
-    drawBox3D(rig, 0.8 * L, 0.95 * L, -hs * 1.45, hs * 1.45, -0.026, 0.026, '#4a453e');
-    drawBox3D(rig, 0.8 * L, 0.95 * L, -0.026, 0.026, -hs * 1.45, hs * 1.45, '#4a453e');
+    drawBox3D(rig, 0, rig.L * 0.45, -0.08, 0.08, -0.08, 0.08, look.col);
     ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
     return;
@@ -565,11 +358,13 @@ function drawWeapon(o, h, pass) {
         if ((pass === 'back') !== behind(o, ang, 1)) continue;
         const [dx, dy] = Dolls.offset(o, side, h * 0.52, true),
           p = toScreen(o.x, o.y);
-        Dolls.hand(
-          o,
-          { x: p.x + dx + Math.cos(ang + Math.PI / 4) * 13, y: p.y + dy - h * 0.52 + Math.sin(ang + Math.PI / 4) * 6 },
-          side
-        );
+        const hp = {
+          x: p.x + dx + Math.cos(ang + Math.PI / 4) * 13,
+          y: p.y + dy - h * 0.52 + Math.sin(ang + Math.PI / 4) * 6,
+        };
+        Dolls.hand(o, hp, side);
+        if (side === 1 && o.hand === 'spell' && o === ctrl && aiming)
+          fxPalmOrb(hp.x, hp.y, ELCOL[spellEl(curSpell())] || '#fff');
       }
     }
   }
@@ -698,9 +493,7 @@ function drawProj(p) {
         : p.spell === 'firebolt'
           ? 4
           : 6;
-  ctx.fillRect(s.x - k, s.y - k, k * 2, k * 2);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+  fxOrb(s, k, p);
 }
 function bar(x, y, w, v, max, col, label) {
   if (max <= 0) return;

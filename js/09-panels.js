@@ -164,6 +164,19 @@ function itemBox(x, y, w, h, id, a) {
     ctx.drawImage(ic, (-ic.width * k) / 2, (-ic.height * k) / 2, ic.width * k, ic.height * k);
     ctx.restore();
   }
+  const wi = !ic && it.type === 'weapon' ? Weapons2D.icon(id) : null;
+  if (wi) {
+    // the layered 2D weapon, standing in the box (point up in tall boxes)
+    const tall = h >= w && !wi.vertical;
+    const long = wi.vertical ? h : Math.max(w, h);
+    const k = Math.min((long - 10) / wi.span, ((tall ? w : h) - 6) / Math.max(wi.half, 20));
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    if (tall) ctx.rotate(-Math.PI / 2);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(wi, -128 * k, -64 * k, 256 * k, 128 * k);
+    ctx.restore();
+  }
   ctx.fillStyle = '#f0ead8';
   ctx.font = uiText(9, true);
   ctx.textAlign = 'left';

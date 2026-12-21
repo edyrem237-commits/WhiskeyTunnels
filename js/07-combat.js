@@ -317,6 +317,8 @@ function startSwing(m, dir) {
       }
       const rx = -Math.cos(angle),
         ry = -Math.sin(angle);
+      const pts = musketPoints(m);
+      musketBlastFx(m, angle, pts.muzzle, pts.lock);
       moveBody(m, rx * 0.14, ry * 0.14);
       m.kx += rx * 5.2;
       m.ky += ry * 5.2;
@@ -499,12 +501,21 @@ function meleeHit(att, def, dmg, dir) {
     if (right) {
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
+      fxHitSparks(
+        (att.x + def.x) / 2,
+        (att.y + def.y) / 2,
+        20,
+        Math.atan2(att.y - def.y, att.x - def.x),
+        14,
+        def.z || 0
+      );
       fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.2 });
       return;
     }
     dmg *= Math.max(0.1, SW.wrongGuardDamage - ((def.add && def.add.wrongGuard) || 0));
     say(def, 'Wrong guard', '#ff6b6b', 0.6);
   }
+  fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
   damage(def, dmg, att, { kb: 3 });
 }
 function damage(t, dmg, src, o = {}) {

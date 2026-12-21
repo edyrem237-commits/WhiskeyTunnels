@@ -111,6 +111,7 @@ function spellArea(x, y, r, s, el, src, o = {}) {
 
 function spellImpactFx(x, y, r, el, angle = 0) {
   fx.push({ kind: 'ring', x, y, r: Math.max(0.6, r), t: 0.5, c: ELCOL[el] || '#e9e4d4' });
+  fxImpact(el, x, y, r, angle);
   const n = Math.min(10, 3 + Math.round(r * 2));
   if (el === 'fire') emitFireFx(x, y, n);
   else if (el === 'water') emitWaterSplash(x, y, n, r > 0.8);
@@ -237,6 +238,7 @@ function castFormSpell(m, id, tx, ty, floorZ) {
     }
     supportAllies(list, s, m);
     fx.push({ kind: 'ring', x: cx, y: cy, r: s.radius || 0.8, t: 0.5, c: ELCOL[el] || '#e9e4d4' });
+    if (el === 'clerical') fxImpact(el, cx, cy, s.radius || 0.8);
     if (s.undeadDamage || s.damage) spellArea(cx, cy, s.radius || 1.5, s, el, m, { noSupport: true, quiet: true });
   }
   return true;
@@ -252,6 +254,7 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
   if (el === 'fire') emitFireFx(cx, cy, 3);
   else if (el === 'water') emitWaterSplash(cx, cy, 4, false);
   else if (el === 'air') emitAirGust(cx, cy, a, 0.8);
+  fxCast(m, el, a);
   for (let i = 0; i < n; i++) {
     const off = n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0,
       b = a + off;
