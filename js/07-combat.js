@@ -188,6 +188,7 @@ function updateWeapons(m, dt) {
   const musket = shape === 'musket';
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
+  if (m.team === 'party') updateMusketLoad(m, dt);
   // Bayonet melee animation time stops the musket reload; it resumes when the thrust finishes.
   const reloadPaused = musket && bayonetMeleeActive(m);
   for (const id in m.reloads) {
@@ -253,6 +254,7 @@ function startSwing(m, dir) {
     if (m.bayonetFixed && !m.bayonetAction) bayonetThrust(m);
     return;
   }
+  if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
   if (m.reloads[wid] > 0) return;
   if (!useSta(m, w.staminaCost)) {
     if (m === ctrl) {
@@ -266,7 +268,9 @@ function startSwing(m, dir) {
     // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at full draw with no draw or reload.
     const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
     m.quickNockT = 0;
-    m.reloads[wid] = quickNock ? 0 : (w.reload / attackSpeedOf(m)) * (musketSpike ? SPK().musketReload || 0.6 : 1);
+    if (w.shape !== 'musket') m.reloads[wid] = quickNock ? 0 : w.reload / attackSpeedOf(m);
+    else if (m.ai) m.reloads[wid] = musketAutoReload(m, w);
+    else m.loads[wid] = newMusketLoad();
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
     const bow = w.shape === 'bow';

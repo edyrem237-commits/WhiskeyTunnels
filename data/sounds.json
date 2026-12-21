@@ -2729,6 +2729,178 @@
           }
         ]
       }
+    },
+    "musket_cock": {
+      "label": "Musket reload: cock the hammer",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.7,
+      "pitchVar": 0.06,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.1,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.22,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [3000, 1800],
+            "a": 0.001,
+            "d": 0.03,
+            "gain": 0.5,
+            "hp": 1200
+          },
+          {
+            "wave": "square",
+            "f": [900, 500],
+            "a": 0.001,
+            "d": 0.03,
+            "gain": 0.15
+          },
+          {
+            "wave": "noise",
+            "f": [4200, 2400],
+            "a": 0.001,
+            "d": 0.04,
+            "gain": 0.6,
+            "hp": 1500,
+            "delay": 0.1
+          }
+        ]
+      }
+    },
+    "musket_snap": {
+      "label": "Musket: pan snaps shut / hammer falls",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.7,
+      "pitchVar": 0.06,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.1,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.14,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [3600, 1500],
+            "a": 0.001,
+            "d": 0.05,
+            "gain": 0.7,
+            "hp": 900
+          },
+          {
+            "wave": "sine",
+            "f": [1500, 900],
+            "a": 0.001,
+            "d": 0.05,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "powder_pour": {
+      "label": "Musket reload: pour or dump powder",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.6,
+      "pitchVar": 0.06,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.1,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.7,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [6000, 4200],
+            "a": 0.08,
+            "d": 0.5,
+            "gain": 0.28,
+            "hp": 3000
+          }
+        ]
+      }
+    },
+    "ramrod": {
+      "label": "Musket reload: ramrod",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.7,
+      "pitchVar": 0.06,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.1,
+      "maxVoices": 3,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 1.0,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1800, 3200],
+            "a": 0.05,
+            "d": 0.16,
+            "gain": 0.35,
+            "hp": 900
+          },
+          {
+            "wave": "noise",
+            "f": [900, 300],
+            "a": 0.001,
+            "d": 0.08,
+            "gain": 0.6,
+            "delay": 0.3
+          },
+          {
+            "wave": "noise",
+            "f": [1800, 3200],
+            "a": 0.05,
+            "d": 0.16,
+            "gain": 0.35,
+            "hp": 900,
+            "delay": 0.5
+          },
+          {
+            "wave": "noise",
+            "f": [900, 300],
+            "a": 0.001,
+            "d": 0.08,
+            "gain": 0.6,
+            "delay": 0.78
+          }
+        ]
+      }
     }
   }
 }

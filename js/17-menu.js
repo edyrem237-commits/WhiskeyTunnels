@@ -79,6 +79,10 @@ const versionNotes = [
     'Weapon art and effects',
     'Weapons are now layered 2D anime sprites that match the party, and each element and the musket have richer effects with lots of sparks.',
   ],
+  [
+    'Manual musket reload',
+    'Reloading the musket is now a sequence of alternating keys with a timed powder pour. Bad charges misfire or burst, and the bayonet moved to V.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -158,8 +162,21 @@ function controlsTable() {
     ],
     [
       'Hold right click',
-      'Aim the musket at half speed: it rises from low ready to the shoulder and the spread narrows. Left click fires (hip fire without right click). Keep the musket in hand to reload.',
+      'Aim the musket at half speed: it rises from low ready to the shoulder and the spread narrows. Left click fires (hip fire without right click).',
     ],
+    [
+      K('reloadA') + ' / ' + K('reloadB'),
+      'Reload the musket, alternating: ' +
+        [
+          K('reloadA') + ' cock',
+          'hold ' + K('reloadB') + ' to prime the pan and let go in the green',
+          K('reloadA') + ' powder',
+          K('reloadB') + ' ram the ball',
+          K('reloadA') + ' full cock',
+        ].join(', ') +
+        '. Too little powder misfires and too much bursts when you fire. A wrong key fouls the load',
+    ],
+    [K('dumpCharge'), 'Musket: dump the powder and ball and start the reload again'],
     [
       K('bayonet'),
       'Musket: fix the bayonet (1s), press again to remove it (1s). With the bayonet fixed, left click thrusts, shooting is off, and reloading continues except during a thrust',
@@ -692,8 +709,7 @@ function partyCard(slot, index) {
           it.maxTargets +
           (it.maxTargets === 1 ? ' target' : ' targets') +
           ' · ' +
-          it.reload +
-          's reload';
+          (it.shape === 'musket' ? musketLoadTime(it).toFixed(1) + 's manual reload' : it.reload + 's reload');
       list.append(item);
       count += n;
     }
