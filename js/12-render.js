@@ -61,6 +61,7 @@ function dpush(d) {
   o.fort = null;
   o.ghost = undefined; // Only previews carry a placement result (null or an error message).
   o.proj = null;
+  o.pick = null;
   o.lintel = false;
   o.cliff = 0;
   o.bridge = null;
@@ -618,6 +619,7 @@ function render() {
   }
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
+  for (const p of pickups) if (vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).pick = p;
   if (gate && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws) if (o.ent) resolveEntDepth(o);
   draws.sort((a, b) => a.d - b.d);
@@ -991,6 +993,7 @@ function render() {
     else if (o.fort) drawFort(o.fort, o.ghost);
     else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : drawEnt(o.ent);
     else if (o.lintel) drawLintel();
+    else if (o.pick) drawPickup(o.pick);
     else drawProj(o.proj);
   }
   drawLabels();
@@ -1633,6 +1636,8 @@ function drawProp(p) {
       '#3d2c1b',
       '#4a3521'
     );
+  } else if (p.d.shop) {
+    drawTraderProp(p, c);
   } else if (p.type === 'crate') {
     prism(x + 0.18, y + 0.18, x + 0.82, y + 0.82, 22 * ZS, shade(c, 1.2), shade(c, 0.6), shade(c, 0.8));
     const a = toScreen(x + 0.82, y + 0.18),
@@ -1653,7 +1658,61 @@ function drawProp(p) {
   }
   if (ctrl && nearProp(ctrl) === p && !invOpen) {
     const s = toScreen(x + 0.5, y + 0.5);
-    drawUiTag(s.x, s.y - 58 * ZS + 10, keyName(KB.interact) + ': OPEN ' + p.d.name.toUpperCase(), { edge: UI.paper });
+    drawUiTag(
+      s.x,
+      s.y - (p.d.shop ? 92 : 58) * ZS + 10,
+      keyName(KB.interact) + (p.d.shop ? ': TRADE' : ': OPEN ' + p.d.name.toUpperCase()),
+      { edge: UI.paper }
+    );
+  } else if (p.d.shop && !invOpen) {
+    const s = toScreen(x + 0.5, y + 0.5);
+    drawUiTag(s.x, s.y - 92 * ZS + 10, p.d.name.toUpperCase(), { accent: '#c9a24a', edge: UI.paper });
+  }
+}
+/** Placeholder trader: a rug of goods, a pack and a standing figure (the designer's sprite replaces it). */
+function drawTraderProp(p, c) {
+  const x = p.x,
+    y = p.y;
+  prismAt(x - 0.1, y - 0.05, x + 1.1, y + 1.05, 0, 2, shade(c, 1.25), shade(c, 0.55), shade(c, 0.75));
+  prism(x + 0.05, y + 0.6, x + 0.4, y + 0.95, 18 * ZS, '#8a6a3a', '#4a3521', '#5b4128');
+  prismAt(x + 0.08, y + 0.08, x + 0.3, y + 0.3, 2, 9 * ZS, '#8fa3b8', '#55606e', '#6b7785');
+  prismAt(x + 0.75, y + 0.1, x + 0.95, y + 0.3, 2, 7 * ZS, '#c63d3d', '#7a2424', '#9a2e2e');
+  prism(x + 0.5, y + 0.45, x + 0.78, y + 0.73, 46 * ZS, shade(c, 1.4), shade(c, 0.7), shade(c, 0.95));
+  const s = toScreen(x + 0.64, y + 0.59);
+  ctx.fillStyle = '#d8c4a8';
+  ctx.beginPath();
+  ctx.arc(s.x, s.y - 54 * ZS, 7 * ZS, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = shade(c, 0.6);
+  ctx.fillRect(s.x - 9 * ZS, s.y - 60 * ZS, 18 * ZS, 4 * ZS);
+}
+/** Coins (a small gold stack) or an item (a little bundle in its colour) lying on the floor. */
+function drawPickup(p) {
+  const s = toScreen(p.x, p.y),
+    lift = (p.z || 0) * Z_PX + 4 + Math.abs(Math.sin(time * 4 + p.x)) * 3;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath();
+  ctx.ellipse(s.x, s.y - (p.z || 0) * Z_PX, 7, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (p.item) {
+    const it = IT[p.item];
+    ctx.fillStyle = (it && it.color) || '#cfd6de';
+    ctx.fillRect(s.x - 6, s.y - lift - 10, 12, 10);
+    ctx.strokeStyle = '#1c1c1e';
+    ctx.strokeRect(s.x - 5.5, s.y - lift - 9.5, 11, 9);
+    return;
+  }
+  const n = Math.min(4, 1 + Math.floor(p.coins / 4));
+  for (let k = 0; k < n; k++) {
+    const yy = s.y - lift - k * 2.5;
+    ctx.fillStyle = '#8a6a2a';
+    ctx.beginPath();
+    ctx.ellipse(s.x, yy + 1, 5.5, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e3c26a';
+    ctx.beginPath();
+    ctx.ellipse(s.x, yy, 5.5, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 /** World marker: a charcoal tag with ivory type and a pointer, optionally with a colour strip. */

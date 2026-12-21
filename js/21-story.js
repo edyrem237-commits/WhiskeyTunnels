@@ -118,6 +118,7 @@ function startStory() {
   time = 0;
   buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
+  coins = 0;
   story = {
     visits: 0, // dungeon entries so far
     completed: 0, // dungeon visits finished through the exit block
@@ -504,6 +505,19 @@ function buildVillage(burned) {
   placeParty(V.cx, V.cy + 3);
 }
 
+/** After `trader.afterVisit` finished visits, a trader waits by the market; its stock is restocked once per visit. */
+function placeStoryTrader() {
+  const T = STORY.trader;
+  if (!T || story.completed < (T.afterVisit ?? 1)) return;
+  const keep = story.traderStock && story.traderStock.visit === story.completed ? story.traderStock.inv : null;
+  const p = addTrader(T.x ?? 39, T.y ?? 31, keep);
+  if (!p) return;
+  if (!keep) {
+    story.traderStock = { visit: story.completed, inv: p.inv };
+    texts.push({ x: p.x + 0.5, y: p.y + 0.5, z: 1.8, s: 'A trader has arrived', c: '#f0ede4', t: 3 });
+  }
+}
+
 // ---------- goblin dungeon ----------
 function storyDungeonSeed() {
   // randomised for now (the designer will fix this map later); kept per visit so a reload of the same visit matches
@@ -556,7 +570,7 @@ function buildStoryDungeon() {
     return e;
   };
   const [lo, hi] = Array.isArray(D.enemiesPerRoom) ? D.enemiesPerRoom : [2, 3];
-  const kinds = Object.keys(PR).filter(k => k !== 'chest');
+  const kinds = lootPropKinds().filter(k => k !== 'chest');
   for (const r of rooms) {
     if (r === r0) continue;
     if (r !== boss) {
@@ -573,13 +587,8 @@ function buildStoryDungeon() {
   const ct = storyFloorTile(boss, boss.cx, boss.y + 2, 99) || [boss.cx, boss.cy];
   const chest = addProp('chest', ct[0], ct[1]);
   if (chest) {
-    chest.inv = [];
     chest.main = true;
-    const pool = [];
-    for (const [id, n] of parseList(LT.table)) for (let k = 0; k < n; k++) pool.push(id);
-    for (let k = 0; k < (D.treasureRolls || 3) && pool.length; k++)
-      autoPlace(chest, pool[Math.floor(rnd() * pool.length)]);
-    if (!chest.inv.length && IT.health_potion) autoPlace(chest, 'health_potion');
+    fillMainChest(chest, D.treasureRolls || 3);
   }
   story.mainChest = chest;
   story.mainChestOpened = false;
@@ -639,6 +648,7 @@ function buildStoryFloor() {
   if (depth === 0) {
     const burned = storyBurned();
     buildVillage(burned);
+    placeStoryTrader();
     banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : '#f0ede4');
   } else {
     const first = (STORY.dungeon || {}).firstVisit;
@@ -817,13 +827,8 @@ function buildPedestalDungeon() {
     ];
     const chest = addProp('chest', ct[0], ct[1]);
     if (chest) {
-      chest.inv = [];
       chest.main = true;
-      const pool = [];
-      for (const [id, n] of parseList(LT.table)) for (let k = 0; k < n; k++) pool.push(id);
-      for (let k = 0; k < (D.treasureRolls || 3) && pool.length; k++)
-        autoPlace(chest, pool[Math.floor(rnd() * pool.length)]);
-      if (!chest.inv.length && IT.health_potion) autoPlace(chest, 'health_potion');
+      fillMainChest(chest, D.treasureRolls || 3);
     }
     r.chest = chest;
     const spawn = (type, x, y) => {

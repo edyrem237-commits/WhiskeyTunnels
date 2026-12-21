@@ -2692,6 +2692,43 @@
           }
         ]
       }
+    },
+    "coin": {
+      "label": "Coins: pick up / trade",
+      "cat": "ui",
+      "bus": "ui",
+      "files": [],
+      "volume": 0.7,
+      "pitchVar": 0.1,
+      "volVar": 0.05,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 9,
+      "loop": false,
+      "positional": false,
+      "synth": {
+        "dur": 0.22,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [2100, 2100],
+            "a": 0.002,
+            "d": 0.09,
+            "gain": 0.22
+          },
+          {
+            "wave": "sine",
+            "f": [2800, 2800],
+            "a": 0.06,
+            "d": 0.15,
+            "gain": 0.18
+          }
+        ]
+      }
     }
   }
 }

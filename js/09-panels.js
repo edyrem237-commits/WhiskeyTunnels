@@ -108,8 +108,9 @@ function invLayout() {
 }
 /** Hovered or held item details at the bottom of the satchel panel. */
 function drawInvDetails(L) {
-  const hit = invHit(L, mouse.sx, mouse.sy);
-  const id = held?.id || (hit?.slot ? ctrl.eq[hit.slot] : hit?.entry?.id);
+  const hit = invHit(L, mouse.sx, mouse.sy),
+    shopEntry = !held && !hit ? shopHover(L) : null;
+  const id = held?.id || shopEntry?.id || (hit?.slot ? ctrl.eq[hit.slot] : hit?.entry?.id);
   const it = IT[id],
     x = L.x + 24,
     y = L.detailY;
@@ -126,6 +127,18 @@ function drawInvDetails(L) {
   const lines = [
     it.type + '   ' + w + ' × ' + h,
     [it.heal ? 'Heals +' + it.heal : '', it.damage ? 'Damage ' + it.damage : '', it.range ? 'Range ' + it.range : '']
+      .filter(Boolean)
+      .join('   '),
+    [
+      it.tier ? 'Tier ' + it.tier + (it.weaponClass && CL[it.weaponClass] ? ' · ' + CL[it.weaponClass].name : '') : '',
+      shopEntry
+        ? 'Price ' + buyPrice(id) + ' ' + TR.currencyName
+        : openProp && openProp.d.shop
+          ? 'Sells for ' + sellPrice(id) + ' ' + TR.currencyName
+          : itemValue(id)
+            ? 'Worth ' + itemValue(id) + ' ' + TR.currencyName
+            : '',
+    ]
       .filter(Boolean)
       .join('   '),
   ].filter(Boolean);
@@ -195,6 +208,30 @@ function propLayout(L) {
     x = L.x + L.pw + 16;
   return { x, y: L.y, pw, ph, gx: x + Math.floor((pw - p.gw * CELL) / 2), gy: L.y + 52 };
 }
+/** The trader's item under the mouse, when a trader is open. */
+function shopHover(L) {
+  if (!openProp || !openProp.d.shop) return null;
+  const P = propLayout(L),
+    h = gridHit(openProp, P.gx, P.gy, mouse.sx, mouse.sy);
+  return h && h !== 'empty' ? h : null;
+}
+/** Price tags on a trader's shelf: dimmed when you can't afford them. */
+function drawPriceTags(p, gx, gy) {
+  ctx.font = uiText(11, true);
+  ctx.textAlign = 'right';
+  for (const e of p.inv) {
+    const [w, h] = dims(e.id, e.rot),
+      t = String(buyPrice(e.id)),
+      tw = ctx.measureText(t).width + 8,
+      x = gx + (e.x + w) * CELL - 3,
+      y = gy + (e.y + h) * CELL - 3;
+    ctx.fillStyle = '#0a0908';
+    ctx.fillRect(x - tw, y - 15, tw, 15);
+    ctx.fillStyle = coins >= buyPrice(e.id) ? '#e3c26a' : UI.dim;
+    ctx.fillText(t, x - 4, y - 4);
+  }
+  ctx.textAlign = 'left';
+}
 function drawGrid(c, gx, gy) {
   for (let y = 0; y < c.gh; y++)
     for (let x = 0; x < c.gw; x++) {
@@ -235,11 +272,26 @@ function drawInventory() {
     ctx.font = uiText(12);
     ctx.fillStyle = UI.muted;
     ctx.textAlign = 'right';
-    ctx.fillText(p.gw + ' × ' + p.gh, P.x + P.pw - 24, P.y + 32);
+    if (p.d.shop) {
+      ctx.font = uiText(14, true);
+      ctx.fillStyle = '#e3c26a';
+      ctx.fillText(coins + ' ' + TR.currencyName.toUpperCase(), P.x + P.pw - 24, P.y + 32);
+    } else ctx.fillText(p.gw + ' × ' + p.gh, P.x + P.pw - 24, P.y + 32);
     ctx.textAlign = 'left';
+    ctx.font = uiText(12);
     drawGrid(p, P.gx, P.gy);
     ctx.fillStyle = UI.muted;
-    ctx.fillText(p.inv.length ? 'Drag items to your satchel' : 'Empty', P.gx, P.gy + p.gh * CELL + 20);
+    if (p.d.shop) {
+      drawPriceTags(p, P.gx, P.gy);
+      ctx.fillStyle = UI.muted;
+      ctx.font = uiText(12);
+      ctx.fillText(
+        'Click an item: buy   Drop an item here: sell (' + Math.round((TR.sellRate ?? 0.4) * 100) + '%)',
+        P.gx,
+        P.gy + p.gh * CELL + 20,
+        P.pw - 48
+      );
+    } else ctx.fillText(p.inv.length ? 'Drag items to your satchel' : 'Empty', P.gx, P.gy + p.gh * CELL + 20);
     ctx.fillText(keyName(KB.interact) + ': close', P.gx, P.gy + p.gh * CELL + 37);
     if (held) drawHeldTarget(p, P.gx, P.gy);
   }
@@ -321,6 +373,14 @@ function invClick(button) {
       p = openProp;
     if (mouse.sx >= P.x && mouse.sx < P.x + P.pw && mouse.sy >= P.y && mouse.sy < P.y + P.ph) {
       const h = gridHit(p, P.gx, P.gy, mouse.sx, mouse.sy);
+      if (p.d.shop) {
+        // traders: a click on an item buys it, dropping a held item anywhere on the panel sells it
+        if (held) {
+          sellToTrader(p, held.id);
+          held = null;
+        } else if (h && h !== 'empty') buyFromTrader(p, h);
+        return true;
+      }
       if (button === 2) {
         if (!held && h && h !== 'empty') {
           p.inv.splice(p.inv.indexOf(h), 1);
@@ -395,7 +455,7 @@ function invClick(button) {
 }
 function closeInv() {
   if (held && ctrl) {
-    if (!autoPlace(ctrl, held.id) && !(openProp && autoPlace(openProp, held.id))) {
+    if (!autoPlace(ctrl, held.id) && !(openProp && !openProp.d.shop && autoPlace(openProp, held.id))) {
       const s = slotFor(IT[held.id]);
       if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id;
       else if (s === 'weapon' && !ctrl.eq.secondary) ctrl.eq.secondary = held.id;

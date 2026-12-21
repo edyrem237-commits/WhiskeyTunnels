@@ -63,6 +63,10 @@ const versionNotes = [
     'Raised floor fixes',
     'Walking animation keeps playing on raised floors, and the player marker, HP bars and effects sit on the right floor height.',
   ],
+  [
+    'Loot and coins',
+    'Chests and enemies drop class weapons that get better deeper in, plus coins; a visiting trader buys and sells.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

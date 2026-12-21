@@ -2014,6 +2014,125 @@ async function suiteFormSpells() {
   return out;
 }
 
+async function suiteLootTrade() {
+  const mx = window.__mx;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const keep = { depth, LT: Object.assign({}, LT) };
+  // values: every item has one, and class weapons get pricier tier by tier
+  const noValue = Object.keys(IT).filter(id => !(IT[id].value >= 0));
+  ok('every item has a value', !noValue.length, noValue);
+  for (const [cls, list] of Object.entries(weaponsByClass())) {
+    const sorted = list.slice().sort((a, b) => IT[a].tier - IT[b].tier);
+    const rising = sorted.every((id, i) => !i || IT[id].value >= IT[sorted[i - 1]].value);
+    ok(
+      cls + ': weapon value rises with tier',
+      rising,
+      sorted.map(id => IT[id].value)
+    );
+  }
+  ok('traders are never scattered as loot containers', !lootPropKinds().includes('trader'), lootPropKinds());
+  // tiers follow the Freeplay floor
+  const avgTier = d => {
+    depth = d;
+    let n = 0,
+      sum = 0;
+    for (let i = 0; i < 300; i++) {
+      const w = rollWeapon();
+      if (w) {
+        n++;
+        sum += IT[w].tier;
+      }
+    }
+    return sum / n;
+  };
+  const t1 = avgTier(1),
+    t5 = avgTier(5),
+    t9 = avgTier(9);
+  ok('weapon tier rises with floor depth (1 < 5 < 9)', t1 < t5 && t5 < t9 && t1 < 2 && t9 > 6, [t1, t5, t9]);
+  depth = 1;
+  // main chest: a weapon and a purse
+  const chest = { inv: [], gw: 6, gh: 4 };
+  fillMainChest(chest, 3);
+  ok(
+    'main chest holds a class weapon and coins',
+    chest.inv.some(e => IT[e.id].type === 'weapon' && IT[e.id].tier) && chest.coins >= LT.mainChestCoinsMin,
+    [chest.inv.map(e => e.id), chest.coins]
+  );
+  // containers pay their coins once, when first opened
+  const prop = props.find(p => !p.d.shop);
+  prop.coins = 7;
+  const c0 = coins;
+  ctrl.x = prop.x + 0.5;
+  ctrl.y = prop.y + 1.4;
+  openProp = prop;
+  invOpen = true;
+  mx.steps(1);
+  mx.steps(1);
+  ok('opening a container pays its coins once', coins === c0 + 7 && prop.coins === 0, [c0, coins]);
+  closeInv();
+  // trader buy / sell
+  const tr = props.find(p => p.d.shop);
+  ok('the dev stage has a stocked trader', tr && tr.inv.some(e => IT[e.id].type === 'weapon'), tr && tr.inv.length);
+  ctrl.inv = [];
+  const pick = tr.inv.find(e => IT[e.id].type === 'weapon'),
+    price = buyPrice(pick.id);
+  coins = price - 1;
+  ok(
+    'buying without enough coins is refused',
+    !buyFromTrader(tr, pick) && tr.inv.includes(pick) && coins === price - 1
+  );
+  coins = price + 5;
+  const bought = buyFromTrader(tr, pick);
+  ok(
+    'buying takes the price and puts the item in the satchel',
+    bought && coins === 5 && ctrl.inv.some(e => e.id === pick.id) && !tr.inv.includes(pick),
+    coins
+  );
+  const before = coins,
+    got = sellToTrader(tr, pick.id);
+  ok(
+    'selling pays sellRate of the value and shelves the item',
+    got === Math.floor(IT[pick.id].value * TR.sellRate) && coins === before + got && tr.inv.some(e => e.id === pick.id),
+    got
+  );
+  // enemy drops land on the floor and are collected by walking over them
+  LT.enemyCoinChance = 1;
+  LT.enemyItemChance = 0;
+  pickups = [];
+  ents = [];
+  spawnEnemy('goblin', ctrl.x + 3, ctrl.y);
+  const gob = ents[ents.length - 1];
+  gob.hp = 1;
+  damage(gob, 50, ctrl);
+  const dropped = pickups.length && pickups[0].coins > 0;
+  ok('a goblin kill drops coins', dropped, pickups.length);
+  ok(
+    'zombies drop no coins',
+    (() => {
+      const n = pickups.length;
+      spawnEnemy('zombie', ctrl.x + 3, ctrl.y);
+      const z = ents[ents.length - 1];
+      enemyDrops(z);
+      return pickups.length === n;
+    })()
+  );
+  const c1 = coins,
+    amount = pickups.reduce((n, p) => n + p.coins, 0);
+  ctrl.x = pickups[0].x + 1;
+  ctrl.y = pickups[0].y;
+  mx.steps(90);
+  ok('walking near coins pulls them in and adds them to the purse', !pickups.length && coins === c1 + amount, [
+    c1,
+    coins,
+    amount,
+  ]);
+  Object.assign(LT, keep.LT);
+  depth = keep.depth;
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -2027,6 +2146,7 @@ const SUITES = [
   ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
   ['Musketeer aim x bayonet x AI', suiteMusketeerBayonet],
   ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
+  ['Loot tiers x coins x trader', suiteLootTrade],
 ];
 
 (async () => {
