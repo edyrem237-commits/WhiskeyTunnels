@@ -2475,12 +2475,18 @@ const sim = (page, n) =>
     invOpen = true;
     g.update(1 / 60);
     const beforeEmpty = !!story.exitBlock;
-    for (const e of c.inv.slice()) autoPlace(ctrl, e.id);
-    c.inv = [];
+    // take one item and close the chest (a full pack must not lock you in): that counts as looted
+    const first = c.inv[0];
+    if (autoPlace(ctrl, first.id)) c.inv.splice(0, 1);
+    const left = c.inv.length;
     invOpen = false;
     openProp = null;
     g.update(1 / 60);
-    const block = !!story.exitBlock;
+    const block = !!story.exitBlock && left > 0;
+    // a companion who falls in the dungeon comes home at half health
+    const friend = party.find(m => m !== ctrl);
+    if (friend) damage(friend, 99999, { x: friend.x + 1, y: friend.y });
+    const fellOut = friend ? !party.includes(friend) : true;
     ctrl.x = story.exitBlock.x;
     ctrl.y = story.exitBlock.y;
     g.update(1 / 60);
@@ -2500,6 +2506,8 @@ const sim = (page, n) =>
       fence: worldPrefabs.filter(p => p.id === 'village_fence' && !p.burned).length,
       coins,
       trader: props.filter(p => p.d.shop && p.inv.some(e => IT[e.id].type === 'weapon')).length,
+      fellOut,
+      friendBack: friend ? party.includes(friend) && friend.hp === Math.max(1, Math.round(friend.maxhp * 0.5)) : true,
     };
     g.paused = false;
     return res;
@@ -2514,8 +2522,10 @@ const sim = (page, n) =>
       st3.burned > 10 &&
       st3.fence === 0 &&
       st3.coins > 0 &&
-      st3.trader === 1,
-    'looting the main chest spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue and a stocked trader ' +
+      st3.trader === 1 &&
+      st3.fellOut &&
+      st3.friendBack,
+    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
       JSON.stringify(st3)
   );
   await sPage.close();
