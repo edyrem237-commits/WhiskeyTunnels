@@ -1173,7 +1173,7 @@ function rangerMotionAt(t) {
 }
 
 if (new URLSearchParams(location.search).has('characterPreview')) {
-  const actor = makeMember({ cid: 'knight', subclass: 'knight', school: 'defense', gender: 'Unspecified' }, false);
+  const actor = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, false);
   Object.assign(window, {
     characterStudio: {
       dolls: Dolls,

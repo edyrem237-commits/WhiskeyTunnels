@@ -33,42 +33,7 @@ function jumpToLevel(value) {
   if (!godmode) return;
   if (godHist) godHist.commit();
   const next = clamp(Math.round(value) || ctrl.level, 1, LV.maxLevel);
-  if (next < ctrl.level) {
-    // Rebuild the skill-dependent stats without replacing equipment or moving the character.
-    const base = makeMember(partySlots[0], false);
-    for (const key of [
-      'c',
-      'ranks',
-      'mul',
-      'add',
-      'abilities',
-      'activeAbility',
-      'dualWieldOn',
-      'dualHand',
-      'abilityCd',
-      'flurry',
-      'hp',
-      'maxhp',
-      'sta',
-      'mana',
-      'ink',
-      'known',
-      'spellPicks',
-      'slots',
-      'mem',
-      'spell',
-      'spikeDone',
-    ])
-      ctrl[key] = base[key];
-    ctrl.points = (next - 1) * LV.pointsPerLevel;
-    ctrl.level = next;
-    gainLevelPerks(ctrl, 1, next);
-  } else {
-    ctrl.points += (next - ctrl.level) * LV.pointsPerLevel;
-    const prev = ctrl.level;
-    ctrl.level = next;
-    gainLevelPerks(ctrl, prev, next);
-  }
+  setMemberLevel(ctrl, next);
   refreshGodPanel();
 }
 function launchGodmode(cid) {
@@ -76,7 +41,7 @@ function launchGodmode(cid) {
   godmode = true;
   mode = 'dungeon';
   partySize = 1;
-  partySlots[0] = { cid, subclass: cid, school: CL[cid].form || 'attack', gender: 'Unspecified' };
+  partySlots[0] = { cid, subclass: cid, gender: 'Unspecified' };
   menu.style.display = 'none';
   startRun();
   godNotes = skillDrafts.read(cid, 'notes');

@@ -16,7 +16,6 @@ const TITLES = {
   inventory: 'Inventory grid',
   vision: 'Vision',
   sword: 'Swords',
-  forms: 'School',
   spells: 'Spells',
   glyphs: 'Glyphs',
   clerical: 'Clerical magic',
