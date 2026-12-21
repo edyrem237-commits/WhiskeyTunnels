@@ -2496,6 +2496,67 @@ const sim = (page, n) =>
   );
   await zPage.screenshot({ path: path.join(shotDir, '1-zombie-4x-world.png') });
 
+  // Performance pass: far zombies are simulated less often but still advance at the same pace, the deck mask agrees
+  // with the deck Map, and the rain draws from a small cache of slanted sheet tiles.
+  const perfRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    const m = g.ctrl;
+    // the whole party beside the player, a far zombie and a near one, then 2 s of simulation
+    for (const p of g.party) {
+      p.x = m.x;
+      p.y = m.y;
+      p.z = m.z;
+    }
+    ents.length = 0;
+    spawnZombieEdge();
+    const far = ents[ents.length - 1];
+    // put it on open ground at least 65 tiles away
+    for (let i = 0; i < g.MW * g.MH; i++) {
+      const tx = i % g.MW,
+        ty = Math.floor(i / g.MW);
+      if (Math.max(Math.abs(tx - m.x), Math.abs(ty - m.y)) < 65 || solid(tx, ty) || g.map[i] === 11) continue;
+      far.x = tx + 0.5;
+      far.y = ty + 0.5;
+      far.z = g.elevAt(tx, ty);
+      break;
+    }
+    spawnZombieEdge();
+    const near = ents[ents.length - 1];
+    near.x = m.x + 3;
+    near.y = m.y;
+    const farStep = zombieLodStep(far),
+      nearStep = zombieLodStep(near);
+    const d0 = Math.hypot(far.x - m.x, far.y - m.y);
+    for (let i = 0; i < 120; i++) {
+      g.update(1 / 60);
+      for (const p of g.party) p.hp = p.maxhp;
+    }
+    const d1 = Math.hypot(far.x - m.x, far.y - m.y);
+    let deckOk = true;
+    for (const [k, dk] of g.decks) if (g.deckAt(k % g.MW, Math.floor(k / g.MW)) !== dk) deckOk = false;
+    let nonDeck = 0;
+    for (let i = 0; i < g.MW * g.MH; i += 97)
+      if (!g.decks.has(i) && g.deckAt(i % g.MW, Math.floor(i / g.MW))) nonDeck++;
+    g.setWeather('thunder');
+    for (let i = 0; i < 90; i++) {
+      weather.wind = Math.sin(i / 9) * 1.2;
+      g.render();
+    }
+    const tiles = wxSheetCache.map(c => c.size);
+    g.setWeather('sunny');
+    return { farStep, nearStep, d0: +d0.toFixed(1), d1: +d1.toFixed(1), deckOk, decks: g.decks.size, nonDeck, tiles };
+  });
+  check(
+    perfRes.farStep > 1 &&
+      perfRes.nearStep === 1 &&
+      perfRes.d1 < perfRes.d0 - 1 &&
+      perfRes.deckOk &&
+      perfRes.nonDeck === 0 &&
+      perfRes.tiles.every(n => n >= 1 && n <= 6),
+    'perf pass: far zombies run at a lower rate but still close in, deck mask matches the deck map, rain sheet cache stays small ' +
+      JSON.stringify(perfRes)
+  );
+
   // B. Weather & 5m Day/Night Cycle + Harsh Night FoW without torch vs with torch + Muffled Dungeon Weather
   const wnRes = await zPage.evaluate(() => {
     const g = window.__game;

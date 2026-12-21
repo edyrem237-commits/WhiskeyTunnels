@@ -79,7 +79,9 @@ let mode = 'dungeon',
   nextE,
   nextP,
   hashHead,
-  hashNext;
+  hashNext,
+  pushX = new Float32Array(0), // separation pushes summed per body (11-update.js)
+  pushY = new Float32Array(0);
 let wave = 0,
   wphase = 'build',
   wT = 0,
