@@ -162,7 +162,8 @@ function hud() {
       labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
       if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
     }
-    drawUiTag(VW / 2, (wavesMode() ? 42 : 12) + 11, labelTxt, {
+    // the dev-test stage has two rows of dev tiles above this tag
+    drawUiTag(VW / 2, (mode === 'devtest' ? 58 : wavesMode() ? 42 : 12) + 11, labelTxt, {
       color: badgeCol === '#f0ede4' ? UI.paper : badgeCol,
       accent: badgeCol === '#f0ede4' ? '' : badgeCol,
       h: 22,
@@ -311,14 +312,15 @@ function hud() {
     ctx.globalAlpha = Math.min(1, bannerT);
     ctx.textAlign = 'center';
     ctx.font = uiDisplay(38);
-    const w = ctx.measureText(bannerS).width + 56;
-    drawSlate(VW / 2 - w / 2, 70, w, 52, '#49494b');
+    const w = ctx.measureText(bannerS).width + 56,
+      by = mode === 'devtest' ? 86 : 70; // below the dev tiles and the day tag
+    drawSlate(VW / 2 - w / 2, by, w, 52, '#49494b');
     ctx.fillStyle = '#343437';
-    for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, 70, 6, 52);
+    for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, by, 6, 52);
     ctx.fillStyle = bannerC;
-    ctx.fillRect(VW / 2 - w / 2 + 6, 119, w - 12, 3);
+    ctx.fillRect(VW / 2 - w / 2 + 6, by + 49, w - 12, 3);
     ctx.fillStyle = UI.paper;
-    ctx.fillText(bannerS, VW / 2, 108);
+    ctx.fillText(bannerS, VW / 2, by + 38);
     ctx.globalAlpha = 1;
   }
   if (state === 'dead') {
@@ -449,7 +451,7 @@ function devBarLayout() {
       .filter((n, i, all) => n <= LV.maxLevel && all.indexOf(n) === i)
       .map(n => ({ kind: 'level', id: 'lv' + n, text: String(n), to: n })),
   ];
-  return [...devBarRow('DEV BAYS', items, 8), ...devBarRow('LEVEL ' + lv, levels, 34)];
+  return [...devBarRow('DEV BAYS', items, 8), ...devBarRow('LEVEL ' + lv, levels, 33)];
 }
 /** Lay out one centered row of dev bar tiles after its title. */
 function devBarRow(title, items, y) {
