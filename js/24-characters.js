@@ -56,6 +56,20 @@ const Dolls = (() => {
       return last;
     return ((Math.round(n) % 8) + 8) % 8;
   }
+  const gameplayViews = [1, 2, 3, 5, 6, 7];
+  function spriteFacing(angle, last, inspectAllViews = false) {
+    if (inspectAllViews) return facing(angle, last);
+    const slot = (((angle / step + 1) % 8) + 8) % 8;
+    const distance = view => {
+      const diff = Math.abs(slot - view);
+      return Math.min(diff, 8 - diff);
+    };
+    let best = gameplayViews[0];
+    for (const view of gameplayViews) if (distance(view) < distance(best)) best = view;
+    // Small hysteresis keeps the sprite from chattering across a boundary.
+    if (gameplayViews.includes(last) && distance(last) <= distance(best) + 0.2) return last;
+    return best;
+  }
   function mood(o) {
     if (o.expression) return o.expression;
     if (o.hp <= 0) return 'death';
@@ -133,149 +147,310 @@ const Dolls = (() => {
   function feminine(o) {
     return o.gender === 'Female' || (o.gender !== 'Male' && hairOf(o).startsWith('f_'));
   }
-  // Both atlases share the same layout. Rectangles are aligned to the collar and soles,
-  // so the head can turn independently and the engine can still draw its own hands.
-  const atlasFrames = [
-    { x: 142, top: 7, collar: 127 },
-    { x: 337, top: 7, collar: 116 },
-    { x: 553, top: 7, collar: 128 },
-    { x: 760, top: 7, collar: 116 },
-  ];
-  function drawAtlas(img, o, dir, head) {
-    const frame = atlasFrames[(feminine(o) ? 0 : 1) + (dir === 2 ? 0 : 2)];
-    const end = 430;
-    ctx.save();
-    ctx.translate(64, 0);
-    if (dir >= 3) ctx.scale(-1, 1);
-    if (dir === 0 || dir === 4) ctx.scale(0.87, 1);
-    if (head) {
-      ctx.drawImage(img, frame.x - 82, frame.top, 164, frame.collar - frame.top, -49, 0, 98, 84);
-    } else {
-      ctx.drawImage(img, frame.x - 82, frame.collar, 164, end - frame.collar, -49, 84, 98, 106);
-    }
-    ctx.restore();
-  }
-  function classClothes(o, i, width, side) {
+  // Tunic, mantle and equipment palettes for the seven party silhouettes.
+  const outfits = {
+    knight: {
+      cloth: '#9b403a',
+      mantle: '#6d3031',
+      trim: '#dbbb7a',
+      boots: '#68747d',
+      glove: '#73808a',
+      hem: 155,
+      kit: 'knight_gear',
+    },
+    ranger: {
+      cloth: '#efcc91',
+      mantle: '#375957',
+      trim: '#e0bc77',
+      boots: '#85462c',
+      glove: '#a8552d',
+      hem: 155,
+      kit: null,
+    },
+    mage: {
+      cloth: '#4f79a8',
+      mantle: '#254269',
+      trim: '#b5d1d5',
+      boots: '#343b59',
+      glove: '#445677',
+      hem: 172,
+      kit: 'mage_robes',
+    },
+    cleric: {
+      cloth: '#e5d1a4',
+      mantle: '#b29b61',
+      trim: '#f4dfac',
+      boots: '#594a38',
+      glove: '#ac8955',
+      hem: 169,
+      kit: 'cleric_robes',
+    },
+    darkpriest: {
+      cloth: '#713b51',
+      mantle: '#362538',
+      trim: '#ca9899',
+      boots: '#362434',
+      glove: '#613747',
+      hem: 174,
+      kit: 'dark_priest_robes',
+    },
+    barbarian: {
+      cloth: '#a66b3d',
+      mantle: '#674939',
+      trim: '#d5a069',
+      boots: '#7e482d',
+      glove: '#934d2d',
+      hem: 147,
+      kit: null,
+    },
+    carpenter: {
+      cloth: '#967444',
+      mantle: '#505b43',
+      trim: '#c5a16c',
+      boots: '#63432b',
+      glove: '#765739',
+      hem: 150,
+      kit: null,
+    },
+  };
+  function classClothes(o, i, width, side, part = null) {
     const knight = o.cid === 'knight';
-    const shoulder = width * (feminine(o) ? 0.51 : 0.64);
+    const outfit = outfits[o.cid];
+    const shoulder = width * (feminine(o) ? 0.51 : 0.64) * (o.cid === 'barbarian' ? 1.13 : 1);
+    const hemY = outfit.hem;
     const waist = width * (feminine(o) ? 0.23 : 0.31);
     const hem = width * (feminine(o) ? 0.53 : 0.43);
     const x = 64 + side * 5;
     const front = i < 5;
-    const cloth = knight ? '#9b403a' : '#efcc91';
-    const clothShadow = knight ? '#4c1c23' : '#a25c35';
-    const cape = knight ? '#6d3031' : '#375957';
-    const capeShadow = knight ? '#32161c' : '#172829';
-    facet(
-      [
-        [64 - shoulder, 102],
-        [x - waist, 132],
-        [x - hem, 155],
-        [x - 5, 162],
-        [x, 155],
-        [x + 6, 162],
-        [x + hem, 155],
-        [x + waist, 132],
-        [64 + shoulder, 102],
-        [78, 84],
-        [50, 84],
-      ],
-      cloth,
-      4.6
-    );
-    facet(
-      [
-        [x + waist, 131],
-        [x + hem, 155],
-        [x + 6, 160],
-        [x, 154],
-        [x + 5, 136],
-        [x + 9, 111],
-        [64 + shoulder, 101],
-      ],
-      clothShadow
-    );
-    if (knight) {
+    const { cloth, mantle: cape, trim } = outfit;
+    const clothShadow = shade(cloth, 0.58);
+    const capeShadow = shade(cape, 0.51);
+    if (part !== 'mantle') {
       facet(
         [
-          [64 - shoulder + 3, 98],
-          [50, 89],
-          [79, 89],
-          [64 + shoulder - 3, 98],
-          [x + waist, 127],
-          [x - waist, 127],
+          [64 - shoulder, 102],
+          [x - waist, 132],
+          [x - hem, hemY],
+          [x - 5, hemY + 7],
+          [x, hemY],
+          [x + 6, hemY + 7],
+          [x + hem, hemY],
+          [x + waist, 132],
+          [64 + shoulder, 102],
+          [78, 84],
+          [50, 84],
         ],
-        '#a1a9af',
-        3
+        cloth,
+        4.6
       );
       facet(
         [
-          [48, 99],
-          [x, 111],
-          [81, 99],
-          [x + waist, 125],
-          [x - waist, 125],
+          [x + waist, 131],
+          [x + hem, hemY],
+          [x + 6, hemY + 5],
+          [x, hemY - 1],
+          [x + 5, 136],
+          [x + 9, 111],
+          [64 + shoulder, 101],
         ],
-        '#49525e'
+        clothShadow
       );
-      facet(
-        [
-          [x - 4, 101],
-          [x + 1, 98],
-          [x + 5, 102],
-          [x + 3, 113],
-          [x - 1, 117],
-          [x - 5, 113],
-        ],
-        '#dbbb7a',
-        1.4
-      );
-    } else {
-      for (const sign of [-1, 1]) {
+      if (knight) {
         facet(
           [
-            [64 + sign * 13, 97],
-            [x + sign * 8, 131],
-            [x + sign * 19, 156],
-            [x + sign * 16, 157],
-            [x + sign * 6, 131],
-            [64 + sign * 10, 97],
+            [64 - shoulder + 3, 98],
+            [50, 89],
+            [79, 89],
+            [64 + shoulder - 3, 98],
+            [x + waist, 127],
+            [x - waist, 127],
           ],
-          '#845039'
+          '#a1a9af',
+          3
+        );
+        facet(
+          [
+            [48, 99],
+            [x, 111],
+            [81, 99],
+            [x + waist, 125],
+            [x - waist, 125],
+          ],
+          '#49525e'
+        );
+        facet(
+          [
+            [x - 4, 101],
+            [x + 1, 98],
+            [x + 5, 102],
+            [x + 3, 113],
+            [x - 1, 117],
+            [x - 5, 113],
+          ],
+          '#dbbb7a',
+          1.4
+        );
+      } else {
+        for (const sign of [-1, 1]) {
+          facet(
+            [
+              [64 + sign * 13, 97],
+              [x + sign * 8, 131],
+              [x + sign * 19, hemY + 1],
+              [x + sign * 16, hemY + 2],
+              [x + sign * 6, 131],
+              [64 + sign * 10, 97],
+            ],
+            shade(cloth, 0.64)
+          );
+        }
+      }
+      facet(
+        [
+          [x - waist - 2, 128],
+          [x + waist + 2, 128],
+          [x + waist, 138],
+          [x - waist, 138],
+        ],
+        '#784026',
+        2.8
+      );
+      if (front) {
+        facet(
+          [
+            [x - 5, 129],
+            [x + 6, 129],
+            [x + 6, 137],
+            [x - 5, 137],
+          ],
+          '#dbc077',
+          1.8
+        );
+        facet(
+          [
+            [x - 2, 131],
+            [x + 3, 131],
+            [x + 3, 135],
+            [x - 2, 135],
+          ],
+          '#522c24'
         );
       }
+      if (front && o.cid === 'mage') {
+        // Split sleeve-length coat with a pointed silver fastening.
+        facet(
+          [
+            [x - 5, 98],
+            [x, 104],
+            [x + 5, 98],
+            [x + 3, 118],
+            [x, 124],
+            [x - 3, 118],
+          ],
+          trim,
+          1.3
+        );
+      }
+      if (front && o.cid === 'cleric') {
+        facet(
+          [
+            [x - 8, 95],
+            [x + 7, 95],
+            [x + 11, 146],
+            [x + 5, 154],
+            [x + 2, 117],
+            [x - 4, 117],
+            [x - 7, 154],
+            [x - 12, 146],
+          ],
+          '#896729',
+          1.3
+        );
+        facet(
+          [
+            [x - 3, 108],
+            [x, 104],
+            [x + 3, 108],
+            [x, 113],
+          ],
+          trim
+        );
+      }
+      if (front && o.cid === 'darkpriest') {
+        facet(
+          [
+            [x - 13, 98],
+            [x, 108],
+            [x + 13, 98],
+            [x + 8, 118],
+            [x, 125],
+            [x - 8, 118],
+          ],
+          '#251c2d',
+          2
+        );
+        facet(
+          [
+            [x, 106],
+            [x + 4, 113],
+            [x, 121],
+            [x - 4, 113],
+          ],
+          trim,
+          1
+        );
+      }
+      if (front && o.cid === 'barbarian') {
+        facet(
+          [
+            [x - 25, 94],
+            [x - 16, 92],
+            [x + 21, 126],
+            [x + 12, 132],
+            [x - 5, 116],
+          ],
+          '#442a21',
+          2
+        );
+        facet(
+          [
+            [x - 16, 101],
+            [x - 10, 98],
+            [x - 2, 105],
+            [x - 8, 109],
+          ],
+          trim,
+          1
+        );
+      }
+      if (o.cid === 'carpenter') {
+        facet(
+          [
+            [x - 11, 100],
+            [x + 9, 100],
+            [x + 13, 128],
+            [x + 20, 150],
+            [x, 154],
+            [x - 19, 150],
+            [x - 12, 128],
+          ],
+          '#664633',
+          2
+        );
+        if (front)
+          facet(
+            [
+              [x - 9, 134],
+              [x + 8, 134],
+              [x + 6, 143],
+              [x - 5, 145],
+            ],
+            trim,
+            1.6
+          );
+      }
     }
-    facet(
-      [
-        [x - waist - 2, 128],
-        [x + waist + 2, 128],
-        [x + waist, 138],
-        [x - waist, 138],
-      ],
-      '#784026',
-      2.8
-    );
-    if (front) {
-      facet(
-        [
-          [x - 5, 129],
-          [x + 6, 129],
-          [x + 6, 137],
-          [x - 5, 137],
-        ],
-        '#dbc077',
-        1.8
-      );
-      facet(
-        [
-          [x - 2, 131],
-          [x + 3, 131],
-          [x + 3, 135],
-          [x - 2, 135],
-        ],
-        '#522c24'
-      );
-    }
+    if (part === 'tunic') return;
     const mantle = [
       [64 - shoulder - 3, 102],
       [64 - shoulder + 4, 88],
@@ -292,6 +467,18 @@ const Dolls = (() => {
       [x - waist - 3, 128],
     ];
     if (front) {
+      if (o.cid === 'barbarian' || o.cid === 'carpenter') {
+        facet(
+          mantle.slice(0, 6).concat([
+            [x + 11, 103],
+            [x, 91],
+            [x - 11, 103],
+          ]),
+          cape,
+          3
+        );
+        return;
+      }
       facet(mantle, capeShadow, 4);
       facet(
         mantle.slice(0, 6).concat([
@@ -307,7 +494,7 @@ const Dolls = (() => {
           [51, 83],
           [x, 91],
         ],
-        knight ? '#a85746' : '#76998a'
+        shade(cape, 1.45)
       );
       facet(
         [
@@ -318,7 +505,7 @@ const Dolls = (() => {
           [x + 6, 94],
           [x + 6, 89],
         ],
-        '#e0bc77',
+        trim,
         2
       );
     } else {
@@ -349,33 +536,7 @@ const Dolls = (() => {
       );
     }
   }
-  // Eye regions of the front-facing painted faces, in half-size atlas pixels.
-  const paintedEyes = {
-    female: [
-      [119, 88, 21, 17],
-      [149, 88, 20, 17],
-    ],
-    male: [
-      [314, 80, 22, 16],
-      [340, 80, 23, 16],
-    ],
-  };
-  function drawPaintedEye(atlas, o, x, sign, side, gaze) {
-    const shape = feminine(o) ? 'female' : 'male';
-    const [sx, sy, sw, sh] = paintedEyes[shape][sign < 0 || (!sign && side < 0) ? 0 : 1];
-    const w = 11 - (sign * side < 0 ? Math.abs(side) * 3 : 0);
-    const y = feminine(o) ? 63 : 61;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x - w, 52);
-    ctx.quadraticCurveTo(x - 4, 43, x + w, 49);
-    ctx.quadraticCurveTo(x + w - 2, y, x, y);
-    ctx.quadraticCurveTo(x - w + 2, y, x - w, 52);
-    ctx.clip();
-    ctx.drawImage(atlas, sx, sy, sw, sh, x - w - 1 + gaze, 45, 2 * w + 2, y - 44);
-    ctx.restore();
-  }
-  function face(o, i, gaze, t, atlas) {
+  function face(o, i, gaze, t) {
     if (i > 4) return;
     const v = design.views[i],
       side = Math.cos(i * step),
@@ -385,8 +546,9 @@ const Dolls = (() => {
       tired = ['low health', 'winded', 'hurt'].includes(state);
     ctx.save();
     ctx.translate(v.x, v.y);
-    const eyes = i === 0 || i === 4 ? [0] : [-1, 1];
-    const center = 64 + side * (eyes.length === 1 ? 24 : 15);
+    const profile = i === 0 || i === 4;
+    const eyes = profile ? [0] : [-1, 1];
+    const center = 64 + side * (profile ? 17 : 11);
     ctx.save();
 
     if (closed || tired || state === 'aim') {
@@ -396,67 +558,32 @@ const Dolls = (() => {
     }
     layer(v, 'eyes', () => {
       for (const sign of eyes) {
-        const x = center + sign * (16 - Math.abs(side) * 6);
-        if (atlas) {
-          drawPaintedEye(atlas, o, x, sign, side, gaze);
-          continue;
-        }
-        const wide = feminine(o) ? 12 : 11;
-        const low = feminine(o) ? 62 : 60;
-        facet(
-          [
-            [x - wide, 51],
-            [x - 5, 46],
-            [x + 3, 46],
-            [x + wide, 49],
-            [x + 5, low],
-            [x - 5, low - 1],
-          ],
-          '#fff6e9',
-          2
-        );
-        const iris = x + side * 2 + gaze * 1.4;
-        facet(
-          [
-            [iris - 5, 48],
-            [iris + 4, 48],
-            [iris + 5, 54],
-            [iris + 2, low - 1],
-            [iris - 3, low - 2],
-          ],
-          o.cid === 'knight' ? '#4984af' : '#498f83',
-          1.4
-        );
-        facet(
-          [
-            [iris - 2, 48],
-            [iris + 2, 48],
-            [iris + 2, 55],
-            [iris - 2, 55],
-          ],
-          ink
-        );
-        facet(
-          [
-            [iris - 3, 50],
-            [iris, 49],
-            [iris, 52],
-            [iris - 3, 52],
-          ],
-          '#fff9e6'
-        );
-        facet(
-          [
-            [x - wide - 2, 49],
-            [x - 5, 45],
-            [x + 3, 45],
-            [x + wide + 1, 48],
-            [x + 2, 48],
-            [x - 5, 48],
-            [x - wide, 52],
-          ],
-          ink
-        );
+        const x = center + sign * (14 - Math.abs(side) * 6);
+        const width = profile ? 7 : (feminine(o) ? 10 : 9) - Math.max(0, -sign * side * 2);
+        const bottom = feminine(o) ? 63 : 61;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x - width, 52);
+        ctx.quadraticCurveTo(x - 2, 43, x + width, 50);
+        ctx.quadraticCurveTo(x + width - 1, bottom, x, bottom);
+        ctx.quadraticCurveTo(x - width + 2, bottom, x - width, 52);
+        ctx.closePath();
+        ctx.fillStyle = '#fff5e7';
+        ctx.fill();
+        ctx.clip();
+        const iris = x + side * 2 + gaze * 2;
+        box(iris - 5, 47, 10, bottom - 46, 4, ink, false);
+        box(iris - 3.5, 51, 7, bottom - 51, 2, o.cid === 'knight' ? '#6099c0' : '#68a796', false);
+        box(iris - 2, 49, 4, 8, 2, ink, false);
+        box(iris - 3, 49, 3, 3, 1, '#fff9e6', false);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(x - width - 1, 51);
+        ctx.quadraticCurveTo(x - 2, 42, x + width + 1, 49);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.stroke();
       }
     });
     ctx.restore();
@@ -465,9 +592,9 @@ const Dolls = (() => {
     layer(v, 'brows', () => {
       for (const sign of eyes) {
         ctx.save();
-        ctx.translate(center + sign * (16 - Math.abs(side) * 6), 42);
+        ctx.translate(center + sign * (14 - Math.abs(side) * 6), 42);
         ctx.rotate((sign || -side) * (fierce ? -0.4 : tired ? 0.38 : 0));
-        box(-8, -2, 16, 4, 2, ink, false);
+        box(profile ? -6 : -8, -2, profile ? 12 : 16, 4, 2, ink, false);
         ctx.restore();
       }
     });
@@ -482,7 +609,12 @@ const Dolls = (() => {
     ctx.scale(1, state === 'sprint' ? 1.25 : state === 'attack' ? 2.8 : open ? 2 : 1);
     ctx.translate(0, -70);
     layer(v, 'mouth', () => {
-      const x = center + side * 5;
+      const x = center + side * (profile ? 3 : 5);
+      if (profile) {
+        ctx.translate(x, 69);
+        ctx.scale(0.7, 0.7);
+        ctx.translate(-x, -70);
+      }
       if (state === 'low health' || state === 'hurt') {
         ctx.strokeStyle = ink;
         ctx.lineWidth = 3;
@@ -491,18 +623,131 @@ const Dolls = (() => {
         ctx.moveTo(x - 6, 72);
         ctx.quadraticCurveTo(x, 66, x + 6, 72);
         ctx.stroke();
-      } else if (state === 'winded') box(x - 4, 68, 8, 5, 3, ink, false);
-      else box(x - 6, 68, 12, 4, 2, ink, false);
+      } else if (open) box(x - 4, 68, 8, 4, 2, ink, false);
+      else {
+        ctx.strokeStyle = '#57322a';
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(x - 4, 70);
+        ctx.quadraticCurveTo(x, 72, x + 4, 69);
+        ctx.stroke();
+      }
     });
     ctx.restore();
   }
+  function drawProfileHead(right) {
+    // The cheek and back of the skull are round. The lower edge runs forward
+    // into the chin point from the side-view sketch.
+    ctx.save();
+    if (!right) {
+      ctx.translate(128, 0);
+      ctx.scale(-1, 1);
+    }
+    const outline = new Path2D();
+    outline.moveTo(94, 33);
+    outline.bezierCurveTo(86, 23, 77, 18, 67, 18);
+    outline.bezierCurveTo(51, 17, 40, 27, 40, 44);
+    outline.bezierCurveTo(39, 58, 46, 66, 58, 70);
+    outline.bezierCurveTo(65, 73, 72, 77.5, 79, 78);
+    outline.bezierCurveTo(84, 78, 89, 67, 92, 59);
+    outline.bezierCurveTo(95, 56, 96, 54, 93, 51);
+    outline.bezierCurveTo(94, 45, 97, 38, 94, 33);
+    outline.closePath();
+    ctx.fillStyle = '#efbc91';
+    ctx.fill(outline);
+    ctx.save();
+    ctx.clip(outline);
+    ctx.beginPath();
+    ctx.moveTo(57, 21);
+    ctx.bezierCurveTo(47, 38, 51, 59, 61, 66);
+    ctx.bezierCurveTo(67, 71, 75, 76, 79, 78);
+    ctx.lineTo(28, 80);
+    ctx.lineTo(28, 21);
+    ctx.closePath();
+    ctx.fillStyle = '#b87657';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(62, 29);
+    ctx.bezierCurveTo(75, 24, 86, 30, 92, 38);
+    ctx.bezierCurveTo(89, 49, 93, 52, 92, 56);
+    ctx.bezierCurveTo(88, 65, 83, 74, 79, 75);
+    ctx.bezierCurveTo(72, 74, 57, 68, 55, 55);
+    ctx.bezierCurveTo(54, 44, 57, 35, 62, 29);
+    ctx.fillStyle = '#f6d3aa';
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke(outline);
+    ctx.beginPath();
+    ctx.ellipse(59, 54, 4, 5.6, -0.18, 0, Math.PI * 2);
+    ctx.fillStyle = '#efbc91';
+    ctx.fill();
+    ctx.strokeStyle = '#ad7054';
+    ctx.lineWidth = 1.35;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(58.2, 52);
+    ctx.quadraticCurveTo(61.1, 50.8, 60.1, 55.6);
+    ctx.stroke();
+    ctx.restore();
+  }
   const states = new WeakMap();
+  function movementPose(o) {
+    if (o.previewMotion) return o.previewMotion;
+    if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
+    // Alternate the loose leg on each footstep. The existing world bob supplies vertical travel.
+    const airborne = o.sliding || Math.abs(o.vz || 0) > 0.1;
+    const phase = clamp((o.stride || 0) / AUD.stepDistance, 0, 1);
+    const gait = o.bobWalk && !airborne ? (o.leftStep ? -1 : 1) * Math.sin(Math.PI * phase) : 0;
+    const bearing = Math.cos(o.face + step);
+    const lead = bearing < -0.05 ? -1 : 1;
+    const weight = o.cid === 'knight' || o.cid === 'barbarian' ? 0.8 : 1;
+    const attack = o.atk;
+    let effort = 0;
+    if (attack) {
+      const age = attack.t;
+      if (age < attack.wind) effort = -0.65 * clamp(age / Math.max(0.01, attack.wind), 0, 1);
+      else if (age < attack.wind + attack.strike)
+        effort = -0.65 + 1.65 * clamp((age - attack.wind) / Math.max(0.01, attack.strike), 0, 1);
+      else effort = 1 - clamp((age - attack.wind - attack.strike) / Math.max(0.01, attack.rec), 0, 1);
+    }
+    const thrust =
+      o.bayonetMeleeT > 0 ? Math.sin(Math.PI * clamp(o.bayonetMeleeT / (o.bayonetMeleeDur || 0.45), 0, 1)) : 0;
+    const shotAge = time - (o.firedAt ?? -100);
+    const rangedKick = shotAge >= 0 ? Math.max(0, 1 - shotAge / 0.23) ** 2 : 0;
+    const kick = weapon(o).shape === 'musket' ? rangedKick : rangedKick * 0.36;
+    const draw = o.bowDrawing ? clamp((o.bowDraw || 0) / BOW_DRAW.fullDraw, 0, 1) : 0;
+    const walk = gait * weight * (o.sprint ? 1.22 : 1);
+    const lean =
+      weight *
+      lead *
+      (0.065 * gait +
+        (o.sprint ? 0.11 : 0) +
+        effort * 0.19 +
+        thrust * 0.21 -
+        kick * 0.2 -
+        draw * 0.06 -
+        (o.blocking ? 0.06 : 0) +
+        (o.sliding ? 0.14 : 0));
+    const bodyState = states.get(o);
+    const turn = bodyState ? bodyState.turn * Math.exp(-Math.max(0, time - bodyState.turnAt) * 10) : 0;
+    const follow = walk ? Math.sin(phase * Math.PI - 0.65) * Math.sign(gait) * 0.105 : Math.sin(time * 3) * 0.019;
+    return { step: walk, lean, head: -lean * 0.39 - turn * 0.11, follow: follow - turn * 0.17 - lean * 0.45 };
+  }
+  function rotateFrom(x, y, angle) {
+    if (!angle) return;
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.translate(-x, -y);
+  }
   function body(o, h) {
     const p = toScreen(o.x, o.y),
       t = time + Math.max(0, party?.indexOf(o) ?? 0) * 0.76;
     const state = states.get(o) || {};
     states.set(o, state);
-    const i = (state.body = facing(o.face, state.body)),
+    const i = (state.body = spriteFacing(o.face, state.body, o.inspectAllViews)),
       v = design.views[i];
     const target =
       o === ctrl
@@ -510,35 +755,26 @@ const Dolls = (() => {
         : (o.gaze ?? o.face);
     const delta = Math.atan2(Math.sin(target - o.face), Math.cos(target - o.face));
     const a = o.face + clamp(delta, -step, step);
-    const j = (state.head = facing(a, state.head)),
+    const j = (state.head = spriteFacing(a, state.head, o.inspectAllViews)),
       hv = design.views[j],
       back = j > 4,
       mirror = j >= 3 && j <= 5;
-    const style = HAIR_STYLES[hairOf(o)],
+    const hairId = hairOf(o);
+    const style = HAIR_STYLES[hairId],
       color = hairColorOf(o),
       view = back ? 'back' : j === 0 || j === 4 ? 'side' : 'front';
     const hair = parts => {
-      if (!o.eq.head)
-        drawHairParts(parts?.[view], 64 + (view === 'front' ? Math.cos(j * step) * 4 : 0), 23, 32, mirror, color);
+      if (!o.eq.head) drawHairParts(parts, 64 + (view === 'front' ? Math.cos(j * step) * 4 : 0), 23, 32, mirror, color);
     };
     const sx = Math.cos(i * step),
       w = 66 - 17 * Math.abs(sx),
       c = o.c.color;
-    const armoredSkin = o.cid === 'ranger' || o.cid === 'knight';
-    const atlas = armoredSkin && characterImage('art/characters/' + o.cid + '.webp');
-    const hasArt = (view, keys) => keys.some(k => view.art[k]);
-    const rasterBody =
-      atlas && i < 5 && !hasArt(v, ['clothing', 'armor', 'accessory']) && (!o.eq.body || o.eq.body === 'knight_gear');
-    const hairId = hairOf(o);
-    const naturalHair = feminine(o)
-      ? hairId === 'f_bob' && color === HAIR_COLORS.auburn
-      : hairId === 'm_spiky' && (color === HAIR_COLORS.brown || color === HAIR_COLORS.dark_brown);
-    const rasterHead =
-      atlas &&
-      !back &&
-      naturalHair &&
-      !o.eq.head &&
-      !hasArt(hv, ['head', 'backHair', 'frontHair', 'eyes', 'brows', 'mouth']);
+    const outfit = outfits[o.cid];
+    const motion = movementPose(o);
+    const animatedMantle = outfit && !v.art.clothing;
+    const customHead = design.views.some(view =>
+      ['head', 'eyes', 'brows', 'mouth', 'backHair', 'frontHair'].some(key => view.art[key])
+    );
     const id = [i, j, hairId, color, o.eq.head, o.eq.body, c, o.cid, feminine(o)].join('/');
     ctx.save();
     if (o.flash > 0 || o.hurtT > 0) ctx.filter = 'brightness(155%)';
@@ -554,206 +790,236 @@ const Dolls = (() => {
     ctx.translate(64, 192);
     ctx.scale(design.body, design.body);
     ctx.translate(-64, -192);
-    if (!rasterBody)
-      for (const sign of [-1, 1]) {
-        const stride = o.bobWalk
-          ? (o.leftStep ? -1 : 1) * sign * 12 * Math.sin(((o.stride || 0) * Math.PI) / AUD.stepDistance)
-          : 0;
-        const x = 64 + sign * w * 0.26 + stride * sx;
-        const y = -Math.max(0, stride);
-        if (armoredSkin) {
-          facet(
-            [
-              [x - 11, 143 + y],
-              [x + 11, 143 + y],
-              [x + 7, 172 + y],
-              [x - 6, 173 + y],
-            ],
-            '#5d3529',
-            3
-          );
-          const toe = x + sx * 4;
-          facet(
-            [
-              [x - 10, 165 + y],
-              [x + 9, 165 + y],
-              [x + 8, 176 + y],
-              [toe + 13, 182 + y],
-              [toe + 11, 190 + y],
-              [toe - 12, 190 + y],
-              [toe - 14, 184 + y],
-              [x - 8, 176 + y],
-            ],
-            o.cid === 'knight' ? '#68747d' : '#85462c',
-            3.5
-          );
-          facet(
-            [
-              [x - 9, 166 + y],
-              [x + 8, 166 + y],
-              [x + 8, 171 + y],
-              [x - 9, 171 + y],
-            ],
-            o.cid === 'knight' ? '#abb8bb' : '#c4834e'
-          );
-        } else {
-          box(x - 11, 142 + y, 22, 46, 7, '#392e2d');
-          box(x - 12 + sx * 4, 172 + y, 24, 18, 6, '#211e23');
-        }
+    for (const sign of [-1, 1]) {
+      const swing = motion.step * sign;
+      const x = 64 + sign * w * 0.26 + swing * (7 + Math.abs(sx) * 5);
+      const y = -Math.max(0, swing * 12);
+      ctx.save();
+      rotateFrom(x, 148 + y, swing * 0.2);
+      if (outfit) {
+        facet(
+          [
+            [x - 11, 143 + y],
+            [x + 11, 143 + y],
+            [x + 7, 172 + y],
+            [x - 6, 173 + y],
+          ],
+          '#5d3529',
+          3
+        );
+        const toe = x + sx * 4;
+        facet(
+          [
+            [x - 10, 165 + y],
+            [x + 9, 165 + y],
+            [x + 8, 176 + y],
+            [toe + 13, 182 + y],
+            [toe + 11, 190 + y],
+            [toe - 12, 190 + y],
+            [toe - 14, 184 + y],
+            [x - 8, 176 + y],
+          ],
+          outfit.boots,
+          3.5
+        );
+        facet(
+          [
+            [x - 9, 166 + y],
+            [x + 8, 166 + y],
+            [x + 8, 171 + y],
+            [x - 9, 171 + y],
+          ],
+          shade(outfit.boots, 1.43)
+        );
+      } else {
+        box(x - 11, 142 + y, 22, 46, 7, '#392e2d');
+        box(x - 12 + sx * 4, 172 + y, 24, 18, 6, '#211e23');
       }
+      ctx.restore();
+    }
     ctx.translate(0, lift);
+    rotateFrom(64, 135, motion.lean);
     const headTransform = () => {
+      rotateFrom(64, 84, motion?.head);
       ctx.translate(64, 86);
-      ctx.scale(design.head / design.body, design.head / design.body);
+      const headScale = ((customHead ? 1 : 1.15) * design.head) / design.body;
+      // Compress only the built-in east/west views, including hair and facial features.
+      const profileWidth = !customHead && (j === 0 || j === 4) ? 0.8 : 1;
+      ctx.scale(headScale * profileWidth, headScale);
       ctx.translate(-64, -86);
     };
-    if (!back && !rasterHead) {
+    if (!back) {
       ctx.save();
       headTransform();
-      cached('tail' + id, () => layer(hv, 'backHair', () => hair(style.behind)));
+      rotateFrom(64, 32, motion?.follow);
+      cached('tail' + id, () =>
+        layer(hv, 'backHair', () => {
+          hair(HAIR_CROWN[view]);
+          hair(style.behind?.[view]);
+        })
+      );
       ctx.restore();
     }
-    if (rasterBody) drawAtlas(atlas, o, i, false);
-    else
-      cached('coat' + id, () => {
-        layer(v, 'clothing', () => {
-          if (armoredSkin) return classClothes(o, i, w, sx);
-          box(64 - w / 2, 78, w, 82, 14, c);
-          box(66 - w / 2, 105, 9, 46, 4, shade(c, 0.78), false);
-          if (i < 5) {
-            const seam = 64 + sx * w * 0.36;
-            box(seam - 2, 101, 4, 54, 1, shade(c, 0.58), false);
-            for (const y of [110, 122]) box(seam - 3, y, 6, 6, 3, '#decb9e');
-          } else {
-            box(61 - sx * 12, 100, 6, 55, 2, shade(c, 0.7), false);
-          }
-          box(64 - w / 2 - 2, 131, w + 4, 12, 3, '#503429');
-          if (i < 5) box(56 + sx * 20, 130, 16, 14, 2, '#b39b71');
-          box(64 - w / 2 - 4, 84, w + 8, 19, 8, shade(c, 0.68));
-          box(67 - w / 2, 88, w - 6, 5, 2, shade(c, 0.95), false);
-          if (i < 5) box(58 + sx * w * 0.35, 90, 12, 12, 6, '#cfac77');
-        });
-        if (o.eq.body && (o.eq.body !== 'knight_gear' || !armoredSkin || v.art.armor))
-          layer(v, 'armor', () => {
-            const metal = IT[o.eq.body]?.color || '#86878a';
-            if (armoredSkin) {
-              facet(
-                [
-                  [64 - w * 0.34, 99],
-                  [64, 94],
-                  [64 + w * 0.34, 99],
-                  [64 + w * 0.25, 123],
-                  [64, 130],
-                  [64 - w * 0.25, 123],
-                ],
-                metal,
-                3
-              );
-              facet(
-                [
-                  [64, 101],
-                  [64 + w * 0.31, 100],
-                  [64 + w * 0.23, 122],
-                  [64, 128],
-                ],
-                shade(metal, 0.58)
-              );
-              return;
-            }
-            box(66 - w / 2, 93, w - 4, 37, 10, metal);
-            box(71 - w / 2, 98, w - 14, 6, 3, shade(metal, 1.3), false);
-            for (const sign of [-1, 1]) box(52 + sign * w * 0.46, 86, 24, 24, 8, metal);
-          });
-        layer(v, 'accessory', () => {});
+    cached('coat' + id, () => {
+      layer(v, 'clothing', () => {
+        if (outfit) return classClothes(o, i, w, sx, animatedMantle ? 'tunic' : null);
+        box(64 - w / 2, 78, w, 82, 14, c);
+        box(66 - w / 2, 105, 9, 46, 4, shade(c, 0.78), false);
+        if (i < 5) {
+          const seam = 64 + sx * w * 0.36;
+          box(seam - 2, 101, 4, 54, 1, shade(c, 0.58), false);
+          for (const y of [110, 122]) box(seam - 3, y, 6, 6, 3, '#decb9e');
+        } else {
+          box(61 - sx * 12, 100, 6, 55, 2, shade(c, 0.7), false);
+        }
+        box(64 - w / 2 - 2, 131, w + 4, 12, 3, '#503429');
+        if (i < 5) box(56 + sx * 20, 130, 16, 14, 2, '#b39b71');
+        box(64 - w / 2 - 4, 84, w + 8, 19, 8, shade(c, 0.68));
+        box(67 - w / 2, 88, w - 6, 5, 2, shade(c, 0.95), false);
+        if (i < 5) box(58 + sx * w * 0.35, 90, 12, 12, 6, '#cfac77');
       });
+      if (o.eq.body && (o.eq.body !== outfit?.kit || v.art.armor))
+        layer(v, 'armor', () => {
+          const metal = IT[o.eq.body]?.color || '#86878a';
+          if (outfit) {
+            facet(
+              [
+                [64 - w * 0.34, 99],
+                [64, 94],
+                [64 + w * 0.34, 99],
+                [64 + w * 0.25, 123],
+                [64, 130],
+                [64 - w * 0.25, 123],
+              ],
+              metal,
+              3
+            );
+            facet(
+              [
+                [64, 101],
+                [64 + w * 0.31, 100],
+                [64 + w * 0.23, 122],
+                [64, 128],
+              ],
+              shade(metal, 0.58)
+            );
+            return;
+          }
+          box(66 - w / 2, 93, w - 4, 37, 10, metal);
+          box(71 - w / 2, 98, w - 14, 6, 3, shade(metal, 1.3), false);
+          for (const sign of [-1, 1]) box(52 + sign * w * 0.46, 86, 24, 24, 8, metal);
+        });
+      layer(v, 'accessory', () => {});
+    });
+    if (animatedMantle) {
+      ctx.save();
+      rotateFrom(64, 85, motion.follow);
+      cached('mantle' + id, () => classClothes(o, i, w, sx, 'mantle'));
+      ctx.restore();
+    }
     ctx.save();
     headTransform();
-    if (rasterHead) {
-      drawAtlas(atlas, o, j, true);
-      ctx.restore();
-      ctx.restore();
-      return;
-    }
     cached('skin' + id, () =>
       layer(hv, 'head', () => {
-        const jaw = feminine(o) ? 16 : 19;
-        const chin = 64 + Math.cos(j * step) * 16;
-        facet(
-          [
-            [40, 20],
-            [86, 20],
-            [99, 35],
-            [98, 58],
-            [chin + jaw, 72],
-            [chin + 7, 78],
-            [chin - 6, 79],
-            [chin - jaw, 73],
-            [31, 61],
-            [27, 37],
-          ],
-          '#efbc91',
-          4
-        );
-        facet(
-          [
-            [31, 37],
-            [39, 47],
-            [40, 65],
-            [chin - 6, 78],
-            [chin - jaw, 72],
-            [32, 59],
-          ],
-          '#b87657'
-        );
-        facet(
-          [
-            [44, 25],
-            [83, 25],
-            [94, 36],
-            [92, 61],
-            [chin + 8, 75],
-            [chin - 6, 75],
-            [40, 59],
-            [36, 38],
-          ],
-          '#f6d3aa'
-        );
+        if (j === 0 || j === 4) return drawProfileHead(j === 0);
+        const side = Math.cos(j * step);
+        const chin = 64 + side * 13;
+        const jaw = feminine(o) ? 15 : 18;
+        const outline = new Path2D();
+        outline.moveTo(42, 23);
+        outline.lineTo(85, 23);
+        outline.lineTo(95, 39);
+        outline.lineTo(93, 56);
+        // Round the cheeks and jaw into a short, distinct chin point.
+        outline.bezierCurveTo(91, 64, chin + jaw, 73, chin, 78);
+        outline.bezierCurveTo(chin - jaw, 73, 40, 66, 37, 58);
+        outline.lineTo(33, 39);
+        outline.closePath();
+
+        ctx.fillStyle = '#efbc91';
+        ctx.fill(outline);
+        ctx.save();
+        ctx.clip(outline);
+        ctx.fillStyle = '#b87657';
+        ctx.beginPath();
+        ctx.moveTo(33, 39);
+        ctx.lineTo(43, 45);
+        ctx.bezierCurveTo(44, 63, chin - 17, 72, chin, 78);
+        ctx.lineTo(29, 78);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f6d3aa';
+        ctx.beginPath();
+        ctx.moveTo(44, 29);
+        ctx.lineTo(84, 29);
+        ctx.lineTo(91, 41);
+        ctx.lineTo(88, 56);
+        ctx.bezierCurveTo(86, 64, chin + 12, 72, chin, 75);
+        ctx.bezierCurveTo(chin - 13, 71, 47, 64, 45, 57);
+        ctx.lineTo(41, 40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 3.6;
+        ctx.lineJoin = 'round';
+        ctx.stroke(outline);
         const earSide = Math.cos(j * step);
         if (Math.abs(earSide) > 0.1) {
           ctx.save();
-          ctx.translate(64 - earSide * 33, 56);
+          ctx.translate(64 - earSide * 28, 56);
           ctx.rotate(-earSide * 0.28);
           box(-4, -6, 9, 13, 4, '#efbc91');
           ctx.restore();
         }
       })
     );
-    face(o, j, -Math.sin(delta), t, atlas);
+    face(o, j, -Math.sin(delta), t);
+    if (back) {
+      ctx.save();
+      rotateFrom(64, 32, motion.follow);
+      cached('rear-tail' + id, () => layer(hv, 'backHair', () => hair(style.behind?.[view])));
+      ctx.restore();
+    }
     cached('hair' + id, () => {
-      if (back) layer(hv, 'backHair', () => hair(style.behind));
       layer(hv, 'frontHair', () => {
-        hair(style.parts);
+        if (!back) hair(hairSideLocks(hairId, view));
+        hair(style.parts[view]);
         if (back && j !== 6 && !o.eq.head && !hv.art.head) box(57 + Math.cos(j * step) * 42, 52, 13, 16, 6, '#e3b994');
       });
     });
     ctx.restore();
     ctx.restore();
   }
-  function offset(o, side) {
-    return design.views[states.get(o)?.body ?? facing(o.face, null)][side === 1 ? 'primary' : 'secondary'].map(
-      n => n * scale
-    );
+  function offset(o, side, handZ, loose = false, stowed = false) {
+    const [x, y] = stowed
+      ? [0, 0]
+      : design.views[states.get(o)?.body ?? spriteFacing(o.face, null, o.inspectAllViews)][
+          side === 1 ? 'primary' : 'secondary'
+        ];
+    if (handZ == null) return [x * scale, y * scale];
+    const pose = movementPose(o);
+    const bodyScale = scale * design.body;
+    // Move the grip with the torso pivot, then project the whole weapon from that grip.
+    const armHeight = handZ - 57 * bodyScale;
+    const sway = Math.sin(pose.lean) * armHeight;
+    const lift = Math.sin((time + Math.max(0, party?.indexOf(o) ?? 0) * 0.76) * (mood(o) === 'winded' ? 10 : 3)) * 2;
+    const swing = loose ? pose.step * side : 0;
+    return [
+      x * scale + sway + swing * 3,
+      y * scale + lift * bodyScale + armHeight * (1 - Math.cos(pose.lean)) - Math.abs(swing),
+    ];
   }
   function hand(o, p, side) {
-    const v = design.views[states.get(o)?.body ?? facing(o.face, null)];
+    const v = design.views[states.get(o)?.body ?? spriteFacing(o.face, null, o.inspectAllViews)];
     ctx.save();
     if (o.flash > 0 || o.hurtT > 0) ctx.filter = 'brightness(155%)';
     ctx.translate(p.x, p.y);
     ctx.scale(side * scale, scale);
     ctx.translate(-64, -96);
     layer(v, 'hands', () => {
-      if (o.cid !== 'knight' && o.cid !== 'ranger') return box(53, 85, 22, 22, 9, '#edc7a4');
-      const glove = o.cid === 'knight' ? '#73808a' : '#a8552d';
+      const glove = outfits[o.cid]?.glove || '#a8552d';
       ctx.translate(64, 96);
       if (!feminine(o)) ctx.scale(1.13, 1.13);
       facet(
@@ -801,15 +1067,21 @@ const Dolls = (() => {
           [-4, 1],
           [-10, 2],
         ],
-        o.cid === 'knight' ? '#bfcbcf' : '#de9459'
+        shade(glove, 1.45)
       );
     });
     ctx.restore();
     if (o.markers) o.markers[side] = p;
   }
   function prepare(o) {
-    const s = states.get(o) || {};
-    s.body = facing(o.face, s.body);
+    const s = states.get(o) || { turn: 0, turnAt: time };
+    const next = spriteFacing(o.face, s.body, o.inspectAllViews);
+    if (s.body != null && next !== s.body) {
+      const difference = ((next - s.body + 12) % 8) - 4;
+      s.turn = clamp(difference, -1, 1);
+      s.turnAt = time;
+    }
+    s.body = next;
     states.set(o, s);
   }
   return {
@@ -820,6 +1092,7 @@ const Dolls = (() => {
     weaponScale: () => 0.68 * design.body,
     scale,
     facing,
+    spriteFacing,
     mood,
     directions,
     layers,
@@ -871,6 +1144,34 @@ function characterCanvas(canvas, o, zoom, feet, t, armed) {
   }
 }
 
+function rangerMotionAt(t) {
+  const beat = ((t % 7.5) + 7.5) % 7.5;
+  const walkTime = beat - 1.5;
+  const walking = walkTime >= 0 && walkTime < 2.7;
+  const gait = walkTime * 2.3 * Math.PI * 2;
+  const step = walking ? Math.sin(gait) : 0;
+  const turn = clamp((beat - 4.2) / 0.56, 0, 1);
+  const anticipation = Math.sin(turn * Math.PI);
+  const recoilTime = beat - 5.9;
+  const recoil = recoilTime >= 0 ? Math.exp(-10 * recoilTime) : 0;
+  const aimed = clamp((beat - 4.85) / 0.64, 0, 1);
+  return {
+    face: (turn < 0.34 ? 0.61 : turn < 0.7 ? 0.26 : -0.19) * Math.PI,
+    caption:
+      beat < 1.5 ? 'Idle' : walking ? 'Walk' : beat < 4.85 ? 'Quick turn' : beat < 5.9 ? 'Aim' : 'Recoil and settle',
+    bob: walking ? 2.2 * Math.abs(step) : 0,
+    firedAt: recoilTime >= 0 ? t - recoilTime : -100,
+    aim: aimed,
+    pose: {
+      step,
+      lean: step * 0.11 + anticipation * 0.15 - recoil * 0.21,
+      head: -step * 0.05 - anticipation * 0.12 + recoil * 0.08,
+      follow:
+        (walking ? Math.sin(gait - 0.8) * 0.13 : Math.sin(beat * 3) * 0.028) - anticipation * 0.25 + recoil * 0.16,
+    },
+  };
+}
+
 if (new URLSearchParams(location.search).has('characterPreview')) {
   const actor = makeMember({ cid: 'knight', subclass: 'knight', school: 'defense', gender: 'Unspecified' }, false);
   Object.assign(window, {
@@ -879,15 +1180,23 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
       hair: HAIR_STYLES,
       colors: HAIR_COLORS,
       draw(canvas, settings, t) {
-        const { dir, action, primary, secondary, expression, hair, color, armor, cid } = settings;
-        const face = ((dir - 1) * Math.PI) / 4,
-          phase = t % 1;
+        const { dir, action, expression, hair, color } = settings;
+        const demo = action === 'Ranger motion test' ? rangerMotionAt(t) : null;
+        const { cid, primary, secondary, armor } = demo
+          ? { cid: 'ranger', primary: 'musket', secondary: null, armor: null }
+          : settings;
+        const turntable = action === '360° turntable';
+        const facingStart = ((dir - 1) * Math.PI) / 4;
+        const face = demo?.face ?? facingStart + (turntable ? ((t % 3) / 3) * 2 * Math.PI : 0);
+        const phase = t % 1;
         const walk = action === 'walk' || action === 'sprint';
         const bow = IT[primary]?.shape === 'bow';
         const dual = action === 'dual wield';
         const o = {
           ...actor,
           face,
+          previewMotion: demo?.pose,
+          inspectAllViews: !demo && !turntable,
           markers: {},
           cid,
           c: CL[cid],
@@ -900,11 +1209,11 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           expression: expression === 'auto' ? null : expression,
           hp: expression === 'death' ? 0 : 100,
           blocking: action === 'block',
-          aimBlend: action === 'aim' ? 1 : 0,
+          aimBlend: demo?.aim ?? (action === 'aim' ? 1 : 0),
           bowDrawing: bow && action === 'aim',
           bowDraw: phase * BOW_DRAW.fullDraw,
           reloads: action === 'reload' ? { [primary]: 1 } : {},
-          firedAt: action === 'fire' ? t - phase : -1,
+          firedAt: demo?.firedAt ?? (action === 'fire' ? t - phase : -1),
           bayonetFixed: action === 'bayonet',
           bayonetMeleeT: action === 'bayonet' ? 0.45 - phase : 0,
           atk: ['left', 'right', 'over', 'thrust'].includes(action)
@@ -914,12 +1223,13 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           bobWalk: walk,
           leftStep: Math.floor(t) % 2,
           stride: phase * AUD.stepDistance,
-          bob: walk ? Math.sin(phase * Math.PI) * 5 : 0,
+          bob: demo?.bob ?? (walk ? Math.sin(phase * Math.PI) * 5 : 0),
         };
         const reach = Math.max(IT[primary]?.reach || 1, IT[secondary]?.reach || 0);
         const width = action === 'bayonet' ? 350 : Math.max(130, reach * 130 + 30);
-        const zoom =
-            settings.zoom === 'detail'
+        const zoom = demo
+            ? Math.min(canvas.width / 162, canvas.height / 113)
+            : settings.zoom === 'detail'
               ? canvas.height / 105
               : settings.zoom === 'wide'
                 ? canvas.width / 370
@@ -932,7 +1242,11 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           if (!p || (side === -1 && IT[primary]?.twoHanded && !dual)) continue;
           points[side === 1 ? 'primary' : 'secondary'] = [canvas.width / 2 + p.x * zoom, feet + (p.y - o.bob) * zoom];
         }
-        return { points, scale: zoom * Dolls.scale };
+        return {
+          points,
+          scale: zoom * Dolls.scale,
+          caption: turntable ? Dolls.directions[Dolls.spriteFacing(face, null)] : demo?.caption,
+        };
       },
     },
   });

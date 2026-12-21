@@ -644,7 +644,7 @@ function partyCard(slot, index) {
   gender.value = slot.gender;
   const colorName = id => id.replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
   for (const id of HAIR_COLOR_IDS) hairColor.add(new Option(colorName(id), id));
-  // Female / Male offer their own five placeholder styles; Unspecified and Nonbinary offer all ten
+  // Female and Male offer their own sets. Unspecified and Nonbinary offer the full catalog.
   function fillHair() {
     const group = hairGroupFor(slot.gender);
     if (!slot.hair || !hairIdsFor(group).includes(slot.hair)) slot.hair = defaultHair(slot.gender, index);

@@ -450,21 +450,21 @@ const HAIR_STYLES = {
         {
           p: [
             [-1.0, 0.1],
-            [-1.9, 0.4],
-            [-2.0, 2.4],
-            [-1.6, 3.1],
-            [-1.3, 2.3],
-            [-1.35, 0.9],
+            [-1.42, 0.44],
+            [-1.66, 2.22],
+            [-1.28, 2.8],
+            [-1.1, 2.24],
+            [-1.04, 1.02],
           ],
         },
         {
           p: [
             [1.0, 0.1],
-            [1.9, 0.4],
-            [2.0, 2.4],
-            [1.6, 3.1],
-            [1.3, 2.3],
-            [1.35, 0.9],
+            [1.42, 0.44],
+            [1.66, 2.22],
+            [1.28, 2.8],
+            [1.1, 2.24],
+            [1.04, 1.02],
           ],
         },
       ],
@@ -472,9 +472,9 @@ const HAIR_STYLES = {
         {
           p: [
             [-0.7, 0.0],
-            [-1.6, 0.3],
-            [-1.9, 1.8],
-            [-1.6, 2.9],
+            [-1.38, 0.44],
+            [-1.62, 1.88],
+            [-1.3, 2.72],
             [-1.2, 2.2],
             [-1.15, 0.9],
           ],
@@ -484,21 +484,21 @@ const HAIR_STYLES = {
         {
           p: [
             [-1.0, 0.1],
-            [-1.9, 0.4],
-            [-2.0, 2.4],
-            [-1.6, 3.1],
-            [-1.3, 2.3],
-            [-1.35, 0.9],
+            [-1.42, 0.44],
+            [-1.66, 2.22],
+            [-1.28, 2.8],
+            [-1.1, 2.24],
+            [-1.04, 1.02],
           ],
         },
         {
           p: [
             [1.0, 0.1],
-            [1.9, 0.4],
-            [2.0, 2.4],
-            [1.6, 3.1],
-            [1.3, 2.3],
-            [1.35, 0.9],
+            [1.42, 0.44],
+            [1.66, 2.22],
+            [1.28, 2.8],
+            [1.1, 2.24],
+            [1.04, 1.02],
           ],
         },
       ],
@@ -509,9 +509,9 @@ const HAIR_STYLES = {
           p: cap(
             [
               [-1.18, 0.55],
-              [-0.6, 0.35],
-              [0, 0.45],
-              [0.6, 0.35],
+              [-0.58, 0.26],
+              [0.04, 0.67],
+              [0.54, 0.26],
               [1.18, 0.55],
             ],
             -0.4
@@ -809,9 +809,10 @@ const HAIR_STYLES = {
             [0.85, -0.4],
             [1.18, 0.05],
             [1.15, 0.45],
-            [0.6, 0.4],
-            [0.5, 1.2],
-            [0.1, 1.35],
+            [0.59, 0.39],
+            [-0.14, 0.54],
+            [-0.17, 1.17],
+            [-0.43, 1.39],
             [-0.9, 1.3],
           ],
         },
@@ -969,6 +970,344 @@ const HAIR_STYLES = {
     },
   },
 };
+// The rear crown sits behind the scalp. The authored part lists supply bangs and any tied lengths.
+const HAIR_CROWN = {
+  front: [
+    {
+      p: [
+        [-1.02, 0.86],
+        [-1.13, 0.02],
+        [-0.65, -0.49],
+        [0.55, -0.49],
+        [1.06, -0.02],
+        [1.04, 0.93],
+        [0.62, 1.36],
+        [-0.65, 1.36],
+      ],
+    },
+  ],
+  side: [
+    {
+      p: [
+        [-1.12, 1.22],
+        [-1.23, 0.22],
+        [-0.82, -0.37],
+        [0.48, -0.46],
+        [0.96, -0.04],
+        [0.8, 0.44],
+        [0.32, 0.91],
+        [-0.4, 1.3],
+      ],
+    },
+  ],
+};
+const HAIR_LOCK_LENGTH = {
+  m_spiky: 1.14,
+  m_swept: 1.25,
+  m_slick: 1.12,
+  m_curtain: 1.42,
+  m_ponytail: 1.28,
+  f_twintails: 1.62,
+  f_long: 1.95,
+  f_ponytail: 1.58,
+  f_bob: 1.56,
+  f_braid: 1.68,
+};
+function hairSideLocks(id, view) {
+  const length = HAIR_LOCK_LENGTH[id];
+  const near = {
+    p: [
+      [-0.79, 0.14],
+      [-1.06, 0.33],
+      [-1.01, length - 0.28],
+      [-0.63, length],
+      [-0.76, length - 0.41],
+      [-0.71, 0.67],
+    ],
+  };
+  if (view === 'side') return [near];
+  const far = {
+    p: [
+      [0.78, 0.14],
+      [1.04, 0.35],
+      [0.99, length - 0.24],
+      [0.68, length - 0.09],
+      [0.78, length - 0.48],
+      [0.7, 0.67],
+    ],
+  };
+  return [near, far];
+}
+
+// Each cut specifies a fringe, crown height, temple lock length and rear silhouette.
+// These original combinations share the same head and face rig as the original ten.
+const animeFringes = {
+  sweep: [
+    [-1, 0.65],
+    [-0.55, 0.58],
+    [0.36, 0.03],
+    [0.22, 0.52],
+    [1, 0.42],
+  ],
+  blunt: [
+    [-1, 0.55],
+    [-0.67, 0.59],
+    [-0.23, 0.55],
+    [0.21, 0.58],
+    [0.64, 0.54],
+    [1, 0.56],
+  ],
+  split: [
+    [-1, 0.7],
+    [-0.52, 0.57],
+    [0, 0.08],
+    [0.5, 0.55],
+    [1, 0.73],
+  ],
+  jagged: [
+    [-1, 0.46],
+    [-0.7, 0.19],
+    [-0.35, 0.67],
+    [-0.13, 0.23],
+    [0.27, 0.51],
+    [0.6, 0.18],
+    [1, 0.43],
+  ],
+  veil: [
+    [-1, 0.97],
+    [-0.63, 0.81],
+    [0.23, 0.13],
+    [0.57, 0.32],
+    [1, 0.56],
+  ],
+  raised: [
+    [-1, 0.49],
+    [-0.72, 0.04],
+    [-0.12, -0.05],
+    [0.48, 0.06],
+    [1, 0.47],
+  ],
+  crescent: [
+    [-1, 0.46],
+    [-0.56, 0.24],
+    [-0.21, 0.44],
+    [0.2, 0.61],
+    [0.8, 0.38],
+    [1, 0.47],
+  ],
+  cropped: [
+    [-1, 0.4],
+    [-0.63, 0.18],
+    [-0.21, 0.24],
+    [0.03, 0.08],
+    [0.53, 0.23],
+    [1, 0.4],
+  ],
+};
+
+/** @type {Record<string, [string, string, string, number, number, string][]>} */
+const animeCuts = {
+  female: [
+    ['petal', 'Petal fringe and long fall', 'crescent', -0.5, 1.62, 'long'],
+    ['cloud', 'Cloud buns', 'split', -0.46, 1.42, 'buns'],
+    ['ribbon', 'Long ribbon tail', 'sweep', -0.5, 1.58, 'tail'],
+    ['pearl', 'Pearl bob', 'blunt', -0.39, 1.51, 'bob'],
+    ['plume', 'Plume half-up', 'raised', -0.64, 1.57, 'half'],
+    ['orchid', 'Orchid braid', 'veil', -0.45, 1.71, 'braid'],
+    ['twin_fan', 'Twin fans', 'crescent', -0.52, 1.56, 'twin'],
+    ['wing', 'Winged crop', 'jagged', -0.36, 1.35, 'feather'],
+    ['silk', 'Silk curtain', 'split', -0.42, 1.88, 'long'],
+    ['comet', 'Comet side tail', 'cropped', -0.5, 1.65, 'side'],
+    ['lantern', 'Lantern bob', 'veil', -0.53, 1.51, 'bob'],
+    ['woven', 'Woven crown', 'sweep', -0.55, 1.43, 'buns'],
+    ['long_v', 'Long V fringe', 'jagged', -0.45, 1.72, 'long'],
+    ['clipped_tail', 'Clipped twin tails', 'blunt', -0.45, 1.51, 'twin'],
+    ['soft_crop', 'Soft temple crop', 'crescent', -0.37, 1.31, 'short'],
+    ['traveler', 'Low traveler tail', 'split', -0.43, 1.57, 'low'],
+    ['heavy_braid', 'Heavy side braid', 'blunt', -0.54, 1.8, 'braid'],
+    ['page', 'Page cut', 'cropped', -0.41, 1.51, 'bob'],
+    ['lark', 'Lark half-up', 'jagged', -0.6, 1.58, 'half'],
+    ['split_waves', 'Split fringe waves', 'sweep', -0.39, 1.73, 'feather'],
+  ],
+  male: [
+    ['crest', 'Raised crest', 'raised', -0.83, 1.1, 'short'],
+    ['loose_side', 'Loose side sweep', 'veil', -0.52, 1.3, 'short'],
+    ['short_tie', 'Short tied back', 'cropped', -0.43, 1.16, 'low'],
+    ['raven', 'Raven layers', 'jagged', -0.66, 1.34, 'feather'],
+    ['scholar', 'Scholar part', 'split', -0.47, 1.25, 'bob'],
+    ['trail', 'Trail ponytail', 'sweep', -0.56, 1.24, 'tail'],
+    ['nape', 'Feathered nape', 'crescent', -0.54, 1.35, 'feather'],
+    ['braided_nape', 'Braided nape', 'raised', -0.49, 1.18, 'braid'],
+    ['cap_crop', 'Textured crop', 'jagged', -0.49, 1.08, 'short'],
+    ['heavy_part', 'Heavy center part', 'split', -0.61, 1.42, 'long'],
+    ['quiff', 'Angular quiff', 'raised', -0.78, 1.14, 'feather'],
+    ['short_blunt', 'Short blunt fringe', 'blunt', -0.44, 1.09, 'short'],
+    ['long_sweep', 'Long diagonal sweep', 'veil', -0.63, 1.58, 'long'],
+    ['top_knot', 'High topknot', 'cropped', -0.55, 1.23, 'knot'],
+    ['low_knot', 'Low knot', 'sweep', -0.45, 1.22, 'knot'],
+    ['split_crop', 'Split crop', 'split', -0.46, 1.06, 'short'],
+    ['brush_up', 'Brush up', 'raised', -0.9, 1.25, 'short'],
+    ['taper', 'Tapered fringe', 'cropped', -0.37, 1.09, 'feather'],
+    ['half_tie', 'Swept half-tie', 'crescent', -0.48, 1.39, 'half'],
+    ['staggered', 'Staggered fringe', 'jagged', -0.56, 1.24, 'side'],
+  ],
+};
+
+function animeRearShape(rear, view, top) {
+  const profile = view === 'side';
+  const pair = view !== 'side';
+  const at = profile ? -0.83 : rear === 'buns' ? 1.11 : 0.96;
+  const shape = (points, x) => ({ p: points.map(([u, v]) => [x + u, v]) });
+  const tail = [
+    [-0.24, 0.09],
+    [0.14, -0.06],
+    [0.49, 0.46],
+    [0.64, 1.47],
+    [0.44, 2.64],
+    [0.14, 2.85],
+    [0.23, 2.15],
+    [-0.05, 1.2],
+  ];
+  const bun = [
+    [-0.43, 0.18],
+    [-0.38, -0.33],
+    [-0.1, -0.59],
+    [0.29, -0.54],
+    [0.5, -0.21],
+    [0.45, 0.25],
+    [0.09, 0.44],
+  ];
+  const ribbon = (x, y) => ({
+    p: [
+      [x - 0.22, y - 0.09],
+      [x + 0.17, y - 0.09],
+      [x + 0.18, y + 0.1],
+      [x - 0.22, y + 0.1],
+    ],
+    tie: true,
+  });
+  const mirrored = points => points.map(([u, v]) => [-u, v]).reverse();
+  if (rear === 'twin' || rear === 'buns') {
+    const length = rear === 'twin' ? tail : bun;
+    const piece = shape(profile ? mirrored(length) : length, at);
+    if (!pair) return [piece, ribbon(at, 0.12)];
+    return [piece, shape(mirrored(length), -at), ribbon(at, 0.12), ribbon(-at, 0.12)];
+  }
+  if (rear === 'knot')
+    return [
+      shape(
+        bun.map(([x, y]) => [x * 0.73, y * 0.75 + (top < -0.5 ? -0.69 : 0.82)]),
+        profile ? -0.74 : 0.04
+      ),
+    ];
+  if (rear === 'tail' || rear === 'side' || rear === 'low' || rear === 'half') {
+    const origin = rear === 'side' ? at : profile ? -0.75 : 0.19;
+    const fall = rear === 'low' ? 0.62 : rear === 'half' ? 0.28 : 0;
+    return [
+      shape(
+        (profile ? mirrored(tail) : tail).map(([x, y]) => [x, y + fall]),
+        origin
+      ),
+      ribbon(origin, 0.12 + fall),
+    ];
+  }
+  if (rear === 'braid') {
+    const origin = profile ? -0.85 : 0.85;
+    const links = [0, 1, 2, 3, 4].map(n => {
+      const y = 0.65 + n * 0.39;
+      return shape(
+        [
+          [-0.29, y],
+          [0, y - 0.14],
+          [0.27, y],
+          [0.23, y + 0.28],
+          [0, y + 0.45],
+          [-0.24, y + 0.27],
+        ],
+        origin
+      );
+    });
+    return [...links, ribbon(origin, 2.66)];
+  }
+  const length = { short: 1.22, bob: 1.62, long: 3.12, feather: 1.88 }[rear];
+  const right = profile ? 0.6 : 1.15;
+  return [
+    {
+      p: [
+        [-1.24, 0.1],
+        [-0.76, top],
+        [0.47, top],
+        [right, 0.15],
+        [right + 0.16, length - 0.4],
+        [right - 0.2, length],
+        [0.35, length - 0.19],
+        [-0.28, length],
+        [-1.09, length - 0.14],
+        [-1.32, length - 0.63],
+      ],
+    },
+  ];
+}
+
+function animeCap(fringe, top, profile) {
+  const bangs = animeFringes[fringe];
+  const p = profile ? sideCap(bangs, top) : cap(bangs, top);
+  if (fringe === 'raised' || fringe === 'jagged') {
+    const crown =
+      fringe === 'raised'
+        ? [
+            [-0.86, top + 0.13],
+            [-0.64, top - 0.37],
+            [-0.12, top - 0.43],
+            [0.52, top - 0.18],
+            [0.88, top + 0.18],
+          ]
+        : [
+            [-0.88, top + 0.26],
+            [-0.96, top - 0.08],
+            [-0.48, top + 0.09],
+            [-0.33, top - 0.35],
+            [0.02, top - 0.12],
+            [0.47, top - 0.29],
+            [0.57, top + 0.01],
+            [0.87, top - 0.08],
+            [0.93, top + 0.23],
+          ];
+    p.splice(1, 4, ...crown);
+  } else if (fringe === 'crescent' || fringe === 'split') {
+    p.splice(
+      1,
+      4,
+      [-1.06, top + 0.24],
+      [-0.77, top],
+      [-0.3, top - 0.16],
+      [0.06, top - 0.06],
+      [0.44, top - 0.12],
+      [0.85, top + 0.04],
+      [1.03, top + 0.27]
+    );
+  }
+  return p;
+}
+
+for (const [group, cuts] of Object.entries(animeCuts)) {
+  for (const [key, label, fringe, top, lock, rear] of cuts) {
+    const id = (group === 'female' ? 'f_' : 'm_') + key;
+    const back = animeRearShape(rear, 'back', top);
+    HAIR_STYLES[id] = {
+      label,
+      group,
+      behind: { front: animeRearShape(rear, 'front', top), side: animeRearShape(rear, 'side', top), back },
+      parts: {
+        front: [{ p: animeCap(fringe, top, false) }],
+        side: [{ p: animeCap(fringe, top, true) }],
+        back: [{ p: cap([], top, 1.13, 1.15) }],
+      },
+    };
+    HAIR_LOCK_LENGTH[id] = lock;
+  }
+}
+
 const HAIR_IDS = Object.keys(HAIR_STYLES);
 const hairIdsFor = group => HAIR_IDS.filter(id => group === 'all' || HAIR_STYLES[id].group === group);
 // Which styles a gender offers: Female / Male get their own five, Unspecified and Nonbinary get all ten.

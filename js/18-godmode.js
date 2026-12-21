@@ -136,7 +136,7 @@ function launchGodmode(cid) {
   floorNote.oninput = () => note(godNotes.floors, depth, floorNote.value);
   levelNote.onfocus = () => (levelNote.dataset.wtFocusVal = levelNote.value);
   floorNote.onfocus = () => (floorNote.dataset.wtFocusVal = floorNote.value);
-  // placeholder hairstyles: pick or step through all ten, and pick a hair color
+  // pick or step through the hairstyle catalog and choose a hair color
   const godHair = /** @type {HTMLSelectElement} */ (document.getElementById('godHair')),
     godHairColor = /** @type {HTMLSelectElement} */ (document.getElementById('godHairColor'));
   for (const g of ['male', 'female']) {

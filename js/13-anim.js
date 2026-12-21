@@ -155,7 +155,7 @@ function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   const length = L * modelScale;
   const grip = (look.shape === 'musket' ? 0 : 0.9) * side;
   const armSlide = ((pose.ext || 0.85) - 0.85) * 0.42;
-  const [dx, dy] = o.team === 'party' && !pose.stowed ? Dolls.offset(o, side) : [0, 0];
+  const [dx, dy] = o.team === 'party' ? Dolls.offset(o, side, handZ, false, pose.stowed) : [0, 0];
   const hx = o.x + dx / (2 * HW) + Math.cos(face + grip) * o.r * 0.7 + Math.cos(ang) * armSlide;
   const hy = o.y - dx / (2 * HW) + Math.sin(face + grip) * o.r * 0.7 + Math.sin(ang) * armSlide;
   const hz = (handZ - dy) / WU_Z;
@@ -263,9 +263,74 @@ function drawTip3D(rig, f0, f1, hw, hu, col) {
   }
 }
 
+// Designer prototype. The stock, barrel and lock are flat color layers on one screen-space card.
+function drawFlatMusket(o, rig, alpha) {
+  const grip = localPt(rig, 0, 0, 0);
+  const muzzle = localPt(rig, rig.L, 0, 0);
+  const dx = muzzle.x - grip.x,
+    dy = muzzle.y - grip.y;
+  const size = Math.hypot(dx, dy);
+  if (size < 0.1) return;
+  ctx.save();
+  ctx.translate(grip.x, grip.y);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.globalAlpha = alpha;
+  const layer = (points, color) =>
+    poly(
+      points.map(([x, y]) => ({ x, y })),
+      color
+    );
+  layer(
+    [
+      [-size * 0.24, -2],
+      [-size * 0.23, 2.5],
+      [-size * 0.09, 3],
+      [size * 0.55, 1.7],
+      [size * 0.53, -1.7],
+      [-size * 0.04, -1.7],
+    ],
+    '#542e22'
+  );
+  layer(
+    [
+      [-size * 0.22, 1],
+      [-size * 0.08, 0.8],
+      [size * 0.51, -0.5],
+      [size * 0.51, 1.6],
+      [-size * 0.1, 2.7],
+    ],
+    '#a86239'
+  );
+  ctx.fillStyle = '#21282b';
+  ctx.fillRect(size * 0.16, -2.8, size * 0.84, 3.3);
+  ctx.fillStyle = '#adb9b5';
+  ctx.fillRect(size * 0.18, -2.35, size * 0.8, 1);
+  ctx.fillStyle = '#bd8a54';
+  ctx.fillRect(-0.5, -2.1, 4.5, 2.9);
+  ctx.fillRect(size * 0.53, -2.8, 1.6, 3.4);
+  const shotAge = time - o.firedAt;
+  if (shotAge >= 0 && shotAge < 0.08 && !rig.stowed) {
+    ctx.globalAlpha *= 1 - shotAge / 0.08;
+    layer(
+      [
+        [size, -1],
+        [size + 4, -4],
+        [size + 3, -1],
+        [size + 9, 0],
+        [size + 3, 1],
+        [size + 4, 4],
+        [size, 1],
+      ],
+      '#f6c987'
+    );
+  }
+  ctx.restore();
+}
+
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   const rig = weaponRigidPose(o, look, pose, face, handZ, side);
-  renderWeaponRig(o, look, rig, alpha);
+  if (o.previewMotion && look.shape === 'musket') drawFlatMusket(o, rig, alpha);
+  else renderWeaponRig(o, look, rig, alpha);
   if (alpha !== 1 || o.team !== 'party' || pose.stowed) return;
   Dolls.hand(o, localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0), side);
   if (look.twoHanded && !dualOffId(o)) {
@@ -498,7 +563,7 @@ function drawWeapon(o, h, pass) {
       for (const side of look ? [-1] : [1, -1]) {
         const ang = o.face + side * 1.35;
         if ((pass === 'back') !== behind(o, ang, 1)) continue;
-        const [dx, dy] = Dolls.offset(o, side),
+        const [dx, dy] = Dolls.offset(o, side, h * 0.52, true),
           p = toScreen(o.x, o.y);
         Dolls.hand(
           o,
@@ -515,7 +580,8 @@ function drawWeapon(o, h, pass) {
   const side = swingingOff ? -1 : 1;
   if (look?.shape === 'musket') {
     const mp = musketPose(o);
-    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mp.handZ, 1, side);
+    const gripZ = mp.handZ + (o.previewMotion ? o.aimBlend * 8 : 0);
+    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, gripZ, 1, side);
   } else if (look) {
     const pose0 = o.bowDrawing
         ? { a: 0, z: 0, ext: 1.3 }
@@ -556,7 +622,7 @@ function drawWeapon(o, h, pass) {
     const tx = o.x + Math.cos(o.face - 0.9) * o.r * 0.8,
       ty = o.y + Math.sin(o.face - 0.9) * o.r * 0.8,
       t = toScreen(tx, ty);
-    const [dx, dy] = Dolls.offset(o, -1);
+    const [dx, dy] = Dolls.offset(o, -1, handZ);
     t.x += dx;
     t.y += dy;
     ctx.fillStyle = '#5b4128';

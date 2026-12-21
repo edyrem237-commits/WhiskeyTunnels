@@ -72,6 +72,8 @@ function setupCharacter(studio) {
     'Action',
     list([
       'idle',
+      'Ranger motion test',
+      '360° turntable',
       'walk',
       'sprint',
       'left',
@@ -89,6 +91,16 @@ function setupCharacter(studio) {
     'idle'
   ).onchange = () => {
     const a = options.action.value;
+    if (a === '360° turntable') t = 0;
+    if (a === 'Ranger motion test') {
+      options.cid.value = 'ranger';
+      options.primary.value = 'musket';
+      options.secondary.value = '';
+      options.armor.value = '';
+      options.zoom.value = 'detail';
+      options.action.blur();
+      t = 0;
+    }
     if (
       ['reload', 'bayonet', 'fire'].includes(a) ||
       (a === 'aim' && data.items[options.primary.value]?.shape !== 'bow')
@@ -101,6 +113,8 @@ function setupCharacter(studio) {
   };
   select('expression', 'Expression', list(['auto', ...d.expressions]), 'auto');
   const layer = select('layer', 'Layer', list(d.layers), 'clothing', true);
+  const motionLabel = document.createElement('output');
+  $('charPreview').append(motionLabel);
   const toggle = document.createElement('button');
   toggle.textContent = 'Hide grips';
   let grips = true;
@@ -261,6 +275,8 @@ function setupCharacter(studio) {
       last = now;
       const settings = Object.fromEntries(Object.entries(options).map(([k, v]) => [k, v.value]));
       result = studio.draw(canvas, { ...settings, dir }, t);
+      const caption = result.caption || '';
+      if (motionLabel.textContent !== caption) motionLabel.textContent = caption;
       if (grips)
         for (const k of Object.keys(result.points)) {
           const [x, y] = result.points[k];

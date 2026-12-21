@@ -665,9 +665,29 @@ const sim = (page, n) =>
         1.2
       );
     dolls.load(dolls.empty());
-    return all && moved && dolls.facing(Math.PI * 0.14, 1) === 1 && dolls.facing(Math.PI * 0.16, 1) === 2;
+    const turntableViews = new Set();
+    for (let frame = 0; frame < 48; frame++) {
+      const result = draw(canvas, { ...settings, action: '360° turntable' }, frame / 16);
+      turntableViews.add(result.caption);
+    }
+    const sixViews = [...turntableViews].sort().join() === 'N,NE,NW,S,SE,SW';
+    const noSideView = [0, 4].every(index => {
+      const angle = ((index - 1) * Math.PI) / 4;
+      return ![0, 4].includes(dolls.spriteFacing(angle, index));
+    });
+    return (
+      all &&
+      moved &&
+      sixViews &&
+      noSideView &&
+      dolls.facing(Math.PI * 0.14, 1) === 1 &&
+      dolls.facing(Math.PI * 0.16, 1) === 2
+    );
   });
-  check(character, 'Character Designer renders combat, eight stable directions and JSON grip offsets');
+  check(
+    character,
+    'Character Designer renders combat, eight authoring slots, a six-view turntable and JSON grip offsets'
+  );
   const png = await ed.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -1303,11 +1323,11 @@ const sim = (page, n) =>
     // cycling visits every style of the gender group and wraps
     const c = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Female' }, true);
     const seenF = new Set();
-    for (let i = 0; i < 5; i++) seenF.add(cycleHair(c, 1));
+    for (let i = 0; i < female.length; i++) seenF.add(cycleHair(c, 1));
     const wrapped = cycleHair(c, 1) === [...seenF][0];
     const all = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
     const seenAll = new Set();
-    for (let i = 0; i < 10; i++) seenAll.add(cycleHair(all, 1));
+    for (let i = 0; i < HAIR_IDS.length; i++) seenAll.add(cycleHair(all, 1));
     // defaults are deterministic and follow gender
     const defaults = partySlots.map((s, i) => defaultHair(s.gender, i));
     const helmet = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Male' }, true);
@@ -1341,12 +1361,12 @@ const sim = (page, n) =>
     };
   });
   check(
-    hairReg.male.length === 5 &&
-      hairReg.female.length === 5 &&
-      hairReg.total === 10 &&
+    hairReg.male.length === 25 &&
+      hairReg.female.length === 25 &&
+      hairReg.total === 50 &&
       ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
       ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
-    'hairstyle registry has 5 male + 5 female placeholder styles ' + JSON.stringify([hairReg.male, hairReg.female])
+    'hairstyle registry has 25 male and 25 female styles ' + JSON.stringify([hairReg.male, hairReg.female])
   );
   check(
     hairReg.errors.length === 0 && hairReg.views.join() === 'ne,nw,se,sw' && hairReg.helmetOk,
@@ -1354,11 +1374,11 @@ const sim = (page, n) =>
       JSON.stringify([hairReg.errors, hairReg.views])
   );
   check(
-    hairReg.femaleCycle.length === 5 &&
+    hairReg.femaleCycle.length === 25 &&
       hairReg.femaleCycle.every(id => hairReg.female.includes(id)) &&
       hairReg.wrapped &&
-      hairReg.allCycle === 10 &&
-      hairReg.godOptions === 10,
+      hairReg.allCycle === 50 &&
+      hairReg.godOptions === 50,
     'hairstyles can be assigned and cycled (gender group or all ten) ' +
       JSON.stringify([hairReg.femaleCycle, hairReg.allCycle, hairReg.godOptions])
   );
