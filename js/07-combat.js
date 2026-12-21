@@ -317,6 +317,8 @@ function startSwing(m, dir) {
       }
       const rx = -Math.cos(angle),
         ry = -Math.sin(angle);
+      const pts = musketPoints(m);
+      musketBlastFx(m, angle, pts.muzzle, pts.lock);
       moveBody(m, rx * 0.14, ry * 0.14);
       m.kx += rx * 5.2;
       m.ky += ry * 5.2;
@@ -463,26 +465,8 @@ function meleeHit(att, def, dmg, dir) {
       def.team === 'party'
         ? FM[memberForm(def)].blockCost * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0))
         : 1;
-    const cost = dmg * SW.blockCostPerDamage * bc,
-      had = def.sta ?? 0;
-    def.sta = Math.max(0, had - cost);
+    def.sta = Math.max(0, (def.sta ?? 0) - dmg * SW.blockCostPerDamage * bc);
     def.staT = 0.7;
-    if (cost > had) {
-      // not enough stamina to hold the guard: it breaks, the rest of the blow lands and the blocker staggers
-      const stun = SW.guardBreakStun ?? 0.8;
-      def.blocking = false;
-      def.stunT = Math.max(def.stunT || 0, stun);
-      if (def.team === 'enemy') {
-        def.st = 'stun';
-        def.t = stun;
-        def.anim = null;
-      } else def.atk = null;
-      say(def, 'Guard broken', '#ff6b6b', 0.8);
-      sfx('block', def);
-      fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.3 });
-      damage(def, dmg * (1 - had / cost), att, { kb: 4 });
-      return;
-    }
     if (right && def.parryT > 0) {
       const stun = SW.parryStun + ((def.add && def.add.parryStun) || 0);
       att.stunT = stun;
@@ -499,12 +483,21 @@ function meleeHit(att, def, dmg, dir) {
     if (right) {
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
+      fxHitSparks(
+        (att.x + def.x) / 2,
+        (att.y + def.y) / 2,
+        20,
+        Math.atan2(att.y - def.y, att.x - def.x),
+        14,
+        def.z || 0
+      );
       fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.2 });
       return;
     }
     dmg *= Math.max(0.1, SW.wrongGuardDamage - ((def.add && def.add.wrongGuard) || 0));
     say(def, 'Wrong guard', '#ff6b6b', 0.6);
   }
+  fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
   damage(def, dmg, att, { kb: 3 });
 }
 function damage(t, dmg, src, o = {}) {
@@ -1211,7 +1204,6 @@ function drawSkills() {
 function memberDied(m) {
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
   party = party.filter(p => p.hp > 0);
-  if (story && !story.fallen?.includes(m)) (story.fallen = story.fallen || []).push(m); // revived back home (21-story.js)
   if (!party.length) {
     state = 'dead';
     if (depth > best) {

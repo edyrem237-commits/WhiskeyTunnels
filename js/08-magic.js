@@ -124,6 +124,7 @@ function castSpell(m, id, tx, ty, floorZ) {
   if (el === 'fire') emitFireFx(cx, cy, id === 'fireball' ? 6 : 3);
   else if (el === 'water') emitWaterSplash(cx, cy, 5, true);
   else if (el === 'air') emitAirGust(cx, cy, a, 1.15);
+  fxCast(m, el, a);
   const spellProj = {
     x: m.x + Math.cos(a) * 0.4,
     y: m.y + Math.sin(a) * 0.4,
@@ -162,6 +163,7 @@ function explode(p) {
     const wet = (SP.water && SP.water.wetDuration) || 14;
     sfx('cast_water', p);
     emitWaterSplash(p.x, p.y, 12, true);
+    fxImpact('water', p.x, p.y, rad);
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + rnd() * 0.8;
       addPuddle(p.x + Math.cos(a) * rad * 0.45, p.y + Math.sin(a) * rad * 0.45, 0.75 + rnd() * 0.35, wet);
@@ -180,6 +182,7 @@ function explode(p) {
   sfx('fireball_boom', p);
   fx.push({ kind: 'ring', x: p.x, y: p.y, z: p.aim3d ? p.floorZ : undefined, r: p.aoe, t: 0.5, c: ELCOL.fire });
   emitFireFx(p.x, p.y, 10);
+  fxImpact('fire', p.x, p.y, p.aoe);
   for (const e of ents) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);

@@ -539,6 +539,7 @@ function render() {
       ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
     }
+  for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   const onScreen = (x, y, m) => {
     const sx = sxOf(x, y),
@@ -1002,6 +1003,10 @@ function render() {
   for (const f of fx) {
     // effects sit on the floor they happen on (or the shooter's own height when given as gz)
     const s = toScreenZ(f.x, f.y, f.gz != null ? f.gz : surfaceZAt(f.x, f.y));
+    if (FX_NEW.has(f.kind)) {
+      if (!fxIsGround(f) && f.kind !== 'wisp' && f.kind !== 'delayed_crackle') fxDraw(f, s);
+      continue;
+    }
     if (f.kind === 'spark') {
       ctx.fillStyle = '#fff6c0';
       for (let k = 0; k < 6; k++) ctx.fillRect(s.x + (rnd() - 0.5) * 26, s.y - 20 + (rnd() - 0.5) * 26, 3, 3);
@@ -1081,14 +1086,17 @@ function render() {
       if (f.dir === 'thrust') {
         const a = toScreen(f.x + Math.cos(f.face) * 0.25, f.y + Math.sin(f.face) * 0.25);
         const b = toScreen(f.x + Math.cos(f.face) * (r * 1.25), f.y + Math.sin(f.face) * (r * 1.25));
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#241512';
+        ctx.lineWidth = 7.5;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y - zOff);
         ctx.lineTo(b.x, b.y - zOff);
         ctx.stroke();
         ctx.strokeStyle = f.c || '#e9e4d4';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
         ctx.stroke();
       } else {
         const arc = f.shape === 'dagger' ? 0.72 : 1.08;
@@ -1098,11 +1106,14 @@ function render() {
           const p = toScreen(f.x + Math.cos(ang) * r, f.y + Math.sin(ang) * r);
           pts.push({ x: p.x, y: p.y - zOff });
         }
-        ctx.strokeStyle = f.c || '#e9e4d4';
-        ctx.lineWidth = f.shape === 'dagger' ? 3 : 5;
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.strokeStyle = '#241512';
+        ctx.lineWidth = (f.shape === 'dagger' ? 3 : 5) + 3.5;
+        ctx.stroke();
+        ctx.strokeStyle = f.c || '#e9e4d4';
+        ctx.lineWidth = f.shape === 'dagger' ? 3 : 5;
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
@@ -1926,14 +1937,6 @@ function drawEnt(o) {
     ctx.fillRect(s.x - 15, s.y + 6, 30, 5);
     ctx.fillStyle = '#c63d3d';
     ctx.fillRect(s.x - 15, s.y + 6, 30 * Math.max(0, o.hp / o.maxhp), 5);
-  }
-  // stamina tick for enemies that have blocked (empty = the next block breaks their guard)
-  if (o.team === 'enemy' && o.maxSta > 0 && o.sta < o.maxSta) {
-    const y = s.y + (o.hp < o.maxhp ? 12 : 6);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - 15, y, 30, 3);
-    ctx.fillStyle = '#cac09f'; // same colour as the party stamina meter
-    ctx.fillRect(s.x - 15, y, 30 * Math.max(0, o.sta / o.maxSta), 3);
   }
   if (o === ctrl) {
     const f1 = toScreenZ(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55), gZ),

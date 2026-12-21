@@ -676,11 +676,6 @@ function updateEnemy(e, dt) {
     if (e.st === 'stun' || e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null;
   }
   const b = e.b;
-  // stamina comes back after a short pause from the last block
-  if (e.maxSta > 0 && e.sta < e.maxSta) {
-    if (e.staT > 0) e.staT -= dt;
-    else e.sta = Math.min(e.maxSta, e.sta + (b.staminaRegen ?? 8) * dt);
-  }
   let tgt = null,
     td = 1e9;
   for (const p of party) {
@@ -710,7 +705,7 @@ function updateEnemy(e, dt) {
         e.guarding = rnd() < b.guard;
         e.blockDir = rnd() < 0.5 ? p.atk.dir : DIRS[ri(0, 3)];
       }
-      if (e.guarding && e.sta > 0) e.blocking = true;
+      if (e.guarding) e.blocking = true;
     }
   if (e.st === 'wind') {
     if (e.t <= 0) {
@@ -966,6 +961,7 @@ function update(dt) {
         p.z = aim3DHeight(p, p.traveled);
       }
       p.life -= sdt;
+      if (sub === 0) fxTrail(p);
       if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
       if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
       if (forts.length && p.kind !== 'ballista') {
@@ -1041,6 +1037,8 @@ function update(dt) {
           { x: p.x - p.vx, y: p.y - p.vy },
           { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
         );
+        if (p.kind === 'bullet' || p.kind === 'arrow')
+          fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
         if (p.kind === 'fire') {
           t.burn = p.burn ?? 3;
           igniteTile(Math.floor(t.x), Math.floor(t.y));
@@ -1090,7 +1088,7 @@ function update(dt) {
       f.y += (f.vy || 0) * dt;
       f.vz = (f.vz || 0) - 140 * dt;
       f.z = Math.max(0, (f.z || 0) + f.vz * dt);
-    }
+    } else if (FX_NEW.has(f.kind)) fxStep(f, dt);
   }
   keepIf(fx, f => f.t > 0);
   for (const t of texts) {
