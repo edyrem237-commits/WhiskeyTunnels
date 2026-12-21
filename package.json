@@ -14,7 +14,8 @@
     "import": "node tools/import.js",
     "vendor": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --legal-comments=none --outfile=js/vendor/three-gltf.min.js",
     "test:matrix": "node tools/test-matrix.js",
-    "capture:bays": "node tools/capture-bays.js"
+    "capture:bays": "node tools/capture-bays.js",
+    "bench": "node tools/bench.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

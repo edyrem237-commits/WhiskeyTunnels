@@ -652,6 +652,20 @@ function updateWaves(dt) {
     }
   } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
 }
+const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
+  ZOMBIE_LOD_FAR = 60; // every 2nd frame between, every 4th beyond
+let simFrame = 0,
+  lodSeed = 0;
+/** 1, 2 or 4: how often a zombie is simulated, by its distance to the nearest living party member. */
+function zombieLodStep(e) {
+  let d = 1e9;
+  for (const p of party) {
+    if (p.hp <= 0) continue;
+    const dd = Math.max(Math.abs(p.x - e.x), Math.abs(p.y - e.y));
+    if (dd < d) d = dd;
+  }
+  return d < ZOMBIE_LOD_NEAR ? 1 : d < ZOMBIE_LOD_FAR ? 2 : 4;
+}
 function updateEnemy(e, dt) {
   if (e.zombie) return updateZombie(e, dt);
   tickStatus(e, dt);
@@ -808,6 +822,7 @@ function updateWeatherAndTime(dt) {
 function update(dt) {
   audioFrame(dt);
   if (state !== 'play' || settingsOpen()) return;
+  syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time
   time += dt;
   bannerT -= dt;
@@ -844,7 +859,32 @@ function update(dt) {
   else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
   if (state !== 'play') return;
-  for (const e of ents) updateEnemy(e, dt);
+  // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,
+  // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
+  // Each zombie keeps its own phase, so the work is spread evenly across frames. Separation still runs every frame.
+  simFrame++;
+  for (const e of ents) {
+    if (e.zombie) {
+      const step = zombieLodStep(e);
+      if (step > 1) {
+        if (e.lodPh === undefined) e.lodPh = lodSeed++ & 3;
+        e.lodDt = (e.lodDt || 0) + dt;
+        if ((simFrame + e.lodPh) % step) continue;
+        const ldt = Math.min(e.lodDt, 0.2);
+        e.lodDt = 0;
+        updateEnemy(e, ldt);
+        continue;
+      }
+      if (e.lodDt) {
+        // just came close: catch up the time it skipped
+        const ldt = Math.min(e.lodDt + dt, 0.2);
+        e.lodDt = 0;
+        updateEnemy(e, ldt);
+        continue;
+      }
+    }
+    updateEnemy(e, dt);
+  }
   for (const f of forts) if (f.built && f.d.manaCost) updateBallista(f, dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
@@ -852,7 +892,13 @@ function update(dt) {
   for (const e of ents) allBuf.push(e);
   const all = allBuf,
     N = all.length;
-  if (!hashNext || hashNext.length < N) hashNext = new Int32Array(N * 2);
+  if (!hashNext || hashNext.length < N || pushX.length < N) {
+    hashNext = new Int32Array(N * 2);
+    pushX = new Float32Array(N * 2);
+    pushY = new Float32Array(N * 2);
+  }
+  pushX.fill(0, 0, N);
+  pushY.fill(0, 0, N);
   hashHead.fill(-1);
   for (let i = 0; i < N; i++) {
     const o = all[i],
@@ -885,11 +931,17 @@ function update(dt) {
           const d = Math.hypot(dx, dy);
           if (d > 0 && d < m) {
             const p = (m - d) / 2;
-            moveBody(A, (-dx / d) * p, (-dy / d) * p);
-            moveBody(B, (dx / d) * p, (dy / d) * p);
+            pushX[i] -= (dx / d) * p;
+            pushY[i] -= (dy / d) * p;
+            pushX[j] += (dx / d) * p;
+            pushY[j] += (dy / d) * p;
           }
         }
       }
+  }
+  // apply each body's summed push with one moveBody (one collision pass per body instead of one per overlap)
+  for (let i = 0; i < N; i++) {
+    if (pushX[i] || pushY[i]) moveBody(all[i], pushX[i], pushY[i]);
   }
   keepIf(ents, e => e.hp > 0);
   projLoop: for (const p of projs) {
