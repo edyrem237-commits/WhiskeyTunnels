@@ -1851,22 +1851,21 @@ function drawEnt(o) {
   const bob = bobOf(o) + (o.z || 0) * Z_PX;
   if (bob) ctx.translate(0, -bob);
   if (!spr) {
-    drawHair(o, h, 'behind'); // long hair, tails and braids behind the body
+    if (o.team === 'party') Dolls.prepare(o);
     drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
-    prismAt(
-      o.x - r * 0.8,
-      o.y - r * 0.8,
-      o.x + r * 0.8,
-      o.y + r * 0.8,
-      0,
-      h,
-      shade(c, 1.15),
-      shade(c, 0.6),
-      shade(c, 0.8)
-    );
-    if (o.team === 'party')
-      prismAt(o.x - r * 0.5, o.y - r * 0.5, o.x + r * 0.5, o.y + r * 0.5, h, 10 * ZS, '#e9e4d4', '#8c8578', '#b8b0a0');
-    if (o.team === 'party') drawHair(o, h, 'front'); // cap, bangs and spikes over the head
+    if (o.team === 'party') Dolls.body(o, h);
+    else
+      prismAt(
+        o.x - r * 0.8,
+        o.y - r * 0.8,
+        o.x + r * 0.8,
+        o.y + r * 0.8,
+        0,
+        h,
+        shade(c, 1.15),
+        shade(c, 0.6),
+        shade(c, 0.8)
+      );
   }
   if (!spr && o.team !== 'party') {
     if (o.type.startsWith('skeleton')) {

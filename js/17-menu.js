@@ -655,7 +655,7 @@ function partyCard(slot, index) {
   }
   function previewHair(hairId) {
     const c = CL[slot.cid];
-    drawPortrait(canvasEl, c.color, hairId, slot.hairColor);
+    drawPortrait(canvasEl, c.color, hairId, slot.hairColor, slot.cid, slot.gender);
   }
   function refresh() {
     const c = CL[slot.cid];
@@ -666,7 +666,7 @@ function partyCard(slot, index) {
     card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
     hairBtn.dataset.hairId = slot.hair;
     hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
-    drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor);
+    drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor, slot.cid, slot.gender);
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
@@ -734,63 +734,28 @@ function partyCard(slot, index) {
   refresh();
   return card;
 }
-// Match the isometric blocks & intercardinal ('se') hair projection used by drawEnt / drawHair 1:1.
-function drawPortrait(canvas, color, hairId, hairColorId) {
-  const w = canvas.width || 220,
-    h = canvas.height || 220,
-    cx = w / 2,
-    sc = w / 220;
-  const pen = canvas.getContext('2d');
-  pen.clearRect(0, 0, w, h);
-  function block(y, width, height, tint) {
-    const rise = width / 2;
-    for (const side of [-1, 1]) {
-      pen.fillStyle = shade(tint, side < 0 ? 0.6 : 0.8);
-      pen.beginPath();
-      pen.moveTo(cx, y + rise);
-      pen.lineTo(cx + side * width, y);
-      pen.lineTo(cx + side * width, y + height);
-      pen.lineTo(cx, y + height + rise);
-      pen.fill();
-    }
-    pen.fillStyle = shade(tint, 1.15);
-    pen.beginPath();
-    pen.moveTo(cx - width, y);
-    pen.lineTo(cx, y - rise);
-    pen.lineTo(cx + width, y);
-    pen.lineTo(cx, y + rise);
-    pen.fill();
-  }
-  const style = HAIR_STYLES[hairId];
-  const col = HAIR_COLORS[hairColorId] || HAIR_COLORS.dark_brown;
-  const u = 33 * sc,
-    headTop = 58 * sc;
-  // Shadow first
-  block(176 * sc, 76 * sc, 6 * sc, '#494236');
-  // Intercardinal ('se') behind-body hair layer BEFORE the body prism (identical to drawEnt/drawHair)
-  if (style && style.behind && style.behind.side) {
-    const saved = ctx;
-    ctx = pen;
-    try {
-      drawHairParts(style.behind.side, cx, headTop, u, false, col, -0.18, 0.04);
-    } finally {
-      ctx = saved;
-    }
-  }
-  // Body & head isometric prisms
-  block(92 * sc, 53 * sc, 84 * sc, color);
-  block(headTop, u, 34 * sc, '#e9e4d4');
-  // Intercardinal ('se') front hair layer AFTER the head prism (identical to drawEnt/drawHair)
-  if (style && style.parts && style.parts.side) {
-    const saved = ctx;
-    ctx = pen;
-    try {
-      drawHairParts(style.parts.side, cx, headTop, u, false, col, -0.18, 0.04);
-    } finally {
-      ctx = saved;
-    }
-  }
+// Party and story portraits use the same layered south-facing art as gameplay.
+function drawPortrait(canvas, color, hairId, hairColorId, cid, gender) {
+  const o = {
+    team: 'party',
+    c: { color },
+    cid,
+    gender,
+    x: 0,
+    y: 0,
+    face: Math.PI / 4,
+    hair: hairId,
+    hairColor: hairColorId,
+    eq: {},
+    hp: 1,
+    expression: 'neutral',
+  };
+  characterCanvas(canvas, o, canvas.height / 73, canvas.height * 0.91, 1, false);
   canvas.dataset.hairRendered = hairId || '';
+  Dolls.afterImages(() => {
+    if (canvas.isConnected && canvas.dataset.hairRendered === (hairId || ''))
+      characterCanvas(canvas, o, canvas.height / 73, canvas.height * 0.91, 1, false);
+  });
 }
 function showMenu() {
   if (godmode) {
@@ -848,7 +813,7 @@ function frame(now) {
   } // one bad frame must not stop the game
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+if (!new URLSearchParams(location.search).has('characterPreview')) requestAnimationFrame(frame);
 window.__game = {
   get perf() {
     return perfSummary();

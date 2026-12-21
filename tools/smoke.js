@@ -630,7 +630,71 @@ const sim = (page, n) =>
     await ed.click('nav button[data-tab="' + tab + '"]');
     await ed.waitForTimeout(150);
   }
-  await ed.click('nav button[data-tab="sounds"]');
+  await ed.click('[data-tab="characters"]');
+  await ed.waitForSelector('#charprimary');
+  const character = await ed.evaluate(() => {
+    const { dolls, draw } = characterFrame.contentWindow.characterStudio;
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 760;
+    const settings = {
+      dir: 2,
+      cid: 'knight',
+      action: 'idle',
+      expression: 'auto',
+      primary: 'iron_sword',
+      secondary: 'dagger',
+    };
+    const all = dolls.directions.every((_, i) => dolls.facing(((i - 1) * Math.PI) / 4, null) === i);
+    const first = draw(canvas, settings, 1);
+    const design = dolls.empty();
+    design.views[2].primary = [9, -6];
+    dolls.load(JSON.parse(JSON.stringify(design)));
+    const next = draw(canvas, settings, 1);
+    const moved =
+      Math.abs(next.points.primary[0] - first.points.primary[0] - first.scale * 9) < 0.01 &&
+      Math.abs(next.points.primary[1] - first.points.primary[1] + first.scale * 6) < 0.01;
+    for (const action of ['aim', 'reload', 'bayonet', 'fire', 'block', 'thrust', 'dual wield', 'holster'])
+      draw(
+        canvas,
+        {
+          ...settings,
+          action,
+          primary: ['aim', 'reload', 'bayonet', 'fire'].includes(action) ? 'musket' : 'iron_sword',
+        },
+        1.2
+      );
+    dolls.load(dolls.empty());
+    return all && moved && dolls.facing(Math.PI * 0.14, 1) === 1 && dolls.facing(Math.PI * 0.16, 1) === 2;
+  });
+  check(character, 'Character Designer renders combat, eight stable directions and JSON grip offsets');
+  const png = await ed.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 192;
+    const pen = canvas.getContext('2d');
+    pen.fillStyle = '#346332';
+    pen.fillRect(42, 95, 44, 60);
+    return canvas.toDataURL();
+  });
+  await ed.setInputFiles('#charPNG', {
+    name: 'coat.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png.split(',')[1], 'base64'),
+  });
+  await ed.waitForFunction(() => document.getElementById('charInfo').textContent.includes('custom PNG'));
+  await ed.click('#charSave');
+  check(
+    await ed.evaluate(src => {
+      const { dolls } = characterFrame.contentWindow.characterStudio;
+      const stored = JSON.parse(localStorage.getItem(dolls.key));
+      localStorage.removeItem(dolls.key);
+      return stored.views[2].art.clothing === src && !stored.views[1].art.clothing;
+    }, png),
+    'Character Designer saves a PNG only for the selected layer and direction'
+  );
+  await ed.screenshot({ path: path.join(shots, 'character-designer.png') });
+  await ed.click('[data-tab="sounds"]');
   await ed.click('#sndList .snd button.go'); // preview the first sound
   await ed.waitForTimeout(400);
   check((await ed.$$('#sndList .snd')).length > 40, 'editor Sounds tab lists the sounds');
@@ -1545,7 +1609,7 @@ const sim = (page, n) =>
     const look = g.weaponLook(knight);
     const dirs = ['left', 'right', 'over', 'thrust'];
     let maxDrift = 0;
-    const baseLen = look.len * 0.9;
+    const baseLen = Math.max(0.35, look.len * 0.9) * 0.68;
     for (const dir of dirs) {
       const an = { dir, face: 0.4, wind: 0.14, strike: 0.16, rec: 0.18, set: 'player', t: 0 };
       const total = an.wind + an.strike + an.rec;

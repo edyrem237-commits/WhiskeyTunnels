@@ -400,12 +400,13 @@ $('import').onchange = async e => {
   b =>
     (b.onclick = () => {
       document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-      for (const t of ['stats', 'assets', 'skills', 'maps', 'prefabs', 'anims', 'sounds', 'json'])
+      for (const t of ['stats', 'assets', 'skills', 'maps', 'prefabs', 'characters', 'anims', 'sounds', 'json'])
         $(t).hidden = t !== b.dataset.tab;
       refresh();
       if (b.dataset.tab === 'maps') drawMap();
       if (b.dataset.tab === 'prefabs' && typeof prefabUI === 'function') prefabUI();
       if (b.dataset.tab === 'anims') animUI();
+      if (b.dataset.tab === 'characters') characterUI();
     })
 );
 build();

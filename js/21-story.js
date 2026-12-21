@@ -249,7 +249,9 @@ function speakerPortrait(m) {
       cv2,
       CL[m.cid].color,
       m.hair || defaultHair(m.gender, Math.max(0, slotIdx)),
-      m.hairColor || defaultHairColor(Math.max(0, slotIdx))
+      m.hairColor || defaultHairColor(Math.max(0, slotIdx)),
+      m.cid,
+      m.gender
     );
     portraitCache.set(key, cv2);
   }

@@ -45,6 +45,7 @@
     "js/17-menu.js",
     "js/23-keymap.js",
     "js/18-godmode.js",
-    "js/19-hair.js"
+    "js/19-hair.js",
+    "js/24-characters.js"
   ]
 }
