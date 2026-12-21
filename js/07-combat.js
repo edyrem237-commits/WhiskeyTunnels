@@ -515,6 +515,7 @@ function damage(t, dmg, src, o = {}) {
     else {
       onPartyKill(src && src.team === 'party' ? src : o.by || t.lastBy);
       gainXp(enemyXp(t));
+      enemyDrops(t);
     }
   }
 }

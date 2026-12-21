@@ -87,6 +87,7 @@ function hud() {
       ['IRON', res.iron, '#8fa3b8'],
       ['SEEDS', res.seeds, '#6fae4a'],
     ];
+    if (mode !== 'waves') items.unshift([TR.currencyName.toUpperCase(), coins, '#c9a24a']);
     let x = VW - 16;
     for (let i = items.length - 1; i >= 0; i--) {
       const [n, v, c] = items[i],

@@ -118,5 +118,10 @@
       "subclass": "knight",
       "glow": "#7dff7d"
     }
-  ]
+  ],
+  "trader": {
+    "afterVisit": 1,
+    "x": 39,
+    "y": 31
+  }
 }

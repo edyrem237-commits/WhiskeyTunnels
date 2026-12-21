@@ -67,6 +67,10 @@ const versionNotes = [
     'Performance pass',
     'Rain costs about a third of what it did, big zombie waves simulate about twice as fast, and F3 can show exact draw timing.',
   ],
+  [
+    'Loot and coins',
+    'Chests and enemies drop class weapons that get better deeper in, plus coins; a visiting trader buys and sells.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

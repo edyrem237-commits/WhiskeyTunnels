@@ -8,6 +8,7 @@ const label = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase
 const TITLES = {
   props: 'Container',
   loot: 'Loot',
+  trade: 'Coins and traders',
   controls: 'Controls',
   classes: 'Class',
   items: 'Item',

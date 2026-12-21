@@ -950,7 +950,7 @@ function buildDungeon(customSeed) {
     const vaultCands = rooms.filter(r => r !== r0 && r !== rl && r.role !== 'central');
     const vault = vaultCands.length ? vaultCands[(seed >>> 3) % vaultCands.length] : null;
     if (vault) vault.role = 'treasure';
-    const kinds = Object.keys(PR);
+    const kinds = lootPropKinds();
     for (const r of rooms) {
       let n = Math.floor(LT.propsPerRoom) + (rnd() < LT.propsPerRoom % 1 ? 1 : 0) + 1;
       for (let k = 0; k < n; k++) {
@@ -967,6 +967,7 @@ function buildDungeon(customSeed) {
     }
     placeParty(r0.cx, r0.cy);
     start = [r0.cx, r0.cy];
+    maybeFreeplayTrader(r0.cx, r0.cy);
     for (const r of rooms) {
       if (r === r0) continue;
       const n = ri(2, Math.min(Math.max(2, FL.maxEnemiesPerRoom), 2 + Math.floor(depth / 2)));
@@ -1362,6 +1363,7 @@ function buildDevtest() {
   const m = MAPS.devtest;
   buildFromMap(m);
   placeDevBayForts();
+  addTrader(6, 6); // a trader to test buying and selling next to the start
   devBayCur = null;
   computeVis();
   wave = 0;
@@ -1409,6 +1411,7 @@ function startRun() {
   time = 0;
   buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
+  coins = mode === 'devtest' ? TR.devtestCoins || 0 : 0;
   enterFloor();
   state = 'play';
 }
@@ -1429,6 +1432,7 @@ function enterFloor() {
   skillsOpen = false;
   texts = [];
   props = [];
+  pickups = [];
   gate = null;
   burst = null;
   book = null;

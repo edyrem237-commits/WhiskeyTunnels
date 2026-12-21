@@ -169,7 +169,8 @@
       "color": "#cfd6de",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 40
     },
     "steel_sword": {
       "name": "Steel sword",
@@ -187,7 +188,8 @@
       "color": "#d8dee6",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 60
     },
     "knight_arming_sword": {
       "name": "Arming sword",
@@ -205,7 +207,8 @@
       "color": "#c5ced8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 90
     },
     "knight_longsword": {
       "name": "Steel longsword",
@@ -223,7 +226,8 @@
       "color": "#dde4ec",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 135
     },
     "knight_bastard_sword": {
       "name": "Bastard sword",
@@ -241,7 +245,8 @@
       "color": "#bfc8d2",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 200
     },
     "knight_claymore": {
       "name": "Iron claymore",
@@ -259,7 +264,8 @@
       "color": "#b4bec8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 305
     },
     "knight_greatsword": {
       "name": "Tempered greatsword",
@@ -277,7 +283,8 @@
       "color": "#d2dae2",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 455
     },
     "knight_flamberge": {
       "name": "Flamberge",
@@ -295,7 +302,8 @@
       "color": "#e0d8c8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 685
     },
     "knight_silver_greatsword": {
       "name": "Silvered greatsword",
@@ -313,7 +321,8 @@
       "color": "#e8eef5",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1025
     },
     "knight_mythril_zweihander": {
       "name": "Mythril zweihander",
@@ -331,7 +340,8 @@
       "color": "#8fd6e8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1540
     },
     "two_handed_axe": {
       "name": "Large two handed axe",
@@ -349,7 +359,8 @@
       "color": "#b8b0a0",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 40
     },
     "barb_cleaver_axe": {
       "name": "Heavy cleaver axe",
@@ -367,7 +378,8 @@
       "color": "#c2b8a6",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 60
     },
     "barb_bearded_axe": {
       "name": "Bearded greataxe",
@@ -385,7 +397,8 @@
       "color": "#b2aba0",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 90
     },
     "barb_iron_battleaxe": {
       "name": "Iron battleaxe",
@@ -403,7 +416,8 @@
       "color": "#c5ccd4",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 135
     },
     "barb_double_bit_axe": {
       "name": "Double-bit axe",
@@ -421,7 +435,8 @@
       "color": "#aeb6be",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 200
     },
     "barb_steel_greataxe": {
       "name": "Steel greataxe",
@@ -439,7 +454,8 @@
       "color": "#d2d8de",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 305
     },
     "barb_executioner_axe": {
       "name": "Executioner axe",
@@ -457,7 +473,8 @@
       "color": "#9ea4ac",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 455
     },
     "barb_war_cleaver": {
       "name": "Heavy war cleaver",
@@ -475,7 +492,8 @@
       "color": "#d6c8b0",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 685
     },
     "barb_siege_axe": {
       "name": "Siege greataxe",
@@ -493,7 +511,8 @@
       "color": "#e2e6ea",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1025
     },
     "barb_mythril_greataxe": {
       "name": "Mythril greataxe",
@@ -511,7 +530,8 @@
       "color": "#8fd6e8",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1540
     },
     "morning_star": {
       "name": "Morning star",
@@ -529,7 +549,8 @@
       "color": "#9fb0c8",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 40
     },
     "cleric_iron_mace": {
       "name": "Iron mace",
@@ -547,7 +568,8 @@
       "color": "#b2bcc8",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 60
     },
     "cleric_flanged_mace": {
       "name": "Flanged mace",
@@ -565,7 +587,8 @@
       "color": "#c6cfd8",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 90
     },
     "cleric_steel_morning_star": {
       "name": "Steel morning star",
@@ -583,7 +606,8 @@
       "color": "#d4dce4",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 135
     },
     "cleric_iron_warhammer": {
       "name": "Iron warhammer",
@@ -601,7 +625,8 @@
       "color": "#b8c0c8",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 200
     },
     "cleric_heavy_mace": {
       "name": "Heavy flanged mace",
@@ -619,7 +644,8 @@
       "color": "#d8cfb8",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 305
     },
     "cleric_silver_mace": {
       "name": "Silvered mace",
@@ -637,7 +663,8 @@
       "color": "#e6ecf2",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 455
     },
     "cleric_gilded_maul": {
       "name": "Gilded maul",
@@ -655,7 +682,8 @@
       "color": "#e5c97a",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 685
     },
     "cleric_great_warhammer": {
       "name": "Great warhammer",
@@ -673,7 +701,8 @@
       "color": "#ece6d4",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 1025
     },
     "cleric_mythril_warhammer": {
       "name": "Mythril warhammer",
@@ -691,7 +720,8 @@
       "color": "#8fd6e8",
       "chopHits": 2,
       "chopOneHitChance": 0,
-      "chopRadius": 1.6
+      "chopRadius": 1.6,
+      "value": 1540
     },
     "tome": {
       "name": "Tome",
@@ -709,7 +739,8 @@
       "color": "#7a5530",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 40
     },
     "mage_bound_grimoire": {
       "name": "Bound grimoire",
@@ -727,7 +758,8 @@
       "color": "#8c6238",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 60
     },
     "mage_copper_tome": {
       "name": "Copper-clasped tome",
@@ -745,7 +777,8 @@
       "color": "#b57a44",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 90
     },
     "mage_iron_codex": {
       "name": "Iron codex",
@@ -763,7 +796,8 @@
       "color": "#8896a4",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 135
     },
     "mage_heavy_folio": {
       "name": "Heavy folio",
@@ -781,7 +815,8 @@
       "color": "#6b543c",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 200
     },
     "mage_silver_tome": {
       "name": "Silvered tome",
@@ -799,7 +834,8 @@
       "color": "#c4d0dc",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 305
     },
     "mage_gilded_grimoire": {
       "name": "Gilded grimoire",
@@ -817,7 +853,8 @@
       "color": "#d8b85c",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 455
     },
     "mage_steel_codex": {
       "name": "Steel-bound codex",
@@ -835,7 +872,8 @@
       "color": "#a8b8c8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 685
     },
     "mage_master_folio": {
       "name": "Master folio",
@@ -853,7 +891,8 @@
       "color": "#d4dce6",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1025
     },
     "mage_mythril_codex": {
       "name": "Mythril codex",
@@ -871,7 +910,8 @@
       "color": "#8fd6e8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1540
     },
     "dp_spiked_mace": {
       "name": "Spiked iron mace",
@@ -889,7 +929,8 @@
       "color": "#8a4242",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 40
     },
     "dp_barbed_mace": {
       "name": "Barbed mace",
@@ -907,7 +948,8 @@
       "color": "#964a4a",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 60
     },
     "dp_heavy_censer": {
       "name": "Iron censer mace",
@@ -925,7 +967,8 @@
       "color": "#7a5248",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 90
     },
     "dp_steel_spiked_mace": {
       "name": "Steel spiked mace",
@@ -943,7 +986,8 @@
       "color": "#a65c5c",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 135
     },
     "dp_war_pick": {
       "name": "Iron war pick",
@@ -961,7 +1005,8 @@
       "color": "#828a94",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 200
     },
     "dp_studded_maul": {
       "name": "Studded maul",
@@ -979,7 +1024,8 @@
       "color": "#6e3e3e",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 305
     },
     "dp_blackened_flail": {
       "name": "Blackened mace",
@@ -997,7 +1043,8 @@
       "color": "#5c5854",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 455
     },
     "dp_crimson_warhammer": {
       "name": "Tempered war maul",
@@ -1015,7 +1062,8 @@
       "color": "#b54848",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 685
     },
     "dp_silver_spiked_maul": {
       "name": "Silvered spiked maul",
@@ -1033,7 +1081,8 @@
       "color": "#cfd6de",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1025
     },
     "dp_mythril_spiked_maul": {
       "name": "Mythril spiked maul",
@@ -1051,7 +1100,8 @@
       "color": "#8fd6e8",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1540
     },
     "one_handed_axe": {
       "name": "One handed axe",
@@ -1069,7 +1119,8 @@
       "color": "#b8b0a0",
       "chopHits": 2,
       "chopOneHitChance": 0.75,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 40
     },
     "carp_framing_hatchet": {
       "name": "Framing hatchet",
@@ -1087,7 +1138,8 @@
       "color": "#c4baa8",
       "chopHits": 2,
       "chopOneHitChance": 0.8,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 60
     },
     "carp_broad_axe": {
       "name": "Broad hatchet",
@@ -1105,7 +1157,8 @@
       "color": "#aeb6be",
       "chopHits": 2,
       "chopOneHitChance": 0.85,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 90
     },
     "carp_iron_adze": {
       "name": "Iron adze",
@@ -1123,7 +1176,8 @@
       "color": "#bcc4cc",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 135
     },
     "carp_steel_hatchet": {
       "name": "Steel hatchet",
@@ -1141,7 +1195,8 @@
       "color": "#d0d6dc",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 200
     },
     "carp_hewing_axe": {
       "name": "Hewing axe",
@@ -1159,7 +1214,8 @@
       "color": "#c6b89e",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 305
     },
     "carp_timber_axe": {
       "name": "Timber axe",
@@ -1177,7 +1233,8 @@
       "color": "#d8dee4",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 455
     },
     "carp_master_broadaxe": {
       "name": "Master broadaxe",
@@ -1195,7 +1252,8 @@
       "color": "#e0d4b8",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 685
     },
     "carp_silver_axe": {
       "name": "Silvered timber axe",
@@ -1213,7 +1271,8 @@
       "color": "#e8eef5",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1025
     },
     "carp_mythril_axe": {
       "name": "Mythril broadaxe",
@@ -1231,7 +1290,8 @@
       "color": "#8fd6e8",
       "chopHits": 1,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 1540
     },
     "shortbow": {
       "name": "Shortbow",
@@ -1253,7 +1313,8 @@
       "range": 10,
       "projectileSpeed": 40,
       "reload": 1,
-      "maxTargets": 1
+      "maxTargets": 1,
+      "value": 40
     },
     "ranger_recurve_bow": {
       "name": "Recurve bow",
@@ -1275,7 +1336,8 @@
       "range": 11,
       "projectileSpeed": 40,
       "reload": 0.95,
-      "maxTargets": 1
+      "maxTargets": 1,
+      "value": 60
     },
     "ranger_longbow": {
       "name": "Yew longbow",
@@ -1297,7 +1359,8 @@
       "range": 12,
       "projectileSpeed": 40,
       "reload": 0.92,
-      "maxTargets": 1
+      "maxTargets": 1,
+      "value": 90
     },
     "ranger_warbow": {
       "name": "Steel-backed warbow",
@@ -1319,7 +1382,8 @@
       "range": 13,
       "projectileSpeed": 40,
       "reload": 0.88,
-      "maxTargets": 1
+      "maxTargets": 1,
+      "value": 135
     },
     "ranger_mythril_bow": {
       "name": "Mythril longbow",
@@ -1341,7 +1405,8 @@
       "range": 14,
       "projectileSpeed": 40,
       "reload": 0.82,
-      "maxTargets": 1
+      "maxTargets": 1,
+      "value": 200
     },
     "musket": {
       "name": "Musket",
@@ -1363,7 +1428,8 @@
       "range": 16,
       "projectileSpeed": 40,
       "reload": 7,
-      "maxTargets": 5
+      "maxTargets": 5,
+      "value": 305
     },
     "ranger_flintlock": {
       "name": "Flintlock musket",
@@ -1385,7 +1451,8 @@
       "range": 17,
       "projectileSpeed": 40,
       "reload": 6.4,
-      "maxTargets": 5
+      "maxTargets": 5,
+      "value": 455
     },
     "ranger_rifled_musket": {
       "name": "Rifled musket",
@@ -1407,7 +1474,8 @@
       "range": 18,
       "projectileSpeed": 40,
       "reload": 5.8,
-      "maxTargets": 6
+      "maxTargets": 6,
+      "value": 685
     },
     "ranger_heavy_arquebus": {
       "name": "Heavy arquebus",
@@ -1429,7 +1497,8 @@
       "range": 19,
       "projectileSpeed": 40,
       "reload": 5.4,
-      "maxTargets": 6
+      "maxTargets": 6,
+      "value": 1025
     },
     "ranger_mythril_musket": {
       "name": "Mythril rifle",
@@ -1451,7 +1520,8 @@
       "range": 20,
       "projectileSpeed": 40,
       "reload": 4.8,
-      "maxTargets": 7
+      "maxTargets": 7,
+      "value": 1540
     },
     "torch": {
       "name": "Torch",
@@ -1459,7 +1529,8 @@
       "light": 3,
       "w": 1,
       "h": 3,
-      "color": "#ff8a3d"
+      "color": "#ff8a3d",
+      "value": 10
     },
     "bandage": {
       "name": "Bandage",
@@ -1467,7 +1538,8 @@
       "heal": 15,
       "w": 1,
       "h": 1,
-      "color": "#e9e4d4"
+      "color": "#e9e4d4",
+      "value": 6
     },
     "health_potion": {
       "name": "Health potion",
@@ -1475,7 +1547,8 @@
       "heal": 40,
       "w": 1,
       "h": 2,
-      "color": "#c63d3d"
+      "color": "#c63d3d",
+      "value": 25
     },
     "knight_gear": {
       "name": "Knight gear",
@@ -1483,7 +1556,8 @@
       "armor": 0.25,
       "w": 3,
       "h": 3,
-      "color": "#8fa3b8"
+      "color": "#8fa3b8",
+      "value": 60
     },
     "mage_robes": {
       "name": "Mage robes",
@@ -1491,7 +1565,8 @@
       "armor": 0.05,
       "w": 2,
       "h": 3,
-      "color": "#4f86c6"
+      "color": "#4f86c6",
+      "value": 60
     },
     "cleric_robes": {
       "name": "Cleric robes",
@@ -1499,7 +1574,8 @@
       "armor": 0.08,
       "w": 2,
       "h": 3,
-      "color": "#e8d9b0"
+      "color": "#e8d9b0",
+      "value": 60
     },
     "dark_priest_robes": {
       "name": "Dark priest robes",
@@ -1507,7 +1583,8 @@
       "armor": 0.08,
       "w": 2,
       "h": 3,
-      "color": "#7a2f2f"
+      "color": "#7a2f2f",
+      "value": 60
     },
     "dagger": {
       "name": "Dagger",
@@ -1525,7 +1602,8 @@
       "color": "#cfd6de",
       "chopHits": 0,
       "chopOneHitChance": 0,
-      "chopRadius": 0
+      "chopRadius": 0,
+      "value": 20
     },
     "magic_staff": {
       "name": "Magic staff",
@@ -1544,7 +1622,8 @@
       "chopHits": 0,
       "chopOneHitChance": 0,
       "chopRadius": 0,
-      "glow": "#7fe3ff"
+      "glow": "#7fe3ff",
+      "value": 50
     },
     "glowing_green_sword": {
       "name": "Glowing green sword",
@@ -1563,14 +1642,16 @@
       "chopHits": 0,
       "chopOneHitChance": 0,
       "chopRadius": 0,
-      "glow": "#7dff7d"
+      "glow": "#7dff7d",
+      "value": 80
     },
     "spell_scroll": {
       "name": "Scroll",
       "type": "scroll",
       "w": 1,
       "h": 2,
-      "color": "#e9e4d4"
+      "color": "#e9e4d4",
+      "value": 30
     }
   },
   "props": {
@@ -1579,27 +1660,68 @@
       "w": 6,
       "h": 4,
       "color": "#7a5530",
-      "lootRolls": 3
+      "lootRolls": 3,
+      "coinsMin": 6,
+      "coinsMax": 18
     },
     "crate": {
       "name": "Crate",
       "w": 4,
       "h": 4,
       "color": "#8a6a3a",
-      "lootRolls": 2
+      "lootRolls": 2,
+      "coinsMin": 2,
+      "coinsMax": 8
     },
     "barrel": {
       "name": "Barrel",
       "w": 3,
       "h": 3,
       "color": "#5b4128",
-      "lootRolls": 1
+      "lootRolls": 1,
+      "coinsMin": 0,
+      "coinsMax": 4
+    },
+    "trader": {
+      "name": "Trader",
+      "w": 10,
+      "h": 7,
+      "color": "#6f5a3c",
+      "lootRolls": 0,
+      "coinsMin": 0,
+      "coinsMax": 0,
+      "shop": true
     }
   },
   "loot": {
-    "table": "bandage x4, health_potion x2, torch, one_handed_axe, morning_star, iron_sword",
+    "table": "bandage x4, health_potion x2, torch",
     "propsPerRoom": 1.2,
-    "emptyChance": 0.25
+    "emptyChance": 0.25,
+    "weaponChance": 0.25,
+    "classBias": 0.75,
+    "tierPerDepth": 0.75,
+    "tierPerVisit": 1,
+    "tierUpChance": 0.3,
+    "tierDownChance": 0.3,
+    "maxTier": 10,
+    "mainChestWeapons": 1,
+    "mainChestTierBonus": 1,
+    "mainChestCoinsMin": 30,
+    "mainChestCoinsMax": 60,
+    "coinsPerLevel": 0.2,
+    "enemyCoinChance": 0.6,
+    "enemyItemChance": 0.03,
+    "pickupRadius": 1.6
+  },
+  "trade": {
+    "currencyName": "Coins",
+    "sellRate": 0.4,
+    "buyMarkup": 1,
+    "traderWeapons": 4,
+    "traderTierAbove": 1,
+    "traderStock": "bandage x3, health_potion x2, torch",
+    "freeplayTraderEvery": 2,
+    "devtestCoins": 500
   },
   "unarmed": {
     "damage": 7,
@@ -3075,7 +3197,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#6fae4a",
-      "xp": 20
+      "xp": 20,
+      "coinsMin": 1,
+      "coinsMax": 4
     },
     "undead": {
       "name": "Undead",
@@ -3092,7 +3216,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#d8d0b8",
-      "xp": 30
+      "xp": 30,
+      "coinsMin": 2,
+      "coinsMax": 5
     },
     "brute": {
       "name": "Brute",
@@ -3109,7 +3235,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#8fa3b8",
-      "xp": 60
+      "xp": 60,
+      "coinsMin": 4,
+      "coinsMax": 10
     },
     "archer": {
       "name": "Archer",
@@ -3126,7 +3254,9 @@
       "bolt": "arrow",
       "boltSpeed": 9,
       "color": "#c58a4a",
-      "xp": 16
+      "xp": 16,
+      "coinsMin": 1,
+      "coinsMax": 4
     },
     "skeleton": {
       "name": "Skeleton",
@@ -3143,7 +3273,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#e6e0cc",
-      "xp": 24
+      "xp": 24,
+      "coinsMin": 1,
+      "coinsMax": 4
     },
     "skeleton_archer": {
       "name": "Skeleton Archer",
@@ -3160,7 +3292,9 @@
       "bolt": "arrow",
       "boltSpeed": 10,
       "color": "#cfc6a8",
-      "xp": 16
+      "xp": 16,
+      "coinsMin": 1,
+      "coinsMax": 4
     },
     "skeleton_mage": {
       "name": "Skeleton Mage",
@@ -3177,7 +3311,9 @@
       "bolt": "fire",
       "boltSpeed": 6.5,
       "color": "#b9c4d8",
-      "xp": 22
+      "xp": 22,
+      "coinsMin": 2,
+      "coinsMax": 6
     },
     "zombie": {
       "name": "Zombie",
@@ -3194,7 +3330,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#7f9a6a",
-      "xp": 3
+      "xp": 3,
+      "coinsMin": 0,
+      "coinsMax": 0
     },
     "goblin": {
       "name": "Goblin",
@@ -3211,7 +3349,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#7c9a3a",
-      "xp": 15
+      "xp": 15,
+      "coinsMin": 1,
+      "coinsMax": 3
     },
     "troll": {
       "name": "Troll",
@@ -3228,7 +3368,9 @@
       "bolt": "",
       "boltSpeed": 9,
       "color": "#6b7f5e",
-      "xp": 120
+      "xp": 120,
+      "coinsMin": 25,
+      "coinsMax": 40
     }
   },
   "levels": {

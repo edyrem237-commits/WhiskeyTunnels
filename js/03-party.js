@@ -177,11 +177,8 @@ function addProp(type, tx, ty) {
   const d = PR[type];
   if (!d || map[ty * MW + tx] === undefined) return null;
   const p = { type, d, x: tx, y: ty, inv: [], gw: d.w, gh: d.h };
-  if (rnd() >= LT.emptyChance) {
-    const pool = [];
-    for (const [id, n] of parseList(LT.table)) for (let k = 0; k < n; k++) pool.push(id);
-    for (let k = 0; k < d.lootRolls && pool.length; k++) autoPlace(p, pool[Math.floor(rnd() * pool.length)]);
-  }
+  if (!d.shop && rnd() >= LT.emptyChance) fillContainer(p, d.lootRolls || 0);
+  p.coins = d.shop ? 0 : scaledCoins(d.coinsMin || 0, d.coinsMax || 0); // paid out when first opened
   map[ty * MW + tx] = 6;
   props.push(p);
   return p;

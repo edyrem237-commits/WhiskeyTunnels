@@ -427,8 +427,8 @@ const sim = (page, n) =>
     'dev-test stage has one of each enemy: ' + orig.enemies.join(', ')
   );
   check(
-    orig.props.join(',') === 'barrel,chest,crate',
-    'dev-test stage has a chest, a crate and a barrel (' + orig.props.join(',') + ')'
+    orig.props.join(',') === 'barrel,chest,crate,trader',
+    'dev-test stage has a chest, a crate, a barrel and a trader (' + orig.props.join(',') + ')'
   );
   check(
     orig.bays.join(',') === 'combat,night,biomes,elevation,building' && orig.bayForts === 20,
@@ -2407,6 +2407,8 @@ const sim = (page, n) =>
       completed: story.completed,
       burned: worldPrefabs.filter(p => p.burned).length,
       fence: worldPrefabs.filter(p => p.id === 'village_fence' && !p.burned).length,
+      coins,
+      trader: props.filter(p => p.d.shop && p.inv.some(e => IT[e.id].type === 'weapon')).length,
     };
     g.paused = false;
     return res;
@@ -2419,8 +2421,10 @@ const sim = (page, n) =>
       st3.depth === 0 &&
       st3.completed === 1 &&
       st3.burned > 10 &&
-      st3.fence === 0,
-    'looting the main chest spawns the exit block; its prompt returns to a burned village (fence gone) with the Venor dialogue ' +
+      st3.fence === 0 &&
+      st3.coins > 0 &&
+      st3.trader === 1,
+    'looting the main chest spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue and a stocked trader ' +
       JSON.stringify(st3)
   );
   await sPage.close();
