@@ -266,6 +266,7 @@ function updateMemberMove(m, dt) {
   const band = AI_DIST[rts.dist] || AI_DIST.mid;
   const w = weapon(m),
     foe = nearestFoe(m, Math.max(w.range || 0, 9));
+  m.gaze = foe ? Math.atan2(foe.y - m.y, foe.x - m.x) : null;
   // block telegraphed attacks aimed at me
   m.blocking = false;
   for (const e of ents)

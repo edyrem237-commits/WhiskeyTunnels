@@ -772,11 +772,18 @@ const HAIR_STYLES = {
             [-0.85, -0.4],
             [0.85, -0.4],
             [1.25, 0.1],
-            [1.3, 1.45],
-            [0.95, 1.25],
-            [0.85, 0.45],
-            [-0.85, 0.45],
-            [-0.95, 1.25],
+            [1.38, 1.12],
+            [1.13, 1.49],
+            [0.82, 1.58],
+            [1.02, 0.98],
+            [0.83, 0.37],
+            [0.39, 0.56],
+            [0.05, 0.72],
+            [0.28, 0.32],
+            [-0.51, 0.58],
+            [-0.84, 0.55],
+            [-0.93, 1.13],
+            [-0.77, 1.56],
           ],
         },
         // ahoge: one standing cowlick
@@ -784,9 +791,11 @@ const HAIR_STYLES = {
           p: [
             [-0.1, -0.35],
             [-0.25, -0.9],
-            [0.15, -1.35],
-            [0.55, -1.2],
-            [0.2, -1.05],
+            [0.08, -1.29],
+            [0.66, -1.14],
+            [0.84, -0.85],
+            [0.41, -0.98],
+            [0.1, -0.82],
             [0.15, -0.4],
           ],
         },
@@ -835,9 +844,11 @@ const HAIR_STYLES = {
           p: [
             [-0.1, -0.35],
             [-0.25, -0.9],
-            [0.15, -1.35],
-            [0.55, -1.2],
-            [0.2, -1.05],
+            [0.08, -1.29],
+            [0.66, -1.14],
+            [0.84, -0.85],
+            [0.41, -0.98],
+            [0.1, -0.82],
             [0.15, -0.4],
           ],
         },
@@ -979,12 +990,12 @@ const defaultHairColor = index => HAIR_DEFAULT_COLORS[index % HAIR_DEFAULT_COLOR
 // The style a member wears: its own choice if valid, otherwise the default for its gender and party slot.
 function hairOf(o) {
   if (o.hair && HAIR_STYLES[o.hair]) return o.hair;
-  const i = Math.max(0, party.indexOf(o));
+  const i = Math.max(0, party?.indexOf(o) ?? 0);
   return defaultHair(o.gender, i);
 }
 function hairColorOf(o) {
   if (o.hairColor && HAIR_COLORS[o.hairColor]) return HAIR_COLORS[o.hairColor];
-  const i = Math.max(0, party.indexOf(o));
+  const i = Math.max(0, party?.indexOf(o) ?? 0);
   return HAIR_COLORS[defaultHairColor(i)];
 }
 // Step to the next style in the member's gender group (used by pickers and tests).
@@ -1025,38 +1036,45 @@ function drawHairParts(parts, cx, top, u, mirror, col, skewY = 0, shiftX = 0) {
       continue;
     }
     ctx.closePath();
-    ctx.fillStyle = part.tie ? shade(col, 0.5) : col;
+    ctx.fillStyle = part.tie ? shade(col, 0.65) : col;
     ctx.fill();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = Math.max(1.5, u * 0.14);
-    ctx.lineJoin = 'miter';
+    if (!part.tie) {
+      // Clip the hard shadow and highlight planes to each authored lock.
+      ctx.save();
+      ctx.clip();
+      ctx.translate(cx, top);
+      ctx.scale(mirror ? -u : u, u);
+      ctx.fillStyle = 'rgba(24,10,15,.58)';
+      ctx.beginPath();
+      ctx.moveTo(-2, 0.55);
+      ctx.lineTo(-0.55, 0.38);
+      ctx.lineTo(0.13, 0.67);
+      ctx.lineTo(0.65, 0.24);
+      ctx.lineTo(2, -0.15);
+      ctx.lineTo(2, 4);
+      ctx.lineTo(-2, 4);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,207,147,.33)';
+      ctx.beginPath();
+      ctx.moveTo(-1.95, 0.31);
+      ctx.lineTo(-0.45, -0.44);
+      ctx.lineTo(0.4, -0.45);
+      ctx.lineTo(0.98, -0.32);
+      ctx.lineTo(0.12, -0.16);
+      ctx.lineTo(-0.52, -0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      hairPath(part, cx, top, u, mirror, skewY, shiftX);
+      ctx.closePath();
+    }
+    ctx.strokeStyle = '#231410';
+    ctx.lineWidth = Math.max(1.5, u * (part.tie ? 0.07 : 0.115));
+    ctx.lineJoin = 'round';
     ctx.stroke();
   }
   ctx.lineWidth = 1;
 }
-// layer: 'behind' (before the body) or 'front' (after the head). Helmets, if one is ever equipped in a head slot,
-// hide the hair. Uses 3/4 intercardinal views (se/sw front-diagonal, ne/nw back-diagonal) aligned to the iso head prism.
-function drawHair(o, h, layer) {
-  if (o.team !== 'party' || (o.eq && o.eq.head)) return;
-  const style = HAIR_STYLES[hairOf(o)],
-    view = hairView(o.face),
-    back = view === 'ne' || view === 'nw',
-    key = back ? 'back' : 'side',
-    mirror = view === 'sw' || view === 'nw',
-    // Tilt the hairline along the isometric prism face (-0.18 lifts the front-facing cheek along the SE/SW face slope)
-    skewY = back ? 0.16 : -0.18,
-    shiftX = back ? -0.1 : 0.04;
-  // seen from behind (ne/nw), the back of the head faces the camera, so long hair and tails are drawn over the body
-  let parts;
-  if (layer === 'behind') parts = back ? null : style.behind && style.behind[key];
-  else parts = back && style.behind ? [...style.behind[key], ...style.parts[key]] : style.parts[key];
-  if (!parts) return;
-  const s = toScreen(o.x, o.y),
-    u = o.r * 0.5 * 2 * HW, // head half-width in px: the head spans r*0.5 tiles each way, 2*HW px per tile across
-    top = s.y - h - 10 * ZS;
-  drawHairParts(parts, s.x, top, u, mirror, o.flash > 0 || o.hurtT > 0 ? '#ffffff' : hairColorOf(o), skewY, shiftX);
-}
-
 // ---------- walk bob ----------
 // Party members bob up and down while walking, driven by the same stride counter that plays the footstep sound
 // (walkSound in js/16-audio.js): the foot lands (bob 0) exactly when a step plays, and the body is highest
@@ -1072,6 +1090,7 @@ function updateWalkBob(m, dt, walked, strideBefore) {
   if (m.ai && walked > 0) m.stride = ((m.stride || 0) + walked) % step;
   const advanced = m.ai ? walked > 0.0005 : m.stride !== strideBefore;
   if (advanced) {
+    if (m.stride < strideBefore) m.leftStep = !m.leftStep;
     const phase = ((m.stride || 0) % step) / step; // 0 right after a footstep
     m.bob = BOB.height * ZS * Math.sin(Math.PI * phase);
     m.bobWalk = true;

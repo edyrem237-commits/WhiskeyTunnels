@@ -23,8 +23,9 @@
     <nav>
       <button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button
       ><button data-tab="skills">Skills</button><button data-tab="maps">Maps</button
-      ><button data-tab="prefabs">Prefabs</button><button data-tab="anims">Animations</button
-      ><button data-tab="sounds">Sounds</button><button data-tab="json">Raw data</button>
+      ><button data-tab="prefabs">Prefabs</button><button data-tab="characters">Character Designer</button
+      ><button data-tab="anims">Animations</button><button data-tab="sounds">Sounds</button
+      ><button data-tab="json">Raw data</button>
     </nav>
     <main>
       <div id="stats">
@@ -253,6 +254,45 @@
           </div>
         </div>
       </div>
+      <div id="characters" hidden>
+        <div class="charBar">
+          <button id="charSave" class="go">Save character</button><button id="charExport">Export character JSON</button
+          ><label class="btn">Import JSON<input id="charImport" type="file" accept=".json" hidden /></label
+          ><output id="charStatus" role="status">Loading preview…</output>
+        </div>
+        <div class="charLayout">
+          <section>
+            <h2>Live preview</h2>
+            <div id="charPreview"></div>
+          </section>
+          <section>
+            <h2>Character Designer</h2>
+            <canvas id="charCanvas" width="800" height="760"></canvas>
+            <div id="charDirs"></div>
+            <p>
+              Drag the primary (ivory) or secondary (blue) grip. Two-handed weapons lock the support hand to the model.
+            </p>
+          </section>
+          <section>
+            <h2>Artwork</h2>
+            <div id="charArt"></div>
+            <div class="charBar">
+              <label class="btn">Load PNG<input type="file" id="charPNG" accept="image/png" hidden /></label
+              ><button id="charClear">Clear layer</button>
+            </div>
+            <p id="charInfo"></p>
+            <p>
+              128 × 192 transparent PNGs. Feet at (64, 192). Center a single hand at (64, 96). Face and grips vary by
+              direction. Proportions apply to all views.
+            </p>
+            <button id="charReset">Reset view offsets</button>
+          </section>
+        </div>
+        <p>
+          Preview equipment, class, hair and expressions are for testing. Save character applies the artwork and
+          proportions to the party in this browser on the next game load.
+        </p>
+      </div>
       <div id="anims" hidden>
         <p class="note">
           Every animation in the game, labelled and grouped. <b>Pose</b> actions are keyframes for a held weapon: drag
@@ -323,6 +363,7 @@
         'js/editor/6-sounds.js',
         'js/editor/7-skills.js',
         'js/editor/8-prefabs.js',
+        'js/editor/9-characters.js',
       ]);
     </script>
   </body>

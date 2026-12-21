@@ -1,6 +1,7 @@
 // Swings (hold to strike), blocking, damage, levels and the skill tree.
 // ---------- combat ----------
 function say(o, s, c, t = 0.8) {
+  if (o.team === 'party') o[s === 'Winded' ? 'windedUntil' : 'talkUntil'] = time + t;
   texts.push({ x: o.x, y: o.y, gz: o.z, z: 1.6, s, c, t });
 }
 function useSta(m, n) {
@@ -269,6 +270,7 @@ function startSwing(m, dir) {
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
     const bow = w.shape === 'bow';
+    m.firedAt = time;
     const musket = w.shape === 'musket';
     const bowMetrics =
       bow && quickNock
@@ -288,9 +290,11 @@ function startSwing(m, dir) {
     sfx(bow ? 'arrow_shot' : musket ? 'musket_shot' : 'ballista', m);
     if (musket && WT_SND.muffle) WT_SND.muffle(); // brief global muffling right after the shot's crack
     if (musket) {
-      const mx = m.x + Math.cos(angle) * 0.65,
-        my = m.y + Math.sin(angle) * 0.65;
-      fx.push({ kind: 'muzzle', x: mx, y: my, gz: m.z || 0, z: MUSKET_Z, t: 0.11, dur: 0.11 });
+      const pose = musketPose(m);
+      const barrel = weaponRigidPose(m, { shape: w.shape, len: w.reach }, pose, m.face, pose.handZ);
+      const { x: mx, y: my, z: muzzleHeight } = barrel.tip;
+      const muzzleZ = muzzleHeight * WU_Z;
+      fx.push({ kind: 'muzzle', x: mx, y: my, gz: m.z || 0, z: muzzleZ, t: 0.11, dur: 0.11 });
       const cols = ['#e9e4d4', '#cfc9bc', '#9e9789', '#6e685e'];
       for (let i = 0; i < 12; i++) {
         const spA = angle + (rnd() - 0.5) * 0.85;
@@ -301,7 +305,7 @@ function startSwing(m, dir) {
           gz: m.z || 0,
           x: mx + (rnd() - 0.5) * 0.22,
           y: my + (rnd() - 0.5) * 0.22,
-          z: MUSKET_Z + (rnd() - 0.5) * 6,
+          z: muzzleZ + (rnd() - 0.5) * 6,
           vx: Math.cos(spA) * spd,
           vy: Math.sin(spA) * spd,
           vz: 18 + rnd() * 16,

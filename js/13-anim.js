@@ -149,11 +149,16 @@ const WU_Z = HW;
 function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   const ang = face + pose.a;
   const L = Math.max(0.35, look.len * 0.9);
+  // Match the approved medium-scale preview. Scale model coordinates about the grip,
+  // including procedural details and support-hand sockets, independently of combat reach.
+  const modelScale = o.team === 'party' ? Dolls.weaponScale() : 1;
+  const length = L * modelScale;
   const grip = (look.shape === 'musket' ? 0 : 0.9) * side;
   const armSlide = ((pose.ext || 0.85) - 0.85) * 0.42;
-  const hx = o.x + Math.cos(face + grip) * o.r * 0.7 + Math.cos(ang) * armSlide;
-  const hy = o.y + Math.sin(face + grip) * o.r * 0.7 + Math.sin(ang) * armSlide;
-  const hz = handZ / WU_Z;
+  const [dx, dy] = o.team === 'party' && !pose.stowed ? Dolls.offset(o, side) : [0, 0];
+  const hx = o.x + dx / (2 * HW) + Math.cos(face + grip) * o.r * 0.7 + Math.cos(ang) * armSlide;
+  const hy = o.y - dx / (2 * HW) + Math.sin(face + grip) * o.r * 0.7 + Math.sin(ang) * armSlide;
+  const hz = (handZ - dy) / WU_Z;
   const pitch = clamp(Math.atan2(((pose.z || 0) * ZS) / WU_Z, 0.85), -1.25, 1.25);
   const cp = Math.cos(pitch),
     sp = Math.sin(pitch),
@@ -164,8 +169,8 @@ function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   const right = { x: sa, y: -ca, z: 0 };
   const up = { x: -ca * sp, y: -sa * sp, z: cp };
   const hand = { x: hx, y: hy, z: hz };
-  const tip = { x: hx + fwd.x * L, y: hy + fwd.y * L, z: hz + fwd.z * L };
-  return { hand, tip, fwd, right, up, L, ang, pitch };
+  const tip = { x: hx + fwd.x * length, y: hy + fwd.y * length, z: hz + fwd.z * length };
+  return { hand, tip, fwd, right, up, L, modelScale, ang, pitch, stowed: !!pose.stowed };
 }
 
 function proj3(wx, wy, wz) {
@@ -173,10 +178,11 @@ function proj3(wx, wy, wz) {
 }
 
 function localPt(rig, f, r, u) {
+  const { modelScale } = rig;
   return proj3(
-    rig.hand.x + rig.fwd.x * f + rig.right.x * r + rig.up.x * u,
-    rig.hand.y + rig.fwd.y * f + rig.right.y * r + rig.up.y * u,
-    rig.hand.z + rig.fwd.z * f + rig.right.z * r + rig.up.z * u
+    rig.hand.x + modelScale * (rig.fwd.x * f + rig.right.x * r + rig.up.x * u),
+    rig.hand.y + modelScale * (rig.fwd.y * f + rig.right.y * r + rig.up.y * u),
+    rig.hand.z + modelScale * (rig.fwd.z * f + rig.right.z * r + rig.up.z * u)
   );
 }
 
@@ -259,13 +265,35 @@ function drawTip3D(rig, f0, f1, hw, hu, col) {
 
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   const rig = weaponRigidPose(o, look, pose, face, handZ, side);
+  renderWeaponRig(o, look, rig, alpha);
+  if (alpha !== 1 || o.team !== 'party' || pose.stowed) return;
+  Dolls.hand(o, localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0), side);
+  if (look.twoHanded && !dualOffId(o)) {
+    const f =
+      look.shape === 'bow' ? bowStringPoint(o) : look.shape === 'musket' ? rig.L * 0.36 : Math.min(0.14, rig.L * 0.14);
+    Dolls.hand(o, localPt(rig, f, 0, 0), -side);
+  }
+}
+function bowStringPoint(o) {
+  return -0.02 - (o.bowDrawing ? 0.38 * clamp(o.bowDraw / BOW_DRAW.fullDraw, 0, 1) : 0);
+}
+function renderWeaponRig(o, look, rig, alpha) {
   const L = rig.L;
   const handS = proj3(rig.hand.x, rig.hand.y, rig.hand.z);
   // Designer's imported 3D .glb model (editor Animations tab > Weapons) uses the exact rigid 3D vector
   if (
     look.model &&
     look.model.file &&
-    WT_MODELS.draw(ctx, look.model, handS.x, handS.y, rig.fwd.x * L, rig.fwd.y * L, rig.fwd.z * L * WU_Z, alpha)
+    WT_MODELS.draw(
+      ctx,
+      look.model,
+      handS.x,
+      handS.y,
+      rig.tip.x - rig.hand.x,
+      rig.tip.y - rig.hand.y,
+      (rig.tip.z - rig.hand.z) * WU_Z,
+      alpha
+    )
   )
     return;
   ctx.globalAlpha = alpha;
@@ -297,6 +325,8 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(topTip.x, topTip.y);
+    const nock = localPt(rig, bowStringPoint(o), 0, 0);
+    ctx.lineTo(nock.x, nock.y);
     ctx.lineTo(botTip.x, botTip.y);
     ctx.stroke();
     ctx.lineWidth = 1;
@@ -310,7 +340,7 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
     drawBox3D(rig, 0.08 * L, 0.24 * L, -0.05, 0.05, -0.03, 0.05, '#5e5850');
     drawBox3D(rig, 0.18 * L, L, -0.032, 0.032, 0.015, 0.075, look.col);
     const seat = o.team === 'party' ? bayonetSeat(o) : 0;
-    if (seat > 0.001) {
+    if (seat > 0.001 && !rig.stowed) {
       // Placeholder steel bayonet under the barrel, sliding forward onto the muzzle as it is fixed
       const slide = (1 - seat) * 0.55;
       const b0 = 0.8 * L - slide,
@@ -426,54 +456,114 @@ function musketPose(o) {
     z = 0;
     handZ = MUSKET_Z;
   }
+  if (party && !o.bayonetAction && !o.bayonetFixed && !o.bayonetMeleeT) {
+    const recoil = clamp(1 - (time - (o.firedAt ?? -1)) / 0.2, 0, 1);
+    if (recoil > 0) {
+      ext -= recoil * 0.36;
+      z += recoil * 7;
+    } else if (o.reloads?.[weaponId(o)] > 0 && !aim) {
+      z = 18 + 4 * Math.sin(time * 5);
+      a = 0.28;
+    }
+  }
   return { a, z, ext, handZ };
 }
 // depth: a point further up the screen than the body's centre (smaller x + y) is behind it
 const behind = (o, ang, len) => Math.cos(ang) * len + Math.sin(ang) * len < -0.05;
 function drawWeapon(o, h, pass) {
   const look = weaponLook(o);
+  const partyMember = o.team === 'party';
+  if (partyMember && o.hp <= 0) return;
+  if (partyMember) {
+    const back = Math.cos(o.face) + Math.sin(o.face) < 0;
+    if (!dualWielding(o) && (pass === 'front') === back) {
+      for (const slot of ['weapon', 'secondary']) {
+        const id = o.eq[slot],
+          w = IT[id];
+        if (!w || o.hand === slot) continue;
+        const side = slot === 'secondary' ? -1 : 1;
+        const pose = { a: 0, z: 42, ext: 0.85, stowed: true };
+        drawBlade(
+          o,
+          { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + id], twoHanded: w.twoHanded },
+          pose,
+          side > 0 ? -0.785 : 2.356,
+          h * 0.25,
+          1,
+          side
+        );
+      }
+    }
+    if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
+      for (const side of look ? [-1] : [1, -1]) {
+        const ang = o.face + side * 1.35;
+        if ((pass === 'back') !== behind(o, ang, 1)) continue;
+        const [dx, dy] = Dolls.offset(o, side),
+          p = toScreen(o.x, o.y);
+        Dolls.hand(
+          o,
+          { x: p.x + dx + Math.cos(ang + Math.PI / 4) * 13, y: p.y + dy - h * 0.52 + Math.sin(ang + Math.PI / 4) * 6 },
+          side
+        );
+      }
+    }
+  }
   const an = o.team === 'party' ? o.atk : o.anim,
     handZ = h * 0.55;
+  const otherId = partyMember ? dualOffId(o) : null;
+  const swingingOff = !!otherId && an?.wid === otherId;
+  const side = swingingOff ? -1 : 1;
   if (look?.shape === 'musket') {
     const mp = musketPose(o);
-    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mp.handZ, 1);
+    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, mp.handZ, 1, side);
   } else if (look) {
-    const pose0 = !an ? (o.blocking ? blockPose() : restPose(o)) : poseAt(an, an.t),
+    const pose0 = o.bowDrawing
+        ? { a: 0, z: 0, ext: 1.3 }
+        : !an
+          ? o.blocking
+            ? blockPose()
+            : restPose(o)
+          : poseAt(an, an.t),
       face0 = an ? an.face : o.face;
     const back = behind(o, face0 + pose0.a, 1);
     if ((pass === 'back') === back) {
       if (!an) {
-        const pose = o.blocking ? blockPose() : restPose(o);
+        const pose = pose0;
         drawBlade(o, look, pose, o.face, handZ, 1);
       } else {
         // motion trail during the strike
         if (an.t > an.wind && an.t < an.wind + an.strike + 0.06)
           for (let k = 4; k >= 1; k--) {
             const tt = an.t - k * 0.025;
-            if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, 0.12 * (5 - k));
+            if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, 0.12 * (5 - k), side);
           }
-        drawBlade(o, look, poseAt(an, an.t), an.face, handZ, 1);
+        drawBlade(o, look, pose0, an.face, handZ, 1, side);
       }
     }
   }
-  const offId = o.team === 'party' ? dualOffId(o) : null;
+  const offId = swingingOff ? weaponId(o) : otherId;
   if (offId && IT[offId]) {
     // Dual Wield: the other weapon rests in the other hand (placeholder shapes / the weapon's model)
     const ow = IT[offId];
     const olook = { shape: ow.shape, len: ow.reach || 1, col: ow.color, model: AN['weapon.' + offId] };
-    const opose = restPose(o);
-    if ((pass === 'back') === behind(o, o.face - 0.9 + opose.a, 1))
-      drawBlade(o, olook, opose, o.face, ow.shape === 'musket' ? MUSKET_Z : handZ, 1, -1);
+    const opose = { ...restPose(o) };
+    opose.a *= -side;
+    if ((pass === 'back') === behind(o, o.face + opose.a, 1))
+      drawBlade(o, olook, opose, o.face, ow.shape === 'musket' ? MUSKET_Z : handZ, 1, -side);
   }
   if (o.team === 'party' && light(o) && (pass === 'back') === behind(o, o.face - 0.9, 1)) {
     // torch in the off hand
     const tx = o.x + Math.cos(o.face - 0.9) * o.r * 0.8,
       ty = o.y + Math.sin(o.face - 0.9) * o.r * 0.8,
       t = toScreen(tx, ty);
+    const [dx, dy] = Dolls.offset(o, -1);
+    t.x += dx;
+    t.y += dy;
     ctx.fillStyle = '#5b4128';
     ctx.fillRect(t.x - 2, t.y - handZ - 6, 4, 14);
     ctx.fillStyle = IT[o.eq.offhand].color;
     ctx.fillRect(t.x - 4, t.y - handZ - 14 - ((time * 20) % 3), 8, 8);
+    Dolls.hand(o, { x: t.x, y: t.y - handZ }, -1);
   }
 }
 function drawProj(p) {
