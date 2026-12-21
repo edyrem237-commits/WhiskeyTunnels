@@ -637,11 +637,18 @@ function enterStoryDungeon() {
 function finishStoryDungeon() {
   story.completed = Math.max(story.completed, story.visits);
   storyTrigger('dungeonComplete', () => {
+    // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
+    for (const m of story.fallen || []) {
+      m.hp = Math.max(1, Math.round(m.maxhp * 0.5));
+      m.burn = 0;
+      m.stunT = 0;
+      m.atk = null;
+      m.ai = true;
+      party.push(m);
+    }
+    story.fallen = [];
     depth = 0;
     enterFloor();
-    for (const m of party) {
-      if (m.hp <= 0) m.hp = Math.max(1, m.maxhp * 0.5);
-    }
     storyTrigger('villageReturn');
   });
 }
@@ -697,8 +704,14 @@ function updateStory(dt) {
   }
   if (depth > 0) {
     const c = story.mainChest;
-    if (c && openProp === c) story.mainChestOpened = true;
-    if (c && !story.exitBlock && story.mainChestOpened && c.inv.length === 0) spawnExitBlock();
+    if (c && openProp === c && !story.mainChestOpened) {
+      story.mainChestOpened = true;
+      story.mainChestCount = c.inv.length;
+    }
+    // looted: emptied, or closed after taking something (a full pack must not lock you in the dungeon)
+    const looted =
+      c && story.mainChestOpened && (c.inv.length === 0 || (openProp !== c && c.inv.length < story.mainChestCount));
+    if (c && !story.exitBlock && looted) spawnExitBlock();
     const b = story.exitBlock;
     if (b) {
       b.t += dt;

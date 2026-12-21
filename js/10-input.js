@@ -72,6 +72,7 @@ addEventListener('keydown', e => {
       e.preventDefault();
       e.stopPropagation();
       keys[KB.up] = true;
+      if (e.code) downAs[e.code] = KB.up; // releasing W clears the bound Up key, whatever it is
       if (e.ctrlKey) keys[KB.slide] = true;
       return;
     }
@@ -80,6 +81,7 @@ addEventListener('keydown', e => {
       e.stopPropagation();
       if (k === KB.jump && ctrl) ctrl.jumpBufT = MOVE.jumpBuf;
       keys[k] = true;
+      if (e.code) downAs[e.code] = k;
       return;
     }
   }
@@ -110,6 +112,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
   if (keys[k]) return;
   keys[k] = true;
+  if (e.code) downAs[e.code] = k;
   if (settingsOpen()) {
     if (k === KB.settings || k === 'escape') closeSettings();
     return;
@@ -272,7 +275,13 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => {
-  const k = normKey(e);
+  let k = normKey(e);
+  const was = e.code && downAs[e.code];
+  if (was) {
+    delete downAs[e.code];
+    if (was !== k) keys[was] = false;
+    k = was;
+  }
   keys[k] = false;
   if (k === KB.healing && healDown !== null && ctrl && state === 'play') {
     if (healRad) {
@@ -321,6 +330,7 @@ addEventListener('blur', () => {
     ctrl.bowDraw = null;
   }
   for (const k in keys) keys[k] = false;
+  for (const c in downAs) delete downAs[c];
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {

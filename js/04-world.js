@@ -1416,6 +1416,7 @@ function startRun() {
   state = 'play';
 }
 function enterFloor() {
+  if (invOpen || openProp) closeInv(); // the open chest belongs to the floor being left
   ents = [];
   projs = [];
   fx = [];

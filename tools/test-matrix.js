@@ -2133,6 +2133,104 @@ async function suiteLootTrade() {
   return out;
 }
 
+async function suiteAuditFixes() {
+  const mx = window.__mx;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  // editor saves: lists stay lists, and a list broken by an older save falls back to the default
+  const merged = WT_merge({ a: [1, 2, 3], o: { l: [4, 5] }, n: 1 }, { a: [9], o: { l: { 0: 7 } }, n: 2 });
+  ok(
+    'WT_merge keeps lists as lists',
+    Array.isArray(merged.a) &&
+      merged.a.length === 1 &&
+      Array.isArray(merged.o.l) &&
+      merged.o.l[1] === 5 &&
+      merged.n === 2,
+    merged
+  );
+  const saved = WT_merge(WT_DEFAULTS, JSON.parse(JSON.stringify(WT_DEFAULTS)));
+  ok(
+    'a full editor save keeps glyph templates and spell tiers',
+    Array.isArray(saved.glyphs.templates) &&
+      saved.glyphs.templates.length === WT_DEFAULTS.glyphs.templates.length &&
+      Array.isArray(saved.levels.spellTierLevels)
+  );
+  // keys: Shift changes the typed character, but release still clears the key that was pressed
+  const ev = (t, key, code, shiftKey) => dispatchEvent(new KeyboardEvent(t, { key, code, shiftKey, bubbles: true }));
+  ev('keydown', '4', 'Digit4', false);
+  ev('keydown', 'Shift', 'ShiftLeft', true);
+  ev('keyup', '$', 'Digit4', true);
+  ev('keyup', 'Shift', 'ShiftLeft', false);
+  ok('releasing 4 after pressing Shift clears it', !keys['4']);
+  ev('keydown', 'Shift', 'ShiftLeft', true);
+  ev('keydown', '@', 'Digit2', true);
+  ok('number keys count as their digit while Shift is held', !!keys['2']);
+  ev('keyup', '@', 'Digit2', true);
+  ev('keyup', 'Shift', 'ShiftLeft', false);
+  ok('and release cleanly', !keys['2'] && !keys['@']);
+  healDown = null;
+  healRad = null;
+  // full pack: a held item is dropped on the floor when the satchel closes, not destroyed
+  pickups = [];
+  const keepInv = ctrl.inv,
+    keepEq = Object.assign({}, ctrl.eq);
+  ctrl.inv = [];
+  ctrl.eq.weapon = ctrl.eq.weapon || 'iron_sword';
+  ctrl.eq.secondary = ctrl.eq.secondary || 'iron_sword';
+  for (let i = 0; i < 200 && autoPlace(ctrl, 'iron_sword'); i++);
+  held = { id: 'iron_sword' };
+  invOpen = true;
+  closeInv();
+  ok(
+    'closing with a full pack drops the held item',
+    pickups.some(p => p.item === 'iron_sword'),
+    pickups.length
+  );
+  ctrl.inv = keepInv;
+  ctrl.eq = keepEq;
+  pickups = [];
+  // a stale shop click never takes the wrong item
+  const tr = props.find(p => p.d.shop);
+  if (tr) {
+    const n = tr.inv.length;
+    coins = 99999;
+    ok('buying a stale entry is refused', !buyFromTrader(tr, { id: tr.inv[0].id }) && tr.inv.length === n);
+  }
+  // enemy stamina: blocks drain it and an empty guard breaks
+  ents = [];
+  spawnEnemy('skeleton', ctrl.x + 1, ctrl.y);
+  const sk = ents[ents.length - 1];
+  ok(
+    'enemies spawn with stamina from data',
+    sk.sta === EN.skeleton.stamina && sk.maxSta === EN.skeleton.stamina,
+    sk.sta
+  );
+  sk.blocking = true;
+  sk.blockDir = 'left';
+  const hp0 = sk.hp;
+  meleeHit(ctrl, sk, 10, 'left');
+  ok('a correct block takes no damage and drains stamina', sk.hp === hp0 && sk.sta < sk.maxSta, [sk.hp, sk.sta]);
+  sk.sta = 1;
+  sk.blocking = true;
+  meleeHit(ctrl, sk, 40, 'left');
+  ok(
+    'a block without enough stamina breaks the guard',
+    sk.hp < hp0 && sk.sta === 0 && sk.st === 'stun' && !sk.blocking,
+    [sk.hp, sk.sta, sk.st]
+  );
+  sk.st = 'chase';
+  sk.t = 0;
+  sk.stunT = 0;
+  sk.staT = 0;
+  sk.aggro = true;
+  const s0 = sk.sta;
+  for (let i = 0; i < 60; i++) updateEnemy(sk, 1 / 60);
+  ok('enemy stamina comes back over time', sk.sta > s0, sk.sta);
+  ents = [];
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -2147,6 +2245,7 @@ const SUITES = [
   ['Musketeer aim x bayonet x AI', suiteMusketeerBayonet],
   ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
   ['Loot tiers x coins x trader', suiteLootTrade],
+  ['Audit fixes: saves x keys x drops x enemy stamina', suiteAuditFixes],
 ];
 
 (async () => {

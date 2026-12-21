@@ -89,12 +89,16 @@ function WT_merge(base, over) {
   const out = { ...base };
   for (const k of Object.keys(over)) {
     if (!(k in base)) continue;
-    out[k] =
-      base[k] && typeof base[k] === 'object'
-        ? WT_merge(base[k], over[k])
-        : typeof over[k] === typeof base[k]
-          ? over[k]
-          : base[k];
+    // Lists are values, not objects to merge key by key (a merged list came back as a plain object).
+    if (Array.isArray(base[k])) {
+      out[k] = Array.isArray(over[k]) ? over[k] : base[k];
+      continue;
+    }
+    if (base[k] && typeof base[k] === 'object') {
+      if (!Array.isArray(over[k])) out[k] = WT_merge(base[k], over[k]);
+      continue;
+    }
+    out[k] = typeof over[k] === typeof base[k] ? over[k] : base[k];
   }
   return out;
 }

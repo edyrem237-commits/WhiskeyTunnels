@@ -676,6 +676,11 @@ function updateEnemy(e, dt) {
     if (e.st === 'stun' || e.anim.t > e.anim.wind + e.anim.strike + e.anim.rec) e.anim = null;
   }
   const b = e.b;
+  // stamina comes back after a short pause from the last block
+  if (e.maxSta > 0 && e.sta < e.maxSta) {
+    if (e.staT > 0) e.staT -= dt;
+    else e.sta = Math.min(e.maxSta, e.sta + (b.staminaRegen ?? 8) * dt);
+  }
   let tgt = null,
     td = 1e9;
   for (const p of party) {
@@ -705,7 +710,7 @@ function updateEnemy(e, dt) {
         e.guarding = rnd() < b.guard;
         e.blockDir = rnd() < 0.5 ? p.atk.dir : DIRS[ri(0, 3)];
       }
-      if (e.guarding) e.blocking = true;
+      if (e.guarding && e.sta > 0) e.blocking = true;
     }
   if (e.st === 'wind') {
     if (e.t <= 0) {

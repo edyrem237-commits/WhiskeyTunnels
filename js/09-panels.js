@@ -382,7 +382,7 @@ function invClick(button) {
         return true;
       }
       if (button === 2) {
-        if (!held && h && h !== 'empty') {
+        if (!held && h && h !== 'empty' && p.inv.includes(h)) {
           p.inv.splice(p.inv.indexOf(h), 1);
           if (!autoPlace(m, h.id)) {
             p.inv.push(h);
@@ -459,7 +459,20 @@ function closeInv() {
       const s = slotFor(IT[held.id]);
       if (s && !ctrl.eq[s]) ctrl.eq[s] = held.id;
       else if (s === 'weapon' && !ctrl.eq.secondary) ctrl.eq.secondary = held.id;
-      else say(ctrl, 'No room: ' + IT[held.id].name + ' left behind', '#e14b4b', 1.5);
+      else {
+        // full pack: drop it on the floor behind you instead of destroying it (pick it up again with room)
+        const a = ctrl.face + Math.PI;
+        pickups.push({
+          x: ctrl.x + Math.cos(a) * 0.7,
+          y: ctrl.y + Math.sin(a) * 0.7,
+          z: ctrl.z || 0,
+          coins: 0,
+          item: held.id,
+          t: 0,
+          full: true,
+        });
+        say(ctrl, 'No room: ' + IT[held.id].name + ' dropped', '#e14b4b', 1.5);
+      }
     }
   }
   held = null;
