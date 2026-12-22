@@ -547,57 +547,24 @@ const Dolls = (() => {
     ctx.save();
     ctx.translate(v.x, v.y);
     const profile = i === 0 || i === 4;
-    const eyes = profile ? [0] : [-1, 1];
+    const eyesList = profile ? [0] : [-1, 1];
     const center = 64 + side * (profile ? 17 : 11);
+    const eyeStyle = eyeOf(o);
+    const browStyle = browOf(o);
+    const mouthStyle = mouthOf(o);
+    drawBlemish(blemishOf(o), i, center, side, profile);
     ctx.save();
 
-    if (closed || tired || state === 'aim') {
+    if ((closed && eyeStyle !== 'nekomimi') || tired || state === 'aim') {
       ctx.translate(0, 54);
       ctx.scale(1, closed ? 0.15 : tired ? 0.54 : 0.72);
       ctx.translate(0, -54);
     }
-    layer(v, 'eyes', () => {
-      for (const sign of eyes) {
-        const x = center + sign * (14 - Math.abs(side) * 6);
-        const width = profile ? 7 : (feminine(o) ? 10 : 9) - Math.max(0, -sign * side * 2);
-        const bottom = feminine(o) ? 63 : 61;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(x - width, 52);
-        ctx.quadraticCurveTo(x - 2, 43, x + width, 50);
-        ctx.quadraticCurveTo(x + width - 1, bottom, x, bottom);
-        ctx.quadraticCurveTo(x - width + 2, bottom, x - width, 52);
-        ctx.closePath();
-        ctx.fillStyle = '#fff5e7';
-        ctx.fill();
-        ctx.clip();
-        const iris = x + side * 2 + gaze * 2;
-        box(iris - 5, 47, 10, bottom - 46, 4, ink, false);
-        box(iris - 3.5, 51, 7, bottom - 51, 2, o.cid === 'knight' ? '#6099c0' : '#68a796', false);
-        box(iris - 2, 49, 4, 8, 2, ink, false);
-        box(iris - 3, 49, 3, 3, 1, '#fff9e6', false);
-        ctx.restore();
-        ctx.beginPath();
-        ctx.moveTo(x - width - 1, 51);
-        ctx.quadraticCurveTo(x - 2, 42, x + width + 1, 49);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      }
-    });
+    layer(v, 'eyes', () => drawCustomEyes(eyeStyle, o, eyesList, center, side, profile, gaze, ink));
     ctx.restore();
     ctx.save();
     ctx.translate(0, fierce ? 4 : tired ? 3 : 0);
-    layer(v, 'brows', () => {
-      for (const sign of eyes) {
-        ctx.save();
-        ctx.translate(center + sign * (14 - Math.abs(side) * 6), 42);
-        ctx.rotate((sign || -side) * (fierce ? -0.4 : tired ? 0.38 : 0));
-        box(profile ? -6 : -8, -2, profile ? 12 : 16, 4, 2, ink, false);
-        ctx.restore();
-      }
-    });
+    layer(v, 'brows', () => drawCustomBrows(browStyle, eyesList, center, side, profile, fierce, tired, ink));
     ctx.restore();
     const open =
       state === 'attack' ||
@@ -605,6 +572,7 @@ const Dolls = (() => {
       (state === 'talk' && Math.sin(t * 21) > 0) ||
       state === 'winded' ||
       state === 'sprint';
+    ctx.save();
     ctx.translate(0, 70);
     ctx.scale(1, state === 'sprint' ? 1.25 : state === 'attack' ? 2.8 : open ? 2 : 1);
     ctx.translate(0, -70);
@@ -615,24 +583,13 @@ const Dolls = (() => {
         ctx.scale(0.7, 0.7);
         ctx.translate(-x, -70);
       }
-      if (state === 'low health' || state === 'hurt') {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x - 6, 72);
-        ctx.quadraticCurveTo(x, 66, x + 6, 72);
-        ctx.stroke();
-      } else if (open) box(x - 4, 68, 8, 4, 2, ink, false);
-      else {
-        ctx.strokeStyle = '#57322a';
-        ctx.lineWidth = 1.7;
-        ctx.beginPath();
-        ctx.moveTo(x - 4, 70);
-        ctx.quadraticCurveTo(x, 72, x + 4, 69);
-        ctx.stroke();
-      }
+      drawCustomMouth(mouthStyle, x, state, open, ink);
     });
+    ctx.restore();
+    const facialColor = hairColorOf(o);
+    drawBeard(beardOf(o), i, facialColor);
+    drawMustache(mustacheOf(o), i, facialColor);
+    drawFaceAcc(faceAccOf(o), i, center, side, profile, ink);
     ctx.restore();
   }
   function drawProfileHead(right) {
@@ -1226,8 +1183,16 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
       dolls: Dolls,
       hair: HAIR_STYLES,
       colors: HAIR_COLORS,
+      beards: BEARD_STYLES,
+      mustaches: MUSTACHE_STYLES,
+      eyes: EYE_STYLES,
+      brows: BROW_STYLES,
+      mouths: MOUTH_STYLES,
+      blemishes: BLEMISH_STYLES,
+      faceAccs: FACE_ACC_STYLES,
       draw(canvas, settings, t) {
-        const { dir, action, expression, hair, color } = settings;
+        const { dir, action, expression, hair, color, beard, mustache, eyes, brows, mouth, blemish, acc1, acc2, acc3 } =
+          settings;
         const demo = action === 'Ranger motion test' ? rangerMotionAt(t) : null;
         const { cid, primary, secondary, armor } = demo
           ? { cid: 'ranger', primary: 'musket', secondary: null, armor: null }
@@ -1249,6 +1214,13 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           c: CL[cid],
           hair,
           hairColor: color,
+          beard: beard || 'none',
+          mustache: mustache || 'none',
+          eyes: eyes || null,
+          brows: brows || 'default',
+          mouth: mouth || null,
+          blemish: blemish || 'none',
+          faceAcc: [acc1, acc2, acc3].filter(id => id && id !== 'none'),
           eq: { weapon: primary, secondary, body: armor, offhand: null },
           hand: action === 'holster' ? 'offhand' : 'weapon',
           dualWieldOn: dual,
