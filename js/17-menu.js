@@ -295,6 +295,11 @@ const versionNotes = [
     ['Audio', 'Weapon sounds have been reworked.'],
   ],
   [
+    'Ambience, weather, enemy and player sounds',
+    'Reworked ambience loops and distant cues, layered weather audio with resonant wind and 2-stage thunder, enemy sounds, terrain footsteps (grass, stone, water, wood, snow, sand), and player movement/status/UI sounds (jump, land, slide, splash).',
+    ['Audio', 'World, enemy and player sounds have been reworked.'],
+  ],
+  [
     'Edit mode',
     'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue, weapons and how people look on the spot. Notes take pasted pictures. Changes save as you go, can be undone, and Copy for Claude hands them over.',
     ['Tools', 'A new optional tool in Settings.'],

@@ -44,7 +44,9 @@ function updateMember(m, dt) {
   const bx = m.x,
     by = m.y,
     strideBefore = m.stride;
+  const wasWet = !!m.inWater;
   tickWater(m, dt);
+  if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   updateMemberMove(m, dt);
   updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
@@ -141,6 +143,7 @@ function updateMemberMove(m, dt) {
         m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
         m.slideT = 0;
         m.slideSp = sprintSp;
+        if (!m.ai) sfx('slide', m);
       } else {
         if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_PER_SEC * dt);
         m.staT = Math.max(m.staT, 0.25);
@@ -242,6 +245,7 @@ function updateMemberMove(m, dt) {
         m.sliding = false;
         m.slideT = 0;
         m.slideGraceT = 0;
+        if (!m.ai) sfx('jump', m);
       }
     }
     // Strictly cap horizontal velocity at 5x base speed
@@ -264,6 +268,7 @@ function updateMemberMove(m, dt) {
       }
       const newGZ = groundZ(m);
       if (m.z <= newGZ) {
+        if (!m.ai && m.vz < -1.5) sfx(m.inWater ? 'land_water' : 'land', m);
         m.z = newGZ;
         m.vz = 0;
       }
