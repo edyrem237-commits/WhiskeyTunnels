@@ -388,7 +388,7 @@ async function addPics(files) {
     }
   }
   const n = EDITS.notes.find(x => x.id === id);
-  if (added.length) setNote(id, about, n ? n.text : '', spot, ((n && n.pics) || []).concat(added));
+  if (added.length) setNote(id, about, {}, spot, ((n && n.pics) || []).concat(added));
   if (ed.note.id !== id) return;
   const strip = editPanel.querySelector('.pics');
   if (strip)
@@ -419,15 +419,19 @@ function picStrip(id, said = '') {
         setNote(
           id,
           now.about,
-          now.text,
-          now.spot,
+          {},
+          undefined,
           now.pics.filter(q => q.id !== p.id)
         );
         editPanel.querySelector('.pics').replaceWith(picStrip(id));
       });
       x.setAttribute('aria-label', 'Remove picture');
-      return el('span', {}, picThumb(p.id), x);
+      const thumb = picThumb(p.id);
+      thumb.title = 'Draw on this picture';
+      thumb.onclick = () => openSketch(p.id);
+      return el('span', {}, thumb, x);
     }),
+    btn('Draw', () => openSketch(), 'small'),
     btn('Add picture', () => file.click(), 'small', 'Ctrl+V'),
     file,
     (said || !picStored) &&
@@ -447,6 +451,126 @@ editRoot.addEventListener('drop', e => {
   addPics([...e.dataTransfer.files]);
 });
 
+// ---------- drawing what you mean ----------
+const PENS = ['#ff3b30', '#f0ede4', '#19191a', '#3fa9ff', '#4cd964'];
+/** The drawing screen, while it is open. */
+let sketch = /** @type {any} */ (null);
+/** Ring the tile a note is pinned to, so the drawing says where it is. */
+function markSpot(g, k) {
+  const s = ed.note.spot;
+  if (!s) return;
+  const z = floorZAt(s.x, s.y),
+    P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => toScreenZ(s.x + a, s.y + b, z)); // prettier-ignore
+  g.strokeStyle = '#7fe3ff';
+  g.lineWidth = 3 * k;
+  g.beginPath();
+  P.forEach((p, i) => (i ? g.lineTo(p.x * k, p.y * k) : g.moveTo(p.x * k, p.y * k)));
+  g.closePath();
+  g.stroke();
+}
+/** Draw over what is on screen, over a blank page, or over a picture the note already has. */
+async function openSketch(picId = '') {
+  const { id } = ed.note,
+    old = picId ? await picBlob(picId) : null,
+    under = old && (await createImageBitmap(old).catch(() => null)),
+    fit = under ? Math.min(1, (innerWidth - 40) / under.width, (innerHeight - 90) / under.height) : 1,
+    w = under ? Math.round(under.width * fit) : innerWidth,
+    h = under ? Math.round(under.height * fit) : innerHeight,
+    k = Math.min(1, PIC_MAX / Math.max(w, h));
+  const shot = lookCanvas(Math.round(w * k), Math.round(h * k)),
+    g = shot.getContext('2d');
+  if (under) g.drawImage(under, 0, 0, shot.width, shot.height);
+  else {
+    g.drawImage(cv, 0, 0, shot.width, shot.height);
+    markSpot(g, k);
+  }
+  const page = lookCanvas(shot.width, shot.height);
+  Object.assign(page.style, { width: w + 'px', height: h + 'px' });
+  const S = { id, picId, pen: PENS[0], wide: 4, blank: false, strokes: /** @type {any[]} */ ([]), now: null };
+  const paint = () => {
+    const p = page.getContext('2d');
+    p.lineCap = p.lineJoin = 'round';
+    if (S.blank) {
+      p.fillStyle = '#d8d4c8';
+      p.fillRect(0, 0, page.width, page.height);
+      p.fillStyle = '#b9b5a9';
+      for (let x = 0; x < page.width; x += 32) p.fillRect(x, 0, 1, page.height);
+      for (let y = 0; y < page.height; y += 32) p.fillRect(0, y, page.width, 1);
+    } else p.drawImage(shot, 0, 0);
+    for (const s of S.strokes) {
+      p.strokeStyle = s.pen;
+      p.lineWidth = s.wide;
+      p.beginPath();
+      s.at.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+      if (s.at.length === 1) p.lineTo(s.at[0][0] + 0.1, s.at[0][1]);
+      p.stroke();
+    }
+  };
+  const at = e => {
+    const r = page.getBoundingClientRect();
+    return [((e.clientX - r.left) * page.width) / r.width, ((e.clientY - r.top) * page.height) / r.height];
+  };
+  page.onpointerdown = e => {
+    if (e.button) return;
+    page.setPointerCapture(e.pointerId);
+    S.now = { pen: S.pen, wide: S.wide * (page.width / w), at: [at(e)] };
+    S.strokes.push(S.now);
+    paint();
+  };
+  page.onpointermove = e => {
+    if (!S.now) return;
+    S.now.at.push(at(e));
+    paint();
+  };
+  page.onpointerup = page.onpointercancel = () => (S.now = null);
+  const tools = el('div', { class: 'tools' });
+  const drawTools = () =>
+    tools.replaceChildren(
+      ...PENS.map(c => {
+        const b = btn('', () => ((S.pen = c), drawTools()), 'swatch' + (S.pen === c ? ' on' : ''));
+        b.style.background = c;
+        b.setAttribute('aria-label', 'Pen colour ' + c);
+        return b;
+      }),
+      btn('Thin', () => ((S.wide = 4), drawTools()), S.wide === 4 ? 'on' : ''),
+      btn('Thick', () => ((S.wide = 12), drawTools()), S.wide === 12 ? 'on' : ''),
+      btn('Blank page', () => ((S.blank = !S.blank), drawTools(), paint()), S.blank ? 'on' : ''),
+      btn('Undo', () => (S.strokes.pop(), paint()), '', 'Ctrl+Z'),
+      btn('Cancel', closeSketch, '', 'Esc'),
+      btn('Add to note', saveSketch, 'main')
+    );
+  drawTools();
+  closeSketch();
+  sketch = { ...S, state: S, page, paint, root: el('div', { id: 'editDraw' }, tools, page) };
+  editRoot.append(sketch.root);
+  paint();
+}
+function closeSketch() {
+  if (!sketch) return;
+  sketch.root.remove();
+  sketch = null;
+}
+async function saveSketch() {
+  if (!sketch) return;
+  const { page, state } = sketch,
+    blob = await new Promise(ok => page.toBlob(ok, 'image/jpeg', 0.92));
+  closeSketch();
+  await addPics([new File([blob], 'drawing.jpg', { type: 'image/jpeg' })]);
+  // a drawing over a picture takes that picture's place (after adding, so the note is never empty in between)
+  const n = EDITS.notes.find(x => x.id === state.id);
+  if (!state.picId || !n || !n.pics.some(p => p.id === state.picId)) return;
+  setNote(state.id, n.about, {}, undefined, n.pics.filter(p => p.id !== state.picId)); // prettier-ignore
+  editPanel.querySelector('.pics').replaceWith(picStrip(state.id));
+}
+function sketchKey(e, k) {
+  if (k === 'escape') closeSketch();
+  else if ((e.ctrlKey || e.metaKey) && k === 'z') {
+    sketch.state.strokes.pop();
+    sketch.paint();
+  } else if (k === KB.editMode) closeEdit();
+  e.preventDefault();
+}
+
 // ---------- handing pictures over ----------
 const sheetCount = () => Math.ceil(allPics().length / PICS_PER_SHEET);
 /** Up to four pictures on one image, each with its number, what it is about and the note. */
@@ -465,8 +589,9 @@ async function picSheet(k) {
       s = img ? Math.min(w / img.width, 900 / img.height, 3) : 0;
     g.font = font;
     const lines = [];
-    let line = 'Picture ' + p.n + '. ' + p.note.about + (p.note.text ? ':' : '');
-    for (const word of p.note.text.split(/\s+/).filter(Boolean)) {
+    const said = [p.note.text, p.note.why && 'Why: ' + p.note.why].filter(Boolean).join(' ');
+    let line = 'Picture ' + p.n + '. ' + p.note.about + (said ? ':' : '');
+    for (const word of said.split(/\s+/).filter(Boolean)) {
       if (g.measureText(line + ' ' + word).width > w) {
         lines.push(line);
         line = word;

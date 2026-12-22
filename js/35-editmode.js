@@ -6,7 +6,7 @@
 
 // ---------- the list of changes ----------
 /** @typedef {{ path: string[], old: any, new: any, copyOf?: string, mine?: any }} Edit */
-/** @typedef {{ id: string, about: string, text: string, spot?: any, pics?: { id: string }[] }} EditNote */
+/** @typedef {{ id: string, about: string, text: string, why?: string, when?: string, only?: boolean, spot?: any, pics?: { id: string }[] }} EditNote */
 const editUndo = { undo: [], redo: [], tag: '', at: 0 };
 const pathKey = path => path.join('/');
 const findEdit = path => /** @type {Edit | undefined} */ (EDITS.edits.find(e => pathKey(e.path) === pathKey(path)));
@@ -101,16 +101,38 @@ function stepUndo(back) {
   if (ed.view === 'scene') previewScene();
   drawEdit();
 }
-/** The note about one thing (a weapon, a scene, a spot). A note without text or pictures is removed. */
-function setNote(id, about, text, spot, pics) {
-  markUndo(pics ? '' : 'note' + id);
-  const n = EDITS.notes.find(x => x.id === id);
-  if (!text.trim() && !(pics || (n && n.pics) || []).length) EDITS.notes = EDITS.notes.filter(x => x !== n);
-  else if (n) Object.assign(n, { text }, pics && { pics });
-  else EDITS.notes.push({ id, about, text, ...(spot && { spot }), ...(pics && { pics }) });
+/** What the game looks like right now, for the "when" of a note. */
+function whenNow() {
+  if (interior) return interior.version + ' version';
+  if (story)
+    return (
+      (story.burned ? 'after the fire' : 'before the fire') +
+      ', ' +
+      story.completed +
+      (story.completed === 1 ? ' venture' : ' ventures') +
+      ' finished'
+    );
+  return mode === 'waves' ? 'zombie waves' : mode === 'devtest' ? 'dev test stage' : 'freeplay';
+}
+/**
+ * The note about one thing (a weapon, a scene, a spot): what should change (`more.text`), why, and whether it is only
+ * for how things look now. Where and when are filled in here. A note with no words and no pictures is removed.
+ */
+function setNote(id, about, more, spot, pics) {
+  const n = EDITS.notes.find(x => x.id === id),
+    next = { id, about, text: '', when: whenNow(), ...(spot && { spot, only: true }), ...n, ...more };
+  markUndo(pics ? '' : 'note' + id + Object.keys(more).join());
+  if (pics) next.pics = pics;
+  if (!next.text.trim() && !(next.why || '').trim() && !(next.pics || []).length)
+    EDITS.notes = EDITS.notes.filter(x => x !== n);
+  else if (n) Object.assign(n, next);
+  else EDITS.notes.push(next);
   storeEdits();
   editBar();
 }
+/** The when, where and why of a note in words, for the list and the copied text. */
+const noteWhen = n =>
+  n.when ? n.when + (n.spot ? (n.only === false ? ' (change it always)' : ' (change only this)') : '') : '';
 
 // ---------- names for things ----------
 // field, label, step
@@ -272,6 +294,8 @@ function editText() {
       .map(p => p.n);
     const see = nums.length ? '(picture' + (nums.length > 1 ? 's ' : ' ') + nums.join(', ') + ')' : '';
     out.push('- ' + n.about + ': ' + [n.text, see].filter(Boolean).join(' '));
+    if (n.why) out.push('  Why: ' + n.why);
+    if (n.when) out.push('  When: ' + noteWhen(n));
   }
   if (allPics().length) out.push('', 'The pictures come with this message, numbered.');
   out.push('', '```json', JSON.stringify(editPayload()), '```');
@@ -367,7 +391,9 @@ function openEdit() {
 }
 function closeEdit() {
   if (!editOn) return;
+  closeSketch();
   leaveScene();
+  leavePreview();
   editOn = false;
   editRoot.hidden = true;
   if (ed.view === 'scene') ed.view = '';
@@ -387,6 +413,7 @@ function editGo(view, id = '') {
 const editTyping = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || document.body).tagName);
 function editKey(e, k) {
   const ctrlKey = e.ctrlKey || e.metaKey;
+  if (sketch) return sketchKey(e, k);
   if (k === KB.editMode && !(k.length === 1 && editTyping())) closeEdit();
   else if (k === 'escape') {
     if (ed.view)
@@ -402,6 +429,7 @@ function editKey(e, k) {
   else if (!editTyping() && !ctrlKey && k === '3') editGo('looks');
   else if (!editTyping() && !ctrlKey && k === '4') editNoteAt(null);
   else if (!editTyping() && !ctrlKey && k === '5') editGo('changes');
+  else if (!editTyping() && !ctrlKey && k === '6') editGo('places');
   else return;
   e.preventDefault();
 }
@@ -419,6 +447,8 @@ function editBar() {
     tab('Weapons', '2', ed.view.startsWith('weapon'), () => editGo('weapons')),
     tab('Characters', '3', ed.view.startsWith('look'), () => editGo('looks')),
     tab('Note', '4', ed.view === 'note', () => editNoteAt(null)),
+    tab('Interiors', '6', ed.view === 'places', () => editGo('places')),
+    ...(interior && interior.preview ? [btn('Back outside', backOutside, 'main')] : []),
     el('span', { class: 'grow' }, editStored ? '' : 'This browser is not saving. Copy your changes before you leave.'),
     undo,
     redo,
@@ -440,6 +470,7 @@ function drawEdit() {
     look: viewLook,
     note: viewNote,
     changes: viewChanges,
+    places: viewPlaces,
   };
   const f = views[ed.view];
   const list = editPanel.querySelector('.list'),
@@ -458,22 +489,43 @@ const growArea = t => {
 /** Panel heading with a way back to the list it came from. */
 const panelHead = (title, sub, back) =>
   el('header', {}, back && btn('‹ All', back, 'small'), el('h2', {}, title), sub && el('p', {}, sub));
-/** The note about what the panel shows, with its pictures. */
+/** The note about what the panel shows: where and when are filled in, you say what and why, with pictures. */
 function noteField(id, about, spot) {
   ed.note = { id, about, spot };
   const n = EDITS.notes.find(x => x.id === id);
-  const t = el('textarea', {
-    class: 'note',
-    rows: 1,
-    placeholder: 'Note for Claude: anything the editor can’t do. Paste pictures too.',
-    'aria-label': 'Note for Claude',
-    value: n ? n.text : '',
-    oninput: () => {
-      growArea(t);
-      setNote(id, about, t.value, spot);
-    },
-  });
-  return el('div', {}, t, picStrip(id));
+  const area = (field, cls, label, placeholder) => {
+    const t = el('textarea', {
+      class: cls,
+      rows: 1,
+      placeholder,
+      'aria-label': label,
+      value: (n && n[field]) || '',
+      oninput: () => {
+        growArea(t);
+        setNote(id, about, { [field]: t.value }, spot);
+      },
+    });
+    return el('label', { class: 'field2' }, el('span', {}, label), t);
+  };
+  const only =
+    spot &&
+    el(
+      'select',
+      { 'aria-label': 'Applies', onchange: () => setNote(id, about, { only: only.value === 'now' }, spot) },
+      new Option('Only like this (' + ((n && n.when) || whenNow()) + ')', 'now'),
+      new Option('Always, in every state', 'always')
+    );
+  if (only) only.value = n && n.only === false ? 'always' : 'now';
+  return el(
+    'div',
+    {},
+    el('p', { class: 'auto' }, el('b', {}, 'Where '), about),
+    el('p', { class: 'auto' }, el('b', {}, 'When '), (n && n.when) || whenNow()),
+    area('text', 'note', 'What should change?', 'Anything the editor can’t do. Paste or draw pictures too.'),
+    area('why', 'why', 'Why (optional)', 'What it is for, or what bothers you about it now.'),
+    only && el('label', { class: 'field2' }, el('span', {}, 'Applies'), only),
+    picStrip(id)
+  );
 }
 function searchField(placeholder, list) {
   const t = el('input', {
@@ -784,6 +836,7 @@ function viewScene() {
 function playFromHere() {
   const path = ed.path,
     d = dialogue;
+  if (interior && interior.preview) leaveInterior();
   if (d.preview)
     d.onEnd = () => {
       dialogue = ed.parked;
@@ -1008,6 +1061,53 @@ function copyWeapon(id) {
   t.select();
 }
 
+// ---------- interiors ----------
+/** Look into one version of an interior from wherever you are. The run is put back on the way out. */
+let previewTalk = /** @type {any} */ (null);
+function lookInside(id, version) {
+  leaveScene();
+  if (!(interior && interior.preview)) previewTalk = dialogue;
+  dialogue = null;
+  invOpen = false;
+  openProp = null;
+  enterInterior(id, version, true);
+  ed.view = '';
+  drawEdit();
+}
+function leavePreview() {
+  if (!(interior && interior.preview)) return;
+  leaveInterior();
+  dialogue = previewTalk;
+}
+function backOutside() {
+  leaveScene();
+  leavePreview();
+  ed.view = '';
+  drawEdit();
+}
+function viewPlaces() {
+  const rows = Object.entries(INTERIORS).flatMap(([id, I]) => [
+    el('h3', {}, I.name),
+    ...Object.keys(I.versions).map(v => {
+      const here = interior && interior.id === id && interior.version === v;
+      return el(
+        'button',
+        { type: 'button', class: 'item' + (here ? ' on' : ''), onclick: () => lookInside(id, v) },
+        el('b', {}, VERSION_NAMES[v]),
+        el(
+          'small',
+          {},
+          { before: 'Clean, at the start', ruined: 'Until you repair it', repaired: 'Scarred, but in use' }[v]
+        )
+      );
+    }),
+  ]);
+  return [
+    panelHead('Interiors', 'Look inside, then click anything in there to note or draw what you want.'),
+    el('div', { class: 'list' }, ...rows),
+  ];
+}
+
 // ---------- notes ----------
 /** Write a note about a spot in the world (null: about the game in general). */
 function editNoteAt(spot) {
@@ -1020,13 +1120,8 @@ function editNoteAt(spot) {
 function viewNote() {
   const s = ed.spot;
   return [
-    panelHead(
-      s ? s.label : 'Note',
-      s
-        ? 'Claude gets the exact place with your note.'
-        : 'About the game in general. Click a place in the world to pin one there.'
-    ),
-    noteField(s ? 'spot:' + s.key : 'general', s ? s.label : 'General', s && s.where),
+    panelHead('Note', s ? '' : 'About the game in general. Click a place in the world to pin one there.'),
+    el('div', { class: 'list' }, noteField(s ? 'spot:' + s.key : 'general', s ? s.label : 'General', s && s.where)),
   ];
 }
 function spotAt(sx, sy) {
@@ -1035,21 +1130,29 @@ function spotAt(sx, sy) {
     y = Math.floor(w.y);
   if (x < 0 || y < 0 || x >= MW || y >= MH) return null;
   const on = [...structures, ...worldPrefabs].find(p => p.id && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.d);
-  const place = story
-    ? depth === 0
-      ? 'home village'
-      : story.hex
-        ? 'venture hex ' + story.hex
-        : 'venture'
-    : mode === 'dungeon'
-      ? 'floor ' + depth
-      : mode;
+  const place = interior
+    ? INTERIORS[interior.id].name.toLowerCase() + ' interior, ' + interior.version
+    : story
+      ? depth === 0
+        ? 'home village'
+        : story.hex
+          ? 'venture hex ' + story.hex
+          : 'venture'
+      : mode === 'dungeon'
+        ? 'floor ' + depth
+        : mode;
   const thing = on ? (PREFABS[on.id] ? PREFABS[on.id].name : niceId(on.id)) : 'Ground';
+  // the village looks different after the fire, so the same tile takes a second note there
+  const burnt = !interior && story && depth === 0 && story.burned ? ' burned' : '';
+  // a building is found again by where it stands, whichever of its tiles was clicked
+  const at = on && on.site ? ', the one standing at ' + on.site.replace(',', ', ') : '';
   return {
-    key: [place, x, y].join(' '),
-    label: thing + ' at ' + x + ', ' + y + ' (' + place + ')',
+    key: [place + burnt, x, y].join(' '),
+    label: thing + at + ': tile ' + x + ', ' + y + ' (' + place + ')',
     where: {
       place,
+      ...(interior && { interior: interior.id, version: interior.version }),
+      ...(on && on.site && { building: on.site }),
       mode,
       x,
       y,
@@ -1124,9 +1227,11 @@ function viewChanges() {
         {},
         n.text,
         el('small', {}, n.about),
+        n.why && el('small', {}, 'Why: ' + n.why),
+        n.when && el('small', {}, 'When: ' + noteWhen(n)),
         (n.pics || []).length > 0 && el('span', { class: 'pics' }, ...n.pics.map(p => picThumb(p.id)))
       ),
-      btn('Delete', () => (setNote(n.id, n.about, '', undefined, []), drawEdit()), 'small')
+      btn('Delete', () => (setNote(n.id, n.about, { text: '', why: '' }, undefined, []), drawEdit()), 'small')
     )
   );
   const old = oldEditorSave(),

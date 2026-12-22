@@ -542,6 +542,7 @@ function drawLightning(nf) {
 
 /** Screen-space weather pass, drawn over the world (after night shading). */
 function drawWeatherOverlay() {
+  if (interior) return; // under a roof
   if (state !== 'play' || isDungeonUnderground()) {
     wxLastT = -1;
     rainN = spN = stN = lfN = 0;
@@ -580,6 +581,7 @@ const puddleHash = (x, y, k) => {
 
 /** Puddles and their ripples, drawn in the floor pass (under characters and walls) while the ground is wet. */
 function drawWeatherGround(x0, x1, y0, y1) {
+  if (interior) return;
   const wet = weather.wet || 0;
   if (wet < 0.02 || isDungeonUnderground()) return;
   const r = weather.rain;

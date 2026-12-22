@@ -3077,6 +3077,7 @@ const sim = (page, n) =>
         (o, i) =>
           !collides(o.x, o.y, o.r) && residents.every((q, j) => i === j || Math.hypot(o.x - q.x, o.y - q.y) > o.r + q.r)
       );
+      weather.type = 'sunny'; // in rain they would be inside the church
       const nun = residents.find(o => o.id === 'nun');
       const waiting = !!meetEvent('survivors') && !dialogue;
       near(nun.x + 0.2, nun.y + 1.1);
@@ -3285,10 +3286,14 @@ const sim = (page, n) =>
     const gathers = active.every(o => o.routine.goal === o.routine.gather);
     weather.type = 'rainy';
     tick(11);
-    const rain = active.every(
-      o =>
-        o.routine.goal === o.routine.shelter && Math.hypot(o.x - o.routine.shelter.x, o.y - o.routine.shelter.y) < 0.15
+    const rain = active.every(o =>
+      o.group === 'survivors' && !o.home
+        ? o.indoors
+        : o.routine.goal === o.routine.shelter &&
+          Math.hypot(o.x - o.routine.shelter.x, o.y - o.routine.shelter.y) < 0.15
     );
+    weather.type = 'sunny';
+    tick(1);
     spawnEnemy('grunt', nun.x + 1, nun.y, 1);
     tick(2);
     const flee = nun.routine.threatUntil > time && nun.routine.goal === nun.routine.refuge;
@@ -3436,6 +3441,13 @@ const sim = (page, n) =>
     while (!stepOverview(500));
     dialogue.t0 -= 5000;
     g.render();
+    // N opens the map: the church door and three broken bridges, to travel by
+    out.spots = dialogue.btns
+      .filter((b, i) => i < dialogue.btns.length - 1 && i % 2 === 0)
+      .map(b => !b.locked)
+      .join();
+    tap('tab');
+    g.render();
     const btn = dialogue.btns.length;
     setJob('fields', 1);
     setJob('build', 1);
@@ -3451,6 +3463,15 @@ const sim = (page, n) =>
     startProject(TOWN.projects.find(p => p.id === 'market'));
     for (let k = 0; k < 4; k++) tickTown();
     out.bridge = townBuilt('market') && JSON.stringify(res) === mine && story.town.wood < 90;
+    tap('tab');
+    g.render();
+    const spot = travelSpots().find(q => q.id === 'market');
+    out.spots += '|' + spot.open;
+    travelTo(spot);
+    out.travel = !dialogue && Math.hypot(ctrl.x - spot.x, ctrl.y - spot.y) < 12 && !collides(ctrl.x, ctrl.y, ctrl.r);
+    openManage();
+    dialogue.t0 -= 5000;
+    g.render();
     tap(KB.manage);
     dialogue.t0 -= 5000;
     g.render();
@@ -3508,6 +3529,8 @@ const sim = (page, n) =>
       reb.map &&
       reb.mapShut &&
       reb.manage === 'manage' &&
+      reb.spots === 'true,false,false,false|true' &&
+      reb.travel &&
       reb.buttons >= 14 &&
       reb.jobs === 4 &&
       reb.forecast &&
@@ -3965,6 +3988,97 @@ const sim = (page, n) =>
       edPics.text.includes('- Character, Nun: a hat like this (pictures 1, 2)') &&
       JSON.parse(edPics.file).pictures.length === 2,
     'pictures pasted into a note are kept and handed over, numbered, with the changes'
+  );
+  // interiors: walked into by the front door, looked into from the editor, noted and drawn on
+  const inside = await ePage.evaluate(async () => {
+    const was = { burned: story.burned, map, n: structures.length, people: residents.length, x: ctrl.x, y: ctrl.y },
+      back = () =>
+        !interior && map === was.map && structures.length === was.n && residents.length === was.people && !!gate,
+      notes = EDITS.notes.length,
+      out = {};
+    closeEdit();
+    const B = VILLAGE.buildings.find(b => b.id === 'church'),
+      door = INTERIORS.church.door;
+    for (const burned of [false, true]) {
+      story.burned = burned;
+      const at = { x: B.x + door[0], y: B.y + door[1] + 0.3 };
+      Object.assign(ctrl, at);
+      out['door' + burned] = storyInteract() && !!interior && interior.version;
+      const exit = INTERIORS.church.exit;
+      Object.assign(ctrl, { x: exit[0] + 1.5, y: exit[1] - 0.5 });
+      storyInteract();
+      out['left' + burned] = back() && ctrl.x === at.x && ctrl.y === at.y;
+    }
+    // rain: survivors you have met and not housed walk to the church and are found inside
+    const sky = weather.type,
+      done = story.done.survivors_meet,
+      finished = story.completed;
+    story.completed = 1;
+    story.burned = true;
+    story.done.survivors_meet = true;
+    placeResidents();
+    const folk = () => residents.filter(o => o.group === 'survivors' && !o.home);
+    weather.type = 'rainy';
+    for (let t = 0; t < 30; t++) updateResidents(1);
+    out.gone = folk().length > 0 && folk().every(o => o.indoors);
+    const n0 = folk().length;
+    Object.assign(ctrl, { x: B.x + door[0], y: B.y + door[1] + 0.3 });
+    storyInteract();
+    const stood = residents.map(o => [o.x, o.y].join()).join();
+    for (let t = 0; t < 30; t++) updateResidents(1);
+    out.within =
+      residents.length === n0 &&
+      residents.map(o => [o.x, o.y].join()).join() === stood &&
+      !residents.some(o => collides(o.x, o.y, o.r));
+    leaveInterior();
+    weather.type = 'sunny';
+    updateResidents(0.1);
+    out.back = folk().every(o => !o.indoors);
+    weather.type = sky;
+    story.done.survivors_meet = done;
+    story.completed = finished;
+    story.burned = was.burned;
+    placeResidents();
+    was.people = residents.length;
+    Object.assign(ctrl, { x: was.x, y: was.y });
+    openEdit();
+    lookInside('church', 'ruined');
+    lookInside('church', 'repaired'); // straight from one to the other
+    const s = toScreenZ(7.5, 3.5, 0);
+    editNoteAt(spotAt(s.x, s.y));
+    const field = (name, v) => {
+      const t = /** @type {HTMLTextAreaElement} */ (editPanel.querySelector('textarea.' + name));
+      t.value = v;
+      t.dispatchEvent(new Event('input'));
+    };
+    field('note', 'taller altar');
+    field('why', 'seen from the door');
+    await openSketch();
+    await saveSketch();
+    const n = EDITS.notes[EDITS.notes.length - 1];
+    out.note = [n.text, n.why, n.when, n.only, n.spot.interior, n.spot.version, (n.pics || []).length].join('|');
+    out.said = editText().includes('  Why: seen from the door\n  When: repaired version (change only this)');
+    closeEdit();
+    out.closed = back();
+    openEdit();
+    setNote(n.id, n.about, { text: '', why: '' }, undefined, []);
+    out.clean = EDITS.notes.length === notes;
+    return out;
+  });
+  check(
+    inside.gone &&
+      inside.within &&
+      inside.back &&
+      inside.doorfalse === 'before' &&
+      inside.doortrue === 'ruined' &&
+      inside.leftfalse &&
+      inside.lefttrue &&
+      inside.note === 'taller altar|seen from the door|repaired version|true|church|repaired|1' &&
+      inside.said &&
+      inside.closed &&
+      inside.clean,
+    'the church can be walked into, untouched before the fire and ruined after; survivors go in out of the rain, and leaving puts the village back; edit mode looks into either version and a note there keeps where, when, what, why and a drawing ' +
+      JSON.stringify(inside)
   );
   await ePage.evaluate(() => editGo('changes'));
   await ePage.waitForTimeout(100);

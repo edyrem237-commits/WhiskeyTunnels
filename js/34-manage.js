@@ -316,8 +316,10 @@ function miniStructure(g, S) {
 
 // ---------- the screen ----------
 const MANAGE_ZOOM = 1.1; // seconds from the party to the whole village
-function openManage() {
+/** N: the village from above. It opens as a map to travel by; `run` opens village management instead. */
+function openManage(run = false) {
   if (!story || depth !== 0 || state !== 'play' || dialogue) return;
+  leaveInterior(); // the overview is drawn from the village outside
   freezeInput();
   buildOn = false;
   skillsOpen = memOpen = false;
@@ -328,6 +330,7 @@ function openManage() {
   startOverview();
   dialogue = {
     kind: 'manage',
+    run,
     snap,
     t0: performance.now(),
     last: performance.now(),
@@ -385,6 +388,7 @@ function clampManage() {
 }
 function manageKey(k) {
   if (k === 'escape' || k === KB.settings || k === KB.manage) closeManage();
+  else if (k === 'tab') toggleRun();
   return true;
 }
 function manageClick() {
@@ -400,6 +404,84 @@ function manageClick() {
     d.sel = d.over;
     sfx('ui_click');
   } else d.sel = null;
+}
+/** Switch between the map and village management (which only exists once the village needs running). */
+function toggleRun() {
+  const d = dialogue;
+  if (d.closing || !story.town) return sfx('ui_denied');
+  d.run = !d.run;
+  d.sel = null;
+  sfx('ui_click');
+}
+/** Where you can travel to: the church door, and each broken bridge once it is fixed. */
+function travelSpots() {
+  const spots = [],
+    B = (VILLAGE.buildings || []).find(q => q.id === 'church');
+  if (B) spots.push({ id: 'church', name: 'Church', x: B.x + INTERIORS.church.door[0], y: B.y + INTERIORS.church.door[1] + 1.2, open: true }); // prettier-ignore
+  if (!story.burned) return spots;
+  for (const b of VILLAGE.bridges || []) {
+    if (!b.lost) continue;
+    const P = (TOWN.projects || []).find(q => q.id === b.id),
+      // the end nearer the church
+      far = e => Math.hypot(e[0] - (B ? B.x : 0), e[1] - (B ? B.y : 0)),
+      [x, y] = far(b.from) < far(b.to) ? b.from : b.to;
+    spots.push({ id: b.id, name: P ? P.name : 'Bridge', x, y, open: townBuilt(b.id) });
+  }
+  return spots;
+}
+function travelTo(s) {
+  dialogue = null;
+  prebakeStructures(120, 32);
+  teleportHome(s.x, s.y);
+}
+/** The map itself: a marker on each place you can travel to, and the same places as a list. */
+function drawTravel(at) {
+  const d = dialogue,
+    spots = travelSpots(),
+    R = { x: 16, y: 16, w: 268, h: 66 + spots.length * 40 };
+  drawSlate(R.x, R.y, R.w, R.h);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(28);
+  ctx.fillText('LOCAL MAP', R.x + 16, R.y + 36);
+  ctx.font = uiText(12);
+  ctx.fillStyle = UI.muted;
+  ctx.fillText('Pick a place to go straight there.', R.x + 16, R.y + 55);
+  spots.forEach((s, k) => {
+    const row = { x: R.x + 10, y: R.y + 64 + k * 40, w: R.w - 20, h: 34, locked: !s.open, act: () => travelTo(s) },
+      p = at(s.x, s.y),
+      mark = { x: p.x - 11, y: p.y - 11, w: 22, h: 22, locked: !s.open, act: row.act },
+      on = s.open && (overRect(row) || overRect(mark));
+    drawUiTile(row.x, row.y, row.w, row.h, { on });
+    ctx.textAlign = 'left';
+    ctx.font = uiText(13);
+    ctx.fillStyle = s.open ? uiTileInk({ on }) : UI.dim;
+    ctx.fillText(s.name, row.x + 12, row.y + 22);
+    if (!s.open) {
+      ctx.textAlign = 'right';
+      ctx.fillText('broken', row.x + row.w - 10, row.y + 22);
+    }
+    const z = on ? 10 : 8;
+    ctx.fillStyle = '#19191a';
+    ctx.fillRect(p.x - z - 2, p.y - z - 2, z * 2 + 4, z * 2 + 4);
+    ctx.fillStyle = s.open ? '#7fe3ff' : '#6b6964';
+    ctx.fillRect(p.x - z, p.y - z, z * 2, z * 2);
+    drawUiTag(p.x, p.y - 24, s.name.toUpperCase(), { font: uiText(11, true), h: 17 });
+    d.btns.push(row, mark);
+  });
+}
+/** The button that switches between the two, top middle. */
+function drawRunToggle() {
+  const d = dialogue,
+    b = { x: VW / 2 - 110, y: 16, w: 220, h: 34, act: toggleRun },
+    on = overRect(b);
+  drawUiTile(b.x, b.y, b.w, b.h, { on });
+  ctx.textAlign = 'center';
+  ctx.font = uiText(13, true);
+  ctx.fillStyle = uiTileInk({ on });
+  ctx.fillText(d.run ? 'BACK TO MAP  [TAB]' : 'VILLAGE MANAGEMENT  [TAB]', b.x + b.w / 2, b.y + 22);
+  ctx.textAlign = 'left';
+  d.btns.push(b);
 }
 /** Draws the whole frame. False when it just closed, so the game draws itself instead. */
 function drawManage() {
@@ -457,11 +539,12 @@ function drawManageUi(V) {
   ctx.textAlign = 'left';
   // panels first in the hit list, so a click on them never picks what lies under them
   const F = townFacts();
-  if (T) {
+  const run = !!(T && d.run);
+  if (run) {
     left.h = 128 + TOWN_STORES.length * 24 + 22 + Math.min(7, T.log.length) * 17 + 12;
     right.h = 74 + Object.keys(TOWN.jobs || {}).length * 32 + 34 + (TOWN.projects || []).length * 56;
   }
-  const overPanel = overRect(left) || overRect(right);
+  const overPanel = run && (overRect(left) || overRect(right));
   // marks on the picture
   d.over = null;
   const mark = (x, y, name, site, colour, big) => {
@@ -476,7 +559,7 @@ function drawManageUi(V) {
     return { p, on };
   };
   const tags = [];
-  if (T) {
+  if (run) {
     for (const [id, b] of SITES) {
       const S = structures.find(s => s.site === id);
       if (!S) continue;
@@ -515,13 +598,13 @@ function drawManageUi(V) {
   for (const [p, name] of tags) drawUiTag(p.x, p.y - 20, name.toUpperCase(), { font: uiText(11, true), h: 17 });
   // header and footer
   ctx.textAlign = 'left';
-  if (!T) {
-    drawUiTag(VW / 2, 40, 'THE VILLAGE LOOKS AFTER ITSELF', { font: uiText(14, true), h: 28 });
-  } else {
+  if (!run) drawTravel(at);
+  else {
     drawStores(left, T, F);
     drawJobs(right, T, F);
     if (d.sel && SITES.has(d.sel.site)) drawSitePanel(SITES.get(d.sel.site));
   }
+  if (T) drawRunToggle();
   drawUiTag(VW / 2, VH - 24, keyName(KB.manage) + ': BACK DOWN   ·   WHEEL: ZOOM   ·   ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join('') + ': MOVE', { h: 22 }); // prettier-ignore
 }
 const signed = n => (n > 0 ? '+' : '') + n;

@@ -319,6 +319,11 @@ const versionNotes = [
     'Added 31 eyes (15 male, 15 female, plus Nekomimi >.<), 16 eyebrows, 31 mouths (15 male, 15 female, plus Nekomimi 3), 16 blemishes/scars, and 16 face accessories (up to 3 at once), with a one-click Nekomimi preset.',
     ['Characters', 'Many new face customization options are available.'],
   ],
+  [
+    'The church opens',
+    'The village church can be entered from its front door (F): as it was, ruined after the fire, and repaired but scarred. Survivors shelter in it from rain. N opens a local map with travel to the church and rebuilt bridges, and Tab there opens village management. Edit mode looks into interiors, and notes record where, when, what and why, with drawing.',
+    ['New places', 'There is more to see.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -486,7 +491,7 @@ function controlsTable() {
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie Waves: start the next wave now'],
     [K('worldMap'), 'Campaign: the world map'],
-    [K('manage'), 'Campaign: village management, at home'],
+    [K('manage'), 'Campaign: local map (travel) and village management, at home'],
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],

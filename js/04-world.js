@@ -1425,6 +1425,7 @@ function startRun() {
 }
 function enterFloor() {
   if (invOpen || openProp) closeInv(); // the open chest belongs to the floor being left
+  interior = null; // whatever was put aside outside is being replaced
   ents = [];
   projs = [];
   fx = [];

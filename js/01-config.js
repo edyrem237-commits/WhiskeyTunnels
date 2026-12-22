@@ -213,7 +213,7 @@ const KB_LABEL = {
   plant: 'Plant a seed',
   nextWave: 'Start next wave now',
   worldMap: 'Campaign: world map',
-  manage: 'Campaign: village management (at home)',
+  manage: 'Campaign: local map and village management (at home)',
   buildMaterial: 'Build: wood / iron',
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (inventory item or build piece)',
