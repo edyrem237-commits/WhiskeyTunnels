@@ -95,6 +95,7 @@ const versionNotes = [
     'Vision and night',
     'Longer sight ahead, less around you, weighted turning, even darkness at night and a stronger torch.',
   ],
+  ['Musket stamina', 'Shooting a musket no longer costs stamina, and reloading only takes a token amount.'],
   [
     'Bigger zombie waves',
     'Waves start with 10 times as many zombies and party size adds more. A wave tops out at 3,000 with 500 on the map at once; past 500 the zombies get tougher and hit harder instead.',
