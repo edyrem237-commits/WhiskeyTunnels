@@ -104,6 +104,10 @@ const versionNotes = [
     'Personal XP',
     'Whoever lands the kill gets its full XP and teammates get a tenth of it. Clerics also earn XP for the health their spells restore.',
   ],
+  [
+    'H and Ctrl off',
+    'H and Ctrl no longer do anything as game keys and can\u2019t be bound. C crouches; Esc has Exit to main menu.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -249,7 +253,7 @@ function controlsTable() {
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie Waves: start the next wave now'],
     [K('switchChar'), 'Control the next party member'],
-    [K('settings') + ' / ' + K('menu'), 'Settings / this menu'],
+    [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
   ];
   const t = document.getElementById('ctl');

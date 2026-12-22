@@ -156,7 +156,6 @@ const KB_DEFAULT = {
   buildMaterial: 't',
   buildGrid: 'x',
   rotate: 'r',
-  menu: 'h',
   rts: 'f1',
   perf: 'f3',
   keyMap: 'k',
@@ -193,11 +192,12 @@ const KB_LABEL = {
   buildMaterial: 'Build: wood / iron',
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (inventory item or build piece)',
-  menu: 'Party menu',
   rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',
 };
+// Keys the designer turned off as game keys: nothing can be bound to them (Ctrl still guards browser shortcuts).
+const KB_BLOCKED = new Set(['h', 'control']);
 // Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, reloads the musket elsewhere).
 const KB_CONTEXT = { buildMaterial: 'build', buildGrid: 'build', rotate: 'build' };
 const kbCtx = a => KB_CONTEXT[a] || 'field';
@@ -293,6 +293,15 @@ try {
       SET.keys.burst = 'y';
     }
     if (o.keys) addMusketKeys(SET.keys, o.keys);
+    // Retired actions (like the old H party menu) go, and anything saved on a blocked key moves to a free one.
+    for (const a of Object.keys(SET.keys)) if (!(a in KB_DEFAULT)) delete SET.keys[a];
+    for (const a of Object.keys(SET.keys)) {
+      if (!KB_BLOCKED.has(SET.keys[a])) continue;
+      const used = new Set(Object.values(SET.keys));
+      SET.keys[a] = [KB_DEFAULT[a], 'g', 'y', 'v', 'j', 'u', 'i', 'o', 'm'].find(
+        k => !used.has(k) && !KB_BLOCKED.has(k)
+      );
+    }
   }
 } catch (e) {}
 const KB = SET.keys;
