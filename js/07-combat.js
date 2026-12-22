@@ -1229,7 +1229,10 @@ function memberDied(m) {
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
   party = party.filter(p => p.hp > 0);
   if (story && !story.fallen?.includes(m)) (story.fallen = story.fallen || []).push(m); // revived back home (21-story.js)
-  if (!party.length) {
+  // a campaign ends with the created character, whoever else still stands
+  const lost = !!story && m.storyId === 'player';
+  if (!party.length || lost) {
+    if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';
     if (depth > best) {
       best = depth;
