@@ -667,7 +667,7 @@ function igniteTile(tx, ty, force = false, by = null, boost = 0) {
   // Rain resists igniting open ground/brush unless forced
   if (!force && rain > 0.15 && !isTree && rnd() < rain * 0.55) return false;
   const lifeMult = bName === 'snow' ? 0.55 : bName === 'desert' ? 0.85 : 1;
-  const maxLife = (isTree ? 9.0 + rnd() * 2.2 : t === 12 ? 5.0 : 4.4 + rnd() * 1.2) * lifeMult;
+  const maxLife = (isTree ? 9.0 + rnd() * 2.2 : t === 12 ? 5.0 : 5.4 + rnd() * 1.4) * lifeMult;
   const big = isTree && treeKindAt(i) ? Math.min(2.0, treeTopAt(i) / 1.8) : 1;
   const baseHeat = isTree ? 1.95 + (big - 1) * 0.65 : t === 12 ? 1.45 : t === 10 ? 1.05 : 0.95;
   const clBoost = clamp(boost || 0, 0, 2.2);
@@ -790,7 +790,7 @@ function updateFireTiles(dt) {
         if (riverBetweenTiles(f.x, f.y, nx, ny)) continue;
         const diag = dx && dy ? 0.55 : 1;
         const nb = BIOME_PALETTE[biomeNameAt(nx, ny)] || BIOME_PALETTE.forest;
-        const baseChance = nt === 2 ? 0.27 * (treeKindAt(ni)?.burn ?? 1) : nt === 10 || nt === 12 ? 0.15 : 0.08;
+        const baseChance = nt === 2 ? 0.27 * (treeKindAt(ni)?.burn ?? 1) : nt === 10 || nt === 12 ? 0.15 : 0.11;
         const chance = baseChance * diag * (nb.fireMult ?? 1) * spec.spreadMul * rainSpreadMul;
         if (rnd() < chance) igniteTile(nx, ny, false, f.by, 0);
       }
