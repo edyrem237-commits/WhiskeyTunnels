@@ -289,6 +289,11 @@ const versionNotes = [
     'Venor finally agrees to take you along. The first venture is now a walk through the forest to a dungeon: goblins in a large central chamber, then three doors side by side marked with a bow, a tome and a sword. Opening one locks the others for good, and each choice has its own dialogue.',
     ['Story', 'A new beginning.'],
   ],
+  [
+    'Weapon sounds',
+    'Reworked synth sounds for every player weapon: unique swings for sword, dagger, axe, mace, bayonet, staff and tome, a twanging player bow shot, and punchier combat/reload sounds. The recorded musket shot file is kept.',
+    ['Audio', 'Weapon sounds have been reworked.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
