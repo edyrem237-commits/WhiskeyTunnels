@@ -117,6 +117,10 @@ const versionNotes = [
     'H and Ctrl no longer do anything as game keys and can\u2019t be bound. C crouches; Esc has Exit to main menu.',
   ],
   ['Wading', 'Standing in water sinks you waist-deep and slows you by 65%. Enemies wade too, and bridges stay dry.'],
+  [
+    'Trees, grasses and flowers',
+    'Five kinds of trees, short and swaying tall grass and four flowers, ready for new maps. See them in the Dev Test plants bay.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -286,10 +286,11 @@ function drawFireTiles() {
     if (!seen[idx]) continue;
     const q = toScreenZ(fl.x + 0.5, fl.y + 0.5, elevAt(fl.x, fl.y));
     if (q.x < -60 || q.x > VW + 60 || q.y < -80 || q.y > VH + 80) continue;
-    const hBase = fl.isTree ? 34 : 15;
-    const flick = ((fl.x * 13 + fl.y * 7 + f) % 4) * (fl.isTree ? 5 : 3);
+    const big = fl.isTree && treeKindAt(idx) ? Math.min(2.2, treeTopAt(idx) / 1.8) : 1; // taller trees burn taller
+    const hBase = (fl.isTree ? 34 : 15) * big;
+    const flick = ((fl.x * 13 + fl.y * 7 + f) % 4) * (fl.isTree ? 5 : 3) * big;
     const h = hBase + flick;
-    const w = fl.isTree ? 18 : 13;
+    const w = fl.isTree ? 18 * Math.sqrt(big) : 13;
     ctx.globalAlpha = vis[idx] ? 0.92 : 0.45;
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(q.x - w / 2, q.y - h, w, h);
@@ -537,7 +538,10 @@ function updateFireTiles(dt) {
         const diag = dx && dy ? 0.72 : 1;
         const nb = BIOME_PALETTE[biomeNameAt(nx, ny)] || BIOME_PALETTE.forest;
         // High spread rate into Forest & dry Desert; Snow resists/slows fire spread cleanly
-        const chance = (nt === 2 ? 0.68 : nt === 10 || nt === 12 ? 0.52 : 0.38) * diag * (nb.fireMult ?? 1);
+        const chance =
+          (nt === 2 ? 0.68 * (treeKindAt(ny * MW + nx)?.burn ?? 1) : nt === 10 || nt === 12 ? 0.52 : 0.38) *
+          diag *
+          (nb.fireMult ?? 1);
         if (rnd() < chance) igniteTile(nx, ny, false, f.by);
       }
   }

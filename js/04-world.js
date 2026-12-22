@@ -5,6 +5,7 @@ function newMap(w, h, fill) {
   MH = h;
   map = new Uint8Array(w * h).fill(fill);
   biome = new Uint8Array(w * h);
+  flora = new Uint8Array(w * h);
   elev = new Float32Array(w * h);
   decks = new Map();
   worldPrefabs = [];
@@ -1031,7 +1032,9 @@ function buildFromMap(m) {
         continue;
       }
       map[i] = base;
-      if (ch === '@') start = [x, y];
+      if (TREES[WT_LEGEND[ch]]) setTree(x, y, WT_LEGEND[ch]);
+      else if (PLANTS[WT_LEGEND[ch]]) setPlant(x, y, WT_LEGEND[ch]);
+      else if (ch === '@') start = [x, y];
       else if (ch === 'Z') zSpawns.push([x, y]);
       else if (MAPP[ch]) addProp(MAPP[ch], x, y);
       else if (MAPE[ch]) foes.push([MAPE[ch], x, y]);
@@ -1489,8 +1492,8 @@ function banner(s, c) {
 }
 
 // ---------- dev-test gym: labeled test bays (data/maps.json devtest.bays / bayForts) ----------
-// The original dev-test area stays in the top-left; five bays sit to its right and below it:
-// combat, night (chests/props/enemies for day vs night vs torch), biomes, elevation, building.
+// The original dev-test area stays in the top-left; six bays sit to its right and below it:
+// combat, night (chests/props/enemies for day vs night vs torch), biomes, elevation, building, plants.
 const devBays = () => (mode === 'devtest' && MAPS.devtest && Array.isArray(MAPS.devtest.bays) ? MAPS.devtest.bays : []);
 let devBayCur = null;
 function placeDevBayForts() {

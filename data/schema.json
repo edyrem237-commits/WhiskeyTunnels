@@ -14796,6 +14796,762 @@
       ],
       "additionalProperties": false
     },
+    "trees": {
+      "description": "Tree species. hp: health against swings (axes keep their own hit counts). wood, seedsMin, seedsMax: what felling one gives. burn multiplies how easily fire spreads to it. height, trunkWidth, trunkHeight, crownWidth are in tiles. crown: broad, round, slim, loose or cone.",
+      "type": "object",
+      "properties": {
+        "oak": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wood": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burn": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crownWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crown": {
+              "type": "string",
+              "enum": ["broad", "round", "slim", "loose", "cone"]
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "bark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "barkMark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "wood",
+            "seedsMin",
+            "seedsMax",
+            "burn",
+            "height",
+            "trunkWidth",
+            "trunkHeight",
+            "crownWidth",
+            "crown",
+            "leaf",
+            "leafLight",
+            "bark",
+            "barkMark"
+          ],
+          "additionalProperties": false
+        },
+        "spruce": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wood": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burn": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crownWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crown": {
+              "type": "string",
+              "enum": ["broad", "round", "slim", "loose", "cone"]
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "bark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "barkMark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "wood",
+            "seedsMin",
+            "seedsMax",
+            "burn",
+            "height",
+            "trunkWidth",
+            "trunkHeight",
+            "crownWidth",
+            "crown",
+            "leaf",
+            "leafLight",
+            "bark",
+            "barkMark"
+          ],
+          "additionalProperties": false
+        },
+        "birch": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wood": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burn": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crownWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crown": {
+              "type": "string",
+              "enum": ["broad", "round", "slim", "loose", "cone"]
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "bark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "barkMark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "wood",
+            "seedsMin",
+            "seedsMax",
+            "burn",
+            "height",
+            "trunkWidth",
+            "trunkHeight",
+            "crownWidth",
+            "crown",
+            "leaf",
+            "leafLight",
+            "bark",
+            "barkMark"
+          ],
+          "additionalProperties": false
+        },
+        "beech": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wood": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burn": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crownWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crown": {
+              "type": "string",
+              "enum": ["broad", "round", "slim", "loose", "cone"]
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "bark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "barkMark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "wood",
+            "seedsMin",
+            "seedsMax",
+            "burn",
+            "height",
+            "trunkWidth",
+            "trunkHeight",
+            "crownWidth",
+            "crown",
+            "leaf",
+            "leafLight",
+            "bark",
+            "barkMark"
+          ],
+          "additionalProperties": false
+        },
+        "cherry": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wood": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seedsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burn": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trunkHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crownWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crown": {
+              "type": "string",
+              "enum": ["broad", "round", "slim", "loose", "cone"]
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "bark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "barkMark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "wood",
+            "seedsMin",
+            "seedsMax",
+            "burn",
+            "height",
+            "trunkWidth",
+            "trunkHeight",
+            "crownWidth",
+            "crown",
+            "leaf",
+            "leafLight",
+            "bark",
+            "barkMark"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["oak", "spruce", "birch", "beech", "cherry"],
+      "additionalProperties": false
+    },
+    "plants": {
+      "description": "Grasses and flowers on grass tiles; they never block movement. height in tiles. blades and heads: how many per tile. tall: drawn in two halves so characters stand in it, and it sways. flower: heads are petals instead of seed heads.",
+      "type": "object",
+      "properties": {
+        "short_grass": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
+        },
+        "tall_grass": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
+        },
+        "daisy": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
+        },
+        "poppy": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
+        },
+        "cornflower": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
+        },
+        "buttercup": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["short_grass", "tall_grass", "daisy", "poppy", "cornflower", "buttercup"],
+      "additionalProperties": false
+    },
     "build": {
       "description": "Fortifications (build mode). Iron costs iron and is stronger. Lengths and thickness in tiles, height in px.",
       "type": "object",
@@ -15325,6 +16081,8 @@
     "floors",
     "waves",
     "resources",
+    "trees",
+    "plants",
     "build"
   ],
   "additionalProperties": false,

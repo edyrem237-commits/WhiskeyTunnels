@@ -25,6 +25,13 @@ const TILECOL = {
   c: '#8a6a3a',
   b: '#5b4128',
   Z: '#7f9a6a',
+  ...Object.fromEntries(
+    Object.entries(WT_LEGEND).flatMap(([ch, id]) => {
+      const t = DEF.trees[id],
+        p = DEF.plants[id];
+      return t ? [[ch, t.leaf]] : p ? [[ch, p.flower ? p.head : p.leafLight]] : [];
+    })
+  ),
 };
 const enemyCol = ch => {
   const id = WT_LEGEND[ch];

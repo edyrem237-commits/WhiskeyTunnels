@@ -258,7 +258,7 @@ function losZ(ax, ay, az, bx, by, bz) {
       ty = Math.floor(ry);
     const ez = elevAt(tx, ty);
     const t = tileAt(tx, ty);
-    if (opaqueT(t) && ez + (t === 2 ? 1.8 : 1.0) > rz) return false;
+    if (opaqueT(t) && ez + (t === 2 ? treeTopAt(ty * MW + tx) : 1.0) > rz) return false;
     if (ez >= rz + 0.15) return false; // cliff wall higher than ray blocks low-ground LoS
   }
   return true;
@@ -582,7 +582,7 @@ function aim3DHeight(p, traveled) {
 function solidTopZ(tx, ty) {
   const t = tileAt(tx, ty),
     ez = elevAt(tx, ty);
-  if (t === 2) return ez + 1.8;
+  if (t === 2) return ez + treeTopAt(ty * MW + tx);
   if (t === 7 || t === 8) return ez + 2.2;
   return ez + 1.0;
 }

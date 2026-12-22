@@ -68,6 +68,7 @@ function dpush(d) {
   o.darch = null;
   o.pbox = null;
   o.pinst = null;
+  o.plant = 0;
   o.v = 0;
   draws.push(o);
   return o;
@@ -410,8 +411,11 @@ function render() {
         sy = syOf(x, y); // top corner of the tile
       const t = map[i],
         solid = solidT(t);
-      if (sx < -HW - 4 || sx > VW + HW + 4 || sy < (solid ? -2 * HH - 4 : -2 * HH - 4) || sy > VH + (solid ? 130 : 4))
-        continue;
+      // species trees reach further than their tile: up into the screen from below it, and sideways with their crown
+      const kind = t === 2 ? treeKindAt(i) : null,
+        side = HW + 4 + (kind ? kind.crownWidth * HW : 0),
+        below = kind ? kind.height * Z_PX * 1.2 : solid || flora[i] ? 130 : 4;
+      if (sx < -side || sx > VW + side || sy < -2 * HH - 4 || sy > VH + below) continue;
       const v = Math.round(visFade[i] * FOG_STEPS) / FOG_STEPS;
       if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0) && inTorchLight(x, y)) torchFloor.push(sx, sy);
       const ez = elev ? elev[i] : 0;
@@ -429,6 +433,7 @@ function render() {
           s.y = y;
           s.v = v;
         }
+        if (flora[i] && (t === 0 || t === 2)) queueFlora(x, y, i, t, ez, v);
         continue;
       }
       if (solid) {
@@ -437,10 +442,14 @@ function render() {
         o.x = x;
         o.y = y;
         o.v = v;
-        if (t === 2) floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
+        if (t === 2) {
+          floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
+          if (kind) queueFlora(x, y, i, t, 0, v);
+        }
         continue;
       }
       floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
+      if (t === 0 && flora[i]) queueFlora(x, y, i, t, 0, v);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
       if (t === 10 || t === 12 || t === 13) {
         const o = dpush(x + y + 1);
@@ -509,6 +518,7 @@ function render() {
       }
   }
   drawWeatherGround(x0, x1, y0, y1); // rain puddles and ripples
+  drawFloraLow(); // short grass, flowers and tree shadows
   // Wet/damp ground overlay from Water magic (flat color, no gradient)
   if (wetTiles && wetTiles.size) {
     ctx.fillStyle = '#4ba8e1';
@@ -961,7 +971,10 @@ function render() {
     } else if (o.tile) {
       const s = toScreen(o.x + 0.5, o.y + 0.5);
       let alpha = fogA(o.v);
-      if (o.d > pd + 0.5 && o.d < pd + 6 && Math.abs(s.x - ps.x) < 120 && s.y > ps.y - 10) alpha = 0.25; // cutaway
+      const kind = o.tile === 2 ? treeKindAt(o.y * MW + o.x) : null,
+        reach = kind ? (kind.height * Z_PX) / HH : 6,
+        wide = kind ? kind.crownWidth * 0.5 * ROUND_PX + 30 : 120;
+      if (o.d > pd + 0.5 && o.d < pd + reach && Math.abs(s.x - ps.x) < wide && s.y > ps.y - 10) alpha = 0.25; // cutaway
       ctx.globalAlpha = alpha;
       if (o.tile === 1) {
         const wez = elevAt(o.x, o.y);
@@ -998,7 +1011,12 @@ function render() {
         );
       else if (o.tile === 8) drawTower(o.x, o.y);
       else if (o.tile === 6) drawProp(propAt(o.x, o.y));
-      else if (!drawSprite('object.tree', o.x + 0.5, o.y + 0.5, 0, false)) {
+      else if (kind) {
+        const ez = elevAt(o.x, o.y);
+        if (ez) ctx.translate(0, -ez * Z_PX);
+        drawFloraTree(o.x, o.y);
+        if (ez) ctx.translate(0, ez * Z_PX);
+      } else if (!drawSprite('object.tree', o.x + 0.5, o.y + 0.5, 0, false)) {
         const bn = biomeNameAt(o.x, o.y);
         const th = ((o.x * 73856093) ^ (o.y * 19349663)) >>> 0;
         const szIdx = th % 3; // 0 = small, 1 = medium, 2 = tall
@@ -1055,6 +1073,10 @@ function render() {
         );
         if (ez) ctx.translate(0, ez * Z_PX);
       }
+      ctx.globalAlpha = 1;
+    } else if (o.plant) {
+      ctx.globalAlpha = fogA(o.v);
+      drawPlant(o.x, o.y, o.plant - PLANT0, o.half, o.ez);
       ctx.globalAlpha = 1;
     } else if (o.deco) drawDeco(o.deco, o.x, o.y);
     else if (o.fort) drawFort(o.fort, o.ghost);
@@ -1372,13 +1394,15 @@ function drawBowReticle(m) {
   ctx.restore();
 }
 function drawDeco(t, x, y) {
+  const T = treeKindAt(y * MW + x),
+    w = T ? Math.max(0.09, T.trunkWidth * 0.6) : 0.12; // stumps are as wide as the tree was
   if (t === 13) {
-    prismAt(x + 0.38, y + 0.38, x + 0.62, y + 0.62, 0, 5 * ZS, '#2e2824', '#161311', '#221d19');
+    prismAt(x + 0.5 - w, y + 0.5 - w, x + 0.5 + w, y + 0.5 + w, 0, 5 * ZS, '#2e2824', '#161311', '#221d19');
     return;
   } // charred stump from forest fire
   if (drawSprite(t === 12 ? 'object.stump' : 'object.sapling', x + 0.5, y + 0.5, 0, false)) return;
   if (t === 12) {
-    prismAt(x + 0.38, y + 0.38, x + 0.62, y + 0.62, 0, 6 * ZS, '#a0723c', '#5b4128', '#7a5530');
+    prismAt(x + 0.5 - w, y + 0.5 - w, x + 0.5 + w, y + 0.5 + w, 0, 6 * ZS, '#a0723c', '#5b4128', '#7a5530');
     return;
   } // stump
   const s = saplings.get(y * MW + x),

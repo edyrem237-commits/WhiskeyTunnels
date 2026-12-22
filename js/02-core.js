@@ -70,6 +70,7 @@ let mode = 'dungeon',
   forts = [],
   fortCells = [],
   treeHp = new Map(),
+  flora = new Uint8Array(0), // tree species or plant per tile, see js/29-flora.js
   saplings = new Map(),
   fireTiles = new Map(),
   wetTiles = new Map(),

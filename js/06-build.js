@@ -327,7 +327,8 @@ function removeFortAtCursor() {
 function treeDamage(w, dmg, i) {
   if (!(w.chopHits > 0)) return dmg;
   if (!treeHp.has(i) && w.chopOneHitChance > 0 && rnd() < w.chopOneHitChance) return Infinity;
-  return RS.treeHp / w.chopHits + 1e-6;
+  const T = treeKindAt(i);
+  return (T ? T.hp : RS.treeHp) / w.chopHits + 1e-6;
 }
 // A swing that reached the tree at (tx, ty). chopRadius > 0 (the morning star) hits every tree within that many
 // tiles of it too.
@@ -344,7 +345,8 @@ function chopSwing(m, w, dmg, tx, ty) {
 }
 function chopTree(m, tx, ty, dmg) {
   const i = ty * MW + tx,
-    hp = (treeHp.get(i) ?? RS.treeHp) - dmg;
+    T = treeKindAt(i) || { hp: RS.treeHp, wood: RS.woodPerTree, seedsMin: RS.seedsMin, seedsMax: RS.seedsMax },
+    hp = (treeHp.get(i) ?? T.hp) - dmg;
   fx.push({ kind: 'puff', x: tx + 0.5, y: ty + 0.5, t: 0.25, c: '#5b4128' });
   sfx(hp > 0 ? 'chop' : 'tree_fall', { x: tx + 0.5, y: ty + 0.5 });
   if (hp > 0) {
@@ -354,11 +356,11 @@ function chopTree(m, tx, ty, dmg) {
   }
   treeHp.delete(i);
   map[i] = 12; // stump. Cut trees never grow back on their own
-  const sd = ri(RS.seedsMin, RS.seedsMax);
-  res.wood += RS.woodPerTree;
+  const sd = ri(T.seedsMin, T.seedsMax);
+  res.wood += T.wood;
   res.seeds += sd;
   flowT = 0;
-  say({ x: tx + 0.5, y: ty + 0.5 }, '+' + RS.woodPerTree + ' wood' + (sd ? ' +' + sd + ' seed' : ''), '#f0ede4', 1.2);
+  say({ x: tx + 0.5, y: ty + 0.5 }, '+' + T.wood + ' wood' + (sd ? ' +' + sd + ' seed' : ''), '#f0ede4', 1.2);
 }
 function plant(m) {
   if (res.seeds <= 0) {
@@ -381,7 +383,8 @@ function plant(m) {
     sfx('ui_denied');
     return;
   }
-  map[i] = 10;
+  map[i] = 10; // on a stump the same kind of tree grows back; elsewhere a plain one
+  if (t !== 12) flora[i] = 0;
   res.seeds--;
   // waves: grows when the next wave that ends is cleared. Otherwise on a timer
   saplings.set(i, { wave: wphase === 'fight' ? wave + 1 : wave + 1, at: time + RS.saplingGrowSeconds });
