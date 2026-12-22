@@ -29,8 +29,8 @@ const CYCLE_SECONDS = DAY_SECONDS + NIGHT_SECONDS;
 const ZOMBIE_MAP_SIZE = 144;
 const MAPS = window.WT_loadMaps ? WT_loadMaps() : {}; // authored maps from data/maps.json / the editor
 const PREFABS = window.WT_loadPrefabs ? WT_loadPrefabs() : {}; // voxel-prism prefabs from data/prefabs.json / the editor
-const BIOME_IDS = ['forest', 'snow', 'desert', 'ash'];
-const BIOME_CHAR = { f: 0, s: 1, d: 2, a: 3 };
+const BIOME_IDS = ['forest', 'snow', 'desert', 'ash', 'field'];
+const BIOME_CHAR = { f: 0, s: 1, d: 2, a: 3, w: 4 };
 const BIOME_PALETTE = {
   forest: {
     floor: ['#2b3523', '#2f3a26'],
@@ -75,6 +75,18 @@ const BIOME_PALETTE = {
     treeR: '#362b25',
     fireMult: 0.2,
     fireRate: 0.7,
+  },
+  // ploughed farmland
+  field: {
+    floor: ['#4a3a24', '#43341f'],
+    road: ['#5a554d', '#524d46'],
+    sideL: '#3a2e1f',
+    sideR: '#4a3b2a',
+    treeTop: '#3f5a2c',
+    treeL: '#2a3d1d',
+    treeR: '#334a24',
+    fireMult: 1.2,
+    fireRate: 1.2,
   },
 };
 let zSpawns = [];

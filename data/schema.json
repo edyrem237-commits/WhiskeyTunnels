@@ -15547,9 +15547,64 @@
             "headCentre"
           ],
           "additionalProperties": false
+        },
+        "wheat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blades": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heads": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tall": {
+              "type": "boolean"
+            },
+            "flower": {
+              "type": "boolean"
+            },
+            "leaf": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "leafLight": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "headCentre": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "blades",
+            "heads",
+            "tall",
+            "flower",
+            "leaf",
+            "leafLight",
+            "head",
+            "headCentre"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": ["short_grass", "tall_grass", "daisy", "poppy", "cornflower", "buttercup"],
+      "required": ["short_grass", "tall_grass", "daisy", "poppy", "cornflower", "buttercup", "wheat"],
       "additionalProperties": false
     },
     "build": {

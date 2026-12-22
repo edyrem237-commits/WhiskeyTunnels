@@ -469,8 +469,8 @@ const sim = (page, n) =>
     'dev-test stage has a chest, a crate, a barrel and a trader (' + orig.props.join(',') + ')'
   );
   check(
-    orig.bays.join(',') === 'combat,night,biomes,elevation,building,plants' && orig.bayForts === 20,
-    'dev-test gym has six bays and the building bay forts ' + JSON.stringify(orig)
+    orig.bays.join(',') === 'combat,night,biomes,elevation,building,plants,structures' && orig.bayForts === 20,
+    'dev-test gym has seven bays and the building bay forts ' + JSON.stringify(orig)
   );
   check(s.wave === 0 && s.wphase === 'build', 'starts in the build phase before wave 1');
 
@@ -2664,9 +2664,11 @@ const sim = (page, n) =>
     kit: [ctrl.eq.weapon, ctrl.eq.secondary, ctrl.eq.offhand, ctrl.eq.body, ctrl.inv.length],
     spells: ctrl.slots.filter(Boolean).concat(ctrl.mem),
     fountain: worldPrefabs.filter(p => p.id === 'fountain').length,
-    houses: worldPrefabs.filter(p => p.category === 'building').length,
+    houses: structures.filter(s => PREFABS[s.id]).length,
+    size: MW + 'x' + MH,
+    walls: structures.filter(s => s.id === 'town_wall').length,
+    wheat: flora.filter(f => f === PLANT0 + PLANT_IDS.indexOf('wheat')).length,
     stalls: worldPrefabs.filter(p => p.id === 'market_stall').length,
-    fence: worldPrefabs.filter(p => p.id === 'village_fence').length,
     gate: !!story.gate,
   }));
   check(
@@ -2678,12 +2680,14 @@ const sim = (page, n) =>
       st1.venorGun === 'musket' &&
       st1.kit.join() === 'dagger,,,,0' &&
       st1.spells.join() === '' &&
-      st1.fountain === 1 &&
-      st1.houses >= 8 &&
+      st1.fountain === 2 &&
+      st1.size === '474x290' &&
+      st1.houses > 100 &&
+      st1.walls > 50 &&
+      st1.wheat > 10000 &&
       st1.stalls >= 3 &&
-      st1.fence > 100 &&
       st1.gate,
-    'story start: classless level 1 (dagger only, no spells), level 10 Venor, village with fountain/houses/market/fence/gate ' +
+    'story start: classless level 1 (dagger only, no spells), level 10 Venor, river village with houses/walls/wheat/market/gate ' +
       JSON.stringify(st1)
   );
   // Depth sorting: a character at the back of a house floor draws after the floor (not under it),
@@ -2691,7 +2695,7 @@ const sim = (page, n) =>
   const depthRes = await sPage.evaluate(() => {
     const g = window.__game;
     g.paused = true;
-    const h = worldPrefabs.find(p => p.category === 'building');
+    const h = addPrefabInstance('timber_cabin', 240, 262);
     const [a, v] = party;
     const keep = [a.x, a.y, v.x, v.y];
     a.x = h.x + 1.2;
@@ -2714,6 +2718,92 @@ const sim = (page, n) =>
     depthRes.inside && depthRes.behind,
     'depth sort: inside a house over its floor, behind it under its back wall ' + JSON.stringify(depthRes)
   );
+  // Structures: bodies stop at the walls, sort in front of and behind the image strips, and fade a building that hides
+  // them; every place in the village can be walked to on dry ground, before and after the fire.
+  const strRes = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    const [a, v] = party,
+      keep = [a.x, a.y, v.x, v.y],
+      S = structures.find(s => s.id === 'townhouse_a' && !s.rot),
+      out = {};
+    out.solid = collides(S.x + 2.5, S.y + 3, a.r, 0) && solid(S.x + 2, S.y + 3);
+    const order = (dx, dy) => {
+      a.x = v.x = S.x + dx;
+      a.y = v.y = S.y + dy;
+      for (let k = 0; k < 40; k++) {
+        time += 0.05;
+        g.render();
+      }
+      const at = draws.findIndex(o => o.ent === a),
+        strips = draws
+          .map((o, i) =>
+            o.struct && o.struct === STRUCT_BAKES.get(S.key) && Math.abs(o.x + HW / 2 - VW / 2) < 60 ? i : -1
+          )
+          .filter(i => i >= 0);
+      return { over: strips.every(i => i < at), under: strips.every(i => i > at), fade: S.fade };
+    };
+    const front = order(2.5, S.d + 0.5),
+      back = order(2.5, -0.6);
+    out.front = front.over && front.fade === 0;
+    out.back = back.under && back.fade === 1;
+    [a.x, a.y, v.x, v.y] = keep;
+    const walk = () => {
+      const N = MW * MH,
+        zz = new Float32Array(N).fill(-1),
+        q = [VILLAGE.start[1] * MW + VILLAGE.start[0]];
+      zz[q[0]] = 0;
+      while (q.length) {
+        const i = q.pop(),
+          x = i % MW,
+          y = (i / MW) | 0;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const nx = x + dx,
+            ny = y + dy,
+            j = ny * MW + nx;
+          if (nx < 1 || ny < 1 || nx > MW - 2 || ny > MH - 2 || zz[j] >= 0) continue;
+          let z = zz[i],
+            ok = true;
+          for (let k = 1; k <= 4 && ok; k++) {
+            const px = x + 0.5 + (dx * k) / 4,
+              py = y + 0.5 + (dy * k) / 4;
+            if (collides(px, py, a.r, z, true)) ok = false;
+            else z = floorZAt(Math.floor(px), Math.floor(py), z);
+          }
+          if (!ok || (map[j] === 11 && z < 0.4)) continue;
+          zz[j] = z;
+          q.push(j);
+        }
+      }
+      const near = (x, y) => {
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) if (zz[(y + dy) * MW + x + dx] >= 0) return true;
+        return false;
+      };
+      return Object.entries({
+        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 222],
+        pocket: [312, 110], coast: [25, 95], south: [141, 230], pier: [9, 95],
+      }).filter(([, [x, y]]) => !near(x, y)).map(([k]) => k); // prettier-ignore
+    };
+    out.cutOff = walk();
+    story.burned = true;
+    buildVillage(true);
+    out.cutOffBurned = walk();
+    story.burned = false;
+    enterFloor();
+    g.paused = false;
+    return out;
+  });
+  check(
+    strRes.solid && strRes.front && strRes.back && !strRes.cutOff.length && !strRes.cutOffBurned.length,
+    'structures block, sort and fade around bodies; every village area is reachable on foot, burnt or not ' +
+      JSON.stringify(strRes)
+  );
   const st2 = await sPage.evaluate(() => {
     const g = window.__game;
     g.paused = true;
@@ -2722,7 +2812,9 @@ const sim = (page, n) =>
       m.y = story.gate.y + 0.6;
     }
     g.update(1 / 60);
-    const prompt = dialogue && dialogue.kind;
+    const quiet = !dialogue; // walking through the gate opens nothing
+    storyInteract();
+    const prompt = quiet && dialogue && dialogue.kind;
     const t0 = time;
     g.update(1 / 60);
     const frozen = time === t0;
@@ -2841,8 +2933,14 @@ const sim = (page, n) =>
       talk,
       depth,
       completed: story.completed,
-      burned: worldPrefabs.filter(p => p.burned).length,
-      fence: worldPrefabs.filter(p => p.id === 'village_fence' && !p.burned).length,
+      burned: structures.filter(s => s.state === 'ruin').length,
+      lost: VILLAGE.bridges
+        .filter(b => b.lost)
+        .every(b => {
+          const x = Math.floor((b.from[0] + b.to[0]) / 2),
+            y = Math.floor((b.from[1] + b.to[1]) / 2);
+          return map[y * MW + x] === 11 && !deckAt(x, y);
+        }),
       coins,
       trader: props.filter(p => p.d.shop && p.inv.some(e => IT[e.id].type === 'weapon')).length,
       fellOut,
@@ -2859,12 +2957,12 @@ const sim = (page, n) =>
       st3.depth === 0 &&
       st3.completed === 1 &&
       st3.burned > 10 &&
-      st3.fence === 0 &&
+      st3.lost &&
       st3.coins > 0 &&
       st3.trader === 1 &&
       st3.fellOut &&
       st3.friendBack,
-    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
+    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
       JSON.stringify(st3)
   );
   // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village
@@ -2915,7 +3013,7 @@ const sim = (page, n) =>
       party: party.length,
       cid: ctrl.cid,
       weapon: ctrl.eq.weapon,
-      burned: worldPrefabs.some(p => p.burned),
+      burned: structures.some(s => s.state === 'ruin'),
       done: !!story.done.t_hex,
     };
     // finish it this time: the hex is captured and saved

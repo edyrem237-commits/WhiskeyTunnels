@@ -3654,6 +3654,18 @@
       "leafLight": "#66803f",
       "head": "#efc93d",
       "headCentre": "#b9852a"
+    },
+    "wheat": {
+      "name": "Wheat",
+      "height": 0.78,
+      "blades": 44,
+      "heads": 34,
+      "tall": true,
+      "flower": false,
+      "leaf": "#a8863e",
+      "leafLight": "#c9a552",
+      "head": "#dcbc68",
+      "headCentre": "#dcbc68"
     }
   },
   "build": {

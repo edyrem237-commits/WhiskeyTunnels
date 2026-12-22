@@ -122,9 +122,7 @@
     }
   ],
   "trader": {
-    "afterVisit": 1,
-    "x": 39,
-    "y": 31
+    "afterVisit": 1
   },
   "campaign": {
     "notes": "World map: every new campaign draws its own hex outline and biome layout, with sea and the home village on the left and the demons' lair at the far right. 'share' is how much of the land a terrain gets (mountains come as 'ridges'). Terrain ids: p, f, d, m, and L for the lair. Ventures move to any hex next to a captured one.",

@@ -132,7 +132,6 @@ function startStory() {
     mainChest: null,
     exitBlock: null,
     gate: null,
-    gateArmed: true,
     exitArmed: true,
     smokeT: 0,
   };
@@ -358,8 +357,7 @@ function drawDialogue() {
   });
 }
 
-// ---------- home village ----------
-const VILLAGE = { W: 60, H: 60, fx0: 8, fy0: 8, fx1: 51, fy1: 51, gateX: 29, cx: 29, cy: 29 };
+// ---------- home village (the map itself: js/31-village.js) ----------
 function ensurePrefab(id) {
   if (!PREFABS[id] && WT_PREFABS_DEFAULT && WT_PREFABS_DEFAULT[id])
     PREFABS[id] = JSON.parse(JSON.stringify(WT_PREFABS_DEFAULT[id]));
@@ -390,136 +388,12 @@ function mixColor(a, b, t) {
   const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
 }
-function buildVillage(burned) {
-  const V = VILLAGE;
-  const keepRnd = rnd;
-  rnd = mulberry32(((STORY.village && STORY.village.seed) || 1207) | 0); // same layout every visit
-  newMap(V.W, V.H, 0);
-  for (const id of ['fountain', 'market_stall', 'village_fence', 'village_gate', 'timber_cabin', 'stone_outpost'])
-    ensurePrefab(id);
-  const inside = (x, y) => x > V.fx0 && x < V.fx1 && y > V.fy0 && y < V.fy1;
-  const set = (x, y, t) => {
-    if (x >= 0 && y >= 0 && x < V.W && y < V.H) map[y * V.W + x] = t;
-  };
-  // plaza around the fountain, and roads out to the fence on all four sides
-  for (let y = V.cy - 5; y <= V.cy + 6; y++) for (let x = V.cx - 5; x <= V.cx + 6; x++) set(x, y, 3);
-  for (let y = 0; y < V.H; y++)
-    for (const x of [V.cx, V.cx + 1]) if (y < V.cy - 5 || (y > V.cy + 6 && y < V.fy1)) set(x, y, 9);
-  for (let x = V.fx0 + 1; x < V.fx1; x++)
-    for (const y of [V.cy, V.cy + 1]) if (x < V.cx - 5 || x > V.cx + 6) set(x, y, 9);
-  // houses (doors face the plaza) and the market east of the plaza
-  /** @type {[string, number, number, number][]} */
-  const houses = [
-    ['timber_cabin', 12, 12, 0],
-    ['timber_cabin', 19, 12, 0],
-    ['stone_outpost', 12, 19, 0],
-    ['timber_cabin', 37, 12, 0],
-    ['stone_outpost', 44, 12, 0],
-    ['timber_cabin', 44, 19, 0],
-    ['timber_cabin', 12, 38, 2],
-    ['stone_outpost', 12, 45, 2],
-    ['timber_cabin', 19, 45, 2],
-    ['timber_cabin', 37, 45, 2],
-    ['stone_outpost', 44, 45, 2],
-  ];
-  const stalls = [
-    [37, 33],
-    [41, 33],
-    [37, 37],
-    [41, 37],
-  ];
-  const blocked = new Uint8Array(V.W * V.H);
-  const block = (x0, y0, w, d, pad) => {
-    for (let y = y0 - pad; y < y0 + d + pad; y++)
-      for (let x = x0 - pad; x < x0 + w + pad; x++)
-        if (x >= 0 && y >= 0 && x < V.W && y < V.H) blocked[y * V.W + x] = 1;
-  };
-  const ruins = [];
-  const fountain = addPrefabInstance('fountain', V.cx - 1, V.cy - 1, 0);
-  block(V.cx - 1, V.cy - 1, 3, 3, 1);
-  if (fountain && burned) for (const b of fountain.boxes) b.color = mixColor(b.color, '#2b2623', 0.4);
-  for (const [id, x, y, rot] of houses) {
-    const inst = addPrefabInstance(id, x, y, rot);
-    block(x, y, 5, 5, 1);
-    if (inst && burned) {
-      burnPrefab(inst, 0.15);
-      ruins.push(inst);
-    }
-  }
-  for (const [x, y] of stalls) {
-    const inst = addPrefabInstance('market_stall', x, y, 0);
-    block(x, y, 3, 2, 1);
-    if (inst && burned) {
-      burnPrefab(inst, 0.1);
-      ruins.push(inst);
-    }
-  }
-  // fence around the village with a small gate on the north side, toward the dungeon road
-  for (let x = V.fx0; x <= V.fx1; x++)
-    for (const y of [V.fy0, V.fy1]) {
-      if (y === V.fy0 && (x === V.gateX || x === V.gateX + 1)) continue;
-      if (!burned) addPrefabInstance('village_fence', x, y, 0);
-      else if (x % 4 === 0) burnPrefab(addPrefabInstance('village_fence', x, y, 0), 0);
-      blocked[y * V.W + x] = 1;
-    }
-  for (let y = V.fy0 + 1; y < V.fy1; y++)
-    for (const x of [V.fx0, V.fx1]) {
-      if (!burned) addPrefabInstance('village_fence', x, y, 1);
-      else if (y % 4 === 0) burnPrefab(addPrefabInstance('village_fence', x, y, 1), 0);
-      blocked[y * V.W + x] = 1;
-    }
-  const gateInst = addPrefabInstance('village_gate', V.gateX, V.fy0, 0);
-  if (gateInst && burned) burnPrefab(gateInst, 0);
-  // market goods and a few household containers
-  for (const [type, x, y] of [
-    ['crate', 45, 34],
-    ['barrel', 45, 35],
-    ['crate', 45, 38],
-    ['barrel', 36, 40],
-  ])
-    if (!burned) addProp(type, x, y);
-  // trees: dense forest outside the fence (the north road stays clear), a few inside
-  for (let y = 0; y < V.H; y++)
-    for (let x = 0; x < V.W; x++) {
-      const i = y * V.W + x;
-      if (map[i] !== 0 || blocked[i]) continue;
-      const out = !inside(x, y) && !(x >= V.fx0 && x <= V.fx1 && (y === V.fy0 || y === V.fy1));
-      const edge = x === 0 || y === 0 || x === V.W - 1 || y === V.H - 1;
-      const p = edge ? 1 : out ? 0.38 : 0.035;
-      if (rnd() < p) map[i] = 2;
-    }
-  if (burned) {
-    // scorched ground around the ruins and along the fence line, charred trees inside and near the fence
-    for (let y = 0; y < V.H; y++)
-      for (let x = 0; x < V.W; x++) {
-        const i = y * V.W + x;
-        const nearFence =
-          x >= V.fx0 - 3 &&
-          x <= V.fx1 + 3 &&
-          y >= V.fy0 - 3 &&
-          y <= V.fy1 + 3 &&
-          !(inside(x, y) && x > V.fx0 + 3 && x < V.fx1 - 3 && y > V.fy0 + 3 && y < V.fy1 - 3);
-        if (map[i] === 2 && (inside(x, y) || (nearFence && rnd() < 0.55))) map[i] = 13;
-        else if (map[i] === 0 && (blocked[i] ? rnd() < 0.8 : inside(x, y) ? rnd() < 0.3 : nearFence && rnd() < 0.25))
-          map[i] = 14;
-      }
-  }
-  rnd = keepRnd;
-  // the village is home: everything inside the fence starts explored
-  for (let y = V.fy0 - 2; y <= V.fy1 + 2; y++) for (let x = V.fx0 - 2; x <= V.fx1 + 2; x++) seen[y * V.W + x] = 1;
-  story.ruins = ruins;
-  story.gate = { x: V.gateX + 1, y: V.fy0 + 0.5 };
-  gate = { x: V.gateX + 1, y: V.fy0 + 0.5, label: 'GATE' };
-  story.gateArmed = true;
-  placeParty(V.cx, V.cy + 3);
-}
-
 /** After `trader.afterVisit` finished visits, a trader waits by the market; its stock is restocked once per visit. */
 function placeStoryTrader() {
   const T = STORY.trader;
   if (!T || story.completed < (T.afterVisit ?? 1)) return;
   const keep = story.traderStock && story.traderStock.visit === story.completed ? story.traderStock.inv : null;
-  const p = addTrader(T.x ?? 39, T.y ?? 31, keep);
+  const p = addTrader(VILLAGE.trader.x, VILLAGE.trader.y, keep);
   if (!p) return;
   if (!keep) {
     story.traderStock = { visit: story.completed, inv: p.inv };
@@ -619,17 +493,13 @@ function buildStoryFloor() {
 function updateStory(dt) {
   if (!story || !ctrl || dialogue) return;
   if (depth === 0 && story.gate) {
-    const d = Math.hypot(ctrl.x - story.gate.x, ctrl.y - story.gate.y);
-    if (d > 2.4) story.gateArmed = true;
-    if (d < 1.3 && story.gateArmed) {
-      story.gateArmed = false;
-      openWorldMap();
-    }
-    if (story.ruins && story.ruins.length) {
+    // smoke rises from the ruins around you
+    const near = (story.ruins || []).filter(r => Math.abs(r.x - ctrl.x) < 26 && Math.abs(r.y - ctrl.y) < 26);
+    if (near.length) {
       story.smokeT -= dt;
       if (story.smokeT <= 0) {
         story.smokeT = 0.35;
-        const r = story.ruins[Math.floor(rnd() * story.ruins.length)];
+        const r = near[Math.floor(rnd() * near.length)];
         fx.push({
           kind: 'dark_smoke',
           x: r.x + rnd() * r.w,
@@ -676,6 +546,7 @@ function updateStory(dt) {
 // The exit block is deliberately non-diegetic: a flat, glowing UI-colored cube that spins in place.
 function drawStoryWorld() {
   if (story && depth > 0) drawPedestals();
+  drawGatePrompt();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -880,6 +751,10 @@ function nearPedestal(m) {
 }
 /** F near a pedestal (only while classless): ask before taking it, since it decides the class. */
 function storyInteract() {
+  if (atGate(ctrl)) {
+    openWorldMap();
+    return true;
+  }
   const p = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
   if (!p) return false;
   const P = STORY.prompts || {};

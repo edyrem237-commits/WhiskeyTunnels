@@ -1215,6 +1215,1966 @@
           "solid": false
         }
       ]
+    },
+    "townhouse_a": {
+      "name": "Town house, 3 storeys",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 5,
+      "d": 7,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 4.8,
+          "d": 6.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.35,
+          "y": 0.35,
+          "z": 0,
+          "w": 4.3,
+          "d": 6.3,
+          "h": 1.8,
+          "color": "#7f796e",
+          "pattern": "stone",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 2.1,
+            "w": 0.5,
+            "h": 0.6,
+            "z": 0.75
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 0.8,
+              "h": 1.25
+            },
+            {
+              "face": "e",
+              "at": 0.7,
+              "w": 0.8,
+              "h": 1.25
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.18,
+          "y": 0.18,
+          "z": 1.8,
+          "w": 4.64,
+          "d": 6.64,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.5,
+            "w": 0.55,
+            "h": 0.7,
+            "z": 0.72
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "wall",
+          "storey": 2,
+          "x": 0,
+          "y": 0,
+          "z": 3.6,
+          "w": 5,
+          "d": 7,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.5,
+            "w": 0.55,
+            "h": 0.7,
+            "z": 0.72
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.35,
+          "x": -0.35,
+          "y": -0.3,
+          "z": 5.4,
+          "w": 5.7,
+          "d": 7.65,
+          "h": 3.9,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "x": 3.4,
+          "y": 1.4,
+          "z": 6.6000000000000005,
+          "w": 0.6,
+          "d": 0.6,
+          "h": 2.9,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "townhouse_b": {
+      "name": "Town house, 2 storeys",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 6,
+      "d": 6,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 5.8,
+          "d": 5.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 5.4,
+          "d": 4.1,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "plaster",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.6,
+            "w": 0.55,
+            "h": 0.65,
+            "z": 0.75
+          },
+          "shutter": "#5d6b4a",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.35,
+              "w": 0.8,
+              "h": 1.25
+            },
+            {
+              "face": "e",
+              "at": 0.5,
+              "w": 0.8,
+              "h": 1.25
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.1,
+          "y": 0.1,
+          "z": 1.8,
+          "w": 5.8,
+          "d": 4.5,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.5,
+            "w": 0.55,
+            "h": 0.7,
+            "z": 0.72
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.3,
+          "y": -0.3,
+          "z": 3.6,
+          "w": 6.6,
+          "d": 5.3,
+          "h": 3.4,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "roof",
+          "shape": "box",
+          "x": 2.3,
+          "y": 3.1,
+          "z": 4.1,
+          "w": 1.4,
+          "d": 1,
+          "h": 1,
+          "color": "#cbbd9c",
+          "pattern": "plaster",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.4,
+            "w": 0.6,
+            "h": 0.6,
+            "z": 0.25
+          }
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.15,
+          "x": 2.1,
+          "y": 2.2,
+          "z": 5.1,
+          "w": 1.8,
+          "d": 2.1,
+          "h": 0.95,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 3.2,
+          "y": 4.4,
+          "z": 0,
+          "w": 2.5,
+          "d": 1.4,
+          "h": 1.2,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 0.7,
+              "h": 1
+            }
+          ]
+        },
+        {
+          "part": "roof",
+          "shape": "halfwedge",
+          "low": "s",
+          "x": 3,
+          "y": 4.4,
+          "z": 1.2,
+          "w": 2.9,
+          "d": 1.7,
+          "h": 0.65,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "timber": "#3b2a1c"
+        },
+        {
+          "part": "chimney",
+          "x": 1,
+          "y": 1.6,
+          "z": 5.2,
+          "w": 0.6,
+          "d": 0.6,
+          "h": 2.4,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "cottage": {
+      "name": "Cottage",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 5,
+      "d": 5,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 4.8,
+          "d": 4.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 4.4,
+          "d": 4.4,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.5,
+            "w": 0.5,
+            "h": 0.6,
+            "z": 0.7
+          },
+          "shutter": "#5d6b4a",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 0.8,
+              "h": 1.25
+            },
+            {
+              "face": "e",
+              "at": 0.5,
+              "w": 0.8,
+              "h": 1.25
+            }
+          ]
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.2,
+          "y": -0.2,
+          "z": 1.8,
+          "w": 5.4,
+          "d": 5.4,
+          "h": 3.1,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "x": 3.6,
+          "y": 1.2,
+          "z": 3.3,
+          "w": 0.6,
+          "d": 0.6,
+          "h": 2.2,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "farmhouse": {
+      "name": "Farmhouse",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 8,
+      "d": 6,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 7.8,
+          "d": 5.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.4,
+          "z": 0,
+          "w": 4.6,
+          "d": 5.2,
+          "h": 1.8,
+          "color": "#7f796e",
+          "pattern": "stone",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 2.1,
+            "w": 0.5,
+            "h": 0.6,
+            "z": 0.75
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 0.8,
+              "h": 1.25
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 4.9,
+          "y": 0.4,
+          "z": 0,
+          "w": 2.8,
+          "d": 5.2,
+          "h": 1.8,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 1.5,
+              "h": 1.45,
+              "kind": "gate"
+            },
+            {
+              "face": "e",
+              "at": 0.5,
+              "w": 1.6,
+              "h": 1.5,
+              "kind": "gate"
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.2,
+          "y": 0.25,
+          "z": 1.8,
+          "w": 4.7,
+          "d": 5.5,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.5,
+            "w": 0.55,
+            "h": 0.7,
+            "z": 0.72
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 4.9,
+          "y": 0.25,
+          "z": 1.8,
+          "w": 2.9,
+          "d": 5.5,
+          "h": 1.8,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.3,
+          "y": -0.35,
+          "z": 3.6,
+          "w": 8.6,
+          "d": 6.7,
+          "h": 3.8,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#6d5238",
+          "gablePattern": "planks",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "x": 1.6,
+          "y": 1.8,
+          "z": 5.4,
+          "w": 0.6,
+          "d": 0.6,
+          "h": 2.6,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "barn": {
+      "name": "Barn",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 9,
+      "d": 6,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 8.8,
+          "d": 5.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0,
+          "w": 8.6,
+          "d": 5.6,
+          "h": 2.4,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 2,
+              "h": 1.9,
+              "kind": "gate"
+            },
+            {
+              "face": "e",
+              "at": 0.5,
+              "w": 2,
+              "h": 1.9,
+              "kind": "gate"
+            }
+          ]
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.3,
+          "y": -0.3,
+          "z": 2.4,
+          "w": 9.6,
+          "d": 6.6,
+          "h": 3.3,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#6d5238",
+          "gablePattern": "planks",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        }
+      ]
+    },
+    "guild_hall": {
+      "name": "Guild hall",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 10,
+      "d": 8,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 9.8,
+          "d": 7.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.4,
+          "y": 0.4,
+          "z": 0,
+          "w": 9.2,
+          "d": 7.2,
+          "h": 2.1,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#3b2a1c",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.1,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            },
+            {
+              "face": "s",
+              "at": 0.3,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            },
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            },
+            {
+              "face": "s",
+              "at": 0.7,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            },
+            {
+              "face": "s",
+              "at": 0.9,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            },
+            {
+              "face": "e",
+              "at": 0.25,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            },
+            {
+              "face": "e",
+              "at": 0.75,
+              "w": 1.1,
+              "h": 1.5,
+              "kind": "gate"
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.2,
+          "y": 0.2,
+          "z": 2.1,
+          "w": 9.6,
+          "d": 7.6,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.25,
+            "w": 0.6,
+            "h": 0.95,
+            "z": 0.55
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "wall",
+          "storey": 2,
+          "x": 0,
+          "y": 0,
+          "z": 3.9000000000000004,
+          "w": 10,
+          "d": 8,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.25,
+            "w": 0.6,
+            "h": 0.95,
+            "z": 0.55
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.35,
+          "x": -0.35,
+          "y": -0.35,
+          "z": 5.7,
+          "w": 10.7,
+          "d": 8.7,
+          "h": 5.4,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "roof",
+          "x": 4.3,
+          "y": 3.2,
+          "z": 9.9,
+          "w": 1.4,
+          "d": 1.4,
+          "h": 2,
+          "color": "#cbbd9c",
+          "pattern": "plaster",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.4,
+            "w": 0.5,
+            "h": 0.8,
+            "z": 0.7
+          }
+        },
+        {
+          "part": "roof",
+          "shape": "spire",
+          "sides": 8,
+          "x": 3.95,
+          "y": 2.85,
+          "z": 11.9,
+          "w": 2.1,
+          "d": 2.1,
+          "h": 2.6,
+          "color": "#4d6b5e",
+          "pattern": "shingle"
+        }
+      ]
+    },
+    "bakery": {
+      "name": "Bakery",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 6,
+      "d": 5,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 5.8,
+          "d": 4.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 4.4,
+          "d": 4.4,
+          "h": 1.8,
+          "color": "#8d8069",
+          "pattern": "stone",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 2.1,
+            "w": 0.5,
+            "h": 0.6,
+            "z": 0.75
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.35,
+              "w": 0.8,
+              "h": 1.25
+            },
+            {
+              "face": "s",
+              "at": 0.75,
+              "w": 0.9,
+              "h": 0.7,
+              "kind": "window",
+              "z": 0.6
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.1,
+          "y": 0.1,
+          "z": 1.8,
+          "w": 4.7,
+          "d": 4.7,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.5,
+            "w": 0.55,
+            "h": 0.7,
+            "z": 0.72
+          },
+          "shutter": "#7a4a2c"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.35,
+          "x": -0.25,
+          "y": -0.25,
+          "z": 3.6,
+          "w": 5.4,
+          "d": 5.5,
+          "h": 3.2,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "shape": "cylinder",
+          "sides": 10,
+          "x": 4.55,
+          "y": 2.6,
+          "z": 0,
+          "w": 1.4,
+          "d": 1.4,
+          "h": 1,
+          "color": "#8f7a63",
+          "pattern": "stone"
+        },
+        {
+          "part": "roof",
+          "shape": "spire",
+          "sides": 10,
+          "x": 4.5,
+          "y": 2.55,
+          "z": 1,
+          "w": 1.5,
+          "d": 1.5,
+          "h": 0.8,
+          "color": "#7b6752",
+          "pattern": "stone"
+        },
+        {
+          "part": "chimney",
+          "x": 4.95,
+          "y": 2.2,
+          "z": 0,
+          "w": 0.6,
+          "d": 0.5,
+          "h": 5.4,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "smithy": {
+      "name": "Smithy",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 7,
+      "d": 5,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 6.8,
+          "d": 4.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 3.8,
+          "d": 4.4,
+          "h": 1.8,
+          "color": "#7f796e",
+          "pattern": "stone",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 2.1,
+            "w": 0.5,
+            "h": 0.6,
+            "z": 0.75
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 0.9,
+              "h": 1.3
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.2,
+          "y": 0.2,
+          "z": 1.8,
+          "w": 4,
+          "d": 4.6,
+          "h": 1.1,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.7,
+            "w": 0.5,
+            "h": 0.5,
+            "z": 0.35
+          }
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.35,
+          "x": -0.2,
+          "y": -0.2,
+          "z": 2.9,
+          "w": 4.8,
+          "d": 5.4,
+          "h": 2.5,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#6d5238",
+          "gablePattern": "planks",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "prop",
+          "x": 4.4,
+          "y": 0.5,
+          "z": 0.12,
+          "w": 1.5,
+          "d": 1.4,
+          "h": 0.8,
+          "color": "#6a635a",
+          "pattern": "stone",
+          "top": "#c9562a"
+        },
+        {
+          "part": "chimney",
+          "x": 4.6,
+          "y": 0.4,
+          "z": 0.92,
+          "w": 0.9,
+          "d": 0.8,
+          "h": 4.4,
+          "color": "#6f675c",
+          "pattern": "stone"
+        },
+        {
+          "part": "prop",
+          "x": 4.9,
+          "y": 3.1,
+          "z": 0.12,
+          "w": 0.35,
+          "d": 0.35,
+          "h": 0.45,
+          "color": "#3b2a1c"
+        },
+        {
+          "part": "prop",
+          "x": 4.7,
+          "y": 3.15,
+          "z": 0.57,
+          "w": 0.9,
+          "d": 0.26,
+          "h": 0.22,
+          "color": "#4a4d52"
+        },
+        {
+          "part": "prop",
+          "x": 6.5,
+          "y": 0.5,
+          "z": 0,
+          "w": 0.22,
+          "d": 0.22,
+          "h": 1.75,
+          "color": "#3b2a1c"
+        },
+        {
+          "part": "prop",
+          "x": 6.5,
+          "y": 4.3,
+          "z": 0,
+          "w": 0.22,
+          "d": 0.22,
+          "h": 1.75,
+          "color": "#3b2a1c"
+        },
+        {
+          "part": "prop",
+          "x": 4.3,
+          "y": 4.3,
+          "z": 0,
+          "w": 0.22,
+          "d": 0.22,
+          "h": 2.4,
+          "color": "#3b2a1c"
+        },
+        {
+          "part": "roof",
+          "shape": "halfwedge",
+          "low": "e",
+          "x": 4.2,
+          "y": 0.1,
+          "z": 1.75,
+          "w": 2.8,
+          "d": 4.7,
+          "h": 0.95,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "church": {
+      "name": "Church",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 12,
+      "d": 20,
+      "solid": [
+        [1, 1, 4.4, 4.4],
+        [5.4, 1.6, 5, 3.4],
+        [2.5, 4.5, 7, 14.7],
+        [9.5, 7, 2.2, 11]
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 12,
+          "d": 20,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 2.5,
+          "y": 4.5,
+          "z": 0,
+          "w": 7,
+          "d": 14.7,
+          "h": 5.2,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#5d574d",
+          "windows": {
+            "every": 2.3,
+            "w": 0.8,
+            "h": 2.6,
+            "z": 1.6,
+            "kind": "church"
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 1.7,
+              "h": 2.6
+            }
+          ]
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.3,
+          "x": 2.1,
+          "y": 4.3,
+          "z": 5.2,
+          "w": 7.8,
+          "d": 15.2,
+          "h": 5.4,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "gable": "#989181",
+          "gablePattern": "ashlar",
+          "timber": "#5d574d",
+          "gableWindow": "rose"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 9.5,
+          "y": 7,
+          "z": 0,
+          "w": 1.5,
+          "d": 11,
+          "h": 2.6,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#5d574d",
+          "windows": {
+            "every": 2.2,
+            "w": 0.6,
+            "h": 1.2,
+            "z": 0.8,
+            "kind": "church"
+          }
+        },
+        {
+          "part": "roof",
+          "shape": "halfwedge",
+          "low": "e",
+          "x": 9.5,
+          "y": 6.8,
+          "z": 2.6,
+          "w": 1.8,
+          "d": 11.4,
+          "h": 1.3,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "timber": "#989181"
+        },
+        {
+          "part": "prop",
+          "x": 11,
+          "y": 7.2,
+          "z": 0,
+          "w": 0.7,
+          "d": 0.6,
+          "h": 2.1,
+          "color": "#989181",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 11,
+          "y": 9.9,
+          "z": 0,
+          "w": 0.7,
+          "d": 0.6,
+          "h": 2.1,
+          "color": "#989181",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 11,
+          "y": 12.6,
+          "z": 0,
+          "w": 0.7,
+          "d": 0.6,
+          "h": 2.1,
+          "color": "#989181",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 11,
+          "y": 15.3,
+          "z": 0,
+          "w": 0.7,
+          "d": 0.6,
+          "h": 2.1,
+          "color": "#989181",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "shape": "cylinder",
+          "sides": 12,
+          "x": 6.2,
+          "y": 1.2,
+          "z": 0,
+          "w": 4.4,
+          "d": 4.4,
+          "h": 3.6,
+          "color": "#989181",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "roof",
+          "shape": "spire",
+          "sides": 12,
+          "x": 5.9,
+          "y": 0.9,
+          "z": 3.6,
+          "w": 5,
+          "d": 5,
+          "h": 2.6,
+          "color": "#8a4531",
+          "pattern": "tile"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 1,
+          "y": 1,
+          "z": 0,
+          "w": 4.4,
+          "d": 4.4,
+          "h": 9.4,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#5d574d",
+          "windows": {
+            "every": 4,
+            "w": 0.8,
+            "h": 1.8,
+            "z": 6.8,
+            "kind": "church"
+          }
+        },
+        {
+          "part": "roof",
+          "x": 0.75,
+          "y": 0.75,
+          "z": 9.4,
+          "w": 4.9,
+          "d": 4.9,
+          "h": 0.35,
+          "color": "#8a8373",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "roof",
+          "shape": "spire",
+          "sides": 8,
+          "x": 0.75,
+          "y": 0.75,
+          "z": 9.75,
+          "w": 4.9,
+          "d": 4.9,
+          "h": 7.6,
+          "color": "#4d6b5e",
+          "pattern": "shingle"
+        },
+        {
+          "part": "prop",
+          "shape": "stairs",
+          "dir": "n",
+          "steps": 3,
+          "x": 4.6,
+          "y": 19.2,
+          "z": 0,
+          "w": 2.8,
+          "d": 0.8,
+          "h": 0.36,
+          "color": "#8a8373"
+        }
+      ]
+    },
+    "watch_tower": {
+      "name": "Stone watchtower",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 5,
+      "d": 5,
+      "solid": [[0.5, 0.5, 4, 4]],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 5,
+          "d": 5,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0,
+          "w": 4,
+          "d": 4,
+          "h": 6.6,
+          "color": "#7f796e",
+          "pattern": "stone",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 4,
+            "w": 0.5,
+            "h": 0.8,
+            "z": 4.6
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 0.9,
+              "h": 1.4
+            }
+          ]
+        },
+        {
+          "part": "roof",
+          "x": 0.2,
+          "y": 0.2,
+          "z": 6.6,
+          "w": 4.6,
+          "d": 4.6,
+          "h": 1.5,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.4,
+            "w": 0.6,
+            "h": 0.6,
+            "z": 0.6
+          }
+        },
+        {
+          "part": "roof",
+          "shape": "pyramid",
+          "x": -0.1,
+          "y": -0.1,
+          "z": 8.1,
+          "w": 5.2,
+          "d": 5.2,
+          "h": 2.8,
+          "color": "#5a4a40",
+          "pattern": "shingle"
+        }
+      ]
+    },
+    "manor_hall": {
+      "name": "Manor hall",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 16,
+      "d": 9,
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 16,
+          "d": 9,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.8,
+          "z": 0,
+          "w": 15.4,
+          "d": 7.4,
+          "h": 1.8,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": {
+            "every": 1.7,
+            "w": 0.75,
+            "h": 1,
+            "z": 0.5
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 2,
+              "h": 1.7
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.3,
+          "y": 0.8,
+          "z": 1.8,
+          "w": 15.4,
+          "d": 7.4,
+          "h": 1.8,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": {
+            "every": 1.7,
+            "w": 0.75,
+            "h": 1.15,
+            "z": 0.5
+          }
+        },
+        {
+          "part": "wall",
+          "storey": 2,
+          "x": 0.1,
+          "y": 0.6,
+          "z": 3.6,
+          "w": 15.8,
+          "d": 7.8,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.3,
+            "w": 0.6,
+            "h": 0.9,
+            "z": 0.55
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.3,
+          "y": 0.2,
+          "z": 5.4,
+          "w": 16.6,
+          "d": 8.6,
+          "h": 5.6,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 5.8,
+          "y": 7,
+          "z": 0,
+          "w": 4.4,
+          "d": 1.7,
+          "h": 5.4,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": {
+            "every": 2.2,
+            "w": 0.8,
+            "h": 2.2,
+            "z": 2.4,
+            "kind": "church"
+          },
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.5,
+              "w": 1.7,
+              "h": 1.8
+            }
+          ]
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.35,
+          "x": 5.4,
+          "y": 4.2,
+          "z": 5.4,
+          "w": 5.2,
+          "d": 4.8,
+          "h": 3.9,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "gable": "#989181",
+          "gablePattern": "ashlar",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "x": 2.6,
+          "y": 3.1,
+          "z": 8.6,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 3.1,
+          "color": "#6f675c",
+          "pattern": "stone"
+        },
+        {
+          "part": "chimney",
+          "x": 12.6,
+          "y": 3.1,
+          "z": 8.6,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 3.1,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "manor_wing": {
+      "name": "Manor wing",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 7,
+      "d": 13,
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 7,
+          "d": 13,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 6.4,
+          "d": 12.4,
+          "h": 1.8,
+          "color": "#989181",
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": {
+            "every": 1.7,
+            "w": 0.75,
+            "h": 1,
+            "z": 0.5
+          },
+          "doors": [
+            {
+              "face": "e",
+              "at": 0.5,
+              "w": 1,
+              "h": 1.4
+            }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.1,
+          "y": 0.1,
+          "z": 1.8,
+          "w": 6.8,
+          "d": 12.8,
+          "h": 1.8,
+          "color": "#cbbd9c",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": {
+            "every": 1.3,
+            "w": 0.6,
+            "h": 0.9,
+            "z": 0.55
+          },
+          "shutter": "#5d6b4a"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "y",
+          "over": 0.35,
+          "x": -0.3,
+          "y": -0.2,
+          "z": 3.6,
+          "w": 7.6,
+          "d": 13.5,
+          "h": 4.6,
+          "color": "#8a4531",
+          "pattern": "tile",
+          "gable": "#cbbd9c",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "x": 4.6,
+          "y": 4,
+          "z": 5.6,
+          "w": 0.7,
+          "d": 0.7,
+          "h": 3.4,
+          "color": "#6f675c",
+          "pattern": "stone"
+        }
+      ]
+    },
+    "manor_tower": {
+      "name": "Manor tower",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 5,
+      "d": 5,
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 5,
+          "d": 5,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "shape": "cylinder",
+          "sides": 12,
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0,
+          "w": 4.6,
+          "d": 4.6,
+          "h": 8.6,
+          "color": "#989181",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "roof",
+          "shape": "cylinder",
+          "sides": 12,
+          "x": -0.05,
+          "y": -0.05,
+          "z": 8.6,
+          "w": 5.1,
+          "d": 5.1,
+          "h": 0.5,
+          "color": "#8a8373",
+          "pattern": "ashlar"
+        },
+        {
+          "part": "roof",
+          "shape": "spire",
+          "sides": 12,
+          "x": -0.25,
+          "y": -0.25,
+          "z": 9.1,
+          "w": 5.5,
+          "d": 5.5,
+          "h": 5.2,
+          "color": "#4d6b5e",
+          "pattern": "shingle"
+        }
+      ]
+    },
+    "boathouse": {
+      "name": "Boathouse",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 7,
+      "d": 5,
+      "tints": [
+        {},
+        {
+          "#cbbd9c": "#c7a97a",
+          "#5a4a40": "#8a4531",
+          "#5d6b4a": "#6b3b2e"
+        },
+        {
+          "#cbbd9c": "#b9b4a4",
+          "#5a4a40": "#4c4f52",
+          "#5d6b4a": "#3f5a68"
+        },
+        {
+          "#cbbd9c": "#b58d6a",
+          "#5a4a40": "#6b4034",
+          "#5d6b4a": "#39402f"
+        }
+      ],
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 6.8,
+          "d": 4.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 6.4,
+          "d": 4.4,
+          "h": 2,
+          "color": "#6d5238",
+          "pattern": "planks",
+          "timber": "#3b2a1c",
+          "doors": [
+            {
+              "face": "s",
+              "at": 0.3,
+              "w": 0.8,
+              "h": 1.3
+            },
+            {
+              "face": "e",
+              "at": 0.5,
+              "w": 1.8,
+              "h": 1.6,
+              "kind": "gate"
+            }
+          ],
+          "windows": {
+            "every": 1.7,
+            "w": 0.5,
+            "h": 0.5,
+            "z": 0.8
+          }
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.25,
+          "y": -0.25,
+          "z": 2,
+          "w": 7.5,
+          "d": 5.5,
+          "h": 2.6,
+          "color": "#5a4a40",
+          "pattern": "shingle",
+          "gable": "#6d5238",
+          "gablePattern": "planks",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        }
+      ]
     }
   }
 }
