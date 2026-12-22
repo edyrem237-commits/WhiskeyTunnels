@@ -131,6 +131,7 @@ const versionNotes = [
     'People in the village',
     'Eight survivors come back to the church after the first venture, and a caravan of settlers parks by the north gate after the third, bringing the trader. Press F next to someone to talk.',
   ],
+  ['Wind in the grass', 'Flowers and short grass now sway with the wind, like tall grass and wheat.'],
   [
     'Rebuilding the village',
     'After the fire, press F at a ruined house, the smithy, the bakery or the church to rebuild it with your own wood and iron. N opens village management with jobs, stores and projects, M opens the world map, and a notice board outside the church takes you where you want to go. Stamina comes back 10 times faster in the village.',
