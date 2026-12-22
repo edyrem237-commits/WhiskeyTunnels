@@ -9,7 +9,9 @@ function characterUI() {
   document.body.append(characterFrame);
   let attempts = 0;
   const timer = setInterval(() => {
-    const studio = characterFrame.contentWindow.characterStudio;
+    // __game is set by 17-menu.js, after all the art scripts: the studio alone can appear while they still load
+    const view = /** @type {any} */ (characterFrame.contentWindow);
+    const studio = view.__game && view.characterStudio;
     if (studio) {
       clearInterval(timer);
       setupCharacter(studio);
