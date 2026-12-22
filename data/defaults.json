@@ -1785,6 +1785,12 @@
     "speedMultiplier": 1.6,
     "staminaPerSecond": 14
   },
+  "crouch": {
+    "speedMultiplier": 0.5,
+    "staminaRegen": 1.4,
+    "spread": 0.7,
+    "slideCooldown": 1
+  },
   "spells": {
     "manaRegen": 4,
     "slots": 8,

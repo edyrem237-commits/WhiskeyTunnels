@@ -141,7 +141,7 @@ const KB_DEFAULT = {
   facingMode: 'alt',
   block: 'mouse2',
   sprint: 'shift',
-  slide: 'control',
+  slide: 'c',
   jump: ' ',
   skills: 'l',
   mainWeapon: '1',
@@ -178,8 +178,8 @@ const KB_LABEL = {
   facingMode: 'Facing: cursor / wheel rotation',
   block: 'Block / parry',
   sprint: 'Sprint (hold; uses stamina)',
-  slide: 'Slide / grind floor (hold; gains momentum)',
-  jump: 'Jump (traverse 1 block up; bhop out of slide)',
+  slide: 'Crouch (hold; stamina returns faster). While sprinting: slide',
+  jump: 'Jump (traverse 1 block up; small speed bonus out of a slide)',
   skills: 'Levels and skill tree',
   mainWeapon: 'Hotbar: primary weapon',
   secondaryWeapon: 'Hotbar: secondary weapon',
@@ -285,6 +285,9 @@ try {
       }
       if (SET.keys.rotate !== 'r' && !Object.values(SET.keys).includes('r')) SET.keys.rotate = 'r';
     }
+    // Crouch moved from Ctrl to C (Ctrl still works, see crouchHeld). A custom crouch key, or a C used elsewhere, is kept.
+    if (!o.crouchKeyMigrated && SET.keys.slide === 'control' && !Object.values(SET.keys).includes('c'))
+      SET.keys.slide = 'c';
     if (!o.glyphKeyMigrated && SET.keys.glyph === 'r' && SET.keys.burst === 'g') {
       SET.keys.glyph = 'g';
       SET.keys.burst = 'y';
@@ -303,6 +306,7 @@ const saveSettings = () => {
         mouseBlockMigrated: true,
         glyphKeyMigrated: true,
         classKeysMigrated: true,
+        crouchKeyMigrated: true,
       })
     );
   } catch (e) {}

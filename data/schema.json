@@ -8238,6 +8238,29 @@
       "required": ["speedMultiplier", "staminaPerSecond"],
       "additionalProperties": false
     },
+    "crouch": {
+      "type": "object",
+      "properties": {
+        "speedMultiplier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staminaRegen": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spread": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slideCooldown": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["speedMultiplier", "staminaRegen", "spread", "slideCooldown"],
+      "additionalProperties": false
+    },
     "spells": {
       "type": "object",
       "properties": {
@@ -15210,6 +15233,7 @@
     "sword",
     "musketLoad",
     "sprint",
+    "crouch",
     "spells",
     "glyphs",
     "clerical",

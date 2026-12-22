@@ -42,6 +42,12 @@ function makeMember({ cid, subclass, gender, hair = null, hairColor = null }, ai
     sliding: false,
     slideT: 0,
     slideTrailT: 0,
+    slideGraceT: 0,
+    slideCdT: 0, // seconds until the next slide can start
+    slideSp: 0, // sprint speed the current slide started from
+    hopSp: 0, // speed a slide jump settles to in the air (0 = a plain jump)
+    crouch: false,
+    crouchPose: 0, // 0 standing .. 1 crouched, eased for drawing
     coyoteT: 0,
     jumpBufT: 0,
     bhopChain: 0,
