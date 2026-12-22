@@ -2576,10 +2576,68 @@ async function suiteAuditFixes() {
   return out;
 }
 
+/** Campaign spell knowledge: unknown categories and spells hide behind "?", known-but-unlearned ones are greyed. */
+async function suiteSpellKnowledge() {
+  const mx = window.__mx;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  const m = mx.control('mage');
+  const save = { discovered: m.discovered, known: m.known, picks: m.spellPicks, spell: m.spell };
+  m.known = { firebolt: true };
+  m.discovered = {};
+  m.spellPicks = 3;
+  const stage = cat => {
+    radial = { stage: cat ? 'spell' : 'category', cat, cx: 640, cy: 400, hover: -1, moved: false };
+    const items = radialItems();
+    radial = null;
+    return items;
+  };
+  const fire = MAGIC_CATEGORIES.find(c => c.id === 'fire');
+  let cats = stage(null);
+  ok(
+    'only the category of a learned spell is named; the rest are "?"',
+    cats.find(c => c.id === 'fire').kind === 'cat' && cats.filter(c => c.kind === 'unknown').length === cats.length - 1,
+    cats.map(c => c.kind + ':' + c.name)
+  );
+  let spells = stage(fire);
+  ok(
+    'a category lists only known spells plus one "?" tile',
+    spells.length === 2 && spells[0].id === 'firebolt' && spells[1].kind === 'unknown',
+    spells.map(c => c.name)
+  );
+  ok('an undiscovered spell cannot be learned', !canLearnSpell(m, 'fire_cone'));
+  ok('discoverSpell marks it once', discoverSpell(m, 'fire_cone') === 1 && discoverSpell(m, 'fire_cone') === 0);
+  spells = stage(fire);
+  const cone = spells.find(c => c.id === 'fire_cone');
+  ok(
+    'a known spell that is not learned shows greyed out (not castable), and can then be learned',
+    cone && !cone.unlocked && canLearnSpell(m, 'fire_cone') === spellTier('fire_cone') <= maxSpellTier(m),
+    cone
+  );
+  const n = discoverCategory(m, 'water', 1);
+  cats = stage(null);
+  ok(
+    'discoverCategory reveals that category up to the tier',
+    n > 0 &&
+      cats.find(c => c.id === 'water').kind === 'cat' &&
+      stage(MAGIC_CATEGORIES.find(c => c.id === 'water')).every(s => s.kind === 'unknown' || spellTier(s.id) <= 1),
+    n
+  );
+  m.discovered = undefined;
+  ok(
+    'without spell knowledge (Freeplay, waves, dev test) every spell is listed',
+    stage(fire).length === fire.spells.length
+  );
+  Object.assign(m, { discovered: save.discovered, known: save.known, spellPicks: save.picks, spell: save.spell });
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
   ['Form spells x target (20 per category)', suiteFormSpells],
+  ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
   ['Biome x fire spread', suiteBiomes],
   ['Water x movement', suiteWater],
   ['Elevation & bridge traversal', suiteElevation],

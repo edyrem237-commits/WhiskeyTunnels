@@ -624,6 +624,7 @@ const MEMBER_SAVED = [
   'mem',
   'spell',
   'known',
+  'discovered',
   'spellPicks',
   'rts',
   'healPick',
@@ -686,6 +687,7 @@ function parseCampaign(text) {
           m.hp > 0 &&
           ['c', 'eq', 'rts', 'mul', 'add', 'abilities', 'known', 'ranks'].every(k => isObj(m[k])) &&
           ['inv', 'slots', 'mem'].every(k => Array.isArray(m[k])) &&
+          (m.discovered === undefined || isObj(m.discovered)) &&
           m.inv.every(isObj)
       );
     return good ? s : null;
@@ -763,6 +765,7 @@ function loadCampaign() {
     m.slots = m.slots.map(id => (SP[id] ? id : null));
     m.mem = m.mem.filter(id => SP[id]);
     if (!SP[m.spell]) m.spell = null;
+    if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
     return m;
   });
   ctrl = party.find(m => m.storyId === 'player') || party[0];

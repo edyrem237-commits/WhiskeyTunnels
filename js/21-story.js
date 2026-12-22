@@ -30,6 +30,7 @@ function applyClasslessKit(m) {
   m.mem = [];
   m.spell = null;
   m.known = {};
+  m.discovered = {}; // knows no magic yet (spell knowledge, js/23-progress.js)
   m.spellPicks = 0;
   m.c.spells = false;
   m.c.glyphs = false;
@@ -56,6 +57,7 @@ function applyStoryStartKit(m) {
   m.spell = known[0] || null;
   m.known = {};
   for (const id of known) m.known[id] = true;
+  m.discovered = {}; // only learned spells are known for now (spell knowledge, js/23-progress.js)
 }
 /** Spend a member's skill points on whatever the class board offers (used for companions above level 1). */
 function autoSpendPoints(m) {
