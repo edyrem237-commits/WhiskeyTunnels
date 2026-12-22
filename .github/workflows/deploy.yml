@@ -28,7 +28,15 @@ jobs:
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
       - name: Smoke test on the dev-test stage
-        run: npm run smoke
+        shell: bash
+        run: |
+          set +e
+          npm run smoke 2>&1 | tee "$RUNNER_TEMP/wt-smoke.log"
+          result=${PIPESTATUS[0]}
+          if (( result != 0 )); then
+            awk '/^FAIL|Error:/ && count++ < 10 { gsub(/%/, "%25"); print "::error::" $0 }' "$RUNNER_TEMP/wt-smoke.log"
+          fi
+          exit "$result"
       - name: Keep the smoke test screenshots
         if: always()
         uses: actions/upload-artifact@v4
