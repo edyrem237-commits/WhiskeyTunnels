@@ -405,6 +405,7 @@ function render() {
   fadeFog(x0, x1, y0, y1);
   torchFloor.length = 0;
   floorSpecial.length = 0;
+  tickFloraWind();
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const i = y * MW + x;
