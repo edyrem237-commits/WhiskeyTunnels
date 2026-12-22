@@ -319,6 +319,11 @@ const versionNotes = [
     'Added 31 eyes (15 male, 15 female, plus Nekomimi >.<), 16 eyebrows, 31 mouths (15 male, 15 female, plus Nekomimi 3), 16 blemishes/scars, and 16 face accessories (up to 3 at once), with a one-click Nekomimi preset.',
     ['Characters', 'Many new face customization options are available.'],
   ],
+  [
+    'The church opens',
+    'The village church can be entered from its front door (F), with a repaired interior and a ruined one after the fire. Edit mode can look into both, and its notes now record where, when, what and why, with drawing over the screen.',
+    ['New places', 'There is more to see.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

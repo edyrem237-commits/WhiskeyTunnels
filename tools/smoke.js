@@ -3966,6 +3966,64 @@ const sim = (page, n) =>
       JSON.parse(edPics.file).pictures.length === 2,
     'pictures pasted into a note are kept and handed over, numbered, with the changes'
   );
+  // interiors: walked into by the front door, looked into from the editor, noted and drawn on
+  const inside = await ePage.evaluate(async () => {
+    const was = { burned: story.burned, map, n: structures.length, people: residents.length, x: ctrl.x, y: ctrl.y },
+      back = () =>
+        !interior && map === was.map && structures.length === was.n && residents.length === was.people && !!gate,
+      notes = EDITS.notes.length,
+      out = {};
+    closeEdit();
+    const B = VILLAGE.buildings.find(b => b.id === 'church'),
+      door = INTERIORS.church.door;
+    for (const burned of [false, true]) {
+      story.burned = burned;
+      const at = { x: B.x + door[0], y: B.y + door[1] + 0.3 };
+      Object.assign(ctrl, at);
+      out['door' + burned] = storyInteract() && !!interior && interior.version;
+      const exit = INTERIORS.church.exit;
+      Object.assign(ctrl, { x: exit[0] + 1.5, y: exit[1] - 0.5 });
+      storyInteract();
+      out['left' + burned] = back() && ctrl.x === at.x && ctrl.y === at.y;
+    }
+    story.burned = was.burned;
+    Object.assign(ctrl, { x: was.x, y: was.y });
+    openEdit();
+    lookInside('church', 'ruined');
+    lookInside('church', 'repaired'); // straight from one to the other
+    const s = toScreenZ(7.5, 3.5, 0);
+    editNoteAt(spotAt(s.x, s.y));
+    const field = (name, v) => {
+      const t = /** @type {HTMLTextAreaElement} */ (editPanel.querySelector('textarea.' + name));
+      t.value = v;
+      t.dispatchEvent(new Event('input'));
+    };
+    field('note', 'taller altar');
+    field('why', 'seen from the door');
+    await openSketch();
+    await saveSketch();
+    const n = EDITS.notes[EDITS.notes.length - 1];
+    out.note = [n.text, n.why, n.when, n.only, n.spot.interior, n.spot.version, (n.pics || []).length].join('|');
+    out.said = editText().includes('  Why: seen from the door\n  When: repaired version (change only this)');
+    closeEdit();
+    out.closed = back();
+    openEdit();
+    setNote(n.id, n.about, { text: '', why: '' }, undefined, []);
+    out.clean = EDITS.notes.length === notes;
+    return out;
+  });
+  check(
+    inside.doorfalse === 'repaired' &&
+      inside.doortrue === 'ruined' &&
+      inside.leftfalse &&
+      inside.lefttrue &&
+      inside.note === 'taller altar|seen from the door|repaired version|true|church|repaired|1' &&
+      inside.said &&
+      inside.closed &&
+      inside.clean,
+    'the church can be walked into, repaired before the fire and ruined after, and leaving puts the village back; edit mode looks into either version and a note there keeps where, when, what, why and a drawing ' +
+      JSON.stringify(inside)
+  );
   await ePage.evaluate(() => editGo('changes'));
   await ePage.waitForTimeout(100);
   await ePage.screenshot({ path: path.join(shots, 'edit-changes.png') });

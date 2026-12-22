@@ -318,6 +318,7 @@ function miniStructure(g, S) {
 const MANAGE_ZOOM = 1.1; // seconds from the party to the whole village
 function openManage() {
   if (!story || depth !== 0 || state !== 'play' || dialogue) return;
+  leaveInterior(); // the overview is drawn from the village outside
   freezeInput();
   buildOn = false;
   skillsOpen = memOpen = false;

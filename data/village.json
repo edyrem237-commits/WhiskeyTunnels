@@ -648,5 +648,86 @@
     ["crate", 221, 101],
     ["barrel", 268, 199],
     ["chest", 274, 229]
-  ]
+  ],
+  "interiors": {
+    "church": {
+      "name": "Church",
+      "building": "church",
+      "door": [6, 19.4],
+      "reach": 1.3,
+      "size": [15, 21],
+      "floor": [2, 2, 11, 17],
+      "paint": [[6, 4, 3, 15, 9]],
+      "exit": [6, 19, 3],
+      "start": [7, 17],
+      "middle": [7, 10],
+      "pieces": [],
+      "versions": {
+        "repaired": {
+          "paint": [],
+          "pieces": [
+            ["church_wall_back", 1, 1, 0, "intact"],
+            ["church_wall_side", 1, 2, 0, "intact"],
+            ["church_wall_low", 13, 2, 0, "intact"],
+            ["church_wall_front", 1, 19, 0, "intact"],
+            ["church_wall_front", 9, 19, 0, "intact"],
+            ["church_altar", 6, 3, 0],
+            ["church_candles", 4, 3, 0],
+            ["church_candles", 10, 3, 0],
+            ["church_pew", 3, 7, 0],
+            ["church_pew", 9, 7, 0],
+            ["church_pew", 3, 9, 0],
+            ["church_pew", 9, 9, 0],
+            ["church_pew", 3, 11, 0],
+            ["church_pew", 9, 11, 0],
+            ["church_pew", 3, 13, 0],
+            ["church_pew", 9, 13, 0],
+            ["church_pillar", 2, 5, 0],
+            ["church_pillar", 12, 5, 0],
+            ["church_pillar", 2, 15, 0],
+            ["church_pillar", 12, 15, 0]
+          ]
+        },
+        "ruined": {
+          "paint": [
+            [9, 6, 4, 4, 14],
+            [2, 2, 3, 3, 14],
+            [10, 12, 3, 2, 14],
+            [6, 8, 3, 2, 14]
+          ],
+          "pieces": [
+            ["church_wall_back", 1, 1, 0, "burnt"],
+            ["church_wall_side", 1, 2, 0, "burnt"],
+            ["church_wall_low", 13, 2, 0, "burnt"],
+            ["church_wall_front", 1, 19, 0, "burnt"],
+            ["church_wall_front", 9, 19, 0, "burnt"],
+            ["church_altar_cracked", 6, 3, 0],
+            ["church_pillar", 2, 5, 0],
+            ["church_pillar_broken", 12, 5, 0],
+            ["church_pillar", 12, 15, 0],
+            ["church_pew", 3, 7, 0],
+            ["church_pew_broken", 9, 7, 0],
+            ["church_pew_broken", 3, 9, 0],
+            ["church_pew", 9, 11, 0],
+            ["church_beam", 7, 9, 0],
+            ["church_rubble", 10, 8, 0],
+            ["church_rubble", 2, 2, 0],
+            ["church_rubble", 11, 12, 0],
+            ["church_cookfire", 4, 13, 0],
+            ["church_bedroll", 3, 15, 0],
+            ["church_bedroll", 4, 15, 0],
+            ["church_bedroll", 5, 15, 0],
+            ["church_bedroll", 9, 15, 0],
+            ["church_bedroll", 10, 15, 0],
+            ["church_bedroll", 11, 15, 0],
+            ["church_bedroll", 2, 11, 0],
+            ["church_bedroll", 3, 11, 0],
+            ["church_bedroll", 4, 11, 0],
+            ["church_bedroll", 5, 11, 0]
+          ],
+          "burn": 0.7
+        }
+      }
+    }
+  }
 }
