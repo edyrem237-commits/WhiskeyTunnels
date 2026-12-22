@@ -330,6 +330,16 @@ const versionNotes = [
     ['Options', 'New settings are available.'],
   ],
   [
+    'Fire visuals and spread overhaul',
+    'Redid fire visuals across four intensity tiers (Low, Med, High, X-High) with layered flickering flames, embers, wind lean, and smoke. Fire now spreads much more slowly, barely spreads in rain, and never crosses rivers.',
+    ['World', 'Fire looks richer and spreads more realistically.'],
+  ],
+  [
+    'Character personas and dialogue rewrite',
+    'Rewrote campaign and village dialogue with distinct personas: grizzled sarcastic Venor, idealistic-yet-pragmatic player, kind and mischievous justice-minded Beatrice the nun (hinting at joining later), and unique personalities for every villager and settler.',
+    ['Story', 'Characters have stronger voices and personalities.'],
+  ],
+  [
     'Campaign variety and magic',
     'Enemy types now fight their own way (skirmishers, heavies, casters, archers) and all of them appear in the campaign. Hexes show a venture type (rescue, hold out, escort, hunt) and a mark, and each terrain has its own rule. At 0 HP a member is downed and can be revived with F. Barbarian, Carpenter and Ranger have an E ability, and Venor holds back while ahead of you. Campaign magic has eight spells per category, learned from scrolls and mastered by casting or a lesson.',
     ['Campaign', 'New things to do, and new ways to fight and learn.'],
@@ -1525,6 +1535,8 @@ window.__game = {
   get fireTiles() {
     return fireTiles;
   },
+  FIRE_LEVELS,
+  fireIntensityOf,
   get wetTiles() {
     return wetTiles;
   },

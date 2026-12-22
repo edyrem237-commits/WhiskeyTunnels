@@ -1,9 +1,10 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
   "companions": {
     "venor": {
       "name": "Venor",
+      "persona": "Grizzled veteran of the world; dryly sarcastic, practical, low tolerance for foolishness, quietly protective without admitting it.",
       "class": "ranger",
       "subclass": "musketeer",
       "gender": "Male",
@@ -13,6 +14,7 @@
     }
   },
   "player": {
+    "persona": "Young, balancing genuine idealism with grounded pragmatism; wants to help people and thinks in concrete next steps.",
     "gender": "Unspecified",
     "hair": "m_spiky",
     "hairColor": "dark_brown"
@@ -52,35 +54,35 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "Venor. I'm asking again."
+          "text": "Venor. I'm asking one more time."
         },
         {
           "speaker": "venor",
-          "text": "I stopped counting how many times you've asked."
+          "text": "Funny. You said 'one more time' on Tuesday, too. I'm starting to think you don't know how numbers work."
         },
         {
           "speaker": "player",
-          "text": "I've got a dagger and nothing else. I can't go adventuring like this."
+          "text": "I've got a kitchen-grade dagger and good intentions. Good intentions don't stop a goblin."
         },
         {
           "speaker": "venor",
-          "text": "No. You can't."
+          "text": "Finally, something sensible out of you. No, they don't. They mostly just get you buried faster."
         },
         {
           "speaker": "player",
-          "text": "Then take me out there. Once. I only need something worth carrying."
+          "text": "People out there need help, and I can't do any of it stuck behind this fence. Take me out once — just long enough to earn real gear."
         },
         {
           "speaker": "venor",
-          "text": "...Fine. You stay behind me, and you do what I say when I say it."
+          "text": "...Gods help my knees. Fine. Once. You stay behind my shoulder, you keep your mouth shut when I raise a hand, and you don't try to be a hero."
         },
         {
           "speaker": "player",
-          "text": "You mean it?"
+          "text": "Deal. Wait — really?"
         },
         {
           "speaker": "venor",
-          "text": "North gate. Before I change my mind."
+          "text": "North gate. Move, before my better judgment catches up with me."
         }
       ]
     },
@@ -91,23 +93,23 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Keep to the trail and watch your feet."
+          "text": "Stick to the hard dirt and watch the roots. Sprain an ankle out here and I'm leaving you for the squirrels."
         },
         {
           "speaker": "player",
-          "text": "Where does it go?"
+          "text": "Noted. Where does this path actually lead?"
         },
         {
           "speaker": "venor",
-          "text": "There's a door at the end of it. I've walked past it, never through it."
+          "text": "Old stone door at the end of the trees. Passed it a dozen times, never bothered knocking."
         },
         {
           "speaker": "player",
-          "text": "Why not?"
+          "text": "Never even looked inside?"
         },
         {
           "speaker": "venor",
-          "text": "I had everything I needed. You don't."
+          "text": "I already owned a musket and all ten fingers. You're the one shopping."
         }
       ]
     },
@@ -118,15 +120,15 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Goblins. I can smell them."
+          "text": "Goblins. Smell like wet wool and bad decisions."
         },
         {
           "speaker": "player",
-          "text": "How many?"
+          "text": "How many are we looking at?"
         },
         {
           "speaker": "venor",
-          "text": "Enough. Let them come to you, and keep that dagger up."
+          "text": "Enough to make a mess if you charge in like a storybook knight. Let them come to you, keep that dagger up, and aim for the ribs."
         }
       ]
     },
@@ -137,27 +139,27 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "A bow, a tome and a sword."
+          "text": "A bow, a tome, and a sword. Somebody built a whole vault just for three weapons."
         },
         {
           "speaker": "venor",
-          "text": "Look at the frames. There's one bolt running behind all three."
+          "text": "Save the wonder and look at the ironwork. One heavy bolt runs behind all three frames."
         },
         {
           "speaker": "player",
-          "text": "What does that mean?"
+          "text": "Meaning the mechanism's linked?"
         },
         {
           "speaker": "venor",
-          "text": "Looks like opening one locks the other two. For good."
+          "text": "Meaning you lift one latch and the other two slam shut for good. Whoever built this liked dramatic choices."
         },
         {
           "speaker": "player",
-          "text": "So I only get to choose once."
+          "text": "One shot to pick what I'm going to fight with."
         },
         {
           "speaker": "venor",
-          "text": "Then choose slowly. Nothing's chasing us now."
+          "text": "Take a breath and pick what you can actually live with. Nothing's biting at our heels right now."
         }
       ]
     },
@@ -168,7 +170,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "The bow. At least I'll know what you're doing wrong."
+          "text": "The bow. Good — at least when you miss, I'll be able to tell you why."
         }
       ]
     },
@@ -179,7 +181,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "The book. Don't look at me to read it for you."
+          "text": "A spellbook. Wonderful. Just don't expect me to sound out the long words for you."
         }
       ]
     },
@@ -190,7 +192,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "The sword. Mind which end you hold."
+          "text": "The sword. Try to remember which end goes toward the enemy."
         }
       ]
     },
@@ -201,27 +203,27 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "The string hums when I pull it."
+          "text": "Hold on — the string hums when I draw it."
         },
         {
           "speaker": "venor",
-          "text": "That isn't the wood. There's magic in it."
+          "text": "That's not dry yew. Somebody braided magic into it."
         },
         {
           "speaker": "player",
-          "text": "Can you show me how to use it?"
+          "text": "Think you can teach me how to use it properly?"
         },
         {
           "speaker": "venor",
-          "text": "I can show you how to hit a deer. The magic is another matter. You'll need special training before that bow is worth what it should be."
+          "text": "I can teach you breath, stance, and how to drop a deer at sixty paces. The glowing nonsense? You'll need special training before that bow gives you what it's worth."
         },
         {
           "speaker": "player",
-          "text": "And until then?"
+          "text": "Fair enough. What do I do until then?"
         },
         {
           "speaker": "venor",
-          "text": "Until then it's a bow. Keep your distance and shoot straight."
+          "text": "Treat it like plain wood and string. Keep your distance and put the arrow where it counts."
         }
       ]
     },
@@ -232,27 +234,27 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "I can follow the first page. After that the words stop making sense."
+          "text": "The first page makes sense. Turn past it and the ink might as well be spider tracks."
         },
         {
           "speaker": "venor",
-          "text": "Then you have one page."
+          "text": "Then congratulations, mage — you own a one-page book."
         },
         {
           "speaker": "player",
-          "text": "There must be a hundred in here."
+          "text": "There must be a hundred spells locked in here."
         },
         {
           "speaker": "venor",
-          "text": "And you'll need special training to use them. Someone who knows magic, not me."
+          "text": "And every last one of them will stay locked until you get special training from someone who actually knows magic. Which is decidedly not me."
         },
         {
           "speaker": "player",
-          "text": "One spell, then."
+          "text": "One spell I can actually cast beats a hundred I can't. It's a start."
         },
         {
           "speaker": "venor",
-          "text": "One spell. Stand behind me when you try it."
+          "text": "Good attitude. Now stand behind me when you test it so I keep my eyebrows."
         }
       ]
     },
@@ -263,27 +265,27 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "It's glowing."
+          "text": "It's glowing. Warm in the grip, too."
         },
         {
           "speaker": "venor",
-          "text": "And you're holding it like a shovel."
+          "text": "Magical heirloom, and you're holding it like a garden spade. Shift your thumb."
         },
         {
           "speaker": "player",
-          "text": "Is the light magic?"
+          "text": "Right. Is the light some kind of spell?"
         },
         {
           "speaker": "venor",
-          "text": "It isn't a lantern. You'll need special training to fight well with that, and more of it to wake whatever's inside."
+          "text": "It's not a fancy lantern. You'll need special training to fight clean with a blade like that, and more besides to wake whatever's sleeping in the steel."
         },
         {
           "speaker": "player",
-          "text": "It still has an edge."
+          "text": "Well, it still has a sharp edge today."
         },
         {
           "speaker": "venor",
-          "text": "So use the edge. Leave the rest until someone teaches you."
+          "text": "Then use the edge and leave the miracles until someone teaches you how not to lose a hand."
         }
       ]
     },
@@ -300,23 +302,23 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "The roofs are gone. All of them."
+          "text": "Not a roof left standing. Every timber down to the bone."
         },
         {
           "speaker": "player",
-          "text": "It was standing when we left."
+          "text": "It was fine this morning. Who could have done this so fast?"
         },
         {
           "speaker": "venor",
-          "text": "I don't hear anyone."
+          "text": "Quiet, too. Too quiet."
         },
         {
           "speaker": "player",
-          "text": "Somebody must have got out."
+          "text": "No — people here aren't helpless. Someone had to get clear."
         },
         {
           "speaker": "venor",
-          "text": "The church still has its walls. If anyone's here, that's where they'll be."
+          "text": "Church stone doesn't burn like thatch. If anyone's breathing, we start there."
         }
       ]
     },
@@ -327,39 +329,39 @@
       "lines": [
         {
           "speaker": "blacksmith",
-          "text": "Who's there? Stop where you are."
+          "text": "Hold it! One more step and I'll test this hammer on your skull!"
         },
         {
           "speaker": "nun",
-          "text": "Put the hammer down. It's those two. They're alive."
+          "text": "Easy, big man — put the hammer down before you dent our rescuers. Honestly, I leave the pulpit for five minutes."
         },
         {
           "speaker": "player",
-          "text": "How many of you are there?"
+          "text": "Beatrice! You're all right. How many made it out?"
         },
         {
           "speaker": "nun",
-          "text": "Eight. We ran when the fire started, and came back when it was out."
+          "text": "Eight of us, mostly singed pride and soot. We ran when the eaves caught, came back to the stone once the blaze died — and I've been keeping a very careful list of who owes this town an apology."
         },
         {
           "speaker": "baker",
-          "text": "The bakery's gone. So is the house."
+          "text": "My oven's collapsed to brick dust, and the house right behind it. All that starter dough, gone!"
         },
         {
           "speaker": "farmer",
-          "text": "The south fields didn't burn. We won't go hungry yet."
+          "text": "South fields held. Wind pushed the smoke east. We've got wheat enough to see us through."
         },
         {
           "speaker": "venor",
-          "text": "Then stay in the church until there are roofs again."
+          "text": "Smart move using the church. Keep everyone under stone until we get timber back over your heads."
         },
         {
           "speaker": "player",
-          "text": "We'll get them built."
+          "text": "We'll rebuild all of it. One roof at a time, starting with what keeps folks fed and safe."
         },
         {
           "speaker": "blacksmith",
-          "text": "Mine first. You'll want nails."
+          "text": "Start with my forge, kid. You try raising rafters with bent salvaged nails and see how far you get."
         }
       ]
     },
@@ -370,35 +372,35 @@
       "lines": [
         {
           "speaker": "caravan_leader",
-          "text": "Easy. We mean no trouble. The gate was open."
+          "text": "Hands where you can see them, friends. Your gate stood wide, and we're not looking for a fight."
         },
         {
           "speaker": "venor",
-          "text": "The gate is most of what's left. Who are you?"
+          "text": "The gate's about the only thing left standing straight. State your business."
         },
         {
           "speaker": "caravan_leader",
-          "text": "Settlers, and a trader who goes where we go. We're looking for somewhere to stop."
+          "text": "Settlers tired of the road, plus a merchant who follows coin wherever it rolls. We saw smoke two days back, then saw folks clearing rubble anyway. Figured this town still has spine."
         },
         {
           "speaker": "player",
-          "text": "Most of the houses burned. There isn't much here."
+          "text": "We won't lie to you — most of the village is ash. It'll be hard work before it's comfortable."
         },
         {
           "speaker": "caravan_leader",
-          "text": "We have wagons to sleep in and hands to work. We've stopped at worse."
+          "text": "We've got stout wagons for bunks and plenty of backs ready to haul. We've staked claims on far worse."
         },
         {
           "speaker": "venor",
-          "text": "It's your call."
+          "text": "Your town, kid. Call it."
         },
         {
           "speaker": "player",
-          "text": "Then stay. Keep the wagons by the gate for now."
+          "text": "If you're willing to pull your weight, you're welcome here. Park the wagons by the north gate for now."
         },
         {
           "speaker": "trader",
-          "text": "And if you have coin, I'm open."
+          "text": "Splendid! Nothing lifts a town's spirits quite like fresh inventory — and my prices are practically charitable."
         }
       ]
     }
@@ -635,7 +637,8 @@
       "people": [
         {
           "id": "nun",
-          "name": "Nun",
+          "name": "Beatrice",
+          "persona": "Kind, subtly mischievous, stands firmly for justice; possible future party addition.",
           "x": 0.4,
           "y": -1.6,
           "color": "#3a3d45",
@@ -643,14 +646,16 @@
           "hair": "f_bob",
           "hairColor": "dark_brown",
           "talk": [
-            "The church has room for all of us. It's crowded, but it's dry.",
-            "I still hold the service. Come and sit, if you like."
+            "Eight people under one stone roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
+            "Prayer is lovely for the soul, dear, though I've found a firm word—and the occasional heavy candlestick—settles injustice much faster.",
+            "Once folks here are back on their feet, don't be shocked if I ask to tag along with you two. Somebody has to keep Venor honest—and stitch you back together."
           ],
           "stays": true
         },
         {
           "id": "blacksmith",
           "name": "Blacksmith",
+          "persona": "Gruff perfectionist.",
           "x": -2.4,
           "y": -0.2,
           "color": "#5b3f30",
@@ -659,14 +664,16 @@
           "hairColor": "black",
           "face": 0.6,
           "talk": [
-            "My anvil's still under the rubble. The hammer I carried out.",
-            "Give me four walls and a chimney and I'll do the rest."
+            "Left my best tongs under half a wall, but I wasn't letting go of this hammer. You don't find balance like this twice.",
+            "Bring me clean lumber and a chimney that draws right. None of that crooked fence-post work.",
+            "Everyone wants a sword. Nobody remembers it takes good nails to keep a roof off their nose."
           ],
           "works": "smithy"
         },
         {
           "id": "baker",
           "name": "Baker",
+          "persona": "Brisk, bustling maternal perfectionist.",
           "x": 2.6,
           "y": 0.2,
           "color": "#d9c8a0",
@@ -675,14 +682,16 @@
           "hairColor": "ginger",
           "face": 1.6,
           "talk": [
-            "I woke before dawn again. There's no oven to light.",
-            "There's grain enough from the south fields. I only need somewhere to bake it."
+            "Up before sunrise out of habit, flour on my apron and no hearth to sweep. You'd think my hands would get the message.",
+            "You're looking thin already. Get me an oven standing and I'll have proper loaves in your pack before you can argue.",
+            "The south grain is dry and sweet—a crime to waste it on plain porridge."
           ],
           "works": "bakery"
         },
         {
           "id": "baker_husband",
           "name": "Baker's husband",
+          "persona": "Easygoing, deadpan, devoted optimist.",
           "x": 4.1,
           "y": -0.5,
           "color": "#7d6a4a",
@@ -690,13 +699,18 @@
           "hair": "m_curtain",
           "hairColor": "brown",
           "face": 2.2,
-          "talk": ["We got the children out. That's all I was counting.", "I can carry and I can mix. Tell me where."],
+          "talk": [
+            "Got the wife out, got the kid out, still got both boots. By my math, we came out ahead.",
+            "She's been pacing holes in the flagstones since dawn. Point me at some timber before she starts baking bricks.",
+            "Heavy lifting's my specialty. Thinking's hers. Keeps the marriage peaceful."
+          ],
           "works": "bakery",
           "hand": true
         },
         {
           "id": "baker_child",
           "name": "Baker's child",
+          "persona": "Bold little daredevil who talks big.",
           "x": 3.2,
           "y": 1.4,
           "color": "#8a4a3a",
@@ -706,14 +720,16 @@
           "face": 1.8,
           "size": 0.72,
           "talk": [
-            "Mum says the oven was older than she is.",
-            "I'm not scared of the dark. It's just loud in there at night."
+            "If I'd been awake when the fire started, I would've thrown a bucket right in its face. Mum made me run instead.",
+            "I'm not scared of sleeping in the church! The echoes are just... practicing their monster voices.",
+            "Next time you go fight goblins, take me. I can throw rocks real hard."
           ],
           "works": "bakery"
         },
         {
           "id": "farmer",
           "name": "Farmer",
+          "persona": "Stoic, weather-reading pragmatist.",
           "x": 0.8,
           "y": 3.4,
           "color": "#5f6b3f",
@@ -722,13 +738,15 @@
           "hairColor": "ash_blonde",
           "face": -1.2,
           "talk": [
-            "The east fields are ash. The south ones came through.",
-            "We can sow the burned plots again. It needs hands, and time."
+            "Wind shifted south-west just in time. Took the east rows, spared the rest. Could've been leaner.",
+            "Ash makes decent fertilizer come spring, if you've got the patience to turn it under.",
+            "Clouds look heavy on the ridge. Good for wheat, bad for folks without shingles."
           ]
         },
         {
           "id": "farmer_wife",
           "name": "Farmer's wife",
+          "persona": "Sharp-tongued, grounded country realist.",
           "x": 2,
           "y": 3.1,
           "color": "#6a5a72",
@@ -737,13 +755,15 @@
           "hairColor": "blonde",
           "face": -1.8,
           "talk": [
-            "I walked the south fields this morning. The wheat's fine.",
-            "One roof for eight of us. I've slept in worse barns."
+            "Checked the south wheat myself before breakfast. Men talk about crops; I actually count the heads.",
+            "Eight souls snoring in one nave, and the blacksmith sounds like a saw-mill. Still beats sleeping in the mud.",
+            "Beatrice keeps sneaking extra bread to the kids when she thinks I'm not looking. Good woman, that one."
           ]
         },
         {
           "id": "farmer_child",
           "name": "Farmer's child",
+          "persona": "Wide-eyed, endlessly curious daydreamer.",
           "x": 1.4,
           "y": 2.4,
           "color": "#4f6a78",
@@ -752,7 +772,11 @@
           "hairColor": "blonde",
           "face": -1.6,
           "size": 0.72,
-          "talk": ["I helped carry the water.", "Is that a real sword?"]
+          "talk": [
+            "I hauled two whole pails of water without spilling—well, mostly without spilling. Did you see the river?",
+            "Is that a real weapon? Have you ever fought a dragon? Do goblins have pockets?",
+            "Beatrice let me ring the little bell once when nobody was watching. Don't tell Mum."
+          ]
         }
       ]
     },
@@ -783,6 +807,7 @@
         {
           "id": "caravan_leader",
           "name": "Caravan leader",
+          "persona": "Calm, sharp road-captain.",
           "x": 3,
           "y": -1.4,
           "color": "#7b3b2e",
@@ -791,14 +816,16 @@
           "hairColor": "auburn",
           "face": 2.6,
           "talk": [
-            "We'll sleep in the wagons until there are houses. We're used to it.",
-            "Tell my people what needs lifting. They'd rather work than wait."
+            "A town that burns and starts stacking beams the next morning is a town worth backing.",
+            "My crew sleeps fine in canvas and planks, long as they know what we're building toward. Give us orders.",
+            "Your grey-haired friend watches the treeline like he expects it to walk up and bite him. I like him already."
           ],
           "hand": true
         },
         {
           "id": "trader",
           "name": "Trader",
+          "persona": "Smooth opportunistic haggler (keep talk empty so F opens the shop).",
           "x": -2.4,
           "y": 2.6,
           "color": "#3f5a68",
@@ -812,6 +839,7 @@
         {
           "id": "settler_1",
           "name": "Settler",
+          "persona": "Boastful carpenter-braggart.",
           "x": 5.6,
           "y": -0.6,
           "color": "#6b6a44",
@@ -819,12 +847,16 @@
           "hair": "m_curtain",
           "hairColor": "dark_brown",
           "face": 2.2,
-          "talk": ["I built barns before this. Houses can't be so different.", "Any of these ruins spoken for?"],
+          "talk": [
+            "Raised three barns back east and not one leaned an inch in a gale. Give me a saw and stand back.",
+            "Half these ruins just need straight joists and someone who knows which end of a plumb line goes down."
+          ],
           "hand": true
         },
         {
           "id": "settler_2",
           "name": "Settler",
+          "persona": "Weary, quiet-seeking bookish introvert.",
           "x": 6.4,
           "y": 0.8,
           "color": "#8a6a4a",
@@ -832,12 +864,16 @@
           "hair": "f_ponytail",
           "hairColor": "brown",
           "face": 2.8,
-          "talk": ["Quiet place. I could get used to that.", "The well still works. That's a good start."],
+          "talk": [
+            "No tavern brawl at midnight, no taxman shouting down the lane... honestly, charred walls aside, it's lovely.",
+            "The well pulls clean and cold. Give me a quiet corner and a latch that shuts and I won't bother a soul."
+          ],
           "hand": true
         },
         {
           "id": "settler_3",
           "name": "Settler",
+          "persona": "Superstitious, jumpy pessimist.",
           "x": -5,
           "y": -1.2,
           "color": "#4a5a48",
@@ -845,12 +881,16 @@
           "hair": "m_spiky",
           "hairColor": "black",
           "face": 0.3,
-          "talk": ["I'll take whichever house has a door.", "The wheels held all the way here. Just."],
+          "talk": [
+            "Our rear axle creaked the whole last ten miles. I swear it waited till we passed your gate just to spite me.",
+            "I'll take whichever house is farthest from the woods, farthest from the river, and has the thickest door."
+          ],
           "hand": true
         },
         {
           "id": "settler_4",
           "name": "Settler",
+          "persona": "Warm, chatty community organizer.",
           "x": -4.8,
           "y": 0.4,
           "color": "#7a5a6a",
@@ -858,7 +898,10 @@
           "hair": "f_braid",
           "hairColor": "ash_blonde",
           "face": 0,
-          "talk": ["Is the church open to anyone?", "We've enough blankets to share."],
+          "talk": [
+            "We've got spare wool blankets and a kettle big enough for ten. No sense anyone shivering on stone.",
+            "Beatrice already told me half the town's stories—and I can tell she's holding back the best ones."
+          ],
           "hand": true
         }
       ]
@@ -1072,9 +1115,9 @@
       }
     ],
     "newcomerTalk": [
-      "Heard there was work here, and a roof.",
-      "It's coming along, isn't it?",
-      "I like it better than where I was."
+      "Heard there was honest work here and neighbors who don't bolt their doors at dusk.",
+      "Fresh timber going up every week—beats the dead-end road I walked off of.",
+      "Long as the roof holds rain and the stew's warm, you've got my hands."
     ]
   }
 }

@@ -333,13 +333,15 @@ function computeVis() {
         }
       }
   }
-  // Active forest fires cast a small local glow through Fog of War
+  // Active forest fires cast a local glow scaled by intensity through Fog of War
   if (fireTiles && fireTiles.size) {
     for (const f of fireTiles.values()) {
-      for (let yy = f.y - 2; yy <= f.y + 2; yy++)
-        for (let xx = f.x - 2; xx <= f.x + 2; xx++) {
+      const r = (FIRE_LEVELS[fireIntensityOf(f)] || FIRE_LEVELS.med).fowR;
+      const r2 = r * r;
+      for (let yy = f.y - r; yy <= f.y + r; yy++)
+        for (let xx = f.x - r; xx <= f.x + r; xx++) {
           if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
-          if ((xx - f.x) ** 2 + (yy - f.y) ** 2 > 4) continue;
+          if ((xx - f.x) ** 2 + (yy - f.y) ** 2 > r2) continue;
           const idx = yy * MW + xx;
           if (seen[idx]) vis[idx] = sense[idx] = 1;
         }
