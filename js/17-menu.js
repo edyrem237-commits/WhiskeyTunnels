@@ -125,6 +125,10 @@ const versionNotes = [
     'River village',
     'The home village is now a walled river town on the coast, 474 by 290 tiles, with tall timber-frame houses, a church, the manor and wheat fields. After the fire it stands in ruins. Press F in the north gate for the world map.',
   ],
+  [
+    'People in the village',
+    'Eight survivors come back to the church after the first venture, and a caravan of settlers parks by the north gate after the third, bringing the trader. Press F next to someone to talk.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

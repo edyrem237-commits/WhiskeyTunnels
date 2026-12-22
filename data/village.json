@@ -7,7 +7,7 @@
   "beach": 71,
   "start": [249, 96],
   "gate": { "x": 249.5, "y": 75.5, "label": "NORTH GATE" },
-  "trader": { "x": 284, "y": 146 },
+  "trader": { "x": 246, "y": 102 },
   "river": {
     "width": 11,
     "path": [

@@ -142,20 +142,21 @@ function startStory() {
 }
 
 // ---------- events ----------
-function storyEventMatches(ev, on) {
+function storyEventMatches(ev, on, group) {
   if (!ev || ev.on !== on) return false;
   if (ev.once !== false && story.done[ev.id]) return false;
-  const n = on === 'villageReturn' || on === 'ventureComplete' ? story.completed : story.visits;
+  if (group && ev.group !== group) return false;
+  const n = on === 'villageReturn' || on === 'ventureComplete' || on === 'meet' ? story.completed : story.visits;
   if (typeof ev.venture === 'number' && ev.venture !== n) return false;
   if (typeof ev.fromVenture === 'number' && n < ev.fromVenture) return false;
   if (ev.hex && ev.hex !== story.hex) return false;
   if (ev.terrain && ev.terrain !== (HEXES.get(story.hex) || { t: '' }).t) return false;
   return true;
 }
-/** Run every scripted event for this trigger and the current venture count, one dialogue after another. */
-function storyTrigger(on, then) {
+/** Run every scripted event for this trigger and the current venture count, one dialogue after another. `group` limits it to one residents group. */
+function storyTrigger(on, then, group) {
   if (!story) return;
-  const evs = (STORY.events || []).filter(ev => storyEventMatches(ev, on));
+  const evs = (STORY.events || []).filter(ev => storyEventMatches(ev, on, group));
   const next = () => {
     const ev = evs.shift();
     if (!ev) {
@@ -242,12 +243,12 @@ function choiceButtons() {
   return [0, 1].map(i => ({ x: B.x + 24 + i * 190, y: B.y + B.h - 58, w: 170, h: 38 }));
 }
 function speakerMember(id) {
-  return party.find(m => m.storyId === id) || null;
+  return party.find(m => m.storyId === id) || residentById(id);
 }
 const portraitCache = new Map();
 function speakerPortrait(m) {
   if (!m) return null;
-  const key = m.storyId + '|' + m.cid + '|' + m.hair + '|' + m.hairColor;
+  const key = m.storyId + '|' + m.c.color + '|' + m.cid + '|' + m.hair + '|' + m.hairColor;
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');
@@ -256,7 +257,7 @@ function speakerPortrait(m) {
     const slotIdx = party.indexOf(m);
     drawPortrait(
       cv2,
-      CL[m.cid].color,
+      m.npc ? m.c.color : CL[m.cid].color,
       m.hair || defaultHair(m.gender, Math.max(0, slotIdx)),
       m.hairColor || defaultHairColor(Math.max(0, slotIdx)),
       m.cid,
@@ -388,16 +389,17 @@ function mixColor(a, b, t) {
   const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
 }
-/** After `trader.afterVisit` finished visits, a trader waits by the market; its stock is restocked once per visit. */
+/** After `trader.afterVisit` finished visits, the caravan's trader keeps shop by the wagons; its stock is restocked once per visit. */
 function placeStoryTrader() {
   const T = STORY.trader;
   if (!T || story.completed < (T.afterVisit ?? 1)) return;
   const keep = story.traderStock && story.traderStock.visit === story.completed ? story.traderStock.inv : null;
   const p = addTrader(VILLAGE.trader.x, VILLAGE.trader.y, keep);
   if (!p) return;
+  p.npc = true; // the figure is the trader from `residents`; the prop is only the rug and goods
   if (!keep) {
     story.traderStock = { visit: story.completed, inv: p.inv };
-    texts.push({ x: p.x + 0.5, y: p.y + 0.5, z: 1.8, s: 'A trader has arrived', c: '#f0ede4', t: 3 });
+    texts.push({ x: p.x + 0.5, y: p.y + 0.5, z: 1.8, s: 'New stock', c: '#f0ede4', t: 3 });
   }
 }
 
@@ -477,8 +479,10 @@ function buildStoryFloor() {
   story.overworld = false;
   story.pedestals = story.choiceRooms = story.bossRoom = story.mainChest = story.exitBlock = null;
   story.mainChestOpened = false;
+  residents = [];
   if (depth === 0) {
     buildVillage(story.burned);
+    placeResidents();
     placeStoryTrader();
     banner(story.burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
   } else {
@@ -492,6 +496,8 @@ function buildStoryFloor() {
 }
 function updateStory(dt) {
   if (!story || !ctrl || dialogue) return;
+  updateResidents(dt);
+  if (dialogue) return;
   if (depth === 0 && story.gate) {
     // smoke rises from the ruins around you
     const near = (story.ruins || []).filter(r => Math.abs(r.x - ctrl.x) < 26 && Math.abs(r.y - ctrl.y) < 26);
@@ -547,6 +553,7 @@ function updateStory(dt) {
 function drawStoryWorld() {
   if (story && depth > 0) drawPedestals();
   drawGatePrompt();
+  drawResidentPrompts();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -753,6 +760,11 @@ function nearPedestal(m) {
 function storyInteract() {
   if (atGate(ctrl)) {
     openWorldMap();
+    return true;
+  }
+  const who = nearResident(ctrl);
+  if (who) {
+    talkTo(who);
     return true;
   }
   const p = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
