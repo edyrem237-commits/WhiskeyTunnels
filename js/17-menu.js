@@ -319,6 +319,11 @@ const versionNotes = [
     'Added 31 eyes (15 male, 15 female, plus Nekomimi >.<), 16 eyebrows, 31 mouths (15 male, 15 female, plus Nekomimi 3), 16 blemishes/scars, and 16 face accessories (up to 3 at once), with a one-click Nekomimi preset.',
     ['Characters', 'Many new face customization options are available.'],
   ],
+  [
+    'AI detection and captions',
+    'Settings > AI detection shows who made what: the designer, AI from the designer’s idea, AI, or an outside source, with links where known. Edit mode tab 7 changes a label and records where something was found. Settings > Sound and music has captions that list the sounds you hear, bottom right.',
+    ['Options', 'New settings are available.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -568,6 +573,8 @@ function buildSettings() {
   const ctrlWEl = inputEl('sCtrlW');
   if (ctrlWEl) ctrlWEl.checked = SET.guardCtrlW !== false;
   inputEl('sEditor').checked = !!SET.editor;
+  inputEl('sCaptions').checked = !!SET.captions;
+  inputEl('sAiDetect').checked = !!SET.aiDetect;
   inputEl('sScale').value = SET.renderScale;
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
@@ -682,6 +689,11 @@ inputEl('sEditor').onchange = () => {
   SET.editor = inputEl('sEditor').checked;
   saveSettings();
 };
+inputEl('sCaptions').onchange = () => {
+  SET.captions = inputEl('sCaptions').checked;
+  saveSettings();
+};
+inputEl('sAiDetect').onchange = () => setAiDetect(inputEl('sAiDetect').checked);
 inputEl('sScale').onchange = e => {
   SET.renderScale = inputVal(e);
   saveSettings();
@@ -697,6 +709,8 @@ document.getElementById('sReset').onclick = () => {
   SET.smoothing = CT.turnSmoothing;
   SET.guardCtrlW = true;
   SET.editor = false;
+  SET.captions = false;
+  SET.aiDetect = false;
   SET.renderScale = 'auto';
   applyRenderScale();
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };

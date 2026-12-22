@@ -21,8 +21,10 @@ function WT_boot(scripts) {
     get('data/prefabs.json'),
     get('data/story.json'),
     get('data/village.json'),
+    get('data/origins.json'),
   ])
-    .then(([defaults, schema, maps, anims, sounds, skills, prefabs, story, village]) => {
+    .then(([defaults, schema, maps, anims, sounds, skills, prefabs, story, village, origins]) => {
+      window.WT_ORIGINS_DEFAULT = origins;
       window.WT_VILLAGE_DEFAULT = village || {};
       window.WT_STORY_DEFAULT = story || {};
       window.WT_SOUNDS_DEFAULT = sounds;

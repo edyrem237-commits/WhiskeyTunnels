@@ -1,6 +1,10 @@
 // Data from data/*.json (loaded by js/boot.js), constants, settings and keybinds, canvas setup.
 /** Edit mode (js/35-editmode.js): the data as loaded, before this browser's edits, and the edits themselves. */
-const EDIT_FILES = { stats: WT_copy(WT_load()), story: window.WT_STORY_DEFAULT || {} };
+const EDIT_FILES = {
+  stats: WT_copy(WT_load()),
+  story: window.WT_STORY_DEFAULT || {},
+  origins: window.WT_ORIGINS_DEFAULT,
+};
 const EDIT_BASE = WT_copy(EDIT_FILES);
 const EDITS = WT_loadEdits();
 EDITS.edits = EDITS.edits.filter(e => !WT_same(e.new, WT_editGet(EDIT_BASE, e.path))); // now part of the game: done
@@ -254,6 +258,8 @@ function addMusketKeys(map, saved) {
   }
 }
 let SET = {
+  captions: false, // show what sound is playing (js/40-captions.js)
+  aiDetect: false, // show who made what (js/39-origins.js)
   keys: Object.assign({}, KB_DEFAULT),
   altMode: CT.altMode,
   wheelStep: CT.wheelDegreesPerNotch,

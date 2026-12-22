@@ -26,7 +26,11 @@ const j = JSON.parse(block ? block[1] : raw);
 const write = (f, v, indent) => fs.writeFileSync(path.join(root, f), JSON.stringify(v, null, indent) + '\n');
 
 if (j.format === W.WT_EDITS_FORMAT) {
-  const files = { stats: read('data/defaults.json'), story: read('data/story.json') },
+  const files = {
+      stats: read('data/defaults.json'),
+      story: read('data/story.json'),
+      origins: read('data/origins.json'),
+    },
     force = process.argv.includes('--force'),
     touched = new Set();
   let items = false;
@@ -43,6 +47,16 @@ if (j.format === W.WT_EDITS_FORMAT) {
     else {
       console.log('applied ' + at);
       touched.add(e.path[0]);
+      // words the designer typed in edit mode are theirs, as long as they stay as typed
+      if (e.path[0] === 'story' && Array.isArray(e.new)) {
+        const textOf = l => (typeof l === 'string' ? l : l && l.text),
+          was = new Set((Array.isArray(e.old) ? e.old : []).map(textOf));
+        for (const text of e.new.map(textOf))
+          if (text && !was.has(text)) {
+            files.origins.marks['line:' + W.WT_hash(text)] = { origin: 'yours' };
+            touched.add('origins');
+          }
+      }
       if (e.path.length === 3 && e.path[0] === 'stats') items = true;
       continue;
     }
@@ -50,6 +64,7 @@ if (j.format === W.WT_EDITS_FORMAT) {
   }
   if (touched.has('stats')) write('data/defaults.json', files.stats, 2);
   if (touched.has('story')) write('data/story.json', files.story, 2);
+  if (touched.has('origins')) write('data/origins.json', files.origins, 2);
   if (items) require('./make-schema');
   for (const n of j.notes || [])
     console.log(
