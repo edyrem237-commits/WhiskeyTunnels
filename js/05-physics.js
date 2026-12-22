@@ -50,7 +50,8 @@ function prefabBlocksAt(x, y, z) {
   const list = prefabSolidCells[ty * MW + tx];
   if (!list) return false;
   for (const b of list) {
-    if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && z + 0.85 > b.z0 && z + 0.08 < b.z1) return true;
+    if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && z + 0.85 > b.z0 && z + 0.08 < b.z1)
+      if (!b.edges || insideEdges(b.edges, x, y)) return true;
   }
   return false;
 }
@@ -62,7 +63,8 @@ function solidAtFor(x, y, z, grounded = true) {
   const ez = elevAt(tx, ty);
   const fz = floorZAt(tx, ty, z);
   const t = tileAt(tx, ty);
-  if (solidT(t)) {
+  // structures stop bodies at their exact outline (prefabBlocksAt), not at the tile
+  if (solidT(t) && t < T_BUILT) {
     if (!(jumpableTileAt(tx, ty) && z >= ez + MOVE.stepClearZ)) return true;
   }
   const maxStep = grounded ? MOVE.walkStep : 0.12;

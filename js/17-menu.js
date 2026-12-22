@@ -121,6 +121,10 @@ const versionNotes = [
     'Trees, grasses and flowers',
     'Five kinds of trees, short and swaying tall grass and four flowers, ready for new maps. See them in the Dev Test plants bay.',
   ],
+  [
+    'River village',
+    'The home village is now a walled river town on the coast, 474 by 290 tiles, with tall timber-frame houses, a church, the manor and wheat fields. After the fire it stands in ruins. Press F in the north gate for the world map.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

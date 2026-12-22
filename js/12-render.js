@@ -69,6 +69,7 @@ function dpush(d) {
   o.pbox = null;
   o.pinst = null;
   o.plant = 0;
+  o.struct = null;
   o.v = 0;
   draws.push(o);
   return o;
@@ -80,7 +81,7 @@ function dpush(d) {
 const lastOcclusion = { prefabs: new Map(), bridges: new Map(), cliffs: new Map() };
 function tileColorFor(t, x, y) {
   const b = BIOME_PALETTE[biomeNameAt(x, y)] || BIOME_PALETTE.forest;
-  if (t === 0 || t === 10 || t === 12) return b.floor[(x + y) & 1];
+  if (t === 0 || t === 10 || t === 12 || t >= T_BUILT) return b.floor[(x + y) & 1];
   if (t === 9) return b.road[(x + y) & 1];
   if (dungeonPal && isDungeonUnderground() && (t === 3 || t === 5 || t === 1)) {
     const pal = DUNGEON_PALETTES[dungeonPalAt(x, y)] || DUNGEON_PALETTES[0];
@@ -301,6 +302,7 @@ function resolveEntDepth(o) {
   dsil.hi = Infinity;
   const cell = depthGrid.get(Math.floor(e.y / DEPTH_CELL) * 4096 + Math.floor(e.x / DEPTH_CELL));
   if (cell) for (const v of cell) depthConsider(v);
+  depthStructs();
   const fx = Math.floor(e.x),
     fy = Math.floor(e.y);
   for (let ty = Math.max(0, fy - 3); ty <= Math.min(MH - 1, fy + 3); ty++)
@@ -410,7 +412,7 @@ function render() {
       const sx = sxOf(x, y),
         sy = syOf(x, y); // top corner of the tile
       const t = map[i],
-        solid = solidT(t);
+        solid = solidT(t) && t < T_BUILT; // structures draw themselves; their tiles are plain ground
       // species trees reach further than their tile: up into the screen from below it, and sideways with their crown
       const kind = t === 2 ? treeKindAt(i) : null,
         side = HW + 4 + (kind ? kind.crownWidth * HW : 0),
@@ -686,6 +688,7 @@ function render() {
       }
     }
   }
+  queueStructures(x0, x1, y0, y1);
   for (const f of forts)
     if (seen[Math.floor(f.y) * MW + Math.floor(f.x)] && onScreen(f.x, f.y, 90)) dpush(f.x + f.y + 0.3).fort = f;
   if (buildOn && state === 'play') {
@@ -697,7 +700,7 @@ function render() {
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
   for (const p of pickups) if (vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).pick = p;
-  if (gate && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
+  if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws) if (o.ent) resolveEntDepth(o);
   draws.sort((a, b) => a.d - b.d);
   const pd = ctrl.x + ctrl.y,
@@ -944,9 +947,25 @@ function render() {
       const topZ = dk.z * Z_PX;
       prismAt(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
       // Subtle support edge rail on north/south border of bridge deck
-      if (!deckAt(dk.x, dk.y - 1))
+      if (!deckAt(dk.x, dk.y - 1) && dk.rail !== 'y')
         prismAt(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
-      if (!deckAt(dk.x, dk.y + 1))
+      if (dk.rail === 'y') {
+        // a bridge that runs north to south has its rails on the east and west edges
+        if (!deckAt(dk.x - 1, dk.y))
+          prismAt(dk.x, dk.y, dk.x + 0.12, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+        if (!deckAt(dk.x + 1, dk.y))
+          prismAt(
+            dk.x + 0.88,
+            dk.y,
+            dk.x + 1,
+            dk.y + 1,
+            topZ,
+            0.25 * Z_PX,
+            shade(c, 0.9),
+            shade(c, 0.5),
+            shade(c, 0.68)
+          );
+      } else if (!deckAt(dk.x, dk.y + 1))
         prismAt(dk.x, dk.y + 0.88, dk.x + 1, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
       ctx.globalAlpha = 1;
     } else if (o.pbox) {
@@ -1074,6 +1093,8 @@ function render() {
         if (ez) ctx.translate(0, ez * Z_PX);
       }
       ctx.globalAlpha = 1;
+    } else if (o.struct) {
+      drawStructStrip(o);
     } else if (o.plant) {
       ctx.globalAlpha = fogA(o.v);
       drawPlant(o.x, o.y, o.plant - PLANT0, o.half, o.ez);

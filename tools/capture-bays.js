@@ -109,7 +109,7 @@ function serve() {
     window.WT_DEV.setWeather('sunny');
   });
   await shoot('0-devtest-start');
-  for (const bay of ['combat', 'biomes', 'elevation', 'building', 'plants']) {
+  for (const bay of ['combat', 'biomes', 'elevation', 'building', 'plants', 'structures']) {
     await setup(bay, 60, false, 'sunny');
     await shoot(bay + '-day');
   }

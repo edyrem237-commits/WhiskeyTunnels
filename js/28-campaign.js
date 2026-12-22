@@ -708,7 +708,7 @@ function loadCampaign() {
   buildOn = false;
   res = Object.assign({ wood: 0, iron: 0, seeds: 0 }, s.res);
   coins = s.coins || 0;
-  story = Object.assign({ gateArmed: true, exitArmed: true, smokeT: 0, fallen: [] }, s.story);
+  story = Object.assign({ exitArmed: true, smokeT: 0, fallen: [] }, s.story);
   if (story.traderStock) story.traderStock.inv = story.traderStock.inv.filter(e => IT[e.id]);
   dialogue = null;
   enterFloor();

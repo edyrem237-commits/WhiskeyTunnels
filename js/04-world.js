@@ -10,6 +10,7 @@ function newMap(w, h, fill) {
   decks = new Map();
   worldPrefabs = [];
   prefabSolidCells = new Array(w * h);
+  structures = [];
   seen = new Uint8Array(w * h);
   vis = new Uint8Array(w * h);
   sense = new Uint8Array(w * h);
@@ -59,6 +60,7 @@ const deckAt = (x, y) => {
 function addPrefabInstance(id, x, y, rot = 0) {
   const def = PREFABS && PREFABS[id];
   if (!def || !Array.isArray(def.boxes)) return null;
+  if (def.structure) return addBuilding(id, x, y, rot); // shape pieces: js/30-structures.js
   const baseZ = elevAt(Math.floor(x), Math.floor(y));
   const w = def.w || 1,
     d = def.d || 1;
@@ -1492,8 +1494,8 @@ function banner(s, c) {
 }
 
 // ---------- dev-test gym: labeled test bays (data/maps.json devtest.bays / bayForts) ----------
-// The original dev-test area stays in the top-left; six bays sit to its right and below it:
-// combat, night (chests/props/enemies for day vs night vs torch), biomes, elevation, building, plants.
+// The original dev-test area stays in the top-left; seven bays sit to its right and below it:
+// combat, night (chests/props/enemies for day vs night vs torch), biomes, elevation, building, plants, structures (houses made of shape pieces).
 const devBays = () => (mode === 'devtest' && MAPS.devtest && Array.isArray(MAPS.devtest.bays) ? MAPS.devtest.bays : []);
 let devBayCur = null;
 function placeDevBayForts() {

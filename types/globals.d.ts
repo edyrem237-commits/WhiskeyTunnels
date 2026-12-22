@@ -114,6 +114,7 @@ declare var WT_ANIMS_KEY: string;
 declare var WT_PREFABS_KEY: string;
 declare var WT_PREFABS_DEFAULT: Record<string, WTPrefab>;
 declare var WT_STORY_DEFAULT: any;
+declare var WT_VILLAGE_DEFAULT: any;
 
 interface Window {
   __game: any;

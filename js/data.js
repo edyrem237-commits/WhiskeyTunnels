@@ -43,7 +43,9 @@ function WT_checkPrefabs(prefabs) {
     out.push({ level: 'error', path: 'prefabs', msg: 'should be an object' });
     return out;
   }
-  const PARTS = ['base', 'wall', 'roof', 'prop'];
+  const PARTS = ['base', 'wall', 'roof', 'prop', 'chimney'];
+  const SHAPES = ['box', 'wedge', 'halfwedge', 'pyramid', 'spire', 'cylinder', 'stairs'];
+  const PATTERNS = ['plaster', 'fachwerk', 'stone', 'ashlar', 'shingle', 'tile', 'planks', 'flag'];
   const BIOMES = ['forest', 'snow', 'desert', 'ash', 'any'];
   for (const [id, p] of Object.entries(prefabs)) {
     const base = 'prefabs.' + id;
@@ -69,6 +71,13 @@ function WT_checkPrefabs(prefabs) {
         out.push({ level: 'error', path: bp + '.color', msg: 'should be a #rrggbb hex color' });
       if (b.part && !PARTS.includes(b.part))
         out.push({ level: 'error', path: bp + '.part', msg: 'invalid part ' + JSON.stringify(b.part) });
+      if (b.shape && !SHAPES.includes(b.shape))
+        out.push({ level: 'error', path: bp + '.shape', msg: 'unknown shape ' + JSON.stringify(b.shape) });
+      if (b.shape && b.shape !== 'box' && !p.structure)
+        out.push({ level: 'error', path: bp + '.shape', msg: 'shapes need "structure": true on the prefab' });
+      for (const k of ['pattern', 'topPattern', 'gablePattern'])
+        if (b[k] && !PATTERNS.includes(b[k]))
+          out.push({ level: 'error', path: bp + '.' + k, msg: 'unknown pattern ' + JSON.stringify(b[k]) });
     });
   }
   return out;

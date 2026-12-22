@@ -134,8 +134,9 @@ try {
   best = +localStorage.getItem('wt-best') || 0;
 } catch (e) {}
 // tiles: 0 grass, 1 wall, 2 tree, 3 stone floor, 4 keep descent, 5 stairs, 6 prop, 7 keep wall, 8 gate tower, 9 road, 10 sapling, 11 river/water, 12 stump, 13 charred stump, 14 scorched ground
-const solidT = t => t === 1 || t === 2 || t === 6 || t === 7 || t === 8;
-const opaqueT = t => t === 1 || t === 2 || t === 7 || t === 8;
+// 16 standing structure, 17 low ruin (js/30-structures.js)
+const solidT = t => t === 1 || t === 2 || t === 6 || t === 7 || t === 8 || t === 16 || t === 17;
+const opaqueT = t => t === 1 || t === 2 || t === 7 || t === 8 || t === 16;
 let props = [],
   gate = null;
 
