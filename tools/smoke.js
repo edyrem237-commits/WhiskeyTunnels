@@ -3736,7 +3736,7 @@ const sim = (page, n) =>
   const ePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(ePage, 'edit mode');
   await ePage.goto(base + 'index.html');
-  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof editClash === 'function');
+  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
   await ePage.click('#play');
   await ePage.click('#modes button[data-mode="story"]');
   await ePage.click('#go');
@@ -3980,7 +3980,7 @@ const sim = (page, n) =>
     SET.guardCtrlW = false;
   }, belt);
   await ePage.reload();
-  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof editClash === 'function');
+  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
   const edKept = await ePage.evaluate(
     b => ({
       dmg: IT[b.id].damage,
