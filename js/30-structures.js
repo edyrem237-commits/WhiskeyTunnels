@@ -655,11 +655,26 @@ function addStructure(S) {
     by1 = Math.max(by1, y);
   }
   Object.assign(S, { u0, u1, bx0, by0, bx1, by1 });
-  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 ? T_BUILT : T_RUIN, S.h);
+  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 ? T_BUILT : T_RUIN, S.h, S);
   structures.push(S);
   return S;
 }
-function blockPoly(P, tile, h) {
+/** Take a structure off the map again, leaving plain ground. */
+function removeStructure(S) {
+  structures = structures.filter(o => o !== S);
+  for (let ty = Math.max(0, Math.floor(S.by0) - 2); ty <= Math.min(MH - 1, S.by1 + 1); ty++)
+    for (let tx = Math.max(0, Math.floor(S.bx0) - 2); tx <= Math.min(MW - 1, S.bx1 + 1); tx++) {
+      const i = ty * MW + tx,
+        L = prefabSolidCells[i];
+      if (L && L.some(b => b.owner === S)) {
+        const rest = L.filter(b => b.owner !== S);
+        prefabSolidCells[i] = rest.length ? rest : undefined;
+        if (!rest.length && map[i] >= T_BUILT) map[i] = 0;
+      }
+      if (map[i] === 14) map[i] = 0; // the scorched ring round a ruin
+    }
+}
+function blockPoly(P, tile, h, owner = null) {
   const E = polyEdges(P),
     near = polyEdges(P, 0.3),
     xs = P.map(p => p[0]),
@@ -668,7 +683,7 @@ function blockPoly(P, tile, h) {
     x1 = Math.max(...xs),
     y0 = Math.min(...ys),
     y1 = Math.max(...ys),
-    bx = { x0, y0, x1, y1, z0: 0, z1: h, edges: E };
+    bx = { x0, y0, x1, y1, z0: 0, z1: h, edges: E, owner };
   for (let ty = Math.max(0, Math.floor(y0)); ty <= Math.min(MH - 1, Math.floor(y1 - 1e-6)); ty++)
     for (let tx = Math.max(0, Math.floor(x0)); tx <= Math.min(MW - 1, Math.floor(x1 - 1e-6)); tx++) {
       const i = ty * MW + tx;

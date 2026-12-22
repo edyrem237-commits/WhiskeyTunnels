@@ -385,7 +385,9 @@ function hud() {
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = '#e9e4d4';
       ctx.fillText(
-        ctrl.crouch ? tag + '  STAMINA ' + D.crouch.staminaRegen + 'X' : tag + '  ' + spdRatio.toFixed(1) + 'X',
+        ctrl.crouch
+          ? tag + '  STAMINA ' + +(D.crouch.staminaRegen * homeRegen()).toFixed(1) + 'X'
+          : tag + '  ' + spdRatio.toFixed(1) + 'X',
         mx + 12,
         my + 16
       );

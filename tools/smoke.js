@@ -3136,6 +3136,209 @@ const sim = (page, n) =>
     'the caravan arrives with the third finished venture: 2 wagons, 6 people and a stocked trader by the gate, its dialogue plays once with a portrait for every speaker, and an older save further along still gets it ' +
       JSON.stringify(cav)
   );
+  // rebuilding with your own wood and iron, the faster stamina, the board and village management
+  const reb = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    const keep = JSON.stringify(campaignSave()),
+      res0 = { ...res },
+      back = { visits: story.visits, completed: story.completed, done: { ...story.done } };
+    story.visits = story.completed = 3;
+    story.done = { ...story.done, survivors_meet: true, caravan_arrives: true };
+    delete story.traderStock;
+    enterFloor();
+    const tap = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })),
+      out = {};
+    // every ruin can be reached from its doorstep
+    let bad = 0;
+    for (const b of SITES.values()) {
+      const d = doorstep(b);
+      if (!teleportHome(d.x, d.y) || collides(ctrl.x, ctrl.y, ctrl.r) || !nearSite(ctrl)) bad++;
+    }
+    out.sites = SITES.size;
+    out.bad = bad;
+    // too poor, then paid for from your own pocket
+    const smithy = siteOf('smithy'),
+      K = siteKind(smithy),
+      d = doorstep(smithy),
+      ruins = () => structures.filter(s => s.state === 'ruin' || s.state === 'burnt').length,
+      before = ruins();
+    teleportHome(d.x, d.y);
+    residents = residents.filter(o => Math.hypot(o.x - ctrl.x, o.y - ctrl.y) > 4);
+    res.wood = K.wood - 1;
+    res.iron = K.iron;
+    storyInteract();
+    out.poor = !dialogue && !isRebuilt(smithy) && res.iron === K.iron;
+    res.wood = K.wood + 3;
+    storyInteract();
+    const asked = dialogue && dialogue.kind === 'choice';
+    dialogueKey(KB.interact);
+    out.paid = asked && res.wood === 3 && res.iron === 0 && isRebuilt(smithy) && ruins() === before - 1;
+    out.solid = collides(smithy.x + 0.2, smithy.y + 0.2, 0.2);
+    const smith = residents.find(o => o.id === 'blacksmith');
+    out.moved = Math.hypot(smith.x - d.x, smith.y - d.y) < 5;
+    // the smith: one tier up, once per venture
+    const from = Object.keys(IT).find(k => betterWeapon(k)),
+      hand = ctrl.hand,
+      weapon = ctrl.eq.weapon;
+    ctrl.hand = 'primary';
+    ctrl.eq.weapon = from;
+    res.iron = 50;
+    residentService(smith);
+    dialogueKey(KB.interact);
+    out.smith =
+      IT[ctrl.eq.weapon].tier === IT[from].tier + 1 && res.iron === 50 - REBUILD.smithIron && !residentService(smith);
+    ctrl.eq.weapon = weapon;
+    ctrl.hand = hand;
+    // the bakery and a house: bread once per venture, beds, a full rest
+    res.wood = res.iron = 500;
+    rebuildSite(siteOf('bakery'));
+    const inv = ctrl.inv;
+    ctrl.inv = [];
+    residentService(residents.find(o => o.id === 'baker'));
+    residentService(residents.find(o => o.id === 'baker'));
+    out.bread = ctrl.inv.filter(e => e.id === 'bread').length;
+    ctrl.inv = inv;
+    ctrl.hp = 1;
+    restAtHome();
+    out.noRest = ctrl.hp === 1;
+    rebuildSite([...SITES.values()].find(isHouse));
+    restAtHome();
+    out.rest = ctrl.hp === ctrl.maxhp;
+    out.apart = residents.every(
+      (o, i) =>
+        !collides(o.x, o.y, o.r) && residents.every((q, j) => i === j || Math.hypot(o.x - q.x, o.y - q.y) > o.r + q.r)
+    );
+    // stamina at home against the same second away, standing and crouched
+    const gain = (dep, crouch) => {
+      const real = depth;
+      ctrl.sta = 1;
+      ctrl.crouch = crouch;
+      ctrl.staDelay = 0;
+      depth = dep;
+      const s0 = ctrl.sta,
+        spd = homeRegen();
+      depth = real;
+      if (dep === 0) g.update(1 / 60);
+      const got = ctrl.sta - s0;
+      ctrl.crouch = false;
+      return { spd, got };
+    };
+    out.regen = [gain(0, false), gain(0, true), gain(1, false)].map(o => [o.spd, +o.got.toFixed(3)]);
+    // the board: a row per thing to do, each puts you on free ground
+    const board = [];
+    teleportHome(BOARD.x + 1, BOARD.y + 2);
+    out.atBoard = atBoard(ctrl);
+    storyInteract();
+    out.board = dialogue && dialogue.kind;
+    const n = dialogue.rows.length;
+    g.render();
+    for (let k = 0; k < n; k++) {
+      dialogue = null;
+      openBoard();
+      const r = dialogue.rows[k];
+      dialogue.sel = k;
+      dialogueKey(KB.interact);
+      board.push(r.id);
+      if (r.act) out.boardManage = dialogue && dialogue.kind;
+      else if (Math.hypot(ctrl.x - r.to[0], ctrl.y - r.to[1]) > 6 || party.some(m => collides(m.x, m.y, m.r))) bad++;
+    }
+    out.rows = board.join();
+    out.badTeleport = bad;
+    dialogue = null;
+    // M and N
+    tap(KB.worldMap);
+    out.map = dialogue && dialogue.kind === 'map' && !dialogue.view && dialogue.sel !== null;
+    tap(KB.worldMap);
+    out.mapShut = !dialogue;
+    tap(KB.manage);
+    out.manage = dialogue && dialogue.kind;
+    const frozen = ctrl.sta;
+    g.render();
+    while (!stepOverview(500));
+    dialogue.t0 -= 5000;
+    g.render();
+    const btn = dialogue.btns.length;
+    setJob('fields', 1);
+    setJob('build', 1);
+    g.render();
+    out.buttons = btn;
+    out.jobs = townJobs(story.town, townFacts()['hands']).idle;
+    const cue = townStep(story.town, townFacts()).next;
+    tickTown();
+    out.forecast = ['wheat', 'bread', 'morale', 'treasury'].every(k => cue[k] === story.town[k]);
+    // a bridge project: paid from the village's stores, not yours
+    Object.assign(story.town, { wood: 90, stone: 90, metal: 90 });
+    const mine = JSON.stringify(res);
+    startProject(TOWN.projects.find(p => p.id === 'market'));
+    for (let k = 0; k < 4; k++) tickTown();
+    out.bridge = townBuilt('market') && JSON.stringify(res) === mine && story.town.wood < 90;
+    tap(KB.manage);
+    dialogue.t0 -= 5000;
+    g.render();
+    out.shut = !dialogue && frozen >= 0;
+    // all of it survives a save, and the floor is built from it
+    saveCampaign();
+    loadCampaign();
+    dialogue = null;
+    const mb = VILLAGE.bridges.find(b => b.id === 'market'),
+      mx = Math.floor((mb.from[0] + mb.to[0]) / 2),
+      my = Math.floor((mb.from[1] + mb.to[1]) / 2);
+    out.kept =
+      hasBuilt('smithy') &&
+      structures.find(s => s.site === siteId(siteOf('smithy'))).state === 'intact' &&
+      !!deckAt(mx, my) &&
+      townJobs(story.town, 9).J.fields === 1;
+    // put the campaign back as it was
+    Object.assign(story, back);
+    for (const k of ['traderStock', 'rebuilt', 'town', 'smithed', 'baked']) delete story[k];
+    Object.assign(res, res0);
+    enterFloor();
+    saveCampaign();
+    out.clean = JSON.stringify(campaignSave()).length > 0 && keep.length > 0 && !hasBuilt('smithy');
+    g.paused = false;
+    return out;
+  });
+  check(
+    reb.sites > 50 &&
+      reb.bad === 0 &&
+      reb.poor &&
+      reb.paid &&
+      reb.solid &&
+      reb.moved &&
+      reb.smith &&
+      reb.bread === 3 &&
+      reb.noRest &&
+      reb.rest &&
+      reb.apart,
+    'ruined buildings: F needs enough of your own wood and iron, pays it and puts the building up; the blacksmith moves in and raises a weapon one tier per venture, the baker gives bread once per venture, a house rests the party ' +
+      JSON.stringify(reb)
+  );
+  check(
+    reb.regen[0][0] === 10 &&
+      reb.regen[1][0] === 10 &&
+      reb.regen[2][0] === 1 &&
+      reb.regen[1][1] > reb.regen[0][1] * 1.2,
+    'stamina comes back 10x faster in the village, crouched on top of that, and at the normal rate away from it'
+  );
+  check(
+    reb.atBoard &&
+      reb.board === 'board' &&
+      reb.boardManage === 'manage' &&
+      reb.badTeleport === 0 &&
+      reb.rows === 'venture,church,house,smith,baker,trader,wood,manor,manage' &&
+      reb.map &&
+      reb.mapShut &&
+      reb.manage === 'manage' &&
+      reb.buttons >= 14 &&
+      reb.jobs === 4 &&
+      reb.forecast &&
+      reb.bridge &&
+      reb.shut &&
+      reb.kept &&
+      reb.clean,
+    'the notice board lists what there is to do and puts the party there on free ground; M opens the world map; N opens village management: jobs, a forecast that comes true, a bridge project paid from the village stores, all kept in the save'
+  );
   // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village
   const st4 = await sPage.evaluate(() => {
     const g = window.__game;

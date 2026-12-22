@@ -385,6 +385,7 @@ function inTorchLight(x, y) {
   return false;
 }
 function render() {
+  if (dialogue && dialogue.kind === 'manage' && drawManage()) return;
   ctx.fillStyle = '#0a0908';
   ctx.fillRect(0, 0, VW, VH);
   if (!party || !party.length) {

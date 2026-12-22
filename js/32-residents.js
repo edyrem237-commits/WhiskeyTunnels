@@ -26,6 +26,10 @@ function makeResident(def, group, x, y) {
     size: def.size || 1,
     talk: def.talk || [],
     said: 0,
+    works: def.works || null, // prefab of the building this person runs once it stands
+    stays: !!def.stays, // never moves into a house
+    hand: !!def.hand, // can be given a job (js/34-manage.js)
+    home: null, // site id of the building they live in
     eq: {},
     hp: 1,
     maxhp: 1,
@@ -40,22 +44,34 @@ function makeResident(def, group, x, y) {
     stride: 0,
   };
 }
-/** Fill the village with the groups that have arrived by now, with their wagons. Called after buildVillage. */
-function placeResidents() {
-  residents = [];
-  for (const [id, G] of residentGroups()) {
+/** The wagons and crates of the groups that have arrived by now. Called once, after buildVillage. */
+function placeGroupProps() {
+  for (const [, G] of residentGroups()) {
     if (!groupHere(G)) continue;
     for (const p of G.props || []) {
       ensurePrefab(p.id);
       addPrefabInstance(p.id, G.x + p.x, G.y + p.y, p.rot || 0);
     }
+  }
+}
+/** Put everyone who has arrived where they belong now. Also called when a building is finished. */
+function placeResidents() {
+  const said = new Map(residents.map(o => [o.id, o.said]));
+  residents = [];
+  for (const [id, G] of residentGroups()) {
+    if (!groupHere(G)) continue;
     for (const d of G.people) residents.push(makeResident(d, id, G.x + d.x, G.y + d.y));
   }
+  for (const d of newcomers()) residents.push(makeResident(d, 'newcomers', d.x, d.y));
+  if (story.burned) houseResidents();
+  for (const o of residents) o.said = said.get(o.id) || 0;
 }
 /** The person a dialogue line names, whether or not they are in the village yet. */
 function residentById(id) {
   const here = residents.find(o => o.id === id);
   if (here) return here;
+  const late = newcomers().find(d => d.id === id);
+  if (late) return makeResident(late, 'newcomers', 0, 0);
   for (const [group, G] of residentGroups())
     for (const d of G.people) if (d.id === id) return makeResident(d, group, 0, 0);
   return null;
@@ -141,7 +157,7 @@ function drawResident(o) {
 }
 function drawResidentPrompts() {
   if (!story || depth !== 0 || dialogue || state !== 'play') return;
-  const o = atGate(ctrl) ? null : nearResident(ctrl);
+  const o = atGate(ctrl) || atBoard(ctrl) ? null : nearResident(ctrl);
   if (o) label(o.x, o.y, 66 * ZS * o.size + 10, '[' + keyName(KB.interact) + '] ' + o.name.toUpperCase(), '#7fe3ff');
 }
 function drawResidentPointers() {
