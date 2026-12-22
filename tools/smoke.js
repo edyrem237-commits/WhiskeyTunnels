@@ -174,7 +174,7 @@ const sim = (page, n) =>
   await page.fill('#keymap .km-search', 'bayonet');
   check(
     (await page.locator('#keymap .km-key.hit').count()) === 1 &&
-      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'r',
+      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'v',
     'map search highlights the bound key'
   );
   await page.fill('#keymap .km-search', '');
@@ -201,8 +201,8 @@ const sim = (page, n) =>
   check(await page.locator('#play').isVisible(), 'Back restores Play');
   for (const [id, label] of [
     ['dungeon', 'Dungeons Freeplay'],
-    ['waves', 'Zombie waves'],
-    ['devtest', 'Dev test'],
+    ['waves', 'Zombie Waves'],
+    ['devtest', 'Dev Test'],
   ]) {
     await page.click('#play');
     await page.click('#modes button[data-mode="' + id + '"]');
@@ -235,9 +235,11 @@ const sim = (page, n) =>
       check((await sub.inputValue()) === (id === 'dungeon' ? 'knight' : 'ranger'), label + ' default subclass');
       await sub.selectOption(id === 'dungeon' ? 'bowman' : 'musketeer');
     }
-    await companion.locator('[name=school]').selectOption('defense');
+    check(
+      (await page.locator('#partySetup [name=school], #schoolName').count()) === 0,
+      label + ' has no school choice'
+    );
     await page.locator('#slots select[name=class]').first().selectOption('mage');
-    await page.locator('#slots select[name=school]').first().selectOption('attack');
     await page.locator('#slots select[name=gender]').last().selectOption('Female');
     check(
       (await page.locator('#slots canvas').count()) === 2 &&
@@ -272,9 +274,7 @@ const sim = (page, n) =>
           mode === id &&
           party.length === 2 &&
           ctrl.cid === 'mage' &&
-          ctrl.form === 'attack' &&
           ctrl.eq.weapon === 'tome' &&
-          party[1].form === 'defense' &&
           party[1].eq.weapon === (id === 'waves' ? 'musket' : 'shortbow') &&
           party[1].gender === 'Female',
         id
@@ -283,8 +283,35 @@ const sim = (page, n) =>
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
     if (id === 'devtest') {
-      await page.evaluate(() => {
+      const lv = await page.evaluate(() => {
         window.__game.paused = true;
+        const read = () => party.map(m => [m.level, m.points, m.maxhp, m.c.stamina]);
+        const tap = id => {
+          drawDevBar();
+          const r = devBarRects.find(r => r.kind === 'level' && r.id === id);
+          return devBarClick(r.x + 2, r.y + 2);
+        };
+        const start = read();
+        tap('lv' + LV.maxLevel);
+        const top = read();
+        tap('up');
+        const capped = ctrl.level;
+        tap('lv1');
+        const back = read();
+        gainXp(xpNeed(1));
+        const organic = ctrl.level;
+        tap('down');
+        return { start, top, capped, back, organic, max: LV.maxLevel, end: read() };
+      });
+      check(
+        lv.top.every((m, i) => m[0] === lv.max && m[1] === lv.max - 1 && m[2] > lv.start[i][2]) &&
+          lv.capped === lv.max &&
+          JSON.stringify(lv.back) === JSON.stringify(lv.start) &&
+          lv.organic === 2 &&
+          JSON.stringify(lv.end) === JSON.stringify(lv.start),
+        'Dev Test level tiles jump the party up and back down, and kills still level it ' + JSON.stringify(lv)
+      );
+      await page.evaluate(() => {
         // Isolate a straight firing lane on the dev stage before leaving this run.
         party = [ctrl];
         ents = [];
@@ -350,6 +377,7 @@ const sim = (page, n) =>
       });
       check(result.join(',') === '100,100,100,100,100,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
+      await page.keyboard.press('r');
       for (const [key, hand] of [
         ['1', 'weapon'],
         ['3', 'offhand'],
@@ -359,7 +387,7 @@ const sim = (page, n) =>
         check(
           await page.evaluate(hand => {
             updateWeapons(ctrl, 10);
-            return ctrl.hand === hand && Math.abs(ctrl.reloads.musket - 6.2) < 1e-6 && ctrl.aimTime === null;
+            return ctrl.hand === hand && ctrl.loads.musket.act === 'cock' && ctrl.aimTime === null;
           }, hand),
           'slot ' + key + ' selects ' + hand + ' and pauses reloading'
         );
@@ -367,17 +395,17 @@ const sim = (page, n) =>
       await page.keyboard.press('2');
       check(
         await page.evaluate(() => {
-          updateWeapons(ctrl, 6.19);
+          updateWeapons(ctrl, 0.25);
           startSwing(ctrl, 'right');
-          return projs.length === 0;
+          return projs.length === 0 && ctrl.loads.musket.step === 1;
         }),
-        'musket cannot fire before seven held seconds'
+        'musket cannot fire while it is only cocked'
       );
-      await page.evaluate(() => updateWeapons(ctrl, 0.01));
+      await page.evaluate(() => delete ctrl.loads.musket);
       await page.mouse.click(904, 474);
       check(
-        await page.evaluate(() => projs.length === 1 && ctrl.reloads.musket === 7),
-        'left click fires after remaining reload time'
+        await page.evaluate(() => projs.length === 1 && ctrl.loads.musket.step === 0),
+        'left click fires a loaded musket and empties it'
       );
       await page.evaluate(() => {
         window.__game.paused = false;
@@ -591,7 +619,7 @@ const sim = (page, n) =>
     g.setWave(1);
     const sizes = [1, 4, 6].map(n => waveSize(1, n));
     const old = localStorage.getItem(WT_KEY);
-    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxPerWave: 3000, growth: 1.3 } }));
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, growth: 1.3 } }));
     const kept = WT_load().waves;
     localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 25, maxPerWave: 3000 } }));
     const edited = WT_load().waves;
@@ -607,16 +635,22 @@ const sim = (page, n) =>
       total: waveTotal,
       party: g.party.length,
       late: waveSize(30, 1),
-      saves: [kept.firstWave, kept.maxPerWave, kept.growth, edited.firstWave],
+      tough: [waveTough(1, 1), waveTough(9, 1), waveTough(1, 6), waveTough(30, 1)].map(t => +t.dmg.toFixed(2)),
+      zombieDmg: ents.concat((spawnZombieEdge(), ents.slice(-1))).pop().dmgK,
+      saves: [kept.firstWave, kept.maxAlive, kept.growth, edited.firstWave],
       words,
       n,
     };
   });
   check(
-    s.sizes.join() === '100,338,759' && s.total === Math.round(100 * 1.5 ** (s.party - 1)) && s.late === 30000,
-    'waves scale 10x and by party size ' + JSON.stringify(s)
+    s.sizes.join() === '100,338,759' &&
+      s.total === Math.round(100 * 1.5 ** (s.party - 1)) &&
+      s.late === 3000 &&
+      s.tough.join() === '1,1,1.06,1.74' &&
+      s.zombieDmg > 0,
+    'waves start at 10x, scale by party size, stop at 3000 and toughen past 500 ' + JSON.stringify(s)
   );
-  check(s.saves.join() === '100,30000,1.3,25', 'old editor saves pick up the new wave counts, edited ones stay');
+  check(s.saves.join() === '100,500,1.3,25', 'old editor saves pick up the new wave counts, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
@@ -1146,7 +1180,7 @@ const sim = (page, n) =>
   const musketResult = await godKnight.evaluate(() => {
     ctrl.eq.secondary = 'musket';
     readyHand(ctrl, 'secondary');
-    delete ctrl.reloads.musket;
+    delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.face = 0;
     ctrl.aimTime = 0.5;
@@ -1213,11 +1247,11 @@ const sim = (page, n) =>
     held = null;
     ctrl.eq.weapon = 'musket';
     ctrl.hand = 'weapon';
-    ctrl.reloads.musket = 0;
+    delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.atk = null;
     startSwing(ctrl, 'thrust');
-    const fired = ctrl.reloads.musket > 0;
+    const fired = !!ctrl.loads.musket;
     const triggered = WT_SND.muffles - before;
     await wait(150);
     const during = WT_SND.muffleCutoff();
@@ -1309,7 +1343,7 @@ const sim = (page, n) =>
     'walk bob eases smoothly back to 0 after stopping ' + JSON.stringify([bobWalk.monotone, bobWalk.settleEnd])
   );
   const bobAI = await godKnight.evaluate(() => {
-    const m = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
+    const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
     m.stride = 0;
     m.bob = 0;
     updateWalkBob(m, 1 / 60, AUD.stepDistance / 2, 0);
@@ -1342,10 +1376,7 @@ const sim = (page, n) =>
     // render every style in every direction, bobbed and flashing, on the real canvas
     for (const id of HAIR_IDS) {
       for (const f of faces) {
-        const m = makeMember(
-          { cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified', hair: id },
-          true
-        );
+        const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified', hair: id }, true);
         m.x = ctrl.x;
         m.y = ctrl.y;
         m.face = f;
@@ -1361,16 +1392,16 @@ const sim = (page, n) =>
     }
     render();
     // cycling visits every style of the gender group and wraps
-    const c = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Female' }, true);
+    const c = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Female' }, true);
     const seenF = new Set();
     for (let i = 0; i < female.length; i++) seenF.add(cycleHair(c, 1));
     const wrapped = cycleHair(c, 1) === [...seenF][0];
-    const all = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
+    const all = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
     const seenAll = new Set();
     for (let i = 0; i < HAIR_IDS.length; i++) seenAll.add(cycleHair(all, 1));
     // defaults are deterministic and follow gender
     const defaults = partySlots.map((s, i) => defaultHair(s.gender, i));
-    const helmet = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Male' }, true);
+    const helmet = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Male' }, true);
     helmet.eq.head = 'x';
     let helmetOk = true;
     try {
@@ -1761,7 +1792,9 @@ const sim = (page, n) =>
       hoverCommitted = null,
       leaveRendered = null,
       clickedCommitted = null,
-      popClosedAfterClick = false;
+      popStaysOnPick = false,
+      popClosedByToggle = false,
+      colorGrid = null;
     if (alt) {
       alt.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
       hoverRendered = canvas.dataset.hairRendered;
@@ -1770,7 +1803,20 @@ const sim = (page, n) =>
       leaveRendered = canvas.dataset.hairRendered;
       alt.click();
       clickedCommitted = btn.dataset.hairId;
-      popClosedAfterClick = !document.getElementById('hairPopout');
+      popStaysOnPick = document.getElementById('hairPopout') === pop && alt.classList.contains('on');
+      btn.click();
+      popClosedByToggle = !document.getElementById('hairPopout');
+      const colorBtn = slot.querySelector('[name=hairColor]');
+      const origColor = colorBtn.dataset.hairId;
+      colorBtn.click();
+      const tiles = Array.from(document.querySelectorAll('#hairPopout button[data-hair-id]'));
+      tiles.find(o => o.dataset.hairId !== origColor).click();
+      colorGrid = {
+        all: tiles.length === HAIR_COLOR_IDS.length,
+        picked: colorBtn.dataset.hairId !== origColor && partySlots[0].hairColor === colorBtn.dataset.hairId,
+      };
+      colorBtn.click();
+      colorGrid.closed = !document.getElementById('hairPopout');
     }
     return {
       guardOnMenu,
@@ -1784,7 +1830,10 @@ const sim = (page, n) =>
       hoverCommitted,
       leaveRendered,
       clickedCommitted,
-      popClosedAfterClick,
+      popStaysOnPick,
+      popClosedByToggle,
+      colorGrid,
+      thumbs: opts.every(o => o.querySelector('canvas')),
     };
   });
   check(
@@ -1797,8 +1846,13 @@ const sim = (page, n) =>
       menuUi.hoverCommitted === menuUi.origHair &&
       menuUi.leaveRendered === menuUi.origHair &&
       menuUi.clickedCommitted === menuUi.altHair &&
-      menuUi.popClosedAfterClick,
-    'menu portrait is enlarged, hair popout does not block preview, hover previews & reverts, click commits ' +
+      menuUi.thumbs &&
+      menuUi.popStaysOnPick &&
+      menuUi.popClosedByToggle &&
+      menuUi.colorGrid.all &&
+      menuUi.colorGrid.picked &&
+      menuUi.colorGrid.closed,
+    'menu portrait is enlarged, hair and color grids toggle, never block the preview, hover previews & reverts, click commits ' +
       JSON.stringify(menuUi)
   );
 
@@ -1816,9 +1870,9 @@ const sim = (page, n) =>
     const ev = new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', ctrlKey: true, cancelable: true });
     window.dispatchEvent(ev);
     const upActive = !!keys[KB.up];
-    const slideActive = !!keys[KB.slide];
+    const slideActive = crouchHeld();
     keys[KB.up] = false;
-    keys[KB.slide] = false;
+    keys.control = false;
     return { guardPlay, prevented: ev.defaultPrevented, upActive, slideActive };
   });
   check(
@@ -1918,7 +1972,7 @@ const sim = (page, n) =>
       JSON.stringify(clericRes)
   );
 
-  // 5. Movement overhaul: Ctrl slide gains momentum, Space jump reaches >= 1.0 block up & traverses 1-block obstacle, slide->jump bhops, capped at 5x base speed
+  // 5. Movement: sprint + Ctrl slides, Space jump reaches >= 1.0 block up & traverses 1-block obstacle, a slide jump is only a little faster than sprinting, capped at 5x base speed
   const moveRes = await fPage.evaluate(() => {
     const g = window.__game;
     g.setCtrl(0); // Knight
@@ -1935,22 +1989,25 @@ const sim = (page, n) =>
     m.vz = 0;
     m.sta = 100;
     m.face = 0;
-    // Hold Right + Ctrl (slide) for 0.20s (inside 0.25s Apex peak window) -> should gain momentum above baseSp
+    // Sprint right, then hold Ctrl for 0.20s (inside the 0.25s peak window) -> should gain momentum above sprint speed
     g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    for (let i = 0; i < 4; i++) g.update(0.05);
+    const sprintSpeed = Math.hypot(m.vx, m.vy);
     g.setKey(KB.slide, true);
     for (let i = 0; i < 4; i++) g.update(0.05);
     const slideSpeed = Math.hypot(m.vx, m.vy);
     const wasSliding = m.sliding;
-    // Trigger Space jump out of slide -> bhop boost + vertical apex >= 1.0
+    // Jump out of the slide -> vertical apex >= 1.0, and the speed settles just above sprint speed in the air
     m.jumpBufT = g.MOVE.jumpBuf;
     let maxZ = 0;
-    let bhopSpeed = 0;
+    let hopSpeed = 0;
     for (let i = 0; i < 20; i++) {
       g.update(0.025);
       if (m.z > maxZ) maxZ = m.z;
-      const sp = Math.hypot(m.vx, m.vy);
-      if (sp > bhopSpeed) bhopSpeed = sp;
+      if (i === 15) hopSpeed = Math.hypot(m.vx, m.vy);
     }
+    g.setKey(KB.sprint, false);
     const bhopChain = m.bhopChain;
     // Test 1-block obstacle traversal: jump right onto/over tile (24, 24)
     g.setKey(KB.slide, false);
@@ -1976,10 +2033,11 @@ const sim = (page, n) =>
     g.setKey(KB.slide, false);
     return {
       baseSp,
+      sprintSpeed,
       slideSpeed,
       wasSliding,
       maxZ,
-      bhopSpeed,
+      hopSpeed,
       bhopChain,
       landedOnBlock,
       cappedSpeed,
@@ -1988,13 +2046,14 @@ const sim = (page, n) =>
   });
   check(
     moveRes.wasSliding &&
-      moveRes.slideSpeed > moveRes.baseSp * 1.25 &&
+      moveRes.slideSpeed > moveRes.sprintSpeed * 1.25 &&
       moveRes.maxZ >= 1.0 &&
-      moveRes.bhopSpeed > moveRes.slideSpeed &&
+      moveRes.hopSpeed > moveRes.sprintSpeed * 1.05 &&
+      moveRes.hopSpeed < moveRes.sprintSpeed * 1.4 &&
       moveRes.bhopChain >= 1 &&
       moveRes.landedOnBlock &&
       moveRes.cappedSpeed <= moveRes.maxAllowed + 1e-6,
-    'movement overhaul: Ctrl slide gains momentum, Space jumps >=1 block & traverses 1-block obstacle, slide->jump bhops, capped at 5x speed ' +
+    'movement: sprint + Ctrl slides, Space jumps >=1 block & traverses 1-block obstacle, slide jump is a little faster than sprinting, capped at 5x speed ' +
       JSON.stringify(moveRes)
   );
 
@@ -2177,7 +2236,7 @@ const sim = (page, n) =>
       JSON.stringify(occRes)
   );
 
-  // 9. Requirement A (C slide key + Ctrl+S/D/F/R/W blocked in gameplay) & Requirement B (Apex 0.25s slide -> decay -> jump retains peak speed)
+  // 9. Requirement A (C slide key + Ctrl+S/D/F/R/W blocked in gameplay) & Requirement B (0.25s slide peak -> decay into a crouch; a late jump leaves at sprint speed)
   const apexCtrlRes = await dtPage.evaluate(() => {
     const g = window.__game;
     g.setCtrl(0);
@@ -2202,10 +2261,10 @@ const sim = (page, n) =>
       prevented[k] = ev.defaultPrevented;
       g.setKey(k, false);
     }
-    g.setKey(KB.slide, false);
+    g.setKey('control', false); // held by the Ctrl+W guard
     g.setKey(KB.up, false);
 
-    // Test built-in 'c' slide key + Apex 0.25s peak window -> post-0.25s decay -> jump recovers peak speed
+    // Built-in 'c' key: sprint, slide, decay, then a jump at the end of the slide
     m.x = 4;
     m.y = 12;
     m.z = 0;
@@ -2214,32 +2273,35 @@ const sim = (page, n) =>
     m.vy = 0;
     m.sliding = false;
     m.slideT = 0;
-    m.slidePeakSp = 0;
+    m.slideCdT = 0;
     g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    for (let i = 0; i < 4; i++) g.update(0.05);
     g.setKey('c', true);
     // Run 0.20s inside the 0.25s Apex peak window
     for (let i = 0; i < 4; i++) g.update(0.05);
     const peakSp = Math.hypot(m.vx, m.vy);
     const cSlideActive = m.sliding;
-    // Keep sliding past 0.25s (another 0.55s) -> speed should decay noticeably
-    for (let i = 0; i < 11; i++) g.update(0.05);
+    // Keep sliding past 0.25s (another 0.35s) -> speed should decay noticeably
+    for (let i = 0; i < 7; i++) g.update(0.05);
     const decayedSp = Math.hypot(m.vx, m.vy);
-    // Now jump out of the decayed slide -> Apex jump-cancel should recover/retain peakSp!
+    // Jump out of the decayed slide: back to sprint speed, not to the slide's peak
     m.jumpBufT = g.MOVE.jumpBuf;
     g.update(0.025);
-    const jumpRecoveredSp = Math.hypot(m.vx, m.vy);
+    const lateJumpSp = Math.hypot(m.vx, m.vy);
     g.setKey(KB.right, false);
+    g.setKey(KB.sprint, false);
     g.setKey('c', false);
-    return { prevented, baseSp, cSlideActive, peakSp, decayedSp, jumpRecoveredSp, maxAllowed: baseSp * 5 };
+    return { prevented, baseSp, cSlideActive, peakSp, decayedSp, lateJumpSp, maxAllowed: baseSp * 5 };
   });
   check(
     Object.values(apexCtrlRes.prevented).every(Boolean) &&
       apexCtrlRes.cSlideActive &&
       apexCtrlRes.peakSp > apexCtrlRes.baseSp * 1.4 &&
       apexCtrlRes.decayedSp < apexCtrlRes.peakSp * 0.85 &&
-      apexCtrlRes.jumpRecoveredSp >= apexCtrlRes.peakSp * 0.95 &&
-      apexCtrlRes.jumpRecoveredSp <= apexCtrlRes.maxAllowed + 1e-6,
-    'Firefox/Chrome Ctrl+S/D/F/R/W guard + C slide key + Apex 0.25s slide -> decay -> jump speed recovery ' +
+      apexCtrlRes.lateJumpSp >= apexCtrlRes.baseSp * 1.5 &&
+      apexCtrlRes.lateJumpSp < apexCtrlRes.peakSp * 0.75,
+    'Firefox/Chrome Ctrl+S/D/F/R/W guard + C key slide -> decay -> late jump at sprint speed ' +
       JSON.stringify(apexCtrlRes)
   );
 
@@ -2257,9 +2319,12 @@ const sim = (page, n) =>
     m.sliding = false;
     m.slideT = 0;
     m.slideGraceT = 0;
+    m.slideCdT = 0;
     m.sta = 100;
     m.staT = 0;
     // Slide deducts SLIDE_STAM_COST (14)
+    m.vx = m.c.speed * 1.6;
+    g.setKey(KB.sprint, true);
     g.setKey(KB.right, true);
     g.setKey('c', true);
     g.update(0.025);
@@ -2271,6 +2336,7 @@ const sim = (page, n) =>
     m.sliding = false;
     m.slideT = 0;
     m.slideGraceT = 0;
+    m.slideCdT = 0;
     m.z = 0;
     m.vz = 0;
     m.sta = 100;
@@ -2285,8 +2351,10 @@ const sim = (page, n) =>
     m.sliding = false;
     m.slideT = 0;
     m.slideGraceT = 0;
+    m.slideCdT = 0;
     m.sta = 5;
     m.staT = 1;
+    m.vx = m.c.speed * 1.6;
     g.setKey(KB.right, true);
     g.setKey('c', true);
     g.update(0.025);
@@ -2296,6 +2364,7 @@ const sim = (page, n) =>
     m.jumpBufT = g.MOVE.jumpBuf;
     g.update(0.025);
     const jumpedLowSta = m.vz > 0;
+    g.setKey(KB.sprint, false);
     return {
       slideCost: g.SLIDE_STAM_COST,
       jumpCost: g.JUMP_STAM_COST,
@@ -2316,6 +2385,123 @@ const sim = (page, n) =>
       !stamMoveRes.jumpedLowSta,
     'sliding and jumping deduct stamina (14 slide / 12 jump) and are blocked when stamina is insufficient ' +
       JSON.stringify(stamMoveRes)
+  );
+
+  // 9c. Crouch: C or Ctrl without a sprint never slides, halves walking speed and returns stamina 1.4x as fast;
+  // sprinting jumps gain no speed; and game keys still work while Ctrl is held to crouch
+  const crouchRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0);
+    const m = g.ctrl;
+    const reset = () =>
+      Object.assign(m, {
+        x: 4,
+        y: 12,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        sta: 20,
+        staT: 0,
+        sliding: false,
+        slideGraceT: 0,
+        slideCdT: 0,
+      });
+    const regen = key => {
+      reset();
+      if (key) g.setKey(key, true);
+      g.update(0.025);
+      const from = m.sta;
+      for (let i = 0; i < 20; i++) g.update(0.025);
+      const out = { gain: m.sta - from, crouch: m.crouch, sliding: m.sliding };
+      if (key) g.setKey(key, false);
+      return out;
+    };
+    const stand = regen(null),
+      c = regen('c'),
+      ctrlKey = regen('control');
+    reset();
+    g.setKey(KB.right, true);
+    g.setKey('c', true);
+    let slid = false;
+    for (let i = 0; i < 20; i++) {
+      g.update(0.025);
+      slid ||= m.sliding;
+    }
+    const crouchSpeed = Math.hypot(m.vx, m.vy) / m.c.speed;
+    g.setKey('c', false);
+    // sprinting jump, no slide
+    reset();
+    m.sta = m.c.stamina;
+    g.setKey(KB.sprint, true);
+    for (let i = 0; i < 12; i++) g.update(0.025);
+    m.jumpBufT = g.MOVE.jumpBuf;
+    let airSpeed = 0;
+    for (let i = 0; i < 20; i++) {
+      g.update(0.025);
+      if (m.z > 0) airSpeed = Math.max(airSpeed, Math.hypot(m.vx, m.vy) / m.c.speed);
+    }
+    g.setKey(KB.sprint, false);
+    g.setKey(KB.right, false);
+    for (let i = 0; i < 20; i++) g.update(0.025);
+    // slide cooldown: letting go and pressing crouch again right away crouches; a second later it slides
+    const trySlide = () => {
+      Object.assign(m, { x: 4, z: 0, vz: 0, vx: m.c.speed * 1.6, vy: 0, sta: m.c.stamina });
+      g.setKey('c', true);
+      g.update(0.025);
+      const started = m.sliding;
+      g.setKey('c', false);
+      g.update(0.025);
+      return started;
+    };
+    reset();
+    g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    const slides = [trySlide(), trySlide()];
+    g.setKey(KB.right, false);
+    g.setKey(KB.sprint, false);
+    for (let i = 0; i < 42; i++) g.update(0.025);
+    g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    slides.push(trySlide());
+    g.setKey(KB.right, false);
+    g.setKey(KB.sprint, false);
+    // spread: crouching narrows musket (hip and aimed) and bow cones
+    const cone = crouch => {
+      const o = { crouch, aimTime: null };
+      return [musketSpread(o), musketSpread({ ...o, aimTime: 2 }), bowDrawMetrics(1, steadiness(o)).spreadRad];
+    };
+    const wide = cone(false),
+      spread = cone(true).map((v, i) => +(v / wide[i]).toFixed(3));
+    // Ctrl held to crouch + the build key must still open build mode
+    const press = type =>
+      window.dispatchEvent(
+        new KeyboardEvent(type, { key: KB.build, code: 'KeyB', ctrlKey: true, cancelable: true, bubbles: true })
+      );
+    const before = buildOn;
+    const blocked = !press('keydown');
+    press('keyup');
+    const toggled = buildOn !== before;
+    press('keydown');
+    press('keyup');
+    return { stand, c, ctrlKey, slid, crouchSpeed, airSpeed, blocked, toggled, slides, spread, key: KB_DEFAULT.slide };
+  });
+  check(
+    !crouchRes.stand.crouch &&
+      [crouchRes.c, crouchRes.ctrlKey].every(
+        x => x.crouch && !x.sliding && Math.abs(x.gain / crouchRes.stand.gain - 1.4) < 0.01
+      ) &&
+      !crouchRes.slid &&
+      Math.abs(crouchRes.crouchSpeed - 0.5) < 0.02 &&
+      crouchRes.airSpeed > 1.5 &&
+      crouchRes.airSpeed <= 1.61 &&
+      crouchRes.blocked &&
+      crouchRes.toggled &&
+      crouchRes.slides.join() === 'true,false,true' &&
+      crouchRes.spread.every(v => v === 0.7) &&
+      crouchRes.key === 'c',
+    'crouch: no slide without sprint, half speed, 1.4x stamina regen, plain jumps gain no speed, Ctrl + game keys work, 1 s slide cooldown, 30% tighter spread ' +
+      JSON.stringify(crouchRes)
   );
 
   // 10. Editor Prefabs tab + Ctrl+Z undo/redo check
@@ -3023,8 +3209,7 @@ const sim = (page, n) =>
 
   // Progression: cap 20, per-enemy XP, spell tiers + learning, level 5 power spikes, mana skills
   const progRes = await zPage.evaluate(() => {
-    const mk = cid =>
-      makeMember({ cid, subclass: cid, school: CL[cid].form || 'attack', gender: 'Unspecified' }, false);
+    const mk = cid => makeMember({ cid, subclass: cid, gender: 'Unspecified' }, false);
     const lvUp = (m, to) => {
       const from = m.level;
       m.level = to;
@@ -3072,6 +3257,7 @@ const sim = (page, n) =>
     const ranger = mk('ranger');
     ranger.eq.weapon = 'musket';
     ranger.hand = 'weapon';
+    ranger.ai = true; // companions keep the timed reload
     ranger.sta = maxSta(ranger);
     startSwing(ranger, 'thrust');
     const reload1 = ranger.reloads.musket;

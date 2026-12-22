@@ -4,7 +4,12 @@
 /** @type {[string, string, string, string[]][]} */
 const KM_CATS = [
   ['movement', 'Movement', '#7f9fb5', ['up', 'down', 'left', 'right', 'sprint', 'slide', 'jump', 'facingMode']],
-  ['combat', 'Combat', '#b0544c', ['block', 'mainWeapon', 'secondaryWeapon', 'bayonet']],
+  [
+    'combat',
+    'Combat',
+    '#b0544c',
+    ['block', 'mainWeapon', 'secondaryWeapon', 'reloadA', 'reloadB', 'dumpCharge', 'bayonet'],
+  ],
   ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
@@ -20,12 +25,15 @@ const KM_SHORT = {
   inventory: 'Pack',
   settings: 'Menu',
   build: 'Build',
+  reloadA: 'Load 1',
+  reloadB: 'Load 2',
+  dumpCharge: 'Dump',
   bayonet: 'Bayo',
   switchChar: 'Char',
   facingMode: 'Facing',
   block: 'Block',
   sprint: 'Sprint',
-  slide: 'Slide',
+  slide: 'Crouch',
   jump: 'Jump',
   skills: 'Skills',
   mainWeapon: 'Wpn 1',
@@ -49,7 +57,7 @@ const KM_SHORT = {
 const KM_FIXED = {
   mouse0: ['Attack, shoot, wind up, draw firewall'],
   wheel: ['Turn while the facing key is active'],
-  c: ['Slide (built-in alternate)'],
+  control: ['Crouch (built-in alternate)'],
   1: ['Build mode: piece 1'],
   2: ['Build mode: piece 2'],
   3: ['Build mode: piece 3'],
@@ -330,6 +338,7 @@ function kmLoad(name, keys) {
   kmPush();
   km.draft = Object.assign({}, KB_DEFAULT);
   for (const a of Object.keys(KB_DEFAULT)) if (typeof keys[a] === 'string') km.draft[a] = keys[a];
+  addMusketKeys(km.draft, keys);
   km.armed = null;
   km.msg = 'Loaded preset "' + name + '". Save to use it.';
 }

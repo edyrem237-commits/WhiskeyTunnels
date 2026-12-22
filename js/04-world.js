@@ -1387,8 +1387,9 @@ function placeParty(tx, ty) {
     m.vy = 0;
     m.z = elevAt(Math.floor(px), Math.floor(py));
     m.vz = 0;
-    m.slidePeakSp = 0;
     m.slideGraceT = 0;
+    m.hopSp = 0;
+    m.crouch = false;
     m.sliding = false;
     m.slideT = 0;
     m.bhopChain = 0;

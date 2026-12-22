@@ -122,7 +122,6 @@ let partySize = 4;
 const partySlots = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter'].map(cid => ({
   cid,
   subclass: cid,
-  school: CL[cid].form || 'attack',
   gender: 'Unspecified',
 }));
 const keys = {};

@@ -84,8 +84,8 @@
             <div id="modes" class="menu-modes" hidden>
               <button data-mode="story" aria-pressed="false">Dungeons</button>
               <button data-mode="dungeon" aria-pressed="false">Dungeons Freeplay</button>
-              <button data-mode="waves" aria-pressed="false">Zombie waves</button>
-              <button data-mode="devtest" aria-pressed="false">Dev test</button>
+              <button data-mode="waves" aria-pressed="false">Zombie Waves</button>
+              <button data-mode="devtest" aria-pressed="false">Dev Test</button>
             </div>
             <button class="menu-secondary" id="openSet">Settings</button>
             <button class="menu-back" id="menuBack" hidden>Back</button>
@@ -110,7 +110,6 @@
               <div class="arch character">
                 <span>Your character</span><strong id="className"></strong>
                 <img id="sigil" alt="" />
-                <div id="schoolName"></div>
                 <h3 id="sizesTitle">Party size</h3>
                 <div class="sizes" id="sizes"></div>
                 <button class="on" id="go">Enter the forest</button>
@@ -124,7 +123,7 @@
               </div>
             </div>
             <h3 id="partyLabel">Party</h3>
-            <p id="partyHelp">Subclass sets starting gear. School sets your fighting style.</p>
+            <p id="partyHelp">Subclass sets starting gear.</p>
             <div class="slots" id="slots"></div>
             <button id="partyStart" class="on">Start</button>
           </section>
@@ -180,12 +179,12 @@
             <tr>
               <td>Ignore Ctrl+W</td>
               <td>
-                <label><input id="sCtrlW" type="checkbox" checked /> Guard tab close &amp; keep Ctrl+W sliding</label>
+                <label><input id="sCtrlW" type="checkbox" checked /> Guard tab close &amp; keep Ctrl+W crouching</label>
                 <button id="sFsLock" type="button" style="margin-left: 8px; min-height: 30px; padding: 3px 8px">
                   Fullscreen (Lock Ctrl+W)
                 </button>
                 <div style="font-size: 11px; color: #b8b0a0; margin-top: 4px">
-                  Firefox blocks pages from swallowing Ctrl+W — use C to slide on Firefox, or Fullscreen Lock on Chrome.
+                  Firefox blocks pages from swallowing Ctrl+W — crouch with C on Firefox, or Fullscreen Lock on Chrome.
                 </div>
               </td>
             </tr>
@@ -245,6 +244,7 @@
         'js/24-characters.js',
         'js/25-weapons2d.js',
         'js/26-fx.js',
+        'js/27-musket.js',
         'js/17-menu.js',
         'js/23-keymap.js',
         'js/18-godmode.js',

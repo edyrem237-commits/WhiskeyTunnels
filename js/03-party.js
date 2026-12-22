@@ -4,10 +4,9 @@ function startingItems(cid, subclass) {
   const c = CL[cid];
   return subclass === c.alternate ? c.alternateItems : c.items;
 }
-function makeMember({ cid, subclass, school, gender, hair = null, hairColor = null }, ai) {
+function makeMember({ cid, subclass, gender, hair = null, hairColor = null }, ai) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   c.items = startingItems(cid, subclass);
-  c.form = school;
   const m = {
     team: 'party',
     cid,
@@ -43,6 +42,12 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     sliding: false,
     slideT: 0,
     slideTrailT: 0,
+    slideGraceT: 0,
+    slideCdT: 0, // seconds until the next slide can start
+    slideSp: 0, // sprint speed the current slide started from
+    hopSp: 0, // speed a slide jump settles to in the air (0 = a plain jump)
+    crouch: false,
+    crouchPose: 0, // 0 standing .. 1 crouched, eased for drawing
     coyoteT: 0,
     jumpBufT: 0,
     bhopChain: 0,
@@ -53,6 +58,7 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     gw: INV.width,
     gh: INV.height,
     reloads: {},
+    loads: {}, // manual musket reload state per weapon id (js/27-musket.js)
     aimTime: null,
     aimBlend: 0, // musket pose blend: 0 = low ready, 1 = shouldered aim (js/07-combat.js)
     bayonetFixed: false, // musket bayonet mounted: LMB thrusts, shooting is off
@@ -100,8 +106,6 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
   m.rts = { rank: rtsDef.rank, dist: rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null;
-  m.form = school;
-  m.forms = [m.form];
   m.level = 1;
   m.xp = 0;
   m.points = 0;
@@ -277,10 +281,7 @@ function quickUse(m, id) {
   }
   return useItem(m, e);
 }
-const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina * (1 + (m.mul ? m.mul.stamina || 0 : 0));
-function memberForm(m) {
-  return FM[m.form] ? m.form : 'attack';
-} // one starting form per member; levels may add more later (m.forms)
+const maxSta = m => m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0));
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],

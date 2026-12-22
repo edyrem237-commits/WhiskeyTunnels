@@ -63,6 +63,18 @@ addEventListener('beforeunload', e => {
   return '';
 });
 
+/** Crouch key held? C and Ctrl both work, unless the player bound that key to something else. */
+function crouchHeld() {
+  if (keys[KB.slide]) return true;
+  let c = !!keys['c'],
+    control = !!keys.control;
+  if (!c && !control) return false;
+  for (const a in KB) {
+    if (KB[a] === 'c') c = false;
+    else if (KB[a] === 'control') control = false;
+  }
+  return c || control;
+}
 addEventListener('keydown', e => {
   const k = normKey(e);
   // Protect Firefox & Chrome against browser Ctrl/Cmd shortcuts during active gameplay without breaking movement
@@ -73,13 +85,17 @@ addEventListener('keydown', e => {
       e.stopPropagation();
       keys[KB.up] = true;
       if (e.code) downAs[e.code] = KB.up; // releasing W clears the bound Up key, whatever it is
-      if (e.ctrlKey) keys[KB.slide] = true;
+      if (e.ctrlKey) keys.control = true;
       return;
     }
-    if (CTRL_BLOCKED.has(k)) {
+    // Ctrl is also crouch: stop the browser shortcut, then let the key do its normal job below
+    if (e.ctrlKey && (CTRL_BLOCKED.has(k) || (k >= '0' && k <= '9') || Object.values(KB).includes(k)))
+      e.preventDefault();
+    else if (CTRL_BLOCKED.has(k)) {
       e.preventDefault();
       e.stopPropagation();
       if (k === KB.jump && ctrl) ctrl.jumpBufT = MOVE.jumpBuf;
+      if (!keys[k]) musketKey(k); // reloading works with Ctrl held too
       keys[k] = true;
       if (e.code) downAs[e.code] = k;
       return;
@@ -189,6 +205,7 @@ addEventListener('keydown', e => {
     held.rot ^= 1;
     return;
   }
+  if (musketKey(k)) return;
   if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !rtsRad && !book && ctrl) {
     if (holdingMusket(ctrl)) {
       if (!toggleBayonet(ctrl) && ctrl.bayonetAction)

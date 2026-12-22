@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "classes": {
-      "description": "Playable classes. form: default school. alternate and alternateItems: optional subclass id and starting kit. items: starting items, \"id\" or \"id xN\". skills: the class skill tree, \"stat +amount xRanks\" (hp, stamina, mana, ink, speed, damage %, armor %, manaRegen %, staminaRegen %); common stat increases only for now.",
+      "description": "Playable classes. meleeDamage, meleeSpeed and blockCost multiply swing damage, swing speed and the stamina a block costs. alternate and alternateItems: optional subclass id and starting kit. items: starting items, \"id\" or \"id xN\". skills: the class skill tree, \"stat +amount xRanks\" (hp, stamina, mana, ink, speed, damage %, armor %, manaRegen %, staminaRegen %); common stat increases only for now.",
       "type": "object",
       "properties": {
         "knight": {
@@ -54,8 +54,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -96,7 +105,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "alternate",
             "alternateItems",
@@ -155,8 +166,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -191,7 +211,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "hpPerLevel",
             "staminaPerLevel",
@@ -248,8 +270,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -284,7 +315,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "hpPerLevel",
             "staminaPerLevel",
@@ -341,8 +374,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -377,7 +419,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "hpPerLevel",
             "staminaPerLevel",
@@ -434,8 +478,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -470,7 +523,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "hpPerLevel",
             "staminaPerLevel",
@@ -527,8 +582,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -563,7 +627,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "hpPerLevel",
             "staminaPerLevel",
@@ -620,8 +686,17 @@
             "clerical": {
               "type": "boolean"
             },
-            "form": {
-              "type": "string"
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
             },
             "skills": {
               "type": "string"
@@ -662,7 +737,9 @@
             "spells",
             "glyphs",
             "clerical",
-            "form",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
             "skills",
             "alternate",
             "alternateItems",
@@ -8088,6 +8165,64 @@
       ],
       "additionalProperties": false
     },
+    "musketLoad": {
+      "type": "object",
+      "properties": {
+        "baseReload": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cockTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panTolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "barrelTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ramTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fullCockTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "transition": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dumpTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstDelay": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "baseReload",
+        "cockTime",
+        "panTime",
+        "panTolerance",
+        "barrelTime",
+        "ramTime",
+        "fullCockTime",
+        "transition",
+        "dumpTime",
+        "burstDelay"
+      ],
+      "additionalProperties": false
+    },
     "sprint": {
       "type": "object",
       "properties": {
@@ -8103,63 +8238,27 @@
       "required": ["speedMultiplier", "staminaPerSecond"],
       "additionalProperties": false
     },
-    "forms": {
+    "crouch": {
       "type": "object",
       "properties": {
-        "attack": {
-          "type": "object",
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "damage": {
-              "type": "number",
-              "minimum": 0
-            },
-            "speed": {
-              "type": "number",
-              "minimum": 0
-            },
-            "blockCost": {
-              "type": "number",
-              "minimum": 0
-            },
-            "maxStamina": {
-              "type": "number",
-              "minimum": 0
-            }
-          },
-          "required": ["name", "damage", "speed", "blockCost", "maxStamina"],
-          "additionalProperties": false
+        "speedMultiplier": {
+          "type": "number",
+          "minimum": 0
         },
-        "defense": {
-          "type": "object",
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "damage": {
-              "type": "number",
-              "minimum": 0
-            },
-            "speed": {
-              "type": "number",
-              "minimum": 0
-            },
-            "blockCost": {
-              "type": "number",
-              "minimum": 0
-            },
-            "maxStamina": {
-              "type": "number",
-              "minimum": 0
-            }
-          },
-          "required": ["name", "damage", "speed", "blockCost", "maxStamina"],
-          "additionalProperties": false
+        "staminaRegen": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spread": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slideCooldown": {
+          "type": "number",
+          "minimum": 0
         }
       },
-      "required": ["attack", "defense"],
+      "required": ["speedMultiplier", "staminaRegen", "spread", "slideCooldown"],
       "additionalProperties": false
     },
     "spells": {
@@ -14478,7 +14577,7 @@
       "additionalProperties": false
     },
     "waves": {
-      "description": "Zombie waves mode. Wave n has firstWave x growth^(n-1) zombies, up to maxPerWave, then x partyGrowth for each party member after the first. At most maxAlive stand on the map at once; the rest queue.",
+      "description": "Zombie waves mode. Wave n calls for firstWave x growth^(n-1) zombies x partyGrowth for each party member after the first; at most maxPerWave come and at most maxAlive stand on the map at once. Past toughFrom zombies, health is x (called for / toughFrom)^toughHp and damage x the same ^toughDamage.",
       "type": "object",
       "properties": {
         "mapSize": {
@@ -14510,6 +14609,18 @@
           "minimum": 0
         },
         "maxAlive": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toughFrom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toughHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toughDamage": {
           "type": "number",
           "minimum": 0
         },
@@ -14559,6 +14670,9 @@
         "maxPerWave",
         "partyGrowth",
         "maxAlive",
+        "toughFrom",
+        "toughHp",
+        "toughDamage",
         "spawnPerSecond",
         "spawnSecondsMax",
         "intermission",
@@ -15137,8 +15251,9 @@
     "vision",
     "controls",
     "sword",
+    "musketLoad",
     "sprint",
-    "forms",
+    "crouch",
     "spells",
     "glyphs",
     "clerical",

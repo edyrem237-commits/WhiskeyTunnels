@@ -109,13 +109,11 @@ function WT_load() {
   const data = WT_merge(WT_G.WT_DEFAULTS, over);
   // Older editor saves include a full copy of the previous defaults.
   if (over && over.waves && over.waves.partyGrowth === undefined) {
-    // saved before the 10x wave rescale: untouched old counts move to the new ones, edited counts stay
-    if (over.waves.firstWave === 10) data.waves.firstWave = WT_G.WT_DEFAULTS.waves.firstWave;
-    if (over.waves.maxPerWave === 3000) data.waves.maxPerWave = WT_G.WT_DEFAULTS.waves.maxPerWave;
+    // saved before the 10x wave rescale: untouched old numbers move to the new ones, edited numbers stay
+    const was = { firstWave: 10, growth: 1.45, maxAlive: 3000 };
+    for (const k of Object.keys(was)) if (over.waves[k] === was[k]) data.waves[k] = WT_G.WT_DEFAULTS.waves[k];
   }
   if (data.items.tome.type === 'tool') data.items.tome.type = 'weapon';
-  if (data.forms.attack.name === 'Attack form') data.forms.attack.name = 'School of Offense';
-  if (data.forms.defense.name === 'Defense form') data.forms.defense.name = 'School of Defense';
   return data;
 }
 
@@ -316,7 +314,6 @@ function WT_check(D, maps, anims) {
   for (const [id, c] of Object.entries(D.classes || {})) {
     list('data.classes.' + id + '.items', c.items, D.items, 'item');
     if ('alternateItems' in c) list('data.classes.' + id + '.alternateItems', c.alternateItems, D.items, 'item');
-    if (c.form) ref('data.classes.' + id + '.form', c.form, D.forms, 'school');
   }
   if (D.loot) list('data.loot.table', D.loot.table, D.items, 'item');
   if (D.floors) {

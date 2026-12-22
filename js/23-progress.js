@@ -79,6 +79,38 @@ function gainLevelPerks(m, from, to) {
     banner('LEVEL ' + spike + ' POWER SPIKE · SEE ' + keyName(KB.skills), '#f0ede4');
 }
 
+// Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
+const LEVEL_KEYS =
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known spellPicks slots mem spell spikeDone'.split(
+    ' '
+  );
+/**
+ * Put a member straight at level n, as if it had leveled there: growth, skill points, spell picks and the level 5
+ * spike. Going down rebuilds the member, which refunds every skill rank and learned spell. Returns the level.
+ */
+function setMemberLevel(m, n) {
+  const to = clamp(Math.round(n) || 1, 1, LV.maxLevel);
+  if (to === m.level) return to;
+  if (to < m.level) {
+    const base = makeMember({ cid: m.cid, subclass: m.subclass, gender: m.gender }, m.ai);
+    for (const key of LEVEL_KEYS) m[key] = base[key];
+    m.level = 1;
+    m.points = 0;
+  }
+  const from = m.level;
+  m.level = to;
+  m.xp = 0;
+  m.points += (to - from) * LV.pointsPerLevel;
+  applyLevelGrowth(m, to - from);
+  gainLevelPerks(m, from, to);
+  return to;
+}
+/** Dev-test level buttons: the whole standing party goes to level n and keeps leveling from kills after that. */
+function setPartyLevel(n) {
+  for (const m of party) if (m.hp > 0) setMemberLevel(m, n);
+  return ctrl ? ctrl.level : 0;
+}
+
 // ---------- spell tiers and learning ----------
 /** A member who learns spells (elemental caster or clerical). */
 const castsSpells = m => !!m && !!m.c && !!(m.c.spells || m.c.clerical);
