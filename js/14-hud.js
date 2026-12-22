@@ -491,7 +491,7 @@ function hud() {
     ctx.fillStyle = '#e3b3ad';
     ctx.font = uiDisplay(48);
     ctx.fillText(
-      'PARTY LOST ' +
+      (story ? 'YOU DIED ' : 'PARTY LOST ') +
         (wavesMode()
           ? 'ON WAVE ' + wave
           : story
@@ -508,7 +508,7 @@ function hud() {
     ctx.font = '17px system-ui';
     ctx.fillText(
       story
-        ? 'Press R to go back to your last save.'
+        ? 'Returning to your last save. Press R to go now.'
         : (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
       VW / 2,
       VH / 2 + 26

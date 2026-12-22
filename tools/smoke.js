@@ -3137,8 +3137,11 @@ const sim = (page, n) =>
       reach: [1, -1, MW, -MW].some(d => hexReach[story.mainChest.y * MW + story.mainChest.x + d]),
     };
     coins = 999;
-    for (const m of party.slice()) damage(m, 99999, { x: m.x + 1, y: m.y });
-    const dead = g.state;
+    // the created character dies while you control a companion who still stands
+    const hero = party.find(m => m.storyId === 'player');
+    g.setCtrl(party.findIndex(m => m !== hero));
+    damage(hero, 99999, { x: hero.x + 1, y: hero.y });
+    const dead = party.length === 1 ? g.state : 'party gone';
     g.render();
     dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR' }));
     dispatchEvent(new KeyboardEvent('keyup', { key: 'r', code: 'KeyR' }));
@@ -3219,13 +3222,42 @@ const sim = (page, n) =>
       st4.back.weapon === 'shortbow' &&
       st4.back.burned &&
       !st4.back.done,
-    'dying on a venture goes back to the last save: class, gear, coins, party and burned village'
+    'your character dying on a venture, with a companion still standing, goes back to the last save: class, gear, coins, party and burned village'
   );
   check(st4.block && st4.savedHexes === 3 && st4.pending === null, 'finishing a venture captures the hex and saves');
   await sPage.reload({ waitUntil: 'networkidle' });
   await sPage.click('#play');
   await sPage.click('#modes button[data-mode="story"]');
   const resumeText = await sPage.locator('#resume').textContent();
+  // export, refuse a bad file, then import over a changed save after asking
+  const [saveFile] = await Promise.all([sPage.waitForEvent('download'), sPage.click('#saveExport')]);
+  const savePath = path.join(os.tmpdir(), 'wt-smoke-save.json');
+  await saveFile.saveAs(savePath);
+  const input = sPage.locator('#saveInput');
+  await input.setInputFiles({
+    name: 'x.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"v":1,"party":[]}'),
+  });
+  await sPage.waitForFunction(() => /not a campaign save/.test(document.getElementById('saveNote').textContent));
+  await sPage.evaluate(() => {
+    const s = campaignSave();
+    s.coins = 1;
+    s.story.captured.length = 1;
+    storeCampaign(s);
+  });
+  await input.setInputFiles(savePath);
+  await sPage.waitForFunction(() => document.getElementById('saveImport').textContent === 'Replace save?');
+  const before = await sPage.evaluate(() => campaignSave().coins);
+  await sPage.click('#saveImport');
+  const after = await sPage.evaluate(() => JSON.stringify(campaignSave()));
+  check(
+    /^whiskeytunnels-save-venture-2\.json$/.test(saveFile.suggestedFilename()) &&
+      before === 1 &&
+      after === fs.readFileSync(savePath, 'utf8') &&
+      /Continue · 3 hexes/.test(await sPage.locator('#resume').textContent()),
+    'a save exports to a file, a wrong file is refused, and importing asks before replacing and restores it exactly'
+  );
   await sPage.click('#go'); // first click only asks
   const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';
   await sPage.click('#resume');

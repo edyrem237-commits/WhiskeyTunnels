@@ -651,23 +651,78 @@ function saveAtHome() {
   if (story && state === 'play' && depth === 0 && (!dialogue || dialogue.kind === 'map')) saveCampaign();
 }
 addEventListener('pagehide', saveAtHome);
-/** The saved campaign, or null when there is none or it can't be read. */
-function campaignSave() {
+/** Read a save from text (this browser's slot or an imported file). Null when it isn't a usable campaign save. */
+function parseCampaign(text) {
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o),
+    strings = a => Array.isArray(a) && a.every(x => typeof x === 'string');
   try {
-    const s = JSON.parse(localStorage.getItem(CAMPAIGN_KEY) || 'null');
+    const s = JSON.parse(text || 'null');
     const good =
-      s &&
+      isObj(s) &&
       s.v === 1 &&
-      s.story &&
-      Array.isArray(s.story.captured) &&
-      Array.isArray(s.story.map) &&
+      isObj(s.story) &&
+      isObj(s.story.done) &&
+      strings(s.story.captured) &&
+      strings(s.story.map) &&
+      s.story.map.length <= 64 &&
+      s.story.map.every(row => row.length <= 64) &&
+      s.story.map.some(row => row.includes('H')) &&
       Array.isArray(s.party) &&
-      s.party.length &&
-      s.party.every(m => CL[m.cid]);
+      s.party.some(m => m && m.storyId === 'player') &&
+      s.party.every(
+        m =>
+          isObj(m) &&
+          CL[m.cid] &&
+          m.hp > 0 &&
+          ['c', 'eq', 'rts', 'mul', 'add', 'abilities', 'known', 'ranks'].every(k => isObj(m[k])) &&
+          ['inv', 'slots', 'mem'].every(k => Array.isArray(m[k])) &&
+          m.inv.every(isObj)
+      );
     return good ? s : null;
   } catch (e) {
     return null;
   }
+}
+/** The saved campaign, or null when there is none or it can't be read. */
+function campaignSave() {
+  try {
+    return parseCampaign(localStorage.getItem(CAMPAIGN_KEY));
+  } catch (e) {
+    return null;
+  }
+}
+/** Download the save as a file. In the village this saves first; on a venture it is the last save. */
+function exportCampaign() {
+  saveAtHome();
+  const s = campaignSave();
+  if (!s) return false;
+  const a = document.createElement('a'),
+    url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
+  a.href = url;
+  a.download = 'whiskeytunnels-save-venture-' + (Number(s.story.completed) || 0) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+/** Put an imported save (from parseCampaign) in this browser's slot. */
+function storeCampaign(s) {
+  try {
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(s));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+/** After death: back to the last save, or to the menu when there is none. */
+function returnToSave() {
+  if (!loadCampaign()) showMenu();
+}
+/** Show the death screen for a moment, then go back to the last save. */
+function returnToSaveSoon() {
+  const run = story;
+  setTimeout(() => {
+    if (state === 'dead' && story === run) returnToSave();
+  }, 3500);
 }
 /** Save on arrival, play the home events, then save again once they are over. */
 function arriveHome(triggers) {
