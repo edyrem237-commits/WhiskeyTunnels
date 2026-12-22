@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - name: Stamp the build id (cache busting)
@@ -60,4 +60,11 @@ jobs:
         with:
           path: .
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # GitHub sometimes can't find the files uploaded a second earlier: wait, then try once more
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
