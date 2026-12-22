@@ -32,15 +32,22 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.28,
+        "dur": 0.25,
         "layers": [
           {
             "wave": "noise",
-            "f": [900, 3500],
-            "a": 0.06,
-            "d": 0.1,
-            "gain": 0.7,
-            "hp": 300
+            "f": [1100, 4200],
+            "a": 0.045,
+            "d": 0.09,
+            "gain": 0.65,
+            "hp": 380
+          },
+          {
+            "wave": "sine",
+            "f": [980, 620],
+            "a": 0.03,
+            "d": 0.08,
+            "gain": 0.12
           }
         ]
       }
@@ -63,21 +70,29 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.18,
+        "dur": 0.22,
         "layers": [
           {
             "wave": "noise",
-            "f": [2500, 400],
-            "a": 0.003,
-            "d": 0.05,
-            "gain": 0.9
+            "f": [3400, 420],
+            "a": 0.002,
+            "d": 0.055,
+            "gain": 0.95,
+            "hp": 220
           },
           {
             "wave": "sine",
-            "f": [180, 60],
-            "a": 0.003,
-            "d": 0.08,
-            "gain": 0.8
+            "f": [195, 48],
+            "a": 0.002,
+            "d": 0.09,
+            "gain": 0.9
+          },
+          {
+            "wave": "tri",
+            "f": [420, 140],
+            "a": 0.001,
+            "d": 0.03,
+            "gain": 0.35
           }
         ]
       }
@@ -100,31 +115,39 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.2,
+        "dur": 0.24,
         "layers": [
           {
             "wave": "noise",
-            "f": [6000, 2000],
-            "a": 0.003,
-            "d": 0.03,
-            "gain": 0.6,
-            "hp": 1200
+            "f": [6800, 1800],
+            "a": 0.001,
+            "d": 0.025,
+            "gain": 0.8,
+            "hp": 1400
           },
           {
             "wave": "square",
-            "f": [900, 700],
-            "a": 0.003,
-            "d": 0.02,
-            "gain": 0.25
+            "f": [1150, 640],
+            "a": 0.001,
+            "d": 0.022,
+            "gain": 0.3
           },
           {
             "wave": "noise",
-            "f": [5000, 1500],
-            "a": 0.003,
-            "d": 0.03,
-            "gain": 0.4,
-            "hp": 1500,
-            "delay": 0.05
+            "f": [5400, 1600],
+            "a": 0.002,
+            "d": 0.032,
+            "gain": 0.55,
+            "hp": 1600,
+            "delay": 0.045
+          },
+          {
+            "wave": "sine",
+            "f": [820, 410],
+            "a": 0.001,
+            "d": 0.025,
+            "gain": 0.25,
+            "delay": 0.055
           }
         ]
       }
@@ -147,29 +170,36 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.5,
+        "dur": 0.55,
         "layers": [
           {
+            "wave": "sine",
+            "f": [1640, 1590],
+            "a": 0.001,
+            "d": 0.24,
+            "gain": 0.42
+          },
+          {
             "wave": "square",
-            "f": [620, 600],
-            "a": 0.003,
-            "d": 0.12,
-            "gain": 0.3
+            "f": [690, 645],
+            "a": 0.001,
+            "d": 0.14,
+            "gain": 0.32
           },
           {
             "wave": "sine",
-            "f": [1530, 1500],
-            "a": 0.003,
-            "d": 0.2,
-            "gain": 0.35
+            "f": [145, 58],
+            "a": 0.002,
+            "d": 0.09,
+            "gain": 0.6
           },
           {
             "wave": "noise",
-            "f": [8000, 3000],
-            "a": 0.003,
-            "d": 0.02,
-            "gain": 0.5,
-            "hp": 2000
+            "f": [9000, 3200],
+            "a": 0.001,
+            "d": 0.028,
+            "gain": 0.7,
+            "hp": 2200
           }
         ]
       }
@@ -192,29 +222,36 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.8,
+        "dur": 0.9,
         "layers": [
           {
             "wave": "sine",
-            "f": [2100, 2050],
-            "a": 0.003,
-            "d": 0.35,
-            "gain": 0.4
+            "f": [2280, 2240],
+            "a": 0.001,
+            "d": 0.42,
+            "gain": 0.48
           },
           {
             "wave": "sine",
-            "f": [3150, 3100],
-            "a": 0.003,
-            "d": 0.25,
-            "gain": 0.25
+            "f": [3420, 3360],
+            "a": 0.001,
+            "d": 0.32,
+            "gain": 0.32
+          },
+          {
+            "wave": "tri",
+            "f": [4560, 4440],
+            "a": 0.002,
+            "d": 0.18,
+            "gain": 0.16
           },
           {
             "wave": "noise",
-            "f": [9000, 4000],
-            "a": 0.003,
-            "d": 0.02,
-            "gain": 0.6,
-            "hp": 2500
+            "f": [10000, 4200],
+            "a": 0.001,
+            "d": 0.026,
+            "gain": 0.75,
+            "hp": 2800
           }
         ]
       }
@@ -424,23 +461,31 @@
       "loop": false,
       "positional": false,
       "synth": {
-        "dur": 0.45,
+        "dur": 0.44,
         "layers": [
           {
             "wave": "noise",
-            "f": [2500, 7000],
-            "a": 0.2,
-            "d": 0.06,
-            "gain": 0.4,
-            "hp": 2000
+            "f": [2200, 7600],
+            "a": 0.14,
+            "d": 0.07,
+            "gain": 0.45,
+            "hp": 1800
           },
           {
             "wave": "sine",
-            "f": [2400, 2300],
-            "a": 0.003,
+            "f": [2650, 2500],
+            "a": 0.002,
+            "d": 0.18,
+            "gain": 0.18,
+            "delay": 0.16
+          },
+          {
+            "wave": "sine",
+            "f": [3970, 3820],
+            "a": 0.002,
             "d": 0.12,
-            "gain": 0.12,
-            "delay": 0.22
+            "gain": 0.08,
+            "delay": 0.16
           }
         ]
       }
@@ -1370,21 +1415,29 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.25,
+        "dur": 0.28,
         "layers": [
           {
             "wave": "noise",
-            "f": [1800, 500],
-            "a": 0.003,
-            "d": 0.04,
-            "gain": 0.8
+            "f": [2400, 480],
+            "a": 0.002,
+            "d": 0.045,
+            "gain": 0.85,
+            "hp": 240
           },
           {
             "wave": "sine",
-            "f": [220, 160],
-            "a": 0.003,
-            "d": 0.06,
-            "gain": 0.6
+            "f": [240, 105],
+            "a": 0.002,
+            "d": 0.075,
+            "gain": 0.75
+          },
+          {
+            "wave": "tri",
+            "f": [520, 260],
+            "a": 0.002,
+            "d": 0.035,
+            "gain": 0.3
           }
         ]
       }
@@ -2658,37 +2711,46 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.7,
+        "dur": 0.95,
         "layers": [
           {
             "wave": "noise",
-            "f": [4500, 1100],
+            "f": [6200, 900],
             "a": 0.001,
-            "d": 0.032,
+            "d": 0.03,
             "gain": 1,
-            "hp": 900
+            "hp": 1000
           },
           {
             "wave": "sine",
-            "f": [155, 34],
+            "f": [175, 30],
             "a": 0.002,
-            "d": 0.22,
+            "d": 0.28,
             "gain": 1
           },
           {
             "wave": "saw",
-            "f": [210, 52],
+            "f": [240, 48],
             "a": 0.002,
-            "d": 0.09,
-            "gain": 0.45
+            "d": 0.11,
+            "gain": 0.5
           },
           {
             "wave": "noise",
-            "f": [1500, 180],
-            "a": 0.008,
-            "d": 0.42,
-            "gain": 0.85,
-            "hp": 75
+            "f": [1900, 160],
+            "a": 0.006,
+            "d": 0.52,
+            "gain": 0.9,
+            "hp": 65
+          },
+          {
+            "wave": "noise",
+            "f": [1100, 220],
+            "a": 0.08,
+            "d": 0.48,
+            "gain": 0.35,
+            "hp": 140,
+            "delay": 0.12
           }
         ]
       }
@@ -2748,31 +2810,39 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.22,
+        "dur": 0.24,
         "layers": [
           {
             "wave": "noise",
-            "f": [3000, 1800],
+            "f": [4200, 2000],
             "a": 0.001,
-            "d": 0.03,
-            "gain": 0.5,
-            "hp": 1200
+            "d": 0.018,
+            "gain": 0.65,
+            "hp": 1600
           },
           {
             "wave": "square",
-            "f": [900, 500],
+            "f": [1200, 720],
             "a": 0.001,
-            "d": 0.03,
-            "gain": 0.15
+            "d": 0.018,
+            "gain": 0.2
           },
           {
             "wave": "noise",
-            "f": [4200, 2400],
+            "f": [5200, 2600],
             "a": 0.001,
-            "d": 0.04,
-            "gain": 0.6,
-            "hp": 1500,
-            "delay": 0.1
+            "d": 0.028,
+            "gain": 0.8,
+            "hp": 1800,
+            "delay": 0.095
+          },
+          {
+            "wave": "sine",
+            "f": [1850, 1100],
+            "a": 0.001,
+            "d": 0.035,
+            "gain": 0.28,
+            "delay": 0.095
           }
         ]
       }
@@ -2795,22 +2865,29 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.14,
+        "dur": 0.18,
         "layers": [
           {
             "wave": "noise",
-            "f": [3600, 1500],
+            "f": [5800, 1800],
             "a": 0.001,
-            "d": 0.05,
-            "gain": 0.7,
-            "hp": 900
+            "d": 0.04,
+            "gain": 0.85,
+            "hp": 1400
           },
           {
             "wave": "sine",
-            "f": [1500, 900],
+            "f": [1900, 980],
             "a": 0.001,
-            "d": 0.05,
-            "gain": 0.2
+            "d": 0.055,
+            "gain": 0.3
+          },
+          {
+            "wave": "square",
+            "f": [2600, 1400],
+            "a": 0.001,
+            "d": 0.015,
+            "gain": 0.15
           }
         ]
       }
@@ -2833,15 +2910,25 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 0.7,
+        "dur": 0.72,
         "layers": [
           {
             "wave": "noise",
-            "f": [6000, 4200],
-            "a": 0.08,
-            "d": 0.5,
-            "gain": 0.28,
-            "hp": 3000
+            "f": [7200, 4800],
+            "a": 0.06,
+            "d": 0.55,
+            "gain": 0.34,
+            "hp": 3200,
+            "am": [26, 0.35]
+          },
+          {
+            "wave": "noise",
+            "f": [4200, 2800],
+            "a": 0.04,
+            "d": 0.48,
+            "gain": 0.14,
+            "hp": 1800,
+            "am": [14, 0.28]
           }
         ]
       }
@@ -2864,40 +2951,413 @@
       "loop": false,
       "positional": true,
       "synth": {
-        "dur": 1.0,
+        "dur": 1,
         "layers": [
           {
             "wave": "noise",
-            "f": [1800, 3200],
-            "a": 0.05,
-            "d": 0.16,
-            "gain": 0.35,
+            "f": [2100, 3800],
+            "a": 0.04,
+            "d": 0.14,
+            "gain": 0.4,
             "hp": 900
           },
           {
-            "wave": "noise",
-            "f": [900, 300],
+            "wave": "sine",
+            "f": [240, 110],
             "a": 0.001,
-            "d": 0.08,
-            "gain": 0.6,
-            "delay": 0.3
+            "d": 0.06,
+            "gain": 0.65,
+            "delay": 0.28
           },
           {
             "wave": "noise",
-            "f": [1800, 3200],
-            "a": 0.05,
-            "d": 0.16,
-            "gain": 0.35,
+            "f": [1200, 340],
+            "a": 0.001,
+            "d": 0.07,
+            "gain": 0.65,
+            "delay": 0.28
+          },
+          {
+            "wave": "noise",
+            "f": [2100, 3800],
+            "a": 0.04,
+            "d": 0.14,
+            "gain": 0.4,
             "hp": 900,
             "delay": 0.5
           },
           {
+            "wave": "sine",
+            "f": [220, 95],
+            "a": 0.001,
+            "d": 0.07,
+            "gain": 0.75,
+            "delay": 0.76
+          },
+          {
             "wave": "noise",
-            "f": [900, 300],
+            "f": [1100, 300],
             "a": 0.001,
             "d": 0.08,
-            "gain": 0.6,
-            "delay": 0.78
+            "gain": 0.7,
+            "delay": 0.76
+          }
+        ]
+      }
+    },
+    "swing_sword": {
+      "label": "Sword swing (steel cut)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.85,
+      "pitchVar": 0.09,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.26,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1000, 4400],
+            "a": 0.04,
+            "d": 0.085,
+            "gain": 0.75,
+            "hp": 420
+          },
+          {
+            "wave": "sine",
+            "f": [1450, 920],
+            "a": 0.02,
+            "d": 0.09,
+            "gain": 0.14
+          },
+          {
+            "wave": "noise",
+            "f": [5600, 2200],
+            "a": 0.01,
+            "d": 0.05,
+            "gain": 0.28,
+            "hp": 2400,
+            "delay": 0.05
+          }
+        ]
+      }
+    },
+    "swing_dagger": {
+      "label": "Dagger slash (quick flick)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.11,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.15,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2600, 7400],
+            "a": 0.012,
+            "d": 0.045,
+            "gain": 0.75,
+            "hp": 1400
+          },
+          {
+            "wave": "sine",
+            "f": [2200, 1300],
+            "a": 0.008,
+            "d": 0.04,
+            "gain": 0.12
+          }
+        ]
+      }
+    },
+    "swing_axe": {
+      "label": "Axe swing (heavy cleave)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.9,
+      "pitchVar": 0.07,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.36,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [480, 1850],
+            "a": 0.075,
+            "d": 0.14,
+            "gain": 0.9,
+            "hp": 120
+          },
+          {
+            "wave": "sine",
+            "f": [130, 58],
+            "a": 0.05,
+            "d": 0.12,
+            "gain": 0.42
+          },
+          {
+            "wave": "noise",
+            "f": [2600, 700],
+            "a": 0.06,
+            "d": 0.1,
+            "gain": 0.35,
+            "hp": 500,
+            "delay": 0.06
+          }
+        ]
+      }
+    },
+    "swing_mace": {
+      "label": "Mace swing (heavy blunt rush)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.88,
+      "pitchVar": 0.07,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.34,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [360, 1350],
+            "a": 0.07,
+            "d": 0.13,
+            "gain": 0.92,
+            "hp": 90
+          },
+          {
+            "wave": "sine",
+            "f": [110, 52],
+            "a": 0.04,
+            "d": 0.13,
+            "gain": 0.48
+          },
+          {
+            "wave": "square",
+            "f": [540, 460],
+            "a": 0.02,
+            "d": 0.05,
+            "gain": 0.09,
+            "delay": 0.06
+          }
+        ]
+      }
+    },
+    "swing_bayonet": {
+      "label": "Bayonet thrust (sharp steel lunge)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.82,
+      "pitchVar": 0.08,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.21,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2000, 6200],
+            "a": 0.018,
+            "d": 0.06,
+            "gain": 0.72,
+            "hp": 1000
+          },
+          {
+            "wave": "sine",
+            "f": [1950, 1450],
+            "a": 0.004,
+            "d": 0.075,
+            "gain": 0.16,
+            "delay": 0.02
+          }
+        ]
+      }
+    },
+    "swing_staff": {
+      "label": "Staff swing (wood whoosh)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.78,
+      "pitchVar": 0.09,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.29,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [620, 2100],
+            "a": 0.055,
+            "d": 0.11,
+            "gain": 0.72,
+            "hp": 200
+          },
+          {
+            "wave": "tri",
+            "f": [320, 190],
+            "a": 0.03,
+            "d": 0.09,
+            "gain": 0.2
+          }
+        ]
+      }
+    },
+    "swing_book": {
+      "label": "Tome swing (heavy pages)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.76,
+      "pitchVar": 0.08,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.18,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.24,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [1800, 4600],
+            "a": 0.015,
+            "d": 0.05,
+            "gain": 0.45,
+            "hp": 900,
+            "am": [22, 0.5]
+          },
+          {
+            "wave": "sine",
+            "f": [180, 90],
+            "a": 0.015,
+            "d": 0.07,
+            "gain": 0.32
+          },
+          {
+            "wave": "noise",
+            "f": [2800, 5200],
+            "a": 0.01,
+            "d": 0.045,
+            "gain": 0.38,
+            "hp": 1300,
+            "delay": 0.06
+          }
+        ]
+      }
+    },
+    "bow_shot": {
+      "label": "Player bow shot (string twang and arrow zip)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.88,
+      "pitchVar": 0.08,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 6,
+      "cooldown": 0.04,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.34,
+        "layers": [
+          {
+            "wave": "tri",
+            "f": [340, 128],
+            "a": 0.002,
+            "d": 0.09,
+            "gain": 0.75,
+            "am": [24, 0.35]
+          },
+          {
+            "wave": "sine",
+            "f": [195, 78],
+            "a": 0.002,
+            "d": 0.11,
+            "gain": 0.65
+          },
+          {
+            "wave": "noise",
+            "f": [5400, 1900],
+            "a": 0.003,
+            "d": 0.065,
+            "gain": 0.62,
+            "hp": 1400
+          },
+          {
+            "wave": "noise",
+            "f": [1600, 620],
+            "a": 0.001,
+            "d": 0.025,
+            "gain": 0.42,
+            "hp": 380
           }
         ]
       }
