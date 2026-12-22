@@ -633,7 +633,8 @@ async function suiteNight() {
     !!chest,
     g.props.filter(p => p.x > 56 && p.y < 22).map(p => p.type + '@' + p.x + ',' + p.y)
   );
-  const enemy = mx.dummy('grunt', 69.5, 8.5);
+  const enemy = mx.dummy('grunt', 70.5, 7.5);
+  g.ctrl.face = g.ctrl.look = Math.atan2(chest.y + 0.5 - cy, chest.x + 0.5 - cx); // look at the chest
   const dChest = Math.hypot(chest.x + 0.5 - cx, chest.y + 0.5 - cy);
   window.WT_DEV.setTime(60);
   g.computeVis();
@@ -664,6 +665,58 @@ async function suiteNight() {
     lit && torch.chest && torch.enemy && torch.vis > dark.vis,
     torch
   );
+  // the view is a long cone ahead with a small circle around you, and turning it takes time
+  {
+    const m = g.ctrl;
+    const reach = a => {
+      m.look = a;
+      g.computeVis();
+      const px = Math.floor(m.x),
+        py = Math.floor(m.y);
+      let ahead = 0,
+        behind = 0;
+      for (let y = 0; y < MH; y++)
+        for (let x = 0; x < MW; x++) {
+          if (!mx.vis(x, y)) continue;
+          const d = Math.hypot(x - px, y - py);
+          if ((x - px) * Math.cos(a) + (y - py) * Math.sin(a) >= 0) ahead = Math.max(ahead, d);
+          else behind = Math.max(behind, d);
+        }
+      return { ahead: +ahead.toFixed(1), behind: +behind.toFixed(1) };
+    };
+    const solo = party;
+    party = [m];
+    const west = reach(Math.PI);
+    ok('vision reaches much further ahead than behind', west.ahead >= 10 && west.behind <= 4.5, west);
+    // a cursor racing around the player must not sweep the view with it
+    m.look = m.face = 0;
+    m.turnV = 0;
+    let turned = 0,
+      worst = 0;
+    for (let i = 0; i < 60; i++) {
+      const before = m.look;
+      m.face = (i * 2.1) % (Math.PI * 2); // snap turns, as spells and AI do
+      updateLook(m, 1 / 60);
+      worst = Math.max(worst, Math.abs(m.look - before));
+      steerFacing(m, 1 / 60, (i * 2.1) % (Math.PI * 2));
+      turned += Math.abs(m.turnV) / 60;
+    }
+    const cap = (D.vision.turnDegreesPerSecond * Math.PI) / 180;
+    ok('turning is capped for the body and the view', worst <= cap / 60 + 1e-6 && turned <= cap + 1e-6, {
+      worst,
+      turned,
+      cap,
+    });
+    m.face = 0;
+    m.turnV = 0;
+    let frames = 0;
+    while (Math.abs(angDiff(Math.PI * 0.99, m.face)) > 0.05 && frames < 300) {
+      steerFacing(m, 1 / 60, Math.PI * 0.99);
+      frames++;
+    }
+    ok('an about-turn settles in 0.5 to 1.3 seconds', frames > 30 && frames < 78, frames);
+    party = solo;
+  }
   // nearby fire glow: the fire-pit chest
   const fc = bay.fireChest;
   g.fireTiles.clear();
@@ -1872,6 +1925,7 @@ async function suiteElevationProjectiles() {
     const s = g.toScreenZ(tx, Y, g.elevAt(Math.floor(tx), 10));
     g.setMouse(s.x, s.y);
     const c = cursorWorld();
+    shooter.face = Math.atan2(c.y - shooter.y, c.x - shooter.x); // already turned to the target
     const random = rnd;
     rnd = () => 0.5;
     if (kind === 'arrow' || kind === 'bullet') {
@@ -1985,6 +2039,7 @@ async function suiteElevationProjectiles() {
       cursorWorld();
       const s = g.toScreenZ(LOW, wall + 0.5, g.elevAt(Math.floor(LOW), Math.floor(wall)));
       g.setMouse(s.x, s.y);
+      knight.face = Math.PI / 2;
       const random = rnd;
       rnd = () => 0.5;
       startSwing(knight, 'down');
@@ -2030,10 +2085,13 @@ async function suiteElevationProjectiles() {
         const s = g.toScreenZ(tx, ty, g.elevAt(Math.floor(tx), Math.floor(ty)));
         g.setMouse(s.x, s.y);
         knight.bowDrawing = true;
-        knight.bowDraw = 1.0;
-        g.update(1 / 60);
-        knight.x = px;
-        knight.y = Y;
+        // turning has weight, so give the archer time to come around
+        for (let i = 0; i < 120; i++) {
+          knight.bowDraw = 1.0;
+          g.update(1 / 60);
+          knight.x = px;
+          knight.y = Y;
+        }
         const c = cursorWorld();
         const want = Math.atan2(c.y - knight.y, c.x - knight.x);
         // screen direction from the archer to the cursor vs the drawn aim direction
