@@ -46,6 +46,7 @@ function setupCharacter(studio) {
     history.mark();
     status('Unsaved character');
   };
+  const previewSettings = () => Object.fromEntries(Object.entries(options).map(([k, v]) => [k, v.value]));
   const options = {},
     sliders = {};
   function select(k, title, values, start, art = false) {
@@ -270,13 +271,13 @@ function setupCharacter(studio) {
     dirty();
   };
   canvas.onlostpointercapture = () => (drag = null);
+  setupCharacterSheet(studio, previewSettings);
   let last = 0;
   function tick(now) {
     if (!$('characters').hidden && now - last >= 30) {
       if (!drag) t += Math.min(0.1, (now - last) / 1000);
       last = now;
-      const settings = Object.fromEntries(Object.entries(options).map(([k, v]) => [k, v.value]));
-      result = studio.draw(canvas, { ...settings, dir }, t);
+      result = studio.draw(canvas, { ...previewSettings(), dir }, t);
       const caption = result.caption || '';
       if (motionLabel.textContent !== caption) motionLabel.textContent = caption;
       if (grips)
@@ -294,4 +295,135 @@ function setupCharacter(studio) {
   sync();
   status('Ready');
   requestAnimationFrame(tick);
+}
+
+// The sheet and its PNG share a canvas so the downloaded reference matches the preview.
+function setupCharacterSheet(studio, previewSettings) {
+  const panel = $('charSheet'),
+    mode = $('charSheetMode'),
+    canvas = $('charSheetCanvas'),
+    refresh = $('charSheetRefresh'),
+    download = $('charSheetPNG'),
+    status = $('charSheetStatus'),
+    pen = canvas.getContext('2d'),
+    tile = document.createElement('canvas');
+
+  tile.width = 164;
+  tile.height = 174;
+  let revision = 0;
+
+  function render() {
+    if (!panel.open) return;
+    const current = previewSettings();
+    const view = mode.value;
+    const base = {
+      ...current,
+      action: 'idle',
+      zoom: 'sheet',
+      armor: '',
+      primary: '',
+      secondary: '',
+      expression: 'auto',
+      dir: studio.dolls.directions.indexOf('S'),
+    };
+    let title, note, columns, cards;
+    if (view === 'turnaround') {
+      title = data.classes[current.cid].name + ' · Turnaround';
+      note =
+        (studio.hair[current.hair]?.label || current.hair) +
+        ' · ' +
+        current.color +
+        ' · ' +
+        (data.items[current.armor]?.name || 'Default outfit') +
+        ' · ' +
+        (current.expression === 'auto' ? 'Neutral' : current.expression);
+      columns = 6;
+      cards = ['S', 'SW', 'NW', 'N', 'NE', 'SE'].map(label => ({
+        label,
+        settings: {
+          ...base,
+          armor: current.armor,
+          expression: current.expression,
+          dir: studio.dolls.directions.indexOf(label),
+        },
+      }));
+    } else if (view === 'hair') {
+      title = 'Hairstyle catalog';
+      note = data.classes[current.cid].name + ' · ' + current.color + ' · Front view';
+      columns = 7;
+      cards = Object.entries(studio.hair).map(([hair, item]) => ({
+        label: item.label || item.name || hair,
+        settings: { ...base, hair },
+      }));
+    } else {
+      title = 'Class lineup';
+      note = 'Front view · Two silhouettes per class · Default outfits';
+      columns = Object.keys(data.classes).length;
+      const classes = Object.entries(data.classes);
+      const alternate = Object.keys(studio.hair).find(id => id.startsWith('m_')) || base.hair;
+      cards = ['f_bob', alternate].flatMap(hair =>
+        classes.map(([cid, entry]) => ({ label: entry.name, settings: { ...base, cid, hair } }))
+      );
+    }
+    const version = ++revision;
+    const pad = 24,
+      gap = 8,
+      top = 94,
+      row = tile.height + 32;
+    download.disabled = true;
+    canvas.hidden = false;
+    canvas.width = pad * 2 + columns * tile.width + (columns - 1) * gap;
+    canvas.height = top + Math.ceil(cards.length / columns) * (row + gap) - gap + pad;
+
+    function paint() {
+      pen.fillStyle = '#222124';
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.fillStyle = '#f0ede4';
+      pen.font = '28px Georgia, serif';
+      pen.fillText('WhiskeyTunnels · ' + title, pad, 42);
+      pen.font = '15px system-ui, sans-serif';
+      pen.fillStyle = '#c1b8ab';
+      pen.fillText(note, pad, 70, canvas.width - 2 * pad);
+      pen.textAlign = 'center';
+      for (const [index, card] of cards.entries()) {
+        const x = pad + (index % columns) * (tile.width + gap),
+          y = top + Math.floor(index / columns) * (row + gap);
+        pen.fillStyle = '#373439';
+        pen.fillRect(x, y, tile.width, row);
+        studio.draw(tile, card.settings, 1);
+        pen.drawImage(tile, x, y);
+        pen.font = '14px system-ui, sans-serif';
+        pen.fillStyle = '#f0ede4';
+        pen.fillText(card.label, x + tile.width / 2, y + tile.height + 15, tile.width - 12);
+      }
+      pen.textAlign = 'left';
+    }
+    paint();
+    status.textContent = cards.length + ' views';
+    const waiting = studio.dolls.afterImages(() => {
+      if (version !== revision) return;
+      paint();
+      download.disabled = false;
+    });
+    download.disabled = waiting;
+  }
+  panel.addEventListener('toggle', render);
+  mode.addEventListener('change', render);
+  refresh.onclick = render;
+  refresh.disabled = false;
+  if (panel.open) render();
+  download.onclick = () => {
+    const name = mode.value;
+    canvas.toBlob(blob => {
+      if (!blob) {
+        status.textContent = 'Could not export PNG.';
+        return;
+      }
+      const a = document.createElement('a');
+      a.download = 'whiskeytunnels-character-' + name + '.png';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  };
 }

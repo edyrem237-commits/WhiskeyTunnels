@@ -288,6 +288,33 @@
             <button id="charReset">Reset view offsets</button>
           </section>
         </div>
+        <details id="charSheet">
+          <summary>Character creation sheet</summary>
+          <div class="charBar">
+            <label for="charSheetMode">View</label>
+            <select id="charSheetMode">
+              <option value="classes">Class lineup</option>
+              <option value="turnaround">Current look · turnaround</option>
+              <option value="hair">Hairstyle catalog</option>
+            </select>
+            <button id="charSheetRefresh" disabled>Refresh sheet</button>
+            <button id="charSheetPNG" disabled>Download PNG</button>
+            <output id="charSheetStatus" role="status"></output>
+          </div>
+          <p>
+            The turnaround uses your current class, hair, color, armor and expression. Refresh after editing to capture
+            the latest artwork.
+          </p>
+          <div class="charSheetScroll">
+            <canvas
+              id="charSheetCanvas"
+              width="1"
+              height="1"
+              aria-label="Character artwork reference sheet"
+              hidden
+            ></canvas>
+          </div>
+        </details>
         <p>
           Preview equipment, class, hair and expressions are for testing. Save character applies the artwork and
           proportions to the party in this browser on the next game load.

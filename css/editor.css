@@ -665,3 +665,31 @@ nav {
     gap: 10px;
   }
 }
+
+#charSheet {
+  margin-top: 16px;
+  padding: 12px;
+  background: #242326;
+  border: 1px solid #50494a;
+}
+#charSheet summary {
+  cursor: pointer;
+  color: #f0ede4;
+  font-weight: 600;
+}
+#charSheet .charBar {
+  margin: 12px 0 0;
+}
+#characters #charSheetMode {
+  width: auto;
+  max-width: 100%;
+}
+.charSheetScroll {
+  overflow: auto;
+}
+#charSheetCanvas {
+  width: 100%;
+  min-width: 620px;
+  height: auto;
+  vertical-align: middle;
+}

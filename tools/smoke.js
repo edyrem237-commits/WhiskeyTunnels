@@ -939,6 +939,27 @@ const sim = (page, n) =>
     }, png),
     'Character Designer saves a PNG only for the selected layer and direction'
   );
+  await ed.click('#charSheet summary');
+  const lineup = await ed.locator('#charSheetStatus').textContent();
+  await ed.selectOption('#charSheetMode', 'hair');
+  const hairCount = await ed.locator('#charSheetStatus').textContent();
+  await ed.selectOption('#charSheetMode', 'turnaround');
+  const turnCount = await ed.locator('#charSheetStatus').textContent();
+  const reference = () => ed.locator('#charSheetCanvas').evaluate(canvas => canvas.toDataURL());
+  const beforeRefresh = await reference();
+  await ed.selectOption('#charcid', 'ranger');
+  await ed.click('#charSheetRefresh');
+  const afterRefresh = await reference();
+  const [sheetPNG] = await Promise.all([ed.waitForEvent('download'), ed.click('#charSheetPNG')]);
+  check(
+    lineup === '14 views' &&
+      hairCount === '50 views' &&
+      turnCount === '6 views' &&
+      beforeRefresh !== afterRefresh &&
+      sheetPNG.suggestedFilename() === 'whiskeytunnels-character-turnaround.png' &&
+      (await sheetPNG.failure()) === null,
+    'Character creation sheet shows the lineup, hairstyles and current turnaround, refreshes and downloads PNG'
+  );
   await ed.screenshot({ path: path.join(shots, 'character-designer.png') });
   await ed.click('[data-tab="sounds"]');
   await ed.click('#sndList .snd button.go'); // preview the first sound
