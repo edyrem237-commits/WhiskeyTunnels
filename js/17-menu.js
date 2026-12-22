@@ -256,7 +256,11 @@ const versionNotes = [
     'Version history now shows only general notes. Typing Walmart in the phrase box shows the full notes until the list is closed.',
     ['Menus', 'Menu improvements.'],
   ],
-  ['Bridge fix', 'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.'],
+  [
+    'Bridge fix',
+    'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.',
+    ['Fixes', 'Visual fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
