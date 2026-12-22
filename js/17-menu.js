@@ -79,6 +79,10 @@ const versionNotes = [
     'Weapon art and effects',
     'Weapons are now layered 2D anime sprites that match the party, and each element and the musket have richer effects with lots of sparks.',
   ],
+  [
+    'Bigger zombie waves',
+    'Waves start with 10 times as many zombies, and each party member after the first multiplies the count by 1.5.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

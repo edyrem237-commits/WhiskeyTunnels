@@ -14478,7 +14478,7 @@
       "additionalProperties": false
     },
     "waves": {
-      "description": "Zombie waves mode. Wave n has firstWave x growth^(n-1) zombies, up to maxPerWave.",
+      "description": "Zombie waves mode. Wave n has firstWave x growth^(n-1) zombies, up to maxPerWave, then x partyGrowth for each party member after the first. At most maxAlive stand on the map at once; the rest queue.",
       "type": "object",
       "properties": {
         "mapSize": {
@@ -14502,6 +14502,10 @@
           "minimum": 0
         },
         "maxPerWave": {
+          "type": "number",
+          "minimum": 0
+        },
+        "partyGrowth": {
           "type": "number",
           "minimum": 0
         },
@@ -14553,6 +14557,7 @@
         "firstWave",
         "growth",
         "maxPerWave",
+        "partyGrowth",
         "maxAlive",
         "spawnPerSecond",
         "spawnSecondsMax",

@@ -105,8 +105,14 @@ function WT_merge(base, over) {
 
 /** The game data: defaults with the editor's saved overrides on top. @returns {WTData} */
 function WT_load() {
-  const data = WT_merge(WT_G.WT_DEFAULTS, WT_stored(WT_G.WT_KEY));
+  const over = WT_stored(WT_G.WT_KEY);
+  const data = WT_merge(WT_G.WT_DEFAULTS, over);
   // Older editor saves include a full copy of the previous defaults.
+  if (over && over.waves && over.waves.partyGrowth === undefined) {
+    // saved before the 10x wave rescale: untouched old counts move to the new ones, edited counts stay
+    if (over.waves.firstWave === 10) data.waves.firstWave = WT_G.WT_DEFAULTS.waves.firstWave;
+    if (over.waves.maxPerWave === 3000) data.waves.maxPerWave = WT_G.WT_DEFAULTS.waves.maxPerWave;
+  }
   if (data.items.tome.type === 'tool') data.items.tome.type = 'weapon';
   if (data.forms.attack.name === 'Attack form') data.forms.attack.name = 'School of Offense';
   if (data.forms.defense.name === 'Defense form') data.forms.defense.name = 'School of Defense';

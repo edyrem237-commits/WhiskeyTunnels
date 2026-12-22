@@ -609,12 +609,15 @@ function spawnZombieEdge() {
   }
   return false;
 }
+/** Zombies in wave w for a party of n: the base curve up to maxPerWave, then x partyGrowth for each member after the first. */
+function waveSize(w, n) {
+  const base = Math.min(WV.maxPerWave, WV.firstWave * Math.pow(WV.growth, w - 1));
+  return Math.round(base * Math.pow(WV.partyGrowth, Math.max(0, n - 1)));
+}
 function beginWave() {
   wave++;
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
-  waveTotal = toSpawn = script
-    ? script[Math.min(wave, script.length) - 1]
-    : Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
+  waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
   spawnAcc = 0;
   banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
@@ -653,6 +656,7 @@ function updateWaves(dt) {
     }
   } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
 }
+const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
   ZOMBIE_LOD_FAR = 60; // every 2nd frame between, every 4th beyond
 let simFrame = 0,
@@ -1101,6 +1105,9 @@ function update(dt) {
     t.z += dt * 0.8;
   }
   keepIf(texts, t => t.t > 0);
+  // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
+  let over = texts.length - TEXTS_MAX;
+  if (over > 0) keepIf(texts, t => over <= 0 || !/^\d+$/.test(t.s) || !over--);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   if (story) updateStory(dt);

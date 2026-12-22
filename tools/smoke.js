@@ -585,6 +585,39 @@ const sim = (page, n) =>
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
+  // wave size: 10x the old counts, x1.5 for each party member after the first, and the floating numbers stay capped
+  s = await page.evaluate(() => {
+    const g = window.__game;
+    g.setWave(1);
+    const sizes = [1, 4, 6].map(n => waveSize(1, n));
+    const old = localStorage.getItem(WT_KEY);
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxPerWave: 3000, growth: 1.3 } }));
+    const kept = WT_load().waves;
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 25, maxPerWave: 3000 } }));
+    const edited = WT_load().waves;
+    if (old === null) localStorage.removeItem(WT_KEY);
+    else localStorage.setItem(WT_KEY, old);
+    for (let i = 0; i < 400; i++) say(g.ctrl, i % 40 ? '3' : 'Winded', '#fff', 5);
+    g.update(1 / 60);
+    const words = texts.filter(t => t.s === 'Winded').length,
+      n = texts.length;
+    texts.length = 0;
+    return {
+      sizes,
+      total: waveTotal,
+      party: g.party.length,
+      late: waveSize(30, 1),
+      saves: [kept.firstWave, kept.maxPerWave, kept.growth, edited.firstWave],
+      words,
+      n,
+    };
+  });
+  check(
+    s.sizes.join() === '100,338,759' && s.total === Math.round(100 * 1.5 ** (s.party - 1)) && s.late === 30000,
+    'waves scale 10x and by party size ' + JSON.stringify(s)
+  );
+  check(s.saves.join() === '100,30000,1.3,25', 'old editor saves pick up the new wave counts, edited ones stay');
+  check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
   await sim(page, 60 * 6);
