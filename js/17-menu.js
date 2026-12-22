@@ -256,6 +256,14 @@ const versionNotes = [
     'Version history now shows only general notes. Typing Walmart in the phrase box shows the full notes until the list is closed.',
     ['Menus', 'Menu improvements.'],
   ],
+  [
+    'Rebuilding the village',
+    'After the fire, press F at a ruined house, the smithy, the bakery or the church to rebuild it with your own wood and iron. N opens village management with jobs, stores and projects, M opens the world map, and a notice board outside the church takes you where you want to go. Stamina comes back 10 times faster in the village.',
+    [
+      'Village life',
+      'There is more to do at home between ventures, with new keys: M for the map and N for the village.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -422,6 +430,8 @@ function controlsTable() {
     ],
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie Waves: start the next wave now'],
+    [K('worldMap'), 'Campaign: the world map'],
+    [K('manage'), 'Campaign: village management, at home'],
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],

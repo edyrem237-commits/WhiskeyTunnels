@@ -3270,6 +3270,93 @@
           "gable": "#c4b999"
         }
       ]
+    },
+    "notice_board": {
+      "name": "Notice board",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0.1,
+          "y": 0.4,
+          "z": 0,
+          "w": 0.14,
+          "d": 0.14,
+          "h": 1.7,
+          "color": "#4a3521",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 1.76,
+          "y": 0.4,
+          "z": 0,
+          "w": 0.14,
+          "d": 0.14,
+          "h": 1.7,
+          "color": "#4a3521",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.1,
+          "y": 0.44,
+          "z": 0.7,
+          "w": 1.8,
+          "d": 0.08,
+          "h": 0.95,
+          "color": "#7a5a38",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.3,
+          "y": 0.53,
+          "z": 1.1,
+          "w": 0.4,
+          "d": 0.02,
+          "h": 0.42,
+          "color": "#e9e4d4",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.85,
+          "y": 0.53,
+          "z": 0.95,
+          "w": 0.34,
+          "d": 0.02,
+          "h": 0.5,
+          "color": "#d8ceb4",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 1.35,
+          "y": 0.53,
+          "z": 1.15,
+          "w": 0.36,
+          "d": 0.02,
+          "h": 0.36,
+          "color": "#e9e4d4",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 1.7,
+          "w": 2,
+          "d": 0.36,
+          "h": 0.1,
+          "color": "#5a4030",
+          "part": "prop",
+          "solid": false
+        }
+      ]
     }
   }
 }

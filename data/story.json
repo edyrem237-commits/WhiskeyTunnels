@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -16,7 +16,7 @@
     "startClass": "knight"
   },
   "village": {
-    "seed": 1207
+    "staminaRegen": 10
   },
   "dungeon": {
     "enemy": "goblin",
@@ -296,7 +296,8 @@
           "talk": [
             "The church has room for all of us. It's crowded, but it's dry.",
             "I still hold the service. Come and sit, if you like."
-          ]
+          ],
+          "stays": true
         },
         {
           "id": "blacksmith",
@@ -311,7 +312,8 @@
           "talk": [
             "My anvil's still under the rubble. The hammer I carried out.",
             "Give me four walls and a chimney and I'll do the rest."
-          ]
+          ],
+          "works": "smithy"
         },
         {
           "id": "baker",
@@ -326,7 +328,8 @@
           "talk": [
             "I woke before dawn again. There's no oven to light.",
             "There's grain enough from the south fields. I only need somewhere to bake it."
-          ]
+          ],
+          "works": "bakery"
         },
         {
           "id": "baker_husband",
@@ -338,7 +341,9 @@
           "hair": "m_curtain",
           "hairColor": "brown",
           "face": 2.2,
-          "talk": ["We got the children out. That's all I was counting.", "I can carry and I can mix. Tell me where."]
+          "talk": ["We got the children out. That's all I was counting.", "I can carry and I can mix. Tell me where."],
+          "works": "bakery",
+          "hand": true
         },
         {
           "id": "baker_child",
@@ -354,7 +359,8 @@
           "talk": [
             "Mum says the oven was older than she is.",
             "I'm not scared of the dark. It's just loud in there at night."
-          ]
+          ],
+          "works": "bakery"
         },
         {
           "id": "farmer",
@@ -438,7 +444,8 @@
           "talk": [
             "We'll sleep in the wagons until there are houses. We're used to it.",
             "Tell my people what needs lifting. They'd rather work than wait."
-          ]
+          ],
+          "hand": true
         },
         {
           "id": "trader",
@@ -450,7 +457,8 @@
           "hair": "m_swept",
           "hairColor": "silver",
           "face": 0.4,
-          "talk": []
+          "talk": [],
+          "stays": true
         },
         {
           "id": "settler_1",
@@ -462,7 +470,8 @@
           "hair": "m_curtain",
           "hairColor": "dark_brown",
           "face": 2.2,
-          "talk": ["I built barns before this. Houses can't be so different.", "Any of these ruins spoken for?"]
+          "talk": ["I built barns before this. Houses can't be so different.", "Any of these ruins spoken for?"],
+          "hand": true
         },
         {
           "id": "settler_2",
@@ -474,7 +483,8 @@
           "hair": "f_ponytail",
           "hairColor": "brown",
           "face": 2.8,
-          "talk": ["Quiet place. I could get used to that.", "The well still works. That's a good start."]
+          "talk": ["Quiet place. I could get used to that.", "The well still works. That's a good start."],
+          "hand": true
         },
         {
           "id": "settler_3",
@@ -486,7 +496,8 @@
           "hair": "m_spiky",
           "hairColor": "black",
           "face": 0.3,
-          "talk": ["I'll take whichever house has a door.", "The wheels held all the way here. Just."]
+          "talk": ["I'll take whichever house has a door.", "The wheels held all the way here. Just."],
+          "hand": true
         },
         {
           "id": "settler_4",
@@ -498,9 +509,186 @@
           "hair": "f_braid",
           "hairColor": "ash_blonde",
           "face": 0,
-          "talk": ["Is the church open to anyone?", "We've enough blankets to share."]
+          "talk": ["Is the church open to anyone?", "We've enough blankets to share."],
+          "hand": true
         }
       ]
     }
+  },
+  "rebuild": {
+    "notes": "What the burnt village costs to rebuild, paid from the player's own wood and iron. 'kinds' are building prefabs in data/village.json; 'beds' makes one a house. 'salvage' is what every finished venture brings home.",
+    "salvageWood": [12, 18],
+    "salvageIron": [6, 10],
+    "smithIron": 6,
+    "loaves": 3,
+    "kinds": {
+      "church": {
+        "name": "Church",
+        "wood": 50,
+        "iron": 12,
+        "does": "Fallen companions come home at full health."
+      },
+      "smithy": {
+        "name": "Blacksmith",
+        "wood": 35,
+        "iron": 10,
+        "does": "The blacksmith reworks one weapon after every venture."
+      },
+      "bakery": {
+        "name": "Bakery",
+        "wood": 35,
+        "iron": 6,
+        "does": "The baker has bread for you after every venture."
+      },
+      "cottage": {
+        "name": "Cottage",
+        "wood": 25,
+        "iron": 2,
+        "beds": 3,
+        "does": "3 beds. With a house standing, the party rests to full health after a venture."
+      },
+      "townhouse_a": {
+        "name": "Townhouse",
+        "wood": 40,
+        "iron": 5,
+        "beds": 5,
+        "does": "5 beds. With a house standing, the party rests to full health after a venture."
+      },
+      "townhouse_b": {
+        "name": "Townhouse",
+        "wood": 40,
+        "iron": 5,
+        "beds": 5,
+        "does": "5 beds. With a house standing, the party rests to full health after a venture."
+      },
+      "farmhouse": {
+        "name": "Farmhouse",
+        "wood": 45,
+        "iron": 5,
+        "beds": 6,
+        "does": "6 beds. With a house standing, the party rests to full health after a venture."
+      }
+    }
+  },
+  "board": {
+    "title": "Notice board",
+    "x": 236,
+    "y": 139,
+    "wood": [205, 120],
+    "manor": [270, 232],
+    "text": {
+      "venture": ["Set out", "The north gate, and the world map."],
+      "smithy": ["Rebuild the smithy", "A reworked weapon after every venture."],
+      "bakery": ["Rebuild the bakery", "Bread after every venture."],
+      "church": ["Repair the church", "Fallen companions come home at full health."],
+      "house": ["Rebuild a house", "Beds. The party rests after a venture."],
+      "smith": ["See the blacksmith", "Rework your weapon, once per venture."],
+      "baker": ["See the baker", "Pick up fresh bread, once per venture."],
+      "trader": ["Visit the trader", "Buy and sell by the wagons."],
+      "wood": ["Cut wood", "Trees outside the west wall."],
+      "manor": ["Go to the manor", "Across the river, south-east of town."],
+      "manage": ["Manage the village", "People, food, jobs and projects."]
+    }
+  },
+  "town": {
+    "notes": "Village management. The village's own stores, never mixed with the player's. It moves one step for every finished venture. Food has three tiers: wheat, bread, game. 'jobs' are per worker per step. 'projects' name a lost bridge from data/village.json, or 'fields'.",
+    "start": {
+      "wheat": 24,
+      "bread": 0,
+      "game": 0,
+      "wood": 10,
+      "stone": 4,
+      "metal": 2,
+      "goods": 0,
+      "treasury": 0,
+      "morale": 50
+    },
+    "shelter": 10,
+    "wagons": 6,
+    "farm": 13,
+    "farmReplanted": 8,
+    "bakes": 10,
+    "smithGoods": 2,
+    "goodsPrice": 6,
+    "maxNewcomers": 20,
+    "jobs": {
+      "fields": {
+        "name": "Fields",
+        "gives": {
+          "wheat": 5
+        }
+      },
+      "wood": {
+        "name": "Woodcutting",
+        "gives": {
+          "wood": 4
+        }
+      },
+      "rubble": {
+        "name": "Clearing rubble",
+        "gives": {
+          "stone": 3,
+          "metal": 1
+        }
+      },
+      "hunt": {
+        "name": "Hunting",
+        "gives": {
+          "game": 3
+        }
+      },
+      "build": {
+        "name": "Building projects",
+        "gives": {}
+      }
+    },
+    "projects": [
+      {
+        "id": "market",
+        "name": "Market bridge",
+        "cost": {
+          "wood": 24,
+          "stone": 6,
+          "metal": 2
+        },
+        "work": 4
+      },
+      {
+        "id": "fields",
+        "name": "Replant the east fields",
+        "cost": {
+          "wheat": 15,
+          "wood": 6
+        },
+        "work": 5
+      },
+      {
+        "id": "east",
+        "name": "East bridge",
+        "cost": {
+          "wood": 14,
+          "stone": 30,
+          "metal": 6,
+          "treasury": 20
+        },
+        "work": 8
+      },
+      {
+        "id": "southwest",
+        "name": "South-west bridge",
+        "cost": {
+          "wood": 14,
+          "stone": 36,
+          "metal": 6,
+          "treasury": 30
+        },
+        "work": 10
+      }
+    ],
+    "newcomerTalk": [
+      "Heard there was work here, and a roof.",
+      "It's coming along, isn't it?",
+      "I like it better than where I was."
+    ]
   }
 }
