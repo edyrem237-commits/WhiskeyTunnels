@@ -1,14 +1,21 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
   "companions": {
     "venor": {
       "name": "Venor",
       "class": "ranger",
       "subclass": "musketeer",
       "gender": "Male",
-      "level": 10
+      "level": 10,
+      "hair": "m_swept",
+      "hairColor": "silver"
     }
+  },
+  "player": {
+    "gender": "Unspecified",
+    "hair": "m_spiky",
+    "hairColor": "dark_brown"
   },
   "startKit": {
     "secondary": "dagger",
@@ -25,19 +32,58 @@
     "bossRoomEnemies": 4,
     "treasureRolls": 3,
     "firstVisit": {
-      "layout": "pedestal_rooms",
-      "enemiesPerRoom": [2, 3],
-      "boss": true
+      "layout": "three_doors",
+      "forestSize": 60,
+      "enemies": [5, 7]
     }
   },
   "prompts": {
     "exitTitle": "Venture finished",
     "exit": "Finish this venture and return to camp?",
-    "pedestal": "Take the {item}? This choice is your class: {class}.",
-    "pedestalTitle": "Pedestal",
-    "sealed": "The other paths close"
+    "sealed": "The other doors lock",
+    "door": "Open the {item} door? The other two will lock for good.",
+    "doorTitle": "Three doors",
+    "inside": "The dungeon"
   },
   "events": [
+    {
+      "id": "venor_agrees",
+      "on": "villageStart",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "Venor. I'm asking again."
+        },
+        {
+          "speaker": "venor",
+          "text": "I stopped counting how many times you've asked."
+        },
+        {
+          "speaker": "player",
+          "text": "I've got a dagger and nothing else. I can't go adventuring like this."
+        },
+        {
+          "speaker": "venor",
+          "text": "No. You can't."
+        },
+        {
+          "speaker": "player",
+          "text": "Then take me out there. Once. I only need something worth carrying."
+        },
+        {
+          "speaker": "venor",
+          "text": "...Fine. You stay behind me, and you do what I say when I say it."
+        },
+        {
+          "speaker": "player",
+          "text": "You mean it?"
+        },
+        {
+          "speaker": "venor",
+          "text": "North gate. Before I change my mind."
+        }
+      ]
+    },
     {
       "id": "venor_first_visit",
       "on": "ventureStart",
@@ -45,19 +91,199 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Stay close. I don't know what's in here."
+          "text": "Keep to the trail and watch your feet."
         },
         {
           "speaker": "player",
-          "text": "What are we looking for?"
+          "text": "Where does it go?"
         },
         {
           "speaker": "venor",
-          "text": "Something you can fight with. A dagger won't get you far."
+          "text": "There's a door at the end of it. I've walked past it, never through it."
         },
         {
           "speaker": "player",
-          "text": "Then let's find it."
+          "text": "Why not?"
+        },
+        {
+          "speaker": "venor",
+          "text": "I had everything I needed. You don't."
+        }
+      ]
+    },
+    {
+      "id": "first_dungeon",
+      "on": "dungeonEnter",
+      "venture": 1,
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "Goblins. I can smell them."
+        },
+        {
+          "speaker": "player",
+          "text": "How many?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Enough. Let them come to you, and keep that dagger up."
+        }
+      ]
+    },
+    {
+      "id": "three_doors",
+      "on": "doorsSeen",
+      "venture": 1,
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "A bow, a tome and a sword."
+        },
+        {
+          "speaker": "venor",
+          "text": "Look at the frames. There's one bolt running behind all three."
+        },
+        {
+          "speaker": "player",
+          "text": "What does that mean?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Looks like opening one locks the other two. For good."
+        },
+        {
+          "speaker": "player",
+          "text": "So I only get to choose once."
+        },
+        {
+          "speaker": "venor",
+          "text": "Then choose slowly. Nothing's chasing us now."
+        }
+      ]
+    },
+    {
+      "id": "door_bow",
+      "on": "doorOpened",
+      "door": "bow",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "The bow. At least I'll know what you're doing wrong."
+        }
+      ]
+    },
+    {
+      "id": "door_tome",
+      "on": "doorOpened",
+      "door": "tome",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "The book. Don't look at me to read it for you."
+        }
+      ]
+    },
+    {
+      "id": "door_sword",
+      "on": "doorOpened",
+      "door": "sword",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "The sword. Mind which end you hold."
+        }
+      ]
+    },
+    {
+      "id": "take_bow",
+      "on": "itemTaken",
+      "door": "bow",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "The string hums when I pull it."
+        },
+        {
+          "speaker": "venor",
+          "text": "That isn't the wood. There's magic in it."
+        },
+        {
+          "speaker": "player",
+          "text": "Can you show me how to use it?"
+        },
+        {
+          "speaker": "venor",
+          "text": "I can show you how to hit a deer. The magic is another matter. You'll need special training before that bow is worth what it should be."
+        },
+        {
+          "speaker": "player",
+          "text": "And until then?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Until then it's a bow. Keep your distance and shoot straight."
+        }
+      ]
+    },
+    {
+      "id": "take_tome",
+      "on": "itemTaken",
+      "door": "tome",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "I can follow the first page. After that the words stop making sense."
+        },
+        {
+          "speaker": "venor",
+          "text": "Then you have one page."
+        },
+        {
+          "speaker": "player",
+          "text": "There must be a hundred in here."
+        },
+        {
+          "speaker": "venor",
+          "text": "And you'll need special training to use them. Someone who knows magic, not me."
+        },
+        {
+          "speaker": "player",
+          "text": "One spell, then."
+        },
+        {
+          "speaker": "venor",
+          "text": "One spell. Stand behind me when you try it."
+        }
+      ]
+    },
+    {
+      "id": "take_sword",
+      "on": "itemTaken",
+      "door": "sword",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "It's glowing."
+        },
+        {
+          "speaker": "venor",
+          "text": "And you're holding it like a shovel."
+        },
+        {
+          "speaker": "player",
+          "text": "Is the light magic?"
+        },
+        {
+          "speaker": "venor",
+          "text": "It isn't a lantern. You'll need special training to fight well with that, and more of it to wake whatever's inside."
+        },
+        {
+          "speaker": "player",
+          "text": "It still has an edge."
+        },
+        {
+          "speaker": "venor",
+          "text": "So use the edge. Leave the rest until someone teaches you."
         }
       ]
     },
@@ -179,20 +405,22 @@
   ],
   "pedestals": [
     {
-      "id": "staff",
-      "label": "Magic staff + scroll",
-      "items": ["magic_staff", "spell_scroll"],
-      "class": "mage",
-      "subclass": "mage",
-      "glow": "#7fe3ff"
-    },
-    {
       "id": "bow",
       "label": "Bow",
       "items": ["shortbow"],
       "class": "ranger",
       "subclass": "ranger",
-      "glow": "#f3c76a"
+      "glow": "#f3c76a",
+      "prefab": "door_bow"
+    },
+    {
+      "id": "tome",
+      "label": "Tome",
+      "items": ["tome", "spell_scroll"],
+      "prefab": "door_tome",
+      "class": "mage",
+      "subclass": "mage",
+      "glow": "#7fe3ff"
     },
     {
       "id": "sword",
@@ -200,7 +428,8 @@
       "items": ["glowing_green_sword"],
       "class": "knight",
       "subclass": "knight",
-      "glow": "#7dff7d"
+      "glow": "#7dff7d",
+      "prefab": "door_sword"
     }
   ],
   "trader": {
@@ -591,7 +820,7 @@
     }
   },
   "town": {
-    "notes": "Village management. The village's own stores, never mixed with the player's. It moves one step for every finished venture. Food has three tiers: wheat, bread, game. 'jobs' are per worker per step. 'projects' name a lost bridge from data/village.json, or 'fields'.",
+    "notes": "Village management. The village's own stores, never mixed with the player's. It moves one step for every finished venture. 'newcomerLooks' take turns for people who move in later. Food has three tiers: wheat, bread, game. 'jobs' are per worker per step. 'projects' name a lost bridge from data/village.json, or 'fields'.",
     "start": {
       "wheat": 24,
       "bread": 0,
@@ -684,6 +913,13 @@
         },
         "work": 10
       }
+    ],
+    "newcomerLooks": [
+      { "id": "arrival_1", "color": "#6f6242", "gender": "Male", "hair": "m_slick", "hairColor": "brown" },
+      { "id": "arrival_2", "color": "#54606e", "gender": "Female", "hair": "f_bob", "hairColor": "black" },
+      { "id": "arrival_3", "color": "#7a4b3a", "gender": "Male", "hair": "m_ponytail", "hairColor": "dark_brown" },
+      { "id": "arrival_4", "color": "#5d6e55", "gender": "Female", "hair": "f_long", "hairColor": "blonde" },
+      { "id": "arrival_5", "color": "#80704f", "gender": "Male", "hair": "m_curtain", "hairColor": "auburn" }
     ],
     "newcomerTalk": [
       "Heard there was work here, and a roof.",

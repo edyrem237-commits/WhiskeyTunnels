@@ -284,9 +284,10 @@ function nearResident(m) {
 function talkTo(o) {
   o.face = Math.atan2(ctrl.y - o.y, ctrl.x - o.x);
   if (o.routine) o.routine.chat = null;
-  const text = o.talk[o.said % o.talk.length];
+  const text = o.talk[o.said % o.talk.length],
+    src = talkPath(o);
   o.said++;
-  openDialogue([{ speaker: o.id, text }]);
+  openDialogue([{ speaker: o.id, text }], null, src, Math.max(0, (WT_editGet(EDIT_FILES, src) || []).indexOf(text)));
 }
 
 function queueResidents() {

@@ -279,6 +279,31 @@ const versionNotes = [
     'Standing beside the church tower or between its wings no longer hides you behind the whole church; each part of the building layers on its own.',
     ['Fixes', 'Visual fixes.'],
   ],
+  [
+    'Spell knowledge',
+    'In the campaign the magic radial shows only spells your character has found out about. Unknown categories and spells are question marks, known spells you have not learned are greyed out, and you can only learn known spells.',
+    ['Magic', 'The magic menu is tidier.'],
+  ],
+  [
+    'First venture',
+    'Venor finally agrees to take you along. The first venture is now a walk through the forest to a dungeon: goblins in a large central chamber, then three doors side by side marked with a bow, a tome and a sword. Opening one locks the others for good, and each choice has its own dialogue.',
+    ['Story', 'A new beginning.'],
+  ],
+  [
+    'Weapon sounds',
+    'Reworked synth sounds for every player weapon: unique swings for sword, dagger, axe, mace, bayonet, staff and tome, a twanging player bow shot, and punchier combat/reload sounds. The recorded musket shot file is kept.',
+    ['Audio', 'Weapon sounds have been reworked.'],
+  ],
+  [
+    'Ambience, weather, enemy and player sounds',
+    'Reworked ambience loops and distant cues, layered weather audio with resonant wind and 2-stage thunder, enemy sounds, terrain footsteps (grass, stone, water, wood, snow, sand), and player movement/status/UI sounds (jump, land, slide, splash).',
+    ['Audio', 'World, enemy and player sounds have been reworked.'],
+  ],
+  [
+    'Edit mode',
+    'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue, weapons and how people look on the spot. Notes take pasted pictures. Changes save as you go, can be undone, and Copy for Claude hands them over.',
+    ['Tools', 'A new optional tool in Settings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -527,6 +552,7 @@ function buildSettings() {
   document.getElementById('sSmoothV').textContent = String(SET.smoothing);
   const ctrlWEl = inputEl('sCtrlW');
   if (ctrlWEl) ctrlWEl.checked = SET.guardCtrlW !== false;
+  inputEl('sEditor').checked = !!SET.editor;
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -636,6 +662,10 @@ if (ctrlWInput)
     saveSettings();
     syncKeyboardLock();
   };
+inputEl('sEditor').onchange = () => {
+  SET.editor = inputEl('sEditor').checked;
+  saveSettings();
+};
 const fsLockBtn = document.getElementById('sFsLock');
 if (fsLockBtn) fsLockBtn.onclick = () => toggleFullscreenLock();
 document.getElementById('sReset').onclick = () => {
@@ -644,6 +674,7 @@ document.getElementById('sReset').onclick = () => {
   SET.wheelStep = CT.wheelDegreesPerNotch;
   SET.smoothing = CT.turnSmoothing;
   SET.guardCtrlW = true;
+  SET.editor = false;
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);
   WT_SND.applyVolumes();
@@ -733,7 +764,7 @@ function buildMenu() {
   sz.hidden = storyPick;
   document.getElementById('sizesTitle').hidden = storyPick;
   document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take on the first venture. ' +
+    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the door you open on the first venture. ' +
       Object.values(STORY.companions || {})
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +
@@ -904,7 +935,7 @@ function partyCard(slot, index) {
   const [role, sub, gender] = card.querySelectorAll('select');
   if (slot === storyPlayerSlot) {
     card.querySelector('details').open = true;
-    // story mode: the class comes from a pedestal on the first venture
+    // story mode: the class comes from the door opened on the first venture
     role.closest('label').hidden = true;
     sub.closest('label').hidden = true;
   }
@@ -917,11 +948,11 @@ function partyCard(slot, index) {
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;
-  const colorName = id => id.replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
+  const colorName = id => (id[0] === '#' ? 'custom' : id).replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
   const swatch = id => {
     const el = document.createElement('i');
     el.className = 'hair-swatch';
-    el.style.background = HAIR_COLORS[id];
+    el.style.background = hairHex(id);
     return el;
   };
   const hairLabel = id => (HAIR_STYLES[id] ? HAIR_STYLES[id].label : id);
@@ -1025,7 +1056,7 @@ function partyCard(slot, index) {
   return card;
 }
 // Party and story portraits use the same layered south-facing art as gameplay.
-function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 / 73, feet = 0.91) {
+function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 / 73, feet = 0.91, face = Math.PI / 4) {
   const o = {
     team: 'party',
     c: { color },
@@ -1033,7 +1064,7 @@ function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 
     gender,
     x: 0,
     y: 0,
-    face: Math.PI / 4,
+    face,
     hair: hairId,
     hairColor: hairColorId,
     eq: {},

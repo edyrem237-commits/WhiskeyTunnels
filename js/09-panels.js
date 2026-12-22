@@ -513,46 +513,66 @@ function openRadial() {
 function radialItems() {
   if (!radial) return [];
   if (radial.stage === 'category') {
-    return MAGIC_CATEGORIES.map(c => ({
-      kind: 'cat',
-      id: c.id,
-      cat: c,
-      name: c.name,
-      color: c.color,
-      unlocked: magicCatUnlocked(ctrl, c),
-      sub: !c.integrated ? 'LOCKED' : c.clericOnly && !ctrl.c.clerical ? 'CLERIC ONLY' : c.spells.length + ' SPELLS',
-    }));
+    // Spell knowledge: a category with no known spell is a bare "?" tile (js/23-progress.js)
+    return MAGIC_CATEGORIES.map(c =>
+      !catDiscovered(ctrl, c)
+        ? { kind: 'unknown', id: c.id, name: '?', color: '#4a453e', unlocked: false, sub: '' }
+        : {
+            kind: 'cat',
+            id: c.id,
+            cat: c,
+            name: c.name,
+            color: c.color,
+            unlocked: magicCatUnlocked(ctrl, c),
+            sub: !c.integrated
+              ? 'LOCKED'
+              : c.clericOnly && !ctrl.c.clerical
+                ? 'CLERIC ONLY'
+                : ctrl.discovered
+                  ? c.spells.filter(id => spellDiscovered(ctrl, id)).length + ' KNOWN'
+                  : c.spells.length + ' SPELLS',
+          }
+    );
   }
   const cat = radial.cat;
-  return (cat ? cat.spells : []).map(id => {
-    const sp = SP[id];
-    const unlocked = magicSpellUnlocked(ctrl, id);
-    const learnable = !unlocked && canLearnSpell(ctrl, id);
-    let sub = 'LOCKED';
-    // Spell tiers: unknown spells show when they open, and LEARN while you have spells to learn.
-    if (!unlocked && sp && magicCatUnlocked(ctrl, cat))
-      sub = learnable
-        ? 'LEARN · T' + spellTier(id)
-        : spellTier(id) > maxSpellTier(ctrl)
-          ? 'LV ' + tierLevel(spellTier(id))
-          : 'T' + spellTier(id) + ' · NOT LEARNED';
-    if (unlocked && sp) {
-      if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
-      else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
-      else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
-      else if (spellCdLeft(ctrl, id) > 0) sub = 'CD ' + Math.ceil(spellCdLeft(ctrl, id)) + 'S';
-      else sub = (sp.mana || 0) + ' MP' + (sp.cooldown ? ' / ' + sp.cooldown + 'S' : '');
-    }
-    return {
-      kind: 'spell',
-      id,
-      name: sp ? sp.name : id,
-      color: cat ? cat.color : '#b8b6b0',
-      unlocked,
-      learnable,
-      sub,
-    };
-  });
+  // Only known spells are listed; one "?" tile stands for everything not found out yet.
+  const all = cat ? cat.spells : [],
+    shown = all.filter(id => spellDiscovered(ctrl, id));
+  const unknownTile =
+    shown.length < all.length
+      ? [{ kind: 'unknown', id: '?', name: '?', color: '#4a453e', unlocked: false, sub: '' }]
+      : [];
+  return shown
+    .map(id => {
+      const sp = SP[id];
+      const unlocked = magicSpellUnlocked(ctrl, id);
+      const learnable = !unlocked && canLearnSpell(ctrl, id);
+      let sub = 'LOCKED';
+      // Spell tiers: unknown spells show when they open, and LEARN while you have spells to learn.
+      if (!unlocked && sp && magicCatUnlocked(ctrl, cat))
+        sub = learnable
+          ? 'LEARN · T' + spellTier(id)
+          : spellTier(id) > maxSpellTier(ctrl)
+            ? 'LV ' + tierLevel(spellTier(id))
+            : 'T' + spellTier(id) + ' · NOT LEARNED';
+      if (unlocked && sp) {
+        if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
+        else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
+        else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
+        else if (spellCdLeft(ctrl, id) > 0) sub = 'CD ' + Math.ceil(spellCdLeft(ctrl, id)) + 'S';
+        else sub = (sp.mana || 0) + ' MP' + (sp.cooldown ? ' / ' + sp.cooldown + 'S' : '');
+      }
+      return {
+        kind: 'spell',
+        id,
+        name: sp ? sp.name : id,
+        color: cat ? cat.color : '#b8b6b0',
+        unlocked,
+        learnable,
+        sub,
+      };
+    })
+    .concat(unknownTile);
 }
 // More than RADIAL_RING spells: the first 8 sit on an inner ring, the rest on an outer ring (up to 20 per category).
 const RADIAL_RING = 8,
@@ -611,6 +631,10 @@ function closeRadial(pick) {
     if (it) {
       if (!it.unlocked && it.learnable) {
         learnSpell(ctrl, it.id);
+        return;
+      }
+      if (it.kind === 'unknown') {
+        say(ctrl, 'Not known yet', '#b8b6b0', 0.8);
         return;
       }
       if (!it.unlocked) {

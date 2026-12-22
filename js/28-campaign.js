@@ -99,11 +99,10 @@ function tryWorldMap(rng, G) {
       c += int(-1, 1);
     }
   }
-  // home sits on the shore, about half way down, with easy ground around it
+  // home sits on the shore, about half way down, with forest around it (the first venture is a forest)
   const homeRow = int(2, n - 3),
     homeCol = grid[homeRow].findIndex(t => t !== '~');
-  for (const [c, r] of land)
-    if (Math.abs(c - homeCol) <= 1 && Math.abs(r - homeRow) <= 1 && !'pf'.includes(grid[r][c])) grid[r][c] = 'p';
+  for (const [c, r] of land) if (Math.abs(c - homeCol) <= 1 && Math.abs(r - homeRow) <= 1) grid[r][c] = 'f';
   grid[homeRow][homeCol] = 'H';
   // drop land that can't be reached from home
   setWorldMap(grid.map(row => row.join('')));
@@ -624,6 +623,7 @@ const MEMBER_SAVED = [
   'mem',
   'spell',
   'known',
+  'discovered',
   'spellPicks',
   'rts',
   'healPick',
@@ -686,6 +686,7 @@ function parseCampaign(text) {
           m.hp > 0 &&
           ['c', 'eq', 'rts', 'mul', 'add', 'abilities', 'known', 'ranks'].every(k => isObj(m[k])) &&
           ['inv', 'slots', 'mem'].every(k => Array.isArray(m[k])) &&
+          (m.discovered === undefined || isObj(m.discovered)) &&
           m.inv.every(isObj)
       );
     return good ? s : null;
@@ -757,12 +758,14 @@ function loadCampaign() {
     const kept = pickKeys(d, MEMBER_SAVED);
     for (const k of ['c', 'eq', 'rts', 'mul', 'add', 'abilities']) kept[k] = Object.assign(m[k], kept[k]);
     Object.assign(m, kept);
+    if ((STORY.companions || {})[m.storyId]) Object.assign(m, companionLook(m.storyId));
     // items and spells the designer has since removed
     m.inv = m.inv.filter(e => IT[e.id]);
     for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
     m.slots = m.slots.map(id => (SP[id] ? id : null));
     m.mem = m.mem.filter(id => SP[id]);
     if (!SP[m.spell]) m.spell = null;
+    if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
     return m;
   });
   ctrl = party.find(m => m.storyId === 'player') || party[0];
