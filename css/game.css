@@ -658,6 +658,29 @@ input[type='range'] {
   right: 18px;
   bottom: 14px;
 }
+#versionHistory label {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: #ccc9c4;
+}
+#versionHistory input {
+  width: 200px;
+  max-width: 55%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  font: 14px system-ui;
+  color: var(--paper);
+  background: #1c1c1e;
+  border: 1px solid #575759;
+  border-radius: 0;
+}
+#versionHistory input:focus {
+  outline: 1px solid var(--paper);
+}
+#versionHistory.specific input {
+  border-color: var(--paper);
+}
 #versionHistory span {
   font: 12px system-ui;
   text-transform: uppercase;
