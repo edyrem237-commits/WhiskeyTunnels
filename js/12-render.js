@@ -1153,6 +1153,8 @@ function render() {
     else drawProj(o.proj);
   }
   drawLabels();
+  drawDowned();
+  drawAbilities();
   drawStoryWorld();
   // fx
   for (const f of fx) {
@@ -2107,7 +2109,16 @@ function drawEnt(o) {
   ctx.textAlign = 'center';
   ctx.font = uiText(15, true);
   const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bobOf(o) + sunk; // labels follow the bobbing head
-  if (o.st === 'wind' && !o.b.ranged) {
+  if (o.st === 'wind' && o.team === 'enemy') {
+    const k = 1 - Math.max(0, o.t) / (o.special ? o.windT : o.b.windup);
+    if (o.tele) groundRing(o.tele.x, o.tele.y, o.z, o.tele.r, '#e14b4b', k);
+    // how far the wind-up has got, under the direction
+    ctx.fillStyle = '#000';
+    ctx.fillRect(s.x - 12, ty + 7, 24, 4);
+    ctx.fillStyle = '#f0ede4';
+    ctx.fillRect(s.x - 11, ty + 8, 22 * clamp(k, 0, 1), 2);
+  }
+  if (o.st === 'wind' && (!o.b.ranged || (o.special && !o.tele))) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 11, ty - 15, 22, 20);
     ctx.fillStyle = '#000';

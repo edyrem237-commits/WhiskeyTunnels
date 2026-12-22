@@ -13570,6 +13570,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -13608,6 +13611,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -13669,6 +13673,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -13707,6 +13714,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -13768,6 +13776,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -13806,6 +13817,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -13867,6 +13879,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -13905,6 +13920,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -13966,6 +13982,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -14004,6 +14023,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -14065,6 +14085,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -14103,6 +14126,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -14164,6 +14188,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -14202,6 +14229,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -14263,6 +14291,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -14301,6 +14332,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -14362,6 +14394,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -14400,6 +14435,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",
@@ -14461,6 +14497,9 @@
             "ranged": {
               "type": "boolean"
             },
+            "ai": {
+              "type": "string"
+            },
             "bolt": {
               "type": "string"
             },
@@ -14499,6 +14538,7 @@
             "staminaRegen",
             "undead",
             "ranged",
+            "ai",
             "bolt",
             "boltSpeed",
             "color",

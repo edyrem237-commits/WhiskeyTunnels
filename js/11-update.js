@@ -32,8 +32,11 @@ function nearestFoe(m, maxD) {
     bd = maxD;
   for (const e of ents) {
     if (e.hp <= 0) continue;
-    const d = dist(e, m);
-    if (d < bd && sense[Math.floor(e.y) * MW + Math.floor(e.x)]) {
+    // a marked enemy counts as much closer, so companions go for it
+    const d = e.markT > 0 ? Math.min(dist(e, m), 0.1) : dist(e, m);
+    if (e.markT > 0 && dist(e, m) > 11) continue;
+    if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
+    if (d < bd && (e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) {
       bd = d;
       best = e;
     }
@@ -62,6 +65,7 @@ function updateMemberMove(m, dt) {
   tickStatus(m, dt);
   if (m.hp <= 0) return;
   updateWeapons(m, dt);
+  updateClassAbility(m, dt);
   m.hurtT = Math.max(0, m.hurtT - dt);
   const ms = maxSta(m);
   m.staT -= dt;
@@ -73,6 +77,7 @@ function updateMemberMove(m, dt) {
           (1 + m.mul.staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
+          (rule('staminaRegen') || 1) *
           dt
     );
   m.sta = Math.min(m.sta, ms);
@@ -300,6 +305,7 @@ function updateMemberMove(m, dt) {
   // AI companion (class formation defaults + F1 RTS distance & allowed combat rules)
   m.aiT -= dt;
   m.castT -= dt;
+  if (aiRevive(m, sp, dt) || aiRetreat(m, sp, dt)) return;
   const rts = m.rts || AI_CLASS_DEFAULTS[m.cid] || AI_CLASS_DEFAULTS.knight;
   const allow = rts.allowed || { melee: true, ranged: true, clerical: true, magic: true };
   const band = AI_DIST[rts.dist] || AI_DIST.mid;
@@ -744,9 +750,11 @@ function updateEnemy(e, dt) {
   idleSound(e, dt);
   e.t -= dt;
   if (e.st === 'stun') {
+    foeInterrupt(e);
     if (e.t <= 0 && e.stunT <= 0) e.st = 'chase';
     return;
   }
+  if (e.st === 'charge') return foeCharge(e, dt);
   const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
   // guard against the controlled player's wind-ups
   e.blocking = false;
@@ -760,7 +768,8 @@ function updateEnemy(e, dt) {
       if (e.guarding && e.sta > 0) e.blocking = true;
     }
   if (e.st === 'wind') {
-    if (e.t <= 0) {
+    if (e.t <= 0 && e.special) foeSpecial(e);
+    else if (e.t <= 0) {
       if (b.ranged) sfx(b.bolt === 'arrow' || !b.bolt ? 'arrow_shot' : 'mage_bolt', e);
       if (b.ranged) {
         const ebolt = {
@@ -775,11 +784,19 @@ function updateEnemy(e, dt) {
           r: 0.1,
           src: e,
         };
-        applyAim3D(ebolt, aimProjectile3D(e, tgt.x, tgt.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
+        const at = foeAim(e, tgt);
+        e.face = Math.atan2(at.y - e.y, at.x - e.x);
+        ebolt.vx = Math.cos(e.face) * (b.boltSpeed || 9);
+        ebolt.vy = Math.sin(e.face) * (b.boltSpeed || 9);
+        applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
         projs.push(ebolt);
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       e.st = 'rec';
       e.t = b.recover;
+      if (b.ai === 'skirmisher') {
+        e.backT = 0.6;
+        e.circT = 0;
+      }
     }
     return;
   }
@@ -790,6 +807,7 @@ function updateEnemy(e, dt) {
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
     sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+  if (foeThink(e, tgt, td, a, sp, dt, sees)) return;
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
       e.st = 'wind';
@@ -907,6 +925,9 @@ function update(dt) {
   else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
   if (state !== 'play') return;
+  updateDowned(dt);
+  if (state !== 'play') return;
+  tickMarks(dt);
   // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,
   // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
   // Each zombie keeps its own phase, so the work is spread evenly across frames. Separation still runs every frame.

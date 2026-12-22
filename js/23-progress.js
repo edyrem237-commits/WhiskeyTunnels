@@ -66,12 +66,13 @@ function spikeCleanse(caster, t) {
 /** Everything a member gains for going from level `from` to `to`, besides stat growth and skill points. */
 function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
-  if (castsSpells(m)) m.spellPicks = (m.spellPicks || 0) + (to - from) * (LV.spellsPerLevel || 0);
+  // the campaign learns from scrolls, not levels
+  if (castsSpells(m) && !story) m.spellPicks = (m.spellPicks || 0) + (to - from) * (LV.spellsPerLevel || 0);
   applySpike(m);
   if (m.ai) autoLearnSpells(m);
   if (m !== ctrl) return;
   const tiers = LV.spellTierLevels || [];
-  for (let t = 0; t < tiers.length; t++)
+  for (let t = 0; !story && t < tiers.length; t++)
     if (tiers[t] > from && tiers[t] <= to && t > 0 && castsSpells(m))
       say(m, 'TIER ' + (t + 1) + ' SPELLS', '#7fe3ff', 1.8);
   const spike = LV.spikeLevel || 5;
@@ -129,7 +130,7 @@ const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
 // shows greyed out in the radial until it is learned. A member without m.discovered (Freeplay, waves, dev test)
 // knows every spell. Learned spells always count as discovered.
 const spellDiscovered = (m, id) => !m || !m.discovered || !!m.discovered[id] || !!(m.known && m.known[id]);
-const catDiscovered = (m, cat) => !!cat && cat.spells.some(id => SP[id] && spellDiscovered(m, id));
+const catDiscovered = (m, cat) => !!cat && catSpells(m, cat).some(id => SP[id] && spellDiscovered(m, id));
 /** Mark a spell as known (seen, not castable). Returns 1 when it is new, else 0. */
 function discoverSpell(m, id, quiet = false) {
   if (!m || !SP[id] || spellDiscovered(m, id)) return 0;

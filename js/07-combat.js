@@ -504,7 +504,9 @@ function meleeHit(att, def, dmg, dir) {
       damage(def, dmg * (1 - had / cost), att, { kb: 4 });
       return;
     }
-    if (right && def.parryT > 0) {
+    // a heavy only staggers to a parry made on nearly full stamina
+    const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
+    if (right && def.parryT > 0 && !braced) {
       const stun = SW.parryStun + ((def.add && def.add.parryStun) || 0);
       att.stunT = stun;
       if (att.atk) att.atk = null;
@@ -540,6 +542,10 @@ function meleeHit(att, def, dmg, dir) {
 function damage(t, dmg, src, o = {}) {
   if (godmode && t.team === 'party') return;
   if (t.hp <= 0) return;
+  if (t.team === 'enemy') {
+    if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
+    if (t.markT > 0) dmg *= 1 + ABIL.markTarget.bonus;
+  }
   if (t.team === 'party') dmg *= 1 - armor(t);
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
@@ -555,8 +561,9 @@ function damage(t, dmg, src, o = {}) {
   if (t.team === 'enemy') t.aggro = true;
   const a = Math.atan2(t.y - src.y, t.x - src.x),
     kb = o.kb ?? 2;
-  t.kx += Math.cos(a) * kb * (t.b && t.type === 'brute' ? 0.4 : 1);
-  t.ky += Math.sin(a) * kb * (t.b && t.type === 'brute' ? 0.4 : 1);
+  const heft = t.b && t.b.ai === 'heavy' ? 0.4 : 1;
+  t.kx += Math.cos(a) * kb * heft;
+  t.ky += Math.sin(a) * kb * heft;
   texts.push({
     x: t.x,
     y: t.y,
@@ -568,7 +575,7 @@ function damage(t, dmg, src, o = {}) {
   if (t.hp <= 0) {
     fx.push({ kind: 'puff', x: t.x, y: t.y, t: 0.4, c: t.team === 'party' ? t.c.color : t.b.color });
     sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
-    if (t.team === 'party') memberDied(t);
+    if (t.team === 'party') memberDown(t);
     else {
       onPartyKill(t.lastBy);
       gainXp(enemyXp(t), t.lastBy);
@@ -623,6 +630,8 @@ function skillLabel(sk) {
 }
 /** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive. */
 function gainXp(n, killer) {
+  // a companion who is holding back hands you the kill
+  if (supporting(killer)) killer = storyPlayer() || killer;
   for (const m of party) addXp(m, m === killer ? n : n * LV.teamXpShare);
 }
 /** XP for a Cleric whose spell gave back hp health (nobody else earns it, and overhealing counts for nothing). */
@@ -706,8 +715,16 @@ function startFlurryThrust(m) {
 }
 // Which V abilities the member has unlocked, in tree order.
 const ABILITY_IDS = ['swordFlurry', 'dualWield', 'turnUndead'];
-const ABILITY_NAME = { swordFlurry: 'Sword Flurry', dualWield: 'Dual Wield', turnUndead: 'Turn Undead' };
-const unlockedAbilities = m => (m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
+const ABILITY_NAME = {
+  swordFlurry: 'Sword Flurry',
+  dualWield: 'Dual Wield',
+  turnUndead: 'Turn Undead',
+  shoulderCharge: 'Shoulder Charge',
+  throwingAxe: 'Throwing Axe',
+  markTarget: 'Mark Target',
+};
+const unlockedAbilities = m =>
+  (classAbility(m) ? [classAbility(m)] : []).concat(m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
 // The V ability in use: the equipped one if still unlocked, else the only unlocked one.
 function activeAbility(m) {
   const list = unlockedAbilities(m);
@@ -759,6 +776,7 @@ function triggerAbility(m) {
   }
   if (ability === 'dualWield') return toggleDualWield(m);
   if (ability === 'turnUndead') return castTurnUndeadAbility(m);
+  if (ABIL[ability]) return useClassAbility(m, ability);
   if (m.flurry) return false;
   const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
   if (cd > 0) {
@@ -1228,7 +1246,7 @@ function drawSkills() {
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '11px system-ui';
   ctx.fillText(
-    (castsSpells(m)
+    (castsSpells(m) && !story
       ? 'Spells to learn: ' + (m.spellPicks || 0) + ' (pick them in the ' + keyName(KB.ability) + ' radial). '
       : '') +
       keyName(KB.skills) +

@@ -257,6 +257,7 @@ function useItem(m, entry) {
     m.inv.splice(m.inv.indexOf(entry), 1);
     return true;
   }
+  if (it.type === 'scroll') return readScroll(m, entry);
   return equipFromGrid(m, entry);
 }
 function slotFor(it) {

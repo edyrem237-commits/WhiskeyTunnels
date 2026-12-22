@@ -298,7 +298,10 @@ function computeVis() {
     cosHalf = Math.cos((D.vision.coneDegrees * Math.PI) / 360);
   for (const m of party) {
     const r = visionRange(m, nf),
-      near2 = r.near * r.near,
+      short = rule('sight') || 1;
+    r.near *= short;
+    r.ahead *= short;
+    const near2 = r.near * r.near,
       ahead2 = r.ahead * r.ahead,
       sense2 = r.sense * r.sense,
       R = Math.ceil(Math.max(r.near, r.ahead, r.sense)),

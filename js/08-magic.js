@@ -95,7 +95,13 @@ function emitAirGust(x, y, angle, scale = 1.0) {
     });
   }
 }
+/** Cast a spell with the caster's mastery applied; a cast that goes off is practice. */
 function castSpell(m, id, tx, ty, floorZ) {
+  const ok = withMastery(m, id, () => castPlainSpell(m, id, tx, ty, floorZ));
+  if (ok) practice(m, id);
+  return ok;
+}
+function castPlainSpell(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (!s) return false;
   if (s.form) return castFormSpell(m, id, tx, ty, floorZ); // data-driven spells (js/20-spells.js)
@@ -196,6 +202,9 @@ function explode(p) {
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
 let fireLay = null;
 function layFire(m, dt) {
+  withMastery(m, 'firewall', () => layFirePlain(m, dt));
+}
+function layFirePlain(m, dt) {
   const s = SP.firewall;
   if (!s) return;
   if (!fireLay) {
@@ -233,6 +242,7 @@ function layFire(m, dt) {
     }
     const px = L.x + ((x - L.x) * k) / d,
       py = L.y + ((y - L.y) * k) / d;
+    practice(m, 'firewall', step * 0.3);
     fireLay.pts.push({ x: px, y: py, t: s.duration });
     igniteArea(px, py, 0.9, m, 0.65);
     fireLay.last = { x: px, y: py };
@@ -517,6 +527,9 @@ const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.fa
 let aiming = false;
 function drawSpellPreview() {
   if (!aiming || !ctrl || !canAimSpell(ctrl)) return;
+  withMastery(ctrl, curSpell(), drawAimedSpell);
+}
+function drawAimedSpell() {
   if (isFormSpell(curSpell()) && !PROJECTILE_FORMS[SP[curSpell()].form]) return drawFormPreview(ctrl, curSpell());
   const id = curSpell(),
     s = SP[id],
@@ -1362,6 +1375,9 @@ function fatigueSappingHover(m) {
 
 // Simple Heal: max distance 2 tiles, highlight hovered teammate, holding left click heals 2 HP/s & drains 3 mana/s.
 function tickSimpleHeal(m, dt) {
+  return withMastery(m, 'simple_heal', () => tickSimpleHealPlain(m, dt));
+}
+function tickSimpleHealPlain(m, dt) {
   healBeam = null;
   if (
     !isClericSimpleHeal(m) ||
@@ -1399,6 +1415,7 @@ function tickSimpleHeal(m, dt) {
   m.lastCast = time;
   const gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, (sp.healPerSecond || 2) * dt * frac);
   healHoverTarget.hp += gained;
+  practice(m, 'simple_heal', dt * frac);
   healXp(m, gained);
   spikeCleanse(m, healHoverTarget);
   healBeam = { from: m, to: healHoverTarget };
@@ -1415,6 +1432,9 @@ let fatigueZone = null; // { x, y, r, active, count } while Fatigue Sapping AoE 
 // Fatigue Sapping overhaul: uses the secondary world cursor (auxCursor) and casts an AoE zone
 // around it that restores stamina to all teammates inside the radius.
 function tickFatigueSapping(m, dt) {
+  return withMastery(m, 'fatigue_sapping', () => tickFatigueSappingPlain(m, dt));
+}
+function tickFatigueSappingPlain(m, dt) {
   fatigueBeam = null;
   fatigueZone = null;
   if (
@@ -1466,6 +1486,7 @@ function tickFatigueSapping(m, dt) {
     ally.sta += gained;
     totalGained += gained;
   }
+  practice(m, 'fatigue_sapping', dt * frac);
   fatigueZone.active = true;
   fatigueZone.count = needy.length;
   fatigueBeam = { from: m, to: { x: auxCursor.x, y: auxCursor.y } };
