@@ -7,7 +7,14 @@ function drawRoster() {
     const me = m === ctrl,
       expanded = me && large,
       w = expanded ? 292 : 208,
-      h = expanded ? (m.c.ink ? 164 : 144) : 66;
+      h =
+        me && !buildOn && !book && state === 'play'
+          ? (expanded ? 62 : 36) + (m.c.ink ? 18 : 0)
+          : expanded
+            ? m.c.ink
+              ? 164
+              : 144
+            : 66;
     drawSlate(12, y, w, h, me ? '#aaa9a4' : '#555558');
     const icon = m.classless ? null : gameArt[m.cid];
     const size = m.classless ? 0 : expanded ? 54 : 28;
@@ -42,15 +49,156 @@ function drawRoster() {
       ctx.fillStyle = color;
       ctx.fillRect(track, top - 7, width * clamp(limit ? value / limit : 0, 0, 1), 5);
     }
-    meter(expanded ? 'Health' : 'HP', m.hp, m.maxhp, '#d49387', 0);
-    meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
-    meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
-    if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
+    if (me && !buildOn && !book && state === 'play') {
+      if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 0);
+    } else {
+      meter(expanded ? 'Health' : 'HP', m.hp, m.maxhp, '#d49387', 0);
+      meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
+      meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
+      if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
+    }
     ctx.fillStyle = '#f0ede4';
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
   }
 }
+const beltHands = ['weapon', 'secondary', 'offhand', 'heal'];
+const beltKeys = ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'];
+function beltWidth() {
+  return Math.floor(Math.min(640, VW - 16, Math.max(360, VW * 0.54)) / 4) * 4;
+}
+function beltHit(x, y) {
+  const w = beltWidth(),
+    left = (VW - w) / 2;
+  if (buildOn || invOpen || book || state !== 'play' || x < left || x >= left + w || y < VH - 136 || y >= VH - 32)
+    return -1;
+  return y < VH - 94 ? 4 : Math.floor(((x - left) * 4) / w);
+}
+function drawHotbar() {
+  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen || rtsRad) return;
+  const w = beltWidth(),
+    left = (VW - w) / 2,
+    y = VH - 136,
+    mana = ctrl.c.mana ? 68 : 0;
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.font = uiDisplay(15);
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#303033';
+  ctx.fillRect(left, y, w, 104);
+  function frame(x, t, width, h) {
+    ctx.strokeStyle = '#68686a';
+    ctx.strokeRect(x + 0.5, t + 0.5, width - 1, h - 1);
+  }
+  if (mana) {
+    const height = 40 * clamp(ctrl.mana / ctrl.c.mana, 0, 1);
+    ctx.fillStyle = '#375e82';
+    ctx.fillRect(left + 1, y + 41 - height, mana - 2, height);
+    frame(left, y, mana, 42);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = UI.paper;
+    ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + ctrl.c.mana, left + 34, y + 21, 60);
+  }
+  function row(label, t, value, max, color) {
+    const x = left + mana,
+      b = w - mana;
+    frame(x, t, b, 21);
+    ctx.fillStyle = '#202023';
+    ctx.fillRect(x + 66, t + 5, b - 146, 11);
+    ctx.fillStyle = color;
+    ctx.fillRect(x + 66, t + 5, (b - 146) * clamp(value / max, 0, 1), 11);
+    ctx.fillStyle = UI.paper;
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x + 8, t + 11, 54);
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.ceil(value) + ' / ' + Math.round(max), left + w - 8, t + 11, 66);
+  }
+  row('Stamina', y, ctrl.sta, maxSta(ctrl), '#8e9f76');
+  row('Health', y + 21, ctrl.hp, ctrl.maxhp, '#ac5854');
+  const hover = beltHit(mouse.sx, mouse.sy);
+  for (let i = 0; i < 4; i++) {
+    const b = w / 4,
+      x = left + i * b,
+      mid = x + b / 2,
+      t = y + 47,
+      active = ctrl.hand === beltHands[i];
+    ctx.strokeStyle = active ? UI.paper : hover === i ? '#bdbbb4' : '#666669';
+    ctx.lineWidth = active ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 3, t + 54);
+    ctx.lineTo(x + 3, t + 13);
+    ctx.quadraticCurveTo(x + b * 0.23, t + 3, mid, t);
+    ctx.quadraticCurveTo(x + b * 0.77, t + 3, x + b - 3, t + 13);
+    ctx.lineTo(x + b - 3, t + 54);
+    ctx.closePath();
+    ctx.fillStyle = hover === i ? '#424245' : '#27272a';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = UI.paper;
+    ctx.textAlign = 'left';
+    ctx.fillText(keyName(KB[beltKeys[i]]), x + 9, t + 24, b * 0.22);
+    ctx.save();
+    ctx.translate(mid, t);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-2, -2, 4, 4);
+    ctx.restore();
+    const id =
+      i === 3
+        ? ctrl.healPick
+        : ctrl.eq[beltHands[i]] || (i === 2 ? ctrl.inv.find(e => IT[e.id].type === 'light')?.id : null);
+    ctx.save();
+    ctx.translate(mid, t + 30);
+    ctx.textAlign = 'center';
+    if (!id) ctx.fillText('—', 0, 0);
+    else if (i < 2) {
+      const icon = Weapons2D.icon(id);
+      if (icon) {
+        ctx.rotate(icon.vertical ? 0 : -0.45);
+        const k = Math.min((icon.vertical ? 40 : 64) / icon.span, 40 / Math.max(icon.half, 20));
+        ctx.drawImage(icon, -128 * k, -64 * k, 256 * k, 128 * k);
+      } else ctx.fillText(IT[id].name, 0, 4, b * 0.55);
+    } else if (i === 2) {
+      ctx.rotate(0.65);
+      ctx.fillStyle = '#986040';
+      ctx.fillRect(-3, -8, 6, 31);
+      ctx.fillStyle = '#aaa09a';
+      ctx.fillRect(-6, -10, 12, 7);
+      ctx.fillStyle = '#ee7b35';
+      ctx.beginPath();
+      ctx.moveTo(-5, -10);
+      ctx.quadraticCurveTo(-12, -17, 1, -26);
+      ctx.quadraticCurveTo(2, -20, 7, -18);
+      ctx.lineTo(5, -10);
+      ctx.fill();
+      ctx.fillStyle = '#ffdf97';
+      ctx.fillRect(-2, -16, 5, 6);
+    } else {
+      if (id === 'bandage') {
+        ctx.save();
+        ctx.rotate(-0.5);
+        ctx.fillStyle = '#d3bea3';
+        ctx.fillRect(-14, -10, 30, 20);
+        ctx.fillStyle = '#944d45';
+        ctx.fillRect(2, -10, 6, 20);
+        ctx.strokeStyle = '#684c39';
+        ctx.lineWidth = 1.5;
+        for (const r of [10, 6, 2]) {
+          ctx.beginPath();
+          ctx.ellipse(-14, 0, r * 0.76, r, 0, 0, 7);
+          ctx.fillStyle = '#ead6ba';
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else ctx.fillText(IT[id].name, 0, 0, b * 0.5);
+      ctx.textAlign = 'right';
+      ctx.fillText('×' + ctrl.inv.filter(e => e.id === id).length, b / 2 - 8, 14, b * 0.22);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function hud() {
   if (!party) return;
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
@@ -202,13 +350,14 @@ function hud() {
           : ctrl.hand === 'offhand'
             ? 'Torch'
             : weaponId(ctrl)
-              ? weapon(ctrl).name
+              ? weaponLabel(ctrl, weaponId(ctrl))
               : 'Unarmed'
       ).toUpperCase() +
         '   ' +
         kit,
       16,
-      VH - 40
+      VH - 40,
+      Math.max(60, (VW - beltWidth()) / 2 - 24)
     );
     const spdNow = Math.hypot(ctrl.vx || 0, ctrl.vy || 0);
     const spdRatio = ctrl.c.speed > 0 ? spdNow / ctrl.c.speed : 0;
@@ -216,7 +365,7 @@ function hud() {
       const mw = 176,
         mh = 24,
         mx = VW - mw - 16,
-        my = VH - 102;
+        my = VH - (VW < 990 ? 198 : 102);
       const tag = ctrl.sliding
         ? 'SLIDE'
         : ctrl.crouch
@@ -242,7 +391,7 @@ function hud() {
       const bw = 210,
         bh = 26,
         bx = VW - bw - 16,
-        by = VH - 72;
+        by = VH - (VW < 990 ? 168 : 72);
       drawUiTile(bx, by, bw, bh, { cur: on });
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
@@ -253,7 +402,7 @@ function hud() {
       const bw = 210,
         bh = 26,
         bx = VW - bw - 16,
-        by = VH - 72;
+        by = VH - (VW < 990 ? 168 : 72);
       drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
       if (cd > 0) {
         ctx.fillStyle = '#3a3a3d';
@@ -304,7 +453,8 @@ function hud() {
       VH - 18,
       Math.max(120, VW - 160)
     );
-    if (weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
+
+    if (beltHit(mouse.sx, mouse.sy) < 0 && weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
       // direction indicator at cursor
       ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f0ede4';
       ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
@@ -398,7 +548,7 @@ function drawBayonetHud() {
   ctx.textAlign = 'left';
   const w = Math.ceil(ctx.measureText(text).width) + 18,
     x = 16,
-    y = VH - 96;
+    y = VH - 168;
   drawUiTile(x, y, w, 24, { cur: !!ctrl.bayonetFixed });
   ctx.fillStyle = col;
   ctx.fillText(text, x + 9, y + 16);

@@ -905,50 +905,6 @@ function weaponLabel(m, id) {
   const remaining = m.reloads[id];
   return IT[id].name + (remaining > 0 ? ' · ' + remaining.toFixed(1) + 's' : musketLoadLabel(m, id));
 }
-function drawHotbar() {
-  if (!ctrl || state !== 'play' || invOpen || skillsOpen || radial || memOpen || rtsRad) return;
-  const items = [
-    [keyName(KB.mainWeapon), ctrl.eq.weapon ? weaponLabel(ctrl, ctrl.eq.weapon) : 'Unarmed', ctrl.hand === 'weapon'],
-    [
-      keyName(KB.secondaryWeapon),
-      ctrl.eq.secondary ? weaponLabel(ctrl, ctrl.eq.secondary) : 'No secondary',
-      ctrl.hand === 'secondary',
-    ],
-    [
-      keyName(KB.torch),
-      ctrl.eq.offhand || ctrl.inv.some(e => IT[e.id].type === 'light') ? 'Torch' : 'No torch',
-      ctrl.hand === 'offhand',
-    ],
-    [
-      keyName(KB.healing),
-      ctrl.healPick
-        ? IT[ctrl.healPick].name + ' x' + ctrl.inv.filter(e => e.id === ctrl.healPick).length
-        : 'No healing',
-      ctrl.hand === 'heal',
-    ],
-  ];
-  // magic users: the spell picked from the E radial is its own hand (left click casts it)
-  if (canOpenMagicRadial(ctrl))
-    items.push([
-      keyName(KB.ability),
-      ctrl.spell && SP[ctrl.spell] ? SP[ctrl.spell].name : 'No spell',
-      ctrl.hand === 'spell',
-    ]);
-
-  const w = Math.min(170, Math.floor(VW / items.length) - 10),
-    x0 = (VW - (w + 8) * items.length + 8) / 2,
-    y = VH - 85;
-  items.forEach(([k, t, on], i) => {
-    const x = x0 + i * (w + 8);
-    drawSlate(x, y, w, 32, on ? '#f0ede4' : '#555558');
-    ctx.fillStyle = on ? '#f0ede4' : '#bcb9b3';
-    ctx.textAlign = 'center';
-    ctx.font = '16px Cormorant, Georgia';
-    ctx.fillText(k + '   ' + t, x + w / 2, y + 21, w - 12);
-    ctx.fillText('◆', x + w / 2, y + 4, 9);
-  });
-}
-
 // ---------- F1 RTS 2-step teammate radial ----------
 let rtsRad = null;
 function rtsTeammates() {
