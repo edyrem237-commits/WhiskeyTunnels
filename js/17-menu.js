@@ -269,6 +269,11 @@ const versionNotes = [
     'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.',
     ['Fixes', 'Visual fixes.'],
   ],
+  [
+    'First venture',
+    'Venor finally agrees to take you along. The first venture is now a walk through the forest to a dungeon: goblins in a large central chamber, then three doors side by side marked with a bow, a tome and a sword. Opening one locks the others for good, and each choice has its own dialogue.',
+    ['Story', 'A new beginning.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -723,7 +728,7 @@ function buildMenu() {
   sz.hidden = storyPick;
   document.getElementById('sizesTitle').hidden = storyPick;
   document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take on the first venture. ' +
+    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the door you open on the first venture. ' +
       Object.values(STORY.companions || {})
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +
@@ -894,7 +899,7 @@ function partyCard(slot, index) {
   const [role, sub, gender] = card.querySelectorAll('select');
   if (slot === storyPlayerSlot) {
     card.querySelector('details').open = true;
-    // story mode: the class comes from a pedestal on the first venture
+    // story mode: the class comes from the door opened on the first venture
     role.closest('label').hidden = true;
     sub.closest('label').hidden = true;
   }

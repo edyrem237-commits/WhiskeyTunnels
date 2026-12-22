@@ -99,11 +99,10 @@ function tryWorldMap(rng, G) {
       c += int(-1, 1);
     }
   }
-  // home sits on the shore, about half way down, with easy ground around it
+  // home sits on the shore, about half way down, with forest around it (the first venture is a forest)
   const homeRow = int(2, n - 3),
     homeCol = grid[homeRow].findIndex(t => t !== '~');
-  for (const [c, r] of land)
-    if (Math.abs(c - homeCol) <= 1 && Math.abs(r - homeRow) <= 1 && !'pf'.includes(grid[r][c])) grid[r][c] = 'p';
+  for (const [c, r] of land) if (Math.abs(c - homeCol) <= 1 && Math.abs(r - homeRow) <= 1) grid[r][c] = 'f';
   grid[homeRow][homeCol] = 'H';
   // drop land that can't be reached from home
   setWorldMap(grid.map(row => row.join('')));
