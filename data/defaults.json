@@ -1555,6 +1555,15 @@
       "color": "#e9e4d4",
       "value": 6
     },
+    "bread": {
+      "name": "Bread",
+      "type": "consumable",
+      "heal": 20,
+      "w": 1,
+      "h": 1,
+      "color": "#c99a55",
+      "value": 4
+    },
     "health_potion": {
       "name": "Health potion",
       "type": "consumable",
