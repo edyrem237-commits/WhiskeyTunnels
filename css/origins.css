@@ -1,0 +1,191 @@
+/* AI detection (js/39-origins.js) and sound captions (js/40-captions.js). Same look as Settings: straight edges. */
+#origins,
+#originTag,
+#captions {
+  position: fixed;
+  z-index: 4;
+  color: #f0ede4;
+  font:
+    13px/1.35 system-ui,
+    sans-serif;
+}
+#origins[hidden],
+#originTag[hidden],
+#captions[hidden] {
+  display: none;
+}
+#origins.inMenu {
+  z-index: 5;
+  top: auto;
+  bottom: 12px;
+}
+#origins {
+  top: 90px;
+  right: 12px;
+  width: 244px;
+  max-height: calc(100% - 260px);
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px;
+  background: #242426f2;
+  border: 1px solid #6a6a6e;
+}
+#origins header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+#origins h2 {
+  margin: 0;
+  font:
+    600 18px Cormorant,
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+#origins ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+#origins li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+}
+#origins li:hover {
+  background: #3a3a3d;
+}
+#origins button {
+  display: inline-block;
+  width: auto;
+  min-height: 26px;
+  margin: 0;
+  padding: 2px 8px;
+  color: #f0ede4;
+  background: #1e1e20;
+  border: 1px solid #565658;
+  box-shadow: none;
+  font:
+    13px system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+#origins button.on {
+  color: #19191a;
+  background: #f0ede4;
+}
+#origins p {
+  margin: 6px 0;
+  color: #b8b0a0;
+  font-size: 12px;
+}
+#origins a {
+  color: #5fc8ff;
+}
+#origins li i {
+  color: #b8b0a0;
+  white-space: nowrap;
+}
+.badge {
+  display: inline-block;
+  padding: 0 5px;
+  font:
+    700 10px/16px system-ui,
+    sans-serif;
+  white-space: nowrap;
+  color: #19191a;
+}
+.badge.yours {
+  background: #63d471;
+}
+.badge.design {
+  background: #5fc8ff;
+}
+.badge.ai {
+  background: #ff8a3d;
+}
+.badge.outside {
+  background: #c9c9c9;
+}
+#originTag {
+  z-index: 7;
+  max-width: 280px;
+  padding: 6px 8px;
+  pointer-events: none;
+  background: #19191af2;
+  border: 1px solid #6a6a6e;
+}
+#originTag span {
+  margin-right: 8px;
+}
+#originTag small {
+  display: block;
+  color: #b8b0a0;
+}
+#captions {
+  right: 14px;
+  bottom: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  pointer-events: none;
+  background: #000000b8;
+  padding: 3px 4px;
+}
+#captions > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 2px;
+}
+#captions span {
+  flex: 1;
+  text-align: center;
+}
+#captions i {
+  width: 8px;
+  font-style: normal;
+  font-weight: 700;
+}
+/* edit mode's AI detection tab */
+#editPanel .originForm {
+  border: 1px solid #565658;
+  padding: 8px;
+}
+#editPanel .originForm h3 {
+  margin-top: 0;
+}
+#editPanel .originForm .row {
+  flex-wrap: wrap;
+}
+#editPanel .originForm input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+#editPanel .originForm .warn {
+  color: #ffb4a8;
+}
+#editPanel.origins .list .item {
+  flex: none;
+}
+/* the edit bar holds one more tab: keep Resume on screen on smaller windows */
+@media (max-width: 1400px) {
+  #edit #editBar {
+    gap: 4px;
+  }
+  #edit #editBar button {
+    padding: 5px 7px;
+  }
+  #edit #editBar kbd {
+    margin-left: 5px;
+  }
+}

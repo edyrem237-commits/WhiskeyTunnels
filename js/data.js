@@ -172,11 +172,26 @@ function WT_lookOk(path, v) {
     (path[1] === 'town' && path[2] === 'newcomerLooks' && n === 5);
   return who && Object.hasOwn(WT_LOOK, f) && WT_LOOK[f](v);
 }
+// ---------- who made what (data/origins.json, js/39-origins.js) ----------
+const WT_ORIGINS = ['yours', 'design', 'ai', 'outside'];
+/** A short key for a line of words, so a mark stays with the exact text and drops when the text changes. */
+function WT_hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+/** A mark set in edit mode: { origin, source?, note? }. A source is a web link. */
+const WT_markOk = m =>
+  !!m &&
+  WT_ORIGINS.includes(m.origin) &&
+  (m.source === undefined || /^https?:\/\/\S+$/.test(m.source)) &&
+  (m.note === undefined || typeof m.note === 'string');
 /** Is this a change edit mode can make? Keeps a damaged or hand-written list from breaking the game. */
 function WT_editOk(e) {
   if (!e || !Array.isArray(e.path) || !e.path.every(k => typeof k === 'string')) return false;
   const [file, a] = e.path,
     v = e.new;
+  if (file === 'origins') return e.path.length === 3 && a === 'marks' && WT_markOk(v);
   if (file === 'stats') {
     if (a !== 'items' || !/^[a-z][a-z0-9_]*$/.test(e.path[2] || '')) return false;
     if (e.path.length === 3)
@@ -468,6 +483,7 @@ WT_G.WT_copy = WT_copy;
 WT_G.WT_same = WT_same;
 WT_G.WT_editGet = WT_editGet;
 WT_G.WT_editSet = WT_editSet;
+WT_G.WT_hash = WT_hash;
 WT_G.WT_editOk = WT_editOk;
 WT_G.WT_loadEdits = WT_loadEdits;
 WT_G.WT_animDefaults = WT_animDefaults;

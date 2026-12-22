@@ -1,0 +1,43 @@
+{
+  "format": "whiskeytunnels-origins-v1",
+  "notes": "Who made what, shown by AI detection (js/39-origins.js). origin: 'yours' (the designer made it), 'design' (the designer's idea, AI built it), 'ai', or 'outside' (from somewhere else, or nobody knows). Anything not listed here counts as 'ai'. 'source' is a web link to where it was found, 'note' says why. Marks are keyed by kind:<id>, file:<path>, sound:<id>, person:<id>, weapon:<item id>, scene:<event id>, name:<id> or line:<hash of the words>.",
+  "marks": {
+    "kind:village": { "origin": "design", "note": "The layout follows the designer's sketch." },
+    "kind:skills": { "origin": "design", "note": "From the designer's skill drafts, polished by AI." },
+    "kind:rules": {
+      "origin": "design",
+      "note": "The designer set many of the rules; numbers are mostly AI placeholders."
+    },
+    "name:classes": { "origin": "yours", "note": "Class names from the designer's notes." },
+    "name:venor": { "origin": "yours", "note": "The designer's own character." },
+    "person:venor": { "origin": "design", "note": "The designer's character, drawn by AI-written code." },
+    "scene:venor_agrees": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
+    "scene:three_doors": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
+    "scene:take_bow": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
+    "scene:take_tome": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
+    "scene:take_sword": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
+    "sound:musket_shot": { "origin": "outside", "note": "Audio file. Where it was found is not recorded yet." },
+    "sound:tree_fall": { "origin": "outside", "note": "Audio file. Where it was found is not recorded yet." },
+    "sound:ui_click": { "origin": "outside", "note": "Audio file. Where it was found is not recorded yet." },
+    "file:ui/arch.webp": { "origin": "outside", "note": "Menu picture. Where it came from is not recorded yet." },
+    "file:ui/window.webp": { "origin": "outside", "note": "Menu picture. Where it came from is not recorded yet." },
+    "file:ui/wood.webp": { "origin": "outside", "note": "Menu picture. Where it came from is not recorded yet." },
+    "file:ui/barbarian.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/carpenter.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/cleric.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/darkpriest.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/knight.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/mage.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/ranger.webp": { "origin": "outside", "note": "Class emblem. Where it came from is not recorded yet." },
+    "file:ui/cormorant.woff": {
+      "origin": "outside",
+      "source": "https://github.com/CatharsisFonts/Cormorant",
+      "note": "Cormorant title font, SIL Open Font License."
+    },
+    "file:js/vendor/three-gltf.min.js": {
+      "origin": "outside",
+      "source": "https://github.com/mrdoob/three.js",
+      "note": "three.js, reads 3D weapon models. MIT license."
+    }
+  }
+}

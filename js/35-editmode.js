@@ -213,6 +213,7 @@ const weaponOwner = it =>
 /** One change in plain words. */
 function editWords(e) {
   const [file, , id, field] = e.path;
+  if (file === 'origins') return originWords(e);
   if (file === 'stats') {
     const base = WT_editGet(EDIT_BASE, e.path.slice(0, 3)),
       it = IT[id] || base || e.new || {};
@@ -329,7 +330,7 @@ function saveBlob(blob, name) {
 }
 
 // ---------- the screen ----------
-/** view: '' | 'scenes' | 'scene' | 'weapons' | 'weapon' | 'looks' | 'look' | 'note' | 'changes' */
+/** view: '' | 'scenes' | 'scene' | 'weapons' | 'weapon' | 'looks' | 'look' | 'note' | 'changes' | 'origins' */
 const ed = {
   view: '',
   id: '', // the weapon shown
@@ -344,6 +345,7 @@ const ed = {
   more: false,
   parked: /** @type {any} */ (null), // the game's own dialogue while a preview is on screen
   said: '', // a short message in the changes panel
+  origin: /** @type {{ key: string, title: string } | null} */ (null), // the label being changed (js/39-origins.js)
 };
 /** A DOM element: el('button', { class: 'x', onclick }, 'text', child...). Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -430,6 +432,7 @@ function editKey(e, k) {
   else if (!editTyping() && !ctrlKey && k === '4') editNoteAt(null);
   else if (!editTyping() && !ctrlKey && k === '5') editGo('changes');
   else if (!editTyping() && !ctrlKey && k === '6') editGo('places');
+  else if (!editTyping() && !ctrlKey && k === '7') editGo('origins');
   else return;
   e.preventDefault();
 }
@@ -449,6 +452,7 @@ function editBar() {
     tab('Note', '4', ed.view === 'note', () => editNoteAt(null)),
     tab('Interiors', '6', ed.view === 'places', () => editGo('places')),
     ...(interior && interior.preview ? [btn('Back outside', backOutside, 'main')] : []),
+    tab('AI detection', '7', ed.view === 'origins', () => ((ed.origin = null), editGo('origins'))),
     el('span', { class: 'grow' }, editStored ? '' : 'This browser is not saving. Copy your changes before you leave.'),
     undo,
     redo,
@@ -471,6 +475,7 @@ function drawEdit() {
     note: viewNote,
     changes: viewChanges,
     places: viewPlaces,
+    origins: viewOrigins,
   };
   const f = views[ed.view];
   const list = editPanel.querySelector('.list'),
@@ -1176,11 +1181,13 @@ function oldEditorSave() {
 }
 function viewChanges() {
   const goTo = e =>
-    e.path[0] === 'stats'
-      ? editGo('weapon', e.path[2])
-      : lookOwner(e.path)
-        ? openLook(lookOwner(e.path))
-        : openScene(e.path);
+    e.path[0] === 'origins'
+      ? openOrigin(e.path[2])
+      : e.path[0] === 'stats'
+        ? editGo('weapon', e.path[2])
+        : lookOwner(e.path)
+          ? openLook(lookOwner(e.path))
+          : openScene(e.path);
   const rows = EDITS.edits.map(e => {
     const w = editWords(e),
       clash = editClash(e);
@@ -1301,6 +1308,7 @@ function viewChanges() {
 // ---------- pointing at things in the world ----------
 /** What is under the cursor: { rect, label, go }. */
 function editPick(sx, sy) {
+  if (ed.view === 'origins') return originEditPick(sx, sy);
   const inside = r => sx >= r.x && sx < r.x + r.w && sy >= r.y && sy < r.y + r.h;
   const forWeapon = (id, rect) =>
     IT[id] && IT[id].type === 'weapon' ? { rect, label: IT[id].name, go: () => editGo('weapon', id) } : null;

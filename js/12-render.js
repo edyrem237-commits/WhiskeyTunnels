@@ -1339,6 +1339,7 @@ function render() {
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
+  if (typeof drawOrigins === 'function') drawOrigins();
   beginUi();
   hud();
   drawBayonetHud();
@@ -1355,6 +1356,7 @@ function render() {
   drawMemory();
   drawSkills();
   drawDialogue();
+  if (typeof drawOriginLine === 'function') drawOriginLine();
 }
 function drawMusketCone(m) {
   const center = screenBearing(m.face),
