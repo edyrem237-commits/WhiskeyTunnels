@@ -529,14 +529,14 @@ function radialItems() {
               : c.clericOnly && !ctrl.c.clerical
                 ? 'CLERIC ONLY'
                 : ctrl.discovered
-                  ? c.spells.filter(id => spellDiscovered(ctrl, id)).length + ' KNOWN'
+                  ? catSpells(ctrl, c).filter(id => spellDiscovered(ctrl, id)).length + ' KNOWN'
                   : c.spells.length + ' SPELLS',
           }
     );
   }
   const cat = radial.cat;
   // Only known spells are listed; one "?" tile stands for everything not found out yet.
-  const all = cat ? cat.spells : [],
+  const all = cat ? catSpells(ctrl, cat) : [],
     shown = all.filter(id => spellDiscovered(ctrl, id));
   const unknownTile =
     shown.length < all.length

@@ -80,6 +80,8 @@ function setupVenture(V) {
     markElite(boss, 1.6);
     if (chest) fillMainChest(chest, 1);
   }
+  // the main chest of a plain run sometimes holds a scroll
+  if (chest && I.type === 'chest' && rnd() < (CAMPAIGN.chestScroll || 0)) autoPlace(chest, 'spell_scroll');
   if (I.type !== 'chest') {
     // the chest is a bonus here, not the objective
     if (chest) chest.main = false;
@@ -227,6 +229,10 @@ function ventureReward() {
     texts.push({ x: ctrl.x, y: ctrl.y, z: 2.4, s: '+' + n + ' iron (marked hex)', c: '#f0ede4', t: 3.5 });
   } else if (v.mark === 'elite') {
     coins += 40 + 8 * story.completed;
+    giveScroll();
+  } else if (v.mark === 'scroll') giveScroll();
+  else if (v.mark === 'teacher') {
+    lesson();
   } else if (v.mark === 'survivor' && story.town) {
     story.town.newcomers = (story.town.newcomers || 0) + 1;
     banner('A SURVIVOR JOINS THE VILLAGE', '#7ee07e');

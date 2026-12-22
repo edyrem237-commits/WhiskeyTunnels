@@ -367,7 +367,8 @@ function drawDialogue() {
   wrapText(dialogue.text || '', B.w - 52)
     .slice(0, 3)
     .forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
-  const labels = ['YES  [' + keyName(KB.interact) + ']', 'NO  [ESC]'];
+  const [yes, no] = dialogue.labels || ['YES', 'NO'],
+    labels = [yes + '  [' + keyName(KB.interact) + ']', no + '  [ESC]'];
   dialogue.hover = -1;
   choiceButtons().forEach((r, i) => {
     const over = mouse.sx >= r.x && mouse.sx < r.x + r.w && mouse.sy >= r.y && mouse.sy < r.y + r.h;
@@ -577,6 +578,8 @@ function updateStory(dt) {
     if (dialogue) return;
   }
   updateVenture(dt);
+  updateMastery();
+  if (dialogue) return;
   if (depth > 0) {
     const c = story.mainChest;
     if (c && openProp === c && !story.mainChestOpened) {

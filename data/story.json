@@ -598,6 +598,32 @@
         "color": "#7ee07e",
         "chance": 0
       }
+    },
+    "chestScroll": 0.3,
+    "spells": {
+      "fire": ["firebolt", "flash_fire", "fire_cone", "firewall", "fireball", "fire_lance", "burning_ground", "meteor"],
+      "water": ["water", "ice_shard", "wave", "mist", "freeze", "healing_water", "frost_nova", "tidal_wave"],
+      "air": ["air", "air_dash", "wind_blade", "wind_ward", "thunderclap", "lightning", "cyclone", "storm"],
+      "earth": [
+        "earth",
+        "stone_shards",
+        "shockwave",
+        "stone_skin",
+        "stone_spikes",
+        "stone_ball",
+        "quicksand",
+        "earthquake"
+      ],
+      "clerical": [
+        "simple_heal",
+        "smite",
+        "fatigue_sapping",
+        "mend",
+        "turn_undead",
+        "regeneration",
+        "blessing",
+        "holy_nova"
+      ]
     }
   },
   "residents": {

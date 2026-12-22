@@ -3759,6 +3759,129 @@ const sim = (page, n) =>
   await sPage.close();
 
   // 10c. Edit mode: off by default, then dialogue and weapons changed in a frozen run, undone, copied and imported
+  // campaign variety: archetypes, venture types, revive, the new abilities, scrolls and mastery
+  const vPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  vPage.on('pageerror', e => failures.push('campaign variety pageerror: ' + e.message));
+  await vPage.goto(base + 'index.html', { waitUntil: 'networkidle' });
+  const camp = await vPage.evaluate(() => {
+    window.__game.paused = true;
+    const out = { types: {} };
+    const step = n => {
+      for (let i = 0; i < n * 30; i++) update(1 / 30);
+    };
+    // a campaign past its first venture, with the player as `cls`
+    const campaign = (cls, level) => {
+      startStory();
+      dialogue = null;
+      story.visits = story.completed = 2;
+      for (const ev of STORY.events) story.done[ev.id] = 1;
+      const m = makeMember({ cid: cls, subclass: cls }, false);
+      Object.assign(m, { storyId: 'player', name: 'Smoke' });
+      if (cls === 'mage') applyStoryStartKit(m);
+      party[0] = ctrl = m;
+      setMemberLevel(m, level);
+    };
+    const go = (x, y) => {
+      for (const m of party) Object.assign(m, { x, y, z: surfaceZAt(x, y) });
+    };
+    for (const type of ['hunt', 'rescue', 'hold', 'escort']) {
+      campaign('knight', 6);
+      godmode = true;
+      let hex = null;
+      for (let s = 1; s < 300 && !hex; s++) {
+        story.seed = s;
+        hex = openHexes().find(h => hexInfo(h.id).type === type);
+      }
+      ventureTo(hex.id);
+      dialogue = null;
+      const v = story.venture;
+      if (type === 'hunt') v.prey.hp = 0;
+      if (type === 'rescue') {
+        ents = [];
+        go(v.x, v.y + 0.5);
+        ventureInteract();
+      }
+      if (type === 'hold') {
+        ents = [];
+        go(v.x, v.y);
+        for (let i = 0; i < 9 && !v.done; i++) {
+          updateVenture(0.1);
+          for (const e of v.alive) e.hp = 0;
+        }
+      }
+      for (let i = 0; type === 'escort' && !v.done && i < 20000; i++) {
+        ents = [];
+        go(v.cart.x, v.cart.y);
+        updateVenture(0.1);
+      }
+      updateVenture(0.1);
+      out.types[type] = !!(v.done && !v.failed && story.exitBlock);
+      godmode = false;
+    }
+    campaign('barbarian', 6);
+    ventureTo(openHexes()[0].id);
+    dialogue = null;
+    ents = [];
+    const me = ctrl,
+      venor = party.find(m => m.storyId === 'venor');
+    out.support = supporting(venor);
+    damage(me, 9999, venor);
+    out.down = downed.length === 1 && ctrl === venor && state === 'play';
+    Object.assign(venor, { x: me.x + 0.5, y: me.y, z: me.z });
+    keys[KB.interact] = true;
+    for (let i = 0; i < 60; i++) updateDowned(1 / 30);
+    keys[KB.interact] = false;
+    for (let i = 0; i < 60; i++) updateDowned(1 / 30);
+    out.drains = Math.abs(downed[0].p - 1) < 0.1;
+    keys[KB.interact] = true;
+    for (let i = 0; i < 130; i++) updateDowned(1 / 30);
+    keys[KB.interact] = false;
+    out.up = !downed.length && ctrl === me && me.hp > 0;
+    spawnEnemy('brute', me.x + 1.5, me.y, 1);
+    const foe = ents[0];
+    Object.assign(foe, { z: me.z });
+    me.face = 0;
+    const hp = foe.hp;
+    useClassAbility(me, 'shoulderCharge');
+    for (let i = 0; i < 15; i++) updateClassAbility(me, 1 / 30);
+    out.charge = foe.hp < hp && foe.st === 'stun';
+    out.heavy = foe.b.ai;
+    campaign('mage', 6);
+    const mage = ctrl;
+    out.eight = MAGIC_CATEGORIES.map(c => catSpells(mage, c).length).join();
+    autoPlace(mage, 'spell_scroll');
+    useItem(
+      mage,
+      mage.inv.find(e => e.id === 'spell_scroll')
+    );
+    out.scroll = Object.keys(mage.known).length;
+    out.picks = mage.spellPicks || 0;
+    for (let i = 0; i < MASTERY_CASTS; i++) practice(mage, 'firebolt');
+    updateMastery();
+    out.asked = !!dialogue && dialogue.kind === 'choice';
+    if (dialogue) closeDialogue(false);
+    out.mastery = mage.mastery.firebolt;
+    step(1);
+    return out;
+  });
+  check(
+    Object.values(camp.types).every(Boolean) &&
+      camp.support &&
+      camp.down &&
+      camp.drains &&
+      camp.up &&
+      camp.charge &&
+      camp.heavy === 'heavy' &&
+      camp.eight === '8,8,8,8,8' &&
+      camp.scroll === 2 &&
+      camp.picks === 0 &&
+      camp.asked &&
+      camp.mastery === 'cheap',
+    'campaign variety: each venture type finishes, a downed player is revived, Shoulder Charge staggers, eight spells per category, scrolls teach and practice masters ' +
+      JSON.stringify(camp)
+  );
+  await vPage.close();
+
   const ePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(ePage, 'edit mode');
   await ePage.goto(base + 'index.html');

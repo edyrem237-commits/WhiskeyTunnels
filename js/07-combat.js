@@ -1246,7 +1246,7 @@ function drawSkills() {
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '11px system-ui';
   ctx.fillText(
-    (castsSpells(m)
+    (castsSpells(m) && !story
       ? 'Spells to learn: ' + (m.spellPicks || 0) + ' (pick them in the ' + keyName(KB.ability) + ' radial). '
       : '') +
       keyName(KB.skills) +
