@@ -2584,7 +2584,7 @@ async function suiteWaterMusketCrouch() {
 
   // 1. Water disables musket firing & manual reload, while bayonet still works and dry ground re-enables firing
   const ranger = party.find(m => m.cid === 'ranger') || party[0];
-  setCtrl(party.indexOf(ranger));
+  window.__game.setCtrl(party.indexOf(ranger));
   ranger.eq.weapon = 'musket';
   ranger.hand = 'weapon';
   delete ranger.loads.musket;
@@ -2658,7 +2658,7 @@ async function suiteWaterMusketCrouch() {
 
   // 3. Lightning channels farther and jumps more across wet/water targets
   const mage = party.find(m => m.c.spells) || party[0];
-  setCtrl(party.indexOf(mage));
+  window.__game.setCtrl(party.indexOf(mage));
   mage.mana = 500;
   mage.spellCd = {};
   mage.known.chain_lightning = true;
@@ -2693,8 +2693,8 @@ async function suiteWaterMusketCrouch() {
 
   // Lightning beam conducts from a wet enemy along the beam to a nearby wet enemy off the beam line
   ents = [];
-  const beamHit = spawnWetGoblin(x0 + 3, y0);
-  const beamNear = spawnWetGoblin(x0 + 3, y0 + 2.8);
+  const beamHit = spawnWetGoblin(mage.x + 3, mage.y);
+  const beamNear = spawnWetGoblin(mage.x + 3, mage.y + 2.8);
   castBeam(mage, SP.lightning, 'air', 0);
   ok('lightning beam conducts through water to nearby wet enemies', beamHit.hp < 200 && beamNear.hp < 200, [
     beamHit.hp,
