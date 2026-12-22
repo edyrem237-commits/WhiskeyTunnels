@@ -213,6 +213,8 @@ function advanceDialogue() {
 function dialogueKey(k) {
   if (!dialogue) return false;
   if (dialogue.kind === 'map') return worldMapKey(k);
+  if (dialogue.kind === 'board') return boardKey(k);
+  if (dialogue.kind === 'manage') return manageKey(k);
   if (dialogue.kind === 'talk') {
     if (k === KB.interact || k === ' ' || k === 'enter' || k === 'e') advanceDialogue();
     return true;
@@ -228,6 +230,8 @@ function dialogueClick() {
   if (!dialogue) return;
   if (dialogue.kind === 'talk') return advanceDialogue();
   if (dialogue.kind === 'map') return worldMapClick();
+  if (dialogue.kind === 'board') return boardClick();
+  if (dialogue.kind === 'manage') return manageClick();
   const b = choiceButtons().findIndex(
     r => mouse.sx >= r.x && mouse.sx < r.x + r.w && mouse.sy >= r.y && mouse.sy < r.y + r.h
   );
@@ -285,6 +289,7 @@ function wrapText(text, maxW) {
 function drawDialogue() {
   if (!dialogue) return;
   if (dialogue.kind === 'map') return drawWorldMap();
+  if (dialogue.kind === 'board') return drawBoard();
   const B = dialogueBox();
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.fillRect(0, 0, VW, VH);
@@ -456,11 +461,12 @@ function enterStoryDungeon() {
 }
 function finishStoryDungeon() {
   story.completed = Math.max(story.completed, story.visits);
+  if (story.town) tickTown();
   const won = captureHex(story.hex);
   storyTrigger('ventureComplete', () => {
     // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
     for (const m of story.fallen || []) {
-      m.hp = Math.max(1, Math.round(m.maxhp * 0.5));
+      m.hp = Math.max(1, Math.round(m.maxhp * (hasBuilt('church') ? 1 : 0.5)));
       m.burn = 0;
       m.stunT = 0;
       m.atk = null;
@@ -470,6 +476,8 @@ function finishStoryDungeon() {
     story.fallen = [];
     depth = 0;
     enterFloor();
+    ventureSalvage();
+    restAtHome();
     if (won) banner('CAMPAIGN COMPLETE', '#f0ede4');
     arriveHome(won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
   });
@@ -483,6 +491,8 @@ function buildStoryFloor() {
   if (depth === 0) {
     dayTime = story.villageTime ?? dayTime;
     buildVillage(story.burned);
+    startTown();
+    placeGroupProps();
     placeResidents();
     placeStoryTrader();
     banner(story.burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
@@ -555,6 +565,7 @@ function drawStoryWorld() {
   if (story && depth > 0) drawPedestals();
   drawGatePrompt();
   drawResidentPrompts();
+  drawRebuildPrompts();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -763,11 +774,12 @@ function storyInteract() {
     openWorldMap();
     return true;
   }
-  const who = nearResident(ctrl);
+  const who = atBoard(ctrl) ? null : nearResident(ctrl);
   if (who) {
-    talkTo(who);
+    if (!residentService(who)) talkTo(who);
     return true;
   }
+  if (depth === 0 && rebuildInteract()) return true;
   const p = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
   if (!p) return false;
   const P = STORY.prompts || {};

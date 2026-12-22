@@ -1,0 +1,702 @@
+// Village management (N at home): the village's own stores, jobs and projects, which move one step per finished venture,
+// and the screen that zooms out from the party to a picture of the whole village. Numbers: `town` in data/story.json.
+/** @type {any} */
+const TOWN = STORY.town || {};
+const FOODS = ['game', 'bread', 'wheat']; // best first: that is the order people eat them in
+const TOWN_STORES = [
+  ['wheat', 'Food: wheat', '#c9a24a'],
+  ['bread', 'Food: bread', '#c99a55'],
+  ['game', 'Food: game', '#b0544c'],
+  ['morale', 'Morale', '#7fe3ff'],
+  ['wood', 'Wood', '#a0723c'],
+  ['stone', 'Stone', '#9a958a'],
+  ['metal', 'Metal', '#8fa3b8'],
+  ['goods', 'Market goods', '#879a5a'],
+  ['treasury', 'Treasury', '#e3c26a'],
+];
+/** The village starts keeping stores once it has burned (older saves get them on loading). */
+function startTown() {
+  if (!story.burned || story.town) return;
+  story.town = Object.assign({ jobs: {}, projects: [], built: [], newcomers: 0, log: [] }, TOWN.start);
+}
+const townBuilt = id => !!(story && story.town && story.town.built.includes(id));
+const newcomerLooks = [
+  ['#6f6242', 'Male', 'm_slick', 'brown'],
+  ['#54606e', 'Female', 'f_bob', 'black'],
+  ['#7a4b3a', 'Male', 'm_ponytail', 'dark_brown'],
+  ['#5d6e55', 'Female', 'f_long', 'blonde'],
+  ['#80704f', 'Male', 'm_curtain', 'auburn'],
+];
+/** People who came later because the village was doing well, as `residents` entries. */
+function newcomers() {
+  const n = (story && story.burned && story.town && story.town.newcomers) || 0,
+    G = (STORY.residents || {}).caravan || { x: 249, y: 99 };
+  return Array.from({ length: n }, (_, k) => {
+    const [color, gender, hair, hairColor] = newcomerLooks[k % newcomerLooks.length];
+    return {
+      id: 'newcomer_' + (k + 1),
+      name: 'Settler',
+      x: G.x - 3 + (k % 6) * 1.2,
+      y: G.y + 3 + Math.floor(k / 6) * 1.2,
+      color,
+      gender,
+      hair,
+      hairColor,
+      hand: true,
+      talk: (TOWN.newcomerTalk || []).slice(k % 3).concat((TOWN.newcomerTalk || []).slice(0, k % 3)),
+    };
+  });
+}
+
+// ---------- one step ----------
+/** Everyone in the village by now, straight from the data: used by the step, which may run before the map is built. */
+function townPeople() {
+  const L = [];
+  for (const [, G] of residentGroups()) if (groupHere(G)) L.push(...G.people);
+  return L.concat(newcomers()).filter(p => p.id !== 'trader');
+}
+/** What the step needs to know about the village besides its stores. */
+function townFacts() {
+  const P = townPeople();
+  return {
+    people: P.length,
+    hands: P.filter(p => p.hand).length,
+    beds: houseBeds(),
+    caravan: residentGroups().some(([id, G]) => id === 'caravan' && groupHere(G)),
+    bakery: hasBuilt('bakery'),
+    smithy: hasBuilt('smithy'),
+  };
+}
+const townProject = T => (TOWN.projects || []).find(p => T.projects.some(q => q.id === p.id));
+/** Workers per job, never more than there are hands: the last jobs on the list lose theirs first. */
+function townJobs(T, hands) {
+  const J = {};
+  let left = hands;
+  for (const id of Object.keys(TOWN.jobs || {})) {
+    J[id] = Math.min(left, T.jobs[id] || 0);
+    left -= J[id];
+  }
+  return { J, idle: left };
+}
+/** One step of the village on a copy of its stores: { next, log }. Also used for the forecast, so it must not use rnd. */
+function townStep(T0, F) {
+  const T = JSON.parse(JSON.stringify(T0)),
+    log = [],
+    { J } = townJobs(T, F.hands),
+    pace = 0.75 + T.morale / 200, // 1 at morale 50
+    made = n => Math.round(n * pace);
+  // work
+  T.wheat += made((TOWN.farm || 0) + (T.built.includes('fields') ? TOWN.farmReplanted || 0 : 0));
+  for (const [id, job] of Object.entries(TOWN.jobs || {}))
+    for (const [what, n] of Object.entries(job.gives)) T[what] += made(n * J[id]);
+  if (F.bakery) {
+    const n = Math.min(T.wheat, TOWN.bakes || 0);
+    T.wheat -= n;
+    T.bread += n;
+  }
+  if (F.smithy && T.metal > 0) {
+    T.metal--;
+    T.goods += TOWN.smithGoods || 0;
+  }
+  // meals
+  let hungry = F.people;
+  const ate = {};
+  for (const f of FOODS) {
+    ate[f] = Math.min(T[f], hungry);
+    T[f] -= ate[f];
+    hungry -= ate[f];
+  }
+  if (hungry) log.push(hungry + (hungry === 1 ? ' person' : ' people') + ' went hungry.');
+  // morale
+  const n = Math.max(1, F.people),
+    roofs = F.beds + (TOWN.shelter || 0) + (F.caravan ? TOWN.wagons || 0 : 0);
+  let mood = (6 * ate.game + 3 * ate.bread) / n - (18 * hungry) / n;
+  if (F.beds >= F.people) mood += 3;
+  if (F.people > roofs) {
+    mood -= 6;
+    log.push('There are not enough roofs.');
+  }
+  // projects
+  const P = townProject(T);
+  if (P) {
+    const q = T.projects.find(o => o.id === P.id);
+    q.done += J.build;
+    if (q.done >= P.work) {
+      T.projects = T.projects.filter(o => o !== q);
+      T.built.push(P.id);
+      mood += 8;
+      log.push(P.name + ': finished.');
+    }
+  }
+  T.morale = clamp(Math.round(T.morale + mood), 0, 100);
+  // trade
+  if (F.caravan && T.goods > 0) {
+    T.treasury += T.goods * (TOWN.goodsPrice || 0);
+    log.push('The trader bought ' + T.goods + ' market goods.');
+    T.goods = 0;
+  }
+  // people come when there is food, a bed and a good mood; they go when it is bad
+  const food = FOODS.reduce((s, f) => s + T[f], 0);
+  if (
+    F.caravan &&
+    T.morale >= 60 &&
+    !hungry &&
+    food >= F.people &&
+    F.beds > F.people &&
+    T.newcomers < (TOWN.maxNewcomers || 0)
+  ) {
+    T.newcomers++;
+    log.push('A settler moved in.');
+  } else if (T.morale < 20 && T.newcomers > 0) {
+    T.newcomers--;
+    log.push('A settler left.');
+  }
+  return { next: T, log };
+}
+/** A venture is finished: move the village on. */
+function tickTown() {
+  const { next, log } = townStep(story.town, townFacts());
+  for (const [k, name] of TOWN_STORES) {
+    const by = next[k] - story.town[k];
+    if (by) log.push(name + ' ' + signed(by));
+  }
+  next.log = log;
+  story.town = next;
+}
+/** Give a job one worker more or less. */
+function setJob(id, by) {
+  const T = story.town,
+    { J, idle } = townJobs(T, townFacts().hands);
+  if ((by > 0 && idle < 1) || (by < 0 && J[id] < 1)) return sfx('ui_denied');
+  J[id] += by;
+  T.jobs = J;
+  sfx('ui_click');
+}
+const canStart = p => Object.entries(p.cost).every(([k, n]) => story.town[k] >= n);
+function startProject(p) {
+  const T = story.town;
+  if (T.built.includes(p.id) || T.projects.some(q => q.id === p.id) || !canStart(p)) return sfx('ui_denied');
+  for (const [k, n] of Object.entries(p.cost)) T[k] -= n;
+  T.projects.push({ id: p.id, done: 0 });
+  sfx('ui_click');
+}
+
+// ---------- the picture of the whole village ----------
+// Drawn once, a slice per frame, and kept until something in the village changes. OV world pixels go into one of its own.
+const OV = 9,
+  OV_TOP = 40; // room above the northern corner for tall buildings
+const overview = { key: '', c: null, items: [], at: 0, minis: new Map() };
+const overviewAt = (x, y) => ({ x: ((x - y + MH) * HW) / OV, y: ((x + y) * HH) / OV + OV_TOP });
+const overviewKey = () =>
+  [
+    story.seed,
+    story.completed,
+    story.burned,
+    (story.rebuilt || []).length,
+    ((story.town || {}).built || []).length,
+  ].join();
+function startOverview() {
+  const O = overview,
+    key = overviewKey();
+  if (O.key === key && O.c) return;
+  O.key = key;
+  O.at = 0;
+  O.minis.clear();
+  const c = O.c || (O.c = document.createElement('canvas'));
+  c.width = Math.ceil(((MW + MH) * HW) / OV);
+  c.height = Math.ceil(((MW + MH) * HH) / OV) + OV_TOP + 4;
+  // ground: one lookup per pixel
+  const g = c.getContext('2d'),
+    img = g.createImageData(c.width, c.height),
+    px = new Uint32Array(img.data.buffer),
+    rgb = h => {
+      const n = parseInt(h.slice(1), 16);
+      return (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16);
+    },
+    pair = (a, b) => [rgb(a), rgb(b)],
+    grass = pair('#3d4a2a', '#414e2d'),
+    sand = pair('#b89a5c', '#bd9f61'),
+    soil = pair('#4a3a26', '#4f3e29'),
+    wheat = pair('#c2993f', '#cda54a'),
+    meadow = pair('#55682f', '#5b6f33'),
+    road = pair('#67625a', '#6d685f'),
+    water = pair('#25618f', '#286797'),
+    burnt = pair('#1f1814', '#241c17'),
+    wood = pair('#8a6a3a', '#7d6034'),
+    stone = pair('#8a8376', '#7f796d'),
+    sandId = BIOME_IDS.indexOf('desert'),
+    soilId = BIOME_IDS.indexOf('field'),
+    wheatId = PLANT0 + PLANT_IDS.indexOf('wheat');
+  for (let y = 0; y < c.height; y++) {
+    const s = ((y + 0.5 - OV_TOP) * OV) / HH;
+    for (let x = 0; x < c.width; x++) {
+      const u = ((x + 0.5) * OV) / HW - MH,
+        tx = Math.floor((s + u) / 2),
+        ty = Math.floor((s - u) / 2);
+      if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+      const i = ty * MW + tx,
+        t = map[i],
+        dk = t === 11 ? decks.get(i) : null,
+        P = dk
+          ? dk.mat === 'stone'
+            ? stone
+            : wood
+          : t === 11
+            ? water
+            : t === 9
+              ? road
+              : t === 14 || t === 13
+                ? burnt
+                : flora[i] === wheatId
+                  ? wheat
+                  : biome[i] === sandId
+                    ? sand
+                    : biome[i] === soilId
+                      ? soil
+                      : flora[i] >= PLANT0
+                        ? meadow
+                        : grass;
+      px[y * c.width + x] = P[(tx + ty) & 1];
+    }
+  }
+  g.putImageData(img, 0, 0);
+  // what stands on it, back to front
+  const L = (O.items = []);
+  for (let i = 0; i < map.length; i++)
+    if (map[i] === 2) L.push({ d: (i % MW) + Math.floor(i / MW) + 1, tree: i });
+    else if (map[i] === 6) L.push({ d: (i % MW) + Math.floor(i / MW) + 1, prop: i });
+  for (const S of structures) L.push({ d: S.bx1 + S.by1 - Math.min(S.bx1 - S.bx0, S.by1 - S.by0) / 2, S });
+  for (const p of worldPrefabs) L.push({ d: p.x + p.y + (p.w + p.d) / 2, pre: p });
+  L.sort((a, b) => a.d - b.d);
+}
+/** Paint more of the picture for up to ms milliseconds. True once it is complete. */
+function stepOverview(ms) {
+  const O = overview,
+    t0 = performance.now(),
+    g = O.c.getContext('2d');
+  while (O.at < O.items.length) {
+    const it = O.items[O.at++];
+    if (it.S) miniStructure(g, it.S);
+    else if (it.tree !== undefined) {
+      const T = treeKindAt(it.tree),
+        p = overviewAt((it.tree % MW) + 0.5, Math.floor(it.tree / MW) + 0.5),
+        crown = (T && T.leaf) || '#4d6b35';
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.fillRect(p.x - 2.5, p.y - 1, 6, 2);
+      g.fillStyle = shade(crown, 0.62);
+      g.fillRect(p.x - 3, p.y - 7, 6, 7);
+      g.fillStyle = shade(crown, 0.95);
+      g.fillRect(p.x - 2, p.y - 9, 4, 6);
+    } else if (it.pre)
+      for (const b of it.pre.boxes) {
+        const p = overviewAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2),
+          w = Math.max(1, ((b.x1 - b.x0) * HW) / OV);
+        g.fillStyle = b.color;
+        g.fillRect(p.x - w / 2, p.y - (b.z1 * Z_PX) / OV, w, Math.max(1, w / 2));
+      }
+    if (performance.now() - t0 > ms) return O.at >= O.items.length;
+  }
+  return true;
+}
+/** Stamp a small copy of a building. Its full image is dropped again unless the town around you is using it. */
+function miniStructure(g, S) {
+  let m = overview.minis.get(S.key);
+  if (!m) {
+    const had = STRUCT_BAKES.has(S.key),
+      B = structImage(S),
+      c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(B.w / OV));
+    c.height = Math.max(1, Math.ceil(B.h / OV));
+    const k = c.getContext('2d');
+    k.imageSmoothingQuality = 'high';
+    k.drawImage(B.full.c, 0, 0, B.w / OV, B.h / OV);
+    m = { c, ox: B.ox / OV, oy: B.oy / OV };
+    overview.minis.set(S.key, m);
+    if (!had && STRUCT_BAKES.delete(S.key)) structPx -= B.w * B.h;
+  }
+  const p = overviewAt(S.x, S.y);
+  g.drawImage(m.c, p.x - m.ox, p.y - m.oy);
+}
+
+// ---------- the screen ----------
+const MANAGE_ZOOM = 1.1; // seconds from the party to the whole village
+function openManage() {
+  if (!story || depth !== 0 || state !== 'play' || dialogue) return;
+  freezeInput();
+  buildOn = false;
+  skillsOpen = memOpen = false;
+  const snap = document.createElement('canvas');
+  snap.width = cv.width;
+  snap.height = cv.height;
+  snap.getContext('2d').drawImage(cv, 0, 0);
+  startOverview();
+  dialogue = {
+    kind: 'manage',
+    snap,
+    t0: performance.now(),
+    last: performance.now(),
+    closing: false,
+    zoom: 0, // 0 = no choice made yet, fit the village
+    fx: 0,
+    fy: 0,
+    sel: null,
+    btns: [],
+  };
+  sfx('ui_click');
+}
+function closeManage() {
+  const d = dialogue;
+  if (!d || d.closing) return;
+  d.closing = true;
+  d.t0 = performance.now();
+}
+const fitZoom = () => Math.max(0.2, Math.min(VW / overview.c.width, VH / overview.c.height));
+/** Where the picture sits on the screen: scale and the picture point at the middle. */
+function manageView() {
+  const d = dialogue,
+    c = overview.c,
+    raw = clamp((performance.now() - d.t0) / 1000 / MANAGE_ZOOM, 0, 1),
+    e = raw * raw * (3 - 2 * raw),
+    t = d.closing ? 1 - e : e,
+    me = overviewAt(ctrl.x, ctrl.y),
+    far = d.zoom || fitZoom(),
+    k = Math.exp(Math.log(OV) * (1 - t) + Math.log(far) * t),
+    // hold on to the party while close, then drift to the middle
+    f = clamp((1 / k - 1 / OV) / (1 / far - 1 / OV), 0, 1),
+    tx = c.width / 2 + d.fx,
+    ty = c.height / 2 + d.fy;
+  return { t, raw, k, x: me.x + (tx - me.x) * f, y: me.y + (ty - me.y) * f };
+}
+function manageWheel(dy) {
+  const d = dialogue,
+    old = d.zoom || fitZoom(),
+    next = clamp(old * Math.exp(-dy * 0.0012), fitZoom(), 2.4),
+    V = manageView();
+  if (V.t < 1) return;
+  // keep the spot under the cursor in place
+  d.fx += (mouse.sx - VW / 2) * (1 / old - 1 / next);
+  d.fy += (mouse.sy - VH / 2) * (1 / old - 1 / next);
+  d.zoom = next;
+  clampManage();
+}
+function clampManage() {
+  const d = dialogue,
+    k = d.zoom || fitZoom(),
+    mx = Math.max(0, overview.c.width / 2 - VW / 2 / k),
+    my = Math.max(0, overview.c.height / 2 - VH / 2 / k);
+  d.fx = clamp(d.fx, -mx, mx);
+  d.fy = clamp(d.fy, -my, my);
+}
+function manageKey(k) {
+  if (k === 'escape' || k === KB.settings || k === KB.manage) closeManage();
+  return true;
+}
+function manageClick() {
+  const d = dialogue;
+  if (d.closing) return;
+  const b = d.btns.find(overRect);
+  if (b) {
+    if (b.locked) sfx('ui_denied');
+    else if (b.act) b.act();
+    return;
+  }
+  if (d.over) {
+    d.sel = d.over;
+    sfx('ui_click');
+  } else d.sel = null;
+}
+/** Draws the whole frame. False when it just closed, so the game draws itself instead. */
+function drawManage() {
+  const d = dialogue,
+    V = manageView(),
+    now = performance.now(),
+    dt = Math.min(0.1, (now - d.last) / 1000);
+  d.last = now;
+  if (d.closing && V.raw >= 1) {
+    dialogue = null;
+    prebakeStructures(120, 32);
+    return false;
+  }
+  stepOverview(V.t < 1 ? 16 : 40);
+  if (V.t >= 1) {
+    const pan = (600 * dt) / V.k;
+    if (keys[KB.left] || keys.arrowleft) d.fx -= pan;
+    if (keys[KB.right] || keys.arrowright) d.fx += pan;
+    if (keys[KB.up] || keys.arrowup) d.fy -= pan;
+    if (keys[KB.down] || keys.arrowdown) d.fy += pan;
+    clampManage();
+  }
+  ctx.fillStyle = '#0a0908';
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.translate(VW / 2, VH / 2);
+  ctx.scale(V.k, V.k);
+  ctx.drawImage(overview.c, -V.x, -V.y);
+  ctx.restore();
+  // the last frame of the game shrinks away with the camera, then fades
+  const near = clamp(1 - V.t / 0.45, 0, 1);
+  if (near > 0) {
+    const f = V.k / OV,
+      me = overviewAt(ctrl.x, ctrl.y);
+    ctx.globalAlpha = near;
+    const x = VW / 2 + (me.x - V.x) * V.k,
+      y = VH / 2 + (me.y - V.y) * V.k;
+    ctx.drawImage(d.snap, x - (VW * f) / 2, y - (VH * f) / 2, VW * f, VH * f);
+    ctx.globalAlpha = 1;
+  }
+  d.btns = [];
+  if (V.t >= 1 && !d.closing) drawManageUi(V);
+  return true;
+}
+function drawManageUi(V) {
+  const d = dialogue,
+    T = story.town,
+    at = (x, y) => {
+      const p = overviewAt(x, y);
+      return { x: VW / 2 + (p.x - V.x) * V.k, y: VH / 2 + (p.y - V.y) * V.k };
+    },
+    left = { x: 16, y: 16, w: 268, h: 0 },
+    right = { x: VW - 316, y: 16, w: 300, h: 0 };
+  ctx.textAlign = 'left';
+  // panels first in the hit list, so a click on them never picks what lies under them
+  const F = townFacts();
+  if (T) {
+    left.h = 128 + TOWN_STORES.length * 24 + 22 + Math.min(7, T.log.length) * 17 + 12;
+    right.h = 74 + Object.keys(TOWN.jobs || {}).length * 32 + 34 + (TOWN.projects || []).length * 56;
+  }
+  const overPanel = overRect(left) || overRect(right);
+  // marks on the picture
+  d.over = null;
+  const mark = (x, y, name, site, colour, big) => {
+    const p = at(x, y),
+      on = !overPanel && Math.hypot(mouse.sx - p.x, mouse.sy - p.y) < (big ? 12 : 7);
+    if (on) d.over = { site, name, x, y };
+    const s = (big ? 7 : clamp(V.k * 4, 2, 4)) + (on ? 2 : 0);
+    ctx.fillStyle = '#19191a';
+    ctx.fillRect(p.x - s - 1, p.y - s - 1, s * 2 + 2, s * 2 + 2);
+    ctx.fillStyle = colour;
+    ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+    return { p, on };
+  };
+  const tags = [];
+  if (T) {
+    for (const [id, b] of SITES) {
+      const S = structures.find(s => s.site === id);
+      if (!S) continue;
+      const done = isRebuilt(b),
+        big = !isHouse(b),
+        m = mark(
+          (S.bx0 + S.bx1) / 2,
+          (S.by0 + S.by1) / 2,
+          siteName(b),
+          id,
+          done ? '#f0ede4' : canPay(siteKind(b)) ? '#7fe3ff' : '#6b6964',
+          big
+        );
+      if (big || m.on || (d.sel && d.sel.site === id)) tags.push([m.p, siteName(b)]);
+    }
+    for (const b of VILLAGE.bridges || [])
+      if (b.lost) {
+        const P = (TOWN.projects || []).find(q => q.id === b.id),
+          m = mark(
+            (b.from[0] + b.to[0]) / 2,
+            (b.from[1] + b.to[1]) / 2,
+            P ? P.name : 'Bridge',
+            null,
+            townBuilt(b.id) ? '#f0ede4' : '#e14b4b',
+            true
+          );
+        tags.push([m.p, P ? P.name : 'Bridge']);
+      }
+  }
+  const me = at(ctrl.x, ctrl.y);
+  tags.push([me, 'You']);
+  ctx.fillStyle = '#e3c26a';
+  ctx.beginPath();
+  ctx.arc(me.x, me.y, 5, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [p, name] of tags) drawUiTag(p.x, p.y - 20, name.toUpperCase(), { font: uiText(11, true), h: 17 });
+  // header and footer
+  ctx.textAlign = 'left';
+  if (!T) {
+    drawUiTag(VW / 2, 40, 'THE VILLAGE LOOKS AFTER ITSELF', { font: uiText(14, true), h: 28 });
+  } else {
+    drawStores(left, T, F);
+    drawJobs(right, T, F);
+    if (d.sel && SITES.has(d.sel.site)) drawSitePanel(SITES.get(d.sel.site));
+  }
+  drawUiTag(VW / 2, VH - 24, keyName(KB.manage) + ': BACK DOWN   ·   WHEEL: ZOOM   ·   ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join('') + ': MOVE', { h: 22 }); // prettier-ignore
+}
+const signed = n => (n > 0 ? '+' : '') + n;
+/** Left panel: the stores with what the next venture will change, and what the last one did. */
+function drawStores(R, T, F) {
+  const next = townStep(T, F).next;
+  drawSlate(R.x, R.y, R.w, R.h);
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(28);
+  ctx.fillText('THE VILLAGE', R.x + 16, R.y + 36);
+  ctx.font = uiText(13);
+  const beds = F.beds + ' house beds',
+    line = (y, a, b, colour = UI.paper) => {
+      ctx.fillStyle = UI.muted;
+      ctx.fillText(a, R.x + 26, y);
+      ctx.fillStyle = colour;
+      ctx.textAlign = 'right';
+      ctx.fillText(b, R.x + R.w - 16, y);
+      ctx.textAlign = 'left';
+    };
+  line(R.y + 62, 'Population', F.people + '  (' + beds + ')', F.beds >= F.people ? UI.paper : '#e3c26a');
+  const lasts = F.people ? Math.floor(FOODS.reduce((n, f) => n + T[f], 0) / F.people) : 0;
+  line(R.y + 82, 'Food in store for', lasts + (lasts === 1 ? ' venture' : ' ventures'), lasts ? UI.paper : '#e14b4b');
+  ctx.fillStyle = UI.dim;
+  ctx.textAlign = 'right';
+  ctx.fillText('next venture', R.x + R.w - 16, R.y + 106);
+  ctx.textAlign = 'left';
+  let y = R.y + 128;
+  for (const [k, name, colour] of TOWN_STORES) {
+    const diff = next[k] - T[k];
+    ctx.fillStyle = colour;
+    ctx.fillRect(R.x + 14, y - 11, 4, 14);
+    ctx.fillStyle = UI.muted;
+    ctx.fillText(name, R.x + 26, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = UI.paper;
+    ctx.fillText(String(T[k]), R.x + R.w - 76, y);
+    ctx.fillStyle = diff > 0 ? '#a9c47a' : diff < 0 ? '#e14b4b' : UI.dim;
+    ctx.fillText(diff ? signed(diff) : '0', R.x + R.w - 16, y);
+    ctx.textAlign = 'left';
+    y += 24;
+  }
+  if (!T.log.length) return;
+  ctx.fillStyle = UI.dim;
+  ctx.fillText('Last venture', R.x + 16, y + 4);
+  ctx.font = uiText(12);
+  ctx.fillStyle = UI.muted;
+  T.log.slice(0, 7).forEach((s, k) => ctx.fillText(s, R.x + 26, y + 23 + k * 17, R.w - 40));
+}
+/** Right panel: who works where, and the big projects. */
+function drawJobs(R, T, F) {
+  const d = dialogue,
+    { J, idle } = townJobs(T, F.hands),
+    P = townProject(T);
+  drawSlate(R.x, R.y, R.w, R.h);
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(28);
+  ctx.fillText('JOBS', R.x + 16, R.y + 36);
+  ctx.font = uiText(13);
+  ctx.fillStyle = idle ? '#e3c26a' : UI.muted;
+  ctx.textAlign = 'right';
+  ctx.fillText(idle + ' of ' + F.hands + ' free', R.x + R.w - 16, R.y + 34);
+  ctx.textAlign = 'left';
+  let y = R.y + 54;
+  for (const [id, job] of Object.entries(TOWN.jobs || {})) {
+    const minus = { x: R.x + R.w - 98, y, w: 26, h: 24, locked: J[id] < 1, act: () => setJob(id, -1) },
+      plus = { x: R.x + R.w - 42, y, w: 26, h: 24, locked: idle < 1, act: () => setJob(id, 1) };
+    ctx.fillStyle = UI.paper;
+    ctx.font = uiText(13);
+    ctx.fillText(job.name, R.x + 16, y + 12);
+    ctx.fillStyle = UI.dim;
+    ctx.font = uiText(11);
+    const gives = Object.entries(job.gives).map(([k, n]) => '+' + n + ' ' + k);
+    ctx.fillText(
+      gives.length ? gives.join(', ') + ' each' : P ? 'on: ' + P.name : 'no project started',
+      R.x + 16,
+      y + 25
+    );
+    for (const [b, s] of /** @type {[any, string][]} */ ([
+      [minus, '-'],
+      [plus, '+'],
+    ])) {
+      const on = !b.locked && overRect(b);
+      drawUiTile(b.x, b.y, b.w, b.h, { on, locked: b.locked });
+      ctx.fillStyle = uiTileInk({ on, locked: b.locked });
+      ctx.font = uiText(16, true);
+      ctx.textAlign = 'center';
+      ctx.fillText(s, b.x + b.w / 2, b.y + 17);
+      d.btns.push(b);
+    }
+    ctx.fillStyle = UI.paper;
+    ctx.fillText(String(J[id]), R.x + R.w - 57, y + 17);
+    ctx.textAlign = 'left';
+    y += 32;
+  }
+  ctx.font = uiDisplay(22);
+  ctx.fillStyle = UI.paper;
+  ctx.fillText('PROJECTS', R.x + 16, y + 22);
+  y += 34;
+  for (const p of TOWN.projects || []) {
+    const q = T.projects.find(o => o.id === p.id),
+      done = T.built.includes(p.id),
+      b = { x: R.x + 12, y, w: R.w - 24, h: 50, locked: done || !!q || !canStart(p), act: () => startProject(p) },
+      on = !b.locked && overRect(b);
+    drawUiTile(b.x, b.y, b.w, b.h, {
+      on,
+      locked: b.locked && !q && !done,
+      accent: done ? '#a9c47a' : q ? '#e3c26a' : '',
+    });
+    ctx.font = uiText(13, true);
+    ctx.fillStyle = on ? UI.ink : UI.paper;
+    ctx.fillText(p.name, b.x + 14, y + 20);
+    ctx.font = uiText(11);
+    ctx.fillStyle = on ? UI.ink : UI.muted;
+    ctx.fillText(
+      done
+        ? 'Finished'
+        : q
+          ? q.done + ' / ' + p.work + ' work done'
+          : 'Start: ' + Object.entries(p.cost).map(([k, n]) => n + ' ' + k).join(', ') + '. ' + p.work + ' work', // prettier-ignore
+      b.x + 14,
+      y + 38,
+      b.w - 24
+    );
+    d.btns.push(b);
+    y += 56;
+  }
+}
+/** Bottom panel for the building you clicked. */
+function drawSitePanel(b) {
+  const K = siteKind(b),
+    done = isRebuilt(b),
+    w = Math.min(560, VW - 640),
+    R = { x: Math.round((VW - w) / 2), y: VH - 156, w, h: 104 };
+  if (w < 320) Object.assign(R, { x: 16, w: VW - 32 });
+  drawSlate(R.x, R.y, R.w, R.h);
+  dialogue.btns.push(Object.assign({ locked: false }, R));
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiDisplay(26);
+  ctx.fillText(siteName(b).toUpperCase(), R.x + 16, R.y + 32);
+  ctx.font = uiText(13);
+  ctx.fillStyle = UI.muted;
+  const who = residents.filter(o => o.home === siteId(b)).map(o => o.name);
+  ctx.fillText(done && who.length ? 'Lives here: ' + who.join(', ') : K.does || '', R.x + 16, R.y + 54, R.w - 32);
+  if (done) {
+    ctx.fillText('Standing again.', R.x + 16, R.y + 84);
+    return;
+  }
+  const pay = canPay(K);
+  ctx.fillStyle = pay ? UI.paper : '#e14b4b';
+  ctx.fillText(
+    'Costs ' + siteCost(K) + ' of your own (you have ' + res.wood + ' and ' + res.iron + ')',
+    R.x + 16,
+    R.y + 84
+  );
+  const go = {
+      x: R.x + R.w - 136,
+      y: R.y + 62,
+      w: 120,
+      h: 32,
+      locked: !pay,
+      act: () => {
+        if (rebuildSite(b)) startOverview();
+      },
+    },
+    on = pay && overRect(go);
+  drawUiTile(go.x, go.y, go.w, go.h, { on, locked: !pay, cur: pay });
+  ctx.fillStyle = uiTileInk({ on, locked: !pay });
+  ctx.font = uiDisplay(19);
+  ctx.textAlign = 'center';
+  ctx.fillText(b.id === 'church' ? 'REPAIR' : 'REBUILD', go.x + go.w / 2, go.y + 22);
+  ctx.textAlign = 'left';
+  dialogue.btns.unshift(go);
+}

@@ -146,14 +146,15 @@ function captureHex(id) {
 }
 
 // ---------- world map screen (a dialogue of kind 'map', so time is frozen while it is open) ----------
-function openWorldMap() {
+/** view: only look (on a venture you can't set out for another hex). */
+function openWorldMap(view = false) {
   freezeInput();
-  const open = openHexes();
+  const open = view ? [] : openHexes();
   // start on the open hex closest to the lair side
-  dialogue = { kind: 'map', sel: open.length ? open.reduce((a, h) => (h.c > a.c ? h : a)).id : null };
+  dialogue = { kind: 'map', view, sel: open.length ? open.reduce((a, h) => (h.c > a.c ? h : a)).id : null };
 }
 function ventureTo(id) {
-  if (!openHexes().some(h => h.id === id)) return;
+  if (depth !== 0 || !openHexes().some(h => h.id === id)) return;
   dialogue = null;
   saveCampaign(); // dying on the venture comes back to this moment
   story.hex = id;
@@ -189,7 +190,7 @@ function worldMapClick() {
   if (overRect(L.back)) return closeWorldMap();
   if (overRect(L.go)) return ventureTo(dialogue.sel);
   const h = hoveredHex(L);
-  if (h && openHexes().includes(h)) {
+  if (h && !dialogue.view && openHexes().includes(h)) {
     dialogue.sel = h.id;
     sfx('ui_click');
   }
@@ -208,7 +209,7 @@ function worldMapKey(k) {
           : k === KB.down || k === 'arrowdown'
             ? [0, 1]
             : null;
-  if (k === 'escape' || k === KB.settings) closeWorldMap();
+  if (k === 'escape' || k === KB.settings || k === KB.worldMap) closeWorldMap();
   else if (k === KB.interact || k === 'enter' || k === ' ') ventureTo(dialogue.sel);
   else if (dir && dialogue.sel) {
     // step to the nearest open hex on that side
@@ -351,6 +352,7 @@ function drawWorldMap() {
   if (hover && open.includes(hover)) outline(hover, '#f0ede4', 3, 3);
   const sel = dialogue.sel && HEXES.get(dialogue.sel);
   if (sel) outline(sel, '#f0ede4', 5, 4);
+  if (dialogue.view && HEXES.get(story.hex)) outline(HEXES.get(story.hex), '#e3c26a', 5, 4); // you are here
   ctx.lineWidth = 1;
 
   ctx.textAlign = 'left';
@@ -364,7 +366,7 @@ function drawWorldMap() {
   ctx.fillText('Captured ' + story.captured.length + ' / ' + land, VW - 24, 48);
   // what is selected (or under the cursor), and the two buttons
   drawSlate(12, VH - 88, VW - 24, 76);
-  const info = hover || sel;
+  const info = hover || sel || (dialogue.view ? HEXES.get(story.hex) : null);
   ctx.textAlign = 'left';
   if (info) {
     ctx.font = uiDisplay(28);
@@ -374,9 +376,11 @@ function drawWorldMap() {
     ctx.fillStyle = UI.muted;
     const status = story.captured.includes(info.id)
       ? 'Captured'
-      : open.includes(info)
-        ? 'Venture ' + (story.visits + 1)
-        : 'Capture a neighboring hex first';
+      : dialogue.view && info.id === story.hex
+        ? 'You are here'
+        : open.includes(info)
+          ? 'Venture ' + (story.visits + 1)
+          : 'Capture a neighboring hex first';
     ctx.fillText('Hex ' + info.id + '   ·   ' + status, 30, VH - 28);
   }
   for (const [r, text] of /** @type {[typeof L.go, string][]} */ ([
@@ -592,6 +596,10 @@ const STORY_SAVED = [
   'pending',
   'traderStock',
   'villageTime',
+  'rebuilt', // site ids of rebuilt buildings (js/33-rebuild.js)
+  'smithed', // finished ventures when the smith last worked for you
+  'baked',
+  'town', // the village's own resources, jobs and projects (js/34-manage.js)
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [

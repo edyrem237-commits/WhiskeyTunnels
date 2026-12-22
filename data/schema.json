@@ -7184,6 +7184,39 @@
           "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
+        "bread": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
         "health_potion": {
           "type": "object",
           "properties": {
@@ -7726,6 +7759,7 @@
         "ranger_mythril_musket",
         "torch",
         "bandage",
+        "bread",
         "health_potion",
         "knight_gear",
         "mage_robes",

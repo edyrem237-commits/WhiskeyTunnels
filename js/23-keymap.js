@@ -13,7 +13,7 @@ const KM_CATS = [
   ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
-  ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills']],
+  ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills', 'worldMap', 'manage']],
   ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap']],
 ];
 const KM_SHORT = {
@@ -45,6 +45,8 @@ const KM_SHORT = {
   ultimate: 'Ult',
   plant: 'Plant',
   nextWave: 'Wave',
+  worldMap: 'World',
+  manage: 'Village',
   buildMaterial: 'Mat',
   buildGrid: 'Grid',
   rotate: 'Rot',
@@ -228,6 +230,7 @@ const KM_BUILTIN = [
         v: 'b',
         p: '[',
         n: 'm',
+        m: ',',
         t: 'y',
         x: 'v',
         r: 't',
