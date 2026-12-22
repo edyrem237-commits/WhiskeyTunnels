@@ -47,6 +47,8 @@ function makeMember({ cid, subclass, gender, hair = null, hairColor = null }, ai
     slideSp: 0, // sprint speed the current slide started from
     hopSp: 0, // speed a slide jump settles to in the air (0 = a plain jump)
     crouch: false,
+    inWater: false, // wading (js/05-physics.js tickWater)
+    sink: 0, // 0 dry .. 1 fully sunk in, eased for drawing
     crouchPose: 0, // 0 standing .. 1 crouched, eased for drawing
     coyoteT: 0,
     jumpBufT: 0,
@@ -307,6 +309,8 @@ function spawnEnemy(type, x, y, mult) {
     ky: 0,
     stunT: 0,
     slowT: 0,
+    inWater: false,
+    sink: 0,
     burn: 0,
     burnTick: 0,
     blocking: false,

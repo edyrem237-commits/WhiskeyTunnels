@@ -494,6 +494,109 @@ async function suiteBiomes() {
   return out;
 }
 
+async function suiteWater() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  window.WT_DEV.tpBay('combat');
+  const m = mx.control('knight');
+  mx.park(m);
+  mx.flat(38, 2, 54, 19);
+  const mult = window.WT_DEFAULTS.water.speedMultiplier;
+  const paint = t => {
+    for (let y = 4; y <= 17; y++) for (let x = 40; x <= 52; x++) g.map[y * g.MW + x] = t;
+  };
+  const put = (o, x, y) => {
+    o.x = x;
+    o.y = y;
+    o.z = o.vx = o.vy = o.vz = o.kx = o.ky = 0;
+  };
+  const step = n => {
+    for (let i = 0; i < n; i++) g.update(1 / 60);
+  };
+  /** Tiles walked in half a second, once up to speed. */
+  const walk = (tile, sprint) => {
+    paint(tile);
+    put(m, 44, 8);
+    m.sta = maxSta(m);
+    keys[KB.right] = true;
+    keys[KB.sprint] = sprint;
+    step(25);
+    const x = m.x,
+      y = m.y;
+    step(30);
+    keys[KB.right] = keys[KB.sprint] = false;
+    return Math.hypot(m.x - x, m.y - y);
+  };
+  const dry = walk(0, false),
+    drySunk = m.sink,
+    wet = walk(11, false);
+  ok('water slows walking by 65%', mult === 0.35 && Math.abs(wet / dry - mult) < 0.02, { dry, wet });
+  ok('the body sinks in water and not on grass', drySunk === 0 && m.inWater && m.sink === 1, [drySunk, m.sink]);
+  const drySprint = walk(0, true),
+    wetSprint = walk(11, true);
+  ok('water slows sprinting by 65%', Math.abs(wetSprint / drySprint - mult) < 0.02, { drySprint, wetSprint });
+
+  // sprint + crouch slides on land, not in water
+  put(m, 44, 8);
+  m.slideCdT = 0;
+  keys[KB.right] = keys[KB.sprint] = true;
+  step(25);
+  keys[KB.slide] = true;
+  step(3);
+  ok('no sliding in water', m.crouch && !m.sliding, [m.crouch, m.sliding]);
+  keys[KB.slide] = keys[KB.sprint] = false;
+
+  // a jump out of the water stays slow while over it
+  put(m, 44, 8);
+  step(25);
+  const v0 = Math.hypot(m.vx, m.vy);
+  m.jumpBufT = 0.1;
+  step(12);
+  ok('jumping in water does not dodge the slow', m.z > 0.3 && Math.hypot(m.vx, m.vy) < v0 * 1.1, [m.z, v0]);
+  keys[KB.right] = false;
+  step(60);
+
+  // back on land
+  paint(0);
+  step(40);
+  ok('leaving the water ends the slow and the sinking', !m.inWater && m.sink === 0, [m.inWater, m.sink]);
+
+  // a bridge deck over water is dry
+  paint(11);
+  put(m, 46, 10);
+  for (let y = 8; y <= 12; y++)
+    for (let x = 44; x <= 48; x++)
+      g.decks.set(y * g.MW + x, { x, y, z: 0.5, thick: 0.2, color: '#8a6a3a', mat: 'wood' });
+  m.z = 0.5;
+  step(20);
+  ok('standing on a bridge over water is dry', !m.inWater && m.sink === 0, [m.z, m.inWater]);
+  for (let y = 8; y <= 12; y++) for (let x = 44; x <= 48; x++) g.decks.delete(y * g.MW + x);
+
+  // enemies wade too
+  const chase = tile => {
+    paint(tile);
+    ents = [];
+    put(m, 43, 10.5);
+    m.hp = m.maxhp;
+    spawnEnemy('zombie', 51, 10.5);
+    const e = g.ents[g.ents.length - 1];
+    step(10);
+    const x = e.x,
+      y = e.y;
+    step(60);
+    return Math.hypot(e.x - x, e.y - y);
+  };
+  const eDry = chase(0),
+    eWet = chase(11);
+  ok('water slows zombies by 65%', Math.abs(eWet / eDry - mult) < 0.03, { eDry, eWet });
+  ents = [];
+  paint(0);
+  return out;
+}
+
 async function suiteElevation() {
   const mx = window.__mx,
     g = mx.g;
@@ -2478,6 +2581,7 @@ const SUITES = [
   ['Spell x Target / effect', suiteSpells],
   ['Form spells x target (20 per category)', suiteFormSpells],
   ['Biome x fire spread', suiteBiomes],
+  ['Water x movement', suiteWater],
   ['Elevation & bridge traversal', suiteElevation],
   ['Night darkness x torch x visibility', suiteNight],
   ['Building x material x effort x connect', suiteBuilding],

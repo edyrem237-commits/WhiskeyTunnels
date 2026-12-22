@@ -135,6 +135,24 @@ function surfaceZAt(x, y) {
   return elevAt(Math.floor(x), Math.floor(y));
 }
 
+/**
+ * Wading: a body standing in a water tile is slowed (waterMul) and drawn sunk into it (o.sink, js/12-render.js).
+ * A jump out of the water stays slow until it lands on dry ground, so hopping can't dodge the slow; a jump that
+ * starts on the bank keeps its speed. Bridge decks and banks sit above the water, so standing on them is dry.
+ */
+function tickWater(o, dt) {
+  const tx = Math.floor(o.x),
+    ty = Math.floor(o.y),
+    under = tileAt(tx, ty) === 11 && (o.z || 0) <= elevAt(tx, ty) + 0.05;
+  if (under) o.inWater = true;
+  else if (o.inWater && airZ(o) <= 0.05) o.inWater = false;
+  const to = under && o.hp > 0 ? 1 : 0; // the fallen float, so they can still be found and revived
+  if (o.sink === to) return;
+  o.sink += (to - o.sink) * (1 - Math.exp(-12 * dt));
+  if (Math.abs(to - o.sink) < 0.01) o.sink = to;
+}
+const waterMul = o => (o.inWater ? D.water.speedMultiplier : 1);
+
 function moveBody(o, dx, dy) {
   const z = o.z || 0;
   let gZ = groundZ(o);
@@ -390,7 +408,8 @@ function flowField(flow, next, sources, enemy, cap) {
     }
   }
   const cost = i => {
-    let c = 1;
+    // wading is slow, so paths prefer a bridge or the bank when that is quicker
+    let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? 1 / D.water.speedMultiplier : 1;
     const L = fortCells[i];
     if (L)
       for (const f of L) {

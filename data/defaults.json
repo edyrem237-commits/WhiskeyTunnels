@@ -1802,6 +1802,10 @@
     "spread": 0.7,
     "slideCooldown": 1
   },
+  "water": {
+    "speedMultiplier": 0.35,
+    "sink": 0.58
+  },
   "spells": {
     "manaRegen": 4,
     "slots": 8,

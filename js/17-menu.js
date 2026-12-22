@@ -112,6 +112,7 @@ const versionNotes = [
     'Campaign',
     "Dungeons is now Campaign: a hex world map, new for every campaign, from the home village to the demons' lair, with random plains, forest, desert and mountain maps, events per venture and per hex, and a save at camp.",
   ],
+  ['Wading', 'Standing in water sinks you waist-deep and slows you by 65%. Enemies wade too, and bridges stay dry.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

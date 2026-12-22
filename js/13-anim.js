@@ -349,6 +349,7 @@ function drawWeapon(o, h, pass) {
         if (!w || o.hand === slot) continue;
         const side = slot === 'secondary' ? -1 : 1;
         const pose = { a: 0, z: 42, ext: 0.85, stowed: true };
+        clipToWater(o, h); // a stowed tip hangs below the surface
         drawBlade(
           o,
           { shape: w.shape, len: w.reach, col: w.color, model: AN['weapon.' + id], twoHanded: w.twoHanded },
@@ -358,6 +359,7 @@ function drawWeapon(o, h, pass) {
           1,
           side
         );
+        unclipWater();
       }
     }
     if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
