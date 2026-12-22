@@ -320,7 +320,55 @@ function resolveEntDepth(o) {
 }
 const floorBuckets = {},
   floorSpecial = [];
-const floorBucket = (col, v) => floorBuckets[col + v] || (floorBuckets[col + v] = []);
+const floorBucket = (col, v) => {
+  const k = col + Math.round(v * FOG_STEPS);
+  return floorBuckets[k] || (floorBuckets[k] = []);
+};
+// ---------- fog of war shading ----------
+// Every tile outside vision is dimmed to one level (fogDim). A tile fades between dim and lit in FOG_STEPS steps, so
+// the edge glides as you turn, and a fast sweep never fully lights what it passes over.
+const FOG_STEPS = 5,
+  FOG_IN = 0.28, // seconds for a tile to light up
+  FOG_OUT = 0.4; // ...and to go dark again
+const torchFloor = [];
+let fogDim = 0.26,
+  fogT = 0;
+const fogA = v => fogDim + (1 - fogDim) * v;
+function setFogAlpha(nf) {
+  const V = D.vision;
+  fogDim = V.fogDay + ((ctrl && light(ctrl) > 0 ? V.fogTorch : V.fogNight) - V.fogDay) * nf;
+}
+/** Ease visFade toward vis for the tiles near the camera. Snaps on a new map or after a jump in time. */
+function fadeFog(x0, x1, y0, y1) {
+  const dt = time - fogT,
+    snap = fogSnap || dt < 0 || dt > 0.25;
+  fogT = time;
+  fogSnap = false;
+  if (snap) {
+    for (let i = 0; i < vis.length; i++) visFade[i] = vis[i];
+    return;
+  }
+  const up = dt / FOG_IN,
+    down = dt / FOG_OUT;
+  for (let y = y0; y <= y1; y++)
+    for (let i = y * MW + x0, e = y * MW + x1; i <= e; i++) {
+      const f = visFade[i];
+      if (vis[i]) {
+        if (f < 1) visFade[i] = Math.min(1, f + up);
+      } else if (f > 0) visFade[i] = Math.max(0, f - down);
+    }
+}
+/** Is the floor tile inside the light circle of someone holding a torch? */
+function inTorchLight(x, y) {
+  for (const m of party) {
+    if (m.hp <= 0 || light(m) <= 0) continue;
+    const r = visionRange(m).near,
+      dx = x - Math.floor(m.x),
+      dy = y - Math.floor(m.y);
+    if (dx * dx + dy * dy <= r * r) return true;
+  }
+  return false;
+}
 function render() {
   ctx.fillStyle = '#0a0908';
   ctx.fillRect(0, 0, VW, VH);
@@ -349,6 +397,10 @@ function render() {
   // floors first. Tiles off screen are skipped (culling), and floor diamonds are grouped by colour
   // so the whole floor is a handful of fill() calls instead of one per tile.
   for (const k in floorBuckets) floorBuckets[k].length = 0;
+  const nfVis = nightFactor();
+  setFogAlpha(nfVis);
+  fadeFog(x0, x1, y0, y1);
+  torchFloor.length = 0;
   floorSpecial.length = 0;
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
@@ -360,7 +412,8 @@ function render() {
         solid = solidT(t);
       if (sx < -HW - 4 || sx > VW + HW + 4 || sy < (solid ? -2 * HH - 4 : -2 * HH - 4) || sy > VH + (solid ? 130 : 4))
         continue;
-      const v = vis[i] ? 1 : 0;
+      const v = Math.round(visFade[i] * FOG_STEPS) / FOG_STEPS;
+      if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0) && inTorchLight(x, y)) torchFloor.push(sx, sy);
       const ez = elev ? elev[i] : 0;
       if (ez > 0) {
         // Raised 0.5-step terrace / cliff tile: depth-sorted prism with flat-shaded side skirts
@@ -374,7 +427,7 @@ function render() {
           s.tile = t;
           s.x = x;
           s.y = y;
-          s.v = vis[i];
+          s.v = v;
         }
         continue;
       }
@@ -383,7 +436,7 @@ function render() {
         o.tile = t;
         o.x = x;
         o.y = y;
-        o.v = vis[i];
+        o.v = v;
         if (t === 2) floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
         continue;
       }
@@ -396,12 +449,10 @@ function render() {
         o.y = y;
       }
     }
-  const nfVis = nightFactor();
-  const unseenAlpha = 0.45 * (1 - 0.88 * nfVis);
   for (const k in floorBuckets) {
     const B = floorBuckets[k];
     if (!B.length) continue;
-    ctx.globalAlpha = k.charCodeAt(k.length - 1) === 49 ? 1 : unseenAlpha;
+    ctx.globalAlpha = fogA((k.charCodeAt(k.length - 1) - 48) / FOG_STEPS);
     ctx.fillStyle = k.slice(0, -1);
     ctx.beginPath();
     for (let j = 0; j < B.length; j += 2) {
@@ -415,11 +466,26 @@ function render() {
     }
     ctx.fill();
   }
+  // warm torchlight on the floor at night
+  if (torchFloor.length) {
+    ctx.globalAlpha = 0.16 * nfVis;
+    ctx.fillStyle = '#ff9c40';
+    ctx.beginPath();
+    for (let j = 0; j < torchFloor.length; j += 2) {
+      const x = torchFloor[j],
+        y = torchFloor[j + 1];
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + HW, y + HH);
+      ctx.lineTo(x, y + 2 * HH);
+      ctx.lineTo(x - HW, y + HH);
+    }
+    ctx.fill();
+  }
   for (let j = 0; j < floorSpecial.length; j += 4) {
     const t = floorSpecial[j],
       x = floorSpecial[j + 1],
       y = floorSpecial[j + 2];
-    ctx.globalAlpha = floorSpecial[j + 3] ? 1 : 0.45;
+    ctx.globalAlpha = fogA(floorSpecial[j + 3]);
     if (t === 15) {
       ctx.strokeStyle = '#f3c76a';
       ctx.beginPath();
@@ -453,7 +519,7 @@ function render() {
       if (wx < x0 || wx > x1 || wy < y0 || wy > y1) continue;
       const sx = sxOf(wx, wy),
         sy = syOf(wx, wy);
-      ctx.globalAlpha = (vis[idx] ? 0.24 : 0.11) * Math.min(1, rem / 3);
+      ctx.globalAlpha = 0.24 * fogA(visFade[idx]) * Math.min(1, rem / 3);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(sx + HW, sy + HH);
@@ -474,7 +540,7 @@ function render() {
       const ps0 = toScreenZ(pd.x, pd.y, elevAt(ptx, pty));
       const rw = Math.max(8, Math.round(pd.r * HW * 0.72));
       const rh = Math.max(4, Math.round(pd.r * HH * 0.72));
-      ctx.globalAlpha = (vis[pidx] ? 0.72 : 0.25) * Math.min(1, pd.t / 3);
+      ctx.globalAlpha = 0.72 * fogA(visFade[pidx]) * Math.min(1, pd.t / 3);
       ctx.fillStyle = '#245f8f';
       ctx.fillRect(ps0.x - rw, ps0.y - rh, rw * 2, rh * 2);
       ctx.fillStyle = '#4ba8e1';
@@ -503,7 +569,7 @@ function render() {
       const topS = toScreenZ(wf.x + 0.5, wf.y + 0.5, wf.zTop);
       const botS = toScreenZ(wf.x + 0.5, wf.y + 0.5, wf.zBot);
       const hPx = Math.max(18, botS.y - topS.y + 12);
-      ctx.globalAlpha = vis[widx] ? 0.92 : unseenAlpha;
+      ctx.globalAlpha = 0.92 * fogA(visFade[widx]);
       ctx.fillStyle = '#3388c4';
       ctx.fillRect(topS.x - 16, topS.y, 32, hPx);
       ctx.fillStyle = '#6ec2f0';
@@ -556,7 +622,7 @@ function render() {
       if (!seen[dk.y * MW + dk.x]) continue;
       const o = dpush(dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35);
       o.bridge = dk;
-      o.v = vis[dk.y * MW + dk.x] ? 1 : 0;
+      o.v = visFade[dk.y * MW + dk.x];
     }
   }
   // Formal dungeon architecture: stone pillars & framed doorway archways
@@ -581,7 +647,7 @@ function render() {
       }
       o.x = da.x;
       o.y = da.y;
-      o.v = vis[idx] ? 1 : 0;
+      o.v = visFade[idx];
     }
   }
   // Voxel-prism buildings & props
@@ -590,12 +656,12 @@ function render() {
       const inst = worldPrefabs[pi];
       if (inst.x + inst.w < x0 || inst.x > x1 || inst.y + inst.d < y0 || inst.y > y1) continue;
       let anySeen = false,
-        anyVis = false;
+        lit = 0;
       for (let ty = Math.max(0, Math.floor(inst.y)); ty <= Math.min(MH - 1, Math.floor(inst.y + inst.d)); ty++)
         for (let tx = Math.max(0, Math.floor(inst.x)); tx <= Math.min(MW - 1, Math.floor(inst.x + inst.w)); tx++) {
           const idx = ty * MW + tx;
           if (seen[idx]) anySeen = true;
-          if (vis[idx]) anyVis = true;
+          if (visFade[idx] > lit) lit = visFade[idx];
         }
       if (!anySeen) continue;
       const occ = checkPrefabTranslucency(inst);
@@ -606,7 +672,7 @@ function render() {
         depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
         o.pbox = bx;
         o.pinst = inst;
-        o.v = anyVis ? 1 : 0;
+        o.v = lit;
       }
     }
   }
@@ -634,7 +700,7 @@ function render() {
       const bPal = BIOME_PALETTE[biomeNameAt(o.x, o.y)] || BIOME_PALETTE.forest;
       const occ = checkCliffTranslucency(o.x, o.y, o.cliff);
       if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);
-      ctx.globalAlpha = occ ? 0.32 : o.v ? 1 : 0.45;
+      ctx.globalAlpha = occ ? 0.32 : fogA(o.v);
       const st = dungeonStairs && dungeonStairs.get(tidx);
       const dPal =
         dungeonPal && isDungeonUnderground() && isStone
@@ -746,7 +812,7 @@ function render() {
       if (da.kind === 'pillar') {
         const ps = toScreenZ(da.x + 0.5, da.y + 0.5, da.z || 0);
         const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
-        ctx.globalAlpha = fade ? 0.32 : o.v ? 1 : 0.45;
+        ctx.globalAlpha = fade ? 0.32 : fogA(o.v);
         // Plinth, carved shaft, and capital
         prismAt(
           da.x + 0.16,
@@ -784,7 +850,7 @@ function render() {
         ctx.globalAlpha = 1;
       } else if (da.kind === 'archway') {
         const nearParty = party.some(m => m.hp > 0 && Math.hypot(m.x - (da.x + 0.5), m.y - (da.y + 0.5)) < 1.8);
-        ctx.globalAlpha = nearParty ? 0.3 : o.v ? 1 : 0.45;
+        ctx.globalAlpha = nearParty ? 0.3 : fogA(o.v);
         const jh = 1.65 * Z_PX;
         const lh = 0.42 * Z_PX;
         if (da.orient === 'H') {
@@ -862,7 +928,7 @@ function render() {
       const dk = o.bridge;
       const occ = checkBridgeTranslucency(dk);
       lastOcclusion.bridges.set(dk.x + ',' + dk.y, occ);
-      ctx.globalAlpha = occ ? 0.3 : o.v ? 1 : 0.45;
+      ctx.globalAlpha = occ ? 0.3 : fogA(o.v);
       const c = dk.color || '#8a6a3a';
       const th = (dk.thick || 0.22) * Z_PX;
       const topZ = dk.z * Z_PX;
@@ -879,7 +945,7 @@ function render() {
       const occ = !!lastOcclusion.prefabs.get(inst.id + '@' + inst.x + ',' + inst.y);
       const isFrontWall = bx.part === 'wall' && (bx.y1 >= inst.y + inst.d - 0.5 || bx.x1 >= inst.x + inst.w - 0.5);
       const fade = occ && (bx.part === 'roof' || isFrontWall);
-      ctx.globalAlpha = fade ? 0.28 : o.v ? 1 : 0.45;
+      ctx.globalAlpha = fade ? 0.28 : fogA(o.v);
       prismAt(
         bx.x0,
         bx.y0,
@@ -894,7 +960,7 @@ function render() {
       ctx.globalAlpha = 1;
     } else if (o.tile) {
       const s = toScreen(o.x + 0.5, o.y + 0.5);
-      let alpha = o.v ? 1 : 0.45;
+      let alpha = fogA(o.v);
       if (o.d > pd + 0.5 && o.d < pd + 6 && Math.abs(s.x - ps.x) < 120 && s.y > ps.y - 10) alpha = 0.25; // cutaway
       ctx.globalAlpha = alpha;
       if (o.tile === 1) {
@@ -1168,44 +1234,10 @@ function render() {
       ctx.strokeRect(p.sx - r, p.sy - r, r * 2, r * 2);
       ctx.lineWidth = 1;
     });
-  // Hard-edged darkness bands (NO gradients). At night in Zombie mode, darkness is harsh unless carrying a torch.
-  const nf = nightFactor();
-  const RR = Math.max(VW, VH);
-  const ctrlLight = ctrl ? light(ctrl) : 0;
-  const bands =
-    nf > 0.05
-      ? ctrlLight > 0
-        ? [
-            [0.34, 0.25 + 0.25 * nf],
-            [0.46, 0.42 + 0.32 * nf],
-            [0.58, 0.58 + 0.34 * nf],
-          ]
-        : [
-            [0.14, 0.42 + 0.44 * nf],
-            [0.24, 0.58 + 0.36 * nf],
-            [0.36, 0.72 + 0.24 * nf],
-          ]
-      : [
-          [0.42, 0.16],
-          [0.52, 0.28],
-          [0.62, 0.42],
-        ];
-  for (const [r, a] of bands) {
-    ctx.fillStyle = 'rgba(4,6,12,' + Math.min(0.95, a).toFixed(3) + ')';
-    ctx.beginPath();
-    ctx.rect(0, 0, VW, VH);
-    ctx.moveTo(VW / 2 + RR * r, VH / 2);
-    ctx.arc(VW / 2, VH / 2, RR * r, 0, 7, true);
-    ctx.fill();
-  }
-  // Subtle flat-color torch glow disc at night when a party member holds a torch
-  if (nf > 0.1) {
-    for (const m of party) {
-      if (m.hp <= 0 || light(m) <= 0) continue;
-      const ms = toScreenZ(m.x, m.y, m.z || 0);
-      ctx.fillStyle = 'rgba(255,156,64,' + (0.08 * nf).toFixed(3) + ')';
-      ctx.fillRect(ms.x - 110, ms.y - 80, 220, 140);
-    }
+  // Night: one even tint over the whole view (the fog of war does the rest)
+  if (nfVis > 0) {
+    ctx.fillStyle = 'rgba(4,6,16,' + ((light(ctrl) > 0 ? 0.2 : 0.34) * nfVis).toFixed(3) + ')';
+    ctx.fillRect(0, 0, VW, VH);
   }
   drawWeatherOverlay();
   devBayLabels();

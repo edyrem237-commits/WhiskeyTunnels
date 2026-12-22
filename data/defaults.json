@@ -1751,7 +1751,17 @@
     "height": 7
   },
   "vision": {
-    "base": 7
+    "near": 4,
+    "ahead": 14,
+    "coneDegrees": 100,
+    "nightNear": 2,
+    "nightAhead": 4.5,
+    "torchAhead": 5.5,
+    "sense": 7,
+    "turnDegreesPerSecond": 270,
+    "fogDay": 0.26,
+    "fogNight": 0.1,
+    "fogTorch": 0.2
   },
   "controls": {
     "wheelDegreesPerNotch": 4,

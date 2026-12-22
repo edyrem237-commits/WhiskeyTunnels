@@ -11,6 +11,9 @@ function newMap(w, h, fill) {
   prefabSolidCells = new Array(w * h);
   seen = new Uint8Array(w * h);
   vis = new Uint8Array(w * h);
+  sense = new Uint8Array(w * h);
+  visFade = new Float32Array(w * h);
+  fogSnap = true;
   flowE = new Int32Array(w * h);
   flowP = new Int32Array(w * h);
   nextE = new Int32Array(w * h).fill(-1);
