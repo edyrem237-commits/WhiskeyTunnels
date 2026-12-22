@@ -693,3 +693,9 @@ nav {
   height: auto;
   vertical-align: middle;
 }
+
+.charColorSample {
+  display: block;
+  height: 12px;
+  border: 1px solid #8b8581;
+}

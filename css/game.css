@@ -1552,3 +1552,19 @@ input[type='range'] {
     width: auto;
   }
 }
+
+.hair-popout input[type='search'] {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px 8px;
+  color: #f0ede4;
+  background: #1c1c1e;
+  border: 1px solid #646466;
+}
+.hair-popout [hidden] {
+  display: none;
+}
+.hair-popout.style .hair-grid button {
+  min-height: 82px;
+}

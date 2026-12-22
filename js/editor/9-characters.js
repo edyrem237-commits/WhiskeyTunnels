@@ -66,7 +66,20 @@ function setupCharacter(studio) {
   select('zoom', 'Framing', { auto: 'Fit weapon', detail: 'Face detail', wide: 'Wide' }, 'auto');
   select('cid', 'Class', data.classes, 'knight');
   select('hair', 'Hair', studio.hair, 'f_bob');
-  select('color', 'Hair color', list(Object.keys(studio.colors)), 'auburn');
+  const hairColor = select(
+    'color',
+    'Hair color',
+    Object.fromEntries(
+      Object.keys(studio.colors).map(id => [id, id.replaceAll('_', ' ').replace(/^./, ch => ch.toUpperCase())])
+    ),
+    'auburn'
+  );
+  const sample = document.createElement('span');
+  sample.className = 'charColorSample';
+  sample.setAttribute('aria-hidden', 'true');
+  hairColor.parentElement.append(sample);
+  hairColor.onchange = () => (sample.style.backgroundColor = studio.colors[hairColor.value]);
+  sample.style.backgroundColor = studio.colors[hairColor.value];
   select('armor', 'Armor', { '': 'None', ...items('armor') }, '');
   select('primary', 'Primary', items('weapon'), 'iron_sword');
   select('secondary', 'Secondary', { '': 'None', ...items('weapon') }, 'dagger');
@@ -347,14 +360,17 @@ function setupCharacterSheet(studio, previewSettings) {
           dir: studio.dolls.directions.indexOf(label),
         },
       }));
-    } else if (view === 'hair') {
-      title = 'Hairstyle catalog';
+    } else if (view.startsWith('hair')) {
+      const group = view.split('-')[1];
+      title = group ? (group === 'female' ? 'Women’s' : 'Men’s') + ' hairstyle catalog' : 'Hairstyle catalog';
       note = data.classes[current.cid].name + ' · ' + current.color + ' · Front view';
       columns = 7;
-      cards = Object.entries(studio.hair).map(([hair, item]) => ({
-        label: item.label || item.name || hair,
-        settings: { ...base, hair },
-      }));
+      cards = Object.entries(studio.hair)
+        .filter(([, item]) => !group || item.group === group)
+        .map(([hair, item]) => ({
+          label: item.label || item.name || hair,
+          settings: { ...base, hair },
+        }));
     } else {
       title = 'Class lineup';
       note = 'Front view · Two silhouettes per class · Default outfits';

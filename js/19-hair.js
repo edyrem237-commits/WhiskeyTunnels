@@ -17,8 +17,41 @@ const HAIR_COLORS = {
   silver: '#bdb8ad',
   white: '#e6e1d3',
   dark_blue: '#2b3a55',
+  rose_pink: '#d66092',
+  coral: '#eb8179',
+  ruby: '#b63050',
+  red_orange: '#d85036',
+  peach: '#e8a583',
+  lilac: '#b597e2',
+  violet: '#874fbf',
+  plum: '#733866',
+  periwinkle: '#8295e4',
+  cobalt: '#4167c9',
+  sky_blue: '#72bfea',
+  turquoise: '#38a9ab',
+  teal: '#288885',
+  emerald: '#319761',
+  seafoam: '#84cbb2',
+  lime: '#a4ba4e',
+  lemon: '#e6cb67',
+  copper: '#ac5a3d',
+  steel_blue: '#778fa9',
+  slate: '#606673',
 };
 const HAIR_COLOR_IDS = Object.keys(HAIR_COLORS);
+const HAIR_NEUTRAL_COLORS = new Set([
+  'black',
+  'dark_brown',
+  'brown',
+  'auburn',
+  'ginger',
+  'blonde',
+  'ash_blonde',
+  'silver',
+  'white',
+  'copper',
+  'slate',
+]);
 
 // cap over the top and back of the head, with a fringe edge given as [x, y] points from left to right
 const cap = (fringe, top = -0.35, half = 1.18, bottom = 0.55) => [
@@ -1095,6 +1128,44 @@ const animeFringes = {
     [0.8, 0.38],
     [1, 0.47],
   ],
+  offset: [
+    [-1, 0.68],
+    [-0.7, 0.54],
+    [-0.39, 0.11],
+    [-0.22, 0.27],
+    [0.29, 0.5],
+    [0.73, 0.66],
+    [1, 0.45],
+  ],
+  scallop: [
+    [-1, 0.45],
+    [-0.81, 0.58],
+    [-0.53, 0.5],
+    [-0.29, 0.61],
+    [0.04, 0.49],
+    [0.35, 0.64],
+    [0.69, 0.49],
+    [1, 0.54],
+  ],
+  zigzag: [
+    [-1, 0.53],
+    [-0.77, 0.4],
+    [-0.62, 0.68],
+    [-0.32, 0.29],
+    [-0.04, 0.63],
+    [0.33, 0.28],
+    [0.63, 0.57],
+    [1, 0.44],
+  ],
+  diagonal: [
+    [-1, 0.34],
+    [-0.72, 0.2],
+    [-0.35, 0.3],
+    [0.04, 0.44],
+    [0.36, 0.59],
+    [0.69, 0.93],
+    [1, 0.53],
+  ],
   cropped: [
     [-1, 0.4],
     [-0.63, 0.18],
@@ -1128,6 +1199,57 @@ const animeCuts = {
     ['page', 'Page cut', 'cropped', -0.41, 1.51, 'bob'],
     ['lark', 'Lark half-up', 'jagged', -0.6, 1.58, 'half'],
     ['split_waves', 'Split fringe waves', 'sweep', -0.39, 1.73, 'feather'],
+    // Original JRPG, fantasy anime and shōnen silhouette studies.
+    ['study_bell_lob', 'Bell-shaped lob', 'blunt', -0.47, 1.66, 'lob'],
+    ['study_brush_bob', 'Brushed-back bob', 'raised', -0.44, 1.35, 'bob'],
+    ['study_scallop_bob', 'Scalloped chin bob', 'scallop', -0.51, 1.48, 'bob'],
+    ['study_crescent_lob', 'Crescent lob', 'crescent', -0.48, 1.69, 'lob'],
+    ['study_zigzag_crop', 'Zigzag pixie', 'zigzag', -0.48, 1.22, 'short'],
+    ['study_diagonal_pixie', 'Diagonal pixie', 'diagonal', -0.39, 1.32, 'short'],
+    ['study_split_pixie', 'Split temple pixie', 'split', -0.5, 1.18, 'short'],
+    ['study_brushed_crop', 'Brushed temple crop', 'raised', -0.61, 1.22, 'short'],
+    ['study_uneven_bob', 'Uneven jaw bob', 'offset', -0.41, 1.6, 'bob'],
+    ['study_side_wave_bob', 'Side-wave bob', 'sweep', -0.59, 1.55, 'bob'],
+    ['study_straight_veil', 'Straight veil bob', 'veil', -0.39, 1.48, 'bob'],
+    ['study_stepped_lob', 'Stepped shoulder lob', 'zigzag', -0.48, 1.74, 'lob'],
+    ['study_split_lob', 'Split shoulder lob', 'split', -0.58, 1.64, 'lob'],
+    ['study_wind_lob', 'Wind-swept lob', 'diagonal', -0.52, 1.79, 'feather'],
+    ['study_curved_mullet', 'Curved shag', 'scallop', -0.45, 1.48, 'mullet'],
+    ['study_jagged_shag', 'Jagged shoulder shag', 'jagged', -0.6, 1.45, 'mullet'],
+    ['study_choppy_fall', 'Choppy layered fall', 'zigzag', -0.56, 1.73, 'mane'],
+    ['study_side_fall', 'Side-parted long fall', 'offset', -0.43, 1.86, 'long'],
+    ['study_long_scallop', 'Long scalloped layers', 'scallop', -0.51, 1.78, 'long'],
+    ['study_long_diagonal', 'Diagonal cascade', 'diagonal', -0.45, 1.88, 'mane'],
+    ['study_raised_mane', 'Raised crown and mane', 'raised', -0.65, 1.51, 'mane'],
+    ['study_blunt_mane', 'Blunt fringe and mane', 'blunt', -0.52, 1.65, 'mane'],
+    ['study_long_feather', 'Feathered long layers', 'crescent', -0.66, 1.81, 'mane'],
+    ['study_twin_braids', 'Split twin braids', 'split', -0.47, 1.51, 'twin_braid'],
+    ['study_school_braids', 'Blunt twin braids', 'blunt', -0.41, 1.38, 'twin_braid'],
+    ['study_scallop_braids', 'Scalloped twin braids', 'scallop', -0.52, 1.54, 'twin_braid'],
+    ['study_crown_braid', 'Raised crown braid', 'raised', -0.58, 1.64, 'braid'],
+    ['study_loose_braid', 'Loose fringe braid', 'offset', -0.47, 1.78, 'braid'],
+    ['study_zigzag_braid', 'Zigzag fringe braid', 'zigzag', -0.62, 1.48, 'braid'],
+    ['study_cropped_twins', 'Cropped fringe twin ties', 'cropped', -0.45, 1.48, 'twin_short'],
+    ['study_uneven_twins', 'Uneven fringe twin ties', 'offset', -0.62, 1.65, 'twin_short'],
+    ['study_loose_twins', 'Loose long twin tails', 'diagonal', -0.52, 1.56, 'twin'],
+    ['study_scallop_twins', 'Scalloped long twin tails', 'scallop', -0.53, 1.64, 'twin'],
+    ['study_curtain_twins', 'Curtain twin ties', 'split', -0.63, 1.67, 'twin_short'],
+    ['study_cropped_buns', 'Cropped fringe mini buns', 'cropped', -0.42, 1.39, 'mini_buns'],
+    ['study_scallop_buns', 'Scalloped mini buns', 'scallop', -0.45, 1.37, 'mini_buns'],
+    ['study_offset_buns', 'Offset fringe high buns', 'offset', -0.57, 1.49, 'buns'],
+    ['study_jagged_buns', 'Jagged fringe mini buns', 'jagged', -0.53, 1.43, 'mini_buns'],
+    ['study_quiet_knot', 'Low knot and curtains', 'split', -0.43, 1.63, 'knot'],
+    ['study_high_knot', 'High knot and straight fringe', 'blunt', -0.66, 1.54, 'knot'],
+    ['study_raised_tail', 'Raised high ponytail', 'raised', -0.62, 1.69, 'tail'],
+    ['study_jagged_tail', 'Jagged high ponytail', 'jagged', -0.63, 1.51, 'tail'],
+    ['study_scallop_low', 'Scalloped low ponytail', 'scallop', -0.44, 1.63, 'low'],
+    ['study_offset_low', 'Side-parted low ponytail', 'offset', -0.51, 1.72, 'low'],
+    ['study_split_side', 'Split fringe side ponytail', 'split', -0.57, 1.65, 'side'],
+    ['study_diagonal_tail', 'Diagonal fringe and side tie', 'diagonal', -0.41, 1.61, 'side'],
+    ['study_offset_half', 'Side-parted half-up', 'offset', -0.56, 1.68, 'half'],
+    ['study_veil_half', 'Veil fringe half-up', 'veil', -0.57, 1.78, 'half'],
+    ['study_split_fan', 'Split fringe fan tail', 'split', -0.51, 1.78, 'fan'],
+    ['study_zigzag_fan', 'Zigzag fringe fan tail', 'zigzag', -0.5, 1.66, 'fan'],
   ],
   male: [
     ['crest', 'Raised crest', 'raised', -0.83, 1.1, 'short'],
@@ -1150,13 +1272,64 @@ const animeCuts = {
     ['taper', 'Tapered fringe', 'cropped', -0.37, 1.09, 'feather'],
     ['half_tie', 'Swept half-tie', 'crescent', -0.48, 1.39, 'half'],
     ['staggered', 'Staggered fringe', 'jagged', -0.56, 1.24, 'side'],
+    // Original JRPG, fantasy anime and shōnen silhouette studies.
+    ['study_broken_crop', 'Broken fringe crop', 'zigzag', -0.41, 1.16, 'short'],
+    ['study_scallop_crop', 'Scalloped crop', 'scallop', -0.54, 1.18, 'short'],
+    ['study_offset_crop', 'Offset fringe crop', 'offset', -0.5, 1.15, 'short'],
+    ['study_diagonal_crop', 'Diagonal fringe crop', 'diagonal', -0.42, 1.13, 'short'],
+    ['study_blunt_flat', 'Flat crown crop', 'blunt', -0.32, 1.11, 'short'],
+    ['study_raised_flat', 'Short brushed crest', 'raised', -0.44, 1.16, 'short'],
+    ['study_center_crop', 'Narrow center part', 'split', -0.38, 1.15, 'short'],
+    ['study_tall_zigzag', 'Tall zigzag crest', 'zigzag', -0.92, 1.22, 'short'],
+    ['study_tall_jagged', 'Tall jagged crown', 'jagged', -0.91, 1.28, 'short'],
+    ['study_wide_raised', 'Wide brushed crown', 'raised', -0.72, 1.27, 'bob'],
+    ['study_loose_pomp', 'Loose pompadour', 'raised', -0.88, 1.36, 'mullet'],
+    ['study_temple_sweep', 'Sculpted temple sweep', 'sweep', -0.66, 1.37, 'short'],
+    ['study_broken_sweep', 'Broken temple sweep', 'offset', -0.67, 1.54, 'feather'],
+    ['study_deep_diagonal', 'Deep diagonal fringe', 'diagonal', -0.63, 1.45, 'bob'],
+    ['study_split_wings', 'Split fringe wings', 'split', -0.61, 1.5, 'feather'],
+    ['study_raised_feather', 'Brushed-back feathers', 'raised', -0.65, 1.18, 'feather'],
+    ['study_scallop_feather', 'Scalloped feather cut', 'scallop', -0.57, 1.42, 'feather'],
+    ['study_zigzag_feather', 'Zigzag feather cut', 'zigzag', -0.66, 1.33, 'feather'],
+    ['study_taper_lob', 'Tapered shoulder cut', 'cropped', -0.49, 1.42, 'lob'],
+    ['study_offset_lob', 'Offset shoulder cut', 'offset', -0.46, 1.58, 'lob'],
+    ['study_veil_lob', 'Veil fringe shoulder cut', 'veil', -0.51, 1.65, 'lob'],
+    ['study_split_lob', 'Middle-parted shoulder cut', 'split', -0.53, 1.73, 'lob'],
+    ['study_blunt_shag', 'Blunt fringe shag', 'blunt', -0.46, 1.28, 'mullet'],
+    ['study_zigzag_shag', 'Zigzag fringe shag', 'zigzag', -0.61, 1.44, 'mullet'],
+    ['study_swept_shag', 'Swept-back shag', 'sweep', -0.64, 1.29, 'mullet'],
+    ['study_jagged_mane', 'Jagged shoulder mane', 'jagged', -0.74, 1.6, 'mane'],
+    ['study_diagonal_mane', 'Diagonal shoulder mane', 'diagonal', -0.65, 1.66, 'mane'],
+    ['study_center_mane', 'Middle-parted mane', 'split', -0.55, 1.76, 'mane'],
+    ['study_brushed_mane', 'Brushed-back mane', 'raised', -0.66, 1.39, 'mane'],
+    ['study_short_bob', 'Short helmet bob', 'blunt', -0.37, 1.27, 'bob'],
+    ['study_scallop_bob', 'Scalloped chin cut', 'scallop', -0.47, 1.47, 'bob'],
+    ['study_offset_bob', 'Offset chin cut', 'offset', -0.51, 1.55, 'bob'],
+    ['study_brushed_low', 'Brushed-back low tie', 'raised', -0.52, 1.25, 'low'],
+    ['study_split_low', 'Center-parted low tie', 'split', -0.45, 1.53, 'low'],
+    ['study_zigzag_low', 'Zigzag low tie', 'zigzag', -0.6, 1.32, 'low'],
+    ['study_scallop_half', 'Scalloped half tie', 'scallop', -0.56, 1.42, 'half'],
+    ['study_offset_half', 'Offset half tie', 'offset', -0.48, 1.56, 'half'],
+    ['study_diagonal_half', 'Long diagonal half tie', 'diagonal', -0.61, 1.63, 'half'],
+    ['study_cropped_fan', 'Cropped fan tail', 'cropped', -0.48, 1.29, 'fan'],
+    ['study_raised_fan', 'Brushed-back fan tail', 'raised', -0.65, 1.32, 'fan'],
+    ['study_side_tie', 'Offset fringe side tie', 'offset', -0.53, 1.47, 'side'],
+    ['study_diagonal_high', 'Diagonal fringe high tie', 'diagonal', -0.59, 1.44, 'tail'],
+    ['study_zigzag_high', 'Zigzag fringe high tie', 'zigzag', -0.7, 1.3, 'tail'],
+    ['study_scallop_knot', 'Scalloped high knot', 'scallop', -0.62, 1.38, 'knot'],
+    ['study_split_knot', 'Center-parted low knot', 'split', -0.45, 1.48, 'knot'],
+    ['study_brushed_knot', 'Brush-up top knot', 'raised', -0.77, 1.21, 'knot'],
+    ['study_stepped_braid', 'Stepped fringe nape braid', 'zigzag', -0.63, 1.34, 'braid'],
+    ['study_scallop_braid', 'Scalloped nape braid', 'scallop', -0.49, 1.42, 'braid'],
+    ['study_curtain_braid', 'Curtained nape braid', 'split', -0.52, 1.55, 'braid'],
+    ['study_paired_plaits', 'Brushed crown twin plaits', 'raised', -0.58, 1.32, 'twin_braid'],
   ],
 };
 
 function animeRearShape(rear, view, top) {
   const profile = view === 'side';
   const pair = view !== 'side';
-  const at = profile ? -0.83 : rear === 'buns' ? 1.11 : 0.96;
+  const at = profile ? -0.83 : rear === 'buns' || rear === 'mini_buns' ? 1.11 : 0.96;
   const shape = (points, x) => ({ p: points.map(([u, v]) => [x + u, v]) });
   const tail = [
     [-0.24, 0.09],
@@ -1187,8 +1360,15 @@ function animeRearShape(rear, view, top) {
     tie: true,
   });
   const mirrored = points => points.map(([u, v]) => [-u, v]).reverse();
-  if (rear === 'twin' || rear === 'buns') {
-    const length = rear === 'twin' ? tail : bun;
+  if (['twin', 'twin_short', 'buns', 'mini_buns'].includes(rear)) {
+    const length =
+      rear === 'twin'
+        ? tail
+        : rear === 'twin_short'
+          ? tail.map(([x, y]) => [x * 1.2, y * 0.64])
+          : rear === 'mini_buns'
+            ? bun.map(([x, y]) => [x * 0.76, y * 0.76 - 0.14])
+            : bun;
     const piece = shape(profile ? mirrored(length) : length, at);
     if (!pair) return [piece, ribbon(at, 0.12)];
     return [piece, shape(mirrored(length), -at), ribbon(at, 0.12), ribbon(-at, 0.12)];
@@ -1200,50 +1380,70 @@ function animeRearShape(rear, view, top) {
         profile ? -0.74 : 0.04
       ),
     ];
-  if (rear === 'tail' || rear === 'side' || rear === 'low' || rear === 'half') {
+  if (['tail', 'side', 'low', 'half', 'fan'].includes(rear)) {
     const origin = rear === 'side' ? at : profile ? -0.75 : 0.19;
     const fall = rear === 'low' ? 0.62 : rear === 'half' ? 0.28 : 0;
+    const plume =
+      rear === 'fan'
+        ? [
+            [-0.18, 0.04],
+            [0.2, 0.02],
+            [0.68, 0.68],
+            [0.88, 1.68],
+            [0.51, 1.51],
+            [0.5, 2.16],
+            [0.12, 1.76],
+            [-0.2, 2],
+            [-0.21, 1.4],
+            [-0.36, 1.58],
+            [-0.33, 0.74],
+          ]
+        : tail;
     return [
       shape(
-        (profile ? mirrored(tail) : tail).map(([x, y]) => [x, y + fall]),
+        (profile ? mirrored(plume) : plume).map(([x, y]) => [x, y + fall]),
         origin
       ),
       ribbon(origin, 0.12 + fall),
     ];
   }
-  if (rear === 'braid') {
+  if (rear === 'braid' || rear === 'twin_braid') {
     const origin = profile ? -0.85 : 0.85;
-    const links = [0, 1, 2, 3, 4].map(n => {
-      const y = 0.65 + n * 0.39;
-      return shape(
-        [
-          [-0.29, y],
-          [0, y - 0.14],
-          [0.27, y],
-          [0.23, y + 0.28],
-          [0, y + 0.45],
-          [-0.24, y + 0.27],
-        ],
-        origin
-      );
-    });
-    return [...links, ribbon(origin, 2.66)];
+    const links = x =>
+      [0, 1, 2, 3, 4].map(n => {
+        const y = 0.65 + n * 0.39;
+        return shape(
+          [
+            [-0.29, y],
+            [0, y - 0.14],
+            [0.27, y],
+            [0.23, y + 0.28],
+            [0, y + 0.45],
+            [-0.24, y + 0.27],
+          ],
+          x
+        );
+      });
+    const braid = [...links(origin), ribbon(origin, 2.66)];
+    return rear === 'twin_braid' && !profile ? [...braid, ...links(-origin), ribbon(-origin, 2.66)] : braid;
   }
-  const length = { short: 1.22, bob: 1.62, long: 3.12, feather: 1.88 }[rear];
-  const right = profile ? 0.6 : 1.15;
+  const length = { short: 1.22, bob: 1.62, long: 3.12, feather: 1.88, lob: 2.04, mullet: 2.28, mane: 2.86 }[rear];
+  const right = profile ? (rear === 'mullet' ? 0.24 : 0.6) : rear === 'mane' ? 1.43 : 1.15;
+  const left = rear === 'mane' ? -1.43 : -1.24;
+  const scallop = rear === 'mullet' || rear === 'mane' ? 0.39 : 0.19;
   return [
     {
       p: [
-        [-1.24, 0.1],
+        [left, 0.1],
         [-0.76, top],
         [0.47, top],
         [right, 0.15],
         [right + 0.16, length - 0.4],
         [right - 0.2, length],
-        [0.35, length - 0.19],
+        [0.35, length - scallop],
         [-0.28, length],
         [-1.09, length - 0.14],
-        [-1.32, length - 0.63],
+        [left - 0.08, length - 0.63],
       ],
     },
   ];
@@ -1310,7 +1510,7 @@ for (const [group, cuts] of Object.entries(animeCuts)) {
 
 const HAIR_IDS = Object.keys(HAIR_STYLES);
 const hairIdsFor = group => HAIR_IDS.filter(id => group === 'all' || HAIR_STYLES[id].group === group);
-// Which styles a gender offers: Female / Male get their own five, Unspecified and Nonbinary get all ten.
+// Female and Male have their own catalogs. Unspecified and Nonbinary offer both.
 const hairGroupFor = gender => (gender === 'Female' ? 'female' : gender === 'Male' ? 'male' : 'all');
 
 // Deterministic defaults so every party member shows hair right away.
