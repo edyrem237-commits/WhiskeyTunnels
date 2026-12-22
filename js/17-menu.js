@@ -108,6 +108,10 @@ const versionNotes = [
     'Steadier zombie waves',
     'Waves start at 50 zombies and add 50 each wave, plus 15 for every extra party member. Zombie health rises 10% a wave.',
   ],
+  [
+    'Campaign',
+    "Dungeons is now Campaign: a hex world map, new for every campaign, from the home village to the demons' lair, with random plains, forest, desert and mountain maps, events per venture and per hex, and a save at camp.",
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -131,7 +135,8 @@ versionButton.onclick = () => {
   versionHistory.showModal();
   versionList.scrollTop = 0;
 };
-let storyPick = false; // the "Dungeons" story mode is selected (it runs as mode 'dungeon' with a story)
+const resumeButton = document.getElementById('resume');
+let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeon' with a story)
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
@@ -460,6 +465,7 @@ document.getElementById('sMenu').onclick = () => {
   closeInv();
   closeBook(false);
   aiming = false;
+  saveAtHome();
   showMenu();
 };
 document.getElementById('openSet').onclick = () => openSettings(true);
@@ -521,12 +527,16 @@ function buildMenu() {
   partySetup.classList.toggle('story', storyPick);
   document.getElementById('partyStart').textContent = goLabel();
   document.getElementById('go').textContent = goLabel();
+  delete document.getElementById('go').dataset.sure;
+  const saved = storyPick ? campaignSave() : null;
+  resumeButton.hidden = !saved;
+  if (saved) resumeButton.textContent = 'Continue · ' + saved.story.captured.length + ' hexes';
   const sz = document.getElementById('sizes');
   sz.innerHTML = '';
   sz.hidden = storyPick;
   document.getElementById('sizesTitle').hidden = storyPick;
   document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take in the first dungeon. ' +
+    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take on the first venture. ' +
       Object.values(STORY.companions || {})
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +
@@ -697,7 +707,7 @@ function partyCard(slot, index) {
   const [role, sub, gender] = card.querySelectorAll('select');
   if (slot === storyPlayerSlot) {
     card.querySelector('details').open = true;
-    // story mode: the class comes from a pedestal in the first dungeon
+    // story mode: the class comes from a pedestal on the first venture
     role.closest('label').hidden = true;
     sub.closest('label').hidden = true;
   }
@@ -859,7 +869,7 @@ function showMenu() {
   playButton.focus();
 }
 function goLabel() {
-  if (storyPick) return 'Begin';
+  if (storyPick) return campaignSave() ? 'New campaign' : 'Begin';
   return mode === 'waves'
     ? 'Start the Waves'
     : mode === 'devtest'
@@ -868,7 +878,18 @@ function goLabel() {
         ? 'New run'
         : 'Enter the forest';
 }
-document.getElementById('go').addEventListener('click', () => {
+const goButton = document.getElementById('go');
+resumeButton.onclick = () => {
+  closeHairPopout();
+  if (loadCampaign()) menu.style.display = 'none';
+  else buildMenu();
+};
+goButton.addEventListener('click', () => {
+  if (storyPick && campaignSave() && goButton.dataset.sure !== '1') {
+    goButton.dataset.sure = '1'; // there is one save: starting over replaces it, so ask with a second click
+    goButton.textContent = 'Replace your save?';
+    return;
+  }
   closeHairPopout();
   menu.style.display = 'none';
   if (storyPick) startStory();

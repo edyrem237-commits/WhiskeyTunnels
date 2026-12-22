@@ -696,7 +696,7 @@ function render() {
     if (o.cliff) {
       const tidx = o.y * MW + o.x;
       const mt = map[tidx];
-      const isStone = mt === 3 || mt === 5 || mt === 1 || (mode === 'dungeon' && depth > 0);
+      const isStone = mt === 3 || mt === 5 || mt === 1 || isDungeonUnderground();
       const bPal = BIOME_PALETTE[biomeNameAt(o.x, o.y)] || BIOME_PALETTE.forest;
       const occ = checkCliffTranslucency(o.x, o.y, o.cliff);
       if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);

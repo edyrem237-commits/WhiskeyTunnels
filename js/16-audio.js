@@ -62,7 +62,7 @@ function walkSound(m, distance) {
   if (m.stride < AUD.stepDistance) return;
   m.stride %= AUD.stepDistance;
   const t = tileAt(Math.floor(m.x), Math.floor(m.y));
-  sfx(t === 3 || t === 4 || t === 5 || t === 9 || depth > 0 ? 'step_stone' : 'step_grass');
+  sfx(t === 3 || t === 4 || t === 5 || t === 9 || isDungeonUnderground() ? 'step_stone' : 'step_grass');
 }
 
 // ---------- weather audio (rain, thunder, wind) with dungeon muffling ----------
@@ -182,9 +182,8 @@ function audioFrame(dt) {
     return;
   }
   S.setListener(ctrl.x, ctrl.y);
-  const W = wavesMode();
   // ambience
-  const surface = W || depth === 0;
+  const surface = !isDungeonUnderground();
   S.setLoop('amb_surface', surface ? 1 : 0);
   S.setLoop('amb_dungeon', surface ? 0 : 1);
   // Ready an item or weapon.
@@ -271,7 +270,7 @@ function musicSlot() {
   if (state !== 'play' && state !== 'dead') return null;
   if (wavesMode())
     return wphase === 'fight' && WT_SND.hasMusic('music_wave_fight') ? 'music_wave_fight' : 'music_waves';
-  return depth === 0 ? 'music_surface' : 'music_dungeon';
+  return !isDungeonUnderground() ? 'music_surface' : 'music_dungeon';
 }
 
 // menu and settings buttons click

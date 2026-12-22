@@ -223,7 +223,12 @@ function hud() {
       44
     );
   } else if (story)
-    ctx.fillText((depth === 0 ? 'HOME VILLAGE' : 'DUNGEON') + ' / VISITS ' + story.visits, VW - 24, 30, 264);
+    ctx.fillText(
+      (depth === 0 ? 'HOME VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,
+      VW - 24,
+      30,
+      264
+    );
   else
     ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 24, 30, 264);
   {
@@ -492,7 +497,7 @@ function hud() {
           : story
             ? depth === 0
               ? 'IN THE VILLAGE'
-              : 'ON DUNGEON VISIT ' + story.visits
+              : 'ON VENTURE ' + story.visits
             : depth === 0
               ? 'IN THE FOREST'
               : 'ON FLOOR ' + depth),
@@ -502,7 +507,9 @@ function hud() {
     ctx.fillStyle = '#e9e4d4';
     ctx.font = '17px system-ui';
     ctx.fillText(
-      (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
+      story
+        ? 'Press R to go back to your last save.'
+        : (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
       VW / 2,
       VH / 2 + 26
     );
