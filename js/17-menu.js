@@ -108,6 +108,10 @@ const versionNotes = [
     'Steadier zombie waves',
     'Waves start at 50 zombies and add 50 each wave, plus 15 for every extra party member. Zombie health rises 10% a wave.',
   ],
+  [
+    'Campaign and world map',
+    'Dungeons is now the Campaign: the village gate opens a hexagon world map, every trip out is a venture, and the goal is the lair at the far right.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -131,7 +135,7 @@ versionButton.onclick = () => {
   versionHistory.showModal();
   versionList.scrollTop = 0;
 };
-let storyPick = false; // the "Dungeons" story mode is selected (it runs as mode 'dungeon' with a story)
+let storyPick = false; // the Campaign (story) mode is selected (it runs as mode 'dungeon' with a story)
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
@@ -526,7 +530,7 @@ function buildMenu() {
   sz.hidden = storyPick;
   document.getElementById('sizesTitle').hidden = storyPick;
   document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take in the first dungeon. ' +
+    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the pedestal you take on the first venture. ' +
       Object.values(STORY.companions || {})
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +

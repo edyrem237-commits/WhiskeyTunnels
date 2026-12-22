@@ -223,7 +223,7 @@ function hud() {
       44
     );
   } else if (story)
-    ctx.fillText((depth === 0 ? 'HOME VILLAGE' : 'DUNGEON') + ' / VISITS ' + story.visits, VW - 24, 30, 264);
+    ctx.fillText((depth === 0 ? 'HOME VILLAGE' : 'CAMPAIGN') + ' / VENTURE ' + story.ventures, VW - 24, 30, 264);
   else
     ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 24, 30, 264);
   {
@@ -492,7 +492,7 @@ function hud() {
           : story
             ? depth === 0
               ? 'IN THE VILLAGE'
-              : 'ON DUNGEON VISIT ' + story.visits
+              : 'ON VENTURE ' + story.ventures
             : depth === 0
               ? 'IN THE FOREST'
               : 'ON FLOOR ' + depth),

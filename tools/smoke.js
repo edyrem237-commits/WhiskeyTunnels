@@ -2584,7 +2584,7 @@ const sim = (page, n) =>
   );
   await pfPage.close();
 
-  // 10b. Story Dungeons mode: character creation, village, gate prompt, frozen dialogue, goblin dungeon, exit block, burned village
+  // 10b. Campaign mode: character creation, village, gate world map, frozen dialogue, goblin dungeon, exit block, burned village
   const sPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sPage.on('pageerror', e => failures.push('story pageerror: ' + e.message));
   await sPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
@@ -2595,7 +2595,7 @@ const sim = (page, n) =>
       !(await sPage.locator('#sizes').isVisible()) &&
       !(await sPage.locator('#slots select[name=class]').isVisible()) &&
       !(await sPage.locator('#slots select[name=subclass]').isVisible()),
-    'Dungeons shows one character card with no party size, class or subclass'
+    'Campaign shows one character card with no party size, class or subclass'
   );
   await sPage.fill('#slots input[name=name]', 'Smoke');
   await sPage.click('#go');
@@ -2671,9 +2671,38 @@ const sim = (page, n) =>
     const t0 = time;
     g.update(1 / 60);
     const frozen = time === t0;
-    dialogueKey(KB.interact); // Yes: enter the dungeon
+    // the world map: sea on the left, the lair rightmost, only land next to home open, and the lair reachable
+    const land = WORLD_HEXES.filter(h => !hexTerrain(h).blocked);
+    const home = land.find(h => h.t === 'H');
+    const lair = land.find(h => h.t === 'L');
+    const reach = new Set([home]);
+    for (const h of reach) for (const n of hexNeighbors(h)) if (!hexTerrain(n).blocked) reach.add(n);
+    const world = {
+      lairLast: land.every(h => h === lair || h.c < lair.c),
+      seaLeft: WORLD.rows.every(r => r[0] === '~'),
+      allReachable: reach.size === land.length,
+      nextToHome: dialogue.open.size > 0 && [...dialogue.open].every(h => hexNeighbors(h).includes(home)),
+      symmetric: WORLD_HEXES.every(h => hexNeighbors(h).every(n => hexNeighbors(n).includes(h))),
+    };
+    g.render();
+    dialogueKey('escape');
+    const stayed = !dialogue && story.ventures === 0;
+    openWorldMap();
+    // clicking the sea does nothing; clicking the selected hex goes there
+    const L = worldMapLayout();
+    const click = h => {
+      const p = L.at(h);
+      mouse.sx = p.x;
+      mouse.sy = p.y;
+      dialogueClick();
+    };
+    click(WORLD_HEXES.find(h => h.t === '~'));
+    const seaIgnored = dialogue && dialogue.kind === 'map';
+    const target = dialogue.sel;
+    click(target);
+    const onHex = story.hex === target;
     const talk = dialogue && dialogue.kind;
-    const visits = story.visits;
+    const ventures = story.ventures;
     while (dialogue) dialogueKey(' ');
     const types = ents.map(e => e.type);
     const rooms = story.choiceRooms ? story.choiceRooms.length : 0;
@@ -2696,9 +2725,13 @@ const sim = (page, n) =>
     dialogueKey(KB.interact);
     return {
       prompt,
+      world,
+      stayed,
+      seaIgnored,
+      onHex,
       frozen,
       talk,
-      visits,
+      ventures,
       depth,
       rooms,
       peds,
@@ -2719,10 +2752,14 @@ const sim = (page, n) =>
     };
   });
   check(
-    st2.prompt === 'choice' &&
+    st2.prompt === 'map' &&
+      Object.values(st2.world).every(Boolean) &&
+      st2.stayed &&
+      st2.seaIgnored &&
+      st2.onHex &&
       st2.frozen &&
       st2.talk === 'talk' &&
-      st2.visits === 1 &&
+      st2.ventures === 1 &&
       st2.depth === 1 &&
       st2.rooms === 3 &&
       st2.peds === 'staff,bow,sword' &&
@@ -2740,7 +2777,7 @@ const sim = (page, n) =>
       st2.taken &&
       st2.chest &&
       !st2.hatch,
-    'gate prompt freezes time, Yes counts visit 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
+    'the gate opens the hexagon world map and freezes time, picking a hex counts venture 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
       JSON.stringify(st2)
   );
   const st3 = await sPage.evaluate(() => {
@@ -2773,7 +2810,20 @@ const sim = (page, n) =>
     const talk = dialogue && dialogue.kind;
     while (dialogue) dialogueKey(' ');
     g.render();
+    // the finished hex opens its neighbours, and finishing the lair wins the campaign
+    openWorldMap();
+    const frontier = [...dialogue.open].some(h => !hexNeighbors(h).some(n => n.t === 'H')) && story.cleared.size === 2;
+    dialogueKey('escape');
+    const at = [ctrl.x, ctrl.y];
+    startVenture(WORLD_HEXES.find(h => h.t === 'L'));
+    const generated = depth === 1 && !story.choiceRooms && !!story.mainChest;
+    finishVenture();
+    const won = story.won && story.ventures === 2 && depth === 0;
+    [ctrl.x, ctrl.y] = at;
     const res = {
+      frontier,
+      generated,
+      won,
       beforeEmpty,
       block,
       prompt,
@@ -2796,14 +2846,17 @@ const sim = (page, n) =>
       st3.prompt === 'choice' &&
       st3.talk === 'talk' &&
       st3.depth === 0 &&
-      st3.completed === 1 &&
+      st3.completed === 2 &&
+      st3.frontier &&
+      st3.generated &&
+      st3.won &&
       st3.burned > 10 &&
       st3.fence === 0 &&
       st3.coins > 0 &&
       st3.trader === 1 &&
       st3.fellOut &&
       st3.friendBack,
-    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
+    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue, the next hexes open, the lair wins the campaign, plus a stocked trader and the fallen companion back at half health ' +
       JSON.stringify(st3)
   );
   await sPage.close();

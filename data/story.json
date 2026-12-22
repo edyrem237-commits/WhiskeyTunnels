@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Story Dungeons mode. Every dialogue line here is a placeholder for the designer to replace. Events fire on a trigger ('villageStart', 'dungeonEnter', 'dungeonComplete', 'villageReturn') when the dungeon visit count matches 'visit' (exact) or 'fromVisit' (that visit or later). Speakers: 'player' (the created character) or a companion id.",
+  "notes": "Campaign mode. Every dialogue line here is a placeholder for the designer to replace. Each trip out onto the world map is one venture. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignWon') when the venture count matches 'venture' (exact) or 'fromVenture' (that venture or later). Speakers: 'player' (the created character) or a companion id. In 'worldMap', every character of 'rows' is one hexagon (flat top; every second column sits half a hexagon higher): ~ water, . land, F forest, M mountain, H home village, L demon's lair, space = nothing. A terrain with \"blocked\": true can't be entered.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -15,9 +15,48 @@
     "spells": 1,
     "startClass": "knight"
   },
+  "worldMap": {
+    "rows": [
+      "~~~~~   F...    .      ",
+      "~~~~.....F..MMMM.      ",
+      "~~~~H......M.M.MM.....L",
+      "~~~...........M....... ",
+      "~~..........MMMM...... ",
+      "~~~.~~.......M ......  ",
+      "~~~~~~~.......  .. .   ",
+      "~~~~~~~. . . .         "
+    ],
+    "terrain": {
+      "~": {
+        "name": "Water",
+        "color": "#22406e",
+        "blocked": true
+      },
+      ".": {
+        "name": "Land",
+        "color": "#4a4136"
+      },
+      "F": {
+        "name": "Forest",
+        "color": "#2c5a37"
+      },
+      "M": {
+        "name": "Mountain",
+        "color": "#8a5f43"
+      },
+      "H": {
+        "name": "Home village",
+        "color": "#b99a2f"
+      },
+      "L": {
+        "name": "Demon's lair",
+        "color": "#7a1420"
+      }
+    }
+  },
   "village": {
     "seed": 1207,
-    "burnAfterVisit": 1
+    "burnAfterVenture": 1
   },
   "dungeon": {
     "enemy": "goblin",
@@ -25,30 +64,29 @@
     "enemiesPerRoom": [2, 3],
     "bossRoomEnemies": 4,
     "treasureRolls": 3,
-    "firstVisit": {
+    "firstVenture": {
       "layout": "pedestal_rooms",
       "enemiesPerRoom": [2, 3],
       "boss": true
     }
   },
   "prompts": {
-    "gateTitle": "Village gate",
-    "gate": "Leave through the gate and explore the dungeon?",
-    "exitTitle": "Dungeon cleared",
-    "exit": "Finish exploring this dungeon and return to the village?",
+    "mapTitle": "World map",
+    "exitTitle": "Venture complete",
+    "exit": "Finish this venture and return to the village?",
     "pedestal": "Take the {item}? This choice is your class: {class}.",
     "pedestalTitle": "Pedestal",
     "sealed": "The other paths close"
   },
   "events": [
     {
-      "id": "venor_first_visit",
-      "on": "dungeonEnter",
-      "visit": 1,
+      "id": "venor_first_venture",
+      "on": "ventureStart",
+      "venture": 1,
       "lines": [
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 1: first dungeon visit. The designer writes this."
+          "text": "[Placeholder] Venor, line 1: first venture. The designer writes this."
         },
         {
           "speaker": "player",
@@ -67,7 +105,7 @@
     {
       "id": "venor_burned_village",
       "on": "villageReturn",
-      "visit": 1,
+      "venture": 1,
       "lines": [
         {
           "speaker": "venor",
@@ -119,7 +157,7 @@
     }
   ],
   "trader": {
-    "afterVisit": 1,
+    "afterVenture": 1,
     "x": 39,
     "y": 31
   }

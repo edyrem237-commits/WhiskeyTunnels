@@ -1,7 +1,7 @@
 // Loot, coins and traders: tiered class weapons in containers, coin and item drops on the ground, item values,
 // and traders you buy from and sell to. Numbers live in data/defaults.json: `loot` (drops and tiers), `trade`
 // (coins and traders), props.<id>.coinsMin/coinsMax, enemies.<id>.coinsMin/coinsMax and items.<id>.value.
-// The story trader's spot and first visit are `trader` in data/story.json.
+// The story trader's spot and first venture are `trader` in data/story.json.
 const TR = Object.assign(
   {
     currencyName: 'Coins',
@@ -21,8 +21,8 @@ let pickups = []; // coins and items lying on the floor
 
 // ---------- tiers ----------
 const clampTier = t => Math.max(1, Math.min(LT.maxTier || 10, Math.round(t)));
-/** What loot scales with: the story visit count, else the Freeplay floor (1 at the least). */
-const lootLevel = () => Math.max(1, story ? story.visits : depth);
+/** What loot scales with: the venture count, else the Freeplay floor (1 at the least). */
+const lootLevel = () => Math.max(1, story ? story.ventures : depth);
 function lootBaseTier() {
   const per = story ? (LT.tierPerVisit ?? 1) : (LT.tierPerDepth ?? 0.75);
   return clampTier(1 + Math.floor((lootLevel() - 1) * per));
