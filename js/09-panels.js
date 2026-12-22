@@ -903,7 +903,7 @@ function drawHealRadial() {
 }
 function weaponLabel(m, id) {
   const remaining = m.reloads[id];
-  return IT[id].name + (remaining > 0 ? ' · ' + remaining.toFixed(1) + 's' : '');
+  return IT[id].name + (remaining > 0 ? ' · ' + remaining.toFixed(1) + 's' : musketLoadLabel(m, id));
 }
 function drawHotbar() {
   if (!ctrl || state !== 'play' || invOpen || skillsOpen || radial || memOpen || rtsRad) return;

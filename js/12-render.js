@@ -1220,6 +1220,7 @@ function render() {
   if (state === 'play') drawElevationAim(ctrl);
   hud();
   drawBayonetHud();
+  drawMusketLoadHud();
   drawDevBar();
   drawGatePointer();
   drawBook();

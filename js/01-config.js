@@ -134,7 +134,10 @@ const KB_DEFAULT = {
   inventory: 'tab',
   settings: 'escape',
   build: 'b',
-  bayonet: 'r',
+  reloadA: 'r',
+  reloadB: 'g',
+  dumpCharge: 'x',
+  bayonet: 'v',
   switchChar: '`',
   facingMode: 'alt',
   block: 'mouse2',
@@ -168,6 +171,9 @@ const KB_LABEL = {
   inventory: 'Inventory',
   settings: 'Settings',
   build: 'Build mode',
+  reloadA: 'Musket reload: cock, barrel powder, full cock',
+  reloadB: 'Musket reload: prime pan (hold), ram ball',
+  dumpCharge: 'Musket reload: dump the charge',
   bayonet: 'Musket: fix / remove bayonet (outside build mode)',
   switchChar: 'Change character',
   facingMode: 'Facing: cursor / wheel rotation',
@@ -193,7 +199,7 @@ const KB_LABEL = {
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',
 };
-// Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, fixes the bayonet elsewhere).
+// Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, reloads the musket elsewhere).
 const KB_CONTEXT = { buildMaterial: 'build', buildGrid: 'build', rotate: 'build' };
 const kbCtx = a => KB_CONTEXT[a] || 'field';
 /** Bind action a to key k in map; an action in the same context that had k takes a's old key. Returns the actions moved. */
@@ -207,6 +213,20 @@ function bindKey(map, a, k) {
     }
   map[a] = k;
   return moved;
+}
+/**
+ * Keys saved before the manual musket reload (settings and presets) have no reload keys. Move the bayonet off R, then
+ * give each new action its default or the next free key, so nobody's own bindings are taken. map is changed in place.
+ */
+function addMusketKeys(map, saved) {
+  if ('reloadA' in saved) return;
+  const added = ['reloadA', 'reloadB', 'dumpCharge'];
+  const todo = map.bayonet === 'r' ? ['bayonet', ...added] : added;
+  for (const a of added) delete map[a];
+  for (const a of todo) {
+    const used = new Set(Object.keys(map).flatMap(b => (b !== a && kbCtx(b) === 'field' ? [map[b]] : [])));
+    map[a] = [KB_DEFAULT[a], 'g', 'x', 'v', 'y', 'j', 'u', 'i', 'o', 'm', ';'].find(k => !used.has(k)) || KB_DEFAULT[a];
+  }
 }
 let SET = {
   keys: Object.assign({}, KB_DEFAULT),
@@ -270,6 +290,7 @@ try {
       SET.keys.glyph = 'g';
       SET.keys.burst = 'y';
     }
+    if (o.keys) addMusketKeys(SET.keys, o.keys);
   }
 } catch (e) {}
 const KB = SET.keys;

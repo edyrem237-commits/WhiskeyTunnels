@@ -156,6 +156,7 @@ async function suiteWeapons() {
       m.atk = null;
       m.stunT = 0;
       m.reloads = {};
+      m.loads = {};
       m.eq.weapon = id;
       m.eq.secondary = null;
       m.hand = 'weapon';
@@ -877,6 +878,7 @@ async function suiteBowOverhaul() {
   m.hand = 'weapon';
   m.sta = maxSta(m);
   m.reloads = {};
+  m.loads = {};
   projs.length = 0;
 
   const cvEl = document.querySelector('canvas');
@@ -1329,6 +1331,168 @@ async function suiteQGlyphs() {
   return out;
 }
 
+/** Manual musket reload: the five steps, powder measure, fouling, dumping, control swaps, keys. */
+async function suiteMusketReload() {
+  const mx = window.__mx,
+    g = mx.g;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const N = MUSKET_STEPS.length;
+  const press = (k, o = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: 'Key' + k.toUpperCase(), bubbles: true, ...o }));
+  const release = k =>
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase(), bubbles: true }));
+  const tap = k => (press(k), release(k));
+  const run = s => mx.steps(Math.round(s * 100), 0.01);
+  const setup = () => {
+    mx.reset();
+    window.WT_DEV.tpBay('combat');
+    g.setCtrl(0);
+    const m = g.party[0];
+    for (const p of g.party) p.ai = p !== m;
+    m.eq.weapon = 'musket';
+    m.hand = 'weapon';
+    m.sta = maxSta(m);
+    m.reloads = {};
+    m.loads = { musket: newMusketLoad() };
+    m.mul.attackSpeed = 0;
+    mx.park(m);
+    ents = [];
+    projs.length = 0;
+    return m;
+  };
+  const A = KB.reloadA,
+    B = KB.reloadB,
+    X = KB.dumpCharge;
+  const pour = s => (press(B), run(s), release(B), run(0.01));
+  const load = pan => {
+    tap(A);
+    run(0.72);
+    pour(pan);
+    run(0.52);
+    tap(A);
+    run(0.82);
+    tap(B);
+    run(1.72);
+    tap(A);
+    run(0.22);
+  };
+  const fire = m => ((m.sta = maxSta(m)), startSwing(m, 'thrust'), projs.length);
+
+  let m = setup();
+  fire(m);
+  ok('an empty musket does not fire', projs.length === 0);
+  let t = 0;
+  const stamp = {};
+  tap(A);
+  while (m.loads.musket && t < 20) {
+    const ld = m.loads.musket;
+    if (!ld.act && !ld.gap && MUSKET_STEPS[ld.step].key === 'reloadA') tap(A);
+    else if (!ld.act && !ld.gap) {
+      release(B);
+      press(B);
+    }
+    if (ld.act === 'pan' && ld.pan >= ML.panTime - 0.005) release(B);
+    stamp[ld.act || 'gap'] = (stamp[ld.act || 'gap'] || 0) + 1;
+    mx.steps(1, 0.01);
+    t += 0.01;
+  }
+  release(B);
+  ok('perfect reload takes 0.2 + 1.43 + 2 + 0.2 s plus three 0.5 s transitions', Math.abs(t - 5.33) < 0.12, {
+    t: +t.toFixed(2),
+    stamp,
+  });
+  ok('a good charge fires and leaves the musket empty', fire(m) === 1 && m.loads.musket.step === 0);
+
+  for (const [pan, want] of [
+    [ML.panTime - ML.panTolerance - 0.05, 'low'],
+    [ML.panTime - ML.panTolerance + 0.04, 'ok'],
+    [ML.panTime + ML.panTolerance - 0.04, 'ok'],
+    [ML.panTime + ML.panTolerance + 0.05, 'high'],
+  ]) {
+    m = setup();
+    tap(A);
+    run(0.72);
+    pour(pan);
+    ok('pouring ' + pan.toFixed(2) + ' s measures ' + want, m.loads.musket.charge === want, m.loads.musket);
+  }
+
+  m = setup();
+  load(0.6);
+  ok('too little powder still loads', m.loads.musket.step === N, m.loads.musket);
+  ok('too little powder misfires and has to be dumped', fire(m) === 0 && m.loads.musket.foul === 'misfire');
+  tap(A);
+  ok('a fouled musket ignores reload keys', m.loads.musket.foul === 'misfire' && !m.loads.musket.act);
+  tap(X);
+  run(ML.dumpTime + 0.02);
+  ok('dumping restarts the reload', m.loads.musket.step === 0 && !m.loads.musket.foul && !m.loads.musket.act);
+
+  m = setup();
+  load(2);
+  const hp = m.hp;
+  ok('too much powder bursts instead of firing', fire(m) === 0 && m.loads.musket.act === 'burst', m.loads.musket);
+  ok('the burst hurts nobody and keeps the musket', m.hp === hp && m.eq.weapon === 'musket');
+  tap(A);
+  run(ML.burstDelay - 0.1);
+  ok('the burst delays reloading', m.loads.musket.act === 'burst');
+  run(0.2);
+  tap(A);
+  ok('then the reload can start again', m.loads.musket.act === 'cock');
+
+  m = setup();
+  tap(B);
+  ok('the wrong key on an empty musket is harmless', !m.loads.musket.foul && !m.loads.musket.act);
+  tap(A);
+  run(0.72);
+  tap(A);
+  ok('a wrong key mid-reload fouls it', m.loads.musket.foul === 'fumble');
+
+  m = setup();
+  tap(A);
+  run(0.3);
+  press(B);
+  run(0.5);
+  ok('a pour key held through the transition starts pouring', m.loads.musket.act === 'pan');
+  m.stunT = 1;
+  run(0.02);
+  ok('a stun snaps the pan shut', m.loads.musket.act === '' && m.loads.musket.charge === 'low');
+  release(B);
+
+  m = setup();
+  press('r', { ctrlKey: true });
+  release('r');
+  ok('reloading works while Ctrl is held', m.loads.musket.act === 'cock', { A });
+
+  m = setup();
+  m.loads.musket.step = 4;
+  m.ai = true;
+  syncMusketLoads(m);
+  const left = m.reloads.musket;
+  m.ai = false;
+  syncMusketLoads(m);
+  ok('handing the musket to the AI and back keeps progress', Math.abs(left - 1.4) < 1e-6 && m.loads.musket.step === 4, {
+    left,
+  });
+  m.loads.musket.charge = 'low';
+  m.ai = true;
+  syncMusketLoads(m);
+  ok('the AI redoes a bad charge from the start', Math.abs(m.reloads.musket - 7) < 1e-6 && !m.loads.musket);
+  m.ai = false;
+
+  const old = Object.assign({}, KB_DEFAULT, { bayonet: 'r', plant: 'g' });
+  addMusketKeys(old, { bayonet: 'r' });
+  const field = Object.entries(old).filter(([a]) => kbCtx(a) === 'field');
+  ok(
+    'saved keys from before this change get free reload keys',
+    old.bayonet === 'v' &&
+      old.reloadA === 'r' &&
+      old.plant === 'g' &&
+      new Set(field.map(e => e[1])).size === field.length,
+    { bayonet: old.bayonet, A: old.reloadA, B: old.reloadB, X: old.dumpCharge }
+  );
+  render();
+  return out;
+}
 async function suiteMusketeerBayonet() {
   const mx = window.__mx,
     g = mx.g;
@@ -1353,6 +1517,7 @@ async function suiteMusketeerBayonet() {
     m.hand = 'weapon';
     m.sta = maxSta(m);
     m.reloads = {};
+    m.loads = {};
     m.atk = null;
     m.aimTime = null;
     m.aimBlend = 0;
@@ -1489,39 +1654,39 @@ async function suiteMusketeerBayonet() {
   m = setup();
   m.bayonetFixed = true;
   ents = [];
-  m.reloads.musket = 5;
+  m.loads.musket = Object.assign(newMusketLoad(), { step: 3, act: 'ram', t: 1.2, dur: 1.2 });
   mx.steps(30, 1 / 60);
-  const idleReload = m.reloads.musket;
-  ok('bayonet fixed: reloading progresses while idle', idleReload < 4.55 && idleReload > 4.4, {
+  const idleReload = m.loads.musket.t;
+  ok('bayonet fixed: reloading progresses while idle', Math.abs(idleReload - 0.7) < 0.03, {
     remaining: +idleReload.toFixed(3),
   });
 
   // reload paused during thrust animation
   m = setup();
   m.bayonetFixed = true;
-  m.reloads.musket = 5;
+  m.loads.musket = Object.assign(newMusketLoad(), { step: 3, act: 'ram', t: 1.2, dur: 1.2 });
   down(0);
   up(0);
   const dur = m.bayonetMeleeDur;
   let frozen = true;
   let stepsInMelee = 0;
-  const r0 = m.reloads.musket;
+  const r0 = m.loads.musket.t;
   while (m.bayonetMeleeT > 0 && stepsInMelee < 120) {
     mx.steps(1, 1 / 120);
     stepsInMelee++;
-    if (m.bayonetMeleeT > 0 && Math.abs(m.reloads.musket - r0) > 1e-9) frozen = false;
+    if (m.bayonetMeleeT > 0 && Math.abs(m.loads.musket.t - r0) > 1e-9) frozen = false;
   }
-  const rAfter = m.reloads.musket;
+  const rAfter = m.loads.musket.t;
   mx.steps(12, 1 / 120);
   ok(
     'reload progress is frozen during the bayonet melee animation and resumes after it',
-    frozen && stepsInMelee > 10 && m.reloads.musket < rAfter - 0.05,
+    frozen && stepsInMelee > 10 && m.loads.musket.t < rAfter - 0.05,
     {
       frozen,
       meleeSeconds: +(stepsInMelee / 120).toFixed(3),
       dur,
       afterMelee: +rAfter.toFixed(3),
-      resumed: +m.reloads.musket.toFixed(3),
+      resumed: +m.loads.musket.t.toFixed(3),
     }
   );
 
@@ -1697,6 +1862,7 @@ async function suiteElevationProjectiles() {
     shooter.mana = 99;
     shooter.sta = 100;
     shooter.reloads = {};
+    shooter.loads = {};
     let e = null;
     if (enemy) {
       e = mx.dummy('grunt', tx, Y);
@@ -1814,6 +1980,7 @@ async function suiteElevationProjectiles() {
       knight.eq.weapon = 'musket';
       knight.hand = 'weapon';
       knight.reloads = {};
+      knight.loads = {};
       knight.sta = 100;
       cursorWorld();
       const s = g.toScreenZ(LOW, wall + 0.5, g.elevAt(Math.floor(LOW), Math.floor(wall)));
@@ -2242,6 +2409,7 @@ const SUITES = [
   ['Bow M&B draw x over-hold x 0.5x sta', suiteBowOverhaul],
   ['Vertical dungeon x stairs x arch', suiteVerticalDungeon],
   ['$Q multi-stroke glyphs x RMB turn', suiteQGlyphs],
+  ['Manual musket reload', suiteMusketReload],
   ['Musketeer aim x bayonet x AI', suiteMusketeerBayonet],
   ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
   ['Loot tiers x coins x trader', suiteLootTrade],

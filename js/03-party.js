@@ -53,6 +53,7 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
     gw: INV.width,
     gh: INV.height,
     reloads: {},
+    loads: {}, // manual musket reload state per weapon id (js/27-musket.js)
     aimTime: null,
     aimBlend: 0, // musket pose blend: 0 = low ready, 1 = shouldered aim (js/07-combat.js)
     bayonetFixed: false, // musket bayonet mounted: LMB thrusts, shooting is off

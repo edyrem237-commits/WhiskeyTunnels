@@ -8088,6 +8088,64 @@
       ],
       "additionalProperties": false
     },
+    "musketLoad": {
+      "type": "object",
+      "properties": {
+        "baseReload": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cockTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panTolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "barrelTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ramTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fullCockTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "transition": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dumpTime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstDelay": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "baseReload",
+        "cockTime",
+        "panTime",
+        "panTolerance",
+        "barrelTime",
+        "ramTime",
+        "fullCockTime",
+        "transition",
+        "dumpTime",
+        "burstDelay"
+      ],
+      "additionalProperties": false
+    },
     "sprint": {
       "type": "object",
       "properties": {
@@ -15132,6 +15190,7 @@
     "vision",
     "controls",
     "sword",
+    "musketLoad",
     "sprint",
     "forms",
     "spells",
