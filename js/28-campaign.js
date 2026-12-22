@@ -607,6 +607,13 @@ const MEMBER_SAVED = [
   'gender',
   'hair',
   'hairColor',
+  'beard',
+  'mustache',
+  'eyes',
+  'brows',
+  'mouth',
+  'blemish',
+  'faceAcc',
   'name',
   'storyId',
   'classless',
@@ -758,7 +765,6 @@ function loadCampaign() {
     const kept = pickKeys(d, MEMBER_SAVED);
     for (const k of ['c', 'eq', 'rts', 'mul', 'add', 'abilities']) kept[k] = Object.assign(m[k], kept[k]);
     Object.assign(m, kept);
-    if ((STORY.companions || {})[m.storyId]) Object.assign(m, companionLook(m.storyId));
     // items and spells the designer has since removed
     m.inv = m.inv.filter(e => IT[e.id]);
     for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
