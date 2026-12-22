@@ -247,6 +247,11 @@ const versionNotes = [
     ['World', 'The world feels more alive.'],
   ],
   [
+    'Campaign saves',
+    "Your character's death now always returns you to the last save, and saves can be exported to a file and imported.",
+    ['Saving', 'Quality of life changes.'],
+  ],
+  [
     'Spoiler-free version history',
     'Version history now shows only general notes. Typing Walmart in the phrase box shows the full notes until the list is closed.',
     ['Menus', 'Menu improvements.'],
@@ -291,6 +296,11 @@ versionButton.onclick = () => {
 };
 showVersionNotes(false);
 const resumeButton = document.getElementById('resume');
+const importButton = document.getElementById('saveImport');
+const importInput = /** @type {HTMLInputElement} */ (document.getElementById('saveInput'));
+const saveNote = text => (document.getElementById('saveNote').textContent = text);
+const hexCount = s => s.story.captured.length + (s.story.captured.length === 1 ? ' hex' : ' hexes');
+let importedSave = null; // a read file waiting for the click that replaces the current save
 let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeon' with a story)
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
@@ -567,6 +577,7 @@ function openSettings(fromMenu) {
   setEl.querySelector('.card').scrollTop = 0;
   // in a run, settings can also leave to the main menu
   document.getElementById('sMenu').style.display = setFromMenu || state === 'menu' ? 'none' : '';
+  document.getElementById('sExport').hidden = setFromMenu || state === 'menu' || !story;
   for (const k in keys) keys[k] = false;
   aiming = false;
 }
@@ -615,6 +626,7 @@ document.getElementById('sReset').onclick = () => {
   buildSettings();
 };
 document.getElementById('sClose').onclick = closeSettings;
+document.getElementById('sExport').onclick = exportCampaign;
 document.getElementById('sMenu').onclick = () => {
   closeSettings();
   closeInv();
@@ -685,7 +697,12 @@ function buildMenu() {
   delete document.getElementById('go').dataset.sure;
   const saved = storyPick ? campaignSave() : null;
   resumeButton.hidden = !saved;
-  if (saved) resumeButton.textContent = 'Continue · ' + saved.story.captured.length + ' hexes';
+  if (saved) resumeButton.textContent = 'Continue · ' + hexCount(saved);
+  document.getElementById('saveFile').hidden = !storyPick;
+  document.getElementById('saveExport').hidden = !saved;
+  importedSave = null;
+  importButton.textContent = 'Import save';
+  saveNote('');
   const sz = document.getElementById('sizes');
   sz.innerHTML = '';
   sz.hidden = storyPick;
@@ -1034,6 +1051,28 @@ function goLabel() {
         : 'Enter the forest';
 }
 const goButton = document.getElementById('go');
+document.getElementById('saveExport').onclick = exportCampaign;
+function finishImport(s) {
+  const ok = storeCampaign(s);
+  buildMenu();
+  saveNote(ok ? 'Save imported. Continue to play it.' : 'This browser would not store the save.');
+}
+importButton.onclick = () => {
+  if (importedSave) finishImport(importedSave);
+  else importInput.click();
+};
+importInput.onchange = async () => {
+  const f = importInput.files[0];
+  importInput.value = ''; // so the same file can be picked again
+  if (!f) return;
+  const s = f.size < 5e6 ? parseCampaign(await f.text()) : null;
+  if (!s) return saveNote('That file is not a campaign save.');
+  if (!campaignSave()) return finishImport(s);
+  // there is one save: importing replaces it, so ask with a second click
+  importedSave = s;
+  importButton.textContent = 'Replace save?';
+  saveNote('The file has ' + hexCount(s) + '. It replaces the save in this browser.');
+};
 resumeButton.onclick = () => {
   closeHairPopout();
   if (loadCampaign()) menu.style.display = 'none';

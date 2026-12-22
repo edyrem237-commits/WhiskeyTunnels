@@ -116,6 +116,11 @@
                 <div class="sizes" id="sizes"></div>
                 <button class="on" id="resume" hidden></button>
                 <button class="on" id="go">Enter the forest</button>
+                <div id="saveFile" hidden>
+                  <button id="saveExport">Export save</button><button id="saveImport">Import save</button>
+                  <input id="saveInput" type="file" accept=".json,application/json" hidden />
+                  <p id="saveNote" role="status"></p>
+                </div>
                 <button id="customize">Customize party ↓</button>
               </div>
               <div class="arch attributes">
@@ -148,7 +153,9 @@
             placeholder="Search settings, keys and controls"
           />
         </div>
-        <div class="row"><button class="warn" id="sMenu">Exit to main menu</button></div>
+        <div class="row">
+          <button class="warn" id="sMenu">Exit to main menu</button><button id="sExport">Export save</button>
+        </div>
         <p id="sEmpty" role="status" hidden>No matching settings. Try another term or clear your search.</p>
         <section data-search="facing rotation mouse">
           <h2>Facing</h2>
