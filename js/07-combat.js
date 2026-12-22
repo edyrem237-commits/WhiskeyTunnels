@@ -504,7 +504,9 @@ function meleeHit(att, def, dmg, dir) {
       damage(def, dmg * (1 - had / cost), att, { kb: 4 });
       return;
     }
-    if (right && def.parryT > 0) {
+    // a heavy only staggers to a parry made on nearly full stamina
+    const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
+    if (right && def.parryT > 0 && !braced) {
       const stun = SW.parryStun + ((def.add && def.add.parryStun) || 0);
       att.stunT = stun;
       if (att.atk) att.atk = null;
@@ -555,8 +557,9 @@ function damage(t, dmg, src, o = {}) {
   if (t.team === 'enemy') t.aggro = true;
   const a = Math.atan2(t.y - src.y, t.x - src.x),
     kb = o.kb ?? 2;
-  t.kx += Math.cos(a) * kb * (t.b && t.type === 'brute' ? 0.4 : 1);
-  t.ky += Math.sin(a) * kb * (t.b && t.type === 'brute' ? 0.4 : 1);
+  const heft = t.b && t.b.ai === 'heavy' ? 0.4 : 1;
+  t.kx += Math.cos(a) * kb * heft;
+  t.ky += Math.sin(a) * kb * heft;
   texts.push({
     x: t.x,
     y: t.y,

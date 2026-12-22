@@ -453,6 +453,10 @@
     },
     "terrain": {
       "p": {
+        "mix": "goblin x4, grunt x3, archer x2",
+        "lateMix": "brute x2",
+        "boss": "troll",
+        "earlyBoss": "brute",
         "name": "Plains",
         "color": "#76803f",
         "biome": "forest",
@@ -463,6 +467,10 @@
         "share": 4
       },
       "f": {
+        "mix": "goblin x5, archer x2, grunt",
+        "lateMix": "undead x2, skeleton_archer x2",
+        "boss": "troll",
+        "earlyBoss": "brute",
         "name": "Forest",
         "color": "#35522f",
         "biome": "forest",
@@ -473,6 +481,10 @@
         "share": 3
       },
       "d": {
+        "mix": "skeleton x4, skeleton_archer x2, goblin x2",
+        "lateMix": "skeleton_mage x2, undead",
+        "boss": "brute",
+        "earlyBoss": "undead",
         "name": "Desert",
         "color": "#b5965a",
         "biome": "desert",
@@ -483,6 +495,10 @@
         "share": 3
       },
       "m": {
+        "mix": "grunt x3, archer x3, goblin x2",
+        "lateMix": "brute, skeleton_archer x2",
+        "boss": "troll",
+        "earlyBoss": "brute",
         "name": "Mountain",
         "color": "#6f6961",
         "biome": "forest",
@@ -493,6 +509,10 @@
         "snowAbove": 1.5
       },
       "L": {
+        "mix": "undead x3, skeleton x3, skeleton_archer x2, skeleton_mage x2",
+        "lateMix": "brute x2",
+        "boss": "troll",
+        "earlyBoss": "troll",
         "name": "Demons' lair",
         "color": "#5e1f1c",
         "biome": "ash",

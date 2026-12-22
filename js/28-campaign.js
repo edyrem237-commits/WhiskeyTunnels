@@ -530,6 +530,17 @@ function shapeHexTerrain(T, S, seed, angle, flat) {
   floodHex(start[0], start[1]);
   return { start, goal, ok: !!hexReach[goal[1] * S + goal[0]] };
 }
+const LATE_VENTURE = 3; // from this venture a terrain adds its `lateMix` and uses its full boss
+/** Who lives on a terrain: a weighted draw from its `mix`, plus `lateMix` later on. */
+function foePicker(T, fallback) {
+  const bag = [];
+  const add = str => {
+    for (const [type, n] of WT_splitList(str || '')) if (EN[type]) for (let k = 0; k < +n; k++) bag.push(type);
+  };
+  add(T.mix);
+  if (story.visits >= LATE_VENTURE) add(T.lateMix);
+  return () => (bag.length ? bag[ri(0, bag.length - 1)] : fallback);
+}
 function buildHexWorld(id) {
   const W = CAMPAIGN.world || {},
     D = STORY.dungeon || {},
@@ -545,7 +556,10 @@ function buildHexWorld(id) {
   placeParty(start[0], start[1]);
   const mult = 1 + (W.enemyScalingPerVenture || 0) * Math.max(0, story.visits - 1);
   const foe = EN[T.enemy || D.enemy] ? T.enemy || D.enemy : 'grunt',
-    bossType = EN[T.boss || D.boss] ? T.boss || D.boss : 'brute';
+    early = story.visits < LATE_VENTURE,
+    wanted = (early && T.earlyBoss) || T.boss || D.boss,
+    bossType = EN[wanted] ? wanted : 'brute';
+  const pick = foePicker(T, foe);
   const spawnNear = (type, x, y, lo, hi) => {
     const t = hexSpot(x, y, lo, hi);
     if (!t) return;
@@ -560,7 +574,7 @@ function buildHexWorld(id) {
   }
   story.mainChest = chest;
   for (let k = 0; k < (T.bosses || 1); k++) spawnNear(bossType, goal[0], goal[1], 2, 4);
-  for (let k = 0; k < (W.guards || 0); k++) spawnNear(foe, goal[0], goal[1], 3, 7);
+  for (let k = 0; k < (W.guards || 0); k++) spawnNear(pick(), goal[0], goal[1], 3, 7);
   // smaller camps with a container each, spread over the rest of the map
   const range = (v, lo, hi) => (Array.isArray(v) ? ri(v[0], v[1]) : ri(lo, hi));
   const kinds = lootPropKinds().filter(k => k !== 'chest');
@@ -575,7 +589,7 @@ function buildHexWorld(id) {
     const box = map[t[1] * MW + t[0]] === 0 && kinds.length ? kinds[ri(0, kinds.length - 1)] : null;
     if (box) addProp(box, t[0], t[1]);
     const n = range(W.campEnemies, 2, 3);
-    for (let j = 0; j < n; j++) spawnNear(foe, t[0], t[1], 1.5, 4);
+    for (let j = 0; j < n; j++) spawnNear(pick(), t[0], t[1], 1.5, 4);
   }
   gate = null;
 }

@@ -744,9 +744,11 @@ function updateEnemy(e, dt) {
   idleSound(e, dt);
   e.t -= dt;
   if (e.st === 'stun') {
+    foeInterrupt(e);
     if (e.t <= 0 && e.stunT <= 0) e.st = 'chase';
     return;
   }
+  if (e.st === 'charge') return foeCharge(e, dt);
   const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
   // guard against the controlled player's wind-ups
   e.blocking = false;
@@ -760,7 +762,8 @@ function updateEnemy(e, dt) {
       if (e.guarding && e.sta > 0) e.blocking = true;
     }
   if (e.st === 'wind') {
-    if (e.t <= 0) {
+    if (e.t <= 0 && e.special) foeSpecial(e);
+    else if (e.t <= 0) {
       if (b.ranged) sfx(b.bolt === 'arrow' || !b.bolt ? 'arrow_shot' : 'mage_bolt', e);
       if (b.ranged) {
         const ebolt = {
@@ -775,11 +778,19 @@ function updateEnemy(e, dt) {
           r: 0.1,
           src: e,
         };
-        applyAim3D(ebolt, aimProjectile3D(e, tgt.x, tgt.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
+        const at = foeAim(e, tgt);
+        e.face = Math.atan2(at.y - e.y, at.x - e.x);
+        ebolt.vx = Math.cos(e.face) * (b.boltSpeed || 9);
+        ebolt.vy = Math.sin(e.face) * (b.boltSpeed || 9);
+        applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
         projs.push(ebolt);
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       e.st = 'rec';
       e.t = b.recover;
+      if (b.ai === 'skirmisher') {
+        e.backT = 0.6;
+        e.circT = 0;
+      }
     }
     return;
   }
@@ -790,6 +801,7 @@ function updateEnemy(e, dt) {
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
     sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+  if (foeThink(e, tgt, td, a, sp, dt, sees)) return;
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
       e.st = 'wind';
