@@ -1555,15 +1555,6 @@
       "color": "#e9e4d4",
       "value": 6
     },
-    "bread": {
-      "name": "Bread",
-      "type": "consumable",
-      "heal": 20,
-      "w": 1,
-      "h": 1,
-      "color": "#c99a55",
-      "value": 4
-    },
     "health_potion": {
       "name": "Health potion",
       "type": "consumable",
@@ -1809,11 +1800,17 @@
     "speedMultiplier": 0.5,
     "staminaRegen": 1.4,
     "spread": 0.7,
-    "slideCooldown": 1
+    "slideCooldown": 1,
+    "musketRecoil": 0.45,
+    "musketReload": 0.8,
+    "panTolerance": 1.35
   },
   "water": {
     "speedMultiplier": 0.35,
-    "sink": 0.58
+    "sink": 0.58,
+    "lightningRangeMult": 1.75,
+    "lightningExtraJumps": 2,
+    "lightningSplashRadius": 2.6
   },
   "spells": {
     "manaRegen": 4,
