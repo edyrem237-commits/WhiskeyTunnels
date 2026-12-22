@@ -489,6 +489,7 @@ function buildStoryFloor() {
   story.mainChestOpened = false;
   residents = [];
   if (depth === 0) {
+    dayTime = story.villageTime ?? dayTime;
     buildVillage(story.burned);
     startTown();
     placeGroupProps();
