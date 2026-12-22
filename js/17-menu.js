@@ -129,6 +129,7 @@ const versionNotes = [
     'People in the village',
     'Eight survivors come back to the church after the first venture, and a caravan of settlers parks by the north gate after the third, bringing the trader. Press F next to someone to talk.',
   ],
+  ['Wind in the grass', 'Flowers and short grass now sway with the wind, like tall grass and wheat.'],
   [
     'Campaign saves',
     "Your character's death now always returns you to the last save, and saves can be exported to a file and imported.",

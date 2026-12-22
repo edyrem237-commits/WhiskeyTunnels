@@ -259,7 +259,7 @@ function floraBlade(px, py, h, lean, w, col) {
   ctx.closePath();
   ctx.fill();
 }
-/** Draw one tile of a plant. half: 0 the whole tile, 1 its back half, 2 its front half. sway: -1, 0 or 1. */
+/** Draw one tile of a plant. half: 0 the whole tile, 1 its back half, 2 its front half. sway: -2 to 2, left to right. */
 function drawPlantKind(P, v, b, half, sway) {
   const rng = mulberry32(v * 613 + Math.round(P.height * 1000) + P.blades * 7),
     tint = GRASS_BIOME[b],
@@ -278,7 +278,7 @@ function drawPlantKind(P, v, b, half, sway) {
     const px = sxOf(s.x, s.y),
       py = syOf(s.x, s.y),
       h = P.height * Z_PX * (0.7 + 0.45 * s.a),
-      lean = (s.c - 0.5) * h * 0.45 + sway * h * 0.09;
+      lean = (s.c - 0.5) * h * 0.45 + sway * Math.max(2.2, h * 0.09); // low plants still move enough to see
     floraBlade(px - 2, py, h * 0.72, lean - h * 0.16, 1.6, dark);
     floraBlade(px, py, h, lean, 1.7, s.c < 0.5 ? cols[0] : cols[1]);
     if ((s.a * 7.31) % 1 >= heads) continue;
@@ -299,14 +299,27 @@ function drawPlantKind(P, v, b, half, sway) {
     }
   }
 }
+// Grass and flowers all lean with the wind, and waves of it run across them the way it blows. The wave's position is
+// added up frame by frame, so a gust speeds it up without making the plants jump.
+let floraWave = 0,
+  floraWaveT = 0;
+function tickFloraWind() {
+  const dt = clamp(time - floraWaveT, 0, 0.1);
+  floraWaveT = time;
+  floraWave += dt * (weather.wind < 0 ? -1 : 1) * (1.3 + 2.4 * Math.min(1.5, Math.abs(weather.wind)));
+}
+/** How far the plants on tile (x, y) lean now, in steps from -2 (left on screen) to 2. */
+function floraSway(x, y) {
+  const wave = [-1, 0, 1, 0][Math.floor((x - y) * 0.3 + (x + y) * 0.11 - floraWave) & 3];
+  return clamp(wave + Math.round(clamp(weather.wind * 1.6, -1, 1)), -2, 2);
+}
 /** Stamp the plant on tile (x, y), standing on height ez. half as in drawPlantKind. */
 function drawPlant(x, y, k, half, ez) {
   if (half !== 1 && drawSprite(PLANT_SPRITE[k], x + 0.5, y + 0.5, 0, false)) return;
   const P = PLANTS[PLANT_IDS[k]],
     v = floraVariant(x, y, PLANT_VARIANTS),
     b = biomeAt(x, y);
-  // tall plants sway in a slow wave that crosses the field, quicker in wind
-  const sway = P.tall ? [-1, 0, 1, 0][Math.floor(time * (1.3 + 2.4 * weather.wind) + x * 0.45 + y * 0.2) & 3] : 0;
+  const sway = floraSway(x, y);
   const up = Math.ceil(P.height * Z_PX * 1.2) + 8;
   const c = bake(
     'flora_p' + k + '_' + v + '_' + b + '_' + half + '_' + sway,
