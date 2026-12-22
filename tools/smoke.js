@@ -2755,13 +2755,28 @@ const sim = (page, n) =>
       inside: idx(o => o.ent === a) > idx(o => o.pbox === base),
       behind: idx(o => o.ent === v) < idx(o => o.pbox === back),
     };
+    // On a bridge: standing on the back corner of a deck tile still draws over that deck.
+    const br = VILLAGE.bridges[0];
+    const bx = Math.floor((br.from[0] + br.to[0]) / 2),
+      by = Math.floor((br.from[1] + br.to[1]) / 2);
+    const keepZ = a.z;
+    a.x = bx + 0.2;
+    a.y = by + 0.2;
+    a.z = deckAt(bx, by) ? deckAt(bx, by).z : 0;
+    seen[by * MW + bx] = 1;
+    g.render();
+    r.bridge =
+      idx(o => o.bridge === deckAt(bx, by)) >= 0 &&
+      idx(o => o.ent === a) > idx(o => o.bridge === deckAt(bx, by) && !o.brail);
+    a.z = keepZ;
     [a.x, a.y, v.x, v.y] = keep;
     g.paused = false;
     return r;
   });
   check(
-    depthRes.inside && depthRes.behind,
-    'depth sort: inside a house over its floor, behind it under its back wall ' + JSON.stringify(depthRes)
+    depthRes.inside && depthRes.behind && depthRes.bridge,
+    'depth sort: inside a house over its floor, behind it under its back wall, on a bridge over its deck ' +
+      JSON.stringify(depthRes)
   );
   // Structures: bodies stop at the walls, sort in front of and behind the image strips, and fade a building that hides
   // them; every place in the village can be walked to on dry ground, before and after the fire.
@@ -3120,6 +3135,76 @@ const sim = (page, n) =>
       cav.opens,
     'the caravan arrives with the third finished venture: 2 wagons, 6 people and a stocked trader by the gate, its dialogue plays once with a portrait for every speaker, and an older save further along still gets it ' +
       JSON.stringify(cav)
+  );
+  const routines = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    const before = {
+      completed: story.completed,
+      time,
+      dayTime,
+      weather: weather.type,
+      trader: story.traderStock,
+      done: story.done,
+    };
+    story.done = { ...story.done, survivors_meet: true, caravan_meet: true };
+    story.completed = 3;
+    enterFloor();
+    const nun = residents.find(o => o.id === 'nun');
+    const trader = residents.find(o => o.id === 'trader');
+    const active = residents.filter(o => o.routine);
+    const tick = seconds => {
+      for (let frame = 0; frame < seconds * 60; frame++) {
+        time += 1 / 60;
+        updateResidents(1 / 60);
+      }
+    };
+    for (const m of party) {
+      m.x = 231;
+      m.y = 129;
+    }
+    weather.type = 'sunny';
+    dayTime = 140;
+    tick(8);
+    const works = active.some(o => Math.hypot(o.x - o.routine.home.x, o.y - o.routine.home.y) > 1);
+    const offsets = new Set(active.map(o => o.routine.offset)).size;
+    dayTime = 250;
+    let chats = false;
+    for (let second = 0; second < 24; second++) {
+      tick(1);
+      chats ||= active.some(o => o.routine.chat?.routine.chat === o);
+    }
+    const gathers = active.every(o => o.routine.goal === o.routine.gather);
+    weather.type = 'rainy';
+    tick(11);
+    const rain = active.every(
+      o =>
+        o.routine.goal === o.routine.shelter && Math.hypot(o.x - o.routine.shelter.x, o.y - o.routine.shelter.y) < 0.15
+    );
+    spawnEnemy('grunt', nun.x + 1, nun.y, 1);
+    tick(2);
+    const flee = nun.routine.threatUntil > time && nun.routine.goal === nun.routine.refuge;
+    const shop = !trader.routine;
+    story.completed = before.completed;
+    story.traderStock = before.trader;
+    story.done = before.done;
+    enterFloor();
+    time = before.time;
+    dayTime = before.dayTime;
+    weather.type = before.weather;
+    g.paused = false;
+    return { works, offsets, gathers, chats, rain, flee, shop };
+  });
+  check(
+    routines.works &&
+      routines.offsets === 13 &&
+      routines.gathers &&
+      routines.chats &&
+      routines.rain &&
+      routines.flee &&
+      routines.shop,
+    'residents walk staggered schedules, gather and chat, shelter from rain, and flee nearby enemies while the trader remains at the shop ' +
+      JSON.stringify(routines)
   );
   // rebuilding with your own wood and iron, the faster stamina, the board and village management
   const reb = await sPage.evaluate(() => {

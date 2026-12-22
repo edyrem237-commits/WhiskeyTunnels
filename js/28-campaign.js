@@ -595,6 +595,7 @@ const STORY_SAVED = [
   'won',
   'pending',
   'traderStock',
+  'villageTime',
   'rebuilt', // site ids of rebuilt buildings (js/33-rebuild.js)
   'smithed', // finished ventures when the smith last worked for you
   'baked',
@@ -639,6 +640,7 @@ const MEMBER_SAVED = [
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
   if (!story || depth !== 0) return false;
+  story.villageTime = dayTime;
   const data = {
     v: 1,
     story: pickKeys(story, STORY_SAVED),

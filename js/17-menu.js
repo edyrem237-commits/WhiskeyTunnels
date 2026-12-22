@@ -269,6 +269,11 @@ const versionNotes = [
     'Wading in water disables musket firing and reloading (bayonet still works), lightning spells arc farther and jump more across water and wet ground, and crouching braces musket recoil, speeds reload steps, and widens the pan-pour sweet spot.',
     ['Combat', 'Combat, water and magic interact in new ways.'],
   ],
+  [
+    'Bridge fix',
+    'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.',
+    ['Fixes', 'Visual fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
