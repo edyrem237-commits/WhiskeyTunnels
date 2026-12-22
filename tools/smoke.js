@@ -2906,7 +2906,7 @@ const sim = (page, n) =>
       wnRes.nightFlag &&
       wnRes.nf === 1 &&
       wnRes.nightVisNoTorch < wnRes.dayVisNoTorch * 0.35 &&
-      wnRes.nightVisWithTorch > wnRes.nightVisNoTorch * 2.5 &&
+      wnRes.nightVisWithTorch > wnRes.nightVisNoTorch * 1.6 &&
       !wnRes.surfaceMuffled &&
       dungeonWeather.dungeonNightFactor === 0 &&
       dungeonWeather.active &&

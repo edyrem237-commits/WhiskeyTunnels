@@ -468,7 +468,6 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (weapon(ctrl).shape === 'musket' && !burst && !aiming) {
-    ctrl.face = musketFacing(ctrl);
     if (e.button === 2) {
       e.preventDefault();
       // No aiming with the bayonet fixed or while fixing / removing it
@@ -477,7 +476,6 @@ cv.addEventListener('mousedown', e => {
     }
   }
   if (weapon(ctrl).shape === 'bow' && !burst && !aiming) {
-    ctrl.face = musketFacing(ctrl);
     if (e.button === 2) {
       ctrl.bowDrawing = true;
       ctrl.bowDraw = 0;
@@ -505,7 +503,6 @@ cv.addEventListener('mousedown', e => {
     if (burst) burstClick();
     else if (weapon(ctrl).shape === 'bow') {
       if (ctrl.bowDrawing || (ctrl.quickNockT > 0 && spikeIs(ctrl, 'ranger'))) {
-        ctrl.face = musketFacing(ctrl);
         startSwing(ctrl, mouse.dir);
       }
     } else startSwing(ctrl, mouse.dir);
@@ -550,10 +547,16 @@ addEventListener(
   { passive: false }
 );
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-function steerFacing(m, dt) {
-  if (m.atk || radial || rtsRad || memOpen || skillsOpen || healRad) return; // no turning mid-swing
+const TURN_ACCEL = 45; // radians per second squared
+/** Fastest a body or its view can turn, in radians per second. Applies whatever the smoothing setting is. */
+const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
+/** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */
+function steerFacing(m, dt, aim = null) {
+  // no turning mid-swing
+  if (aim === null && (m.atk || radial || rtsRad || memOpen || skillsOpen || healRad)) return;
   let target;
-  if (wheelMode) {
+  if (aim !== null) target = aim;
+  else if (wheelMode) {
     if (faceTarget === null) faceTarget = m.face;
     target = faceTarget;
   } else {
@@ -562,6 +565,16 @@ function steerFacing(m, dt) {
   }
   const k = 1 - Math.pow(clamp(SET.smoothing, 0, 0.98), dt * 60);
   const d = angDiff(target, m.face);
-  m.face = (((m.face + d * k) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  if (wheelMode) faceTarget = m.face + angDiff(faceTarget, m.face); // keep the target close so it never winds up
+  const want = clamp((d * k) / dt, -turnCap(), turnCap());
+  // the turn winds up over a few frames; slowing down is left to the smoothing, so it never overshoots
+  const v = m.turnV || 0;
+  m.turnV =
+    Math.abs(want) > Math.abs(v) || want * v < 0 ? v + clamp(want - v, -TURN_ACCEL * dt, TURN_ACCEL * dt) : want;
+  m.face = (((m.face + m.turnV * dt) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  if (wheelMode && aim === null) faceTarget = m.face + angDiff(faceTarget, m.face); // keep the target close so it never winds up
+}
+/** Where m's view points. It follows the body no faster than turnCap, so snap turns (spells, companions) can't sweep the fog. */
+function updateLook(m, dt) {
+  if (m.look === undefined) m.look = m.face;
+  m.look += clamp(angDiff(m.face, m.look), -turnCap() * dt, turnCap() * dt);
 }

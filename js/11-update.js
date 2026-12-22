@@ -33,7 +33,7 @@ function nearestFoe(m, maxD) {
   for (const e of ents) {
     if (e.hp <= 0) continue;
     const d = dist(e, m);
-    if (d < bd && vis[Math.floor(e.y) * MW + Math.floor(e.x)]) {
+    if (d < bd && sense[Math.floor(e.y) * MW + Math.floor(e.x)]) {
       bd = d;
       best = e;
     }
@@ -45,6 +45,7 @@ function updateMember(m, dt) {
     by = m.y,
     strideBefore = m.stride;
   updateMemberMove(m, dt);
+  updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
   if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir())) {
     m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
@@ -85,7 +86,8 @@ function updateMemberMove(m, dt) {
   let sp = m.c.speed * hasteMul(m) * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
     const scoped = m.aimTime !== null;
-    if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing)) m.face = musketFacing(m);
+    if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing))
+      steerFacing(m, dt, musketFacing(m));
     else steerFacing(m, dt);
     if (scoped) sp *= 0.5;
     m.blockDir = mouse.dir;
@@ -721,7 +723,7 @@ function updateEnemy(e, dt) {
   }
   if (!tgt) return;
   e.target = tgt;
-  if (!e.aggro && vis[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
+  if (!e.aggro && sense[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
   if (!e.aggro) return;
   idleSound(e, dt);
   e.t -= dt;
