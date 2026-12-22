@@ -61,21 +61,40 @@ function walkSound(m, distance) {
   m.stride += distance;
   if (m.stride < AUD.stepDistance) return;
   m.stride %= AUD.stepDistance;
-  const t = tileAt(Math.floor(m.x), Math.floor(m.y));
-  sfx(t === 3 || t === 4 || t === 5 || t === 9 || isDungeonUnderground() ? 'step_stone' : 'step_grass');
+  const tx = Math.floor(m.x),
+    ty = Math.floor(m.y);
+  if (m.inWater) return sfx('step_water');
+  if (typeof deckAt === 'function' && deckAt(tx, ty)) return sfx('step_wood');
+  const t = tileAt(tx, ty);
+  if (t === 3 || t === 4 || t === 5 || t === 9 || isDungeonUnderground()) return sfx('step_stone');
+  const b = typeof biomeNameAt === 'function' ? biomeNameAt(tx, ty) : 'forest';
+  if (b === 'snow') return sfx('step_snow');
+  if (b === 'desert') return sfx('step_sand');
+  sfx('step_grass');
 }
 
-// ---------- weather audio (rain, thunder, wind) with dungeon muffling ----------
-const weatherAud = { gain: null, filter: null, src: null };
+// ---------- weather audio (layered rain + resonant wind + 2-stage thunder) with dungeon muffling ----------
+const weatherAud = { gain: null, filter: null, src: null, windGain: null, windFilter: null };
 function ensureWeatherNodes() {
   const S = WT_SND;
   if (!S.ctx || S.ctx.state !== 'running') return null;
   if (weatherAud.gain) return weatherAud;
   const ac = S.ctx;
-  const len = ac.sampleRate * 2;
+  const len = ac.sampleRate * 3;
+  // Layer 1: rain/patter noise (pinkish tilt so it sounds softer and fuller than raw white noise)
   const buf = ac.createBuffer(1, len, ac.sampleRate);
   const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  let b0 = 0,
+    b1 = 0,
+    b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.997 * b0 + w * 0.029;
+    b1 = 0.985 * b1 + w * 0.032;
+    b2 = 0.95 * b2 + w * 0.048;
+    const drop = Math.random() < 0.0025 ? (Math.random() * 2 - 1) * 0.55 : 0;
+    data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + w * 0.14) * 1.4 + drop));
+  }
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.loop = true;
@@ -88,22 +107,53 @@ function ensureWeatherNodes() {
   filter.connect(gain);
   gain.connect(ac.destination);
   src.start();
+  // Layer 2: howling wind bandpass swept gently by a slow LFO
+  const wSrc = ac.createBufferSource();
+  wSrc.buffer = buf;
+  wSrc.loop = true;
+  const windFilter = ac.createBiquadFilter();
+  windFilter.type = 'bandpass';
+  windFilter.frequency.value = 420;
+  windFilter.Q.value = 2.4;
+  const lfo = ac.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 0.13;
+  const lfoGain = ac.createGain();
+  lfoGain.gain.value = 180;
+  lfo.connect(lfoGain);
+  lfoGain.connect(windFilter.frequency);
+  lfo.start();
+  const windGain = ac.createGain();
+  windGain.gain.value = 0;
+  wSrc.connect(windFilter);
+  windFilter.connect(windGain);
+  windGain.connect(ac.destination);
+  wSrc.start();
   weatherAud.src = src;
   weatherAud.filter = filter;
   weatherAud.gain = gain;
+  weatherAud.windFilter = windFilter;
+  weatherAud.windGain = windGain;
   return weatherAud;
 }
 function updateWeatherAudio() {
   const wt = weather ? weather.type : 'sunny';
   const muffled = isDungeonUnderground();
   const active = state === 'play' && (wt === 'rainy' || wt === 'thunder' || wt === 'windy');
-  let lowpassHz = wt === 'windy' ? 950 : 3400;
-  let targetGain = wt === 'thunder' ? 0.08 : wt === 'rainy' ? 0.055 : wt === 'windy' ? 0.035 : 0;
+  let lowpassHz = wt === 'windy' ? 950 : wt === 'thunder' ? 4200 : 3400;
+  let targetGain = wt === 'thunder' ? 0.085 : wt === 'rainy' ? 0.06 : wt === 'windy' ? 0.025 : 0;
+  let windTarget = wt === 'windy' ? 0.085 : wt === 'thunder' ? 0.045 : wt === 'rainy' ? 0.015 : 0;
+  let windHz = wt === 'windy' ? 480 : 360;
   if (muffled) {
     lowpassHz = 360;
     targetGain *= 0.38;
+    windTarget *= 0.25;
+    windHz = 190;
   }
-  if (!active) targetGain = 0;
+  if (!active) {
+    targetGain = 0;
+    windTarget = 0;
+  }
   const vol = (WT_SND.user.master ?? 1) * (WT_SND.user.ambience ?? 1);
   weatherAudioState.active = active;
   weatherAudioState.type = wt;
@@ -115,27 +165,54 @@ function updateWeatherAudio() {
   const now = WT_SND.ctx.currentTime;
   nodes.filter.frequency.setTargetAtTime(lowpassHz, now, 0.15);
   nodes.gain.gain.setTargetAtTime(targetGain * vol, now, 0.15);
+  if (nodes.windFilter) nodes.windFilter.frequency.setTargetAtTime(windHz, now, 0.35);
+  if (nodes.windGain) nodes.windGain.gain.setTargetAtTime(windTarget * vol, now, 0.25);
 }
 function playWeatherThunder(muffled) {
   const S = WT_SND;
   if (!S.ctx || S.ctx.state !== 'running') return;
   const ac = S.ctx;
   const now = ac.currentTime;
-  const dur = muffled ? 1.8 : 2.3;
+  const vol = (S.user.master ?? 1) * (S.user.ambience ?? 1);
+  // Stage 1: sharp overhead snap (skipped/softened underground)
+  if (!muffled) {
+    const cDur = 0.28;
+    const cBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * cDur), ac.sampleRate);
+    const cd = cBuf.getChannelData(0);
+    for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / cd.length, 3.2);
+    const cSrc = ac.createBufferSource();
+    cSrc.buffer = cBuf;
+    const cHp = ac.createBiquadFilter();
+    cHp.type = 'highpass';
+    cHp.frequency.setValueAtTime(650, now);
+    const cGain = ac.createGain();
+    cGain.gain.setValueAtTime(Math.max(0.001, vol * 0.22), now);
+    cGain.gain.exponentialRampToValueAtTime(0.001, now + cDur);
+    cSrc.connect(cHp);
+    cHp.connect(cGain);
+    cGain.connect(ac.destination);
+    cSrc.start(now);
+  }
+  // Stage 2: deep rolling low-frequency thunder body with swelled rumble
+  const dur = muffled ? 2.4 : 3.2;
   const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
   const d = buf.getChannelData(0);
+  let last = 0;
   for (let i = 0; i < d.length; i++) {
     const t = i / d.length;
-    d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 1.5);
+    const swell = t < 0.08 ? t / 0.08 : Math.pow(1 - (t - 0.08) / 0.92, 1.45);
+    const ripple = 0.72 + 0.28 * Math.sin(t * 28 + Math.sin(t * 9) * 2);
+    last = last * 0.86 + (Math.random() * 2 - 1) * 0.14;
+    d[i] = last * 3.8 * swell * ripple;
   }
   const src = ac.createBufferSource();
   src.buffer = buf;
   const filt = ac.createBiquadFilter();
   filt.type = 'lowpass';
-  filt.frequency.setValueAtTime(muffled ? 210 : 520, now);
+  filt.frequency.setValueAtTime(muffled ? 190 : 480, now);
+  filt.frequency.exponentialRampToValueAtTime(muffled ? 85 : 130, now + dur);
   const gain = ac.createGain();
-  const vol = (S.user.master ?? 1) * (S.user.ambience ?? 1) * (muffled ? 0.12 : 0.28);
-  gain.gain.setValueAtTime(vol, now);
+  gain.gain.setValueAtTime(Math.max(0.001, vol * (muffled ? 0.18 : 0.36)), now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
   src.connect(filt);
   filt.connect(gain);
