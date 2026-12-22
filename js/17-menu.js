@@ -289,6 +289,11 @@ const versionNotes = [
     'Venor finally agrees to take you along. The first venture is now a walk through the forest to a dungeon: goblins in a large central chamber, then three doors side by side marked with a bow, a tome and a sword. Opening one locks the others for good, and each choice has its own dialogue.',
     ['Story', 'A new beginning.'],
   ],
+  [
+    'Edit mode',
+    'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue and weapons on the spot. Changes save as you go, can be undone, and Copy for Claude hands them over.',
+    ['Tools', 'A new optional tool in Settings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -537,6 +542,7 @@ function buildSettings() {
   document.getElementById('sSmoothV').textContent = String(SET.smoothing);
   const ctrlWEl = inputEl('sCtrlW');
   if (ctrlWEl) ctrlWEl.checked = SET.guardCtrlW !== false;
+  inputEl('sEditor').checked = !!SET.editor;
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -646,6 +652,10 @@ if (ctrlWInput)
     saveSettings();
     syncKeyboardLock();
   };
+inputEl('sEditor').onchange = () => {
+  SET.editor = inputEl('sEditor').checked;
+  saveSettings();
+};
 const fsLockBtn = document.getElementById('sFsLock');
 if (fsLockBtn) fsLockBtn.onclick = () => toggleFullscreenLock();
 document.getElementById('sReset').onclick = () => {
@@ -654,6 +664,7 @@ document.getElementById('sReset').onclick = () => {
   SET.wheelStep = CT.wheelDegreesPerNotch;
   SET.smoothing = CT.turnSmoothing;
   SET.guardCtrlW = true;
+  SET.editor = false;
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);
   WT_SND.applyVolumes();

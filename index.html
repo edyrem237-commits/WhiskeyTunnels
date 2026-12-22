@@ -9,6 +9,7 @@
       content="Playable beta of an isometric party dungeon crawler. Placeholder shapes; all lore and art belong to the designer."
     />
     <link rel="stylesheet" href="css/game.css?v=__BUILD__" />
+    <link rel="stylesheet" href="css/editmode.css?v=__BUILD__" />
     <style>
       @font-face {
         font-family: Cormorant;
@@ -141,7 +142,8 @@
     <div id="settings">
       <nav class="arch" aria-label="Settings sections">
         <h1>Settings</h1>
-        <button>Facing</button><button>Sound and music</button><button>Keyboard</button><button>Controls guide</button>
+        <button>Facing</button><button>Sound and music</button><button>Keyboard</button><button>Controls guide</button
+        ><button>Edit mode</button>
       </nav>
       <div class="card">
         <h1>Settings</h1>
@@ -216,6 +218,18 @@
           <summary>Controls guide</summary>
           <table id="ctl"></table>
         </details>
+        <section data-search="edit mode editor tools">
+          <h2>Edit mode</h2>
+          <p>Freeze a run, change dialogue and weapons on the spot, then copy the list of changes.</p>
+          <table>
+            <tr>
+              <td>Edit mode</td>
+              <td>
+                <label><input id="sEditor" type="checkbox" /> Open it with the edit mode key (F2) in a run</label>
+              </td>
+            </tr>
+          </table>
+        </section>
         <div class="row">
           <button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button>
         </div>
@@ -264,6 +278,7 @@
         'js/27-musket.js',
         'js/17-menu.js',
         'js/23-keymap.js',
+        'js/35-editmode.js',
         'js/18-godmode.js',
       ]);
     </script>

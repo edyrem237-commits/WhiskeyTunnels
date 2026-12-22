@@ -1,0 +1,360 @@
+/* Edit mode (js/35-editmode.js): bar, panels and markers over the frozen game. Same look as Settings. */
+#edit {
+  --paper: #f0ede4;
+  --ink: #19191a;
+  --face: #1e1e20;
+  --edge: #565658;
+  --mark: #7fe3ff;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  color: var(--paper);
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+#edit [hidden],
+#edit[hidden] {
+  display: none;
+}
+#editLayer {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+#editHover {
+  position: absolute;
+  border: 2px solid var(--mark);
+  pointer-events: none;
+}
+#editHover.tile {
+  border: 0;
+  background: #7fe3ff55;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+#editHover span {
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  padding: 2px 8px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--mark);
+}
+#editHover.tile span {
+  display: none;
+}
+#editBar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: #242426;
+  border-bottom: 1px solid var(--edge);
+}
+#editBar h1 {
+  font:
+    600 23px Cormorant,
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+  margin: 0 12px 0 0;
+  white-space: nowrap;
+}
+#edit .grow {
+  flex: 1;
+  color: #ffb4a8;
+  text-align: right;
+}
+#edit button {
+  display: inline-block;
+  min-height: 32px;
+  padding: 5px 11px;
+  color: var(--paper);
+  background: var(--face);
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  font:
+    14px system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#edit button:is(.on, .main, :hover):not(:disabled) {
+  color: var(--ink);
+  background: var(--paper);
+}
+#edit button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#edit button.small {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+#edit button.icon {
+  min-height: 28px;
+  width: 30px;
+  padding: 0;
+  text-align: center;
+}
+#edit kbd {
+  margin-left: 7px;
+  padding: 0 5px;
+  border: 1px solid;
+  font:
+    11px system-ui,
+    sans-serif;
+  opacity: 0.75;
+}
+#edit :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 1px;
+}
+#editPanel {
+  position: absolute;
+  top: 60px;
+  left: 12px;
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100% - 72px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #242426f7;
+  border: 1px solid #6a6a6e;
+  box-shadow: 5px 5px 0 #000;
+}
+/* the dialogue box stays in view under its scene */
+#editPanel.scene {
+  max-height: calc(100% - 60px - 40px - clamp(150px, 24vh, 190px) - 12px);
+}
+#editPanel.weapon {
+  left: auto;
+  right: 12px;
+  width: min(420px, calc(100% - 24px));
+}
+#editPanel.changes {
+  left: 50%;
+  width: min(720px, calc(100% - 24px));
+  transform: translateX(-50%);
+}
+#editPanel header {
+  position: relative;
+}
+#editPanel header .small {
+  float: right;
+}
+#editPanel h2,
+#edit .title {
+  margin: 0;
+  font:
+    600 25px/1.15 Cormorant,
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+#editPanel h3 {
+  margin: 12px 0 5px;
+  font:
+    600 18px Cormorant,
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+#editPanel p {
+  margin: 2px 0 0;
+  color: #c9c6bc;
+}
+#editPanel small,
+#editPanel .fine {
+  color: #b8b6b0;
+  font-size: 12px;
+}
+#editPanel > * {
+  flex: none;
+}
+#editPanel > .list {
+  flex: 0 1 auto;
+  min-height: 60px;
+  overflow: auto;
+}
+#edit :is(input:not([type='range'], [type='checkbox']), select, textarea) {
+  width: 100%;
+  padding: 6px 8px;
+  color: var(--paper);
+  background: #161617;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+#edit textarea {
+  display: block;
+  resize: none;
+  overflow: hidden;
+}
+#edit input.title {
+  width: calc(100% - 70px);
+  padding: 0 4px;
+  margin-left: -5px;
+  border-color: transparent transparent #6a6a6e;
+  background: none;
+  font:
+    600 25px/1.3 Cormorant,
+    Georgia,
+    serif;
+}
+#edit button.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 4px;
+  white-space: normal;
+}
+#edit .item small {
+  margin-left: auto;
+  text-align: right;
+}
+#edit .item:hover small {
+  color: inherit;
+}
+#edit .item.changed {
+  border-left: 4px solid var(--mark);
+}
+#edit .line {
+  margin: 0 2px 8px;
+  padding: 6px;
+  border: 1px solid #45454a;
+}
+#edit .line.on {
+  border-color: var(--mark);
+}
+#edit .who {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+#edit .who > :first-child {
+  flex: 1;
+  margin-right: 6px;
+}
+#edit .line .warn {
+  display: none;
+}
+#edit .line.long .warn {
+  display: block;
+  color: #ffb4a8;
+}
+#edit .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#edit .field {
+  display: grid;
+  grid-template-columns: 92px 1fr 74px 62px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#edit details .field {
+  grid-template-columns: 180px 90px 1fr;
+}
+#edit details {
+  margin: 8px 0;
+}
+#edit summary {
+  cursor: pointer;
+}
+#edit summary + .field {
+  margin-top: 8px;
+}
+#edit input[type='range'] {
+  width: 100%;
+  accent-color: var(--paper);
+}
+#edit input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--paper);
+}
+#edit input[type='color'] {
+  height: 30px;
+  padding: 2px;
+}
+#edit table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  border-top: 1px solid #45454a;
+}
+#edit :is(th, td) {
+  padding: 3px 0;
+  border: 0;
+  text-align: left;
+  font-weight: normal;
+}
+#edit th {
+  color: #b8b6b0;
+  font-size: 12px;
+}
+#edit :is(th, td):not(:first-child) {
+  width: 70px;
+}
+#edit .diff,
+#editPanel small.diff {
+  color: var(--mark);
+}
+#edit .change {
+  display: grid;
+  grid-template-columns: 86px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 2px;
+  border-top: 1px solid #45454a;
+}
+#edit .change span small {
+  display: block;
+}
+#edit .change span button {
+  margin: 4px 6px 0 0;
+}
+#edit .said {
+  color: var(--mark);
+}
+#edit .said:empty {
+  display: none;
+}
+#edit #editBox {
+  position: absolute;
+  padding: 5px 11px;
+  overflow: auto;
+  background: #1a1a1c;
+  border: 1px solid var(--mark);
+  font:
+    17px/24px system-ui,
+    sans-serif;
+}
+@media (max-width: 1100px) {
+  #editBar kbd {
+    display: none;
+  }
+}

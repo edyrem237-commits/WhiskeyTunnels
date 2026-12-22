@@ -176,7 +176,7 @@ function storyTrigger(on, then, group) {
     }
     story.done[ev.id] = true;
     if (ev.effect === 'burnVillage') story.burned = true;
-    if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next);
+    if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next, ['story', 'events', ev.id, 'lines']);
     else next();
   };
   next();
@@ -198,9 +198,10 @@ function freezeInput() {
   invOpen = false;
   openProp = null;
 }
-function openDialogue(lines, onEnd) {
+/** src: where the lines come from (a path for edit mode); at: the index of the first one in there. */
+function openDialogue(lines, onEnd, src = null, at = 0) {
   freezeInput();
-  dialogue = { kind: 'talk', lines: lines.slice(), i: 0, onEnd: onEnd || null };
+  dialogue = { kind: 'talk', lines: lines.slice(), i: 0, onEnd: onEnd || null, src, at, preview: false };
 }
 function openChoice(title, text, onYes, onNo) {
   freezeInput();
@@ -258,7 +259,7 @@ function choiceButtons() {
   return [0, 1].map(i => ({ x: B.x + 24 + i * 190, y: B.y + B.h - 58, w: 170, h: 38 }));
 }
 function speakerMember(id) {
-  return party.find(m => m.storyId === id) || residentById(id);
+  return party.find(m => m.storyId === id) || (story ? residentById(id) : null) || previewSpeaker(id);
 }
 const portraitCache = new Map();
 function speakerPortrait(m) {

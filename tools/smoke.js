@@ -3708,6 +3708,216 @@ const sim = (page, n) =>
   );
   await sPage.close();
 
+  // 10c. Edit mode: off by default, then dialogue and weapons changed in a frozen run, undone, copied and imported
+  const ePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(ePage, 'edit mode');
+  await ePage.goto(base + 'index.html');
+  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof editClash === 'function');
+  await ePage.click('#play');
+  await ePage.click('#modes button[data-mode="story"]');
+  await ePage.click('#go');
+  await ePage.waitForFunction(() => dialogue && dialogue.kind === 'talk');
+  await ePage.keyboard.press('F2');
+  check(await ePage.evaluate(() => !editOn), 'edit mode stays shut until it is turned on in Settings');
+  await ePage.evaluate(() => {
+    openSettings();
+    document.getElementById('sEditor').click();
+    closeSettings();
+  });
+  await ePage.keyboard.press('Space');
+  await ePage.keyboard.press('F2');
+  const edScene = await ePage.evaluate(() => ({
+    on: editOn,
+    view: ed.view,
+    sel: ed.sel,
+    typed: document.getElementById('editBox').value === STORY.events[0].lines[1].text,
+  }));
+  check(
+    edScene.on && edScene.view === 'scene' && edScene.sel === 1 && edScene.typed,
+    'F2 during a scene opens that very line'
+  );
+  await ePage.click('#editBox');
+  await ePage.keyboard.press('Control+A');
+  await ePage.keyboard.type('Two words. 123 4 wasd');
+  await ePage.keyboard.press('Enter');
+  await ePage.keyboard.type('Added line');
+  await ePage.screenshot({ path: path.join(shots, 'edit-dialogue.png') });
+  const edTyped = await ePage.evaluate(() => ({
+    lines: STORY.events[0].lines.map(l => l.speaker + ':' + l.text),
+    live: dialogue.lines[2].text,
+    list: EDITS.edits.length,
+    saved: JSON.parse(localStorage.getItem(WT_EDITS_KEY)).edits.length,
+    words: editWords(EDITS.edits[0]).text,
+    n: EDIT_BASE.story.events[0].lines.length,
+    back: !document.querySelector('#editPanel .back').hasAttribute('disabled'),
+  }));
+  check(
+    edTyped.lines[1] === 'venor:Two words. 123 4 wasd' &&
+      edTyped.lines[2] === 'player:Added line' &&
+      edTyped.lines.length === edTyped.n + 1 &&
+      edTyped.live === 'Added line' &&
+      edTyped.list === 1 &&
+      edTyped.saved === 1 &&
+      edTyped.back,
+    'typing in the dialogue box changes the line, Enter adds one, and it is saved: ' + edTyped.words
+  );
+  await ePage.click('#editPanel .line:nth-child(1) button[aria-label="Move down"]');
+  await ePage.click('#editPanel .line:nth-child(3) button[aria-label="Delete line"]');
+  await ePage.selectOption('#editPanel .line:nth-child(1) select', 'nun');
+  const edMoved = await ePage.evaluate(() => STORY.events[0].lines.slice(0, 3).map(l => l.speaker + ':' + l.text));
+  check(
+    edMoved[0] === 'nun:Two words. 123 4 wasd' &&
+      edMoved[1].startsWith('player:Venor.') &&
+      !edMoved[2].includes('Added'),
+    'lines can be moved, deleted and given to someone else'
+  );
+  await ePage.click('#editPanel .row .main'); // play from here
+  const edPlay = await ePage.evaluate(() => {
+    const live = !editOn && dialogue && !dialogue.preview;
+    while (dialogue) dialogueKey(' ');
+    return live && !!story.done.venor_agrees && story.pending === null;
+  });
+  check(edPlay, 'Play from here goes on with the changed scene and the campaign carries on after it');
+  // a person in the world, a preview of a scene that isn't due, and back to the editor
+  await ePage.evaluate(() => {
+    openEdit();
+    openScene(['story', 'events', 'survivors_meet', 'lines'], 1);
+  });
+  await ePage.waitForTimeout(100);
+  await ePage.click('#editPanel .row .main');
+  const edPreview = await ePage.evaluate(() => {
+    const cast = speakerMember('nun'),
+      ran = !editOn && dialogue.preview && dialogue.i === 1 && cast.name === 'Nun';
+    while (dialogue && !editOn) dialogueKey(' ');
+    const back = editOn && ed.view === 'scene' && !story.done.survivors_meet;
+    closeEdit();
+    return ran && back && !dialogue;
+  });
+  check(edPreview, 'a scene that has not happened yet can be previewed without touching the story');
+  // weapons: click the hotbar, drag, undo, copy, delete
+  await ePage.evaluate(() => {
+    window.__game.paused = false;
+    openEdit();
+  });
+  const belt = await ePage.evaluate(() => ({
+    x: (VW - beltWidth()) / 2 + 30,
+    y: VH - 60,
+    id: ctrl.eq.weapon,
+    t: time,
+  }));
+  await ePage.mouse.move(belt.x, belt.y);
+  await ePage.mouse.click(belt.x, belt.y);
+  await ePage.fill('#editPanel .field input[aria-label="Damage"]', '40');
+  await ePage.waitForTimeout(150);
+  const edWeapon = await ePage.evaluate(b => {
+    const r = {
+      view: ed.view,
+      id: ed.id,
+      dmg: IT[b.id].damage,
+      hits: document.querySelector('#editPanel table').textContent,
+      frozen: time === b.t,
+      words: editWords(EDITS.edits[EDITS.edits.length - 1]).text,
+      was: EDIT_BASE.stats.items[b.id].damage,
+    };
+    return r;
+  }, belt);
+  await ePage.screenshot({ path: path.join(shots, 'edit-weapon.png') });
+  check(
+    edWeapon.view === 'weapon' && edWeapon.id === belt.id && edWeapon.dmg === 40 && edWeapon.frozen,
+    'clicking the hotbar opens that weapon, and its new damage counts at once: ' + edWeapon.words
+  );
+  await ePage.keyboard.press('Control+z');
+  const edUndo = await ePage.evaluate(b => IT[b.id].damage, belt);
+  await ePage.keyboard.press('Control+y');
+  const edRedo = await ePage.evaluate(b => IT[b.id].damage, belt);
+  check(edUndo === edWeapon.was && edRedo === 40, 'Ctrl+Z and Ctrl+Y undo and redo a change');
+  const edCopy = await ePage.evaluate(b => {
+    copyWeapon(b.id);
+    const id = ed.id;
+    setWeapon(id, 'damage', 55);
+    autoPlace(ctrl, id);
+    const src = IT[b.id].damage,
+      made = findEdit(['stats', 'items', id]),
+      had = ctrl.inv.some(e => e.id === id);
+    render();
+    const ok =
+      had &&
+      src === 40 &&
+      IT[id].damage === 55 &&
+      made.new.damage === 55 &&
+      made.copyOf === b.id &&
+      !!AN['weapon.' + id];
+    dropEdit(['stats', 'items', id]);
+    const gone = !IT[id] && !ctrl.inv.some(e => e.id === id);
+    stepUndo(true);
+    return { ok, gone, back: !!IT[id], id };
+  }, belt);
+  check(
+    edCopy.ok && edCopy.gone && edCopy.back,
+    'a weapon can be copied as a new one, and undoing it takes it out of every pack'
+  );
+  // notes: a click on the ground pins one there
+  await ePage.evaluate(() => editGo('changes') || editGo('changes'));
+  await ePage.mouse.click(640, 560);
+  await ePage.keyboard.type('put a bench here');
+  const edNote = await ePage.evaluate(() => EDITS.notes[0]);
+  check(
+    edNote && edNote.text === 'put a bench here' && edNote.spot.place === 'home village',
+    'clicking the ground pins a note to that spot'
+  );
+  await ePage.evaluate(() => editGo('changes'));
+  await ePage.waitForTimeout(100);
+  await ePage.screenshot({ path: path.join(shots, 'edit-changes.png') });
+  const edText = await ePage.evaluate(() => editText());
+  // after a reload the edits are still there; a value the game itself now has drops off the list
+  await ePage.evaluate(b => {
+    const s = JSON.parse(localStorage.getItem(WT_EDITS_KEY));
+    s.edits.push({ path: ['stats', 'items', 'torch', 'name'], old: 'x', new: IT.torch.name });
+    s.edits.push({ path: ['stats', 'classes', 'knight'], old: null, new: 1 }, { path: 5 }, null);
+    s.edits.find(e => e.path[2] === b.id && e.path[3] === 'damage').old = 1; // as if an update had changed it
+    localStorage.setItem(WT_EDITS_KEY, JSON.stringify(s));
+    SET.guardCtrlW = false;
+  }, belt);
+  await ePage.reload();
+  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof editClash === 'function');
+  const edKept = await ePage.evaluate(
+    b => ({
+      dmg: IT[b.id].damage,
+      n: EDITS.edits.length,
+      clash: EDITS.edits.filter(editClash).length,
+      line: STORY.events[0].lines[0].text,
+      weapon: !!Object.keys(IT).find(id => IT[id].damage === 55),
+    }),
+    belt
+  );
+  check(
+    edKept.dmg === 40 && edKept.n === 3 && edKept.clash === 1 && edKept.weapon && edKept.line.startsWith('Two words'),
+    'edits survive a reload, finished and damaged ones drop off, and one an update also changed is flagged ' +
+      JSON.stringify(edKept)
+  );
+  await ePage.close();
+  // the copied text goes through npm run import, in a copy of the repo
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-import-'));
+  for (const d of ['data', 'js', 'tools', 'sounds', 'models'])
+    if (fs.existsSync(path.join(root, d))) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'edits.txt'), edText);
+  const imp = require('child_process').spawnSync(process.execPath, ['tools/import.js', 'edits.txt'], {
+    cwd: tmp,
+    encoding: 'utf8',
+  });
+  const now = JSON.parse(fs.readFileSync(path.join(tmp, 'data/defaults.json'), 'utf8')),
+    said = JSON.parse(fs.readFileSync(path.join(tmp, 'data/story.json'), 'utf8'));
+  check(
+    imp.status === 0 &&
+      now.items[belt.id].damage === 40 &&
+      now.items[edCopy.id].damage === 55 &&
+      said.events[0].lines[0].speaker === 'nun' &&
+      imp.stdout.includes('NOTE') &&
+      imp.stdout.includes('0 errors'),
+    'the copied changes import into the game files ' + (imp.status ? imp.stdout + imp.stderr : '')
+  );
+  fs.rmSync(tmp, { recursive: true, force: true });
+
   // 11. 4x Procedural Noise-Generated Zombie Map, Weather/Day-Night, Magic/Weapon FX + Dagger, G-Book 2nd Cursor, Building Overhaul
   const shotDir = process.env.SMOKE_SHOTS_DIR || path.join(os.tmpdir(), 'whiskeytunnels-shots');
   fs.mkdirSync(shotDir, { recursive: true });

@@ -869,7 +869,7 @@ function updateWeatherAndTime(dt) {
 }
 function update(dt) {
   audioFrame(dt);
-  if (state !== 'play' || settingsOpen()) return;
+  if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time
   time += dt;

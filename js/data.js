@@ -126,6 +126,59 @@ function WT_load() {
   return data;
 }
 
+// ---------- edit mode (F2 in the game, js/35-editmode.js) ----------
+// Edits are kept as a list of changes, never as a copy of the data: { path: [file, ...keys], old, new }. file is 'stats'
+// (data/defaults.json) or 'story' (data/story.json). Inside a list, a key is the id of the entry.
+// old null = something new, new null = a request to remove it (nothing changes until it is applied to the files).
+WT_G.WT_EDITS_KEY = 'wt-edits-v1';
+WT_G.WT_EDITS_FORMAT = 'whiskeytunnels-edits-v1';
+const WT_copy = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+const WT_same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const WT_step = (o, k) =>
+  Array.isArray(o) ? o.find(e => e && e.id === k) : o && Object.hasOwn(o, k) ? o[k] : undefined;
+/** The value at a path, or null when there is none. */
+function WT_editGet(files, path) {
+  let o = files;
+  for (const k of path) o = WT_step(o, k);
+  return o ?? null;
+}
+/** Put a value at a path. Lists are refilled in place, so whoever holds one sees the new content. False if the path is gone. */
+function WT_editSet(files, path, value) {
+  const at = WT_editGet(files, path.slice(0, -1)),
+    k = path[path.length - 1];
+  if (!at || typeof at !== 'object' || Array.isArray(at)) return false;
+  if (value === null) delete at[k];
+  else if (Array.isArray(at[k]) && Array.isArray(value)) at[k].splice(0, at[k].length, ...WT_copy(value));
+  else at[k] = WT_copy(value);
+  return true;
+}
+/** Is this a change edit mode can make? Keeps a damaged or hand-written list from breaking the game. */
+function WT_editOk(e) {
+  if (!e || !Array.isArray(e.path) || !e.path.every(k => typeof k === 'string')) return false;
+  const [file, a] = e.path,
+    v = e.new;
+  if (file === 'stats') {
+    if (a !== 'items' || !/^[a-z][a-z0-9_]*$/.test(e.path[2] || '')) return false;
+    if (e.path.length === 3)
+      return v === null || (typeof v === 'object' && v.type === 'weapon' && typeof v.name === 'string');
+    return e.path.length === 4 && ['string', 'boolean', 'number'].includes(typeof v) && typeof v === typeof e.old;
+  }
+  if (file !== 'story' || !Array.isArray(v)) return false;
+  if (a === 'events')
+    return e.path[3] === 'lines' && v.every(l => l && typeof l.speaker === 'string' && typeof l.text === 'string');
+  return (a === 'residents' || a === 'town') && v.every(l => typeof l === 'string');
+}
+/** The saved edits and notes of this browser. */
+function WT_loadEdits() {
+  const s = WT_stored(WT_G.WT_EDITS_KEY) || {};
+  return {
+    edits: (Array.isArray(s.edits) ? s.edits : []).filter(WT_editOk),
+    notes: (Array.isArray(s.notes) ? s.notes : []).filter(
+      n => n && typeof n.id === 'string' && typeof n.text === 'string'
+    ),
+  };
+}
+
 /** The authored maps: the editor's saved maps if there are any valid ones, else data/maps.json. */
 function WT_loadMaps() {
   const over = WT_stored(WT_G.WT_MAPS_KEY);
@@ -386,6 +439,12 @@ WT_G.WT_stored = WT_stored;
 WT_G.WT_merge = WT_merge;
 WT_G.WT_load = WT_load;
 WT_G.WT_loadMaps = WT_loadMaps;
+WT_G.WT_copy = WT_copy;
+WT_G.WT_same = WT_same;
+WT_G.WT_editGet = WT_editGet;
+WT_G.WT_editSet = WT_editSet;
+WT_G.WT_editOk = WT_editOk;
+WT_G.WT_loadEdits = WT_loadEdits;
 WT_G.WT_animDefaults = WT_animDefaults;
 WT_G.WT_loadAnims = WT_loadAnims;
 WT_G.WT_checkSchema = WT_checkSchema;
