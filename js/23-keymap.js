@@ -13,7 +13,7 @@ const KM_CATS = [
   ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
-  ['party', 'Party', '#b8794a', ['switchChar', 'menu', 'rts', 'skills']],
+  ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills']],
   ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap']],
 ];
 const KM_SHORT = {
@@ -48,7 +48,6 @@ const KM_SHORT = {
   buildMaterial: 'Mat',
   buildGrid: 'Grid',
   rotate: 'Rot',
-  menu: 'Party',
   rts: 'RTS',
   perf: 'Perf',
   keyMap: 'Map',
@@ -57,7 +56,6 @@ const KM_SHORT = {
 const KM_FIXED = {
   mouse0: ['Attack, shoot, wind up, draw firewall'],
   wheel: ['Turn while the facing key is active'],
-  control: ['Crouch (built-in alternate)'],
   1: ['Build mode: piece 1'],
   2: ['Build mode: piece 2'],
   3: ['Build mode: piece 3'],
@@ -80,6 +78,8 @@ const KM_RESERVED = {
   f5: 'Reloads the page',
   f11: 'Browser fullscreen',
   f12: 'Browser dev tools',
+  h: 'Turned off as a game key',
+  control: 'Turned off as a game key (Ctrl+Z, Ctrl+Y and Ctrl+S still work in this editor)',
 };
 // [key id (normKey value), label, width in key units]; null id = gap
 /** @type {[string | null, string, number?][][]} */
@@ -337,7 +337,8 @@ function kmDiscard() {
 function kmLoad(name, keys) {
   kmPush();
   km.draft = Object.assign({}, KB_DEFAULT);
-  for (const a of Object.keys(KB_DEFAULT)) if (typeof keys[a] === 'string') km.draft[a] = keys[a];
+  for (const a of Object.keys(KB_DEFAULT))
+    if (typeof keys[a] === 'string' && !KB_BLOCKED.has(keys[a])) km.draft[a] = keys[a];
   addMusketKeys(km.draft, keys);
   km.armed = null;
   km.msg = 'Loaded preset "' + name + '". Save to use it.';

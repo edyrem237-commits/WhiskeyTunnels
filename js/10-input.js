@@ -63,17 +63,12 @@ addEventListener('beforeunload', e => {
   return '';
 });
 
-/** Crouch key held? C and Ctrl both work, unless the player bound that key to something else. */
+/** Crouch key held? The crouch key, or C when C isn't bound to something else. Ctrl does nothing as a game key. */
 function crouchHeld() {
   if (keys[KB.slide]) return true;
-  let c = !!keys['c'],
-    control = !!keys.control;
-  if (!c && !control) return false;
-  for (const a in KB) {
-    if (KB[a] === 'c') c = false;
-    else if (KB[a] === 'control') control = false;
-  }
-  return c || control;
+  if (!keys['c']) return false;
+  for (const a in KB) if (KB[a] === 'c') return false;
+  return true;
 }
 addEventListener('keydown', e => {
   const k = normKey(e);
@@ -85,10 +80,9 @@ addEventListener('keydown', e => {
       e.stopPropagation();
       keys[KB.up] = true;
       if (e.code) downAs[e.code] = KB.up; // releasing W clears the bound Up key, whatever it is
-      if (e.ctrlKey) keys.control = true;
       return;
     }
-    // Ctrl is also crouch: stop the browser shortcut, then let the key do its normal job below
+    // Ctrl held: stop the browser shortcut, then let the key do its normal job below
     if (e.ctrlKey && (CTRL_BLOCKED.has(k) || (k >= '0' && k <= '9') || Object.values(KB).includes(k)))
       e.preventDefault();
     else if (CTRL_BLOCKED.has(k)) {
@@ -103,6 +97,7 @@ addEventListener('keydown', e => {
   }
   if (rebinding) {
     e.preventDefault();
+    if (KB_BLOCKED.has(k)) return; // H and Ctrl are turned off as game keys: keep waiting for another key
     if (k !== 'escape') {
       bindKey(KB, rebinding, k);
       saveSettings();
@@ -158,13 +153,6 @@ addEventListener('keydown', e => {
     else if (invOpen) closeInv();
     else if (book) closeBook(false);
     else openSettings();
-    return;
-  }
-  if (k === KB.menu) {
-    closeInv();
-    closeBook(false);
-    aiming = false;
-    showMenu();
     return;
   }
   if (k === KB.facingMode) {

@@ -178,6 +178,16 @@ const sim = (page, n) =>
     'map search highlights the bound key'
   );
   await page.fill('#keymap .km-search', '');
+  await page.click('#keymap .km-act[data-action="bandage"]');
+  await page.click('#keymap .km-key[data-key="h"]');
+  await page.click('#keymap .km-act[data-action="bandage"]');
+  await page.click('#keymap .km-key[data-key="control"] >> nth=0');
+  check(
+    (await page.evaluate(() => km.draft.bandage)) === 'p' &&
+      (await page.evaluate(() => !Object.values(KB).some(k => k === 'h' || k === 'control'))) &&
+      (await page.locator('#keymap .km-key.reserved[data-key="h"]').count()) === 1,
+    'H and Ctrl are turned off: unbound by default and refused by the keyboard map'
+  );
   await page.click('#keymap .km-discard');
   check((await page.evaluate(() => km.draft.bandage)) === 'z', 'Discard restores the saved keys');
   await page.click('#keymap .km-preset button >> nth=1');
@@ -1935,8 +1945,8 @@ const sim = (page, n) =>
     return { guardPlay, prevented: ev.defaultPrevented, upActive, slideActive };
   });
   check(
-    ctrlWRes.guardPlay && ctrlWRes.prevented && ctrlWRes.upActive && ctrlWRes.slideActive,
-    'Ctrl+W is guarded in active play (beforeunload + keydown preventDefault while keeping W/slide active) ' +
+    ctrlWRes.guardPlay && ctrlWRes.prevented && ctrlWRes.upActive && !ctrlWRes.slideActive,
+    'Ctrl+W is guarded in active play (beforeunload + keydown preventDefault, W stays active, Ctrl does not crouch) ' +
       JSON.stringify(ctrlWRes)
   );
 
@@ -2547,9 +2557,8 @@ const sim = (page, n) =>
   });
   check(
     !crouchRes.stand.crouch &&
-      [crouchRes.c, crouchRes.ctrlKey].every(
-        x => x.crouch && !x.sliding && Math.abs(x.gain / crouchRes.stand.gain - 1.4) < 0.01
-      ) &&
+      [crouchRes.c].every(x => x.crouch && !x.sliding && Math.abs(x.gain / crouchRes.stand.gain - 1.4) < 0.01) &&
+      !crouchRes.ctrlKey.crouch &&
       !crouchRes.slid &&
       Math.abs(crouchRes.crouchSpeed - 0.5) < 0.02 &&
       crouchRes.airSpeed > 1.5 &&
@@ -2559,7 +2568,7 @@ const sim = (page, n) =>
       crouchRes.slides.join() === 'true,false,true' &&
       crouchRes.spread.every(v => v === 0.7) &&
       crouchRes.key === 'c',
-    'crouch: no slide without sprint, half speed, 1.4x stamina regen, plain jumps gain no speed, Ctrl + game keys work, 1 s slide cooldown, 30% tighter spread ' +
+    'crouch: no slide without sprint, half speed, 1.4x stamina regen, plain jumps gain no speed, Ctrl alone does not crouch, Ctrl + game keys work, 1 s slide cooldown, 30% tighter spread ' +
       JSON.stringify(crouchRes)
   );
 
