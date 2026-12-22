@@ -812,7 +812,7 @@ function rectsOverlap(a, b) {
 /**
  * @param {HTMLButtonElement} btn the button that toggles the grid
  * @param {Element} portraitEl kept uncovered
- * @param {{ kind: string, sections: { title: string, items: { id: string, label: string, art: HTMLElement }[] }[],
+ * @param {{ kind: string, sections: { title: string, items: { id: string, label: string, art: HTMLElement | (() => HTMLElement) }[] }[],
  *   current: () => string, onPreview: (id: string) => void, onCommit: (id: string) => void }} o
  */
 function openPickerGrid(btn, portraitEl, { kind, sections, current, onPreview, onCommit }) {
@@ -825,6 +825,38 @@ function openPickerGrid(btn, portraitEl, { kind, sections, current, onPreview, o
   pop.setAttribute('role', 'group');
   pop.setAttribute('aria-label', kind === 'color' ? 'Hair color' : 'Hair');
   hairPopAnchor = btn;
+  const thumbnailJobs = new Map();
+  const observer = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const draw = thumbnailJobs.get(entry.target);
+        if (draw) entry.target.prepend(draw());
+        thumbnailJobs.delete(entry.target);
+        observer.unobserve(entry.target);
+      }
+    },
+    { root: pop, rootMargin: '80px' }
+  );
+  const search = document.createElement('input');
+  if (kind === 'style') {
+    search.type = 'search';
+    search.placeholder = 'Find a hairstyle';
+    search.setAttribute('aria-label', 'Find a hairstyle');
+    search.oninput = () => {
+      const query = search.value.trim().toLowerCase();
+      for (const grid of pop.querySelectorAll('.hair-grid')) {
+        let matches = 0;
+        for (const opt of grid.querySelectorAll('button')) {
+          opt.hidden = !opt.title.toLowerCase().includes(query);
+          if (!opt.hidden) matches++;
+        }
+        grid.previousElementSibling.toggleAttribute('hidden', !matches);
+        grid.toggleAttribute('hidden', !matches);
+      }
+    };
+    pop.append(search);
+  }
   const mark = () => {
     for (const opt of pop.querySelectorAll('button')) {
       const on = opt.dataset.hairId === current();
@@ -844,7 +876,11 @@ function openPickerGrid(btn, portraitEl, { kind, sections, current, onPreview, o
       opt.type = 'button';
       opt.dataset.hairId = id;
       opt.title = name.textContent = label;
-      opt.append(art, name);
+      if (typeof art === 'function') {
+        thumbnailJobs.set(opt, art);
+        observer.observe(opt);
+      } else opt.append(art);
+      opt.append(name);
       opt.onmouseenter = opt.onfocus = () => onPreview(id);
       opt.onclick = () => {
         onCommit(id);
@@ -902,6 +938,8 @@ function openPickerGrid(btn, portraitEl, { kind, sections, current, onPreview, o
   btn.setAttribute('aria-expanded', 'true');
   hairPopEl = pop;
   hairPopCleanup = () => {
+    observer.disconnect();
+    thumbnailJobs.clear();
     btn.classList.remove('open');
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('keydown', onKey);
@@ -1028,7 +1066,7 @@ function partyCard(slot, index) {
         .filter(g => group === 'all' || group === g)
         .map(g => ({
           title: g === 'male' ? 'Male styles' : 'Female styles',
-          items: hairIdsFor(g).map(id => ({ id, label: hairLabel(id), art: hairThumb(slot, id) })),
+          items: hairIdsFor(g).map(id => ({ id, label: hairLabel(id), art: () => hairThumb(slot, id) })),
         })),
       current: () => slot.hair,
       onPreview: id => previewHair(id, slot.hairColor),
@@ -1042,7 +1080,22 @@ function partyCard(slot, index) {
     openPickerGrid(colorBtn, portraitEl, {
       kind: 'color',
       sections: [
-        { title: 'Hair color', items: HAIR_COLOR_IDS.map(id => ({ id, label: colorName(id), art: swatch(id) })) },
+        {
+          title: 'Natural and neutral',
+          items: HAIR_COLOR_IDS.filter(id => HAIR_NEUTRAL_COLORS.has(id)).map(id => ({
+            id,
+            label: colorName(id),
+            art: swatch(id),
+          })),
+        },
+        {
+          title: 'Fantasy colors',
+          items: HAIR_COLOR_IDS.filter(id => !HAIR_NEUTRAL_COLORS.has(id)).map(id => ({
+            id,
+            label: colorName(id),
+            art: swatch(id),
+          })),
+        },
       ],
       current: () => slot.hairColor,
       onPreview: id => previewHair(slot.hair, id),

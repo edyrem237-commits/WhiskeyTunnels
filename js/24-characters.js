@@ -1152,6 +1152,7 @@ const Dolls = (() => {
     afterImages(redraw) {
       const pending = [...images.values()].filter(img => !img.complete);
       if (pending.length) Promise.allSettled(pending.map(img => img.decode())).then(redraw);
+      return pending.length > 0;
     },
     invalidate: () => {
       cache.clear();
@@ -1275,11 +1276,13 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
         const width = action === 'bayonet' ? 350 : Math.max(130, reach * 130 + 30);
         const zoom = demo
             ? Math.min(canvas.width / 162, canvas.height / 113)
-            : settings.zoom === 'detail'
-              ? canvas.height / 105
-              : settings.zoom === 'wide'
-                ? canvas.width / 370
-                : canvas.width / width,
+            : settings.zoom === 'sheet'
+              ? Math.min(canvas.width / 116, canvas.height / 105)
+              : settings.zoom === 'detail'
+                ? canvas.height / 105
+                : settings.zoom === 'wide'
+                  ? canvas.width / 370
+                  : canvas.width / width,
           feet = canvas.height * 0.5 + zoom * 26;
         characterCanvas(canvas, o, zoom, feet, t, true);
         const points = {};

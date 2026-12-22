@@ -939,6 +939,27 @@ const sim = (page, n) =>
     }, png),
     'Character Designer saves a PNG only for the selected layer and direction'
   );
+  await ed.click('#charSheet summary');
+  const lineup = await ed.locator('#charSheetStatus').textContent();
+  await ed.selectOption('#charSheetMode', 'hair');
+  const hairCount = await ed.locator('#charSheetStatus').textContent();
+  await ed.selectOption('#charSheetMode', 'turnaround');
+  const turnCount = await ed.locator('#charSheetStatus').textContent();
+  const reference = () => ed.locator('#charSheetCanvas').evaluate(canvas => canvas.toDataURL());
+  const beforeRefresh = await reference();
+  await ed.selectOption('#charcid', 'ranger');
+  await ed.click('#charSheetRefresh');
+  const afterRefresh = await reference();
+  const [sheetPNG] = await Promise.all([ed.waitForEvent('download'), ed.click('#charSheetPNG')]);
+  check(
+    lineup === '14 views' &&
+      hairCount === '150 views' &&
+      turnCount === '6 views' &&
+      beforeRefresh !== afterRefresh &&
+      sheetPNG.suggestedFilename() === 'whiskeytunnels-character-turnaround.png' &&
+      (await sheetPNG.failure()) === null,
+    'Character creation sheet shows the lineup, hairstyles and current turnaround, refreshes and downloads PNG'
+  );
   await ed.screenshot({ path: path.join(shots, 'character-designer.png') });
   await ed.click('[data-tab="sounds"]');
   await ed.click('#sndList .snd button.go'); // preview the first sound
@@ -1591,12 +1612,12 @@ const sim = (page, n) =>
     };
   });
   check(
-    hairReg.male.length === 25 &&
-      hairReg.female.length === 25 &&
-      hairReg.total === 50 &&
+    hairReg.male.length === 75 &&
+      hairReg.female.length === 75 &&
+      hairReg.total === 150 &&
       ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
       ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
-    'hairstyle registry has 25 male and 25 female styles ' + JSON.stringify([hairReg.male, hairReg.female])
+    'hairstyle registry has 75 male and 75 female styles'
   );
   check(
     hairReg.errors.length === 0 && hairReg.views.join() === 'ne,nw,se,sw' && hairReg.helmetOk,
@@ -1604,19 +1625,19 @@ const sim = (page, n) =>
       JSON.stringify([hairReg.errors, hairReg.views])
   );
   check(
-    hairReg.femaleCycle.length === 25 &&
+    hairReg.femaleCycle.length === 75 &&
       hairReg.femaleCycle.every(id => hairReg.female.includes(id)) &&
       hairReg.wrapped &&
-      hairReg.allCycle === 50 &&
-      hairReg.godOptions === 50,
-    'hairstyles can be assigned and cycled (gender group or all ten) ' +
+      hairReg.allCycle === 150 &&
+      hairReg.godOptions === 150,
+    'hairstyles can be assigned and cycled (gender group or all styles) ' +
       JSON.stringify([hairReg.femaleCycle, hairReg.allCycle, hairReg.godOptions])
   );
   check(
     hairReg.defaults.every(id => hairReg.male.includes(id) || hairReg.female.includes(id)) &&
-      hairReg.colors >= 6 &&
-      !hairReg.purple,
-    'party defaults pick valid hairstyles and the hair palette has no purple ' + JSON.stringify(hairReg.defaults)
+      hairReg.colors === 30 &&
+      hairReg.purple,
+    'party defaults pick valid hairstyles and the expanded palette includes purple ' + JSON.stringify(hairReg.defaults)
   );
 
   await godKnight.close();
@@ -1927,6 +1948,8 @@ const sim = (page, n) =>
   await fPage.waitForSelector('#slots .slot .hair-btn');
 
   // 1. Menu enlarged portrait + intercardinal hair + non-blocking click-to-popout hover preview
+  await fPage.evaluate(() => document.querySelector('#slots .slot .hair-btn').click());
+  await fPage.waitForSelector('#hairPopout .hair-grid canvas');
   const menuUi = await fPage.evaluate(() => {
     const slot = document.querySelector('#slots .slot');
     const portrait = slot.querySelector('.portrait');
@@ -1936,7 +1959,6 @@ const sim = (page, n) =>
     const slotRect = slot.getBoundingClientRect();
     const portRect = portrait.getBoundingClientRect();
     const guardOnMenu = window.__game.shouldGuardUnload();
-    btn.click();
     const pop = document.getElementById('hairPopout');
     const popRect = pop ? pop.getBoundingClientRect() : null;
     const overlaps =
@@ -1946,6 +1968,7 @@ const sim = (page, n) =>
       popRect.top < portRect.bottom &&
       popRect.bottom > portRect.top;
     const opts = pop ? Array.from(pop.querySelectorAll('button[data-hair-id]')) : [];
+    const thumbs = opts.filter(o => o.querySelector('canvas')).length;
     const alt = opts.find(o => o.dataset.hairId !== origHair);
     let hoverRendered = null,
       hoverCommitted = null,
@@ -1969,7 +1992,7 @@ const sim = (page, n) =>
       const origColor = colorBtn.dataset.hairId;
       colorBtn.click();
       const tiles = Array.from(document.querySelectorAll('#hairPopout button[data-hair-id]'));
-      tiles.find(o => o.dataset.hairId !== origColor).click();
+      tiles.find(o => o.dataset.hairId === 'violet').click();
       colorGrid = {
         all: tiles.length === HAIR_COLOR_IDS.length,
         picked: colorBtn.dataset.hairId !== origColor && partySlots[0].hairColor === colorBtn.dataset.hairId,
@@ -1992,7 +2015,7 @@ const sim = (page, n) =>
       popStaysOnPick,
       popClosedByToggle,
       colorGrid,
-      thumbs: opts.every(o => o.querySelector('canvas')),
+      thumbs: thumbs > 0 && thumbs < opts.length,
     };
   });
   check(
@@ -3875,7 +3898,7 @@ const sim = (page, n) =>
     return { x: s.x, y: s.y - 30 };
   });
   await ePage.mouse.click(venorAt.x, venorAt.y);
-  await ePage.click('#editPanel .hair:has-text("Bob")');
+  await ePage.getByRole('button', { name: 'Bob + ahoge', exact: true }).click();
   await ePage.click('#editPanel .swatch[aria-label="Ginger hair"]');
   const edLook = await ePage.evaluate(() => {
     const m = party.find(o => o.storyId === 'venor'),
