@@ -65,6 +65,7 @@ function dpush(d) {
   o.lintel = false;
   o.cliff = 0;
   o.bridge = null;
+  o.brail = false; // the deck's south or east rail, drawn as its own item so it can cover feet behind it
   o.darch = null;
   o.pbox = null;
   o.pinst = null;
@@ -237,6 +238,8 @@ const prefabBoxKey = bx =>
   (bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18) * 0.35;
 const cliffKey = (x, y, ez) => x + y + 1 + (ez - 0.2) * 0.35;
 const raisedSolidKey = (x, y, ez) => x + y + 1 + (ez + 0.1) * 0.35;
+const deckKey = dk => dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35;
+const deckRailKey = dk => dk.x + dk.y + 1.94 + dk.z * 0.35;
 const decorKey = da => da.x + da.y + 1.05 + (da.z || 0) * 0.35;
 // The character's screen silhouette in iso units: u = x - y across, w = x + y - 2z down the screen.
 const dsil = { u0: 0, u1: 0, w0: 0, w1: 0, x: 0, y: 0, z0: 0, z1: 0, lo: 0, hi: 0 };
@@ -275,9 +278,9 @@ function depthConsider(v) {
   } else if (r < 0 && v.key < dsil.hi) dsil.hi = v.key;
 }
 const tileVol = { x0: 0, y0: 0, x1: 0, y1: 0, z0: 0, z1: 0, key: 0 };
-function depthTile(x, y, z0, z1, key) {
-  tileVol.x0 = x;
-  tileVol.y0 = y;
+function depthTile(x, y, z0, z1, key, inX = 0, inY = 0) {
+  tileVol.x0 = x + inX;
+  tileVol.y0 = y + inY;
   tileVol.x1 = x + 1;
   tileVol.y1 = y + 1;
   tileVol.z0 = z0;
@@ -315,6 +318,15 @@ function resolveEntDepth(o) {
         depthTile(tx, ty, 0, ez, cliffKey(tx, ty, ez));
         if (solidT(t)) depthTile(tx, ty, ez, ez + WALLH / Z_PX, raisedSolidKey(tx, ty, ez));
       } else if (t === 1 || t === 7) depthTile(tx, ty, 0, ((t === 7 ? 1.6 : 1) * WALLH) / Z_PX, tx + ty + 1);
+      // Bridge decks: a body on a deck draws over it, one walking under it draws before it.
+      const dk = decks && decks.size ? deckAt(tx, ty) : null;
+      if (dk) {
+        depthTile(tx, ty, dk.z - (dk.thick || 0.22), dk.z, deckKey(dk));
+        if (dk.rail === 'y' ? !deckAt(tx + 1, ty) : !deckAt(tx, ty + 1)) {
+          if (dk.rail === 'y') depthTile(tx, ty, dk.z, dk.z + 0.25, deckRailKey(dk), 0.88, 0);
+          else depthTile(tx, ty, dk.z, dk.z + 0.25, deckRailKey(dk), 0, 0.88);
+        }
+      }
     }
   // Front constraints win a conflict: what a character stands on must never cover it.
   const tie = 0.001 + 0.0001 * (o.d - Math.floor(o.d));
@@ -633,9 +645,15 @@ function render() {
     for (const dk of decks.values()) {
       if (dk.x < x0 || dk.x > x1 || dk.y < y0 || dk.y > y1) continue;
       if (!seen[dk.y * MW + dk.x]) continue;
-      const o = dpush(dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35);
+      const o = dpush(deckKey(dk));
       o.bridge = dk;
       o.v = visFade[dk.y * MW + dk.x];
+      if (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1)) {
+        const r = dpush(deckRailKey(dk));
+        r.bridge = dk;
+        r.brail = true;
+        r.v = o.v;
+      }
     }
   }
   // Formal dungeon architecture: stone pillars & framed doorway archways
@@ -946,15 +964,8 @@ function render() {
       const c = dk.color || '#8a6a3a';
       const th = (dk.thick || 0.22) * Z_PX;
       const topZ = dk.z * Z_PX;
-      prismAt(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
-      // Subtle support edge rail on north/south border of bridge deck
-      if (!deckAt(dk.x, dk.y - 1) && dk.rail !== 'y')
-        prismAt(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
-      if (dk.rail === 'y') {
-        // a bridge that runs north to south has its rails on the east and west edges
-        if (!deckAt(dk.x - 1, dk.y))
-          prismAt(dk.x, dk.y, dk.x + 0.12, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
-        if (!deckAt(dk.x + 1, dk.y))
+      if (o.brail) {
+        if (dk.rail === 'y')
           prismAt(
             dk.x + 0.88,
             dk.y,
@@ -966,8 +977,30 @@ function render() {
             shade(c, 0.5),
             shade(c, 0.68)
           );
-      } else if (!deckAt(dk.x, dk.y + 1))
-        prismAt(dk.x, dk.y + 0.88, dk.x + 1, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+        else
+          prismAt(
+            dk.x,
+            dk.y + 0.88,
+            dk.x + 1,
+            dk.y + 1,
+            topZ,
+            0.25 * Z_PX,
+            shade(c, 0.9),
+            shade(c, 0.5),
+            shade(c, 0.68)
+          );
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      prismAt(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
+      // Subtle support edge rail on north/south border of bridge deck
+      if (!deckAt(dk.x, dk.y - 1) && dk.rail !== 'y')
+        prismAt(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+      if (dk.rail === 'y') {
+        // a bridge that runs north to south has its rails on the east and west edges
+        if (!deckAt(dk.x - 1, dk.y))
+          prismAt(dk.x, dk.y, dk.x + 0.12, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+      }
       ctx.globalAlpha = 1;
     } else if (o.pbox) {
       const bx = o.pbox,
