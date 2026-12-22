@@ -79,6 +79,10 @@ const versionNotes = [
     'Weapon art and effects',
     'Weapons are now layered 2D anime sprites that match the party, and each element and the musket have richer effects with lots of sparks.',
   ],
+  [
+    'Crouch and slide',
+    'C or Ctrl crouches and stamina returns 1.4x as fast. Slides need a sprint, and jumping out of one gives a much smaller speed bonus.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -188,8 +192,8 @@ function controlsTable() {
       'Ultimate. Glyph users: tap for the spellbook (bottom-right; LMB on the map places the 2nd cursor, draw on the right page to cast there), hold for the burst glyph (click the five points as their rings close)',
     ],
     [
-      K('slide') + ' / ' + K('jump'),
-      'Hold to slide on the floor (gains momentum); press Jump to traverse 1 block up or bhop out of a slide (capped at 5x speed)',
+      K('slide') + ' or C / ' + K('jump'),
+      'Hold to crouch: slower, but stamina returns 1.4x as fast. Press it while sprinting to slide. Jump clears 1 block up, and a jump out of a slide is a little faster than sprinting',
     ],
     [K('interact'), 'Open a chest, crate or barrel next to you'],
     [

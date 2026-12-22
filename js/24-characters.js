@@ -694,6 +694,8 @@ const Dolls = (() => {
     ctx.restore();
   }
   const states = new WeakMap();
+  const CROUCH_DROP = 33; // how far a full crouch lowers the torso, head and hands, in art pixels
+  const crouchOf = o => (o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
   function movementPose(o) {
     if (o.previewMotion) return o.previewMotion;
     if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
@@ -730,7 +732,8 @@ const Dolls = (() => {
         kick * 0.2 -
         draw * 0.06 -
         (o.blocking ? 0.06 : 0) +
-        (o.sliding ? 0.14 : 0));
+        (o.sliding ? 0.24 : 0) +
+        crouchOf(o) * 0.14);
     const bodyState = states.get(o);
     const turn = bodyState ? bodyState.turn * Math.exp(-Math.max(0, time - bodyState.turnAt) * 10) : 0;
     const follow = walk ? Math.sin(phase * Math.PI - 0.65) * Math.sign(gait) * 0.105 : Math.sin(time * 3) * 0.019;
@@ -790,9 +793,10 @@ const Dolls = (() => {
     ctx.translate(64, 192);
     ctx.scale(design.body, design.body);
     ctx.translate(-64, -192);
+    const crouch = crouchOf(o);
     for (const sign of [-1, 1]) {
       const swing = motion.step * sign;
-      const x = 64 + sign * w * 0.26 + swing * (7 + Math.abs(sx) * 5);
+      const x = 64 + sign * w * (0.26 + crouch * 0.1) + swing * (7 + Math.abs(sx) * 5);
       const y = -Math.max(0, swing * 12);
       ctx.save();
       rotateFrom(x, 148 + y, swing * 0.2);
@@ -837,7 +841,7 @@ const Dolls = (() => {
       }
       ctx.restore();
     }
-    ctx.translate(0, lift);
+    ctx.translate(0, lift + crouch * CROUCH_DROP);
     rotateFrom(64, 135, motion.lean);
     const headTransform = () => {
       rotateFrom(64, 84, motion?.head);
@@ -1008,7 +1012,10 @@ const Dolls = (() => {
     const swing = loose ? pose.step * side : 0;
     return [
       x * scale + sway + swing * 3,
-      y * scale + lift * bodyScale + armHeight * (1 - Math.cos(pose.lean)) - Math.abs(swing),
+      y * scale +
+        (lift + crouchOf(o) * CROUCH_DROP) * bodyScale +
+        armHeight * (1 - Math.cos(pose.lean)) -
+        Math.abs(swing),
     ];
   }
   function hand(o, p, side) {

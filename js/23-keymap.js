@@ -25,7 +25,7 @@ const KM_SHORT = {
   facingMode: 'Facing',
   block: 'Block',
   sprint: 'Sprint',
-  slide: 'Slide',
+  slide: 'Crouch',
   jump: 'Jump',
   skills: 'Skills',
   mainWeapon: 'Wpn 1',
@@ -49,7 +49,7 @@ const KM_SHORT = {
 const KM_FIXED = {
   mouse0: ['Attack, shoot, wind up, draw firewall'],
   wheel: ['Turn while the facing key is active'],
-  c: ['Slide (built-in alternate)'],
+  c: ['Crouch (built-in alternate)'],
   1: ['Build mode: piece 1'],
   2: ['Build mode: piece 2'],
   3: ['Build mode: piece 3'],

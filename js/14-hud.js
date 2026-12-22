@@ -213,23 +213,29 @@ function hud() {
     );
     const spdNow = Math.hypot(ctrl.vx || 0, ctrl.vy || 0);
     const spdRatio = ctrl.c.speed > 0 ? spdNow / ctrl.c.speed : 0;
-    if (ctrl.sliding || airZ(ctrl) > 0.05 || spdRatio > 1.25) {
+    if (ctrl.crouch || ctrl.sliding || airZ(ctrl) > 0.05 || spdRatio > 1.25) {
       const mw = 176,
         mh = 24,
         mx = VW - mw - 16,
         my = VH - 102;
       const tag = ctrl.sliding
         ? 'SLIDE'
-        : ctrl.bhopChain > 0
-          ? 'BHOP x' + ctrl.bhopChain
-          : airZ(ctrl) > 0.05
-            ? 'AIR'
-            : 'MOMENTUM';
+        : ctrl.crouch
+          ? 'CROUCH'
+          : ctrl.bhopChain > 0
+            ? 'SLIDE JUMP x' + ctrl.bhopChain
+            : airZ(ctrl) > 0.05
+              ? 'AIR'
+              : 'MOMENTUM';
       drawUiTile(mx, my, mw, mh, { cur: true, accent: ctrl.sliding || ctrl.bhopChain > 0 ? UI.paper : '#7fe3ff' });
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = '#e9e4d4';
-      ctx.fillText(tag + '  ' + spdRatio.toFixed(1) + 'X / 5.0X', mx + 12, my + 16);
+      ctx.fillText(
+        ctrl.crouch ? tag + '  STAMINA ' + D.crouch.staminaRegen + 'X' : tag + '  ' + spdRatio.toFixed(1) + 'X',
+        mx + 12,
+        my + 16
+      );
     }
     const vAbility = activeAbility(ctrl);
     if (vAbility === 'dualWield') {

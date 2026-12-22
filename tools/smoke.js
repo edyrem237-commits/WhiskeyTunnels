@@ -1885,7 +1885,7 @@ const sim = (page, n) =>
       JSON.stringify(clericRes)
   );
 
-  // 5. Movement overhaul: Ctrl slide gains momentum, Space jump reaches >= 1.0 block up & traverses 1-block obstacle, slide->jump bhops, capped at 5x base speed
+  // 5. Movement: sprint + Ctrl slides, Space jump reaches >= 1.0 block up & traverses 1-block obstacle, a slide jump is only a little faster than sprinting, capped at 5x base speed
   const moveRes = await fPage.evaluate(() => {
     const g = window.__game;
     g.setCtrl(0); // Knight
@@ -1902,22 +1902,25 @@ const sim = (page, n) =>
     m.vz = 0;
     m.sta = 100;
     m.face = 0;
-    // Hold Right + Ctrl (slide) for 0.20s (inside 0.25s Apex peak window) -> should gain momentum above baseSp
+    // Sprint right, then hold Ctrl for 0.20s (inside the 0.25s peak window) -> should gain momentum above sprint speed
     g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    for (let i = 0; i < 4; i++) g.update(0.05);
+    const sprintSpeed = Math.hypot(m.vx, m.vy);
     g.setKey(KB.slide, true);
     for (let i = 0; i < 4; i++) g.update(0.05);
     const slideSpeed = Math.hypot(m.vx, m.vy);
     const wasSliding = m.sliding;
-    // Trigger Space jump out of slide -> bhop boost + vertical apex >= 1.0
+    // Jump out of the slide -> vertical apex >= 1.0, and the speed settles just above sprint speed in the air
     m.jumpBufT = g.MOVE.jumpBuf;
     let maxZ = 0;
-    let bhopSpeed = 0;
+    let hopSpeed = 0;
     for (let i = 0; i < 20; i++) {
       g.update(0.025);
       if (m.z > maxZ) maxZ = m.z;
-      const sp = Math.hypot(m.vx, m.vy);
-      if (sp > bhopSpeed) bhopSpeed = sp;
+      if (i === 15) hopSpeed = Math.hypot(m.vx, m.vy);
     }
+    g.setKey(KB.sprint, false);
     const bhopChain = m.bhopChain;
     // Test 1-block obstacle traversal: jump right onto/over tile (24, 24)
     g.setKey(KB.slide, false);
@@ -1943,10 +1946,11 @@ const sim = (page, n) =>
     g.setKey(KB.slide, false);
     return {
       baseSp,
+      sprintSpeed,
       slideSpeed,
       wasSliding,
       maxZ,
-      bhopSpeed,
+      hopSpeed,
       bhopChain,
       landedOnBlock,
       cappedSpeed,
@@ -1955,13 +1959,14 @@ const sim = (page, n) =>
   });
   check(
     moveRes.wasSliding &&
-      moveRes.slideSpeed > moveRes.baseSp * 1.25 &&
+      moveRes.slideSpeed > moveRes.sprintSpeed * 1.25 &&
       moveRes.maxZ >= 1.0 &&
-      moveRes.bhopSpeed > moveRes.slideSpeed &&
+      moveRes.hopSpeed > moveRes.sprintSpeed * 1.05 &&
+      moveRes.hopSpeed < moveRes.sprintSpeed * 1.4 &&
       moveRes.bhopChain >= 1 &&
       moveRes.landedOnBlock &&
       moveRes.cappedSpeed <= moveRes.maxAllowed + 1e-6,
-    'movement overhaul: Ctrl slide gains momentum, Space jumps >=1 block & traverses 1-block obstacle, slide->jump bhops, capped at 5x speed ' +
+    'movement: sprint + Ctrl slides, Space jumps >=1 block & traverses 1-block obstacle, slide jump is a little faster than sprinting, capped at 5x speed ' +
       JSON.stringify(moveRes)
   );
 
@@ -2144,7 +2149,7 @@ const sim = (page, n) =>
       JSON.stringify(occRes)
   );
 
-  // 9. Requirement A (C slide key + Ctrl+S/D/F/R/W blocked in gameplay) & Requirement B (Apex 0.25s slide -> decay -> jump retains peak speed)
+  // 9. Requirement A (C slide key + Ctrl+S/D/F/R/W blocked in gameplay) & Requirement B (0.25s slide peak -> decay into a crouch; a late jump leaves at sprint speed)
   const apexCtrlRes = await dtPage.evaluate(() => {
     const g = window.__game;
     g.setCtrl(0);
@@ -2172,7 +2177,7 @@ const sim = (page, n) =>
     g.setKey(KB.slide, false);
     g.setKey(KB.up, false);
 
-    // Test built-in 'c' slide key + Apex 0.25s peak window -> post-0.25s decay -> jump recovers peak speed
+    // Built-in 'c' key: sprint, slide, decay, then a jump at the end of the slide
     m.x = 4;
     m.y = 12;
     m.z = 0;
@@ -2181,32 +2186,34 @@ const sim = (page, n) =>
     m.vy = 0;
     m.sliding = false;
     m.slideT = 0;
-    m.slidePeakSp = 0;
     g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    for (let i = 0; i < 4; i++) g.update(0.05);
     g.setKey('c', true);
     // Run 0.20s inside the 0.25s Apex peak window
     for (let i = 0; i < 4; i++) g.update(0.05);
     const peakSp = Math.hypot(m.vx, m.vy);
     const cSlideActive = m.sliding;
-    // Keep sliding past 0.25s (another 0.55s) -> speed should decay noticeably
-    for (let i = 0; i < 11; i++) g.update(0.05);
+    // Keep sliding past 0.25s (another 0.35s) -> speed should decay noticeably
+    for (let i = 0; i < 7; i++) g.update(0.05);
     const decayedSp = Math.hypot(m.vx, m.vy);
-    // Now jump out of the decayed slide -> Apex jump-cancel should recover/retain peakSp!
+    // Jump out of the decayed slide: back to sprint speed, not to the slide's peak
     m.jumpBufT = g.MOVE.jumpBuf;
     g.update(0.025);
-    const jumpRecoveredSp = Math.hypot(m.vx, m.vy);
+    const lateJumpSp = Math.hypot(m.vx, m.vy);
     g.setKey(KB.right, false);
+    g.setKey(KB.sprint, false);
     g.setKey('c', false);
-    return { prevented, baseSp, cSlideActive, peakSp, decayedSp, jumpRecoveredSp, maxAllowed: baseSp * 5 };
+    return { prevented, baseSp, cSlideActive, peakSp, decayedSp, lateJumpSp, maxAllowed: baseSp * 5 };
   });
   check(
     Object.values(apexCtrlRes.prevented).every(Boolean) &&
       apexCtrlRes.cSlideActive &&
       apexCtrlRes.peakSp > apexCtrlRes.baseSp * 1.4 &&
       apexCtrlRes.decayedSp < apexCtrlRes.peakSp * 0.85 &&
-      apexCtrlRes.jumpRecoveredSp >= apexCtrlRes.peakSp * 0.95 &&
-      apexCtrlRes.jumpRecoveredSp <= apexCtrlRes.maxAllowed + 1e-6,
-    'Firefox/Chrome Ctrl+S/D/F/R/W guard + C slide key + Apex 0.25s slide -> decay -> jump speed recovery ' +
+      apexCtrlRes.lateJumpSp >= apexCtrlRes.baseSp * 1.5 &&
+      apexCtrlRes.lateJumpSp < apexCtrlRes.peakSp * 0.75,
+    'Firefox/Chrome Ctrl+S/D/F/R/W guard + C key slide -> decay -> late jump at sprint speed ' +
       JSON.stringify(apexCtrlRes)
   );
 
@@ -2227,6 +2234,8 @@ const sim = (page, n) =>
     m.sta = 100;
     m.staT = 0;
     // Slide deducts SLIDE_STAM_COST (14)
+    m.vx = m.c.speed * 1.6;
+    g.setKey(KB.sprint, true);
     g.setKey(KB.right, true);
     g.setKey('c', true);
     g.update(0.025);
@@ -2254,6 +2263,7 @@ const sim = (page, n) =>
     m.slideGraceT = 0;
     m.sta = 5;
     m.staT = 1;
+    m.vx = m.c.speed * 1.6;
     g.setKey(KB.right, true);
     g.setKey('c', true);
     g.update(0.025);
@@ -2263,6 +2273,7 @@ const sim = (page, n) =>
     m.jumpBufT = g.MOVE.jumpBuf;
     g.update(0.025);
     const jumpedLowSta = m.vz > 0;
+    g.setKey(KB.sprint, false);
     return {
       slideCost: g.SLIDE_STAM_COST,
       jumpCost: g.JUMP_STAM_COST,
@@ -2283,6 +2294,79 @@ const sim = (page, n) =>
       !stamMoveRes.jumpedLowSta,
     'sliding and jumping deduct stamina (14 slide / 12 jump) and are blocked when stamina is insufficient ' +
       JSON.stringify(stamMoveRes)
+  );
+
+  // 9c. Crouch: C or Ctrl without a sprint never slides, halves walking speed and returns stamina 1.4x as fast;
+  // sprinting jumps gain no speed; and game keys still work while Ctrl is held to crouch
+  const crouchRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    g.setCtrl(0);
+    const m = g.ctrl;
+    const reset = () =>
+      Object.assign(m, { x: 4, y: 12, z: 0, vx: 0, vy: 0, vz: 0, sta: 20, staT: 0, sliding: false, slideGraceT: 0 });
+    const regen = key => {
+      reset();
+      if (key) g.setKey(key, true);
+      g.update(0.025);
+      const from = m.sta;
+      for (let i = 0; i < 20; i++) g.update(0.025);
+      const out = { gain: m.sta - from, crouch: m.crouch, sliding: m.sliding };
+      if (key) g.setKey(key, false);
+      return out;
+    };
+    const stand = regen(null),
+      c = regen('c'),
+      ctrlKey = regen(KB.slide);
+    reset();
+    g.setKey(KB.right, true);
+    g.setKey('c', true);
+    let slid = false;
+    for (let i = 0; i < 20; i++) {
+      g.update(0.025);
+      slid ||= m.sliding;
+    }
+    const crouchSpeed = Math.hypot(m.vx, m.vy) / m.c.speed;
+    g.setKey('c', false);
+    // sprinting jump, no slide
+    reset();
+    m.sta = m.c.stamina;
+    g.setKey(KB.sprint, true);
+    for (let i = 0; i < 12; i++) g.update(0.025);
+    m.jumpBufT = g.MOVE.jumpBuf;
+    let airSpeed = 0;
+    for (let i = 0; i < 20; i++) {
+      g.update(0.025);
+      if (m.z > 0) airSpeed = Math.max(airSpeed, Math.hypot(m.vx, m.vy) / m.c.speed);
+    }
+    g.setKey(KB.sprint, false);
+    g.setKey(KB.right, false);
+    for (let i = 0; i < 20; i++) g.update(0.025);
+    // Ctrl held to crouch + the build key must still open build mode
+    const press = type =>
+      window.dispatchEvent(
+        new KeyboardEvent(type, { key: KB.build, code: 'KeyB', ctrlKey: true, cancelable: true, bubbles: true })
+      );
+    const before = buildOn;
+    const blocked = !press('keydown');
+    press('keyup');
+    const toggled = buildOn !== before;
+    press('keydown');
+    press('keyup');
+    return { stand, c, ctrlKey, slid, crouchSpeed, airSpeed, blocked, toggled };
+  });
+  check(
+    !crouchRes.stand.crouch &&
+      [crouchRes.c, crouchRes.ctrlKey].every(
+        x => x.crouch && !x.sliding && Math.abs(x.gain / crouchRes.stand.gain - 1.4) < 0.01
+      ) &&
+      !crouchRes.slid &&
+      Math.abs(crouchRes.crouchSpeed - 0.5) < 0.02 &&
+      crouchRes.airSpeed > 1.5 &&
+      crouchRes.airSpeed <= 1.61 &&
+      crouchRes.blocked &&
+      crouchRes.toggled,
+    'crouch: no slide without sprint, half speed, 1.4x stamina regen, plain jumps gain no speed, Ctrl + game keys work ' +
+      JSON.stringify(crouchRes)
   );
 
   // 10. Editor Prefabs tab + Ctrl+Z undo/redo check

@@ -51,6 +51,8 @@ function updateMember(m, dt) {
     if (m.bob < 0.05) m.bob = 0;
     m.bobWalk = false;
   } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
+  // eased crouch amount for the character art (js/24-characters.js)
+  m.crouchPose += ((m.crouch || m.sliding ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -62,7 +64,11 @@ function updateMemberMove(m, dt) {
   if (m.staT <= 0 && !m.blocking)
     m.sta = Math.min(
       ms,
-      m.sta + (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) * (1 + m.mul.staminaRegen) * dt
+      m.sta +
+        (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
+          (1 + m.mul.staminaRegen) *
+          (m.crouch ? D.crouch.staminaRegen : 1) *
+          dt
     );
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
@@ -85,10 +91,36 @@ function updateMemberMove(m, dt) {
     m.blockDir = mouse.dir;
     m.dir = mouse.dir;
     const d = inputDir();
-    // sprint: hold the sprint key while moving. Drains stamina and stops regen; not while blocking or swinging
-    m.sprint = !!(d && keys[KB.sprint] && !scoped && !m.blocking && !m.atk && m.sta > 0);
+    const maxSp = m.c.speed * MOVE.maxMult; // strict 5x base speed velocity cap
+    const gZ = groundZ(m);
+    const grounded = (m.z || 0) <= gZ + 0.002 && (m.vz || 0) <= 0;
+    m.coyoteT = grounded ? MOVE.coyote : Math.max(0, (m.coyoteT || 0) - dt);
+    m.jumpBufT = Math.max(0, (m.jumpBufT || 0) - dt);
+    m.slideGraceT = Math.max(0, (m.slideGraceT || 0) - dt);
+    let vx = m.vx || 0,
+      vy = m.vy || 0;
+    const walkSp = sp,
+      sprintSp = walkSp * D.sprint.speedMultiplier,
+      crouchSp = walkSp * D.crouch.speedMultiplier;
+    // Crouch: hold the key (C always works too, because browsers keep some Ctrl shortcuts for themselves).
+    // Pressed while sprinting at speed it starts a slide, which settles into a crouch.
+    const wantCrouch = !!(keys[KB.slide] || keys['c']);
+    const canSprint = !!(d && keys[KB.sprint] && !scoped && !m.blocking && !m.atk && m.sta > 0);
+    const startingSlide =
+      !m.sliding &&
+      grounded &&
+      wantCrouch &&
+      canSprint &&
+      Math.hypot(vx, vy) > walkSp * MOVE.slideStartMult &&
+      (godmode || m.sta >= SLIDE_STAM_COST);
+    const sliding = startingSlide || (m.sliding && grounded && wantCrouch && !scoped && !m.blocking);
+    m.crouch = grounded && wantCrouch && !sliding;
+    // sprint: hold the sprint key while moving. Drains stamina and stops regen; not while blocking, swinging,
+    // crouching or sliding (a slide has its own stamina cost)
+    m.sprint = canSprint && !m.crouch && !sliding;
+    if (m.crouch) sp = crouchSp;
     if (m.sprint) {
-      sp *= D.sprint.speedMultiplier;
+      sp = sprintSp;
       m.sta = Math.max(0, m.sta - D.sprint.staminaPerSecond * dt);
       m.staT = 0.5;
       if (m.sta <= 0) {
@@ -96,29 +128,19 @@ function updateMemberMove(m, dt) {
         sfx('winded');
       }
     }
-    const maxSp = m.c.speed * MOVE.maxMult; // strict 5x base speed velocity cap
-    const gZ = groundZ(m);
-    const grounded = (m.z || 0) <= gZ + 0.002 && (m.vz || 0) <= 0;
-    m.coyoteT = grounded ? MOVE.coyote : Math.max(0, (m.coyoteT || 0) - dt);
-    m.jumpBufT = Math.max(0, (m.jumpBufT || 0) - dt);
-    // Built-in non-Ctrl Slide key (C) alongside Ctrl/rebindable KB.slide so Firefox & Chrome both slide conflict-free
-    const wantSlide = !!(keys[KB.slide] || keys['c']) && !scoped && !m.blocking;
-    let vx = m.vx || 0,
-      vy = m.vy || 0;
-    m.slideGraceT = Math.max(0, (m.slideGraceT || 0) - dt);
-    const canStartSlide = m.sliding || godmode || m.sta >= SLIDE_STAM_COST;
-    if (grounded && wantSlide && canStartSlide) {
-      const startingSlide = !m.sliding;
+    if (sliding) {
       if (startingSlide) {
         if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_COST);
         m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
+        m.slideT = 0;
+        m.slideSp = sprintSp;
       } else {
         if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_PER_SEC * dt);
         m.staT = Math.max(m.staT, 0.25);
       }
       m.sliding = true;
-      m.slideT = (m.slideT || 0) + dt;
-      m.slideGraceT = MOVE.slideRecoverGrace;
+      m.slideT += dt;
+      m.slideGraceT = MOVE.slideJumpGrace;
       const curSp = Math.hypot(vx, vy);
       let sdx = d ? d.x : curSp > 0.2 ? vx / curSp : Math.cos(m.face);
       let sdy = d ? d.y : curSp > 0.2 ? vy / curSp : Math.sin(m.face);
@@ -131,19 +153,17 @@ function updateMemberMove(m, dt) {
       let nextSp;
       if (startingSlide) {
         // Immediate Apex slide burst on initiation
-        nextSp = Math.min(maxSp, Math.max(curSp, sp * MOVE.slideMinMult));
-        m.slidePeakSp = nextSp;
+        nextSp = Math.min(maxSp, Math.max(curSp, m.slideSp * MOVE.slideMinMult));
       } else if (m.slideT <= MOVE.slidePeakWindow || downhill) {
         // 0.25s Apex peak-momentum window (extended when sliding downhill on 0.5-step slopes)
-        const targetSlide = Math.min(maxSp, Math.max(curSp, sp * MOVE.slideMaxMult));
+        const targetSlide = Math.min(maxSp, Math.max(curSp, m.slideSp * MOVE.slideMaxMult));
         const acc = downhill ? MOVE.downhillSlideAccel : MOVE.slideAccel;
         nextSp =
           curSp < targetSlide ? Math.min(targetSlide, curSp + acc * dt) : curSp * Math.exp(-MOVE.slideFriction * dt);
-        m.slidePeakSp = Math.max(m.slidePeakSp || 0, nextSp);
       } else {
-        // Past 0.25s on flat ground: momentum decays noticeably toward slow crouch speed
-        const crouchFloor = sp * 0.55;
-        nextSp = crouchFloor + Math.max(0, curSp - crouchFloor) * Math.exp(-MOVE.slideDecayFriction * dt);
+        // Past 0.25s on flat ground: momentum decays to crouch speed, where the slide becomes a crouch
+        nextSp = crouchSp + Math.max(0, curSp - crouchSp) * Math.exp(-MOVE.slideDecayFriction * dt);
+        if (nextSp < crouchSp * 1.25) m.sliding = false;
       }
       vx = sdx * nextSp;
       vy = sdy * nextSp;
@@ -164,50 +184,55 @@ function updateMemberMove(m, dt) {
       if (Math.hypot(vx, vy) < 0.03 && !d) vx = vy = 0;
       if (Math.hypot(vx, vy) <= sp * 1.15) m.bhopChain = 0;
     } else {
-      // Airborne: preserve horizontal bhop momentum with gentle air steering
+      // Airborne: keep the take-off momentum. Steering changes direction but never adds speed past it.
       m.sliding = false;
       const drag = Math.exp(-MOVE.airDrag * dt);
       vx *= drag;
       vy *= drag;
+      let limit = Math.hypot(vx, vy);
+      if (m.hopSp && limit > m.hopSp) limit = m.hopSp + (limit - m.hopSp) * Math.exp(-MOVE.slideJumpBleed * dt);
       if (d) {
         vx += d.x * MOVE.airAccel * dt;
         vy += d.y * MOVE.airAccel * dt;
+        limit = Math.max(limit, sp);
+      }
+      const airSp = Math.hypot(vx, vy);
+      if (airSp > limit) {
+        vx *= limit / airSp;
+        vy *= limit / airSp;
       }
     }
-    // Space jump + Apex slide-jump momentum retention/recovery (gated by stamina, capped at 5x base speed)
+    // Space jump (gated by stamina). Out of a slide it leaves at sprint speed plus a small share of the slide's extra speed.
     if (m.jumpBufT > 0 && (grounded || m.coyoteT > 0)) {
-      const fromSlide = m.sliding || (m.slideT || 0) > 0 || (m.slideGraceT || 0) > 0;
+      const fromSlide = sliding || m.slideGraceT > 0;
       const jumpCost = fromSlide ? BHOP_JUMP_STAM_COST : JUMP_STAM_COST;
       if (!godmode && m.sta < jumpCost) {
         m.jumpBufT = 0;
       } else {
         if (!godmode) m.sta = Math.max(0, m.sta - jumpCost);
         m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
-        const inPeakWindow = (m.slideT || 0) <= MOVE.slidePeakWindow + 0.03;
         m.vz = MOVE.jumpV;
         m.z = Math.max(m.z || 0, gZ) + 0.002;
         m.coyoteT = 0;
         m.jumpBufT = 0;
+        m.crouch = false;
+        m.hopSp = 0;
         if (fromSlide) {
-          let curSp = Math.hypot(vx, vy);
+          const curSp = Math.hypot(vx, vy);
           let jx = curSp > 0.15 ? vx / curSp : d ? d.x : Math.cos(m.face);
           let jy = curSp > 0.15 ? vy / curSp : d ? d.y : Math.sin(m.face);
           const jl = Math.hypot(jx, jy) || 1;
           jx /= jl;
           jy /= jl;
-          const peak = Math.max(curSp, m.slidePeakSp || 0, sp * MOVE.slideMinMult);
-          // Inside 0.25s peak window: full bhop boost; after 0.25s decay: recover/retain the lost peak slide speed!
-          const boosted = inPeakWindow
-            ? Math.min(maxSp, peak * MOVE.bhopBoost)
-            : Math.min(maxSp, Math.max(peak, curSp * MOVE.bhopBoost));
-          vx = jx * boosted;
-          vy = jy * boosted;
+          m.hopSp = m.slideSp + Math.max(0, curSp - m.slideSp) * MOVE.slideJumpKeep;
+          const launch = Math.min(maxSp, Math.max(curSp, m.slideSp));
+          vx = jx * launch;
+          vy = jy * launch;
           m.bhopChain = (m.bhopChain || 0) + 1;
           fx.push({ kind: 'ring', x: m.x, y: m.y, r: 0.55, t: 0.25, c: '#f3c76a' });
         }
         m.sliding = false;
         m.slideT = 0;
-        m.slidePeakSp = 0;
         m.slideGraceT = 0;
       }
     }
@@ -245,6 +270,7 @@ function updateMemberMove(m, dt) {
     }
     return;
   }
+  m.crouch = m.sliding = m.sprint = false; // player-only stances, dropped when the AI takes over
   // AI vertical Z physics: smoothly follows 0.5-step ramps/bridges and finishes any 1.0-block ledge hop
   const aiGZ = groundZ(m);
   if ((m.z || 0) > aiGZ + 0.002 || (m.vz || 0) > 0) {

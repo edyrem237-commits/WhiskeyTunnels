@@ -76,7 +76,10 @@ addEventListener('keydown', e => {
       if (e.ctrlKey) keys[KB.slide] = true;
       return;
     }
-    if (CTRL_BLOCKED.has(k)) {
+    // Ctrl is also crouch: stop the browser shortcut, then let the key do its normal job below
+    if (e.ctrlKey && (CTRL_BLOCKED.has(k) || (k >= '0' && k <= '9') || Object.values(KB).includes(k)))
+      e.preventDefault();
+    else if (CTRL_BLOCKED.has(k)) {
       e.preventDefault();
       e.stopPropagation();
       if (k === KB.jump && ctrl) ctrl.jumpBufT = MOVE.jumpBuf;

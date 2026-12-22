@@ -1759,6 +1759,10 @@
     "speedMultiplier": 1.6,
     "staminaPerSecond": 14
   },
+  "crouch": {
+    "speedMultiplier": 0.5,
+    "staminaRegen": 1.4
+  },
   "forms": {
     "attack": {
       "name": "School of Offense",

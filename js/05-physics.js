@@ -1,6 +1,6 @@
 // Movement and collision, hybrid 0.5-step Z-levels & bridges, height-aware picking, high-ground FoW, and flow-field pathing.
 // ---------- physics ----------
-// Movement & jump physics constants (Apex-style 0.25s slide window + strict 5x base speed velocity cap).
+// Movement & jump physics constants. Crouch and sprint numbers live in data/defaults.json (crouch, sprint).
 const MOVE = {
   maxMult: 5,
   gravity: 24,
@@ -8,18 +8,20 @@ const MOVE = {
   stepClearZ: 0.45,
   walkStep: 0.51, // Δz <= 0.5 walkable/slideable/bhoppable smoothly
   slideAccel: 11.5,
-  slideMinMult: 1.45,
+  slideStartMult: 1.1, // a slide needs at least this much of walking speed, with sprint held
+  slideMinMult: 1.45, // slide multipliers apply to the sprint speed the slide started from
   slideMaxMult: 2.35,
   slidePeakWindow: 0.25, // 0.25s of sustained Apex slide momentum before decay kicks in
   slideFriction: 1.1, // minimal friction during the 0.25s peak window
   slideDecayFriction: 6.8, // noticeable momentum loss after 0.25s if you stay grounded
-  slideRecoverGrace: 0.65, // jumping while sliding or right after decay retains/recovers peak slide speed
+  slideJumpGrace: 0.15, // a jump this soon after a slide still counts as a slide jump
+  slideJumpKeep: 0.25, // share of the slide's speed above sprint speed that a slide jump keeps
+  slideJumpBleed: 10, // how fast the rest bleeds off in the air (per second)
   downhillSlideAccel: 14, // extra acceleration when sliding down 0.5-step slopes
   groundAccel: 26,
   groundFriction: 14,
   airAccel: 10,
   airDrag: 0.45,
-  bhopBoost: 1.32,
   coyote: 0.12,
   jumpBuf: 0.14,
 };

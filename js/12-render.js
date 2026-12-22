@@ -1838,7 +1838,7 @@ function drawEnt(o) {
   const col = o.team === 'party' ? o.c.color : o.b.color,
     r = o.r,
     baseH = (o.team === 'party' ? 30 : o.type === 'brute' ? 34 : 24) * ZS,
-    h = o.sliding ? baseH * 0.72 : baseH;
+    h = baseH; // crouching and sliding lower the body in js/24-characters.js
   const flash = o.flash > 0 || o.hurtT > 0;
   const gZ = groundZ(o);
   // shadow (stays anchored on the supporting floor/terrace/bridge while jumping/bobbing)
