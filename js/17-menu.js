@@ -7,132 +7,254 @@ const menuBack = document.getElementById('menuBack');
 const partySetup = document.getElementById('partySetup');
 const modeButtons = menuModes.querySelectorAll('button[data-mode]');
 // One entry per update, oldest first. Append new notes to keep existing numbers stable.
+// Each is [title, specific note, [general heading, general note]]. The menu shows only the general pair, which must
+// not spoil anything, until the player types VERSION_PHRASE.
+/** @type {[string, string, [string, string]?][]} */
 const versionNotes = [
-  ['Rendering', 'Split the game into smaller files and improved rendering speed.'],
-  ['Dev test', 'Added a test stage, editable game data and the F3 performance display.'],
-  ['Sound system', 'Added sound effects and the tools to edit them.'],
-  ['Music', 'Added music slots and fixed sound loading on the live site.'],
-  ['Ambience', 'Added environmental sounds and the first custom recordings.'],
-  ['Weapons', 'Added 3D weapon models and made chopping speed depend on the weapon.'],
-  ['Stamina', 'Reworked stamina, added Shift to sprint and added a way back to the main menu.'],
-  ['Project guide', 'Documented development guidelines for the game.'],
-  ['Main menu', 'Added a Play button that opens mode selection.'],
-  ['Startup', 'Fixed the delay and missing sound on the first menu click.'],
-  ['Party setup', 'Added individual party customization and cleared building previews after placement.'],
-  ['Ranger', 'Added the Ranger, subclass equipment, weapon swapping and settings search.'],
-  ['Skill editor', 'Added skill boards, class exports and Godmode navigation.'],
-  ['Combat', 'Updated combat controls, musket aiming and movement sounds.'],
-  ['Knight skills', 'Added the Knight skill tree, Sword Flurry, musket effects and editor undo and redo.'],
-  ['Dual Wield', 'Added Dual Wield and adjusted Sword Flurry.'],
-  ['Musket audio', 'Added a custom shot sound and a brief muffling effect after firing.'],
-  ['Hairstyles', 'Added ten hairstyles and synchronized walking motion with footsteps.'],
-  ['Party tactics', 'Added formations, F1 commands, fog of war, spell selection and clerical magic.'],
-  ['Movement', 'Added sliding and jumping, hair previews, spreading fire and water magic.'],
-  ['Terrain', 'Added biomes, bridges, half-height terrain and voxel structures.'],
-  ['Zombie world', 'Expanded the map and added weather, a day and night cycle, and palisades.'],
-  ['Dungeon traversal', 'Added stairs, bow aiming, multi-stroke glyphs and new Dev test areas.'],
-  ['Test captures', 'Fixed where automated tests save screenshots.'],
-  ['Musketeer', 'Added bayonets, larger dungeon rooms, elevation aiming and two-column party setup.'],
-  ['Development guide', 'Consolidated the project rules and handoff notes.'],
-  ['Magic', 'Expanded each spell category to 20 spells.'],
-  ['Story mode', 'Added story Dungeons and kept the original mode as Dungeons Freeplay.'],
-  ['Weapon balance', 'Raised musket damage to 100 and reduced bayonet damage per second by 20.'],
-  ['Class pedestals', 'Added class selection in the first story dungeon and growth on level-up.'],
-  ['Depth sorting', 'Fixed characters drawing behind floors, walls and raised tiles.'],
-  ['Weather', 'Reworked rain and weather effects.'],
-  ['Character models', 'Introduced customizable character models and weapon animations. Reverted in Beta 34.'],
-  ['Original characters', 'Restored the character models and animations used before Beta 33.'],
+  [
+    'Rendering',
+    'Split the game into smaller files and improved rendering speed.',
+    ['Performance', 'The game runs faster.'],
+  ],
+  [
+    'Dev test',
+    'Added a test stage, editable game data and the F3 performance display.',
+    ['Tools', 'New testing tools.'],
+  ],
+  ['Sound system', 'Added sound effects and the tools to edit them.', ['Sound', 'The game can be heard now.']],
+  ['Music', 'Added music slots and fixed sound loading on the live site.', ['Sound', 'Music support and sound fixes.']],
+  ['Ambience', 'Added environmental sounds and the first custom recordings.', ['Sound', 'More atmosphere.']],
+  [
+    'Weapons',
+    'Added 3D weapon models and made chopping speed depend on the weapon.',
+    ['Combat', 'Weapons look and feel different.'],
+  ],
+  [
+    'Stamina',
+    'Reworked stamina, added Shift to sprint and added a way back to the main menu.',
+    ['Movement', 'Changes to how you get around.'],
+  ],
+  ['Project guide', 'Documented development guidelines for the game.', ['Behind the scenes', 'Project upkeep.']],
+  ['Main menu', 'Added a Play button that opens mode selection.', ['Menus', 'A simpler way to start a game.']],
+  ['Startup', 'Fixed the delay and missing sound on the first menu click.', ['Fixes', 'Smoother startup.']],
+  [
+    'Party setup',
+    'Added individual party customization and cleared building previews after placement.',
+    ['Party', 'More control over your party.'],
+  ],
+  [
+    'Ranger',
+    'Added the Ranger, subclass equipment, weapon swapping and settings search.',
+    ['Classes', 'More ways to play.'],
+  ],
+  ['Skill editor', 'Added skill boards, class exports and Godmode navigation.', ['Tools', 'New design tools.']],
+  ['Combat', 'Updated combat controls, musket aiming and movement sounds.', ['Combat', 'Combat controls feel better.']],
+  [
+    'Knight skills',
+    'Added the Knight skill tree, Sword Flurry, musket effects and editor undo and redo.',
+    ['Skills', 'New skills to learn.'],
+  ],
+  ['Dual Wield', 'Added Dual Wield and adjusted Sword Flurry.', ['Skills', 'New skills and some balancing.']],
+  [
+    'Musket audio',
+    'Added a custom shot sound and a brief muffling effect after firing.',
+    ['Sound', 'Better combat sounds.'],
+  ],
+  [
+    'Hairstyles',
+    'Added ten hairstyles and synchronized walking motion with footsteps.',
+    ['Characters', 'More ways to look.'],
+  ],
+  [
+    'Party tactics',
+    'Added formations, F1 commands, fog of war, spell selection and clerical magic.',
+    ['Party', 'New ways to lead your party.'],
+  ],
+  [
+    'Movement',
+    'Added sliding and jumping, hair previews, spreading fire and water magic.',
+    ['Movement', 'New ways to move, and more magic.'],
+  ],
+  ['Terrain', 'Added biomes, bridges, half-height terrain and voxel structures.', ['World', 'More varied places.']],
+  [
+    'Zombie world',
+    'Expanded the map and added weather, a day and night cycle, and palisades.',
+    ['World', 'A bigger, livelier world.'],
+  ],
+  [
+    'Dungeon traversal',
+    'Added stairs, bow aiming, multi-stroke glyphs and new Dev test areas.',
+    ['World', 'More to explore, and more magic.'],
+  ],
+  ['Test captures', 'Fixed where automated tests save screenshots.', ['Behind the scenes', 'Testing upkeep.']],
+  [
+    'Musketeer',
+    'Added bayonets, larger dungeon rooms, elevation aiming and two-column party setup.',
+    ['Combat', 'More combat options.'],
+  ],
+  ['Development guide', 'Consolidated the project rules and handoff notes.', ['Behind the scenes', 'Project upkeep.']],
+  ['Magic', 'Expanded each spell category to 20 spells.', ['Magic', 'A lot more magic.']],
+  [
+    'Story mode',
+    'Added story Dungeons and kept the original mode as Dungeons Freeplay.',
+    ['Game modes', 'A new way to play.'],
+  ],
+  [
+    'Weapon balance',
+    'Raised musket damage to 100 and reduced bayonet damage per second by 20.',
+    ['Balance', 'Damage adjustments.'],
+  ],
+  [
+    'Class pedestals',
+    'Added class selection in the first story dungeon and growth on level-up.',
+    ['Story', 'New story content.'],
+  ],
+  ['Depth sorting', 'Fixed characters drawing behind floors, walls and raised tiles.', ['Fixes', 'Visual fixes.']],
+  ['Weather', 'Reworked rain and weather effects.', ['World', 'Better weather.']],
+  [
+    'Character models',
+    'Introduced customizable character models and weapon animations. Reverted in Beta 34.',
+    ['Characters', 'A new look for characters.'],
+  ],
+  [
+    'Original characters',
+    'Restored the character models and animations used before Beta 33.',
+    ['Characters', 'Another pass on how characters look.'],
+  ],
   [
     'Gothic interface',
     'Added mahogany menus, class emblems, live attributes, a redesigned satchel and HUD, and this version history.',
+    ['Menus', 'A new look for the menus.'],
   ],
-  ['Keyboard map', 'Press K to see and edit every keybind on a keyboard layout, with search, undo, save and presets.'],
+  [
+    'Keyboard map',
+    'Press K to see and edit every keybind on a keyboard layout, with search, undo, save and presets.',
+    ['Controls', 'Easier to set up your keys.'],
+  ],
   [
     'Class keys',
     'E is your class ability (magic users: spell radial, then left click casts), Q your ultimate (glyph users: spellbook, hold for burst), R fixes the bayonet.',
+    ['Controls', 'A new control layout.'],
   ],
   [
     'Progression',
     'Added spell tiers learned on level-up, level 5 class power spikes, mana skills, per-class growth and a full Knight tree.',
+    ['Progression', 'Leveling up matters more.'],
   ],
   [
     'Gothic in-game UI',
     'Restyled the radials, spell memory, spellbook, build bar, prompts and dialogue; Tab opens a left-side satchel.',
+    ['Menus', 'In-game menus match the new look.'],
   ],
   [
     'Raised floor fixes',
     'Walking animation keeps playing on raised floors, and the player marker, HP bars and effects sit on the right floor height.',
+    ['Fixes', 'Visual fixes.'],
   ],
   [
     'Performance pass',
     'Rain costs about a third of what it did, big zombie waves simulate about twice as fast, and F3 can show exact draw timing.',
+    ['Performance', 'The game runs faster.'],
   ],
   [
     'Loot and coins',
     'Chests and enemies drop class weapons that get better deeper in, plus coins; a visiting trader buys and sells.',
+    ['Items', 'More rewards to find.'],
   ],
   [
     'Audit fixes and enemy stamina',
     'Editor saves no longer break glyphs or spell tiers, Shift no longer sticks keys, a full pack drops items instead of deleting them, fallen story companions come home, and enemy guards break when their stamina runs out.',
+    ['Fixes', 'Bug fixes and combat changes.'],
   ],
   [
     'Weapon art and effects',
     'Weapons are now layered 2D anime sprites that match the party, and each element and the musket have richer effects with lots of sparks.',
+    ['Visuals', 'Better-looking combat.'],
   ],
   [
     'Manual musket reload',
     'Reloading the musket is now a sequence of alternating keys with a timed powder pour. Bad charges misfire or burst, and the bayonet moved to V.',
+    ['Combat', 'One weapon handles very differently.'],
   ],
   [
     'Menu fixes and pickers',
     'Hair and hair color open as picture grids, the menu window and class picker are centered, schools are gone for now, and Dev Test has level buttons.',
+    ['Menus', 'Menu fixes and improvements.'],
   ],
   [
     'Crouch and slide',
     'C (or Ctrl) crouches: stamina returns 1.4x as fast and bows and muskets spread 30% less. Slides need a sprint and have a 1 second cooldown, and jumping out of one gives a much smaller speed bonus.',
+    ['Movement', 'More ways to move.'],
   ],
   [
     'Vision and night',
     'Longer sight ahead, less around you, weighted turning, even darkness at night and a stronger torch.',
+    ['World', 'Seeing and being in the dark have changed.'],
   ],
-  ['Musket stamina', 'Shooting a musket no longer costs stamina, and reloading only takes a token amount.'],
+  [
+    'Musket stamina',
+    'Shooting a musket no longer costs stamina, and reloading only takes a token amount.',
+    ['Balance', 'Stamina adjustments.'],
+  ],
   [
     'Bigger zombie waves',
     'Waves start with 10 times as many zombies and party size adds more. A wave tops out at 3,000 with 500 on the map at once; past 500 the zombies get tougher and hit harder instead.',
+    ['Balance', 'Tougher fights.'],
   ],
   [
     'Personal XP',
     'Whoever lands the kill gets its full XP and teammates get a tenth of it. Clerics also earn XP for the health their spells restore.',
+    ['Progression', 'Experience is shared differently.'],
   ],
   [
     'Steadier zombie waves',
     'Waves start at 50 zombies and add 50 each wave, plus 15 for every extra party member. Zombie health rises 10% a wave.',
+    ['Balance', 'Difficulty adjustments.'],
   ],
   [
     'Campaign',
     "Dungeons is now Campaign: a hex world map, new for every campaign, from the home village to the demons' lair, with random plains, forest, desert and mountain maps, events per venture and per hex, and a save at camp.",
+    ['Game modes', 'A much larger adventure.'],
   ],
   [
     'H and Ctrl off',
-    'H and Ctrl no longer do anything as game keys and can\u2019t be bound. C crouches; Esc has Exit to main menu.',
+    'H and Ctrl no longer do anything as game keys and can’t be bound. C crouches; Esc has Exit to main menu.',
+    ['Controls', 'Control cleanup.'],
   ],
-  ['Wading', 'Standing in water sinks you waist-deep and slows you by 65%. Enemies wade too, and bridges stay dry.'],
+  [
+    'Wading',
+    'Standing in water sinks you waist-deep and slows you by 65%. Enemies wade too, and bridges stay dry.',
+    ['World', 'The terrain affects you more.'],
+  ],
   [
     'Trees, grasses and flowers',
     'Five kinds of trees, short and swaying tall grass and four flowers, ready for new maps. See them in the Dev Test plants bay.',
+    ['World', 'A greener world.'],
   ],
   [
     'River village',
     'The home village is now a walled river town on the coast, 474 by 290 tiles, with tall timber-frame houses, a church, the manor and wheat fields. After the fire it stands in ruins. Press F in the north gate for the world map.',
+    ['World', 'A familiar place has changed.'],
   ],
   [
     'People in the village',
     'Eight survivors come back to the church after the first venture, and a caravan of settlers parks by the north gate after the third, bringing the trader. Press F next to someone to talk.',
+    ['Story', 'New faces to meet.'],
   ],
-  ['Wind in the grass', 'Flowers and short grass now sway with the wind, like tall grass and wheat.'],
+  [
+    'Wind in the grass',
+    'Flowers and short grass now sway with the wind, like tall grass and wheat.',
+    ['World', 'The world feels more alive.'],
+  ],
   [
     'Campaign saves',
     "Your character's death now always returns you to the last save, and saves can be exported to a file and imported.",
+    ['Saving', 'Quality of life changes.'],
+  ],
+  [
+    'Spoiler-free version history',
+    'Version history now shows only general notes. Typing Walmart in the phrase box shows the full notes until the list is closed.',
+    ['Menus', 'Menu improvements.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
@@ -142,21 +264,37 @@ const versionLabel = 'Beta ' + versionNotes.length;
 versionButton.textContent = versionLabel + '   ·   Version history';
 document.getElementById('versionBuild').textContent =
   versionLabel + '   ◆   ' + (WT_BUILD.startsWith('__') ? 'Local build' : 'Build ' + WT_BUILD);
-versionNotes.forEach(([title, note], i) => {
-  const row = document.createElement('li'),
-    heading = document.createElement('strong'),
-    summary = document.createElement('p'),
-    number = document.createElement('span');
-  number.textContent = 'Beta ' + (i + 1);
-  heading.textContent = title;
-  summary.textContent = note;
-  row.append(number, heading, summary);
-  versionList.prepend(row);
-});
+const VERSION_PHRASE = 'walmart';
+const versionPhrase = /** @type {HTMLInputElement} */ (document.getElementById('versionPhrase'));
+/** @param {boolean} specific show the full notes instead of the spoiler-free ones */
+function showVersionNotes(specific) {
+  versionHistory.classList.toggle('specific', specific);
+  versionList.replaceChildren();
+  versionNotes.forEach(([title, note, general], i) => {
+    const row = document.createElement('li'),
+      heading = document.createElement('strong'),
+      summary = document.createElement('p'),
+      number = document.createElement('span');
+    number.textContent = 'Beta ' + (i + 1);
+    heading.textContent = specific ? title : general ? general[0] : 'Update';
+    summary.textContent = specific ? note : general ? general[1] : 'General changes.';
+    row.append(number, heading, summary);
+    versionList.prepend(row);
+  });
+  versionList.scrollTop = 0;
+}
+versionPhrase.oninput = () => {
+  const specific = versionPhrase.value.trim().toLowerCase() === VERSION_PHRASE;
+  if (specific !== versionHistory.classList.contains('specific')) showVersionNotes(specific);
+};
+// Every opening starts spoiler-free.
 versionButton.onclick = () => {
+  versionPhrase.value = '';
+  showVersionNotes(false);
   versionHistory.showModal();
   versionList.scrollTop = 0;
 };
+showVersionNotes(false);
 const resumeButton = document.getElementById('resume');
 const importButton = document.getElementById('saveImport');
 const importInput = /** @type {HTMLInputElement} */ (document.getElementById('saveInput'));
