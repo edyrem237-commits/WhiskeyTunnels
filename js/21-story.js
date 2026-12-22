@@ -452,8 +452,8 @@ function storyFloorTile(r, nearX, nearY, maxR, avoid) {
     }
   return best;
 }
-function spawnExitBlock() {
-  const c = story.mainChest,
+function spawnExitBlock(at = null, title = 'TREASURE LOOTED') {
+  const c = at || story.mainChest,
     r = story.bossRoom;
   if (!c || (!r && !story.overworld)) return;
   const t = (story.overworld
@@ -466,7 +466,7 @@ function spawnExitBlock() {
         (x, y) => !!propAt(x, y) || Math.hypot(x - c.x, y - c.y) < 1.5
       )) || [c.x, c.y + 2];
   story.exitBlock = { x: t[0] + 0.5, y: t[1] + 0.5, z: elevAt(t[0], t[1]), t: 0 };
-  banner('TREASURE LOOTED', '#7fe3ff');
+  banner(title, '#7fe3ff');
   sfx('level_up');
 }
 
@@ -481,7 +481,8 @@ function enterStoryDungeon() {
 function finishStoryDungeon() {
   story.completed = Math.max(story.completed, story.visits);
   if (story.town) tickTown();
-  const won = captureHex(story.hex);
+  const failed = !!(story.venture && story.venture.failed),
+    won = !failed && captureHex(story.hex);
   storyTrigger('ventureComplete', () => {
     // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
     for (const m of story.fallen || []) {
@@ -496,6 +497,8 @@ function finishStoryDungeon() {
     depth = 0;
     enterFloor();
     ventureSalvage();
+    if (!failed) ventureReward();
+    story.venture = null;
     restAtHome();
     if (won) banner('CAMPAIGN COMPLETE', '#f0ede4');
     arriveHome(won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
@@ -504,6 +507,7 @@ function finishStoryDungeon() {
 /** Called from enterFloor when a story run is active. */
 function buildStoryFloor() {
   story.overworld = false;
+  story.rules = null;
   story.pedestals = story.doors = story.entrance = story.bossRoom = story.mainChest = story.exitBlock = null;
   story.mainChestOpened = false;
   residents = [];
@@ -564,6 +568,7 @@ function updateStory(dt) {
     storyTrigger('doorsSeen');
     if (dialogue) return;
   }
+  updateVenture(dt);
   if (depth > 0) {
     const c = story.mainChest;
     if (c && openProp === c && !story.mainChestOpened) {
@@ -597,6 +602,7 @@ function drawStoryWorld() {
   drawResidentPrompts();
   drawRebuildPrompts();
   drawInteriorPrompts();
+  drawVenture();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -835,6 +841,7 @@ function nearPedestal(m) {
 }
 /** F in the story: the gate, people, ruins, the first venture's entrance, doors and pedestal. Returns true when it did something. */
 function storyInteract() {
+  if (ventureInteract()) return true;
   if (interior && interiorInteract()) return true;
   if (atGate(ctrl)) {
     openWorldMap();

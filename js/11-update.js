@@ -73,6 +73,7 @@ function updateMemberMove(m, dt) {
           (1 + m.mul.staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
+          (rule('staminaRegen') || 1) *
           dt
     );
   m.sta = Math.min(m.sta, ms);

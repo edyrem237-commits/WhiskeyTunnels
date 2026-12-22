@@ -321,6 +321,7 @@ function drawWorldMap() {
       continue;
     }
     for (const [color, shapes] of HEX_MARKS[h.t] || []) hexShapes(p.x, p.y, s, color, shapes);
+    if (open.includes(h)) drawHexTag(p.x, p.y, s, h.id);
     if (!near && h.t !== 'L') {
       // out of reach for now
       hexPath(p.x, p.y, s - 1);
@@ -380,7 +381,9 @@ function drawWorldMap() {
         : open.includes(info)
           ? 'Venture ' + (story.visits + 1)
           : 'Capture a neighboring hex first';
-    ctx.fillText('Hex ' + info.id + '   ·   ' + status, 30, VH - 28);
+    const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
+    ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 28);
+    ctx.fillText(terrainOf(info.id).ruleText || '', 30, VH - 14);
   }
   for (const [r, text] of /** @type {[typeof L.go, string][]} */ ([
     [L.back, 'STAY  [ESC]'],
@@ -528,7 +531,9 @@ function shapeHexTerrain(T, S, seed, angle, flat) {
   const start = [Math.floor(a.x), Math.floor(a.y)],
     goal = [Math.floor(b.x), Math.floor(b.y)];
   floodHex(start[0], start[1]);
-  return { start, goal, ok: !!hexReach[goal[1] * S + goal[0]] };
+  const path = [];
+  for (let k = 0; k <= steps; k += 2) path.push(point(k));
+  return { start, goal, path, ok: !!hexReach[goal[1] * S + goal[0]] };
 }
 const LATE_VENTURE = 3; // from this venture a terrain adds its `lateMix` and uses its full boss
 /** Who lives on a terrain: a weighted draw from its `mix`, plus `lateMix` later on. */
@@ -551,8 +556,9 @@ function buildHexWorld(id) {
     angle = hexEntryAngle(id);
   let land = null;
   for (let k = 0; k < 6 && !(land && land.ok); k++) land = shapeHexTerrain(T, S, seed + k * 101, angle, k === 5);
-  const { start, goal } = land;
+  const { start, goal, path } = land;
   story.overworld = true;
+  story.rules = T.rules || null;
   placeParty(start[0], start[1]);
   const mult = 1 + (W.enemyScalingPerVenture || 0) * Math.max(0, story.visits - 1);
   const foe = EN[T.enemy || D.enemy] ? T.enemy || D.enemy : 'grunt',
@@ -561,10 +567,17 @@ function buildHexWorld(id) {
     bossType = EN[wanted] ? wanted : 'brute';
   const pick = foePicker(T, foe);
   const spawnNear = (type, x, y, lo, hi) => {
-    const t = hexSpot(x, y, lo, hi);
-    if (!t) return;
+    let t = hexSpot(x, y, lo, hi);
+    if (!t) return null;
+    if ((T.rules || {}).highGround && EN[type].ranged)
+      for (let k = 0; k < 8; k++) {
+        const u = hexSpot(x, y, lo, hi + 3);
+        if (u && elevAt(u[0], u[1]) > elevAt(t[0], t[1])) t = u;
+      }
     spawnEnemy(type, t[0] + 0.5, t[1] + 0.5, mult);
-    ents[ents.length - 1].z = elevAt(t[0], t[1]);
+    const e = ents[ents.length - 1];
+    e.z = elevAt(t[0], t[1]);
+    return e;
   };
   // the main chest and its guards at the far end of the trail
   const chest = addProp('chest', goal[0], goal[1]);
@@ -573,7 +586,8 @@ function buildHexWorld(id) {
     fillMainChest(chest, D.treasureRolls || 3);
   }
   story.mainChest = chest;
-  for (let k = 0; k < (T.bosses || 1); k++) spawnNear(bossType, goal[0], goal[1], 2, 4);
+  let boss = null;
+  for (let k = 0; k < (T.bosses || 1); k++) boss = spawnNear(bossType, goal[0], goal[1], 2, 4) || boss;
   for (let k = 0; k < (W.guards || 0); k++) spawnNear(pick(), goal[0], goal[1], 3, 7);
   // smaller camps with a container each, spread over the rest of the map
   const range = (v, lo, hi) => (Array.isArray(v) ? ri(v[0], v[1]) : ri(lo, hi));
@@ -588,9 +602,10 @@ function buildHexWorld(id) {
     camps.push(t);
     const box = map[t[1] * MW + t[0]] === 0 && kinds.length ? kinds[ri(0, kinds.length - 1)] : null;
     if (box) addProp(box, t[0], t[1]);
-    const n = range(W.campEnemies, 2, 3);
+    const n = range(T.campEnemies || W.campEnemies, 2, 3);
     for (let j = 0; j < n; j++) spawnNear(pick(), t[0], t[1], 1.5, 4);
   }
+  setupVenture({ id, goal, start, path, chest, boss, foe, pick, mult });
   gate = null;
 }
 

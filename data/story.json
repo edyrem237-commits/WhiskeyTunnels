@@ -464,7 +464,10 @@
         "hills": 1,
         "ponds": 0.66,
         "rocks": 0,
-        "share": 4
+        "share": 4,
+        "ruleText": "Open ground: fewer camps, much larger packs.",
+        "camps": [3, 4],
+        "campEnemies": [4, 6]
       },
       "f": {
         "mix": "goblin x5, archer x2, grunt",
@@ -478,7 +481,12 @@
         "hills": 1.5,
         "ponds": 0.7,
         "rocks": 0,
-        "share": 3
+        "share": 3,
+        "rules": {
+          "sight": 0.7,
+          "ambush": 2
+        },
+        "ruleText": "Short sight, and ambushes off the trail."
       },
       "d": {
         "mix": "skeleton x4, skeleton_archer x2, goblin x2",
@@ -492,7 +500,11 @@
         "hills": 1.5,
         "ponds": 0,
         "rocks": 0.012,
-        "share": 3
+        "share": 3,
+        "rules": {
+          "staminaRegen": 0.65
+        },
+        "ruleText": "Heat: stamina returns slowly."
       },
       "m": {
         "mix": "grunt x3, archer x3, goblin x2",
@@ -506,7 +518,11 @@
         "hills": 4,
         "ponds": 0,
         "rocks": 0.025,
-        "snowAbove": 1.5
+        "snowAbove": 1.5,
+        "rules": {
+          "highGround": true
+        },
+        "ruleText": "Archers take the high ground."
       },
       "L": {
         "mix": "undead x3, skeleton x3, skeleton_archer x2, skeleton_mage x2",
@@ -522,7 +538,65 @@
         "rocks": 0.03,
         "charred": 0.08,
         "camps": [8, 9],
-        "bosses": 3
+        "bosses": 3,
+        "ruleText": "The lair."
+      }
+    },
+    "ventures": {
+      "rescue": {
+        "name": "Rescue",
+        "letter": "R",
+        "chance": 0.12,
+        "done": "CAPTIVE FREED"
+      },
+      "hold": {
+        "name": "Hold out",
+        "letter": "D",
+        "chance": 0.12,
+        "waves": 3,
+        "done": "THE CLEARING IS YOURS"
+      },
+      "escort": {
+        "name": "Escort",
+        "letter": "E",
+        "chance": 0.11,
+        "hp": 260,
+        "speed": 1.1,
+        "done": "THE CART ARRIVED"
+      },
+      "hunt": {
+        "name": "Hunt",
+        "letter": "H",
+        "chance": 0.14,
+        "done": "HUNT COMPLETE"
+      }
+    },
+    "marks": {
+      "iron": {
+        "name": "Iron",
+        "color": "#c9d1da",
+        "chance": 0.1,
+        "amount": [15, 25]
+      },
+      "scroll": {
+        "name": "Scroll",
+        "color": "#7fe3ff",
+        "chance": 0.13
+      },
+      "teacher": {
+        "name": "Teacher",
+        "color": "#e3c26a",
+        "chance": 0.09
+      },
+      "elite": {
+        "name": "Elite",
+        "color": "#e14b4b",
+        "chance": 0.1
+      },
+      "survivor": {
+        "name": "Survivor",
+        "color": "#7ee07e",
+        "chance": 0
       }
     }
   },
@@ -935,11 +1009,41 @@
       }
     ],
     "newcomerLooks": [
-      { "id": "arrival_1", "color": "#6f6242", "gender": "Male", "hair": "m_slick", "hairColor": "brown" },
-      { "id": "arrival_2", "color": "#54606e", "gender": "Female", "hair": "f_bob", "hairColor": "black" },
-      { "id": "arrival_3", "color": "#7a4b3a", "gender": "Male", "hair": "m_ponytail", "hairColor": "dark_brown" },
-      { "id": "arrival_4", "color": "#5d6e55", "gender": "Female", "hair": "f_long", "hairColor": "blonde" },
-      { "id": "arrival_5", "color": "#80704f", "gender": "Male", "hair": "m_curtain", "hairColor": "auburn" }
+      {
+        "id": "arrival_1",
+        "color": "#6f6242",
+        "gender": "Male",
+        "hair": "m_slick",
+        "hairColor": "brown"
+      },
+      {
+        "id": "arrival_2",
+        "color": "#54606e",
+        "gender": "Female",
+        "hair": "f_bob",
+        "hairColor": "black"
+      },
+      {
+        "id": "arrival_3",
+        "color": "#7a4b3a",
+        "gender": "Male",
+        "hair": "m_ponytail",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "arrival_4",
+        "color": "#5d6e55",
+        "gender": "Female",
+        "hair": "f_long",
+        "hairColor": "blonde"
+      },
+      {
+        "id": "arrival_5",
+        "color": "#80704f",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "auburn"
+      }
     ],
     "newcomerTalk": [
       "Heard there was work here, and a roof.",
