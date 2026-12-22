@@ -2106,6 +2106,7 @@ const sim = (page, n) =>
   // 3b. Fire intensity tiers (low, med, high, xhigh), rain spread suppression, and river blocking
   const fireOverhaulRes = await fPage.evaluate(() => {
     const g = window.__game;
+    const savedMap = g.map.slice();
     const tiers = Object.keys(g.FIRE_LEVELS || {});
     const hasTiers = ['low', 'med', 'high', 'xhigh'].every(t => tiers.includes(t));
 
@@ -2173,8 +2174,11 @@ const sim = (page, n) =>
         if (g.fireTiles.has(idx) || g.map[idx] === 13 || g.map[idx] === 14) eastBankLit++;
       }
     }
+    g.map.set(savedMap);
     g.fireTiles.clear();
+    g.wetTiles.clear();
     g.setWeather('sunny');
+    g.weather.wet = 0;
     return { hasTiers, dryFires, rainFires, eastBankLit };
   });
   check(
@@ -2342,6 +2346,17 @@ const sim = (page, n) =>
     const bSnow = g.biomeNameAt(22, 4);
     const bDesert = g.biomeNameAt(18, 17);
     // Test fire spread on Snow vs Desert over identical open grass patches
+    g.setWeather('sunny');
+    g.weather.wet = 0;
+    const countPatchSpread = (x0, y0) => {
+      let total = 0;
+      for (let y = y0; y <= y0 + 4; y++)
+        for (let x = x0; x <= x0 + 4; x++) {
+          const idx = y * g.MW + x;
+          if (g.fireTiles.has(idx) || g.map[idx] === 14) total++;
+        }
+      return Math.max(0, total - 4);
+    };
     g.fireTiles.clear();
     g.wetTiles.clear();
     for (let y = 5; y <= 9; y++)
@@ -2349,9 +2364,15 @@ const sim = (page, n) =>
         g.map[y * g.MW + x] = 0;
         g.biome[y * g.MW + x] = 1;
       }
-    g.igniteTile(22, 7, true);
-    for (let i = 0; i < 40; i++) g.update(0.1);
-    const snowSpread = g.fireTiles.size;
+    for (const [tx, ty] of [
+      [21, 6],
+      [22, 6],
+      [21, 7],
+      [22, 7],
+    ])
+      g.igniteTile(tx, ty, true, null, 1.0);
+    for (let i = 0; i < 70; i++) g.update(0.1);
+    const snowSpread = countPatchSpread(20, 5);
 
     g.fireTiles.clear();
     g.wetTiles.clear();
@@ -2360,9 +2381,15 @@ const sim = (page, n) =>
         g.map[y * g.MW + x] = 0;
         g.biome[y * g.MW + x] = 2;
       }
-    g.igniteTile(22, 17, true);
-    for (let i = 0; i < 40; i++) g.update(0.1);
-    const desertSpread = g.fireTiles.size;
+    for (const [tx, ty] of [
+      [21, 16],
+      [22, 16],
+      [21, 17],
+      [22, 17],
+    ])
+      g.igniteTile(tx, ty, true, null, 1.0);
+    for (let i = 0; i < 70; i++) g.update(0.1);
+    const desertSpread = countPatchSpread(20, 15);
     g.fireTiles.clear();
     return { bForest, bSnow, bDesert, snowSpread, desertSpread };
   });
@@ -4070,7 +4097,7 @@ const sim = (page, n) =>
     edPics.sheets === 1 &&
       edPics.sheet &&
       edPics.kept === 1600 &&
-      edPics.text.includes('- Character, Nun: a hat like this (pictures 1, 2)') &&
+      edPics.text.includes('- Character, Beatrice: a hat like this (pictures 1, 2)') &&
       JSON.parse(edPics.file).pictures.length === 2,
     'pictures pasted into a note are kept and handed over, numbered, with the changes'
   );
