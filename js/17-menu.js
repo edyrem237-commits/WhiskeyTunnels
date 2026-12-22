@@ -269,6 +269,11 @@ const versionNotes = [
     'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.',
     ['Fixes', 'Visual fixes.'],
   ],
+  [
+    'Church depth fix',
+    'Standing beside the church tower or between its wings no longer hides you behind the whole church; each part of the building layers on its own.',
+    ['Fixes', 'Visual fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -639,6 +639,13 @@ function ruinPieces(L, w, d, rng) {
 // ---------- placing ----------
 /** Register a structure: its outline blocks bodies, its tiles block paths and, when tall, sight. */
 function addStructure(S) {
+  structBounds(S);
+  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 ? T_BUILT : T_RUIN, S.h, S);
+  structures.push(S);
+  return S;
+}
+/** Fade state and the u / bounding box range of a structure (or of one part of it) from its outline. */
+function structBounds(S) {
   S.fade = 0;
   let u0 = Infinity,
     u1 = -Infinity,
@@ -655,9 +662,72 @@ function addStructure(S) {
     by1 = Math.max(by1, y);
   }
   Object.assign(S, { u0, u1, bx0, by0, bx1, by1 });
-  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 ? T_BUILT : T_RUIN, S.h, S);
-  structures.push(S);
+}
+/**
+ * A building with several solid blocks (the church: tower, nave, aisle) is drawn as one structure per block, each
+ * with its own image and strips, so a body standing in a notch between blocks sorts in front of the blocks behind it
+ * and behind the ones in front. Every piece goes to the block its middle stands on, or the nearest one.
+ */
+function splitStructure(S) {
+  if (!S.solids || S.solids.length < 2) return S;
+  S.parts = S.solids.map((P, i) => {
+    const part = {
+      id: S.id,
+      x: S.x,
+      y: S.y,
+      state: S.state,
+      key: S.key + '|p' + i,
+      poly: P,
+      solids: [P],
+      h: S.h,
+      imgH: S.imgH,
+      over: S.over,
+      owner: S,
+      paint: cut => S.paint(cut, i),
+    };
+    structBounds(part);
+    return part;
+  });
+  // the floor slab, steps and low rubble span blocks; they sort as one flat part under whoever stands on them
+  const ground = {
+    id: S.id,
+    x: S.x,
+    y: S.y,
+    state: S.state,
+    key: S.key + '|g',
+    poly: S.poly,
+    solids: [],
+    flat: true,
+    h: GROUND_Z,
+    imgH: GROUND_Z + 0.2,
+    over: S.over,
+    owner: S,
+    paint: cut => S.paint(cut, S.solids.length),
+  };
+  structBounds(ground);
+  S.parts.push(ground);
   return S;
+}
+const GROUND_Z = 0.4; // pieces no taller than this belong to a split building's flat ground part
+/** Index of the solid block (world outlines, local piece coordinates from x, y) a piece belongs to. */
+function pieceBlock(p, solids, x, y) {
+  if (p.z + p.h <= GROUND_Z) return solids.length;
+  const cx = x + p.x + p.w / 2,
+    cy = y + p.y + p.d / 2;
+  let best = 0,
+    bd = Infinity;
+  solids.forEach((P, i) => {
+    const xs = P.map(q => q[0]),
+      ys = P.map(q => q[1]),
+      dx = Math.max(Math.min(...xs) - cx, 0, cx - Math.max(...xs)),
+      dy = Math.max(Math.min(...ys) - cy, 0, cy - Math.max(...ys)),
+      d = dx * dx + dy * dy;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
 }
 /** Take a structure off the map again, leaving plain ground. */
 function removeStructure(S) {
@@ -720,7 +790,8 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
     }
     return [[x + sx, y + sy], [x + sx + sw, y + sy], [x + sx + sw, y + sy + sd], [x + sx, y + sy + sd]]; // prettier-ignore
   };
-  return addStructure({
+  const solids = solid.map(turn);
+  const S = addStructure({
     id,
     x,
     y,
@@ -731,11 +802,11 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
     name: opts.name || def.name,
     key: 'b|' + id + '|' + r + '|' + state + '|' + look + '|' + tint,
     poly: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], // prettier-ignore
-    solids: solid.map(turn),
+    solids,
     h: state === 'ruin' ? 1.5 : h,
     imgH: h,
     over: 0.8,
-    paint(cut) {
+    paint(cut, block) {
       let L = turnedPieces(def, r).L;
       if (tint || def.tints) {
         const set = def.tints[tint];
@@ -748,9 +819,11 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
         L = L.filter(p => p.z < CUT_Z && p.shape !== 'wedge').map(p =>
           Object.assign({}, p, p.h > CUT_Z - p.z ? { h: CUT_Z - p.z, top: CUT_TOP } : {}, { windows: undefined })
         );
+      if (block !== undefined) L = L.filter(p => pieceBlock(p, solids, x, y) === block);
       sortPieces(L).forEach(paintPiece);
     },
   });
+  return splitStructure(S);
 }
 
 // ---------- town walls ----------
@@ -1065,13 +1138,14 @@ let structT = 0;
 function prebakeStructures(ms, reach) {
   const t0 = performance.now();
   let px = 0;
-  for (const S of structures) {
-    if (S.bx1 < camX - reach || S.bx0 > camX + reach || S.by1 < camY - reach || S.by0 > camY + reach) continue;
-    const known = STRUCT_BAKES.has(S.key);
-    if (!known && (px > STRUCT_PX_MAX * 0.7 || performance.now() - t0 > ms)) continue;
-    const B = structImage(S);
-    px += B.w * B.h;
-  }
+  for (const S0 of structures)
+    for (const S of S0.parts || [S0]) {
+      if (S.bx1 < camX - reach || S.bx0 > camX + reach || S.by1 < camY - reach || S.by0 > camY + reach) continue;
+      const known = STRUCT_BAKES.has(S.key);
+      if (!known && (px > STRUCT_PX_MAX * 0.7 || performance.now() - t0 > ms)) continue;
+      const B = structImage(S);
+      px += B.w * B.h;
+    }
 }
 /** Queue the strips of every structure on screen. */
 function queueStructures(x0, x1, y0, y1) {
@@ -1080,44 +1154,46 @@ function queueStructures(x0, x1, y0, y1) {
   drawnStructs.length = 0;
   const dt = clamp(time - structT, 0, 0.1);
   structT = time;
-  for (const S of structures) {
-    if (S.bx1 < x0 || S.bx0 > x1 || S.by1 < y0 || S.by0 > y1) continue;
-    const sx = Math.round(sxOf(S.x, S.y)),
-      sy = Math.round(syOf(S.x, S.y));
-    // rough cull before the image exists
-    if (sxOf(S.bx1, S.by0) < -60 || sxOf(S.bx0, S.by1) > VW + 60) continue;
-    if (syOf(S.bx1, S.by1) < -60 || syOf(S.bx0, S.by0) - (S.imgH + 1) * Z_PX > VH) continue;
-    let lit = 0,
-      known = false;
-    for (let ty = Math.max(0, Math.floor(S.by0)); ty <= Math.min(MH - 1, Math.floor(S.by1)); ty++)
-      for (let tx = Math.max(0, Math.floor(S.bx0)); tx <= Math.min(MW - 1, Math.floor(S.bx1)); tx++) {
-        const i = ty * MW + tx;
-        if (seen[i]) known = true;
-        if (visFade[i] > lit) lit = visFade[i];
+  for (const S0 of structures)
+    for (const S of S0.parts || [S0]) {
+      if (S.bx1 < x0 || S.bx0 > x1 || S.by1 < y0 || S.by0 > y1) continue;
+      const sx = Math.round(sxOf(S.x, S.y)),
+        sy = Math.round(syOf(S.x, S.y));
+      // rough cull before the image exists
+      if (sxOf(S.bx1, S.by0) < -60 || sxOf(S.bx0, S.by1) > VW + 60) continue;
+      if (syOf(S.bx1, S.by1) < -60 || syOf(S.bx0, S.by0) - (S.imgH + 1) * Z_PX > VH) continue;
+      let lit = 0,
+        known = false;
+      for (let ty = Math.max(0, Math.floor(S.by0)); ty <= Math.min(MH - 1, Math.floor(S.by1)); ty++)
+        for (let tx = Math.max(0, Math.floor(S.bx0)); tx <= Math.min(MW - 1, Math.floor(S.bx1)); tx++) {
+          const i = ty * MW + tx;
+          if (seen[i]) known = true;
+          if (visFade[i] > lit) lit = visFade[i];
+        }
+      if (!known) continue;
+      const B = structImage(S),
+        hide = structHides(S) ? 1 : 0;
+      S.fade += (hide - S.fade) * (1 - Math.exp(-14 * dt));
+      if (Math.abs(hide - S.fade) < 0.02) S.fade = hide;
+      if (S.fade > 0 && !B.low) B.low = B.make(true);
+      if (!S.keys) structKeys(S, B);
+      S.kx = B.u0 + S.x - S.y; // u of the first strip
+      drawnStructs.push(S);
+      for (let k = 0; k < S.keys.length; k++) {
+        const px = sx - B.ox + k * HW;
+        if (px > VW || px + HW < 0) continue;
+        const o = dpush(S.keys[k]);
+        o.struct = B;
+        o.k = k;
+        o.x = px;
+        o.y = sy - B.oy;
+        o.v = lit;
+        o.fade = S.fade;
+        o.top = S.tops[k];
+        o.hgt = S.ends[k] - S.tops[k];
       }
-    if (!known) continue;
-    const B = structImage(S),
-      hide = structHides(S) ? 1 : 0;
-    S.fade += (hide - S.fade) * (1 - Math.exp(-14 * dt));
-    if (Math.abs(hide - S.fade) < 0.02) S.fade = hide;
-    if (S.fade > 0 && !B.low) B.low = B.make(true);
-    if (!S.keys) structKeys(S, B);
-    S.kx = B.u0 + S.x - S.y; // u of the first strip
-    drawnStructs.push(S);
-    for (let k = 0; k < S.keys.length; k++) {
-      const px = sx - B.ox + k * HW;
-      if (px > VW || px + HW < 0) continue;
-      const o = dpush(S.keys[k]);
-      o.struct = B;
-      o.k = k;
-      o.x = px;
-      o.y = sy - B.oy;
-      o.v = lit;
-      o.fade = S.fade;
-      o.top = S.tops[k];
-      o.hgt = S.ends[k] - S.tops[k];
+      if (S.owner) S.owner.fade = Math.max(...S.owner.parts.map(q => q.fade));
     }
-  }
 }
 /** Sort key of each strip (the front edge of the footprint there) and the part of the image it covers. */
 function structKeys(S, B) {
@@ -1129,7 +1205,7 @@ function structKeys(S, B) {
   for (let k = 0; k < n; k++) {
     const u = clamp(B.u0 + S.x - S.y + k + 0.5, S.u0 + 0.05, S.u1 - 0.05),
       [lo, hi] = polySpan(S.poly, u) || [S.x + S.y, S.x + S.y];
-    S.keys.push(hi - 0.02);
+    S.keys.push(S.flat ? lo + 0.02 : hi - 0.02);
     S.tops.push(Math.max(0, Math.floor(B.oy + (lo - S.x - S.y - o) * HH - (S.imgH + 0.3) * Z_PX)));
     S.ends.push(Math.min(B.h, Math.ceil(B.oy + (hi - S.x - S.y + o) * HH)));
   }
@@ -1174,6 +1250,15 @@ function depthStructs() {
     if (dsil.u1 < S.u0 || dsil.u0 > S.u1) continue;
     const span = polySpan(S.poly, clamp(dsil.x - dsil.y, S.u0 + 0.01, S.u1 - 0.01));
     if (!span) continue;
+    if (S.flat) {
+      // a floor: whoever is on it or in front of it draws after it, whoever is behind it before it
+      const a = Math.max(0, Math.floor(dsil.u0 - S.kx)),
+        b = Math.min(S.keys.length - 1, Math.floor(dsil.u1 - S.kx));
+      for (let k = a; k <= b; k++)
+        if (dsil.x + dsil.y >= span[0]) dsil.lo = Math.max(dsil.lo, S.keys[k]);
+        else dsil.hi = Math.min(dsil.hi, S.keys[k]);
+      continue;
+    }
     const front = dsil.x + dsil.y >= (span[0] + span[1]) / 2 && !(S.solids && !S.solids.length),
       a = Math.max(0, Math.floor(dsil.u0 - S.kx)),
       b = Math.min(S.keys.length - 1, Math.floor(dsil.u1 - S.kx));
