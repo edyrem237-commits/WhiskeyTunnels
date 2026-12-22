@@ -1,0 +1,23 @@
+name: Agent task
+description: Define a unit of work for one owner
+labels: ['status:ready']
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome and acceptance check
+      description: What should change and how can the owner verify it?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Files or systems in scope
+      description: Identify shared files and exclusions. Use read-only for review.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and shared interfaces
+      description: Link relevant issues or commits. Include any agreed inputs, outputs, units or constraints.

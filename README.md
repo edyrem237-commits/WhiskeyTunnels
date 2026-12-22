@@ -25,3 +25,7 @@ Then open \`index.html\` over HTTP (the game loads its data files, which browser
 ## Development
 
 See \`HANDOFF.md\` for the full controls, project rules, file layout, and development workflow. Run \`npm ci\`, then \`npm run check && npm run smoke\` before pushing.
+
+## Working with agents
+
+See the [coordination guide](docs/agents/RULES.md) for worktrees, GitHub task ownership and handoffs.
