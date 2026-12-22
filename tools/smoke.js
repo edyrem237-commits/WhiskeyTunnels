@@ -129,6 +129,24 @@ const sim = (page, n) =>
       (await updates.first().locator('span').textContent()) === latest,
     'Menu version matches newest history entry'
   );
+  const newestNote = () => updates.first().locator('p').textContent();
+  const newest = await page.evaluate(() => {
+    const [, note, general] = versionNotes[versionNotes.length - 1];
+    return { note, general: general && general[1] };
+  });
+  check(
+    await page.evaluate(() => versionNotes.every(n => n[2] && n[2][0] && n[2][1])),
+    'every version note has a spoiler-free version'
+  );
+  check((await newestNote()) === newest.general, 'version history opens spoiler-free');
+  await page.fill('#versionPhrase', 'walnut');
+  check((await newestNote()) === newest.general, 'a wrong phrase keeps version history spoiler-free');
+  await page.fill('#versionPhrase', '');
+  await page.locator('#versionPhrase').pressSequentially('Walmart');
+  check((await newestNote()) === newest.note, 'the phrase shows the full version notes');
+  await page.keyboard.press('Escape');
+  await historyButton.click();
+  check((await newestNote()) === newest.general, 'reopening version history hides the full notes again');
   await page.keyboard.press('Escape');
   check(
     !(await historyPanel.isVisible()) && (await historyButton.evaluate(el => el === document.activeElement)),
