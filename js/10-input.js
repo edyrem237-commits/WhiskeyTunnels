@@ -134,7 +134,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (state === 'dead' && k === 'r') {
-    showMenu();
+    if (!story || !loadCampaign()) showMenu();
     return;
   }
   if (k === KB.perf) {

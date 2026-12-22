@@ -1,5 +1,6 @@
-// Story Dungeons mode: character creation, the home village, counted dungeon visits with scripted events,
-// the goblin dungeon with its main chest and exit block, and the dialogue box. Script and numbers: data/story.json.
+// Campaign mode: character creation, the home village, counted ventures with scripted events, the first venture's
+// pedestal dungeon, the main chest and exit block, and the dialogue box. Script and numbers: data/story.json.
+// The hex world map, the terrain maps and the save are in js/28-campaign.js.
 // The old generated dungeon run stays as "Dungeons Freeplay" (mode 'dungeon' with story === null).
 const STORY = WT_STORY_DEFAULT || {};
 /** The active story run, or null in every other mode. */
@@ -7,7 +8,7 @@ let story = null;
 /** The open dialogue or prompt (time is frozen while it is open), or null. */
 let dialogue = null;
 // No class is chosen at creation: you start classless (startKit.startClass only supplies base stats)
-// and take your class from a pedestal on the first dungeon visit.
+// and take your class from a pedestal on the first venture.
 const STORY_BASE_CLASS = CL[(STORY.startKit || {}).startClass] ? STORY.startKit.startClass : 'knight';
 const storyPlayerSlot = {
   cid: STORY_BASE_CLASS,
@@ -116,10 +117,16 @@ function startStory() {
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
   coins = 0;
   story = {
-    visits: 0, // dungeon entries so far
-    completed: 0, // dungeon visits finished through the exit block
+    visits: 0, // ventures started so far
+    completed: 0, // ventures finished through the exit block
     done: {}, // event ids that already ran
-    seeds: [],
+    seed: (rnd() * 0x7fffffff) | 0, // with a hex's position, decides that hex's map
+    captured: [HOME_HEX], // hex ids ('column,row')
+    hex: null, // the hex of the current or last venture
+    burned: false,
+    won: false, // the lair is captured
+    pending: null, // home triggers whose events have not all played yet (kept in the save)
+    overworld: false, // the current map is an open terrain map, not a dungeon
     mainChest: null,
     exitBlock: null,
     gate: null,
@@ -130,19 +137,20 @@ function startStory() {
   dialogue = null;
   enterFloor();
   state = 'play';
-  storyTrigger('villageStart');
+  arriveHome(['villageStart']);
 }
 
 // ---------- events ----------
 function storyEventMatches(ev, on) {
   if (!ev || ev.on !== on) return false;
   if (ev.once !== false && story.done[ev.id]) return false;
-  const n = on === 'villageReturn' || on === 'dungeonComplete' ? story.completed : story.visits;
-  if (typeof ev.visit === 'number' && ev.visit !== n) return false;
-  if (typeof ev.fromVisit === 'number' && n < ev.fromVisit) return false;
+  const n = on === 'villageReturn' || on === 'ventureComplete' ? story.completed : story.visits;
+  if (typeof ev.venture === 'number' && ev.venture !== n) return false;
+  if (typeof ev.fromVenture === 'number' && n < ev.fromVenture) return false;
+  if (ev.hex && ev.hex !== story.hex) return false;
   return true;
 }
-/** Run every scripted event for this trigger and the current visit count, one dialogue after another. */
+/** Run every scripted event for this trigger and the current venture count, one dialogue after another. */
 function storyTrigger(on, then) {
   if (!story) return;
   const evs = (STORY.events || []).filter(ev => storyEventMatches(ev, on));
@@ -153,6 +161,7 @@ function storyTrigger(on, then) {
       return;
     }
     story.done[ev.id] = true;
+    if (ev.effect === 'burnVillage') story.burned = true;
     if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next);
     else next();
   };
@@ -200,6 +209,7 @@ function advanceDialogue() {
 /** Keyboard while a dialogue or prompt is open. Returns true when the key was used. */
 function dialogueKey(k) {
   if (!dialogue) return false;
+  if (dialogue.kind === 'map') return worldMapKey(k);
   if (dialogue.kind === 'talk') {
     if (k === KB.interact || k === ' ' || k === 'enter' || k === 'e') advanceDialogue();
     return true;
@@ -214,6 +224,7 @@ function dialogueKey(k) {
 function dialogueClick() {
   if (!dialogue) return;
   if (dialogue.kind === 'talk') return advanceDialogue();
+  if (dialogue.kind === 'map') return worldMapClick();
   const b = choiceButtons().findIndex(
     r => mouse.sx >= r.x && mouse.sx < r.x + r.w && mouse.sy >= r.y && mouse.sy < r.y + r.h
   );
@@ -270,6 +281,7 @@ function wrapText(text, maxW) {
 }
 function drawDialogue() {
   if (!dialogue) return;
+  if (dialogue.kind === 'map') return drawWorldMap();
   const B = dialogueBox();
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.fillRect(0, 0, VW, VH);
@@ -345,10 +357,6 @@ function drawDialogue() {
 
 // ---------- home village ----------
 const VILLAGE = { W: 60, H: 60, fx0: 8, fy0: 8, fx1: 51, fy1: 51, gateX: 29, cx: 29, cy: 29 };
-function storyBurned() {
-  const v = STORY.village || {};
-  return !!story && story.completed >= (v.burnAfterVisit || 1);
-}
 function ensurePrefab(id) {
   if (!PREFABS[id] && WT_PREFABS_DEFAULT && WT_PREFABS_DEFAULT[id])
     PREFABS[id] = JSON.parse(JSON.stringify(WT_PREFABS_DEFAULT[id]));
@@ -516,12 +524,7 @@ function placeStoryTrader() {
   }
 }
 
-// ---------- goblin dungeon ----------
-function storyDungeonSeed() {
-  // randomised for now (the designer will fix this map later); kept per visit so a reload of the same visit matches
-  if (!story.seeds[story.visits]) story.seeds[story.visits] = (rnd() * 0x7fffffff) | 0;
-  return story.seeds[story.visits];
-}
+// ---------- venture floors ----------
 function storyFloorTile(r, nearX, nearY, maxR, avoid) {
   let best = null,
     bd = Infinity;
@@ -547,77 +550,19 @@ function storyFloorTile(r, nearX, nearY, maxR, avoid) {
     }
   return best;
 }
-function buildStoryDungeon() {
-  const D = STORY.dungeon || {};
-  const seed = storyDungeonSeed();
-  const rooms = generateRoomDungeon(seed);
-  const order = rooms.map((r, i) => i).sort((a, b) => rooms[a].cx + rooms[a].cy - (rooms[b].cx + rooms[b].cy));
-  let r0 = rooms[order[0]];
-  const boss = rooms.find(r => r.role === 'central') || rooms[order[order.length - 1]];
-  if (r0 === boss) r0 = rooms[order[1]] || r0;
-  boss.role = 'treasure_hall';
-  placeParty(r0.cx, r0.cy);
-  applyDungeonVerticalityAndArchitecture(rooms, seed, [r0.cx, r0.cy]);
-  const foe = EN[D.enemy] ? D.enemy : 'grunt',
-    bossType = EN[D.boss] ? D.boss : 'brute';
-  const spawnIn = (type, r, x, y) => {
-    spawnEnemy(type, x + 0.5, y + 0.5);
-    const e = ents[ents.length - 1];
-    e.z = elevAt(x, y);
-    e.room = rooms.indexOf(r);
-    return e;
-  };
-  const [lo, hi] = Array.isArray(D.enemiesPerRoom) ? D.enemiesPerRoom : [2, 3];
-  const kinds = lootPropKinds().filter(k => k !== 'chest');
-  for (const r of rooms) {
-    if (r === r0) continue;
-    if (r !== boss) {
-      const n = ri(lo, hi);
-      for (let k = 0; k < n; k++) {
-        const t = storyFloorTile(r, ri(r.x + 2, r.x + r.w - 3), ri(r.y + 2, r.y + r.h - 3), 6);
-        if (t) spawnIn(foe, r, t[0], t[1]);
-      }
-    }
-    const pt = storyFloorTile(r, r.x + 1, r.y + r.h - 2, 4, (x, y) => !!propAt(x, y));
-    if (pt && kinds.length && rnd() < 0.7) addProp(kinds[ri(0, kinds.length - 1)], pt[0], pt[1]);
-  }
-  // the big room: the main chest at the back, guarded by the troll and goblins
-  const ct = storyFloorTile(boss, boss.cx, boss.y + 2, 99) || [boss.cx, boss.cy];
-  const chest = addProp('chest', ct[0], ct[1]);
-  if (chest) {
-    chest.main = true;
-    fillMainChest(chest, D.treasureRolls || 3);
-  }
-  story.mainChest = chest;
-  story.mainChestOpened = false;
-  story.exitBlock = null;
-  story.exitArmed = true;
-  story.bossRoom = boss;
-  const bt = storyFloorTile(boss, boss.cx, boss.cy, 99, (x, y) => Math.hypot(x - ct[0], y - ct[1]) < 2);
-  if (bt) spawnIn(bossType, boss, bt[0], bt[1]);
-  for (let k = 0; k < (D.bossRoomEnemies || 0); k++) {
-    const t = storyFloorTile(
-      boss,
-      ri(boss.x + 2, boss.x + boss.w - 3),
-      ri(boss.y + 2, boss.y + boss.h - 3),
-      6,
-      (x, y) => !!propAt(x, y)
-    );
-    if (t) spawnIn(foe, boss, t[0], t[1]);
-  }
-  gate = null;
-}
 function spawnExitBlock() {
   const c = story.mainChest,
     r = story.bossRoom;
-  if (!c || !r) return;
-  const t = storyFloorTile(
-    r,
-    c.x + 0.5 + (r.cx - c.x) * 0.25,
-    c.y + 0.5 + (r.cy - c.y) * 0.25,
-    99,
-    (x, y) => !!propAt(x, y) || Math.hypot(x - c.x, y - c.y) < 1.5
-  ) || [c.x, c.y + 2];
+  if (!c || (!r && !story.overworld)) return;
+  const t = (story.overworld
+    ? hexSpot(c.x, c.y, 1.5, 6)
+    : storyFloorTile(
+        r,
+        c.x + 0.5 + (r.cx - c.x) * 0.25,
+        c.y + 0.5 + (r.cy - c.y) * 0.25,
+        99,
+        (x, y) => !!propAt(x, y) || Math.hypot(x - c.x, y - c.y) < 1.5
+      )) || [c.x, c.y + 2];
   story.exitBlock = { x: t[0] + 0.5, y: t[1] + 0.5, z: elevAt(t[0], t[1]), t: 0 };
   banner('TREASURE LOOTED', '#7fe3ff');
   sfx('level_up');
@@ -628,11 +573,12 @@ function enterStoryDungeon() {
   story.visits++;
   depth = 1;
   enterFloor();
-  storyTrigger('dungeonEnter');
+  storyTrigger('ventureStart');
 }
 function finishStoryDungeon() {
   story.completed = Math.max(story.completed, story.visits);
-  storyTrigger('dungeonComplete', () => {
+  const won = captureHex(story.hex);
+  storyTrigger('ventureComplete', () => {
     // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
     for (const m of story.fallen || []) {
       m.hp = Math.max(1, Math.round(m.maxhp * 0.5));
@@ -645,21 +591,25 @@ function finishStoryDungeon() {
     story.fallen = [];
     depth = 0;
     enterFloor();
-    storyTrigger('villageReturn');
+    if (won) banner('CAMPAIGN COMPLETE', '#f0ede4');
+    arriveHome(won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
   });
 }
 /** Called from enterFloor when a story run is active. */
 function buildStoryFloor() {
+  story.overworld = false;
+  story.pedestals = story.choiceRooms = story.bossRoom = story.mainChest = story.exitBlock = null;
+  story.mainChestOpened = false;
   if (depth === 0) {
-    const burned = storyBurned();
-    buildVillage(burned);
+    buildVillage(story.burned);
     placeStoryTrader();
-    banner(burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', burned ? '#e14b4b' : '#f0ede4');
+    banner(story.burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
   } else {
     const first = (STORY.dungeon || {}).firstVisit;
-    if (story.visits === 1 && first && first.layout === 'pedestal_rooms') buildPedestalDungeon();
-    else buildStoryDungeon();
-    banner('DUNGEON · VISIT ' + story.visits, '#f0ede4');
+    // whoever still has no class gets the pedestals again
+    if (first && first.layout === 'pedestal_rooms' && party.some(m => m.classless)) buildPedestalDungeon();
+    else buildHexWorld(story.hex);
+    banner('VENTURE ' + story.visits + ' · ' + hexName(story.hex).toUpperCase(), '#f0ede4');
   }
   if (ctrl) computeVis(); // a dialogue can freeze the first frame, so light the floor now
 }
@@ -670,8 +620,7 @@ function updateStory(dt) {
     if (d > 2.4) story.gateArmed = true;
     if (d < 1.3 && story.gateArmed) {
       story.gateArmed = false;
-      const P = STORY.prompts || {};
-      openChoice(P.gateTitle || 'Gate', P.gate || 'Explore the dungeon?', enterStoryDungeon);
+      openWorldMap();
     }
     if (story.ruins && story.ruins.length) {
       story.smokeT -= dt;
@@ -716,7 +665,7 @@ function updateStory(dt) {
       if (d < 0.85 && story.exitArmed) {
         story.exitArmed = false;
         const P = STORY.prompts || {};
-        openChoice(P.exitTitle || 'Dungeon cleared', P.exit || 'Return to the village?', finishStoryDungeon);
+        openChoice(P.exitTitle || 'Venture finished', P.exit || 'Return to camp?', finishStoryDungeon);
       }
     }
   }
@@ -773,7 +722,7 @@ function storyKitList(slot) {
   return out;
 }
 
-// ---------- first visit: three rooms, three pedestals ----------
+// ---------- first venture: three rooms, three pedestals ----------
 // A hub (spawn) with three hallways: west, north and east. Each room holds one pedestal, goblins, the troll and
 // a main chest. Stepping into a room walls off the other two hallways, so the pedestal there decides your class.
 function buildPedestalDungeon() {

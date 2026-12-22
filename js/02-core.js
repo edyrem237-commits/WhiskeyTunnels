@@ -159,7 +159,7 @@ function screenToWorld(sx, sy) {
 
 /** True in modes that play zombie waves: the waves mode and the dev-test stage. */
 const wavesMode = () => mode === 'waves' || mode === 'devtest';
-const isDungeonUnderground = () => mode === 'dungeon' && depth > 0;
+const isDungeonUnderground = () => mode === 'dungeon' && depth > 0 && !(story && story.overworld);
 function nightFactor() {
   if (!wavesMode()) return 0;
   const t = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;

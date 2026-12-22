@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Story Dungeons mode. Every dialogue line here is a placeholder for the designer to replace. Events fire on a trigger ('villageStart', 'dungeonEnter', 'dungeonComplete', 'villageReturn') when the dungeon visit count matches 'visit' (exact) or 'fromVisit' (that visit or later). Speakers: 'player' (the created character) or a companion id.",
+  "notes": "Campaign mode. Every dialogue line here is a placeholder for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'hex' ('column,row', as shown on the world map). 'effect': 'burnVillage' burns the home village. Speakers: 'player' (the created character) or a companion id.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -16,8 +16,7 @@
     "startClass": "knight"
   },
   "village": {
-    "seed": 1207,
-    "burnAfterVisit": 1
+    "seed": 1207
   },
   "dungeon": {
     "enemy": "goblin",
@@ -32,10 +31,8 @@
     }
   },
   "prompts": {
-    "gateTitle": "Village gate",
-    "gate": "Leave through the gate and explore the dungeon?",
-    "exitTitle": "Dungeon cleared",
-    "exit": "Finish exploring this dungeon and return to the village?",
+    "exitTitle": "Venture finished",
+    "exit": "Finish this venture and return to camp?",
     "pedestal": "Take the {item}? This choice is your class: {class}.",
     "pedestalTitle": "Pedestal",
     "sealed": "The other paths close"
@@ -43,12 +40,12 @@
   "events": [
     {
       "id": "venor_first_visit",
-      "on": "dungeonEnter",
-      "visit": 1,
+      "on": "ventureStart",
+      "venture": 1,
       "lines": [
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 1: first dungeon visit. The designer writes this."
+          "text": "[Placeholder] Venor, line 1: first venture. The designer writes this."
         },
         {
           "speaker": "player",
@@ -65,9 +62,15 @@
       ]
     },
     {
+      "id": "village_burned",
+      "on": "ventureComplete",
+      "venture": 1,
+      "effect": "burnVillage"
+    },
+    {
       "id": "venor_burned_village",
       "on": "villageReturn",
-      "visit": 1,
+      "venture": 1,
       "lines": [
         {
           "speaker": "venor",
@@ -122,5 +125,76 @@
     "afterVisit": 1,
     "x": 39,
     "y": 31
+  },
+  "campaign": {
+    "notes": "World map, one character per hex, flat-top columns with odd columns half a hex lower. ~ water, H home village, L the demons' lair, p/f/d/m terrain below, . nothing. Ventures move to any hex next to a captured one.",
+    "map": [
+      "~~~~pfffp....mp......",
+      "~~ppfffppmm.mmd......",
+      "~~Hpppfpmmmmmdddddd..",
+      "~~pppffppmmmdmddddddL",
+      "~pppfpfppppmmdmdfddd.",
+      "~~~~pppfppmmmmdddpdd.",
+      "~~~~~pffppp.ppdddpd..",
+      "~~~~~~pf.pp..dpp....."
+    ],
+    "world": {
+      "size": 88,
+      "camps": [4, 6],
+      "campEnemies": [2, 3],
+      "guards": 4,
+      "enemyScalingPerVenture": 0.06
+    },
+    "terrain": {
+      "p": {
+        "name": "Plains",
+        "color": "#76803f",
+        "biome": "forest",
+        "trees": 0.02,
+        "hills": 1,
+        "ponds": 0.66,
+        "rocks": 0
+      },
+      "f": {
+        "name": "Forest",
+        "color": "#35522f",
+        "biome": "forest",
+        "trees": 0.3,
+        "hills": 1.5,
+        "ponds": 0.7,
+        "rocks": 0
+      },
+      "d": {
+        "name": "Desert",
+        "color": "#b5965a",
+        "biome": "desert",
+        "trees": 0.004,
+        "hills": 1.5,
+        "ponds": 0,
+        "rocks": 0.012
+      },
+      "m": {
+        "name": "Mountain",
+        "color": "#6f6961",
+        "biome": "forest",
+        "trees": 0.05,
+        "hills": 4,
+        "ponds": 0,
+        "rocks": 0.025,
+        "snowAbove": 1.5
+      },
+      "L": {
+        "name": "Demons' lair",
+        "color": "#5e1f1c",
+        "biome": "ash",
+        "trees": 0,
+        "hills": 2,
+        "ponds": 0,
+        "rocks": 0.03,
+        "charred": 0.08,
+        "camps": [8, 9],
+        "bosses": 3
+      }
+    }
   }
 }

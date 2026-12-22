@@ -954,7 +954,7 @@ input[type='range'] {
   gap: 22px;
   order: 2;
 }
-#menu .story #go {
+#menu .story :is(#go, #resume) {
   order: 3;
   max-width: 370px;
   align-self: center;
