@@ -14,7 +14,7 @@ const KM_CATS = [
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
   ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills', 'worldMap', 'manage']],
-  ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap']],
+  ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap', 'editMode']],
 ];
 const KM_SHORT = {
   up: 'Up',
@@ -53,6 +53,7 @@ const KM_SHORT = {
   rts: 'RTS',
   perf: 'Perf',
   keyMap: 'Map',
+  editMode: 'Edit',
 };
 /** Built-in uses that can't be rebound, shown as context on their keys. */
 const KM_FIXED = {

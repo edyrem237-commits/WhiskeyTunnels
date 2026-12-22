@@ -1,5 +1,11 @@
 // Data from data/*.json (loaded by js/boot.js), constants, settings and keybinds, canvas setup.
-const D = WT_load(),
+/** Edit mode (js/35-editmode.js): the data as loaded, before this browser's edits, and the edits themselves. */
+const EDIT_FILES = { stats: WT_copy(WT_load()), story: window.WT_STORY_DEFAULT || {} };
+const EDIT_BASE = WT_copy(EDIT_FILES);
+const EDITS = WT_loadEdits();
+EDITS.edits = EDITS.edits.filter(e => !WT_same(e.new, WT_editGet(EDIT_BASE, e.path))); // now part of the game: done
+for (const e of EDITS.edits) if (e.new !== null) WT_editSet(EDIT_FILES, e.path, e.new);
+const D = /** @type {WTData} */ (EDIT_FILES.stats),
   PR = D.props,
   LT = D.loot,
   IT = D.items,
@@ -175,6 +181,7 @@ const KB_DEFAULT = {
   rts: 'f1',
   perf: 'f3',
   keyMap: 'k',
+  editMode: 'f2',
 };
 const KB_LABEL = {
   up: 'Move up',
@@ -213,6 +220,7 @@ const KB_LABEL = {
   rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',
+  editMode: 'Edit mode (when turned on in Settings)',
 };
 // Keys the designer turned off as game keys: nothing can be bound to them (Ctrl still guards browser shortcuts).
 const KB_BLOCKED = new Set(['h', 'control']);
@@ -251,6 +259,7 @@ let SET = {
   wheelStep: CT.wheelDegreesPerNotch,
   smoothing: CT.turnSmoothing,
   guardCtrlW: true,
+  editor: false, // edit mode (js/35-editmode.js): off until the player turns it on
   vol: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's volume sliders (js/16-audio.js)
 };
 try {
@@ -315,6 +324,11 @@ try {
     if (o.keys && !o.keys.worldMap) {
       const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'worldMap' ? [SET.keys[a]] : [])));
       SET.keys.worldMap = ['m', 'u', 'i', 'o', ';', "'", ','].find(k => !taken.has(k)) || 'm';
+    }
+    // Saved settings from before edit mode: F2, or the next free key if F2 is taken.
+    if (o.keys && !o.keys.editMode) {
+      const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'editMode' ? [SET.keys[a]] : [])));
+      SET.keys.editMode = ['f2', 'f4', 'f6', 'f7', 'f8', 'f9'].find(k => !taken.has(k)) || 'f2';
     }
     // Retired actions (like the old H party menu) go, and anything saved on a blocked key moves to a free one.
     for (const a of Object.keys(SET.keys)) if (!(a in KB_DEFAULT)) delete SET.keys[a];

@@ -58,6 +58,8 @@ interface WTProblem {
 }
 
 declare var WT_BUILD: string;
+declare var WT_EDITS_KEY: string;
+declare var WT_EDITS_FORMAT: string;
 declare var WT_V: string;
 declare var WT_DEFAULTS: WTData;
 declare var WT_SCHEMA: any;

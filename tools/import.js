@@ -6,6 +6,8 @@
 //   Sounds export (whiskeytunnels-sounds*)          -> sounds/<id>-<n>.<ext> files and data/sounds.json (settings,
 //   Skills export (whiskeytunnels-skills*.json)     -> data/skills.json (merges class boards and notes)
 //                                                      and "files" for every sound that has the designer's audio)
+//   Edit mode changes (whiskeytunnels-edits*.json,  -> data/defaults.json and data/story.json; only what changed. A change
+//   or a text file with the copied message)            whose old value is no longer in the file is skipped and listed (--force applies it)
 // Then it runs the data check. Fill any '?' tiles in an imported map before shipping it.
 const fs = require('fs');
 const path = require('path');
@@ -17,10 +19,56 @@ if (!file) {
   process.exit(1);
 }
 const W = loadData();
-const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+// Edit mode copies a readable list with the data in a ```json block, so a pasted message works as it is.
+const raw = fs.readFileSync(file, 'utf8'),
+  block = /```json\s*([\s\S]*?)```/.exec(raw);
+const j = JSON.parse(block ? block[1] : raw);
 const write = (f, v, indent) => fs.writeFileSync(path.join(root, f), JSON.stringify(v, null, indent) + '\n');
 
-if (j.format === 'whiskeytunnels-prefabs-v1' && j.prefabs && typeof j.prefabs === 'object') {
+if (j.format === W.WT_EDITS_FORMAT) {
+  const files = { stats: read('data/defaults.json'), story: read('data/story.json') },
+    force = process.argv.includes('--force'),
+    touched = new Set();
+  let items = false;
+  for (const e of j.edits || []) {
+    const at = Array.isArray(e && e.path) ? e.path.join('/') : '?',
+      now = W.WT_editOk(e) ? W.WT_editGet(files, e.path) : null;
+    if (!W.WT_editOk(e)) console.log('SKIPPED ' + at + ': not a change this tool knows');
+    else if (W.WT_same(now, e.new)) console.log('already there: ' + at);
+    else if (!W.WT_same(now, e.old) && !force)
+      console.log(
+        'SKIPPED ' + at + ': the file has ' + JSON.stringify(now) + ', the edit started from ' + JSON.stringify(e.old)
+      );
+    else if (!W.WT_editSet(files, e.path, e.new)) console.log('SKIPPED ' + at + ': no such place in the file');
+    else {
+      console.log('applied ' + at);
+      touched.add(e.path[0]);
+      if (e.path.length === 3 && e.path[0] === 'stats') items = true;
+      continue;
+    }
+    if (!W.WT_same(now, e.new)) process.exitCode = 1;
+  }
+  if (touched.has('stats')) write('data/defaults.json', files.stats, 2);
+  if (touched.has('story')) write('data/story.json', files.story, 2);
+  if (items) require('./make-schema');
+  for (const n of j.notes || [])
+    console.log(
+      'NOTE ' +
+        n.about +
+        ': ' +
+        n.text +
+        (n.pictures ? ' (pictures ' + n.pictures.join(', ') + ')' : '') +
+        (n.spot ? ' ' + JSON.stringify(n.spot) : '')
+    );
+  // a saved file carries the notes' pictures: put them next to it, to look at (they are not part of the game)
+  for (const p of j.pictures || []) {
+    const m = /^data:image\/(png|jpeg|webp);base64,(.*)$/s.exec(p.data || '');
+    if (!m || !Number.isInteger(p.n)) continue;
+    const to = path.resolve(path.dirname(file), 'edit-picture-' + p.n + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]));
+    fs.writeFileSync(to, Buffer.from(m[2], 'base64'));
+    console.log('PICTURE ' + p.n + ' (' + p.about + '): ' + to);
+  }
+} else if (j.format === 'whiskeytunnels-prefabs-v1' && j.prefabs && typeof j.prefabs === 'object') {
   const cur = read('data/prefabs.json');
   cur.prefabs = Object.assign(cur.prefabs || {}, j.prefabs);
   write('data/prefabs.json', cur, 2);

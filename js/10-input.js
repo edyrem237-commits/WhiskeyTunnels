@@ -1,6 +1,7 @@
 // Keyboard, mouse and wheel handlers.
 // ---------- input ----------
 let rebinding = null; // action waiting for a key in the settings screen
+let editOn = false; // edit mode is open (js/35-editmode.js): the world stands still
 let ultDown = null; // time the ultimate key went down (glyph users: tap = spellbook, hold = burst glyph)
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
 function canBlock(m) {
@@ -72,6 +73,7 @@ function crouchHeld() {
 }
 addEventListener('keydown', e => {
   const k = normKey(e);
+  if (editOn) return editKey(e, k);
   // Protect Firefox & Chrome against browser Ctrl/Cmd shortcuts during active gameplay without breaking movement
   const CTRL_BLOCKED = new Set(['s', 'd', 'f', 'p', 'a', 'g', 'r', 'w', 'u', 'l', 'k', ' ']);
   if ((e.ctrlKey || e.metaKey) && state === 'play' && !settingsOpen() && SET.guardCtrlW !== false) {
@@ -118,6 +120,7 @@ addEventListener('keydown', e => {
       k === KB.facingMode ||
       k === KB.rts ||
       k === KB.perf ||
+      (k === KB.editMode && SET.editor) ||
       e.altKey)
   )
     e.preventDefault();
@@ -143,6 +146,10 @@ addEventListener('keydown', e => {
   if (state !== 'play') return;
   if (k === KB.keyMap && !dialogue) {
     openKeyMap(false);
+    return;
+  }
+  if (k === KB.editMode && SET.editor) {
+    openEdit();
     return;
   }
   if (dialogue && dialogueKey(k)) return;
@@ -539,7 +546,7 @@ addEventListener('contextmenu', e => {
 addEventListener(
   'wheel',
   e => {
-    if (state !== 'play' || !ctrl || menu.style.display === 'flex' || settingsOpen()) return;
+    if (state !== 'play' || !ctrl || menu.style.display === 'flex' || settingsOpen() || editOn) return;
     e.preventDefault();
     if (dialogue) {
       if (dialogue.kind === 'manage') manageWheel(e.deltaY);

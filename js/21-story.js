@@ -16,6 +16,7 @@ const storyPlayerSlot = {
   gender: 'Unspecified',
   hair: null,
   hairColor: null,
+  ...STORY.player, // the look character creation starts with
   name: '',
 };
 
@@ -78,6 +79,11 @@ function autoSpendPoints(m) {
         }
     if (!bought) break;
   }
+}
+/** Companions look the way data/story.json says, also in older saves. */
+function companionLook(id) {
+  const def = STORY.companions[id];
+  return { name: def.name || id, gender: def.gender, hair: def.hair || null, hairColor: def.hairColor || null };
 }
 function makeCompanion(id) {
   const def = (STORY.companions || {})[id];
@@ -176,7 +182,7 @@ function storyTrigger(on, then, group) {
     }
     story.done[ev.id] = true;
     if (ev.effect === 'burnVillage') story.burned = true;
-    if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next);
+    if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next, ['story', 'events', ev.id, 'lines']);
     else next();
   };
   next();
@@ -198,9 +204,10 @@ function freezeInput() {
   invOpen = false;
   openProp = null;
 }
-function openDialogue(lines, onEnd) {
+/** src: where the lines come from (a path for edit mode); at: the index of the first one in there. */
+function openDialogue(lines, onEnd, src = null, at = 0) {
   freezeInput();
-  dialogue = { kind: 'talk', lines: lines.slice(), i: 0, onEnd: onEnd || null };
+  dialogue = { kind: 'talk', lines: lines.slice(), i: 0, onEnd: onEnd || null, src, at, preview: false };
 }
 function openChoice(title, text, onYes, onNo) {
   freezeInput();
@@ -258,12 +265,12 @@ function choiceButtons() {
   return [0, 1].map(i => ({ x: B.x + 24 + i * 190, y: B.y + B.h - 58, w: 170, h: 38 }));
 }
 function speakerMember(id) {
-  return party.find(m => m.storyId === id) || residentById(id);
+  return party.find(m => m.storyId === id) || (story ? residentById(id) : null) || previewSpeaker(id);
 }
 const portraitCache = new Map();
 function speakerPortrait(m) {
   if (!m) return null;
-  const key = m.storyId + '|' + m.c.color + '|' + m.cid + '|' + m.hair + '|' + m.hairColor;
+  const key = m.storyId + '|' + m.c.color + '|' + m.cid + '|' + m.hair + '|' + m.hairColor + '|' + m.gender;
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');
