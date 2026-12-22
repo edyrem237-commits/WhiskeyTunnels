@@ -789,6 +789,7 @@ function loadCampaign() {
   rnd = mulberry32((Date.now() ^ 0x5bd1e995) & 0xffffffff);
   setWorldMap(s.story.map);
   mode = 'dungeon';
+  downed = [];
   party = s.party.map(d => {
     const m = makeMember(d, d.storyId !== 'player');
     const kept = pickKeys(d, MEMBER_SAVED);

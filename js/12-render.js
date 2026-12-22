@@ -1153,6 +1153,8 @@ function render() {
     else drawProj(o.proj);
   }
   drawLabels();
+  drawDowned();
+  drawAbilities();
   drawStoryWorld();
   // fx
   for (const f of fx) {

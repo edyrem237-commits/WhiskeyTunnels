@@ -404,6 +404,25 @@ function hud() {
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = on ? '#f0ede4' : '#b8b0a0';
       ctx.fillText('[' + K('ability') + '] DUAL WIELD ' + (on ? 'ON' : 'OFF'), bx + 9, by + 17);
+    } else if (ABIL[vAbility]) {
+      const cd = (ctrl.abilityCd && ctrl.abilityCd[vAbility]) || 0;
+      const bw = 210,
+        bh = 26,
+        bx = VW - bw - 16,
+        by = VH - (VW < 990 ? 168 : 72);
+      drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
+      if (cd > 0) {
+        ctx.fillStyle = '#3a3a3d';
+        ctx.fillRect(bx + 1, by + 1, Math.round((bw - 2) * (1 - cd / ABIL[vAbility].cooldown)), bh - 2);
+      }
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px system-ui';
+      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
+      ctx.fillText(
+        '[' + K('ability') + '] ' + ABILITY_NAME[vAbility].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
+        bx + 9,
+        by + 17
+      );
     } else if (vAbility === 'swordFlurry') {
       const cd = ctrl.abilityCd ? ctrl.abilityCd.swordFlurry || 0 : 0;
       const bw = 210,

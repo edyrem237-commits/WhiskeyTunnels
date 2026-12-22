@@ -3546,6 +3546,8 @@ const sim = (page, n) =>
     g.paused = true;
     const saved = campaignSave();
     const first = story.captured[1];
+    // these checks are about the chest run; the other venture types have their own
+    for (const v of Object.values(CAMPAIGN.ventures)) v.chance = 0;
     openWorldMap();
     const open = openHexes();
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
@@ -3578,6 +3580,7 @@ const sim = (page, n) =>
     const hero = party.find(m => m.storyId === 'player');
     g.setCtrl(party.findIndex(m => m !== hero));
     damage(hero, 99999, { x: hero.x + 1, y: hero.y });
+    updateDowned(DOWN.time + 1); // nobody lifts them in time
     const dead = party.length === 1 ? g.state : 'party gone';
     g.render();
     dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR' }));

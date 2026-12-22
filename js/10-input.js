@@ -275,6 +275,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.interact) {
+    if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
     if (!invOpen && story && storyInteract()) return;
     if (invOpen && openProp) closeInv();
     else {

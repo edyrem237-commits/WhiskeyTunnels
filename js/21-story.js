@@ -121,6 +121,7 @@ function startStory() {
   applyClasslessKit(me);
   me.name = (slot.name || '').trim() || 'You';
   me.storyId = 'player';
+  downed = [];
   party = [me];
   for (const id of Object.keys(STORY.companions || {})) {
     const c = makeCompanion(id);
@@ -481,6 +482,9 @@ function enterStoryDungeon() {
 function finishStoryDungeon() {
   story.completed = Math.max(story.completed, story.visits);
   if (story.town) tickTown();
+  // whoever is still down when the venture ends comes home like the rest of the fallen
+  for (const d of downed) (story.fallen = story.fallen || []).push(d.m);
+  downed = [];
   const failed = !!(story.venture && story.venture.failed),
     won = !failed && captureHex(story.hex);
   storyTrigger('ventureComplete', () => {
@@ -490,7 +494,11 @@ function finishStoryDungeon() {
       m.burn = 0;
       m.stunT = 0;
       m.atk = null;
-      m.ai = true;
+      m.ai = m.storyId !== 'player';
+      if (!m.ai) {
+        ctrl.ai = true;
+        ctrl = m;
+      }
       party.push(m);
     }
     story.fallen = [];

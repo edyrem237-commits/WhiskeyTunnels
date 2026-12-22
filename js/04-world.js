@@ -1410,6 +1410,7 @@ function startRun() {
   );
   story = null; // Dungeons Freeplay, zombie waves and dev test are not story runs
   dialogue = null;
+  downed = [];
   simFrame = lodSeed = 0; // zombie simulation LOD phases (11-update.js), so a seeded run replays exactly
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
@@ -1424,6 +1425,7 @@ function startRun() {
   state = 'play';
 }
 function enterFloor() {
+  raiseDowned();
   if (invOpen || openProp) closeInv(); // the open chest belongs to the floor being left
   interior = null; // whatever was put aside outside is being replaced
   ents = [];
