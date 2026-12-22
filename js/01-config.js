@@ -167,6 +167,8 @@ const KB_DEFAULT = {
   ultimate: 'q',
   plant: 'p',
   nextWave: 'n',
+  worldMap: 'm',
+  manage: 'n',
   buildMaterial: 't',
   buildGrid: 'x',
   rotate: 'r',
@@ -203,6 +205,8 @@ const KB_LABEL = {
   ultimate: 'Ultimate (glyph users: tap spellbook, hold burst glyph)',
   plant: 'Plant a seed',
   nextWave: 'Start next wave now',
+  worldMap: 'Campaign: world map',
+  manage: 'Campaign: village management (at home)',
   buildMaterial: 'Build: wood / iron',
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (inventory item or build piece)',
@@ -213,7 +217,7 @@ const KB_LABEL = {
 // Keys the designer turned off as game keys: nothing can be bound to them (Ctrl still guards browser shortcuts).
 const KB_BLOCKED = new Set(['h', 'control']);
 // Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, reloads the musket elsewhere).
-const KB_CONTEXT = { buildMaterial: 'build', buildGrid: 'build', rotate: 'build' };
+const KB_CONTEXT = { buildMaterial: 'build', buildGrid: 'build', rotate: 'build', manage: 'village' };
 const kbCtx = a => KB_CONTEXT[a] || 'field';
 /** Bind action a to key k in map; an action in the same context that had k takes a's old key. Returns the actions moved. */
 function bindKey(map, a, k) {
@@ -307,6 +311,11 @@ try {
       SET.keys.burst = 'y';
     }
     if (o.keys) addMusketKeys(SET.keys, o.keys);
+    // Saved settings from before the campaign keys: M, or the next free key if M is taken.
+    if (o.keys && !o.keys.worldMap) {
+      const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'worldMap' ? [SET.keys[a]] : [])));
+      SET.keys.worldMap = ['m', 'u', 'i', 'o', ';', "'", ','].find(k => !taken.has(k)) || 'm';
+    }
     // Retired actions (like the old H party menu) go, and anything saved on a blocked key moves to a free one.
     for (const a of Object.keys(SET.keys)) if (!(a in KB_DEFAULT)) delete SET.keys[a];
     for (const a of Object.keys(SET.keys)) {

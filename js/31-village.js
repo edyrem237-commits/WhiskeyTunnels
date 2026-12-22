@@ -93,6 +93,7 @@ function buildVillage(burned) {
     strokeTiles(r.path, r.width / 2 + 1.6, (x, y, i) => (taken[i] = Math.max(1, taken[i])));
   }
   // bridges: decks over the water. The fire leaves only stumps of the lost ones at the banks.
+  const lost = b => b.lost && !townBuilt(b.id); // rebuilt by a village project (js/34-manage.js)
   for (const b of V.bridges) {
     const stone = b.mat === 'stone',
       alongY = Math.abs(b.to[1] - b.from[1]) > Math.abs(b.to[0] - b.from[0]);
@@ -102,13 +103,13 @@ function buildVillage(burned) {
         Math.hypot(x + 0.5 - b.from[0], y + 0.5 - b.from[1]),
         Math.hypot(x + 0.5 - b.to[0], y + 0.5 - b.to[1])
       );
-      if (burned && b.lost && near > 5 + hash2D(x, y, 3) * 2.2) return;
+      if (burned && lost(b) && near > 5 + hash2D(x, y, 3) * 2.2) return;
       decks.set(i, {
         x,
         y,
         z: 0.5,
         thick: stone ? 0.45 : 0.24,
-        color: burned && b.lost ? (stone ? '#4a453e' : '#33261b') : stone ? '#8a8376' : '#8a6a3a',
+        color: burned && lost(b) ? (stone ? '#4a453e' : '#33261b') : stone ? '#8a8376' : '#8a6a3a',
         mat: b.mat,
         rail: alongY ? 'y' : 'x',
       });
@@ -150,9 +151,9 @@ function buildVillage(burned) {
   });
   // buildings and market
   const ruins = [];
-  V.buildings.forEach((b, k) => {
-    const state = burned ? (b.after === 'ruin' ? 'ruin' : b.after === 'burnt' ? 'burnt' : 'intact') : 'intact',
-      S = addBuilding(b.id, b.x, b.y, b.rot || 0, { state, burn: b.burn, tint: b.tint, look: k, name: b.name });
+  V.buildings.forEach(b => {
+    const state = burned && b.after && b.after !== 'intact' && !isRebuilt(b) ? b.after : 'intact',
+      S = placeBuilding(b, state);
     if (!S) return;
     for (let y = b.y - 1; y <= b.y + S.d; y++)
       for (let x = b.x - 1; x <= b.x + S.w; x++) if (x >= 0 && y >= 0 && x < W && y < H) taken[y * W + x] = 1;
@@ -173,6 +174,10 @@ function buildVillage(burned) {
     } else if (burned) for (const b of inst.boxes) b.color = mixColor(b.color, '#2b2623', 0.4);
   }
   if (!burned) for (const [type, x, y] of V.containers) addProp(type, x, y);
+  if (burned && BOARD.x) {
+    ensurePrefab('notice_board');
+    addPrefabInstance('notice_board', BOARD.x, BOARD.y);
+  }
   // wheat fields: ploughed plots, burnt black where the fire crossed them
   for (const f of V.fields)
     for (let y = f.y; y < f.y + f.d; y++)
@@ -181,7 +186,7 @@ function buildVillage(burned) {
         if (map[i] !== 0) continue;
         biome[i] = soil;
         taken[i] = 2;
-        if (burned && f.burns) map[i] = rnd() < 0.86 ? 14 : 0;
+        if (burned && f.burns && !townBuilt('fields')) map[i] = rnd() < 0.86 ? 14 : 0;
         else setPlant(x, y, 'wheat');
       }
   // woods and meadows: chosen per tile, so the same trees stand there before and after the fire

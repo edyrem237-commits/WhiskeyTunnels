@@ -70,6 +70,7 @@ function updateMemberMove(m, dt) {
         (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
           (1 + m.mul.staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
+          homeRegen() *
           dt
     );
   m.sta = Math.min(m.sta, ms);

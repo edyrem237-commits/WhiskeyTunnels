@@ -7,6 +7,8 @@ const menuBack = document.getElementById('menuBack');
 const partySetup = document.getElementById('partySetup');
 const modeButtons = menuModes.querySelectorAll('button[data-mode]');
 // One entry per update, oldest first. Append new notes to keep existing numbers stable.
+// Each is [title, specific note, [general heading, general note]]; the general pair is what the menu shows.
+/** @type {[string, string, [string, string]?][]} */
 const versionNotes = [
   ['Rendering', 'Split the game into smaller files and improved rendering speed.'],
   ['Dev test', 'Added a test stage, editable game data and the F3 performance display.'],
@@ -129,6 +131,14 @@ const versionNotes = [
     'People in the village',
     'Eight survivors come back to the church after the first venture, and a caravan of settlers parks by the north gate after the third, bringing the trader. Press F next to someone to talk.',
   ],
+  [
+    'Rebuilding the village',
+    'After the fire, press F at a ruined house, the smithy, the bakery or the church to rebuild it with your own wood and iron. N opens village management with jobs, stores and projects, M opens the world map, and a notice board outside the church takes you where you want to go. Stamina comes back 10 times faster in the village.',
+    [
+      'Village life',
+      'There is more to do at home between ventures, with new keys: M for the map and N for the village.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -137,14 +147,14 @@ const versionLabel = 'Beta ' + versionNotes.length;
 versionButton.textContent = versionLabel + '   ·   Version history';
 document.getElementById('versionBuild').textContent =
   versionLabel + '   ◆   ' + (WT_BUILD.startsWith('__') ? 'Local build' : 'Build ' + WT_BUILD);
-versionNotes.forEach(([title, note], i) => {
+versionNotes.forEach(([title, note, general], i) => {
   const row = document.createElement('li'),
     heading = document.createElement('strong'),
     summary = document.createElement('p'),
     number = document.createElement('span');
   number.textContent = 'Beta ' + (i + 1);
-  heading.textContent = title;
-  summary.textContent = note;
+  heading.textContent = general ? general[0] : title;
+  summary.textContent = general ? general[1] : note;
   row.append(number, heading, summary);
   versionList.prepend(row);
 });
@@ -274,6 +284,8 @@ function controlsTable() {
     ],
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie Waves: start the next wave now'],
+    [K('worldMap'), 'Campaign: the world map'],
+    [K('manage'), 'Campaign: village management, at home'],
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],

@@ -229,6 +229,14 @@ addEventListener('keydown', e => {
   }
   if (k === KB.plant) plant(ctrl);
   if (k === KB.nextWave && wavesMode() && wphase === 'build') wT = 0;
+  if (k === KB.worldMap && story && !invOpen) {
+    toggleWorldMap();
+    return;
+  }
+  if (k === KB.manage && story && depth === 0 && !invOpen) {
+    openManage();
+    return;
+  }
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
   // E: magic users open the spell radial (below); everyone else fires their class ability at once (no tap delay)
   if (k === KB.ability && !canOpenMagicRadial(ctrl)) triggerAbility(ctrl);
@@ -532,6 +540,10 @@ addEventListener(
   e => {
     if (state !== 'play' || !ctrl || menu.style.display === 'flex' || settingsOpen()) return;
     e.preventDefault();
+    if (dialogue) {
+      if (dialogue.kind === 'manage') manageWheel(e.deltaY);
+      return;
+    }
     if (!wheelMode) return;
     const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 300 : e.deltaY;
     if (faceTarget === null) faceTarget = ctrl.face;
