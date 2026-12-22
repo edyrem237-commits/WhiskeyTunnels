@@ -280,6 +280,11 @@ const versionNotes = [
     ['Fixes', 'Visual fixes.'],
   ],
   [
+    'Spell knowledge',
+    'In the campaign the magic radial shows only spells your character has found out about. Unknown categories and spells are question marks, known spells you have not learned are greyed out, and you can only learn known spells.',
+    ['Magic', 'The magic menu is tidier.'],
+  ],
+  [
     'First venture',
     'Venor finally agrees to take you along. The first venture is now a walk through the forest to a dungeon: goblins in a large central chamber, then three doors side by side marked with a bow, a tome and a sword. Opening one locks the others for good, and each choice has its own dialogue.',
     ['Story', 'A new beginning.'],

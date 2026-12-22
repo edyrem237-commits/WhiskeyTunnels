@@ -124,10 +124,32 @@ function maxSpellTier(m) {
   return Math.max(1, t);
 }
 const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
+// ---------- spell knowledge (campaign) ----------
+// m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell
+// shows greyed out in the radial until it is learned. A member without m.discovered (Freeplay, waves, dev test)
+// knows every spell. Learned spells always count as discovered.
+const spellDiscovered = (m, id) => !m || !m.discovered || !!m.discovered[id] || !!(m.known && m.known[id]);
+const catDiscovered = (m, cat) => !!cat && cat.spells.some(id => SP[id] && spellDiscovered(m, id));
+/** Mark a spell as known (seen, not castable). Returns 1 when it is new, else 0. */
+function discoverSpell(m, id, quiet = false) {
+  if (!m || !SP[id] || spellDiscovered(m, id)) return 0;
+  m.discovered[id] = true;
+  if (m === ctrl && !quiet) say(m, 'New spell known: ' + SP[id].name, '#7fe3ff', 1.2);
+  return 1;
+}
+/** Mark a category's spells up to maxTier as known. Returns how many are new. */
+function discoverCategory(m, catId, maxTier = Infinity) {
+  const cat = MAGIC_CATEGORIES.find(c => c.id === catId);
+  if (!m || !cat) return 0;
+  let n = 0;
+  for (const id of cat.spells) if (SP[id] && spellTier(id) <= maxTier) n += discoverSpell(m, id, true);
+  if (n && m === ctrl) say(m, n + ' new ' + cat.name + ' spell' + (n > 1 ? 's' : '') + ' known', '#7fe3ff', 1.2);
+  return n;
+}
 /** Can this member learn `id` right now? */
 function canLearnSpell(m, id) {
   if (!m || !m.known || m.known[id] || !SP[id]) return false;
-  if ((m.spellPicks || 0) <= 0) return false;
+  if ((m.spellPicks || 0) <= 0 || !spellDiscovered(m, id)) return false;
   const cat = MAGIC_CATEGORIES.find(c => c.spells.includes(id));
   if (!cat || !magicCatUnlocked(m, cat)) return false;
   return spellTier(id) <= maxSpellTier(m);
