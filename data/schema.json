@@ -8347,9 +8347,29 @@
         "slideCooldown": {
           "type": "number",
           "minimum": 0
+        },
+        "musketRecoil": {
+          "type": "number",
+          "minimum": 0
+        },
+        "musketReload": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panTolerance": {
+          "type": "number",
+          "minimum": 0
         }
       },
-      "required": ["speedMultiplier", "staminaRegen", "spread", "slideCooldown"],
+      "required": [
+        "speedMultiplier",
+        "staminaRegen",
+        "spread",
+        "slideCooldown",
+        "musketRecoil",
+        "musketReload",
+        "panTolerance"
+      ],
       "additionalProperties": false
     },
     "water": {
@@ -8362,9 +8382,21 @@
         "sink": {
           "type": "number",
           "minimum": 0
+        },
+        "lightningRangeMult": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lightningExtraJumps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lightningSplashRadius": {
+          "type": "number",
+          "minimum": 0
         }
       },
-      "required": ["speedMultiplier", "sink"],
+      "required": ["speedMultiplier", "sink", "lightningRangeMult", "lightningExtraJumps", "lightningSplashRadius"],
       "additionalProperties": false
     },
     "spells": {
