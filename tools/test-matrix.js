@@ -128,12 +128,16 @@ async function suiteWeapons() {
   for (const [id, w] of weapons) {
     const good =
       w.damage > 0 &&
-      w.staminaCost > 0 &&
+      (w.shape === 'musket' ? w.staminaCost === 0 : w.staminaCost > 0) &&
       w.speed > 0 &&
       (w.range ? w.range > 0 && w.projectileSpeed > 0 : w.reach > 0);
     if (!good) badStats.push(id);
   }
-  ok('every weapon has positive damage, stamina cost, speed and reach/range', !badStats.length, badStats);
+  ok(
+    'every weapon has positive damage, speed, reach/range and stamina cost (muskets shoot for free)',
+    !badStats.length,
+    badStats
+  );
 
   // Real hits: every weapon x every enemy type
   const m = mx.control('knight');
@@ -1403,6 +1407,19 @@ async function suiteMusketReload() {
     stamp,
   });
   ok('a good charge fires and leaves the musket empty', fire(m) === 1 && m.loads.musket.step === 0);
+
+  m = setup();
+  delete m.loads.musket;
+  m.sta = 0;
+  m.staT = 0;
+  startSwing(m, 'thrust');
+  ok('a musket shot costs no stamina and works when winded', projs.length === 1 && m.sta === 0 && m.staT <= 0);
+  tap(A);
+  ok('reloading still works at 0 stamina', m.loads.musket.act === 'cock' && m.sta === 0);
+  m = setup();
+  const sta0 = m.sta;
+  tap(A);
+  ok('a reload step costs a token amount of stamina', Math.abs(sta0 - m.sta - ML.stepStamina) < 1e-9 && m.staT <= 0);
 
   for (const [pan, want] of [
     [ML.panTime - ML.panTolerance - 0.05, 'low'],

@@ -38,6 +38,7 @@ function beginMusketStep(m, ld) {
   const s = MUSKET_STEPS[ld.step];
   setMusketAct(m, ld, s.id, s.time * musketLoadScale(m, weapon(m)));
   if (s.id === 'pan') ld.pan = 0;
+  m.sta = Math.max(0, m.sta - ML.stepStamina); // a token effort: never blocks a step or pauses regen
   sfx({ cock: 'musket_cock', pan: 'powder_pour', powder: 'powder_pour', ram: 'ramrod', full: 'musket_cock' }[s.id], m);
 }
 function finishMusketStep(m, ld) {

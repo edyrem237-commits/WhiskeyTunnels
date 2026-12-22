@@ -91,6 +91,7 @@ const versionNotes = [
     'Crouch and slide',
     'C (or Ctrl) crouches: stamina returns 1.4x as fast and bows and muskets spread 30% less. Slides need a sprint and have a 1 second cooldown, and jumping out of one gives a much smaller speed bonus.',
   ],
+  ['Musket stamina', 'Shooting a musket no longer costs stamina, and reloading only takes a token amount.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

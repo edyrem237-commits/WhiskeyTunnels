@@ -5,6 +5,7 @@ function say(o, s, c, t = 0.8) {
   texts.push({ x: o.x, y: o.y, gz: o.z, z: 1.6, s, c, t });
 }
 function useSta(m, n) {
+  if (!n) return true; // free actions (musket shots) don't interrupt regen either
   if (m.sta < n) return false;
   m.sta -= n;
   m.staT = 0.7;
