@@ -290,6 +290,11 @@ const versionNotes = [
     ['Story', 'A new beginning.'],
   ],
   [
+    'Weapon sounds',
+    'Reworked synth sounds for every player weapon: unique swings for sword, dagger, axe, mace, bayonet, staff and tome, a twanging player bow shot, and punchier combat/reload sounds. The recorded musket shot file is kept.',
+    ['Audio', 'Weapon sounds have been reworked.'],
+  ],
+  [
     'Edit mode',
     'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue and weapons on the spot. Changes save as you go, can be undone, and Copy for Claude hands them over.',
     ['Tools', 'A new optional tool in Settings.'],

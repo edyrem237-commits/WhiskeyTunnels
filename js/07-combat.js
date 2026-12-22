@@ -302,7 +302,7 @@ function startSwing(m, dir) {
       m.bowDrawing = false;
       m.bowDraw = null;
     }
-    sfx(bow ? 'arrow_shot' : musket ? 'musket_shot' : 'ballista', m);
+    sfx(bow ? (m.team === 'party' ? 'bow_shot' : 'arrow_shot') : musket ? 'musket_shot' : 'ballista', m);
     if (musket && WT_SND.muffle) WT_SND.muffle(); // brief global muffling right after the shot's crack
     if (musket) {
       const pose = musketPose(m);
@@ -427,7 +427,12 @@ function updateSwing(m, dt, foes) {
   }
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
-    sfx('swing', m);
+    const swSnd = a.bayonet
+      ? 'swing_bayonet'
+      : a.shape && WT_SND.defs && WT_SND.defs.sounds['swing_' + a.shape]
+        ? 'swing_' + a.shape
+        : 'swing';
+    sfx(swSnd, m);
     fx.push({
       kind: 'slash',
       x: m.x,
