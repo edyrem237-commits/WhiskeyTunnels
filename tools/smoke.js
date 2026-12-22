@@ -2755,13 +2755,28 @@ const sim = (page, n) =>
       inside: idx(o => o.ent === a) > idx(o => o.pbox === base),
       behind: idx(o => o.ent === v) < idx(o => o.pbox === back),
     };
+    // On a bridge: standing on the back corner of a deck tile still draws over that deck.
+    const br = VILLAGE.bridges[0];
+    const bx = Math.floor((br.from[0] + br.to[0]) / 2),
+      by = Math.floor((br.from[1] + br.to[1]) / 2);
+    const keepZ = a.z;
+    a.x = bx + 0.2;
+    a.y = by + 0.2;
+    a.z = deckAt(bx, by) ? deckAt(bx, by).z : 0;
+    seen[by * MW + bx] = 1;
+    g.render();
+    r.bridge =
+      idx(o => o.bridge === deckAt(bx, by)) >= 0 &&
+      idx(o => o.ent === a) > idx(o => o.bridge === deckAt(bx, by) && !o.brail);
+    a.z = keepZ;
     [a.x, a.y, v.x, v.y] = keep;
     g.paused = false;
     return r;
   });
   check(
-    depthRes.inside && depthRes.behind,
-    'depth sort: inside a house over its floor, behind it under its back wall ' + JSON.stringify(depthRes)
+    depthRes.inside && depthRes.behind && depthRes.bridge,
+    'depth sort: inside a house over its floor, behind it under its back wall, on a bridge over its deck ' +
+      JSON.stringify(depthRes)
   );
   // Structures: bodies stop at the walls, sort in front of and behind the image strips, and fade a building that hides
   // them; every place in the village can be walked to on dry ground, before and after the fire.

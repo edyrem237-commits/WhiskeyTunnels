@@ -264,6 +264,11 @@ const versionNotes = [
       'There is more to do at home between ventures, with new keys: M for the map and N for the village.',
     ],
   ],
+  [
+    'Bridge fix',
+    'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.',
+    ['Fixes', 'Visual fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
