@@ -129,6 +129,7 @@ const versionNotes = [
     'People in the village',
     'Eight survivors come back to the church after the first venture, and a caravan of settlers parks by the north gate after the third, bringing the trader. Press F next to someone to talk.',
   ],
+  ['Bridge fix', 'Characters on a bridge no longer sink into the planks; the deck no longer hides their legs.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
