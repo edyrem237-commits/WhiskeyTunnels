@@ -1,5 +1,5 @@
-// The people of the home village: groups that turn up as the campaign goes on (`residents` in data/story.json). They stand
-// at their spots, face whoever comes near and talk on the interact key. A group with an unplayed 'meet' event is marked
+// The people of the home village: groups that turn up as the campaign goes on (`residents` in data/story.json). They follow local
+// routines and talk on the interact key. A group with an unplayed 'meet' event is marked
 // from the edge of the screen until you walk up to it.
 /** People standing in the village right now; empty everywhere else. */
 let residents = [];
@@ -13,6 +13,8 @@ const groupHere = G => story.completed >= (G.fromVenture ?? 1);
 function makeResident(def, group, x, y) {
   return {
     npc: true,
+    ai: true,
+    routine: /** @type {ReturnType<typeof planResident> | null} */ (null),
     team: 'party',
     id: def.id,
     storyId: def.id,
@@ -49,7 +51,11 @@ function placeResidents() {
       ensurePrefab(p.id);
       addPrefabInstance(p.id, G.x + p.x, G.y + p.y, p.rot || 0);
     }
-    for (const d of G.people) residents.push(makeResident(d, id, G.x + d.x, G.y + d.y));
+    G.people.forEach((d, index) => {
+      const resident = makeResident(d, id, G.x + d.x, G.y + d.y);
+      if (d.id !== 'trader') resident.routine = planResident(resident, G, index);
+      residents.push(resident);
+    });
   }
 }
 /** The person a dialogue line names, whether or not they are in the village yet. */
@@ -63,32 +69,185 @@ function residentById(id) {
 /** The unplayed 'meet' event of a group that is here, or undefined. */
 const meetEvent = id => (STORY.events || []).find(ev => ev.group === id && storyEventMatches(ev, 'meet'));
 
-function updateResidents(dt) {
-  if (!residents.length || depth !== 0) return;
-  for (const o of residents) {
-    let to = o.rest,
-      bd = 4;
+// Check short routes once when the village is built. All destinations connect through the resident's camp spot.
+function residentStop(o, x, y) {
+  for (let f = 1; f >= 0.25; f -= 0.25) {
+    const px = o.x + (x - o.x) * f,
+      py = o.y + (y - o.y) * f,
+      steps = Math.ceil(Math.hypot(px - o.x, py - o.y) * 4);
+    let clear = true;
+    for (let i = 1; i <= steps; i++) {
+      const sx = o.x + ((px - o.x) * i) / steps,
+        sy = o.y + ((py - o.y) * i) / steps;
+      if (blocked(o, sx, sy, o.z) || elevAt(Math.floor(sx), Math.floor(sy)) !== o.z) {
+        clear = false;
+        break;
+      }
+    }
+    if (clear) return { x: px, y: py };
+  }
+  return { x: o.x, y: o.y };
+}
+
+function planResident(o, group, index) {
+  const angle = index * 2.399963,
+    random = mulberry32(story.seed ^ Math.imul(Math.floor(group.x) + index, 0x9e3779b1)),
+    home = { x: o.x, y: o.y };
+  const work = residentStop(o, o.x + 7 * Math.cos(angle), o.y + 7 * Math.sin(angle));
+  const gather = residentStop(o, group.x + 2.6 * Math.cos(angle), group.y + 2.6 * Math.sin(angle));
+  // Use the sheltered side of the camp, near the ruins or wagons. Keep the shopkeeper at the shop.
+  const shelter = residentStop(o, o.x - 1.5, o.y - 4);
+  return {
+    home,
+    work,
+    gather,
+    shelter,
+    goal: home,
+    leg: home,
+    offset: (random() - 0.5) * 10,
+    next: time + random() * 0.25,
+    stepAt: time,
+    threatUntil: -1,
+    refuge: shelter,
+    stops: [home, work, gather, shelter],
+    chat: null,
+    chatUntil: -1,
+  };
+}
+
+function updateResidentIntent(o, plan) {
+  const day = (dayTime + plan.offset + CYCLE_SECONDS) % CYCLE_SECONDS;
+  for (const enemy of ents) {
+    if (enemy.team !== 'enemy' || enemy.hp <= 0) continue;
+    const dx = enemy.x - o.x,
+      dy = enemy.y - o.y;
+    if (dx * dx + dy * dy < 100) {
+      plan.threatUntil = time + 4;
+      let best = -1;
+      for (const stop of plan.stops) {
+        const ex = enemy.x - stop.x,
+          ey = enemy.y - stop.y;
+        const distance = ex * ex + ey * ey;
+        if (distance > best) {
+          best = distance;
+          plan.refuge = stop;
+        }
+      }
+      break;
+    }
+  }
+  const rain = weather.type === 'rainy' || weather.type === 'thunder';
+  const goal =
+    plan.threatUntil > time
+      ? plan.refuge
+      : rain
+        ? plan.shelter
+        : day < 70 || day >= DAY_SECONDS + 20
+          ? plan.home
+          : day < 220
+            ? plan.work
+            : plan.gather;
+  if (goal !== plan.goal) {
+    plan.goal = goal;
+    plan.leg = plan.home;
+    plan.chat = null;
+  }
+  if (plan.chatUntil <= time) plan.chat = null;
+  // During gatherings, two idle neighbors may stop and face one another for a few seconds.
+  if (
+    goal === plan.gather &&
+    !plan.chat &&
+    time >= plan.chatUntil + 8 &&
+    Math.hypot(o.x - goal.x, o.y - goal.y) < 0.2
+  ) {
+    for (const other of residents) {
+      const p = other.routine;
+      if (other === o || other.group !== o.group || !p || p.chat || p.goal !== p.gather || time < p.chatUntil + 8)
+        continue;
+      if (Math.hypot(other.x - p.goal.x, other.y - p.goal.y) > 0.2 || Math.hypot(other.x - o.x, other.y - o.y) > 3.1)
+        continue;
+      plan.chat = other;
+      p.chat = o;
+      plan.chatUntil = p.chatUntil = time + 4;
+      break;
+    }
+  }
+}
+
+function updateResident(o, dt) {
+  const dx = ctrl.x - o.x,
+    dy = ctrl.y - o.y,
+    close = dx * dx + dy * dy < 24 * 24,
+    sx = (o.x - o.y) * HW - camSX + VW / 2,
+    sy = (o.x + o.y) * HH - camSY + VH / 2 - o.z * Z_PX,
+    active = close || (sx > -90 && sx < VW + 90 && sy > -90 && sy < VH + 120);
+  const plan = o.routine;
+  if (!active && (!plan || time < plan.next)) return;
+  let facing = o.rest,
+    nearest = 4,
+    talking = false;
+  if (active) {
     for (const m of party) {
+      if (m.hp <= 0) continue;
       const dx = m.x - o.x,
         dy = m.y - o.y,
         d = Math.hypot(dx, dy);
-      if (d < bd) {
-        bd = d;
-        to = Math.atan2(dy, dx);
+      if (d < nearest) {
+        nearest = d;
+        facing = Math.atan2(dy, dx);
       }
-      // they stand their ground: walking into one slides you around
+      if (m === ctrl && d < TALK_RANGE) talking = true;
       const gap = m.r + o.r - d;
       if (gap > 0 && d > 0) moveBody(m, (dx / d) * gap, (dy / d) * gap);
     }
-    o.face += Math.atan2(Math.sin(to - o.face), Math.cos(to - o.face)) * Math.min(1, dt * 6);
   }
-  for (const [id] of residentGroups()) {
-    const near = residents.some(o => o.group === id && Math.hypot(o.x - ctrl.x, o.y - ctrl.y) < MEET_RANGE);
-    if (!near || !meetEvent(id)) continue;
-    storyTrigger('meet', saveCampaign, id);
-    return;
+  let walked = 0;
+  if (plan) {
+    if (time >= plan.next) {
+      updateResidentIntent(o, plan);
+      plan.next = time + (active ? 0.25 : 0.9);
+    }
+    const elapsed = Math.min(active ? dt : 0.9, Math.max(dt, time - plan.stepAt));
+    plan.stepAt = time;
+    const chat = plan.chat;
+    if (chat && chat.routine.chat === o && !talking) facing = Math.atan2(chat.y - o.y, chat.x - o.x);
+    if ((!talking || plan.threatUntil > time) && !chat) {
+      if (Math.hypot(plan.leg.x - o.x, plan.leg.y - o.y) < 0.08) plan.leg = plan.goal;
+      const mx = plan.leg.x - o.x,
+        my = plan.leg.y - o.y,
+        distance = Math.hypot(mx, my);
+      if (distance >= 0.04) {
+        const step = Math.min(distance, elapsed * (plan.threatUntil > time ? 2.7 : 1.45));
+        const x = o.x,
+          y = o.y;
+        // Distant residents still respect buildings, but do one coarse movement update per schedule tick.
+        moveBody(o, (mx * step) / distance, (my * step) / distance);
+        walked = Math.hypot(o.x - x, o.y - y);
+        if (walked > 0.001) facing = Math.atan2(o.y - y, o.x - x);
+      }
+    }
+  }
+  if (active) {
+    updateWalkBob(o, dt, walked, o.stride);
+    o.face += Math.atan2(Math.sin(facing - o.face), Math.cos(facing - o.face)) * Math.min(1, dt * 6);
+  } else {
+    o.bob = 0;
+    o.face = facing;
   }
 }
+
+function updateResidents(dt) {
+  if (!residents.length || depth !== 0) return;
+  let meet = null;
+  for (const o of residents) {
+    updateResident(o, dt);
+    const dx = o.x - ctrl.x,
+      dy = o.y - ctrl.y;
+    if (!meet && dx * dx + dy * dy < MEET_RANGE * MEET_RANGE && meetEvent(o.group)) meet = o.group;
+  }
+  if (meet) storyTrigger('meet', saveCampaign, meet);
+}
+
 /** Whoever is close enough to talk to and has something to say. */
 function nearResident(m) {
   let best = null,
@@ -105,6 +264,8 @@ function nearResident(m) {
 }
 /** Say this person's next line; they go round in order. */
 function talkTo(o) {
+  o.face = Math.atan2(ctrl.y - o.y, ctrl.x - o.x);
+  if (o.routine) o.routine.chat = null;
   const text = o.talk[o.said % o.talk.length];
   o.said++;
   openDialogue([{ speaker: o.id, text }]);
@@ -138,6 +299,8 @@ function drawResident(o) {
   Dolls.prepare(o);
   Dolls.body(o, 30 * ZS);
   ctx.restore();
+  if (o.routine?.chat?.routine.chat === o && !dialogue && Math.hypot(o.x - ctrl.x, o.y - ctrl.y) > TALK_RANGE)
+    label(o.x, o.y, 66 * ZS * o.size, '…', '#f0ede4');
 }
 function drawResidentPrompts() {
   if (!story || depth !== 0 || dialogue || state !== 'play') return;

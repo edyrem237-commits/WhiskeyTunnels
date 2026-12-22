@@ -591,6 +591,7 @@ const STORY_SAVED = [
   'won',
   'pending',
   'traderStock',
+  'villageTime',
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [
@@ -631,6 +632,7 @@ const MEMBER_SAVED = [
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
   if (!story || depth !== 0) return false;
+  story.villageTime = dayTime;
   const data = {
     v: 1,
     story: pickKeys(story, STORY_SAVED),
