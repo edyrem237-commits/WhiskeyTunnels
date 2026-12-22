@@ -323,6 +323,7 @@ function updateMemberMove(m, dt) {
       m.mana = Math.max(0, m.mana - (sh.manaPerSecond || 3));
       const h = Math.min(sh.healPerSecond || 2, hurt.maxhp - hurt.hp);
       hurt.hp += h;
+      healXp(m, h);
       if (h > 0) texts.push({ x: hurt.x, y: hurt.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });
       m.castT = 1.0;
     } else if (
@@ -1033,7 +1034,7 @@ function update(dt) {
         const hitTx = Math.floor(p.x),
           hitTy = Math.floor(p.y);
         p.life = 0;
-        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy);
+        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy, false, p.src);
         if (p.aoe) {
           p.x -= p.vx * sdt;
           p.y -= p.vy * sdt;
@@ -1058,6 +1059,7 @@ function update(dt) {
           // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
           if (p.kind === 'arrow' && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
         }
+        if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
           t.sta -= p.dmg * SW.blockCostPerDamage;
           t.staT = 0.7;
@@ -1073,7 +1075,7 @@ function update(dt) {
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
           spellHit(t, SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy }, p.dmg);
-          if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y));
+          if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
             p.hits.add(t);
@@ -1092,7 +1094,7 @@ function update(dt) {
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
         if (p.kind === 'fire') {
           t.burn = p.burn ?? 3;
-          igniteTile(Math.floor(t.x), Math.floor(t.y));
+          igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
         }
         if (p.kind === 'water') t.slowT = SP.water.slowTime;
         if (p.kind === 'earth') {

@@ -95,6 +95,10 @@ const versionNotes = [
     'Bigger zombie waves',
     'Waves start with 10 times as many zombies and party size adds more. A wave tops out at 3,000 with 500 on the map at once; past 500 the zombies get tougher and hit harder instead.',
   ],
+  [
+    'Personal XP',
+    'Whoever lands the kill gets its full XP and teammates get a tenth of it. Clerics also earn XP for the health their spells restore.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -3417,6 +3417,8 @@
     "pointsPerLevel": 1,
     "xpPerEnemyHp": 0.2,
     "zombieXp": 0.25,
+    "teamXpShare": 0.1,
+    "xpPerHeal": 0.25,
     "hpPerLevel": 6,
     "staminaPerLevel": 4,
     "manaPerLevel": 5,

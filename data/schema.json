@@ -14386,7 +14386,7 @@
       "additionalProperties": false
     },
     "levels": {
-      "description": "XP from kills (enemy hp x xpPerEnemyHp, zombies x zombieXp), shared by the party. Each level gives skill points and the per-level stat growth (hpPerLevel, staminaPerLevel, manaPerLevel; mana only for classes that have mana). healOnLevelUp refills HP, stamina and mana.",
+      "description": "XP from kills: the enemy's xp (or hp x xpPerEnemyHp, zombies x zombieXp) goes to the member who made the kill, and teamXpShare of it to each teammate. A Cleric also earns xpPerHeal for each point of health their spells restore. Each level gives skill points and the per-level stat growth (hpPerLevel, staminaPerLevel, manaPerLevel; mana only for classes that have mana). healOnLevelUp refills HP, stamina and mana.",
       "type": "object",
       "properties": {
         "maxLevel": {
@@ -14410,6 +14410,14 @@
           "minimum": 0
         },
         "zombieXp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "teamXpShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpPerHeal": {
           "type": "number",
           "minimum": 0
         },
@@ -14532,6 +14540,8 @@
         "pointsPerLevel",
         "xpPerEnemyHp",
         "zombieXp",
+        "teamXpShare",
+        "xpPerHeal",
         "hpPerLevel",
         "staminaPerLevel",
         "manaPerLevel",
