@@ -279,6 +279,11 @@ const versionNotes = [
     'Standing beside the church tower or between its wings no longer hides you behind the whole church; each part of the building layers on its own.',
     ['Fixes', 'Visual fixes.'],
   ],
+  [
+    'Spell knowledge',
+    'In the campaign the magic radial shows only spells your character has found out about. Unknown categories and spells are question marks, known spells you have not learned are greyed out, and you can only learn known spells.',
+    ['Magic', 'The magic menu is tidier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
