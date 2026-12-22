@@ -2576,6 +2576,137 @@ async function suiteAuditFixes() {
   return out;
 }
 
+async function suiteWaterMusketCrouch() {
+  const mx = window.__mx;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+
+  // 1. Water disables musket firing & manual reload, while bayonet still works and dry ground re-enables firing
+  const ranger = party.find(m => m.cid === 'ranger') || party[0];
+  setCtrl(party.indexOf(ranger));
+  ranger.eq.weapon = 'musket';
+  ranger.hand = 'weapon';
+  delete ranger.loads.musket;
+  delete ranger.reloads.musket;
+  ranger.bayonetFixed = false;
+  ranger.bayonetAction = null;
+  ranger.bayonetMeleeT = 0;
+  ranger.bayonetCd = 0;
+  ranger.sta = maxSta(ranger);
+  ranger.inWater = true;
+  projs.length = 0;
+  startSwing(ranger, 'thrust');
+  ok('musket cannot fire while wading in water', projs.length === 0 && !ranger.loads.musket, projs.length);
+
+  // Manual reload is blocked while wading (dump still allowed)
+  ranger.loads.musket = newMusketLoad();
+  const reloadUsed = musketKey(KB.reloadA);
+  ok(
+    'manual musket reload is blocked while wading',
+    reloadUsed && !ranger.loads.musket.act && ranger.loads.musket.step === 0,
+    ranger.loads.musket
+  );
+
+  // Bayonet thrust still works while wading
+  ranger.bayonetFixed = true;
+  ranger.sta = maxSta(ranger);
+  startSwing(ranger, 'thrust');
+  ok('bayonet thrust still works while wading', ranger.bayonetMeleeT > 0, ranger.bayonetMeleeT);
+
+  // Stepping onto dry ground re-enables musket firing
+  ranger.inWater = false;
+  ranger.bayonetFixed = false;
+  ranger.bayonetMeleeT = 0;
+  ranger.atk = null;
+  delete ranger.loads.musket;
+  ranger.sta = maxSta(ranger);
+  ranger.crouch = false;
+  ranger.kx = 0;
+  ranger.ky = 0;
+  ranger.face = 0;
+  startSwing(ranger, 'thrust');
+  const dryFired = projs.length === 1;
+  const standKick = Math.hypot(ranger.kx, ranger.ky);
+  ok('musket fires again on dry ground', dryFired, projs.length);
+
+  // 2. Crouch musket synergy: braced recoil, faster reload scale, wider pan-pour sweet spot
+  projs.length = 0;
+  delete ranger.loads.musket;
+  ranger.atk = null;
+  ranger.sta = maxSta(ranger);
+  ranger.crouch = true;
+  ranger.kx = 0;
+  ranger.ky = 0;
+  ranger.face = 0;
+  startSwing(ranger, 'thrust');
+  const crouchKick = Math.hypot(ranger.kx, ranger.ky);
+  ok('crouching braces musket recoil', crouchKick > 0 && crouchKick < standKick * 0.6, [standKick, crouchKick]);
+
+  ranger.crouch = false;
+  const standScale = musketLoadScale(ranger, IT.musket);
+  const standTol = musketPanTolerance(ranger);
+  ranger.crouch = true;
+  const crouchScale = musketLoadScale(ranger, IT.musket);
+  const crouchTol = musketPanTolerance(ranger);
+  ok(
+    'crouching speeds timed musket reload steps and widens pan tolerance',
+    crouchScale < standScale && crouchTol > standTol,
+    { standScale, crouchScale, standTol, crouchTol }
+  );
+  ranger.crouch = false;
+
+  // 3. Lightning channels farther and jumps more across wet/water targets
+  const mage = party.find(m => m.c.spells) || party[0];
+  setCtrl(party.indexOf(mage));
+  mage.mana = 500;
+  mage.spellCd = {};
+  mage.known.chain_lightning = true;
+  mage.known.lightning = true;
+  puddles = [];
+  ents = [];
+  const x0 = Math.floor(mage.x) + 0.5,
+    y0 = Math.floor(mage.y) + 0.5;
+  const spawnWetGoblin = (x, y) => {
+    spawnEnemy('goblin', x, y);
+    const e = ents[ents.length - 1];
+    e.hp = e.maxhp = 200;
+    e.inWater = true;
+    return e;
+  };
+  // Base chain_lightning jumpRange is 4, jumps is 4 (5 hits). Place 6 wet goblins 5.2 tiles apart (> 4, <= 7).
+  const coords = [
+    [2, 0],
+    [7.2, 0],
+    [7.2, 5.2],
+    [2, 5.2],
+    [-3.2, 5.2],
+    [-3.2, 0],
+  ];
+  const chainTargets = coords.map(([dx, dy]) => spawnWetGoblin(x0 + dx, y0 + dy));
+  castChain(mage, SP.chain_lightning, 'air', chainTargets[0].x, chainTargets[0].y);
+  const hitCount = chainTargets.filter(g => g.hp < 200).length;
+  ok('chain_lightning jumps farther across water and gains bonus jumps', hitCount === 6, {
+    hitCount,
+    hps: chainTargets.map(g => g.hp),
+  });
+
+  // Lightning beam conducts from a wet enemy along the beam to a nearby wet enemy off the beam line
+  ents = [];
+  const beamHit = spawnWetGoblin(x0 + 3, y0);
+  const beamNear = spawnWetGoblin(x0 + 3, y0 + 2.8);
+  castBeam(mage, SP.lightning, 'air', 0);
+  ok('lightning beam conducts through water to nearby wet enemies', beamHit.hp < 200 && beamNear.hp < 200, [
+    beamHit.hp,
+    beamNear.hp,
+  ]);
+
+  ents = [];
+  puddles = [];
+  mx.reset();
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -2593,6 +2724,7 @@ const SUITES = [
   ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
   ['Loot tiers x coins x trader', suiteLootTrade],
   ['Audit fixes: saves x keys x drops x enemy stamina', suiteAuditFixes],
+  ['Water x musket x lightning x crouch synergy', suiteWaterMusketCrouch],
 ];
 
 (async () => {
