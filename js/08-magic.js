@@ -190,7 +190,7 @@ function explode(p) {
     damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, { col: ELCOL.fire, kb: 4 });
     e.burn = p.burn || 0;
   }
-  if (p.kind === 'fire') igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src);
+  if (p.kind === 'fire') igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
@@ -220,7 +220,7 @@ function layFire(m, dt) {
     }
     fireLay.pts.push({ x, y, t: s.duration });
     emitFireFx(x, y, 3);
-    igniteArea(x, y, 0.9, m);
+    igniteArea(x, y, 0.9, m, 0.65);
     fireLay.last = { x, y };
     return;
   }
@@ -234,7 +234,7 @@ function layFire(m, dt) {
     const px = L.x + ((x - L.x) * k) / d,
       py = L.y + ((y - L.y) * k) / d;
     fireLay.pts.push({ x: px, y: py, t: s.duration });
-    igniteArea(px, py, 0.9, m);
+    igniteArea(px, py, 0.9, m, 0.65);
     fireLay.last = { x: px, y: py };
   }
 }
@@ -278,43 +278,238 @@ function updateZones(dt) {
   }
   zones = zones.filter(z => z.pts.length || z === fireLay);
 }
+const FIRE_LEVELS = {
+  low: {
+    rank: 1,
+    height: 14,
+    width: 12,
+    tongues: 2,
+    glowR: 16,
+    glowA: 0.16,
+    embers: 1,
+    smoke: 1,
+    spreadMul: 0.55,
+    dmgMul: 0.65,
+    fowR: 1,
+    outer: '#b93424',
+    mid: '#ea6c28',
+    core: '#f4b94d',
+  },
+  med: {
+    rank: 2,
+    height: 24,
+    width: 17,
+    tongues: 3,
+    glowR: 24,
+    glowA: 0.24,
+    embers: 2,
+    smoke: 2,
+    spreadMul: 0.85,
+    dmgMul: 1.0,
+    fowR: 2,
+    outer: '#d93829',
+    mid: '#ff7d2c',
+    core: '#ffd86b',
+  },
+  high: {
+    rank: 3,
+    height: 38,
+    width: 23,
+    tongues: 4,
+    glowR: 34,
+    glowA: 0.34,
+    embers: 4,
+    smoke: 3,
+    spreadMul: 1.2,
+    dmgMul: 1.35,
+    fowR: 2,
+    outer: '#e33b24',
+    mid: '#ff8e2b',
+    core: '#fff099',
+  },
+  xhigh: {
+    rank: 4,
+    height: 56,
+    width: 30,
+    tongues: 5,
+    glowR: 48,
+    glowA: 0.45,
+    embers: 6,
+    smoke: 4,
+    spreadMul: 1.5,
+    dmgMul: 1.75,
+    fowR: 3,
+    outer: '#f03e1f',
+    mid: '#ff9d2e',
+    core: '#fffdf0',
+  },
+};
+const fireIntensityFromHeat = heat => (heat < 1.35 ? 'low' : heat < 2.25 ? 'med' : heat < 3.25 ? 'high' : 'xhigh');
+const fireIntensityOf = f => (f && FIRE_LEVELS[f.intensity] ? f.intensity : 'med');
+
+function flameTonguePath(bx, by, w, h, lean, whip) {
+  const hw = w * 0.5;
+  const tipX = bx + lean + whip;
+  const tipY = by - h;
+  ctx.beginPath();
+  ctx.moveTo(bx - hw * 0.68, by);
+  ctx.bezierCurveTo(bx - hw * 1.15, by - h * 0.3, bx - hw * 0.55 + lean * 0.35, by - h * 0.72, tipX, tipY);
+  ctx.bezierCurveTo(bx + hw * 0.55 + lean * 0.4, by - h * 0.66, bx + hw * 1.15, by - h * 0.28, bx + hw * 0.68, by);
+  ctx.quadraticCurveTo(bx, by + Math.max(1.5, hw * 0.32), bx - hw * 0.68, by);
+  ctx.closePath();
+}
+
+// Deterministic cel-shaded anime fire cluster driven by intensity tier (never calls rnd()).
+function drawFlameCluster(qx, qy, levelId, seed, scale = 1, alpha = 1, wind = 0) {
+  const spec = FIRE_LEVELS[levelId] || FIRE_LEVELS.med;
+  const pulse = 0.92 + 0.08 * Math.sin(time * (6 + spec.rank * 1.6) + seed);
+  const wTotal = spec.width * scale;
+  const hBase = spec.height * scale;
+  const rx = spec.glowR * scale * pulse;
+  const ry = rx * 0.52;
+
+  ctx.save();
+  // Ground glow & ember bed
+  ctx.globalAlpha = alpha * spec.glowA * 0.55;
+  ctx.fillStyle = '#ff5a1f';
+  ctx.beginPath();
+  ctx.ellipse(qx, qy + 2, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = alpha * spec.glowA;
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath();
+  ctx.ellipse(qx, qy + 1, rx * 0.58, ry * 0.58, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = alpha * 0.35;
+  ctx.fillStyle = '#2a120d';
+  ctx.beginPath();
+  ctx.ellipse(qx, qy + 1, wTotal * 0.52, Math.max(3, wTotal * 0.24), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rising dark smoke wisps behind the flames
+  for (let k = 0; k < spec.smoke; k++) {
+    const p = (((time * (0.45 + 0.08 * spec.rank) + seed * 0.31 + k / spec.smoke) % 1) + 1) % 1;
+    const sx = qx + wind * 22 * p + Math.sin(p * 6 + seed + k * 2.1) * 4 * scale;
+    const sy = qy - hBase * (0.28 + p * 1.18);
+    const sz = (5 + spec.rank * 1.8) * scale * (0.55 + p * 1.1);
+    ctx.globalAlpha = alpha * 0.52 * Math.sin(p * Math.PI);
+    ctx.fillStyle = k % 2 ? '#3a302b' : '#241c19';
+    ctx.beginPath();
+    ctx.moveTo(sx - sz, sy);
+    ctx.lineTo(sx - sz * 0.45, sy - sz * 0.72);
+    ctx.lineTo(sx + sz * 0.55, sy - sz * 0.65);
+    ctx.lineTo(sx + sz, sy + sz * 0.1);
+    ctx.lineTo(sx + sz * 0.4, sy + sz * 0.65);
+    ctx.lineTo(sx - sz * 0.6, sy + sz * 0.55);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Build tongue geometry once for the 3 cel-shaded passes
+  const n = spec.tongues;
+  const tongues = [];
+  for (let k = 0; k < n; k++) {
+    const u = n === 1 ? 0 : k / (n - 1) - 0.5; // -0.5..0.5
+    const centerBias = 1 - Math.abs(u) * 1.1; // tallest in center
+    const bx = qx + u * wTotal * 0.84;
+    const by = qy + Math.abs(u) * 2.2 * scale;
+    const flick = 0.82 + 0.22 * Math.sin(time * (9 + k * 2.3) + seed + k * 1.7);
+    const h = hBase * (0.56 + 0.56 * centerBias) * flick;
+    const tw = (wTotal / Math.max(1.5, n * 0.58)) * (0.78 + 0.34 * centerBias);
+    const lean = wind * (0.28 + 0.08 * spec.rank) * h;
+    const whip = Math.sin(time * (11.5 + k * 1.9) + seed * 1.3 + k * 2.4) * (tw * 0.32);
+    tongues.push({ bx, by, tw, h, lean, whip, centerBias });
+  }
+
+  // Pass 1: outer cel silhouette + dark ink outline
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = '#241512';
+  ctx.lineWidth = Math.max(1.2, 1.8 * Math.min(1.2, scale));
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = spec.outer;
+  for (const tg of tongues) {
+    flameTonguePath(tg.bx, tg.by, tg.tw, tg.h, tg.lean, tg.whip);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Pass 2: mid orange plane
+  ctx.fillStyle = spec.mid;
+  for (const tg of tongues) {
+    flameTonguePath(tg.bx, tg.by - 0.5, tg.tw * 0.72, tg.h * 0.76, tg.lean * 0.82, tg.whip * 0.75);
+    ctx.fill();
+  }
+
+  // Pass 3: bright inner core on central tongues
+  ctx.fillStyle = spec.core;
+  for (const tg of tongues) {
+    if (tg.centerBias < 0.45 && n > 2) continue;
+    flameTonguePath(tg.bx, tg.by - 1, tg.tw * 0.4, tg.h * 0.46, tg.lean * 0.6, tg.whip * 0.5);
+    ctx.fill();
+  }
+
+  // Detached diamond flame licks above the crown (med/high/xhigh)
+  const licks = spec.rank >= 4 ? 3 : spec.rank >= 3 ? 2 : spec.rank >= 2 ? 1 : 0;
+  for (let k = 0; k < licks; k++) {
+    const p = (((time * (1.8 + k * 0.35) + seed * 0.43 + k * 0.37) % 1) + 1) % 1;
+    const lx = qx + wind * hBase * 0.45 * p + Math.sin(seed + k * 3.1 + p * 5) * wTotal * 0.28;
+    const ly = qy - hBase * (0.78 + p * 0.52);
+    const sz = (3.4 + spec.rank * 0.8) * scale * (1 - p * 0.72);
+    ctx.globalAlpha = alpha * (1 - p) * 0.95;
+    ctx.fillStyle = p < 0.45 ? spec.core : spec.mid;
+    ctx.beginPath();
+    ctx.moveTo(lx, ly - sz * 1.45);
+    ctx.lineTo(lx + sz * 0.72, ly);
+    ctx.lineTo(lx, ly + sz * 0.65);
+    ctx.lineTo(lx - sz * 0.72, ly);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Rising ember sparks (plus white-hot diagonal streaks at xhigh)
+  for (let k = 0; k < spec.embers; k++) {
+    const p = (((time * (0.95 + (k % 3) * 0.28) + seed * 0.27 + k * 0.19) % 1) + 1) % 1;
+    const ex = qx + wind * 32 * p + Math.sin(p * 7.5 + seed + k * 2.7) * (wTotal * 0.55);
+    const ey = qy - hBase * (0.25 + p * 1.45);
+    const sz = Math.max(1.2, (1.8 + (k % 2) * 0.8) * Math.min(1.25, scale) * (1 - p * 0.5));
+    ctx.globalAlpha = alpha * Math.sin(p * Math.PI);
+    if (spec.rank >= 4 && k % 2 === 0) {
+      ctx.strokeStyle = '#fffdf0';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - wind * 4 - Math.cos(seed + k) * 2.5, ey + 5.5);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = k % 2 ? '#ff9233' : '#ffe680';
+      ctx.fillRect(ex - sz / 2, ey - sz / 2, sz, sz);
+    }
+  }
+  ctx.restore();
+}
+
 function drawFireTiles() {
   if (!fireTiles || !fireTiles.size) return;
-  const f = Math.floor(time * 12);
+  const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
   for (const fl of fireTiles.values()) {
     const idx = fl.y * MW + fl.x;
     if (!seen[idx]) continue;
     const q = toScreenZ(fl.x + 0.5, fl.y + 0.5, elevAt(fl.x, fl.y));
-    if (q.x < -60 || q.x > VW + 60 || q.y < -80 || q.y > VH + 80) continue;
-    const big = fl.isTree && treeKindAt(idx) ? Math.min(2.2, treeTopAt(idx) / 1.8) : 1; // taller trees burn taller
-    const hBase = (fl.isTree ? 34 : 15) * big;
-    const flick = ((fl.x * 13 + fl.y * 7 + f) % 4) * (fl.isTree ? 5 : 3) * big;
-    const h = hBase + flick;
-    const w = fl.isTree ? 18 * Math.sqrt(big) : 13;
-    ctx.globalAlpha = vis[idx] ? 0.92 : 0.45;
-    ctx.fillStyle = '#e14b4b';
-    ctx.fillRect(q.x - w / 2, q.y - h, w, h);
-    ctx.fillStyle = '#ff8a3d';
-    ctx.fillRect(q.x - w * 0.36, q.y - h * 0.78, w * 0.72, h * 0.78);
-    ctx.fillStyle = '#f3c76a';
-    ctx.fillRect(q.x - w * 0.18, q.y - h * 0.48, w * 0.36, h * 0.48);
+    if (q.x < -90 || q.x > VW + 90 || q.y < -120 || q.y > VH + 90) continue;
+    const big = fl.isTree && treeKindAt(idx) ? Math.min(1.85, 0.85 + treeTopAt(idx) / 2.6) : 1; // taller trees burn taller
+    drawFlameCluster(q.x, q.y, fireIntensityOf(fl), fl.x * 13.7 + fl.y * 7.3, big, vis[idx] ? 0.95 : 0.48, wind);
   }
-  ctx.globalAlpha = 1;
 }
 function drawZones() {
-  const f = Math.floor(time * 10);
+  const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
   for (const z of zones)
     z.pts.forEach((p, i) => {
       if (drawSprite('object.fx.firewall', p.x, p.y, -i * 0.13, false, Math.min(1, p.t))) return;
-      const q = toScreenZ(p.x, p.y, surfaceZAt(p.x, p.y)),
-        h = 10 + ((i * 7 + f) % 4) * 5;
-      ctx.globalAlpha = Math.min(1, p.t);
-      ctx.fillStyle = '#ff8a3d';
-      ctx.fillRect(q.x - 6, q.y - h, 12, h);
-      ctx.fillStyle = '#f3c76a';
-      ctx.fillRect(q.x - 2, q.y - h * 0.6, 4, h * 0.6);
+      const q = toScreenZ(p.x, p.y, surfaceZAt(p.x, p.y));
+      drawFlameCluster(q.x, q.y, p.t > 1.2 ? 'med' : 'low', i * 3.17, 0.8, Math.min(1, p.t), wind);
     });
-  ctx.globalAlpha = 1;
 }
 const SPELL_LIFE = 1.4;
 const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.face) * d });
@@ -432,44 +627,79 @@ let fireDmgTick = 0;
 
 function isFlammableTile(t) {
   // Trees (2), grass/forest floor (0), saplings (10), and unburnt stumps (12) can catch fire.
-  // Stone/roads (9), dungeon floors (3), walls (1,7,8), and already charred tiles (13,14) do not burn.
+  // Stone/roads (9), dungeon floors (3), walls (1,7,8), rivers (11), and already charred tiles (13,14) do not burn.
   return t === 2 || t === 0 || t === 10 || t === 12;
 }
-function igniteTile(tx, ty, force = false, by = null) {
+// True if the target tile is water (11) or the segment between two tiles crosses a river tile.
+function riverBetweenTiles(x0, y0, x1, y1) {
+  if (tileAt(x1, y1) === 11) return true;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+    if (dx && dy && (tileAt(x1, y0) === 11 || tileAt(x0, y1) === 11)) return true;
+    return false;
+  }
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(dist / 0.35));
+  for (let s = 1; s < steps; s++) {
+    const f = s / steps;
+    const tx = Math.floor(x0 + 0.5 + dx * f);
+    const ty = Math.floor(y0 + 0.5 + dy * f);
+    if (tileAt(tx, ty) === 11) return true;
+  }
+  return false;
+}
+function igniteTile(tx, ty, force = false, by = null, boost = 0) {
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
   const i = ty * MW + tx;
   const t = map[i];
-  if (!isFlammableTile(t)) return false;
+  if (t === 11 || !isFlammableTile(t)) return false;
   if (!force && wetTiles.has(i)) return false;
   if (fireTiles.has(i)) return false;
   if (fireTiles.size >= FIRE_CAP) return false;
+  const rain = (typeof weather !== 'undefined' && weather && weather.rain) || 0;
+  const wet = (typeof weather !== 'undefined' && weather && weather.wet) || 0;
   const bName = biomeNameAt(tx, ty);
   const bPal = BIOME_PALETTE[bName] || BIOME_PALETTE.forest;
   // Snow/frozen ground resists ignition unless forced
   if (!force && bName === 'snow' && t !== 2 && rnd() > 0.35) return false;
   const isTree = t === 2;
+  // Rain resists igniting open ground/brush unless forced
+  if (!force && rain > 0.15 && !isTree && rnd() < rain * 0.55) return false;
   const lifeMult = bName === 'snow' ? 0.55 : bName === 'desert' ? 0.85 : 1;
-  const maxLife = (isTree ? 6.2 + rnd() * 1.6 : t === 12 ? 5.0 : 4.2 + rnd() * 1.2) * lifeMult;
+  const maxLife = (isTree ? 9.0 + rnd() * 2.2 : t === 12 ? 5.0 : 4.4 + rnd() * 1.2) * lifeMult;
+  const big = isTree && treeKindAt(i) ? Math.min(2.0, treeTopAt(i) / 1.8) : 1;
+  const baseHeat = isTree ? 1.95 + (big - 1) * 0.65 : t === 12 ? 1.45 : t === 10 ? 1.05 : 0.95;
+  const clBoost = clamp(boost || 0, 0, 2.2);
+  const heat = clamp(baseHeat * 0.8 + clBoost - rain * 1.15, 0.35, 4.2);
+  const rainDelay = 1 + rain * 2.5 + wet * 0.5;
   fireTiles.set(i, {
     x: tx,
     y: ty,
     life: maxLife,
     maxLife,
-    spreadT: (0.65 + rnd() * 0.55) / (bPal.fireRate || 1),
+    spreadT: ((1.9 + rnd() * 0.9) * rainDelay) / (bPal.fireRate || 1),
     isTree,
     by, // the party member who lit it, for kill credit
+    baseHeat,
+    boost: clBoost,
+    heat,
+    intensity: fireIntensityFromHeat(heat),
   });
   return true;
 }
-function igniteArea(wx, wy, radius, by = null) {
+function igniteArea(wx, wy, radius, by = null, boost = 0) {
   const r = Math.ceil(radius);
   const cx = Math.floor(wx),
     cy = Math.floor(wy);
   let count = 0;
   for (let y = cy - r; y <= cy + r; y++)
     for (let x = cx - r; x <= cx + r; x++) {
-      if (Math.hypot(x + 0.5 - wx, y + 0.5 - wy) <= radius + 0.35) {
-        if (igniteTile(x, y, false, by)) count++;
+      const dist = Math.hypot(x + 0.5 - wx, y + 0.5 - wy);
+      if (dist <= radius + 0.35) {
+        if (riverBetweenTiles(cx, cy, x, y)) continue;
+        const tileBoost = Math.max(0, boost * (1 - dist / (radius + 0.5)) + (dist < 0.9 ? 0.35 : 0));
+        if (igniteTile(x, y, false, by, tileBoost)) count++;
       }
     }
   return count;
@@ -511,38 +741,58 @@ function updateFireTiles(dt) {
     }
   }
   if (!fireTiles.size) return;
+  const rain = (typeof weather !== 'undefined' && weather && weather.rain) || 0;
+  const wet = (typeof weather !== 'undefined' && weather && weather.wet) || 0;
+  const rainDelay = 1 + rain * 2.5 + wet * 0.5;
+  const rainSpreadMul = Math.max(0.04, (1 - rain * 0.88) * (1 - wet * 0.35));
   fireDmgTick -= dt;
   const doDmg = fireDmgTick <= 0;
   if (doDmg) fireDmgTick = 0.5;
   const toSpread = [];
   const burnedOut = [];
   for (const [i, f] of fireTiles) {
-    f.life -= dt;
+    f.life -= dt * (1 + rain * 1.15);
+    f.boost = Math.max(0, (f.boost || 0) - dt * 0.35);
+    let nBurn = 0;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = f.x + dx;
+        const ny = f.y + dy;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
+        if (fireTiles.has(ny * MW + nx)) nBurn++;
+      }
+    const frac = clamp(f.life / (f.maxLife || 6), 0, 1);
+    const env = frac > 0.78 ? 0.78 + ((1 - frac) / 0.22) * 0.24 : frac >= 0.26 ? 1.04 : 0.28 + (frac / 0.26) * 0.76;
+    const baseHeat = f.baseHeat ?? (f.isTree ? 2.0 : 1.1);
+    f.heat = clamp((baseHeat + nBurn * 0.34 + (f.boost || 0)) * env - rain * 1.35 - wet * 0.2, 0.3, 4.5);
+    f.intensity = fireIntensityFromHeat(f.heat);
     f.spreadT -= dt;
     if (f.spreadT <= 0) {
-      f.spreadT = 0.7 + rnd() * 0.6;
+      const bPal = BIOME_PALETTE[biomeNameAt(f.x, f.y)] || BIOME_PALETTE.forest;
+      f.spreadT = ((2.3 + rnd() * 1.2) * rainDelay) / (bPal.fireRate || 1);
       toSpread.push(f);
     }
     if (f.life <= 0) burnedOut.push([i, f]);
   }
   for (const f of toSpread) {
     if (fireTiles.size >= FIRE_CAP) break;
+    const spec = FIRE_LEVELS[fireIntensityOf(f)] || FIRE_LEVELS.med;
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = f.x + dx,
           ny = f.y + dy;
         if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
-        const nt = map[ny * MW + nx];
-        if (!isFlammableTile(nt)) continue;
-        const diag = dx && dy ? 0.72 : 1;
+        const ni = ny * MW + nx;
+        const nt = map[ni];
+        if (!isFlammableTile(nt) || wetTiles.has(ni)) continue;
+        if (riverBetweenTiles(f.x, f.y, nx, ny)) continue;
+        const diag = dx && dy ? 0.55 : 1;
         const nb = BIOME_PALETTE[biomeNameAt(nx, ny)] || BIOME_PALETTE.forest;
-        // High spread rate into Forest & dry Desert; Snow resists/slows fire spread cleanly
-        const chance =
-          (nt === 2 ? 0.68 * (treeKindAt(ny * MW + nx)?.burn ?? 1) : nt === 10 || nt === 12 ? 0.52 : 0.38) *
-          diag *
-          (nb.fireMult ?? 1);
-        if (rnd() < chance) igniteTile(nx, ny, false, f.by);
+        const baseChance = nt === 2 ? 0.27 * (treeKindAt(ni)?.burn ?? 1) : nt === 10 || nt === 12 ? 0.15 : 0.08;
+        const chance = baseChance * diag * (nb.fireMult ?? 1) * spec.spreadMul * rainSpreadMul;
+        if (rnd() < chance) igniteTile(nx, ny, false, f.by, 0);
       }
   }
   for (const [i, f] of burnedOut) {
@@ -562,22 +812,30 @@ function updateFireTiles(dt) {
     for (const e of ents) {
       if (e.hp <= 0) continue;
       const i = Math.floor(e.y) * MW + Math.floor(e.x);
-      if (fireTiles.has(i)) {
-        damage(e, 6, { x: e.x, y: e.y }, { col: ELCOL.fire, kb: 0, by: fireTiles.get(i).by });
+      const fl = fireTiles.get(i);
+      if (fl) {
+        const spec = FIRE_LEVELS[fireIntensityOf(fl)] || FIRE_LEVELS.med;
+        damage(e, Math.round(6 * spec.dmgMul), { x: e.x, y: e.y }, { col: ELCOL.fire, kb: 0, by: fl.by });
         e.burn = Math.max(e.burn || 0, 1.5);
       }
     }
     for (const p of party) {
       if (p.hp <= 0 || (p.z || 0) >= elevAt(Math.floor(p.x), Math.floor(p.y)) + 0.5) continue;
       const i = Math.floor(p.y) * MW + Math.floor(p.x);
-      if (fireTiles.has(i)) {
-        damage(p, 4, { x: p.x, y: p.y }, { col: ELCOL.fire, kb: 0 });
+      const fl = fireTiles.get(i);
+      if (fl) {
+        const spec = FIRE_LEVELS[fireIntensityOf(fl)] || FIRE_LEVELS.med;
+        damage(p, Math.round(4 * spec.dmgMul), { x: p.x, y: p.y }, { col: ELCOL.fire, kb: 0 });
         p.burn = Math.max(p.burn || 0, 1.2);
       }
     }
     for (const f of forts.slice()) {
       if (f.mat !== 'wood') continue;
-      if (f.cells.some(ci => fireTiles.has(ci))) fortHit(f, 8);
+      const hitIdx = f.cells.find(ci => fireTiles.has(ci));
+      if (hitIdx !== undefined) {
+        const spec = FIRE_LEVELS[fireIntensityOf(fireTiles.get(hitIdx))] || FIRE_LEVELS.med;
+        fortHit(f, Math.round(8 * spec.dmgMul));
+      }
     }
   }
 }

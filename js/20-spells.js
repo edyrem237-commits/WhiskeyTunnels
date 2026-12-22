@@ -156,7 +156,7 @@ function spellArea(x, y, r, s, el, src, o = {}) {
       e.ky += ((y - e.y) / d) * s.pull * (o.scale || 1);
     }
   if (s.heal && !o.noSupport) supportAllies(alliesNear(x, y, r), s, src, 1);
-  if (el === 'fire' && (s.damage || o.base)) igniteArea(x, y, Math.max(0.9, r * 0.7), src);
+  if (el === 'fire' && (s.damage || o.base)) igniteArea(x, y, Math.max(0.9, r * 0.7), src, r >= 2 ? 1.5 : 0.6);
   if (el === 'water' && (s.douse || o.splash)) douseFire(x, y, r, 14);
   if (!o.quiet) spellImpactFx(x, y, r, el);
   return n;
@@ -350,7 +350,7 @@ function castCone(m, s, el, a) {
       y = m.y + Math.sin(b) * dd;
     if (el === 'fire') {
       emitFireFx(x, y, 2);
-      if (!solidAt(x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m);
+      if (!solidAt(x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0.25);
     } else if (el === 'water') {
       emitWaterSplash(x, y, 3, k % 2 === 0);
       if (s.douse) douseFire(x, y, 1, 14);
@@ -405,7 +405,7 @@ function castBeam(m, s, el, a) {
       y = m.y + uy * d;
     if (el === 'fire') {
       emitFireFx(x, y, 1);
-      igniteTile(Math.floor(x), Math.floor(y), false, m);
+      igniteTile(Math.floor(x), Math.floor(y), false, m, 0.25);
     } else if (el === 'water') {
       emitWaterSplash(x, y, 2, false);
       if (s.douse) douseFire(x, y, Math.max(1, w), 14);
@@ -557,7 +557,7 @@ function updateSpellWorld(dt) {
           healXp(z.src, h);
         }
       }
-    if (z.el === 'fire' && s.damagePerSecond) igniteArea(z.x, z.y, z.r * 0.8, z.src);
+    if (z.el === 'fire' && s.damagePerSecond) igniteArea(z.x, z.y, z.r * 0.8, z.src, 0.8);
     if (z.el === 'water' && s.douse) douseFire(z.x, z.y, z.r, 14);
   }
   spellZones = spellZones.filter(z => z.t > 0);
@@ -589,16 +589,20 @@ function drawSpellWorld() {
     ctx.lineWidth = 2;
     groundRing(z.x, z.y, z.r, col, 0.8 * fade, false);
     ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.8 * fade;
-    ctx.fillStyle = col;
     for (let k = 0; k < 6; k++) {
       const a = k * 1.047 + time * (z.el === 'air' || z.s.pull ? 2.5 : 0.4),
         rr = z.r * (0.3 + 0.12 * ((k + f) % 5));
       const q = toScreen(z.x + Math.cos(a) * rr, z.y + Math.sin(a) * rr);
-      const h = z.el === 'fire' ? 8 + ((k * 7 + f) % 4) * 4 : 5;
-      ctx.fillRect(q.x - 3, q.y - h, 6, h);
+      if (z.el === 'fire') {
+        const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
+        drawFlameCluster(q.x, q.y, z.r >= 2.2 ? 'high' : 'med', k * 2.3 + z.x, 0.7, 0.85 * fade, wind);
+      } else {
+        ctx.globalAlpha = 0.8 * fade;
+        ctx.fillStyle = col;
+        ctx.fillRect(q.x - 3, q.y - 5, 6, 5);
+        ctx.globalAlpha = 1;
+      }
     }
-    ctx.globalAlpha = 1;
   }
   // warning rings where delayed impacts will land
   for (const ev of spellEvents) {
