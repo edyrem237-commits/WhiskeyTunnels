@@ -193,8 +193,8 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
-  // Bayonet melee animation time stops the musket reload; it resumes when the thrust finishes.
-  const reloadPaused = musket && bayonetMeleeActive(m);
+  // Bayonet melee animation time and wading in water stop the musket reload.
+  const reloadPaused = musket && (bayonetMeleeActive(m) || !!m.inWater);
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     if (reloadPaused && IT[id] && IT[id].shape === 'musket') continue;
@@ -255,6 +255,14 @@ function startSwing(m, dir) {
   if (m.team === 'party' && w.shape === 'musket' && (m.bayonetFixed || m.bayonetAction)) {
     // Bayonet fixed: LMB thrusts with the bayonet; shooting is off (also while fixing / removing)
     if (m.bayonetFixed && !m.bayonetAction) bayonetThrust(m);
+    return;
+  }
+  if (w.shape === 'musket' && m.inWater) {
+    if (m === ctrl) {
+      m.clickAt = time;
+      sfx('musket_snap', m);
+      say(m, 'Wet powder: cannot fire in water', '#8fd6f5', 1.0);
+    }
     return;
   }
   if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
@@ -326,9 +334,10 @@ function startSwing(m, dir) {
         ry = -Math.sin(angle);
       const pts = musketPoints(m);
       musketBlastFx(m, angle, pts.muzzle, pts.lock);
-      moveBody(m, rx * 0.14, ry * 0.14);
-      m.kx += rx * 5.2;
-      m.ky += ry * 5.2;
+      const recMul = m.crouch ? D.crouch.musketRecoil : 1;
+      moveBody(m, rx * 0.14 * recMul, ry * 0.14 * recMul);
+      m.kx += rx * 5.2 * recMul;
+      m.ky += ry * 5.2 * recMul;
     }
     const tl = Math.min(w.range * 0.45, bow ? 3.2 : 4.5);
     fx.push({

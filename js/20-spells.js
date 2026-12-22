@@ -91,15 +91,64 @@ function spellHit(t, s, el, from, base, scale = 1) {
   return true;
 }
 
+// ---------- water conduction helpers for lightning spells ----------
+function isWetAt(x, y) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  if (tileAt(tx, ty) === 11 && !deckAt(tx, ty)) return true;
+  if (wetTiles && tx >= 0 && ty >= 0 && tx < MW && ty < MH && wetTiles.has(ty * MW + tx)) return true;
+  if (puddles && puddles.some(pd => Math.hypot(x - pd.x, y - pd.y) <= pd.r + 0.35)) return true;
+  return false;
+}
+const isWetBody = o => !!(o && (o.inWater || isWetAt(o.x, o.y)));
+const isLightningSpell = (s, el) =>
+  el === 'air' && !!(s && (s.form === 'chain' || s.seek || /lightning|storm|thunder/i.test(s.name || '')));
+function fxLightningArc(a, b) {
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const k = i / 6;
+    pts.push({
+      x: a.x + (b.x - a.x) * k + (i % 6 ? (Math.random() - 0.5) * 0.35 : 0),
+      y: a.y + (b.y - a.y) * k + (i % 6 ? (Math.random() - 0.5) * 0.35 : 0),
+      z: 24 + Math.sin(k * Math.PI) * 14,
+    });
+  }
+  fxAdd({ kind: 'bolt', x: a.x, y: a.y, pts, t: 0.28, dur: 0.28 });
+  if (isWetBody(b)) fxRing(b.x, b.y, 0.12, 0.75, 2, '#7fe3ff', 0.28);
+}
+function conductLightningWater(x, y, s, el, src, hitSet, dmgMul = 0.65) {
+  const maxTargets = D.water.lightningExtraJumps || 2;
+  const reach = (D.water.lightningSplashRadius || 2.6) * (D.water.lightningRangeMult || 1.75);
+  const dmg = (s.damage || 0) * dmgMul;
+  let count = 0;
+  for (const e of enemiesNear(x, y, reach)) {
+    if (count >= maxTargets) break;
+    if ((hitSet && hitSet.has(e)) || !isWetBody(e)) continue;
+    if (hitSet) hitSet.add(e);
+    e.lastBy = src;
+    fxLightningArc({ x, y }, e);
+    spellHit(e, s, el, { x, y }, dmg);
+    count++;
+  }
+  return count;
+}
+
 /** Instant area effect at (x, y): hits enemies, supports allies, and fire/water touch the ground. */
 function spellArea(x, y, r, s, el, src, o = {}) {
   const from = o.from || { x, y };
+  const hitSet = new Set();
+  let anyWet = isWetAt(x, y);
   let n = 0;
   if (s.damage || s.undeadDamage || s.stun || s.slowTime || s.knockback || s.burnTime)
     for (const e of enemiesNear(x, y, r)) {
       if (src && src.team === 'party') e.lastBy = src; // kill credit (mana per kill)
-      if (spellHit(e, s, el, from, o.base, o.scale)) n++;
+      if (spellHit(e, s, el, from, o.base, o.scale)) {
+        n++;
+        hitSet.add(e);
+        if (isWetBody(e)) anyWet = true;
+      }
     }
+  if (isLightningSpell(s, el) && !o.conducted && anyWet) n += conductLightningWater(x, y, s, el, src, hitSet, 0.65);
   if (s.pull)
     for (const e of enemiesNear(x, y, r)) {
       const d = Math.hypot(x - e.x, y - e.y) || 1;
@@ -323,14 +372,20 @@ function castBeam(m, s, el, a) {
   const end = beamEnd(m, a, s.range || 8),
     w = s.width || 0.6,
     ux = Math.cos(a),
-    uy = Math.sin(a);
+    uy = Math.sin(a),
+    hit = new Set(),
+    wetSources = [];
   for (const e of ents) {
     if (e.hp <= 0) continue;
     const px = e.x - m.x,
       py = e.y - m.y,
       along = px * ux + py * uy;
     if (along < 0 || along > end.d + e.r) continue;
-    if (Math.abs(px * uy - py * ux) <= w / 2 + e.r) spellHit(e, s, el, m);
+    if (Math.abs(px * uy - py * ux) <= w / 2 + e.r) {
+      spellHit(e, s, el, m);
+      hit.add(e);
+      if (isWetBody(e)) wetSources.push({ x: e.x, y: e.y });
+    }
   }
   fx.push({
     kind: 'tracer',
@@ -355,12 +410,16 @@ function castBeam(m, s, el, a) {
       emitWaterSplash(x, y, 2, false);
       if (s.douse) douseFire(x, y, Math.max(1, w), 14);
     } else if (el === 'earth') fx.push({ kind: 'puff', x, y, t: 0.35, c: ELCOL.earth });
+    else if (isLightningSpell(s, el) && isWetAt(x, y)) wetSources.push({ x, y });
   }
+  if (isLightningSpell(s, el)) for (const pt of wetSources) conductLightningWater(pt.x, pt.y, s, el, m, hit, 0.65);
 }
 
 function castChain(m, s, el, tx, ty) {
   const range = s.range || 8,
-    jr = s.jumpRange || 4;
+    jr = s.jumpRange || 4,
+    rangeMult = D.water.lightningRangeMult || 1.75,
+    maxBonus = D.water.lightningExtraJumps || 2;
   let best = null,
     bd = Infinity;
   for (const e of enemiesNear(m.x, m.y, range)) {
@@ -392,24 +451,35 @@ function castChain(m, s, el, tx, ty) {
   const hit = new Set();
   let cur = best,
     prev = m,
-    dmg = s.damage || 0;
-  for (let j = 0; j <= (s.jumps || 0) && cur; j++) {
+    dmg = s.damage || 0,
+    bonusJumps = 0;
+  for (let j = 0; j <= (s.jumps || 0) + bonusJumps && cur; j++) {
     zap(prev, cur);
     cur.lastBy = m;
     spellHit(cur, s, el, prev, dmg);
     hit.add(cur);
-    dmg *= s.falloff ?? 0.8;
-    prev = cur;
+    const wetCur = isWetBody(cur);
+    const hopRange = jr * rangeMult;
     let nxt = null,
-      nd = jr;
-    for (const e of enemiesNear(cur.x, cur.y, jr)) {
+      nd = hopRange;
+    for (const e of enemiesNear(cur.x, cur.y, hopRange)) {
       if (hit.has(e)) continue;
       const d = Math.hypot(e.x - cur.x, e.y - cur.y);
-      if (d < nd) {
+      const allowed = wetCur || isWetBody(e) ? hopRange : jr;
+      if (d <= allowed && d < nd) {
         nd = d;
         nxt = e;
       }
     }
+    const wetHop = !!(nxt && (wetCur || isWetBody(nxt)));
+    if (wetHop) {
+      fxLightningArc(cur, nxt);
+      if (bonusJumps < maxBonus && j >= (s.jumps || 0)) bonusJumps++;
+      dmg *= Math.max(s.falloff ?? 0.8, 0.9);
+    } else {
+      dmg *= s.falloff ?? 0.8;
+    }
+    prev = cur;
     cur = nxt;
   }
 }

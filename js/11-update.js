@@ -422,7 +422,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
   const sees = los(m.x, m.y, foe.x, foe.y);
   if (m.bayonetClose && allow.melee) {
     if (!m.bayonetFixed && !m.bayonetAction) {
-      if (loaded && allow.ranged && sees && !m.bayonetShotDone) {
+      if (loaded && allow.ranged && sees && !m.bayonetShotDone && !m.inWater) {
         // Loaded: fire the shot first, then switch to the bayonet
         if (m.sta >= weapon(m).staminaCost) {
           startSwing(m, 'thrust');
