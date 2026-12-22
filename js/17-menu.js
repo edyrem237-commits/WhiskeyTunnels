@@ -83,6 +83,10 @@ const versionNotes = [
     'Manual musket reload',
     'Reloading the musket is now a sequence of alternating keys with a timed powder pour. Bad charges misfire or burst, and the bayonet moved to V.',
   ],
+  [
+    'Menu fixes and pickers',
+    'Hair and hair color open as picture grids, the menu window and class picker are centered, schools are gone for now, and Dev Test has level buttons.',
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -192,10 +196,7 @@ function controlsTable() {
         K('healing') +
         ' for the heal radial: point at bandage or health potion and let go',
     ],
-    [
-      K('skills'),
-      'Levels and skill tree. Kills give the party XP; each level gives a skill point. Your school affects melee attacks and blocking',
-    ],
+    [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point.'],
     [
       K('ability'),
       'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell radial instead (8 slots; point and click or let go to pick, MEMORY holds extra spells). Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
@@ -229,7 +230,7 @@ function controlsTable() {
       'Cut it for wood and seeds. Axes cut fastest; a morning star hits several trees. Cut trees never grow back',
     ],
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
-    [K('nextWave'), 'Zombie waves: start the next wave now'],
+    [K('nextWave'), 'Zombie Waves: start the next wave now'],
     [K('switchChar'), 'Control the next party member'],
     [K('settings') + ' / ' + K('menu'), 'Settings / this menu'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
@@ -246,7 +247,7 @@ function controlsTable() {
     t.append(tr);
   }
   document.getElementById('partyHelp').textContent =
-    'Subclass sets starting gear. School sets your fighting style. ' + K('switchChar') + ' switches who you control.';
+    'Subclass sets starting gear. ' + K('switchChar') + ' switches who you control.';
 }
 const setEl = document.getElementById('settings');
 let setFromMenu = false;
@@ -465,12 +466,11 @@ function showClassPreview(slot, kit) {
   }
   document.getElementById('className').textContent = c.name;
   document.getElementById('sigil').setAttribute('src', 'ui/' + slot.cid + '.webp?v=' + WT_V);
-  document.getElementById('schoolName').textContent = FM[slot.school].name;
   const stats = document.getElementById('stats');
   stats.replaceChildren();
   const values = {
     Health: c.hp,
-    Stamina: Math.round(maxSta({ c, form: slot.school })),
+    Stamina: Math.round(maxSta({ c })),
     Mana: c.mana,
     Ink: c.ink,
   };
@@ -510,7 +510,7 @@ function buildMenu() {
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +
       ' goes with you.'
-    : 'Subclass sets starting gear. School sets your fighting style.';
+    : 'Subclass sets starting gear.';
   document.getElementById('partyLabel').textContent = storyPick ? 'Your character' : 'Party';
   for (let n = 1; n <= 6; n++) {
     const b = document.createElement('button');
@@ -530,7 +530,8 @@ function buildMenu() {
       sl.append(partyCard(partySlots[i], i));
     }
 }
-// Shared click-to-popout hair selector (never blocks the enlarged character portrait; hovers preview live).
+// Shared hair and hair color picker: the button toggles a floating grid that never covers the portrait.
+// Hovering a tile previews it, clicking picks it and keeps the grid open so several can be tried.
 let hairPopEl = null;
 let hairPopAnchor = null;
 let hairPopCleanup = null;
@@ -549,39 +550,53 @@ function closeHairPopout() {
 function rectsOverlap(a, b) {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
-function openHairPopout(btn, portraitEl, slot, onPreview, onCommit) {
+/**
+ * @param {HTMLButtonElement} btn the button that toggles the grid
+ * @param {Element} portraitEl kept uncovered
+ * @param {{ kind: string, sections: { title: string, items: { id: string, label: string, art: HTMLElement }[] }[],
+ *   current: () => string, onPreview: (id: string) => void, onCommit: (id: string) => void }} o
+ */
+function openPickerGrid(btn, portraitEl, { kind, sections, current, onPreview, onCommit }) {
   const alreadySame = hairPopEl && hairPopAnchor === btn;
   closeHairPopout();
   if (alreadySame) return;
   const pop = document.createElement('div');
   pop.id = 'hairPopout';
-  pop.className = 'hair-popout';
-  pop.setAttribute('role', 'listbox');
+  pop.className = 'hair-popout ' + kind;
+  pop.setAttribute('role', 'group');
+  pop.setAttribute('aria-label', kind === 'color' ? 'Hair color' : 'Hair');
   hairPopAnchor = btn;
-  const group = hairGroupFor(slot.gender);
-  for (const g of ['male', 'female']) {
-    if (group !== 'all' && group !== g) continue;
+  const mark = () => {
+    for (const opt of pop.querySelectorAll('button')) {
+      const on = opt.dataset.hairId === current();
+      opt.classList.toggle('on', on);
+      opt.setAttribute('aria-pressed', String(on));
+    }
+  };
+  for (const { title, items } of sections) {
     const hdr = document.createElement('div');
     hdr.className = 'hair-popout-group';
-    hdr.textContent = g === 'male' ? 'Male styles' : 'Female styles';
-    pop.append(hdr);
-    for (const id of hairIdsFor(g)) {
-      const opt = document.createElement('button');
+    hdr.textContent = title;
+    const grid = document.createElement('div');
+    grid.className = 'hair-grid';
+    for (const { id, label, art } of items) {
+      const opt = document.createElement('button'),
+        name = document.createElement('span');
       opt.type = 'button';
       opt.dataset.hairId = id;
-      opt.textContent = HAIR_STYLES[id].label;
-      if (id === slot.hair) opt.classList.add('on');
-      opt.onmouseenter = () => onPreview(id);
-      opt.onfocus = () => onPreview(id);
-      opt.onclick = e => {
-        e.stopPropagation();
+      opt.title = name.textContent = label;
+      opt.append(art, name);
+      opt.onmouseenter = opt.onfocus = () => onPreview(id);
+      opt.onclick = () => {
         onCommit(id);
-        closeHairPopout();
+        mark();
       };
-      pop.append(opt);
+      grid.append(opt);
     }
+    pop.append(hdr, grid);
   }
-  pop.onmouseleave = () => onPreview(slot.hair);
+  mark();
+  pop.onmouseleave = () => onPreview(current());
   document.body.append(pop);
   // Position beside the button/controls while explicitly avoiding any overlap with the portrait preview.
   const br = btn.getBoundingClientRect();
@@ -614,19 +629,27 @@ function openHairPopout(btn, portraitEl, slot, onPreview, onCommit) {
   pop.style.top = Math.round(chosen.top) + 'px';
   btn.classList.add('open');
   const onDocClick = e => {
-    if (!pop.contains(e.target) && e.target !== btn) closeHairPopout();
+    if (!pop.contains(e.target) && !btn.contains(e.target)) closeHairPopout();
   };
   const onKey = e => {
-    if (e.key === 'Escape') closeHairPopout();
+    if (e.key !== 'Escape') return;
+    closeHairPopout();
+    btn.focus();
   };
   document.addEventListener('click', onDocClick);
   document.addEventListener('keydown', onKey);
+  menu.addEventListener('scroll', closeHairPopout);
+  addEventListener('resize', closeHairPopout);
+  btn.setAttribute('aria-expanded', 'true');
   hairPopEl = pop;
   hairPopCleanup = () => {
     btn.classList.remove('open');
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('keydown', onKey);
-    onPreview(slot.hair);
+    menu.removeEventListener('scroll', closeHairPopout);
+    removeEventListener('resize', closeHairPopout);
+    btn.setAttribute('aria-expanded', 'false');
+    onPreview(current());
   };
 }
 
@@ -639,18 +662,18 @@ function partyCard(slot, index) {
       ${slot === storyPlayerSlot ? '<label>Name<input name="name" maxlength="24" placeholder="Your name" /></label>' : ''}
       <label>Class<select name="class"></select></label>
       <label>Subclass<select name="subclass"></select></label>
-      <label>School<select name="school"></select></label>
       <label>Gender<select name="gender"></select></label>
-      <label>Hair<button type="button" class="hair-btn" name="hair"></button></label>
-      <label>Hair color<select name="hairColor"></select></label>
+      <label>Hair<button type="button" class="hair-btn" name="hair" aria-expanded="false"></button></label>
+      <label>Hair color<button type="button" class="hair-btn" name="hairColor" aria-expanded="false"></button></label>
     </div>
     <small></small>
     <details><summary>Inventory</summary><ul></ul></details>`;
   card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
   const portraitEl = card.querySelector('.portrait');
   const canvasEl = card.querySelector('canvas');
-  const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('.hair-btn'));
-  const [role, sub, form, gender, hairColor] = card.querySelectorAll('select');
+  const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('[name=hair]'));
+  const colorBtn = /** @type {HTMLButtonElement} */ (card.querySelector('[name=hairColor]'));
+  const [role, sub, gender] = card.querySelectorAll('select');
   if (slot === storyPlayerSlot) {
     card.querySelector('details').open = true;
     // story mode: the class comes from a pedestal in the first dungeon
@@ -663,34 +686,40 @@ function partyCard(slot, index) {
     nameIn.oninput = () => (slot.name = nameIn.value);
   }
   for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
-  for (const id of Object.keys(FM)) form.add(new Option(FM[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;
   const colorName = id => id.replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
-  for (const id of HAIR_COLOR_IDS) hairColor.add(new Option(colorName(id), id));
+  const swatch = id => {
+    const el = document.createElement('i');
+    el.className = 'hair-swatch';
+    el.style.background = HAIR_COLORS[id];
+    return el;
+  };
+  const hairLabel = id => (HAIR_STYLES[id] ? HAIR_STYLES[id].label : id);
+  function showHairButtons() {
+    hairBtn.dataset.hairId = slot.hair;
+    hairBtn.textContent = hairLabel(slot.hair) + ' ▦';
+    colorBtn.dataset.hairId = slot.hairColor;
+    colorBtn.replaceChildren(swatch(slot.hairColor), colorName(slot.hairColor) + ' ▦');
+  }
   // Female and Male offer their own sets. Unspecified and Nonbinary offer the full catalog.
   function fillHair() {
     const group = hairGroupFor(slot.gender);
     if (!slot.hair || !hairIdsFor(group).includes(slot.hair)) slot.hair = defaultHair(slot.gender, index);
     if (!slot.hairColor) slot.hairColor = defaultHairColor(index);
-    hairColor.value = slot.hairColor;
-    hairBtn.dataset.hairId = slot.hair;
-    hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
+    showHairButtons();
   }
-  function previewHair(hairId) {
-    const c = CL[slot.cid];
-    drawPortrait(canvasEl, c.color, hairId, slot.hairColor, slot.cid, slot.gender);
+  function previewHair(hairId, colorId) {
+    drawPortrait(canvasEl, CL[slot.cid].color, hairId, colorId, slot.cid, slot.gender);
   }
   function refresh() {
     const c = CL[slot.cid];
     sub.replaceChildren(new Option(c.alternate ? slot.cid[0].toUpperCase() + slot.cid.slice(1) : c.name, slot.cid));
     if (c.alternate) sub.add(new Option(c.alternate[0].toUpperCase() + c.alternate.slice(1), c.alternate));
     sub.value = slot.subclass;
-    form.value = slot.school;
     card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
-    hairBtn.dataset.hairId = slot.hair;
-    hairBtn.textContent = (HAIR_STYLES[slot.hair] ? HAIR_STYLES[slot.hair].label : slot.hair) + ' ▸';
+    showHairButtons();
     drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor, slot.cid, slot.gender);
     const list = card.querySelector('ul');
     list.replaceChildren();
@@ -718,15 +747,10 @@ function partyCard(slot, index) {
   role.onchange = () => {
     slot.cid = role.value;
     slot.subclass = slot.cid;
-    slot.school = CL[slot.cid].form || 'attack';
     refresh();
   };
   sub.onchange = () => {
     slot.subclass = sub.value;
-    refresh();
-  };
-  form.onchange = () => {
-    slot.school = form.value;
     refresh();
   };
   gender.onchange = () => {
@@ -737,29 +761,43 @@ function partyCard(slot, index) {
     fillHair();
     refresh();
   };
-  hairBtn.onclick = e => {
-    e.stopPropagation();
-    openHairPopout(
-      hairBtn,
-      portraitEl,
-      slot,
-      id => previewHair(id),
-      id => {
+  hairBtn.onclick = () => {
+    const group = hairGroupFor(slot.gender);
+    openPickerGrid(hairBtn, portraitEl, {
+      kind: 'style',
+      sections: ['male', 'female']
+        .filter(g => group === 'all' || group === g)
+        .map(g => ({
+          title: g === 'male' ? 'Male styles' : 'Female styles',
+          items: hairIdsFor(g).map(id => ({ id, label: hairLabel(id), art: hairThumb(slot, id) })),
+        })),
+      current: () => slot.hair,
+      onPreview: id => previewHair(id, slot.hairColor),
+      onCommit: id => {
         slot.hair = id;
         refresh();
-      }
-    );
+      },
+    });
   };
-  hairColor.onchange = () => {
-    slot.hairColor = hairColor.value;
-    refresh();
-  };
+  colorBtn.onclick = () =>
+    openPickerGrid(colorBtn, portraitEl, {
+      kind: 'color',
+      sections: [
+        { title: 'Hair color', items: HAIR_COLOR_IDS.map(id => ({ id, label: colorName(id), art: swatch(id) })) },
+      ],
+      current: () => slot.hairColor,
+      onPreview: id => previewHair(slot.hair, id),
+      onCommit: id => {
+        slot.hairColor = id;
+        refresh();
+      },
+    });
   fillHair();
   refresh();
   return card;
 }
 // Party and story portraits use the same layered south-facing art as gameplay.
-function drawPortrait(canvas, color, hairId, hairColorId, cid, gender) {
+function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 / 73, feet = 0.91) {
   const o = {
     team: 'party',
     c: { color },
@@ -774,12 +812,19 @@ function drawPortrait(canvas, color, hairId, hairColorId, cid, gender) {
     hp: 1,
     expression: 'neutral',
   };
-  characterCanvas(canvas, o, canvas.height / 73, canvas.height * 0.91, 1, false);
+  characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
   canvas.dataset.hairRendered = hairId || '';
   Dolls.afterImages(() => {
     if (canvas.isConnected && canvas.dataset.hairRendered === (hairId || ''))
-      characterCanvas(canvas, o, canvas.height / 73, canvas.height * 0.91, 1, false);
+      characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
   });
+}
+/** A head and shoulders thumbnail of one hairstyle in the slot's current color. */
+function hairThumb(slot, id) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  drawPortrait(canvas, CL[slot.cid].color, id, slot.hairColor, slot.cid, slot.gender, 1 / 34, 1.84);
+  return canvas;
 }
 function showMenu() {
   if (godmode) {
@@ -795,9 +840,9 @@ function showMenu() {
 function goLabel() {
   if (storyPick) return 'Begin';
   return mode === 'waves'
-    ? 'Start the waves'
+    ? 'Start the Waves'
     : mode === 'devtest'
-      ? 'Start the dev test'
+      ? 'Start the Dev Test'
       : party
         ? 'New run'
         : 'Enter the forest';
@@ -1114,18 +1159,11 @@ window.WT_DEV = {
     return true;
   },
   setTorch,
-  /** Raise the controlled member to level n with its growth, skill points, spell picks and level 5 spike. */
+  /** Put the controlled member at level n (see setMemberLevel); going down refunds all skill ranks. */
   setLevel(n) {
-    if (!ctrl) return 0;
-    const to = clamp(Math.round(n) || 1, 1, LV.maxLevel),
-      from = ctrl.level;
-    if (to <= from) return from;
-    ctrl.level = to;
-    ctrl.points += (to - from) * LV.pointsPerLevel;
-    applyLevelGrowth(ctrl, to - from);
-    gainLevelPerks(ctrl, from, to);
-    return to;
+    return ctrl ? setMemberLevel(ctrl, n) : 0;
   },
+  setPartyLevel,
   get isNight() {
     return isNight();
   },

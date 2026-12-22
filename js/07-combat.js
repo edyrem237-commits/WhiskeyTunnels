@@ -245,8 +245,7 @@ function swingWeaponId(m) {
 }
 function startSwing(m, dir) {
   if (m.atk || m.stunT > 0 || !m.c.sword) return;
-  const f = FM[memberForm(m)],
-    v = velocity(m);
+  const v = velocity(m);
   const wid = swingWeaponId(m),
     w = IT[wid] || UN;
   if (m.team === 'party' && w.shape === 'musket' && (m.bayonetFixed || m.bayonetAction)) {
@@ -375,7 +374,7 @@ function startSwing(m, dir) {
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
   const atkSpeed = attackSpeedOf(m);
-  const sp = f.speed * w.speed * atkSpeed * (0.6 + 0.4 * v);
+  const sp = (m.c.meleeSpeed || 1) * w.speed * atkSpeed * (0.6 + 0.4 * v);
   if (m.team === 'party' && dualWielding(m) && dualOffId(m))
     m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
   // Level 5 Follow-through: right after a strike lands, the next swing skips most of its wind-up.
@@ -393,7 +392,7 @@ function startSwing(m, dir) {
     wind: (SW.windup / sp) * windMul,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
-    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * dualDamageOf(m),
+    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * dualDamageOf(m),
     reach: w.reach * (cleave ? SPK().cleaveReach || 1.2 : 1),
     face: m.face,
     hit: new Set(),
@@ -466,9 +465,7 @@ function meleeHit(att, def, dmg, dir) {
   if (def.blocking && def.stunT <= 0) {
     const right = def.blockDir === dir;
     const bc =
-      def.team === 'party'
-        ? FM[memberForm(def)].blockCost * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0))
-        : 1;
+      def.team === 'party' ? (def.c.blockCost || 1) * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0)) : 1;
     const cost = dmg * SW.blockCostPerDamage * bc,
       had = def.sta ?? 0;
     def.sta = Math.max(0, had - cost);
@@ -663,8 +660,7 @@ const SWORD_FLURRY_DMG_MULT = 0.35;
 const SWORD_FLURRY_COOLDOWN = 17;
 
 function startFlurryThrust(m) {
-  const f = FM[memberForm(m)],
-    v = velocity(m),
+  const v = velocity(m),
     w = weapon(m);
   if (w.shape !== 'sword') return;
   const swordBonus = m.mul ? m.mul.swordDamage || 0 : 0;
@@ -674,7 +670,7 @@ function startFlurryThrust(m) {
     wind: 0.04,
     strike: 0.1,
     rec: 0.04,
-    dmg: w.damage * f.damage * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
+    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
     reach: w.reach,
     face: m.face,
     hit: new Set(),
@@ -984,13 +980,7 @@ function drawSkills() {
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(
-    'LEVEL ' +
-      m.level +
-      '   POINTS ' +
-      m.points +
-      (castsSpells(m) ? '   SPELLS TO LEARN ' + (m.spellPicks || 0) : '') +
-      '   ' +
-      FM[memberForm(m)].name.toUpperCase(),
+    'LEVEL ' + m.level + '   POINTS ' + m.points + (castsSpells(m) ? '   SPELLS TO LEARN ' + (m.spellPicks || 0) : ''),
     L.x + 20,
     L.y + 52
   );

@@ -12,7 +12,6 @@ const STORY_BASE_CLASS = CL[(STORY.startKit || {}).startClass] ? STORY.startKit.
 const storyPlayerSlot = {
   cid: STORY_BASE_CLASS,
   subclass: STORY_BASE_CLASS,
-  school: CL[STORY_BASE_CLASS].form || 'defense',
   gender: 'Unspecified',
   hair: null,
   hairColor: null,
@@ -80,10 +79,7 @@ function autoSpendPoints(m) {
 function makeCompanion(id) {
   const def = (STORY.companions || {})[id];
   if (!def || !CL[def.class]) return null;
-  const m = makeMember(
-    { cid: def.class, subclass: def.subclass || def.class, school: def.school || 'attack', gender: def.gender },
-    true
-  );
+  const m = makeMember({ cid: def.class, subclass: def.subclass || def.class, gender: def.gender }, true);
   m.name = def.name || id;
   const sec = (STORY.startKit || {}).secondary || 'dagger';
   if (!m.eq.secondary && IT[sec]) m.eq.secondary = sec;
@@ -951,7 +947,6 @@ function takePedestal(p) {
     {
       cid: def.class,
       subclass: def.subclass || def.class,
-      school: old.form,
       gender: old.gender,
       hair: old.hair,
       hairColor: old.hairColor,

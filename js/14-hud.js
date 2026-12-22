@@ -162,7 +162,8 @@ function hud() {
       labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
       if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
     }
-    drawUiTag(VW / 2, (wavesMode() ? 42 : 12) + 11, labelTxt, {
+    // the dev-test stage has two rows of dev tiles above this tag
+    drawUiTag(VW / 2, (mode === 'devtest' ? 58 : wavesMode() ? 42 : 12) + 11, labelTxt, {
       color: badgeCol === '#f0ede4' ? UI.paper : badgeCol,
       accent: badgeCol === '#f0ede4' ? '' : badgeCol,
       h: 22,
@@ -194,18 +195,16 @@ function hud() {
       .join('   ');
     ctx.fillStyle = invOpen ? 'transparent' : '#e9e4d4'; // the satchel panel covers the bottom-left lines
     ctx.fillText(
-      FM[memberForm(ctrl)].name.toUpperCase() +
-        '   ' +
-        (ctrl.hand === 'heal'
-          ? 'Healing'
-          : ctrl.hand === 'spell'
-            ? SP[curSpell()].name || 'Spell'
-            : ctrl.hand === 'offhand'
-              ? 'Torch'
-              : weaponId(ctrl)
-                ? weapon(ctrl).name
-                : 'Unarmed'
-        ).toUpperCase() +
+      (ctrl.hand === 'heal'
+        ? 'Healing'
+        : ctrl.hand === 'spell'
+          ? SP[curSpell()].name || 'Spell'
+          : ctrl.hand === 'offhand'
+            ? 'Torch'
+            : weaponId(ctrl)
+              ? weapon(ctrl).name
+              : 'Unarmed'
+      ).toUpperCase() +
         '   ' +
         kit,
       16,
@@ -313,14 +312,15 @@ function hud() {
     ctx.globalAlpha = Math.min(1, bannerT);
     ctx.textAlign = 'center';
     ctx.font = uiDisplay(38);
-    const w = ctx.measureText(bannerS).width + 56;
-    drawSlate(VW / 2 - w / 2, 70, w, 52, '#49494b');
+    const w = ctx.measureText(bannerS).width + 56,
+      by = mode === 'devtest' ? 86 : 70; // below the dev tiles and the day tag
+    drawSlate(VW / 2 - w / 2, by, w, 52, '#49494b');
     ctx.fillStyle = '#343437';
-    for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, 70, 6, 52);
+    for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, by, 6, 52);
     ctx.fillStyle = bannerC;
-    ctx.fillRect(VW / 2 - w / 2 + 6, 119, w - 12, 3);
+    ctx.fillRect(VW / 2 - w / 2 + 6, by + 49, w - 12, 3);
     ctx.fillStyle = UI.paper;
-    ctx.fillText(bannerS, VW / 2, 108);
+    ctx.fillText(bannerS, VW / 2, by + 38);
     ctx.globalAlpha = 1;
   }
   if (state === 'dead') {
@@ -443,15 +443,27 @@ function devBarLayout() {
   for (const b of devBays()) items.push({ kind: 'bay', id: b.id, text: b.label });
   items.push({ kind: 'time', id: 'time', text: isNight() ? 'NIGHT' : 'DAY' });
   items.push({ kind: 'torch', id: 'torch', text: ctrl && light(ctrl) > 0 ? 'TORCH ON' : 'TORCH OFF' });
+  const lv = ctrl ? ctrl.level : 1;
+  const levels = [
+    { kind: 'level', id: 'down', text: '−', to: lv - 1 },
+    { kind: 'level', id: 'up', text: '+', to: lv + 1 },
+    ...[1, 5, 10, 15, LV.maxLevel]
+      .filter((n, i, all) => n <= LV.maxLevel && all.indexOf(n) === i)
+      .map(n => ({ kind: 'level', id: 'lv' + n, text: String(n), to: n })),
+  ];
+  return [...devBarRow('DEV BAYS', items, 8), ...devBarRow('LEVEL ' + lv, levels, 33)];
+}
+/** Lay out one centered row of dev bar tiles after its title. */
+function devBarRow(title, items, y) {
   ctx.font = 'bold 12px system-ui';
   const h = 22,
-    gap = 4,
-    y = 8;
+    gap = 4;
   const ws = items.map(it => Math.ceil(ctx.measureText(it.text).width) + 16);
   const total = ws.reduce((a, w) => a + w, 0) + gap * (items.length - 1) + 70;
-  let x = Math.round(VW / 2 - total / 2) + 70;
+  const titleX = Math.round(VW / 2 - total / 2);
+  let x = titleX + 70;
   return items.map((it, i) => {
-    const r = Object.assign({ x, y, w: ws[i], h, titleX: Math.round(VW / 2 - total / 2) }, it);
+    const r = Object.assign({ x, y, w: ws[i], h, title: i ? '' : title, titleX }, it);
     x += ws[i] + gap;
     return r;
   });
@@ -461,14 +473,17 @@ function drawDevBar() {
   if (mode !== 'devtest' || state !== 'play' || !devBays().length) return;
   const rects = devBarLayout();
   ctx.font = 'bold 12px system-ui';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
-  ctx.fillText('DEV BAYS', rects[0].titleX, rects[0].y + 15);
   for (const r of rects) {
+    if (r.title) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f0ede4';
+      ctx.fillText(r.title, r.titleX, r.y + 15);
+    }
     const active =
       (r.kind === 'bay' && devBayCur === r.id) ||
       (r.kind === 'time' && isNight()) ||
-      (r.kind === 'torch' && ctrl && light(ctrl) > 0);
+      (r.kind === 'torch' && ctrl && light(ctrl) > 0) ||
+      (r.kind === 'level' && r.id.startsWith('lv') && !!ctrl && ctrl.level === r.to);
     drawUiTile(r.x, r.y, r.w, r.h, { on: active });
     ctx.fillStyle = uiTileInk({ on: active });
     ctx.textAlign = 'center';
@@ -483,6 +498,7 @@ function devBarClick(sx, sy) {
   for (const r of devBarRects) {
     if (sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) continue;
     if (r.kind === 'bay') tpBay(r.id);
+    else if (r.kind === 'level') setPartyLevel(clamp(r.to, 1, LV.maxLevel));
     else if (r.kind === 'time') {
       dayTime = isNight() ? 60 : DAY_SECONDS + 120;
       computeVis();

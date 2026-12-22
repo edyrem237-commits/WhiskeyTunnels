@@ -201,8 +201,8 @@ const sim = (page, n) =>
   check(await page.locator('#play').isVisible(), 'Back restores Play');
   for (const [id, label] of [
     ['dungeon', 'Dungeons Freeplay'],
-    ['waves', 'Zombie waves'],
-    ['devtest', 'Dev test'],
+    ['waves', 'Zombie Waves'],
+    ['devtest', 'Dev Test'],
   ]) {
     await page.click('#play');
     await page.click('#modes button[data-mode="' + id + '"]');
@@ -235,9 +235,11 @@ const sim = (page, n) =>
       check((await sub.inputValue()) === (id === 'dungeon' ? 'knight' : 'ranger'), label + ' default subclass');
       await sub.selectOption(id === 'dungeon' ? 'bowman' : 'musketeer');
     }
-    await companion.locator('[name=school]').selectOption('defense');
+    check(
+      (await page.locator('#partySetup [name=school], #schoolName').count()) === 0,
+      label + ' has no school choice'
+    );
     await page.locator('#slots select[name=class]').first().selectOption('mage');
-    await page.locator('#slots select[name=school]').first().selectOption('attack');
     await page.locator('#slots select[name=gender]').last().selectOption('Female');
     check(
       (await page.locator('#slots canvas').count()) === 2 &&
@@ -272,9 +274,7 @@ const sim = (page, n) =>
           mode === id &&
           party.length === 2 &&
           ctrl.cid === 'mage' &&
-          ctrl.form === 'attack' &&
           ctrl.eq.weapon === 'tome' &&
-          party[1].form === 'defense' &&
           party[1].eq.weapon === (id === 'waves' ? 'musket' : 'shortbow') &&
           party[1].gender === 'Female',
         id
@@ -283,8 +283,35 @@ const sim = (page, n) =>
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
     if (id === 'devtest') {
-      await page.evaluate(() => {
+      const lv = await page.evaluate(() => {
         window.__game.paused = true;
+        const read = () => party.map(m => [m.level, m.points, m.maxhp, m.c.stamina]);
+        const tap = id => {
+          drawDevBar();
+          const r = devBarRects.find(r => r.kind === 'level' && r.id === id);
+          return devBarClick(r.x + 2, r.y + 2);
+        };
+        const start = read();
+        tap('lv' + LV.maxLevel);
+        const top = read();
+        tap('up');
+        const capped = ctrl.level;
+        tap('lv1');
+        const back = read();
+        gainXp(xpNeed(1));
+        const organic = ctrl.level;
+        tap('down');
+        return { start, top, capped, back, organic, max: LV.maxLevel, end: read() };
+      });
+      check(
+        lv.top.every((m, i) => m[0] === lv.max && m[1] === lv.max - 1 && m[2] > lv.start[i][2]) &&
+          lv.capped === lv.max &&
+          JSON.stringify(lv.back) === JSON.stringify(lv.start) &&
+          lv.organic === 2 &&
+          JSON.stringify(lv.end) === JSON.stringify(lv.start),
+        'Dev Test level tiles jump the party up and back down, and kills still level it ' + JSON.stringify(lv)
+      );
+      await page.evaluate(() => {
         // Isolate a straight firing lane on the dev stage before leaving this run.
         party = [ctrl];
         ents = [];
@@ -1277,7 +1304,7 @@ const sim = (page, n) =>
     'walk bob eases smoothly back to 0 after stopping ' + JSON.stringify([bobWalk.monotone, bobWalk.settleEnd])
   );
   const bobAI = await godKnight.evaluate(() => {
-    const m = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
+    const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
     m.stride = 0;
     m.bob = 0;
     updateWalkBob(m, 1 / 60, AUD.stepDistance / 2, 0);
@@ -1310,10 +1337,7 @@ const sim = (page, n) =>
     // render every style in every direction, bobbed and flashing, on the real canvas
     for (const id of HAIR_IDS) {
       for (const f of faces) {
-        const m = makeMember(
-          { cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified', hair: id },
-          true
-        );
+        const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified', hair: id }, true);
         m.x = ctrl.x;
         m.y = ctrl.y;
         m.face = f;
@@ -1329,16 +1353,16 @@ const sim = (page, n) =>
     }
     render();
     // cycling visits every style of the gender group and wraps
-    const c = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Female' }, true);
+    const c = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Female' }, true);
     const seenF = new Set();
     for (let i = 0; i < female.length; i++) seenF.add(cycleHair(c, 1));
     const wrapped = cycleHair(c, 1) === [...seenF][0];
-    const all = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Unspecified' }, true);
+    const all = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
     const seenAll = new Set();
     for (let i = 0; i < HAIR_IDS.length; i++) seenAll.add(cycleHair(all, 1));
     // defaults are deterministic and follow gender
     const defaults = partySlots.map((s, i) => defaultHair(s.gender, i));
-    const helmet = makeMember({ cid: 'knight', subclass: 'knight', school: 'attack', gender: 'Male' }, true);
+    const helmet = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Male' }, true);
     helmet.eq.head = 'x';
     let helmetOk = true;
     try {
@@ -1729,7 +1753,9 @@ const sim = (page, n) =>
       hoverCommitted = null,
       leaveRendered = null,
       clickedCommitted = null,
-      popClosedAfterClick = false;
+      popStaysOnPick = false,
+      popClosedByToggle = false,
+      colorGrid = null;
     if (alt) {
       alt.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
       hoverRendered = canvas.dataset.hairRendered;
@@ -1738,7 +1764,20 @@ const sim = (page, n) =>
       leaveRendered = canvas.dataset.hairRendered;
       alt.click();
       clickedCommitted = btn.dataset.hairId;
-      popClosedAfterClick = !document.getElementById('hairPopout');
+      popStaysOnPick = document.getElementById('hairPopout') === pop && alt.classList.contains('on');
+      btn.click();
+      popClosedByToggle = !document.getElementById('hairPopout');
+      const colorBtn = slot.querySelector('[name=hairColor]');
+      const origColor = colorBtn.dataset.hairId;
+      colorBtn.click();
+      const tiles = Array.from(document.querySelectorAll('#hairPopout button[data-hair-id]'));
+      tiles.find(o => o.dataset.hairId !== origColor).click();
+      colorGrid = {
+        all: tiles.length === HAIR_COLOR_IDS.length,
+        picked: colorBtn.dataset.hairId !== origColor && partySlots[0].hairColor === colorBtn.dataset.hairId,
+      };
+      colorBtn.click();
+      colorGrid.closed = !document.getElementById('hairPopout');
     }
     return {
       guardOnMenu,
@@ -1752,7 +1791,10 @@ const sim = (page, n) =>
       hoverCommitted,
       leaveRendered,
       clickedCommitted,
-      popClosedAfterClick,
+      popStaysOnPick,
+      popClosedByToggle,
+      colorGrid,
+      thumbs: opts.every(o => o.querySelector('canvas')),
     };
   });
   check(
@@ -1765,8 +1807,13 @@ const sim = (page, n) =>
       menuUi.hoverCommitted === menuUi.origHair &&
       menuUi.leaveRendered === menuUi.origHair &&
       menuUi.clickedCommitted === menuUi.altHair &&
-      menuUi.popClosedAfterClick,
-    'menu portrait is enlarged, hair popout does not block preview, hover previews & reverts, click commits ' +
+      menuUi.thumbs &&
+      menuUi.popStaysOnPick &&
+      menuUi.popClosedByToggle &&
+      menuUi.colorGrid.all &&
+      menuUi.colorGrid.picked &&
+      menuUi.colorGrid.closed,
+    'menu portrait is enlarged, hair and color grids toggle, never block the preview, hover previews & reverts, click commits ' +
       JSON.stringify(menuUi)
   );
 
@@ -2991,8 +3038,7 @@ const sim = (page, n) =>
 
   // Progression: cap 20, per-enemy XP, spell tiers + learning, level 5 power spikes, mana skills
   const progRes = await zPage.evaluate(() => {
-    const mk = cid =>
-      makeMember({ cid, subclass: cid, school: CL[cid].form || 'attack', gender: 'Unspecified' }, false);
+    const mk = cid => makeMember({ cid, subclass: cid, gender: 'Unspecified' }, false);
     const lvUp = (m, to) => {
       const from = m.level;
       m.level = to;

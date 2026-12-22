@@ -6,7 +6,6 @@
       "name": "Venor",
       "class": "ranger",
       "subclass": "musketeer",
-      "school": "attack",
       "gender": "Male",
       "level": 10
     }
