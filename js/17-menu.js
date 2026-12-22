@@ -246,6 +246,7 @@ const versionNotes = [
     'Version history now shows only general notes. Typing Walmart in the phrase box shows the full notes until the list is closed.',
     ['Menus', 'Menu improvements.'],
   ],
+  ['Wind in the grass', 'Flowers and short grass now sway with the wind, like tall grass and wheat.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

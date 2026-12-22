@@ -570,6 +570,33 @@ const sim = (page, n) =>
     'grasses and flowers never block, and the plants bay shows every kind (' + s.bay + ')'
   );
 
+  // every plant leans with the wind, and a gust never makes the wave jump
+  s = await page.evaluate(() => {
+    const keep = { wind: weather.wind, wave: floraWave, t: floraWaveT, time };
+    const mean = w => {
+      weather.wind = w;
+      let sum = 0;
+      for (let k = 0; k < 400; k++) sum += floraSway(k % 20, (k / 20) | 0);
+      return sum / 400;
+    };
+    const out = { left: mean(-0.8), calm: mean(0), right: mean(0.8) };
+    time = floraWaveT = 5000;
+    const a = floraWave;
+    weather.wind = 1;
+    time += 1 / 60;
+    tickFloraWind();
+    out.step = Math.abs(floraWave - a);
+    weather.wind = keep.wind;
+    floraWave = keep.wave;
+    floraWaveT = keep.t;
+    time = keep.time;
+    return out;
+  });
+  check(
+    s.left < -0.5 && Math.abs(s.calm) < 0.3 && s.right > 0.5 && s.step > 0 && s.step < 0.2,
+    'grass and flowers lean with the wind without jumping ' + JSON.stringify(s)
+  );
+
   // a 3D weapon model (tools/fixtures/test-weapon.glb) loads and draws, or is skipped cleanly where WebGL is off
   s = await page.evaluate(async () => {
     const A = Object.assign({}, AN['weapon.iron_sword'], { file: 'tools/fixtures/test-weapon.glb' });
