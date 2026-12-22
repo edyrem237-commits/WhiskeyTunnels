@@ -80,7 +80,6 @@ addEventListener('keydown', e => {
       e.stopPropagation();
       keys[KB.up] = true;
       if (e.code) downAs[e.code] = KB.up; // releasing W clears the bound Up key, whatever it is
-      if (e.ctrlKey) keys.control = true;
       return;
     }
     // Ctrl held: stop the browser shortcut, then let the key do its normal job below
@@ -130,7 +129,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (state === 'dead' && k === 'r') {
-    showMenu();
+    if (!story || !loadCampaign()) showMenu();
     return;
   }
   if (k === KB.perf) {

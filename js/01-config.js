@@ -285,7 +285,7 @@ try {
       }
       if (SET.keys.rotate !== 'r' && !Object.values(SET.keys).includes('r')) SET.keys.rotate = 'r';
     }
-    // Crouch moved from Ctrl to C (Ctrl still works, see crouchHeld). A custom crouch key, or a C used elsewhere, is kept.
+    // Crouch moved from Ctrl to C (Ctrl is now blocked, below). A custom crouch key, or a C used elsewhere, is kept.
     if (!o.crouchKeyMigrated && SET.keys.slide === 'control' && !Object.values(SET.keys).includes('c'))
       SET.keys.slide = 'c';
     if (!o.glyphKeyMigrated && SET.keys.glyph === 'r' && SET.keys.burst === 'g') {

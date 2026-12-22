@@ -623,15 +623,15 @@ const sim = (page, n) =>
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
-  // wave size: 10x the old counts, x1.5 for each party member after the first, and the floating numbers stay capped
+  // wave size: 50 a wave plus 15 per extra member, health +10% a wave, and the floating numbers stay capped
   s = await page.evaluate(() => {
     const g = window.__game;
     g.setWave(1);
-    const sizes = [1, 4, 6].map(n => waveSize(1, n));
+    const sizes = [waveSize(1, 1), waveSize(3, 1), waveSize(1, 2), waveSize(3, 2), waveSize(10, 6)];
     const old = localStorage.getItem(WT_KEY);
-    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, growth: 1.3 } }));
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, hpPerWave: 0.04 } }));
     const kept = WT_load().waves;
-    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 25, maxPerWave: 3000 } }));
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { maxAlive: 800, hpPerWave: 0.2 } }));
     const edited = WT_load().waves;
     if (old === null) localStorage.removeItem(WT_KEY);
     else localStorage.setItem(WT_KEY, old);
@@ -644,23 +644,21 @@ const sim = (page, n) =>
       sizes,
       total: waveTotal,
       party: g.party.length,
-      late: waveSize(30, 1),
-      tough: [waveTough(1, 1), waveTough(9, 1), waveTough(1, 6), waveTough(30, 1)].map(t => +t.dmg.toFixed(2)),
-      zombieDmg: ents.concat((spawnZombieEdge(), ents.slice(-1))).pop().dmgK,
-      saves: [kept.firstWave, kept.maxAlive, kept.growth, edited.firstWave],
+      late: waveSize(99, 1),
+      hp: [1, 2, 11].map(w => +waveHp(w).toFixed(2)),
+      saves: [kept.perWave, kept.maxAlive, kept.hpPerWave, edited.maxAlive, edited.hpPerWave],
       words,
       n,
     };
   });
   check(
-    s.sizes.join() === '100,338,759' &&
-      s.total === Math.round(100 * 1.5 ** (s.party - 1)) &&
+    s.sizes.join() === '50,150,65,195,1250' &&
+      s.total === 50 + 15 * (s.party - 1) &&
       s.late === 3000 &&
-      s.tough.join() === '1,1,1.06,1.74' &&
-      s.zombieDmg > 0,
-    'waves start at 10x, scale by party size, stop at 3000 and toughen past 500 ' + JSON.stringify(s)
+      s.hp.join() === '1,1.1,2.59',
+    'waves add a fixed step that grows with the party, and health compounds ' + JSON.stringify(s)
   );
-  check(s.saves.join() === '100,500,1.3,25', 'old editor saves pick up the new wave counts, edited ones stay');
+  check(s.saves.join() === '50,500,0.1,800,0.2', 'old editor saves pick up the new wave counts, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
   // XP: the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing
   s = await page.evaluate(() => {
@@ -2595,7 +2593,8 @@ const sim = (page, n) =>
   );
   await pfPage.close();
 
-  // 10b. Story Dungeons mode: character creation, village, gate prompt, frozen dialogue, goblin dungeon, exit block, burned village
+  // 10b. Campaign: character creation, village, world map, frozen dialogue, pedestal dungeon, exit block, burned village,
+  // a terrain venture, hex events, dying back to the save, continuing after a reload
   const sPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sPage.on('pageerror', e => failures.push('story pageerror: ' + e.message));
   await sPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
@@ -2606,7 +2605,7 @@ const sim = (page, n) =>
       !(await sPage.locator('#sizes').isVisible()) &&
       !(await sPage.locator('#slots select[name=class]').isVisible()) &&
       !(await sPage.locator('#slots select[name=subclass]').isVisible()),
-    'Dungeons shows one character card with no party size, class or subclass'
+    'Campaign shows one character card with no party size, class or subclass'
   );
   await sPage.fill('#slots input[name=name]', 'Smoke');
   await sPage.click('#go');
@@ -2682,7 +2681,11 @@ const sim = (page, n) =>
     const t0 = time;
     g.update(1 / 60);
     const frozen = time === t0;
-    dialogueKey(KB.interact); // Yes: enter the dungeon
+    const far = [...HEXES.values()].find(h => h.t === 'L').id;
+    ventureTo(far); // out of reach: nothing happens
+    const kept = dialogue && dialogue.kind === 'map' && story.visits === 0;
+    g.render();
+    dialogueKey(KB.interact); // venture to the selected hex
     const talk = dialogue && dialogue.kind;
     const visits = story.visits;
     while (dialogue) dialogueKey(' ');
@@ -2707,6 +2710,7 @@ const sim = (page, n) =>
     dialogueKey(KB.interact);
     return {
       prompt,
+      kept,
       frozen,
       talk,
       visits,
@@ -2730,7 +2734,8 @@ const sim = (page, n) =>
     };
   });
   check(
-    st2.prompt === 'choice' &&
+    st2.prompt === 'map' &&
+      st2.kept &&
       st2.frozen &&
       st2.talk === 'talk' &&
       st2.visits === 1 &&
@@ -2751,7 +2756,7 @@ const sim = (page, n) =>
       st2.taken &&
       st2.chest &&
       !st2.hatch,
-    'gate prompt freezes time, Yes counts visit 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
+    'the gate opens the world map and freezes time, only hexes next to home can be picked, venturing counts venture 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
       JSON.stringify(st2)
   );
   const st3 = await sPage.evaluate(() => {
@@ -2816,6 +2821,187 @@ const sim = (page, n) =>
       st3.friendBack,
     'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (fence gone) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
       JSON.stringify(st3)
+  );
+  // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village
+  const st4 = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    const saved = campaignSave();
+    const first = story.captured[1];
+    openWorldMap();
+    const open = openHexes();
+    const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
+    const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
+    STORY.events.push(
+      { id: 't_terrain', on: 'ventureStart', terrain: target.t, lines: [] },
+      { id: 't_hex', on: 'ventureStart', hex: target.id, lines: [{ speaker: 'venor', text: 'x' }] },
+      { id: 't_lair', on: 'ventureStart', terrain: 'L', lines: [] },
+      { id: 't_other', on: 'ventureStart', hex: HOME_HEX, lines: [{ speaker: 'venor', text: 'x' }] }
+    );
+    coins = 77;
+    ventureTo(target.id);
+    const hexEvent =
+      !!story.done.t_hex &&
+      !!story.done.t_terrain &&
+      !story.done.t_other &&
+      !story.done.t_lair &&
+      dialogue &&
+      dialogue.kind === 'talk';
+    while (dialogue) dialogueKey(' ');
+    const world = {
+      over: story.overworld && !isDungeonUnderground(),
+      size: MW,
+      foes: ents.length,
+      chest: !!story.mainChest,
+      reach: [1, -1, MW, -MW].some(d => hexReach[story.mainChest.y * MW + story.mainChest.x + d]),
+    };
+    coins = 999;
+    for (const m of party.slice()) damage(m, 99999, { x: m.x + 1, y: m.y });
+    const dead = g.state;
+    g.render();
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR' }));
+    dispatchEvent(new KeyboardEvent('keyup', { key: 'r', code: 'KeyR' }));
+    const back = {
+      state: g.state,
+      depth,
+      visits: story.visits,
+      captured: story.captured.length,
+      coins,
+      party: party.length,
+      cid: ctrl.cid,
+      weapon: ctrl.eq.weapon,
+      burned: worldPrefabs.some(p => p.burned),
+      done: !!story.done.t_hex,
+    };
+    // finish it this time: the hex is captured and saved
+    openWorldMap();
+    ventureTo(target.id);
+    while (dialogue) dialogueKey(' ');
+    story.mainChestOpened = true;
+    story.mainChest.inv = [];
+    for (const e of ents) e.hp = 0;
+    g.update(1 / 60);
+    const block = !!story.exitBlock;
+    finishStoryDungeon();
+    while (dialogue) dialogueKey(' ');
+    const after = campaignSave();
+    // every hex builds a map whose chest can be reached
+    const bad = [];
+    const keep = story;
+    story = Object.assign({}, story);
+    depth = 1;
+    for (const h of HEXES.values()) {
+      if (h.t === '~' || h.t === 'H') continue;
+      story.hex = h.id;
+      story.captured = [hexNeighbors(h.id)[0].id];
+      buildHexWorld(h.id);
+      const c = story.mainChest;
+      if (!c || ![1, -1, MW, -MW].some(d => hexReach[c.y * MW + c.x + d])) bad.push(h.id);
+    }
+    const lairWins = captureHex([...HEXES.values()].find(h => h.t === 'L').id) && story.won;
+    story = keep;
+    depth = 0;
+    enterFloor();
+    return {
+      legal,
+      savedVisits: saved && saved.story.completed,
+      firstCaptured: first,
+      hexEvent,
+      world,
+      dead,
+      back,
+      block,
+      savedHexes: after && after.story.captured.length,
+      pending: after && after.story.pending,
+      bad,
+      lairWins,
+    };
+  });
+  check(
+    st4.legal && st4.savedVisits === 1 && st4.firstCaptured && st4.hexEvent && st4.world.over && st4.world.size > 60,
+    "venture 2 goes to a hex next to a captured one, runs only that hex's event and builds an open terrain map " +
+      JSON.stringify(st4)
+  );
+  check(
+    st4.world.foes > 5 && st4.world.chest && st4.world.reach && !st4.bad.length && st4.lairWins,
+    'every hex on the world map builds with a reachable main chest, and capturing the lair wins'
+  );
+  check(
+    st4.dead === 'dead' &&
+      st4.back.state === 'play' &&
+      st4.back.depth === 0 &&
+      st4.back.visits === 1 &&
+      st4.back.captured === 2 &&
+      st4.back.coins === 77 &&
+      st4.back.party === 2 &&
+      st4.back.cid === 'ranger' &&
+      st4.back.weapon === 'shortbow' &&
+      st4.back.burned &&
+      !st4.back.done,
+    'dying on a venture goes back to the last save: class, gear, coins, party and burned village'
+  );
+  check(st4.block && st4.savedHexes === 3 && st4.pending === null, 'finishing a venture captures the hex and saves');
+  await sPage.reload({ waitUntil: 'networkidle' });
+  await sPage.click('#play');
+  await sPage.click('#modes button[data-mode="story"]');
+  const resumeText = await sPage.locator('#resume').textContent();
+  await sPage.click('#go'); // first click only asks
+  const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';
+  await sPage.click('#resume');
+  await sPage.waitForFunction(() => window.__game.state === 'play');
+  const maps = await sPage.evaluate(() => {
+    const same =
+      JSON.stringify(campaignSave().story.map) === JSON.stringify(story.map) && HOME_HEX === story.captured[0];
+    const bad = [],
+      seen = new Set();
+    let near = Infinity;
+    for (let seed = 1; seed <= 300; seed++) {
+      const rows = generateWorldMap(seed * 9973);
+      seen.add(rows.join('|'));
+      const land = [...HEXES.values()].filter(h => h.t !== '~'),
+        lair = land.find(h => h.t === 'L'),
+        steps = { [HOME_HEX]: 0 },
+        q = [HOME_HEX];
+      for (const id of q)
+        for (const h of hexNeighbors(id))
+          if (steps[h.id] === undefined) {
+            steps[h.id] = steps[id] + 1;
+            q.push(h.id);
+          }
+      const home = HEXES.get(HOME_HEX);
+      const shore = home.c === 0 || (HEXES.get(home.c - 1 + ',' + home.r) || {}).t === '~';
+      const all = 'pfdm'.split('').every(t => land.some(h => h.t === t));
+      const right = lair && land.every(h => h === lair || h.c < lair.c);
+      if (!right || !shore || !all || q.length !== land.length || land.length < 85) bad.push(seed);
+      else near = Math.min(near, steps[lair.id]);
+    }
+    setWorldMap(story.map);
+    return { same, bad, different: seen.size, near };
+  });
+  check(
+    maps.same && !maps.bad.length && maps.different === 300 && maps.near >= 14,
+    'every campaign draws its own world map (300 tried): home on the shore, lair farthest right, all land reachable, all biomes present; a save keeps its map ' +
+      JSON.stringify(maps)
+  );
+  const st5 = await sPage.evaluate(() => ({
+    hexes: story.captured.length,
+    done: story.completed,
+    name: ctrl.name,
+    cid: ctrl.cid,
+    burned: story.burned,
+    names: party.map(m => m.name).join(),
+  }));
+  check(
+    /3 hexes/.test(resumeText) &&
+      asks &&
+      st5.hexes === 3 &&
+      st5.done === 2 &&
+      st5.name === 'Smoke' &&
+      st5.cid === 'ranger' &&
+      st5.burned &&
+      st5.names === 'Smoke,Venor',
+    'after a reload Continue restores the campaign, and New campaign asks before replacing the save ' +
+      JSON.stringify(st5)
   );
   await sPage.close();
 
