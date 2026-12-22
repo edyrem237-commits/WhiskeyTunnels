@@ -1,17 +1,117 @@
 // Campaign: the hex world map, the random terrain map of each hex, and the save (written only at home).
-// The map, terrain numbers and enemy counts are `campaign` in data/story.json; story flow is in js/21-story.js.
+// Each new campaign draws its own world map. Layout limits, terrain numbers and enemy counts are `campaign` in data/story.json; story flow is in js/21-story.js.
 const CAMPAIGN = STORY.campaign || {};
 /** @typedef {{ id: string, c: number, r: number, t: string }} Hex */
-/** Every hex on the map by id ('column,row'). t is the map character: ~ water, H home, L lair, else a terrain. */
+/** Every hex of this campaign's map by id ('column,row'). t: ~ water, H home, L lair, else a terrain id. */
 const HEXES = /** @type {Map<string, Hex>} */ (new Map());
-(CAMPAIGN.map || []).forEach((row, r) =>
-  [...row].forEach((t, c) => {
-    if (t !== '.') HEXES.set(c + ',' + r, { id: c + ',' + r, c, r, t });
-  })
-);
-const HEX_COLS = Math.max(1, ...(CAMPAIGN.map || []).map(row => row.length)),
-  HEX_ROWS = Math.max(1, (CAMPAIGN.map || []).length);
-const HOME_HEX = ([...HEXES.values()].find(h => h.t === 'H') || { id: '0,0' }).id;
+let HEX_COLS = 1,
+  HEX_ROWS = 1,
+  HOME_HEX = '0,0';
+/** Load a map: one string per row, one character per hex, '.' for nothing. */
+function setWorldMap(rows) {
+  HEXES.clear();
+  rows.forEach((row, r) =>
+    [...row].forEach((t, c) => {
+      if (t !== '.') HEXES.set(c + ',' + r, { id: c + ',' + r, c, r, t });
+      if (t === 'H') HOME_HEX = c + ',' + r;
+    })
+  );
+  HEX_COLS = Math.max(...rows.map(row => row.length));
+  HEX_ROWS = rows.length;
+}
+/** Draw a random world map for a new campaign: sea and home on the left, the lair at the far right. */
+function generateWorldMap(seed) {
+  const G = CAMPAIGN.layout || {},
+    kinds = Object.keys(CAMPAIGN.terrain || {}).filter(t => t !== 'L');
+  let rows = null;
+  for (let k = 0; k < 200; k++) {
+    rows = tryWorldMap(mulberry32((seed + k * 7919) | 0), G);
+    setWorldMap(rows);
+    const land = [...HEXES.values()].filter(h => h.t !== '~');
+    if (
+      land.length >= (G.minLand || 0) &&
+      land.some(h => h.t === 'L') &&
+      hexNeighbors(HOME_HEX).length >= 2 &&
+      kinds.every(t => land.filter(h => h.t === t).length >= (G.minPerTerrain || 1))
+    )
+      break;
+  }
+  return rows;
+}
+function tryWorldMap(rng, G) {
+  const int = (a, b) => a + Math.floor(rng() * (b - a + 1)),
+    range = (v, d) => (Array.isArray(v) ? int(v[0], v[1]) : v || d),
+    cols = range(G.cols, 21),
+    n = range(G.rows, 8),
+    grid = Array.from({ length: n }, () => new Array(cols).fill('.'));
+  // the coast: a wandering edge that bulges out toward the top or the bottom corner
+  const lean = rng() < 0.5 ? -1 : 1,
+    coast = [];
+  for (let r = 0; r < n; r++) {
+    const out = lean > 0 ? r / (n - 1) : 1 - r / (n - 1);
+    coast.push(Math.round(1.6 + out * out * 3.4 + (rng() - 0.5) * 1.6));
+  }
+  // top and bottom edges wander from column to column and close in on the lair
+  const lairRow = int(1, n - 2);
+  let top = int(0, 1),
+    bottom = n - 1 - int(0, 1);
+  for (let c = 0; c < cols - 1; c++) {
+    top = clamp(top + int(-1, 1), 0, 2);
+    bottom = clamp(bottom + int(-1, 1), n - 3, n - 1);
+    const room = (cols - 1 - c) * 1.1,
+      lo = Math.max(top, Math.ceil(lairRow - room)),
+      hi = Math.min(bottom, Math.floor(lairRow + room));
+    for (let r = 0; r < n; r++) {
+      if (c < coast[r]) grid[r][c] = '~';
+      else if (r >= lo && r <= hi) grid[r][c] = 'p';
+    }
+  }
+  grid[lairRow][cols - 1] = 'L';
+  const land = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < cols; c++) if (grid[r][c] === 'p') land.push([c, r]);
+  // biomes: each land hex takes the terrain of the closest of a few random centres
+  const pool = [];
+  for (const [t, T] of Object.entries(CAMPAIGN.terrain || {})) for (let k = 0; k < (T.share || 0); k++) pool.push(t);
+  const centres = [];
+  for (let k = 0; k < 15 && pool.length; k++) {
+    const [c, r] = land[int(0, land.length - 1)];
+    centres.push({ c, r, t: pool[int(0, pool.length - 1)] });
+  }
+  for (const [c, r] of land) {
+    let bd = Infinity;
+    for (const p of centres) {
+      const d = Math.hypot((p.c - c) * 0.87, p.r + (p.c % 2) / 2 - r - (c % 2) / 2) + rng() * 0.9;
+      if (d < bd) {
+        bd = d;
+        grid[r][c] = p.t;
+      }
+    }
+  }
+  // mountain ridges run down the map between home and the lair
+  const ridges = CAMPAIGN.terrain && CAMPAIGN.terrain.m ? range(G.ridges, 2) : 0;
+  for (let k = 0; k < ridges; k++) {
+    let c = Math.round(cols * (0.32 + (0.45 * (k + rng())) / ridges));
+    const from = int(0, 2),
+      to = from + int(4, 6);
+    for (let r = from; r <= to && r < n; r++) {
+      for (const x of rng() < 0.6 ? [c, c + 1] : [c])
+        if (grid[r][x] !== undefined && !'.~L'.includes(grid[r][x])) grid[r][x] = 'm';
+      c += int(-1, 1);
+    }
+  }
+  // home sits on the shore, about half way down, with easy ground around it
+  const homeRow = int(2, n - 3),
+    homeCol = grid[homeRow].findIndex(t => t !== '~');
+  for (const [c, r] of land)
+    if (Math.abs(c - homeCol) <= 1 && Math.abs(r - homeRow) <= 1 && !'pf'.includes(grid[r][c])) grid[r][c] = 'p';
+  grid[homeRow][homeCol] = 'H';
+  // drop land that can't be reached from home
+  setWorldMap(grid.map(row => row.join('')));
+  const seen = new Set([HOME_HEX]);
+  for (const id of seen) for (const h of hexNeighbors(id)) seen.add(h.id);
+  for (const h of HEXES.values()) if (h.t !== '~' && !seen.has(h.id)) grid[h.r][h.c] = '.';
+  return grid.map(row => row.join(''));
+}
 const terrainOf = id => (CAMPAIGN.terrain || {})[(HEXES.get(id) || { t: '' }).t] || {};
 const hexName = id => (id === HOME_HEX ? 'Home village' : terrainOf(id).name || 'Unknown');
 /** Centre of a hex in units of its radius: flat-top hexes, odd columns half a hex lower. */
@@ -480,6 +580,7 @@ function buildHexWorld(id) {
 // ---------- save: one slot in this browser, written only at home ----------
 const CAMPAIGN_KEY = 'wt.campaign.v1';
 const STORY_SAVED = [
+  'map',
   'visits',
   'completed',
   'done',
@@ -559,6 +660,7 @@ function campaignSave() {
       s.v === 1 &&
       s.story &&
       Array.isArray(s.story.captured) &&
+      Array.isArray(s.story.map) &&
       Array.isArray(s.party) &&
       s.party.length &&
       s.party.every(m => CL[m.cid]);
@@ -583,6 +685,7 @@ function loadCampaign() {
   const s = campaignSave();
   if (!s) return false;
   rnd = mulberry32((Date.now() ^ 0x5bd1e995) & 0xffffffff);
+  setWorldMap(s.story.map);
   mode = 'dungeon';
   party = s.party.map(d => {
     const m = makeMember(d, d.storyId !== 'player');

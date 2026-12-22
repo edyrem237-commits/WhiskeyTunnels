@@ -2824,12 +2824,20 @@ const sim = (page, n) =>
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
     const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
     STORY.events.push(
+      { id: 't_terrain', on: 'ventureStart', terrain: target.t, lines: [] },
       { id: 't_hex', on: 'ventureStart', hex: target.id, lines: [{ speaker: 'venor', text: 'x' }] },
+      { id: 't_lair', on: 'ventureStart', terrain: 'L', lines: [] },
       { id: 't_other', on: 'ventureStart', hex: HOME_HEX, lines: [{ speaker: 'venor', text: 'x' }] }
     );
     coins = 77;
     ventureTo(target.id);
-    const hexEvent = !!story.done.t_hex && !story.done.t_other && dialogue && dialogue.kind === 'talk';
+    const hexEvent =
+      !!story.done.t_hex &&
+      !!story.done.t_terrain &&
+      !story.done.t_other &&
+      !story.done.t_lair &&
+      dialogue &&
+      dialogue.kind === 'talk';
     while (dialogue) dialogueKey(' ');
     const world = {
       over: story.overworld && !isDungeonUnderground(),
@@ -2932,6 +2940,40 @@ const sim = (page, n) =>
   const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';
   await sPage.click('#resume');
   await sPage.waitForFunction(() => window.__game.state === 'play');
+  const maps = await sPage.evaluate(() => {
+    const same =
+      JSON.stringify(campaignSave().story.map) === JSON.stringify(story.map) && HOME_HEX === story.captured[0];
+    const bad = [],
+      seen = new Set();
+    let near = Infinity;
+    for (let seed = 1; seed <= 300; seed++) {
+      const rows = generateWorldMap(seed * 9973);
+      seen.add(rows.join('|'));
+      const land = [...HEXES.values()].filter(h => h.t !== '~'),
+        lair = land.find(h => h.t === 'L'),
+        steps = { [HOME_HEX]: 0 },
+        q = [HOME_HEX];
+      for (const id of q)
+        for (const h of hexNeighbors(id))
+          if (steps[h.id] === undefined) {
+            steps[h.id] = steps[id] + 1;
+            q.push(h.id);
+          }
+      const home = HEXES.get(HOME_HEX);
+      const shore = home.c === 0 || (HEXES.get(home.c - 1 + ',' + home.r) || {}).t === '~';
+      const all = 'pfdm'.split('').every(t => land.some(h => h.t === t));
+      const right = lair && land.every(h => h === lair || h.c < lair.c);
+      if (!right || !shore || !all || q.length !== land.length || land.length < 85) bad.push(seed);
+      else near = Math.min(near, steps[lair.id]);
+    }
+    setWorldMap(story.map);
+    return { same, bad, different: seen.size, near };
+  });
+  check(
+    maps.same && !maps.bad.length && maps.different === 300 && maps.near >= 14,
+    'every campaign draws its own world map (300 tried): home on the shore, lair farthest right, all land reachable, all biomes present; a save keeps its map ' +
+      JSON.stringify(maps)
+  );
   const st5 = await sPage.evaluate(() => ({
     hexes: story.captured.length,
     done: story.completed,

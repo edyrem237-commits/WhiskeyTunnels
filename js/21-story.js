@@ -116,11 +116,13 @@ function startStory() {
   buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
   coins = 0;
+  const seed = (rnd() * 0x7fffffff) | 0;
   story = {
     visits: 0, // ventures started so far
     completed: 0, // ventures finished through the exit block
     done: {}, // event ids that already ran
-    seed: (rnd() * 0x7fffffff) | 0, // with a hex's position, decides that hex's map
+    seed, // draws the world map and, with a hex's position, that hex's level
+    map: generateWorldMap(seed), // rows of the world map; evaluated before HOME_HEX below
     captured: [HOME_HEX], // hex ids ('column,row')
     hex: null, // the hex of the current or last venture
     burned: false,
@@ -148,6 +150,7 @@ function storyEventMatches(ev, on) {
   if (typeof ev.venture === 'number' && ev.venture !== n) return false;
   if (typeof ev.fromVenture === 'number' && n < ev.fromVenture) return false;
   if (ev.hex && ev.hex !== story.hex) return false;
+  if (ev.terrain && ev.terrain !== (HEXES.get(story.hex) || { t: '' }).t) return false;
   return true;
 }
 /** Run every scripted event for this trigger and the current venture count, one dialogue after another. */

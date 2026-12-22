@@ -110,7 +110,7 @@ const versionNotes = [
   ],
   [
     'Campaign',
-    "Dungeons is now Campaign: a hex world map from the home village to the demons' lair, with random plains, forest, desert and mountain maps, events per venture and per hex, and a save at camp.",
+    "Dungeons is now Campaign: a hex world map, new for every campaign, from the home village to the demons' lair, with random plains, forest, desert and mountain maps, events per venture and per hex, and a save at camp.",
   ],
 ];
 const versionButton = document.getElementById('versionButton');
