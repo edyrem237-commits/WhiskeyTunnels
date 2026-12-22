@@ -1332,8 +1332,10 @@ function hairOf(o) {
   const i = Math.max(0, party?.indexOf(o) ?? 0);
   return defaultHair(o.gender, i);
 }
+/** A hair color is one of HAIR_COLORS or, from edit mode, any '#rrggbb'. */
+const hairHex = id => HAIR_COLORS[id] || (/^#[0-9a-f]{6}$/i.test(id) ? id : HAIR_COLORS.dark_brown);
 function hairColorOf(o) {
-  if (o.hairColor && HAIR_COLORS[o.hairColor]) return HAIR_COLORS[o.hairColor];
+  if (o.hairColor && (HAIR_COLORS[o.hairColor] || o.hairColor[0] === '#')) return hairHex(o.hairColor);
   const i = Math.max(0, party?.indexOf(o) ?? 0);
   return HAIR_COLORS[defaultHairColor(i)];
 }

@@ -52,7 +52,22 @@ if (j.format === W.WT_EDITS_FORMAT) {
   if (touched.has('story')) write('data/story.json', files.story, 2);
   if (items) require('./make-schema');
   for (const n of j.notes || [])
-    console.log('NOTE ' + n.about + ': ' + n.text + (n.spot ? ' ' + JSON.stringify(n.spot) : ''));
+    console.log(
+      'NOTE ' +
+        n.about +
+        ': ' +
+        n.text +
+        (n.pictures ? ' (pictures ' + n.pictures.join(', ') + ')' : '') +
+        (n.spot ? ' ' + JSON.stringify(n.spot) : '')
+    );
+  // a saved file carries the notes' pictures: put them next to it, to look at (they are not part of the game)
+  for (const p of j.pictures || []) {
+    const m = /^data:image\/(png|jpeg|webp);base64,(.*)$/s.exec(p.data || '');
+    if (!m || !Number.isInteger(p.n)) continue;
+    const to = path.resolve(path.dirname(file), 'edit-picture-' + p.n + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]));
+    fs.writeFileSync(to, Buffer.from(m[2], 'base64'));
+    console.log('PICTURE ' + p.n + ' (' + p.about + '): ' + to);
+  }
 } else if (j.format === 'whiskeytunnels-prefabs-v1' && j.prefabs && typeof j.prefabs === 'object') {
   const cur = read('data/prefabs.json');
   cur.prefabs = Object.assign(cur.prefabs || {}, j.prefabs);

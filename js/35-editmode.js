@@ -1,11 +1,12 @@
-// Edit mode (F2 in a run, once turned on in Settings): the world freezes and dialogue and weapons can be changed on the spot.
+// Edit mode (F2 in a run, once turned on in Settings): the world freezes and dialogue, weapons and how people look can be
+// changed on the spot. Looks and pictures in notes are in js/36-editlook.js.
 // Edits apply to the live data at once and are kept as a list of changes in this browser (EDITS, WT_EDITS_KEY), so they can
 // be undone one by one and handed over with "Copy for Claude" (npm run import applies them to data/*.json).
 // Reading and writing a change by path: WT_editGet / WT_editSet in js/data.js.
 
 // ---------- the list of changes ----------
-/** @typedef {{ path: string[], old: any, new: any, copyOf?: string }} Edit */
-/** @typedef {{ id: string, about: string, text: string, spot?: any }} EditNote */
+/** @typedef {{ path: string[], old: any, new: any, copyOf?: string, mine?: any }} Edit */
+/** @typedef {{ id: string, about: string, text: string, spot?: any, pics?: { id: string }[] }} EditNote */
 const editUndo = { undo: [], redo: [], tag: '', at: 0 };
 const pathKey = path => path.join('/');
 const findEdit = path => /** @type {Edit | undefined} */ (EDITS.edits.find(e => pathKey(e.path) === pathKey(path)));
@@ -20,11 +21,12 @@ function storeEdits() {
     editStored = false;
   }
 }
+const editSnapshot = () => JSON.stringify({ ...EDITS, me: myLook() });
 /** Remember the list as it is now. Calls with the same tag within a second (typing, dragging a slider) count as one step. */
 function markUndo(tag = '') {
   const now = performance.now();
   if (!(tag && tag === editUndo.tag && now - editUndo.at < 1000)) {
-    editUndo.undo.push(JSON.stringify(EDITS));
+    editUndo.undo.push(editSnapshot());
     if (editUndo.undo.length > 200) editUndo.undo.shift();
   }
   editUndo.redo.length = 0;
@@ -37,6 +39,7 @@ function applyEdit(path) {
     v = e && e.new !== null ? e.new : baseValue(path);
   if (WT_same(liveValue(path), v)) return;
   WT_editSet(EDIT_FILES, path, v);
+  if (lookOwner(path)) applyLook(lookOwner(path));
   if (path[1] !== 'items') return;
   weaponIndex = null; // loot picks weapons by class and tier
   const id = path[2],
@@ -75,6 +78,9 @@ function setEdit(path, value, tag = '', extra = {}) {
 }
 function dropEdit(path) {
   markUndo();
+  const e = findEdit(path),
+    me = lookOwner(path) === 'player' && lookMember('player');
+  if (e && me) me[path[2]] = e.mine || e.old;
   EDITS.edits = EDITS.edits.filter(e => pathKey(e.path) !== pathKey(path));
   applyEdit(path);
   storeEdits();
@@ -83,23 +89,25 @@ function stepUndo(back) {
   const from = back ? editUndo.undo : editUndo.redo,
     s = from.pop();
   if (!s) return;
-  (back ? editUndo.redo : editUndo.undo).push(JSON.stringify(EDITS));
+  (back ? editUndo.redo : editUndo.undo).push(editSnapshot());
   editUndo.tag = '';
   const before = EDITS.edits.map(e => e.path);
-  Object.assign(EDITS, JSON.parse(s));
+  const { me, ...was } = JSON.parse(s);
+  Object.assign(EDITS, was);
+  if (me && lookMember('player')) Object.assign(lookMember('player'), me);
   for (const path of before.concat(EDITS.edits.map(e => e.path))) applyEdit(path);
   storeEdits();
   if (ed.view === 'weapon' && !IT[ed.id]) ed.view = 'weapons';
   if (ed.view === 'scene') previewScene();
   drawEdit();
 }
-/** The note about one thing (a weapon, a scene, a spot). Empty text removes it. */
-function setNote(id, about, text, spot) {
-  markUndo('note' + id);
+/** The note about one thing (a weapon, a scene, a spot). A note without text or pictures is removed. */
+function setNote(id, about, text, spot, pics) {
+  markUndo(pics ? '' : 'note' + id);
   const n = EDITS.notes.find(x => x.id === id);
-  if (!text.trim()) EDITS.notes = EDITS.notes.filter(x => x !== n);
-  else if (n) n.text = text;
-  else EDITS.notes.push(spot ? { id, about, text, spot } : { id, about, text });
+  if (!text.trim() && !(pics || (n && n.pics) || []).length) EDITS.notes = EDITS.notes.filter(x => x !== n);
+  else if (n) Object.assign(n, { text }, pics && { pics });
+  else EDITS.notes.push({ id, about, text, ...(spot && { spot }), ...(pics && { pics }) });
   storeEdits();
   editBar();
 }
@@ -197,6 +205,24 @@ function editWords(e) {
       text: name + ': ' + fieldLabel(field).toLowerCase() + ' ' + showVal(e.old) + ' to ' + showVal(e.new),
     };
   }
+  const who = lookOwner(e.path);
+  if (who) {
+    const f = e.path[e.path.length - 1];
+    const say = v =>
+      f === 'hair'
+        ? (HAIR_STYLES[v] || { label: v }).label
+        : f === 'wears'
+          ? CL[v]
+            ? CL[v].name
+            : 'Plain clothes'
+          : f === 'size'
+            ? Math.round((v || 1) * 100) + '%'
+            : f === 'hairColor' && HAIR_COLORS[v]
+              ? niceId(v)
+              : v;
+    const from = e.old === null && !['wears', 'size'].includes(f) ? '' : ' ' + say(e.old);
+    return { kind: 'Look', text: lookTitle(who) + ': ' + LOOK_LABELS[f] + from + ' to ' + say(e.new) };
+  }
   const was = e.old || [],
     now = e.new || [],
     n = now.length - was.length,
@@ -218,7 +244,16 @@ function editPayload() {
     format: WT_EDITS_FORMAT,
     build: WT_BUILD.startsWith('__') ? 'local' : WT_BUILD,
     edits: EDITS.edits,
-    notes: EDITS.notes,
+    notes: EDITS.notes.map(({ pics, ...n }) =>
+      pics && pics.length
+        ? {
+            ...n,
+            pictures: allPics()
+              .filter(p => p.note.id === n.id)
+              .map(p => p.n),
+          }
+        : n
+    ),
   };
 }
 /** What "Copy for Claude" copies: a readable list, then the same changes as data for npm run import. */
@@ -231,7 +266,14 @@ function editText() {
     );
   });
   if (EDITS.notes.length) out.push('', 'Notes:');
-  for (const n of EDITS.notes) out.push('- ' + n.about + ': ' + n.text);
+  for (const n of EDITS.notes) {
+    const nums = allPics()
+      .filter(p => p.note === n)
+      .map(p => p.n);
+    const see = nums.length ? '(picture' + (nums.length > 1 ? 's ' : ' ') + nums.join(', ') + ')' : '';
+    out.push('- ' + n.about + ': ' + [n.text, see].filter(Boolean).join(' '));
+  }
+  if (allPics().length) out.push('', 'The pictures come with this message, numbered.');
   out.push('', '```json', JSON.stringify(editPayload()), '```');
   return out.join('\n');
 }
@@ -249,20 +291,28 @@ async function copyEdits() {
     return ok;
   }
 }
-function saveEditFile() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(editPayload(), null, 1)], { type: 'application/json' })),
+async function saveEditFile() {
+  const all = allPics().length ? { ...editPayload(), pictures: await picPayload() } : editPayload();
+  saveBlob(new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' }), 'whiskeytunnels-edits.json');
+}
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob),
     a = document.createElement('a');
   a.href = url;
-  a.download = 'whiskeytunnels-edits.json';
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---------- the screen ----------
-/** view: '' | 'scenes' | 'scene' | 'weapons' | 'weapon' | 'note' | 'changes' */
+/** view: '' | 'scenes' | 'scene' | 'weapons' | 'weapon' | 'looks' | 'look' | 'note' | 'changes' */
 const ed = {
   view: '',
   id: '', // the weapon shown
+  who: '', // the person whose look is shown
+  face: Math.PI / 4, // which way their portrait looks
+  note: /** @type {any} */ ({ id: '' }), // the note field on screen
+  sheet: 0, // which picture sheet is copied next
   path: /** @type {string[]} */ ([]), // the lines shown
   sel: 0, // the selected line
   query: '',
@@ -329,6 +379,8 @@ function editGo(view, id = '') {
   leaveScene();
   ed.view = ed.view === view && !id ? '' : view;
   if (view === 'weapon') ed.id = id;
+  if (view === 'look') ed.who = id;
+  if (view === 'changes') ed.sheet = 0;
   ed.said = '';
   drawEdit();
 }
@@ -337,15 +389,19 @@ function editKey(e, k) {
   const ctrlKey = e.ctrlKey || e.metaKey;
   if (k === KB.editMode && !(k.length === 1 && editTyping())) closeEdit();
   else if (k === 'escape') {
-    if (ed.view) editGo(ed.view === 'scene' ? 'scenes' : ed.view === 'weapon' ? 'weapons' : ed.view);
+    if (ed.view)
+      editGo(
+        ed.view === 'scene' ? 'scenes' : ed.view === 'weapon' ? 'weapons' : ed.view === 'look' ? 'looks' : ed.view
+      );
     else closeEdit();
   } else if (ctrlKey && (k === 'z' || k === 'y')) stepUndo(k === 'z' && !e.shiftKey);
   else if (ctrlKey && k === 's') {
     /* everything is saved already */
   } else if (!editTyping() && !ctrlKey && k === '1') editGo('scenes');
   else if (!editTyping() && !ctrlKey && k === '2') editGo('weapons');
-  else if (!editTyping() && !ctrlKey && k === '3') editNoteAt(null);
-  else if (!editTyping() && !ctrlKey && k === '4') editGo('changes');
+  else if (!editTyping() && !ctrlKey && k === '3') editGo('looks');
+  else if (!editTyping() && !ctrlKey && k === '4') editNoteAt(null);
+  else if (!editTyping() && !ctrlKey && k === '5') editGo('changes');
   else return;
   e.preventDefault();
 }
@@ -361,11 +417,12 @@ function editBar() {
     el('h1', {}, 'Edit mode'),
     tab('Dialogue', '1', ed.view.startsWith('scene'), () => editGo('scenes')),
     tab('Weapons', '2', ed.view.startsWith('weapon'), () => editGo('weapons')),
-    tab('Note', '3', ed.view === 'note', () => editNoteAt(null)),
+    tab('Characters', '3', ed.view.startsWith('look'), () => editGo('looks')),
+    tab('Note', '4', ed.view === 'note', () => editNoteAt(null)),
     el('span', { class: 'grow' }, editStored ? '' : 'This browser is not saving. Copy your changes before you leave.'),
     undo,
     redo,
-    tab(n + (n === 1 ? ' change' : ' changes') + (clash ? ' !' : ''), '4', ed.view === 'changes', () =>
+    tab(n + (n === 1 ? ' change' : ' changes') + (clash ? ' !' : ''), '5', ed.view === 'changes', () =>
       editGo('changes')
     ),
     btn('Resume', closeEdit, 'main', keyName(KB.editMode))
@@ -379,14 +436,19 @@ function drawEdit() {
     scene: viewScene,
     weapons: viewWeapons,
     weapon: viewWeapon,
+    looks: viewLooks,
+    look: viewLook,
     note: viewNote,
     changes: viewChanges,
   };
   const f = views[ed.view];
+  const list = editPanel.querySelector('.list'),
+    kept = list && editPanel.className === ed.view ? list.scrollTop : 0;
   editPanel.hidden = !f;
   editPanel.className = ed.view;
   editPanel.replaceChildren(...(f ? f() : []).filter(Boolean));
   for (const t of editPanel.querySelectorAll('textarea')) growArea(t);
+  if (kept) editPanel.querySelector('.list')?.scrollTo(0, kept);
   placeEditBox();
 }
 const growArea = t => {
@@ -396,12 +458,14 @@ const growArea = t => {
 /** Panel heading with a way back to the list it came from. */
 const panelHead = (title, sub, back) =>
   el('header', {}, back && btn('‹ All', back, 'small'), el('h2', {}, title), sub && el('p', {}, sub));
+/** The note about what the panel shows, with its pictures. */
 function noteField(id, about, spot) {
+  ed.note = { id, about, spot };
   const n = EDITS.notes.find(x => x.id === id);
   const t = el('textarea', {
     class: 'note',
     rows: 1,
-    placeholder: 'Note for Claude: anything the editor can’t do',
+    placeholder: 'Note for Claude: anything the editor can’t do. Paste pictures too.',
     'aria-label': 'Note for Claude',
     value: n ? n.text : '',
     oninput: () => {
@@ -409,7 +473,7 @@ function noteField(id, about, spot) {
       setNote(id, about, t.value, spot);
     },
   });
-  return t;
+  return el('div', {}, t, picStrip(id));
 }
 function searchField(placeholder, list) {
   const t = el('input', {
@@ -1008,7 +1072,12 @@ function oldEditorSave() {
   return WT_stored(WT_KEY) ? walk(WT_DEFAULTS, EDIT_BASE.stats) : 0;
 }
 function viewChanges() {
-  const goTo = e => (e.path[0] === 'stats' ? editGo('weapon', e.path[2]) : openScene(e.path));
+  const goTo = e =>
+    e.path[0] === 'stats'
+      ? editGo('weapon', e.path[2])
+      : lookOwner(e.path)
+        ? openLook(lookOwner(e.path))
+        : openScene(e.path);
   const rows = EDITS.edits.map(e => {
     const w = editWords(e),
       clash = editClash(e);
@@ -1050,8 +1119,14 @@ function viewChanges() {
       'div',
       { class: 'change' },
       el('small', {}, 'Note'),
-      el('span', {}, n.text, el('small', {}, n.about)),
-      btn('Delete', () => (setNote(n.id, n.about, ''), drawEdit()), 'small')
+      el(
+        'span',
+        {},
+        n.text,
+        el('small', {}, n.about),
+        (n.pics || []).length > 0 && el('span', { class: 'pics' }, ...n.pics.map(p => picThumb(p.id)))
+      ),
+      btn('Delete', () => (setNote(n.id, n.about, '', undefined, []), drawEdit()), 'small')
     )
   );
   const old = oldEditorSave(),
@@ -1064,11 +1139,30 @@ function viewChanges() {
       'Copy for Claude',
       async () =>
         say(
-          (await copyEdits()) ? 'Copied. Paste it in the project chat.' : 'The browser blocked copying. Use Save file.'
+          (await copyEdits())
+            ? sheets
+              ? 'Copied. Paste it in the project chat, then copy the pictures.'
+              : 'Copied. Paste it in the project chat.'
+            : 'The browser blocked copying. Use Save file.'
         ),
       'main'
     ),
-    file = btn('Save file', saveEditFile);
+    file = btn('Save file', saveEditFile),
+    sheets = sheetCount(),
+    k = ed.sheet % Math.max(1, sheets);
+  const pictures =
+    sheets > 0 &&
+    btn(sheets > 1 ? 'Copy pictures ' + (k + 1) + ' of ' + sheets : 'Copy pictures', async () => {
+      const ok = await copySheet(k);
+      ed.sheet = k + 1;
+      say(
+        !ok
+          ? 'The browser blocked copying, so it was saved as a picture file. Drag it into the chat.'
+          : k + 1 < sheets
+            ? 'Copied. Paste it into the same message, then copy the next one.'
+            : 'Copied. Paste it into the same message.'
+      );
+    });
   copy.toggleAttribute('disabled', !any);
   file.toggleAttribute('disabled', !any);
   return [
@@ -1076,7 +1170,7 @@ function viewChanges() {
       'Your changes',
       any
         ? 'Saved as you go. A change leaves this list once it is part of the game.'
-        : 'Nothing yet. Click a weapon, a person or a line of dialogue to start.'
+        : 'Nothing yet. Click a person, a weapon or a line of dialogue to start.'
     ),
     el('div', { class: 'list' }, ...rows, ...notes),
     old > 0 &&
@@ -1095,7 +1189,7 @@ function viewChanges() {
           'small'
         )
       ),
-    el('div', { class: 'row' }, copy, file, el('span', { class: 'said', role: 'status' }, ed.said)),
+    el('div', { class: 'row' }, copy, pictures, file, el('span', { class: 'said', role: 'status' }, ed.said)),
   ];
 }
 
@@ -1147,18 +1241,8 @@ function editPick(sx, sy) {
       k = o.size && o.npc ? o.size : 1,
       rect = { x: s.x - 24 * k, y: s.y - 72 * k, w: 48 * k, h: 80 * k };
     if (!inside(rect)) continue;
-    if (/** @type {any} */ (o).npc)
-      return { rect, label: 'What ' + o.name + ' says', go: () => openScene(talkPath(o)) };
-    if ((STORY.companions || {})[o.storyId])
-      return {
-        rect,
-        label: 'Scenes with ' + o.name,
-        go: () => {
-          ed.view = '';
-          ed.query = o.name;
-          editGo('scenes');
-        },
-      };
+    const who = lookOfBody(/** @type {any} */ (o));
+    if (who && lookPath(who)) return { rect, label: o.name, go: () => openLook(who) };
     return forWeapon(o.eq.weapon, rect);
   }
   const spot = spotAt(sx, sy);

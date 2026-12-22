@@ -16,6 +16,7 @@ const storyPlayerSlot = {
   gender: 'Unspecified',
   hair: null,
   hairColor: null,
+  ...STORY.player, // the look character creation starts with
   name: '',
 };
 
@@ -78,6 +79,11 @@ function autoSpendPoints(m) {
         }
     if (!bought) break;
   }
+}
+/** Companions look the way data/story.json says, also in older saves. */
+function companionLook(id) {
+  const def = STORY.companions[id];
+  return { name: def.name || id, gender: def.gender, hair: def.hair || null, hairColor: def.hairColor || null };
 }
 function makeCompanion(id) {
   const def = (STORY.companions || {})[id];
@@ -264,7 +270,7 @@ function speakerMember(id) {
 const portraitCache = new Map();
 function speakerPortrait(m) {
   if (!m) return null;
-  const key = m.storyId + '|' + m.c.color + '|' + m.cid + '|' + m.hair + '|' + m.hairColor;
+  const key = m.storyId + '|' + m.c.color + '|' + m.cid + '|' + m.hair + '|' + m.hairColor + '|' + m.gender;
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');

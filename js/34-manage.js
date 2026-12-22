@@ -20,19 +20,13 @@ function startTown() {
   story.town = Object.assign({ jobs: {}, projects: [], built: [], newcomers: 0, log: [] }, TOWN.start);
 }
 const townBuilt = id => !!(story && story.town && story.town.built.includes(id));
-const newcomerLooks = [
-  ['#6f6242', 'Male', 'm_slick', 'brown'],
-  ['#54606e', 'Female', 'f_bob', 'black'],
-  ['#7a4b3a', 'Male', 'm_ponytail', 'dark_brown'],
-  ['#5d6e55', 'Female', 'f_long', 'blonde'],
-  ['#80704f', 'Male', 'm_curtain', 'auburn'],
-];
 /** People who came later because the village was doing well, as `residents` entries. */
 function newcomers() {
   const n = (story && story.burned && story.town && story.town.newcomers) || 0,
-    G = (STORY.residents || {}).caravan || { x: 249, y: 99 };
+    G = (STORY.residents || {}).caravan || { x: 249, y: 99 },
+    looks = TOWN.newcomerLooks || [];
   return Array.from({ length: n }, (_, k) => {
-    const [color, gender, hair, hairColor] = newcomerLooks[k % newcomerLooks.length];
+    const { color, gender, hair, hairColor, wears, size } = looks[k % looks.length] || {};
     return {
       id: 'newcomer_' + (k + 1),
       name: 'Settler',
@@ -42,6 +36,8 @@ function newcomers() {
       gender,
       hair,
       hairColor,
+      wears,
+      size,
       hand: true,
       talk: (TOWN.newcomerTalk || []).slice(k % 3).concat((TOWN.newcomerTalk || []).slice(0, k % 3)),
     };

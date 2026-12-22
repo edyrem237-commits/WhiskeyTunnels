@@ -353,7 +353,101 @@
     17px/24px system-ui,
     sans-serif;
 }
-@media (max-width: 1100px) {
+#editPanel.looks canvas {
+  width: 44px;
+  height: 44px;
+}
+#edit .lookTop {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 14px;
+}
+#edit .portrait {
+  display: block;
+  width: 160px;
+  height: 176px;
+  margin-bottom: 6px;
+  background: #19191a;
+  border: 1px solid #45454a;
+}
+#edit .turn div {
+  display: flex;
+  justify-content: space-between;
+}
+#edit .field2 {
+  display: block;
+  margin-bottom: 8px;
+}
+#edit .field2 > span {
+  display: block;
+  margin-bottom: 2px;
+}
+#edit button.swatch {
+  width: 26px;
+  min-height: 30px;
+  padding: 0;
+}
+#edit button.swatch.on,
+#edit button.swatch:hover {
+  outline: 2px solid var(--mark);
+  outline-offset: 1px;
+}
+#edit .other {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+#edit .other input {
+  width: 44px;
+}
+#edit .hairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 5px;
+}
+#edit button.hair {
+  padding: 2px 2px 5px;
+  font-size: 12px;
+  text-align: center;
+  white-space: normal;
+}
+#edit .hair canvas {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+}
+#edit button.hair.on {
+  outline: 2px solid var(--mark);
+  outline-offset: -2px;
+}
+#edit .pics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+#edit .pics > span {
+  position: relative;
+}
+#edit .pics img {
+  display: block;
+  height: 64px;
+  min-width: 32px;
+  max-width: 130px;
+  object-fit: cover;
+  border: 1px solid var(--edge);
+}
+#edit .pics span button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 22px;
+  padding: 0 6px;
+}
+@media (max-width: 1240px) {
   #editBar kbd {
     display: none;
   }

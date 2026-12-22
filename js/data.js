@@ -152,6 +152,26 @@ function WT_editSet(files, path, value) {
   else at[k] = WT_copy(value);
   return true;
 }
+/** How a person looks: the fields edit mode may set, and what each may hold. */
+const WT_LOOK = {
+  name: v => typeof v === 'string' && !!v.trim() && v.length <= 60,
+  gender: v => ['Unspecified', 'Female', 'Male', 'Nonbinary'].includes(v),
+  hair: v => /^[mf]_[a-z0-9_]+$/.test(v),
+  hairColor: v => /^([a-z_]+|#[0-9a-f]{6})$/.test(v),
+  color: v => /^#[0-9a-f]{6}$/.test(v),
+  wears: v => /^[a-z]+$/.test(v),
+  size: v => typeof v === 'number' && v >= 0.5 && v <= 1.5,
+};
+function WT_lookOk(path, v) {
+  const f = path[path.length - 1],
+    n = path.length;
+  const who =
+    (path[1] === 'player' && n === 3) ||
+    (path[1] === 'companions' && n === 4) ||
+    (path[1] === 'residents' && path[3] === 'people' && n === 6) ||
+    (path[1] === 'town' && path[2] === 'newcomerLooks' && n === 5);
+  return who && Object.hasOwn(WT_LOOK, f) && WT_LOOK[f](v);
+}
 /** Is this a change edit mode can make? Keeps a damaged or hand-written list from breaking the game. */
 function WT_editOk(e) {
   if (!e || !Array.isArray(e.path) || !e.path.every(k => typeof k === 'string')) return false;
@@ -163,7 +183,8 @@ function WT_editOk(e) {
       return v === null || (typeof v === 'object' && v.type === 'weapon' && typeof v.name === 'string');
     return e.path.length === 4 && ['string', 'boolean', 'number'].includes(typeof v) && typeof v === typeof e.old;
   }
-  if (file !== 'story' || !Array.isArray(v)) return false;
+  if (file !== 'story') return false;
+  if (!Array.isArray(v)) return WT_lookOk(e.path, v);
   if (a === 'events')
     return e.path[3] === 'lines' && v.every(l => l && typeof l.speaker === 'string' && typeof l.text === 'string');
   return (a === 'residents' || a === 'town') && v.every(l => typeof l === 'string');
@@ -174,7 +195,11 @@ function WT_loadEdits() {
   return {
     edits: (Array.isArray(s.edits) ? s.edits : []).filter(WT_editOk),
     notes: (Array.isArray(s.notes) ? s.notes : []).filter(
-      n => n && typeof n.id === 'string' && typeof n.text === 'string'
+      n =>
+        n &&
+        typeof n.id === 'string' &&
+        typeof n.text === 'string' &&
+        (n.pics === undefined || (Array.isArray(n.pics) && n.pics.every(p => p && typeof p.id === 'string')))
     ),
   };
 }

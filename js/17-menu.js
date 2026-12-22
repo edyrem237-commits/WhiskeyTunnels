@@ -296,7 +296,7 @@ const versionNotes = [
   ],
   [
     'Edit mode',
-    'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue and weapons on the spot. Changes save as you go, can be undone, and Copy for Claude hands them over.',
+    'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue, weapons and how people look on the spot. Notes take pasted pictures. Changes save as you go, can be undone, and Copy for Claude hands them over.',
     ['Tools', 'A new optional tool in Settings.'],
   ],
 ];
@@ -943,11 +943,11 @@ function partyCard(slot, index) {
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;
-  const colorName = id => id.replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
+  const colorName = id => (id[0] === '#' ? 'custom' : id).replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
   const swatch = id => {
     const el = document.createElement('i');
     el.className = 'hair-swatch';
-    el.style.background = HAIR_COLORS[id];
+    el.style.background = hairHex(id);
     return el;
   };
   const hairLabel = id => (HAIR_STYLES[id] ? HAIR_STYLES[id].label : id);
@@ -1051,7 +1051,7 @@ function partyCard(slot, index) {
   return card;
 }
 // Party and story portraits use the same layered south-facing art as gameplay.
-function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 / 73, feet = 0.91) {
+function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 / 73, feet = 0.91, face = Math.PI / 4) {
   const o = {
     team: 'party',
     c: { color },
@@ -1059,7 +1059,7 @@ function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 
     gender,
     x: 0,
     y: 0,
-    face: Math.PI / 4,
+    face,
     hair: hairId,
     hairColor: hairColorId,
     eq: {},

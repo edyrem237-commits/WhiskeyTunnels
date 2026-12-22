@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -11,6 +11,11 @@
       "hair": "m_swept",
       "hairColor": "silver"
     }
+  },
+  "player": {
+    "gender": "Unspecified",
+    "hair": "m_spiky",
+    "hairColor": "dark_brown"
   },
   "startKit": {
     "secondary": "dagger",
@@ -815,7 +820,7 @@
     }
   },
   "town": {
-    "notes": "Village management. The village's own stores, never mixed with the player's. It moves one step for every finished venture. Food has three tiers: wheat, bread, game. 'jobs' are per worker per step. 'projects' name a lost bridge from data/village.json, or 'fields'.",
+    "notes": "Village management. The village's own stores, never mixed with the player's. It moves one step for every finished venture. 'newcomerLooks' take turns for people who move in later. Food has three tiers: wheat, bread, game. 'jobs' are per worker per step. 'projects' name a lost bridge from data/village.json, or 'fields'.",
     "start": {
       "wheat": 24,
       "bread": 0,
@@ -908,6 +913,13 @@
         },
         "work": 10
       }
+    ],
+    "newcomerLooks": [
+      { "id": "arrival_1", "color": "#6f6242", "gender": "Male", "hair": "m_slick", "hairColor": "brown" },
+      { "id": "arrival_2", "color": "#54606e", "gender": "Female", "hair": "f_bob", "hairColor": "black" },
+      { "id": "arrival_3", "color": "#7a4b3a", "gender": "Male", "hair": "m_ponytail", "hairColor": "dark_brown" },
+      { "id": "arrival_4", "color": "#5d6e55", "gender": "Female", "hair": "f_long", "hairColor": "blonde" },
+      { "id": "arrival_5", "color": "#80704f", "gender": "Male", "hair": "m_curtain", "hairColor": "auburn" }
     ],
     "newcomerTalk": [
       "Heard there was work here, and a roof.",

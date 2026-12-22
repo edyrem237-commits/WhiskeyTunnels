@@ -3865,6 +3865,83 @@ const sim = (page, n) =>
     edNote && edNote.text === 'put a bench here' && edNote.spot.place === 'home village',
     'clicking the ground pins a note to that spot'
   );
+  // looks: click a person in the world, change them, undo; your own character changes at once
+  await ePage.evaluate(() => editGo('note'));
+  const venorAt = await ePage.evaluate(() => {
+    const m = party.find(o => o.storyId === 'venor'),
+      s = toScreenZ(m.x, m.y, m.z || 0);
+    ed.view = '';
+    drawEdit();
+    return { x: s.x, y: s.y - 30 };
+  });
+  await ePage.mouse.click(venorAt.x, venorAt.y);
+  await ePage.click('#editPanel .hair:has-text("Bob")');
+  await ePage.click('#editPanel .swatch[aria-label="Ginger hair"]');
+  const edLook = await ePage.evaluate(() => {
+    const m = party.find(o => o.storyId === 'venor'),
+      r = { who: ed.who, hair: m.hair, color: m.hairColor, words: editWords(EDITS.edits[EDITS.edits.length - 1]).text };
+    stepUndo(true);
+    r.undone = m.hairColor;
+    stepUndo(false);
+    r.again = m.hairColor;
+    ctrl.hair = 'm_swept'; // chosen at character creation
+    setLook('player', 'hair', 'm_slick');
+    r.mine = ctrl.hair;
+    dropEdit(['story', 'player', 'hair']);
+    r.mineBack = ctrl.hair;
+    setLook('nun', 'color', '#336699');
+    setLook('nun', 'size', 0.8);
+    setLook('arrival_2', 'hairColor', '#112233');
+    const nun = residentById('nun');
+    r.nun = nun.c.color + nun.size;
+    openLook('nun');
+    return r;
+  });
+  check(
+    edLook.who === 'venor' &&
+      edLook.hair === 'f_bob' &&
+      edLook.color === 'ginger' &&
+      edLook.undone === 'silver' &&
+      edLook.again === 'ginger' &&
+      edLook.mine === 'm_slick' &&
+      edLook.mineBack === 'm_swept' &&
+      edLook.nun === '#3366990.8',
+    'clicking a person opens their look, and hair, colors and size change at once and can be undone: ' +
+      JSON.stringify(edLook)
+  );
+  // pictures: pasted into the open note, kept in the browser, handed over as one numbered image
+  await ePage.evaluate(async () => {
+    const c = lookCanvas(2000, 1000);
+    c.getContext('2d').fillRect(0, 0, 900, 900);
+    const blob = /** @type {Blob} */ (await new Promise(ok => c.toBlob(ok))),
+      d = new DataTransfer();
+    d.items.add(new File([blob], 'a.png', { type: 'image/png' }));
+    d.items.add(new File([blob], 'b.png', { type: 'image/png' }));
+    dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  });
+  await ePage.waitForFunction(() => document.querySelectorAll('#editPanel .pics img').length === 2);
+  await ePage.fill('#editPanel .note', 'a hat like this');
+  await ePage.screenshot({ path: path.join(shots, 'edit-look.png') });
+  const edPics = await ePage.evaluate(async () => {
+    const sheet = await createImageBitmap(await picSheet(0)),
+      kept = await createImageBitmap(await picRequest('readonly', s => s.get(allPics()[0].id))),
+      full = await picPayload();
+    return {
+      text: editText(),
+      sheets: sheetCount(),
+      sheet: sheet.width > 1000 && sheet.height > 300,
+      kept: kept.width,
+      file: JSON.stringify({ ...editPayload(), pictures: full }),
+    };
+  });
+  check(
+    edPics.sheets === 1 &&
+      edPics.sheet &&
+      edPics.kept === 1600 &&
+      edPics.text.includes('- Character, Nun: a hat like this (pictures 1, 2)') &&
+      JSON.parse(edPics.file).pictures.length === 2,
+    'pictures pasted into a note are kept and handed over, numbered, with the changes'
+  );
   await ePage.evaluate(() => editGo('changes'));
   await ePage.waitForTimeout(100);
   await ePage.screenshot({ path: path.join(shots, 'edit-changes.png') });
@@ -3887,11 +3964,17 @@ const sim = (page, n) =>
       clash: EDITS.edits.filter(editClash).length,
       line: STORY.events[0].lines[0].text,
       weapon: !!Object.keys(IT).find(id => IT[id].damage === 55),
+      venor: STORY.companions.venor.hair + allPics().length,
     }),
     belt
   );
   check(
-    edKept.dmg === 40 && edKept.n === 3 && edKept.clash === 1 && edKept.weapon && edKept.line.startsWith('Two words'),
+    edKept.dmg === 40 &&
+      edKept.n === 8 &&
+      edKept.clash === 1 &&
+      edKept.weapon &&
+      edKept.venor === 'f_bob2' &&
+      edKept.line.startsWith('Two words'),
     'edits survive a reload, finished and damaged ones drop off, and one an update also changed is flagged ' +
       JSON.stringify(edKept)
   );
@@ -3901,10 +3984,11 @@ const sim = (page, n) =>
   for (const d of ['data', 'js', 'tools', 'sounds', 'models'])
     if (fs.existsSync(path.join(root, d))) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'edits.txt'), edText);
-  const imp = require('child_process').spawnSync(process.execPath, ['tools/import.js', 'edits.txt'], {
-    cwd: tmp,
-    encoding: 'utf8',
-  });
+  fs.writeFileSync(path.join(tmp, 'edits.json'), edPics.file);
+  const runImport = f =>
+    require('child_process').spawnSync(process.execPath, ['tools/import.js', f], { cwd: tmp, encoding: 'utf8' });
+  const imp = runImport('edits.txt'),
+    again = runImport('edits.json'); // the saved file: same changes, plus the pictures
   const now = JSON.parse(fs.readFileSync(path.join(tmp, 'data/defaults.json'), 'utf8')),
     said = JSON.parse(fs.readFileSync(path.join(tmp, 'data/story.json'), 'utf8'));
   check(
@@ -3912,9 +3996,14 @@ const sim = (page, n) =>
       now.items[belt.id].damage === 40 &&
       now.items[edCopy.id].damage === 55 &&
       said.events[0].lines[0].speaker === 'nun' &&
+      said.companions.venor.hair === 'f_bob' &&
+      said.residents.survivors.people[0].size === 0.8 &&
+      said.town.newcomerLooks[1].hairColor === '#112233' &&
+      again.status === 0 &&
+      fs.statSync(path.join(tmp, 'edit-picture-2.jpg')).size > 100 &&
       imp.stdout.includes('NOTE') &&
       imp.stdout.includes('0 errors'),
-    'the copied changes import into the game files ' + (imp.status ? imp.stdout + imp.stderr : '')
+    'the copied changes import into the game files ' + [imp, again].map(r => r.stdout + r.stderr).join(' | ')
   );
   fs.rmSync(tmp, { recursive: true, force: true });
 
