@@ -1093,8 +1093,12 @@ function viewPlaces() {
       return el(
         'button',
         { type: 'button', class: 'item' + (here ? ' on' : ''), onclick: () => lookInside(id, v) },
-        el('b', {}, v === 'ruined' ? 'Ruined' : 'Repaired'),
-        el('small', {}, v === 'ruined' ? 'After the fire, until you repair it' : 'Before the fire, and once repaired')
+        el('b', {}, VERSION_NAMES[v]),
+        el(
+          'small',
+          {},
+          { before: 'Clean, at the start', ruined: 'Until you repair it', repaired: 'Scarred, but in use' }[v]
+        )
       );
     }),
   ]);

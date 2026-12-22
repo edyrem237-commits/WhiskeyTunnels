@@ -262,7 +262,7 @@ function boardEntries() {
   if (shop) add('trader', [shop.x + 0.5, shop.y + 1.5]);
   if (BOARD.wood) add('wood', BOARD.wood);
   if (BOARD.manor) add('manor', BOARD.manor);
-  add('manage', null, '', () => openManage());
+  add('manage', null, '', () => openManage(true));
   return L;
 }
 function openBoard() {
