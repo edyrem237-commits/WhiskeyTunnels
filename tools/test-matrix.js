@@ -472,16 +472,30 @@ async function suiteBiomes() {
     ok('biomes bay strip ' + b + ' is painted', g.biomeNameAt(x, 35) === b, g.biomeNameAt(x, 35));
   }
   ok('biomes bay has a water pad', g.map[29 * g.MW + 9] === 11, g.map[29 * g.MW + 9]);
-  const trials = 6;
+  window.WT_DEV.setWeather('sunny');
+  g.weather.wet = 0;
+  const trials = 10;
   for (const [b, x] of Object.entries(strips)) {
     let total = 0;
     for (let t = 0; t < trials; t++) {
       g.fireTiles.clear();
       g.wetTiles.clear();
       for (let y = 33; y <= 38; y++) for (let xx = x - 2; xx <= x + 2; xx++) g.map[y * g.MW + xx] = 0;
-      g.igniteTile(x, 35, true);
-      for (let i = 0; i < 40; i++) g.update(0.1);
-      total += g.fireTiles.size;
+      for (const [tx, ty] of [
+        [x - 1, 35],
+        [x, 35],
+        [x - 1, 36],
+        [x, 36],
+      ])
+        g.igniteTile(tx, ty, true, null, 1.0);
+      for (let i = 0; i < 70; i++) updateFireTiles(0.1);
+      let lit = 0;
+      for (let y = 33; y <= 38; y++)
+        for (let xx = x - 2; xx <= x + 2; xx++) {
+          const idx = y * g.MW + xx;
+          if (g.fireTiles.has(idx) || g.map[idx] === 14) lit++;
+        }
+      total += Math.max(0, lit - 4);
     }
     spread[b] = total / trials;
   }

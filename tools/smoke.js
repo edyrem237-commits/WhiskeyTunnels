@@ -2071,12 +2071,14 @@ const sim = (page, n) =>
     const bx = 6,
       by = 16;
     for (let y = by; y < by + 7; y++) for (let x = bx; x < bx + 7; x++) g.map[y * g.MW + x] = 2;
+    g.setWeather('sunny');
+    g.weather.wet = 0;
     g.fireTiles.clear();
     g.wetTiles.clear();
     g.igniteTile(bx + 3, by + 3);
     const initialFires = g.fireTiles.size;
-    // Simulate 8 seconds so fire spreads across adjacent trees and burns the first tree to a charred stump (13)
-    for (let i = 0; i < 160; i++) g.update(0.05);
+    // Simulate 14 seconds so slower fire spreads across adjacent trees and burns the first tree to a charred stump (13)
+    for (let i = 0; i < 280; i++) g.update(0.05);
     const spreadFires = g.fireTiles.size;
     let charredStumps = 0;
     for (let y = by; y < by + 7; y++) for (let x = bx; x < bx + 7; x++) if (g.map[y * g.MW + x] === 13) charredStumps++;
@@ -2099,6 +2101,93 @@ const sim = (page, n) =>
       fireWaterRes.reignited === false,
     'forest fire spreads across trees, burns them to charred stumps, and Water magic extinguishes & wets tiles ' +
       JSON.stringify(fireWaterRes)
+  );
+
+  // 3b. Fire intensity tiers (low, med, high, xhigh), rain spread suppression, and river blocking
+  const fireOverhaulRes = await fPage.evaluate(() => {
+    const g = window.__game;
+    const savedMap = g.map.slice();
+    const tiers = Object.keys(g.FIRE_LEVELS || {});
+    const hasTiers = ['low', 'med', 'high', 'xhigh'].every(t => tiers.includes(t));
+
+    // Verify all 4 intensity tiers render cleanly
+    g.fireTiles.clear();
+    g.wetTiles.clear();
+    const ox = 8,
+      oy = 18;
+    ['low', 'med', 'high', 'xhigh'].forEach((tier, k) => {
+      const tx = ox + k,
+        ty = oy;
+      g.map[ty * g.MW + tx] = 2;
+      g.seen[ty * g.MW + tx] = 1;
+      g.vis[ty * g.MW + tx] = 1;
+      g.fireTiles.set(ty * g.MW + tx, {
+        x: tx,
+        y: ty,
+        life: 6,
+        maxLife: 6,
+        spreadT: 99,
+        isTree: true,
+        intensity: tier,
+      });
+    });
+    g.render();
+
+    // Helper: run an 8s tree-patch spread test under given weather
+    const runSpread = wt => {
+      const bx = 6,
+        by = 16;
+      for (let y = by; y < by + 7; y++) for (let x = bx; x < bx + 7; x++) g.map[y * g.MW + x] = 2;
+      g.fireTiles.clear();
+      g.wetTiles.clear();
+      g.setWeather(wt);
+      if (wt === 'sunny') g.weather.wet = 0;
+      g.igniteTile(bx + 3, by + 3, true);
+      for (let i = 0; i < 280; i++) g.update(0.05);
+      return g.fireTiles.size;
+    };
+    const dryFires = runSpread('sunny');
+    const rainFires = runSpread('thunder');
+
+    // River blocking: vertical river + diagonal bend separating burning trees from dry bank
+    g.setWeather('sunny');
+    g.weather.wet = 0;
+    g.fireTiles.clear();
+    g.wetTiles.clear();
+    const rx = 20,
+      ry = 16;
+    for (let y = ry; y < ry + 7; y++) {
+      for (let x = rx; x < rx + 7; x++) g.map[y * g.MW + x] = 2;
+      g.map[y * g.MW + rx + 3] = 11; // 1-tile vertical river
+    }
+    // Add diagonal river step near bottom to test diagonal corner blocking
+    g.map[(ry + 5) * g.MW + rx + 2] = 11;
+    g.map[(ry + 6) * g.MW + rx + 4] = 11;
+    // Ignite west bank (including AoE radius overlapping east bank)
+    g.igniteArea(rx + 1.5, ry + 3.5, 2.8, null, 1.2);
+    for (let i = 0; i < 200; i++) g.update(0.05);
+    let eastBankLit = 0;
+    for (let y = ry; y < ry + 7; y++) {
+      for (let x = rx + 4; x < rx + 7; x++) {
+        const idx = y * g.MW + x;
+        if (g.map[idx] === 11) continue;
+        if (g.fireTiles.has(idx) || g.map[idx] === 13 || g.map[idx] === 14) eastBankLit++;
+      }
+    }
+    g.map.set(savedMap);
+    g.fireTiles.clear();
+    g.wetTiles.clear();
+    g.setWeather('sunny');
+    g.weather.wet = 0;
+    return { hasTiers, dryFires, rainFires, eastBankLit };
+  });
+  check(
+    fireOverhaulRes.hasTiers &&
+      fireOverhaulRes.rainFires < fireOverhaulRes.dryFires &&
+      fireOverhaulRes.rainFires <= Math.max(2, Math.floor(fireOverhaulRes.dryFires * 0.5)) &&
+      fireOverhaulRes.eastBankLit === 0,
+    'fire supports low/med/high/xhigh tiers, spreads far less in rain, and never crosses rivers ' +
+      JSON.stringify(fireOverhaulRes)
   );
 
   // 4. Cleric Fatigue Sapping (5-tile range, +5 sta/s, -7 mana/s) + removal of C clerical button/ability
@@ -2257,6 +2346,17 @@ const sim = (page, n) =>
     const bSnow = g.biomeNameAt(22, 4);
     const bDesert = g.biomeNameAt(18, 17);
     // Test fire spread on Snow vs Desert over identical open grass patches
+    g.setWeather('sunny');
+    g.weather.wet = 0;
+    const countPatchSpread = (x0, y0) => {
+      let total = 0;
+      for (let y = y0; y <= y0 + 4; y++)
+        for (let x = x0; x <= x0 + 4; x++) {
+          const idx = y * g.MW + x;
+          if (g.fireTiles.has(idx) || g.map[idx] === 14) total++;
+        }
+      return Math.max(0, total - 4);
+    };
     g.fireTiles.clear();
     g.wetTiles.clear();
     for (let y = 5; y <= 9; y++)
@@ -2264,9 +2364,15 @@ const sim = (page, n) =>
         g.map[y * g.MW + x] = 0;
         g.biome[y * g.MW + x] = 1;
       }
-    g.igniteTile(22, 7, true);
-    for (let i = 0; i < 40; i++) g.update(0.1);
-    const snowSpread = g.fireTiles.size;
+    for (const [tx, ty] of [
+      [21, 6],
+      [22, 6],
+      [21, 7],
+      [22, 7],
+    ])
+      g.igniteTile(tx, ty, true, null, 1.0);
+    for (let i = 0; i < 70; i++) g.update(0.1);
+    const snowSpread = countPatchSpread(20, 5);
 
     g.fireTiles.clear();
     g.wetTiles.clear();
@@ -2275,9 +2381,15 @@ const sim = (page, n) =>
         g.map[y * g.MW + x] = 0;
         g.biome[y * g.MW + x] = 2;
       }
-    g.igniteTile(22, 17, true);
-    for (let i = 0; i < 40; i++) g.update(0.1);
-    const desertSpread = g.fireTiles.size;
+    for (const [tx, ty] of [
+      [21, 16],
+      [22, 16],
+      [21, 17],
+      [22, 17],
+    ])
+      g.igniteTile(tx, ty, true, null, 1.0);
+    for (let i = 0; i < 70; i++) g.update(0.1);
+    const desertSpread = countPatchSpread(20, 15);
     g.fireTiles.clear();
     return { bForest, bSnow, bDesert, snowSpread, desertSpread };
   });
@@ -3834,7 +3946,7 @@ const sim = (page, n) =>
   await ePage.click('#editPanel .row .main');
   const edPreview = await ePage.evaluate(() => {
     const cast = speakerMember('nun'),
-      ran = !editOn && dialogue.preview && dialogue.i === 1 && cast.name === 'Nun';
+      ran = !editOn && dialogue.preview && dialogue.i === 1 && cast.name === 'Beatrice';
     while (dialogue && !editOn) dialogueKey(' ');
     const back = editOn && ed.view === 'scene' && !story.done.survivors_meet;
     closeEdit();
@@ -3985,7 +4097,7 @@ const sim = (page, n) =>
     edPics.sheets === 1 &&
       edPics.sheet &&
       edPics.kept === 1600 &&
-      edPics.text.includes('- Character, Nun: a hat like this (pictures 1, 2)') &&
+      edPics.text.includes('- Character, Beatrice: a hat like this (pictures 1, 2)') &&
       JSON.parse(edPics.file).pictures.length === 2,
     'pictures pasted into a note are kept and handed over, numbered, with the changes'
   );

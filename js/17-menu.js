@@ -329,6 +329,16 @@ const versionNotes = [
     'Settings > AI detection shows who made what: the designer, AI from the designer’s idea, AI, or an outside source, with links where known. Edit mode tab 7 changes a label and records where something was found. Settings > Sound and music has captions that list the sounds you hear, bottom right.',
     ['Options', 'New settings are available.'],
   ],
+  [
+    'Fire visuals and spread overhaul',
+    'Redid fire visuals across four intensity tiers (Low, Med, High, X-High) with layered flickering flames, embers, wind lean, and smoke. Fire now spreads much more slowly, barely spreads in rain, and never crosses rivers.',
+    ['World', 'Fire looks richer and spreads more realistically.'],
+  ],
+  [
+    'Character personas and dialogue rewrite',
+    'Rewrote campaign and village dialogue with distinct personas: grizzled sarcastic Venor, idealistic-yet-pragmatic player, kind and mischievous justice-minded Beatrice the nun (hinting at joining later), and unique personalities for every villager and settler.',
+    ['Story', 'Characters have stronger voices and personalities.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1520,6 +1530,8 @@ window.__game = {
   get fireTiles() {
     return fireTiles;
   },
+  FIRE_LEVELS,
+  fireIntensityOf,
   get wetTiles() {
     return wetTiles;
   },

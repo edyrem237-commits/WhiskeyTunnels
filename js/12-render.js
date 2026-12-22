@@ -1194,11 +1194,26 @@ function render() {
     if (f.kind === 'blaze') {
       const k = Math.max(0, f.t / (f.dur || 0.35));
       const sz = Math.max(4, Math.round((f.size || 10) * (0.6 + 0.7 * k)));
+      const by = s.y - (f.z || 0);
       ctx.globalAlpha = Math.min(0.95, k * 1.1);
       ctx.fillStyle = f.c || '#ff8a3d';
-      ctx.fillRect(s.x - sz / 2, s.y - (f.z || 0) - sz, sz, sz * 1.4);
-      ctx.fillStyle = '#f3c76a';
-      ctx.fillRect(s.x - sz * 0.25, s.y - (f.z || 0) - sz * 0.7, sz * 0.5, sz * 0.7);
+      ctx.strokeStyle = '#241512';
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x - sz * 0.42, by);
+      ctx.quadraticCurveTo(s.x - sz * 0.65, by - sz * 0.65, s.x, by - sz * 1.45);
+      ctx.quadraticCurveTo(s.x + sz * 0.65, by - sz * 0.65, s.x + sz * 0.42, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff099';
+      ctx.beginPath();
+      ctx.moveTo(s.x - sz * 0.2, by - 1);
+      ctx.quadraticCurveTo(s.x - sz * 0.28, by - sz * 0.4, s.x, by - sz * 0.8);
+      ctx.quadraticCurveTo(s.x + sz * 0.28, by - sz * 0.4, s.x + sz * 0.2, by - 1);
+      ctx.closePath();
+      ctx.fill();
       ctx.globalAlpha = 1;
     }
     if (f.kind === 'splash') {

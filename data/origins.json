@@ -11,6 +11,8 @@
     "name:classes": { "origin": "yours", "note": "Class names from the designer's notes." },
     "name:venor": { "origin": "yours", "note": "The designer's own character." },
     "person:venor": { "origin": "design", "note": "The designer's character, drawn by AI-written code." },
+    "name:nun": { "origin": "yours", "note": "Named Beatrice by the designer." },
+    "person:nun": { "origin": "design", "note": "The designer's character persona, written by AI." },
     "scene:venor_agrees": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
     "scene:three_doors": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
     "scene:take_bow": { "origin": "design", "note": "The designer's story beat, in AI stand-in words." },
