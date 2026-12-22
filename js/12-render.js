@@ -619,6 +619,7 @@ function render() {
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
+  if (story) queueResidents();
   const onScreen = (x, y, m) => {
     const sx = sxOf(x, y),
       sy = syOf(x, y);
@@ -1101,7 +1102,7 @@ function render() {
       ctx.globalAlpha = 1;
     } else if (o.deco) drawDeco(o.deco, o.x, o.y);
     else if (o.fort) drawFort(o.fort, o.ghost);
-    else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : drawEnt(o.ent);
+    else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : o.ent.npc ? drawResident(o.ent) : drawEnt(o.ent);
     else if (o.lintel) drawLintel();
     else if (o.pick) drawPickup(o.pick);
     else drawProj(o.proj);
@@ -1298,6 +1299,7 @@ function render() {
   drawMusketLoadHud();
   drawDevBar();
   drawGatePointer();
+  drawResidentPointers();
   drawBook();
   drawInventory();
   if (!buildOn) drawHotbar();
@@ -1799,6 +1801,7 @@ function drawTraderProp(p, c) {
   prism(x + 0.05, y + 0.6, x + 0.4, y + 0.95, 18 * ZS, '#8a6a3a', '#4a3521', '#5b4128');
   prismAt(x + 0.08, y + 0.08, x + 0.3, y + 0.3, 2, 9 * ZS, '#8fa3b8', '#55606e', '#6b7785');
   prismAt(x + 0.75, y + 0.1, x + 0.95, y + 0.3, 2, 7 * ZS, '#c63d3d', '#7a2424', '#9a2e2e');
+  if (p.npc) return; // a person stands here already (js/32-residents.js)
   prism(x + 0.5, y + 0.45, x + 0.78, y + 0.73, 46 * ZS, shade(c, 1.4), shade(c, 0.7), shade(c, 0.95));
   const s = toScreen(x + 0.64, y + 0.59);
   ctx.fillStyle = '#d8c4a8';
@@ -1862,10 +1865,14 @@ function drawLabels() {
 }
 // points to the keep gate from the edge of the screen when it is off-screen
 function drawGatePointer() {
-  if (!gate || !ctrl || state !== 'play') return;
-  const s = toScreen(gate.x, gate.y + 0.5),
+  if (gate) drawEdgePointer(gate.x, gate.y, gate.label || 'KEEP');
+}
+/** An arrow with a name and distance at the edge of the screen, while the spot itself is out of view. */
+function drawEdgePointer(x, y, name) {
+  if (!ctrl || state !== 'play') return;
+  const s = toScreen(x, y + 0.5),
     m = 60;
-  const d = Math.round(Math.hypot(gate.x - ctrl.x, gate.y - ctrl.y));
+  const d = Math.round(Math.hypot(x - ctrl.x, y - ctrl.y));
   if (s.x > m && s.x < VW - m && s.y > m && s.y < VH - m) return;
   const cx = VW / 2,
     cy = VH / 2,
@@ -1883,7 +1890,10 @@ function drawGatePointer() {
   ctx.lineTo(-8, 14);
   ctx.fill();
   ctx.restore();
-  drawUiTag(px, py + 28, (gate.label || 'KEEP') + ' ' + d + ' TILES');
+  const text = name + ' ' + d + ' TILES';
+  ctx.font = uiText(12, true);
+  const half = ctx.measureText(text).width / 2 + 16; // keep the whole tag on screen
+  drawUiTag(clamp(px, half, VW - half), py + 28, text);
 }
 function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   const ax = sxOf(x0, y0),

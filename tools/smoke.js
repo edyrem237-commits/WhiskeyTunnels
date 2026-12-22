@@ -2896,6 +2896,49 @@ const sim = (page, n) =>
     'the gate opens the world map and freezes time, only hexes next to home can be picked, venturing counts venture 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
       JSON.stringify(st2)
   );
+  await sPage.evaluate(() => {
+    // walk up to the survivors at the church and talk to the nun
+    window.__survivors = g => {
+      const near = (x, y) => {
+        for (const m of party) {
+          m.x = x;
+          m.y = y;
+        }
+      };
+      const clear = residents.every(
+        (o, i) =>
+          !collides(o.x, o.y, o.r) && residents.every((q, j) => i === j || Math.hypot(o.x - q.x, o.y - q.y) > o.r + q.r)
+      );
+      const nun = residents.find(o => o.id === 'nun');
+      const waiting = !!meetEvent('survivors') && !dialogue;
+      near(nun.x + 0.2, nun.y + 1.1);
+      g.update(1 / 60);
+      const met = dialogue && dialogue.lines[0].speaker;
+      g.render();
+      while (dialogue) dialogueKey(' ');
+      g.update(1 / 60);
+      const once = !dialogue && !meetEvent('survivors');
+      storyInteract();
+      const first = dialogue && dialogue.lines[0];
+      while (dialogue) dialogueKey(' ');
+      storyInteract();
+      const second = dialogue && dialogue.lines[0];
+      while (dialogue) dialogueKey(' ');
+      near(nun.x + 0.1, nun.y);
+      g.update(1 / 60);
+      return {
+        people: residents.length,
+        apart: clear,
+        waiting,
+        met,
+        once,
+        saved: !!campaignSave().story.done.survivors_meet,
+        nun: first && first.speaker,
+        turns: !!second && second.text !== first.text,
+        pushed: Math.hypot(ctrl.x - nun.x, ctrl.y - nun.y) > (ctrl.r + nun.r) * 0.95,
+      };
+    };
+  });
   const st3 = await sPage.evaluate(() => {
     const g = window.__game;
     const c = story.mainChest;
@@ -2942,7 +2985,8 @@ const sim = (page, n) =>
           return map[y * MW + x] === 11 && !deckAt(x, y);
         }),
       coins,
-      trader: props.filter(p => p.d.shop && p.inv.some(e => IT[e.id].type === 'weapon')).length,
+      trader: props.filter(p => p.d.shop).length,
+      ...window.__survivors(g),
       fellOut,
       friendBack: friend ? party.includes(friend) && friend.hp === Math.max(1, Math.round(friend.maxhp * 0.5)) : true,
     };
@@ -2959,11 +3003,78 @@ const sim = (page, n) =>
       st3.burned > 10 &&
       st3.lost &&
       st3.coins > 0 &&
-      st3.trader === 1 &&
+      st3.trader === 0 &&
+      st3.people === 8 &&
+      st3.apart &&
+      st3.waiting &&
+      st3.met === 'blacksmith' &&
+      st3.once &&
+      st3.saved &&
+      st3.nun === 'nun' &&
+      st3.turns &&
+      st3.pushed &&
       st3.fellOut &&
       st3.friendBack,
-    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, a stocked trader and the fallen companion back at half health ' +
+    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back at half health; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
       JSON.stringify(st3)
+  );
+  // the caravan: it comes home with the third finished venture (and to older saves that are already past it)
+  const cav = await sPage.evaluate(() => {
+    const g = window.__game;
+    g.paused = true;
+    const state0 = { visits: story.visits, completed: story.completed, done: { ...story.done } };
+    const at = (n, done) => {
+      story.visits = story.completed = n;
+      story.done = { ...state0.done, ...done };
+      enterFloor();
+      arriveHome(['villageReturn']);
+      const lines = dialogue ? dialogue.lines.map(l => l.speaker) : [];
+      const faces = lines.every(id => !!speakerPortrait(speakerMember(id)));
+      if (dialogue) g.render();
+      while (dialogue) dialogueKey(' ');
+      g.update(1 / 60);
+      g.render();
+      return {
+        lines: [...new Set(lines)].sort().join(),
+        faces,
+        people: residents.length,
+        wagons: structures.filter(s => s.id === 'wagon').length,
+        shop: props.filter(p => p.d.shop && p.inv.some(e => IT[e.id].type === 'weapon')).length,
+        clear: residents.every(o => !collides(o.x, o.y, o.r)) && party.every(m => !collides(m.x, m.y, m.r)),
+      };
+    };
+    const two = at(2, {}),
+      three = at(3, {}),
+      again = at(4, story.done),
+      old = at(6, {});
+    // the trader's figure talks through the shop
+    const shop = props.find(p => p.d.shop);
+    ctrl.x = shop.x + 0.5;
+    ctrl.y = shop.y + 1.5;
+    const opens = !nearResident(ctrl) && nearProp(ctrl) === shop;
+    Object.assign(story, state0);
+    delete story.traderStock;
+    enterFloor();
+    saveCampaign();
+    g.paused = false;
+    return { two, three, again, old, opens };
+  });
+  check(
+    cav.two.people === 8 &&
+      cav.two.wagons === 0 &&
+      cav.two.shop === 0 &&
+      cav.three.lines === 'caravan_leader,player,trader,venor' &&
+      cav.three.faces &&
+      cav.three.people === 14 &&
+      cav.three.wagons === 2 &&
+      cav.three.shop === 1 &&
+      cav.three.clear &&
+      cav.again.lines === '' &&
+      cav.again.people === 14 &&
+      cav.old.lines === cav.three.lines &&
+      cav.opens,
+    'the caravan arrives with the third finished venture: 2 wagons, 6 people and a stocked trader by the gate, its dialogue plays once with a portrait for every speaker, and an older save further along still gets it ' +
+      JSON.stringify(cav)
   );
   // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village
   const st4 = await sPage.evaluate(() => {

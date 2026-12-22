@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here is a placeholder for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. Speakers: 'player' (the created character) or a companion id.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -45,19 +45,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 1: first venture. The designer writes this."
+          "text": "Stay close. I don't know what's in here."
         },
         {
           "speaker": "player",
-          "text": "[Placeholder] Player reply, line 2."
+          "text": "What are we looking for?"
         },
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 3."
+          "text": "Something you can fight with. A dagger won't get you far."
         },
         {
           "speaker": "player",
-          "text": "[Placeholder] Player reply, line 4."
+          "text": "Then let's find it."
         }
       ]
     },
@@ -74,23 +74,105 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 1: the village has burned. The designer writes this."
+          "text": "The roofs are gone. All of them."
         },
         {
           "speaker": "player",
-          "text": "[Placeholder] Player reply, line 2."
+          "text": "It was standing when we left."
         },
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 3."
+          "text": "I don't hear anyone."
         },
         {
           "speaker": "player",
-          "text": "[Placeholder] Player reply, line 4."
+          "text": "Somebody must have got out."
         },
         {
           "speaker": "venor",
-          "text": "[Placeholder] Venor, line 5."
+          "text": "The church still has its walls. If anyone's here, that's where they'll be."
+        }
+      ]
+    },
+    {
+      "id": "survivors_meet",
+      "on": "meet",
+      "group": "survivors",
+      "lines": [
+        {
+          "speaker": "blacksmith",
+          "text": "Who's there? Stop where you are."
+        },
+        {
+          "speaker": "nun",
+          "text": "Put the hammer down. It's those two. They're alive."
+        },
+        {
+          "speaker": "player",
+          "text": "How many of you are there?"
+        },
+        {
+          "speaker": "nun",
+          "text": "Eight. We ran when the fire started, and came back when it was out."
+        },
+        {
+          "speaker": "baker",
+          "text": "The bakery's gone. So is the house."
+        },
+        {
+          "speaker": "farmer",
+          "text": "The south fields didn't burn. We won't go hungry yet."
+        },
+        {
+          "speaker": "venor",
+          "text": "Then stay in the church until there are roofs again."
+        },
+        {
+          "speaker": "player",
+          "text": "We'll get them built."
+        },
+        {
+          "speaker": "blacksmith",
+          "text": "Mine first. You'll want nails."
+        }
+      ]
+    },
+    {
+      "id": "caravan_arrives",
+      "on": "villageReturn",
+      "fromVenture": 3,
+      "lines": [
+        {
+          "speaker": "caravan_leader",
+          "text": "Easy. We mean no trouble. The gate was open."
+        },
+        {
+          "speaker": "venor",
+          "text": "The gate is most of what's left. Who are you?"
+        },
+        {
+          "speaker": "caravan_leader",
+          "text": "Settlers, and a trader who goes where we go. We're looking for somewhere to stop."
+        },
+        {
+          "speaker": "player",
+          "text": "Most of the houses burned. There isn't much here."
+        },
+        {
+          "speaker": "caravan_leader",
+          "text": "We have wagons to sleep in and hands to work. We've stopped at worse."
+        },
+        {
+          "speaker": "venor",
+          "text": "It's your call."
+        },
+        {
+          "speaker": "player",
+          "text": "Then stay. Keep the wagons by the gate for now."
+        },
+        {
+          "speaker": "trader",
+          "text": "And if you have coin, I'm open."
         }
       ]
     }
@@ -122,7 +204,7 @@
     }
   ],
   "trader": {
-    "afterVisit": 1
+    "afterVisit": 3
   },
   "campaign": {
     "notes": "World map: every new campaign draws its own hex outline and biome layout, with sea and the home village on the left and the demons' lair at the far right. 'share' is how much of the land a terrain gets (mountains come as 'ridges'). Terrain ids: p, f, d, m, and L for the lair. Ventures move to any hex next to a captured one.",
@@ -193,6 +275,232 @@
         "camps": [8, 9],
         "bosses": 3
       }
+    }
+  },
+  "residents": {
+    "survivors": {
+      "label": "People at the church",
+      "fromVenture": 1,
+      "x": 231,
+      "y": 137,
+      "people": [
+        {
+          "id": "nun",
+          "name": "Nun",
+          "x": 0.4,
+          "y": -1.6,
+          "color": "#3a3d45",
+          "gender": "Female",
+          "hair": "f_bob",
+          "hairColor": "dark_brown",
+          "talk": [
+            "The church has room for all of us. It's crowded, but it's dry.",
+            "I still hold the service. Come and sit, if you like."
+          ]
+        },
+        {
+          "id": "blacksmith",
+          "name": "Blacksmith",
+          "x": -2.4,
+          "y": -0.2,
+          "color": "#5b3f30",
+          "gender": "Male",
+          "hair": "m_slick",
+          "hairColor": "black",
+          "face": 0.6,
+          "talk": [
+            "My anvil's still under the rubble. The hammer I carried out.",
+            "Give me four walls and a chimney and I'll do the rest."
+          ]
+        },
+        {
+          "id": "baker",
+          "name": "Baker",
+          "x": 2.6,
+          "y": 0.2,
+          "color": "#d9c8a0",
+          "gender": "Female",
+          "hair": "f_ponytail",
+          "hairColor": "ginger",
+          "face": 1.6,
+          "talk": [
+            "I woke before dawn again. There's no oven to light.",
+            "There's grain enough from the south fields. I only need somewhere to bake it."
+          ]
+        },
+        {
+          "id": "baker_husband",
+          "name": "Baker's husband",
+          "x": 4.1,
+          "y": -0.5,
+          "color": "#7d6a4a",
+          "gender": "Male",
+          "hair": "m_curtain",
+          "hairColor": "brown",
+          "face": 2.2,
+          "talk": ["We got the children out. That's all I was counting.", "I can carry and I can mix. Tell me where."]
+        },
+        {
+          "id": "baker_child",
+          "name": "Baker's child",
+          "x": 3.2,
+          "y": 1.4,
+          "color": "#8a4a3a",
+          "gender": "Unspecified",
+          "hair": "m_spiky",
+          "hairColor": "ginger",
+          "face": 1.8,
+          "size": 0.72,
+          "talk": [
+            "Mum says the oven was older than she is.",
+            "I'm not scared of the dark. It's just loud in there at night."
+          ]
+        },
+        {
+          "id": "farmer",
+          "name": "Farmer",
+          "x": 0.8,
+          "y": 3.4,
+          "color": "#5f6b3f",
+          "gender": "Male",
+          "hair": "m_ponytail",
+          "hairColor": "ash_blonde",
+          "face": -1.2,
+          "talk": [
+            "The east fields are ash. The south ones came through.",
+            "We can sow the burned plots again. It needs hands, and time."
+          ]
+        },
+        {
+          "id": "farmer_wife",
+          "name": "Farmer's wife",
+          "x": 2,
+          "y": 3.1,
+          "color": "#6a5a72",
+          "gender": "Female",
+          "hair": "f_braid",
+          "hairColor": "blonde",
+          "face": -1.8,
+          "talk": [
+            "I walked the south fields this morning. The wheat's fine.",
+            "One roof for eight of us. I've slept in worse barns."
+          ]
+        },
+        {
+          "id": "farmer_child",
+          "name": "Farmer's child",
+          "x": 1.4,
+          "y": 2.4,
+          "color": "#4f6a78",
+          "gender": "Unspecified",
+          "hair": "f_twintails",
+          "hairColor": "blonde",
+          "face": -1.6,
+          "size": 0.72,
+          "talk": ["I helped carry the water.", "Is that a real sword?"]
+        }
+      ]
+    },
+    "caravan": {
+      "label": "Caravan",
+      "fromVenture": 3,
+      "x": 249,
+      "y": 99,
+      "props": [
+        {
+          "id": "wagon",
+          "x": 3,
+          "y": -5
+        },
+        {
+          "id": "wagon",
+          "x": -8,
+          "y": -3,
+          "rot": 1
+        },
+        {
+          "id": "crate_stack",
+          "x": 7,
+          "y": -1
+        }
+      ],
+      "people": [
+        {
+          "id": "caravan_leader",
+          "name": "Caravan leader",
+          "x": 3,
+          "y": -1.4,
+          "color": "#7b3b2e",
+          "gender": "Female",
+          "hair": "f_long",
+          "hairColor": "auburn",
+          "face": 2.6,
+          "talk": [
+            "We'll sleep in the wagons until there are houses. We're used to it.",
+            "Tell my people what needs lifting. They'd rather work than wait."
+          ]
+        },
+        {
+          "id": "trader",
+          "name": "Trader",
+          "x": -2.4,
+          "y": 2.6,
+          "color": "#3f5a68",
+          "gender": "Male",
+          "hair": "m_swept",
+          "hairColor": "silver",
+          "face": 0.4,
+          "talk": []
+        },
+        {
+          "id": "settler_1",
+          "name": "Settler",
+          "x": 5.6,
+          "y": -0.6,
+          "color": "#6b6a44",
+          "gender": "Male",
+          "hair": "m_curtain",
+          "hairColor": "dark_brown",
+          "face": 2.2,
+          "talk": ["I built barns before this. Houses can't be so different.", "Any of these ruins spoken for?"]
+        },
+        {
+          "id": "settler_2",
+          "name": "Settler",
+          "x": 6.4,
+          "y": 0.8,
+          "color": "#8a6a4a",
+          "gender": "Female",
+          "hair": "f_ponytail",
+          "hairColor": "brown",
+          "face": 2.8,
+          "talk": ["Quiet place. I could get used to that.", "The well still works. That's a good start."]
+        },
+        {
+          "id": "settler_3",
+          "name": "Settler",
+          "x": -5,
+          "y": -1.2,
+          "color": "#4a5a48",
+          "gender": "Male",
+          "hair": "m_spiky",
+          "hairColor": "black",
+          "face": 0.3,
+          "talk": ["I'll take whichever house has a door.", "The wheels held all the way here. Just."]
+        },
+        {
+          "id": "settler_4",
+          "name": "Settler",
+          "x": -4.8,
+          "y": 0.4,
+          "color": "#7a5a6a",
+          "gender": "Female",
+          "hair": "f_braid",
+          "hairColor": "ash_blonde",
+          "face": 0,
+          "talk": ["Is the church open to anyone?", "We've enough blankets to share."]
+        }
+      ]
     }
   }
 }
