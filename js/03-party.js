@@ -4,10 +4,9 @@ function startingItems(cid, subclass) {
   const c = CL[cid];
   return subclass === c.alternate ? c.alternateItems : c.items;
 }
-function makeMember({ cid, subclass, school, gender, hair = null, hairColor = null }, ai) {
+function makeMember({ cid, subclass, gender, hair = null, hairColor = null }, ai) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   c.items = startingItems(cid, subclass);
-  c.form = school;
   const m = {
     team: 'party',
     cid,
@@ -107,8 +106,6 @@ function makeMember({ cid, subclass, school, gender, hair = null, hairColor = nu
   m.rts = { rank: rtsDef.rank, dist: rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null;
-  m.form = school;
-  m.forms = [m.form];
   m.level = 1;
   m.xp = 0;
   m.points = 0;
@@ -284,10 +281,7 @@ function quickUse(m, id) {
   }
   return useItem(m, e);
 }
-const maxSta = m => m.c.stamina * FM[memberForm(m)].maxStamina * (1 + (m.mul ? m.mul.stamina || 0 : 0));
-function memberForm(m) {
-  return FM[m.form] ? m.form : 'attack';
-} // one starting form per member; levels may add more later (m.forms)
+const maxSta = m => m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0));
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],

@@ -108,8 +108,6 @@ function WT_load() {
   const data = WT_merge(WT_G.WT_DEFAULTS, WT_stored(WT_G.WT_KEY));
   // Older editor saves include a full copy of the previous defaults.
   if (data.items.tome.type === 'tool') data.items.tome.type = 'weapon';
-  if (data.forms.attack.name === 'Attack form') data.forms.attack.name = 'School of Offense';
-  if (data.forms.defense.name === 'Defense form') data.forms.defense.name = 'School of Defense';
   return data;
 }
 
@@ -310,7 +308,6 @@ function WT_check(D, maps, anims) {
   for (const [id, c] of Object.entries(D.classes || {})) {
     list('data.classes.' + id + '.items', c.items, D.items, 'item');
     if ('alternateItems' in c) list('data.classes.' + id + '.alternateItems', c.alternateItems, D.items, 'item');
-    if (c.form) ref('data.classes.' + id + '.form', c.form, D.forms, 'school');
   }
   if (D.loot) list('data.loot.table', D.loot.table, D.items, 'item');
   if (D.floors) {
