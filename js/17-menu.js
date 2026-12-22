@@ -294,6 +294,11 @@ const versionNotes = [
     'Reworked synth sounds for every player weapon: unique swings for sword, dagger, axe, mace, bayonet, staff and tome, a twanging player bow shot, and punchier combat/reload sounds. The recorded musket shot file is kept.',
     ['Audio', 'Weapon sounds have been reworked.'],
   ],
+  [
+    'Ambience, weather, enemy and player sounds',
+    'Reworked ambience loops and distant cues, layered weather audio with resonant wind and 2-stage thunder, enemy sounds, terrain footsteps (grass, stone, water, wood, snow, sand), and player movement/status/UI sounds (jump, land, slide, splash).',
+    ['Audio', 'World, enemy and player sounds have been reworked.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
