@@ -2683,7 +2683,7 @@ const sim = (page, n) =>
   );
   await pfPage.close();
 
-  // 10b. Campaign: character creation, village, world map, frozen dialogue, pedestal dungeon, exit block, burned village,
+  // 10b. Campaign: character creation, village, world map, frozen dialogue, first venture, exit block, burned village,
   // a terrain venture, hex events, dying back to the save, continuing after a reload
   const sPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sPage.on('pageerror', e => failures.push('story pageerror: ' + e.message));
@@ -2700,6 +2700,12 @@ const sim = (page, n) =>
   await sPage.fill('#slots input[name=name]', 'Smoke');
   await sPage.click('#go');
   await sPage.waitForFunction(() => window.__game.state === 'play');
+  const agreed = await sPage.evaluate(() => {
+    const first = dialogue && dialogue.lines[0].speaker;
+    while (dialogue) dialogueKey(' ');
+    return first === 'player' && !!story.done.venor_agrees && hexNeighbors(HOME_HEX).every(h => h.t === 'f');
+  });
+  check(agreed, 'a new campaign opens with Venor agreeing to go, and every hex next to home is forest');
   const st1 = await sPage.evaluate(() => ({
     story: !!story,
     mode,
@@ -2910,25 +2916,61 @@ const sim = (page, n) =>
     const talk = dialogue && dialogue.kind;
     const visits = story.visits;
     while (dialogue) dialogueKey(' ');
+    // the forest: no enemies, a trail to the entrance
+    const put = (x, y) => {
+      for (const m of party) {
+        m.x = x;
+        m.y = y;
+        m.z = elevAt(Math.floor(x), Math.floor(y));
+      }
+    };
+    const forest = story.overworld && !ents.length && !!story.entrance;
+    floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
+    const trail = !!hexReach[Math.floor(story.entrance.y) * MW + Math.floor(story.entrance.x)];
+    put(story.entrance.x, story.entrance.y + 0.8);
+    g.render();
+    storyInteract();
+    const inside = !story.overworld && !!dialogue && depth === 1 && story.visits === 1;
+    while (dialogue) dialogueKey(' ');
     const types = ents.map(e => e.type);
-    const rooms = story.choiceRooms ? story.choiceRooms.length : 0;
-    const peds = (story.pedestals || []).map(p => p.def.id).join();
-    // walk into the north room: the other two hallways close
-    const north = story.choiceRooms[1];
-    ctrl.x = north.cx + 0.5;
-    ctrl.y = north.y + north.h - 2.5;
+    const inChamber = ents.every(e => roomHas(story.chamber, e.x, e.y));
+    const doors = story.doors.map(d => d.def.id).join();
+    const gap = story.doors[1].tx - story.doors[0].tx;
+    const reaches = r => {
+      floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
+      return !!hexReach[(r.y + 1) * MW + r.x + 1];
+    };
+    const shut = story.doors.every(d => !reaches(d.room) && collides(d.x, d.ty + 0.5, 0.2));
+    // the warning waits for a clear chamber, then plays once near the doors
+    const mid = story.doors[1];
+    put(mid.x, mid.y + 3);
     g.update(1 / 60);
-    const sealed = story.sealed && story.chosenRoom === 1;
-    const westSealed = story.seals[0].every(([x, y]) => map[y * MW + x] === 7);
-    const northOpen = story.seals[1].every(([x, y]) => map[y * MW + x] === 3);
-    const left = ents.filter(e => e.room !== 2).length;
-    // take the pedestal: the player becomes that class at the same level
-    const p = story.pedestals[1];
-    ctrl.x = p.x;
-    ctrl.y = p.y + 1;
-    const level = ctrl.level;
+    const waits = !dialogue;
+    for (const e of ents) e.hp = 0;
+    ents.length = 0;
+    g.update(1 / 60);
+    const warned = !!dialogue && !!story.done.three_doors;
+    while (dialogue) dialogueKey(' ');
+    // open the bow door: the others lock for good
+    const bow = story.doors[0];
+    put(bow.x, bow.y + 0.5);
+    g.render();
     const asked = storyInteract() && dialogue && dialogue.kind;
     dialogueKey(KB.interact);
+    const said = !!story.done.door_bow && !!dialogue;
+    while (dialogue) dialogueKey(' ');
+    const sealed = story.doors.map(d => d.state).join();
+    const opened = reaches(bow.room) && !collides(bow.x, bow.ty + 0.5, 0.2);
+    const others = story.doors.slice(1).every(d => !reaches(d.room) && collides(d.x, d.ty + 0.5, 0.2));
+    put(mid.x, mid.y + 0.5);
+    const lockedOut = !nearDoor(ctrl) || nearDoor(ctrl).def.id !== 'tome';
+    // take the item: the player becomes that class at the same level, and hears about the training
+    const p = story.pedestals[0];
+    put(p.x, p.y + 1);
+    const level = ctrl.level;
+    storyInteract();
+    const training = !!story.done.take_bow && !!dialogue && dialogue.lines.some(l => /special training/.test(l.text));
+    while (dialogue) dialogueKey(' ');
     return {
       prompt,
       kept,
@@ -2936,14 +2978,23 @@ const sim = (page, n) =>
       talk,
       visits,
       depth,
-      rooms,
-      peds,
+      forest,
+      trail,
+      inside,
+      inChamber,
+      doors,
+      gap,
+      shut,
+      waits,
+      warned,
+      said,
+      opened,
+      others,
+      lockedOut,
+      training,
       goblins: types.filter(t => t === 'goblin').length,
       trolls: types.filter(t => t === 'troll').length,
       sealed,
-      westSealed,
-      northOpen,
-      left,
       asked,
       cid: ctrl.cid,
       weapon: ctrl.eq.weapon,
@@ -2961,14 +3012,23 @@ const sim = (page, n) =>
       st2.talk === 'talk' &&
       st2.visits === 1 &&
       st2.depth === 1 &&
-      st2.rooms === 3 &&
-      st2.peds === 'staff,bow,sword' &&
-      st2.goblins >= 6 &&
-      st2.trolls === 3 &&
-      st2.sealed &&
-      st2.westSealed &&
-      st2.northOpen &&
-      st2.left === 0 &&
+      st2.forest &&
+      st2.trail &&
+      st2.inside &&
+      st2.inChamber &&
+      st2.doors === 'bow,tome,sword' &&
+      st2.gap === 3 &&
+      st2.shut &&
+      st2.waits &&
+      st2.warned &&
+      st2.said &&
+      st2.opened &&
+      st2.others &&
+      st2.lockedOut &&
+      st2.training &&
+      st2.goblins >= 5 &&
+      st2.trolls === 0 &&
+      st2.sealed === 'open,locked,locked' &&
       st2.asked === 'choice' &&
       st2.cid === 'ranger' &&
       st2.weapon === 'shortbow' &&
@@ -2977,7 +3037,7 @@ const sim = (page, n) =>
       st2.taken &&
       st2.chest &&
       !st2.hatch,
-    'the gate opens the world map and freezes time, only hexes next to home can be picked, venturing counts venture 1 and plays the Venor dialogue; 3 pedestal rooms, entering one seals the others, the pedestal sets the class ' +
+    'the gate opens the world map and freezes time, only hexes next to home can be picked, venturing counts venture 1 and plays the Venor dialogue; the forest trail leads to the dungeon, opening one of three doors locks the others, the item behind it sets the class ' +
       JSON.stringify(st2)
   );
   await sPage.evaluate(() => {

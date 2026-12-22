@@ -3357,6 +3357,377 @@
           "solid": false
         }
       ]
+    },
+    "door_bow": {
+      "name": "Bow door",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 0,
+          "w": 2,
+          "d": 0.4,
+          "h": 1.62,
+          "color": "#4a3626",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 1.62,
+          "w": 2,
+          "d": 0.46,
+          "h": 0.16,
+          "color": "#8a8378",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.5,
+          "y": 0.7,
+          "z": 0,
+          "w": 0.04,
+          "d": 0.03,
+          "h": 1.62,
+          "color": "#33241a",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 1.46,
+          "y": 0.7,
+          "z": 0,
+          "w": 0.04,
+          "d": 0.03,
+          "h": 1.62,
+          "color": "#33241a",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.7,
+          "z": 0.16,
+          "w": 2,
+          "d": 0.04,
+          "h": 0.07,
+          "color": "#2b2b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.7,
+          "z": 1.42,
+          "w": 2,
+          "d": 0.04,
+          "h": 0.07,
+          "color": "#2b2b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.6,
+          "y": 0.72,
+          "z": 0.26,
+          "w": 0.15,
+          "d": 0.05,
+          "h": 0.16,
+          "color": "#d9a565",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.75,
+          "y": 0.72,
+          "z": 0.38,
+          "w": 0.15,
+          "d": 0.05,
+          "h": 0.2,
+          "color": "#d9a565",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.9,
+          "y": 0.72,
+          "z": 0.54,
+          "w": 0.17,
+          "d": 0.05,
+          "h": 0.52,
+          "color": "#d9a565",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.75,
+          "y": 0.72,
+          "z": 1.02,
+          "w": 0.15,
+          "d": 0.05,
+          "h": 0.2,
+          "color": "#d9a565",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.6,
+          "y": 0.72,
+          "z": 1.18,
+          "w": 0.15,
+          "d": 0.05,
+          "h": 0.16,
+          "color": "#d9a565",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.62,
+          "y": 0.73,
+          "z": 0.3,
+          "w": 0.05,
+          "d": 0.05,
+          "h": 1.0,
+          "color": "#f0ede4",
+          "part": "prop",
+          "solid": false
+        }
+      ]
+    },
+    "door_tome": {
+      "name": "Tome door",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 0,
+          "w": 2,
+          "d": 0.4,
+          "h": 1.62,
+          "color": "#4a3626",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 1.62,
+          "w": 2,
+          "d": 0.46,
+          "h": 0.16,
+          "color": "#8a8378",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.5,
+          "y": 0.7,
+          "z": 0,
+          "w": 0.04,
+          "d": 0.03,
+          "h": 1.62,
+          "color": "#33241a",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 1.46,
+          "y": 0.7,
+          "z": 0,
+          "w": 0.04,
+          "d": 0.03,
+          "h": 1.62,
+          "color": "#33241a",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.7,
+          "z": 0.16,
+          "w": 2,
+          "d": 0.04,
+          "h": 0.07,
+          "color": "#2b2b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.7,
+          "z": 1.42,
+          "w": 2,
+          "d": 0.04,
+          "h": 0.07,
+          "color": "#2b2b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.62,
+          "y": 0.72,
+          "z": 0.44,
+          "w": 0.76,
+          "d": 0.05,
+          "h": 0.8,
+          "color": "#7a3b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.7,
+          "y": 0.74,
+          "z": 0.5,
+          "w": 0.62,
+          "d": 0.05,
+          "h": 0.68,
+          "color": "#93503c",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.62,
+          "y": 0.75,
+          "z": 0.44,
+          "w": 0.1,
+          "d": 0.05,
+          "h": 0.8,
+          "color": "#5a2a20",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.92,
+          "y": 0.76,
+          "z": 0.76,
+          "w": 0.2,
+          "d": 0.05,
+          "h": 0.2,
+          "color": "#7fe3ff",
+          "part": "prop",
+          "solid": false
+        }
+      ]
+    },
+    "door_sword": {
+      "name": "Sword door",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 0,
+          "w": 2,
+          "d": 0.4,
+          "h": 1.62,
+          "color": "#4a3626",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0,
+          "y": 0.3,
+          "z": 1.62,
+          "w": 2,
+          "d": 0.46,
+          "h": 0.16,
+          "color": "#8a8378",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.5,
+          "y": 0.7,
+          "z": 0,
+          "w": 0.04,
+          "d": 0.03,
+          "h": 1.62,
+          "color": "#33241a",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 1.46,
+          "y": 0.7,
+          "z": 0,
+          "w": 0.04,
+          "d": 0.03,
+          "h": 1.62,
+          "color": "#33241a",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.7,
+          "z": 0.16,
+          "w": 2,
+          "d": 0.04,
+          "h": 0.07,
+          "color": "#2b2b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0,
+          "y": 0.7,
+          "z": 1.42,
+          "w": 2,
+          "d": 0.04,
+          "h": 0.07,
+          "color": "#2b2b2e",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.94,
+          "y": 0.72,
+          "z": 0.2,
+          "w": 0.13,
+          "d": 0.05,
+          "h": 0.24,
+          "color": "#6b4a2f",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.66,
+          "y": 0.72,
+          "z": 0.42,
+          "w": 0.68,
+          "d": 0.05,
+          "h": 0.1,
+          "color": "#b9b4a8",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.91,
+          "y": 0.72,
+          "z": 0.52,
+          "w": 0.19,
+          "d": 0.05,
+          "h": 0.92,
+          "color": "#8ff29a",
+          "part": "prop",
+          "solid": false
+        }
+      ]
     }
   }
 }
