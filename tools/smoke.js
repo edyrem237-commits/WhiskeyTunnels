@@ -174,7 +174,7 @@ const sim = (page, n) =>
   await page.fill('#keymap .km-search', 'bayonet');
   check(
     (await page.locator('#keymap .km-key.hit').count()) === 1 &&
-      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'r',
+      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'v',
     'map search highlights the bound key'
   );
   await page.fill('#keymap .km-search', '');
@@ -350,6 +350,7 @@ const sim = (page, n) =>
       });
       check(result.join(',') === '100,100,100,100,100,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
+      await page.keyboard.press('r');
       for (const [key, hand] of [
         ['1', 'weapon'],
         ['3', 'offhand'],
@@ -359,7 +360,7 @@ const sim = (page, n) =>
         check(
           await page.evaluate(hand => {
             updateWeapons(ctrl, 10);
-            return ctrl.hand === hand && Math.abs(ctrl.reloads.musket - 6.2) < 1e-6 && ctrl.aimTime === null;
+            return ctrl.hand === hand && ctrl.loads.musket.act === 'cock' && ctrl.aimTime === null;
           }, hand),
           'slot ' + key + ' selects ' + hand + ' and pauses reloading'
         );
@@ -367,17 +368,17 @@ const sim = (page, n) =>
       await page.keyboard.press('2');
       check(
         await page.evaluate(() => {
-          updateWeapons(ctrl, 6.19);
+          updateWeapons(ctrl, 0.25);
           startSwing(ctrl, 'right');
-          return projs.length === 0;
+          return projs.length === 0 && ctrl.loads.musket.step === 1;
         }),
-        'musket cannot fire before seven held seconds'
+        'musket cannot fire while it is only cocked'
       );
-      await page.evaluate(() => updateWeapons(ctrl, 0.01));
+      await page.evaluate(() => delete ctrl.loads.musket);
       await page.mouse.click(904, 474);
       check(
-        await page.evaluate(() => projs.length === 1 && ctrl.reloads.musket === 7),
-        'left click fires after remaining reload time'
+        await page.evaluate(() => projs.length === 1 && ctrl.loads.musket.step === 0),
+        'left click fires a loaded musket and empties it'
       );
       await page.evaluate(() => {
         window.__game.paused = false;
@@ -1113,7 +1114,7 @@ const sim = (page, n) =>
   const musketResult = await godKnight.evaluate(() => {
     ctrl.eq.secondary = 'musket';
     readyHand(ctrl, 'secondary');
-    delete ctrl.reloads.musket;
+    delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.face = 0;
     ctrl.aimTime = 0.5;
@@ -1180,11 +1181,11 @@ const sim = (page, n) =>
     held = null;
     ctrl.eq.weapon = 'musket';
     ctrl.hand = 'weapon';
-    ctrl.reloads.musket = 0;
+    delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.atk = null;
     startSwing(ctrl, 'thrust');
-    const fired = ctrl.reloads.musket > 0;
+    const fired = !!ctrl.loads.musket;
     const triggered = WT_SND.muffles - before;
     await wait(150);
     const during = WT_SND.muffleCutoff();
@@ -1783,9 +1784,9 @@ const sim = (page, n) =>
     const ev = new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', ctrlKey: true, cancelable: true });
     window.dispatchEvent(ev);
     const upActive = !!keys[KB.up];
-    const slideActive = !!keys[KB.slide];
+    const slideActive = crouchHeld();
     keys[KB.up] = false;
-    keys[KB.slide] = false;
+    keys.control = false;
     return { guardPlay, prevented: ev.defaultPrevented, upActive, slideActive };
   });
   check(
@@ -2174,7 +2175,7 @@ const sim = (page, n) =>
       prevented[k] = ev.defaultPrevented;
       g.setKey(k, false);
     }
-    g.setKey(KB.slide, false);
+    g.setKey('control', false); // held by the Ctrl+W guard
     g.setKey(KB.up, false);
 
     // Built-in 'c' key: sprint, slide, decay, then a jump at the end of the slide
@@ -2186,6 +2187,7 @@ const sim = (page, n) =>
     m.vy = 0;
     m.sliding = false;
     m.slideT = 0;
+    m.slideCdT = 0;
     g.setKey(KB.right, true);
     g.setKey(KB.sprint, true);
     for (let i = 0; i < 4; i++) g.update(0.05);
@@ -2231,6 +2233,7 @@ const sim = (page, n) =>
     m.sliding = false;
     m.slideT = 0;
     m.slideGraceT = 0;
+    m.slideCdT = 0;
     m.sta = 100;
     m.staT = 0;
     // Slide deducts SLIDE_STAM_COST (14)
@@ -2247,6 +2250,7 @@ const sim = (page, n) =>
     m.sliding = false;
     m.slideT = 0;
     m.slideGraceT = 0;
+    m.slideCdT = 0;
     m.z = 0;
     m.vz = 0;
     m.sta = 100;
@@ -2261,6 +2265,7 @@ const sim = (page, n) =>
     m.sliding = false;
     m.slideT = 0;
     m.slideGraceT = 0;
+    m.slideCdT = 0;
     m.sta = 5;
     m.staT = 1;
     m.vx = m.c.speed * 1.6;
@@ -2303,7 +2308,19 @@ const sim = (page, n) =>
     g.setCtrl(0);
     const m = g.ctrl;
     const reset = () =>
-      Object.assign(m, { x: 4, y: 12, z: 0, vx: 0, vy: 0, vz: 0, sta: 20, staT: 0, sliding: false, slideGraceT: 0 });
+      Object.assign(m, {
+        x: 4,
+        y: 12,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        sta: 20,
+        staT: 0,
+        sliding: false,
+        slideGraceT: 0,
+        slideCdT: 0,
+      });
     const regen = key => {
       reset();
       if (key) g.setKey(key, true);
@@ -2316,7 +2333,7 @@ const sim = (page, n) =>
     };
     const stand = regen(null),
       c = regen('c'),
-      ctrlKey = regen(KB.slide);
+      ctrlKey = regen('control');
     reset();
     g.setKey(KB.right, true);
     g.setKey('c', true);
@@ -2341,6 +2358,35 @@ const sim = (page, n) =>
     g.setKey(KB.sprint, false);
     g.setKey(KB.right, false);
     for (let i = 0; i < 20; i++) g.update(0.025);
+    // slide cooldown: letting go and pressing crouch again right away crouches; a second later it slides
+    const trySlide = () => {
+      Object.assign(m, { x: 4, z: 0, vz: 0, vx: m.c.speed * 1.6, vy: 0, sta: m.c.stamina });
+      g.setKey('c', true);
+      g.update(0.025);
+      const started = m.sliding;
+      g.setKey('c', false);
+      g.update(0.025);
+      return started;
+    };
+    reset();
+    g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    const slides = [trySlide(), trySlide()];
+    g.setKey(KB.right, false);
+    g.setKey(KB.sprint, false);
+    for (let i = 0; i < 42; i++) g.update(0.025);
+    g.setKey(KB.right, true);
+    g.setKey(KB.sprint, true);
+    slides.push(trySlide());
+    g.setKey(KB.right, false);
+    g.setKey(KB.sprint, false);
+    // spread: crouching narrows musket (hip and aimed) and bow cones
+    const cone = crouch => {
+      const o = { crouch, aimTime: null };
+      return [musketSpread(o), musketSpread({ ...o, aimTime: 2 }), bowDrawMetrics(1, steadiness(o)).spreadRad];
+    };
+    const wide = cone(false),
+      spread = cone(true).map((v, i) => +(v / wide[i]).toFixed(3));
     // Ctrl held to crouch + the build key must still open build mode
     const press = type =>
       window.dispatchEvent(
@@ -2352,7 +2398,7 @@ const sim = (page, n) =>
     const toggled = buildOn !== before;
     press('keydown');
     press('keyup');
-    return { stand, c, ctrlKey, slid, crouchSpeed, airSpeed, blocked, toggled };
+    return { stand, c, ctrlKey, slid, crouchSpeed, airSpeed, blocked, toggled, slides, spread, key: KB_DEFAULT.slide };
   });
   check(
     !crouchRes.stand.crouch &&
@@ -2364,8 +2410,11 @@ const sim = (page, n) =>
       crouchRes.airSpeed > 1.5 &&
       crouchRes.airSpeed <= 1.61 &&
       crouchRes.blocked &&
-      crouchRes.toggled,
-    'crouch: no slide without sprint, half speed, 1.4x stamina regen, plain jumps gain no speed, Ctrl + game keys work ' +
+      crouchRes.toggled &&
+      crouchRes.slides.join() === 'true,false,true' &&
+      crouchRes.spread.every(v => v === 0.7) &&
+      crouchRes.key === 'c',
+    'crouch: no slide without sprint, half speed, 1.4x stamina regen, plain jumps gain no speed, Ctrl + game keys work, 1 s slide cooldown, 30% tighter spread ' +
       JSON.stringify(crouchRes)
   );
 
@@ -3123,6 +3172,7 @@ const sim = (page, n) =>
     const ranger = mk('ranger');
     ranger.eq.weapon = 'musket';
     ranger.hand = 'weapon';
+    ranger.ai = true; // companions keep the timed reload
     ranger.sta = maxSta(ranger);
     startSwing(ranger, 'thrust');
     const reload1 = ranger.reloads.musket;

@@ -80,8 +80,12 @@ const versionNotes = [
     'Weapons are now layered 2D anime sprites that match the party, and each element and the musket have richer effects with lots of sparks.',
   ],
   [
+    'Manual musket reload',
+    'Reloading the musket is now a sequence of alternating keys with a timed powder pour. Bad charges misfire or burst, and the bayonet moved to V.',
+  ],
+  [
     'Crouch and slide',
-    'C or Ctrl crouches and stamina returns 1.4x as fast. Slides need a sprint, and jumping out of one gives a much smaller speed bonus.',
+    'C (or Ctrl) crouches: stamina returns 1.4x as fast and bows and muskets spread 30% less. Slides need a sprint and have a 1 second cooldown, and jumping out of one gives a much smaller speed bonus.',
   ],
 ];
 const versionButton = document.getElementById('versionButton');
@@ -162,8 +166,21 @@ function controlsTable() {
     ],
     [
       'Hold right click',
-      'Aim the musket at half speed: it rises from low ready to the shoulder and the spread narrows. Left click fires (hip fire without right click). Keep the musket in hand to reload.',
+      'Aim the musket at half speed: it rises from low ready to the shoulder and the spread narrows. Left click fires (hip fire without right click).',
     ],
+    [
+      K('reloadA') + ' / ' + K('reloadB'),
+      'Reload the musket, alternating: ' +
+        [
+          K('reloadA') + ' cock',
+          'hold ' + K('reloadB') + ' to prime the pan and let go in the green',
+          K('reloadA') + ' powder',
+          K('reloadB') + ' ram the ball',
+          K('reloadA') + ' full cock',
+        ].join(', ') +
+        '. Too little powder misfires and too much bursts when you fire. A wrong key fouls the load',
+    ],
+    [K('dumpCharge'), 'Musket: dump the powder and ball and start the reload again'],
     [
       K('bayonet'),
       'Musket: fix the bayonet (1s), press again to remove it (1s). With the bayonet fixed, left click thrusts, shooting is off, and reloading continues except during a thrust',
@@ -192,8 +209,8 @@ function controlsTable() {
       'Ultimate. Glyph users: tap for the spellbook (bottom-right; LMB on the map places the 2nd cursor, draw on the right page to cast there), hold for the burst glyph (click the five points as their rings close)',
     ],
     [
-      K('slide') + ' or C / ' + K('jump'),
-      'Hold to crouch: slower, but stamina returns 1.4x as fast. Press it while sprinting to slide. Jump clears 1 block up, and a jump out of a slide is a little faster than sprinting',
+      K('slide') + ' or Ctrl / ' + K('jump'),
+      'Hold to crouch: slower, but stamina returns 1.4x as fast and bows and muskets spread less. Press it while sprinting to slide (1 s cooldown). C is safer than Ctrl, because Ctrl+W can close the tab. Jump clears 1 block up, and a jump out of a slide is a little faster than sprinting',
     ],
     [K('interact'), 'Open a chest, crate or barrel next to you'],
     [
@@ -696,8 +713,7 @@ function partyCard(slot, index) {
           it.maxTargets +
           (it.maxTargets === 1 ? ' target' : ' targets') +
           ' · ' +
-          it.reload +
-          's reload';
+          (it.shape === 'musket' ? musketLoadTime(it).toFixed(1) + 's manual reload' : it.reload + 's reload');
       list.append(item);
       count += n;
     }

@@ -97,17 +97,19 @@ function updateMemberMove(m, dt) {
     m.coyoteT = grounded ? MOVE.coyote : Math.max(0, (m.coyoteT || 0) - dt);
     m.jumpBufT = Math.max(0, (m.jumpBufT || 0) - dt);
     m.slideGraceT = Math.max(0, (m.slideGraceT || 0) - dt);
+    m.slideCdT = Math.max(0, m.slideCdT - dt);
     let vx = m.vx || 0,
       vy = m.vy || 0;
     const walkSp = sp,
       sprintSp = walkSp * D.sprint.speedMultiplier,
       crouchSp = walkSp * D.crouch.speedMultiplier;
-    // Crouch: hold the key (C always works too, because browsers keep some Ctrl shortcuts for themselves).
+    // Crouch: hold the key (C by default; Ctrl works too).
     // Pressed while sprinting at speed it starts a slide, which settles into a crouch.
-    const wantCrouch = !!(keys[KB.slide] || keys['c']);
+    const wantCrouch = crouchHeld();
     const canSprint = !!(d && keys[KB.sprint] && !scoped && !m.blocking && !m.atk && m.sta > 0);
     const startingSlide =
       !m.sliding &&
+      m.slideCdT <= 0 &&
       grounded &&
       wantCrouch &&
       canSprint &&
@@ -141,6 +143,7 @@ function updateMemberMove(m, dt) {
       m.sliding = true;
       m.slideT += dt;
       m.slideGraceT = MOVE.slideJumpGrace;
+      m.slideCdT = D.crouch.slideCooldown; // held full during the slide, so it counts from the slide's end
       const curSp = Math.hypot(vx, vy);
       let sdx = d ? d.x : curSp > 0.2 ? vx / curSp : Math.cos(m.face);
       let sdy = d ? d.y : curSp > 0.2 ? vy / curSp : Math.sin(m.face);

@@ -1220,6 +1220,7 @@ function render() {
   if (state === 'play') drawElevationAim(ctrl);
   hud();
   drawBayonetHud();
+  drawMusketLoadHud();
   drawDevBar();
   drawGatePointer();
   drawBook();
@@ -1251,7 +1252,7 @@ function drawMusketCone(m) {
   ctx.restore();
 }
 function drawBowReticle(m) {
-  const bm = bowDrawMetrics(m.bowDraw);
+  const bm = bowDrawMetrics(m.bowDraw, steadiness(m));
   const center = screenBearing(m.face) + bm.swayRad;
   const x = VW / 2,
     y = VH / 2 - MUSKET_Z;

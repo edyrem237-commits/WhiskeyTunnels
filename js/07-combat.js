@@ -116,9 +116,10 @@ function bayonetThrust(m) {
 const bayonetMeleeActive = m => (m.bayonetMeleeT || 0) > 0;
 /** Musket shot spread: hip fire (LMB without RMB) is wide; shouldering the musket (RMB) narrows it over 1.2s. */
 const musketSpread = m =>
-  m.aimTime === null
-    ? (MUSKET_HIP_SPREAD_DEG * Math.PI) / 180
-    : ((20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) / 180;
+  (steadiness(m) * (m.aimTime === null ? MUSKET_HIP_SPREAD_DEG : 20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) /
+  180;
+/** Crouching steadies bows and muskets: multiplies their spread and sway. */
+const steadiness = m => (m.crouch ? D.crouch.spread : 1);
 const MUSKET_HIP_SPREAD_DEG = 20;
 function updateBayonet(m, dt, musket) {
   m.bayonetCd = Math.max(0, (m.bayonetCd || 0) - dt);
@@ -150,7 +151,7 @@ const BOW_DRAW = {
   maxSwayDeg: 8,
   minSpeedFrac: 0.7, // partial draws launch slower; scales linearly with draw power up to full draw
 };
-function bowDrawMetrics(t) {
+function bowDrawMetrics(t, steady = 1) {
   const dt = Math.max(0, t || 0);
   let spreadDeg,
     power,
@@ -173,6 +174,8 @@ function bowDrawMetrics(t) {
     swayRad = ((Math.sin(dt * 17) * 0.65 + Math.cos(dt * 29) * 0.35) * over * BOW_DRAW.maxSwayDeg * Math.PI) / 180;
     phase = 'overhold';
   }
+  spreadDeg *= steady;
+  swayRad *= steady;
   return {
     t: dt,
     spreadDeg,
@@ -188,6 +191,7 @@ function updateWeapons(m, dt) {
   const musket = shape === 'musket';
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
+  if (m.team === 'party') updateMusketLoad(m, dt);
   // Bayonet melee animation time stops the musket reload; it resumes when the thrust finishes.
   const reloadPaused = musket && bayonetMeleeActive(m);
   for (const id in m.reloads) {
@@ -253,6 +257,7 @@ function startSwing(m, dir) {
     if (m.bayonetFixed && !m.bayonetAction) bayonetThrust(m);
     return;
   }
+  if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
   if (m.reloads[wid] > 0) return;
   if (!useSta(m, w.staminaCost)) {
     if (m === ctrl) {
@@ -266,7 +271,9 @@ function startSwing(m, dir) {
     // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at full draw with no draw or reload.
     const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
     m.quickNockT = 0;
-    m.reloads[wid] = quickNock ? 0 : (w.reload / attackSpeedOf(m)) * (musketSpike ? SPK().musketReload || 0.6 : 1);
+    if (w.shape !== 'musket') m.reloads[wid] = quickNock ? 0 : w.reload / attackSpeedOf(m);
+    else if (m.ai) m.reloads[wid] = musketAutoReload(m, w);
+    else m.loads[wid] = newMusketLoad();
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
     const bow = w.shape === 'bow';
@@ -274,9 +281,9 @@ function startSwing(m, dir) {
     const musket = w.shape === 'musket';
     const bowMetrics =
       bow && quickNock
-        ? bowDrawMetrics(BOW_DRAW.fullDraw)
+        ? bowDrawMetrics(BOW_DRAW.fullDraw, steadiness(m))
         : bow && !m.ai && m.bowDraw !== null
-          ? bowDrawMetrics(m.bowDraw)
+          ? bowDrawMetrics(m.bowDraw, steadiness(m))
           : null;
     if (quickNock && m === ctrl) say(m, 'Quick Nock', '#f3c76a', 0.45);
     let angle = m.face;

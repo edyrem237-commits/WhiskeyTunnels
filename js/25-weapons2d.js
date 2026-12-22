@@ -622,12 +622,22 @@ const Weapons2D = (() => {
       );
       ctx.restore();
     }
+    // ramrod: in its slot under the barrel, or drawn out and pushed down the bore (the barrel covers the part inside)
+    const p = st.rod || 0;
+    const slide = !p
+      ? 0
+      : p < 0.15
+        ? (p / 0.15) * 105
+        : p > 0.85
+          ? ((1 - p) / 0.15) * 105
+          : 105 - 85 * Math.abs(Math.sin(((p - 0.15) / 0.35) * Math.PI));
+    const rodY = p >= 0.15 && p <= 0.85 ? -5.6 : 3.5;
     solid(
       [
-        [28, 3.5],
-        [118, 3.5],
-        [118, 6.8],
-        [28, 6.8],
+        [28 + slide, rodY],
+        [118 + slide, rodY],
+        [118 + slide, rodY + 3.3],
+        [28 + slide, rodY + 3.3],
       ],
       IRON,
       3.8
@@ -726,7 +736,7 @@ const Weapons2D = (() => {
     );
     ctx.save();
     ctx.translate(15, 1);
-    ctx.rotate(st.hammer ? 0.34 : -0.36);
+    ctx.rotate(-0.36 + 0.7 * st.hammer);
     solid(
       [
         [-3, 0],
@@ -849,7 +859,8 @@ const Weapons2D = (() => {
       draw: o.bowDrawing ? clamp((o.bowDraw || 0) / BOW_DRAW.fullDraw, 0, 1) : 0,
       open: o.atk ? 1 : 0,
       seat: party && look.shape === 'musket' ? bayonetSeat(o) : 0,
-      hammer: time - (o.firedAt ?? -9) < 0.35 ? 1 : 0,
+      hammer: musketHammer(o),
+      rod: party && look.shape === 'musket' ? musketRod(o) : 0,
     };
   }
 

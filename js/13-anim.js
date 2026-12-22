@@ -284,6 +284,7 @@ function renderWeaponRig(o, look, rig, alpha) {
 //  - low ready: barrel angled down and slightly across the body, held at chest height
 //  - aimed (aimBlend -> 1): shouldered, level, pointed along the facing
 //  - fixing / removing the bayonet: muzzle tilted up and forward while the blade slides on / off
+//  - manual reload: level at the lock, muzzle up for powder and ramrod, muzzle down to dump
 //  - bayonet thrust: lunges forward along the facing during the melee animation
 function musketPose(o) {
   const party = o.team === 'party';
@@ -323,6 +324,13 @@ function musketPose(o) {
       z = 18 + 4 * Math.sin(time * 5);
       a = 0.28;
     }
+  }
+  // Manual reload: ease from the carry into the pose of the current step (js/27-musket.js)
+  const lp = party && o.loadPose;
+  if (lp && lp.w > 0.01) {
+    a += (lp.a - a) * lp.w;
+    z += (lp.z - z) * lp.w;
+    handZ += (lp.handZ - handZ) * lp.w;
   }
   return { a, z, ext, handZ };
 }
