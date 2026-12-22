@@ -95,6 +95,7 @@ const versionNotes = [
     'Vision and night',
     'Longer sight ahead, less around you, weighted turning, even darkness at night and a stronger torch.',
   ],
+  ['Musket stamina', 'Shooting a musket no longer costs stamina, and reloading only takes a token amount.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

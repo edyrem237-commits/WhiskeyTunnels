@@ -8259,6 +8259,10 @@
         "burstDelay": {
           "type": "number",
           "minimum": 0
+        },
+        "stepStamina": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -8271,7 +8275,8 @@
         "fullCockTime",
         "transition",
         "dumpTime",
-        "burstDelay"
+        "burstDelay",
+        "stepStamina"
       ],
       "additionalProperties": false
     },
