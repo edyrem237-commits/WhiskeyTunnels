@@ -438,6 +438,11 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (healRad) return;
+  const belt = beltHit(mouse.sx, mouse.sy);
+  if (belt >= 0) {
+    if (e.button === 0 && belt < 4) readyHand(ctrl, beltHands[belt]);
+    return;
+  }
   // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall, or pray), let go to cast; right click cancels
   if (ctrl.hand === 'spell' && !burst) {
     if (e.button === 2) {
