@@ -23,6 +23,8 @@ const TITLES = {
   floors: 'Floors',
   waves: 'Zombie waves',
   resources: 'Resources',
+  trees: 'Tree',
+  plants: 'Plant',
   build: 'Fortification',
 };
 

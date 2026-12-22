@@ -229,6 +229,8 @@ function WT_animDefaults(D) {
         scale: 1,
       };
   A['object.tree'] = sprite('object', 'Tree');
+  for (const [id, t] of Object.entries(D.trees || {})) A['object.tree.' + id] = sprite('object', t.name + ' (tree)');
+  for (const [id, p] of Object.entries(D.plants || {})) A['object.plant.' + id] = sprite('object', p.name + ' (plant)');
   A['object.sapling'] = sprite('object', 'Sapling');
   A['object.stump'] = sprite('object', 'Stump');
   A['object.fx.firewall'] = sprite('object', 'Firewall flame');

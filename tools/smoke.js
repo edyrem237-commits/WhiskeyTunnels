@@ -469,8 +469,8 @@ const sim = (page, n) =>
     'dev-test stage has a chest, a crate, a barrel and a trader (' + orig.props.join(',') + ')'
   );
   check(
-    orig.bays.join(',') === 'combat,night,biomes,elevation,building' && orig.bayForts === 20,
-    'dev-test gym has five bays and the building bay forts ' + JSON.stringify(orig)
+    orig.bays.join(',') === 'combat,night,biomes,elevation,building,plants' && orig.bayForts === 20,
+    'dev-test gym has six bays and the building bay forts ' + JSON.stringify(orig)
   );
   check(s.wave === 0 && s.wphase === 'build', 'starts in the build phase before wave 1');
 
@@ -506,6 +506,51 @@ const sim = (page, n) =>
   );
   check(s.morning_star.felled > 1, 'morning star cuts several trees at once ' + JSON.stringify(s.morning_star));
   check(s.iron_sword.felled === 1, 'a sword cuts one tree at a time ' + JSON.stringify(s.iron_sword));
+
+  // tree species and plants (js/29-flora.js), on tiles that are put back
+  s = await page.evaluate(() => {
+    const keep = map.slice(),
+      keepF = flora.slice(),
+      wood = res.wood,
+      seeds = res.seeds,
+      out = { trees: {}, bay: {} };
+    for (const f of new Set(flora)) if (f) out.bay[f] = 1;
+    out.bay = Object.keys(out.bay).length;
+    const x = 20,
+      y = 60,
+      i = y * MW + x;
+    for (const id of TREE_IDS) {
+      setTree(x, y, id);
+      const top = solidTopZ(x, y),
+        blocked = solid(x, y);
+      treeHp.clear();
+      res.wood = 0;
+      chopSwing(ctrl, IT.two_handed_axe, 1, x, y);
+      out.trees[id] = { top, blocked, wood: res.wood, stump: map[i] === 12, kind: treeKindAt(i) === TREES[id] };
+    }
+    out.plants = PLANT_IDS.every(id => {
+      setPlant(x, y, id);
+      return !solid(x, y) && plantKindAt(i) === PLANTS[id] && !treeKindAt(i);
+    });
+    map.set(keep);
+    flora.set(keepF);
+    treeHp.clear();
+    res.wood = wood;
+    res.seeds = seeds;
+    out.want = Object.fromEntries(TREE_IDS.map(id => [id, { top: TREES[id].height, wood: TREES[id].wood }]));
+    return out;
+  });
+  check(
+    Object.keys(s.trees).length === 5 &&
+      Object.entries(s.trees).every(
+        ([id, t]) => t.blocked && t.stump && t.kind && t.top === s.want[id].top && t.wood === s.want[id].wood
+      ),
+    'five tree species block, fall in one two-handed axe hit and give their own wood ' + JSON.stringify(s.trees)
+  );
+  check(
+    s.plants && s.bay === 11,
+    'grasses and flowers never block, and the plants bay shows every kind (' + s.bay + ')'
+  );
 
   // a 3D weapon model (tools/fixtures/test-weapon.glb) loads and draws, or is skipped cleanly where WebGL is off
   s = await page.evaluate(async () => {
