@@ -8081,12 +8081,64 @@
     "vision": {
       "type": "object",
       "properties": {
-        "base": {
+        "near": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ahead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "coneDegrees": {
+          "type": "number",
+          "minimum": 0
+        },
+        "nightNear": {
+          "type": "number",
+          "minimum": 0
+        },
+        "nightAhead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "torchAhead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sense": {
+          "type": "number",
+          "minimum": 0
+        },
+        "turnDegreesPerSecond": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fogDay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fogNight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fogTorch": {
           "type": "number",
           "minimum": 0
         }
       },
-      "required": ["base"],
+      "required": [
+        "near",
+        "ahead",
+        "coneDegrees",
+        "nightNear",
+        "nightAhead",
+        "torchAhead",
+        "sense",
+        "turnDegreesPerSecond",
+        "fogDay",
+        "fogNight",
+        "fogTorch"
+      ],
       "additionalProperties": false
     },
     "controls": {

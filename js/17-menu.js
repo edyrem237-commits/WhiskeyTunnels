@@ -92,6 +92,10 @@ const versionNotes = [
     'C (or Ctrl) crouches: stamina returns 1.4x as fast and bows and muskets spread 30% less. Slides need a sprint and have a 1 second cooldown, and jumping out of one gives a much smaller speed bonus.',
   ],
   [
+    'Vision and night',
+    'Longer sight ahead, less around you, weighted turning, even darkness at night and a stronger torch.',
+  ],
+  [
     'Bigger zombie waves',
     'Waves start with 10 times as many zombies and party size adds more. A wave tops out at 3,000 with 500 on the map at once; past 500 the zombies get tougher and hit harder instead.',
   ],

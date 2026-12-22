@@ -40,6 +40,9 @@ let MW,
   prefabSolidCells,
   seen,
   vis,
+  sense, // tiles companions and unaware enemies notice each other on: all around, unlike vis
+  visFade, // 0..1 per tile, eases toward vis so the fog edge glides
+  fogSnap = true, // the next frame shows vis as is, with no fade
   flowE,
   flowP,
   party,

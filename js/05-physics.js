@@ -252,37 +252,59 @@ function los(ax, ay, bx, by) {
   return losZ(ax, ay, az, bx, by, bz);
 }
 
+/**
+ * What member m can see, in tiles: a circle all around them (near) and, for the member you control, a long cone the
+ * way they look (ahead). Companions only add their circle, so where you look stays your job.
+ * Night shrinks both; a torch widens the circle and, at night, gives back some of the cone. High ground sees further.
+ */
+function visionRange(m, nf = nightFactor()) {
+  const V = D.vision,
+    lt = light(m),
+    mz = m.z || 0;
+  return {
+    near: V.near + (V.nightNear - V.near) * nf + lt + Math.floor(mz),
+    ahead:
+      m === ctrl ? V.ahead + (V.nightAhead - V.ahead + (lt > 0 ? V.torchAhead : 0)) * nf + Math.floor(mz * 2.5) : 0,
+    // how far fights start, all around (unchanged by facing)
+    sense:
+      Math.max(2, Math.round(V.sense * (1 - (lt > 0 ? 0.35 : 0.68) * nf) + lt * (1 + 0.7 * nf))) +
+      Math.floor(mz * (nf > 0.05 && lt <= 0 ? 1.2 : 2.5)),
+  };
+}
 function computeVis() {
   vis.fill(0);
-  const nf = nightFactor();
+  sense.fill(0);
+  const nf = nightFactor(),
+    cosHalf = Math.cos((D.vision.coneDegrees * Math.PI) / 360);
   for (const m of party) {
-    const mz = m.z || 0;
-    const lt = light(m);
-    // High-ground sight advantage; at night in Zombie mode, FoW is much harsher without a lit torch
-    let R;
-    if (nf > 0.05) {
-      if (lt > 0)
-        R = Math.max(4, Math.round(D.vision.base * (1 - 0.35 * nf) + lt * (1 + 0.7 * nf))) + Math.floor(mz * 2.5);
-      else R = Math.max(2, Math.round(D.vision.base * (1 - 0.68 * nf))) + Math.floor(mz * 1.2);
-    } else {
-      R = D.vision.base + lt + Math.floor(mz * 2.5);
-    }
-    const eyeZ = mz + 0.85;
-    const px = Math.floor(m.x),
+    const r = visionRange(m, nf),
+      near2 = r.near * r.near,
+      ahead2 = r.ahead * r.ahead,
+      sense2 = r.sense * r.sense,
+      R = Math.ceil(Math.max(r.near, r.ahead, r.sense)),
+      look = m.look ?? m.face,
+      lx = Math.cos(look),
+      ly = Math.sin(look),
+      eyeZ = (m.z || 0) + 0.85,
+      px = Math.floor(m.x),
       py = Math.floor(m.y);
-    for (let y = py - R; y <= py + R; y++)
-      for (let x = px - R; x <= px + R; x++) {
-        if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
-        const i = y * MW + x;
-        if (vis[i]) continue;
-        if ((x - px) ** 2 + (y - py) ** 2 > R * R) continue;
+    for (let y = Math.max(0, py - R); y <= Math.min(MH - 1, py + R); y++)
+      for (let x = Math.max(0, px - R); x <= Math.min(MW - 1, px + R); x++) {
+        const i = y * MW + x,
+          dx = x - px,
+          dy = y - py,
+          d2 = dx * dx + dy * dy;
+        const see = !vis[i] && (d2 <= near2 || (d2 <= ahead2 && dx * lx + dy * ly >= cosHalf * Math.sqrt(d2)));
+        const feel = !sense[i] && d2 <= sense2;
+        if (!see && !feel) continue;
         const s = opaqueT(tileAt(x, y)),
           cx = x + 0.5,
           cy = y + 0.5;
         const tx = s ? cx + Math.sign(m.x - cx) * 0.45 : cx,
           ty = s ? cy + Math.sign(m.y - cy) * 0.45 : cy;
-        const targetZ = elevAt(x, y) + 0.55;
-        if (losZ(m.x, m.y, eyeZ, tx, ty, targetZ)) {
+        if (!losZ(m.x, m.y, eyeZ, tx, ty, elevAt(x, y) + 0.55)) continue;
+        if (feel) sense[i] = 1;
+        if (see) {
           vis[i] = 1;
           seen[i] = 1;
         }
@@ -296,7 +318,7 @@ function computeVis() {
           if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
           if ((xx - f.x) ** 2 + (yy - f.y) ** 2 > 4) continue;
           const idx = yy * MW + xx;
-          if (seen[idx]) vis[idx] = 1;
+          if (seen[idx]) vis[idx] = sense[idx] = 1;
         }
     }
   }
