@@ -174,7 +174,7 @@ const sim = (page, n) =>
   await page.fill('#keymap .km-search', 'bayonet');
   check(
     (await page.locator('#keymap .km-key.hit').count()) === 1 &&
-      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'r',
+      (await page.locator('#keymap .km-key.hit').getAttribute('data-key')) === 'v',
     'map search highlights the bound key'
   );
   await page.fill('#keymap .km-search', '');
@@ -377,6 +377,7 @@ const sim = (page, n) =>
       });
       check(result.join(',') === '100,100,100,100,100,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
+      await page.keyboard.press('r');
       for (const [key, hand] of [
         ['1', 'weapon'],
         ['3', 'offhand'],
@@ -386,7 +387,7 @@ const sim = (page, n) =>
         check(
           await page.evaluate(hand => {
             updateWeapons(ctrl, 10);
-            return ctrl.hand === hand && Math.abs(ctrl.reloads.musket - 6.2) < 1e-6 && ctrl.aimTime === null;
+            return ctrl.hand === hand && ctrl.loads.musket.act === 'cock' && ctrl.aimTime === null;
           }, hand),
           'slot ' + key + ' selects ' + hand + ' and pauses reloading'
         );
@@ -394,17 +395,17 @@ const sim = (page, n) =>
       await page.keyboard.press('2');
       check(
         await page.evaluate(() => {
-          updateWeapons(ctrl, 6.19);
+          updateWeapons(ctrl, 0.25);
           startSwing(ctrl, 'right');
-          return projs.length === 0;
+          return projs.length === 0 && ctrl.loads.musket.step === 1;
         }),
-        'musket cannot fire before seven held seconds'
+        'musket cannot fire while it is only cocked'
       );
-      await page.evaluate(() => updateWeapons(ctrl, 0.01));
+      await page.evaluate(() => delete ctrl.loads.musket);
       await page.mouse.click(904, 474);
       check(
-        await page.evaluate(() => projs.length === 1 && ctrl.reloads.musket === 7),
-        'left click fires after remaining reload time'
+        await page.evaluate(() => projs.length === 1 && ctrl.loads.musket.step === 0),
+        'left click fires a loaded musket and empties it'
       );
       await page.evaluate(() => {
         window.__game.paused = false;
@@ -1140,7 +1141,7 @@ const sim = (page, n) =>
   const musketResult = await godKnight.evaluate(() => {
     ctrl.eq.secondary = 'musket';
     readyHand(ctrl, 'secondary');
-    delete ctrl.reloads.musket;
+    delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.face = 0;
     ctrl.aimTime = 0.5;
@@ -1207,11 +1208,11 @@ const sim = (page, n) =>
     held = null;
     ctrl.eq.weapon = 'musket';
     ctrl.hand = 'weapon';
-    ctrl.reloads.musket = 0;
+    delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.atk = null;
     startSwing(ctrl, 'thrust');
-    const fired = ctrl.reloads.musket > 0;
+    const fired = !!ctrl.loads.musket;
     const triggered = WT_SND.muffles - before;
     await wait(150);
     const during = WT_SND.muffleCutoff();
@@ -3085,6 +3086,7 @@ const sim = (page, n) =>
     const ranger = mk('ranger');
     ranger.eq.weapon = 'musket';
     ranger.hand = 'weapon';
+    ranger.ai = true; // companions keep the timed reload
     ranger.sta = maxSta(ranger);
     startSwing(ranger, 'thrust');
     const reload1 = ranger.reloads.musket;

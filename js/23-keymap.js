@@ -4,7 +4,12 @@
 /** @type {[string, string, string, string[]][]} */
 const KM_CATS = [
   ['movement', 'Movement', '#7f9fb5', ['up', 'down', 'left', 'right', 'sprint', 'slide', 'jump', 'facingMode']],
-  ['combat', 'Combat', '#b0544c', ['block', 'mainWeapon', 'secondaryWeapon', 'bayonet']],
+  [
+    'combat',
+    'Combat',
+    '#b0544c',
+    ['block', 'mainWeapon', 'secondaryWeapon', 'reloadA', 'reloadB', 'dumpCharge', 'bayonet'],
+  ],
   ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
@@ -20,6 +25,9 @@ const KM_SHORT = {
   inventory: 'Pack',
   settings: 'Menu',
   build: 'Build',
+  reloadA: 'Load 1',
+  reloadB: 'Load 2',
+  dumpCharge: 'Dump',
   bayonet: 'Bayo',
   switchChar: 'Char',
   facingMode: 'Facing',
@@ -330,6 +338,7 @@ function kmLoad(name, keys) {
   kmPush();
   km.draft = Object.assign({}, KB_DEFAULT);
   for (const a of Object.keys(KB_DEFAULT)) if (typeof keys[a] === 'string') km.draft[a] = keys[a];
+  addMusketKeys(km.draft, keys);
   km.armed = null;
   km.msg = 'Loaded preset "' + name + '". Save to use it.';
 }

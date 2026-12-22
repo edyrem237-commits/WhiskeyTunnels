@@ -80,6 +80,7 @@ addEventListener('keydown', e => {
       e.preventDefault();
       e.stopPropagation();
       if (k === KB.jump && ctrl) ctrl.jumpBufT = MOVE.jumpBuf;
+      if (!keys[k]) musketKey(k); // reloading works with Ctrl held too
       keys[k] = true;
       if (e.code) downAs[e.code] = k;
       return;
@@ -189,6 +190,7 @@ addEventListener('keydown', e => {
     held.rot ^= 1;
     return;
   }
+  if (musketKey(k)) return;
   if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !rtsRad && !book && ctrl) {
     if (holdingMusket(ctrl)) {
       if (!toggleBayonet(ctrl) && ctrl.bayonetAction)

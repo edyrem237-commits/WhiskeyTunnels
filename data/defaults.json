@@ -1769,6 +1769,18 @@
     "parryStun": 1.2,
     "guardBreakStun": 0.8
   },
+  "musketLoad": {
+    "baseReload": 7,
+    "cockTime": 0.2,
+    "panTime": 1.43,
+    "panTolerance": 0.15,
+    "barrelTime": 0.8,
+    "ramTime": 1.2,
+    "fullCockTime": 0.2,
+    "transition": 0.5,
+    "dumpTime": 0.8,
+    "burstDelay": 1.5
+  },
   "sprint": {
     "speedMultiplier": 1.6,
     "staminaPerSecond": 14
