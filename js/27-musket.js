@@ -20,14 +20,17 @@ const musketLoad = o => (o.loads && weapon(o).shape === 'musket' && o.loads[weap
 /** Seconds the automatic (AI) reload takes, with attack speed and the Ranger's level 5 spike. */
 const musketAutoReload = (m, w) =>
   (w.reload / attackSpeedOf(m)) * (spikeIs(m, 'ranger') ? SPK().musketReload || 0.6 : 1);
-/** Better muskets and reload bonuses shorten every timed step. The pan pour keeps its timing, so the feel stays learnable. */
-const musketLoadScale = (m, w) => musketAutoReload(m, w) / ML.baseReload;
+/** Better muskets, reload bonuses, and crouching shorten every timed step. The pan pour keeps its target time. */
+const musketLoadScale = (m, w) =>
+  (musketAutoReload(m, w) / ML.baseReload) * (m && m.crouch ? D.crouch.musketReload : 1);
+/** Crouching widens the pan-pour sweet spot for a steadier measure. */
+const musketPanTolerance = m => ML.panTolerance * (m && m.crouch ? D.crouch.panTolerance : 1);
 /** Fastest possible manual reload of a musket item, for item labels. */
 const musketLoadTime = w =>
   ML.panTime +
   ((ML.cockTime + ML.barrelTime + ML.ramTime + ML.fullCockTime + ML.transition * 3) * w.reload) / ML.baseReload;
-/** Hands are busy with something else: every reload step waits. */
-const musketLoadPaused = m => m.stunT > 0 || bayonetMeleeActive(m) || !!m.bayonetAction;
+/** Hands are busy or wet: every reload step waits. */
+const musketLoadPaused = m => m.stunT > 0 || bayonetMeleeActive(m) || !!m.bayonetAction || !!m.inWater;
 
 function setMusketAct(m, ld, act, seconds) {
   ld.act = act;
@@ -52,7 +55,8 @@ function finishMusketStep(m, ld) {
 }
 /** Letting go of the pour key snaps the pan shut. You are told how the measure looks; it only matters when you fire. */
 function snapMusketPan(m, ld) {
-  ld.charge = ld.pan < ML.panTime - ML.panTolerance ? 'low' : ld.pan > ML.panTime + ML.panTolerance ? 'high' : 'ok';
+  const tol = musketPanTolerance(m);
+  ld.charge = ld.pan < ML.panTime - tol ? 'low' : ld.pan > ML.panTime + tol ? 'high' : 'ok';
   sfx('musket_snap', m);
   finishMusketStep(m, ld);
   const text = { low: 'Too little powder', high: 'Too much powder', ok: 'Good measure' }[ld.charge];
@@ -66,6 +70,10 @@ function musketKey(k) {
   if (!holdingMusket(ctrl) || ctrl.hp <= 0) return false;
   const m = ctrl,
     ld = musketLoad(m);
+  if (m.inWater && k !== KB.dumpCharge) {
+    say(m, 'Too wet to reload in water', '#8fd6f5', 0.8);
+    return true;
+  }
   if (musketLoadPaused(m)) return true;
   if (!ld) {
     say(m, 'Already loaded', '#8c8578', 0.5);
@@ -324,15 +332,17 @@ function drawMusketLoadHud() {
       gy = y + h + 6,
       gx = v => x0 + (full * clamp(v, 0, max)) / max;
     drawSlate(x0, gy, full, 18);
+    const tol = musketPanTolerance(ctrl);
     ctx.fillStyle = '#879a5a';
-    ctx.fillRect(gx(ML.panTime - ML.panTolerance), gy + 1, gx(2 * ML.panTolerance) - x0, 16);
+    ctx.fillRect(gx(ML.panTime - tol), gy + 1, gx(2 * tol) - x0, 16);
     ctx.fillStyle = UI.paper;
     ctx.fillRect(x0 + 2, gy + 6, Math.max(0, gx(ld.pan) - x0 - 2), 6);
     ctx.fillRect(gx(ld.pan) - 1, gy + 1, 3, 16);
   }
   const dump = keyName(KB.dumpCharge);
   let note = '';
-  if (ld.act === 'burst') note = 'Burst! Shaking it off';
+  if (ctrl.inWater) note = 'Wading: musket disabled in water';
+  else if (ld.act === 'burst') note = 'Burst! Shaking it off';
   else if (ld.act === 'dump') note = 'Dumping powder and ball';
   else if (ld.foul === 'misfire') note = 'Misfire: press ' + dump + ' to dump it';
   else if (ld.foul) note = 'Fumbled: press ' + dump + ' to dump it';
@@ -342,7 +352,7 @@ function drawMusketLoadHud() {
   else if (ld.step === 1 && !ld.act) note = 'Hold ' + keyName(KB.reloadB) + ' to pour';
   if (note)
     drawUiTag(x0 + full / 2, y + h + (ld.act === 'pan' ? 38 : 16), note, {
-      accent: bad || ld.charge !== 'ok' ? red : '',
+      accent: ctrl.inWater || bad || ld.charge !== 'ok' ? red : '',
     });
   ctx.restore();
 }

@@ -70,7 +70,6 @@ function updateMemberMove(m, dt) {
         (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
           (1 + m.mul.staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
-          homeRegen() *
           dt
     );
   m.sta = Math.min(m.sta, ms);
@@ -422,7 +421,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
   const sees = los(m.x, m.y, foe.x, foe.y);
   if (m.bayonetClose && allow.melee) {
     if (!m.bayonetFixed && !m.bayonetAction) {
-      if (loaded && allow.ranged && sees && !m.bayonetShotDone) {
+      if (loaded && allow.ranged && sees && !m.bayonetShotDone && !m.inWater) {
         // Loaded: fire the shot first, then switch to the bayonet
         if (m.sta >= weapon(m).staminaCost) {
           startSwing(m, 'thrust');
