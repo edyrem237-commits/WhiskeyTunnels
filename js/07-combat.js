@@ -300,7 +300,7 @@ function startSwing(m, dir) {
       const pose = musketPose(m);
       const barrel = weaponRigidPose(m, { shape: w.shape, len: w.reach }, pose, m.face, pose.handZ);
       const { x: mx, y: my, z: muzzleHeight } = barrel.tip;
-      const muzzleZ = muzzleHeight * WU_Z;
+      const muzzleZ = muzzleHeight * WU_Z - sinkPx(m, 30 * ZS);
       fx.push({ kind: 'muzzle', x: mx, y: my, gz: m.z || 0, z: muzzleZ, t: 0.11, dur: 0.11 });
       const cols = ['#e9e4d4', '#cfc9bc', '#9e9789', '#6e685e'];
       for (let i = 0; i < 12; i++) {

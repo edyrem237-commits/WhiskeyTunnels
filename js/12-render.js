@@ -1605,18 +1605,51 @@ function drawFort(f, ghost) {
     ctx.fillRect(m.x - 16, m.y - h - 10, (32 * f.hp) / f.maxhp, 5);
   }
 }
+/** How far a wading body is drawn below its feet's height, in px. h: the body's drawn height. */
+const sinkPx = (o, h) => Math.round((o.sink || 0) * D.water.sink * h);
+let waterY = null; // screen y of the surface around the body being drawn, in its own shifted space; null when dry
+/** Hide what is under the surface: everything below a curved waterline. Pair with unclipWater. */
+function clipToWater(o, h) {
+  if (waterY === null) return;
+  const x = toScreen(o.x, o.y).x;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - 200, waterY - h - 300, 400, h + 300);
+  ctx.ellipse(x, waterY, o.r * HW * 1.1, o.r * HH * 1.1, 0, 0, Math.PI);
+  ctx.clip();
+}
+function unclipWater() {
+  if (waterY !== null) ctx.restore();
+}
+/** Rings on the surface around a wading body; two flat ones that keep widening. */
+function drawWaterRings(o) {
+  const s = toScreenZ(o.x, o.y, groundZ(o));
+  ctx.strokeStyle = '#8fd6f5';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 2; k++) {
+    const p = (time * 0.7 + k * 0.5) % 1,
+      r = o.r * (1.1 + p * 0.9);
+    ctx.globalAlpha = 0.75 * (1 - p) * o.sink;
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, r * HW, r * HH, 0, 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+}
 // cheap draw for crowds: one box, a head, a hit flash
 function drawZombie(o) {
   const zLift = (o.z || 0) * Z_PX;
   if (zLift) ctx.translate(0, -zLift);
   const r = o.r * 0.8,
-    h = 22 * ZS,
+    sunk = o.sink > 0 ? Math.round(sinkPx(o, 22 * ZS) / 5) * 5 : 0, // in steps, so few looks get baked
+    h = 22 * ZS - sunk, // a box in water is just a shorter box
     c = o.flash > 0 ? '#ffffff' : o.b.color;
   if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return;
   const oct = ((Math.round(o.face / (Math.PI / 4)) % 8) + 8) % 8,
     fa = (oct * Math.PI) / 4;
   stamp(
-    bake('z' + c + r + oct, 80, 90, 40, 70, () => {
+    bake('z' + c + r + oct + (sunk && '~' + sunk), 80, 90, 40, 70, () => {
       prismAt(-r, -r, r, r, 0, h, shade(c, 1.15), shade(c, 0.55), shade(c, 0.8));
       const hx = Math.cos(fa) * 0.08,
         hy = Math.sin(fa) * 0.08;
@@ -1874,38 +1907,47 @@ function drawEnt(o) {
     h = baseH; // crouching and sliding lower the body in js/24-characters.js
   const flash = o.flash > 0 || o.hurtT > 0;
   const gZ = groundZ(o);
-  // shadow (stays anchored on the supporting floor/terrace/bridge while jumping/bobbing)
-  poly(
-    [
-      toScreenZ(o.x - r, o.y - r, gZ),
-      toScreenZ(o.x + r, o.y - r, gZ),
-      toScreenZ(o.x + r, o.y + r, gZ),
-      toScreenZ(o.x - r, o.y + r, gZ),
-    ],
-    'rgba(0,0,0,.45)'
-  );
+  const sunk = sinkPx(o, h); // wading: the body is drawn this much lower and hidden below the surface
+  if (sunk) drawWaterRings(o);
+  // shadow (stays anchored on the supporting floor/terrace/bridge while jumping/bobbing); none on water
+  else
+    poly(
+      [
+        toScreenZ(o.x - r, o.y - r, gZ),
+        toScreenZ(o.x + r, o.y - r, gZ),
+        toScreenZ(o.x + r, o.y + r, gZ),
+        toScreenZ(o.x - r, o.y + r, gZ),
+      ],
+      'rgba(0,0,0,.45)'
+    );
   if (o.sliding) {
     const ss = toScreenZ(o.x, o.y, gZ);
     ctx.fillStyle = UI.paper;
     ctx.fillRect(ss.x - 14, ss.y - 2, 28, 4);
   }
   const c = flash ? '#ffffff' : col;
-  const spr = entSprite(o); // your sprite sheet, if this action has one
   // walk bob + vertical Z elevation/jump height (1.0 world Z = Z_PX = 44 px, 0.5 step = 22 px)
-  const bob = bobOf(o) + (o.z || 0) * Z_PX;
+  const bob = bobOf(o) + (o.z || 0) * Z_PX - sunk;
   if (bob) ctx.translate(0, -bob);
+  if (sunk) waterY = toScreen(o.x, o.y).y - sunk + bobOf(o);
+  clipToWater(o, h);
+  const spr = entSprite(o); // your sprite sheet, if this action has one
+  unclipWater();
   if (!spr) {
     if (o.team === 'party') Dolls.prepare(o);
     drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
-    if (o.team === 'party') Dolls.body(o, h);
-    else
+    if (o.team === 'party') {
+      clipToWater(o, h);
+      Dolls.body(o, h);
+      unclipWater();
+    } else
       prismAt(
         o.x - r * 0.8,
         o.y - r * 0.8,
         o.x + r * 0.8,
         o.y + r * 0.8,
-        0,
-        h,
+        sunk,
+        h - sunk,
         shade(c, 1.15),
         shade(c, 0.6),
         shade(c, 0.8)
@@ -1941,11 +1983,12 @@ function drawEnt(o) {
   // weapon, animated through wind-up, strike and recovery
   if (!spr) drawWeapon(o, h, 'front');
   if (bob) ctx.translate(0, bob);
+  waterY = null;
   const s = toScreenZ(o.x, o.y, o.z); // feet, at the entity's own height
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = uiText(15, true);
-  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bobOf(o); // labels follow the bobbing head
+  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bobOf(o) + sunk; // labels follow the bobbing head
   if (o.st === 'wind' && !o.b.ranged) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 11, ty - 15, 22, 20);

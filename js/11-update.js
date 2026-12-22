@@ -44,6 +44,7 @@ function updateMember(m, dt) {
   const bx = m.x,
     by = m.y,
     strideBefore = m.stride;
+  tickWater(m, dt);
   updateMemberMove(m, dt);
   updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
@@ -83,7 +84,7 @@ function updateMemberMove(m, dt) {
     return;
   }
   if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
-  let sp = m.c.speed * hasteMul(m) * (m.slowT > 0 ? 0.5 : 1) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
+  let sp = m.c.speed * hasteMul(m) * (m.slowT > 0 ? 0.5 : 1) * waterMul(m) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
   if (!m.ai) {
     const scoped = m.aimTime !== null;
     if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing))
@@ -111,13 +112,14 @@ function updateMemberMove(m, dt) {
     const canSprint = !!(d && keys[KB.sprint] && !scoped && !m.blocking && !m.atk && m.sta > 0);
     const startingSlide =
       !m.sliding &&
+      !m.inWater &&
       m.slideCdT <= 0 &&
       grounded &&
       wantCrouch &&
       canSprint &&
       Math.hypot(vx, vy) > walkSp * MOVE.slideStartMult &&
       (godmode || m.sta >= SLIDE_STAM_COST);
-    const sliding = startingSlide || (m.sliding && grounded && wantCrouch && !scoped && !m.blocking);
+    const sliding = startingSlide || (m.sliding && grounded && !m.inWater && wantCrouch && !scoped && !m.blocking);
     m.crouch = grounded && wantCrouch && !sliding;
     // sprint: hold the sprint key while moving. Drains stamina and stops regen; not while blocking, swinging,
     // crouching or sliding (a slide has its own stamina cost)
@@ -462,6 +464,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
+  tickWater(e, dt);
   if (e.burn > 0 || e.stunT > 0 || e.slowT > 0 || e.flash > 0) tickStatus(e, dt);
   else if (Math.abs(e.kx) + Math.abs(e.ky) > 0.02) {
     moveBody(e, e.kx * dt, e.ky * dt);
@@ -508,7 +511,7 @@ function updateZombie(e, dt) {
   if (!tgt) return;
   td = Math.sqrt(td);
   e.target = tgt;
-  const sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * dt;
+  const sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
   const clear =
     !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, f => f.d.blocksShots || f.kind === 'barricade');
   if (td - tgt.r < b.reach - 0.1 && clear) {
@@ -706,6 +709,7 @@ function zombieLodStep(e) {
 }
 function updateEnemy(e, dt) {
   if (e.zombie) return updateZombie(e, dt);
+  tickWater(e, dt);
   tickStatus(e, dt);
   if (e.hp <= 0) return;
   if (e.anim) {
@@ -779,7 +783,7 @@ function updateEnemy(e, dt) {
   }
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
-    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * dt;
+    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
       e.st = 'wind';

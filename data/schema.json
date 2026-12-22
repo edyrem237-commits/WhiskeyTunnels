@@ -8318,6 +8318,21 @@
       "required": ["speedMultiplier", "staminaRegen", "spread", "slideCooldown"],
       "additionalProperties": false
     },
+    "water": {
+      "type": "object",
+      "properties": {
+        "speedMultiplier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sink": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["speedMultiplier", "sink"],
+      "additionalProperties": false
+    },
     "spells": {
       "type": "object",
       "properties": {
@@ -15301,6 +15316,7 @@
     "musketLoad",
     "sprint",
     "crouch",
+    "water",
     "spells",
     "glyphs",
     "clerical",

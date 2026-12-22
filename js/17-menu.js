@@ -116,6 +116,7 @@ const versionNotes = [
     'H and Ctrl off',
     'H and Ctrl no longer do anything as game keys and can\u2019t be bound. C crouches; Esc has Exit to main menu.',
   ],
+  ['Wading', 'Standing in water sinks you waist-deep and slows you by 65%. Enemies wade too, and bridges stay dry.'],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
