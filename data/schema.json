@@ -14644,7 +14644,7 @@
       "additionalProperties": false
     },
     "waves": {
-      "description": "Zombie waves mode. Wave n calls for firstWave x growth^(n-1) zombies x partyGrowth for each party member after the first; at most maxPerWave come and at most maxAlive stand on the map at once. Past toughFrom zombies, health is x (called for / toughFrom)^toughHp and damage x the same ^toughDamage.",
+      "description": "Zombie waves mode. Wave n has n x (perWave + perWavePerMember for each party member after the first) zombies; at most maxPerWave come and at most maxAlive stand on the map at once. Zombie health grows by hpPerWave each wave, compounding.",
       "type": "object",
       "properties": {
         "mapSize": {
@@ -14659,11 +14659,11 @@
           "type": "number",
           "minimum": 0
         },
-        "firstWave": {
+        "perWave": {
           "type": "number",
           "minimum": 0
         },
-        "growth": {
+        "perWavePerMember": {
           "type": "number",
           "minimum": 0
         },
@@ -14671,23 +14671,7 @@
           "type": "number",
           "minimum": 0
         },
-        "partyGrowth": {
-          "type": "number",
-          "minimum": 0
-        },
         "maxAlive": {
-          "type": "number",
-          "minimum": 0
-        },
-        "toughFrom": {
-          "type": "number",
-          "minimum": 0
-        },
-        "toughHp": {
-          "type": "number",
-          "minimum": 0
-        },
-        "toughDamage": {
           "type": "number",
           "minimum": 0
         },
@@ -14732,14 +14716,10 @@
         "mapSize",
         "treeDensity",
         "clearRadius",
-        "firstWave",
-        "growth",
+        "perWave",
+        "perWavePerMember",
         "maxPerWave",
-        "partyGrowth",
         "maxAlive",
-        "toughFrom",
-        "toughHp",
-        "toughDamage",
         "spawnPerSecond",
         "spawnSecondsMax",
         "intermission",

@@ -108,9 +108,9 @@ function WT_load() {
   const over = WT_stored(WT_G.WT_KEY);
   const data = WT_merge(WT_G.WT_DEFAULTS, over);
   // Older editor saves include a full copy of the previous defaults.
-  if (over && over.waves && over.waves.partyGrowth === undefined) {
-    // saved before the 10x wave rescale: untouched old numbers move to the new ones, edited numbers stay
-    const was = { firstWave: 10, growth: 1.45, maxAlive: 3000 };
+  if (over && over.waves && over.waves.perWave === undefined) {
+    // saved before waves grew by a fixed step: untouched old numbers move to the new ones, edited numbers stay
+    const was = { maxAlive: 3000, hpPerWave: 0.04 };
     for (const k of Object.keys(was)) if (over.waves[k] === was[k]) data.waves[k] = WT_G.WT_DEFAULTS.waves[k];
   }
   if (data.items.tome.type === 'tool') data.items.tome.type = 'weapon';
