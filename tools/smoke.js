@@ -940,6 +940,7 @@ const sim = (page, n) =>
     'Character Designer saves a PNG only for the selected layer and direction'
   );
   await ed.click('#charSheet summary');
+  await ed.waitForFunction(() => document.getElementById('charSheetStatus').textContent); // the toggle event comes later
   const lineup = await ed.locator('#charSheetStatus').textContent();
   await ed.selectOption('#charSheetMode', 'hair');
   const hairCount = await ed.locator('#charSheetStatus').textContent();
@@ -4147,7 +4148,7 @@ const sim = (page, n) =>
       weather.wind = Math.sin(i / 9) * 1.2;
       g.render();
     }
-    const tiles = wxSheetCache.map(c => c.size);
+    const tiles = wxSheetCache.size;
     g.setWeather('sunny');
     return { farStep, nearStep, d0: +d0.toFixed(1), d1: +d1.toFixed(1), deckOk, decks: g.decks.size, nonDeck, tiles };
   });
@@ -4157,9 +4158,86 @@ const sim = (page, n) =>
       perfRes.d1 < perfRes.d0 - 1 &&
       perfRes.deckOk &&
       perfRes.nonDeck === 0 &&
-      perfRes.tiles.every(n => n >= 1 && n <= 6),
+      perfRes.tiles >= 1 &&
+      perfRes.tiles <= 6,
     'perf pass: far zombies run at a lower rate but still close in, deck mask matches the deck map, rain sheet cache stays small ' +
       JSON.stringify(perfRes)
+  );
+
+  // Fullscreen pass: spread-out path searches agree with one done in a single go, a changed tile repaints its cached
+  // ground cell, and a render scale below 100% shrinks the world canvas while the HUD keeps a full-size one.
+  const fullRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    const A = makeFlow(),
+      B = makeFlow();
+    flowStart(A, [ctrl], true, 60);
+    flowStart(B, [ctrl], true, 60);
+    const whole = flowRun(A, Infinity);
+    let part = null,
+      slices = 0;
+    while (!part && slices < 1e4) {
+      part = flowRun(B, 200);
+      slices++;
+    }
+    let differ = 0,
+      reached = 0;
+    for (let i = 0; i < whole.length; i++) {
+      if (whole[i] !== part[i]) differ++;
+      if (whole[i] >= 0) reached++;
+    }
+
+    for (let i = 0; i < 8; i++) g.render();
+    const tx = Math.floor(ctrl.x) + 1,
+      ty = Math.floor(ctrl.y),
+      t = ty * g.MW + tx,
+      gx = Math.floor(((tx - ty) * HW) / GROUND_PX),
+      gy = Math.floor(((tx + ty + 1) * HH) / GROUND_PX),
+      cell = groundCells.get(gx * 65536 + gy),
+      before = cell && cell.sign,
+      kind = g.map[t];
+    g.map[t] = kind === 11 ? 0 : 11;
+    for (let i = 0; i < 40; i++) g.render();
+    const repainted = !!cell && cell.sign !== before;
+    g.map[t] = kind;
+    for (let i = 0; i < 40; i++) g.render();
+    const restored = !!cell && cell.sign === before;
+
+    const was = SET.renderScale;
+    SET.renderScale = '16';
+    applyRenderScale();
+    g.render();
+    const ui = /** @type {HTMLCanvasElement} */ (document.getElementById('ui'));
+    const small = cv.width === Math.ceil((innerWidth * 16) / 22) && ui.width === innerWidth && !ui.hidden;
+    SET.renderScale = '22';
+    applyRenderScale();
+    g.render();
+    const full = cv.width === innerWidth && ui.hidden;
+    // Auto: slow frames step down; a step that does not help is taken back
+    SET.renderScale = 'auto';
+    applyRenderScale();
+    const state0 = state;
+    state = 'play';
+    for (let i = 0; i < AUTO_WINDOW; i++) tickRenderScale(30);
+    const down = renderScale < 1;
+    for (let i = 0; i < AUTO_WINDOW; i++) tickRenderScale(30);
+    const back = renderScale === 1;
+    state = state0;
+    SET.renderScale = was;
+    applyRenderScale();
+    return { differ, reached, slices, repainted, restored, small, full, down, back };
+  });
+  check(
+    fullRes.differ === 0 &&
+      fullRes.reached > 100 &&
+      fullRes.slices > 1 &&
+      fullRes.repainted &&
+      fullRes.restored &&
+      fullRes.small &&
+      fullRes.full &&
+      fullRes.down &&
+      fullRes.back,
+    'fullscreen pass: sliced path search matches a whole one, changed ground repaints, render scale keeps the HUD sharp and Auto takes back a step that does not help ' +
+      JSON.stringify(fullRes)
   );
 
   // B. Weather & 5m Day/Night Cycle + Harsh Night FoW without torch vs with torch + Muffled Dungeon Weather

@@ -23,6 +23,14 @@ canvas {
   height: 100vh;
   cursor: crosshair;
 }
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#ui[hidden] {
+  display: none;
+}
 #menu {
   position: fixed;
   inset: 0;

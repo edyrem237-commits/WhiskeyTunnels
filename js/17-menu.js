@@ -304,6 +304,11 @@ const versionNotes = [
     'Turn on Edit mode in Settings, then press F2 in a run to freeze the world and change dialogue, weapons and how people look on the spot. Notes take pasted pictures. Changes save as you go, can be undone, and Copy for Claude hands them over.',
     ['Tools', 'A new optional tool in Settings.'],
   ],
+  [
+    'Smoother fullscreen',
+    'Large windows run faster, most of all in the home village: the ground outside your vision is painted once and reused, buildings take fewer draws, rain costs less, and companion and enemy pathing is spread over several frames. Plants you cannot see no longer sway. Settings > Graphics has a render scale; Auto lowers it only while frames are slow and it helps.',
+    ['Performance', 'The game runs smoother.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -553,6 +558,7 @@ function buildSettings() {
   const ctrlWEl = inputEl('sCtrlW');
   if (ctrlWEl) ctrlWEl.checked = SET.guardCtrlW !== false;
   inputEl('sEditor').checked = !!SET.editor;
+  inputEl('sScale').value = SET.renderScale;
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -666,6 +672,12 @@ inputEl('sEditor').onchange = () => {
   SET.editor = inputEl('sEditor').checked;
   saveSettings();
 };
+inputEl('sScale').onchange = e => {
+  SET.renderScale = inputVal(e);
+  saveSettings();
+  applyRenderScale();
+};
+applyRenderScale();
 const fsLockBtn = document.getElementById('sFsLock');
 if (fsLockBtn) fsLockBtn.onclick = () => toggleFullscreenLock();
 document.getElementById('sReset').onclick = () => {
@@ -675,6 +687,8 @@ document.getElementById('sReset').onclick = () => {
   SET.smoothing = CT.turnSmoothing;
   SET.guardCtrlW = true;
   SET.editor = false;
+  SET.renderScale = 'auto';
+  applyRenderScale();
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);
   WT_SND.applyVolumes();
@@ -1216,6 +1230,7 @@ function frame(now) {
   last = now;
   if (loopPaused) return requestAnimationFrame(frame);
   try {
+    tickRenderScale(raw);
     const t0 = performance.now();
     update(dt);
     const t1 = performance.now();

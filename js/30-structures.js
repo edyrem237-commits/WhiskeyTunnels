@@ -1152,6 +1152,7 @@ function queueStructures(x0, x1, y0, y1) {
   if (!structures.length) return;
   prebakeStructures(3, 42);
   drawnStructs.length = 0;
+  dimPaints = 3;
   const dt = clamp(time - structT, 0, 0.1);
   structT = time;
   for (const S0 of structures)
@@ -1185,6 +1186,7 @@ function queueStructures(x0, x1, y0, y1) {
         const o = dpush(S.keys[k]);
         o.struct = B;
         o.k = k;
+        o.w = HW;
         o.x = px;
         o.y = sy - B.oy;
         o.v = lit;
@@ -1210,9 +1212,14 @@ function structKeys(S, B) {
     S.ends.push(Math.min(B.h, Math.ceil(B.oy + (hi - S.x - S.y + o) * HH)));
   }
 }
-/** The image as it looks under full fog, kept until the fog level changes. */
+/**
+ * The image as it looks under full fog. The fog level creeps at dusk and dawn, so only a few images are redone per
+ * frame and the rest stay a shade behind; redoing every building on screen at once was a visible hitch.
+ */
+let dimPaints = 0; // left this frame, set by queueStructures
 function dimImage(img, dim) {
-  if (img.dimAt !== dim) {
+  if (img.dimAt !== dim && (!img.dim || dimPaints > 0)) {
+    dimPaints--;
     const c = img.dim || (img.dim = document.createElement('canvas'));
     c.width = img.c.width;
     c.height = img.c.height;
@@ -1226,7 +1233,75 @@ function dimImage(img, dim) {
   }
   return img.dim;
 }
+let drawBox = new Float32Array(0); // left, right, top, bottom of each sorted draw, for joinStrips
+/**
+ * Join neighbouring strips of a building into one wider copy. A strip may join an earlier neighbour when nothing sorted
+ * between the two touches it on screen, so the picture is the same with a fraction of the draw calls.
+ */
+function joinStrips() {
+  if (!drawnStructs.length) return;
+  const n = draws.length;
+  if (drawBox.length < n * 4) drawBox = new Float32Array(n * 8);
+  const R = drawBox,
+    open = new Map(); // image -> its runs so far
+  for (let i = 0; i < n; i++) {
+    const o = draws[i];
+    let l = -1e9,
+      r = 1e9,
+      t = -1e9,
+      b = 1e9; // anything of unknown size blocks every join across it
+    if (o.struct) {
+      l = o.x;
+      r = o.x + o.w;
+      t = o.y + o.top;
+      b = t + o.hgt;
+    } else if (o.plant || o.tile === 2 || o.ent) {
+      const e = o.ent || o,
+        half = o.ent ? 0 : 0.5,
+        sx = sxOf(e.x + half, e.y + half),
+        sy = syOf(e.x + half, e.y + half) - (o.ent ? e.z || 0 : o.ez || 0) * Z_PX,
+        w = o.plant ? 70 : o.ent ? 150 : 220;
+      l = sx - w;
+      r = sx + w;
+      t = sy - (o.plant ? 120 : o.ent ? 220 : 420);
+      b = sy + (o.ent ? 90 : 60);
+    }
+    R[i * 4] = l;
+    R[i * 4 + 1] = r;
+    R[i * 4 + 2] = t;
+    R[i * 4 + 3] = b;
+    if (!o.struct) continue;
+    let runs = open.get(o.struct);
+    if (!runs) open.set(o.struct, (runs = []));
+    let joined = false;
+    for (let q = runs.length - 1; q >= 0 && !joined; q--) {
+      const at = runs[q],
+        a = draws[at],
+        right = a.x + a.w === o.x;
+      if ((!right && o.x + o.w !== a.x) || a.y !== o.y || a.v !== o.v || a.fade !== o.fade) continue;
+      const top = Math.min(a.top, o.top),
+        end = Math.max(a.top + a.hgt, o.top + o.hgt),
+        jl = Math.min(a.x, l),
+        jr = Math.max(a.x + a.w, r);
+      let clear = true;
+      for (let j = (at + 1) * 4; j < i * 4 && clear; j += 4)
+        clear = R[j] >= jr || R[j + 1] <= jl || R[j + 2] >= o.y + end || R[j + 3] <= o.y + top;
+      if (!clear) continue;
+      if (!right) {
+        a.k = o.k;
+        a.x = o.x;
+      }
+      a.w += o.w;
+      a.top = top;
+      a.hgt = end - top;
+      o.w = 0; // drawn with its neighbour
+      joined = true;
+    }
+    if (!joined) runs.push(i);
+  }
+}
 function drawStructStrip(o) {
+  if (!o.w) return;
   const B = o.struct,
     sx = o.k * HW,
     top = o.top,
@@ -1234,7 +1309,7 @@ function drawStructStrip(o) {
     dim = +(1 - fogDim).toFixed(2),
     paste = (c, a) => {
       ctx.globalAlpha = a;
-      ctx.drawImage(c, sx, top, HW, h, o.x, o.y + top, HW, h);
+      ctx.drawImage(c, sx, top, o.w, h, o.x, o.y + top, o.w, h);
     },
     put = (img, a) => {
       if (o.v < 1 && dim > 0) paste(dimImage(img, dim), a);

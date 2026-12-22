@@ -385,10 +385,17 @@ function inTorchLight(x, y) {
   return false;
 }
 function render() {
-  if (dialogue && dialogue.kind === 'manage' && drawManage()) return;
+  if (dialogue && dialogue.kind === 'manage') {
+    ctx = worldCtx;
+    beginUi();
+    if (drawManage()) return;
+  }
+  ctx = worldCtx;
+  ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   ctx.fillStyle = '#0a0908';
-  ctx.fillRect(0, 0, VW, VH);
+  ctx.fillRect(0, 0, VW + 2, VH + 2);
   if (!party || !party.length) {
+    beginUi();
     hud();
     return;
   }
@@ -396,6 +403,7 @@ function render() {
   camY = ctrl.y;
   camSX = (camX - camY) * HW;
   camSY = (camX + camY) * HH - (ctrl.z || 0) * Z_PX;
+  beginWorld();
   lastOcclusion.prefabs.clear();
   lastOcclusion.bridges.clear();
   lastOcclusion.cliffs.clear();
@@ -459,12 +467,12 @@ function render() {
         o.y = y;
         o.v = v;
         if (t === 2) {
-          floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
+          if (v > 0) floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
           if (kind) queueFlora(x, y, i, t, 0, v);
         }
         continue;
       }
-      floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
+      if (v > 0) floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
       if (t === 0 && flora[i]) queueFlora(x, y, i, t, 0, v);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
       if (t === 10 || t === 12 || t === 13) {
@@ -474,10 +482,11 @@ function render() {
         o.y = y;
       }
     }
+  drawGround(); // everything outside vision, from the cache; tiles in vision go on top
   for (const k in floorBuckets) {
     const B = floorBuckets[k];
     if (!B.length) continue;
-    ctx.globalAlpha = fogA((k.charCodeAt(k.length - 1) - 48) / FOG_STEPS);
+    ctx.globalAlpha = (k.charCodeAt(k.length - 1) - 48) / FOG_STEPS;
     ctx.fillStyle = k.slice(0, -1);
     ctx.beginPath();
     for (let j = 0; j < B.length; j += 2) {
@@ -724,6 +733,7 @@ function render() {
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws) if (o.ent) resolveEntDepth(o);
   draws.sort((a, b) => a.d - b.d);
+  joinStrips();
   const pd = ctrl.x + ctrl.y,
     ps = toScreen(ctrl.x, ctrl.y);
   for (const o of draws) {
@@ -1329,6 +1339,7 @@ function render() {
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
+  beginUi();
   hud();
   drawBayonetHud();
   drawMusketLoadHud();

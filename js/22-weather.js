@@ -101,24 +101,12 @@ const RAIN_SHEETS = [
   { sc: 1.6, n: 26, len0: 26, len1: 52, alpha: 0.5, width: 1.5, spd: 1350, par: 1, a: 0.3 },
 ];
 const RAIN_SLANT_STEP = 0.04; // slant is rounded to this step; tiles are cached per step
-const RAIN_SLANT_CACHE = 6; // tiles kept per sheet (gusts move between a few neighbouring steps)
+const RAIN_SLANT_CACHE = 6; // tiles kept (gusts move between a few neighbouring steps)
 let wxSheetSeeds = null;
-const wxSheetCache = [new Map(), new Map()];
+const wxSheetCache = new Map();
 
-/**
- * A tileable streak tile for sheet s at the given wind slant (x shift per px of fall), as a repeating pattern.
- * Streak positions are fixed per sheet; only the slant changes, so switching tiles is invisible.
- */
-function rainSheet(s, slant) {
-  const step = Math.round(slant / RAIN_SLANT_STEP),
-    cache = wxSheetCache[s];
-  let hit = cache.get(step);
-  if (hit) {
-    // keep recently used tiles at the end (oldest first out)
-    cache.delete(step);
-    cache.set(step, hit);
-    return hit;
-  }
+/** Where the streaks of both sheets sit: x, y and length of each, fixed for the session. */
+function rainSeeds() {
   if (!wxSheetSeeds)
     wxSheetSeeds = RAIN_SHEETS.map(d => {
       const P = new Float32Array(d.n * 3);
@@ -129,10 +117,26 @@ function rainSheet(s, slant) {
       }
       return P;
     });
-  const d = RAIN_SHEETS[s],
+  return wxSheetSeeds;
+}
+/**
+ * A tileable streak tile for the far sheet at the given wind slant (x shift per px of fall), as a repeating pattern.
+ * Streak positions are fixed per sheet; only the slant changes, so switching tiles is invisible.
+ */
+function rainSheet(slant) {
+  const step = Math.round(slant / RAIN_SLANT_STEP),
+    cache = wxSheetCache;
+  let hit = cache.get(step);
+  if (hit) {
+    // keep recently used tiles at the end (oldest first out)
+    cache.delete(step);
+    cache.set(step, hit);
+    return hit;
+  }
+  const d = RAIN_SHEETS[0],
     lean = step * RAIN_SLANT_STEP,
     T = Math.round(256 * d.sc),
-    P = wxSheetSeeds[s];
+    P = rainSeeds()[0];
   const c = document.createElement('canvas');
   c.width = c.height = T;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
@@ -216,22 +220,43 @@ function drawRain(dt, dcx, dcy, nf) {
   // Each sheet is one repeating-pattern fill of a tile whose streaks are already drawn at the current slant
   // (rainSheet caches one tile per slant step), so the fill is a plain, unskewed, whole-pixel copy, the browser's
   // fastest full-screen path. Skewing the canvas instead made every pixel resample and cost about 13 ms a frame.
+  // The near sheet has so few streaks that stroking them as one path beats a second full-screen fill.
   if (r > 0.02) {
-    for (let s = 0; s < 2; s++) {
-      const { sc, spd, par, a } = RAIN_SHEETS[s];
-      const T = Math.round(256 * sc);
-      const sh = rainSheet(s, wind * (0.9 + 0.1 * sc));
+    const at = (s, lean, T) => {
       // scrolling down the streaks' slant: x moves with y by the slant, as the skewed sheets did
-      const ry = camSY * par - time * spd;
-      const ox = Math.round((((-(camSX * par) - sh.lean * ry) % T) + T) % T),
-        oy = Math.round(((-ry % T) + T) % T);
-      ctx.save();
-      ctx.globalAlpha = a * r * dim;
-      ctx.translate(ox - T, oy - T);
-      ctx.fillStyle = sh.pat;
-      ctx.fillRect(0, 0, VW + T, VH + T);
-      ctx.restore();
+      const { spd, par } = RAIN_SHEETS[s],
+        ry = camSY * par - time * spd;
+      return [Math.round((((-(camSX * par) - lean * ry) % T) + T) % T) - T, Math.round(((-ry % T) + T) % T) - T];
+    };
+    const far = rainSheet(wind),
+      [fx, fy] = at(0, far.lean, 256);
+    ctx.save();
+    ctx.globalAlpha = RAIN_SHEETS[0].a * r * dim;
+    ctx.translate(fx, fy);
+    ctx.fillStyle = far.pat;
+    ctx.fillRect(0, 0, VW + 256, VH + 256);
+    ctx.restore();
+    const N = RAIN_SHEETS[1],
+      T = Math.round(256 * N.sc),
+      lean = wind * (0.9 + 0.1 * N.sc),
+      [nx, ny] = at(1, lean, T),
+      P = rainSeeds()[1];
+    ctx.globalAlpha = N.a * N.alpha * r * dim;
+    ctx.strokeStyle = 'rgb(205,222,240)';
+    ctx.lineWidth = N.width * N.sc;
+    ctx.beginPath();
+    for (let i = 0; i < N.n; i++) {
+      const y0 = P[i * 3 + 1] * N.sc,
+        l = P[i * 3 + 2] * N.sc,
+        x0 = P[i * 3] * N.sc + lean * y0;
+      for (let y = ny + y0; y < VH; y += T)
+        for (let x = nx + (x0 % T); x < VW + T; x += T) {
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + lean * l, y + l);
+        }
     }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
   // drops: keep the pool at the target size, move, land, respawn
   const want = Math.min(RAIN_MAX, Math.round(RAIN_MAX * r * Math.min(1.3, (VW * VH) / (1600 * 900))));

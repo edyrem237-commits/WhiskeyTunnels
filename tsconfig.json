@@ -39,6 +39,7 @@
     "js/11-update.js",
     "js/12-render.js",
     "js/29-flora.js",
+    "js/37-ground.js",
     "js/30-structures.js",
     "js/31-village.js",
     "js/32-residents.js",

@@ -310,6 +310,7 @@ function tickFloraWind() {
 }
 /** How far the plants on tile (x, y) lean now, in steps from -2 (left on screen) to 2. */
 function floraSway(x, y) {
+  if (groundPainting) return [-1, 0, 1, 0][Math.floor((x - y) * 0.3 + (x + y) * 0.11) & 3];
   const wave = [-1, 0, 1, 0][Math.floor((x - y) * 0.3 + (x + y) * 0.11 - floraWave) & 3];
   return clamp(wave + Math.round(clamp(weather.wind * 1.6, -1, 1)), -2, 2);
 }
@@ -334,19 +335,42 @@ function drawPlant(x, y, k, half, ez) {
 
 // Low plants and tree shadows lie flat, so they are drawn with the floor, before anything that needs sorting.
 const floraLow = [];
+/** What lies flat on level tile i of type t: a low plant's index, -1 - index of the tree casting a shadow, or null. */
+function lowFloraAt(i, t) {
+  const f = flora[i];
+  if (!f) return null;
+  if (t === 2) return f < PLANT0 && TREES[TREE_IDS[f - 1]] ? -f : null;
+  const P = t === 0 && f >= PLANT0 && PLANTS[PLANT_IDS[f - PLANT0]];
+  return P && !P.tall && !fortCells[i] ? f - PLANT0 : null;
+}
+/** Can the tall plant on tile i be part of the cached ground? Not when something stands behind it, or it is raised. */
+function tallInGround(x, y, i, t) {
+  if (t !== 0 || flora[i] < PLANT0 || fortCells[i] || x < 1 || y < 1) return false;
+  for (const j of TALL_BEHIND) {
+    const q = i - (j & 1) - (j >> 1) * MW;
+    if (solidT(map[q]) || map[q] >= T_BUILT || fortCells[q] || (elev && elev[q] > 0)) return false;
+  }
+  return PLANTS[PLANT_IDS[flora[i] - PLANT0]].tall;
+}
+const TALL_BEHIND = [0, 1, 2, 3]; // the tile itself, west, north, north-west
+function drawLowFlora(x, y, k) {
+  if (k < 0) drawTreeShadow(x, y, -k - 1);
+  else drawPlant(x, y, k, 0, 0);
+}
 /** Queue what grows on tile (x, y) at floor height ez. Called for every visible tile by render(). */
 function queueFlora(x, y, i, t, ez, v) {
   const f = flora[i];
-  if (t === 2) {
-    if (f < PLANT0 && !ez && TREES[TREE_IDS[f - 1]]) floraLow.push(x, y, -f, v);
-    return;
+  if (!ez) {
+    const k = lowFloraAt(i, t);
+    if (k !== null) {
+      if (v > 0) floraLow.push(x, y, k, v); // outside vision it is part of the cached ground
+      return;
+    }
   }
-  const P = f >= PLANT0 && PLANTS[PLANT_IDS[f - PLANT0]];
+  const P = t !== 2 && f >= PLANT0 && PLANTS[PLANT_IDS[f - PLANT0]];
   if (!P || fortCells[i]) return;
-  if (!P.tall && !ez) {
-    floraLow.push(x, y, f - PLANT0, v);
-    return;
-  }
+  // a tall plant in the dark is in the cached ground too, unless lit floor behind it would paint over its top
+  if (!v && !visFade[i - 1] && !visFade[i - MW] && !visFade[i - MW - 1] && tallInGround(x, y, i, t)) return;
   // Tall plants are split in two so a body in the tile stands between the halves. On raised ground everything is
   // sorted, just above its own tile.
   for (let half = P.tall ? 1 : 0; half <= (P.tall ? 2 : 0); half++) {
@@ -367,10 +391,8 @@ function queueFlora(x, y, i, t, ez, v) {
 }
 function drawFloraLow() {
   for (let j = 0; j < floraLow.length; j += 4) {
-    ctx.globalAlpha = fogA(floraLow[j + 3]);
-    const k = floraLow[j + 2];
-    if (k < 0) drawTreeShadow(floraLow[j], floraLow[j + 1], -k - 1);
-    else drawPlant(floraLow[j], floraLow[j + 1], k, 0, 0);
+    ctx.globalAlpha = floraLow[j + 3];
+    drawLowFlora(floraLow[j], floraLow[j + 1], floraLow[j + 2]);
   }
   ctx.globalAlpha = 1;
   floraLow.length = 0;

@@ -16,8 +16,7 @@ function newMap(w, h, fill) {
   sense = new Uint8Array(w * h);
   visFade = new Float32Array(w * h);
   fogSnap = true;
-  flowE = new Int32Array(w * h);
-  flowP = new Int32Array(w * h);
+  resetFlow();
   nextE = new Int32Array(w * h).fill(-1);
   nextP = new Int32Array(w * h).fill(-1);
   hashHead = new Int32Array(w * h);
