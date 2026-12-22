@@ -80,6 +80,15 @@ function setupCharacter(studio) {
   hairColor.parentElement.append(sample);
   hairColor.onchange = () => (sample.style.backgroundColor = studio.colors[hairColor.value]);
   sample.style.backgroundColor = studio.colors[hairColor.value];
+  select('beard', 'Beard', studio.beards || { none: { label: 'None' } }, 'none');
+  select('mustache', 'Mustache', studio.mustaches || { none: { label: 'None' } }, 'none');
+  select('eyes', 'Eyes', studio.eyes || { m_default: { label: 'Classic (M)' } }, 'm_default');
+  select('brows', 'Eyebrows', studio.brows || { default: { label: 'Default' } }, 'default');
+  select('mouth', 'Mouth', studio.mouths || { m_default: { label: 'Classic (M)' } }, 'm_default');
+  select('blemish', 'Blemish / Scar', studio.blemishes || { none: { label: 'None' } }, 'none');
+  select('acc1', 'Face acc 1', studio.faceAccs || { none: { label: 'None' } }, 'none');
+  select('acc2', 'Face acc 2', studio.faceAccs || { none: { label: 'None' } }, 'none');
+  select('acc3', 'Face acc 3', studio.faceAccs || { none: { label: 'None' } }, 'none');
   select('armor', 'Armor', { '': 'None', ...items('armor') }, '');
   select('primary', 'Primary', items('weapon'), 'iron_sword');
   select('secondary', 'Secondary', { '': 'None', ...items('weapon') }, 'dagger');
