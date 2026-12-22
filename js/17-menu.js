@@ -309,6 +309,16 @@ const versionNotes = [
     'Large windows run faster, most of all in the home village: the ground outside your vision is painted once and reused, buildings take fewer draws, rain costs less, and companion and enemy pathing is spread over several frames. Plants you cannot see no longer sway. Settings > Graphics has a render scale; Auto lowers it only while frames are slow and it helps.',
     ['Performance', 'The game runs smoother.'],
   ],
+  [
+    'Beards and mustaches',
+    'Added 10 beards (Stubble, Goatee, Chin Curtain, Van Dyke, Full Trim, Lumberjack, Forked, Braided, Mutton Chops, Wizard) and 10 mustaches (Pencil, Chevron, Handlebar, Walrus, Horseshoe, Brush, Imperial, Fu Manchu, Scruff, Curl) in party setup, campaign saves, and the Character Designer.',
+    ['Characters', 'New facial hair options are available.'],
+  ],
+  [
+    'Face variations and Nekomimi face',
+    'Added 31 eyes (15 male, 15 female, plus Nekomimi >.<), 16 eyebrows, 31 mouths (15 male, 15 female, plus Nekomimi 3), 16 blemishes/scars, and 16 face accessories (up to 3 at once), with a one-click Nekomimi preset.',
+    ['Characters', 'Many new face customization options are available.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -976,6 +986,16 @@ function partyCard(slot, index) {
       <label>Gender<select name="gender"></select></label>
       <label>Hair<button type="button" class="hair-btn" name="hair" aria-expanded="false"></button></label>
       <label>Hair color<button type="button" class="hair-btn" name="hairColor" aria-expanded="false"></button></label>
+      <label>Beard<select name="beard"></select></label>
+      <label>Mustache<select name="mustache"></select></label>
+      <label>Eyes<select name="eyes"></select></label>
+      <label>Eyebrows<select name="brows"></select></label>
+      <label>Mouth<select name="mouth"></select></label>
+      <label>Blemish / Scar<select name="blemish"></select></label>
+      <label>Face acc 1<select name="acc1"></select></label>
+      <label>Face acc 2<select name="acc2"></select></label>
+      <label>Face acc 3<select name="acc3"></select></label>
+      <label>Preset<button type="button" class="hair-btn" name="nekomimi">Nekomimi (&gt;.&lt; 3)</button></label>
     </div>
     <small></small>
     <details><summary>Inventory</summary><ul></ul></details>`;
@@ -984,7 +1004,9 @@ function partyCard(slot, index) {
   const canvasEl = card.querySelector('canvas');
   const hairBtn = /** @type {HTMLButtonElement} */ (card.querySelector('[name=hair]'));
   const colorBtn = /** @type {HTMLButtonElement} */ (card.querySelector('[name=hairColor]'));
-  const [role, sub, gender] = card.querySelectorAll('select');
+  const nekoBtn = /** @type {HTMLButtonElement} */ (card.querySelector('[name=nekomimi]'));
+  const [role, sub, gender, beardSel, mustacheSel, eyesSel, browsSel, mouthSel, blemishSel, acc1Sel, acc2Sel, acc3Sel] =
+    card.querySelectorAll('select');
   if (slot === storyPlayerSlot) {
     card.querySelector('details').open = true;
     // story mode: the class comes from the door opened on the first venture
@@ -998,8 +1020,33 @@ function partyCard(slot, index) {
   }
   for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
+  for (const id of BEARD_IDS) beardSel.add(new Option(BEARD_STYLES[id].label, id));
+  for (const id of MUSTACHE_IDS) mustacheSel.add(new Option(MUSTACHE_STYLES[id].label, id));
+  for (const id of EYE_IDS) eyesSel.add(new Option(EYE_STYLES[id].label, id));
+  for (const id of BROW_IDS) browsSel.add(new Option(BROW_STYLES[id].label, id));
+  for (const id of MOUTH_IDS) mouthSel.add(new Option(MOUTH_STYLES[id].label, id));
+  for (const id of BLEMISH_IDS) blemishSel.add(new Option(BLEMISH_STYLES[id].label, id));
+  for (const sel of [acc1Sel, acc2Sel, acc3Sel]) {
+    for (const id of FACE_ACC_IDS) sel.add(new Option(FACE_ACC_STYLES[id].label, id));
+  }
   role.value = slot.cid;
   gender.value = slot.gender;
+  if (!slot.beard) slot.beard = 'none';
+  if (!slot.mustache) slot.mustache = 'none';
+  if (!slot.eyes) slot.eyes = slot.gender === 'Female' ? 'f_default' : 'm_default';
+  if (!slot.brows) slot.brows = 'default';
+  if (!slot.mouth) slot.mouth = slot.gender === 'Female' ? 'f_default' : 'm_default';
+  if (!slot.blemish) slot.blemish = 'none';
+  if (!Array.isArray(slot.faceAcc)) slot.faceAcc = [];
+  beardSel.value = slot.beard;
+  mustacheSel.value = slot.mustache;
+  eyesSel.value = slot.eyes;
+  browsSel.value = slot.brows;
+  mouthSel.value = slot.mouth;
+  blemishSel.value = slot.blemish;
+  acc1Sel.value = slot.faceAcc[0] || 'none';
+  acc2Sel.value = slot.faceAcc[1] || 'none';
+  acc3Sel.value = slot.faceAcc[2] || 'none';
   const colorName = id => (id[0] === '#' ? 'custom' : id).replace('_', ' ').replace(/^./, ch => ch.toUpperCase());
   const swatch = id => {
     const el = document.createElement('i');
@@ -1021,8 +1068,28 @@ function partyCard(slot, index) {
     if (!slot.hairColor) slot.hairColor = defaultHairColor(index);
     showHairButtons();
   }
+  const faceExtra = () => ({
+    eyes: slot.eyes,
+    brows: slot.brows,
+    mouth: slot.mouth,
+    blemish: slot.blemish,
+    faceAcc: slot.faceAcc,
+  });
   function previewHair(hairId, colorId) {
-    drawPortrait(canvasEl, CL[slot.cid].color, hairId, colorId, slot.cid, slot.gender);
+    drawPortrait(
+      canvasEl,
+      CL[slot.cid].color,
+      hairId,
+      colorId,
+      slot.cid,
+      slot.gender,
+      1 / 73,
+      0.91,
+      Math.PI / 4,
+      slot.beard,
+      slot.mustache,
+      faceExtra()
+    );
   }
   function refresh() {
     const c = CL[slot.cid];
@@ -1031,7 +1098,20 @@ function partyCard(slot, index) {
     sub.value = slot.subclass;
     card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
     showHairButtons();
-    drawPortrait(canvasEl, c.color, slot.hair, slot.hairColor, slot.cid, slot.gender);
+    drawPortrait(
+      canvasEl,
+      c.color,
+      slot.hair,
+      slot.hairColor,
+      slot.cid,
+      slot.gender,
+      1 / 73,
+      0.91,
+      Math.PI / 4,
+      slot.beard,
+      slot.mustache,
+      faceExtra()
+    );
     const list = card.querySelector('ul');
     list.replaceChildren();
     let count = 0;
@@ -1070,6 +1150,44 @@ function partyCard(slot, index) {
     if (slot.hair && !hairIdsFor(hairGroupFor(slot.gender)).includes(slot.hair))
       slot.hair = defaultHair(slot.gender, index);
     fillHair();
+    refresh();
+  };
+  beardSel.onchange = () => {
+    slot.beard = beardSel.value;
+    refresh();
+  };
+  mustacheSel.onchange = () => {
+    slot.mustache = mustacheSel.value;
+    refresh();
+  };
+  eyesSel.onchange = () => {
+    slot.eyes = eyesSel.value;
+    refresh();
+  };
+  browsSel.onchange = () => {
+    slot.brows = browsSel.value;
+    refresh();
+  };
+  mouthSel.onchange = () => {
+    slot.mouth = mouthSel.value;
+    refresh();
+  };
+  blemishSel.onchange = () => {
+    slot.blemish = blemishSel.value;
+    refresh();
+  };
+  const syncAcc = () => {
+    slot.faceAcc = [acc1Sel.value, acc2Sel.value, acc3Sel.value].filter(id => id && id !== 'none');
+    refresh();
+  };
+  acc1Sel.onchange = syncAcc;
+  acc2Sel.onchange = syncAcc;
+  acc3Sel.onchange = syncAcc;
+  nekoBtn.onclick = () => {
+    slot.eyes = 'nekomimi';
+    slot.mouth = 'nekomimi';
+    eyesSel.value = 'nekomimi';
+    mouthSel.value = 'nekomimi';
     refresh();
   };
   hairBtn.onclick = () => {
@@ -1123,7 +1241,20 @@ function partyCard(slot, index) {
   return card;
 }
 // Party and story portraits use the same layered south-facing art as gameplay.
-function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 / 73, feet = 0.91, face = Math.PI / 4) {
+function drawPortrait(
+  canvas,
+  color,
+  hairId,
+  hairColorId,
+  cid,
+  gender,
+  zoom = 1 / 73,
+  feet = 0.91,
+  face = Math.PI / 4,
+  beard = 'none',
+  mustache = 'none',
+  extra = {}
+) {
   const o = {
     team: 'party',
     c: { color },
@@ -1134,6 +1265,13 @@ function drawPortrait(canvas, color, hairId, hairColorId, cid, gender, zoom = 1 
     face,
     hair: hairId,
     hairColor: hairColorId,
+    beard: beard || 'none',
+    mustache: mustache || 'none',
+    eyes: extra.eyes || null,
+    brows: extra.brows || 'default',
+    mouth: extra.mouth || null,
+    blemish: extra.blemish || 'none',
+    faceAcc: Array.isArray(extra.faceAcc) ? extra.faceAcc.slice(0, 3) : [],
     eq: {},
     hp: 1,
     expression: 'neutral',
