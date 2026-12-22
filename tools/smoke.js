@@ -2807,6 +2807,25 @@ const sim = (page, n) =>
       back = order(2.5, -0.6);
     out.front = front.over && front.fade === 0;
     out.back = back.under && back.fade === 1;
+    // The church draws block by block: in the notch east of its nave, a body draws after the tower and nave blocks
+    // behind it and before the aisle block in front of it.
+    const C = structures.find(s => s.id === 'church' && !s.rot);
+    a.x = v.x = C.x + 10.9;
+    a.y = v.y = C.y + 5.8;
+    for (let k = 0; k < 10; k++) {
+      time += 0.05;
+      g.render();
+    }
+    const at2 = draws.findIndex(o => o.ent === a),
+      partStrips = (i, near) =>
+        draws.map((o, j) => (o.struct === STRUCT_BAKES.get(C.parts[i].key) && near(o) ? j : -1)).filter(j => j >= 0),
+      onMe = o => Math.abs(o.x + HW / 2 - VW / 2) < 50;
+    out.church =
+      !!C.parts &&
+      C.parts.length === C.solids.length + 1 &&
+      partStrips(1, onMe).length > 0 &&
+      partStrips(1, onMe).every(j => j < at2) &&
+      partStrips(3, () => true).some(j => j > at2);
     [a.x, a.y, v.x, v.y] = keep;
     const walk = () => {
       const N = MW * MH,
@@ -2860,7 +2879,12 @@ const sim = (page, n) =>
     return out;
   });
   check(
-    strRes.solid && strRes.front && strRes.back && !strRes.cutOff.length && !strRes.cutOffBurned.length,
+    strRes.solid &&
+      strRes.front &&
+      strRes.back &&
+      strRes.church &&
+      !strRes.cutOff.length &&
+      !strRes.cutOffBurned.length,
     'structures block, sort and fade around bodies; every village area is reachable on foot, burnt or not ' +
       JSON.stringify(strRes)
   );
