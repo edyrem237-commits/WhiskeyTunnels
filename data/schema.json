@@ -14443,7 +14443,7 @@
       "additionalProperties": false
     },
     "levels": {
-      "description": "XP from kills (enemy hp x xpPerEnemyHp, zombies x zombieXp), shared by the party. Each level gives skill points and the per-level stat growth (hpPerLevel, staminaPerLevel, manaPerLevel; mana only for classes that have mana). healOnLevelUp refills HP, stamina and mana.",
+      "description": "XP from kills: the enemy's xp (or hp x xpPerEnemyHp, zombies x zombieXp) goes to the member who made the kill, and teamXpShare of it to each teammate. A Cleric also earns xpPerHeal for each point of health their spells restore. Each level gives skill points and the per-level stat growth (hpPerLevel, staminaPerLevel, manaPerLevel; mana only for classes that have mana). healOnLevelUp refills HP, stamina and mana.",
       "type": "object",
       "properties": {
         "maxLevel": {
@@ -14467,6 +14467,14 @@
           "minimum": 0
         },
         "zombieXp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "teamXpShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpPerHeal": {
           "type": "number",
           "minimum": 0
         },
@@ -14589,6 +14597,8 @@
         "pointsPerLevel",
         "xpPerEnemyHp",
         "zombieXp",
+        "teamXpShare",
+        "xpPerHeal",
         "hpPerLevel",
         "staminaPerLevel",
         "manaPerLevel",
@@ -14634,7 +14644,7 @@
       "additionalProperties": false
     },
     "waves": {
-      "description": "Zombie waves mode. Wave n has firstWave x growth^(n-1) zombies, up to maxPerWave.",
+      "description": "Zombie waves mode. Wave n calls for firstWave x growth^(n-1) zombies x partyGrowth for each party member after the first; at most maxPerWave come and at most maxAlive stand on the map at once. Past toughFrom zombies, health is x (called for / toughFrom)^toughHp and damage x the same ^toughDamage.",
       "type": "object",
       "properties": {
         "mapSize": {
@@ -14661,7 +14671,23 @@
           "type": "number",
           "minimum": 0
         },
+        "partyGrowth": {
+          "type": "number",
+          "minimum": 0
+        },
         "maxAlive": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toughFrom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toughHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toughDamage": {
           "type": "number",
           "minimum": 0
         },
@@ -14709,7 +14735,11 @@
         "firstWave",
         "growth",
         "maxPerWave",
+        "partyGrowth",
         "maxAlive",
+        "toughFrom",
+        "toughHp",
+        "toughDamage",
         "spawnPerSecond",
         "spawnSecondsMax",
         "intermission",

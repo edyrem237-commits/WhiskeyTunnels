@@ -298,7 +298,7 @@ const sim = (page, n) =>
         const capped = ctrl.level;
         tap('lv1');
         const back = read();
-        gainXp(xpNeed(1));
+        gainXp(xpNeed(1), ctrl);
         const organic = ctrl.level;
         tap('down');
         return { start, top, capped, back, organic, max: LV.maxLevel, end: read() };
@@ -613,6 +613,106 @@ const sim = (page, n) =>
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
+  // wave size: 10x the old counts, x1.5 for each party member after the first, and the floating numbers stay capped
+  s = await page.evaluate(() => {
+    const g = window.__game;
+    g.setWave(1);
+    const sizes = [1, 4, 6].map(n => waveSize(1, n));
+    const old = localStorage.getItem(WT_KEY);
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, growth: 1.3 } }));
+    const kept = WT_load().waves;
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 25, maxPerWave: 3000 } }));
+    const edited = WT_load().waves;
+    if (old === null) localStorage.removeItem(WT_KEY);
+    else localStorage.setItem(WT_KEY, old);
+    for (let i = 0; i < 400; i++) say(g.ctrl, i % 40 ? '3' : 'Winded', '#fff', 5);
+    g.update(1 / 60);
+    const words = texts.filter(t => t.s === 'Winded').length,
+      n = texts.length;
+    texts.length = 0;
+    return {
+      sizes,
+      total: waveTotal,
+      party: g.party.length,
+      late: waveSize(30, 1),
+      tough: [waveTough(1, 1), waveTough(9, 1), waveTough(1, 6), waveTough(30, 1)].map(t => +t.dmg.toFixed(2)),
+      zombieDmg: ents.concat((spawnZombieEdge(), ents.slice(-1))).pop().dmgK,
+      saves: [kept.firstWave, kept.maxAlive, kept.growth, edited.firstWave],
+      words,
+      n,
+    };
+  });
+  check(
+    s.sizes.join() === '100,338,759' &&
+      s.total === Math.round(100 * 1.5 ** (s.party - 1)) &&
+      s.late === 3000 &&
+      s.tough.join() === '1,1,1.06,1.74' &&
+      s.zombieDmg > 0,
+    'waves start at 10x, scale by party size, stop at 3000 and toughen past 500 ' + JSON.stringify(s)
+  );
+  check(s.saves.join() === '100,500,1.3,25', 'old editor saves pick up the new wave counts, edited ones stay');
+  check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
+  // XP: the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing
+  s = await page.evaluate(() => {
+    const g = window.__game;
+    g.setMode('waves');
+    g.startRun();
+    g.paused = true;
+    const [a, mage, cleric] = [party[0], party[1], party.find(m => m.cid === 'cleric')];
+    const xp = () => party.map(m => +m.xp.toFixed(2));
+    const kill = hurt => {
+      for (const m of party) m.xp = 0;
+      ents.length = 0;
+      spawnEnemy('zombie', a.x + 6, a.y, 1);
+      const e = ents[0];
+      hurt(e);
+      return [e.hp <= 0, ...xp()];
+    };
+    const out = {
+      melee: kill(e => damage(e, 999, a)),
+      burn: kill(e => {
+        damage(e, 1, { x: 0, y: 0, src: mage });
+        damage(e, 999, e);
+      }),
+      nobody: kill(e => damage(e, 999, { x: 0, y: 0 })),
+      tile: kill(e => {
+        fireTiles.clear();
+        fireTiles.set(Math.floor(e.y) * MW + Math.floor(e.x), { x: 0, y: 0, life: 9, spreadT: 9, by: mage });
+        e.hp = 1;
+        fireDmgTick = 0;
+        updateFireTiles(0.01);
+        fireTiles.clear();
+      }),
+      ballista: kill(e => {
+        projs.length = 0;
+        const f = makeFort('ballista', 'iron', e.x - 1, e.y, 0, true);
+        f.by = a;
+        e.hp = 1;
+        updateBallista(f, 0.01);
+        for (let i = 0; i < 30 && e.hp > 0; i++) g.update(1 / 60);
+      }),
+    };
+    ents.length = 0;
+    for (const m of party) m.xp = 0;
+    a.hp = a.maxhp - 20;
+    supportAllies([a], { heal: 100, name: 'x' }, cleric);
+    out.heal = [xp()[party.indexOf(cleric)], a.xp];
+    a.hp = a.maxhp - 20;
+    supportAllies([a], { heal: 100, name: 'x' }, mage);
+    out.mageHeal = mage.xp;
+    for (const m of party) m.xp = 0;
+    g.paused = false;
+    return out;
+  });
+  check(
+    s.melee.join() === 'true,3,0.3,0.3,0.3' &&
+      s.burn.join() === 'true,0.3,3,0.3,0.3' &&
+      s.nobody.join() === 'true,0.3,0.3,0.3,0.3' &&
+      s.tile.join() === 'true,0.3,3,0.3,0.3' &&
+      s.ballista.join() === 'true,3,0.3,0.3,0.3',
+    'the killer gets full XP and teammates a tenth ' + JSON.stringify(s)
+  );
+  check(s.heal.join() === '5,0' && s.mageHeal === 0, 'clerics earn XP for health restored, without overhealing');
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
   await sim(page, 60 * 6);

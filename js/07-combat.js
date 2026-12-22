@@ -530,6 +530,11 @@ function damage(t, dmg, src, o = {}) {
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
   t.hp -= dmg;
+  if (t.team === 'enemy') {
+    // whoever last hurt it gets the kill (fire keeps burning in the name of the member who lit it)
+    const by = o.by || (src && (src.team === 'party' && src.c ? src : src.src));
+    if (by) t.lastBy = by;
+  }
   t.flash = 0.12;
   t.hurtT = 0.2;
   if (t.hp > 0) sfx(t.team === 'party' ? 'hurt' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
@@ -551,8 +556,8 @@ function damage(t, dmg, src, o = {}) {
     sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
     if (t.team === 'party') memberDied(t);
     else {
-      onPartyKill(src && src.team === 'party' ? src : o.by || t.lastBy);
-      gainXp(enemyXp(t));
+      onPartyKill(t.lastBy);
+      gainXp(enemyXp(t), t.lastBy);
       enemyDrops(t);
     }
   }
@@ -602,26 +607,29 @@ function skillLabel(sk) {
   if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
   return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
 }
-function gainXp(n) {
+/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive. */
+function gainXp(n, killer) {
+  for (const m of party) addXp(m, m === killer ? n : n * LV.teamXpShare);
+}
+/** XP for a Cleric whose spell gave back hp health (nobody else earns it, and overhealing counts for nothing). */
+function healXp(m, hp) {
+  if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
+}
+function addXp(m, n) {
   if (godmode) return; // Manual level selection stays fixed while testing.
-  for (const m of party) {
-    if (m.level >= LV.maxLevel) continue;
-    m.xp += n;
-    while (m.level < LV.maxLevel && m.xp >= xpNeed(m.level)) {
-      m.xp -= xpNeed(m.level);
-      m.level++;
-      m.points += LV.pointsPerLevel;
-      applyLevelGrowth(m, 1);
-      gainLevelPerks(m, m.level - 1, m.level);
-      if (m === ctrl)
-        banner(
-          'LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')',
-          '#f0ede4'
-        );
-      say(m, 'LEVEL ' + m.level, '#f0ede4', 1.6);
-      sfx('level_up');
-      fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
-    }
+  if (m.level >= LV.maxLevel) return;
+  m.xp += n;
+  while (m.level < LV.maxLevel && m.xp >= xpNeed(m.level)) {
+    m.xp -= xpNeed(m.level);
+    m.level++;
+    m.points += LV.pointsPerLevel;
+    applyLevelGrowth(m, 1);
+    gainLevelPerks(m, m.level - 1, m.level);
+    if (m === ctrl)
+      banner('LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')', '#f0ede4');
+    say(m, 'LEVEL ' + m.level, '#f0ede4', 1.6);
+    sfx('level_up');
+    fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
   }
 }
 /** Stat growth for `levels` level-ups (levels.hpPerLevel / staminaPerLevel / manaPerLevel), then refill if healOnLevelUp. */

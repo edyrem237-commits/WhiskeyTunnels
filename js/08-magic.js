@@ -190,7 +190,7 @@ function explode(p) {
     damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, { col: ELCOL.fire, kb: 4 });
     e.burn = p.burn || 0;
   }
-  if (p.kind === 'fire') igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85));
+  if (p.kind === 'fire') igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src);
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
@@ -220,7 +220,7 @@ function layFire(m, dt) {
     }
     fireLay.pts.push({ x, y, t: s.duration });
     emitFireFx(x, y, 3);
-    igniteArea(x, y, 0.9);
+    igniteArea(x, y, 0.9, m);
     fireLay.last = { x, y };
     return;
   }
@@ -234,7 +234,7 @@ function layFire(m, dt) {
     const px = L.x + ((x - L.x) * k) / d,
       py = L.y + ((y - L.y) * k) / d;
     fireLay.pts.push({ x: px, y: py, t: s.duration });
-    igniteArea(px, py, 0.9);
+    igniteArea(px, py, 0.9, m);
     fireLay.last = { x: px, y: py };
   }
 }
@@ -270,7 +270,7 @@ function updateZones(dt) {
           e,
           z.s.damagePerSecond * 0.5,
           { x: e.x - Math.cos(e.face), y: e.y - Math.sin(e.face) },
-          { col: ELCOL.fire, kb: 0 }
+          { col: ELCOL.fire, kb: 0, by: z.src }
         );
         e.burn = Math.max(e.burn || 0, z.s.burnTime);
       }
@@ -355,7 +355,7 @@ function castLight(m, x, y, scale) {
   fx.push({ kind: 'ring', x, y, r: R, t: 0.45, c: ELCOL.light });
   for (const e of ents)
     if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r) {
-      damage(e, g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1), { x, y }, { col: ELCOL.light, kb: 3 });
+      damage(e, g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1), { x, y }, { col: ELCOL.light, kb: 3, by: m });
       e.stunT = Math.max(e.stunT, g.stun);
       e.st = 'stun';
       e.t = g.stun;
@@ -373,7 +373,7 @@ function castCrossEight(m, x, y, scale) {
         e,
         g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
         { x, y },
-        { col: ELCOL.cross_eight, kb: 4.2 }
+        { col: ELCOL.cross_eight, kb: 4.2, by: m }
       );
       e.stunT = Math.max(e.stunT, g.stun);
       e.st = 'stun';
@@ -434,7 +434,7 @@ function isFlammableTile(t) {
   // Stone/roads (9), dungeon floors (3), walls (1,7,8), and already charred tiles (13,14) do not burn.
   return t === 2 || t === 0 || t === 10 || t === 12;
 }
-function igniteTile(tx, ty, force = false) {
+function igniteTile(tx, ty, force = false, by = null) {
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
   const i = ty * MW + tx;
   const t = map[i];
@@ -456,10 +456,11 @@ function igniteTile(tx, ty, force = false) {
     maxLife,
     spreadT: (0.65 + rnd() * 0.55) / (bPal.fireRate || 1),
     isTree,
+    by, // the party member who lit it, for kill credit
   });
   return true;
 }
-function igniteArea(wx, wy, radius) {
+function igniteArea(wx, wy, radius, by = null) {
   const r = Math.ceil(radius);
   const cx = Math.floor(wx),
     cy = Math.floor(wy);
@@ -467,7 +468,7 @@ function igniteArea(wx, wy, radius) {
   for (let y = cy - r; y <= cy + r; y++)
     for (let x = cx - r; x <= cx + r; x++) {
       if (Math.hypot(x + 0.5 - wx, y + 0.5 - wy) <= radius + 0.35) {
-        if (igniteTile(x, y)) count++;
+        if (igniteTile(x, y, false, by)) count++;
       }
     }
   return count;
@@ -537,7 +538,7 @@ function updateFireTiles(dt) {
         const nb = BIOME_PALETTE[biomeNameAt(nx, ny)] || BIOME_PALETTE.forest;
         // High spread rate into Forest & dry Desert; Snow resists/slows fire spread cleanly
         const chance = (nt === 2 ? 0.68 : nt === 10 || nt === 12 ? 0.52 : 0.38) * diag * (nb.fireMult ?? 1);
-        if (rnd() < chance) igniteTile(nx, ny);
+        if (rnd() < chance) igniteTile(nx, ny, false, f.by);
       }
   }
   for (const [i, f] of burnedOut) {
@@ -558,7 +559,7 @@ function updateFireTiles(dt) {
       if (e.hp <= 0) continue;
       const i = Math.floor(e.y) * MW + Math.floor(e.x);
       if (fireTiles.has(i)) {
-        damage(e, 6, { x: e.x, y: e.y }, { col: ELCOL.fire, kb: 0 });
+        damage(e, 6, { x: e.x, y: e.y }, { col: ELCOL.fire, kb: 0, by: fireTiles.get(i).by });
         e.burn = Math.max(e.burn || 0, 1.5);
       }
     }
@@ -1136,6 +1137,7 @@ function tickSimpleHeal(m, dt) {
   m.lastCast = time;
   const gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, (sp.healPerSecond || 2) * dt * frac);
   healHoverTarget.hp += gained;
+  healXp(m, gained);
   spikeCleanse(m, healHoverTarget);
   healBeam = { from: m, to: healHoverTarget };
   healTextAcc += gained;
@@ -1264,6 +1266,7 @@ function tickHealingPrayer(m, dt) {
       if (p.hp > 0 && dist(p, m) <= rad) {
         const h = Math.min(amt, p.maxhp - p.hp);
         p.hp += h;
+        healXp(m, h);
         spikeCleanse(m, p);
         if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + Math.round(h), c: '#7ee07e', t: 0.9 });
       }

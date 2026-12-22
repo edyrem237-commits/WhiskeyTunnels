@@ -325,6 +325,7 @@ function updateMemberMove(m, dt) {
       m.mana = Math.max(0, m.mana - (sh.manaPerSecond || 3));
       const h = Math.min(sh.healPerSecond || 2, hurt.maxhp - hurt.hp);
       hurt.hp += h;
+      healXp(m, h);
       if (h > 0) texts.push({ x: hurt.x, y: hurt.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });
       m.castT = 1.0;
     } else if (
@@ -482,10 +483,10 @@ function updateZombie(e, dt) {
   if (e.st === 'wind') {
     if (e.t <= 0) {
       if (e.tf) {
-        if (e.tf.hp > 0) fortHit(e.tf, b.damage);
+        if (e.tf.hp > 0) fortHit(e.tf, b.damage * (e.dmgK || 1));
         e.tf = null;
       } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2)
-        meleeHit(e, e.target, b.damage, e.dir);
+        meleeHit(e, e.target, b.damage * (e.dmgK || 1), e.dir);
       e.st = 'rec';
       e.t = b.recover;
     }
@@ -618,13 +619,15 @@ function spawnInTile(type, x, y, mult) {
   const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
   spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
 }
+let waveMult = { hp: 1, dmg: 1 }; // this wave's zombie health and damage multipliers (waveTough), set by beginWave
 function spawnZombieEdge() {
   const S = MW,
-    mult = 1 + WV.hpPerWave * (wave - 1);
+    mult = waveMult.hp;
   if (zSpawns.length) {
     const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
     spawnInTile('zombie', x, y, mult);
     ents[ents.length - 1].aggro = true;
+    ents[ents.length - 1].dmgK = waveMult.dmg;
     ents[ents.length - 1].z = elevAt(x, y);
     return true;
   }
@@ -636,16 +639,30 @@ function spawnZombieEdge() {
     if (solid(x, y) || fortCells[y * MW + x]) continue;
     spawnInTile('zombie', x, y, mult);
     ents[ents.length - 1].aggro = true;
+    ents[ents.length - 1].dmgK = waveMult.dmg;
     return true;
   }
   return false;
 }
+/** Zombies wave w calls for with a party of n, before the cap: firstWave x growth per wave x partyGrowth per extra member. */
+function waveDemand(w, n) {
+  return WV.firstWave * Math.pow(WV.growth, w - 1) * Math.pow(WV.partyGrowth, Math.max(0, n - 1));
+}
+/** Zombies that actually come in wave w for a party of n. */
+function waveSize(w, n) {
+  return Math.min(WV.maxPerWave, Math.round(waveDemand(w, n)));
+}
+/** Health and damage multipliers for zombies in wave w. Past toughFrom zombies they grow with the uncapped demand, so
+ * waves keep getting harder after the count stops at maxPerWave. */
+function waveTough(w, n) {
+  const over = Math.max(1, waveDemand(w, n) / WV.toughFrom);
+  return { hp: (1 + WV.hpPerWave * (w - 1)) * Math.pow(over, WV.toughHp), dmg: Math.pow(over, WV.toughDamage) };
+}
 function beginWave() {
   wave++;
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
-  waveTotal = toSpawn = script
-    ? script[Math.min(wave, script.length) - 1]
-    : Math.min(WV.maxPerWave, Math.round(WV.firstWave * Math.pow(WV.growth, wave - 1)));
+  waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
+  waveMult = script ? { hp: 1 + WV.hpPerWave * (wave - 1), dmg: 1 } : waveTough(wave, party.length);
   wphase = 'fight';
   spawnAcc = 0;
   banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
@@ -684,6 +701,7 @@ function updateWaves(dt) {
     }
   } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
 }
+const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
   ZOMBIE_LOD_FAR = 60; // every 2nd frame between, every 4th beyond
 let simFrame = 0,
@@ -1018,7 +1036,7 @@ function update(dt) {
         const hitTx = Math.floor(p.x),
           hitTy = Math.floor(p.y);
         p.life = 0;
-        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy);
+        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy, false, p.src);
         if (p.aoe) {
           p.x -= p.vx * sdt;
           p.y -= p.vy * sdt;
@@ -1043,6 +1061,7 @@ function update(dt) {
           // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
           if (p.kind === 'arrow' && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
         }
+        if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
           t.sta -= p.dmg * SW.blockCostPerDamage;
           t.staT = 0.7;
@@ -1058,7 +1077,7 @@ function update(dt) {
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
           spellHit(t, SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy }, p.dmg);
-          if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y));
+          if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
             p.hits.add(t);
@@ -1077,7 +1096,7 @@ function update(dt) {
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
         if (p.kind === 'fire') {
           t.burn = p.burn ?? 3;
-          igniteTile(Math.floor(t.x), Math.floor(t.y));
+          igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
         }
         if (p.kind === 'water') t.slowT = SP.water.slowTime;
         if (p.kind === 'earth') {
@@ -1132,6 +1151,9 @@ function update(dt) {
     t.z += dt * 0.8;
   }
   keepIf(texts, t => t.t > 0);
+  // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
+  let over = texts.length - TEXTS_MAX;
+  if (over > 0) keepIf(texts, t => over <= 0 || !/^\d+$/.test(t.s) || !over--);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   if (story) updateStory(dt);

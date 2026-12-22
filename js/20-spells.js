@@ -33,10 +33,10 @@ const spellCdLeft = (m, id) => (m && m.spellCd && m.spellCd[id]) || 0;
 // ---------- timed buffs on party members ----------
 const buffVal = (m, k) => (m && m.buffs && m.buffs[k] && m.buffs[k].t > 0 ? m.buffs[k].v : 0);
 const hasteMul = m => buffVal(m, 'haste') || 1;
-function addBuff(m, k, v, t) {
+function addBuff(m, k, v, t, by = null) {
   m.buffs = m.buffs || {};
   const b = m.buffs[k];
-  if (!b || b.t <= 0 || Math.abs(v - 1) >= Math.abs(b.v - 1)) m.buffs[k] = { v, t };
+  if (!b || b.t <= 0 || Math.abs(v - 1) >= Math.abs(b.v - 1)) m.buffs[k] = { v, t, by };
   else b.t = Math.max(b.t, t);
 }
 function tickBuffs(m, dt) {
@@ -44,7 +44,11 @@ function tickBuffs(m, dt) {
   if (!m.buffs) return;
   for (const k in m.buffs) m.buffs[k].t -= dt;
   const r = buffVal(m, 'regen');
-  if (r && m.hp > 0) m.hp = Math.min(m.maxhp, m.hp + r * dt);
+  if (r && m.hp > 0) {
+    const h = Math.min(r * dt, m.maxhp - m.hp);
+    m.hp += h;
+    healXp(m.buffs.regen.by, h);
+  }
 }
 
 // ---------- targeting helpers ----------
@@ -103,7 +107,7 @@ function spellArea(x, y, r, s, el, src, o = {}) {
       e.ky += ((y - e.y) / d) * s.pull * (o.scale || 1);
     }
   if (s.heal && !o.noSupport) supportAllies(alliesNear(x, y, r), s, src, 1);
-  if (el === 'fire' && (s.damage || o.base)) igniteArea(x, y, Math.max(0.9, r * 0.7));
+  if (el === 'fire' && (s.damage || o.base)) igniteArea(x, y, Math.max(0.9, r * 0.7), src);
   if (el === 'water' && (s.douse || o.splash)) douseFire(x, y, r, 14);
   if (!o.quiet) spellImpactFx(x, y, r, el);
   return n;
@@ -128,6 +132,7 @@ function supportAllies(list, s, src, scale = 1) {
       const h = Math.min(s.heal * scale, p.maxhp - p.hp);
       if (h > 0) {
         p.hp += h;
+        healXp(src, h);
         texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + Math.round(h), c: '#7ee07e', t: 0.8 });
       }
     }
@@ -143,7 +148,7 @@ function supportAllies(list, s, src, scale = 1) {
     if (dur) {
       if (s.haste) addBuff(p, 'haste', s.haste, dur);
       if (s.ward) addBuff(p, 'ward', s.ward, dur);
-      if (s.regen) addBuff(p, 'regen', s.regen, dur);
+      if (s.regen) addBuff(p, 'regen', s.regen, dur, src);
     }
     if (!s.heal && (s.haste || s.ward || s.regen || s.stamina || s.manaRestore || s.cleanse))
       texts.push({ x: p.x, y: p.y, z: 1.5, s: s.name.toUpperCase(), c: ELCOL[s.element] || '#e9e4d4', t: 0.9 });
@@ -296,7 +301,7 @@ function castCone(m, s, el, a) {
       y = m.y + Math.sin(b) * dd;
     if (el === 'fire') {
       emitFireFx(x, y, 2);
-      if (!solidAt(x, y)) igniteTile(Math.floor(x), Math.floor(y));
+      if (!solidAt(x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m);
     } else if (el === 'water') {
       emitWaterSplash(x, y, 3, k % 2 === 0);
       if (s.douse) douseFire(x, y, 1, 14);
@@ -345,7 +350,7 @@ function castBeam(m, s, el, a) {
       y = m.y + uy * d;
     if (el === 'fire') {
       emitFireFx(x, y, 1);
-      igniteTile(Math.floor(x), Math.floor(y));
+      igniteTile(Math.floor(x), Math.floor(y), false, m);
     } else if (el === 'water') {
       emitWaterSplash(x, y, 2, false);
       if (s.douse) douseFire(x, y, Math.max(1, w), 14);
@@ -390,6 +395,7 @@ function castChain(m, s, el, tx, ty) {
     dmg = s.damage || 0;
   for (let j = 0; j <= (s.jumps || 0) && cur; j++) {
     zap(prev, cur);
+    cur.lastBy = m;
     spellHit(cur, s, el, prev, dmg);
     hit.add(cur);
     dmg *= s.falloff ?? 0.8;
@@ -420,12 +426,13 @@ function castDash(m, s, el, a) {
     for (const e of enemiesNear(m.x, m.y, 0.8))
       if (!hit.has(e)) {
         hit.add(e);
+        e.lastBy = m;
         spellHit(e, s, el, { x: x0, y: y0 });
       }
     if (Math.round(d / step) % 3 === 0) {
       if (el === 'fire') {
         emitFireFx(m.x, m.y, 1);
-        igniteTile(Math.floor(m.x), Math.floor(m.y));
+        igniteTile(Math.floor(m.x), Math.floor(m.y), false, m);
       } else if (el === 'water') emitWaterSplash(m.x, m.y, 2, true);
       else if (el === 'air') emitAirGust(m.x, m.y, a + Math.PI, 0.4);
       else fx.push({ kind: 'puff', x: m.x, y: m.y, t: 0.3, c: ELCOL[el] || '#e9e4d4' });
@@ -464,6 +471,7 @@ function updateSpellWorld(dt) {
       hits = s.damagePerSecond || s.undeadDamage || s.slowTime || s.stun || s.burnTime,
       tickS = hits ? Object.assign({}, s, { knockback: 0, undeadDamage: (s.undeadDamage || 0) * 0.5 }) : null;
     for (const e of enemiesNear(z.x, z.y, z.r)) {
+      e.lastBy = z.src;
       if (tickS) spellHit(e, tickS, z.el, z, (s.damagePerSecond || 0) * 0.5);
       if (s.pull) {
         const d = Math.hypot(z.x - e.x, z.y - e.y) || 1;
@@ -474,9 +482,12 @@ function updateSpellWorld(dt) {
     if (s.healPerSecond)
       for (const p of alliesNear(z.x, z.y, z.r)) {
         const h = Math.min(s.healPerSecond * 0.5, p.maxhp - p.hp);
-        if (h > 0) p.hp += h;
+        if (h > 0) {
+          p.hp += h;
+          healXp(z.src, h);
+        }
       }
-    if (z.el === 'fire' && s.damagePerSecond) igniteArea(z.x, z.y, z.r * 0.8);
+    if (z.el === 'fire' && s.damagePerSecond) igniteArea(z.x, z.y, z.r * 0.8, z.src);
     if (z.el === 'water' && s.douse) douseFire(z.x, z.y, z.r, 14);
   }
   spellZones = spellZones.filter(z => z.t > 0);

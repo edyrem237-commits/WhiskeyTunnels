@@ -296,6 +296,7 @@ function tickBuildEffort(m, dt) {
   if (target.effort >= target.effortMax) {
     target.effort = target.effortMax;
     target.built = true;
+    target.by = m; // a ballista's kills count for its builder
     target.hp = target.maxhp;
     buildChannelFort = null;
     refreshFortLinks();

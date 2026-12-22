@@ -745,7 +745,45 @@ const Dolls = (() => {
     ctx.rotate(angle);
     ctx.translate(-x, -y);
   }
+  // Hurt flash: a filter costs a full compositing pass on every path drawn under it (a doll has about a hundred), so a
+  // flashing part is drawn plain into this scratch canvas and stamped once with the filter.
+  let scratch = null;
+  function flashing(o, x, y, left, up, right, down, draw) {
+    if (!(o.flash > 0 || o.hurtT > 0)) return draw();
+    const main = ctx,
+      m = main.getTransform(),
+      px = m.a * x + m.c * y + m.e,
+      py = m.b * x + m.d * y + m.f,
+      k = Math.hypot(m.a, m.b) * scale,
+      ox = Math.floor(px - left * k),
+      oy = Math.floor(py - up * k),
+      w = Math.ceil((left + right) * k) + 1,
+      h = Math.ceil((up + down) * k) + 1;
+    scratch = scratch || document.createElement('canvas');
+    if (scratch.width < w || scratch.height < h) {
+      scratch.width = Math.max(scratch.width, w);
+      scratch.height = Math.max(scratch.height, h);
+    }
+    ctx = scratch.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy);
+    try {
+      draw();
+    } finally {
+      ctx = main;
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.filter = 'brightness(155%)';
+    ctx.drawImage(scratch, 0, 0, w, h, ox, oy, w, h);
+    ctx.restore();
+  }
   function body(o, h) {
+    const p = toScreen(o.x, o.y);
+    flashing(o, p.x, p.y, 200, 280, 200, 60, () => drawBody(o, h));
+  }
+  function drawBody(o, h) {
     const p = toScreen(o.x, o.y),
       t = time + Math.max(0, party?.indexOf(o) ?? 0) * 0.76;
     const state = states.get(o) || {};
@@ -780,7 +818,6 @@ const Dolls = (() => {
     );
     const id = [i, j, hairId, color, o.eq.head, o.eq.body, c, o.cid, feminine(o)].join('/');
     ctx.save();
-    if (o.flash > 0 || o.hurtT > 0) ctx.filter = 'brightness(155%)';
     ctx.translate(p.x, p.y);
     ctx.scale(scale, (scale * h) / (30 * ZS));
     ctx.translate(-64, -192);
@@ -1019,9 +1056,11 @@ const Dolls = (() => {
     ];
   }
   function hand(o, p, side) {
+    flashing(o, p.x, p.y, 70, 100, 70, 100, () => drawHand(o, p, side));
+  }
+  function drawHand(o, p, side) {
     const v = design.views[states.get(o)?.body ?? spriteFacing(o.face, null, o.inspectAllViews)];
     ctx.save();
-    if (o.flash > 0 || o.hurtT > 0) ctx.filter = 'brightness(155%)';
     ctx.translate(p.x, p.y);
     ctx.scale(side * scale, scale);
     ctx.translate(-64, -96);
