@@ -241,7 +241,8 @@ function boardEntries() {
     const b = siteOf(id);
     if (b && !isRebuilt(b)) {
       const d = doorstep(b);
-      add(id, [d.x, d.y], siteCost(siteKind(b)) + '.');
+      // beside the front door, where F offers the repair instead of going in
+      add(id, [d.x - (INTERIORS[id] ? 2.5 : 0), d.y], siteCost(siteKind(b)) + '.');
     }
   }
   // the closest house to the church that is still a ruin
@@ -261,7 +262,7 @@ function boardEntries() {
   if (shop) add('trader', [shop.x + 0.5, shop.y + 1.5]);
   if (BOARD.wood) add('wood', BOARD.wood);
   if (BOARD.manor) add('manor', BOARD.manor);
-  add('manage', null, '', () => openManage());
+  add('manage', null, '', () => openManage(true));
   return L;
 }
 function openBoard() {
@@ -341,7 +342,7 @@ function drawRebuildPrompts() {
     label(BOARD.x + 1, BOARD.y + 0.5, 92 * ZS, '[' + keyName(KB.interact) + '] NOTICE BOARD', '#7fe3ff');
     return;
   }
-  if (atGate(ctrl) || nearResident(ctrl) || nearProp(ctrl)) return;
+  if (atGate(ctrl) || nearResident(ctrl) || nearProp(ctrl) || doorAt(ctrl) || interior) return;
   const b = nearSite(ctrl);
   if (!b) return;
   const K = siteKind(b),
@@ -360,7 +361,7 @@ function rebuildInteract() {
     openBoard();
     return true;
   }
-  const b = nearProp(ctrl) ? null : nearSite(ctrl);
+  const b = nearProp(ctrl) || interior ? null : nearSite(ctrl);
   if (!b) return false;
   if (canPay(siteKind(b))) askRebuild(b);
   else {

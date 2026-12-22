@@ -26,6 +26,8 @@ function makeResident(def, group, x, y) {
     hair: def.hair || null,
     hairColor: def.hairColor || null,
     size: def.size || 1,
+    indoors: false,
+    wetT: 0,
     talk: def.talk || [],
     said: 0,
     works: def.works || null, // prefab of the building this person runs once it stands
@@ -199,6 +201,7 @@ function updateResident(o, dt) {
     sx = (o.x - o.y) * HW - camSX + VW / 2,
     sy = (o.x + o.y) * HH - camSY + VH / 2 - o.z * Z_PX,
     active = close || (sx > -90 && sx < VW + 90 && sy > -90 && sy < VH + 120);
+  if (shelterResident(o, dt, active)) return;
   const plan = o.routine;
   if (!active && (!plan || time < plan.next)) return;
   let facing = o.rest,
@@ -255,6 +258,7 @@ function updateResident(o, dt) {
 }
 
 function updateResidents(dt) {
+  if (interior && !interior.preview && raining()) welcome(interior.waiting()); // rain that starts while you are in
   if (!residents.length || depth !== 0) return;
   let meet = null;
   for (const o of residents) {
@@ -273,7 +277,7 @@ function nearResident(m) {
   if (story && depth === 0 && m)
     for (const o of residents) {
       const d = Math.hypot(o.x - m.x, o.y - m.y);
-      if (d < bd && o.talk.length) {
+      if (d < bd && o.talk.length && !o.indoors) {
         bd = d;
         best = o;
       }
@@ -292,6 +296,7 @@ function talkTo(o) {
 
 function queueResidents() {
   for (const o of residents) {
+    if (o.indoors) continue;
     const v = visFade[Math.floor(o.y) * MW + Math.floor(o.x)];
     const s = toScreen(o.x, o.y);
     if (v > 0.05 && s.x > -60 && s.x < VW + 60 && s.y > -20 && s.y < VH + 100) dpush(o.x + o.y).ent = o;
@@ -327,7 +332,7 @@ function drawResidentPrompts() {
   if (o) label(o.x, o.y, 66 * ZS * o.size + 10, '[' + keyName(KB.interact) + '] ' + o.name.toUpperCase(), '#7fe3ff');
 }
 function drawResidentPointers() {
-  if (!story || depth !== 0 || dialogue) return;
+  if (!story || depth !== 0 || dialogue || interior) return;
   for (const [id, G] of residentGroups())
     if (groupHere(G) && meetEvent(id)) drawEdgePointer(G.x, G.y, (G.label || id).toUpperCase());
 }

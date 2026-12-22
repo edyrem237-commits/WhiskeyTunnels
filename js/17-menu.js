@@ -320,6 +320,11 @@ const versionNotes = [
     ['Characters', 'Many new face customization options are available.'],
   ],
   [
+    'The church opens',
+    'The village church can be entered from its front door (F): as it was, ruined after the fire, and repaired but scarred. Survivors shelter in it from rain. N opens a local map with travel to the church and rebuilt bridges, and Tab there opens village management. Edit mode looks into interiors, and notes record where, when, what and why, with drawing.',
+    ['New places', 'There is more to see.'],
+  ],
+  [
     'AI detection and captions',
     'Settings > AI detection shows who made what: the designer, AI from the designer’s idea, AI, or an outside source, with links where known. Edit mode tab 7 changes a label and records where something was found. Settings > Sound and music has captions that list the sounds you hear, bottom right.',
     ['Options', 'New settings are available.'],
@@ -491,7 +496,7 @@ function controlsTable() {
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie Waves: start the next wave now'],
     [K('worldMap'), 'Campaign: the world map'],
-    [K('manage'), 'Campaign: village management, at home'],
+    [K('manage'), 'Campaign: local map (travel) and village management, at home'],
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],

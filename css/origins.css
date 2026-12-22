@@ -177,3 +177,15 @@
 #editPanel.origins .list .item {
   flex: none;
 }
+/* the edit bar holds one more tab: keep Resume on screen on smaller windows */
+@media (max-width: 1400px) {
+  #edit #editBar {
+    gap: 4px;
+  }
+  #edit #editBar button {
+    padding: 5px 7px;
+  }
+  #edit #editBar kbd {
+    margin-left: 5px;
+  }
+}

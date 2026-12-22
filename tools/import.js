@@ -72,6 +72,8 @@ if (j.format === W.WT_EDITS_FORMAT) {
         n.about +
         ': ' +
         n.text +
+        (n.why ? ' | why: ' + n.why : '') +
+        (n.when ? ' | when: ' + n.when + (n.only === false ? ', change always' : '') : '') +
         (n.pictures ? ' (pictures ' + n.pictures.join(', ') + ')' : '') +
         (n.spot ? ' ' + JSON.stringify(n.spot) : '')
     );

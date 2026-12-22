@@ -596,6 +596,7 @@ function drawStoryWorld() {
   drawGatePrompt();
   drawResidentPrompts();
   drawRebuildPrompts();
+  drawInteriorPrompts();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -834,6 +835,7 @@ function nearPedestal(m) {
 }
 /** F in the story: the gate, people, ruins, the first venture's entrance, doors and pedestal. Returns true when it did something. */
 function storyInteract() {
+  if (interior && interiorInteract()) return true;
   if (atGate(ctrl)) {
     openWorldMap();
     return true;
@@ -843,7 +845,7 @@ function storyInteract() {
     if (!residentService(who)) talkTo(who);
     return true;
   }
-  if (depth === 0 && rebuildInteract()) return true;
+  if (depth === 0 && (interiorInteract() || rebuildInteract())) return true;
   if (atEntrance(ctrl)) {
     enterDoorDungeon();
     return true;
