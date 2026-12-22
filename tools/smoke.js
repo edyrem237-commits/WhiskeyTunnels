@@ -613,15 +613,15 @@ const sim = (page, n) =>
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
-  // wave size: 10x the old counts, x1.5 for each party member after the first, and the floating numbers stay capped
+  // wave size: 50 a wave plus 15 per extra member, health +10% a wave, and the floating numbers stay capped
   s = await page.evaluate(() => {
     const g = window.__game;
     g.setWave(1);
-    const sizes = [1, 4, 6].map(n => waveSize(1, n));
+    const sizes = [waveSize(1, 1), waveSize(3, 1), waveSize(1, 2), waveSize(3, 2), waveSize(10, 6)];
     const old = localStorage.getItem(WT_KEY);
-    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, growth: 1.3 } }));
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, hpPerWave: 0.04 } }));
     const kept = WT_load().waves;
-    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 25, maxPerWave: 3000 } }));
+    localStorage.setItem(WT_KEY, JSON.stringify({ waves: { maxAlive: 800, hpPerWave: 0.2 } }));
     const edited = WT_load().waves;
     if (old === null) localStorage.removeItem(WT_KEY);
     else localStorage.setItem(WT_KEY, old);
@@ -634,23 +634,21 @@ const sim = (page, n) =>
       sizes,
       total: waveTotal,
       party: g.party.length,
-      late: waveSize(30, 1),
-      tough: [waveTough(1, 1), waveTough(9, 1), waveTough(1, 6), waveTough(30, 1)].map(t => +t.dmg.toFixed(2)),
-      zombieDmg: ents.concat((spawnZombieEdge(), ents.slice(-1))).pop().dmgK,
-      saves: [kept.firstWave, kept.maxAlive, kept.growth, edited.firstWave],
+      late: waveSize(99, 1),
+      hp: [1, 2, 11].map(w => +waveHp(w).toFixed(2)),
+      saves: [kept.perWave, kept.maxAlive, kept.hpPerWave, edited.maxAlive, edited.hpPerWave],
       words,
       n,
     };
   });
   check(
-    s.sizes.join() === '100,338,759' &&
-      s.total === Math.round(100 * 1.5 ** (s.party - 1)) &&
+    s.sizes.join() === '50,150,65,195,1250' &&
+      s.total === 50 + 15 * (s.party - 1) &&
       s.late === 3000 &&
-      s.tough.join() === '1,1,1.06,1.74' &&
-      s.zombieDmg > 0,
-    'waves start at 10x, scale by party size, stop at 3000 and toughen past 500 ' + JSON.stringify(s)
+      s.hp.join() === '1,1.1,2.59',
+    'waves add a fixed step that grows with the party, and health compounds ' + JSON.stringify(s)
   );
-  check(s.saves.join() === '100,500,1.3,25', 'old editor saves pick up the new wave counts, edited ones stay');
+  check(s.saves.join() === '50,500,0.1,800,0.2', 'old editor saves pick up the new wave counts, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
   // XP: the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing
   s = await page.evaluate(() => {
