@@ -291,9 +291,9 @@ function drawVenture() {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(12,10,10,.72)';
     const w = ctx.measureText(text).width + 24;
-    ctx.fillRect(VW / 2 - w / 2, 8, w, 24);
+    ctx.fillRect(VW / 2 - w / 2, 40, w, 24);
     ctx.fillStyle = UI.paper;
-    ctx.fillText(text, VW / 2, 25);
+    ctx.fillText(text, VW / 2, 57);
     ctx.textAlign = 'left';
   }
 }

@@ -5,9 +5,9 @@
 const MASTERY_CASTS = 20;
 const UPGRADES = {
   wide: { label: 'Wider', keys: ['radius', 'impactRadius', 'arc', 'width'], mul: 1.35 },
-  long: { label: 'Lasts longer', keys: ['duration', 'burnTime', 'slowTime'], mul: 1.5 },
-  far: { label: 'Reaches farther', keys: ['range', 'maxRange', 'jumpRange', 'speed'], mul: 1.35 },
-  cheap: { label: 'Costs less', keys: ['mana', 'manaPerTile', 'manaPerSecond'], mul: 0.7 },
+  long: { label: 'Longer', keys: ['duration', 'burnTime', 'slowTime'], mul: 1.5 },
+  far: { label: 'Farther', keys: ['range', 'maxRange', 'jumpRange', 'speed'], mul: 1.35 },
+  cheap: { label: 'Cheaper', keys: ['mana', 'manaPerTile', 'manaPerSecond'], mul: 0.7 },
 };
 /** The spells of a category a member deals with: the campaign's eight (plus any they already know). */
 function catSpells(m, cat) {

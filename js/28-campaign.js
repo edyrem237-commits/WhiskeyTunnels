@@ -382,8 +382,8 @@ function drawWorldMap() {
           ? 'Venture ' + (story.visits + 1)
           : 'Capture a neighboring hex first';
     const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
-    ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 28);
-    ctx.fillText(terrainOf(info.id).ruleText || '', 30, VH - 14);
+    ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 35);
+    ctx.fillText(terrainOf(info.id).ruleText || '', 30, VH - 19);
   }
   for (const [r, text] of /** @type {[typeof L.go, string][]} */ ([
     [L.back, 'STAY  [ESC]'],
