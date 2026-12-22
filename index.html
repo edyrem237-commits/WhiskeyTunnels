@@ -143,7 +143,7 @@
       <nav class="arch" aria-label="Settings sections">
         <h1>Settings</h1>
         <button>Facing</button><button>Sound and music</button><button>Keyboard</button><button>Controls guide</button
-        ><button>Edit mode</button>
+        ><button>Edit mode</button><button>Graphics</button>
       </nav>
       <div class="card">
         <h1>Settings</h1>
@@ -230,6 +230,28 @@
             </tr>
           </table>
         </section>
+        <section data-search="graphics performance resolution render scale fps">
+          <h2>Graphics</h2>
+          <p>
+            How sharp the world is drawn. Lower is faster, most of all on a large screen. Text and menus stay sharp.
+          </p>
+          <table>
+            <tr>
+              <td>Render scale</td>
+              <td>
+                <select id="sScale">
+                  <option value="auto">Auto (lower it only when the game runs slowly)</option>
+                  <option value="22">100%</option>
+                  <option value="20">91%</option>
+                  <option value="18">82%</option>
+                  <option value="16">73%</option>
+                  <option value="14">64%</option>
+                  <option value="12">55%</option>
+                </select>
+              </td>
+            </tr>
+          </table>
+        </section>
         <div class="row">
           <button id="sReset">Reset keys and settings</button><button class="on" id="sClose">Close (Esc)</button>
         </div>
@@ -261,6 +283,7 @@
         'js/11-update.js',
         'js/12-render.js',
         'js/29-flora.js',
+        'js/37-ground.js',
         'js/30-structures.js',
         'js/31-village.js',
         'js/32-residents.js',

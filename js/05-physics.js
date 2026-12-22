@@ -346,8 +346,6 @@ function computeVis() {
 
 // Flow fields. One search from the party serves every enemy, so a thousand zombies cost the same as one.
 // Respects 0.5-step elevation transitions (cliffs > 0.55 block flow unless connected by a bridge deck).
-let heapI = new Int32Array(0),
-  heapD = new Float32Array(0);
 function flowEdgeOk(cx, cy, nx, ny) {
   if (solid(nx, ny)) return false;
   const ce = elevAt(cx, cy),
@@ -360,110 +358,193 @@ function flowEdgeOk(cx, cy, nx, ny) {
   if (cd && nd && Math.abs(nd.z - cd.z) <= 0.55) return true;
   return false;
 }
-function flowField(flow, next, sources, enemy, cap) {
+// The search is split over frames: a full one takes several ms, and doing two of them in one frame four times a second
+// was a steady stutter. It runs a fixed number of steps per frame (never a time budget, so seeded runs replay exactly)
+// into back buffers, which replace the live field only when it is complete. Only tiles the last search wrote are reset,
+// because on the 474x290 village a 60-tile search touches a few percent of the map.
+const FLOW_STEPS = 2000; // tiles settled per frame and field
+function makeFlow() {
+  return {
+    live: null,
+    spare: null,
+    dist: null,
+    list: null,
+    n: 0,
+    heapI: null,
+    heapD: null,
+    hn: 0,
+    at: -1,
+    enemy: false,
+    cap: 0,
+  };
+}
+const FLOW_E = makeFlow(), // toward the party, for enemies
+  FLOW_P = makeFlow(); // toward the controlled member, for companions
+/** Begin a search toward sources. F.at: -1 idle, 0 searching, 1+ filling in the directions. */
+function flowStart(F, sources, enemy, cap) {
   const N = MW * MH;
-  flow.fill(-1);
-  next.fill(-1);
-  // lazy deletion pushes once per improved edge: at most 8 per tile, plus the sources
-  if (heapI.length < N * 8 + sources.length) {
-    heapI = new Int32Array(N * 8 + sources.length + 16);
-    heapD = new Float32Array(N * 8 + sources.length + 16);
+  if (!F.dist || F.dist.length !== N) {
+    F.dist = new Float32Array(N).fill(1e9);
+    F.list = new Int32Array(N);
+    F.n = 0;
+    F.heapI = new Int32Array(4096);
+    F.heapD = new Float32Array(4096);
+    F.spare = null;
   }
-  const dist = new Float32Array(N).fill(1e9);
-  let n = 0;
-  const push = (i, d) => {
-    let k = n++;
-    heapI[k] = i;
-    heapD[k] = d;
-    while (k > 0) {
-      const p = (k - 1) >> 1;
-      if (heapD[p] <= heapD[k]) break;
-      [heapI[p], heapI[k]] = [heapI[k], heapI[p]];
-      [heapD[p], heapD[k]] = [heapD[k], heapD[p]];
-      k = p;
-    }
-  };
-  const pop = () => {
-    const i = heapI[0];
-    n--;
-    heapI[0] = heapI[n];
-    heapD[0] = heapD[n];
-    let k = 0;
-    for (;;) {
-      const l = k * 2 + 1,
-        r = l + 1;
-      let m = k;
-      if (l < n && heapD[l] < heapD[m]) m = l;
-      if (r < n && heapD[r] < heapD[m]) m = r;
-      if (m === k) break;
-      [heapI[m], heapI[k]] = [heapI[k], heapI[m]];
-      [heapD[m], heapD[k]] = [heapD[k], heapD[m]];
-      k = m;
-    }
-    return i;
-  };
+  for (let k = 0; k < F.n; k++) F.dist[F.list[k]] = 1e9;
+  F.n = F.hn = 0;
+  F.at = 0;
+  F.enemy = enemy;
+  F.cap = cap;
   for (const s of sources) {
     const i = Math.floor(s.y) * MW + Math.floor(s.x);
-    if (i >= 0 && i < N && dist[i] > 0) {
-      dist[i] = 0;
-      push(i, 0);
+    if (i >= 0 && i < N && F.dist[i] > 0) {
+      if (F.dist[i] >= 1e9) F.list[F.n++] = i;
+      F.dist[i] = 0;
+      flowPush(F, i, 0);
     }
   }
-  const cost = i => {
-    // wading is slow, so paths prefer a bridge or the bank when that is quicker
-    let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? 1 / D.water.speedMultiplier : 1;
-    const L = fortCells[i];
-    if (L)
-      for (const f of L) {
-        if (enemy) c += f.hp * BU.pathCostPerHp;
-        else if (f.d.blocksParty) c += 30;
-      }
-    return c;
-  };
-  while (n > 0) {
-    const d0 = heapD[0],
-      c = pop();
-    if (d0 > dist[c]) continue;
-    if (d0 > cap) continue;
-    const cx = c % MW,
-      cy = (c / MW) | 0;
-    for (let k = 0; k < 8; k++) {
-      const ox = OX8[k],
-        oy = OY8[k],
-        nx = cx + ox,
-        ny = cy + oy;
-      if (!flowEdgeOk(cx, cy, nx, ny)) continue;
-      if (ox && oy && (!flowEdgeOk(cx, cy, cx + ox, cy) || !flowEdgeOk(cx, cy, cx, cy + oy))) continue; // no corner cutting
-      const ni = ny * MW + nx,
-        nd = d0 + cost(ni) * (ox && oy ? 1.414 : 1);
-      if (nd < dist[ni]) {
-        dist[ni] = nd;
-        push(ni, nd);
+}
+function flowPush(F, i, d) {
+  let k = F.hn++;
+  if (k >= F.heapI.length) {
+    const hi = new Int32Array(k * 2),
+      hd = new Float32Array(k * 2);
+    hi.set(F.heapI);
+    hd.set(F.heapD);
+    F.heapI = hi;
+    F.heapD = hd;
+  }
+  const I = F.heapI,
+    H = F.heapD;
+  while (k > 0) {
+    const p = (k - 1) >> 1;
+    if (H[p] <= d) break;
+    I[k] = I[p];
+    H[k] = H[p];
+    k = p;
+  }
+  I[k] = i;
+  H[k] = d;
+}
+function flowPop(F) {
+  const I = F.heapI,
+    H = F.heapD,
+    top = I[0],
+    n = --F.hn,
+    i = I[n],
+    d = H[n];
+  let k = 0;
+  for (;;) {
+    let m = k * 2 + 1;
+    if (m >= n) break;
+    if (m + 1 < n && H[m + 1] < H[m]) m++;
+    if (H[m] >= d) break;
+    I[k] = I[m];
+    H[k] = H[m];
+    k = m;
+  }
+  I[k] = i;
+  H[k] = d;
+  return top;
+}
+function flowCost(i, enemy) {
+  // wading is slow, so paths prefer a bridge or the bank when that is quicker
+  let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? 1 / D.water.speedMultiplier : 1;
+  const L = fortCells[i];
+  if (L)
+    for (const f of L) {
+      if (enemy) c += f.hp * BU.pathCostPerHp;
+      else if (f.d.blocksParty) c += 30;
+    }
+  return c;
+}
+/** Which of the 8 neighbours tile (cx, cy) can step to, as a bit mask (no corner cutting). */
+function flowExits(cx, cy) {
+  let m = 0;
+  for (let k = 0; k < 4; k++) if (flowEdgeOk(cx, cy, cx + OX8[k], cy + OY8[k])) m |= 1 << k;
+  // diagonals need both sides open: 4 = (1,1), 5 = (1,-1), 6 = (-1,1), 7 = (-1,-1)
+  for (let k = 4; k < 8; k++)
+    if (m & (OX8[k] > 0 ? 1 : 2) && m & (OY8[k] > 0 ? 4 : 8) && flowEdgeOk(cx, cy, cx + OX8[k], cy + OY8[k]))
+      m |= 1 << k;
+  return m;
+}
+/** Run up to steps tiles of the search. Returns the finished direction field once, then goes idle; null until then. */
+function flowRun(F, steps) {
+  if (F.at < 0) return null;
+  const dist = F.dist,
+    list = F.list;
+  if (F.at === 0) {
+    while (F.hn > 0) {
+      if (steps <= 0) return null;
+      const d0 = F.heapD[0],
+        c = flowPop(F);
+      if (d0 > dist[c] || d0 > F.cap) continue;
+      steps--;
+      const cx = c % MW,
+        cy = (c / MW) | 0,
+        ex = flowExits(cx, cy);
+      for (let k = 0; k < 8; k++) {
+        if (!(ex & (1 << k))) continue;
+        const ni = c + OY8[k] * MW + OX8[k],
+          nd = Math.fround(d0 + flowCost(ni, F.enemy) * (k > 3 ? 1.414 : 1));
+        if (nd < dist[ni]) {
+          if (dist[ni] >= 1e9) list[F.n++] = ni;
+          dist[ni] = nd;
+          flowPush(F, ni, nd);
+        }
       }
     }
+    F.at = 1;
+    if (!F.spare) F.spare = { next: new Int32Array(MW * MH).fill(-1), list: new Int32Array(0) };
+    for (let k = 0; k < F.spare.list.length; k++) F.spare.next[F.spare.list[k]] = -1;
   }
-  for (let i = 0; i < N; i++) if (dist[i] < 1e9) flow[i] = Math.round(dist[i] * 10);
   // each tile points at its cheapest neighbour
-  for (let i = 0; i < N; i++) {
-    if (flow[i] < 0) continue;
-    const cx = i % MW,
-      cy = (i / MW) | 0;
+  const next = F.spare.next;
+  for (; F.at <= F.n; F.at++) {
+    if (steps-- <= 0) return null;
+    const i = list[F.at - 1],
+      ex = flowExits(i % MW, (i / MW) | 0);
     let best = -1,
       bv = dist[i];
     for (let k = 0; k < 8; k++) {
-      const ox = OX8[k],
-        oy = OY8[k],
-        nx = cx + ox,
-        ny = cy + oy;
-      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || !flowEdgeOk(cx, cy, nx, ny)) continue;
-      if (ox && oy && (!flowEdgeOk(cx, cy, cx + ox, cy) || !flowEdgeOk(cx, cy, cx, cy + oy))) continue;
-      const ni = ny * MW + nx;
+      if (!(ex & (1 << k))) continue;
+      const ni = i + OY8[k] * MW + OX8[k];
       if (dist[ni] < bv) {
         bv = dist[ni];
         best = ni;
       }
     }
     next[i] = best;
+  }
+  F.at = -1;
+  const done = F.spare;
+  done.list = list.slice(0, F.n);
+  F.spare = F.live && F.live.next.length === next.length ? F.live : null;
+  F.live = done;
+  return done.next;
+}
+/** Forget both fields (new map): the next update searches from scratch, in one go. */
+function resetFlow() {
+  for (const F of [FLOW_E, FLOW_P]) Object.assign(F, makeFlow());
+}
+/** Keep both fields fresh. Without enemies nobody reads theirs, and a lone player has no companion to lead. */
+function updateFlow(dt) {
+  const W = wavesMode();
+  flowT -= dt;
+  const due = flowT <= 0;
+  if (due) flowT = W ? 0.35 : 0.25;
+  if (!ents.length) FLOW_E.live = null;
+  else if (!FLOW_E.live || FLOW_E.at >= 0 || due) {
+    if (FLOW_E.at < 0) flowStart(FLOW_E, party, true, W ? 1e9 : 60);
+    const f = flowRun(FLOW_E, FLOW_E.live ? FLOW_STEPS : Infinity);
+    if (f) nextE = f;
+  }
+  if (party.length < 2) FLOW_P.live = null;
+  else if (!FLOW_P.live || FLOW_P.at >= 0 || due) {
+    if (FLOW_P.at < 0) flowStart(FLOW_P, [ctrl], false, 60);
+    const f = flowRun(FLOW_P, FLOW_P.live ? FLOW_STEPS : Infinity);
+    if (f) nextP = f;
   }
 }
 const OX8 = [1, -1, 0, 0, 1, 1, -1, -1],

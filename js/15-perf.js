@@ -17,7 +17,8 @@ const perf = {
 };
 /** Wait for the canvas to finish drawing (exact draw timing for F3 and npm run bench). */
 function perfFlush() {
-  ctx.getImageData(0, 0, 1, 1);
+  worldCtx.getImageData(0, 0, 1, 1);
+  if (ctx !== worldCtx) ctx.getImageData(0, 0, 1, 1);
 }
 try {
   perf.problems = WT_check(D, MAPS, null);
@@ -88,7 +89,7 @@ function drawPerf() {
     'browser ' + f(s.browserAvg) + ' ms   dropped ' + s.dropped + '/' + PERF_N + (s.sync ? '' : '   F3 again: exact'),
     'zombies ' + s.zombies + '  enemies ' + s.enemies + '  party ' + s.party,
     'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
-    'heap ' + mem + '  ' + VW + 'x' + VH + '  build ' + WT_V.slice(0, 8),
+    'heap ' + mem + '  ' + VW + 'x' + VH + ' at ' + Math.round(renderScale * 100) + '%  build ' + WT_V.slice(0, 8),
     s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
   ];
   const W = 370,
@@ -122,4 +123,72 @@ function drawPerf() {
   ctx.fillStyle = '#f0ede4';
   ctx.fillRect(x0 + 8, gy + GH - 16.7 * scale, W - 16, 1);
   ctx.restore();
+}
+
+// ---------- render scale ----------
+// Auto watches how far apart frames really are. When a stretch of them runs slow it draws the world one step smaller;
+// when that did not help (without a graphics card, enlarging costs more than it saves), it goes back and stays there. After a
+// long smooth stretch it tries one step larger, waiting longer each time that turns out to be too much.
+const AUTO_WINDOW = 45, // frames judged together
+  AUTO_SLOW = 19.5, // ms between frames, on average, that counts as slow (about 51 FPS)
+  AUTO_SMOOTH = 17.5; // ...and as smooth
+const autoScale = { step: 0, n: 0, sum: 0, smooth: 0, wait: 8000, from: 0, hold: 0, raised: false };
+addEventListener('resize', () => (autoScale.hold = 0));
+/** Use the player's setting. */
+function applyRenderScale() {
+  const fixed = RENDER_STEPS.indexOf(+SET.renderScale);
+  Object.assign(autoScale, {
+    step: Math.max(0, fixed),
+    n: 0,
+    sum: 0,
+    smooth: 0,
+    wait: 8000,
+    from: 0,
+    hold: 0,
+    raised: false,
+  });
+  setRenderScale(RENDER_STEPS[autoScale.step] / 22);
+}
+/** Called by the main loop with the time since the last frame. */
+function tickRenderScale(ms) {
+  const A = autoScale;
+  if (SET.renderScale !== 'auto') return;
+  // a hidden tab, a load or a menu says nothing about drawing speed
+  if (ms > 250 || state !== 'play' || settingsOpen()) {
+    A.n = A.sum = 0;
+    return;
+  }
+  A.sum += ms;
+  if (++A.n < AUTO_WINDOW) return;
+  const avg = A.sum / A.n,
+    span = A.sum;
+  A.n = A.sum = 0;
+  A.hold = Math.max(0, A.hold - span);
+  const go = step => {
+    A.step = step;
+    A.smooth = 0;
+    setRenderScale(RENDER_STEPS[step] / 22);
+  };
+  if (A.from) {
+    // judge the last step down
+    const helped = avg < A.from * 0.96;
+    A.from = 0;
+    if (!helped) {
+      A.hold = Infinity; // until the window changes size
+      return go(A.step - 1);
+    }
+  }
+  if (avg > AUTO_SLOW) {
+    A.smooth = 0;
+    if (A.raised) A.wait = Math.min(120000, A.wait * 2);
+    A.raised = false;
+    if (A.hold || A.step === RENDER_STEPS.length - 1) return;
+    A.from = avg;
+    go(A.step + 1);
+  } else if (avg < AUTO_SMOOTH && A.step > 0) {
+    A.smooth += span;
+    if (A.smooth < A.wait) return;
+    A.raised = true;
+    go(A.step - 1);
+  } else A.smooth = 0;
 }

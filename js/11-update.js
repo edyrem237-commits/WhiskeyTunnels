@@ -901,12 +901,7 @@ function update(dt) {
   }
   updateBurst();
   const W = wavesMode();
-  flowT -= dt;
-  if (flowT <= 0) {
-    flowField(flowE, nextE, party, true, W ? 1e9 : 60);
-    flowField(flowP, nextP, [ctrl], false, 60);
-    flowT = W ? 0.35 : 0.25;
-  }
+  updateFlow(dt);
   computeVis();
   if (W) updateWaves(dt);
   else growSaplings(s => time >= s.at);

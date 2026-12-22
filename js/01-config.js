@@ -259,6 +259,7 @@ let SET = {
   wheelStep: CT.wheelDegreesPerNotch,
   smoothing: CT.turnSmoothing,
   guardCtrlW: true,
+  renderScale: 'auto', // 'auto', or a fixed step of RENDER_STEPS (js/15-perf.js)
   editor: false, // edit mode (js/35-editmode.js): off until the player turns it on
   vol: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's volume sliders (js/16-audio.js)
 };
@@ -392,11 +393,52 @@ let wheelMode = false,
   faceTarget = null; // false: you face the cursor. true: the scroll wheel turns you
 const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));
 let ctx = cv.getContext('2d', { alpha: false }); // ctx is swapped while baking cached sprites (see bake() in 12-render.js)
-let VW = 800,
+const worldCtx = ctx;
+let VW = 800, // the view in CSS pixels; all drawing uses these, whatever the render scale
   VH = 600;
+// Render scale: the world can be drawn on a smaller canvas that the browser enlarges, while the HUD and panels go to a
+// full-size canvas above it (uiCtx) and stay sharp. Steps are n/22 so tile and image edges land on whole pixels.
+const RENDER_STEPS = [22, 20, 18, 16, 14, 12];
+let renderScale = 1,
+  uiCtx = null;
 function resize() {
-  VW = cv.width = innerWidth;
-  VH = cv.height = innerHeight;
+  VW = innerWidth;
+  VH = innerHeight;
+  cv.width = Math.ceil(VW * renderScale);
+  cv.height = Math.ceil(VH * renderScale);
+  cv.style.width = cv.width / renderScale + 'px';
+  cv.style.height = cv.height / renderScale + 'px';
+  if (renderScale < 1 && !uiCtx) {
+    const c = document.createElement('canvas');
+    c.id = 'ui';
+    cv.after(c);
+    uiCtx = c.getContext('2d');
+  }
+  if (!uiCtx) return;
+  uiCtx.canvas.hidden = renderScale === 1;
+  uiCtx.canvas.width = renderScale < 1 ? VW : 1;
+  uiCtx.canvas.height = renderScale < 1 ? VH : 1;
+}
+function setRenderScale(k) {
+  if (k === renderScale) return;
+  renderScale = k;
+  resize();
+}
+/** Start drawing the world: the scale, and the camera held to whole pixels of the smaller canvas (no seams). */
+function beginWorld() {
+  ctx = worldCtx;
+  const snap = v => {
+    const at = Math.ceil(v - 0.5) * renderScale;
+    return at - Math.round(at);
+  };
+  if (renderScale === 1) ctx.setTransform(1, 0, 0, 1, 0, 0);
+  else ctx.setTransform(renderScale, 0, 0, renderScale, snap(camSX - VW / 2), snap(camSY - VH / 2));
+}
+/** Everything after this is HUD: it goes to the sharp canvas on top when the world is scaled down. */
+function beginUi() {
+  if (renderScale === 1) return;
+  ctx = uiCtx;
+  ctx.clearRect(0, 0, VW, VH);
 }
 addEventListener('resize', resize);
 resize();
