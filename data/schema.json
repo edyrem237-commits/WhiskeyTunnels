@@ -13412,12 +13412,16 @@
               "type": "number",
               "minimum": 0
             },
-            "speed": {
+            "drainHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
               "type": "number",
               "minimum": 0
             }
           },
-          "required": ["mana", "ink", "damage", "drain", "speed"],
+          "required": ["mana", "ink", "damage", "drain", "drainHits", "radius"],
           "additionalProperties": false
         },
         "burst": {
@@ -13446,6 +13450,67 @@
         "minAccuracy": {
           "type": "number",
           "minimum": 0
+        },
+        "powerMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "powerMax": {
+          "type": "number",
+          "minimum": 0
+        },
+        "castSlow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trap": {
+          "type": "object",
+          "properties": {
+            "max": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trigger": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["max", "armTime", "trigger"],
+          "additionalProperties": false
+        },
+        "chain": {
+          "type": "object",
+          "properties": {
+            "radiusMult": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["radiusMult"],
+          "additionalProperties": false
+        },
+        "mastery": {
+          "type": "object",
+          "properties": {
+            "chainAt": {
+              "type": "number",
+              "minimum": 0
+            },
+            "masterAt": {
+              "type": "number",
+              "minimum": 0
+            },
+            "power": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["chainAt", "masterAt", "power"],
+          "additionalProperties": false
         },
         "cross_eight": {
           "type": "object",
@@ -13508,7 +13573,21 @@
           }
         }
       },
-      "required": ["inkRegen", "light", "dark", "burst", "minAccuracy", "cross_eight", "templates"],
+      "required": [
+        "inkRegen",
+        "light",
+        "dark",
+        "burst",
+        "minAccuracy",
+        "powerMin",
+        "powerMax",
+        "castSlow",
+        "trap",
+        "chain",
+        "mastery",
+        "cross_eight",
+        "templates"
+      ],
       "additionalProperties": false
     },
     "clerical": {

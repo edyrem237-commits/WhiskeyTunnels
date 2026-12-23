@@ -11,6 +11,7 @@ function newMap(w, h, fill) {
   worldPrefabs = [];
   prefabSolidCells = new Array(w * h);
   structures = [];
+  traps = [];
   seen = new Uint8Array(w * h);
   vis = new Uint8Array(w * h);
   sense = new Uint8Array(w * h);
@@ -1465,6 +1466,7 @@ function enterFloor() {
   gate = null;
   burst = null;
   book = null;
+  traps = [];
   aiming = false;
   drawing = false;
   glyphPath = [];
