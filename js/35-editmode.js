@@ -179,7 +179,7 @@ function whenText(ev) {
     ventureStart: 'you set out',
     ventureComplete: 'a venture is finished',
     villageReturn: 'you come home',
-    campaignComplete: 'the last hex is captured',
+    campaignComplete: 'the last hex is explored',
     dungeonEnter: 'you enter the dungeon',
     doorsSeen: 'you reach the three doors',
     doorOpened: 'you open ' + door + 'door',

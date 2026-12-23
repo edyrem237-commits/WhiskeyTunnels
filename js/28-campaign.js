@@ -131,12 +131,12 @@ function hexNeighbors(id) {
     .map(([c, r]) => HEXES.get(c + ',' + r))
     .filter(n => n && n.t !== '~');
 }
-/** Hexes you can venture to: not captured yet, next to a captured one. */
+/** Hexes you can venture to: not explored yet, next to an explored one. (`story.captured` holds the explored ids.) */
 const openHexes = () =>
   [...HEXES.values()].filter(
     h => h.t !== '~' && !story.captured.includes(h.id) && hexNeighbors(h.id).some(n => story.captured.includes(n.id))
   );
-/** Mark a venture's hex as captured. True when that was the lair, for the first time. */
+/** Mark a venture's hex as explored. True when that was the lair, for the first time. */
 function captureHex(id) {
   if (HEXES.has(id) && !story.captured.includes(id)) story.captured.push(id);
   if (story.won || (HEXES.get(id) || { t: '' }).t !== 'L') return false;
@@ -156,8 +156,10 @@ function ventureTo(id) {
   if (depth !== 0 || !openHexes().some(h => h.id === id)) return;
   dialogue = null;
   saveCampaign(); // dying on the venture comes back to this moment
-  story.hex = id;
-  enterStoryDungeon();
+  ventureLead(id, () => {
+    story.hex = id;
+    enterStoryDungeon();
+  });
 }
 function worldMapLayout() {
   const top = 84,
@@ -363,7 +365,7 @@ function drawWorldMap() {
   ctx.font = uiText(14);
   ctx.fillStyle = UI.muted;
   const land = [...HEXES.values()].filter(h => h.t !== '~').length;
-  ctx.fillText('Captured ' + story.captured.length + ' / ' + land, VW - 24, 48);
+  ctx.fillText('Explored ' + story.captured.length + ' / ' + land, VW - 24, 48);
   // what is selected (or under the cursor), and the two buttons
   drawSlate(12, VH - 88, VW - 24, 76);
   const info = hover || sel || (dialogue.view ? HEXES.get(story.hex) : null);
@@ -375,12 +377,12 @@ function drawWorldMap() {
     ctx.font = uiText(13);
     ctx.fillStyle = UI.muted;
     const status = story.captured.includes(info.id)
-      ? 'Captured'
+      ? 'Explored'
       : dialogue.view && info.id === story.hex
         ? 'You are here'
         : open.includes(info)
           ? 'Venture ' + (story.visits + 1)
-          : 'Capture a neighboring hex first';
+          : 'Explore a neighboring hex first';
     const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
     ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 35);
     ctx.fillText(terrainOf(info.id).ruleText || '', 30, VH - 19);
@@ -799,6 +801,7 @@ function loadCampaign() {
     for (const k of ['c', 'eq', 'rts', 'mul', 'add', 'abilities']) kept[k] = Object.assign(m[k], kept[k]);
     Object.assign(m, kept);
     if ((STORY.companions || {})[m.storyId]) Object.assign(m, companionLook(m.storyId));
+    if ((STORY.recruits || {})[m.storyId]) Object.assign(m, recruitLook(m.storyId));
     // items and spells the designer has since removed
     m.inv = m.inv.filter(e => IT[e.id]);
     for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;

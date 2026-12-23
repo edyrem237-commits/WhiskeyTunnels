@@ -345,6 +345,11 @@ const versionNotes = [
     ['Campaign', 'New things to do, and new ways to fight and learn.'],
   ],
   [
+    'Reasons to go',
+    'Hexes are explored, with talk before setting out, on arrival and after. A teacher stands on teacher hexes. The caravan says magic keeps everyone here, and Beatrice joins as a cleric once it arrives. Every class can spend skill points on general upgrades (skill screen, General tab).',
+    ['Campaign', 'More to hear, and more ways to grow.'],
+  ],
+  [
     'Walls on the grid',
     'Town walls now run along the tiles or straight diagonals, wall towers are square, and round roofs and turrets on buildings are square too.',
     ['World', 'Tidier building shapes.'],

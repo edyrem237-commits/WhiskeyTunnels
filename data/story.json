@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -383,6 +383,22 @@
           "text": "Settlers tired of the road, plus a merchant who follows coin wherever it rolls. We saw smoke two days back, then saw folks clearing rubble anyway. Figured this town still has spine."
         },
         {
+          "speaker": "caravan_leader",
+          "text": "We'd meant to keep moving. Magic had other ideas. Nobody's leaving."
+        },
+        {
+          "speaker": "venor",
+          "text": "Magic."
+        },
+        {
+          "speaker": "caravan_leader",
+          "text": "That's the word we've got for it. I don't know what kind. I only know we can't get out."
+        },
+        {
+          "speaker": "player",
+          "text": "Then we'd better make this somewhere worth being stuck."
+        },
+        {
           "speaker": "player",
           "text": "We won't lie to you — most of the village is ash. It'll be hard work before it's comfortable."
         },
@@ -401,6 +417,47 @@
         {
           "speaker": "trader",
           "text": "Splendid! Nothing lifts a town's spirits quite like fresh inventory — and my prices are practically charitable."
+        }
+      ]
+    },
+    {
+      "id": "beatrice_joins",
+      "on": "villageReturn",
+      "fromVenture": 3,
+      "after": "caravan_arrives",
+      "join": "nun",
+      "lines": [
+        {
+          "speaker": "nun",
+          "text": "I said I might ask to come along. I'm asking."
+        },
+        {
+          "speaker": "venor",
+          "text": "No."
+        },
+        {
+          "speaker": "nun",
+          "text": "Lovely, a discussion. You're bleeding, by the way."
+        },
+        {
+          "speaker": "venor",
+          "text": "I've bled for longer than you've been preaching."
+        },
+        {
+          "speaker": "nun",
+          "text": "And so untidily. If no one can leave, then every one of us has to come back. I can help with that."
+        },
+        {
+          "speaker": "player",
+          "text": "We could use you. Venor, we could."
+        },
+        {
+          "speaker": "venor",
+          "text": "...If she slows us down, she's your problem."
+        },
+        {
+          "speaker": "nun",
+          "text": "I've been called worse by better. When do we leave?"
         }
       ]
     }
@@ -818,7 +875,8 @@
           "talk": [
             "A town that burns and starts stacking beams the next morning is a town worth backing.",
             "My crew sleeps fine in canvas and planks, long as they know what we're building toward. Give us orders.",
-            "Your grey-haired friend watches the treeline like he expects it to walk up and bite him. I like him already."
+            "Your grey-haired friend watches the treeline like he expects it to walk up and bite him. I like him already.",
+            "Magic keeps us here. Don't ask me how. I've stopped pretending I know."
           ],
           "hand": true
         },
@@ -883,7 +941,8 @@
           "face": 0.3,
           "talk": [
             "Our rear axle creaked the whole last ten miles. I swear it waited till we passed your gate just to spite me.",
-            "I'll take whichever house is farthest from the woods, farthest from the river, and has the thickest door."
+            "I'll take whichever house is farthest from the woods, farthest from the river, and has the thickest door.",
+            "We can't leave. It's magic. I said it was bad luck and nobody listened."
           ],
           "hand": true
         },
@@ -1119,5 +1178,562 @@
       "Fresh timber going up every week—beats the dead-end road I walked off of.",
       "Long as the roof holds rain and the stew's warm, you've got my hands."
     ]
+  },
+  "ventureTalk": {
+    "people": [
+      {
+        "id": "driver",
+        "name": "Driver",
+        "persona": "Jumpy, talkative, grateful.",
+        "color": "#6b5638",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "brown"
+      },
+      {
+        "id": "captive",
+        "name": "Captive",
+        "persona": "Worn out, relieved.",
+        "color": "#6d5a48",
+        "gender": "Female",
+        "hair": "f_long",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "teacher",
+        "name": "Teacher",
+        "persona": "Dry, exacting, economical with words.",
+        "color": "#4a4a58",
+        "gender": "Female",
+        "hair": "f_braid",
+        "hairColor": "silver"
+      }
+    ],
+    "lead": {
+      "chest": [
+        [
+          {
+            "speaker": "player",
+            "text": "The blacksmith's short of nails and the roofs won't raise themselves. That stretch hasn't been looked over yet."
+          },
+          {
+            "speaker": "venor",
+            "text": "So we look. Timber, iron, anything left lying about. And we don't wander off after shiny things."
+          },
+          {
+            "speaker": "player",
+            "text": "What if the shiny thing is useful?"
+          },
+          {
+            "speaker": "venor",
+            "text": "Then you may wander. Slowly."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "We don't know what's out there. If something's coming at the village from that side, I want to see it first."
+          },
+          {
+            "speaker": "venor",
+            "text": "Scouting. You've had a sensible thought. Are you feverish?"
+          },
+          {
+            "speaker": "player",
+            "text": "Just tired of being surprised."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "The baker says the stores won't last on wheat alone. Someone ought to see what that ground can offer."
+          },
+          {
+            "speaker": "venor",
+            "text": "Someone meaning us."
+          },
+          {
+            "speaker": "player",
+            "text": "You're very quick this morning."
+          }
+        ]
+      ],
+      "rescue": [
+        [
+          {
+            "speaker": "player",
+            "text": "There was shouting from out that way last night. Someone's in trouble."
+          },
+          {
+            "speaker": "venor",
+            "text": "Or someone wants us to think so."
+          },
+          {
+            "speaker": "player",
+            "text": "Then we find out which. I'm not leaving a person out there to check my theory."
+          },
+          {
+            "speaker": "venor",
+            "text": "...Stay behind my shoulder."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "The farmer saw someone being dragged off past the fields."
+          },
+          {
+            "speaker": "venor",
+            "text": "And came to tell you, not me. Smart man. He knew who'd say yes."
+          },
+          {
+            "speaker": "player",
+            "text": "Is that a yes?"
+          },
+          {
+            "speaker": "venor",
+            "text": "Get your boots on."
+          }
+        ]
+      ],
+      "hold": [
+        [
+          {
+            "speaker": "player",
+            "text": "There's open ground out there where they keep gathering. If we take it, they can't mass on our side."
+          },
+          {
+            "speaker": "venor",
+            "text": "Taking is easy. Keeping it is the part that gets you buried."
+          },
+          {
+            "speaker": "player",
+            "text": "Then we keep it until they stop coming."
+          },
+          {
+            "speaker": "venor",
+            "text": "Pick your footing before you pick your fight."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "We need that clearing. People can't gather wood with goblins sitting on it."
+          },
+          {
+            "speaker": "venor",
+            "text": "Three rushes, maybe more. You up to standing still while they come at you?"
+          },
+          {
+            "speaker": "player",
+            "text": "No. Let's go anyway."
+          }
+        ]
+      ],
+      "escort": [
+        [
+          {
+            "speaker": "player",
+            "text": "Cart tracks head out that way, and nothing's come back along them."
+          },
+          {
+            "speaker": "venor",
+            "text": "Could be empty. Could be somebody who needs their load more than we need the walk."
+          },
+          {
+            "speaker": "player",
+            "text": "If someone's stuck out there, their goods help them and us both."
+          },
+          {
+            "speaker": "venor",
+            "text": "Fine. We look. Nobody said anything about pushing."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Someone lit a signal from the trail. Twice."
+          },
+          {
+            "speaker": "venor",
+            "text": "Twice means they can count, and they're still alive. Move."
+          }
+        ]
+      ],
+      "hunt": [
+        [
+          {
+            "speaker": "player",
+            "text": "The same big brute keeps turning up in the farmer's story. If it finds the fields, we lose the harvest."
+          },
+          {
+            "speaker": "venor",
+            "text": "Then we find it before it finds them. Tracks first, heroics never."
+          },
+          {
+            "speaker": "player",
+            "text": "And when we find it?"
+          },
+          {
+            "speaker": "venor",
+            "text": "I shoot it. You stay alive."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Something out there is leading the others. They move together when it's near."
+          },
+          {
+            "speaker": "venor",
+            "text": "You noticed that? Hm. Cut off the head, then."
+          }
+        ]
+      ]
+    },
+    "mark": {
+      "iron": [
+        [
+          {
+            "speaker": "player",
+            "text": "The blacksmith reckons there's iron to be had there."
+          },
+          {
+            "speaker": "venor",
+            "text": "Good. Something that doesn't bite back."
+          }
+        ]
+      ],
+      "scroll": [
+        [
+          {
+            "speaker": "player",
+            "text": "There's talk of old writing out there. A scroll, maybe."
+          },
+          {
+            "speaker": "venor",
+            "text": "Paper that throws fire. Carry it carefully."
+          }
+        ]
+      ],
+      "teacher": [
+        [
+          {
+            "speaker": "player",
+            "text": "Someone who knows their craft was seen out there. I could stand to learn something."
+          },
+          {
+            "speaker": "venor",
+            "text": "You could stand to learn several things."
+          }
+        ]
+      ],
+      "elite": [
+        [
+          {
+            "speaker": "player",
+            "text": "Whatever holds that ground is bigger than the rest."
+          },
+          {
+            "speaker": "venor",
+            "text": "Which means it's guarding something. Don't get greedy."
+          }
+        ]
+      ],
+      "survivor": [
+        [
+          {
+            "speaker": "player",
+            "text": "If anyone's still out there, the village has room."
+          },
+          {
+            "speaker": "venor",
+            "text": "The village has rubble. It'll do."
+          }
+        ]
+      ]
+    },
+    "meet": {
+      "chest": [
+        [
+          {
+            "speaker": "player",
+            "text": "There's a camp ahead. Someone's been piling things up."
+          },
+          {
+            "speaker": "venor",
+            "text": "Someone who won't share. Eyes open."
+          }
+        ],
+        [
+          {
+            "speaker": "venor",
+            "text": "Fresh tracks, and a lot of them. Whatever they're sitting on, they want to keep it."
+          },
+          {
+            "speaker": "player",
+            "text": "Then it's worth a look."
+          }
+        ]
+      ],
+      "escort": [
+        [
+          {
+            "speaker": "driver",
+            "text": "Axle's fine. My nerves aren't. Something's been following me since the trees."
+          },
+          {
+            "speaker": "venor",
+            "text": "We came to look around, not to babysit."
+          },
+          {
+            "speaker": "player",
+            "text": "Where are you headed?"
+          },
+          {
+            "speaker": "driver",
+            "text": "Your village, if I live that long."
+          },
+          {
+            "speaker": "venor",
+            "text": "...Fine. Walk. I'm not pushing it."
+          }
+        ],
+        [
+          {
+            "speaker": "driver",
+            "text": "Don't shoot! It's only me and a load of odds and ends."
+          },
+          {
+            "speaker": "player",
+            "text": "You're a long way from anywhere safe."
+          },
+          {
+            "speaker": "driver",
+            "text": "Is there anywhere safe? Get me to your fence and I'll owe you."
+          },
+          {
+            "speaker": "venor",
+            "text": "We haven't got a fence. Stay close."
+          }
+        ]
+      ],
+      "rescue": [
+        [
+          {
+            "speaker": "captive",
+            "text": "I'd stopped expecting anyone."
+          },
+          {
+            "speaker": "player",
+            "text": "Can you walk?"
+          },
+          {
+            "speaker": "captive",
+            "text": "If it's away from here, I can run."
+          },
+          {
+            "speaker": "venor",
+            "text": "Save it. Follow the trail back and don't stop to thank us."
+          }
+        ],
+        [
+          {
+            "speaker": "captive",
+            "text": "Please tell me you're not with them."
+          },
+          {
+            "speaker": "venor",
+            "text": "Do we look organised?"
+          },
+          {
+            "speaker": "player",
+            "text": "You're safe now. Head for the village."
+          }
+        ]
+      ],
+      "hold": [
+        [
+          {
+            "speaker": "venor",
+            "text": "This is the spot. Back to back if it gets thick."
+          },
+          {
+            "speaker": "player",
+            "text": "How thick?"
+          },
+          {
+            "speaker": "venor",
+            "text": "You'll know. Count them as they come."
+          }
+        ]
+      ],
+      "hunt": [
+        [
+          {
+            "speaker": "player",
+            "text": "There. That's the one."
+          },
+          {
+            "speaker": "venor",
+            "text": "Big. Slow to turn, if we're lucky. Don't stand where it's looking."
+          }
+        ]
+      ],
+      "teacher": [
+        [
+          {
+            "speaker": "teacher",
+            "text": "You hold that like you've been taught by someone in a hurry."
+          },
+          {
+            "speaker": "venor",
+            "text": "I was in a hurry. Things were trying to eat us."
+          },
+          {
+            "speaker": "teacher",
+            "text": "Then stop a moment. Show me what you use most, and I'll show you what you're wasting."
+          }
+        ],
+        [
+          {
+            "speaker": "teacher",
+            "text": "Not many come this far to ask questions."
+          },
+          {
+            "speaker": "player",
+            "text": "I'll take any answers you have."
+          },
+          {
+            "speaker": "teacher",
+            "text": "One, today. Make it count."
+          }
+        ]
+      ]
+    },
+    "done": {
+      "chest": [
+        [
+          {
+            "speaker": "player",
+            "text": "That's everything worth carrying."
+          },
+          {
+            "speaker": "venor",
+            "text": "Then we've seen what we came to see. Home, before something notices."
+          }
+        ]
+      ],
+      "rescue": [
+        [
+          {
+            "speaker": "player",
+            "text": "One more who gets to go home."
+          },
+          {
+            "speaker": "venor",
+            "text": "Don't look so pleased. ...Good work."
+          }
+        ]
+      ],
+      "hold": [
+        [
+          {
+            "speaker": "venor",
+            "text": "That's the last of them. The ground's ours to walk."
+          },
+          {
+            "speaker": "player",
+            "text": "Someone can cut wood here without looking over their shoulder."
+          }
+        ]
+      ],
+      "escort": [
+        [
+          {
+            "speaker": "driver",
+            "text": "I didn't think the wheels would make it, never mind me. Thank you."
+          },
+          {
+            "speaker": "venor",
+            "text": "Thank the kid. I wanted to leave you."
+          },
+          {
+            "speaker": "player",
+            "text": "He didn't."
+          }
+        ]
+      ],
+      "hunt": [
+        [
+          {
+            "speaker": "player",
+            "text": "It's down."
+          },
+          {
+            "speaker": "venor",
+            "text": "And the rest will think twice for a while. A short while."
+          }
+        ]
+      ]
+    },
+    "failed": {
+      "escort": [
+        [
+          {
+            "speaker": "player",
+            "text": "We lost the cart."
+          },
+          {
+            "speaker": "venor",
+            "text": "The driver's running and breathing. That's the part that mattered. Learn from the rest."
+          }
+        ]
+      ]
+    },
+    "beatrice": {
+      "lead": {
+        "rescue": [
+          {
+            "speaker": "nun",
+            "text": "Somebody's frightened and alone. I'll bring the bandages and the candlestick."
+          }
+        ],
+        "hunt": [
+          {
+            "speaker": "nun",
+            "text": "A bully with a following. I do so enjoy correcting those."
+          }
+        ],
+        "escort": [
+          {
+            "speaker": "nun",
+            "text": "If they're carrying anything medicinal, we're being very charming to them."
+          }
+        ]
+      },
+      "meet": {
+        "rescue": [
+          {
+            "speaker": "nun",
+            "text": "Hold still, dear. You can fall apart once we're home, I insist on it."
+          }
+        ]
+      },
+      "done": {
+        "hold": [
+          {
+            "speaker": "nun",
+            "text": "Nobody died. I'd like that to become a habit."
+          }
+        ]
+      }
+    }
+  },
+  "recruits": {
+    "nun": {
+      "class": "cleric",
+      "subclass": "cleric"
+    }
   }
 }
