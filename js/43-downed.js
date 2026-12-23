@@ -25,7 +25,7 @@ function dropActions() {
   book = null;
   burst = null;
   radial = rtsRad = healRad = null;
-  healDown = ultDown = null;
+  healDown = null;
   memOpen = skillsOpen = buildOn = false;
 }
 /** A party member hit 0 HP. With nobody left to lift them, that is death. */

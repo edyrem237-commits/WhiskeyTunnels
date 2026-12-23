@@ -349,7 +349,7 @@ function hud() {
                   : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
             : 'pick a spell to cast')
         : null,
-      ctrl.c.glyphs ? K('ultimate') + ' spellbook / hold ' + K('ultimate') + ' burst' : null,
+      ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
       party.length > 1 ? K('rts') + ' RTS' : null,
     ]
       .filter(Boolean)
@@ -487,7 +487,7 @@ function hud() {
       Math.max(120, VW - 160)
     );
 
-    if (beltHit(mouse.sx, mouse.sy) < 0 && weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
+    if (!book && beltHit(mouse.sx, mouse.sy) < 0 && weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
       // direction indicator at cursor
       ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f0ede4';
       ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);
