@@ -515,6 +515,11 @@ const versionNotes = [
     'The four missing are now found two at a time. Each pair screams once and the map marks roughly where. The rubble or boards they are under jump and flash red with every bang. Rebuild prompts wait for the church meeting, and village management shows them over the ruins.',
     ['Story', 'Part of the story was reworked.'],
   ],
+  [
+    'Wang tiled ground',
+    'Grass, snow, sand, ash, fields, water, paving and road textures are Wang tiled so they run across tile edges without a repeating grid, and banks and biome borders have ragged edges instead of straight diamonds.',
+    ['Visuals', 'The scenery was touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
