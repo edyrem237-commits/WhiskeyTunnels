@@ -923,8 +923,19 @@ function buyTreeNode(m, tree, n) {
   return true;
 }
 let skillsOpen = false;
+let skillTab = 'class'; // 'class' or 'general'
+/** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
+const generalSkills = m =>
+  parseSkills(LV.generalSkills)
+    .filter(sk => sk.stat !== 'mana' || m.c.mana > 0)
+    .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
+/** The two tabs at the top right of the skill screen. */
+function skillTabs(L) {
+  return ['class', 'general'].map((id, i) => ({ id, x: L.x + L.w - 222 + i * 104, y: L.y + 36, w: 98, h: 22 }));
+}
 function skillLayout() {
-  const tree = classSkillTree(ctrl.cid);
+  const general = skillTab === 'general',
+    tree = general ? null : classSkillTree(ctrl.cid);
   if (tree) {
     const w = Math.min(780, VW - 32),
       h = Math.min(560, VH - 32);
@@ -934,7 +945,7 @@ function skillLayout() {
     return { x, y, w, h, tree, board, sk: [] };
   }
   // Long stat boards (the casters' mana skills) use two columns.
-  const sk = parseSkills(ctrl.c.skills),
+  const sk = general ? generalSkills(ctrl) : parseSkills(ctrl.c.skills),
     cols = sk.length > 5 && VW >= 940 ? 2 : 1,
     w = cols === 2 ? 900 : 560,
     h = 150 + Math.ceil(sk.length / cols) * 62;
@@ -972,6 +983,14 @@ function skillClick(button) {
   const L = skillLayout();
   if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) {
     skillsOpen = false;
+    return;
+  }
+  const tab = skillTabs(L).find(
+    t => mouse.sx >= t.x && mouse.sx < t.x + t.w && mouse.sy >= t.y && mouse.sy < t.y + t.h
+  );
+  if (tab) {
+    skillTab = tab.id;
+    sfx('ui_click');
     return;
   }
   // Later nodes are drawn on top, so hit-test them first where designer-placed nodes overlap (Nodes 11 and 20).
@@ -1041,6 +1060,18 @@ function drawSkills() {
     L.x + 20,
     L.y + 52
   );
+  for (const t of skillTabs(L)) {
+    const on = skillTab === t.id;
+    ctx.fillStyle = on ? '#f0ede4' : '#1e1e20';
+    ctx.fillRect(t.x, t.y, t.w, t.h);
+    ctx.strokeStyle = '#626267';
+    ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1);
+    ctx.fillStyle = on ? '#000' : '#e9e4d4';
+    ctx.font = 'bold 11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.id.toUpperCase(), t.x + t.w / 2, t.y + 15);
+    ctx.textAlign = 'left';
+  }
   const full = m.level >= LV.maxLevel;
   bar(
     L.x + 20,
