@@ -89,7 +89,20 @@ function residentDef(id) {
 }
 const recruitLook = id => {
   const d = residentDef(id) || {};
-  return { name: d.name || id, gender: d.gender, hair: d.hair || null, hairColor: d.hairColor || null };
+  return {
+    name: d.name || id,
+    gender: d.gender,
+    hair: d.hair || null,
+    hairColor: d.hairColor || null,
+    eyes: d.eyes || null,
+    brows: d.brows || 'default',
+    mouth: d.mouth || null,
+    beard: d.beard || 'none',
+    mustache: d.mustache || 'none',
+    blemish: d.blemish || 'none',
+    faceAcc: Array.isArray(d.faceAcc) ? d.faceAcc.slice(0, 3) : [],
+    outfit: d.outfit || null,
+  };
 };
 // Recruiting and joining are two steps. A recruit is one of yours but stays home (their saved self waits in
 // `story.bench`) until you ask them to join the party, and can be asked to stay home again.
@@ -148,7 +161,20 @@ function recruit(id) {
     d = residentDef(id);
   if (!R || !d || !CL[R.class] || !storyPlayer() || recruited(id)) return false;
   const m = makeMember(
-    { cid: R.class, subclass: R.subclass || R.class, gender: d.gender, hair: d.hair, hairColor: d.hairColor },
+    {
+      cid: R.class,
+      subclass: R.subclass || R.class,
+      gender: d.gender,
+      hair: d.hair,
+      hairColor: d.hairColor,
+      eyes: d.eyes || null,
+      brows: d.brows || 'default',
+      mouth: d.mouth || null,
+      beard: d.beard || 'none',
+      mustache: d.mustache || 'none',
+      blemish: d.blemish || 'none',
+      faceAcc: Array.isArray(d.faceAcc) ? d.faceAcc.slice(0, 3) : [],
+    },
     true
   );
   Object.assign(m, recruitLook(id), { storyId: id });

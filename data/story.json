@@ -10,8 +10,16 @@
       "gender": "Male",
       "level": 10,
       "noControl": true,
-      "hair": "m_swept",
-      "hairColor": "silver"
+      "hair": "m_curtain",
+      "hairColor": "auburn",
+      "eyes": "m_smirk",
+      "brows": "sharp",
+      "mouth": "m_smirk",
+      "beard": "goatee",
+      "mustache": "scruff",
+      "blemish": "scar_eye_r",
+      "faceAcc": ["glasses_round"],
+      "outfit": "venor"
     }
   },
   "player": {
@@ -942,8 +950,16 @@
           "y": -1.6,
           "color": "#3a3d45",
           "gender": "Female",
-          "hair": "f_bob",
-          "hairColor": "dark_brown",
+          "hair": "f_study_side_wave_bob",
+          "hairColor": "ruby",
+          "eyes": "f_almond",
+          "brows": "straight",
+          "mouth": "f_giggle",
+          "beard": "none",
+          "mustache": "none",
+          "blemish": "freckles",
+          "faceAcc": ["hairpin_cross", "bandage_cheek"],
+          "outfit": "beatrice",
           "talk": [
             "Eight people under one stone roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
             "Prayer is lovely for the soul, dear, though I've found a firm word — and the occasional heavy candlestick — settles injustice much faster.",
@@ -1129,7 +1145,7 @@
           "talk": [
             "A town that burns and starts stacking beams the next morning is a town worth backing.",
             "My crew sleeps fine in canvas and planks, long as they know what we're building toward. Give us orders.",
-            "Your grey-haired friend watches the treeline like he expects it to walk up and bite him. I like him already.",
+            "Your sharp-eyed friend in the green cloak watches the treeline like he expects it to walk up and bite him. I like him already.",
             "Magic keeps us here. Don't ask me how. I've stopped pretending I know."
           ],
           "hand": true
