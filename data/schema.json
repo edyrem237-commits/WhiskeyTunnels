@@ -255,6 +255,40 @@
               "type": "number",
               "minimum": 0
             },
+            "alternate": {
+              "type": "string"
+            },
+            "alternateItems": {
+              "type": "string"
+            },
+            "alternateStats": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "mana": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "meleeDamage": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "clericalPower": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "bonusSpells": {
+                  "type": "string"
+                },
+                "aiDist": {
+                  "type": "string"
+                }
+              },
+              "required": ["name", "mana", "meleeDamage", "clericalPower", "bonusSpells", "aiDist"],
+              "additionalProperties": false
+            },
             "items": {
               "type": "string"
             },
@@ -310,6 +344,9 @@
             "mana",
             "ink",
             "speed",
+            "alternate",
+            "alternateItems",
+            "alternateStats",
             "items",
             "sword",
             "spells",

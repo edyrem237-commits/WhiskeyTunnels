@@ -320,6 +320,7 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
       team: 'party',
       kind: el,
       spell: id,
+      s, // as cast: mastery and clerical power still count when it lands
       form: true,
       dmg: s.damage || 0,
       burn: s.burnTime || 0,

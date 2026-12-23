@@ -420,6 +420,11 @@ const versionNotes = [
     ['Tools', 'A new tool.'],
   ],
   [
+    'The nun and smarter healers',
+    'The cleric has a nun subclass: 1.5 times stronger clerical magic, more mana, much weaker melee. Cleric, nun and Dark Priest companions heal whoever has the lowest share of health, mainly with Mend, keep healing while hurt, restore stamina and use Smite. Beatrice is a nun.',
+    ['Party', 'Healers behave differently, and there is a new option.'],
+  ],
+  [
     'Dev lab',
     'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
     ['Tools', 'Testing tools rebuilt.'],

@@ -1850,7 +1850,8 @@
   "recruits": {
     "nun": {
       "class": "cleric",
-      "subclass": "cleric",
+      "subclass": "nun",
+      "spells": "simple_heal, mend, smite, fatigue_sapping",
       "after": "beatrice_joins"
     },
     "settler_1": { "class": "knight" },

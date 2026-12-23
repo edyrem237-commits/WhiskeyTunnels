@@ -2945,12 +2945,116 @@ function suiteSkillTree() {
   return out;
 }
 
+/** The nun subclass and the clerical companion AI. */
+function suiteNunCleric() {
+  const mx = window.__mx;
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  mx.reset();
+  mx.flat(2, 2, 20, 12);
+  const mk = (cid, subclass = cid) => makeMember({ cid, subclass, gender: 'Unspecified' }, true);
+  const nun = mk('cleric', 'nun'),
+    plain = mk('cleric'),
+    a = mk('knight'),
+    b = mk('barbarian');
+  const save = { party, ctrl };
+  const place = () => {
+    Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {} });
+    Object.assign(a, { x: 8, y: 6, hp: a.maxhp });
+    Object.assign(b, { x: 9, y: 7, hp: b.maxhp });
+    for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m) });
+    party = [a, b, nun];
+    ctrl = a;
+    ents = [];
+  };
+  const allow = { melee: true, ranged: false, clerical: true, magic: false };
+  const act = (foe = null, held = false) => aiCleric(nun, 3, 1 / 60, foe, allow, held);
+  ok(
+    'nun: 150 mana, weak melee, Mend from the start, stands far back',
+    nun.c.mana === 150 &&
+      nun.c.meleeDamage === 0.35 &&
+      nun.known.mend &&
+      nun.rts.dist === 'far' &&
+      nun.c.name === 'Nun',
+    [nun.c.mana, nun.c.meleeDamage, nun.rts.dist]
+  );
+  ok('plain cleric is unchanged', plain.c.mana === 110 && !plain.known.mend && !plain.c.clericalPower);
+  place();
+  a.hp = a.maxhp * 0.7;
+  b.hp = b.maxhp * 0.4;
+  act();
+  ok(
+    'heals the lowest share, not the first under 75%, for 1.5x Mend',
+    nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - SP.mend.heal * 1.5) < 0.01 && nun.mana < 150,
+    [b.hp, a.hp]
+  );
+  ok('the boost does not stick to the shared spell', SP.mend.heal === 25, SP.mend.heal);
+  place();
+  nun.hp = nun.maxhp * 0.1;
+  act(null, true);
+  ok('a badly hurt nun still heals herself', nun.hp > nun.maxhp * 0.1, nun.hp);
+  place();
+  a.x = 17;
+  a.hp = a.maxhp * 0.5;
+  const x0 = nun.x;
+  ok('walks toward a patient out of reach', act() && nun.x > x0, [x0, nun.x]);
+  place();
+  b.sta = 1;
+  act();
+  ok('nobody hurt: restores the most drained ally', b.sta > 1, b.sta);
+  place();
+  const foe = mx.dummy('goblin', 11, 6);
+  const before = projs.length;
+  act(foe);
+  ok('nothing else to do: a weak holy bolt', projs.length === before + 1 && projs[projs.length - 1].spell === 'smite');
+  place();
+  a.hp = 1;
+  allow.clerical = false;
+  act();
+  ok('the clerical order off is obeyed', a.hp === 1 && nun.mana === 150);
+  allow.clerical = true;
+  // lifting the fallen is left to a fighter when there is one
+  place();
+  const d = { m: b, t: 30, p: 0, held: false };
+  party = [a, nun];
+  a.ai = false; // the player
+  const other = mk('carpenter');
+  Object.assign(other, { x: 12, y: 6, z: 0 });
+  party.push(other);
+  downed = [d];
+  ok('leaves a revive to a fighter', aiRevive(nun, 3, 1 / 60) === false && aiRevive(other, 3, 1 / 60) === true);
+  party = [a, nun];
+  ok('revives when nobody else can', aiRevive(nun, 3, 1 / 60) === true);
+  downed = [];
+  // an older save's Beatrice, a plain cleric who had read one scroll
+  const old = mk('cleric');
+  old.storyId = 'nun';
+  old.c.mana += 12;
+  old.discovered = {};
+  old.known.turn_undead = true;
+  updateSubclass(old);
+  ok(
+    'an older Beatrice becomes a nun and keeps what she gained',
+    old.subclass === 'nun' &&
+      old.c.mana === 162 &&
+      old.c.meleeDamage === 0.35 &&
+      old.rts.dist === 'far' &&
+      ['simple_heal', 'mend', 'smite', 'fatigue_sapping', 'turn_undead'].every(id => old.known[id]) &&
+      !old.known.purify,
+    [old.c.mana, Object.keys(old.known)]
+  );
+  ({ party, ctrl } = save);
+  mx.reset();
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
   ['Skill tree x class x caps', suiteSkillTree],
   ['Form spells x target (20 per category)', suiteFormSpells],
   ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
+  ['Nun x clerical companion AI', suiteNunCleric],
   ['Biome x fire spread', suiteBiomes],
   ['Water x movement', suiteWater],
   ['Elevation & bridge traversal', suiteElevation],
