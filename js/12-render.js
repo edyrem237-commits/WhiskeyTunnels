@@ -2067,7 +2067,7 @@ function drawEnt(o) {
   unclipWater();
   if (!spr) {
     if (o.team === 'party') Dolls.prepare(o);
-    drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
+    if (o.type !== 'bear') drawWeapon(o, h, 'back'); // anything held behind the body is drawn first, so the body hides it
     if (o.team === 'party') {
       clipToWater(o, h);
       Dolls.body(o, h);
@@ -2112,8 +2112,13 @@ function drawEnt(o) {
         );
     }
   }
+  if (!spr && o.type === 'bear') {
+    const hx = o.x + Math.cos(o.face) * r * 1.1,
+      hy = o.y + Math.sin(o.face) * r * 1.1;
+    prismAt(hx - r * 0.45, hy - r * 0.45, hx + r * 0.45, hy + r * 0.45, h * 0.45, 12 * ZS, shade(c, 1.2), shade(c, 0.65), shade(c, 0.85)); // prettier-ignore
+  }
   // weapon, animated through wind-up, strike and recovery
-  if (!spr) drawWeapon(o, h, 'front');
+  if (!spr && o.type !== 'bear') drawWeapon(o, h, 'front');
   if (bob) ctx.translate(0, bob);
   waterY = null;
   const s = toScreenZ(o.x, o.y, o.z); // feet, at the entity's own height
@@ -2148,6 +2153,7 @@ function drawEnt(o) {
     ctx.font = uiText(11, true);
     ctx.fillText('STUN', s.x, ty - 14);
   }
+  if (o.team === 'enemy') drawAwareness(o, s.x, ty - 18);
   // hp tick for enemies
   if (o.team === 'enemy' && o.hp < o.maxhp) {
     ctx.fillStyle = '#000';

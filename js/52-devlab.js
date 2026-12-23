@@ -248,13 +248,12 @@ function devScenes() {
     story.hex = openHexes()[0].id;
     enterStoryDungeon();
   });
-  add('Campaign', 'first-doors', 'First venture: three doors', o => {
-    devCampaign(o, 0);
-    story.hex = openHexes()[0].id;
-    enterStoryDungeon();
-    devSkipTalk();
-    enterDoorDungeon();
-  });
+  for (const id of Object.keys(RELICS()))
+    add('Campaign', 'relic-' + id, 'Venture 1: ' + relicPlace(id) + ' (stealth)', o => {
+      devCampaign(o, 0);
+      story.hex = Object.keys(relicHexes()).find(k => relicHexes()[k] === id);
+      enterStoryDungeon();
+    });
   add('Campaign', 'village', 'Village before the fire', o => devCampaign(o, 0));
   add('Campaign', 'village-search', 'Burned village: the search and the meeting', o => {
     devCampaign(o, 1);

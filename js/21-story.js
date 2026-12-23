@@ -1,5 +1,5 @@
-// Campaign mode: character creation, the home village, counted ventures with scripted events, the first venture's
-// first venture, the main chest and exit block, and the dialogue box. Script and numbers: data/story.json.
+// Campaign mode: character creation, the home village, counted ventures with scripted events, the weapon pedestal,
+// the main chest and exit block, and the dialogue box. Script and numbers: data/story.json.
 // The hex world map, the terrain maps and the save are in js/28-campaign.js.
 // The old generated dungeon run stays as "Dungeons Freeplay" (mode 'dungeon' with story === null).
 const STORY = WT_STORY_DEFAULT || {};
@@ -182,16 +182,19 @@ function startStory() {
 function storyEventMatches(ev, on, group) {
   if (!ev || ev.on !== on) return false;
   if (ev.once !== false && story.done[ev.id]) return false;
-  if (group && (ev.group || ev.door) !== group) return false;
+  if (group && ev.group !== group) return false;
   const n = on === 'villageReturn' || on === 'ventureComplete' || on === 'meet' ? story.completed : story.visits;
   if (typeof ev.venture === 'number' && ev.venture !== n) return false;
   if (typeof ev.fromVenture === 'number' && n < ev.fromVenture) return false;
   if (ev.hex && ev.hex !== story.hex) return false;
   if (ev.found && ev.found !== (stillMissingAfter() ? 'some' : 'all')) return false;
+  if (ev.relic && ev.relic !== (story.venture || {}).relic) return false;
+  if (ev.first !== undefined && ev.first !== !!(story.venture || {}).first) return false;
+  if (ev.ran !== undefined && ev.ran !== !!(story.lastRun || {}).ran) return false;
   if (ev.terrain && ev.terrain !== (HEXES.get(story.hex) || { t: '' }).t) return false;
   return true;
 }
-/** Run every scripted event for this trigger and the current venture count, one dialogue after another. `group` limits it to one residents group or one door. */
+/** Run every scripted event for this trigger and the current venture count, one dialogue after another. `group` limits it to one residents group. */
 function storyTrigger(on, then, group) {
   if (!story) return;
   const evs = (STORY.events || []).filter(ev => storyEventMatches(ev, on, group));
@@ -635,7 +638,11 @@ function finishStoryDungeon() {
   // whoever is still down when the venture ends comes home like the rest of the fallen
   for (const d of downed) (story.fallen = story.fallen || []).push(d.m);
   downed = [];
-  const failed = !!(story.venture && story.venture.failed),
+  const v = story.venture;
+  // leaving a weapon behind: the hex stays open for another try
+  if (v && v.type === 'relic') v.failed = !v.got;
+  story.lastRun = { ran: !!(v && v.ran) };
+  const failed = !!(v && v.failed),
     won = !failed && captureHex(story.hex);
   storyTrigger('ventureComplete', () => {
     // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
@@ -666,7 +673,7 @@ function finishStoryDungeon() {
 function buildStoryFloor() {
   story.overworld = false;
   story.rules = null;
-  story.pedestals = story.doors = story.entrance = story.bossRoom = story.mainChest = story.exitBlock = null;
+  story.pedestals = story.bossRoom = story.mainChest = story.exitBlock = null;
   story.away = story.raid = null;
   story.mainChestOpened = false;
   residents = [];
@@ -681,18 +688,11 @@ function buildStoryFloor() {
     placeStoryTrader();
     banner(story.burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
   } else {
-    const first = (STORY.dungeon || {}).firstVisit;
-    // whoever still has no class gets the three doors again
-    if (first && first.layout === 'three_doors' && party.some(m => m.classless)) {
-      if (story.inside) buildDoorDungeon();
-      else buildForestApproach();
-    } else buildHexWorld(story.hex);
-    banner(
-      story.doors
-        ? String((STORY.prompts || {}).inside || 'The dungeon').toUpperCase()
-        : 'VENTURE ' + story.visits + ' · ' + hexName(story.hex).toUpperCase(),
-      '#f0ede4'
-    );
+    const relic = !siteAt(story.hex) && relicAt(story.hex);
+    if (relic) buildRelicHex(story.hex, relic);
+    else buildHexWorld(story.hex);
+    const where = relic ? relicPlace(relic) : hexName(story.hex);
+    banner('VENTURE ' + story.visits + ' · ' + where.toUpperCase(), '#f0ede4');
   }
   if (ctrl) computeVis(); // a dialogue can freeze the first frame, so light the floor now
 }
@@ -703,11 +703,6 @@ function updateStory(dt) {
   updateSearch(dt);
   if (dialogue) return;
   if (depth === 0 && story.search && story.search.over && !story.search.priority) return openPriority();
-  if (depth > 0 && story.doors && !story.doorsSeen && doorsInView()) {
-    story.doorsSeen = true;
-    storyTrigger('doorsSeen');
-    if (dialogue) return;
-  }
   updateVenture(dt);
   if (dialogue) return;
   updateRaid(dt);
@@ -737,7 +732,9 @@ function updateStory(dt) {
         const P = STORY.prompts || {};
         openChoice(
           story.away ? ACT1.villages[story.away].name : P.exitTitle || 'Venture finished',
-          P.exit || 'Return to camp?',
+          story.venture && story.venture.type === 'relic' && !story.venture.got
+            ? P.exitEmpty || 'Head home without it?'
+            : P.exit || 'Return to camp?',
           finishStoryDungeon
         );
       }
@@ -748,8 +745,8 @@ function updateStory(dt) {
 function drawStoryWorld() {
   if (story && (depth === 0 || story.away)) drawVillageSmoke();
   if (story && depth > 0) {
+    drawStealth();
     drawPedestals();
-    drawFirstMissionPrompts();
   }
   if (!command) drawGatePrompt();
   if (!command) {
@@ -798,7 +795,13 @@ function drawStoryWorld() {
   ctx.lineWidth = 2;
   ctx.strokeRect(s.x - r - 4, cy - r * 1.8, r * 2 + 8, r * 2.6);
   ctx.lineWidth = 1;
-  label(b.x, b.y, 104 * ZS + bob, 'FINISH EXPLORING', '#7fe3ff');
+  label(
+    b.x,
+    b.y,
+    104 * ZS + bob,
+    story.venture && story.venture.type === 'relic' ? 'HEAD HOME' : 'FINISH EXPLORING',
+    '#7fe3ff'
+  );
 }
 /** The story start kit for the character card: [[item id, count], ...]. */
 function storyKitList(slot) {
@@ -810,180 +813,6 @@ function storyKitList(slot) {
   return out;
 }
 
-// ---------- first venture: a forest trail, a dungeon, three doors ----------
-/** The forest: a quiet trail north to the dungeon entrance. */
-function buildForestApproach() {
-  const T = CAMPAIGN.terrain.f,
-    S = ((STORY.dungeon || {}).firstVisit || {}).forestSize || 60,
-    seed = story.seed ^ 0x2f6b1;
-  let land = null;
-  for (let k = 0; k < 6 && !(land && land.ok); k++) land = shapeHexTerrain(T, S, seed + k * 101, -Math.PI / 2, k === 5);
-  const { start, goal } = land;
-  const [gx, gy] = goal,
-    level = elevAt(gx, gy);
-  // the entrance: a stone front with stairs down between two towers, facing the trail
-  for (let y = gy - 7; y <= gy - 2; y++)
-    for (let x = gx - 6; x <= gx + 6; x++) {
-      const i = y * MW + x;
-      elev[i] = level;
-      if (y <= gy - 5 && Math.abs(x - gx) <= 5) map[i] = 7;
-      else if (map[i] !== 9) map[i] = 0;
-    }
-  map[(gy - 5) * MW + gx] = 5;
-  map[(gy - 4) * MW + gx] = map[(gy - 3) * MW + gx] = map[(gy - 2) * MW + gx] = 9;
-  map[(gy - 5) * MW + gx - 2] = map[(gy - 5) * MW + gx + 2] = 8;
-  story.overworld = true;
-  story.entrance = { x: gx + 0.5, y: gy - 3.6 };
-  placeParty(start[0], start[1]);
-  gate = null;
-}
-const atEntrance = m =>
-  !!(story && story.entrance && m && Math.hypot(m.x - story.entrance.x, m.y - story.entrance.y) < 1.7);
-function enterDoorDungeon() {
-  story.inside = true;
-  enterFloor();
-  storyTrigger('dungeonEnter');
-}
-// An entry hall, a large central chamber with goblins, and three doors side by side in its north wall. Each door
-// (`pedestals` in data/story.json) leads to its own vault with that item on a pedestal and the main chest.
-// Opening one locks the other two for good.
-function buildDoorDungeon() {
-  const W = 64,
-    H = 62,
-    cx = W >> 1,
-    doorY = 20;
-  newMap(W, H, 1);
-  const carve = (x0, y0, w, h) => {
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) map[y * W + x] = 3;
-  };
-  const mk = (x, y, w, h, pal) => ({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), pal });
-  const hall = mk(cx - 6, 49, 12, 9, 0),
-    chamber = mk(cx - 14, doorY + 1, 28, 20, 1),
-    vaults = [mk(cx - 24, 3, 14, 11, 2), mk(cx - 7, 3, 14, 11, 3), mk(cx + 10, 3, 14, 11, 2)];
-  for (const r of [hall, chamber].concat(vaults)) carve(r.x, r.y, r.w, r.h);
-  carve(cx - 2, chamber.y + chamber.h, 4, hall.y - chamber.y - chamber.h);
-  // behind the doors: the outer passages turn away to their vaults, the middle one runs straight
-  const doorX = [cx - 4, cx - 1, cx + 2];
-  vaults.forEach((r, i) => {
-    const x = r.cx - 1,
-      top = r.y + r.h;
-    carve(x, top, 2, doorY - 1 - top);
-    carve(Math.min(x, doorX[i]), doorY - 3, Math.abs(x - doorX[i]) + 2, 2);
-    carve(doorX[i], doorY, 2, 1);
-  });
-  dungeonRooms = [hall, chamber].concat(vaults).map(r => ({ ...r }));
-  paintDungeonPalettes();
-  placeParty(hall.cx, hall.cy + 1);
-  furnishDungeon([hall, chamber], story.seed | 0, hall.cx, hall.cy + 1);
-  const D = STORY.dungeon || {},
-    F = D.firstVisit || {};
-  story.exitArmed = true;
-  story.doorsSeen = false;
-  story.chamber = chamber;
-  story.pedestals = [];
-  story.doors = (Array.isArray(STORY.pedestals) ? STORY.pedestals : []).slice(0, 3).map((def, i) => {
-    const r = vaults[i],
-      px = r.cx,
-      py = r.y + 6;
-    ensurePrefab(def.prefab);
-    addPrefabInstance('pedestal', px, py, 0);
-    story.pedestals.push({ x: px + 0.5, y: py + 0.5, def, taken: false, t: i });
-    const chest = addProp('chest', r.cx, r.y + 2);
-    if (chest) {
-      chest.main = true;
-      fillMainChest(chest, D.treasureRolls || 3);
-    }
-    return {
-      def,
-      x: doorX[i] + 1,
-      y: doorY + 1,
-      tx: doorX[i],
-      ty: doorY,
-      room: r,
-      chest,
-      state: 'closed',
-      inst: addPrefabInstance(def.prefab, doorX[i], doorY, 0),
-    };
-  });
-  for (const x of [chamber.x + 5, chamber.x + chamber.w - 6])
-    for (const y of [chamber.y + 5, chamber.y + chamber.h - 6]) addPrefabInstance('stone_pillar', x, y, 0);
-  const foe = EN[D.enemy] ? D.enemy : 'grunt',
-    [lo, hi] = Array.isArray(F.enemies) ? F.enemies : [5, 7];
-  for (let k = ri(lo, hi); k > 0; k--) {
-    const t = storyFloorTile(
-      chamber,
-      ri(chamber.x + 3, chamber.x + chamber.w - 4),
-      ri(chamber.y + 3, chamber.y + 11),
-      6,
-      (x, y) => prefabSolidCells[y * MW + x] || ents.some(e => Math.hypot(e.x - x - 0.5, e.y - y - 0.5) < 1)
-    );
-    if (t) spawnEnemy(foe, t[0] + 0.5, t[1] + 0.5);
-  }
-  gate = null;
-}
-/** The chamber is clear and someone stands near the doors. */
-function doorsInView() {
-  const D = story.doors[1] || story.doors[0];
-  return (
-    !!D && Math.hypot(ctrl.x - D.x, ctrl.y - D.y) < 6.5 && !ents.some(e => e.hp > 0 && roomHas(story.chamber, e.x, e.y))
-  );
-}
-function nearDoor(m) {
-  if (!story || !story.doors || depth === 0 || !m) return null;
-  const near = story.doors.filter(d => d.state === 'closed' && Math.hypot(d.x - m.x, d.y - m.y) < 1.6);
-  return near.sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0] || null;
-}
-/** F at a door: the warning first if it has not been said yet, then ask, since it decides the class. */
-function chooseDoor(d) {
-  const P = STORY.prompts || {},
-    ask = () =>
-      openChoice(
-        P.doorTitle || 'Three doors',
-        String(P.door || 'Open the {item} door?').replace('{item}', String(d.def.label || d.def.id).toLowerCase()),
-        () => openDoor(d)
-      );
-  if (story.doorsSeen) return ask();
-  story.doorsSeen = true;
-  storyTrigger('doorsSeen', ask);
-}
-/** Open one door and lock the others for good. */
-function openDoor(d) {
-  for (const o of story.doors) {
-    if (o !== d) {
-      o.state = 'locked';
-      if (o.inst) for (const b of o.inst.boxes) b.color = mixColor(b.color, '#26231f', 0.72);
-      continue;
-    }
-    o.state = 'open';
-    for (let x = o.tx; x < o.tx + 2; x++) {
-      map[(o.ty - 1) * MW + x] = 3;
-      prefabSolidCells[o.ty * MW + x] = undefined;
-    }
-    worldPrefabs = worldPrefabs.filter(p => p !== o.inst);
-  }
-  paintDungeonPalettes();
-  story.mainChest = d.chest;
-  story.mainChestOpened = false;
-  story.bossRoom = d.room;
-  computeVis();
-  banner(String((STORY.prompts || {}).sealed || 'The other doors lock').toUpperCase(), '#e14b4b');
-  sfx('tree_fall');
-  storyTrigger('doorOpened', null, d.def.id);
-}
-function drawFirstMissionPrompts() {
-  if (dialogue) return;
-  if (atEntrance(ctrl))
-    label(story.entrance.x, story.entrance.y, 120 * ZS, '[' + keyName(KB.interact) + '] ENTER THE DUNGEON', '#7fe3ff');
-  const d = nearDoor(ctrl);
-  if (d)
-    label(
-      d.x,
-      d.y,
-      130 * ZS,
-      '[' + keyName(KB.interact) + '] ' + String(d.def.label || d.def.id).toUpperCase() + ' DOOR',
-      d.def.glow || '#f0ede4'
-    );
-}
 function nearPedestal(m) {
   if (!story || !story.pedestals || depth === 0) return null;
   let best = null,
@@ -1014,19 +843,19 @@ function storyInteract() {
     return true;
   }
   if (depth === 0 && (interiorInteract() || rebuildInteract())) return true;
-  if (atEntrance(ctrl)) {
-    enterDoorDungeon();
-    return true;
-  }
-  const door = nearDoor(ctrl);
-  if (door) {
-    chooseDoor(door);
-    return true;
-  }
-  const p = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
+  const p = ctrl && depth > 0 ? nearPedestal(ctrl) : null;
   if (!p) return false;
-  takePedestal(p);
-  storyTrigger('itemTaken', null, p.def.id);
+  const first = !!ctrl.classless;
+  if (!first && !(p.def.items || []).filter(id => IT[id]).every(id => autoPlace(ctrl, id))) {
+    say(ctrl, 'No room in your pack', '#8c8578');
+    sfx('ui_denied');
+    return true;
+  }
+  if (story.venture) story.venture.first = first;
+  if (first) takePedestal(p);
+  else p.taken = true;
+  relicTaken(p.def.id);
+  storyTrigger('itemTaken');
   return true;
 }
 /** Turn the classless player into the pedestal's class, keeping level, XP, name, look and position. */
@@ -1068,7 +897,7 @@ function takePedestal(p) {
 // Pedestal items float above their pedestals as flat glowing placeholder shapes.
 function drawPedestals() {
   if (!story.pedestals) return;
-  const near = ctrl && ctrl.classless ? nearPedestal(ctrl) : null;
+  const near = ctrl ? nearPedestal(ctrl) : null;
   for (const p of story.pedestals) {
     if (p.taken || !seen[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
     const bob = Math.sin(time * 2.4 + p.t) * 5;

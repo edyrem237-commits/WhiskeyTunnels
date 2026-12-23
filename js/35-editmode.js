@@ -172,18 +172,16 @@ const sceneEvents = () => (STORY.events || []).filter(ev => Array.isArray(ev.lin
 function whenText(ev) {
   const n = ev.venture || ev.fromVenture,
     v = ev.fromVenture ? ' (venture ' + n + ' or later)' : n ? ' (venture ' + n + ')' : '';
-  const G = (STORY.residents || {})[ev.group],
-    door = ev.door ? 'the ' + ev.door + ' ' : 'a ';
+  const G = (STORY.residents || {})[ev.group];
   const map = {
     villageStart: 'a new campaign starts',
-    ventureStart: 'you set out',
+    ventureStart: 'you set out' + (ev.relic ? ' for the ' + ev.relic : ''),
     ventureComplete: 'a venture is finished',
     villageReturn: 'you come home',
     campaignComplete: 'the last hex is explored',
-    dungeonEnter: 'you enter the dungeon',
-    doorsSeen: 'you reach the three doors',
-    doorOpened: 'you open ' + door + 'door',
-    itemTaken: 'you take ' + door + 'item',
+    spotted: 'you are seen going for a weapon',
+    fleeing: 'you run home after being seen',
+    itemTaken: 'you take ' + (ev.relic ? 'the ' + ev.relic : 'another of the weapons'),
     found: 'you dig out ' + String(ev.group || '').replace(/_/g, ' '),
     meeting:
       'you call the church meeting' + (ev.found ? (ev.found === 'all' ? ', everyone found' : ', someone missing') : ''),

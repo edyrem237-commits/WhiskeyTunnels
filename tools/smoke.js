@@ -3183,65 +3183,72 @@ const sim = (page, n) =>
     ventureTo(far); // out of reach: nothing happens
     const kept = dialogue && dialogue.kind === 'map' && story.visits === 0;
     g.render();
-    dialogueKey(KB.interact); // venture to the selected hex
-    const talk = dialogue && dialogue.kind;
-    const visits = story.visits;
-    while (dialogue) dialogueKey(' ');
-    // the forest: no enemies, a trail to the entrance
+    // with only a dagger, the three weapon hexes are the only ones open
+    const spots = relicHexes(),
+      open = openHexes().map(h => spots[h.id]);
+    closeWorldMap();
     const put = (x, y) => {
       for (const m of party) {
         m.x = x;
         m.y = y;
         m.z = elevAt(Math.floor(x), Math.floor(y));
+        m.vx = m.vy = 0;
       }
     };
-    const forest = story.overworld && !ents.length && !!story.entrance;
-    floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
-    const trail = !!hexReach[Math.floor(story.entrance.y) * MW + Math.floor(story.entrance.x)];
-    put(story.entrance.x, story.entrance.y + 0.8);
-    g.render();
-    storyInteract();
-    const inside = !story.overworld && !!dialogue && depth === 1 && story.visits === 1;
-    while (dialogue) dialogueKey(' ');
-    const types = ents.map(e => e.type);
-    const inChamber = ents.every(e => roomHas(story.chamber, e.x, e.y));
-    const doors = story.doors.map(d => d.def.id).join();
-    const gap = story.doors[1].tx - story.doors[0].tx;
-    const reaches = r => {
-      floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
-      return !!hexReach[(r.y + 1) * MW + r.x + 1];
+    const hexOf = id => Object.keys(spots).find(k => spots[k] === id);
+    const skip = () => {
+      while (dialogue) dialogueKey(' ');
     };
-    const shut = story.doors.every(d => !reaches(d.room) && collides(d.x, d.ty + 0.5, 0.2));
-    // the warning waits for a clear chamber, then plays once near the doors
-    const mid = story.doors[1];
-    put(mid.x, mid.y + 3);
-    g.update(1 / 60);
-    const waits = !dialogue;
-    for (const e of ents) e.hp = 0;
-    ents.length = 0;
-    g.update(1 / 60);
-    const warned = !!dialogue && !!story.done.three_doors;
-    while (dialogue) dialogueKey(' ');
-    // open the bow door: the others lock for good
-    const bow = story.doors[0];
-    put(bow.x, bow.y + 0.5);
+    ventureTo(hexOf('bow'));
+    const talk = dialogue && dialogue.kind;
+    skip();
+    const visits = story.visits;
+    const v = story.venture;
+    const posted = ents.filter(e => e.post).length;
+    const sleeping = ents.filter(e => e.asleep).length;
+    floodHex(Math.floor(v.from.x), Math.floor(v.from.y));
+    const trail = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ].some(([x, y]) => hexReach[(Math.floor(v.y) + y) * MW + Math.floor(v.x) + x]);
     g.render();
-    const asked = storyInteract() && dialogue && dialogue.kind;
-    dialogueKey(KB.interact);
-    const said = !!story.done.door_bow && !!dialogue;
-    while (dialogue) dialogueKey(' ');
-    const sealed = story.doors.map(d => d.state).join();
-    const opened = reaches(bow.room) && !collides(bow.x, bow.ty + 0.5, 0.2);
-    const others = story.doors.slice(1).every(d => !reaches(d.room) && collides(d.x, d.ty + 0.5, 0.2));
-    put(mid.x, mid.y + 0.5);
-    const lockedOut = !nearDoor(ctrl) || nearDoor(ctrl).def.id !== 'tome';
-    // take the item: the player becomes that class at the same level, and hears about the training
+    // a gunshot from the trail head draws them without giving you away
+    put(v.from.x, v.from.y);
+    sfx('musket_shot', ctrl);
+    const heard = ents.filter(e => e.watch === 'go').length;
+    const unseen = stealthQuiet() && !v.ran;
+    // step in front of one that is awake: it sees you, and Venor calls the run
+    const bear = ents.find(e => !e.asleep);
+    godmode = true;
+    bear.face = 0;
+    // open ground in front of it, whatever this campaign's map put there
+    for (const dx of [0, 1, 2]) map[Math.floor(bear.y) * MW + Math.floor(bear.x) + dx] = 0;
+    put(bear.x + 1.2, bear.y);
+    for (let k = 0; k < 240 && !dialogue; k++) g.update(1 / 60);
+    const spotted = v.ran && !!story.done.venor_spotted && !!story.exitBlock;
+    skip();
+    // out of their sight they go to where they last saw you, then look for you
+    put(2.5, 2.5);
+    for (let k = 0; k < 150; k++) {
+      skip(); // Venor may start on you as soon as you are clear
+      g.update(1 / 60);
+    }
+    const lost = stealthQuiet() && ents.some(e => e.watch === 'go' || e.watch === 'look');
+    // take the bow on the way: the player becomes that class at the same level
     const p = story.pedestals[0];
-    put(p.x, p.y + 1);
+    put(p.x, p.y + 0.6);
     const level = ctrl.level;
     storyInteract();
     const training = !!story.done.take_bow && !!dialogue && dialogue.lines.some(l => /special training/.test(l.text));
-    while (dialogue) dialogueKey(' ');
+    skip();
+    // the chastising on the way back
+    put(v.from.x + 4, v.from.y);
+    g.update(1 / 60);
+    const scolded = !!story.done.venor_fleeing;
+    skip();
+    godmode = false;
     return {
       prompt,
       kept,
@@ -3249,31 +3256,21 @@ const sim = (page, n) =>
       talk,
       visits,
       depth,
-      forest,
+      open,
+      posted,
+      sleeping,
       trail,
-      inside,
-      inChamber,
-      doors,
-      gap,
-      shut,
-      waits,
-      warned,
-      said,
-      opened,
-      others,
-      lockedOut,
+      heard,
+      unseen,
+      spotted,
+      lost,
       training,
-      goblins: types.filter(t => t === 'goblin').length,
-      trolls: types.filter(t => t === 'troll').length,
-      sealed,
-      asked,
+      scolded,
       cid: ctrl.cid,
       weapon: ctrl.eq.weapon,
       secondary: ctrl.eq.secondary,
       sameLevel: ctrl.level === level && party[0] === ctrl,
-      taken: p.taken,
-      chest: !!(story.mainChest && story.mainChest.main && story.mainChest.inv.length),
-      hatch: Array.from(map).includes(5),
+      taken: p.taken && !!story.relics.bow && v.got,
     };
   });
   check(
@@ -3283,32 +3280,22 @@ const sim = (page, n) =>
       st2.talk === 'talk' &&
       st2.visits === 1 &&
       st2.depth === 1 &&
-      st2.forest &&
+      st2.open.slice().sort().join() === 'bow,sword,tome' &&
+      st2.posted === 3 &&
+      st2.sleeping === 2 &&
       st2.trail &&
-      st2.inside &&
-      st2.inChamber &&
-      st2.doors === 'bow,tome,sword' &&
-      st2.gap === 3 &&
-      st2.shut &&
-      st2.waits &&
-      st2.warned &&
-      st2.said &&
-      st2.opened &&
-      st2.others &&
-      st2.lockedOut &&
+      st2.heard >= 1 &&
+      st2.unseen &&
+      st2.spotted &&
+      st2.lost &&
       st2.training &&
-      st2.goblins >= 5 &&
-      st2.trolls === 0 &&
-      st2.sealed === 'open,locked,locked' &&
-      st2.asked === 'choice' &&
+      st2.scolded &&
       st2.cid === 'ranger' &&
       st2.weapon === 'shortbow' &&
       st2.secondary === 'dagger' &&
       st2.sameLevel &&
-      st2.taken &&
-      st2.chest &&
-      !st2.hatch,
-    'the gate opens the world map and freezes time, only hexes next to home can be picked, venturing counts venture 1 and plays the Venor dialogue; the forest trail leads to the dungeon, opening one of three doors locks the others, the item behind it sets the class ' +
+      st2.taken,
+    'venture 1 goes to one of three weapon hexes by home; enemies hear a shot, see you, search where they lost you; being seen starts the run, and the weapon sets the class ' +
       JSON.stringify(st2)
   );
   await sPage.evaluate(() => {
@@ -3366,8 +3353,16 @@ const sim = (page, n) =>
   });
   const st3 = await sPage.evaluate(() => {
     const g = window.__game;
-    const c = story.mainChest;
+    // a guarded chest beside you, to check how looting one opens the way home
     for (const e of ents) e.hp = 0;
+    ents.length = 0;
+    story.exitBlock = null;
+    floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
+    const [tx, ty] = hexSpot(ctrl.x, ctrl.y, 3, 8);
+    const c = addProp('chest', tx, ty);
+    c.main = true;
+    fillMainChest(c, 3);
+    story.mainChest = c;
     ctrl.x = c.x + 0.5;
     ctrl.y = c.y + 1.4;
     openProp = c;
@@ -3382,6 +3377,7 @@ const sim = (page, n) =>
     openProp = null;
     g.update(1 / 60);
     const block = !!story.exitBlock && left > 0;
+    while (dialogue) dialogueKey(' '); // the word on a finished chest run
     // a companion who falls in the dungeon comes home at half health
     const friend = party.find(m => m !== ctrl);
     if (friend) damage(friend, 99999, { x: friend.x + 1, y: friend.y });
@@ -4057,7 +4053,7 @@ const sim = (page, n) =>
     // these checks are about the chest run; the other venture types have their own
     for (const v of Object.values(CAMPAIGN.ventures)) v.chance = 0;
     openWorldMap();
-    const open = openHexes();
+    const open = openHexes().filter(h => !relicAt(h.id)); // the weapon hexes have their own checks
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
     const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
     STORY.events.push(
@@ -4124,7 +4120,7 @@ const sim = (page, n) =>
     story = Object.assign({}, story);
     depth = 1;
     for (const h of HEXES.values()) {
-      if (h.t === '~' || h.t === 'H' || siteAt(h.id)) continue; // a village hex has no chest
+      if (h.t === '~' || h.t === 'H' || siteAt(h.id) || relicAt(h.id)) continue; // villages and weapon hexes
       story.hex = h.id;
       story.captured = [hexNeighbors(h.id)[0].id];
       buildHexWorld(h.id);
