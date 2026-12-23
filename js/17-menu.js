@@ -471,6 +471,11 @@ const versionNotes = [
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
   [
+    'Faster rain and fire smoke',
+    'Rain is now falling drops and splashes alone: the fine full-screen streak layers behind them are gone, and there are more drops instead. In the burned village right after the fire, the smoke is blended on a quarter-size layer and looks the same. Both raise the frame rate without a graphics card.',
+    ['Performance', 'The game runs smoother.'],
+  ],
+  [
     'Combat and levelling',
     'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
     ['Combat', 'Fighting and growing stronger feel different now.'],
