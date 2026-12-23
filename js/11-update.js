@@ -897,6 +897,7 @@ function update(dt) {
   if (dialogue) return; // dialogue and story prompts freeze time
   time += dt;
   bannerT -= dt;
+  updateAimView(dt);
   const w = screenToWorld(mouse.sx, mouse.sy);
   mouse.x = w.x;
   mouse.y = w.y;

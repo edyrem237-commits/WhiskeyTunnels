@@ -400,10 +400,7 @@ function render() {
     hud();
     return;
   }
-  camX = ctrl.x;
-  camY = ctrl.y;
-  camSX = (camX - camY) * HW;
-  camSY = (camX + camY) * HH - (ctrl.z || 0) * Z_PX;
+  syncCamera();
   beginWorld();
   lastOcclusion.prefabs.clear();
   lastOcclusion.bridges.clear();
@@ -1425,8 +1422,8 @@ function render() {
 function drawMusketCone(m) {
   const center = screenBearing(m.face),
     spread = musketSpread(m);
-  const x = VW / 2,
-    y = VH / 2 - MUSKET_Z;
+  const x = VW / 2 - aimPan.x,
+    y = VH / 2 - aimPan.y - MUSKET_Z;
   const radius = Math.min(Math.hypot(VW, VH), Math.max(110, Math.hypot(mouse.sx - x, mouse.sy - y)));
   ctx.save();
   ctx.beginPath();
@@ -1443,8 +1440,8 @@ function drawMusketCone(m) {
 function drawBowReticle(m) {
   const bm = bowDrawMetrics(m.bowDraw, steadiness(m));
   const center = screenBearing(m.face) + bm.swayRad;
-  const x = VW / 2,
-    y = VH / 2 - MUSKET_Z;
+  const x = VW / 2 - aimPan.x,
+    y = VH / 2 - aimPan.y - MUSKET_Z;
   const distPx = Math.max(100, Math.hypot(mouse.sx - x, mouse.sy - y));
   const radius = Math.min(Math.hypot(VW, VH), distPx);
   const col = bm.phase === 'sweet' ? '#7ee07e' : bm.phase === 'overhold' ? '#e14b4b' : UI.paper;

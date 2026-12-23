@@ -1634,6 +1634,24 @@ async function suiteMusketReload() {
   run(ML.dumpTime + 0.02);
   ok('dumping restarts the reload', m.loads.musket.step === 0 && !m.loads.musket.foul && !m.loads.musket.act);
 
+  ok(
+    'the smith never moves a bow onto a musket',
+    betterWeapon('ranger_mythril_bow') === null && betterWeapon('musket') === 'ranger_flintlock'
+  );
+  m = setup();
+  const rifled = Object.assign({}, m, { eq: { weapon: 'ranger_rifled_musket' }, aimTime: 2 });
+  ok('the rifled musket is far tighter than the musket', musketSpread(rifled) < musketSpread({ ...m, aimTime: 2 }) / 3);
+  m.eq.weapon = 'ranger_rifled_musket';
+  m.aimTime = 2;
+  mouse.sx = VW;
+  mouse.sy = VH / 2;
+  for (let i = 0; i < 60; i++) updateAimView(1 / 30);
+  const tiles = Math.hypot(aimPan.x / HW, aimPan.y / HH) / Math.SQRT2;
+  ok('aiming it pushes the view toward the cursor, capped at 7 tiles', tiles > 6.9 && tiles <= 7.01, tiles);
+  m.aimTime = null;
+  for (let i = 0; i < 60; i++) updateAimView(1 / 30);
+  ok('and the view returns when you stop aiming', Math.hypot(aimPan.x, aimPan.y) < 1);
+
   const ladder = Object.values(IT)
     .filter(it => it.shape === 'musket')
     .sort((a, b) => a.tier - b.tier);

@@ -151,6 +151,16 @@ function screenToWorldAtZ(sx, sy, wz) {
 }
 let camSX = 0,
   camSY = 0;
+const aimPan = { x: 0, y: 0 }; // screen pixels the view is pushed off your character (js/07-combat.js)
+/** Centre the view on the member you control, plus the aiming push. */
+function syncCamera() {
+  const x = dialogue ? 0 : aimPan.x,
+    y = dialogue ? 0 : aimPan.y;
+  camX = ctrl.x + (x / HW + y / HH) / 2;
+  camY = ctrl.y + (y / HH - x / HW) / 2;
+  camSX = (ctrl.x - ctrl.y) * HW + x;
+  camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX + y;
+}
 function screenToWorld(sx, sy) {
   const ux = sx - VW / 2 + camSX,
     uy = sy - VH / 2 + camSY;

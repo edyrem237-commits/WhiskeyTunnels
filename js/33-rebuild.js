@@ -151,12 +151,14 @@ function houseResidents() {
 }
 
 // ---------- the smith and the baker ----------
-/** The next weapon up from this one, of the same class and shape if there is one. Null for special weapons. */
+/** The next weapon up this one's ladder (same class and shape). Null at the top and for special weapons. */
 function betterWeapon(id) {
   const it = IT[id];
   if (!it || !it.tier || !it.weaponClass || it.weaponClass === 'relic' || it.weaponClass === 'sidearm') return null;
-  const up = Object.keys(IT).filter(k => IT[k].weaponClass === it.weaponClass && IT[k].tier === it.tier + 1);
-  return up.find(k => IT[k].shape === it.shape) || up[0] || null;
+  const up = Object.keys(IT)
+    .filter(k => IT[k].weaponClass === it.weaponClass && IT[k].shape === it.shape && IT[k].tier > it.tier)
+    .sort((a, b) => IT[a].tier - IT[b].tier);
+  return up[0] || null;
 }
 /** What someone does for you once their building stands. True when it took over the talk. */
 function residentService(o) {

@@ -186,7 +186,8 @@ function storyTrigger(on, then, group) {
     story.done[ev.id] = true;
     if (ev.effect === 'burnVillage') story.burned = true;
     if (ev.join) joinParty(ev.join);
-    if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next, ['story', 'events', ev.id, 'lines']);
+    const key = raining() && ev.rainLines?.length ? 'rainLines' : 'lines';
+    if (Array.isArray(ev[key]) && ev[key].length) openDialogue(ev[key], next, ['story', 'events', ev.id, key]);
     else next();
   };
   next();

@@ -365,8 +365,13 @@ const versionNotes = [
     ['Dungeons', 'New layouts and furnishings.'],
   ],
   [
+    'Rain scene and dialogue versions',
+    'If it rains before you have met the survivors, they wait inside the church and the meeting plays there with its own lines. Edit mode groups the versions of a moment (rain or not, each door, venture talk that takes turns) with a colour-coded switcher, shows a note on every dialogue and can now edit the talk around ventures.',
+    ['Story', 'Dialogue updates.'],
+  ],
+  [
     'Musket balance',
-    "Each musket above the starting one now hits harder and reloads faster: Flintlock 112 damage, Rifled musket 125, Heavy arquebus 140, Mythril rifle 155. The item panel shows a musket's reload time.",
+    "Each musket above the starting one now hits harder and reloads faster: Flintlock 112 damage, Rifled musket 125, Heavy arquebus 140, Mythril rifle 155. The item panel shows a musket's reload time. Bows and muskets are now separate upgrade ladders, so a musketeer upgrades muskets from the start and a bow user is never moved onto a musket. The Rifled musket and Mythril rifle are far more accurate, and aiming them moves the view toward the cursor.",
     ['Balance', 'Weapon numbers adjusted.'],
   ],
 ];

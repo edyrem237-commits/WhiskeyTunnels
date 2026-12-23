@@ -576,12 +576,9 @@ const PROJECTILE_SUBSTEP = 0.2; // max tiles per collision sub-step (anti-tunnel
 
 /** Height-aware cursor point: the world (x, y) and floor height z of the surface under screen point (sx, sy). */
 function cursorWorld(sx = mouse.sx, sy = mouse.sy) {
-  // The camera is centred on the controlled member; sync it so picking is correct even before this frame's render
+  // The camera follows the controlled member; sync it so picking is correct even before this frame's render
   // (update runs before render, and tests step update without rendering).
-  if (ctrl) {
-    camSX = (ctrl.x - ctrl.y) * HW;
-    camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX;
-  }
+  if (ctrl) syncCamera();
   const w = pickWorld(sx, sy);
   return { x: w.x, y: w.y, z: w.z || 0, onDeck: !!w.onDeck };
 }
