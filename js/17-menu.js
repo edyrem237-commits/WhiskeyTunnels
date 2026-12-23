@@ -364,6 +364,11 @@ const versionNotes = [
     'Freeplay floors now grow their own outline with branches and dead ends, rooms have cut or notched corners, and rooms are furnished (braziers, sarcophagi, weapon racks, tables, shelves, bones, rubble). Chests, crates and barrels have new models and now sit at the right height on raised floors.',
     ['Dungeons', 'New layouts and furnishings.'],
   ],
+  [
+    'Rain scene and dialogue versions',
+    'If it rains before you have met the survivors, they wait inside the church and the meeting plays there with its own lines. Edit mode groups the versions of a moment (rain or not, each door, venture talk that takes turns) with a colour-coded switcher, shows a note on every dialogue and can now edit the talk around ventures.',
+    ['Story', 'Dialogue updates.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

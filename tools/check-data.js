@@ -81,6 +81,21 @@ for (const [id, a] of Object.entries(W.WT_ANIMS_SAVED || {}))
     !fs.existsSync(path.join(__dirname, '..', a.file))
   )
     out.push({ level: 'error', path: 'anims.' + id + '.file', msg: a.file + ' does not exist' });
+// every dialogue carries a note for the designer and agents (see data/story.json 'notes')
+const story = read('data/story.json');
+const noNote = (p, note) => {
+  if (!note) out.push({ level: 'error', path: 'story.' + p, msg: 'dialogue without a note' });
+};
+for (const e of story.events) if (e.lines || e.rainLines) noNote('events.' + e.id, e.note);
+for (const [g, G] of Object.entries(story.residents))
+  for (const p of G.people || []) if (p.talk?.length) noNote('residents.' + g + '.' + p.id, p.note);
+noNote('town.newcomerTalk', story.town.newcomerNote);
+const T = story.ventureTalk;
+for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
+  for (const key of Object.keys(T[phase] || {})) noNote('ventureTalk.' + phase + '.' + key, T.about[phase + '.' + key]);
+  for (const key of Object.keys(T.beatrice[phase] || {}))
+    noNote('ventureTalk.beatrice.' + phase + '.' + key, T.about['beatrice.' + phase + '.' + key]);
+}
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
 const errors = out.filter(p => p.level === 'error').length;
 console.log(errors + ' errors, ' + (out.length - errors) + ' warnings');

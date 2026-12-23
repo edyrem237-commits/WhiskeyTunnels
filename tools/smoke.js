@@ -3455,6 +3455,41 @@ const sim = (page, n) =>
     'residents walk staggered schedules, gather and chat, shelter from rain, and flee nearby enemies while the trader remains at the shop ' +
       JSON.stringify(routines)
   );
+  // rain before you have met the survivors: they wait in the church, and meeting them there has its own lines
+  const rain = await sPage.evaluate(() => {
+    const g = window.__game,
+      was = {
+        done: { ...story.done },
+        type: weather.type,
+        venture: story.completed,
+        party: party.map(m => [m, m.x, m.y]),
+      };
+    g.paused = true;
+    while (dialogue) dialogueKey(' ');
+    delete story.done.survivors_meet;
+    story.completed = 1;
+    placeResidents();
+    weather.type = 'rainy';
+    weather.timer = 999;
+    for (let i = 0; i < 700; i++) g.update(1 / 30);
+    const inside = residents.filter(o => o.group === 'survivors').every(o => o.indoors) && !dialogue;
+    enterInterior('church');
+    g.update(1 / 30);
+    const src = dialogue && dialogue.src.join('/');
+    while (dialogue) dialogueKey(' ');
+    leaveInterior();
+    story.done = was.done;
+    story.completed = was.venture;
+    weather.type = was.type;
+    for (const [m, x, y] of was.party) Object.assign(m, { x, y });
+    placeResidents();
+    g.paused = false;
+    return { inside, src };
+  });
+  check(
+    rain.inside && rain.src === 'story/events/survivors_meet/rainLines',
+    'in rain the unmet survivors wait in the church and the meeting there uses the rain lines ' + JSON.stringify(rain)
+  );
   // rebuilding with your own wood and iron, the faster stamina, the board and village management
   const reb = await sPage.evaluate(() => {
     const g = window.__game;

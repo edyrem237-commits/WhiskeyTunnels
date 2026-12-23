@@ -191,21 +191,78 @@ function whenText(ev) {
 /** Where a villager's lines live. Settlers who came later share one list. */
 const talkPath = o =>
   o.group === 'newcomers' ? ['story', 'town', 'newcomerTalk'] : ['story', 'residents', o.group, 'people', o.id, 'talk'];
-/** Title and explanation of a list of lines. */
-function sceneInfo(path) {
+/** Scenes (a speaker on every line), as against the lines one person says when you talk to them. */
+const isScene = path => path[1] === 'events' || path[1] === 'ventureTalk';
+const VENTURE_PHASES = {
+  lead: 'Before a venture',
+  mark: 'Marked hex',
+  meet: 'On arrival',
+  done: 'Venture done',
+  failed: 'Venture failed',
+};
+const VERSION_COLORS = ['#7fe3ff', '#7ee07e', '#ff9a8a', '#c9c4b5'];
+/**
+ * Every version of the moment these lines belong to (rain or not, one choice or another, venture talk taking turns),
+ * so they can be shown together. A moment with one version has a list of one.
+ * @returns {{ label: string, color: string, path: string[] }[]}
+ */
+function versionsOf(path) {
+  const make = list => list.map(([label, p, color], i) => ({ label, path: p, color: color || VERSION_COLORS[i % 4] }));
   if (path[1] === 'events') {
     const ev = sceneEvents().find(e => e.id === path[2]);
-    return { title: niceId(path[2]), sub: ev ? whenText(ev) : '' };
+    if (ev?.rainLines)
+      return make([
+        ['No rain', ['story', 'events', ev.id, 'lines'], '#f0ede4'],
+        ['Rain', ['story', 'events', ev.id, 'rainLines'], '#6fa8ff'],
+      ]);
+    if (ev?.family)
+      return make(
+        sceneEvents()
+          .filter(e => e.family === ev.family)
+          .map(e => [e.version, ['story', 'events', e.id, 'lines']])
+      );
   }
-  if (path[1] === 'town') return { title: 'Later settlers', sub: 'Shared by everyone who moves in later' };
+  if (path[1] === 'ventureTalk') {
+    const aside = path[2] === 'beatrice',
+      [phase, key] = aside ? path.slice(3) : path.slice(2),
+      T = STORY.ventureTalk,
+      list = (T[phase] || {})[key] || [],
+      out = list.map((_, i) => ['Version ' + (i + 1), ['story', 'ventureTalk', phase, key, String(i)]]);
+    if (((T.beatrice || {})[phase] || {})[key])
+      out.push(['+ Beatrice', ['story', 'ventureTalk', 'beatrice', phase, key], '#d6a3b8']);
+    return make(out);
+  }
+  return make([['', path]]);
+}
+/** Title, explanation and note of a list of lines; `group` names the moment all its versions share. */
+function sceneInfo(path) {
+  const versions = isScene(path) ? versionsOf(path) : [],
+    v = versions.length > 1 ? versions.find(o => pathKey(o.path) === pathKey(path.map(String))) : null,
+    named = (group, rest) => ({ group, title: v ? group + ': ' + v.label : group, ...rest });
+  if (path[1] === 'events') {
+    const ev = sceneEvents().find(e => e.id === path[2]);
+    return named(ev?.family || niceId(path[2]), { sub: ev ? whenText(ev) : '', note: ev?.note || '' });
+  }
+  if (path[1] === 'ventureTalk') {
+    const [phase, key] = path[2] === 'beatrice' ? path.slice(3) : path.slice(2);
+    return named(VENTURE_PHASES[phase] + ': ' + key, {
+      sub: versions.length > 1 ? 'Versions take turns from venture to venture' : 'Talk around a venture',
+      note: (STORY.ventureTalk.about || {})[phase + '.' + key] || '',
+    });
+  }
+  if (path[1] === 'town')
+    return named('Later settlers', { sub: 'Shared by everyone who moves in later', note: STORY.town.newcomerNote });
   const p = editPeople().find(x => x.id === path[4]);
-  return { title: p ? p.name : niceId(path[4]), sub: 'Said one at a time, in this order, when you talk to them' };
+  return named(p ? p.name : niceId(path[4]), {
+    sub: 'Said one at a time, in this order, when you talk to them',
+    note: p?.note || '',
+  });
 }
 const speakerName = id => {
   if (id === 'player') return 'You';
   const c = (STORY.companions || {})[id];
   if (c) return c.name;
-  const p = editPeople().find(x => x.id === id);
+  const p = editPeople().find(x => x.id === id) || venturePerson(id);
   return p ? p.name : id;
 };
 const weaponOwner = it =>
@@ -560,32 +617,70 @@ const asLines = path =>
   );
 function viewScenes() {
   const list = /** @type {any} */ (el('div', { class: 'list' }));
-  const row = (path, extra) => {
+  const texts = path => asLines(path).map(l => speakerName(l.speaker) + ' ' + l.text);
+  const found = (info, versions, extra = '') =>
+    matches(info.group, info.sub, info.note || '', extra, ...versions.flatMap(v => [v.label, ...texts(v.path)]));
+  const count = path => asLines(path).length + (asLines(path).length === 1 ? ' line' : ' lines');
+  /** One moment: a single row, or a card holding its versions side by side. */
+  const moment = (path, extra = '') => {
     const info = sceneInfo(path),
-      lines = asLines(path);
-    if (!matches(info.title, info.sub, extra, ...lines.map(l => speakerName(l.speaker) + ' ' + l.text))) return null;
-    return el(
-      'button',
-      { type: 'button', class: 'item' + (findEdit(path) ? ' changed' : ''), onclick: () => openScene(path) },
-      el('b', {}, info.title),
-      el('small', {}, path[1] === 'events' ? info.sub : lines.length + (lines.length === 1 ? ' line' : ' lines'))
-    );
+      versions = isScene(path) ? versionsOf(path) : [{ label: '', color: '', path }];
+    if (!found(info, versions, extra)) return null;
+    const note = info.note && el('small', { class: 'note2' }, info.note);
+    if (versions.length < 2)
+      return el(
+        'button',
+        { type: 'button', class: 'item' + (findEdit(path) ? ' changed' : ''), onclick: () => openScene(path) },
+        el('b', {}, info.group),
+        el('small', {}, path[1] === 'events' ? info.sub : count(path)),
+        note
+      );
+    // choices are events of their own, each with its own trigger and note; other versions share one
+    const apart = versions[0].path[1] === 'events' && versions[0].path[2] !== versions[1].path[2];
+    const rows = versions.map(v => {
+      const own = apart && sceneInfo(v.path).note,
+        first = asLines(v.path)[0],
+        b = el(
+          'button',
+          { type: 'button', class: 'version' + (findEdit(v.path) ? ' changed' : ''), onclick: () => openScene(v.path) },
+          el('b', {}, v.label),
+          el('small', {}, first ? speakerName(first.speaker) + ': ' + first.text : 'No lines'),
+          own && el('small', { class: 'note2' }, own)
+        );
+      b.style.borderLeftColor = v.color;
+      return b;
+    });
+    const shared = apart ? [] : [el('small', {}, info.sub), note];
+    return el('div', { class: 'family' }, el('b', {}, info.group), ...shared, ...rows);
   };
   list.fill = () => {
+    const seenGroups = new Set();
+    const once = path => {
+      const id = pathKey(versionsOf(path)[0].path);
+      if (seenGroups.has(id)) return null;
+      seenGroups.add(id);
+      return moment(path);
+    };
     const scenes = sceneEvents()
-        .map(ev => row(['story', 'events', ev.id, 'lines'], 'scene'))
+        .map(ev => once(['story', 'events', ev.id, 'lines']))
+        .filter(Boolean),
+      venture = Object.keys(VENTURE_PHASES)
+        .flatMap(phase =>
+          Object.keys((STORY.ventureTalk || {})[phase] || {}).map(key =>
+            once(['story', 'ventureTalk', phase, key, '0'])
+          )
+        )
         .filter(Boolean),
       people = editPeople()
-        .map(p => row(talkPath(p), p.id))
+        .filter(p => p.talk.length || findEdit(talkPath(p)))
+        .map(p => moment(talkPath(p), p.id))
         .concat(
-          Array.isArray((STORY.town || {}).newcomerTalk) ? [row(['story', 'town', 'newcomerTalk'], 'settler')] : []
+          Array.isArray((STORY.town || {}).newcomerTalk) ? [moment(['story', 'town', 'newcomerTalk'], 'settler')] : []
         )
         .filter(Boolean);
-    if (!scenes.length && !people.length) return [el('p', {}, 'Nothing matches that.')];
-    return [
-      ...(scenes.length ? [el('h3', {}, 'Scenes'), ...scenes] : []),
-      ...(people.length ? [el('h3', {}, 'What people say'), ...people] : []),
-    ];
+    const part = (name, rows) => (rows.length ? [el('h3', {}, name), ...rows] : []);
+    const out = [...part('Scenes', scenes), ...part('Around a venture', venture), ...part('What people say', people)];
+    return out.length ? out : [el('p', {}, 'Nothing matches that.')];
   };
   list.append(...list.fill());
   return [
@@ -594,20 +689,36 @@ function viewScenes() {
     list,
   ];
 }
+/** The other versions of the open scene, one button each, the open one lit. */
+function versionTabs() {
+  const versions = isScene(ed.path) ? versionsOf(ed.path) : [];
+  if (versions.length < 2) return null;
+  return el(
+    'div',
+    { class: 'versions' },
+    ...versions.map(v => {
+      const here = pathKey(v.path) === pathKey(ed.path.map(String)),
+        b = btn(v.label + (findEdit(v.path) ? ' •' : ''), () => openScene(v.path), here ? 'on' : '');
+      b.style.borderBottomColor = v.color;
+      b.setAttribute('aria-pressed', String(here));
+      return b;
+    })
+  );
+}
 /** Stand-in for a speaker who isn't around, so a preview has a name and a portrait. */
 const previewCast = new Map();
 function previewSpeaker(id) {
   if (!dialogue || !dialogue.preview || !ctrl) return null;
   if (id === 'player') return Object.create(ctrl, { name: { value: 'You' }, storyId: { value: 'player' } });
   if (!previewCast.has(id)) {
-    const p = editPeople().find(x => x.id === id);
-    previewCast.set(id, p ? makeResident(p, p.group, 0, 0) : makeCompanion(id));
+    const p = editPeople().find(x => x.id === id) || venturePerson(id);
+    previewCast.set(id, p ? makeResident(p, p.group || 'venture', 0, 0) : makeCompanion(id));
   }
   return previewCast.get(id);
 }
 /** Is the game itself playing this scene right now? */
 const isLive = d =>
-  !!d && d.kind === 'talk' && !!d.src && !d.preview && pathKey(d.src) === pathKey(ed.path) && d.src[1] === 'events';
+  !!d && d.kind === 'talk' && !!d.src && !d.preview && pathKey(d.src) === pathKey(ed.path) && isScene(d.src);
 /** Show the open scene in the dialogue box, at the selected line. */
 function previewScene() {
   const lines = asLines(ed.path);
@@ -641,7 +752,7 @@ function openScene(path, at = 0) {
   focusLine(false);
 }
 function setLines(lines, tag = '') {
-  const plain = ed.path[1] !== 'events';
+  const plain = !isScene(ed.path);
   setEdit(
     ed.path,
     lines.map(l => (plain ? l.text : l)),
@@ -731,7 +842,8 @@ function moveLine(i, by) {
   focusLine(false);
 }
 function speakerField(l, i) {
-  const known = ['player', ...Object.keys(STORY.companions || {}), ...editPeople().map(p => p.id)];
+  const extras = ((STORY.ventureTalk || {}).people || []).map(p => p.id),
+    known = ['player', ...Object.keys(STORY.companions || {}), ...editPeople().map(p => p.id), ...extras];
   const pick = v => {
     const lines = asLines(ed.path);
     lines[i].speaker = v;
@@ -770,7 +882,7 @@ function speakerField(l, i) {
 function viewScene() {
   const info = sceneInfo(ed.path),
     lines = asLines(ed.path),
-    scene = ed.path[1] === 'events';
+    scene = isScene(ed.path);
   const select = i => {
     if (ed.sel === i) return;
     ed.sel = i;
@@ -825,7 +937,9 @@ function viewScene() {
   const play = btn('Play from here', playFromHere, 'main');
   play.toggleAttribute('disabled', !lines.length);
   return [
-    panelHead(info.title, info.sub, () => editGo('scenes')),
+    panelHead(info.group, info.sub, () => editGo('scenes')),
+    versionTabs(),
+    info.note && el('p', { class: 'note2' }, el('b', {}, 'Note '), info.note),
     el('div', { class: 'list' }, ...rows, !lines.length && el('p', {}, 'No lines. It is skipped in the game.')),
     el(
       'div',
