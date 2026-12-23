@@ -472,9 +472,13 @@ function drawDialogue() {
   if (dialogue.kind === 'board') return drawBoard();
   if (dialogue.kind === 'quests') return drawQuests();
   const B = dialogueBox();
-  ctx.fillStyle = 'rgba(0,0,0,.35)';
-  ctx.fillRect(0, 0, VW, VH);
-  if (dialogue.kind === 'talk') drawTalkPortraits(B, (dialogue.lines[dialogue.i] || {}).speaker);
+  // a line with an `area` cuts to the village map (js/54-search.js)
+  if (dialogue.kind === 'talk' && (dialogue.lines[dialogue.i] || {}).area) drawScreamMap();
+  else {
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillRect(0, 0, VW, VH);
+    if (dialogue.kind === 'talk') drawTalkPortraits(B, (dialogue.lines[dialogue.i] || {}).speaker);
+  }
   // charcoal card like Settings: thick slate border, side bars and a hard drop shadow
   ctx.fillStyle = '#000';
   ctx.fillRect(B.x + 8, B.y + 8, B.w, B.h);
@@ -487,7 +491,10 @@ function drawDialogue() {
   if (dialogue.kind === 'talk') {
     const line = dialogue.lines[dialogue.i] || { speaker: '', text: '' };
     const m = speakerMember(line.speaker);
-    const name = (m && m.name) || ((STORY.companions || {})[line.speaker] || {}).name || line.speaker || '';
+    const name =
+      line.speaker === 'scream'
+        ? 'A scream'
+        : (m && m.name) || ((STORY.companions || {})[line.speaker] || {}).name || line.speaker || '';
     // name, top left: an ivory nameplate for the player, charcoal with a cyan strip for others
     const you = !!(m && m.storyId === 'player');
     ctx.font = uiDisplay(24);

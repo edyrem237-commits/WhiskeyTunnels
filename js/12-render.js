@@ -63,6 +63,7 @@ function dpush(d) {
   o.proj = null;
   o.pick = null;
   o.lintel = false;
+  o.hide = null;
   o.cliff = 0;
   o.bridge = null;
   o.brail = false; // the deck's south or east rail, drawn as its own item so it can cover feet behind it
@@ -661,7 +662,10 @@ function render() {
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
   drawGlyphGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
-  if (story) queueResidents();
+  if (story) {
+    queueResidents();
+    queueSearch();
+  }
   const onScreen = (x, y, m) => {
     const sx = sxOf(x, y),
       sy = syOf(x, y);
@@ -1098,6 +1102,7 @@ function render() {
     else if (o.fort) drawFort(o.fort, o.ghost);
     else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : o.ent.npc ? drawResident(o.ent) : drawEnt(o.ent);
     else if (o.lintel) drawLintel();
+    else if (o.hide) drawHiding(o.hide);
     else if (o.pick) drawPickup(o.pick);
     else drawProj(o.proj);
   }
