@@ -743,18 +743,23 @@ function campaignSave() {
     return null;
   }
 }
-/** Download the save as a file. In the village this saves first; on a venture it is the last save. */
-function exportCampaign() {
-  saveAtHome();
-  const s = campaignSave();
-  if (!s) return false;
-  const a = document.createElement('a'),
-    url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
-  a.href = url;
-  a.download = 'whiskeytunnels-save-venture-' + (Number(s.story.completed) || 0) + '.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
+/** Download the readable export (js/51-report.js). In the village this saves first. */
+function exportGame() {
+  try {
+    saveAtHome();
+  } catch (e) {
+    WT_noteError(e); // a broken game still exports
+  }
+  return downloadReport();
+}
+/** The campaign save in a file: a readable export, or a bare save from before those. */
+function parseSaveFile(text) {
+  try {
+    const f = JSON.parse(text);
+    return parseCampaign(f && f.whiskeytunnelsExport ? JSON.stringify(f.campaignSave) : text);
+  } catch (e) {
+    return null;
+  }
 }
 /** Put an imported save (from parseCampaign) in this browser's slot. */
 function storeCampaign(s) {
