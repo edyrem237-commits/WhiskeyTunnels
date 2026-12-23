@@ -354,11 +354,6 @@ function paintPrism(P, z0, z1, p, top) {
   const flat = Q.map(([x, y]) => [x - Q[0][0], y - Q[0][1]]);
   paintFace([Q[0][0], Q[0][1], z1], [1, 0, 0], [0, 1, 0], flat, T, null);
 }
-const ngon = (cx, cy, r, n) =>
-  Array.from({ length: n }, (_, k) => {
-    const t = ((k + 0.5) / n) * Math.PI * 2;
-    return [cx + Math.cos(t) * r, cy + Math.sin(t) * r];
-  });
 /** A sloped face through three or four world points, listed so that a -> b runs along its lower edge. */
 function paintSlope(pts, p, extra) {
   pts = [pts[1], pts[0], ...pts.slice(2).reverse()]; // callers list the lower edge left to right as seen from outside
@@ -448,11 +443,9 @@ function paintPiece(p) {
     }
     case 'pyramid':
     case 'spire': {
-      const n = p.shape === 'spire' ? p.sides || 8 : 4;
-      const base =
-        n === 4
-          ? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] // prettier-ignore
-          : ngon(cx, cy, p.w / 2, n);
+      // built things follow the tiles: whatever a prefab says, roofs have four sides on the tile axes
+      const n = 4,
+        base = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
       const k = p.shape === 'pyramid' ? 1 - (p.apex === undefined ? 1 : p.apex) : 0,
         tip = base.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k, z1]);
       for (let i = 0; i < n; i++) {
@@ -470,8 +463,8 @@ function paintPiece(p) {
         );
       return;
     }
-    case 'cylinder':
-      paintPrism(ngon(cx, cy, p.w / 2, p.sides || 12), z0, z1, Object.assign({}, p, { openings: null }));
+    case 'cylinder': // no round towers on a tile grid: drawn as a square block
+      paintPrism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, Object.assign({}, p, { openings: null })); // prettier-ignore
       return;
     case 'stairs': {
       const n = p.steps || 4,
@@ -640,7 +633,7 @@ function ruinPieces(L, w, d, rng) {
 /** Register a structure: its outline blocks bodies, its tiles block paths and, when tall, sight. */
 function addStructure(S) {
   structBounds(S);
-  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 ? T_BUILT : T_RUIN, S.h, S);
+  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 && !S.low ? T_BUILT : T_RUIN, S.h, S);
   structures.push(S);
   return S;
 }
@@ -804,6 +797,7 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
     poly: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], // prettier-ignore
     solids,
     h: state === 'ruin' ? 1.5 : h,
+    low: !!def.low, // waist-high things: seen over
     imgH: h,
     over: 0.8,
     paint(cut, block) {
@@ -813,6 +807,9 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
         L = L.map(p => recolor(p, c => set[c] || c));
       }
       const rng = mulberry32(97 + look * 131 + id.length * 17 + r);
+      // a burnt stall loses most of its awning and everything that was laid out on it
+      if (state === 'burnt' && def.low)
+        L = L.filter(p => (p.part === 'roof' ? rng() > 0.6 : p.part !== 'prop' || p.h > 0.22));
       if (state === 'burnt') L = burntPieces(L, opts.burn ?? 1);
       if (state === 'ruin') L = ruinPieces(L, w, d, rng);
       if (cut)
@@ -827,6 +824,26 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
 }
 
 // ---------- town walls ----------
+/**
+ * A wall path made to follow the tiles: points land on tile corners and every stretch runs along an axis or an exact
+ * diagonal. A stretch at any other angle becomes a diagonal followed by a straight.
+ */
+function tilePath(points) {
+  const out = [];
+  for (const [px, py] of points) {
+    const p = [Math.round(px), Math.round(py)],
+      last = out[out.length - 1];
+    if (last) {
+      const dx = p[0] - last[0],
+        dy = p[1] - last[1],
+        m = Math.min(Math.abs(dx), Math.abs(dy));
+      if (!dx && !dy) continue;
+      if (m && Math.abs(dx) !== Math.abs(dy)) out.push([last[0] + Math.sign(dx) * m, last[1] + Math.sign(dy) * m]);
+    }
+    out.push(p);
+  }
+  return out;
+}
 /**
  * One straight run of wall from a to b. state: 'intact', 'vines', 'damaged' (chipped top), 'breach' (a gap you can
  * walk through) or 'rubble'. The battlements stand on the outer side (left of a -> b when `flip` is false).
@@ -929,28 +946,24 @@ function addWallRun(a, b, W, state, seed) {
   });
 }
 const rngAt = (seed, k) => mulberry32(seed * 131 + k * 17)();
-/** A round wall tower. state as for walls; broken ones lose the cap and part of the ring. */
+/** A square wall tower on the tile grid. state as for walls; broken ones lose the cap and part of the ring. */
 function addTower(x, y, W, state, seed) {
   const R = W.towerRadius,
     H = W.height * 1.5,
     broken = state === 'damaged' || state === 'breach' || state === 'rubble',
     color = broken ? char(W.color, 0.28) : W.color,
-    N = 12,
     rng = mulberry32(seed * 977 + 3);
+  // broken walls of the tower, one height per tile-wide piece of the ring
   const hs = [];
   let h = H * (state === 'damaged' ? 0.85 : 0.55);
-  for (let k = 0; k < N; k++) {
-    h = clamp(h + (rng() - 0.5) * H * 0.35, H * 0.3, H * 0.95);
-    hs.push(broken ? h : H);
-  }
-  const outline = ngon(x, y, R, N);
+  const square = (cx, cy, r) => [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]]; // prettier-ignore
   return addStructure({
     id: 'wall_tower',
     x: Math.floor(x),
     y: Math.floor(y),
     state,
     key: 't|' + (x % 1) + '|' + (y % 1) + '|' + R + '|' + state + '|' + (broken ? seed : 0),
-    poly: outline,
+    poly: square(x, y, R),
     h: H,
     imgH: H + (broken ? 0 : R * 1.9),
     over: 0.6,
@@ -964,25 +977,28 @@ function addTower(x, y, W, state, seed) {
           soot: broken ? 0.6 : 0,
         };
       if (broken) {
-        // a ring of wall pieces round a hollow, far ones first
-        const O = ngon(cx, cy, R, N),
-          I = ngon(cx, cy, R - 0.6, N);
-        paintPrism(I, 0, 0.2, { color: '#241f1b' });
-        [...Array(N).keys()]
-          .sort(
-            (i, j) =>
-              O[i][0] +
-              O[i][1] +
-              O[(i + 1) % N][0] +
-              O[(i + 1) % N][1] -
-              O[j][0] -
-              O[j][1] -
-              O[(j + 1) % N][0] -
-              O[(j + 1) % N][1]
-          )
-          .forEach(k => {
-            const j = (k + 1) % N;
-            paintPrism([O[k], O[j], I[j], I[k]], 0, cut ? CUT_Z : hs[k], stone);
+        // a ring of blocks round a hollow, far ones first
+        const n = R * 2,
+          T = 0.6,
+          x0 = cx - R,
+          y0 = cy - R,
+          ring = [];
+        for (let k = 0; k < n; k++) {
+          ring.push([x0 + k, y0, 1, T], [x0 + k, y0 + n - T, 1, T]);
+          const a = k ? k : T,
+            b = k === n - 1 ? n - T : k + 1;
+          ring.push([x0, y0 + a, T, b - a], [x0 + n - T, y0 + a, T, b - a]);
+        }
+        while (hs.length < ring.length) {
+          h = clamp(h + (rng() - 0.5) * H * 0.35, H * 0.3, H * 0.95);
+          hs.push(h);
+        }
+        paintPrism(square(cx, cy, R - T), 0, 0.2, { color: '#241f1b' });
+        ring
+          .map((q, k) => ({ q, h: hs[k] }))
+          .sort((a, b) => a.q[0] + a.q[1] + (a.q[2] + a.q[3]) / 2 - (b.q[0] + b.q[1] + (b.q[2] + b.q[3]) / 2))
+          .forEach(({ q: [px, py, w, d], h }) => {
+            paintPrism([[px, py], [px + w, py], [px + w, py + d], [px, py + d]], 0, cut ? CUT_Z : h, stone); // prettier-ignore
           });
         return;
       }
@@ -991,16 +1007,15 @@ function addTower(x, y, W, state, seed) {
           for (const z of [H * 0.3, H * 0.62]) if (z < h2) paintOpening(w / 2 - 0.08, z, 0.16, 0.7, 'slit', col, {});
       };
       paintPrism(
-        ngon(cx, cy, R, N),
+        square(cx, cy, R),
         0,
         cut ? CUT_Z : H - 0.5,
         Object.assign({ openings: slits, top: cut ? CUT_TOP : undefined }, stone)
       );
       if (cut) return;
-      paintPrism(ngon(cx, cy, R + 0.3, N), H - 0.5, H, { color, pattern: 'ashlar' });
+      paintPrism(square(cx, cy, R + 0.3), H - 0.5, H, { color, pattern: 'ashlar' });
       paintPiece({
-        shape: 'spire',
-        sides: N,
+        shape: 'pyramid',
         x: cx - R - 0.45,
         y: cy - R - 0.45,
         z: H,

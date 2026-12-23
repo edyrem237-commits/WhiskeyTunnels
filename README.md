@@ -1,6 +1,6 @@
 # WhiskeyTunnels
 
-An isometric party dungeon crawler and zombie waves game for the browser (party of 1–6, players or AI). 
+An isometric party dungeon crawler and zombie waves game for the browser (party of 1–6, players or AI).
 85% AI, 15% human.
 
 It is a static site with no build step: \`index.html\` plus the scripts in \`js/\`. It is deployed to GitHub Pages by \`.github/workflows/deploy.yml\` on every push to \`main\`.
