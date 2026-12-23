@@ -1,0 +1,138 @@
+/* The stand-alone character creator (creator.html). It borrows the game's menu and appearance-picker styles. */
+html,
+body {
+  overflow: auto;
+}
+#c[hidden] {
+  display: none;
+}
+#menu[data-screen='creator'] {
+  position: static;
+  display: block;
+  min-height: 100vh;
+  padding: 16px;
+  font: 14px/1.4 system-ui;
+}
+#menu[data-screen='creator'] header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+#menu[data-screen='creator'] h1 {
+  margin: 0;
+  font:
+    34px Cormorant,
+    serif;
+}
+#menu[data-screen='creator'] header p {
+  flex: 1;
+  margin: 0;
+}
+#menu[data-screen='creator'] main {
+  display: grid;
+  grid-template-columns: 320px minmax(320px, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+#menu[data-screen='creator'] main > section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  background: #232325;
+  border-inline: 6px solid #343437;
+}
+#menu[data-screen='creator'] label[hidden] {
+  display: none;
+}
+#menu[data-screen='creator'] :is(label, .pair) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#menu[data-screen='creator'] :is(input, select, textarea) {
+  font: inherit;
+  color: #eee6d8;
+  background: #19191a;
+  border: 1px solid #49494b;
+}
+#menu[data-screen='creator'] :is(#name, select) {
+  width: 190px;
+  padding: 5px;
+}
+#menu[data-screen='creator'] textarea {
+  width: 100%;
+  padding: 8px;
+  resize: vertical;
+}
+#menu[data-screen='creator'] .pair button {
+  flex: 1;
+}
+#menu[data-screen='creator'] #neko {
+  font-size: 15px;
+}
+#big,
+#views canvas {
+  width: 100%;
+  height: auto;
+  background: #39393c;
+}
+#views {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+#parts .look-grid {
+  height: calc(100vh - 290px);
+  min-height: 330px;
+}
+#menu[data-screen='creator'] .drop {
+  justify-content: flex-start;
+  padding: 8px;
+  border: 1px dashed #8a8274;
+}
+#menu[data-screen='creator'] .drop input {
+  width: 100%;
+  border: 0;
+  background: none;
+}
+#thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#thumbs figure {
+  margin: 0;
+  width: 92px;
+}
+#thumbs img {
+  display: block;
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  background: #19191a;
+}
+#thumbs button {
+  width: 100%;
+}
+#status:empty {
+  display: none;
+}
+@media (max-width: 1100px) {
+  #menu[data-screen='creator'] main {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  #send {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  #menu[data-screen='creator'] main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

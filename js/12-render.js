@@ -1991,16 +1991,6 @@ function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   quad(bx, by, cx, cy, cx, cy - h, bx, by - h, right); // east face
   quad(ax, ay - h, bx, by - h, cx, cy - h, dx, dy - h, top);
 }
-const SHADES = new Map(); // shade() is called per body per frame; the strings are cached
-function shade(hex, f) {
-  const k = hex + f;
-  let v = SHADES.get(k);
-  if (v === undefined) {
-    v = shadeRaw(hex, f);
-    SHADES.set(k, v);
-  }
-  return v;
-}
 // Baked sprites: the iso projection is the same everywhere on screen, so a shape drawn once at the
 // origin can be stamped with drawImage. Used for zombies, trees and wall tiles (the big crowds).
 const BAKED = new Map();
@@ -2030,13 +2020,6 @@ function bake(key, w, h, ox, oy, draw) {
 }
 function stamp(c, wx, wy) {
   ctx.drawImage(c, Math.round(sxOf(wx, wy) - c.ox), Math.round(syOf(wx, wy) - c.oy));
-}
-function shadeRaw(hex, f) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.min(255, (n >> 16) * f) | 0,
-    g = Math.min(255, ((n >> 8) & 255) * f) | 0,
-    b = Math.min(255, (n & 255) * f) | 0;
-  return `rgb(${r},${g},${b})`;
 }
 function drawEnt(o) {
   const col = o.team === 'party' ? o.c.color : o.b.color,
