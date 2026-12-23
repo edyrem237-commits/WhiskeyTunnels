@@ -395,6 +395,11 @@ const versionNotes = [
     ['Magic', 'A magic control reworked.'],
   ],
   [
+    'Readable export',
+    'Export save now writes a readable file with a summary, recent errors, what was on screen and your settings, in any mode. export.html gets it when the game will not start.',
+    ['Maintenance', 'Behind the scenes work.'],
+  ],
+  [
     'Party quips',
     'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
     ['Party', 'Small additions to companions.'],
@@ -726,7 +731,6 @@ function openSettings(fromMenu) {
   setEl.querySelector('.card').scrollTop = 0;
   // in a run, settings can also leave to the main menu
   document.getElementById('sMenu').style.display = setFromMenu || state === 'menu' ? 'none' : '';
-  document.getElementById('sExport').hidden = setFromMenu || state === 'menu' || !story;
   for (const k in keys) keys[k] = false;
   aiming = false;
 }
@@ -795,7 +799,7 @@ document.getElementById('sReset').onclick = () => {
   buildSettings();
 };
 document.getElementById('sClose').onclick = closeSettings;
-document.getElementById('sExport').onclick = exportCampaign;
+document.getElementById('sExport').onclick = exportGame;
 document.getElementById('sMenu').onclick = () => {
   closeSettings();
   closeInv();
@@ -1077,7 +1081,7 @@ function goLabel() {
         : 'Enter the forest';
 }
 const goButton = document.getElementById('go');
-document.getElementById('saveExport').onclick = exportCampaign;
+document.getElementById('saveExport').onclick = exportGame;
 function finishImport(s) {
   const ok = storeCampaign(s);
   buildMenu();
@@ -1091,7 +1095,7 @@ importInput.onchange = async () => {
   const f = importInput.files[0];
   importInput.value = ''; // so the same file can be picked again
   if (!f) return;
-  const s = f.size < 5e6 ? parseCampaign(await f.text()) : null;
+  const s = f.size < 2e7 ? parseSaveFile(await f.text()) : null;
   if (!s) return saveNote('That file is not a campaign save.');
   if (!campaignSave()) return finishImport(s);
   // there is one save: importing replaces it, so ask with a second click
@@ -1124,6 +1128,7 @@ if (new URLSearchParams(location.search).get('stage') === 'devtest' && MAPS.devt
 }
 
 let last = performance.now(),
+  noted = -1e9,
   loopPaused = false; // tests pause the real loop and step frames themselves (window.__game.paused)
 function frame(now) {
   const raw = now - last,
@@ -1140,6 +1145,10 @@ function frame(now) {
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
     console.error(err);
+    if (now - noted > 2000) {
+      noted = now;
+      WT_noteError(err);
+    }
   } // one bad frame must not stop the game
   requestAnimationFrame(frame);
 }
