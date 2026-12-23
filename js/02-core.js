@@ -64,6 +64,12 @@ let MW,
   best = 0;
 // mode: 'dungeon', 'waves', or 'devtest' (the dev-test stage: a fixed waves-style map, see data/maps.json)
 let godmode = false;
+// Dev lab (js/52-devlab.js). `sandbox`: a dev scene is running, so nothing is written over the player's saves.
+let sandbox = false,
+  devGod = false,
+  devFreeze = false,
+  devSpeed = 1,
+  devPlain = false; // the empty arena: the dev-test stage without its bays
 let mode = 'dungeon',
   res = { wood: 0, iron: 0, seeds: 0 },
   forts = [],

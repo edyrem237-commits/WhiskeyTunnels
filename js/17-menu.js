@@ -424,6 +424,11 @@ const versionNotes = [
     'The cleric has a nun subclass: 1.5 times stronger clerical magic, more mana, much weaker melee. Cleric, nun and Dark Priest companions heal whoever has the lowest share of health, mainly with Mend, keep healing while hurt, restore stamina and use Smite. Beatrice is a nun.',
     ['Party', 'Healers behave differently, and there is a new option.'],
   ],
+  [
+    'Dev lab',
+    'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
+    ['Tools', 'Testing tools rebuilt.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1037,6 +1042,8 @@ function partyCard(slot, index) {
   return card;
 }
 function showMenu() {
+  sandbox = devGod = devFreeze = devPlain = false;
+  devSpeed = 1;
   if (godmode) {
     godmode = false;
     document.getElementById('godPanel').hidden = true;
@@ -1115,7 +1122,9 @@ function frame(now) {
   try {
     tickRenderScale(raw);
     const t0 = performance.now();
-    update(dt);
+    if (devGod) devTick();
+    if (devSpeed === 1) update(dt);
+    else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
     render();
     if (perf.sync) perfFlush();

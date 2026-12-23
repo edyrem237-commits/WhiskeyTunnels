@@ -573,7 +573,7 @@ function meleeHit(att, def, dmg, dir) {
   damage(def, dmg, att, { kb: 3 });
 }
 function damage(t, dmg, src, o = {}) {
-  if (godmode && t.team === 'party') return;
+  if ((godmode || devGod) && t.team === 'party') return;
   if (t.hp <= 0) return;
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
@@ -585,6 +585,7 @@ function damage(t, dmg, src, o = {}) {
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
   t.hp -= dmg;
+  if (t.dummy) devHit(t, dmg);
   if (t.team === 'enemy') {
     // whoever last hurt it gets the kill (fire keeps burning in the name of the member who lit it)
     const by = o.by || (src && (src.team === 'party' && src.c ? src : src.src));
@@ -1339,7 +1340,7 @@ function memberDied(m) {
   if (!party.length || lost) {
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';
-    if (depth > best) {
+    if (depth > best && !sandbox) {
       best = depth;
       try {
         localStorage.setItem('wt-best', String(best));
