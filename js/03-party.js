@@ -250,6 +250,7 @@ const armor = m =>
   Math.min(
     0.9,
     (m.eq.body ? IT[m.eq.body].armor || 0 : 0) +
+      (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).armor : 0) +
       (m.mul ? m.mul.armor : 0) +
       (m.crouch && m.add ? m.add.crouchArmor || 0 : 0) +
       buffVal(m, 'ward')
@@ -332,7 +333,9 @@ function quickUse(m, id) {
   }
   return useItem(m, e);
 }
-const maxSta = m => m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0));
+const maxSta = m =>
+  m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
+  (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).stamina : 0);
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],

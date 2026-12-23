@@ -95,6 +95,8 @@ function drawPortrait(
     mouth: extra.mouth || null,
     blemish: extra.blemish || 'none',
     faceAcc: Array.isArray(extra.faceAcc) ? extra.faceAcc.slice(0, 3) : [],
+    outfit: extra.outfit || null,
+    outfitTier: extra.outfitTier || 0,
     eq: {},
     hp: 1,
     expression: 'neutral',

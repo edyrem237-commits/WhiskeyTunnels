@@ -66,9 +66,28 @@ function lookNow(who) {
 /** Clothes and their color, as the character art wants them. Party members wear their class. */
 function lookBody(who) {
   const L = lookNow(who),
-    cid = lookMember(who) ? lookMember(who).cid : ((STORY.companions || {})[who] || {}).class;
+    comp = (STORY.companions || {})[who] || null,
+    person = !comp && who !== 'player' ? editPeople().find(p => p.id === who) || null : null,
+    def = comp || person,
+    cid = lookMember(who) ? lookMember(who).cid : comp?.class;
   if (who === 'player') return { cid: cid || STORY_BASE_CLASS, color: CL[cid || STORY_BASE_CLASS].color };
-  return CL[cid] ? { cid, color: CL[cid].color } : { cid: L.wears, color: L.color };
+  const base = CL[cid] ? { cid, color: CL[cid].color } : { cid: L.wears, color: L.color };
+  if (def?.outfit) {
+    const m = lookMember(who) || { outfit: def.outfit };
+    return {
+      ...base,
+      outfit: def.outfit,
+      outfitTier: characterOutfitTier(m),
+      beard: def.beard || 'none',
+      mustache: def.mustache || 'none',
+      eyes: def.eyes || null,
+      brows: def.brows || 'default',
+      mouth: def.mouth || null,
+      blemish: def.blemish || 'none',
+      faceAcc: Array.isArray(def.faceAcc) ? def.faceAcc.slice(0, 3) : [],
+    };
+  }
+  return base;
 }
 /** Bring the people in the world in line with the data after a look changed. */
 function applyLook(who) {
@@ -107,8 +126,31 @@ const lookCanvas = (w, h, cls = '') =>
   /** @type {HTMLCanvasElement} */ (el('canvas', { width: w, height: h, class: cls }));
 function drawLook(canvas, who, over = {}, zoom = undefined, feet = undefined, face = undefined) {
   const L = { ...lookNow(who), ...over },
-    B = lookBody(who);
-  drawPortrait(canvas, B.color, L.hair, L.hairColor, B.cid, L.gender, zoom, feet, face);
+    B = /** @type {any} */ (lookBody(who));
+  drawPortrait(
+    canvas,
+    B.color,
+    L.hair,
+    L.hairColor,
+    B.cid,
+    L.gender,
+    zoom,
+    feet,
+    face,
+    B.beard || 'none',
+    B.mustache || 'none',
+    B.outfit
+      ? {
+          eyes: B.eyes || null,
+          brows: B.brows || 'default',
+          mouth: B.mouth || null,
+          blemish: B.blemish || 'none',
+          faceAcc: B.faceAcc || [],
+          outfit: B.outfit,
+          outfitTier: B.outfitTier || 0,
+        }
+      : {}
+  );
 }
 function viewLooks() {
   const list = /** @type {any} */ (el('div', { class: 'list' }));
