@@ -2869,7 +2869,7 @@ const sim = (page, n) =>
     venorGun: party[1] && party[1].eq.weapon,
     kit: [ctrl.eq.weapon, ctrl.eq.secondary, ctrl.eq.offhand, ctrl.eq.body, ctrl.inv.length],
     spells: ctrl.slots.filter(Boolean).concat(ctrl.mem),
-    fountain: structures.filter(p => p.id === 'fountain').length,
+    fountain: structures.filter(p => /fountain$/.test(p.id)).length,
     houses: structures.filter(s => PREFABS[s.id]).length,
     size: MW + 'x' + MH,
     walls: structures.filter(s => s.id === 'town_wall').length,
@@ -3049,7 +3049,7 @@ const sim = (page, n) =>
         return false;
       };
       return Object.entries({
-        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 214],
+        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 215],
         pocket: [312, 110], coast: [25, 95], south: [141, 230], pier: [9, 95],
       }).filter(([, [x, y]]) => !near(x, y)).map(([k]) => k); // prettier-ignore
     };
@@ -4699,10 +4699,12 @@ const sim = (page, n) =>
           if (!got.has(j) && !collides((j % MW) + 0.5, Math.floor(j / MW) + 0.5, 0.3)) (got.add(j), q.push(j));
       }
       const near = (x, y, r) => [...got].some(i => Math.hypot((i % MW) + 0.5 - x, Math.floor(i / MW) + 0.5 - y) < r);
-      const beds = INTERIORS[interior.id].versions.ruined.pieces.filter(p => p[0] === 'manor_bed');
+      const beds = INTERIORS[interior.id].versions.ruined.pieces.filter(
+        p => p[0] === 'manor_bed' || p[0] === 'manor_fourposter'
+      );
       return {
         beds: beds.length,
-        cut: beds.filter(p => !near(p[1] + 0.5, p[2] + 1, 2)).length,
+        cut: beds.filter(p => !near(p[1] + 1, p[2] + 1.5, 2.6)).length,
         stairs: INTERIORS[interior.id].stairs.every(t => near(t.at[0], t.at[1], t.reach)),
         rooms: near(5, 5, 2) && near(5, 18, 2) && near(24, 7, 2.5) && near(15, 14, 2),
       };
@@ -4741,7 +4743,7 @@ const sim = (page, n) =>
       manor.ground.stairs &&
       manor.upper.stairs &&
       manor.ground.rooms,
-    'the manor opens after the fire, its stairs lead up and down, fourteen beds can be walked to, and the courtyard has a travel point ' +
+    'the manor opens after the fire, its stairs lead up and down, fourteen places to sleep can be walked to, and the courtyard has a travel point ' +
       JSON.stringify(manor)
   );
   await ePage.evaluate(() => editGo('changes'));
