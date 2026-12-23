@@ -3784,8 +3784,7 @@ const sim = (page, n) =>
   });
   check(
     Object.values(cmd).every(Boolean),
-    'command mode orders party members only: move, chop a tree, rebuild a ruin, release ' +
-      JSON.stringify(cmd)
+    'command mode orders party members only: move, chop a tree, rebuild a ruin, release ' + JSON.stringify(cmd)
   );
   // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village
   const st4 = await sPage.evaluate(() => {
