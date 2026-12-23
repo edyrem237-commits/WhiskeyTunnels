@@ -158,6 +158,10 @@ function buildVillage(burned) {
     if (!S) return;
     for (let y = b.y - 1; y <= b.y + S.d; y++)
       for (let x = b.x - 1; x <= b.x + S.w; x++) if (x >= 0 && y >= 0 && x < W && y < H) taken[y * W + x] = 1;
+    if (b.id === 'tavern')
+      // keep the way to the door clear of trees
+      for (let y = b.y + S.d; y < b.y + S.d + 4; y++)
+        for (let x = b.x + 2; x < b.x + S.w - 2; x++) taken[y * W + x] = 2;
     if (state === 'ruin') {
       ruins.push(S);
       for (let y = b.y - 2; y <= b.y + S.d + 1; y++)

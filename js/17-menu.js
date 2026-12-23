@@ -404,6 +404,11 @@ const versionNotes = [
     'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
     ['World', 'The village changes as time passes.'],
   ],
+  [
+    'The tavern',
+    'Two cottages near the north gate are now one tavern. It lies wrecked after the fire and can be repaired for 60 wood and 8 iron. Press F at its door to summon recruited party members or send them home.',
+    ['Village', 'A new building in the village.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

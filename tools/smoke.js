@@ -4135,6 +4135,26 @@ const sim = (page, n) =>
     closeDialogue(true);
     const joined = party.find(m => m.storyId === 'settler_1');
     out.joined = !!joined && !story.bench.settler_1 && !residents.some(o => o.id === 'settler_1');
+    // the tavern door calls party members, ruined or repaired
+    const at = [ctrl.x, ctrl.y],
+      door = tavernDoor(),
+      wasBurned = story.burned;
+    out.tavern = [false, true].every(built => {
+      story.burned = true;
+      story.rebuilt = built ? ['247,105'] : [];
+      buildVillage(true);
+      placeParty(Math.floor(door.x), Math.floor(door.y));
+      const state = structures.find(s => s.id === 'tavern').state,
+        open = !collides(door.x, door.y, ctrl.r);
+      const ok = rebuildInteract() && !!dialogue && dialogue.title === 'Company';
+      dialogue = null;
+      return ok && open && state === (built ? 'intact' : 'ruin');
+    });
+    story.rebuilt = [];
+    story.burned = wasBurned;
+    enterFloor();
+    skip();
+    placeParty(Math.floor(at[0]), Math.floor(at[1]));
     openCompany();
     out.company = dialogue.rows.map(r => r.id).join() === 'nun,settler_1';
     dialogue.rows[1].act();
@@ -4176,6 +4196,7 @@ const sim = (page, n) =>
       camp.general &&
       camp.tab &&
       camp.offered &&
+      camp.tavern &&
       camp.recruited &&
       camp.joined &&
       camp.company &&

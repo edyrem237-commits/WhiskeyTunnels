@@ -75,6 +75,18 @@ function nearSite(m) {
   }
   return best;
 }
+/** The tavern's door step, ruined or repaired: the place to call party members from. */
+function tavernDoor() {
+  const b = (VILLAGE.buildings || []).find(o => o.id === 'tavern');
+  return b ? { x: b.x + PREFABS.tavern.w / 2, y: b.y + PREFABS.tavern.d + 0.6 } : null;
+}
+function atTavern(m) {
+  if (!story || depth !== 0 || !m || interior) return false;
+  // before the fire it only matters once there is someone to call
+  if (!story.burned && !Object.keys(STORY.recruits || {}).some(recruited)) return false;
+  const d = tavernDoor();
+  return !!d && Math.hypot(m.x - d.x, m.y - d.y) < 1.8;
+}
 /** What a finished venture brings home for building. */
 function ventureSalvage() {
   const [w0, w1] = REBUILD.salvageWood || [0, 0],
@@ -346,6 +358,11 @@ function drawRebuildPrompts() {
     return;
   }
   if (atGate(ctrl) || nearResident(ctrl) || nearProp(ctrl) || doorAt(ctrl) || interior) return;
+  if (atTavern(ctrl)) {
+    const d = tavernDoor();
+    label(d.x, d.y, 92 * ZS, '[' + keyName(KB.interact) + '] SUMMON PARTY', '#7fe3ff');
+    return;
+  }
   const b = nearSite(ctrl);
   if (!b) return;
   const K = siteKind(b),
@@ -362,6 +379,11 @@ function drawRebuildPrompts() {
 function rebuildInteract() {
   if (atBoard(ctrl)) {
     openBoard();
+    return true;
+  }
+  if (!nearProp(ctrl) && atTavern(ctrl)) {
+    if (Object.keys(STORY.recruits || {}).some(recruited)) openCompany();
+    else say(ctrl, 'No one to summon yet', '#8c8578', 1.6);
     return true;
   }
   const b = nearProp(ctrl) || interior ? null : nearSite(ctrl);
