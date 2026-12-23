@@ -59,6 +59,7 @@
     "js/14-hud.js",
     "js/15-perf.js",
     "js/16-audio.js",
+    "js/49-looks.js",
     "js/17-menu.js",
     "js/23-keymap.js",
     "js/35-editmode.js",
