@@ -454,6 +454,11 @@ const versionNotes = [
     'Conversations now stand their speakers on the right, JRPG style: listeners are shaded and whoever is talking lights up and steps forward. Venor and Beatrice have drawn full-body portraits.',
     ['Story', 'Conversations look different.'],
   ],
+  [
+    'Venor’s new look',
+    'Venor has the face and hair the designer built in the character creator: dark brown swept half-tie, stubble and a scar over the left eye, without the glasses. The outfit is unchanged.',
+    ['Characters', 'A character looks different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
