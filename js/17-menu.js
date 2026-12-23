@@ -464,6 +464,11 @@ const versionNotes = [
     'Venor and Beatrice have new drawn portraits, and your own character is no longer pictured in conversations.',
     ['Story', 'Conversations were touched up.'],
   ],
+  [
+    'Faster N map and village',
+    'The N map is painted while you walk about the village, so it opens finished and zooms without stuttering; the HUD no longer shrinks into it, and picking a place to travel zooms down onto it. Putting up a building repaints only that spot instead of clearing the whole map. Buildings in the village cost less to draw.',
+    ['Performance', 'The game runs smoother.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
