@@ -556,7 +556,7 @@
       "group": "survivors",
       "after": "survivors_meet",
       "effect": "startSearch",
-      "note": "Right after meeting the survivors. Beatrice counted twelve and has eight, so four are missing. Everyone moves to the manor. Points to the search and the church meeting that ends it.",
+      "note": "Right after meeting the survivors. Beatrice counted twelve and has eight, so four are missing. Everyone moves to the manor. Then two screams, once only: each cuts to the village map and marks the area (a line's 'area' is a search site). Points to the search and the church meeting that ends it.",
       "lines": [
         {
           "speaker": "nun",
@@ -575,59 +575,67 @@
           "text": "Ask me and I'll tell you where I last saw them. Listen for knocking."
         },
         {
+          "speaker": "scream",
+          "text": "HELP! The wall's come down on us! Somebody!",
+          "area": "market"
+        },
+        {
+          "speaker": "scream",
+          "text": "Down here! We can't shift the boards! Please!",
+          "area": "shore"
+        },
+        {
+          "speaker": "venor",
+          "text": "Two voices each, two places. Mark them, kid. They won't have the breath to do that twice."
+        },
+        {
           "speaker": "venor",
           "text": "No shouting, no guessing. Stand still and hear it. When you've done all you can, we meet in the church."
         }
       ]
     },
     {
-      "id": "found_mason",
+      "id": "found_market",
       "on": "found",
-      "group": "mason",
+      "group": "market",
       "family": "Finding the missing",
-      "version": "Mason",
-      "note": "Digging the mason out by the market.",
+      "version": "Market",
+      "note": "Digging the mason and the record keeper out by the market.",
       "lines": [
         {
           "speaker": "mason",
           "text": "Easy with that beam. It's resting on the only leg I'm fond of."
         },
         {
+          "speaker": "record_keeper",
+          "text": "I saved the ledgers. Ourselves were something of an afterthought."
+        },
+        {
           "speaker": "player",
-          "text": "Can you walk? Everyone's at the manor."
+          "text": "Can you both walk? Everyone's at the manor."
         },
         {
           "speaker": "mason",
           "text": "For a roof, I'd crawl."
-        }
-      ]
-    },
-    {
-      "id": "found_tavern_keeper",
-      "on": "found",
-      "group": "tavern_keeper",
-      "family": "Finding the missing",
-      "version": "Tavern keeper",
-      "note": "Forcing the tavern cellar.",
-      "lines": [
-        {
-          "speaker": "tavern_keeper",
-          "text": "Daylight! I've been down there with nothing but the good stock. I didn't touch it. Much."
         },
         {
           "speaker": "venor",
-          "text": "Up. The manor's courtyard. Walk straight, if you can manage it."
+          "text": "Hug your paper later. Manor. Now."
         }
       ]
     },
     {
-      "id": "found_hunter",
+      "id": "found_shore",
       "on": "found",
-      "group": "hunter",
+      "group": "shore",
       "family": "Finding the missing",
-      "version": "Hunter",
-      "note": "Pulling the hunter out from under the boathouse floor.",
+      "version": "West boathouses",
+      "note": "Prying the hunter and the tavern keeper out at the west boathouses.",
       "lines": [
+        {
+          "speaker": "tavern_keeper",
+          "text": "Daylight! I came down here for venison and got a roof on my head."
+        },
         {
           "speaker": "hunter",
           "text": "Leg's bad. Ears aren't. Took you long enough."
@@ -639,24 +647,10 @@
         {
           "speaker": "hunter",
           "text": "Get me off my back and I'll fill your pots."
-        }
-      ]
-    },
-    {
-      "id": "found_record_keeper",
-      "on": "found",
-      "group": "record_keeper",
-      "family": "Finding the missing",
-      "version": "Record keeper",
-      "note": "Finding the record keeper in the guild hall.",
-      "lines": [
-        {
-          "speaker": "record_keeper",
-          "text": "I saved the ledgers. Myself was something of an afterthought."
         },
         {
           "speaker": "venor",
-          "text": "Hug your paper later. Manor. Now."
+          "text": "Up, both of you. Lean on each other and walk straight, if you can manage it."
         }
       ]
     },
@@ -1773,7 +1767,7 @@
           "id": "mason",
           "name": "Mason",
           "persona": "Dry, patient, measures everything by eye.",
-          "note": "Dug out from a fallen wall by the market. Works in the village like any villager.",
+          "note": "Dug out from a fallen wall by the market, with the record keeper. Works in the village like any villager.",
           "x": -2,
           "y": 0,
           "color": "#6d6a62",
@@ -1790,7 +1784,7 @@
           "id": "tavern_keeper",
           "name": "Tavern keeper",
           "persona": "Loud, generous, sentimental about the good barrels.",
-          "note": "Found in the tavern cellar. Works in the village like any villager.",
+          "note": "Found with the hunter at the west boathouses. Works in the village like any villager.",
           "x": -0.4,
           "y": 0.6,
           "color": "#7a4a3a",
@@ -1807,7 +1801,7 @@
           "id": "hunter",
           "name": "Hunter",
           "persona": "Quiet, watchful, stubborn about being helped.",
-          "note": "Found under a boathouse floor with a hurt leg. Works in the village like any villager.",
+          "note": "Freed from a boathouse with the tavern keeper; hurt leg. Works in the village like any villager.",
           "x": 1.2,
           "y": 0,
           "color": "#4f5d3c",
@@ -1824,7 +1818,7 @@
           "id": "record_keeper",
           "name": "Record keeper",
           "persona": "Fussy, precise, braver than they look.",
-          "note": "Found in the guild hall ruins, guarding the ledgers. Works in the village like any villager.",
+          "note": "Found with the mason under the wall by the market. Works in the village like any villager.",
           "x": 2.8,
           "y": 0.6,
           "color": "#4a4f66",
@@ -3798,7 +3792,7 @@
     ]
   },
   "search": {
-    "notes": "After venture 1: four people are still hidden in the village. 'spot' is a village tile; 'building' is the x,y of a building in data/village.json, searched at its front. 'hint' is what Beatrice tells you. They are gone for good if the meeting starts without them. All lines and numbers are stand-ins.",
+    "notes": "After venture 1: four people are still hidden in the village, two to a hiding place ('sites'). 'spot' is a village tile; 'building' is the x,y of a building in data/village.json, searched at its front. 'area' is [x, y, radius] of the ring a scream marks on the map, deliberately not centred on the spot, and 'name' its label. 'hint' is what Beatrice tells you. They are gone for good if the meeting starts without them. All lines and numbers are stand-ins.",
     "digSeconds": 2.5,
     "knockRange": 20,
     "knockEvery": 3.5,
@@ -3817,30 +3811,24 @@
       [15, 18],
       [17, 18]
     ],
-    "people": [
+    "sites": [
       {
-        "id": "mason",
+        "id": "market",
         "kind": "rubble",
         "spot": [287, 142],
-        "hint": "The mason was mending a wall by the market when it started. Look under what fell."
+        "area": [293, 136, 18],
+        "name": "Market",
+        "people": ["mason", "record_keeper"],
+        "hint": "The mason was mending the wall by the market, and the record keeper went to argue over the bill. Look under what fell."
       },
       {
-        "id": "tavern_keeper",
-        "kind": "door",
-        "building": [247, 105],
-        "hint": "The tavern keeper would not leave the cellar with the barrels still in it. The tavern, up by the north gate."
-      },
-      {
-        "id": "hunter",
+        "id": "shore",
         "kind": "door",
         "building": [66, 154],
-        "hint": "The hunter keeps a skiff at the boathouses on the west shore, down by the river mouth side."
-      },
-      {
-        "id": "record_keeper",
-        "kind": "door",
-        "building": [237, 142],
-        "hint": "The record keeper sleeps at the guild hall, south of the church. Ledgers for a pillow."
+        "area": [73, 149, 18],
+        "name": "West boathouses",
+        "people": ["hunter", "tavern_keeper"],
+        "hint": "The tavern keeper went down to the west boathouses to haggle with the hunter over meat. Neither came back."
       }
     ],
     "priorities": [

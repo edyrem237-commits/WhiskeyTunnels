@@ -510,6 +510,11 @@ const versionNotes = [
     'Only party members are pictured in conversations; everyone else speaks without a portrait.',
     ['Story', 'Conversations were touched up.'],
   ],
+  [
+    'Screams in the search',
+    'The four missing are now found two at a time. Each pair screams once and the map marks roughly where. The rubble or boards they are under jump and flash red with every bang. Rebuild prompts wait for the church meeting, and village management shows them over the ruins.',
+    ['Story', 'Part of the story was reworked.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -3468,32 +3468,55 @@ const sim = (page, n) =>
     openManage(true);
     out.locked = !dialogue.run;
     dialogue = null;
-    out.hidden = Object.keys(searchSpots).length === 4;
-    for (const id of ['mason', 'tavern_keeper', 'record_keeper']) {
-      const s = searchSpots[id];
+    {
+      // ruins offer nothing until the meeting
+      const d = doorstep(siteOf('smithy'));
+      put(d.x, d.y);
+      out.noPrompt =
+        !nearSite(ctrl) && !boardEntries().some(r => ['smithy', 'bakery', 'church', 'house'].includes(r.id));
+    }
+    out.hidden = Object.keys(searchSpots).length === 2;
+    // the screams cut to the map with each area marked
+    openDialogue(STORY.events.find(e => e.id === 'search_starts').lines, null);
+    dialogue.i = dialogue.lines.findIndex(l => l.area);
+    g.render();
+    out.screams = dialogue.lines.filter(l => l.area && SEARCH.sites.some(q => q.id === l.area)).length === 2;
+    dialogue = null;
+    openManage();
+    g.render();
+    dialogue = null;
+    {
+      const id = 'market',
+        s = searchSpots[id];
       put(s.x, s.y + 0.2);
       run(0.5);
-      out['heard_' + id] = s.heard;
+      out.heard = s.heard;
+      out.banged = s.bangAt > 0;
+      g.render();
       storyInteract();
       keys[KB.interact] = true;
       run(1);
-      out['slow_' + id] = !isFound(id);
+      out.slow = !isFound('mason');
       run(2);
       keys[KB.interact] = false;
-      out['found_' + id] = isFound(id) && talk().length > 1 && residents.some(o => o.id === id);
+      out.pair =
+        isFound('mason') &&
+        isFound('record_keeper') &&
+        talk().length > 1 &&
+        ['mason', 'record_keeper'].every(q => residents.some(o => o.id === q));
     }
     const nun = residents.find(o => o.id === 'nun');
     put(nun.x, nun.y + 1.1);
     run(0.2);
     searchTalk(nun);
-    out.hint = talk().join() === SEARCH.people.find(p => p.id === 'hunter').hint;
+    out.hint = talk().join() === SEARCH.sites.find(p => p.id === 'shore').hint;
     enterInterior('church');
     out.gathered = residents.filter(o => o.group === 'survivors' || o.group === 'found').length;
     put(...SEARCH.meetingSpot);
     out.stand = !collides(ctrl.x, ctrl.y, ctrl.r);
     residents = residents.filter(o => Math.hypot(o.x - ctrl.x, o.y - ctrl.y) > 2);
     storyInteract();
-    out.warned = dialogue && dialogue.kind === 'choice' && dialogue.text.startsWith('1 person');
+    out.warned = dialogue && dialogue.kind === 'choice' && dialogue.text.startsWith('2 people');
     dialogueKey(KB.interact);
     const said = talk();
     out.meeting = said.some(t => t.includes('Ask the kid')) && said.some(t => t.startsWith('Before we go'));
@@ -3513,6 +3536,9 @@ const sim = (page, n) =>
     dialogue = null;
     openManage(true);
     out.managed = dialogue.run;
+    dialogue.t0 -= 5000;
+    g.render();
+    out.prompts = dialogue.btns.filter(b => b.w > 30 && b.h === 17).length > 3;
     dialogue = null;
     out.workers = townPeople().filter(p => p.hand && p.id === 'mason').length === 1;
     out.lost = !residents.some(o => o.id === 'hunter') && !Object.keys(searchSpots).length;
@@ -3527,7 +3553,7 @@ const sim = (page, n) =>
     return out;
   });
   check(
-    Object.values(hunt).every(Boolean) && hunt.gathered === 11,
+    Object.values(hunt).every(Boolean) && hunt.gathered === 10,
     'after the survivors are met: no setting out or managing until the meeting; hidden people knock, are dug out by holding the key and join the village; Beatrice hints at the rest; the church meeting warns, loses who is still missing, and ends in a first priority that unlocks management ' +
       JSON.stringify(hunt)
   );
