@@ -12,7 +12,8 @@ const Dolls = (() => {
     body: 1,
     views: directions.map(() => ({ x: 0, y: 0, primary: [0, 0], secondary: [0, 0], art: {} })),
   });
-  const cache = new Map(),
+  const PART_MAX = 384, // baked body parts kept, about 0.19 MB each
+    cache = new Map(),
     images = new Map();
   let design = empty();
   function load(d) {
@@ -112,10 +113,20 @@ const Dolls = (() => {
   }
   function cached(id, draw) {
     let c = cache.get(id);
-    if (!c) {
-      c = document.createElement('canvas');
+    if (c) {
+      // keep what is in use: the least recently drawn part is the one to go
+      cache.delete(id);
+      cache.set(id, c);
+    } else {
+      // A new or reused canvas. A party of five turning needs a few hundred parts, so a small cache redrew
+      // and re-uploaded several of them every frame.
+      if (cache.size >= PART_MAX) {
+        const old = cache.keys().next().value;
+        c = cache.get(old);
+        cache.delete(old);
+      } else c = document.createElement('canvas');
       // Existing procedural styles have spikes, ribbons and tails beyond the PNG frame.
-      c.width = 192;
+      c.width = 192; // setting the size also clears a reused one
       c.height = 256;
       const original = ctx;
       ctx = c.getContext('2d');
@@ -125,7 +136,6 @@ const Dolls = (() => {
       } finally {
         ctx = original;
       }
-      if (cache.size >= 128) cache.delete(cache.keys().next().value);
       cache.set(id, c);
     }
     ctx.drawImage(c, -32, -48);
@@ -732,9 +742,16 @@ const Dolls = (() => {
     } finally {
       ctx = main;
     }
+    // brighten by adding the body to itself: a canvas filter costs a whole extra pass on the graphics card
+    const g = scratch.getContext('2d');
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.55;
+    g.drawImage(scratch, 0, 0, w, h, 0, 0, w, h);
+    g.restore();
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.filter = 'brightness(155%)';
     ctx.drawImage(scratch, 0, 0, w, h, ox, oy, w, h);
     ctx.restore();
   }

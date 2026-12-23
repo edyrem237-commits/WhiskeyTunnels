@@ -439,6 +439,11 @@ const versionNotes = [
     'Deepened Venor and Beatrice with expanded story beats (burned village, Beatrice joining, terrain arrivals and campaign victory), more rotating village and venture talk, Beatrice asides across every venture phase, new reactive quip triggers (parry, guard break, heavy kills, healing, rain, nightfall) and calm two-way banter between them.',
     ['Story', 'Companions have more to say on the road and in combat.'],
   ],
+  [
+    'Faster loading and lighter drawing',
+    'The home village builds faster and the game starts sooner. A full party turning no longer redraws its characters over and over, the hit flash is cheaper, huge zombie crowds update faster, and nothing is drawn behind the world map or Settings.',
+    ['Performance', 'The game runs smoother.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1140,7 +1145,8 @@ function frame(now) {
     if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
-    render();
+    // Settings and the keyboard map cover the game, so there is nothing to draw behind them
+    if (!settingsOpen()) render();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
