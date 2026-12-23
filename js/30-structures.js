@@ -633,7 +633,7 @@ function ruinPieces(L, w, d, rng) {
 /** Register a structure: its outline blocks bodies, its tiles block paths and, when tall, sight. */
 function addStructure(S) {
   structBounds(S);
-  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 ? T_BUILT : T_RUIN, S.h, S);
+  for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 && !S.low ? T_BUILT : T_RUIN, S.h, S);
   structures.push(S);
   return S;
 }
@@ -797,6 +797,7 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
     poly: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], // prettier-ignore
     solids,
     h: state === 'ruin' ? 1.5 : h,
+    low: !!def.low, // waist-high things: seen over
     imgH: h,
     over: 0.8,
     paint(cut, block) {
@@ -806,6 +807,9 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
         L = L.map(p => recolor(p, c => set[c] || c));
       }
       const rng = mulberry32(97 + look * 131 + id.length * 17 + r);
+      // a burnt stall loses most of its awning and everything that was laid out on it
+      if (state === 'burnt' && def.low)
+        L = L.filter(p => (p.part === 'roof' ? rng() > 0.6 : p.part !== 'prop' || p.h > 0.22));
       if (state === 'burnt') L = burntPieces(L, opts.burn ?? 1);
       if (state === 'ruin') L = ruinPieces(L, w, d, rng);
       if (cut)

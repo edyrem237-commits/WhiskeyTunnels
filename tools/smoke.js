@@ -2850,7 +2850,7 @@ const sim = (page, n) =>
     venorGun: party[1] && party[1].eq.weapon,
     kit: [ctrl.eq.weapon, ctrl.eq.secondary, ctrl.eq.offhand, ctrl.eq.body, ctrl.inv.length],
     spells: ctrl.slots.filter(Boolean).concat(ctrl.mem),
-    fountain: worldPrefabs.filter(p => p.id === 'fountain').length,
+    fountain: structures.filter(p => p.id === 'fountain').length,
     houses: structures.filter(s => PREFABS[s.id]).length,
     size: MW + 'x' + MH,
     walls: structures.filter(s => s.id === 'town_wall').length,
@@ -2869,7 +2869,7 @@ const sim = (page, n) =>
       })
     ).length,
     wheat: flora.filter(f => f === PLANT0 + PLANT_IDS.indexOf('wheat')).length,
-    stalls: worldPrefabs.filter(p => p.id === 'market_stall').length,
+    stalls: structures.filter(p => p.id === 'market_stall').length,
     gate: !!story.gate,
   }));
   check(

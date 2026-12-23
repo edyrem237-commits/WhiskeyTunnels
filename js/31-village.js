@@ -164,15 +164,21 @@ function buildVillage(burned) {
           if (x >= 0 && y >= 0 && x < W && y < H && map[y * W + x] === 0 && rnd() < 0.6) map[y * W + x] = 14;
     }
   });
-  for (const p of V.props) {
-    const inst = addPrefabInstance(p.id, p.x, p.y, p.rot || 0);
-    if (!inst) continue;
+  V.props.forEach((p, k) => {
+    const def = PREFABS[p.id],
+      burns = burned && p.burns;
+    if (!def) return;
+    // shape-piece props (stalls, well, fountain) are burnt by their state; plain box props by recolouring
+    const inst = def.structure
+      ? addBuilding(p.id, p.x, p.y, p.rot || 0, { state: burns ? 'burnt' : 'intact', burn: 0.9, tint: k })
+      : addPrefabInstance(p.id, p.x, p.y, p.rot || 0);
+    if (!inst) return;
     for (let y = p.y - 1; y <= p.y + inst.d; y++) for (let x = p.x - 1; x <= p.x + inst.w; x++) taken[y * W + x] = 2;
-    if (burned && p.burns) {
-      burnPrefab(inst, 0.1);
+    if (burns) {
+      if (!def.structure) burnPrefab(inst, 0.1);
       ruins.push(inst);
-    } else if (burned) for (const b of inst.boxes) b.color = mixColor(b.color, '#2b2623', 0.4);
-  }
+    } else if (burned && !def.structure) for (const b of inst.boxes) b.color = mixColor(b.color, '#2b2623', 0.4);
+  });
   if (!burned) for (const [type, x, y] of V.containers) addProp(type, x, y);
   if (burned && BOARD.x) {
     ensurePrefab('notice_board');
