@@ -280,11 +280,15 @@ function los(ax, ay, bx, by) {
 function visionRange(m, nf = nightFactor()) {
   const V = D.vision,
     lt = light(m),
-    mz = m.z || 0;
+    mz = m.z || 0,
+    // aiming a weapon with `aimView` also sees that much further ahead (half again, by day and by night)
+    scope = m.aimTime !== null && m.aimTime !== undefined ? 1 + (weapon(m).aimView || 0) / V.ahead : 1;
   return {
     near: V.near + (V.nightNear - V.near) * nf + lt + Math.floor(mz),
     ahead:
-      m === ctrl ? V.ahead + (V.nightAhead - V.ahead + (lt > 0 ? V.torchAhead : 0)) * nf + Math.floor(mz * 2.5) : 0,
+      m === ctrl
+        ? (V.ahead + (V.nightAhead - V.ahead + (lt > 0 ? V.torchAhead : 0)) * nf + Math.floor(mz * 2.5)) * scope
+        : 0,
     // how far fights start, all around (unchanged by facing)
     sense:
       Math.max(2, Math.round(V.sense * (1 - (lt > 0 ? 0.35 : 0.68) * nf) + lt * (1 + 0.7 * nf))) +

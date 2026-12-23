@@ -1648,7 +1648,9 @@ async function suiteMusketReload() {
   for (let i = 0; i < 60; i++) updateAimView(1 / 30);
   const tiles = Math.hypot(aimPan.x / HW, aimPan.y / HH) / Math.SQRT2;
   ok('aiming it pushes the view toward the cursor, capped at 7 tiles', tiles > 6.9 && tiles <= 7.01, tiles);
+  const scoped = visionRange(m, 0).ahead;
   m.aimTime = null;
+  ok('aiming it also sees further ahead', scoped > visionRange(m, 0).ahead + 6.9, [scoped, visionRange(m, 0).ahead]);
   for (let i = 0; i < 60; i++) updateAimView(1 / 30);
   ok('and the view returns when you stop aiming', Math.hypot(aimPan.x, aimPan.y) < 1);
 
