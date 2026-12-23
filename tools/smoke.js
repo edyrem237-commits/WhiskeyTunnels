@@ -4483,7 +4483,7 @@ const sim = (page, n) =>
     edLook.who === 'venor' &&
       edLook.hair === 'f_bob' &&
       edLook.color === 'ginger' &&
-      edLook.undone === 'silver' &&
+      edLook.undone === 'auburn' &&
       edLook.again === 'ginger' &&
       edLook.mine === 'm_slick' &&
       edLook.mineBack === 'm_swept' &&
