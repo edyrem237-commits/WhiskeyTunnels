@@ -2090,6 +2090,9 @@ const sim = (page, n) =>
     g.weather.wet = 0;
     g.fireTiles.clear();
     g.wetTiles.clear();
+    // every spread roll succeeds here: left to chance, about 1 run in 60 never spread at all
+    const dice = rnd;
+    rnd = () => 0.05;
     g.igniteTile(bx + 3, by + 3);
     const initialFires = g.fireTiles.size;
     // Simulate 14 seconds so slower fire spreads across adjacent trees and burns the first tree to a charred stump (13)
@@ -2104,6 +2107,7 @@ const sim = (page, n) =>
     // Try to ignite a wet tree tile right after dousing
     g.map[by * g.MW + bx] = 2;
     const reignited = g.igniteTile(bx, by);
+    rnd = dice;
     return { initialFires, spreadFires, charredStumps, putOut, afterDouse, wetCount, reignited };
   });
   check(
