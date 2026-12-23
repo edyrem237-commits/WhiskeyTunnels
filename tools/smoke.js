@@ -3844,6 +3844,15 @@ const sim = (page, n) =>
     out.released = !o.order;
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     out.shut = !command;
+    // an order still standing when you set out must not hold them in place on the venture
+    giveOrder(o, { type: 'move', x: o.x, y: o.y, reach: 0.75 });
+    run(2);
+    const visits = story.visits;
+    enterStoryDungeon();
+    while (dialogue) dialogueKey(' ');
+    out.freed = party.every(m => !m.order);
+    story.visits = visits;
+    depth = 0;
     Object.assign(res, keep.res);
     story.rebuilt = keep.rebuilt;
     enterFloor();
