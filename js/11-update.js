@@ -898,6 +898,7 @@ function update(dt) {
   if (treeOpen()) return; // so does the skill tree
   time += dt;
   bannerT -= dt;
+  updateAimView(dt);
   const w = screenToWorld(mouse.sx, mouse.sy);
   mouse.x = w.x;
   mouse.y = w.y;

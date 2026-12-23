@@ -384,6 +384,11 @@ const versionNotes = [
     'Recruiting someone and asking them into the party are now separate steps: talk to a villager to recruit them (the caravan settlers, with stand-in classes), then talk again to ask them along. The notice board has a Company page to send recruits home or bring them back (party of up to six). Venor can no longer be switched to; if you go down with only Venor standing, you watch while he comes to lift you.',
     ['Party', 'Changes to how your party is put together.'],
   ],
+  [
+    'Musket balance',
+    "Each musket above the starting one now hits harder and reloads faster: Flintlock 135 damage, Rifled musket 170, Heavy arquebus 210, Mythril rifle 245, so each matches the damage per second of the bow on the same rung. The item panel shows a musket's reload time. Bows and muskets are now separate upgrade ladders, so a musketeer upgrades muskets from the start and a bow user is never moved onto a musket. The Rifled musket and Mythril rifle are far more accurate, and aiming them moves the view toward the cursor and lets you see half again as far ahead.",
+    ['Balance', 'Weapon numbers adjusted.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

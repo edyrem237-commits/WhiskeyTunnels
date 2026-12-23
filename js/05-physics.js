@@ -280,11 +280,15 @@ function los(ax, ay, bx, by) {
 function visionRange(m, nf = nightFactor()) {
   const V = D.vision,
     lt = light(m),
-    mz = m.z || 0;
+    mz = m.z || 0,
+    // aiming a weapon with `aimView` also sees that much further ahead (half again, by day and by night)
+    scope = m.aimTime !== null && m.aimTime !== undefined ? 1 + (weapon(m).aimView || 0) / V.ahead : 1;
   return {
     near: V.near + (V.nightNear - V.near) * nf + lt + Math.floor(mz),
     ahead:
-      m === ctrl ? V.ahead + (V.nightAhead - V.ahead + (lt > 0 ? V.torchAhead : 0)) * nf + Math.floor(mz * 2.5) : 0,
+      m === ctrl
+        ? (V.ahead + (V.nightAhead - V.ahead + (lt > 0 ? V.torchAhead : 0)) * nf + Math.floor(mz * 2.5)) * scope
+        : 0,
     // how far fights start, all around (unchanged by facing)
     sense:
       Math.max(2, Math.round(V.sense * (1 - (lt > 0 ? 0.35 : 0.68) * nf) + lt * (1 + 0.7 * nf))) +
@@ -576,12 +580,9 @@ const PROJECTILE_SUBSTEP = 0.2; // max tiles per collision sub-step (anti-tunnel
 
 /** Height-aware cursor point: the world (x, y) and floor height z of the surface under screen point (sx, sy). */
 function cursorWorld(sx = mouse.sx, sy = mouse.sy) {
-  // The camera is centred on the controlled member; sync it so picking is correct even before this frame's render
+  // The camera follows the controlled member; sync it so picking is correct even before this frame's render
   // (update runs before render, and tests step update without rendering).
-  if (ctrl) {
-    camSX = (ctrl.x - ctrl.y) * HW;
-    camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX;
-  }
+  if (ctrl) syncCamera();
   const w = pickWorld(sx, sy);
   return { x: w.x, y: w.y, z: w.z || 0, onDeck: !!w.onDeck };
 }

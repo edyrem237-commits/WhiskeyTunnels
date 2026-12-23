@@ -54,13 +54,27 @@ function lootClass(bias = LT.classBias ?? 0.75) {
   if (mine.length && rnd() < bias) return mine[Math.floor(rnd() * mine.length)];
   return all[Math.floor(rnd() * all.length)];
 }
-/** The class weapon closest to a tier (ties broken at random). */
+/** A class with two kinds of weapon (the Ranger's bows and muskets) has a ladder for each: the one its members hold. */
+function ladderShape(cls, list) {
+  const shapes = [...new Set(list.map(id => IT[id].shape))];
+  if (shapes.length < 2) return shapes[0];
+  const held = party
+    .filter(m => m.cid === cls)
+    .flatMap(m => [m.eq.weapon, m.eq.secondary])
+    .map(id => IT[id] && IT[id].shape)
+    .filter(s => shapes.includes(s));
+  const pool = held.length ? held : shapes;
+  return pool[Math.floor(rnd() * pool.length)];
+}
+/** The class weapon closest to a tier on one ladder (ties broken at random). */
 function pickWeapon(cls, tier) {
   const list = weaponsByClass()[cls];
   if (!list) return null;
+  const shape = ladderShape(cls, list);
   let best = null,
     bd = Infinity;
   for (const id of list) {
+    if (IT[id].shape !== shape) continue;
     const d = Math.abs(IT[id].tier - tier) + rnd() * 0.5;
     if (d < bd) {
       bd = d;

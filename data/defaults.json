@@ -1335,7 +1335,7 @@
       "type": "weapon",
       "shape": "bow",
       "weaponClass": "ranger",
-      "tier": 2,
+      "tier": 3,
       "damage": 24,
       "speed": 1.04,
       "reach": 1,
@@ -1351,14 +1351,14 @@
       "projectileSpeed": 40,
       "reload": 0.95,
       "maxTargets": 1,
-      "value": 60
+      "value": 90
     },
     "ranger_longbow": {
       "name": "Yew longbow",
       "type": "weapon",
       "shape": "bow",
       "weaponClass": "ranger",
-      "tier": 3,
+      "tier": 5,
       "damage": 32,
       "speed": 1.02,
       "reach": 1.05,
@@ -1374,14 +1374,14 @@
       "projectileSpeed": 40,
       "reload": 0.92,
       "maxTargets": 1,
-      "value": 90
+      "value": 200
     },
     "ranger_warbow": {
       "name": "Steel-backed warbow",
       "type": "weapon",
       "shape": "bow",
       "weaponClass": "ranger",
-      "tier": 4,
+      "tier": 7,
       "damage": 42,
       "speed": 1.05,
       "reach": 1.08,
@@ -1397,14 +1397,14 @@
       "projectileSpeed": 40,
       "reload": 0.88,
       "maxTargets": 1,
-      "value": 135
+      "value": 455
     },
     "ranger_mythril_bow": {
       "name": "Mythril longbow",
       "type": "weapon",
       "shape": "bow",
       "weaponClass": "ranger",
-      "tier": 5,
+      "tier": 9,
       "damage": 54,
       "speed": 1.1,
       "reach": 1.1,
@@ -1420,14 +1420,14 @@
       "projectileSpeed": 40,
       "reload": 0.82,
       "maxTargets": 1,
-      "value": 200
+      "value": 1025
     },
     "musket": {
       "name": "Musket",
       "type": "weapon",
       "shape": "musket",
       "weaponClass": "ranger",
-      "tier": 6,
+      "tier": 1,
       "damage": 100,
       "speed": 1,
       "reach": 1.65,
@@ -1443,15 +1443,15 @@
       "projectileSpeed": 40,
       "reload": 7,
       "maxTargets": 5,
-      "value": 305
+      "value": 40
     },
     "ranger_flintlock": {
       "name": "Flintlock musket",
       "type": "weapon",
       "shape": "musket",
       "weaponClass": "ranger",
-      "tier": 7,
-      "damage": 62,
+      "tier": 3,
+      "damage": 135,
       "speed": 1,
       "reach": 1.68,
       "staminaCost": 0,
@@ -1464,17 +1464,17 @@
       "chopRadius": 0,
       "range": 17,
       "projectileSpeed": 40,
-      "reload": 6.4,
+      "reload": 6,
       "maxTargets": 5,
-      "value": 455
+      "value": 90
     },
     "ranger_rifled_musket": {
       "name": "Rifled musket",
       "type": "weapon",
       "shape": "musket",
       "weaponClass": "ranger",
-      "tier": 8,
-      "damage": 76,
+      "tier": 5,
+      "damage": 170,
       "speed": 1,
       "reach": 1.72,
       "staminaCost": 0,
@@ -1487,17 +1487,19 @@
       "chopRadius": 0,
       "range": 18,
       "projectileSpeed": 40,
-      "reload": 5.8,
+      "reload": 5.1,
       "maxTargets": 6,
-      "value": 685
+      "spreadMul": 0.25,
+      "aimView": 7,
+      "value": 200
     },
     "ranger_heavy_arquebus": {
       "name": "Heavy arquebus",
       "type": "weapon",
       "shape": "musket",
       "weaponClass": "ranger",
-      "tier": 9,
-      "damage": 92,
+      "tier": 7,
+      "damage": 210,
       "speed": 1,
       "reach": 1.76,
       "staminaCost": 0,
@@ -1510,17 +1512,17 @@
       "chopRadius": 0,
       "range": 19,
       "projectileSpeed": 40,
-      "reload": 5.4,
+      "reload": 4.3,
       "maxTargets": 6,
-      "value": 1025
+      "value": 455
     },
     "ranger_mythril_musket": {
       "name": "Mythril rifle",
       "type": "weapon",
       "shape": "musket",
       "weaponClass": "ranger",
-      "tier": 10,
-      "damage": 110,
+      "tier": 9,
+      "damage": 245,
       "speed": 1,
       "reach": 1.8,
       "staminaCost": 0,
@@ -1533,9 +1535,11 @@
       "chopRadius": 0,
       "range": 20,
       "projectileSpeed": 40,
-      "reload": 4.8,
+      "reload": 3.6,
       "maxTargets": 7,
-      "value": 1540
+      "spreadMul": 0.25,
+      "aimView": 7,
+      "value": 1025
     },
     "torch": {
       "name": "Torch",

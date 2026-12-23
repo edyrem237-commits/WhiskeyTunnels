@@ -117,8 +117,28 @@ function bayonetThrust(m) {
 const bayonetMeleeActive = m => (m.bayonetMeleeT || 0) > 0;
 /** Musket shot spread: hip fire (LMB without RMB) is wide; shouldering the musket (RMB) narrows it over 1.2s. */
 const musketSpread = m =>
-  (steadiness(m) * (m.aimTime === null ? MUSKET_HIP_SPREAD_DEG : 20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) * Math.PI) /
+  (steadiness(m) *
+    (weapon(m).spreadMul ?? 1) *
+    (m.aimTime === null ? MUSKET_HIP_SPREAD_DEG : 20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) *
+    Math.PI) /
   180;
+/**
+ * Aiming a weapon with `aimView` moves the view from your character toward the cursor, up to that many tiles.
+ * The pull comes from where the cursor is on screen, so the view can't run away from it.
+ */
+function updateAimView(dt) {
+  const reach = (ctrl && ctrl.aimTime !== null && weapon(ctrl).aimView) || 0;
+  let x = reach ? mouse.sx - VW / 2 : 0,
+    y = reach ? mouse.sy - VH / 2 : 0;
+  const tiles = Math.hypot(x / HW, y / HH) / Math.SQRT2;
+  if (tiles > reach) {
+    x *= reach / tiles;
+    y *= reach / tiles;
+  }
+  const k = 1 - Math.exp(-10 * dt);
+  aimPan.x += (x - aimPan.x) * k;
+  aimPan.y += (y - aimPan.y) * k;
+}
 /** Crouching steadies bows and muskets: multiplies their spread and sway. */
 const steadiness = m => (m.crouch ? D.crouch.spread : 1);
 const MUSKET_HIP_SPREAD_DEG = 20;

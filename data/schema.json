@@ -6872,6 +6872,14 @@
               "type": "number",
               "minimum": 0
             },
+            "spreadMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aimView": {
+              "type": "number",
+              "minimum": 0
+            },
             "value": {
               "type": "number",
               "minimum": 0
@@ -6898,6 +6906,8 @@
             "projectileSpeed",
             "reload",
             "maxTargets",
+            "spreadMul",
+            "aimView",
             "value"
           ],
           "additionalProperties": false
@@ -7088,6 +7098,14 @@
               "type": "number",
               "minimum": 0
             },
+            "spreadMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aimView": {
+              "type": "number",
+              "minimum": 0
+            },
             "value": {
               "type": "number",
               "minimum": 0
@@ -7114,6 +7132,8 @@
             "projectileSpeed",
             "reload",
             "maxTargets",
+            "spreadMul",
+            "aimView",
             "value"
           ],
           "additionalProperties": false
