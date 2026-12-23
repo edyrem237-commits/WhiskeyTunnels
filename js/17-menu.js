@@ -13,7 +13,7 @@ const modeButtons = menuModes.querySelectorAll('button[data-mode]');
 const versionNotes = [
   [
     'Village command mode',
-    'In the campaign village, press T to select people, send them somewhere, and set them to chopping trees or rebuilding ruins. They only do what you order.',
+    'In the campaign village, press T to select party members, send them somewhere, and set them to chopping trees or rebuilding ruins. They only do what you order.',
     ['Village life', 'There is a new way to run things at home.'],
   ],
   [
@@ -569,7 +569,7 @@ function controlsTable() {
     [K('manage'), 'Campaign: local map (travel) and village management, at home'],
     [
       K('command'),
-      'Campaign, at home: command mode. Click or drag to select people, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',
+      'Campaign, at home: command mode. Click or drag to select party members, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',
     ],
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],

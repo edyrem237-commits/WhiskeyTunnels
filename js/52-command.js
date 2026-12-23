@@ -1,5 +1,5 @@
-// Command mode (T at home): a free camera over the village to select people and order them about, RimWorld style.
-// Nothing here happens on its own: a person only moves or works because they were ordered to, and when the work is done
+// Command mode (T at home): a free camera over the village to select party members and order them about, RimWorld style.
+// Nothing here happens on its own: a party member only moves or works because they were ordered to, and when the work is done
 // they wait where they are until they get another order or are released.
 /** The open command screen, or null. Orders live on the people (`o.order`) and carry on after it closes. */
 let command = null;
@@ -10,13 +10,12 @@ const CMD = {
   chopEvery: 0.8, // seconds between axe blows
   chopHits: 4, // blows to fell a tree
   buildSeconds: 8, // work to put a ruin back up, for one worker
-  walk: 2.6, // tiles per second for villagers under orders
   search: 30000, // most tiles one path search may look at
 };
 
 const commandHere = () => !!(story && depth === 0 && !interior && state === 'play');
-/** Everyone who takes orders: the party, and the villagers who are out of doors (the trader keeps the shop). */
-const commandable = () => party.filter(m => m.hp > 0).concat(residents.filter(o => !o.indoors && o.id !== 'trader'));
+/** Who takes orders: the party, Venor included. Villagers go about their own day. */
+const commandable = () => party.filter(m => m.hp > 0);
 
 function toggleCommand() {
   if (command) return endCommand();
@@ -166,18 +165,11 @@ function giveOrder(o, order, taken = new Set()) {
   const end = path.length ? path[path.length - 1] : o;
   taken.add(Math.floor(end.y) * MW + Math.floor(end.x));
   o.order = Object.assign({}, order, { path, at: 0, wait: CMD.chopEvery, stuck: 0, retried: false });
-  if (o.npc && o.routine) o.routine.chat = null;
   return true;
 }
-/** Let o go back to what they were doing. */
+/** Let o go back to following and fighting on their own. */
 function release(o) {
-  if (!o.order) return;
   o.order = null;
-  if (o.routine) {
-    // walk home in a straight line, as routines do
-    o.routine.leg = o.routine.home;
-    o.routine.stepAt = time;
-  }
 }
 /**
  * What a click at the cursor points at: a tree, a ruin that can be rebuilt, or open ground.
@@ -242,12 +234,12 @@ function orderStep(o, dt) {
       O.stuck = 0;
       return;
     }
-    const sp = (o.npc ? CMD.walk : o.c.speed) * waterMul(o),
+    const sp = o.c.speed * waterMul(o),
       step = Math.min(d, sp * dt),
       x = o.x,
       y = o.y;
     moveBody(o, (dx / d) * step, (dy / d) * step);
-    if (!o.npc && !o.ai) walkSound(o, Math.hypot(o.x - x, o.y - y)); // companions count strides for their bob
+    if (!o.ai) walkSound(o, Math.hypot(o.x - x, o.y - y)); // companions count strides for their bob
     o.face = Math.atan2(dy, dx);
     O.stuck = Math.hypot(o.x - x, o.y - y) < step * 0.3 ? O.stuck + dt : 0;
     if (O.stuck < 1) return;
@@ -290,7 +282,7 @@ function orderStep(o, dt) {
     buildWork.delete(story.seed + ':' + O.site);
     if (!rebuildSite(b)) return hold(); // the materials were spent elsewhere meanwhile
     // nobody is left standing inside the new walls
-    for (const p of party.concat(residents))
+    for (const p of party)
       if (p.order && collides(p.x, p.y, p.r, p.z)) {
         const t = freeNear(p.x, p.y, 6, party.concat(residents).filter(q => q !== p)); // prettier-ignore
         if (t) Object.assign(p, t, { z: elevAt(Math.floor(t.x), Math.floor(t.y)) });
@@ -365,7 +357,7 @@ function drawCommand() {
   // progress on ruins being worked on shows with or without command mode
   if (story && depth === 0) {
     const shown = new Set();
-    for (const o of party.concat(residents)) {
+    for (const o of party) {
       const O = o.order;
       if (!O || O.type !== 'build' || O.at < O.path.length || shown.has(O.site)) continue;
       shown.add(O.site);

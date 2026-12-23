@@ -3726,7 +3726,7 @@ const sim = (page, n) =>
       reb.clean,
     'the notice board lists what there is to do and puts the party there on free ground; M opens the world map; N opens village management: jobs, a forecast that comes true, a bridge project paid from the village stores, all kept in the save'
   );
-  // command mode: select villagers, send them, chop and rebuild on order, release
+  // command mode: select party members (never villagers), send them, chop and rebuild on order, release
   const cmd = await sPage.evaluate(() => {
     const g = window.__game,
       keep = { res: { ...res }, rebuilt: story.rebuilt, seed: story.seed },
@@ -3747,8 +3747,9 @@ const sim = (page, n) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key: KB.command }));
     window.dispatchEvent(new KeyboardEvent('keyup', { key: KB.command }));
     out.open = !!command;
-    const o = residents.find(r => r.id === 'blacksmith'),
+    const o = party.find(m => m !== ctrl),
       at = freeNear(ctrl.x + 2, ctrl.y + 1, 6, party);
+    out.partyOnly = commandable().every(m => party.includes(m));
     Object.assign(o, { x: at.x, y: at.y, z: elevAt(Math.floor(at.x), Math.floor(at.y)) });
     command.sel = new Set([o]);
     // move: they walk there and then wait
@@ -3783,7 +3784,7 @@ const sim = (page, n) =>
   });
   check(
     Object.values(cmd).every(Boolean),
-    'command mode sends a villager, has them chop a tree and rebuild a ruin on order, then releases them ' +
+    'command mode orders party members only: move, chop a tree, rebuild a ruin, release ' +
       JSON.stringify(cmd)
   );
   // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village

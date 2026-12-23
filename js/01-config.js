@@ -219,7 +219,7 @@ const KB_LABEL = {
   nextWave: 'Start next wave now',
   worldMap: 'Campaign: world map',
   manage: 'Campaign: local map and village management (at home)',
-  command: 'Village: command mode (select people and give orders)',
+  command: 'Village: command mode (order party members)',
   buildMaterial: 'Build: wood / iron',
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (inventory item or build piece)',
