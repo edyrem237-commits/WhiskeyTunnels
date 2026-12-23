@@ -411,7 +411,8 @@ function drawTalkPortraits(B, speaking) {
   /** @type {{ id: string, pic: any, lit: number, w?: number, h?: number, cx?: number }[]} */
   const cast = [];
   for (const id of new Set(dialogue.lines.map(l => l.speaker))) {
-    const pic = speakerPortrait(speakerMember(id));
+    // the player character is never pictured: while they talk, everyone else stays shaded
+    const pic = id === 'player' ? null : speakerPortrait(speakerMember(id));
     if (!pic) continue;
     const was = talkPose.lit.get(id) || 0,
       lit = was + ((id === speaking ? 1 : 0) - was) * step;
