@@ -198,7 +198,10 @@ function canPayMana(m, cost) {
 }
 /** Mana regen multiplier: manaRegen skill plus focused regen after not casting for a few seconds. */
 function manaRegenMul(m) {
-  let k = 1 + ((m.mul && m.mul.manaRegen) || 0);
+  let k =
+    1 +
+    ((m.mul && m.mul.manaRegen) || 0) +
+    (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).manaRegen || 0 : 0);
   if (m.mul && m.mul.manaIdle && time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)) k += m.mul.manaIdle;
   return k;
 }

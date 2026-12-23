@@ -1,4 +1,39 @@
 // Screen-facing paper dolls. All artwork uses a transparent 128 x 192 frame, feet at (64,192).
+// Private character-specific outfits (never exposed in creation, loot, shops, or clothing pickers).
+const CHARACTER_OUTFIT_TIERS = {
+  venor: [
+    { name: 'Weathered Traveler', armor: 0, stamina: 0, manaRegen: 0 },
+    { name: 'Road Veteran', armor: 0.04, stamina: 8, manaRegen: 0 },
+    { name: 'Master Marksman', armor: 0.08, stamina: 15, manaRegen: 0 },
+  ],
+  beatrice: [
+    { name: 'Parish Sister', armor: 0, stamina: 0, manaRegen: 0 },
+    { name: 'Road Confessor', armor: 0.04, stamina: 0, manaRegen: 0.1 },
+    { name: 'Battle Abbess', armor: 0.08, stamina: 0, manaRegen: 0.2 },
+  ],
+};
+function characterOutfitId(o) {
+  return o && o.outfit && CHARACTER_OUTFIT_TIERS[o.outfit] ? o.outfit : null;
+}
+function characterOutfitTier(o) {
+  const id = characterOutfitId(o);
+  if (!id) return 0;
+  const maxT = CHARACTER_OUTFIT_TIERS[id].length;
+  if (typeof o.outfitTier === 'number' && o.outfitTier >= 1) return clamp(Math.floor(o.outfitTier), 1, maxT);
+  if (typeof story !== 'undefined' && story) {
+    const completed = story.completed || 0;
+    const inLair = !!(story.hex && typeof HEXES !== 'undefined' && HEXES.get(story.hex)?.t === 'L');
+    if (story.won || completed >= 6 || inLair) return Math.min(3, maxT);
+    if (completed >= 3 || !!story.done?.caravan_arrives) return Math.min(2, maxT);
+  }
+  return 1;
+}
+function characterOutfitBonus(o) {
+  const id = characterOutfitId(o);
+  if (!id) return { armor: 0, stamina: 0, manaRegen: 0 };
+  const t = characterOutfitTier(o);
+  return CHARACTER_OUTFIT_TIERS[id][t - 1] || { armor: 0, stamina: 0, manaRegen: 0 };
+}
 const Dolls = (() => {
   const directions = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'],
     layers = ['backHair', 'clothing', 'armor', 'head', 'eyes', 'brows', 'mouth', 'frontHair', 'hands', 'accessory'],
@@ -223,6 +258,1241 @@ const Dolls = (() => {
       kit: null,
     },
   };
+  // Private 3-tier palette for Venor's signature black turncoat + dark green cloak + gold trim.
+  const VENOR_TIERS = {
+    1: {
+      coat: '#2a2b30',
+      coatShadow: '#15161b',
+      coatHi: '#3f434e',
+      vest: '#202127',
+      pants: '#282930',
+      pantsShadow: '#17181d',
+      boots: '#241e1d',
+      bootTrim: '#423936',
+      glove: '#332926',
+      gloveTrim: '#1c1513',
+      cloak: '#1f4232',
+      cloakShadow: '#0f251b',
+      cloakHi: '#33674f',
+      gold: '#e0b85c',
+      goldShadow: '#9e7728',
+      goldHi: '#f8e3a1',
+      cravat: '#f2eee3',
+      cravatShadow: '#cac2b2',
+    },
+    2: {
+      coat: '#23252c',
+      coatShadow: '#111318',
+      coatHi: '#3a3f4b',
+      vest: '#1b1d24',
+      pants: '#22242a',
+      pantsShadow: '#131419',
+      boots: '#1f1b1c',
+      bootTrim: '#4b4039',
+      glove: '#2c2322',
+      gloveTrim: '#c9a14d',
+      cloak: '#1c4734',
+      cloakShadow: '#0d261b',
+      cloakHi: '#317154',
+      gold: '#e6be60',
+      goldShadow: '#a37a27',
+      goldHi: '#fae6a8',
+      cravat: '#f5f1e6',
+      cravatShadow: '#cbc3b2',
+    },
+    3: {
+      coat: '#1e2028',
+      coatShadow: '#0e0f14',
+      coatHi: '#383e4d',
+      vest: '#171920',
+      pants: '#1d1f26',
+      pantsShadow: '#0f1016',
+      boots: '#1a1719',
+      bootTrim: '#5c4b37',
+      glove: '#262020',
+      gloveTrim: '#e5bf62',
+      cloak: '#184a35',
+      cloakShadow: '#0b261a',
+      cloakHi: '#347d5c',
+      gold: '#edc564',
+      goldShadow: '#aa7e26',
+      goldHi: '#fff0b8',
+      cravat: '#f8f5ec',
+      cravatShadow: '#cec6b5',
+    },
+  };
+  function buttonDot(x, y, r, T) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = T.gold;
+    ctx.fill();
+    ctx.strokeStyle = T.goldShadow;
+    ctx.lineWidth = Math.max(0.8, r * 0.4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - r * 0.3, y - r * 0.3, Math.max(0.7, r * 0.32), 0, Math.PI * 2);
+    ctx.fillStyle = T.goldHi;
+    ctx.fill();
+  }
+  function venorClothes(o, i, width, sx, part, tier) {
+    const T = VENOR_TIERS[tier] || VENOR_TIERS[1];
+    const front = i < 5;
+    const shoulder = width * 0.64;
+    const waist = width * 0.31;
+    const hem = width * 0.47;
+    const hemY = 160;
+    const x = 64 + sx * 5;
+    if (part !== 'mantle') {
+      facet(
+        [
+          [64 - shoulder, 102],
+          [x - waist - 2, 130],
+          [x - hem - 3, hemY],
+          [x - 7, hemY + 5],
+          [x - 2, 144],
+          [x + 2, 144],
+          [x + 7, hemY + 5],
+          [x + hem + 3, hemY],
+          [x + waist + 2, 130],
+          [64 + shoulder, 102],
+          [79, 83],
+          [49, 83],
+        ],
+        T.coat,
+        4.4
+      );
+      facet(
+        [
+          [x + waist, 129],
+          [x + hem + 2, hemY - 1],
+          [x + 7, hemY + 3],
+          [x + 2, 142],
+          [x + 5, 124],
+          [x + 11, 105],
+          [64 + shoulder - 1, 101],
+        ],
+        T.coatShadow
+      );
+      facet(
+        [
+          [64 - shoulder + 3, 101],
+          [50, 86],
+          [58, 86],
+          [64 - shoulder + 11, 105],
+          [x - waist - 1, 128],
+          [x - hem, hemY - 2],
+          [x - hem + 7, hemY - 2],
+          [x - waist + 5, 128],
+        ],
+        T.coatHi
+      );
+      if (front) {
+        facet(
+          [
+            [x - 12, 92],
+            [x + 12, 92],
+            [x + 10, 136],
+            [x, 142],
+            [x - 10, 136],
+          ],
+          T.vest,
+          2
+        );
+        if (tier >= 2) {
+          ctx.strokeStyle = T.gold;
+          ctx.lineWidth = tier === 3 ? 2.1 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x - 11, 95);
+          ctx.lineTo(x - 9, 135);
+          ctx.lineTo(x, 141);
+          ctx.lineTo(x + 9, 135);
+          ctx.lineTo(x + 11, 95);
+          ctx.stroke();
+        }
+        // Crisp ivory white cravat framed by upturned collar.
+        facet(
+          [
+            [x - 9, 82],
+            [x + 9, 82],
+            [x + 7, 94],
+            [x, 101],
+            [x - 7, 94],
+          ],
+          T.cravat,
+          1.8
+        );
+        facet(
+          [
+            [x, 83],
+            [x + 8, 83],
+            [x + 6, 94],
+            [x, 100],
+          ],
+          T.cravatShadow
+        );
+        facet(
+          [
+            [x - 4, 88],
+            [x + 4, 88],
+            [x + 3, 95],
+            [x, 98],
+            [x - 3, 95],
+          ],
+          T.cravat,
+          1.1
+        );
+        facet(
+          [
+            [x - 16, 92],
+            [x - 19, 77],
+            [x - 9, 81],
+            [x - 8, 95],
+          ],
+          T.coat,
+          2.2
+        );
+        facet(
+          [
+            [x + 16, 92],
+            [x + 19, 77],
+            [x + 9, 81],
+            [x + 8, 95],
+          ],
+          T.coatShadow,
+          2.2
+        );
+        if (tier >= 2) {
+          ctx.strokeStyle = T.gold;
+          ctx.lineWidth = tier === 3 ? 1.8 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x - 18, 79);
+          ctx.lineTo(x - 10, 82);
+          ctx.moveTo(x + 18, 79);
+          ctx.lineTo(x + 10, 82);
+          ctx.stroke();
+        }
+        for (const s of [-1, 1]) {
+          facet(
+            [
+              [x + s * 10, 91],
+              [x + s * 22, 97],
+              [x + s * 18, 109],
+              [x + s * 11, 127],
+              [x + s * 7, 125],
+            ],
+            s < 0 ? T.coatHi : shade(T.coat, 0.8),
+            2.1
+          );
+          facet(
+            [
+              [x + s * 10, 134],
+              [x + s * 23, 132],
+              [x + s * 24, 139],
+              [x + s * 11, 141],
+            ],
+            s < 0 ? T.coatHi : T.coatShadow,
+            1.8
+          );
+          if (tier >= 2) {
+            ctx.strokeStyle = T.gold;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x + s * 11, 135);
+            ctx.lineTo(x + s * 23, 133);
+            ctx.stroke();
+          }
+        }
+        for (const by of [104, 111, 118, 125, 132]) buttonDot(x, by, tier === 3 ? 2.1 : 1.8, T);
+        for (const by of [105, 114, 123, 132]) buttonDot(x - 11, by, tier === 3 ? 2.4 : 2.1, T);
+        if (tier === 3) {
+          for (const by of [105, 114, 123, 132]) {
+            buttonDot(x + 11, by, 2.4, T);
+            ctx.strokeStyle = T.gold;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(x - 10, by);
+            ctx.lineTo(x + 10, by);
+            ctx.stroke();
+          }
+        }
+        facet(
+          [
+            [x - waist, 129],
+            [x + waist, 129],
+            [x + waist - 1, 136],
+            [x - waist + 1, 136],
+          ],
+          tier === 3 ? '#2c2019' : '#3a2a21',
+          2.2
+        );
+        const bw = tier === 3 ? 6 : 4.5;
+        facet(
+          [
+            [x - bw, 129],
+            [x + bw, 129],
+            [x + bw, 136],
+            [x - bw, 136],
+          ],
+          T.gold,
+          1.5
+        );
+        facet(
+          [
+            [x - 2, 131],
+            [x + 2, 131],
+            [x + 2, 134],
+            [x - 2, 134],
+          ],
+          '#3a2a21'
+        );
+        if (tier >= 2) {
+          for (const s of [-1, 1]) {
+            const cx = 64 + s * (shoulder - 2);
+            facet(
+              [
+                [cx - 3, 108],
+                [cx + 3, 108],
+                [cx + 3, 116],
+                [cx - 3, 116],
+              ],
+              T.gold,
+              1
+            );
+          }
+        }
+      } else {
+        facet(
+          [
+            [x - 2, 126],
+            [x + 2, 126],
+            [x + 2, hemY],
+            [x - 2, hemY],
+          ],
+          T.coatShadow
+        );
+        facet(
+          [
+            [x - 13, 127],
+            [x + 13, 127],
+            [x + 11, 134],
+            [x - 11, 134],
+          ],
+          T.coatHi,
+          1.8
+        );
+        buttonDot(x - 9, 130.5, 2.2, T);
+        buttonDot(x + 9, 130.5, 2.2, T);
+        if (tier === 3) {
+          ctx.strokeStyle = T.gold;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x - 11, 133.5);
+          ctx.lineTo(x + 11, 133.5);
+          ctx.stroke();
+        }
+      }
+    }
+    if (part === 'tunic') return;
+    const drop = tier === 1 ? 131 : tier === 2 ? 139 : 148;
+    const leftEdge = 64 - shoulder - (tier >= 2 ? 6 : 4);
+    const rightEdge = 64 + shoulder + (tier >= 2 ? 6 : 4);
+    if (front) {
+      if (tier === 3) {
+        for (const s of [-1, 1]) {
+          facet(
+            [
+              [64 + s * (shoulder - 14), 85],
+              [64 + s * (shoulder + 5), 90],
+              [64 + s * (shoulder + 6), 99],
+              [64 + s * (shoulder - 10), 94],
+            ],
+            T.gold,
+            2
+          );
+          facet(
+            [
+              [64 + s * (shoulder - 12), 86],
+              [64 + s * (shoulder + 3), 91],
+              [64 + s * (shoulder + 1), 94],
+              [64 + s * (shoulder - 10), 89],
+            ],
+            T.goldHi
+          );
+        }
+      }
+      facet(
+        [
+          [leftEdge, 108],
+          [64 - shoulder + 2, 87],
+          [49, 78],
+          [79, 78],
+          [64 + shoulder - 2, 87],
+          [rightEdge, 108],
+          [x + waist + (tier >= 2 ? 14 : 9), drop],
+          [x + waist + 4, 114],
+          [x + shoulder * 0.56, 98],
+          [x + 12, 88],
+          [x - 12, 88],
+          [x - shoulder * 0.56, 98],
+          [x - waist - 4, 114],
+          [x - waist - (tier >= 2 ? 14 : 9), drop],
+        ],
+        T.cloakShadow,
+        3.8
+      );
+      facet(
+        [
+          [leftEdge + 1, 107],
+          [64 - shoulder + 3, 88],
+          [50, 79],
+          [x - 12, 88],
+          [x - shoulder * 0.56, 98],
+          [x - waist - 5, 112],
+          [x - waist - (tier >= 2 ? 12 : 8), drop - 2],
+        ],
+        T.cloak
+      );
+      facet(
+        [
+          [rightEdge - 1, 107],
+          [64 + shoulder - 3, 88],
+          [78, 79],
+          [x + 12, 88],
+          [x + shoulder * 0.56, 98],
+          [x + waist + 5, 112],
+          [x + waist + (tier >= 2 ? 12 : 8), drop - 2],
+        ],
+        T.cloakShadow
+      );
+      facet(
+        [
+          [leftEdge + 2, 105],
+          [64 - shoulder + 4, 88],
+          [52, 80],
+          [x - 14, 87],
+          [x - shoulder * 0.5, 92],
+        ],
+        T.cloakHi
+      );
+      if (tier >= 2) {
+        facet(
+          [
+            [leftEdge - 1, 102],
+            [64 - shoulder + 2, 86],
+            [50, 78],
+            [x - 14, 86],
+            [x - shoulder * 0.62, 101],
+          ],
+          T.cloak,
+          2.2
+        );
+        facet(
+          [
+            [rightEdge + 1, 102],
+            [64 + shoulder - 2, 86],
+            [78, 78],
+            [x + 14, 86],
+            [x + shoulder * 0.62, 101],
+          ],
+          T.cloakShadow,
+          2.2
+        );
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = tier === 3 ? 2.4 : 1.7;
+        ctx.beginPath();
+        ctx.moveTo(leftEdge + 2, 106);
+        ctx.lineTo(x - waist - 12, drop - 2);
+        ctx.moveTo(rightEdge - 2, 106);
+        ctx.lineTo(x + waist + 12, drop - 2);
+        ctx.stroke();
+      }
+      if (tier === 1) {
+        facet(
+          [
+            [x - 18, 86],
+            [x - 11, 88],
+            [x - 11, 94],
+            [x - 18, 96],
+            [x - 22, 91],
+          ],
+          T.gold,
+          1.8
+        );
+        facet(
+          [
+            [x - 17, 88],
+            [x - 13, 89],
+            [x - 14, 92],
+          ],
+          T.goldHi
+        );
+      } else {
+        for (const s of [-1, 1]) {
+          const cx = x + s * 15;
+          const r = tier === 3 ? 5.2 : 4.2;
+          facet(
+            [
+              [cx, 85 - r * 0.2],
+              [cx + r, 89],
+              [cx + r * 0.7, 94],
+              [cx, 96],
+              [cx - r * 0.7, 94],
+              [cx - r, 89],
+            ],
+            T.gold,
+            1.8
+          );
+          facet(
+            [
+              [cx - 1.5, 87],
+              [cx + 1.5, 88],
+              [cx, 91],
+            ],
+            T.goldHi
+          );
+        }
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = tier === 3 ? 2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x - 13, 92);
+        ctx.quadraticCurveTo(x, tier === 3 ? 105 : 101, x + 13, 92);
+        ctx.stroke();
+      }
+    } else {
+      const bhem = width * 0.48 * (tier === 1 ? 0.85 : tier === 2 ? 0.96 : 1.08);
+      const bdrop = tier === 1 ? 146 : tier === 2 ? 152 : 158;
+      facet(
+        [
+          [leftEdge, 104],
+          [64 - shoulder + 4, 86],
+          [50, 77],
+          [78, 77],
+          [64 + shoulder - 4, 86],
+          [rightEdge, 104],
+          [x + bhem, bdrop],
+          [x + bhem * 0.45, bdrop + (tier === 3 ? 7 : 3)],
+          [x, bdrop + (tier === 3 ? 4 : 6)],
+          [x - bhem * 0.45, bdrop + (tier === 3 ? 7 : 3)],
+          [x - bhem, bdrop],
+        ],
+        T.cloak,
+        4
+      );
+      facet(
+        [
+          [x, 80],
+          [64 + shoulder - 2, 89],
+          [rightEdge - 1, 104],
+          [x + bhem - 1, bdrop - 1],
+          [x, bdrop + (tier === 3 ? 3 : 5)],
+          [x + 8, 120],
+        ],
+        T.cloakShadow
+      );
+      facet(
+        [
+          [leftEdge + 2, 104],
+          [64 - shoulder + 5, 87],
+          [53, 80],
+          [x - 8, 118],
+          [x - bhem * 0.65, bdrop - 2],
+        ],
+        T.cloakHi
+      );
+      if (tier >= 2) {
+        facet(
+          [
+            [leftEdge - 2, 102],
+            [64 - shoulder + 3, 85],
+            [50, 77],
+            [78, 77],
+            [64 + shoulder - 3, 85],
+            [rightEdge + 2, 102],
+            [x + shoulder * 0.55, 114],
+            [x, 120],
+            [x - shoulder * 0.55, 114],
+          ],
+          T.cloak,
+          2.8
+        );
+        facet(
+          [
+            [x, 79],
+            [64 + shoulder - 2, 87],
+            [rightEdge, 102],
+            [x + shoulder * 0.54, 113],
+            [x, 118],
+          ],
+          T.cloakShadow
+        );
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = tier === 3 ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x - bhem + 2, bdrop - 3);
+        ctx.lineTo(x, bdrop + (tier === 3 ? 1 : 3));
+        ctx.lineTo(x + bhem - 2, bdrop - 3);
+        ctx.stroke();
+      }
+      if (tier === 3) {
+        facet(
+          [
+            [x, 126],
+            [x + 9, 136],
+            [x, 146],
+            [x - 9, 136],
+          ],
+          T.gold,
+          1.4
+        );
+        facet(
+          [
+            [x, 130],
+            [x + 5, 136],
+            [x, 142],
+            [x - 5, 136],
+          ],
+          T.cloakShadow
+        );
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(leftEdge + 2, 101);
+        ctx.lineTo(x, 118);
+        ctx.lineTo(rightEdge - 2, 101);
+        ctx.stroke();
+      }
+    }
+  }
+  // Private 3-tier palette for Beatrice's signature nun habit + crimson-red inner lining.
+  const BEATRICE_TIERS = {
+    1: {
+      habit: '#262830',
+      habitShadow: '#15161c',
+      habitHi: '#3d414e',
+      lining: '#9a1d2a',
+      liningShadow: '#5e0f17',
+      liningHi: '#c83443',
+      white: '#f3f0e7',
+      whiteShadow: '#cfc9bc',
+      corset: '#5b5f69',
+      corsetShadow: '#3a3d46',
+      corsetHi: '#787d8a',
+      stocking: '#332d33',
+      stockingShadow: '#1f1b20',
+      bootSole: '#242026',
+      gold: '#e6be62',
+      goldShadow: '#9e7624',
+      goldHi: '#fae6a8',
+      glove: '#2c272d',
+      gloveCuff: '#f3f0e7',
+    },
+    2: {
+      habit: '#22242c',
+      habitShadow: '#111319',
+      habitHi: '#3b404e',
+      lining: '#a71f2e',
+      liningShadow: '#640f19',
+      liningHi: '#d43a49',
+      white: '#f5f2ea',
+      whiteShadow: '#d0cabd',
+      corset: '#535863',
+      corsetShadow: '#343741',
+      corsetHi: '#737988',
+      stocking: '#2e2930',
+      stockingShadow: '#1c181e',
+      bootSole: '#211d24',
+      gold: '#ebc364',
+      goldShadow: '#a37924',
+      goldHi: '#fff0bc',
+      glove: '#27222a',
+      gloveCuff: '#e6be62',
+    },
+    3: {
+      habit: '#1d1f28',
+      habitShadow: '#0d0e14',
+      habitHi: '#393f4f',
+      lining: '#b82232',
+      liningShadow: '#6c101b',
+      liningHi: '#e24656',
+      white: '#f8f6f0',
+      whiteShadow: '#d2ccbf',
+      corset: '#4c515c',
+      corsetShadow: '#2f323b',
+      corsetHi: '#71788a',
+      stocking: '#28232a',
+      stockingShadow: '#18141a',
+      bootSole: '#1d1920',
+      gold: '#f0ca68',
+      goldShadow: '#a87d23',
+      goldHi: '#fff5ca',
+      glove: '#231e26',
+      gloveCuff: '#f0ca68',
+    },
+  };
+  function drawCrossPendant(x, y, s, T) {
+    ctx.save();
+    ctx.strokeStyle = T.goldShadow;
+    ctx.lineWidth = Math.max(1.2, s * 0.4);
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 2.1);
+    ctx.lineTo(x, y + s * 2.4);
+    ctx.moveTo(x - s * 1.45, y - s * 0.4);
+    ctx.lineTo(x + s * 1.45, y - s * 0.4);
+    ctx.stroke();
+    ctx.strokeStyle = T.gold;
+    ctx.lineWidth = Math.max(1.0, s * 0.28);
+    ctx.stroke();
+    ctx.fillStyle = T.goldHi;
+    ctx.beginPath();
+    ctx.arc(x, y - s * 0.4, Math.max(0.8, s * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function beatriceClothes(o, i, width, sx, tier) {
+    const T = BEATRICE_TIERS[tier] || BEATRICE_TIERS[1];
+    const front = i < 5;
+    const shoulder = width * 0.51;
+    const waist = width * 0.24;
+    const hem = width * 0.57;
+    const hemY = 169;
+    const x = 64 + sx * 4;
+    if (front) {
+      facet(
+        [
+          [x - hem + 3, hemY - 2],
+          [x - waist - 4, 134],
+          [x + waist + 4, 134],
+          [x + hem - 3, hemY - 2],
+          [x + hem * 0.45, hemY + 2],
+          [x, 141],
+          [x - hem * 0.45, hemY + 2],
+        ],
+        T.lining,
+        2.2
+      );
+      facet(
+        [
+          [x - 2, 137],
+          [x + waist + 2, 135],
+          [x + hem - 4, hemY - 2],
+          [x + hem * 0.46, hemY + 1],
+          [x, 141],
+        ],
+        T.liningShadow
+      );
+      facet(
+        [
+          [x - waist - 2, 131],
+          [x - hem - 6, hemY],
+          [x - hem + 6, hemY + 4],
+          [x - 13, hemY - 10],
+          [x - 9, 137],
+        ],
+        T.habit,
+        4
+      );
+      facet(
+        [
+          [x - waist - 1, 132],
+          [x - hem - 4, hemY - 1],
+          [x - hem + 2, hemY + 1],
+          [x - waist + 3, 134],
+        ],
+        T.habitHi
+      );
+      facet(
+        [
+          [x - 13, 140],
+          [x - 9, 137],
+          [x - 13, hemY - 10],
+          [x - 20, hemY - 1],
+        ],
+        T.liningHi,
+        1.3
+      );
+      facet(
+        [
+          [x + waist + 2, 131],
+          [x + hem + 6, hemY],
+          [x + hem - 6, hemY + 4],
+          [x + 13, hemY - 10],
+          [x + 9, 137],
+        ],
+        T.habitShadow,
+        4
+      );
+      facet(
+        [
+          [x + 13, 140],
+          [x + 9, 137],
+          [x + 13, hemY - 10],
+          [x + 20, hemY - 1],
+        ],
+        T.lining,
+        1.3
+      );
+      facet(
+        [
+          [x - 4, 133],
+          [x + 6, 133],
+          [x + 12, 159],
+          [x + 16, 174],
+          [x + 8, 166],
+          [x + 1, 149],
+        ],
+        T.habit,
+        2.2
+      );
+      facet(
+        [
+          [x + 3, 136],
+          [x + 6, 134],
+          [x + 15, 172],
+          [x + 9, 164],
+        ],
+        T.lining,
+        0.8
+      );
+      if (tier >= 2) {
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = tier === 3 ? 2.1 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - hem - 4, hemY - 1);
+        ctx.lineTo(x - 14, hemY - 11);
+        ctx.lineTo(x - 9, 139);
+        ctx.moveTo(x + hem + 4, hemY - 1);
+        ctx.lineTo(x + 14, hemY - 11);
+        ctx.lineTo(x + 9, 139);
+        ctx.stroke();
+      }
+      if (tier === 3) {
+        for (const s of [-1, 1]) {
+          facet(
+            [
+              [x + s * (hem - 7), hemY - 12],
+              [x + s * (hem - 3), hemY - 6],
+              [x + s * (hem - 7), hemY - 1],
+              [x + s * (hem - 11), hemY - 6],
+            ],
+            T.gold,
+            0.9
+          );
+        }
+      }
+    } else {
+      facet(
+        [
+          [x - waist - 2, 130],
+          [x - hem - 4, hemY],
+          [x + hem + 4, hemY],
+          [x + waist + 2, 130],
+        ],
+        T.habit,
+        4
+      );
+      facet(
+        [
+          [x + 4, 131],
+          [x + waist + 2, 130],
+          [x + hem + 3, hemY - 1],
+          [x + 8, hemY - 1],
+        ],
+        T.habitShadow
+      );
+      facet(
+        [
+          [x - 7, 139],
+          [x + 7, 139],
+          [x + 13, hemY - 2],
+          [x, hemY + 2],
+          [x - 13, hemY - 2],
+        ],
+        T.lining,
+        1.8
+      );
+      facet(
+        [
+          [x, 140],
+          [x + 7, 140],
+          [x + 12, hemY - 2],
+          [x, hemY + 1],
+        ],
+        T.liningShadow
+      );
+      if (tier >= 2) {
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = tier === 3 ? 2.4 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x - hem - 1, hemY - 3);
+        ctx.lineTo(x + hem + 1, hemY - 3);
+        ctx.stroke();
+      }
+      if (tier === 3) {
+        facet(
+          [
+            [x, 149],
+            [x + 6, 156],
+            [x, 163],
+            [x - 6, 156],
+          ],
+          T.gold,
+          1.1
+        );
+      }
+    }
+    facet(
+      [
+        [64 - shoulder - 5, 111],
+        [64 - shoulder + 2, 90],
+        [51, 82],
+        [77, 82],
+        [64 + shoulder - 2, 90],
+        [64 + shoulder + 5, 111],
+        [x + waist + 4, 131],
+        [x - waist - 4, 131],
+      ],
+      T.habit,
+      4
+    );
+    facet(
+      [
+        [x + 5, 86],
+        [77, 83],
+        [64 + shoulder + 4, 110],
+        [x + waist + 3, 130],
+        [x + 3, 130],
+      ],
+      T.habitShadow
+    );
+    if (tier >= 2) {
+      facet(
+        [
+          [64 - shoulder - 7, 108],
+          [64 - shoulder + 1, 89],
+          [50, 82],
+          [78, 82],
+          [64 + shoulder - 1, 89],
+          [64 + shoulder + 7, 108],
+          [x + waist + 12, 111],
+          [x - waist - 12, 111],
+        ],
+        T.habit,
+        2.6
+      );
+      facet(
+        [
+          [64 - shoulder - 6, 108],
+          [64 - shoulder - 1, 111],
+          [x + waist + 11, 111],
+          [64 + shoulder + 6, 108],
+        ],
+        T.lining,
+        0.9
+      );
+    }
+    if (front) {
+      facet(
+        [
+          [x - 8, 80],
+          [x + 8, 80],
+          [x + 7, 90],
+          [x - 7, 90],
+        ],
+        T.white,
+        1.9
+      );
+      facet(
+        [
+          [x, 81],
+          [x + 7, 81],
+          [x + 6, 89],
+          [x, 89],
+        ],
+        T.whiteShadow
+      );
+      facet(
+        [
+          [x - 21, 90],
+          [x - 8, 84],
+          [x, 96],
+          [x + 8, 84],
+          [x + 21, 90],
+          [x + 19, 113],
+          [x + 13, 127],
+          [x + 5, 111],
+          [x, 124],
+          [x - 5, 111],
+          [x - 13, 127],
+          [x - 19, 113],
+        ],
+        T.white,
+        2.4
+      );
+      facet(
+        [
+          [x + 2, 95],
+          [x + 8, 85],
+          [x + 20, 90],
+          [x + 18, 112],
+          [x + 13, 125],
+          [x + 6, 110],
+        ],
+        T.whiteShadow
+      );
+      if (tier >= 2) {
+        ctx.strokeStyle = T.gold;
+        ctx.lineWidth = tier === 3 ? 2 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x - 19, 112);
+        ctx.lineTo(x - 13, 125);
+        ctx.lineTo(x - 5, 111);
+        ctx.moveTo(x + 19, 112);
+        ctx.lineTo(x + 13, 125);
+        ctx.lineTo(x + 5, 111);
+        ctx.stroke();
+      }
+      facet(
+        [
+          [x - 5, 92],
+          [x + 5, 92],
+          [x + 4, 124],
+          [x - 4, 124],
+        ],
+        T.habit,
+        1.5
+      );
+      for (const by of [112, 118, 123]) {
+        ctx.fillStyle = tier >= 2 ? T.gold : T.white;
+        ctx.beginPath();
+        ctx.arc(x, by, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = tier === 3 ? T.gold : '#3b3228';
+      ctx.lineWidth = tier === 3 ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x - (tier === 3 ? 7 : 5), 86);
+      ctx.lineTo(x, 99.5);
+      ctx.lineTo(x + (tier === 3 ? 7 : 5), 86);
+      ctx.stroke();
+      drawCrossPendant(x, 103, tier === 1 ? 3.2 : tier === 2 ? 3.8 : 4.4, T);
+    }
+    facet(
+      [
+        [x - waist - 4, 121],
+        [x + waist + 4, 121],
+        [x + waist + 2, 134],
+        [x, front ? 142 : 138],
+        [x - waist - 2, 134],
+      ],
+      T.corset,
+      2.8
+    );
+    facet(
+      [
+        [x + 1, 122],
+        [x + waist + 3, 122],
+        [x + waist + 1, 133],
+        [x, front ? 141 : 137],
+      ],
+      T.corsetShadow
+    );
+    facet(
+      [
+        [x - waist - 2, 122],
+        [x - 1, 122],
+        [x - 2, 132],
+        [x - waist - 1, 132],
+      ],
+      T.corsetHi
+    );
+    if (tier >= 2 && front)
+      facet(
+        [
+          [x, 125],
+          [x + 4, 131],
+          [x, 136],
+          [x - 4, 131],
+        ],
+        T.gold,
+        1.2
+      );
+    if (tier === 3) {
+      ctx.strokeStyle = T.gold;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - waist - 3, 122);
+      ctx.lineTo(x + waist + 3, 122);
+      ctx.moveTo(x - waist - 1, 133);
+      ctx.lineTo(x, front ? 141 : 137);
+      ctx.lineTo(x + waist + 1, 133);
+      ctx.stroke();
+    }
+  }
+  function beatriceVeilBack(tier, back) {
+    const T = BEATRICE_TIERS[tier] || BEATRICE_TIERS[1];
+    const swayW = tier === 1 ? 38 : tier === 2 ? 43 : 49;
+    const dropY = tier === 1 ? 105 : tier === 2 ? 114 : 124;
+    facet(
+      [
+        [64 - swayW + 2, 82],
+        [64 - swayW - 7, dropY],
+        [64 - 16, dropY - 12],
+        [64 + 16, dropY - 12],
+        [64 + swayW + 7, dropY],
+        [64 + swayW - 2, 82],
+      ],
+      T.lining,
+      2.4
+    );
+    facet(
+      [
+        [64 + 2, 82],
+        [64 + swayW - 2, 82],
+        [64 + swayW + 6, dropY - 1],
+        [64 + 16, dropY - 12],
+      ],
+      T.liningShadow
+    );
+    facet(
+      [
+        [64 - 36, 36],
+        [64 - 31, 17],
+        [64, 12],
+        [64 + 31, 17],
+        [64 + 36, 36],
+        [64 + swayW + 6, dropY - 3],
+        [64 + 22, dropY - 15],
+        [64, dropY - 18],
+        [64 - 22, dropY - 15],
+        [64 - swayW - 6, dropY - 3],
+      ],
+      T.habit,
+      3.8
+    );
+    facet(
+      [
+        [64 + 1, 13],
+        [64 + 30, 18],
+        [64 + 35, 36],
+        [64 + swayW + 5, dropY - 4],
+        [64 + 20, dropY - 15],
+        [64 + 2, dropY - 17],
+      ],
+      T.habitShadow
+    );
+    if (tier >= 2) {
+      ctx.strokeStyle = T.gold;
+      ctx.lineWidth = tier === 3 ? 2.4 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(64 - swayW - 5, dropY - 4);
+      ctx.lineTo(64 - 22, dropY - 15);
+      ctx.moveTo(64 + swayW + 5, dropY - 4);
+      ctx.lineTo(64 + 22, dropY - 15);
+      ctx.stroke();
+    }
+    if (back && tier === 3) {
+      drawCrossPendant(64, 62, 5.2, T);
+      ctx.strokeStyle = T.gold;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(64 - swayW - 4, dropY - 4);
+      ctx.quadraticCurveTo(64, dropY - 22, 64 + swayW + 4, dropY - 4);
+      ctx.stroke();
+    }
+  }
+  function beatriceVeilCoif(tier, j) {
+    const T = BEATRICE_TIERS[tier] || BEATRICE_TIERS[1];
+    const side = Math.cos(j * step);
+    const sx = side * 2.5;
+    facet(
+      [
+        [29 + sx * 0.4, 30],
+        [33 + sx * 0.4, 13],
+        [64 + sx * 0.3, 6],
+        [95 + sx * 0.4, 13],
+        [99 + sx * 0.4, 30],
+        [91 + sx * 0.4, 24],
+        [64 + sx * 0.3, 14],
+        [37 + sx * 0.4, 24],
+      ],
+      T.habit,
+      3.4
+    );
+    facet(
+      [
+        [31 + sx * 0.4, 28],
+        [34 + sx * 0.4, 14],
+        [64 + sx * 0.3, 7],
+        [52 + sx * 0.3, 14],
+        [38 + sx * 0.4, 22],
+      ],
+      T.habitHi
+    );
+    facet(
+      [
+        [27 + sx * 0.4, 36],
+        [33 + sx * 0.4, 27],
+        [34 + sx * 0.4, 42],
+        [27 + sx * 0.4, 48],
+      ],
+      T.liningHi,
+      1.2
+    );
+    facet(
+      [
+        [101 + sx * 0.4, 36],
+        [95 + sx * 0.4, 27],
+        [94 + sx * 0.4, 42],
+        [101 + sx * 0.4, 48],
+      ],
+      T.lining,
+      1.2
+    );
+    facet(
+      [
+        [36 + sx * 0.5, 23],
+        [44 + sx * 0.4, 13],
+        [64 + sx * 0.3, 10],
+        [84 + sx * 0.4, 13],
+        [92 + sx * 0.5, 23],
+        [89 + sx * 0.5, 28],
+        [64 + sx * 0.3, 21],
+        [39 + sx * 0.5, 28],
+      ],
+      T.white,
+      2.2
+    );
+    facet(
+      [
+        [64 + sx * 0.3, 11],
+        [84 + sx * 0.4, 14],
+        [91 + sx * 0.5, 23],
+        [88 + sx * 0.5, 27],
+        [64 + sx * 0.3, 20],
+      ],
+      T.whiteShadow
+    );
+    if (tier >= 2) {
+      ctx.strokeStyle = T.gold;
+      ctx.lineWidth = tier === 3 ? 2.0 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(39 + sx * 0.5, 27);
+      ctx.quadraticCurveTo(64 + sx * 0.3, 19, 89 + sx * 0.5, 27);
+      ctx.stroke();
+    }
+    if (tier === 3) {
+      facet(
+        [
+          [64 + sx * 0.3, 8],
+          [67.5 + sx * 0.3, 13],
+          [64 + sx * 0.3, 18],
+          [60.5 + sx * 0.3, 13],
+        ],
+        T.gold,
+        1.2
+      );
+    }
+  }
   function classClothes(o, i, width, side, part = null) {
     const knight = o.cid === 'knight';
     const outfit = outfits[o.cid];
@@ -787,12 +2057,14 @@ const Dolls = (() => {
       w = 66 - 17 * Math.abs(sx),
       c = o.c.color;
     const outfit = outfits[o.cid];
+    const charOutfit = characterOutfitId(o);
+    const charTier = charOutfit ? characterOutfitTier(o) : 0;
     const motion = movementPose(o);
-    const animatedMantle = outfit && !v.art.clothing;
+    const animatedMantle = (outfit || charOutfit) && !v.art.clothing;
     const customHead = design.views.some(view =>
       ['head', 'eyes', 'brows', 'mouth', 'backHair', 'frontHair'].some(key => view.art[key])
     );
-    const id = [i, j, hairId, color, o.eq.head, o.eq.body, c, o.cid, feminine(o)].join('/');
+    const id = [i, j, hairId, color, o.eq.head, o.eq.body, c, o.cid, feminine(o), charOutfit || '', charTier].join('/');
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.scale(scale, (scale * h) / (30 * ZS));
@@ -813,7 +2085,171 @@ const Dolls = (() => {
       const y = -Math.max(0, swing * 12);
       ctx.save();
       rotateFrom(x, 148 + y, swing * 0.2);
-      if (outfit) {
+      if (charOutfit === 'beatrice') {
+        const T = BEATRICE_TIERS[charTier] || BEATRICE_TIERS[1];
+        facet(
+          [
+            [x - 8.5, 140 + y],
+            [x + 8.5, 140 + y],
+            [x + 7, 165 + y],
+            [x - 7, 165 + y],
+          ],
+          T.stocking,
+          2.6
+        );
+        facet(
+          [
+            [x + 1, 141 + y],
+            [x + 7.5, 141 + y],
+            [x + 6.5, 164 + y],
+            [x + 1, 164 + y],
+          ],
+          T.stockingShadow
+        );
+        if (i < 5) {
+          ctx.strokeStyle = '#1b161b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x - 8, 144 + y);
+          ctx.lineTo(x + 8, 144 + y);
+          ctx.stroke();
+        }
+        const toe = x + sx * 3.5;
+        facet(
+          [
+            [x - 9, 161 + y],
+            [x + 9, 161 + y],
+            [x + 8, 176 + y],
+            [toe + 12, 182 + y],
+            [toe + 10, 190 + y],
+            [toe - 11, 190 + y],
+            [toe - 12, 184 + y],
+            [x - 8, 176 + y],
+          ],
+          T.white,
+          3.2
+        );
+        facet(
+          [
+            [x + 1, 162 + y],
+            [x + 8, 162 + y],
+            [x + 7, 176 + y],
+            [toe + 11, 183 + y],
+            [toe + 9, 189 + y],
+            [x + 1, 189 + y],
+          ],
+          T.whiteShadow
+        );
+        facet(
+          [
+            [toe - 12, 185 + y],
+            [toe + 11, 185 + y],
+            [toe + 10, 190 + y],
+            [toe - 11, 190 + y],
+          ],
+          T.bootSole,
+          1.5
+        );
+        if (charTier >= 2)
+          facet(
+            [
+              [x - 9, 161 + y],
+              [x + 9, 161 + y],
+              [x + 9, 165.5 + y],
+              [x - 9, 165.5 + y],
+            ],
+            T.lining,
+            1.2
+          );
+        if (i < 5) {
+          ctx.strokeStyle = '#332b2d';
+          ctx.lineWidth = 1.25;
+          for (const ly of [167, 172, 177]) {
+            ctx.beginPath();
+            ctx.moveTo(x - 4, ly + y);
+            ctx.lineTo(x + 4, ly + 3.5 + y);
+            ctx.moveTo(x + 4, ly + y);
+            ctx.lineTo(x - 4, ly + 3.5 + y);
+            ctx.stroke();
+          }
+          if (charTier === 3)
+            facet(
+              [
+                [x - 3, 161.5 + y],
+                [x + 3, 161.5 + y],
+                [x + 3, 165 + y],
+                [x - 3, 165 + y],
+              ],
+              T.gold,
+              0.8
+            );
+        }
+      } else if (charOutfit === 'venor') {
+        const T = VENOR_TIERS[charTier] || VENOR_TIERS[1];
+        facet(
+          [
+            [x - 11, 142 + y],
+            [x + 11, 142 + y],
+            [x + 8, 171 + y],
+            [x - 7, 172 + y],
+          ],
+          T.pants,
+          3
+        );
+        facet(
+          [
+            [x + 1, 143 + y],
+            [x + 10, 143 + y],
+            [x + 7, 170 + y],
+            [x + 1, 171 + y],
+          ],
+          T.pantsShadow
+        );
+        const toe = x + sx * 4;
+        facet(
+          [
+            [x - 10, 164 + y],
+            [x + 9, 164 + y],
+            [x + 8, 176 + y],
+            [toe + 13, 182 + y],
+            [toe + 11, 190 + y],
+            [toe - 12, 190 + y],
+            [toe - 14, 184 + y],
+            [x - 8, 176 + y],
+          ],
+          T.boots,
+          3.4
+        );
+        facet(
+          [
+            [x - 10, 164 + y],
+            [x + 9, 164 + y],
+            [x + 9, 171 + y],
+            [x - 10, 171 + y],
+          ],
+          T.bootTrim,
+          charTier >= 2 ? 1.5 : 0
+        );
+        if (charTier >= 2)
+          facet(
+            [
+              [x + sign * 4 - 2.5, 166 + y],
+              [x + sign * 4 + 2.5, 166 + y],
+              [x + sign * 4 + 2.5, 170 + y],
+              [x + sign * 4 - 2.5, 170 + y],
+            ],
+            T.gold,
+            0.9
+          );
+        if (charTier === 3) {
+          ctx.strokeStyle = T.gold;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x - 9, 165 + y);
+          ctx.lineTo(x + 8, 165 + y);
+          ctx.stroke();
+        }
+      } else if (outfit) {
         facet(
           [
             [x - 11, 143 + y],
@@ -869,16 +2305,19 @@ const Dolls = (() => {
       ctx.save();
       headTransform();
       rotateFrom(64, 32, motion?.follow);
-      cached('tail' + id, () =>
+      cached('tail' + id, () => {
+        if (charOutfit === 'beatrice') beatriceVeilBack(charTier, false);
         layer(hv, 'backHair', () => {
           hair(HAIR_CROWN[view]);
           hair(style.behind?.[view]);
-        })
-      );
+        });
+      });
       ctx.restore();
     }
     cached('coat' + id, () => {
       layer(v, 'clothing', () => {
+        if (charOutfit === 'beatrice') return beatriceClothes(o, i, w, sx, charTier);
+        if (charOutfit === 'venor') return venorClothes(o, i, w, sx, animatedMantle ? 'tunic' : null, charTier);
         if (outfit) return classClothes(o, i, w, sx, animatedMantle ? 'tunic' : null);
         box(64 - w / 2, 78, w, 82, 14, c);
         box(66 - w / 2, 105, 9, 46, 4, shade(c, 0.78), false);
@@ -895,7 +2334,7 @@ const Dolls = (() => {
         box(67 - w / 2, 88, w - 6, 5, 2, shade(c, 0.95), false);
         if (i < 5) box(58 + sx * w * 0.35, 90, 12, 12, 6, '#cfac77');
       });
-      if (o.eq.body && (o.eq.body !== outfit?.kit || v.art.armor))
+      if (o.eq.body && !charOutfit && (o.eq.body !== outfit?.kit || v.art.armor))
         layer(v, 'armor', () => {
           const metal = IT[o.eq.body]?.color || '#86878a';
           if (outfit) {
@@ -928,10 +2367,12 @@ const Dolls = (() => {
         });
       layer(v, 'accessory', () => {});
     });
-    if (animatedMantle) {
+    if (animatedMantle && charOutfit !== 'beatrice') {
       ctx.save();
       rotateFrom(64, 85, motion.follow);
-      cached('mantle' + id, () => classClothes(o, i, w, sx, 'mantle'));
+      cached('mantle' + id, () =>
+        charOutfit === 'venor' ? venorClothes(o, i, w, sx, 'mantle', charTier) : classClothes(o, i, w, sx, 'mantle')
+      );
       ctx.restore();
     }
     ctx.save();
@@ -996,16 +2437,21 @@ const Dolls = (() => {
     if (back) {
       ctx.save();
       rotateFrom(64, 32, motion.follow);
-      cached('rear-tail' + id, () => layer(hv, 'backHair', () => hair(style.behind?.[view])));
+      cached('rear-tail' + id, () => {
+        if (charOutfit === 'beatrice') return beatriceVeilBack(charTier, true);
+        layer(hv, 'backHair', () => hair(style.behind?.[view]));
+      });
       ctx.restore();
     }
     cached('hair' + id, () => {
       layer(hv, 'frontHair', () => {
         if (!back) hair(hairSideLocks(hairId, view));
         hair(style.parts[view]);
-        if (back && j !== 6 && !o.eq.head && !hv.art.head) box(57 + Math.cos(j * step) * 42, 52, 13, 16, 6, '#e3b994');
+        if (back && j !== 6 && !o.eq.head && !hv.art.head && charOutfit !== 'beatrice')
+          box(57 + Math.cos(j * step) * 42, 52, 13, 16, 6, '#e3b994');
       });
     });
+    if (!back && charOutfit === 'beatrice') cached('coif' + id, () => beatriceVeilCoif(charTier, j));
     ctx.restore();
     ctx.restore();
   }
@@ -1041,7 +2487,11 @@ const Dolls = (() => {
     ctx.scale(side * scale, scale);
     ctx.translate(-64, -96);
     layer(v, 'hands', () => {
-      const glove = outfits[o.cid]?.glove || '#a8552d';
+      const charOutfit = characterOutfitId(o);
+      const vT = charOutfit === 'venor' ? VENOR_TIERS[characterOutfitTier(o)] || VENOR_TIERS[1] : null;
+      const bT = charOutfit === 'beatrice' ? BEATRICE_TIERS[characterOutfitTier(o)] || BEATRICE_TIERS[1] : null;
+      const glove = vT ? vT.glove : bT ? bT.glove : outfits[o.cid]?.glove || '#a8552d';
+      const cuff = vT ? vT.gloveTrim : bT ? bT.gloveCuff : '#34211e';
       ctx.translate(64, 96);
       if (!feminine(o)) ctx.scale(1.13, 1.13);
       facet(
@@ -1079,7 +2529,7 @@ const Dolls = (() => {
           [7, -6],
           [-10, -6],
         ],
-        '#34211e',
+        cuff,
         2
       );
       facet(

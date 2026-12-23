@@ -82,7 +82,20 @@ function autoSpendPoints(m) {
 /** Companions look the way data/story.json says, also in older saves. */
 function companionLook(id) {
   const def = STORY.companions[id];
-  return { name: def.name || id, gender: def.gender, hair: def.hair || null, hairColor: def.hairColor || null };
+  return {
+    name: def.name || id,
+    gender: def.gender,
+    hair: def.hair || null,
+    hairColor: def.hairColor || null,
+    eyes: def.eyes || null,
+    brows: def.brows || 'default',
+    mouth: def.mouth || null,
+    beard: def.beard || 'none',
+    mustache: def.mustache || 'none',
+    blemish: def.blemish || 'none',
+    faceAcc: Array.isArray(def.faceAcc) ? def.faceAcc.slice(0, 3) : [],
+    outfit: def.outfit || null,
+  };
 }
 function makeCompanion(id) {
   const def = (STORY.companions || {})[id];
@@ -94,10 +107,18 @@ function makeCompanion(id) {
       gender: def.gender,
       hair: def.hair,
       hairColor: def.hairColor,
+      eyes: def.eyes || null,
+      brows: def.brows || 'default',
+      mouth: def.mouth || null,
+      beard: def.beard || 'none',
+      mustache: def.mustache || 'none',
+      blemish: def.blemish || 'none',
+      faceAcc: Array.isArray(def.faceAcc) ? def.faceAcc.slice(0, 3) : [],
     },
     true
   );
   m.name = def.name || id;
+  m.outfit = def.outfit || null;
   const sec = (STORY.startKit || {}).secondary || 'dagger';
   if (!m.eq.secondary && IT[sec]) m.eq.secondary = sec;
   m.storyId = id;
@@ -273,7 +294,26 @@ function speakerMember(id) {
 const portraitCache = new Map();
 function speakerPortrait(m) {
   if (!m) return null;
-  const key = m.storyId + '|' + m.c.color + '|' + m.cid + '|' + m.hair + '|' + m.hairColor + '|' + m.gender;
+  const outfit = characterOutfitId(m);
+  const tier = outfit ? characterOutfitTier(m) : 0;
+  const accKey = Array.isArray(m.faceAcc) ? m.faceAcc.join(',') : '';
+  const key = [
+    m.storyId,
+    m.c.color,
+    m.cid,
+    m.hair,
+    m.hairColor,
+    m.gender,
+    m.beard || 'none',
+    m.mustache || 'none',
+    m.eyes || '',
+    m.brows || 'default',
+    m.mouth || '',
+    m.blemish || 'none',
+    accKey,
+    outfit || '',
+    tier,
+  ].join('|');
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');
@@ -286,7 +326,21 @@ function speakerPortrait(m) {
       m.hair || defaultHair(m.gender, Math.max(0, slotIdx)),
       m.hairColor || defaultHairColor(Math.max(0, slotIdx)),
       m.cid,
-      m.gender
+      m.gender,
+      undefined,
+      undefined,
+      undefined,
+      m.beard || 'none',
+      m.mustache || 'none',
+      {
+        eyes: m.eyes || null,
+        brows: m.brows || 'default',
+        mouth: m.mouth || null,
+        blemish: m.blemish || 'none',
+        faceAcc: Array.isArray(m.faceAcc) ? m.faceAcc.slice(0, 3) : [],
+        outfit,
+        outfitTier: tier,
+      }
     );
     portraitCache.set(key, cv2);
   }
