@@ -120,7 +120,7 @@ function drawHotbar() {
     ctx.textAlign = 'left';
     ctx.fillText(label, x + 8, t + 11, 54);
     ctx.textAlign = 'right';
-    ctx.fillText(fmtNum(Math.ceil(value)) + ' / ' + fmtNum(max), left + w - 8, t + 11, 66);
+    ctx.fillText(fmtNum(Math.ceil(value)) + ' / ' + fmtNum(Math.ceil(max)), left + w - 8, t + 11, 66);
   }
   row('Stamina', y, ctrl.sta, maxSta(ctrl), '#8e9f76');
   row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), '#ac5854');

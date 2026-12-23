@@ -470,6 +470,11 @@ const versionNotes = [
     ['Performance', 'The game runs smoother.'],
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
+  [
+    'Combat and levelling',
+    'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
+    ['Combat', 'Fighting and growing stronger feel different now.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -906,7 +911,7 @@ function showClassPreview(slot, kit) {
   const stats = document.getElementById('stats');
   stats.replaceChildren();
   const values = {
-    Health: c.hp,
+    Health: Math.round(c.hp * SC.base),
     Stamina: Math.round(maxSta({ c })),
     Mana: c.mana,
     Ink: c.ink,
@@ -917,7 +922,7 @@ function showClassPreview(slot, kit) {
       value = document.createElement('span');
     row.textContent = label;
     value.textContent = String(n);
-    bar.max = Math.max(150, n);
+    bar.max = Math.max(label === 'Health' ? 150 * SC.base : 150, n);
     bar.value = n;
     bar.setAttribute('aria-label', label);
     row.append(value, bar);
