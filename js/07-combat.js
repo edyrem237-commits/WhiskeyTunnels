@@ -689,6 +689,7 @@ function addXp(m, n) {
       banner('LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')', '#f0ede4');
     }
     say(m, 'LEVEL ' + m.level, '#f0ede4', 1.6);
+    if (m === ctrl) partyQuip('level_up', m);
     sfx('level_up');
     fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
   }

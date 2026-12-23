@@ -394,6 +394,11 @@ const versionNotes = [
     'Glyph users now hold Q to lock a tile and open a see-through page at the cursor, draw, and release to cast. Neater drawings hit harder, glyphs can be left as floor traps (3 at most), Dark Burst lands on the tile, and Light then Dark chains into Eclipse Chain once practised.',
     ['Magic', 'A magic control reworked.'],
   ],
+  [
+    'Party quips',
+    'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
+    ['Party', 'Small additions to companions.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
