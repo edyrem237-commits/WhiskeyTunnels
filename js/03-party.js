@@ -113,14 +113,13 @@ function makeMember(
       else autoPlace(m, id);
     }
   }
-  // spells: casters start with the starter tier 1 spells of their categories and learn the rest on level-up
-  // (spell tiers, js/23-progress.js); unknown spells stay greyed out in the Q radial
+  // spells: casters start with the starter tier 1 spells of their categories and learn the rest later
+  // (the skill tree, js/50-skilltree.js, or campaign scrolls); unknown spells stay greyed out in the radial
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
     m.eq.secondary = 'dagger';
   const known = startingSpells(c);
   m.known = {};
   for (const id of known) m.known[id] = true;
-  m.spellPicks = 0;
   const n = Math.max(1, SP.slots || 8);
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
   m.mem = known.slice(n);
@@ -135,6 +134,10 @@ function makeMember(
   m.xp = 0;
   m.points = 0;
   m.ranks = {};
+  m.tree = {};
+  m.treeStats = {};
+  m.treePts = 0;
+  m.treeNew = false;
   m.mul = {
     damage: 0,
     armor: 0,
@@ -156,6 +159,12 @@ function makeMember(
     parryStun: 0,
     wrongGuard: 0,
     followWindow: 0,
+    crouchArmor: 0,
+    crouchSpeed: 0,
+    sprintSave: 0,
+    execute: 0,
+    hpOnKill: 0,
+    staOnKill: 0,
     flurryHits: 0,
     flurryCd: 0,
   };
@@ -228,7 +237,13 @@ function nearProp(m) {
 const weaponId = m => (m.hand === 'weapon' || m.hand === 'secondary' ? m.eq[m.hand] : null);
 const weapon = m => IT[weaponId(m)] || UN;
 const armor = m =>
-  Math.min(0.9, (m.eq.body ? IT[m.eq.body].armor || 0 : 0) + (m.mul ? m.mul.armor : 0) + buffVal(m, 'ward'));
+  Math.min(
+    0.9,
+    (m.eq.body ? IT[m.eq.body].armor || 0 : 0) +
+      (m.mul ? m.mul.armor : 0) +
+      (m.crouch && m.add ? m.add.crouchArmor || 0 : 0) +
+      buffVal(m, 'ward')
+  );
 // Dual Wield is on: primary and secondary weapons are held, one in each hand.
 const dualWielding = m => !!(m.team === 'party' && m.dualWieldOn && m.abilities && m.abilities.dualWield);
 // The off-hand weapon while dual wielding (the one not in the ready hand), or null when missing.

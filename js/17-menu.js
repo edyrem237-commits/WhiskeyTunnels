@@ -374,6 +374,11 @@ const versionNotes = [
     'The appearance dropdowns and pop-up grids are replaced by tabs beside the portrait, where every choice is shown as a picture. A Randomize button rolls a look for the selected gender, any part can be locked so it stays, and the Nekomimi eyes now face inward.',
     ['Menu', 'Character creation is quicker.'],
   ],
+  [
+    'Skill tree',
+    'Freeplay, Zombie Waves and the dev test now have a dot skill tree: each level gives 3 tree points, and every spell (or, without magic, a perk) sits behind two stat dots, with caps on what the stats add. It replaces spell picks and opens after a level-up once nothing is close. The campaign still learns from scrolls.',
+    ['Progression', 'Changes to how characters grow.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

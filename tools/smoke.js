@@ -4048,7 +4048,7 @@ const sim = (page, n) =>
       mage.inv.find(e => e.id === 'spell_scroll')
     );
     out.scroll = Object.keys(mage.known).length;
-    out.picks = mage.spellPicks || 0;
+    out.picks = mage.treePts || 0; // no tree in the campaign
     for (let i = 0; i < MASTERY_CASTS; i++) practice(mage, 'firebolt');
     updateMastery();
     out.asked = !!dialogue && dialogue.kind === 'choice';
@@ -5061,15 +5061,24 @@ const sim = (page, n) =>
     };
     const mage = mk('mage');
     const startKnown = Object.keys(mage.known).sort().join();
-    const fireballAt1 = canLearnSpell(mage, 'fireball');
+    // buy every dot on the way to a technique, as far as points and level allow
+    const buyPath = (m, id) => {
+      const path = [];
+      for (let n = skillTreeFor(m.cid).byId.get(id); n && !treeOwned(m, n); n = n.parent) path.unshift(n);
+      return path.every(n => buyDot(m, n));
+    };
+    const fireballAt1 = buyPath(mage, 'fireball');
     const manaAt1 = mage.c.mana;
     const hpAt1 = mage.c.hp;
     lvUp(mage, 5);
-    const picks5 = mage.spellPicks;
+    const hpGain = mage.c.hp - hpAt1;
+    const points5 = mage.treePts;
     const tier5 = maxSpellTier(mage);
     const mana5 = mage.c.mana;
-    const learned = learnSpell(mage, 'fireball');
-    const meteorLearnable = canLearnSpell(mage, 'meteor');
+    const learned = buyPath(mage, 'fireball') && !!mage.known.fireball;
+    const spent = points5 - mage.treePts;
+    mage.treePts = 99;
+    const meteorLearnable = buyPath(mage, 'meteor');
     // mana skills: cost reduction and Overchannel
     mage.mul.manaCost = 0.15;
     mage.mana = 100;
@@ -5104,7 +5113,9 @@ const sim = (page, n) =>
     startSwing(ranger, 'thrust');
     const reload1 = ranger.reloads.musket;
     delete ranger.reloads.musket;
+    ranger.ai = false; // no tree perks: the spike is measured alone
     lvUp(ranger, 5);
+    ranger.ai = true;
     ranger.sta = maxSta(ranger);
     startSwing(ranger, 'thrust');
     const reload5 = ranger.reloads.musket;
@@ -5113,8 +5124,9 @@ const sim = (page, n) =>
       cap: LV.maxLevel,
       startKnown,
       fireballAt1,
-      hpGain: mage.c.hp - hpAt1,
-      picks5,
+      hpGain,
+      points5,
+      spent,
       tier5,
       manaSpike: mana5 > (manaAt1 + 4 * CL.mage.manaPerLevel) * 1.3,
       learned,
@@ -5137,7 +5149,9 @@ const sim = (page, n) =>
       progRes.startKnown === 'air,earth,firebolt,water' &&
       !progRes.fireballAt1 &&
       progRes.hpGain === 4 * 5 &&
-      progRes.picks5 === 8 &&
+      progRes.points5 === 12 &&
+      progRes.spent > 0 &&
+      progRes.spent % 3 === 0 &&
       progRes.tier5 === 3 &&
       progRes.manaSpike &&
       progRes.learned &&
@@ -5151,7 +5165,7 @@ const sim = (page, n) =>
       progRes.turnUndead === 'turnUndead' &&
       Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
       progRes.goblinXp === 15,
-    'progression: cap 20, starter spells, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+    'progression: cap 20, starter spells, 3 tree points per level, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
       JSON.stringify(progRes)
   );
   await zPage.close();

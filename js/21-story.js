@@ -32,7 +32,6 @@ function applyClasslessKit(m) {
   m.spell = null;
   m.known = {};
   m.discovered = {}; // knows no magic yet (spell knowledge, js/23-progress.js)
-  m.spellPicks = 0;
   m.c.spells = false;
   m.c.glyphs = false;
   m.c.clerical = false;
