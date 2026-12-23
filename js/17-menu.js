@@ -399,6 +399,11 @@ const versionNotes = [
     'Export save now writes a readable file with a summary, recent errors, what was on screen and your settings, in any mode. export.html gets it when the game will not start.',
     ['Maintenance', 'Behind the scenes work.'],
   ],
+  [
+    'Dev lab',
+    'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
+    ['Tools', 'Testing tools rebuilt.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1055,6 +1060,8 @@ function drawPortrait(
   });
 }
 function showMenu() {
+  sandbox = devGod = devFreeze = devPlain = false;
+  devSpeed = 1;
   if (godmode) {
     godmode = false;
     document.getElementById('godPanel').hidden = true;
@@ -1133,7 +1140,9 @@ function frame(now) {
   try {
     tickRenderScale(raw);
     const t0 = performance.now();
-    update(dt);
+    if (devGod) devTick();
+    if (devSpeed === 1) update(dt);
+    else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
     render();
     if (perf.sync) perfFlush();

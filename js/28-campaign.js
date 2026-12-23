@@ -681,7 +681,7 @@ const MEMBER_SAVED = [
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
-  if (!story || depth !== 0) return false;
+  if (!story || depth !== 0 || sandbox) return false;
   story.villageTime = dayTime;
   const data = {
     v: 1,
@@ -773,6 +773,8 @@ function storeCampaign(s) {
 }
 /** After death: back to the last save, or to the menu when there is none. */
 function returnToSave() {
+  // dying in a dev scene starts the scene again; the player's save is not touched
+  if (sandbox && devScene) return void devLoad(devScene.id, devScene.opts);
   if (!loadCampaign()) showMenu();
 }
 /** Show the death screen for a moment, then go back to the last save. */

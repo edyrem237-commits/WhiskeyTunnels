@@ -1517,7 +1517,8 @@ function banner(s, c) {
 // ---------- dev-test gym: labeled test bays (data/maps.json devtest.bays / bayForts) ----------
 // The original dev-test area stays in the top-left; seven bays sit to its right and below it:
 // combat, night (chests/props/enemies for day vs night vs torch), biomes, elevation, building, plants, structures (houses made of shape pieces).
-const devBays = () => (mode === 'devtest' && MAPS.devtest && Array.isArray(MAPS.devtest.bays) ? MAPS.devtest.bays : []);
+const devBays = () =>
+  mode === 'devtest' && !devPlain && MAPS.devtest && Array.isArray(MAPS.devtest.bays) ? MAPS.devtest.bays : [];
 let devBayCur = null;
 function placeDevBayForts() {
   const list = MAPS.devtest && Array.isArray(MAPS.devtest.bayForts) ? MAPS.devtest.bayForts : [];

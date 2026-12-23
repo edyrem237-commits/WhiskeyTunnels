@@ -679,7 +679,7 @@ function clearWave() {
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves);
-  if (mode === 'waves' && wave > bestWave) {
+  if (mode === 'waves' && wave > bestWave && !sandbox) {
     bestWave = wave;
     try {
       localStorage.setItem('wt-best-wave', String(bestWave));
@@ -721,6 +721,18 @@ function zombieLodStep(e) {
   return d < ZOMBIE_LOD_NEAR ? 1 : d < ZOMBIE_LOD_FAR ? 2 : 4;
 }
 function updateEnemy(e, dt) {
+  if (devFreeze || e.dummy) {
+    // dev lab: stands where it is, but still burns, slows and flashes
+    tickStatus(e, dt);
+    e.kx = e.ky = 0;
+    e.anim = null;
+    if (e.dummy) {
+      // a dummy can't be shoved off its spot
+      e.x = e.sx;
+      e.y = e.sy;
+    }
+    return;
+  }
   if (e.zombie) return updateZombie(e, dt);
   tickWater(e, dt);
   tickStatus(e, dt);
