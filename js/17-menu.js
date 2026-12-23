@@ -399,6 +399,11 @@ const versionNotes = [
     'Export save now writes a readable file with a summary, recent errors, what was on screen and your settings, in any mode. export.html gets it when the game will not start.',
     ['Maintenance', 'Behind the scenes work.'],
   ],
+  [
+    'The morning after',
+    'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
+    ['World', 'The village changes as time passes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
