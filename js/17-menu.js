@@ -415,6 +415,11 @@ const versionNotes = [
     ['Village', 'A new building in the village.'],
   ],
   [
+    'Character creator',
+    'A separate character creator page (main menu) where you build a look, write a comment, attach reference pictures and save one file to send.',
+    ['Tools', 'A new tool.'],
+  ],
+  [
     'Dev lab',
     'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
     ['Tools', 'Testing tools rebuilt.'],
@@ -1030,49 +1035,6 @@ function partyCard(slot, index) {
   fillHair();
   refresh();
   return card;
-}
-// Party and story portraits use the same layered south-facing art as gameplay.
-function drawPortrait(
-  canvas,
-  color,
-  hairId,
-  hairColorId,
-  cid,
-  gender,
-  zoom = 1 / 73,
-  feet = 0.91,
-  face = Math.PI / 4,
-  beard = 'none',
-  mustache = 'none',
-  extra = {}
-) {
-  const o = {
-    team: 'party',
-    c: { color },
-    cid,
-    gender,
-    x: 0,
-    y: 0,
-    face,
-    hair: hairId,
-    hairColor: hairColorId,
-    beard: beard || 'none',
-    mustache: mustache || 'none',
-    eyes: extra.eyes || null,
-    brows: extra.brows || 'default',
-    mouth: extra.mouth || null,
-    blemish: extra.blemish || 'none',
-    faceAcc: Array.isArray(extra.faceAcc) ? extra.faceAcc.slice(0, 3) : [],
-    eq: {},
-    hp: 1,
-    expression: 'neutral',
-  };
-  characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
-  canvas.dataset.hairRendered = hairId || '';
-  Dolls.afterImages(() => {
-    if (canvas.isConnected && canvas.dataset.hairRendered === (hairId || ''))
-      characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
-  });
 }
 function showMenu() {
   sandbox = devGod = devFreeze = devPlain = false;

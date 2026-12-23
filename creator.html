@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Whiskey Tunnels character creator</title>
+    <link rel="stylesheet" href="css/game.css?v=__BUILD__" />
+    <link rel="stylesheet" href="css/creator.css?v=__BUILD__" />
+    <style>
+      @font-face {
+        font-family: Cormorant;
+        src: url('ui/cormorant.woff?v=__BUILD__');
+        font-display: swap;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- the shared game scripts expect a canvas; nothing is shown on it -->
+    <canvas id="c" hidden></canvas>
+    <div id="menu" data-screen="creator">
+      <header>
+        <h1>Character creator</h1>
+        <p>Build a character, write what you want changed or added, then send the saved file to Claude.</p>
+        <a class="btn" href="index.html">Back to the game</a>
+      </header>
+      <main>
+        <section id="who" aria-label="Character">
+          <canvas id="big" width="300" height="320" aria-label="Character preview"></canvas>
+          <div class="pair">
+            <button type="button" id="turnLeft">Turn left</button>
+            <button type="button" id="turnRight">Turn right</button>
+          </div>
+          <div id="views" role="group" aria-label="All six in-game directions"></div>
+          <label>Name<input id="name" maxlength="24" placeholder="Unnamed" /></label>
+          <label>Gender<select id="gender"></select></label>
+          <label>Clothes<select id="outfit"></select></label>
+          <label id="clothesRow">Clothes color<input type="color" id="clothes" /></label>
+          <label>Any hair color<input type="color" id="hairCustom" /></label>
+          <div class="pair">
+            <button type="button" id="randomize">Randomize</button>
+            <button type="button" id="neko">Nekomimi (&gt;.&lt; 3)</button>
+          </div>
+        </section>
+        <section id="parts" class="slot" aria-label="Appearance"></section>
+        <section id="send" aria-label="Comment and export">
+          <label for="comment">Your comment</label>
+          <textarea
+            id="comment"
+            rows="9"
+            placeholder="What should be different or new? For example: a longer braid than any here, or a scar across the nose."
+          ></textarea>
+          <label class="drop" id="drop">
+            Reference pictures: click, drop or paste
+            <input type="file" id="pics" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
+          </label>
+          <div id="thumbs"></div>
+          <button type="button" class="on" id="save">Save file for Claude</button>
+          <button type="button" id="copy">Copy as text (no pictures)</button>
+          <label class="drop">
+            Open a saved file
+            <input type="file" id="open" accept=".json,application/json" />
+          </label>
+          <button type="button" id="reset">Start over</button>
+          <p id="status" role="status"></p>
+        </section>
+      </main>
+    </div>
+    <script src="js/boot.js?v=__BUILD__"></script>
+    <script>
+      WT_boot([
+        'js/data.js',
+        'js/01-config.js',
+        'js/02-core.js',
+        'js/19-hair.js',
+        'js/24-characters.js',
+        'js/49-looks.js',
+        'js/52-creator.js',
+      ]);
+    </script>
+  </body>
+</html>

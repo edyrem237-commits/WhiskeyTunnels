@@ -174,6 +174,24 @@ function screenToWorld(sx, sy) {
   return { x: (ux / HW + uy / HH) / 2, y: (uy / HH - ux / HW) / 2 };
 }
 
+const SHADES = new Map(); // shade() is called per body per frame; the strings are cached
+function shade(hex, f) {
+  const k = hex + f;
+  let v = SHADES.get(k);
+  if (v === undefined) {
+    v = shadeRaw(hex, f);
+    SHADES.set(k, v);
+  }
+  return v;
+}
+function shadeRaw(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, (n >> 16) * f) | 0,
+    g = Math.min(255, ((n >> 8) & 255) * f) | 0,
+    b = Math.min(255, (n & 255) * f) | 0;
+  return `rgb(${r},${g},${b})`;
+}
+
 /** True in modes that play zombie waves: the waves mode and the dev-test stage. */
 const wavesMode = () => mode === 'waves' || mode === 'devtest';
 const isDungeonUnderground = () => mode === 'dungeon' && depth > 0 && !(story && story.overworld);
