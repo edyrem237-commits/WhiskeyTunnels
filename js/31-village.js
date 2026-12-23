@@ -123,9 +123,11 @@ function buildVillage(burned) {
   }
   // walls, arches and towers
   const WL = V.walls,
+    [[sx0, sy0], [sx1, sy1]] = WL.standing, // the manor's own wall comes through the fire better
     wallState = (x, y, k) => {
       if (!burned) return 'vines';
       const q = hash2D(Math.floor(x), Math.floor(y), 40 + k);
+      if (x > sx0 && x < sx1 && y > sy0 && y < sy1) return q < 0.35 ? 'damaged' : 'vines';
       return q < 0.42 ? 'damaged' : q < 0.72 ? 'breach' : q < 0.88 ? 'rubble' : 'vines';
     };
   let seed = 1;

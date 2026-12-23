@@ -3049,7 +3049,7 @@ const sim = (page, n) =>
         return false;
       };
       return Object.entries({
-        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 222],
+        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 214],
         pocket: [312, 110], coast: [25, 95], south: [141, 230], pier: [9, 95],
       }).filter(([, [x, y]]) => !near(x, y)).map(([k]) => k); // prettier-ignore
     };
