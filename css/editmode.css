@@ -134,8 +134,13 @@
   border: 1px solid #6a6a6e;
   box-shadow: 5px 5px 0 #000;
 }
-/* the dialogue box stays in view under its scene */
+/* the dialogue box stays in view under its scene; on a short screen the panel scrolls */
+#editPanel.scene > .list {
+  flex-shrink: 0;
+  max-height: 190px;
+}
 #editPanel.scene {
+  overflow: auto;
   max-height: calc(100% - 60px - 40px - clamp(150px, 24vh, 190px) - 12px);
 }
 #editPanel.weapon {
@@ -226,6 +231,7 @@
   width: 100%;
   margin-bottom: 4px;
   white-space: normal;
+  flex-wrap: wrap;
 }
 #edit .item small {
   margin-left: auto;
@@ -236,6 +242,57 @@
 }
 #edit .item.changed {
   border-left: 4px solid var(--mark);
+}
+#editPanel .family {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+  padding: 8px;
+  border: 1px solid var(--edge);
+}
+#edit button.version {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 100%;
+  border-left: 5px solid;
+}
+#edit button.version small {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  text-align: left;
+}
+#edit button.version small.note2 {
+  white-space: normal;
+}
+#edit button.version.changed b::after {
+  content: ' • changed';
+}
+#edit button.version:hover small {
+  color: inherit;
+}
+#editPanel .versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#edit .versions button {
+  border-bottom: 5px solid;
+}
+#editPanel .note2 {
+  margin: 0;
+  white-space: normal;
+  font-style: italic;
+  opacity: 0.85;
+}
+#edit .item small.note2,
+#editPanel .family > small.note2 {
+  width: 100%;
+  margin: 0;
+  text-align: left;
 }
 #edit .line {
   margin: 0 2px 8px;

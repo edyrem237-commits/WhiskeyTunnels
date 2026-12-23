@@ -135,7 +135,11 @@ WT_G.WT_EDITS_FORMAT = 'whiskeytunnels-edits-v1';
 const WT_copy = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const WT_same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const WT_step = (o, k) =>
-  Array.isArray(o) ? o.find(e => e && e.id === k) : o && Object.hasOwn(o, k) ? o[k] : undefined;
+  Array.isArray(o)
+    ? (o.find(e => e && e.id === k) ?? (/^\d+$/.test(k) ? o[+k] : undefined))
+    : o && Object.hasOwn(o, k)
+      ? o[k]
+      : undefined;
 /** The value at a path, or null when there is none. */
 function WT_editGet(files, path) {
   let o = files;
@@ -146,7 +150,8 @@ function WT_editGet(files, path) {
 function WT_editSet(files, path, value) {
   const at = WT_editGet(files, path.slice(0, -1)),
     k = path[path.length - 1];
-  if (!at || typeof at !== 'object' || Array.isArray(at)) return false;
+  // in a list, only a numbered list of lines can be replaced (one version of a venture's talk)
+  if (!at || typeof at !== 'object' || (Array.isArray(at) && !Array.isArray(at[k]))) return false;
   if (value === null) delete at[k];
   else if (Array.isArray(at[k]) && Array.isArray(value)) at[k].splice(0, at[k].length, ...WT_copy(value));
   else at[k] = WT_copy(value);
@@ -200,8 +205,9 @@ function WT_editOk(e) {
   }
   if (file !== 'story') return false;
   if (!Array.isArray(v)) return WT_lookOk(e.path, v);
-  if (a === 'events')
-    return e.path[3] === 'lines' && v.every(l => l && typeof l.speaker === 'string' && typeof l.text === 'string');
+  const spoken = () => v.every(l => l && typeof l.speaker === 'string' && typeof l.text === 'string');
+  if (a === 'events') return ['lines', 'rainLines'].includes(e.path[3]) && spoken();
+  if (a === 'ventureTalk') return e.path.length === 5 && spoken();
   return (a === 'residents' || a === 'town') && v.every(l => typeof l === 'string');
 }
 /** The saved edits and notes of this browser. */

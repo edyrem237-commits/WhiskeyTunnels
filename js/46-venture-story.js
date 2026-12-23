@@ -20,7 +20,7 @@ function ventureTalk(phase, key, then) {
       if (aside && inParty('nun')) openDialogue(aside, then, ['story', 'ventureTalk', 'beatrice', phase, key]);
       else if (then) then();
     };
-  openDialogue(list[i], after, ['story', 'ventureTalk', phase, key, i]);
+  openDialogue(list[i], after, ['story', 'ventureTalk', phase, key, String(i)]);
 }
 /** Chosen a hex on the map: why you are going there, then go. */
 function ventureLead(id, go) {
