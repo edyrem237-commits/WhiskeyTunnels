@@ -471,6 +471,11 @@ const versionNotes = [
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
   [
+    'Faster rain and fire smoke',
+    'Rain is now falling drops and splashes alone: the fine full-screen streak layers behind them are gone, and there are more drops instead. In the burned village right after the fire, the smoke is blended on a quarter-size layer and looks the same. Both raise the frame rate without a graphics card.',
+    ['Performance', 'The game runs smoother.'],
+  ],
+  [
     'Survivor search and church meeting',
     'After the first venture the survivors move to the manor and four more are hidden in the burned village. Follow the knocking and hold F to dig them out. Calling the meeting in the church ends the search, makes you the village\u2019s leader and unlocks village management.',
     ['Story', 'New story content.'],

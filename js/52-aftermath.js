@@ -229,6 +229,10 @@ function smokeSprite() {
   g.fillRect(0, 0, 64, 64);
   return c;
 }
+// Smoke is big, soft and faint, so it is gathered on a canvas a quarter of the size and enlarged once. Blended puff by
+// puff at full size it covered the screen several times over, each pixel smoothed from the little sprite.
+const SMOKE_DOWN = 4;
+let smokeLayer = null;
 /** Flames, columns over the ruins, and in the first stage a haze that hangs over the whole village. */
 function drawVillageSmoke() {
   const stage = villageStage();
@@ -240,11 +244,23 @@ function drawVillageSmoke() {
     drawFlameCluster(q.x, q.y, f.level, f.x * 13.7 + f.y * 7.3, ZS * 1.4, 0.95, weather.wind || 0);
   }
   const img = smokeSprite(),
-    base = ctx.globalAlpha;
+    base = ctx.globalAlpha,
+    w = Math.ceil(VW / SMOKE_DOWN),
+    h = Math.ceil(VH / SMOKE_DOWN),
+    layer = smokeLayer || (smokeLayer = document.createElement('canvas'));
+  if (layer.width !== w || layer.height !== h) {
+    layer.width = w;
+    layer.height = h;
+  }
+  const g = layer.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  let drawn = 0;
   const puff = (x, y, size, alpha) => {
-    if (x < -size || y < -size || x > VW + size || y > VH + size) return;
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
+    const half = size / 2;
+    if (x < -half || y < -half || x > VW + half || y > VH + half) return;
+    g.globalAlpha = alpha;
+    g.drawImage(img, (x - half) / SMOKE_DOWN, (y - half) / SMOKE_DOWN, size / SMOKE_DOWN, size / SMOKE_DOWN);
+    drawn++;
   };
   for (const s of villageSmoke) {
     const sx = sxOf(s.x, s.y),
@@ -273,5 +289,11 @@ function drawVillageSmoke() {
         puff(sxOf(wx, wy), syOf(wx, wy) - 60, (280 + q * 220) * ZS, 0.15 + q * 0.13);
       }
   }
+  if (!drawn) return;
+  const smooth = ctx.imageSmoothingEnabled;
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(layer, 0, 0, w * SMOKE_DOWN, h * SMOKE_DOWN);
+  ctx.imageSmoothingEnabled = smooth;
   ctx.globalAlpha = base;
 }

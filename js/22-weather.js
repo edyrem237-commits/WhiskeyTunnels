@@ -12,7 +12,8 @@
 // Simulation state (intensity, wind, gusts, wetness) is advanced in tickWeatherFx from the update loop with
 // Math.random, so visuals never touch the seeded world rnd().
 
-const RAIN_MAX = 900,
+const RAIN_MAX = 1500,
+  RAIN_DENSITY = 1500, // drops on a 1600x900 view in the heaviest rain
   SPLASH_MAX = 360,
   STREAK_MAX = 72,
   LEAF_MAX = 36;
@@ -47,8 +48,7 @@ let wxLastT = -1,
   wxCamX = 0,
   wxCamY = 0,
   wxBoltId = -1,
-  wxBolt = null,
-  wxSheets = null;
+  wxBolt = null;
 const RAIN_TARGET = { rainy: 0.6, thunder: 1 };
 const WIND_BASE = { sunny: 0.04, rainy: 0.12, thunder: 0.3, windy: 0.7 };
 
@@ -95,74 +95,6 @@ function snapWeatherFx() {
   wxLastT = -1;
 }
 
-// The two rain sheets: far (fine and dense) and near (longer, sparser, scaled up 1.6x).
-const RAIN_SHEETS = [
-  { sc: 1, n: 150, len0: 10, len1: 24, alpha: 0.55, width: 1, spd: 760, par: 0.85, a: 0.42 },
-  { sc: 1.6, n: 26, len0: 26, len1: 52, alpha: 0.5, width: 1.5, spd: 1350, par: 1, a: 0.3 },
-];
-const RAIN_SLANT_STEP = 0.04; // slant is rounded to this step; tiles are cached per step
-const RAIN_SLANT_CACHE = 6; // tiles kept (gusts move between a few neighbouring steps)
-let wxSheetSeeds = null;
-const wxSheetCache = new Map();
-
-/** Where the streaks of both sheets sit: x, y and length of each, fixed for the session. */
-function rainSeeds() {
-  if (!wxSheetSeeds)
-    wxSheetSeeds = RAIN_SHEETS.map(d => {
-      const P = new Float32Array(d.n * 3);
-      for (let i = 0; i < d.n; i++) {
-        P[i * 3] = Math.floor(Math.random() * 256) + 0.5;
-        P[i * 3 + 1] = Math.random() * 256;
-        P[i * 3 + 2] = d.len0 + Math.random() * (d.len1 - d.len0);
-      }
-      return P;
-    });
-  return wxSheetSeeds;
-}
-/**
- * A tileable streak tile for the far sheet at the given wind slant (x shift per px of fall), as a repeating pattern.
- * Streak positions are fixed per sheet; only the slant changes, so switching tiles is invisible.
- */
-function rainSheet(slant) {
-  const step = Math.round(slant / RAIN_SLANT_STEP),
-    cache = wxSheetCache;
-  let hit = cache.get(step);
-  if (hit) {
-    // keep recently used tiles at the end (oldest first out)
-    cache.delete(step);
-    cache.set(step, hit);
-    return hit;
-  }
-  const d = RAIN_SHEETS[0],
-    lean = step * RAIN_SLANT_STEP,
-    T = Math.round(256 * d.sc),
-    P = rainSeeds()[0];
-  const c = document.createElement('canvas');
-  c.width = c.height = T;
-  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
-  g.scale(T / 256, T / 256);
-  g.strokeStyle = 'rgba(205,222,240,' + d.alpha + ')';
-  g.lineWidth = d.width;
-  g.beginPath();
-  for (let i = 0; i < d.n; i++) {
-    const x = P[i * 3],
-      y = P[i * 3 + 1],
-      l = P[i * 3 + 2];
-    // wrapped copies in both directions so the slanted tile has no seam
-    for (let oy = -256; oy <= 0; oy += 256)
-      for (let ox = -256; ox <= 256; ox += 256) {
-        const x0 = x + ox + lean * y; // same x as the original, so a streak crossing an edge lines up
-        g.moveTo(x0, y + oy);
-        g.lineTo(x0 + lean * l, y + oy + l);
-      }
-  }
-  g.stroke();
-  hit = { lean, pat: /** @type {CanvasPattern} */ (ctx.createPattern(c, 'repeat')) };
-  cache.set(step, hit);
-  if (cache.size > RAIN_SLANT_CACHE) cache.delete(cache.keys().next().value);
-  return hit;
-}
-
 function spawnDrop(i, scatter) {
   const d = Math.random() ** 1.5; // more far drops than near ones
   const v = (820 + 1000 * d) * (0.88 + Math.random() * 0.24);
@@ -193,7 +125,7 @@ function addSplash(x, y, kind, size) {
 
 function landDrop(i) {
   const d = rainD[i];
-  if (d < 0.18 || Math.random() > 0.8) return; // the faintest, farthest drops vanish into the ground
+  if (d < 0.18 || Math.random() > 0.5) return; // the faintest, farthest drops vanish into the ground
   const x = rainX[i],
     y = rainG[i];
   const wp = screenToWorld(x, y);
@@ -216,50 +148,10 @@ function drawRain(dt, dcx, dcy, nf) {
     ctx.fillStyle = 'rgba(16,26,40,' + (0.2 * r * (1 - 0.6 * nf)).toFixed(3) + ')';
     ctx.fillRect(0, 0, VW, VH);
   }
-  // rain sheets: slanted along the wind, scrolling at two speeds, world-anchored so they slide with the camera.
-  // Each sheet is one repeating-pattern fill of a tile whose streaks are already drawn at the current slant
-  // (rainSheet caches one tile per slant step), so the fill is a plain, unskewed, whole-pixel copy, the browser's
-  // fastest full-screen path. Skewing the canvas instead made every pixel resample and cost about 13 ms a frame.
-  // The near sheet has so few streaks that stroking them as one path beats a second full-screen fill.
-  if (r > 0.02) {
-    const at = (s, lean, T) => {
-      // scrolling down the streaks' slant: x moves with y by the slant, as the skewed sheets did
-      const { spd, par } = RAIN_SHEETS[s],
-        ry = camSY * par - time * spd;
-      return [Math.round((((-(camSX * par) - lean * ry) % T) + T) % T) - T, Math.round(((-ry % T) + T) % T) - T];
-    };
-    const far = rainSheet(wind),
-      [fx, fy] = at(0, far.lean, 256);
-    ctx.save();
-    ctx.globalAlpha = RAIN_SHEETS[0].a * r * dim;
-    ctx.translate(fx, fy);
-    ctx.fillStyle = far.pat;
-    ctx.fillRect(0, 0, VW + 256, VH + 256);
-    ctx.restore();
-    const N = RAIN_SHEETS[1],
-      T = Math.round(256 * N.sc),
-      lean = wind * (0.9 + 0.1 * N.sc),
-      [nx, ny] = at(1, lean, T),
-      P = rainSeeds()[1];
-    ctx.globalAlpha = N.a * N.alpha * r * dim;
-    ctx.strokeStyle = 'rgb(205,222,240)';
-    ctx.lineWidth = N.width * N.sc;
-    ctx.beginPath();
-    for (let i = 0; i < N.n; i++) {
-      const y0 = P[i * 3 + 1] * N.sc,
-        l = P[i * 3 + 2] * N.sc,
-        x0 = P[i * 3] * N.sc + lean * y0;
-      for (let y = ny + y0; y < VH; y += T)
-        for (let x = nx + (x0 % T); x < VW + T; x += T) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + lean * l, y + l);
-        }
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
+  // Rain is the falling drops alone. Full-screen streak layers behind them cost more than every drop and splash put
+  // together, so there are none: the pool is a little denser instead.
   // drops: keep the pool at the target size, move, land, respawn
-  const want = Math.min(RAIN_MAX, Math.round(RAIN_MAX * r * Math.min(1.3, (VW * VH) / (1600 * 900))));
+  const want = Math.min(RAIN_MAX, Math.round(RAIN_DENSITY * r * Math.min(1.3, (VW * VH) / (1600 * 900))));
   const fresh = rainN === 0;
   while (rainN < want) spawnDrop(rainN++, fresh || Math.random() < 0.5);
   for (let i = 0; i < rainN; i++) {
