@@ -2762,10 +2762,9 @@ async function suiteSpellKnowledge() {
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
   mx.reset();
   const m = mx.control('mage');
-  const save = { discovered: m.discovered, known: m.known, picks: m.spellPicks, spell: m.spell };
+  const save = { discovered: m.discovered, known: m.known, spell: m.spell };
   m.known = { firebolt: true };
   m.discovered = {};
-  m.spellPicks = 3;
   const stage = cat => {
     radial = { stage: cat ? 'spell' : 'category', cat, cx: 640, cy: 400, hover: -1, moved: false };
     const items = radialItems();
@@ -2785,15 +2784,10 @@ async function suiteSpellKnowledge() {
     spells.length === 2 && spells[0].id === 'firebolt' && spells[1].kind === 'unknown',
     spells.map(c => c.name)
   );
-  ok('an undiscovered spell cannot be learned', !canLearnSpell(m, 'fire_cone'));
   ok('discoverSpell marks it once', discoverSpell(m, 'fire_cone') === 1 && discoverSpell(m, 'fire_cone') === 0);
   spells = stage(fire);
   const cone = spells.find(c => c.id === 'fire_cone');
-  ok(
-    'a known spell that is not learned shows greyed out (not castable), and can then be learned',
-    cone && !cone.unlocked && canLearnSpell(m, 'fire_cone') === spellTier('fire_cone') <= maxSpellTier(m),
-    cone
-  );
+  ok('a known spell that is not learned shows greyed out (not castable)', cone && !cone.unlocked, cone);
   const n = discoverCategory(m, 'water', 1);
   cats = stage(null);
   ok(
@@ -2808,13 +2802,87 @@ async function suiteSpellKnowledge() {
     'without spell knowledge (Freeplay, waves, dev test) every spell is listed',
     stage(fire).length === fire.spells.length
   );
-  Object.assign(m, { discovered: save.discovered, known: save.known, spellPicks: save.picks, spell: save.spell });
+  Object.assign(m, { discovered: save.discovered, known: save.known, spell: save.spell });
+  return out;
+}
+
+/** The dot tree: every technique is in it behind two property dots, levels give 3 points, caps hold. */
+function suiteSkillTree() {
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const mk = (cid, ai = false) => makeMember({ cid, subclass: cid, gender: 'Unspecified' }, ai);
+  for (const cid of CLASS_IDS) {
+    const tree = skillTreeFor(cid),
+      c = CL[cid],
+      techs = tree.nodes.filter(n => n.kind === 'tech');
+    const want =
+      c.spells || c.clerical
+        ? MAGIC_CATEGORIES.filter(k => (k.clericOnly ? c.clerical : c.spells)).flatMap(k => k.spells)
+        : [];
+    ok(
+      cid + ': every spell (or perk) is in the tree, behind two property dots unless it is a starter',
+      want.every(id => tree.byId.has(id)) &&
+        (want.length ? techs.length === want.length : techs.length === 12) &&
+        techs.every(n => n.free || (n.parent.kind === 'prop' && n.parent.parent.kind === 'prop')) &&
+        tree.byId.size === tree.nodes.length,
+      { techs: techs.length, nodes: tree.nodes.length }
+    );
+    // dots must not sit on top of each other
+    let min = 1e9;
+    tree.nodes.forEach((a, i) =>
+      tree.nodes.slice(i + 1).forEach(b => (min = Math.min(min, Math.hypot(a.x - b.x, a.y - b.y))))
+    );
+    ok(cid + ': no two dots overlap', min > 16, min);
+    // buy everything: the property dots stop at their caps
+    const m = mk(cid),
+      base = { hp: m.c.hp, mana: m.c.mana, stamina: m.c.stamina };
+    m.level = LV.maxLevel;
+    m.treePts = 9999;
+    for (let pass = 0; pass < 3; pass++) for (const n of tree.nodes) buyDot(m, n);
+    const caps = TREE().caps;
+    ok(
+      cid + ': the whole tree stays inside the caps',
+      tree.nodes.every(n => treeOwned(m, n)) &&
+        Object.entries(m.treeStats).every(([k, v]) => v <= caps[k] + 1e-6) &&
+        m.c.hp - base.hp <= caps.hp &&
+        m.c.mana - base.mana <= caps.mana &&
+        m.c.stamina - base.stamina <= caps.stamina,
+      m.treeStats
+    );
+  }
+  const lv = mk('barbarian');
+  setMemberLevel(lv, 20);
+  ok('19 level-ups give 57 points', lv.treePts === 57, lv.treePts);
+  const ai = mk('mage', true);
+  setMemberLevel(ai, 2);
+  ok('a companion spends the first level on a tier 1 spell', ai.treePts === 0 && Object.keys(ai.known).length === 5, [
+    ai.treePts,
+    Object.keys(ai.known),
+  ]);
+  setMemberLevel(ai, 1);
+  ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 4);
+  const b = mk('barbarian'),
+    bare = armor(b);
+  b.level = 1;
+  b.treePts = 3;
+  for (const n of skillTreeFor('barbarian')
+    .nodes.filter(n => n.branch === 'tank')
+    .slice(0, 3))
+    buyDot(b, n);
+  const standing = armor(b);
+  b.crouch = true;
+  ok('Braced adds armour only while crouched', armor(b) - standing > 0.14 && standing >= bare, [
+    bare,
+    standing,
+    armor(b),
+  ]);
   return out;
 }
 
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
+  ['Skill tree x class x caps', suiteSkillTree],
   ['Form spells x target (20 per category)', suiteFormSpells],
   ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
   ['Biome x fire spread', suiteBiomes],

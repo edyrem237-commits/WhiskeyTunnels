@@ -546,15 +546,15 @@ function radialItems() {
     .map(id => {
       const sp = SP[id];
       const unlocked = magicSpellUnlocked(ctrl, id);
-      const learnable = !unlocked && canLearnSpell(ctrl, id);
       let sub = 'LOCKED';
-      // Spell tiers: unknown spells show when they open, and LEARN while you have spells to learn.
+      // spells still to take in the skill tree (or, in the campaign, to read from a scroll)
       if (!unlocked && sp && magicCatUnlocked(ctrl, cat))
-        sub = learnable
-          ? 'LEARN · T' + spellTier(id)
-          : spellTier(id) > maxSpellTier(ctrl)
+        sub =
+          spellTier(id) > maxSpellTier(ctrl)
             ? 'LV ' + tierLevel(spellTier(id))
-            : 'T' + spellTier(id) + ' · NOT LEARNED';
+            : usesTree()
+              ? 'IN TREE'
+              : 'NOT LEARNED';
       if (unlocked && sp) {
         if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
         else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
@@ -568,7 +568,6 @@ function radialItems() {
         name: sp ? sp.name : id,
         color: cat ? cat.color : '#b8b6b0',
         unlocked,
-        learnable,
         sub,
       };
     })
@@ -629,10 +628,6 @@ function closeRadial(pick) {
     const items = radialItems(),
       it = items[radial.hover];
     if (it) {
-      if (!it.unlocked && it.learnable) {
-        learnSpell(ctrl, it.id);
-        return;
-      }
       if (it.kind === 'unknown') {
         say(ctrl, 'Not known yet', '#b8b6b0', 0.8);
         return;
@@ -765,7 +760,9 @@ function drawRadial() {
     radialDense() ? Math.min(VH - 14, radial.cy + RADIAL_R2 + 40) : radial.cy + 191,
     radial.stage === 'category'
       ? 'Click a magic category   greyed out = locked   right click / ' + keyName(KB.ability) + ': close'
-      : (ctrl.spellPicks > 0 ? ctrl.spellPicks + ' to learn: click a LEARN spell   ' : 'Click a spell to equip   ') +
+      : (ctrl.treePts > 0
+          ? ctrl.treePts + ' tree points: ' + keyName(KB.skills) + '   '
+          : 'Click a spell to equip   ') +
           'center / right click: back   ' +
           keyName(KB.ability) +
           ': close'

@@ -153,6 +153,8 @@ addEventListener('keydown', e => {
     return;
   }
   if (dialogue && dialogueKey(k)) return;
+  // the dot tree freezes the run: only closing it and switching member do anything
+  if (treeOpen() && k !== KB.skills && k !== KB.settings && k !== KB.switchChar) return;
   if (k === KB.settings) {
     if (skillsOpen) skillsOpen = false;
     else if (memOpen) memOpen = false;
@@ -183,6 +185,8 @@ addEventListener('keydown', e => {
   }
   if (k === KB.skills) {
     skillsOpen = !skillsOpen;
+    // unspent tree points open straight on the tree
+    if (skillsOpen && usesTree() && ctrl && ctrl.treePts > 0) openTree();
     radial = null;
     rtsRad = null;
     memOpen = false;
@@ -557,6 +561,10 @@ addEventListener(
     e.preventDefault();
     if (dialogue) {
       if (dialogue.kind === 'manage') manageWheel(e.deltaY);
+      return;
+    }
+    if (treeOpen()) {
+      treeWheel(e.deltaY);
       return;
     }
     if (!wheelMode) return;

@@ -1,6 +1,6 @@
-// Level progression beyond the stat bars: the level 5 class power spikes, spell tiers with spells learned on
-// level-up, and the mana skills (spell cost, focused regen, mana per kill, Overchannel). Numbers: defaults.json
-// `levels` (spikeLevel, spellTierLevels, spellsPerLevel, spike, overchannelHpPerMana, focusedRegenDelay) and each
+// Level progression beyond the stat bars: the level 5 class power spikes, spell tiers and spell knowledge,
+// and the mana skills (spell cost, focused regen, mana per kill, Overchannel). Numbers: defaults.json
+// `levels` (spikeLevel, spellTierLevels, spike, overchannelHpPerMana, focusedRegenDelay) and each
 // class's hpPerLevel / staminaPerLevel / manaPerLevel / spike text.
 
 /** Spike tunables (levels.spike). @returns {Record<string, number>} */
@@ -66,10 +66,9 @@ function spikeCleanse(caster, t) {
 /** Everything a member gains for going from level `from` to `to`, besides stat growth and skill points. */
 function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
-  // the campaign learns from scrolls, not levels
-  if (castsSpells(m) && !story) m.spellPicks = (m.spellPicks || 0) + (to - from) * (LV.spellsPerLevel || 0);
   applySpike(m);
-  if (m.ai) autoLearnSpells(m);
+  // the dot tree (js/50-skilltree.js); the campaign learns from scrolls instead
+  treeLevelUp(m, to - from);
   if (m !== ctrl) return;
   const tiers = LV.spellTierLevels || [];
   for (let t = 0; !story && t < tiers.length; t++)
@@ -82,12 +81,12 @@ function gainLevelPerks(m, from, to) {
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
 const LEVEL_KEYS =
-  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known spellPicks slots mem spell spikeDone'.split(
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treeStats treePts treeNew'.split(
     ' '
   );
 /**
- * Put a member straight at level n, as if it had leveled there: growth, skill points, spell picks and the level 5
- * spike. Going down rebuilds the member, which refunds every skill rank and learned spell. Returns the level.
+ * Put a member straight at level n, as if it had leveled there: growth, skill points, tree points and the level 5
+ * spike. Going down rebuilds the member, which refunds every skill rank, tree dot and learned spell. Returns the level.
  */
 function setMemberLevel(m, n) {
   const to = clamp(Math.round(n) || 1, 1, LV.maxLevel);
@@ -112,7 +111,7 @@ function setPartyLevel(n) {
   return ctrl ? ctrl.level : 0;
 }
 
-// ---------- spell tiers and learning ----------
+// ---------- spell tiers ----------
 /** A member who learns spells (elemental caster or clerical). */
 const castsSpells = m => !!m && !!m.c && !!(m.c.spells || m.c.clerical);
 const spellTier = id => (SP[id] && SP[id].tier) || 1;
@@ -147,14 +146,6 @@ function discoverCategory(m, catId, maxTier = Infinity) {
   if (n && m === ctrl) say(m, n + ' new ' + cat.name + ' spell' + (n > 1 ? 's' : '') + ' known', '#7fe3ff', 1.2);
   return n;
 }
-/** Can this member learn `id` right now? */
-function canLearnSpell(m, id) {
-  if (!m || !m.known || m.known[id] || !SP[id]) return false;
-  if ((m.spellPicks || 0) <= 0 || !spellDiscovered(m, id)) return false;
-  const cat = MAGIC_CATEGORIES.find(c => c.spells.includes(id));
-  if (!cat || !magicCatUnlocked(m, cat)) return false;
-  return spellTier(id) <= maxSpellTier(m);
-}
 /** Starting spells for a new member: the `starter` tier 1 spells of their categories. */
 function startingSpells(c) {
   const out = [];
@@ -172,37 +163,6 @@ function slotSpell(m, id) {
   else m.mem.push(id);
   if (!m.spell) m.spell = id;
 }
-function learnSpell(m, id) {
-  if (!canLearnSpell(m, id)) return false;
-  m.known[id] = true;
-  m.spellPicks--;
-  slotSpell(m, id);
-  if (m === ctrl) {
-    say(m, 'Learned ' + SP[id].name + (m.spellPicks ? ' (' + m.spellPicks + ' left)' : ''), '#7fe3ff', 1.1);
-    sfx('level_up');
-  }
-  return true;
-}
-/** AI and companions spend their spell picks on the strongest open spells, damage first. */
-function autoLearnSpells(m) {
-  if (!m.known) return;
-  for (let guard = 0; (m.spellPicks || 0) > 0 && guard < 40; guard++) {
-    let best = null,
-      score = -1;
-    for (const cat of MAGIC_CATEGORIES)
-      for (const id of cat.spells) {
-        if (!canLearnSpell(m, id)) continue;
-        const s = SP[id];
-        const v = spellTier(id) * 100 + (id === 'fireball' ? 60 : 0) + (s.damage || s.heal || 0);
-        if (v > score) {
-          score = v;
-          best = id;
-        }
-      }
-    if (!best || !learnSpell(m, best)) break;
-  }
-}
-
 // ---------- mana skills ----------
 /** Spell cost after the member's cost reduction (manaCost skill, capped at 60% off). */
 const manaCostOf = (m, cost) => (cost || 0) * (1 - Math.min(0.6, (m && m.mul && m.mul.manaCost) || 0));
@@ -239,9 +199,11 @@ function manaRegenMul(m) {
   if (m.mul && m.mul.manaIdle && time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)) k += m.mul.manaIdle;
   return k;
 }
-/** Mana per kill skill. */
+/** Mana per kill skill, and the tree's health and stamina per kill perks. */
 function onPartyKill(killer) {
-  if (!killer || killer.team !== 'party' || !killer.add) return;
+  if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
   const n = killer.add.manaOnKill || 0;
   if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);
+  if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);
+  if (killer.add.staOnKill) killer.sta = Math.min(maxSta(killer), killer.sta + killer.add.staOnKill);
 }

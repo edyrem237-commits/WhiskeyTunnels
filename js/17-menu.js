@@ -375,6 +375,11 @@ const versionNotes = [
     ['Menu', 'Character creation is quicker.'],
   ],
   [
+    'Skill tree',
+    'Freeplay, Zombie Waves and the dev test now have a dot skill tree: each level gives 3 tree points, and every spell (or, without magic, a perk) sits behind two stat dots, with caps on what the stats add. It replaces spell picks and opens after a level-up once nothing is close. The campaign still learns from scrolls.',
+    ['Progression', 'Changes to how characters grow.'],
+  ],
+  [
     'Recruiting and the company',
     'Recruiting someone and asking them into the party are now separate steps: talk to a villager to recruit them (the caravan settlers, with stand-in classes), then talk again to ask them along. The notice board has a Company page to send recruits home or bring them back (party of up to six). Venor can no longer be switched to; if you go down with only Venor standing, you watch while he comes to lift you.',
     ['Party', 'Changes to how your party is put together.'],

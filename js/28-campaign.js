@@ -666,7 +666,6 @@ const MEMBER_SAVED = [
   'casts',
   'mastery',
   'ripe',
-  'spellPicks',
   'rts',
   'healPick',
   'level',
@@ -803,7 +802,6 @@ function restoreMember(d) {
   m.mem = m.mem.filter(id => SP[id]);
   if (!SP[m.spell]) m.spell = null;
   if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
-  m.spellPicks = 0; // the campaign learns from scrolls now
   return m;
 }
 /** Go back to the last save. False when there is none. */
