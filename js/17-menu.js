@@ -471,8 +471,8 @@ const versionNotes = [
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
   [
-    'Faster fire smoke',
-    'In the burned village right after the fire, the smoke is now blended on a quarter-size layer and enlarged once. It looks the same and costs a fraction as much, which raises the frame rate most where it is raining or there are many ruins.',
+    'Faster rain and fire smoke',
+    'Rain is now falling drops and splashes alone: the fine full-screen streak layers behind them are gone, and there are more drops instead. In the burned village right after the fire, the smoke is blended on a quarter-size layer and looks the same. Both raise the frame rate without a graphics card.',
     ['Performance', 'The game runs smoother.'],
   ],
 ];
