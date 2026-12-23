@@ -404,6 +404,11 @@ const versionNotes = [
     'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
     ['World', 'The village changes as time passes.'],
   ],
+  [
+    'Party quips',
+    'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
+    ['Party', 'Small additions to companions.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
