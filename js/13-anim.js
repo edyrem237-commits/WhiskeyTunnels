@@ -430,10 +430,43 @@ function drawWeapon(o, h, pass) {
     const [dx, dy] = Dolls.offset(o, -1, handZ);
     t.x += dx;
     t.y += dy;
+    const bx = t.x,
+      by = t.y - handZ - 6;
+    ctx.save();
     ctx.fillStyle = '#5b4128';
-    ctx.fillRect(t.x - 2, t.y - handZ - 6, 4, 14);
-    ctx.fillStyle = IT[o.eq.offhand].color;
-    ctx.fillRect(t.x - 4, t.y - handZ - 14 - ((time * 20) % 3), 8, 8);
+    ctx.strokeStyle = '#241512';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(bx - 1.8, by + 13);
+    ctx.lineTo(bx + 1.8, by + 13);
+    ctx.lineTo(bx + 2.8, by);
+    ctx.lineTo(bx - 2.8, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const flick = 0.88 + 0.16 * Math.sin(time * 14);
+    const sway = Math.sin(time * 11) * 1.4;
+    ctx.fillStyle = '#e14b4b';
+    ctx.beginPath();
+    ctx.moveTo(bx - 4.5, by + 1);
+    ctx.quadraticCurveTo(bx - 5.5, by - 7 * flick, bx + sway, by - 13 * flick);
+    ctx.quadraticCurveTo(bx + 5.5, by - 7 * flick, bx + 4.5, by + 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff8a3d';
+    ctx.beginPath();
+    ctx.moveTo(bx - 2.8, by + 0.5);
+    ctx.quadraticCurveTo(bx - 3.2, by - 5 * flick, bx + sway * 0.7, by - 9.5 * flick);
+    ctx.quadraticCurveTo(bx + 3.2, by - 5 * flick, bx + 2.8, by + 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff6c0';
+    ctx.beginPath();
+    ctx.moveTo(bx - 1.4, by);
+    ctx.quadraticCurveTo(bx, by - 5.5 * flick, bx + 1.4, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
     Dolls.hand(o, { x: t.x, y: t.y - handZ }, -1);
   }
 }
@@ -465,32 +498,113 @@ function drawProj(p) {
     }
   }
   if (p.kind === 'ballista') {
-    const b = toScreenZ(p.x - p.vx * 0.05, p.y - p.vy * 0.05, pz);
-    ctx.strokeStyle = '#7fe3ff';
-    ctx.lineWidth = 4;
+    const b = toScreenZ(p.x - p.vx * 0.055, p.y - p.vy * 0.055, pz);
+    const dx = s.x - b.x,
+      dy = s.y - b.y,
+      len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len,
+      uy = dy / len,
+      nx = -uy,
+      ny = ux;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(127,227,255,0.45)';
+    ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.moveTo(b.x, b.y);
     ctx.lineTo(s.x, s.y);
     ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#7fe3ff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    poly(
+      [
+        { x: s.x + ux * 5, y: s.y + uy * 5 },
+        { x: s.x - ux * 5 + nx * 4, y: s.y - uy * 5 + ny * 4 },
+        { x: s.x - ux * 2, y: s.y - uy * 2 },
+        { x: s.x - ux * 5 - nx * 4, y: s.y - uy * 5 - ny * 4 },
+      ],
+      '#fffdf0',
+      '#241512'
+    );
+    poly(
+      [
+        { x: b.x + ux * 4, y: b.y + uy * 4 },
+        { x: b.x - ux * 3 + nx * 3.5, y: b.y - uy * 3 + ny * 3.5 },
+        { x: b.x - ux * 3 - nx * 3.5, y: b.y - uy * 3 - ny * 3.5 },
+      ],
+      '#7fe3ff',
+      '#241512'
+    );
+    ctx.restore();
     return;
   }
   if (p.kind === 'arrow' || p.kind === 'bullet') {
-    ctx.strokeStyle = p.kind === 'bullet' ? '#f3c76a' : '#e9e4d4';
-    ctx.lineWidth = 2;
-    const back = p.kind === 'bullet' ? 0.5 : 0.45;
+    const back = p.kind === 'bullet' ? 0.52 : 0.48;
     const sp = Math.hypot(p.vx, p.vy) || 1;
     // Body tilts with the 3D flight slope so it lines up with the tracer (dz per tile = slope per second / speed).
     const moved3d = p.aim3d && p.pz != null && p.px != null ? Math.hypot(p.x - p.px, p.y - p.py) : 0;
     const slope = moved3d > 0.02 ? ((p.z || 0) - p.pz) / moved3d : 0;
     const b = toScreenZ(p.x - (p.vx / sp) * back, p.y - (p.vy / sp) * back, pz - slope * back);
-    ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(s.x, s.y);
-    ctx.stroke();
-    ctx.lineWidth = 1;
+    const dx = s.x - b.x,
+      dy = s.y - b.y,
+      len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len,
+      uy = dy / len,
+      nx = -uy,
+      ny = ux;
+    ctx.save();
+    if (p.kind === 'bullet') {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(44,40,37,0.45)';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(b.x - ux * 8, b.y - uy * 8);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      poly(
+        [
+          { x: b.x, y: b.y },
+          { x: s.x - ux * 3 + nx * 2.4, y: s.y - uy * 3 + ny * 2.4 },
+          { x: s.x + ux * 2, y: s.y + uy * 2 },
+          { x: s.x - ux * 3 - nx * 2.4, y: s.y - uy * 3 - ny * 2.4 },
+        ],
+        '#ff9a3c'
+      );
+      ctx.fillStyle = '#fffdf0';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#241512';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#8c6239';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      poly(
+        [
+          { x: s.x + ux * 3.5, y: s.y + uy * 3.5 },
+          { x: s.x - ux * 3.5 + nx * 2.6, y: s.y - uy * 3.5 + ny * 2.6 },
+          { x: s.x - ux * 3.5 - nx * 2.6, y: s.y - uy * 3.5 - ny * 2.6 },
+        ],
+        '#e2e6ec',
+        '#241512'
+      );
+      ctx.strokeStyle = '#f0ede4';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(b.x + ux * 3, b.y + uy * 3);
+      ctx.lineTo(b.x - ux * 2 + nx * 3.2, b.y - uy * 2 + ny * 3.2);
+      ctx.moveTo(b.x + ux * 3, b.y + uy * 3);
+      ctx.lineTo(b.x - ux * 2 - nx * 3.2, b.y - uy * 2 - ny * 3.2);
+      ctx.stroke();
+    }
+    ctx.restore();
     return;
   }
   if (p.aoe && !p.aim3d && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
