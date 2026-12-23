@@ -460,8 +460,8 @@ const versionNotes = [
     ['Characters', 'A character looks different.'],
   ],
   [
-    'New Beatrice portrait',
-    'Beatrice has a new drawn portrait, and your own character is no longer pictured in conversations.',
+    'New portraits',
+    'Venor and Beatrice have new drawn portraits, and your own character is no longer pictured in conversations.',
     ['Story', 'Conversations were touched up.'],
   ],
 ];
