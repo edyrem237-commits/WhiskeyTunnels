@@ -75,6 +75,14 @@ function beltHit(x, y) {
   return y < VH - 94 ? 4 : Math.floor(((x - left) * 4) / w);
 }
 function drawHotbar() {
+  if (spectating()) {
+    ctx.textAlign = 'center';
+    ctx.font = uiDisplay(24);
+    ctx.fillStyle = UI.paper;
+    ctx.fillText('YOU ARE DOWN. WAITING FOR HELP', VW / 2, VH - 80);
+    ctx.textAlign = 'left';
+    return;
+  }
   if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen || rtsRad) return;
   const w = beltWidth(),
     left = (VW - w) / 2,
@@ -471,8 +479,7 @@ function hud() {
         ' build   ' +
         K('plant') +
         ' plant   ' +
-        K('switchChar') +
-        ' switch   ' +
+        (party.some(m => m !== ctrl && canControl(m)) ? K('switchChar') + ' switch   ' : '') +
         K('settings') +
         ' settings',
       16,

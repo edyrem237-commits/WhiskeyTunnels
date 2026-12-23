@@ -163,6 +163,7 @@ addEventListener('keydown', e => {
     else openSettings();
     return;
   }
+  if (spectating()) return; // down with nobody to take over (js/43-downed.js)
   if (k === KB.facingMode) {
     setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true);
     return;
@@ -256,7 +257,14 @@ addEventListener('keydown', e => {
     else triggerUltimate(ctrl);
     return;
   }
-  if (k === KB.switchChar && party.length > 1) {
+  if (k === KB.switchChar) {
+    // the next member you may steer, in party order
+    const at = party.indexOf(ctrl),
+      next = party
+        .slice(at + 1)
+        .concat(party.slice(0, at))
+        .find(canControl);
+    if (!next) return;
     radial = null;
     rtsRad = null;
     /* the skill screen follows the new member */ memOpen = false;
@@ -266,11 +274,8 @@ addEventListener('keydown', e => {
     ctrl.aimTime = null;
     keys.mouse2 = false;
     if (ctrl.hand === 'heal' || ctrl.hand === 'offhand' || ctrl.hand === 'spell') ctrl.hand = 'weapon';
-    ctrl.ai = true;
     ctrl.blocking = false;
-    ctrl = party[(party.indexOf(ctrl) + 1) % party.length];
-    ctrl.ai = false;
-    faceTarget = ctrl.face;
+    takeControl(next);
     say(ctrl, 'You: ' + ctrl.c.name, '#f0ede4', 1.2);
     return;
   }
@@ -398,6 +403,7 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
+  if (spectating()) return;
   if (skillsOpen) {
     skillClick(e.button);
     return;

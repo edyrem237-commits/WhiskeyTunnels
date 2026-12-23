@@ -364,6 +364,11 @@ const versionNotes = [
     'Freeplay floors now grow their own outline with branches and dead ends, rooms have cut or notched corners, and rooms are furnished (braziers, sarcophagi, weapon racks, tables, shelves, bones, rubble). Chests, crates and barrels have new models and now sit at the right height on raised floors.',
     ['Dungeons', 'New layouts and furnishings.'],
   ],
+  [
+    'Recruiting and the company',
+    'Recruiting someone and asking them into the party are now separate steps: talk to a villager to recruit them (the caravan settlers, with stand-in classes), then talk again to ask them along. The notice board has a Company page to send recruits home or bring them back (party of up to six). Venor can no longer be switched to; if you go down with only Venor standing, you watch while he comes to lift you.',
+    ['Party', 'Changes to how your party is put together.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1569,11 +1574,7 @@ window.__game = {
   rtsItems,
   rtsClick,
   setCtrl(i) {
-    if (!party || !party[i]) return;
-    ctrl.ai = true;
-    ctrl = party[i];
-    ctrl.ai = false;
-    faceTarget = ctrl.face;
+    if (party && party[i]) takeControl(party[i]);
   },
   setMouse(sx, sy, l) {
     mouse.sx = sx;

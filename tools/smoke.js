@@ -3969,17 +3969,19 @@ const sim = (page, n) =>
       venor = party.find(m => m.storyId === 'venor');
     out.support = supporting(venor);
     damage(me, 9999, venor);
-    out.down = downed.length === 1 && ctrl === venor && state === 'play';
+    out.down = downed.length === 1 && ctrl === me && spectating() && state === 'play';
+    WT_DEV.setCtrl?.(0);
+    out.noSwitch = !canControl(venor) && !takeControl(venor) && ctrl === me;
     Object.assign(venor, { x: me.x + 0.5, y: me.y, z: me.z });
-    keys[KB.interact] = true;
+    venor.reviving = downed[0];
     for (let i = 0; i < 60; i++) updateDowned(1 / 30);
-    keys[KB.interact] = false;
+    venor.reviving = null;
     for (let i = 0; i < 60; i++) updateDowned(1 / 30);
     out.drains = Math.abs(downed[0].p - 1) < 0.1;
-    keys[KB.interact] = true;
+    venor.reviving = downed[0];
     for (let i = 0; i < 130; i++) updateDowned(1 / 30);
-    keys[KB.interact] = false;
-    out.up = !downed.length && ctrl === me && me.hp > 0;
+    venor.reviving = null;
+    out.up = !downed.length && ctrl === me && me.hp > 0 && !me.ai;
     spawnEnemy('brute', me.x + 1.5, me.y, 1);
     const foe = ents[0];
     Object.assign(foe, { z: me.z });
@@ -4040,6 +4042,37 @@ const sim = (page, n) =>
     loadCampaign();
     skip();
     out.nunSaved = party.some(m => m.storyId === 'nun' && m.name === 'Beatrice');
+    // recruiting and joining are two steps; the settlers who came with the caravan can do both
+    const settler = residents.find(o => o.id === 'settler_1');
+    talkTo(settler);
+    skip();
+    out.offered = !!dialogue && dialogue.kind === 'choice';
+    closeDialogue(true);
+    out.recruited = !!story.bench.settler_1 && !party.some(m => m.storyId === 'settler_1');
+    talkTo(residents.find(o => o.id === 'settler_1'));
+    skip();
+    closeDialogue(true);
+    const joined = party.find(m => m.storyId === 'settler_1');
+    out.joined = !!joined && !story.bench.settler_1 && !residents.some(o => o.id === 'settler_1');
+    openCompany();
+    out.company = dialogue.rows.map(r => r.id).join() === 'nun,settler_1';
+    dialogue.rows[1].act();
+    dialogue = null;
+    out.stayed = !!story.bench.settler_1 && residents.some(o => o.id === 'settler_1');
+    loadCampaign();
+    skip();
+    out.benchSaved = !!story.bench.settler_1 && party.every(m => m.storyId !== 'settler_1');
+    out.back = askToJoin('settler_1') && party.some(m => m.storyId === 'settler_1');
+    out.venorStays = !askToStay('venor') && party.some(m => m.storyId === 'venor');
+    // the switch key walks past Venor
+    const seenCtrl = new Set();
+    for (let i = 0; i < party.length + 1; i++) {
+      dispatchEvent(new KeyboardEvent('keydown', { key: KB.switchChar }));
+      dispatchEvent(new KeyboardEvent('keyup', { key: KB.switchChar }));
+      seenCtrl.add(ctrl.storyId);
+    }
+    out.cycle = [...seenCtrl].sort().join() === 'nun,player,settler_1';
+    takeControl(party.find(m => m.storyId === 'player'));
     // the upgrades every class shares
     const before = ctrl.maxhp;
     ctrl.points = 1;
@@ -4053,7 +4086,24 @@ const sim = (page, n) =>
     return out;
   });
   check(
-    camp.voices && camp.lead && camp.teacher && camp.taught && camp.nun && camp.nunSaved && camp.general && camp.tab,
+    camp.voices &&
+      camp.lead &&
+      camp.teacher &&
+      camp.taught &&
+      camp.nun &&
+      camp.nunSaved &&
+      camp.general &&
+      camp.tab &&
+      camp.offered &&
+      camp.recruited &&
+      camp.joined &&
+      camp.company &&
+      camp.stayed &&
+      camp.benchSaved &&
+      camp.back &&
+      camp.venorStays &&
+      camp.cycle &&
+      camp.noSwitch,
     'venture talk has speakers, a teacher gives the lesson, Beatrice joins and is saved, general upgrades buy ' +
       JSON.stringify(camp)
   );

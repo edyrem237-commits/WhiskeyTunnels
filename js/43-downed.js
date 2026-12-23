@@ -7,6 +7,27 @@ const DOWN = { time: 30, hold: 5, reach: 1.4, hp: 0.25, low: 0.25 };
 let downed = [];
 
 const lowHp = m => m.hp > 0 && m.hp < m.maxhp * DOWN.low;
+/** Whether you may ever steer m. A companion marked `noControl` in data/story.json (Venor) never. */
+const canControl = m => !(m.storyId && ((STORY.companions || {})[m.storyId] || {}).noControl);
+/** You are down and there is nobody you may take over: watch until someone lifts you. */
+const spectating = () => !!ctrl && ctrl.hp <= 0 && downed.some(d => d.m === ctrl);
+function takeControl(m) {
+  if (!m || !canControl(m)) return false;
+  if (ctrl) ctrl.ai = true;
+  ctrl = m;
+  ctrl.ai = false;
+  faceTarget = ctrl.face;
+  return true;
+}
+/** Let go of whatever you were doing with a body that just went down. */
+function dropActions() {
+  freezeInput();
+  book = null;
+  burst = null;
+  radial = rtsRad = healRad = null;
+  healDown = ultDown = null;
+  memOpen = skillsOpen = buildOn = false;
+}
 /** A party member hit 0 HP. With nobody left to lift them, that is death. */
 function memberDown(m) {
   if (!party.some(p => p !== m && p.hp > 0)) return memberDied(m);
@@ -17,20 +38,14 @@ function memberDown(m) {
   party = party.filter(p => p !== m);
   downed.push({ m, t: DOWN.time, p: 0, held: false, wasCtrl: ctrl === m });
   say(m, m.c.name + ' is down', '#e14b4b', 1.6);
-  if (ctrl === m) {
-    ctrl = party[0];
-    ctrl.ai = false;
-  }
+  if (ctrl === m && !takeControl(party.find(canControl))) dropActions();
 }
 function getUp(d, frac) {
   const m = d.m;
   downed.splice(downed.indexOf(d), 1);
   m.hp = Math.max(1, Math.round(m.maxhp * frac));
   party.push(m);
-  if (d.wasCtrl || m.storyId === 'player') {
-    ctrl.ai = true;
-    ctrl = m;
-  }
+  if (d.wasCtrl || m.storyId === 'player' || spectating()) takeControl(m);
   m.ai = m !== ctrl;
   say(m, 'Back up', '#7ee07e', 1.2);
 }
@@ -66,11 +81,12 @@ function updateDowned(dt) {
 /** A companion goes to lift whoever is down when it is the nearest one free. True when that is what it is doing. */
 function aiRevive(m, sp, dt) {
   m.reviving = null;
-  if (!downed.length || lowHp(m)) return false;
+  // a hurt companion stays back, unless you are lying there with nobody else to control
+  if (!downed.length || (lowHp(m) && !spectating())) return false;
   for (const d of downed) {
     const far = r => Math.hypot(d.m.x - r.x, d.m.y - r.y),
       me = far(m);
-    if (me > 14 || party.some(r => r !== m && r.ai && r.hp > 0 && !lowHp(r) && far(r) < me)) continue;
+    if ((me > 14 && d.m !== ctrl) || party.some(r => r !== m && r.ai && r.hp > 0 && !lowHp(r) && far(r) < me)) continue;
     // fight off anyone on top of us first
     if (ents.some(e => e.hp > 0 && dist(e, m) < 1.8)) return false;
     if (me > DOWN.reach * 0.7) {

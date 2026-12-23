@@ -9,6 +9,7 @@
       "subclass": "musketeer",
       "gender": "Male",
       "level": 10,
+      "noControl": true,
       "hair": "m_swept",
       "hairColor": "silver"
     }
@@ -45,7 +46,9 @@
     "sealed": "The other doors lock",
     "door": "Open the {item} door? The other two will lock for good.",
     "doorTitle": "Three doors",
-    "inside": "The dungeon"
+    "inside": "The dungeon",
+    "recruit": "Recruit {name} ({class})? They stay home until you ask them to join.",
+    "join": "Ask {name} to join the party?"
   },
   "events": [
     {
@@ -1038,7 +1041,8 @@
       "trader": ["Visit the trader", "Buy and sell by the wagons."],
       "wood": ["Cut wood", "Trees outside the west wall."],
       "manor": ["Go to the manor", "Across the river, south-east of town."],
-      "manage": ["Manage the village", "People, food, jobs and projects."]
+      "manage": ["Manage the village", "People, food, jobs and projects."],
+      "company": ["Company", "Your recruits: who comes along and who stays home."]
     }
   },
   "town": {
@@ -1733,7 +1737,12 @@
   "recruits": {
     "nun": {
       "class": "cleric",
-      "subclass": "cleric"
-    }
+      "subclass": "cleric",
+      "after": "beatrice_joins"
+    },
+    "settler_1": { "class": "knight" },
+    "settler_2": { "class": "barbarian" },
+    "settler_3": { "class": "ranger" },
+    "settler_4": { "class": "carpenter" }
   }
 }
