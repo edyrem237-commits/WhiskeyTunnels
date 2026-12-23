@@ -114,6 +114,7 @@ function musketKey(k) {
     ld.foul = 'fumble';
     say(m, 'Fumbled the reload', '#d98a80', 1);
     sfx('ui_denied');
+    partyQuip('musket_fumble', m);
   }
   return true;
 }
@@ -140,6 +141,7 @@ function musketTrigger(m, wid) {
       });
     fxSmoke(pts.lock.x, pts.lock.y, pts.lock.z, m.face, 0.3, 30, { gz, sz: 5, dur: 0.7, alpha: 0.7 });
     say(m, 'Misfire: too little powder', '#d98a80', 1.3);
+    partyQuip('musket_misfire', m);
     return false;
   }
   // Too much powder: it bursts at the breech. Looks bad and costs time, but hurts nobody and the musket survives.
@@ -153,6 +155,7 @@ function musketTrigger(m, wid) {
   m.kx -= Math.cos(m.face) * 6;
   m.ky -= Math.sin(m.face) * 6;
   say(m, 'Too much powder: it burst', '#d98a80', 1.4);
+  partyQuip('musket_burst', m);
   return false;
 }
 function musketBurstFx(p, gz) {
