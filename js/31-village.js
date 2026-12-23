@@ -79,13 +79,19 @@ function buildVillage(burned) {
   strokeTiles(smoothPath(V.river.path), V.river.width / 2, (x, y, i) => (map[i] = 11));
   strokeTiles(smoothPath(V.river.path), V.river.width / 2 + 1.3, (x, y, i) => (taken[i] = 1));
   // paved squares and roads
-  for (const P of V.paved)
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++)
+  for (const P of V.paved) {
+    // only the tiles in the square's bounding box: testing the whole map against every square slowed loading
+    const xs = P.map(q => q[0]),
+      ys = P.map(q => q[1]),
+      x1 = Math.min(W - 1, Math.ceil(Math.max(...xs))),
+      y1 = Math.min(H - 1, Math.ceil(Math.max(...ys)));
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= y1; y++)
+      for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= x1; x++)
         if (map[y * W + x] !== 11 && insidePath(P, x + 0.5, y + 0.5)) {
           map[y * W + x] = 9;
           taken[y * W + x] = 2;
         }
+  }
   for (const r of V.roads) {
     strokeTiles(r.path, r.width / 2, (x, y, i) => {
       if (map[i] !== 11) map[i] = 9;

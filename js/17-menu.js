@@ -444,6 +444,11 @@ const versionNotes = [
     'Added private 3-tier character-specific outfits driven by campaign progress (hidden from character creation, loot, shops and clothing pickers, suppressing generic metal chestplates). Venor wears his charcoal-black turncoat, white cravat, dark-green cloak and gold trim (+4% armor / +8 stamina at Tier 2; +8% armor / +15 stamina at Tier 3) with his auburn curtain-bangs face, smirk, goatee, scruff, eye scar and round glasses. Beatrice wears her charcoal nun habit with crimson-red inner lining, white double-peak bib, gold cross, slate corset, stockings and white lace-up boots (+4% armor / +10% mana regen at Tier 2; +8% armor / +20% mana regen at Tier 3) with her ruby side-wave bob, almond eyes, giggle mouth, freckles, cross hairpin and cheek bandage.',
     ['Characters', 'Venor and Beatrice now wear signature outfits that upgrade with campaign progress.'],
   ],
+  [
+    'Faster loading and lighter drawing',
+    'The home village builds faster and the game starts sooner. A full party turning no longer redraws its characters over and over, the hit flash is cheaper, huge zombie crowds update faster, and nothing is drawn behind the world map or Settings.',
+    ['Performance', 'The game runs smoother.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1145,7 +1150,8 @@ function frame(now) {
     if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
-    render();
+    // Settings and the keyboard map cover the game, so there is nothing to draw behind them
+    if (!settingsOpen()) render();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {

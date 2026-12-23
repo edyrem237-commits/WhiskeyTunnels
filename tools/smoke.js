@@ -4889,6 +4889,26 @@ const sim = (page, n) =>
       JSON.stringify(fullRes)
   );
 
+  // Performance pass: the world map covers the screen, so the world under it isn't drawn
+  const coverRes = await zPage.evaluate(() => {
+    const g = window.__game;
+    const was = dialogue;
+    g.render();
+    const drawn = drawN;
+    let queued = 0;
+    const real2 = window.drawGround,
+      map0 = window.drawWorldMap;
+    window.drawGround = () => queued++;
+    window.drawWorldMap = () => {};
+    dialogue = /** @type {any} */ ({ kind: 'map' });
+    g.render();
+    dialogue = was;
+    window.drawGround = real2;
+    window.drawWorldMap = map0;
+    return { drawn, queued };
+  });
+  check(coverRes.queued === 0, 'performance pass: nothing is drawn under the world map ' + JSON.stringify(coverRes));
+
   // B. Weather & 5m Day/Night Cycle + Harsh Night FoW without torch vs with torch + Muffled Dungeon Weather
   const wnRes = await zPage.evaluate(() => {
     const g = window.__game;

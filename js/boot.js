@@ -27,6 +27,14 @@ function WT_boot(scripts) {
       if (!r.ok) throw new Error(f + ': HTTP ' + r.status);
       return r.json();
     });
+  // start downloading the scripts alongside the data, so the live site doesn't wait for one before asking for the other
+  for (const src of scripts) {
+    const l = document.createElement('link');
+    l.rel = 'preload';
+    l.as = 'script';
+    l.href = src + '?v=' + WT_V;
+    document.head.append(l);
+  }
   Promise.all([
     get('data/defaults.json'),
     get('data/schema.json'),
