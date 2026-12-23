@@ -1634,6 +1634,17 @@ async function suiteMusketReload() {
   run(ML.dumpTime + 0.02);
   ok('dumping restarts the reload', m.loads.musket.step === 0 && !m.loads.musket.foul && !m.loads.musket.act);
 
+  const ladder = Object.values(IT)
+    .filter(it => it.shape === 'musket')
+    .sort((a, b) => a.tier - b.tier);
+  ok(
+    'every musket tier hits harder and reloads faster than the one below',
+    ladder.every(
+      (w, i) => !i || (w.damage > ladder[i - 1].damage && musketLoadTime(w) < musketLoadTime(ladder[i - 1]))
+    ),
+    ladder.map(w => w.damage + '/' + w.reload)
+  );
+
   m = setup();
   load(2);
   const hp = m.hp;

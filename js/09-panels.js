@@ -126,7 +126,12 @@ function drawInvDetails(L) {
   ctx.fillStyle = '#dedbd3';
   const lines = [
     it.type + '   ' + w + ' × ' + h,
-    [it.heal ? 'Heals +' + it.heal : '', it.damage ? 'Damage ' + it.damage : '', it.range ? 'Range ' + it.range : '']
+    [
+      it.heal ? 'Heals +' + it.heal : '',
+      it.damage ? 'Damage ' + it.damage : '',
+      it.range ? 'Range ' + it.range : '',
+      it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
+    ]
       .filter(Boolean)
       .join('   '),
     [

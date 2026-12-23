@@ -364,6 +364,11 @@ const versionNotes = [
     'Freeplay floors now grow their own outline with branches and dead ends, rooms have cut or notched corners, and rooms are furnished (braziers, sarcophagi, weapon racks, tables, shelves, bones, rubble). Chests, crates and barrels have new models and now sit at the right height on raised floors.',
     ['Dungeons', 'New layouts and furnishings.'],
   ],
+  [
+    'Musket balance',
+    "Each musket above the starting one now hits harder and reloads faster: Flintlock 112 damage, Rifled musket 125, Heavy arquebus 140, Mythril rifle 155. The item panel shows a musket's reload time.",
+    ['Balance', 'Weapon numbers adjusted.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
