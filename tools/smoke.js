@@ -3651,6 +3651,8 @@ const sim = (page, n) =>
     g.paused = true;
     while (dialogue) dialogueKey(' ');
     delete story.done.survivors_meet;
+    const search = story.search;
+    delete story.search; // unmet survivors have not started the search
     story.completed = 1;
     placeResidents();
     weather.type = 'rainy';
@@ -3663,6 +3665,7 @@ const sim = (page, n) =>
     while (dialogue) dialogueKey(' ');
     leaveInterior();
     story.done = was.done;
+    story.search = search;
     story.completed = was.venture;
     weather.type = was.type;
     for (const [m, x, y] of was.party) Object.assign(m, { x, y });

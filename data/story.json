@@ -1319,8 +1319,8 @@
         }
       ],
       "manor": {
-        "x": 270,
-        "y": 221
+        "x": 269,
+        "y": 203
       }
     },
     "caravan": {
@@ -1460,8 +1460,8 @@
       "label": "Found after the fire",
       "fromVenture": 1,
       "found": true,
-      "x": 268,
-      "y": 225,
+      "x": 269,
+      "y": 214,
       "people": [
         {
           "id": "mason",
