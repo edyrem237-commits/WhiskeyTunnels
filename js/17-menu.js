@@ -365,6 +365,11 @@ const versionNotes = [
     ['Dungeons', 'New layouts and furnishings.'],
   ],
   [
+    'Rain scene and dialogue versions',
+    'If it rains before you have met the survivors, they wait inside the church and the meeting plays there with its own lines. Edit mode groups the versions of a moment (rain or not, each door, venture talk that takes turns) with a colour-coded switcher, shows a note on every dialogue and can now edit the talk around ventures.',
+    ['Story', 'Dialogue updates.'],
+  ],
+  [
     'Recruiting and the company',
     'Recruiting someone and asking them into the party are now separate steps: talk to a villager to recruit them (the caravan settlers, with stand-in classes), then talk again to ask them along. The notice board has a Company page to send recruits home or bring them back (party of up to six). Venor can no longer be switched to; if you go down with only Venor standing, you watch while he comes to lift you.',
     ['Party', 'Changes to how your party is put together.'],

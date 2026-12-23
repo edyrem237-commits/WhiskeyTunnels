@@ -268,7 +268,9 @@ function updateResidents(dt) {
     updateResident(o, dt);
     const dx = o.x - ctrl.x,
       dy = o.y - ctrl.y;
-    if (!meet && dx * dx + dy * dy < MEET_RANGE * MEET_RANGE && meetEvent(o.group)) meet = o.group;
+    // out of the rain they are met inside the church, not on their way there
+    const waits = !interior && raining() && sheltersIn(o);
+    if (!meet && !waits && dx * dx + dy * dy < MEET_RANGE * MEET_RANGE && meetEvent(o.group)) meet = o.group;
   }
   if (meet) storyTrigger('meet', saveCampaign, meet);
 }

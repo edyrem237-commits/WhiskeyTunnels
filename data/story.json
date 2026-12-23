@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you. Every dialogue has a 'note' for the designer and agents: events 'note', a person's 'note', 'town.newcomerNote' and 'ventureTalk.about' (keyed phase.kind). Versions of one moment: an event's 'rainLines' plays instead of 'lines' in rain; events sharing 'family' are choices, each named by 'version'; a ventureTalk list holds versions that take turns.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -54,6 +54,7 @@
     {
       "id": "venor_agrees",
       "on": "villageStart",
+      "note": "Opening scene. The player has asked many times and Venor finally agrees. Sets up Venor’s dry, protective voice and the need for real gear.",
       "lines": [
         {
           "speaker": "player",
@@ -92,6 +93,7 @@
     {
       "id": "venor_first_visit",
       "on": "ventureStart",
+      "note": "Walking the forest trail on venture 1. The player is eager, Venor has passed the door before and never went in.",
       "venture": 1,
       "lines": [
         {
@@ -119,6 +121,7 @@
     {
       "id": "first_dungeon",
       "on": "dungeonEnter",
+      "note": "Stepping into the dungeon. Venor’s first combat advice. The player only has a dagger here.",
       "venture": 1,
       "lines": [
         {
@@ -138,6 +141,7 @@
     {
       "id": "three_doors",
       "on": "doorsSeen",
+      "note": "Seeing the three doors. Must make clear that opening one locks the other two for good.",
       "venture": 1,
       "lines": [
         {
@@ -169,6 +173,9 @@
     {
       "id": "door_bow",
       "on": "doorOpened",
+      "note": "Venor teases the choice of the bow. Short, before the item is taken.",
+      "family": "Opening a door",
+      "version": "Bow",
       "door": "bow",
       "lines": [
         {
@@ -180,6 +187,9 @@
     {
       "id": "door_tome",
       "on": "doorOpened",
+      "note": "Venor teases the choice of the tome. Short, before the item is taken.",
+      "family": "Opening a door",
+      "version": "Tome",
       "door": "tome",
       "lines": [
         {
@@ -191,6 +201,9 @@
     {
       "id": "door_sword",
       "on": "doorOpened",
+      "note": "Venor teases the choice of the sword. Short, before the item is taken.",
+      "family": "Opening a door",
+      "version": "Sword",
       "door": "sword",
       "lines": [
         {
@@ -202,6 +215,9 @@
     {
       "id": "take_bow",
       "on": "itemTaken",
+      "note": "Taking the bow. Must say special training is needed before its magic works.",
+      "family": "Taking a weapon",
+      "version": "Bow",
       "door": "bow",
       "lines": [
         {
@@ -233,6 +249,9 @@
     {
       "id": "take_tome",
       "on": "itemTaken",
+      "note": "Taking the tome. Only one spell is readable until the player gets special training.",
+      "family": "Taking a weapon",
+      "version": "Tome",
       "door": "tome",
       "lines": [
         {
@@ -264,6 +283,9 @@
     {
       "id": "take_sword",
       "on": "itemTaken",
+      "note": "Taking the green sword. Must say special training is needed before its magic wakes.",
+      "family": "Taking a weapon",
+      "version": "Sword",
       "door": "sword",
       "lines": [
         {
@@ -301,6 +323,7 @@
     {
       "id": "venor_burned_village",
       "on": "villageReturn",
+      "note": "First sight of the burnt village after venture 1. Ends by pointing to the church, where the survivors are.",
       "venture": 1,
       "lines": [
         {
@@ -328,6 +351,7 @@
     {
       "id": "survivors_meet",
       "on": "meet",
+      "note": "First meeting with the 8 survivors. No rain: they are outside the church. Rain: they are inside and this plays as you come in. Same facts in both: Beatrice keeps the count, the baker lost the oven, the south fields held, the forge comes first.",
       "group": "survivors",
       "lines": [
         {
@@ -366,11 +390,50 @@
           "speaker": "blacksmith",
           "text": "Start with my forge, kid. You try raising rafters with bent salvaged nails and see how far you get."
         }
+      ],
+      "rainLines": [
+        {
+          "speaker": "blacksmith",
+          "text": "Shut that door, you’re letting the weather in! And hold it right there, or this hammer finds your skull!"
+        },
+        {
+          "speaker": "nun",
+          "text": "Easy, big man. Goblins don’t usually knock the mud off their boots. These two very nearly did."
+        },
+        {
+          "speaker": "player",
+          "text": "Beatrice! You’re all right. How many made it in here?"
+        },
+        {
+          "speaker": "nun",
+          "text": "Eight of us, singed first and soaked second. We came back to the stone once the blaze died, and I’ve been keeping a very careful list of who owes this town an apology."
+        },
+        {
+          "speaker": "baker",
+          "text": "Rain on my oven! Not that there’s much oven left. Brick soup, and all that starter dough gone."
+        },
+        {
+          "speaker": "farmer",
+          "text": "South fields held. This rain will drown whatever’s still smouldering, and the wheat can take it."
+        },
+        {
+          "speaker": "venor",
+          "text": "Good stone and what’s left of a roof. Stay under it. A fever will finish what the fire didn’t."
+        },
+        {
+          "speaker": "player",
+          "text": "We’ll rebuild all of it. One roof at a time, starting with what keeps folks fed and dry."
+        },
+        {
+          "speaker": "blacksmith",
+          "text": "Start with my forge, kid. You try raising rafters with wet, bent nails and see how far you get."
+        }
       ]
     },
     {
       "id": "caravan_arrives",
       "on": "villageReturn",
+      "note": "Venture 3 or later. The caravan cannot leave because of magic they do not understand. The player welcomes them and the trader opens shop.",
       "fromVenture": 3,
       "lines": [
         {
@@ -426,6 +489,7 @@
     {
       "id": "beatrice_joins",
       "on": "villageReturn",
+      "note": "Right after the caravan. Beatrice talks her way into the party as a cleric. Venor pretends to object.",
       "fromVenture": 3,
       "after": "caravan_arrives",
       "join": "nun",
@@ -699,6 +763,7 @@
           "id": "nun",
           "name": "Beatrice",
           "persona": "Kind, subtly mischievous, stands firmly for justice; possible future party addition.",
+          "note": "Beatrice. Warm, sly, on the side of justice. Hints that she may ask to join.",
           "x": 0.4,
           "y": -1.6,
           "color": "#3a3d45",
@@ -716,6 +781,7 @@
           "id": "blacksmith",
           "name": "Blacksmith",
           "persona": "Gruff perfectionist.",
+          "note": "Wants clean lumber and a working chimney. Proud of the hammer.",
           "x": -2.4,
           "y": -0.2,
           "color": "#5b3f30",
@@ -734,6 +800,7 @@
           "id": "baker",
           "name": "Baker",
           "persona": "Brisk, bustling maternal perfectionist.",
+          "note": "Misses the oven. Fusses over everyone eating.",
           "x": 2.6,
           "y": 0.2,
           "color": "#d9c8a0",
@@ -752,6 +819,7 @@
           "id": "baker_husband",
           "name": "Baker's husband",
           "persona": "Easygoing, deadpan, devoted optimist.",
+          "note": "Deadpan optimist, offers muscle for rebuilding.",
           "x": 4.1,
           "y": -0.5,
           "color": "#7d6a4a",
@@ -771,6 +839,7 @@
           "id": "baker_child",
           "name": "Baker's child",
           "persona": "Bold little daredevil who talks big.",
+          "note": "Talks brave, wants to come along.",
           "x": 3.2,
           "y": 1.4,
           "color": "#8a4a3a",
@@ -790,6 +859,7 @@
           "id": "farmer",
           "name": "Farmer",
           "persona": "Stoic, weather-reading pragmatist.",
+          "note": "Reads the weather, reports on what the fire spared.",
           "x": 0.8,
           "y": 3.4,
           "color": "#5f6b3f",
@@ -807,6 +877,7 @@
           "id": "farmer_wife",
           "name": "Farmer's wife",
           "persona": "Sharp-tongued, grounded country realist.",
+          "note": "Sharp and practical, keeps the count of food and gossip.",
           "x": 2,
           "y": 3.1,
           "color": "#6a5a72",
@@ -824,6 +895,7 @@
           "id": "farmer_child",
           "name": "Farmer's child",
           "persona": "Wide-eyed, endlessly curious daydreamer.",
+          "note": "Endless questions about weapons and goblins.",
           "x": 1.4,
           "y": 2.4,
           "color": "#4f6a78",
@@ -868,6 +940,7 @@
           "id": "caravan_leader",
           "name": "Caravan leader",
           "persona": "Calm, sharp road-captain.",
+          "note": "Road captain of the caravan. Ties to the magic that keeps them here.",
           "x": 3,
           "y": -1.4,
           "color": "#7b3b2e",
@@ -901,6 +974,7 @@
           "id": "settler_1",
           "name": "Settler",
           "persona": "Boastful carpenter-braggart.",
+          "note": "Boasts about carpentry.",
           "x": 5.6,
           "y": -0.6,
           "color": "#6b6a44",
@@ -918,6 +992,7 @@
           "id": "settler_2",
           "name": "Settler",
           "persona": "Weary, quiet-seeking bookish introvert.",
+          "note": "Wants quiet and a door that latches.",
           "x": 6.4,
           "y": 0.8,
           "color": "#8a6a4a",
@@ -935,6 +1010,7 @@
           "id": "settler_3",
           "name": "Settler",
           "persona": "Superstitious, jumpy pessimist.",
+          "note": "Jumpy pessimist who expected bad luck.",
           "x": -5,
           "y": -1.2,
           "color": "#4a5a48",
@@ -953,6 +1029,7 @@
           "id": "settler_4",
           "name": "Settler",
           "persona": "Warm, chatty community organizer.",
+          "note": "Friendly organiser with blankets and gossip.",
           "x": -4.8,
           "y": 0.4,
           "color": "#7a5a6a",
@@ -1177,6 +1254,7 @@
         "hairColor": "auburn"
       }
     ],
+    "newcomerNote": "Shared by every settler who moves in later, so no names and nothing personal.",
     "newcomerTalk": [
       "Heard there was honest work here and neighbors who don't bolt their doors at dusk.",
       "Fresh timber going up every week—beats the dead-end road I walked off of.",
@@ -1213,6 +1291,35 @@
         "hairColor": "silver"
       }
     ],
+    "about": {
+      "lead.chest": "Picking a supply hex: why you are going.",
+      "lead.rescue": "Picking a hex where someone is in trouble.",
+      "lead.hold": "Picking a hex with ground to take and keep.",
+      "lead.escort": "Picking a hex where a cart is stuck.",
+      "lead.hunt": "Picking a hex where a big enemy roams.",
+      "mark.iron": "Extra line when the hex is marked with iron.",
+      "mark.scroll": "Extra line when the hex is marked with a scroll.",
+      "mark.teacher": "Extra line when the hex is marked with a teacher.",
+      "mark.elite": "Extra line when the hex is marked with a stronger enemy.",
+      "mark.survivor": "Extra line when the hex is marked with survivors.",
+      "meet.chest": "On coming across the camp with the chest.",
+      "meet.escort": "Meeting the cart driver. The cart waits until this is said.",
+      "meet.rescue": "Freeing the captive.",
+      "meet.hold": "Reaching the ground to hold, before the rushes.",
+      "meet.hunt": "First sight of the hunted enemy.",
+      "meet.teacher": "Talking to the teacher (F). The lesson follows.",
+      "done.chest": "Supplies taken.",
+      "done.rescue": "Captive saved.",
+      "done.hold": "Ground held.",
+      "done.escort": "Cart arrived.",
+      "done.hunt": "Hunted enemy killed.",
+      "failed.escort": "The cart was lost.",
+      "beatrice.lead.rescue": "Beatrice’s extra remark when picking a rescue hex.",
+      "beatrice.lead.hunt": "Beatrice’s extra remark when picking a hunt hex.",
+      "beatrice.lead.escort": "Beatrice’s extra remark when picking a cart hex.",
+      "beatrice.meet.rescue": "Beatrice’s extra remark to the freed captive.",
+      "beatrice.done.hold": "Beatrice’s extra remark after holding ground."
+    },
     "lead": {
       "chest": [
         [
