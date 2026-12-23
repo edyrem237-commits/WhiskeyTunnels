@@ -766,7 +766,7 @@ const TALK_ROWS = 5; // lines of text that fit in the dialogue box (drawDialogue
 /** Width of the text in the dialogue box, as drawDialogue lays it out. */
 function talkWidth() {
   const B = dialogueBox();
-  return B.w - (B.h - 24) - 12 - 48;
+  return B.w - 52;
 }
 function lineTooLong(text) {
   ctx.save();

@@ -3368,6 +3368,37 @@ const sim = (page, n) =>
     'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back at half health; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
       JSON.stringify(st3)
   );
+  const talkers = await sPage.evaluate(async () => {
+    const g = window.__game;
+    const kept = dialogue;
+    openDialogue(
+      [
+        { speaker: 'venor', text: 'a' },
+        { speaker: 'nun', text: 'b' },
+      ],
+      null
+    );
+    const step = async () => {
+      g.render();
+      await new Promise(ok => setTimeout(ok, 400));
+      g.render();
+      return [talkPose.lit.get('venor'), talkPose.lit.get('nun')];
+    };
+    const first = await step();
+    dialogue.i = 1;
+    const second = await step();
+    const art = ['venor', 'nun'].every(id => speakerPortrait(speakerMember(id)) instanceof HTMLImageElement);
+    dialogue = kept;
+    return { first, second, art };
+  });
+  check(
+    talkers.art &&
+      talkers.first[0] > 0.95 &&
+      talkers.first[1] === 0 &&
+      talkers.second[0] < 0.05 &&
+      talkers.second[1] > 0.95,
+    'everyone in a conversation has a portrait, and only the one speaking is lit ' + JSON.stringify(talkers)
+  );
   // the caravan: it comes home with the third finished venture (and to older saves that are already past it)
   const cav = await sPage.evaluate(() => {
     const g = window.__game;

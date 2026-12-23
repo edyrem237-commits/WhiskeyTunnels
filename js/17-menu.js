@@ -449,6 +449,11 @@ const versionNotes = [
     'The home village builds faster and the game starts sooner. A full party turning no longer redraws its characters over and over, the hit flash is cheaper, huge zombie crowds update faster, and nothing is drawn behind the world map or Settings.',
     ['Performance', 'The game runs smoother.'],
   ],
+  [
+    'Dialogue portraits',
+    'Conversations now stand their speakers on the right, JRPG style: listeners are shaded and whoever is talking lights up and steps forward. Venor and Beatrice have drawn full-body portraits.',
+    ['Story', 'Conversations look different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
