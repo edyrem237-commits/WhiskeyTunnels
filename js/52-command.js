@@ -192,7 +192,7 @@ function commandTarget(sx, sy) {
     for (let k = 0; k <= 3; k += 0.5)
       for (const S of structures) {
         const b = S.site && SITES.get(S.site);
-        if (!b || isRebuilt(b)) continue;
+        if (!b || isRebuilt(b) || villageHeld()) continue;
         if (w.x + k < S.bx0 || w.x + k > S.bx1 || w.y + k < S.by0 || w.y + k > S.by1) continue;
         return { type: 'build', site: S.site, S, x: (S.bx0 + S.bx1) / 2, y: S.by1 + 0.5 };
       }

@@ -3048,12 +3048,50 @@ function suiteNunCleric() {
   return out;
 }
 
+/** The quest list: opening with J, tracking, and the hotbar and J keys over settings saved before them. */
+async function suiteQuests() {
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const old = { mainWeapon: '2', secondaryWeapon: '1', torch: '4', healing: '3' };
+  const map = Object.assign({}, KB_DEFAULT, old, { bayonet: 'j' });
+  delete map.quests;
+  const saved = Object.assign({}, map);
+  addQuestKey(map, saved);
+  ok('J goes to quests and the key that had it moves', map.quests === 'j' && map.bayonet !== 'j', map.bayonet);
+  ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'].forEach((a, i) => bindKey(map, a, String(i + 1)));
+  ok('hotbar is 1 2 3 4', [map.mainWeapon, map.secondaryWeapon, map.torch, map.healing].join('') === '1234', map);
+  const press = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+  const release = k => window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));
+  const tap = k => (press(k), release(k));
+  WT_DEV.load('village-burned', {});
+  dialogue = null;
+  tap('j');
+  ok('J opens the quest list', dialogue && dialogue.kind === 'quests', dialogue && dialogue.kind);
+  const ids = questList().map(q => q.id);
+  ok('the burned village lists the lair and the rebuilding', ids.includes('lair') && ids.includes('rebuild'), ids);
+  tap('s');
+  tap('f');
+  ok('F tracks the picked quest', story.tracked === ids[1] && trackedQuest().id === ids[1], story.tracked);
+  tap('f');
+  ok('F again stops tracking', story.tracked === '' && trackedQuest() === null, story.tracked);
+  tap('j');
+  ok('J closes the list', !dialogue);
+  WT_DEV.load('venture-hunt', {});
+  dialogue = null;
+  story.tracked = undefined;
+  const t = trackedQuest();
+  ok('on a venture it is tracked first and has a spot', t && t.id === 'venture' && t.at, t);
+  WT_DEV.load('gym', {});
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
   ['Skill tree x class x caps', suiteSkillTree],
   ['Form spells x target (20 per category)', suiteFormSpells],
   ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
+  ['Quest list x J key x saved hotbar keys', suiteQuests],
   ['Nun x clerical companion AI', suiteNunCleric],
   ['Biome x fire spread', suiteBiomes],
   ['Water x movement', suiteWater],

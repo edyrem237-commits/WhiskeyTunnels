@@ -63,6 +63,7 @@ function dpush(d) {
   o.proj = null;
   o.pick = null;
   o.lintel = false;
+  o.hide = null;
   o.cliff = 0;
   o.bridge = null;
   o.brail = false; // the deck's south or east rail, drawn as its own item so it can cover feet behind it
@@ -664,7 +665,10 @@ function render() {
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
   drawGlyphGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
-  if (story) queueResidents();
+  if (story) {
+    queueResidents();
+    queueSearch();
+  }
   const onScreen = (x, y, m) => {
     const sx = sxOf(x, y),
       sy = syOf(x, y);
@@ -1101,6 +1105,7 @@ function render() {
     else if (o.fort) drawFort(o.fort, o.ghost);
     else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : o.ent.npc ? drawResident(o.ent) : drawEnt(o.ent);
     else if (o.lintel) drawLintel();
+    else if (o.hide) drawHiding(o.hide);
     else if (o.pick) drawPickup(o.pick);
     else drawProj(o.proj);
   }
@@ -1424,8 +1429,10 @@ function render() {
   drawBayonetHud();
   drawMusketLoadHud();
   drawDevBar();
+  drawQuestHud(); // first: the pointers keep out from under it
   drawGatePointer();
   drawResidentPointers();
+  drawQuestPointer();
   drawBook();
   drawInventory();
   if (!buildOn) drawHotbar();
@@ -1978,7 +1985,7 @@ function drawEdgePointer(x, y, name) {
   const px = cx + Math.cos(a) * k,
     py = cy + Math.sin(a) * k;
   ctx.save();
-  ctx.translate(px, py);
+  ctx.translate(px, Math.max(py, (px > VW - 362 ? questHudBottom : 0) + 16));
   ctx.rotate(a);
   ctx.fillStyle = UI.paper;
   ctx.beginPath();
@@ -1987,10 +1994,12 @@ function drawEdgePointer(x, y, name) {
   ctx.lineTo(-8, 14);
   ctx.fill();
   ctx.restore();
+  // under the tracked quest, not across it
+  const tagY = Math.max(py, (px > VW - 362 ? questHudBottom : 0) + 16);
   const text = name + ' ' + d + ' TILES';
   ctx.font = uiText(12, true);
   const half = ctx.measureText(text).width / 2 + 16; // keep the whole tag on screen
-  drawUiTag(clamp(px, half, VW - half), py + 28, text);
+  drawUiTag(clamp(px, half, VW - half), tagY + 28, text);
 }
 function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   const ax = sxOf(x0, y0),

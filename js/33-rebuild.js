@@ -62,7 +62,8 @@ function askRebuild(b) {
 }
 /** The ruin you stand next to, if it can be rebuilt. */
 function nearSite(m) {
-  if (!story || depth !== 0 || !story.burned || !m) return null;
+  // nothing is offered until the meeting has put you in charge (js/54-search.js)
+  if (!story || depth !== 0 || !story.burned || !m || villageHeld()) return null;
   let best = null,
     bd = 1.5;
   for (const S of structures) {
@@ -258,7 +259,7 @@ function boardEntries() {
   if (!villageHeld()) add('venture', [story.gate.x, story.gate.y + 1.5]);
   for (const id of ['smithy', 'bakery', 'church']) {
     const b = siteOf(id);
-    if (b && !isRebuilt(b)) {
+    if (b && !isRebuilt(b) && !villageHeld()) {
       const d = doorstep(b);
       // beside the front door, where F offers the repair instead of going in
       add(id, [d.x - (INTERIORS[id] ? 2.5 : 0), d.y], siteCost(siteKind(b)) + '.');
@@ -269,7 +270,7 @@ function boardEntries() {
     house = [...SITES.values()]
       .filter(b => isHouse(b) && !isRebuilt(b))
       .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
-  if (house) {
+  if (house && !villageHeld()) {
     const d = doorstep(house);
     add('house', [d.x, d.y], siteCost(siteKind(house)) + '.');
   }

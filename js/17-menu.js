@@ -496,9 +496,19 @@ const versionNotes = [
     ['Combat', 'Fighting and growing stronger feel different now.'],
   ],
   [
+    'Quest list',
+    'Press J in the campaign for the quest list. Track a quest and it shows under the venture panel with a marker and distance. The hotbar is 1 primary weapon, 2 secondary, 3 torch, 4 healing, also for keys saved earlier.',
+    ['Interface', 'Keeping track of things is easier.'],
+  ],
+  [
     'Party portraits only',
     'Only party members are pictured in conversations; everyone else speaks without a portrait.',
     ['Story', 'Conversations were touched up.'],
+  ],
+  [
+    'Screams in the search',
+    'The four missing are now found two at a time. Each pair screams once and the map marks roughly where. The rubble or boards they are under jump and flash red with every bang. Rebuild prompts wait for the church meeting, and village management shows them over the ruins.',
+    ['Story', 'Part of the story was reworked.'],
   ],
   [
     'Wang tiled ground',

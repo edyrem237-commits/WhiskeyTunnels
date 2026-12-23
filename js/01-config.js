@@ -168,6 +168,7 @@ const KB_DEFAULT = {
   slide: 'c',
   jump: ' ',
   skills: 'l',
+  quests: 'j',
   mainWeapon: '1',
   secondaryWeapon: '2',
   torch: '3',
@@ -208,6 +209,7 @@ const KB_LABEL = {
   slide: 'Crouch (hold; stamina returns faster). While sprinting: slide',
   jump: 'Jump (traverse 1 block up; small speed bonus out of a slide)',
   skills: 'Levels and skill tree',
+  quests: 'Campaign: quest list',
   mainWeapon: 'Hotbar: primary weapon',
   secondaryWeapon: 'Hotbar: secondary weapon',
   torch: 'Hotbar: torch',
@@ -263,6 +265,19 @@ function addMusketKeys(map, saved) {
   for (const a of todo) {
     const used = new Set(Object.keys(map).flatMap(b => (b !== a && kbCtx(b) === 'field' ? [map[b]] : [])));
     map[a] = [KB_DEFAULT[a], 'g', 'x', 'v', 'y', 'j', 'u', 'i', 'o', 'm', ';'].find(k => !used.has(k)) || KB_DEFAULT[a];
+  }
+}
+/**
+ * Keys saved before the quest list have no quest key. J is the quest key, so whatever else held it in the field moves
+ * to its default or the next free key. map is changed in place.
+ */
+function addQuestKey(map, saved) {
+  if ('quests' in saved) return;
+  map.quests = 'j';
+  for (const a of Object.keys(map)) {
+    if (a === 'quests' || map[a] !== 'j' || kbCtx(a) !== 'field') continue;
+    const used = new Set(Object.values(map));
+    map[a] = [KB_DEFAULT[a], 'u', 'i', 'o', 'y', 'h', ';', "'", ','].find(k => !used.has(k) && !KB_BLOCKED.has(k));
   }
 }
 let SET = {
@@ -350,6 +365,10 @@ try {
       const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'editMode' ? [SET.keys[a]] : [])));
       SET.keys.editMode = ['f2', 'f4', 'f6', 'f7', 'f8', 'f9'].find(k => !taken.has(k)) || 'f2';
     }
+    if (o.keys) addQuestKey(SET.keys, o.keys);
+    // The designer set the hotbar order: 1 primary, 2 secondary, 3 torch, 4 healing. Applied once over saved keys.
+    if (!o.hotbarOrderMigrated)
+      ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'].forEach((a, i) => bindKey(SET.keys, a, String(i + 1)));
     // Retired actions (like the old H party menu) go, and anything saved on a blocked key moves to a free one.
     for (const a of Object.keys(SET.keys)) if (!(a in KB_DEFAULT)) delete SET.keys[a];
     for (const a of Object.keys(SET.keys)) {
@@ -373,6 +392,7 @@ const saveSettings = () => {
         glyphKeyMigrated: true,
         classKeysMigrated: true,
         crouchKeyMigrated: true,
+        hotbarOrderMigrated: true,
       })
     );
   } catch (e) {}
