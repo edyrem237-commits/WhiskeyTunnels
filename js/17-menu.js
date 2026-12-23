@@ -400,6 +400,11 @@ const versionNotes = [
     ['Maintenance', 'Behind the scenes work.'],
   ],
   [
+    'The morning after',
+    'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
+    ['World', 'The village changes as time passes.'],
+  ],
+  [
     'Character creator',
     'A separate character creator page (main menu) where you build a look, write a comment, attach reference pictures and save one file to send.',
     ['Tools', 'A new tool.'],

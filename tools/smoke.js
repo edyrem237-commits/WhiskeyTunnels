@@ -3051,8 +3051,21 @@ const sim = (page, n) =>
     };
     out.cutOff = walk();
     story.burned = true;
-    buildVillage(true);
-    out.cutOffBurned = walk();
+    // the four stages of the cleanup: each has to stay walkable, and each leaves less lying about
+    const was = story.completed;
+    out.cutOffBurned = [];
+    out.stages = [1, 2, 3, 4].map(n => {
+      story.completed = n;
+      buildVillage(true);
+      out.cutOffBurned.push(...walk().map(k => n + ':' + k));
+      return {
+        wreck: dungeonDecor.length,
+        fires: villageFires.length,
+        smoke: villageSmoke.length,
+        turret: dungeonDecor.filter(o => o.kind.startsWith('turret_')).length,
+      };
+    });
+    story.completed = was;
     story.burned = false;
     enterFloor();
     g.paused = false;
@@ -3067,6 +3080,20 @@ const sim = (page, n) =>
       !strRes.cutOffBurned.length,
     'structures block, sort and fade around bodies; every village area is reachable on foot, burnt or not ' +
       JSON.stringify(strRes)
+  );
+  const [s1, s2, s3, s4] = strRes.stages;
+  check(
+    s1.fires > 20 &&
+      !s2.fires &&
+      s1.smoke > s2.smoke &&
+      s2.smoke > 0 &&
+      !s3.smoke &&
+      s1.wreck > s2.wreck &&
+      s2.wreck > s3.wreck &&
+      s3.wreck > s4.wreck &&
+      s4.turret > 0 &&
+      s4.turret === s1.turret,
+    'the burned village is cleaned up a stage per venture, and the fallen turrets stay ' + JSON.stringify(strRes.stages)
   );
   const st2 = await sPage.evaluate(() => {
     const g = window.__game;

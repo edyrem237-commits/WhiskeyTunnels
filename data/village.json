@@ -259,6 +259,10 @@
     { "id": "market", "from": [284, 180.5], "to": [304, 179], "width": 5, "mat": "wood", "lost": true },
     { "id": "pier", "from": [6, 95], "to": [17, 95], "width": 3, "mat": "wood" }
   ],
+  "fallen": [
+    [208, 119, 1, 0],
+    [232, 76, 0, -1]
+  ],
   "walls": {
     "thick": 2,
     "height": 4.5,
