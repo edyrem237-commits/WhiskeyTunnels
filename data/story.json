@@ -3944,36 +3944,39 @@
     ],
     "waves": 2
   },
-  "stealth": {
-    "sight": 10,
-    "nightSight": 0.4,
-    "coneDegrees": 120,
-    "behind": 1.8,
-    "crouchSight": 0.55,
-    "coverSight": 0.4,
-    "companionSight": 0.45,
-    "notice": 1,
-    "loseAfter": 1,
-    "searchSeconds": 6,
-    "shout": 9,
-    "sneakDamage": 2,
-    "steps": {
-      "crouch": 0.8,
-      "walk": 3,
-      "run": 7
+  "quests": {
+    "notes": "The quest list (J). Titles and descriptions are stand-ins; the step under each comes from the run (js/56-quests.js). 'site' covers both act 1 villages, which use their own names.",
+    "first": {
+      "title": "First venture",
+      "text": "Venor has agreed to take you out. Stay close and come back."
     },
-    "noise": {
-      "musket_shot": 70,
-      "bow_shot": 3,
-      "ballista": 8,
-      "swing_": 4,
-      "cast_": 10,
-      "clerical": 6,
-      "chop": 10,
-      "jump": 3,
-      "land": 4,
-      "slide": 5,
-      "splash_in": 5
+    "venture": {
+      "title": "Venture",
+      "text": "Finish what you came to this place to do, then go home."
+    },
+    "teacher": {
+      "title": "A teacher",
+      "text": "Someone here can give a lesson."
+    },
+    "survivors": {
+      "title": "After the fire",
+      "text": "See who is left."
+    },
+    "search": {
+      "title": "The missing",
+      "text": "Some people are still unaccounted for. Listen for them."
+    },
+    "site": {
+      "title": "A village",
+      "text": "Help them repair, raise a watch and hold off a raid."
+    },
+    "lair": {
+      "title": "The lair",
+      "text": "Explore the land until you reach the demons' lair."
+    },
+    "rebuild": {
+      "title": "Rebuild home",
+      "text": "Put the village back together with your own wood and iron."
     }
   },
   "relics": {
@@ -4007,6 +4010,38 @@
         ["mercenary", -6, 5, -90, true],
         ["mercenary_archer", -10, -6, 180, false]
       ]
+    }
+  },
+  "stealth": {
+    "sight": 10,
+    "nightSight": 0.4,
+    "coneDegrees": 120,
+    "behind": 1.8,
+    "crouchSight": 0.55,
+    "coverSight": 0.4,
+    "companionSight": 0.45,
+    "notice": 1,
+    "loseAfter": 1,
+    "searchSeconds": 6,
+    "shout": 9,
+    "sneakDamage": 2,
+    "steps": {
+      "crouch": 0.8,
+      "walk": 3,
+      "run": 7
+    },
+    "noise": {
+      "musket_shot": 70,
+      "bow_shot": 3,
+      "ballista": 8,
+      "swing_": 4,
+      "cast_": 10,
+      "clerical": 6,
+      "chop": 10,
+      "jump": 3,
+      "land": 4,
+      "slide": 5,
+      "splash_in": 5
     }
   }
 }

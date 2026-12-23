@@ -1421,8 +1421,10 @@ function render() {
   drawBayonetHud();
   drawMusketLoadHud();
   drawDevBar();
+  drawQuestHud(); // first: the pointers keep out from under it
   drawGatePointer();
   drawResidentPointers();
+  drawQuestPointer();
   drawBook();
   drawInventory();
   if (!buildOn) drawHotbar();
@@ -1975,7 +1977,7 @@ function drawEdgePointer(x, y, name) {
   const px = cx + Math.cos(a) * k,
     py = cy + Math.sin(a) * k;
   ctx.save();
-  ctx.translate(px, py);
+  ctx.translate(px, Math.max(py, (px > VW - 362 ? questHudBottom : 0) + 16));
   ctx.rotate(a);
   ctx.fillStyle = UI.paper;
   ctx.beginPath();
@@ -1984,10 +1986,12 @@ function drawEdgePointer(x, y, name) {
   ctx.lineTo(-8, 14);
   ctx.fill();
   ctx.restore();
+  // under the tracked quest, not across it
+  const tagY = Math.max(py, (px > VW - 362 ? questHudBottom : 0) + 16);
   const text = name + ' ' + d + ' TILES';
   ctx.font = uiText(12, true);
   const half = ctx.measureText(text).width / 2 + 16; // keep the whole tag on screen
-  drawUiTag(clamp(px, half, VW - half), py + 28, text);
+  drawUiTag(clamp(px, half, VW - half), tagY + 28, text);
 }
 function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   const ax = sxOf(x0, y0),
