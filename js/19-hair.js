@@ -2519,7 +2519,7 @@ function drawCustomEyes(styleId, o, eyes, center, side, profile, gaze, ink) {
       ctx.lineJoin = 'round';
       ctx.beginPath();
       if (styleId === 'nekomimi') {
-        const dir = sign || -side || 1;
+        const dir = -sign || side || 1; // points inward: > <
         // >.< squeezed happy anime eyes
         ctx.moveTo(x - dir * 7, 49);
         ctx.lineTo(x + dir * 5, 55);

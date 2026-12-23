@@ -265,6 +265,7 @@ function boardEntries() {
   if (BOARD.wood) add('wood', BOARD.wood);
   if (BOARD.manor) add('manor', BOARD.manor);
   add('manage', null, '', () => openManage(true));
+  if (Object.keys(STORY.recruits || {}).some(recruited)) add('company', null, '', () => openCompany());
   return L;
 }
 function openBoard() {
@@ -311,11 +312,11 @@ function drawBoard() {
   ctx.textAlign = 'left';
   ctx.fillStyle = UI.paper;
   ctx.font = uiDisplay(36);
-  ctx.fillText(String(BOARD.title || 'Notice board').toUpperCase(), L.x + 22, L.y + 46);
+  ctx.fillText(String(dialogue.title || BOARD.title || 'Notice board').toUpperCase(), L.x + 22, L.y + 46);
   ctx.font = uiText(13);
   ctx.fillStyle = UI.muted;
   ctx.fillText(
-    'You have ' + res.wood + ' wood and ' + res.iron + ' iron. Pick one to go straight there.',
+    dialogue.sub || 'You have ' + res.wood + ' wood and ' + res.iron + ' iron. Pick one to go straight there.',
     L.x + 23,
     L.y + 68
   );
@@ -335,7 +336,7 @@ function drawBoard() {
   dialogue.my = mouse.sy;
   ctx.font = uiText(12);
   ctx.fillStyle = UI.muted;
-  ctx.fillText(keyName(KB.interact) + ': GO   ·   ESC: CLOSE', L.x + 22, L.y + L.h - 16);
+  ctx.fillText(keyName(KB.interact) + ': ' + (dialogue.verb || 'GO') + '   ·   ESC: CLOSE', L.x + 22, L.y + L.h - 16);
 }
 /** Prompts over the board and over ruins you can rebuild. */
 function drawRebuildPrompts() {

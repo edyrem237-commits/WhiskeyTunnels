@@ -296,7 +296,12 @@ function talkTo(o) {
   const text = o.talk[o.said % o.talk.length],
     src = talkPath(o);
   o.said++;
-  openDialogue([{ speaker: o.id, text }], null, src, Math.max(0, (WT_editGet(EDIT_FILES, src) || []).indexOf(text)));
+  openDialogue(
+    [{ speaker: o.id, text }],
+    recruitOffer(o),
+    src,
+    Math.max(0, (WT_editGet(EDIT_FILES, src) || []).indexOf(text))
+  );
 }
 
 function queueResidents() {

@@ -270,7 +270,7 @@ const sim = (page, n) =>
     await page.locator('#slots select[name=class]').first().selectOption('mage');
     await page.locator('#slots select[name=gender]').last().selectOption('Female');
     check(
-      (await page.locator('#slots canvas').count()) === 2 &&
+      (await page.locator('#slots .portrait canvas').count()) === 2 &&
         (await page.locator('#slots ul').first().textContent()).includes(await page.evaluate(() => IT.tome.name)),
       'each slot has a portrait and the mage kit updates'
     );
@@ -1940,103 +1940,118 @@ const sim = (page, n) =>
   );
   await edWPage.close();
 
-  // ---- New feature checks: Ctrl+W guard, enlarged menu portrait + non-blocking hair popout, fire spread + water extinguish, Fatigue Sapping + no C clerical, Movement overhaul (slide/jump/bhop/5x cap) ----
+  // ---- New feature checks: Ctrl+W guard, menu appearance picker, fire spread + water extinguish, Fatigue Sapping + no C clerical, Movement overhaul (slide/jump/bhop/5x cap) ----
   const fPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await fPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
   await fPage.waitForSelector('#play');
   await fPage.click('#play');
   await fPage.click('#modes button[data-mode="dungeon"]');
-  await fPage.waitForSelector('#slots .slot .hair-btn');
+  await fPage.waitForSelector('#slots .slot .look-grid');
 
-  // 1. Menu enlarged portrait + intercardinal hair + non-blocking click-to-popout hover preview
-  await fPage.evaluate(() => document.querySelector('#slots .slot .hair-btn').click());
-  await fPage.waitForSelector('#hairPopout .hair-grid canvas');
+  // 1. Appearance picker: every choice is visible on the card, hover previews, leave reverts, click picks
+  await fPage.locator('#slots .slot .look-tile canvas').first().waitFor();
   const menuUi = await fPage.evaluate(() => {
     const slot = document.querySelector('#slots .slot');
     const portrait = slot.querySelector('.portrait');
     const canvas = portrait.querySelector('canvas');
-    const btn = slot.querySelector('.hair-btn');
-    const origHair = btn.dataset.hairId;
-    const slotRect = slot.getBoundingClientRect();
+    const grid = slot.querySelector('.look-grid');
     const portRect = portrait.getBoundingClientRect();
-    const guardOnMenu = window.__game.shouldGuardUnload();
-    const pop = document.getElementById('hairPopout');
-    const popRect = pop ? pop.getBoundingClientRect() : null;
-    const overlaps =
-      popRect &&
-      popRect.left < portRect.right &&
-      popRect.right > portRect.left &&
-      popRect.top < portRect.bottom &&
-      popRect.bottom > portRect.top;
-    const opts = pop ? Array.from(pop.querySelectorAll('button[data-hair-id]')) : [];
-    const thumbs = opts.filter(o => o.querySelector('canvas')).length;
-    const alt = opts.find(o => o.dataset.hairId !== origHair);
-    let hoverRendered = null,
-      hoverCommitted = null,
-      leaveRendered = null,
-      clickedCommitted = null,
-      popStaysOnPick = false,
-      popClosedByToggle = false,
-      colorGrid = null;
-    if (alt) {
-      alt.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-      hoverRendered = canvas.dataset.hairRendered;
-      hoverCommitted = btn.dataset.hairId;
-      pop.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-      leaveRendered = canvas.dataset.hairRendered;
-      alt.click();
-      clickedCommitted = btn.dataset.hairId;
-      popStaysOnPick = document.getElementById('hairPopout') === pop && alt.classList.contains('on');
-      btn.click();
-      popClosedByToggle = !document.getElementById('hairPopout');
-      const colorBtn = slot.querySelector('[name=hairColor]');
-      const origColor = colorBtn.dataset.hairId;
-      colorBtn.click();
-      const tiles = Array.from(document.querySelectorAll('#hairPopout button[data-hair-id]'));
-      tiles.find(o => o.dataset.hairId === 'violet').click();
-      colorGrid = {
-        all: tiles.length === HAIR_COLOR_IDS.length,
-        picked: colorBtn.dataset.hairId !== origColor && partySlots[0].hairColor === colorBtn.dataset.hairId,
-      };
-      colorBtn.click();
-      colorGrid.closed = !document.getElementById('hairPopout');
-    }
+    const gridRect = grid.getBoundingClientRect();
+    const hover = el => el.dispatchEvent(new MouseEvent('mouseenter'));
+    const leave = el => el.dispatchEvent(new MouseEvent('mouseleave'));
+    const me = partySlots[0];
+    const orig = me.hair;
+    const alt = [...grid.children].find(b => b.dataset.id !== orig);
+    hover(alt);
+    const hoverRendered = canvas.dataset.hairRendered;
+    const hoverCommitted = me.hair;
+    leave(grid);
+    const leaveRendered = canvas.dataset.hairRendered;
+    alt.click();
+    const picked = me.hair === alt.dataset.id && alt.getAttribute('aria-pressed') === 'true';
+    const colors = [...slot.querySelectorAll('.look-color')];
+    colors.find(b => b.dataset.id === 'violet').click();
+    const colorPicked = me.hairColor === 'violet';
+    const tab = id => slot.querySelector('.look-tabs [data-tab="' + id + '"]').click();
+    const tile = id => grid.querySelector('[data-id="' + id + '"]');
+    tab('eyes');
+    tile('m_sharp').click();
+    const eyesPicked = me.eyes === 'm_sharp';
+    tab('acc');
+    for (const id of ['monocle', 'nose_ring', 'ear_cuff', 'lip_ring']) tile(id).click();
+    const capped = me.faceAcc.join();
+    tile('nose_ring').click();
+    const removed = me.faceAcc.join();
+    tile('none').click();
     return {
-      guardOnMenu,
+      guardOnMenu: window.__game.shouldGuardUnload(),
       canvasW: canvas.width,
-      portFrac: portRect.width / slotRect.width,
-      hasPop: !!pop,
-      overlaps: !!overlaps,
-      origHair,
-      altHair: alt ? alt.dataset.hairId : null,
+      overlaps: gridRect.left < portRect.right && gridRect.right > portRect.left,
+      orig,
+      altHair: alt.dataset.id,
       hoverRendered,
       hoverCommitted,
       leaveRendered,
-      clickedCommitted,
-      popStaysOnPick,
-      popClosedByToggle,
-      colorGrid,
-      thumbs: thumbs > 0 && thumbs < opts.length,
+      picked,
+      allColors: colors.length === HAIR_COLOR_IDS.length,
+      colorPicked,
+      eyesPicked,
+      capped,
+      removed,
+      cleared: me.faceAcc.length === 0,
     };
   });
   check(
     menuUi.guardOnMenu === false &&
       menuUi.canvasW >= 200 &&
-      menuUi.portFrac >= 0.48 &&
-      menuUi.hasPop &&
       menuUi.overlaps === false &&
       menuUi.hoverRendered === menuUi.altHair &&
-      menuUi.hoverCommitted === menuUi.origHair &&
-      menuUi.leaveRendered === menuUi.origHair &&
-      menuUi.clickedCommitted === menuUi.altHair &&
-      menuUi.thumbs &&
-      menuUi.popStaysOnPick &&
-      menuUi.popClosedByToggle &&
-      menuUi.colorGrid.all &&
-      menuUi.colorGrid.picked &&
-      menuUi.colorGrid.closed,
-    'menu portrait is enlarged, hair and color grids toggle, never block the preview, hover previews & reverts, click commits ' +
+      menuUi.hoverCommitted === menuUi.orig &&
+      menuUi.leaveRendered === menuUi.orig &&
+      menuUi.picked &&
+      menuUi.allColors &&
+      menuUi.colorPicked &&
+      menuUi.eyesPicked &&
+      menuUi.capped === 'monocle,nose_ring,ear_cuff' &&
+      menuUi.removed === 'monocle,ear_cuff' &&
+      menuUi.cleared,
+    'appearance picker shows every choice beside the portrait, hover previews & reverts, click picks, extras cap at 3 ' +
       JSON.stringify(menuUi)
+  );
+
+  // Randomize stays inside the selected gender's sets
+  const rolls = await fPage.evaluate(() => {
+    const bad = [];
+    const me = { ...partySlots[0] };
+    for (const gender of ['Female', 'Male'])
+      for (let i = 0; i < 200; i++) {
+        me.gender = gender;
+        randomizeLook(me);
+        const g = gender.toLowerCase();
+        const ok =
+          hairIdsFor(g).includes(me.hair) &&
+          EYE_STYLES[me.eyes].group === g &&
+          MOUTH_STYLES[me.mouth].group === g &&
+          (g === 'male' || (me.beard === 'none' && me.mustache === 'none'));
+        if (!ok) bad.push(gender + ' ' + me.hair + ' ' + me.eyes + ' ' + me.mouth);
+      }
+    const before = JSON.stringify(partySlots[0]);
+    document.querySelector('#slots .slot [name=randomize]').click();
+    const changed = JSON.stringify(partySlots[0]) !== before;
+    const card = document.querySelector('#slots .slot');
+    card.querySelector('[data-tab=hair]').click();
+    card.querySelector('[data-lock=hairColor]').click();
+    const color = partySlots[0].hairColor;
+    let held = true;
+    for (let i = 0; i < 40; i++) {
+      card.querySelector('[name=randomize]').click();
+      held = held && partySlots[0].hairColor === color;
+    }
+    return { bad: bad.slice(0, 3), changed, held };
+  });
+  check(
+    rolls.bad.length === 0 && rolls.changed && rolls.held,
+    'Randomize changes the look, keeps locked parts and stays within the selected gender ' + JSON.stringify(rolls)
   );
 
   // Start a Dungeon forest run (4 party members: Knight, Mage, Cleric, Barbarian)
@@ -4004,17 +4019,19 @@ const sim = (page, n) =>
       venor = party.find(m => m.storyId === 'venor');
     out.support = supporting(venor);
     damage(me, 9999, venor);
-    out.down = downed.length === 1 && ctrl === venor && state === 'play';
+    out.down = downed.length === 1 && ctrl === me && spectating() && state === 'play';
+    WT_DEV.setCtrl?.(0);
+    out.noSwitch = !canControl(venor) && !takeControl(venor) && ctrl === me;
     Object.assign(venor, { x: me.x + 0.5, y: me.y, z: me.z });
-    keys[KB.interact] = true;
+    venor.reviving = downed[0];
     for (let i = 0; i < 60; i++) updateDowned(1 / 30);
-    keys[KB.interact] = false;
+    venor.reviving = null;
     for (let i = 0; i < 60; i++) updateDowned(1 / 30);
     out.drains = Math.abs(downed[0].p - 1) < 0.1;
-    keys[KB.interact] = true;
+    venor.reviving = downed[0];
     for (let i = 0; i < 130; i++) updateDowned(1 / 30);
-    keys[KB.interact] = false;
-    out.up = !downed.length && ctrl === me && me.hp > 0;
+    venor.reviving = null;
+    out.up = !downed.length && ctrl === me && me.hp > 0 && !me.ai;
     spawnEnemy('brute', me.x + 1.5, me.y, 1);
     const foe = ents[0];
     Object.assign(foe, { z: me.z });
@@ -4033,7 +4050,7 @@ const sim = (page, n) =>
       mage.inv.find(e => e.id === 'spell_scroll')
     );
     out.scroll = Object.keys(mage.known).length;
-    out.picks = mage.spellPicks || 0;
+    out.picks = mage.treePts || 0; // no tree in the campaign
     for (let i = 0; i < MASTERY_CASTS; i++) practice(mage, 'firebolt');
     updateMastery();
     out.asked = !!dialogue && dialogue.kind === 'choice';
@@ -4075,6 +4092,37 @@ const sim = (page, n) =>
     loadCampaign();
     skip();
     out.nunSaved = party.some(m => m.storyId === 'nun' && m.name === 'Beatrice');
+    // recruiting and joining are two steps; the settlers who came with the caravan can do both
+    const settler = residents.find(o => o.id === 'settler_1');
+    talkTo(settler);
+    skip();
+    out.offered = !!dialogue && dialogue.kind === 'choice';
+    closeDialogue(true);
+    out.recruited = !!story.bench.settler_1 && !party.some(m => m.storyId === 'settler_1');
+    talkTo(residents.find(o => o.id === 'settler_1'));
+    skip();
+    closeDialogue(true);
+    const joined = party.find(m => m.storyId === 'settler_1');
+    out.joined = !!joined && !story.bench.settler_1 && !residents.some(o => o.id === 'settler_1');
+    openCompany();
+    out.company = dialogue.rows.map(r => r.id).join() === 'nun,settler_1';
+    dialogue.rows[1].act();
+    dialogue = null;
+    out.stayed = !!story.bench.settler_1 && residents.some(o => o.id === 'settler_1');
+    loadCampaign();
+    skip();
+    out.benchSaved = !!story.bench.settler_1 && party.every(m => m.storyId !== 'settler_1');
+    out.back = askToJoin('settler_1') && party.some(m => m.storyId === 'settler_1');
+    out.venorStays = !askToStay('venor') && party.some(m => m.storyId === 'venor');
+    // the switch key walks past Venor
+    const seenCtrl = new Set();
+    for (let i = 0; i < party.length + 1; i++) {
+      dispatchEvent(new KeyboardEvent('keydown', { key: KB.switchChar }));
+      dispatchEvent(new KeyboardEvent('keyup', { key: KB.switchChar }));
+      seenCtrl.add(ctrl.storyId);
+    }
+    out.cycle = [...seenCtrl].sort().join() === 'nun,player,settler_1';
+    takeControl(party.find(m => m.storyId === 'player'));
     // the upgrades every class shares
     const before = ctrl.maxhp;
     ctrl.points = 1;
@@ -4088,7 +4136,24 @@ const sim = (page, n) =>
     return out;
   });
   check(
-    camp.voices && camp.lead && camp.teacher && camp.taught && camp.nun && camp.nunSaved && camp.general && camp.tab,
+    camp.voices &&
+      camp.lead &&
+      camp.teacher &&
+      camp.taught &&
+      camp.nun &&
+      camp.nunSaved &&
+      camp.general &&
+      camp.tab &&
+      camp.offered &&
+      camp.recruited &&
+      camp.joined &&
+      camp.company &&
+      camp.stayed &&
+      camp.benchSaved &&
+      camp.back &&
+      camp.venorStays &&
+      camp.cycle &&
+      camp.noSwitch,
     'venture talk has speakers, a teacher gives the lesson, Beatrice joins and is saved, general upgrades buy ' +
       JSON.stringify(camp)
   );
@@ -5046,15 +5111,24 @@ const sim = (page, n) =>
     };
     const mage = mk('mage');
     const startKnown = Object.keys(mage.known).sort().join();
-    const fireballAt1 = canLearnSpell(mage, 'fireball');
+    // buy every dot on the way to a technique, as far as points and level allow
+    const buyPath = (m, id) => {
+      const path = [];
+      for (let n = skillTreeFor(m.cid).byId.get(id); n && !treeOwned(m, n); n = n.parent) path.unshift(n);
+      return path.every(n => buyDot(m, n));
+    };
+    const fireballAt1 = buyPath(mage, 'fireball');
     const manaAt1 = mage.c.mana;
     const hpAt1 = mage.c.hp;
     lvUp(mage, 5);
-    const picks5 = mage.spellPicks;
+    const hpGain = mage.c.hp - hpAt1;
+    const points5 = mage.treePts;
     const tier5 = maxSpellTier(mage);
     const mana5 = mage.c.mana;
-    const learned = learnSpell(mage, 'fireball');
-    const meteorLearnable = canLearnSpell(mage, 'meteor');
+    const learned = buyPath(mage, 'fireball') && !!mage.known.fireball;
+    const spent = points5 - mage.treePts;
+    mage.treePts = 99;
+    const meteorLearnable = buyPath(mage, 'meteor');
     // mana skills: cost reduction and Overchannel
     mage.mul.manaCost = 0.15;
     mage.mana = 100;
@@ -5089,7 +5163,9 @@ const sim = (page, n) =>
     startSwing(ranger, 'thrust');
     const reload1 = ranger.reloads.musket;
     delete ranger.reloads.musket;
+    ranger.ai = false; // no tree perks: the spike is measured alone
     lvUp(ranger, 5);
+    ranger.ai = true;
     ranger.sta = maxSta(ranger);
     startSwing(ranger, 'thrust');
     const reload5 = ranger.reloads.musket;
@@ -5098,8 +5174,9 @@ const sim = (page, n) =>
       cap: LV.maxLevel,
       startKnown,
       fireballAt1,
-      hpGain: mage.c.hp - hpAt1,
-      picks5,
+      hpGain,
+      points5,
+      spent,
       tier5,
       manaSpike: mana5 > (manaAt1 + 4 * CL.mage.manaPerLevel) * 1.3,
       learned,
@@ -5122,7 +5199,9 @@ const sim = (page, n) =>
       progRes.startKnown === 'air,earth,firebolt,water' &&
       !progRes.fireballAt1 &&
       progRes.hpGain === 4 * 5 &&
-      progRes.picks5 === 8 &&
+      progRes.points5 === 12 &&
+      progRes.spent > 0 &&
+      progRes.spent % 3 === 0 &&
       progRes.tier5 === 3 &&
       progRes.manaSpike &&
       progRes.learned &&
@@ -5136,7 +5215,7 @@ const sim = (page, n) =>
       progRes.turnUndead === 'turnUndead' &&
       Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
       progRes.goblinXp === 15,
-    'progression: cap 20, starter spells, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+    'progression: cap 20, starter spells, 3 tree points per level, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
       JSON.stringify(progRes)
   );
   await zPage.close();

@@ -3469,7 +3469,6 @@
     "healOnLevelUp": true,
     "spikeLevel": 5,
     "spellTierLevels": [1, 3, 5, 9, 13],
-    "spellsPerLevel": 2,
     "generalSkills": "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5",
     "spike": {
       "followWindow": 0.4,
@@ -3485,6 +3484,46 @@
       "darkDrain": 2,
       "turnUndeadCooldown": 20,
       "turnUndeadRadius": 1.5
+    },
+    "tree": {
+      "pointsPerLevel": 3,
+      "quietRange": 9,
+      "props": {
+        "hp": [4, 6],
+        "stamina": [4, 6],
+        "mana": [5, 8],
+        "manaRegen": [0.02, 0.03],
+        "manaCost": [0.01, 0.02],
+        "damage": [0.01, 0.02],
+        "armor": [0.005, 0.01],
+        "speed": [0.03, 0.05],
+        "blockCost": [0.02, 0.03]
+      },
+      "caps": {
+        "hp": 60,
+        "stamina": 50,
+        "mana": 80,
+        "manaRegen": 0.3,
+        "manaCost": 0.15,
+        "damage": 0.15,
+        "armor": 0.08,
+        "speed": 0.3,
+        "blockCost": 0.2
+      },
+      "perks": {
+        "braced": 0.15,
+        "watchful": 0.03,
+        "anvil": 0.3,
+        "quick": 0.08,
+        "flowing": 0.08,
+        "execute": 0.15,
+        "breath": 1.5,
+        "blood": 4,
+        "rally": 12,
+        "light": 0.15,
+        "sneak": 0.3,
+        "wind": 0.2
+      }
     },
     "overchannelHpPerMana": 2,
     "focusedRegenDelay": 3

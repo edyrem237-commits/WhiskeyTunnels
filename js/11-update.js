@@ -113,7 +113,7 @@ function updateMemberMove(m, dt) {
       vy = m.vy || 0;
     const walkSp = sp,
       sprintSp = walkSp * D.sprint.speedMultiplier,
-      crouchSp = walkSp * D.crouch.speedMultiplier;
+      crouchSp = walkSp * D.crouch.speedMultiplier * (1 + (m.add.crouchSpeed || 0));
     // Crouch: hold the key (C by default; Ctrl works too).
     // Pressed while sprinting at speed it starts a slide, which settles into a crouch.
     const wantCrouch = crouchHeld();
@@ -135,7 +135,7 @@ function updateMemberMove(m, dt) {
     if (m.crouch) sp = crouchSp;
     if (m.sprint) {
       sp = sprintSp;
-      m.sta = Math.max(0, m.sta - D.sprint.staminaPerSecond * dt);
+      m.sta = Math.max(0, m.sta - D.sprint.staminaPerSecond * (1 - (m.add.sprintSave || 0)) * dt);
       m.staT = 0.5;
       if (m.sta <= 0) {
         say(m, 'Winded', '#8c8578');
@@ -895,6 +895,7 @@ function update(dt) {
   if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time
+  if (treeOpen()) return; // so does the skill tree
   time += dt;
   bannerT -= dt;
   updateAimView(dt);
@@ -908,9 +909,11 @@ function update(dt) {
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   updateWeatherAndTime(dt);
   updateBook(dt);
-  tickBuildEffort(ctrl, dt);
-  tickSimpleHeal(ctrl, dt);
-  tickFatigueSapping(ctrl, dt);
+  if (!spectating()) {
+    tickBuildEffort(ctrl, dt);
+    tickSimpleHeal(ctrl, dt);
+    tickFatigueSapping(ctrl, dt);
+  }
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   // glyph users holding Q: the burst glyph starts once the hold passes the tap window
@@ -928,6 +931,7 @@ function update(dt) {
   if (state !== 'play') return;
   updateDowned(dt);
   if (state !== 'play') return;
+  updateTreePopup();
   tickMarks(dt);
   // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,
   // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
