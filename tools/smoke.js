@@ -2090,6 +2090,9 @@ const sim = (page, n) =>
     g.weather.wet = 0;
     g.fireTiles.clear();
     g.wetTiles.clear();
+    // every spread roll succeeds here: left to chance, about 1 run in 60 never spread at all
+    const dice = rnd;
+    rnd = () => 0.05;
     g.igniteTile(bx + 3, by + 3);
     const initialFires = g.fireTiles.size;
     // Simulate 14 seconds so slower fire spreads across adjacent trees and burns the first tree to a charred stump (13)
@@ -2104,6 +2107,7 @@ const sim = (page, n) =>
     // Try to ignite a wet tree tile right after dousing
     g.map[by * g.MW + bx] = 2;
     const reignited = g.igniteTile(bx, by);
+    rnd = dice;
     return { initialFires, spreadFires, charredStumps, putOut, afterDouse, wetCount, reignited };
   });
   check(
@@ -3051,8 +3055,21 @@ const sim = (page, n) =>
     };
     out.cutOff = walk();
     story.burned = true;
-    buildVillage(true);
-    out.cutOffBurned = walk();
+    // the four stages of the cleanup: each has to stay walkable, and each leaves less lying about
+    const was = story.completed;
+    out.cutOffBurned = [];
+    out.stages = [1, 2, 3, 4].map(n => {
+      story.completed = n;
+      buildVillage(true);
+      out.cutOffBurned.push(...walk().map(k => n + ':' + k));
+      return {
+        wreck: dungeonDecor.length,
+        fires: villageFires.length,
+        smoke: villageSmoke.length,
+        turret: dungeonDecor.filter(o => o.kind.startsWith('turret_')).length,
+      };
+    });
+    story.completed = was;
     story.burned = false;
     enterFloor();
     g.paused = false;
@@ -3067,6 +3084,20 @@ const sim = (page, n) =>
       !strRes.cutOffBurned.length,
     'structures block, sort and fade around bodies; every village area is reachable on foot, burnt or not ' +
       JSON.stringify(strRes)
+  );
+  const [s1, s2, s3, s4] = strRes.stages;
+  check(
+    s1.fires > 20 &&
+      !s2.fires &&
+      s1.smoke > s2.smoke &&
+      s2.smoke > 0 &&
+      !s3.smoke &&
+      s1.wreck > s2.wreck &&
+      s2.wreck > s3.wreck &&
+      s3.wreck > s4.wreck &&
+      s4.turret > 0 &&
+      s4.turret === s1.turret,
+    'the burned village is cleaned up a stage per venture, and the fallen turrets stay ' + JSON.stringify(strRes.stages)
   );
   const st2 = await sPage.evaluate(() => {
     const g = window.__game;
@@ -4168,6 +4199,26 @@ const sim = (page, n) =>
     closeDialogue(true);
     const joined = party.find(m => m.storyId === 'settler_1');
     out.joined = !!joined && !story.bench.settler_1 && !residents.some(o => o.id === 'settler_1');
+    // the tavern door calls party members, ruined or repaired
+    const at = [ctrl.x, ctrl.y],
+      door = tavernDoor(),
+      wasBurned = story.burned;
+    out.tavern = [false, true].every(built => {
+      story.burned = true;
+      story.rebuilt = built ? ['247,105'] : [];
+      buildVillage(true);
+      placeParty(Math.floor(door.x), Math.floor(door.y));
+      const state = structures.find(s => s.id === 'tavern').state,
+        open = !collides(door.x, door.y, ctrl.r);
+      const ok = rebuildInteract() && !!dialogue && dialogue.title === 'Company';
+      dialogue = null;
+      return ok && open && state === (built ? 'intact' : 'ruin');
+    });
+    story.rebuilt = [];
+    story.burned = wasBurned;
+    enterFloor();
+    skip();
+    placeParty(Math.floor(at[0]), Math.floor(at[1]));
     openCompany();
     out.company = dialogue.rows.map(r => r.id).join() === 'nun,settler_1';
     dialogue.rows[1].act();
@@ -4209,6 +4260,7 @@ const sim = (page, n) =>
       camp.general &&
       camp.tab &&
       camp.offered &&
+      camp.tavern &&
       camp.recruited &&
       camp.joined &&
       camp.company &&
@@ -5334,6 +5386,41 @@ const sim = (page, n) =>
       Object.keys(marks).some(k => k.startsWith('line:')),
     'import writes labels and source links, and marks typed words as the designer’s'
   );
+
+  // the stand-alone character creator: draws, keeps the draft, and its saved file unpacks
+  const crPage = await browser.newPage({ acceptDownloads: true });
+  const crErrors = [];
+  crPage.on('pageerror', e => crErrors.push(String(e)));
+  await crPage.goto(base + 'creator.html');
+  await crPage.waitForSelector('#parts .look-tile');
+  await crPage.selectOption('#outfit', 'mage');
+  await crPage.click('#randomize');
+  await crPage.fill('#name', 'Smoke');
+  await crPage.fill('#comment', 'a longer braid');
+  await crPage.setInputFiles('#pics', path.join(root, 'ui/mage.webp'));
+  await crPage.waitForSelector('#thumbs img');
+  const [crDownload] = await Promise.all([crPage.waitForEvent('download'), crPage.click('#save')]);
+  const crDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-creator-')),
+    crFile = path.join(crDir, crDownload.suggestedFilename());
+  await crDownload.saveAs(crFile);
+  const crRead = require('child_process').spawnSync(
+    process.execPath,
+    [path.join(root, 'tools/read-character.js'), crFile, crDir],
+    { encoding: 'utf8' }
+  );
+  await crPage.reload();
+  await crPage.waitForSelector('#parts .look-tile');
+  check(
+    crRead.status === 0 &&
+      crRead.stdout.includes('a longer braid') &&
+      fs.existsSync(path.join(crDir, 'sheet.png')) &&
+      fs.existsSync(path.join(crDir, 'reference-1.jpg')) &&
+      (await crPage.inputValue('#name')) === 'Smoke' &&
+      (await crPage.inputValue('#outfit')) === 'mage' &&
+      !crErrors.length,
+    'character creator keeps the draft and saves a file that unpacks ' + crErrors.join(' ')
+  );
+  await crPage.close();
 
   await browser.close();
   server.close();

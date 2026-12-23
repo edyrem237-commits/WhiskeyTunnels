@@ -38,6 +38,7 @@ function memberDown(m) {
   party = party.filter(p => p !== m);
   downed.push({ m, t: DOWN.time, p: 0, held: false, wasCtrl: ctrl === m });
   say(m, m.c.name + ' is down', '#e14b4b', 1.6);
+  partyQuip('down', m);
   if (ctrl === m && !takeControl(party.find(canControl))) dropActions();
 }
 function getUp(d, frac) {
@@ -48,6 +49,7 @@ function getUp(d, frac) {
   if (d.wasCtrl || m.storyId === 'player' || spectating()) takeControl(m);
   m.ai = m !== ctrl;
   say(m, 'Back up', '#7ee07e', 1.2);
+  if (m === ctrl) partyQuip('lifted', m);
 }
 /** Leaving a floor: whoever is still down is carried along. */
 function raiseDowned() {
@@ -86,7 +88,12 @@ function aiRevive(m, sp, dt) {
   for (const d of downed) {
     const far = r => Math.hypot(d.m.x - r.x, d.m.y - r.y),
       me = far(m);
-    if ((me > 14 && d.m !== ctrl) || party.some(r => r !== m && r.ai && r.hp > 0 && !lowHp(r) && far(r) < me)) continue;
+    if (me > 14 && d.m !== ctrl) continue;
+    // healers leave the lifting to anyone else who can get there; otherwise the nearest one free goes
+    const others = party.filter(r => r !== m && r.ai && r.hp > 0 && !lowHp(r)),
+      fighters = others.filter(r => !r.c.clerical);
+    if (m.c.clerical && fighters.some(r => far(r) <= 14)) continue;
+    if ((m.c.clerical ? others : fighters).some(r => far(r) < me)) continue;
     // fight off anyone on top of us first
     if (ents.some(e => e.hp > 0 && dist(e, m) < 1.8)) return false;
     if (me > DOWN.reach * 0.7) {

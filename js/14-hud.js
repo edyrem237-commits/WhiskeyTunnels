@@ -16,6 +16,7 @@ function drawRoster() {
               : 144
             : 66;
     drawSlate(12, y, w, h, me ? '#aaa9a4' : '#555558');
+    drawQuip(m, 12 + w + 6, y);
     const icon = m.classless ? null : gameArt[m.cid];
     const size = m.classless ? 0 : expanded ? 54 : 28;
     if (icon?.naturalWidth) ctx.drawImage(icon, 20, y + 5, size, size);

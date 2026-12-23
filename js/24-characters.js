@@ -656,6 +656,8 @@ const Dolls = (() => {
   function movementPose(o) {
     if (o.previewMotion) return o.previewMotion;
     if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
+    // portraits only breathe: nothing about weapons or walking to look up (creator.html loads neither)
+    if (o.still) return { step: 0, lean: 0, head: 0, follow: Math.sin(time * 3) * 0.019 };
     // Alternate the loose leg on each footstep. The existing world bob supplies vertical travel.
     const airborne = o.sliding || Math.abs(o.vz || 0) > 0.1;
     const phase = clamp((o.stride || 0) / AUD.stepDistance, 0, 1);

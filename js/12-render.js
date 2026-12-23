@@ -688,8 +688,10 @@ function render() {
       const o = dpush(dk);
       o.darch = da;
       const P = DUNGEON_PROPS[da.kind];
-      if (P) depthVol(da.x + 0.08, da.y + 0.1, da.x + P.w - 0.08, da.y + P.d - 0.1, z, z + (P.solid ? 1 : 0.2), dk);
-      else if (da.kind === 'pillar') depthVol(da.x + 0.14, da.y + 0.14, da.x + 0.86, da.y + 0.86, z, z + da.h, dk);
+      if (P) {
+        const top = z + (P.tall || (P.solid ? 1 : 0.2));
+        depthVol(da.x + 0.08, da.y + 0.1, da.x + P.w - 0.08, da.y + P.d - 0.1, z, top, dk);
+      } else if (da.kind === 'pillar') depthVol(da.x + 0.14, da.y + 0.14, da.x + 0.86, da.y + 0.86, z, z + da.h, dk);
       else if (da.orient === 'H') {
         depthVol(da.x, da.y + 0.35, da.x + 0.18, da.y + 0.65, z, z + 1.65, dk);
         depthVol(da.x + 0.82, da.y + 0.35, da.x + 1, da.y + 0.65, z, z + 1.65, dk);
@@ -870,7 +872,8 @@ function render() {
       const da = o.darch;
       const bz = (da.z || 0) * Z_PX;
       if (DUNGEON_PROPS[da.kind]) {
-        ctx.globalAlpha = fogA(o.v);
+        // out in the village wreckage is part of the scenery, like the buildings, so it never looks see-through
+        ctx.globalAlpha = story && depth === 0 ? Math.max(0.9, fogA(o.v)) : fogA(o.v);
         drawDungeonProp(da);
       } else if (da.kind === 'pillar') {
         const ps = toScreenZ(da.x + 0.5, da.y + 0.5, da.z || 0);
@@ -1988,16 +1991,6 @@ function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   quad(bx, by, cx, cy, cx, cy - h, bx, by - h, right); // east face
   quad(ax, ay - h, bx, by - h, cx, cy - h, dx, dy - h, top);
 }
-const SHADES = new Map(); // shade() is called per body per frame; the strings are cached
-function shade(hex, f) {
-  const k = hex + f;
-  let v = SHADES.get(k);
-  if (v === undefined) {
-    v = shadeRaw(hex, f);
-    SHADES.set(k, v);
-  }
-  return v;
-}
 // Baked sprites: the iso projection is the same everywhere on screen, so a shape drawn once at the
 // origin can be stamped with drawImage. Used for zombies, trees and wall tiles (the big crowds).
 const BAKED = new Map();
@@ -2027,13 +2020,6 @@ function bake(key, w, h, ox, oy, draw) {
 }
 function stamp(c, wx, wy) {
   ctx.drawImage(c, Math.round(sxOf(wx, wy) - c.ox), Math.round(syOf(wx, wy) - c.oy));
-}
-function shadeRaw(hex, f) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.min(255, (n >> 16) * f) | 0,
-    g = Math.min(255, ((n >> 8) & 255) * f) | 0,
-    b = Math.min(255, (n & 255) * f) | 0;
-  return `rgb(${r},${g},${b})`;
 }
 function drawEnt(o) {
   const col = o.team === 'party' ? o.c.color : o.b.color,

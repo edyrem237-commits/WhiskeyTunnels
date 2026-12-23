@@ -57,6 +57,16 @@
       "mana": 110,
       "ink": 0,
       "speed": 3.1,
+      "alternate": "nun",
+      "alternateItems": "morning_star, cleric_robes",
+      "alternateStats": {
+        "name": "Nun",
+        "mana": 150,
+        "meleeDamage": 0.35,
+        "clericalPower": 1.5,
+        "bonusSpells": "mend",
+        "aiDist": "far"
+      },
       "items": "morning_star, cleric_robes",
       "sword": true,
       "spells": false,

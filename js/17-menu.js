@@ -404,6 +404,31 @@ const versionNotes = [
     'Export save now writes a readable file with a summary, recent errors, what was on screen and your settings, in any mode. export.html gets it when the game will not start.',
     ['Maintenance', 'Behind the scenes work.'],
   ],
+  [
+    'The morning after',
+    'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
+    ['World', 'The village changes as time passes.'],
+  ],
+  [
+    'Party quips',
+    'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
+    ['Party', 'Small additions to companions.'],
+  ],
+  [
+    'The tavern',
+    'Two cottages near the north gate are now one tavern. It lies wrecked after the fire and can be repaired for 60 wood and 8 iron. Press F at its door to summon recruited party members or send them home.',
+    ['Village', 'A new building in the village.'],
+  ],
+  [
+    'Character creator',
+    'A separate character creator page (main menu) where you build a look, write a comment, attach reference pictures and save one file to send.',
+    ['Tools', 'A new tool.'],
+  ],
+  [
+    'The nun and smarter healers',
+    'The cleric has a nun subclass: 1.5 times stronger clerical magic, more mana, much weaker melee. Cleric, nun and Dark Priest companions heal whoever has the lowest share of health, mainly with Mend, keep healing while hurt, restore stamina and use Smite. Beatrice is a nun.',
+    ['Party', 'Healers behave differently, and there is a new option.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1019,49 +1044,6 @@ function partyCard(slot, index) {
   fillHair();
   refresh();
   return card;
-}
-// Party and story portraits use the same layered south-facing art as gameplay.
-function drawPortrait(
-  canvas,
-  color,
-  hairId,
-  hairColorId,
-  cid,
-  gender,
-  zoom = 1 / 73,
-  feet = 0.91,
-  face = Math.PI / 4,
-  beard = 'none',
-  mustache = 'none',
-  extra = {}
-) {
-  const o = {
-    team: 'party',
-    c: { color },
-    cid,
-    gender,
-    x: 0,
-    y: 0,
-    face,
-    hair: hairId,
-    hairColor: hairColorId,
-    beard: beard || 'none',
-    mustache: mustache || 'none',
-    eyes: extra.eyes || null,
-    brows: extra.brows || 'default',
-    mouth: extra.mouth || null,
-    blemish: extra.blemish || 'none',
-    faceAcc: Array.isArray(extra.faceAcc) ? extra.faceAcc.slice(0, 3) : [],
-    eq: {},
-    hp: 1,
-    expression: 'neutral',
-  };
-  characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
-  canvas.dataset.hairRendered = hairId || '';
-  Dolls.afterImages(() => {
-    if (canvas.isConnected && canvas.dataset.hairRendered === (hairId || ''))
-      characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
-  });
 }
 function showMenu() {
   if (godmode) {

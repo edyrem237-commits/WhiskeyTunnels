@@ -259,6 +259,10 @@
     { "id": "market", "from": [284, 180.5], "to": [304, 179], "width": 5, "mat": "wood", "lost": true },
     { "id": "pier", "from": [6, 95], "to": [17, 95], "width": 3, "mat": "wood" }
   ],
+  "fallen": [
+    [208, 119, 1, 0],
+    [232, 76, 0, -1]
+  ],
   "walls": {
     "thick": 2,
     "height": 4.5,
@@ -462,7 +466,7 @@
     { "id": "townhouse_b", "x": 221, "y": 211, "rot": 3, "tint": 1, "after": "ruin" },
     { "id": "townhouse_b", "x": 210, "y": 215, "rot": 3, "tint": 1, "after": "burnt", "burn": 1.0 },
     { "id": "townhouse_b", "x": 228, "y": 209, "tint": 0, "after": "burnt", "burn": 0.9 },
-    { "id": "cottage", "x": 247, "y": 106, "tint": 2, "after": "burnt", "burn": 0.9 },
+    { "id": "tavern", "x": 247, "y": 105, "name": "Tavern", "after": "ruin" },
     { "id": "townhouse_a", "x": 261, "y": 81, "tint": 2, "after": "ruin" },
     { "id": "townhouse_a", "x": 200, "y": 218, "rot": 1, "tint": 2, "after": "ruin" },
     { "id": "townhouse_a", "x": 202, "y": 156, "rot": 1, "tint": 0, "after": "burnt", "burn": 0.9 },
@@ -479,7 +483,6 @@
     { "id": "cottage", "x": 220, "y": 82, "rot": 1, "tint": 0, "after": "ruin" },
     { "id": "townhouse_b", "x": 194, "y": 206, "tint": 0, "after": "ruin" },
     { "id": "cottage", "x": 210, "y": 126, "rot": 1, "tint": 1, "after": "burnt", "burn": 0.9 },
-    { "id": "cottage", "x": 254, "y": 106, "tint": 1, "after": "ruin" },
     { "id": "townhouse_b", "x": 344, "y": 6, "rot": 1, "tint": 0, "after": "burnt", "burn": 0.8 },
     { "id": "townhouse_b", "x": 326, "y": 7, "rot": 3, "tint": 1, "after": "ruin" },
     { "id": "cottage", "x": 342, "y": 13, "rot": 1, "tint": 0, "after": "ruin" },
