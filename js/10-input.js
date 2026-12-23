@@ -152,6 +152,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (dialogue && dialogueKey(k)) return;
+  if (command && commandKey(k)) return;
+  if (k === KB.command && !buildOn && !invOpen && story && commandHere()) {
+    toggleCommand();
+    return;
+  }
   // the dot tree freezes the run: only closing it and switching member do anything
   if (treeOpen() && k !== KB.skills && k !== KB.settings && k !== KB.switchChar) return;
   if (k === KB.settings) {
@@ -391,6 +396,10 @@ cv.addEventListener('mousedown', e => {
     if (e.button === 0) dialogueClick();
     return;
   }
+  if (command) {
+    commandDown(e);
+    return;
+  }
   if (e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (spectating()) return;
   if (skillsOpen) {
@@ -502,6 +511,10 @@ cv.addEventListener('mousedown', e => {
   }
 });
 addEventListener('mouseup', e => {
+  if (command) {
+    if (!dialogue) commandUp(e);
+    return;
+  }
   if (e.button === 2) {
     keys.mouse2 = false;
     if (ctrl) {
@@ -539,6 +552,7 @@ addEventListener(
       if (dialogue.kind === 'manage') manageWheel(e.deltaY);
       return;
     }
+    if (command) return;
     if (treeOpen()) {
       treeWheel(e.deltaY);
       return;

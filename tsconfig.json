@@ -60,6 +60,7 @@
     "js/33-rebuild.js",
     "js/34-manage.js",
     "js/38-interiors.js",
+    "js/52-command.js",
     "js/22-weather.js",
     "js/13-anim.js",
     "js/14-hud.js",

@@ -179,6 +179,7 @@ const KB_DEFAULT = {
   nextWave: 'n',
   worldMap: 'm',
   manage: 'n',
+  command: 't',
   buildMaterial: 't',
   buildGrid: 'x',
   rotate: 'r',
@@ -218,6 +219,7 @@ const KB_LABEL = {
   nextWave: 'Start next wave now',
   worldMap: 'Campaign: world map',
   manage: 'Campaign: local map and village management (at home)',
+  command: 'Village: command mode (order party members)',
   buildMaterial: 'Build: wood / iron',
   buildGrid: 'Build: grid / free',
   rotate: 'Rotate (inventory item or build piece)',
@@ -229,7 +231,13 @@ const KB_LABEL = {
 // Keys the designer turned off as game keys: nothing can be bound to them (Ctrl still guards browser shortcuts).
 const KB_BLOCKED = new Set(['h', 'control']);
 // Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, reloads the musket elsewhere).
-const KB_CONTEXT = { buildMaterial: 'build', buildGrid: 'build', rotate: 'build', manage: 'village' };
+const KB_CONTEXT = {
+  buildMaterial: 'build',
+  buildGrid: 'build',
+  rotate: 'build',
+  manage: 'village',
+  command: 'village',
+};
 const kbCtx = a => KB_CONTEXT[a] || 'field';
 /** Bind action a to key k in map; an action in the same context that had k takes a's old key. Returns the actions moved. */
 function bindKey(map, a, k) {
@@ -331,6 +339,11 @@ try {
     if (o.keys && !o.keys.worldMap) {
       const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'worldMap' ? [SET.keys[a]] : [])));
       SET.keys.worldMap = ['m', 'u', 'i', 'o', ';', "'", ','].find(k => !taken.has(k)) || 'm';
+    }
+    // Saved settings from before command mode: T, or the next free key if T is taken in the field.
+    if (o.keys && !o.keys.command) {
+      const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'command' && kbCtx(a) !== 'build' ? [SET.keys[a]] : []))); // prettier-ignore
+      SET.keys.command = ['t', 'u', 'i', 'o', ';', "'", ','].find(k => !taken.has(k)) || 't';
     }
     // Saved settings from before edit mode: F2, or the next free key if F2 is taken.
     if (o.keys && !o.keys.editMode) {

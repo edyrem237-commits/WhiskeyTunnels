@@ -54,7 +54,7 @@ function updateMember(m, dt) {
   updateMemberMove(m, dt);
   updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
-  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir())) {
+  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir() && !m.order)) {
     m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
     if (m.bob < 0.05) m.bob = 0;
     m.bobWalk = false;
@@ -89,6 +89,15 @@ function updateMemberMove(m, dt) {
   updateSwing(m, dt, ents);
   if (m.stunT > 0) {
     m.blocking = false;
+    return;
+  }
+  // under orders (js/52-command.js). Your own walking keys take you back.
+  if (m.order && !m.ai && !command && inputDir()) release(m);
+  if (m.order || (command && m === ctrl)) {
+    m.blocking = m.sprint = m.crouch = m.sliding = false;
+    m.vx = m.vy = 0;
+    orderStep(m, dt);
+    m.z = groundZ(m);
     return;
   }
   if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
@@ -916,6 +925,7 @@ function update(dt) {
   mouse.wy = cw.y;
   mouse.wz = cw.z;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
+  tickCommand(dt);
   updateWeatherAndTime(dt);
   updateBook();
   if (!spectating()) {

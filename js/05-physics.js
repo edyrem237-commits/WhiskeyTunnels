@@ -337,6 +337,7 @@ function computeVis() {
         }
       }
   }
+  commandLight();
   // Active forest fires cast a local glow scaled by intensity through Fog of War
   if (fireTiles && fireTiles.size) {
     for (const f of fireTiles.values()) {
