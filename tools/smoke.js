@@ -2868,6 +2868,12 @@ const sim = (page, n) =>
         return dx && dy && dx !== dy;
       })
     ).length,
+    // road tiles carry cobbles, baked once per variant and edge set
+    cobbles: (() => {
+      const i = map.indexOf(9),
+        t = floorTex(9, i % MW, Math.floor(i / MW));
+      return !!t && t === floorTex(9, i % MW, Math.floor(i / MW));
+    })(),
     wheat: flora.filter(f => f === PLANT0 + PLANT_IDS.indexOf('wheat')).length,
     stalls: structures.filter(p => p.id === 'market_stall').length,
     gate: !!story.gate,
@@ -2887,6 +2893,7 @@ const sim = (page, n) =>
       st1.walls > 50 &&
       st1.offGrid === 0 &&
       st1.snapped === '[[0,0],[2,2],[5,2],[5,9]]' &&
+      st1.cobbles &&
       st1.wheat > 10000 &&
       st1.stalls >= 3 &&
       st1.gate,

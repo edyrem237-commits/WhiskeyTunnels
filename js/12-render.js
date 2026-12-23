@@ -345,7 +345,8 @@ const floorBucket = (col, v) => {
 const FOG_STEPS = 5,
   FOG_IN = 0.28, // seconds for a tile to light up
   FOG_OUT = 0.4; // ...and to go dark again
-const torchFloor = [];
+const torchFloor = [],
+  texFloor = []; // textures to stamp over the floor in vision: canvas, sx, sy, visibility
 let fogDim = 0.26,
   fogT = 0;
 const fogA = v => fogDim + (1 - fogDim) * v;
@@ -425,6 +426,7 @@ function render() {
   setFogAlpha(nfVis);
   fadeFog(x0, x1, y0, y1);
   torchFloor.length = 0;
+  texFloor.length = 0;
   floorSpecial.length = 0;
   tickFloraWind();
   for (let y = y0; y <= y1; y++)
@@ -472,7 +474,13 @@ function render() {
         }
         continue;
       }
-      if (v > 0) floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
+      if (v > 0) {
+        floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
+        if (t === 9 || t === 3 || t === 5) {
+          const tex = floorTex(t, x, y);
+          if (tex) texFloor.push(tex, sx, sy, v);
+        }
+      }
       if (t === 0 && flora[i]) queueFlora(x, y, i, t, 0, v);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
       if (t === 10 || t === 12 || t === 13) {
@@ -499,6 +507,10 @@ function render() {
       ctx.closePath();
     }
     ctx.fill();
+  }
+  for (let j = 0; j < texFloor.length; j += 4) {
+    ctx.globalAlpha = texFloor[j + 3];
+    stampFloor(texFloor[j], texFloor[j + 1], texFloor[j + 2]);
   }
   // warm torchlight on the floor at night
   if (torchFloor.length) {
@@ -827,7 +839,8 @@ function render() {
           }
         }
       } else {
-        prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, o.cliff * Z_PX, tileColorFor(mt, o.x, o.y), sideL, sideR);
+        if (dPal) stonePrism(o.x, o.y, 0, 0, 1, 1, 0, o.cliff * Z_PX, dPal.wallR, tileColorFor(mt, o.x, o.y));
+        else prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, o.cliff * Z_PX, tileColorFor(mt, o.x, o.y), sideL, sideR);
         // Subtle flat-shaded stone masonry cornice trim on elevated dungeon tiers
         if (isStone && mt !== 1 && o.cliff >= 0.5) {
           prismAt(
@@ -842,6 +855,9 @@ function render() {
             dPal ? DUNGEON_BONE.sideR : '#746e64'
           );
         }
+        // raised tops are flagged too: in bone stone underground, where the cornice covers them
+        const tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, texHash(o.x, o.y), '') : floorTex(mt, o.x, o.y);
+        if (tex) stampFloor(tex, sxOf(o.x, o.y), syOf(o.x, o.y) - o.cliff * Z_PX);
         // Cell-transition hatch marker on raised dungeon tile
         if (mt === 5) {
           const hz = o.cliff * Z_PX;
@@ -858,113 +874,27 @@ function render() {
         const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
         ctx.globalAlpha = fade ? 0.32 : fogA(o.v);
         // Plinth, carved shaft, and capital
-        prismAt(
-          da.x + 0.16,
-          da.y + 0.16,
-          da.x + 0.84,
-          da.y + 0.84,
-          bz,
-          0.26 * Z_PX,
-          DUNGEON_BONE.mid,
-          DUNGEON_BONE.sideL,
-          DUNGEON_BONE.sideR
-        );
-        prismAt(
-          da.x + 0.26,
-          da.y + 0.26,
-          da.x + 0.74,
-          da.y + 0.74,
-          bz + 0.26 * Z_PX,
-          (da.h - 0.52) * Z_PX,
-          DUNGEON_BONE.top,
-          DUNGEON_BONE.sideL,
-          DUNGEON_BONE.sideR
-        );
-        prismAt(
-          da.x + 0.14,
-          da.y + 0.14,
-          da.x + 0.86,
-          da.y + 0.86,
-          bz + (da.h - 0.26) * Z_PX,
-          0.26 * Z_PX,
-          DUNGEON_BONE.top,
-          DUNGEON_BONE.sideL,
-          DUNGEON_BONE.sideR
-        );
+        const block = (i, z, h) =>
+          stonePrism(da.x, da.y, i, i, 1 - i, 1 - i, z, h, DUNGEON_BONE.mid, DUNGEON_BONE.top, 'ashlar');
+        block(0.16, bz, 0.26 * Z_PX);
+        block(0.26, bz + 0.26 * Z_PX, (da.h - 0.52) * Z_PX);
+        block(0.14, bz + (da.h - 0.26) * Z_PX, 0.26 * Z_PX);
         ctx.globalAlpha = 1;
       } else if (da.kind === 'archway') {
         const nearParty = party.some(m => m.hp > 0 && Math.hypot(m.x - (da.x + 0.5), m.y - (da.y + 0.5)) < 1.8);
         ctx.globalAlpha = nearParty ? 0.3 : fogA(o.v);
         const jh = 1.65 * Z_PX;
         const lh = 0.42 * Z_PX;
+        const block = (x0, y0, x1, y1, z, h) =>
+          stonePrism(da.x, da.y, x0, y0, x1, y1, z, h, DUNGEON_BONE.mid, DUNGEON_BONE.top, 'ashlar');
         if (da.orient === 'H') {
-          prismAt(
-            da.x,
-            da.y + 0.35,
-            da.x + 0.18,
-            da.y + 0.65,
-            bz,
-            jh,
-            DUNGEON_BONE.mid,
-            DUNGEON_BONE.sideL,
-            DUNGEON_BONE.sideR
-          );
-          prismAt(
-            da.x + 0.82,
-            da.y + 0.35,
-            da.x + 1,
-            da.y + 0.65,
-            bz,
-            jh,
-            DUNGEON_BONE.mid,
-            DUNGEON_BONE.sideL,
-            DUNGEON_BONE.sideR
-          );
-          prismAt(
-            da.x - 0.04,
-            da.y + 0.28,
-            da.x + 1.04,
-            da.y + 0.72,
-            bz + jh,
-            lh,
-            DUNGEON_BONE.top,
-            DUNGEON_BONE.sideL,
-            DUNGEON_BONE.sideR
-          );
+          block(0, 0.35, 0.18, 0.65, bz, jh);
+          block(0.82, 0.35, 1, 0.65, bz, jh);
+          block(-0.04, 0.28, 1.04, 0.72, bz + jh, lh);
         } else {
-          prismAt(
-            da.x + 0.35,
-            da.y,
-            da.x + 0.65,
-            da.y + 0.18,
-            bz,
-            jh,
-            DUNGEON_BONE.mid,
-            DUNGEON_BONE.sideL,
-            DUNGEON_BONE.sideR
-          );
-          prismAt(
-            da.x + 0.35,
-            da.y + 0.82,
-            da.x + 0.65,
-            da.y + 1,
-            bz,
-            jh,
-            DUNGEON_BONE.mid,
-            DUNGEON_BONE.sideL,
-            DUNGEON_BONE.sideR
-          );
-          prismAt(
-            da.x + 0.28,
-            da.y - 0.04,
-            da.x + 0.72,
-            da.y + 1.04,
-            bz + jh,
-            lh,
-            DUNGEON_BONE.top,
-            DUNGEON_BONE.sideL,
-            DUNGEON_BONE.sideR
-          );
+          block(0.35, 0, 0.65, 0.18, bz, jh);
+          block(0.35, 0.82, 0.65, 1, bz, jh);
+          block(0.28, -0.04, 0.72, 1.04, bz + jh, lh);
         }
         ctx.globalAlpha = 1;
       }
@@ -1047,7 +977,7 @@ function render() {
           dungeonPal && isDungeonUnderground() ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0] : null;
         if (wPal) {
           // dungeon walls take the bleak palette of the room (or hallway) they border, with a bone cap line
-          prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, wPal.wallTop, wPal.wallL, wPal.wallR);
+          stonePrism(o.x, o.y, 0, 0, 1, 1, wez * Z_PX, WALLH, wPal.wallR, wPal.wallTop);
           prismAt(
             o.x + 0.04,
             o.y + 0.04,

@@ -351,8 +351,8 @@ const versionNotes = [
   ],
   [
     'Walls on the grid',
-    'Town walls now run along the tiles or straight diagonals, wall towers are square, and round roofs and turrets on buildings are square too. Doubled walls are now single except the two layers at the north gate, and market stalls, wells and fountains have new models.',
-    ['World', 'Tidier building shapes.'],
+    'Town walls now run along the tiles or straight diagonals, wall towers are square, and round roofs and turrets on buildings are square too. Doubled walls are now single except the two layers at the north gate, and market stalls, wells and fountains have new models. Roads are now cobbled with kerb stones, dungeon floors are flagstones, and dungeon walls, pillars and arches are built from stone blocks.',
+    ['World', 'Tidier building shapes and new ground art.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');

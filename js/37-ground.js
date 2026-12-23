@@ -51,6 +51,7 @@ function paintGround(cell, gx, gy) {
     sx = camSX,
     sy = camSY,
     buckets = new Map(),
+    textures = [],
     plants = [];
   groundTiles(gx, gy, (x, y, i) => {
     const t = map[i];
@@ -58,6 +59,8 @@ function paintGround(cell, gx, gy) {
     const col = tileColorFor(t === 2 ? 0 : t, x, y);
     if (!buckets.has(col)) buckets.set(col, []);
     buckets.get(col).push(x, y);
+    const tex = floorTex(t, x, y);
+    if (tex) textures.push(tex, x, y);
     const k = lowFloraAt(i, t);
     if (k !== null) plants.push(x, y, k);
     else if (tallInGround(x, y, i, t)) plants.push(x, y, flora[i] - PLANT0);
@@ -85,6 +88,8 @@ function paintGround(cell, gx, gy) {
       }
       ctx.fill();
     }
+    for (let j = 0; j < textures.length; j += 3)
+      stampFloor(textures[j], sxOf(textures[j + 1], textures[j + 2]), syOf(textures[j + 1], textures[j + 2]));
     for (let j = 0; j < plants.length; j += 3) drawLowFlora(plants[j], plants[j + 1], plants[j + 2]);
   } finally {
     ctx = main;
