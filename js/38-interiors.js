@@ -60,7 +60,7 @@ function enterInterior(id, version = '', preview = false, at = null) {
     V = v && I.versions[v];
   if (!V) return false;
   leaveInterior();
-  const guests = preview || !I.shelter ? [] : residents.filter(sheltersIn),
+  const guests = preview ? [] : residents.filter(o => gathers(o, id) || sheltersIn(o, id)),
     world = holdWorld(),
     [W, H] = I.size,
     [fx0, fy0, fw, fd] = I.floor,
@@ -104,7 +104,7 @@ function enterInterior(id, version = '', preview = false, at = null) {
     fogSnap = false;
     bannerT = 0;
   } else banner(I.name.toUpperCase(), v === 'ruined' ? '#e14b4b' : '#f0ede4');
-  if (raining()) welcome(guests);
+  if (raining() || guests.some(o => gathers(o, id))) welcome(guests);
   return true;
 }
 function leaveInterior() {
@@ -151,7 +151,7 @@ function interiorInteract() {
     else if (up && !who) {
       enterInterior(up.to, interior.version, interior.preview, up.start);
       sfx('step_wood');
-    } else if (who) talkTo(who);
+    } else if (who && !searchTalk(who)) talkTo(who);
     return true; // nothing outdoors is in reach from in here
   }
   const id = doorAt(ctrl);
@@ -174,12 +174,18 @@ function drawInteriorPrompts() {
 
 // ---------- out of the rain ----------
 const raining = () => weather.type === 'rainy' || weather.type === 'thunder';
-/** Who goes into the church when it rains: survivors with no rebuilt house yet. */
-const sheltersIn = o => !!(story && story.burned && o.group === 'survivors' && !o.home);
+/** The building people without a house sleep in: the manor once they have moved there and it can be walked into. */
+const shelterId = () => (story && story.search && INTERIORS.manor ? 'manor' : 'church');
+const fromTheFire = o => o.group === 'survivors' || o.group === 'found';
+/** Who goes indoors when it rains: survivors with no rebuilt house yet. `id` asks about one building. */
+const sheltersIn = (o, id = shelterId()) =>
+  !!(story && story.burned && fromTheFire(o) && !o.home && id === shelterId());
+/** Everyone waits in the church while the meeting is still to be called. */
+const gathers = (o, id) => id === 'church' && searching() && fromTheFire(o);
 const SHELTER_WALK = 20; // seconds before someone whose way is blocked is simply inside
 /** Survivors who came in while you are in the church stand around it. */
 function welcome(list) {
-  const spots = INTERIORS[interior.id].shelter || [];
+  const spots = INTERIORS[interior.id].shelter || SEARCH.shelter;
   for (const from of list) {
     if (interior.guests.some(g => g[0] === from)) continue;
     const [x, y] = spots[interior.guests.length % spots.length],
@@ -192,8 +198,8 @@ function welcome(list) {
 }
 /** Outdoors, one resident's way to the church door and back. True while the rain decides what they do. */
 function shelterResident(o, dt, active) {
-  if (interior || !sheltersIn(o) || !INTERIORS.church) return false; // once in, they stand where they are
-  const I = INTERIORS.church,
+  if (interior || !sheltersIn(o) || !INTERIORS[shelterId()]) return false; // once in, they stand where they are
+  const I = INTERIORS[shelterId()],
     B = (VILLAGE.buildings || []).find(q => q.id === I.building),
     door = { x: B.x + I.door[0], y: B.y + I.door[1] + 0.4 };
   if (!raining()) {

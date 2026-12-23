@@ -120,7 +120,8 @@ function freeNear(x, y, reach, taken = []) {
         py = ty + 0.5,
         d = Math.hypot(px - x, py - y);
       if (d >= bd || tx < 1 || ty < 1 || tx >= MW - 1 || ty >= MH - 1 || map[ty * MW + tx] === 11) continue;
-      if (collides(px, py, 0.4) || propAt(tx, ty)) continue;
+      // two sizes: collides tests corners, which can straddle a piece of wreckage in the middle of a tile
+      if (collides(px, py, 0.4) || collides(px, py, 0.25) || propAt(tx, ty)) continue;
       if (taken.some(o => Math.hypot(o.x - px, o.y - py) < 0.95)) continue;
       bd = d;
       best = { x: px, y: py };
@@ -250,7 +251,11 @@ function boardEntries() {
       L.push({ id, title: t[0], text: t[1] + (extra ? '  ' + extra : ''), to, act });
     },
     person = id => residents.find(o => o.id === id);
-  add('venture', [story.gate.x, story.gate.y + 1.5]);
+  if (searching() && INTERIORS.church) {
+    const c = travelSpots()[0];
+    add('meeting', [c.x, c.y]);
+  }
+  if (!villageHeld()) add('venture', [story.gate.x, story.gate.y + 1.5]);
   for (const id of ['smithy', 'bakery', 'church']) {
     const b = siteOf(id);
     if (b && !isRebuilt(b)) {
@@ -276,7 +281,7 @@ function boardEntries() {
   if (shop) add('trader', [shop.x + 0.5, shop.y + 1.5]);
   if (BOARD.wood) add('wood', BOARD.wood);
   if (BOARD.manor) add('manor', BOARD.manor);
-  add('manage', null, '', () => openManage(true));
+  if (!villageHeld()) add('manage', null, '', () => openManage(true));
   if (Object.keys(STORY.recruits || {}).some(recruited)) add('company', null, '', () => openCompany());
   return L;
 }
@@ -302,7 +307,7 @@ function takeBoard(k) {
 }
 function boardKey(k) {
   const n = dialogue.rows.length;
-  if (k === 'escape' || k === KB.settings) dialogue = null;
+  if ((k === 'escape' || k === KB.settings) && !dialogue.locked) dialogue = null;
   else if (k === KB.interact || k === 'enter' || k === ' ') takeBoard(dialogue.sel);
   else if (k === KB.up || k === 'arrowup') dialogue.sel = (dialogue.sel + n - 1) % n;
   else if (k === KB.down || k === 'arrowdown') dialogue.sel = (dialogue.sel + 1) % n;
@@ -312,7 +317,7 @@ function boardClick() {
   const L = boardLayout(),
     k = dialogue.rows.findIndex((_, i) => overRect(L.row(i)));
   if (k >= 0) takeBoard(k);
-  else if (!overRect(L)) dialogue = null;
+  else if (!overRect(L) && !dialogue.locked) dialogue = null;
 }
 function drawBoard() {
   const L = boardLayout();
@@ -348,7 +353,11 @@ function drawBoard() {
   dialogue.my = mouse.sy;
   ctx.font = uiText(12);
   ctx.fillStyle = UI.muted;
-  ctx.fillText(keyName(KB.interact) + ': ' + (dialogue.verb || 'GO') + '   ·   ESC: CLOSE', L.x + 22, L.y + L.h - 16);
+  ctx.fillText(
+    keyName(KB.interact) + ': ' + (dialogue.verb || 'GO') + (dialogue.locked ? '' : '   ·   ESC: CLOSE'),
+    L.x + 22,
+    L.y + L.h - 16
+  );
 }
 /** Prompts over the board and over ruins you can rebuild. */
 function drawRebuildPrompts() {

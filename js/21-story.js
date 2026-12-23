@@ -187,6 +187,7 @@ function storyEventMatches(ev, on, group) {
   if (typeof ev.venture === 'number' && ev.venture !== n) return false;
   if (typeof ev.fromVenture === 'number' && n < ev.fromVenture) return false;
   if (ev.hex && ev.hex !== story.hex) return false;
+  if (ev.found && ev.found !== (stillMissingAfter() ? 'some' : 'all')) return false;
   if (ev.terrain && ev.terrain !== (HEXES.get(story.hex) || { t: '' }).t) return false;
   return true;
 }
@@ -204,6 +205,7 @@ function storyTrigger(on, then, group) {
     if (ev.after && !story.done[ev.after]) return next();
     story.done[ev.id] = true;
     if (ev.effect === 'burnVillage') story.burned = true;
+    if (ev.effect === 'startSearch') startSearch();
     if (ev.join) joinParty(ev.join);
     const key = raining() && ev.rainLines?.length ? 'rainLines' : 'lines';
     if (Array.isArray(ev[key]) && ev[key].length) openDialogue(ev[key], next, ['story', 'events', ev.id, key]);
@@ -671,6 +673,8 @@ function buildStoryFloor() {
     dayTime = story.villageTime ?? dayTime;
     buildVillage(story.burned);
     startTown();
+    migrateSearch();
+    placeSearch();
     placeGroupProps();
     placeResidents();
     placeStoryTrader();
@@ -695,6 +699,9 @@ function updateStory(dt) {
   if (!story || !ctrl || dialogue) return;
   updateResidents(dt);
   if (dialogue) return;
+  updateSearch(dt);
+  if (dialogue) return;
+  if (depth === 0 && story.search && story.search.over && !story.search.priority) return openPriority();
   if (depth > 0 && story.doors && !story.doorsSeen && doorsInView()) {
     story.doorsSeen = true;
     storyTrigger('doorsSeen');
@@ -739,6 +746,7 @@ function drawStoryWorld() {
   }
   if (!command) drawGatePrompt();
   if (!command) {
+    drawSearchPrompts();
     drawResidentPrompts();
     drawRebuildPrompts();
     drawInteriorPrompts();
@@ -985,6 +993,7 @@ function nearPedestal(m) {
 /** F in the story: the gate, people, ruins, the first venture's entrance, doors and pedestal. Returns true when it did something. */
 function storyInteract() {
   if (ventureInteract()) return true;
+  if (searchInteract()) return true;
   if (interior && interiorInteract()) return true;
   if (atGate(ctrl)) {
     openWorldMap();
@@ -992,7 +1001,7 @@ function storyInteract() {
   }
   const who = atBoard(ctrl) ? null : nearResident(ctrl);
   if (who) {
-    if (!residentService(who)) talkTo(who);
+    if (!searchTalk(who) && !residentService(who)) talkTo(who);
     return true;
   }
   if (depth === 0 && (interiorInteract() || rebuildInteract())) return true;
