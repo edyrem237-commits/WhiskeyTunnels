@@ -321,14 +321,12 @@
         [279, 94]
       ],
       [
-        [275, 194],
-        [283, 194],
-        [283, 238],
-        [255, 238],
-        [255, 215],
-        [258, 212],
-        [258, 194],
-        [266, 194]
+        [266, 197],
+        [256, 197],
+        [256, 238],
+        [282, 238],
+        [282, 197],
+        [274, 197]
       ]
     ],
     "towers": [
@@ -336,12 +334,6 @@
       [255, 76],
       [244, 90],
       [255, 90],
-      [258, 194],
-      [266, 194],
-      [275, 194],
-      [283, 194],
-      [283, 238],
-      [255, 238],
       [218, 83],
       [279, 84],
       [284, 89],
@@ -355,7 +347,13 @@
       [198, 159],
       [208, 119],
       [213, 106],
-      [232, 76]
+      [232, 76],
+      [256, 197],
+      [266, 197],
+      [274, 197],
+      [282, 197],
+      [282, 238],
+      [256, 238]
     ],
     "arches": [
       [
@@ -363,12 +361,12 @@
         [255, 76]
       ],
       [
-        [266, 194],
-        [275, 194]
-      ],
-      [
         [244, 90],
         [255, 90]
+      ],
+      [
+        [266, 197],
+        [274, 197]
       ]
     ],
     "standing": [
@@ -400,19 +398,30 @@
       [224, 146]
     ],
     [
-      [266.5, 211],
-      [273.5, 211],
-      [273.5, 230],
-      [266.5, 230]
+      [268, 196],
+      [272, 196],
+      [272, 208],
+      [268, 208]
+    ],
+    [
+      [266, 206],
+      [274, 206],
+      [274, 217],
+      [266, 217]
+    ],
+    [
+      [272, 215],
+      [281, 215],
+      [281, 231],
+      [277, 231],
+      [277, 218],
+      [272, 218]
     ]
   ],
   "buildings": [
     { "id": "church", "x": 225, "y": 112, "name": "Church", "after": "burnt", "burn": 0.6 },
-    { "id": "manor_hall", "x": 262, "y": 201, "name": "Lord's Manor", "after": "burnt", "burn": 0.25 },
-    { "id": "manor_wing", "x": 259, "y": 212, "after": "burnt", "burn": 0.25 },
-    { "id": "manor_wing", "x": 274, "y": 212, "after": "burnt", "burn": 0.25 },
-    { "id": "manor_tower", "x": 259, "y": 226, "after": "burnt", "burn": 0.25 },
-    { "id": "manor_tower", "x": 276, "y": 226, "after": "burnt", "burn": 0.25 },
+    { "id": "manor", "x": 258, "y": 218, "name": "Lord's Manor", "after": "burnt", "burn": 0.15 },
+    { "id": "manor_great_tower", "x": 257, "y": 198, "after": "burnt", "burn": 0.15 },
     { "id": "watch_tower", "x": 210, "y": 190, "name": "Watchtower", "after": "burnt", "burn": 0.7 },
     { "id": "guild_hall", "x": 237, "y": 142, "name": "Guild hall", "after": "ruin" },
     { "id": "smithy", "x": 232, "y": 105, "name": "Blacksmith", "after": "ruin" },
@@ -570,9 +579,34 @@
     { "id": "market_stall", "x": 284, "y": 159, "burns": true },
     { "id": "market_stall", "x": 278, "y": 164, "burns": true },
     { "id": "market_stall", "x": 284, "y": 164, "burns": true },
-    { "id": "fountain", "x": 269, "y": 217 },
     { "id": "well", "x": 229, "y": 139 },
-    { "id": "well", "x": 283, "y": 40 }
+    { "id": "well", "x": 283, "y": 40 },
+    { "id": "manor_fountain", "x": 268, "y": 208 },
+    { "id": "manor_hedge", "x": 259, "y": 208 },
+    { "id": "manor_hedge", "x": 259, "y": 216 },
+    { "id": "manor_hedge", "x": 262, "y": 208 },
+    { "id": "manor_hedge", "x": 262, "y": 216 },
+    { "id": "manor_hedge", "x": 276, "y": 208 },
+    { "id": "manor_hedge", "x": 276, "y": 216 },
+    { "id": "manor_hedge", "x": 279, "y": 208 },
+    { "id": "manor_hedge", "x": 278, "y": 216 },
+    { "id": "manor_topiary", "x": 258, "y": 208 },
+    { "id": "manor_topiary", "x": 265, "y": 208 },
+    { "id": "manor_topiary", "x": 258, "y": 216 },
+    { "id": "manor_topiary", "x": 265, "y": 216 },
+    { "id": "manor_topiary", "x": 275, "y": 208 },
+    { "id": "manor_topiary", "x": 280, "y": 208 },
+    { "id": "manor_topiary", "x": 275, "y": 216 },
+    { "id": "manor_topiary", "x": 267, "y": 199 },
+    { "id": "manor_topiary", "x": 273, "y": 199 },
+    { "id": "manor_statue", "x": 262, "y": 212 },
+    { "id": "manor_statue", "x": 278, "y": 212 },
+    { "id": "manor_lamp", "x": 267, "y": 206 },
+    { "id": "manor_lamp", "x": 273, "y": 206 },
+    { "id": "manor_lamp", "x": 267, "y": 214 },
+    { "id": "manor_lamp", "x": 273, "y": 214 },
+    { "id": "manor_lamp", "x": 280, "y": 224 },
+    { "id": "manor_lamp", "x": 280, "y": 234 }
   ],
   "fields": [
     { "x": 367, "y": 58, "w": 21, "d": 13, "burns": true },
@@ -642,8 +676,8 @@
     ["crate", 303, 130],
     ["barrel", 241, 100],
     ["crate", 221, 101],
-    ["barrel", 268, 199],
-    ["chest", 274, 229]
+    ["barrel", 266, 200],
+    ["chest", 279, 235]
   ],
   "interiors": {
     "church": {
@@ -803,6 +837,197 @@
         [8, 16],
         [6, 6]
       ]
+    },
+    "manor": {
+      "name": "Manor",
+      "building": "manor",
+      "door": [19.6, 9],
+      "reach": 1.5,
+      "travel": [20.4, 9],
+      "exit": [13, 22, 3],
+      "start": [14, 20],
+      "middle": [14, 12],
+      "stairs": [{ "at": [16.5, 6.6], "reach": 1.5, "to": "manor_upper", "start": [16, 7], "label": "GO UPSTAIRS" }],
+      "size": [30, 24],
+      "floor": [2, 2, 26, 20],
+      "paint": [[13, 13, 3, 9, 9]],
+      "pieces": [],
+      "versions": {
+        "ruined": {
+          "paint": [
+            [24, 17, 3, 3, 14],
+            [20, 15, 4, 3, 14],
+            [10, 2, 3, 2, 14],
+            [6, 11, 3, 2, 14]
+          ],
+          "pieces": [
+            ["manor_rug_hall", 11, 9, 0],
+            ["manor_runner", 13, 14, 0],
+            ["manor_rug_room", 3, 4, 0],
+            ["manor_wall_28h", 1, 1, 0, "burnt"],
+            ["manor_wall_10v", 1, 2, 0, "burnt"],
+            ["manor_wall_10v", 1, 12, 0, "burnt"],
+            ["manor_low_10v", 28, 2, 0, "burnt"],
+            ["manor_low_10v", 28, 12, 0, "burnt"],
+            ["manor_low_12h", 1, 22, 0, "burnt"],
+            ["manor_low_13h", 16, 22, 0, "burnt"],
+            ["manor_part_5v", 10, 2, 0, "burnt"],
+            ["manor_part_9h", 2, 10, 0, "burnt"],
+            ["manor_part_6v", 20, 2, 0, "burnt"],
+            ["manor_part_3h", 20, 13, 0, "burnt"],
+            ["manor_part_3h", 25, 13, 0, "burnt"],
+            ["manor_part_3v", 20, 10, 0, "burnt"],
+            ["manor_part_7h", 2, 14, 0, "burnt"],
+            ["manor_part_4v", 9, 14, 0, "burnt"],
+            ["manor_stairs", 15, 2, 0],
+            ["manor_hearth", 23, 2, 0],
+            ["manor_table", 22, 6, 0],
+            ["church_cookfire", 26, 3, 0],
+            ["church_barrels", 25, 11, 0],
+            ["church_shelf", 27, 6, 0],
+            ["church_barrels", 2, 15, 0],
+            ["church_barrels", 2, 20, 0],
+            ["church_shelf", 2, 17, 0],
+            ["church_planks", 6, 20, 0],
+            ["manor_desk", 3, 3, 0],
+            ["manor_wardrobe", 7, 2, 0],
+            ["church_rubble", 25, 18, 0],
+            ["church_beam", 21, 16, 0],
+            ["church_bucket", 11, 19, 0],
+            ["church_rubble", 6, 12, 0],
+            ["manor_table", 11, 11, 0],
+            ["manor_table", 15, 11, 0],
+            ["manor_armchair", 11, 10, 0],
+            ["manor_armchair", 13, 10, 0],
+            ["manor_armchair", 15, 10, 0],
+            ["manor_armchair", 17, 10, 0],
+            ["church_bench", 11, 13, 0],
+            ["church_bench", 16, 13, 0],
+            ["manor_column", 11, 8, 0],
+            ["manor_column", 11, 15, 0],
+            ["manor_column", 11, 19, 0],
+            ["manor_column", 18, 8, 0],
+            ["manor_column", 18, 15, 0],
+            ["manor_column", 18, 19, 0],
+            ["manor_piano", 23, 16, 0],
+            ["manor_armchair", 21, 19, 0],
+            ["manor_armchair", 26, 14, 0],
+            ["manor_portrait", 3, 2, 0],
+            ["manor_portrait", 12, 2, 0],
+            ["manor_portrait", 24, 2, 0],
+            ["manor_portrait", 26, 2, 0],
+            ["manor_candelabrum", 10, 12, 0],
+            ["manor_candelabrum", 19, 11, 0],
+            ["manor_candelabrum", 14, 3, 0],
+            ["manor_candelabrum", 19, 3, 0],
+            ["manor_candelabrum", 2, 7, 0],
+            ["manor_armchair", 5, 6, 0]
+          ],
+          "burn": 0.45
+        }
+      }
+    },
+    "manor_upper": {
+      "name": "Manor, upstairs",
+      "start": [16, 7],
+      "middle": [15, 12],
+      "stairs": [{ "at": [16.5, 6.2], "reach": 1.5, "to": "manor", "start": [16, 7], "label": "GO DOWNSTAIRS" }],
+      "size": [30, 24],
+      "floor": [2, 2, 26, 20],
+      "paint": [],
+      "pieces": [],
+      "versions": {
+        "ruined": {
+          "paint": [
+            [23, 15, 3, 4, 14],
+            [11, 12, 3, 3, 14],
+            [18, 7, 2, 3, 14]
+          ],
+          "pieces": [
+            ["manor_rug_hall", 11, 8, 0],
+            ["manor_rug_room", 3, 4, 0],
+            ["manor_rug_room", 3, 16, 0],
+            ["manor_wall_28h", 1, 1, 0, "burnt"],
+            ["manor_wall_10v", 1, 2, 0, "burnt"],
+            ["manor_wall_10v", 1, 12, 0, "burnt"],
+            ["manor_low_10v", 28, 2, 0, "burnt"],
+            ["manor_low_10v", 28, 12, 0, "burnt"],
+            ["manor_low_14h", 1, 22, 0, "burnt"],
+            ["manor_low_14h", 15, 22, 0, "burnt"],
+            ["manor_part_5v", 10, 2, 0, "burnt"],
+            ["manor_part_9h", 2, 10, 0, "burnt"],
+            ["manor_part_2v", 10, 11, 0, "burnt"],
+            ["manor_part_7v", 10, 15, 0, "burnt"],
+            ["manor_part_3h", 2, 13, 0, "burnt"],
+            ["manor_part_3h", 7, 13, 0, "burnt"],
+            ["manor_part_9v", 20, 2, 0, "burnt"],
+            ["manor_part_9v", 20, 13, 0, "burnt"],
+            ["manor_stairwell", 15, 2, 0],
+            ["manor_desk", 5, 2, 0],
+            ["manor_wardrobe", 8, 2, 0],
+            ["manor_desk", 5, 14, 0],
+            ["manor_wardrobe", 7, 14, 0],
+            ["manor_bed", 22, 3, 0],
+            ["manor_bed", 22, 7, 0],
+            ["manor_bed", 22, 11, 0],
+            ["manor_bed", 22, 15, 0],
+            ["manor_bed", 22, 19, 0],
+            ["manor_bed", 25, 3, 0],
+            ["manor_bed", 25, 7, 0],
+            ["manor_bed", 25, 11, 0],
+            ["manor_bed", 25, 15, 0],
+            ["manor_bed", 25, 19, 0],
+            ["manor_bed", 12, 19, 0],
+            ["manor_bed", 17, 19, 0],
+            ["manor_wardrobe", 27, 6, 1],
+            ["manor_wardrobe", 27, 13, 1],
+            ["church_rubble", 24, 16, 0],
+            ["church_beam", 11, 13, 0],
+            ["church_chips", 13, 5, 0],
+            ["church_bucket", 19, 8, 0],
+            ["church_rubble", 8, 19, 0],
+            ["church_planks", 17, 15, 0],
+            ["manor_fourposter", 2, 2, 0],
+            ["manor_fourposter", 2, 17, 0],
+            ["manor_portrait", 12, 2, 0],
+            ["manor_portrait", 24, 2, 0],
+            ["manor_portrait", 3, 14, 0],
+            ["manor_armchair", 5, 7, 0],
+            ["manor_armchair", 6, 18, 0],
+            ["manor_candelabrum", 9, 8, 0],
+            ["manor_candelabrum", 9, 20, 0],
+            ["manor_candelabrum", 14, 3, 0],
+            ["manor_candelabrum", 20, 11, 0],
+            ["manor_column", 11, 9, 0],
+            ["manor_column", 11, 16, 0],
+            ["manor_column", 18, 9, 0],
+            ["manor_column", 18, 16, 0]
+          ],
+          "burn": 0.45
+        }
+      }
     }
-  }
+  },
+  "gardens": [
+    { "x": 258, "y": 210, "w": 4, "d": 1, "plant": "poppy" },
+    { "x": 258, "y": 211, "w": 4, "d": 1, "plant": "daisy" },
+    { "x": 258, "y": 213, "w": 4, "d": 1, "plant": "cornflower" },
+    { "x": 258, "y": 214, "w": 4, "d": 1, "plant": "buttercup" },
+    { "x": 263, "y": 210, "w": 3, "d": 1, "plant": "poppy" },
+    { "x": 263, "y": 211, "w": 3, "d": 1, "plant": "daisy" },
+    { "x": 263, "y": 213, "w": 3, "d": 1, "plant": "cornflower" },
+    { "x": 263, "y": 214, "w": 3, "d": 1, "plant": "buttercup" },
+    { "x": 275, "y": 210, "w": 3, "d": 1, "plant": "poppy" },
+    { "x": 275, "y": 211, "w": 3, "d": 1, "plant": "daisy" },
+    { "x": 275, "y": 213, "w": 3, "d": 1, "plant": "cornflower" },
+    { "x": 275, "y": 214, "w": 3, "d": 1, "plant": "buttercup" },
+    { "x": 279, "y": 210, "w": 2, "d": 1, "plant": "poppy" },
+    { "x": 279, "y": 211, "w": 2, "d": 1, "plant": "daisy" },
+    { "x": 279, "y": 213, "w": 2, "d": 1, "plant": "cornflower" },
+    { "x": 279, "y": 214, "w": 2, "d": 1, "plant": "buttercup" }
+  ],
+  "trees": [
+    [279, 201, "cherry"],
+    [276, 200, "cherry"]
+  ]
 }

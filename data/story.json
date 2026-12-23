@@ -1306,7 +1306,7 @@
     "x": 236,
     "y": 139,
     "wood": [205, 120],
-    "manor": [270, 232],
+    "manor": [270, 215],
     "text": {
       "venture": ["Set out", "The north gate, and the world map."],
       "smithy": ["Rebuild the smithy", "A reworked weapon after every venture."],
