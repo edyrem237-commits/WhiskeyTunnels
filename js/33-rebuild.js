@@ -120,7 +120,8 @@ function freeNear(x, y, reach, taken = []) {
         py = ty + 0.5,
         d = Math.hypot(px - x, py - y);
       if (d >= bd || tx < 1 || ty < 1 || tx >= MW - 1 || ty >= MH - 1 || map[ty * MW + tx] === 11) continue;
-      if (collides(px, py, 0.4) || propAt(tx, ty)) continue;
+      // two sizes: collides tests corners, which can straddle a piece of wreckage in the middle of a tile
+      if (collides(px, py, 0.4) || collides(px, py, 0.25) || propAt(tx, ty)) continue;
       if (taken.some(o => Math.hypot(o.x - px, o.y - py) < 0.95)) continue;
       bd = d;
       best = { x: px, y: py };
