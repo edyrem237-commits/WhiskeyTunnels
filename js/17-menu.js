@@ -495,6 +495,11 @@ const versionNotes = [
     'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
     ['Combat', 'Fighting and growing stronger feel different now.'],
   ],
+  [
+    'Quest list',
+    'Press J in the campaign for the quest list. Track a quest and it shows under the venture panel with a marker and distance. The hotbar is 1 primary weapon, 2 secondary, 3 torch, 4 healing, also for keys saved earlier.',
+    ['Interface', 'Keeping track of things is easier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

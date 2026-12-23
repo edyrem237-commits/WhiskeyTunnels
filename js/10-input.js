@@ -189,6 +189,10 @@ addEventListener('keydown', e => {
     else openRtsRadial();
     return;
   }
+  if (k === KB.quests && !buildOn) {
+    openQuests();
+    return;
+  }
   if (k === KB.skills) {
     skillsOpen = !skillsOpen;
     // unspent tree points open straight on the tree

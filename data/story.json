@@ -3846,5 +3846,40 @@
       }
     ],
     "waves": 2
+  },
+  "quests": {
+    "notes": "The quest list (J). Titles and descriptions are stand-ins; the step under each comes from the run (js/56-quests.js). 'site' covers both act 1 villages, which use their own names.",
+    "first": {
+      "title": "First venture",
+      "text": "Venor has agreed to take you out. Stay close and come back."
+    },
+    "venture": {
+      "title": "Venture",
+      "text": "Finish what you came to this place to do, then go home."
+    },
+    "teacher": {
+      "title": "A teacher",
+      "text": "Someone here can give a lesson."
+    },
+    "survivors": {
+      "title": "After the fire",
+      "text": "See who is left."
+    },
+    "search": {
+      "title": "The missing",
+      "text": "Some people are still unaccounted for. Listen for them."
+    },
+    "site": {
+      "title": "A village",
+      "text": "Help them repair, raise a watch and hold off a raid."
+    },
+    "lair": {
+      "title": "The lair",
+      "text": "Explore the land until you reach the demons' lair."
+    },
+    "rebuild": {
+      "title": "Rebuild home",
+      "text": "Put the village back together with your own wood and iron."
+    }
   }
 }
