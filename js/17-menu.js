@@ -470,6 +470,11 @@ const versionNotes = [
     ['Performance', 'The game runs smoother.'],
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
+  [
+    'Faster rain and fire smoke',
+    'Rain is now falling drops and splashes alone: the fine full-screen streak layers behind them are gone, and there are more drops instead. In the burned village right after the fire, the smoke is blended on a quarter-size layer and looks the same. Both raise the frame rate without a graphics card.',
+    ['Performance', 'The game runs smoother.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
