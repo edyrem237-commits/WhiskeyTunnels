@@ -405,6 +405,11 @@ const versionNotes = [
     ['World', 'The village changes as time passes.'],
   ],
   [
+    'Party quips',
+    'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
+    ['Party', 'Small additions to companions.'],
+  ],
+  [
     'Dev lab',
     'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
     ['Tools', 'Testing tools rebuilt.'],

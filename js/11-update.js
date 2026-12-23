@@ -940,6 +940,7 @@ function update(dt) {
   if (state !== 'play') return;
   updateDowned(dt);
   if (state !== 'play') return;
+  tickQuips();
   updateTreePopup();
   tickMarks(dt);
   // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,
