@@ -4,7 +4,7 @@
   "companions": {
     "venor": {
       "name": "Venor",
-      "persona": "Grizzled veteran of the world; dryly sarcastic, practical, low tolerance for foolishness, quietly protective without admitting it.",
+      "persona": "Grizzled veteran of the world; dryly sarcastic, fiercely practical, carrying quiet grief for people he could not save; hides steady care and loyalty behind bluntness and low tolerance for foolishness.",
       "class": "ranger",
       "subclass": "musketeer",
       "gender": "Male",
@@ -323,7 +323,7 @@
     {
       "id": "venor_burned_village",
       "on": "villageReturn",
-      "note": "First sight of the burnt village after venture 1. Ends by pointing to the church, where the survivors are.",
+      "note": "First sight of the burnt village after venture 1. Venor’s quiet shock and unspoken guilt over leaving the gate behind them, pivoting back to practical action at the church.",
       "venture": 1,
       "lines": [
         {
@@ -339,12 +339,24 @@
           "text": "Quiet, too. Too quiet."
         },
         {
+          "speaker": "venor",
+          "text": "...I took you out that gate this morning and left it wide behind us."
+        },
+        {
           "speaker": "player",
-          "text": "No — people here aren't helpless. Someone had to get clear."
+          "text": "You didn't light the match, Venor. Don't put that on your own back."
         },
         {
           "speaker": "venor",
-          "text": "Church stone doesn't burn like thatch. If anyone's breathing, we start there."
+          "text": "I know how fire works, kid. And I know what an unguarded road invites. Save the kindness for somebody who didn't spend twenty years learning better."
+        },
+        {
+          "speaker": "player",
+          "text": "Then help me check the wreckage. People here aren't helpless — someone had to get clear."
+        },
+        {
+          "speaker": "venor",
+          "text": "...Church stone doesn’t burn like thatch. If anyone’s breathing, we start there. Walk behind me."
         }
       ]
     },
@@ -489,7 +501,7 @@
     {
       "id": "beatrice_joins",
       "on": "villageReturn",
-      "note": "Right after the caravan. Beatrice talks her way into the party as a cleric. Venor pretends to object.",
+      "note": "Right after the caravan. Beatrice talks her way into the party as a cleric. Venor pushes back out of real dread of losing someone else; Beatrice answers with steel and warmth.",
       "fromVenture": 3,
       "after": "caravan_arrives",
       "join": "nun",
@@ -512,19 +524,181 @@
         },
         {
           "speaker": "nun",
-          "text": "And so untidily. If no one can leave, then every one of us has to come back. I can help with that."
-        },
-        {
-          "speaker": "player",
-          "text": "We could use you. Venor, we could."
+          "text": "And so untidily. Sit still for half a second — you’re dripping on the threshold."
         },
         {
           "speaker": "venor",
-          "text": "...If she slows us down, she's your problem."
+          "text": "You keep folks alive under a roof. Out there you don’t get a roof, you don’t get quiet, and you don’t get a second try when you slip."
         },
         {
           "speaker": "nun",
-          "text": "I've been called worse by better. When do we leave?"
+          "text": "Do you think I stayed in that church because I'm frightened of mud, Venor? I stayed because someone had to count the living and stop the crying from turning into panic."
+        },
+        {
+          "speaker": "venor",
+          "text": "...I’m not asking you to be brave. I’ve buried brave people. They didn’t take up any less ground."
+        },
+        {
+          "speaker": "nun",
+          "text": "And I've sat beside the ones who blamed themselves for still breathing. If no one can leave this valley, then every one of us has to come back. I intend to be inconvenient about that."
+        },
+        {
+          "speaker": "player",
+          "text": "We could use you. Venor — we really could."
+        },
+        {
+          "speaker": "venor",
+          "text": "...If she slows us down, she’s your problem. And stay out of the front line."
+        },
+        {
+          "speaker": "nun",
+          "text": "I've been called worse by better. Point me at the road, boys — I'll bring the bandages and my second-best temper."
+        }
+      ]
+    },
+    {
+      "id": "terrain_plains",
+      "on": "ventureStart",
+      "fromVenture": 3,
+      "terrain": "p",
+      "note": "First trip into plains (venture 3+). Venor on exposed ground, sightlines, and old soldier habits.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "Flat grass as far as the eye can reach. Nowhere to hide, which means nothing hides from us either — if you actually look."
+        },
+        {
+          "speaker": "player",
+          "text": "Feels almost peaceful after the ruins."
+        },
+        {
+          "speaker": "venor",
+          "text": "That's how open ground tricks green boots. You stare at the sky, forget your spacing, and suddenly a pack's closing from three sides."
+        },
+        {
+          "speaker": "player",
+          "text": "Keep tight and watch the flanks?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Now you're talking. Save the daydreaming for grass that doesn't bite back."
+        }
+      ]
+    },
+    {
+      "id": "terrain_desert",
+      "on": "ventureStart",
+      "fromVenture": 3,
+      "terrain": "d",
+      "note": "First trip into desert (venture 3+). Venor on heat, pacing stamina, and marches he does not romanticize.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "Sand in the boots, glare in the eyes, heat sitting on your chest like a bad debt. Lovely country."
+        },
+        {
+          "speaker": "player",
+          "text": "Pace our swings and save breath?"
+        },
+        {
+          "speaker": "venor",
+          "text": "First smart thing you've said in a mile. Swinging wildly out here empties you out twice as fast and buys you half as much."
+        },
+        {
+          "speaker": "player",
+          "text": "You sound like you’ve walked ground like this before."
+        },
+        {
+          "speaker": "venor",
+          "text": "Once. With people who didn't listen about pacing. ...Keep your canteen shut until we stop, and stay sharp."
+        }
+      ]
+    },
+    {
+      "id": "terrain_mountain",
+      "on": "ventureStart",
+      "fromVenture": 3,
+      "terrain": "m",
+      "note": "First trip into mountain terrain (venture 3+). Venor on high ground, bad knees, and watching the ridges.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "My knees already filed a complaint about this slope, and we haven't even started climbing."
+        },
+        {
+          "speaker": "player",
+          "text": "Want me to take point up the grade?"
+        },
+        {
+          "speaker": "venor",
+          "text": "And miss watching the ridge for archers? Stay put. High ground's worth ten extra blades, which means we take it slow and stop giving them free shots."
+        },
+        {
+          "speaker": "player",
+          "text": "Still complaining, still climbing."
+        },
+        {
+          "speaker": "venor",
+          "text": "Complaining is how you know I’m breathing properly. Move your feet."
+        }
+      ]
+    },
+    {
+      "id": "terrain_lair",
+      "on": "ventureStart",
+      "terrain": "L",
+      "note": "Entering the Demons' lair (terrain L). Understated resolve between Venor and the player.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "Ash underfoot and nothing green left for a mile. We're here."
+        },
+        {
+          "speaker": "player",
+          "text": "No going back past this ridge without finishing it."
+        },
+        {
+          "speaker": "venor",
+          "text": "Wait — let me check your straps. ...Loose, as usual. Stand still."
+        },
+        {
+          "speaker": "player",
+          "text": "Thanks, Venor. If this goes sideways—"
+        },
+        {
+          "speaker": "venor",
+          "text": "Don't start writing speeches on my watch. You made a village believe morning was worth waking up for. Let's make sure you see the next one."
+        }
+      ]
+    },
+    {
+      "id": "campaign_won",
+      "on": "campaignComplete",
+      "note": "Returning home after clearing the Demons' lair. Earned, understated payoff between Venor and the player.",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "It's over. The smoke's finally clearing behind us."
+        },
+        {
+          "speaker": "venor",
+          "text": "Huh. I've spent a lot of years waiting for the other boot to drop. Funny how quiet it sounds when it doesn't."
+        },
+        {
+          "speaker": "player",
+          "text": "You kept me breathing long enough to see it through. Every step of the way."
+        },
+        {
+          "speaker": "venor",
+          "text": "I stood beside you and griped while you refused to quit. That's a different line of work."
+        },
+        {
+          "speaker": "player",
+          "text": "Still glad I badgered you back on Tuesday?"
+        },
+        {
+          "speaker": "venor",
+          "text": "...Ask me again after a hot meal and three days off my feet. Actually — ask me now. Yeah, kid. I'm glad I listened."
         }
       ]
     }
@@ -762,8 +936,8 @@
         {
           "id": "nun",
           "name": "Beatrice",
-          "persona": "Kind, subtly mischievous, stands firmly for justice; possible future party addition.",
-          "note": "Beatrice. Warm, sly, on the side of justice. Hints that she may ask to join.",
+          "persona": "Treats kindness as a deliberate daily choice rather than softness; uses sly warmth and dry humor to keep despair from hardening people; stands firmly for justice as practical repair.",
+          "note": "Beatrice. Unsentimental kindness, sly humor, fierce practical justice, quiet ache for what was lost. Observes Venor sharply and hints at joining.",
           "x": 0.4,
           "y": -1.6,
           "color": "#3a3d45",
@@ -772,8 +946,12 @@
           "hairColor": "dark_brown",
           "talk": [
             "Eight people under one stone roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
-            "Prayer is lovely for the soul, dear, though I've found a firm word—and the occasional heavy candlestick—settles injustice much faster.",
-            "Once folks here are back on their feet, don't be shocked if I ask to tag along with you two. Somebody has to keep Venor honest—and stitch you back together."
+            "Prayer is lovely for the soul, dear, though I've found a firm word — and the occasional heavy candlestick — settles injustice much faster.",
+            "You know what hurts worse than losing a roof? Sitting down at dusk and realizing your hands have nothing left to fix. Keep folks busy, and they keep breathing.",
+            "I don't forgive people easily. I just refuse to let them turn me into somebody cruel while they're taking their time repenting.",
+            "Watch Venor's left shoulder when he stands near a doorway. He still angles himself between the threat and the room without noticing he's doing it. Old habits die slower than old soldiers.",
+            "The baker's kid asked if the church roof keeps monsters out. I told her stone keeps rain out, and stubbornness handles the rest. She seemed satisfied with the theology.",
+            "Once folks here are back on their feet, don't be shocked if I ask to tag along with you two. Somebody has to keep Venor honest — and stitch you both back together."
           ],
           "stays": true
         },
@@ -1320,11 +1498,28 @@
       "done.escort": "Cart arrived.",
       "done.hunt": "Hunted enemy killed.",
       "failed.escort": "The cart was lost.",
-      "beatrice.lead.rescue": "Beatrice’s extra remark when picking a rescue hex.",
-      "beatrice.lead.hunt": "Beatrice’s extra remark when picking a hunt hex.",
-      "beatrice.lead.escort": "Beatrice’s extra remark when picking a cart hex.",
-      "beatrice.meet.rescue": "Beatrice’s extra remark to the freed captive.",
-      "beatrice.done.hold": "Beatrice’s extra remark after holding ground."
+      "beatrice.lead.rescue": "Beatrice's extra remark when picking a rescue hex.",
+      "beatrice.lead.hunt": "Beatrice's extra remark when picking a hunt hex.",
+      "beatrice.lead.escort": "Beatrice's extra remark when picking a cart hex.",
+      "beatrice.meet.rescue": "Beatrice's extra remark to the freed captive.",
+      "beatrice.done.hold": "Beatrice's extra remark after holding ground.",
+      "beatrice.lead.chest": "Beatrice's aside when picking a supply hex.",
+      "beatrice.lead.hold": "Beatrice's aside when picking a hold-out hex.",
+      "beatrice.mark.iron": "Beatrice's aside on an iron-marked hex.",
+      "beatrice.mark.scroll": "Beatrice's aside on a scroll-marked hex.",
+      "beatrice.mark.teacher": "Beatrice's aside on a teacher-marked hex.",
+      "beatrice.mark.elite": "Beatrice's aside on an elite-marked hex.",
+      "beatrice.mark.survivor": "Beatrice's aside on a survivor-marked hex.",
+      "beatrice.meet.chest": "Beatrice's aside on spotting the supply camp.",
+      "beatrice.meet.escort": "Beatrice's aside when meeting the cart driver.",
+      "beatrice.meet.hold": "Beatrice's aside when reaching the hold-out ground.",
+      "beatrice.meet.hunt": "Beatrice's aside on first sighting the hunted enemy.",
+      "beatrice.meet.teacher": "Beatrice's aside when speaking to the teacher.",
+      "beatrice.done.chest": "Beatrice's aside after securing supplies.",
+      "beatrice.done.rescue": "Beatrice's aside after rescuing a captive.",
+      "beatrice.done.escort": "Beatrice's aside after bringing the cart home.",
+      "beatrice.done.hunt": "Beatrice's aside after killing the hunted enemy.",
+      "beatrice.failed.escort": "Beatrice's aside after losing the escorted cart."
     },
     "lead": {
       "chest": [
@@ -1373,6 +1568,24 @@
             "speaker": "player",
             "text": "You're very quick this morning."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Half the town is still patching walls with salvaged boards. If we bring back real stock, they sleep warmer tonight."
+          },
+          {
+            "speaker": "venor",
+            "text": "Warm roofs buy patience, and patience keeps a village from eating itself. Fine. Keep your pack light and your ears open."
+          },
+          {
+            "speaker": "player",
+            "text": "You always think two steps past the crate."
+          },
+          {
+            "speaker": "venor",
+            "text": "Somebody has to. You're busy counting the roofs before they're hammered down."
+          }
         ]
       ],
       "rescue": [
@@ -1411,6 +1624,20 @@
             "speaker": "venor",
             "text": "Get your boots on."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Someone out there doesn't know if anyone's even coming. I know what that feels like."
+          },
+          {
+            "speaker": "venor",
+            "text": "...Yeah. I do too. Check your strap, check your blade. We're not making promises we can't walk back with."
+          },
+          {
+            "speaker": "player",
+            "text": "Then let's walk fast."
+          }
         ]
       ],
       "hold": [
@@ -1445,6 +1672,20 @@
             "speaker": "player",
             "text": "No. Let's go anyway."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Every time we give ground back, folks at home have to sleep with one eye open."
+          },
+          {
+            "speaker": "venor",
+            "text": "And every time we hold a clearing, somebody gets tired holding it. Rotate your weight, breathe between rushes, and don't spend your best swing on the first fool through the brush."
+          },
+          {
+            "speaker": "player",
+            "text": "Got it. Steady beats loud."
+          }
         ]
       ],
       "escort": [
@@ -1474,6 +1715,16 @@
           {
             "speaker": "venor",
             "text": "Twice means they can count, and they're still alive. Move."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "A loaded wagon crawling through open country is just asking for trouble."
+          },
+          {
+            "speaker": "venor",
+            "text": "Everything in this valley's asking for trouble. That driver just brought wheels to it. Stay ahead of the horse, not glued to the tailgate."
           }
         ]
       ],
@@ -1505,6 +1756,16 @@
             "speaker": "venor",
             "text": "You noticed that? Hm. Cut off the head, then."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "We leave something that big roaming free, it gets bold. Sooner or later it walks right up to the gate."
+          },
+          {
+            "speaker": "venor",
+            "text": "Right now it thinks it owns the woods. Time to explain rent. Watch its shoulders, not its teeth — shoulders tell you where the blow's going."
+          }
         ]
       ]
     },
@@ -1519,6 +1780,16 @@
             "speaker": "venor",
             "text": "Good. Something that doesn't bite back."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Good iron means straight nails and decent edges for everyone back home."
+          },
+          {
+            "speaker": "venor",
+            "text": "And heavy packs on the way back. Don't complain to me when your boots sink twice as deep."
+          }
         ]
       ],
       "scroll": [
@@ -1530,6 +1801,16 @@
           {
             "speaker": "venor",
             "text": "Paper that throws fire. Carry it carefully."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Every old page we salvage is one less trick they can surprise us with."
+          },
+          {
+            "speaker": "venor",
+            "text": "Just don't read it aloud while standing in dry grass. I've seen clever folks set their own cuffs alight."
           }
         ]
       ],
@@ -1543,6 +1824,16 @@
             "speaker": "venor",
             "text": "You could stand to learn several things."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "A real teacher still staying out on the road — wonder why they didn't head for town."
+          },
+          {
+            "speaker": "venor",
+            "text": "Some folks learn to like quiet more than walls. Respect it, listen hard, and stop interrupting."
+          }
         ]
       ],
       "elite": [
@@ -1555,6 +1846,16 @@
             "speaker": "venor",
             "text": "Which means it's guarding something. Don't get greedy."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "One tougher brute standing in the middle of the trail."
+          },
+          {
+            "speaker": "venor",
+            "text": "Good. Usually means it hit harder than the rest because nobody taught it manners yet. Don't try to trade blows with it."
+          }
         ]
       ],
       "survivor": [
@@ -1566,6 +1867,16 @@
           {
             "speaker": "venor",
             "text": "The village has rubble. It'll do."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "If there's even one more voice out there waiting for a light, we answer it."
+          },
+          {
+            "speaker": "venor",
+            "text": "We check the bushes first, kid. Mercy's easier when you don't step into a snare to deliver it."
           }
         ]
       ]
@@ -1590,6 +1901,20 @@
           {
             "speaker": "player",
             "text": "Then it's worth a look."
+          }
+        ],
+        [
+          {
+            "speaker": "venor",
+            "text": "Hold. Look at the way the crates are stacked — they threw camp together in a hurry, kept the good crate near the middle."
+          },
+          {
+            "speaker": "player",
+            "text": "So we clear the perimeter first and take what we need."
+          },
+          {
+            "speaker": "venor",
+            "text": "Look at that. Barely a week on the road and you're starting to sound like you want to live."
           }
         ]
       ],
@@ -1633,6 +1958,20 @@
             "speaker": "venor",
             "text": "We haven't got a fence. Stay close."
           }
+        ],
+        [
+          {
+            "speaker": "driver",
+            "text": "I swear the shadows have been counting my wheel spokes. You two aren't bandits, right?"
+          },
+          {
+            "speaker": "venor",
+            "text": "If we were, we'd have taken the horse instead of arguing with you about mud."
+          },
+          {
+            "speaker": "player",
+            "text": "We're from the village. Stay close to our pace and we'll get this rolling."
+          }
         ]
       ],
       "rescue": [
@@ -1667,6 +2006,20 @@
             "speaker": "player",
             "text": "You're safe now. Head for the village."
           }
+        ],
+        [
+          {
+            "speaker": "captive",
+            "text": "I kept telling myself to stay quiet until dawn. My hands wouldn't stop shaking."
+          },
+          {
+            "speaker": "player",
+            "text": "You did the hard part already — staying alive. Let us handle the road back."
+          },
+          {
+            "speaker": "venor",
+            "text": "Breathe twice, then walk. Shaking hands are fine; wandering feet get you caught again."
+          }
         ]
       ],
       "hold": [
@@ -1683,6 +2036,16 @@
             "speaker": "venor",
             "text": "You'll know. Count them as they come."
           }
+        ],
+        [
+          {
+            "speaker": "venor",
+            "text": "Look around — sightlines clear, ground firm. It'll do. Don't chase stragglers out of the ring; let them pay to come to us."
+          },
+          {
+            "speaker": "player",
+            "text": "We hold here until the trail goes quiet."
+          }
         ]
       ],
       "hunt": [
@@ -1694,6 +2057,20 @@
           {
             "speaker": "venor",
             "text": "Big. Slow to turn, if we're lucky. Don't stand where it's looking."
+          }
+        ],
+        [
+          {
+            "speaker": "venor",
+            "text": "Heavy gait, scar-thick hide. That thing's buried smaller fools than us."
+          },
+          {
+            "speaker": "player",
+            "text": "Good thing we're not planning on standing still."
+          },
+          {
+            "speaker": "venor",
+            "text": "Wait for its lunge to whiff, then take your cut. No heroics."
           }
         ]
       ],
@@ -1725,6 +2102,20 @@
             "speaker": "teacher",
             "text": "One, today. Make it count."
           }
+        ],
+        [
+          {
+            "speaker": "teacher",
+            "text": "You've got the posture of someone who listens — and someone beside you who stopped trusting luck years ago."
+          },
+          {
+            "speaker": "venor",
+            "text": "Luck's never once bandaged a knee. Teach the kid something practical."
+          },
+          {
+            "speaker": "teacher",
+            "text": "Practical is all I keep. Step up."
+          }
         ]
       ]
     },
@@ -1739,6 +2130,16 @@
             "speaker": "venor",
             "text": "Then we've seen what we came to see. Home, before something notices."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Weight's strapped down. Enough to keep the smithy busy for a while."
+          },
+          {
+            "speaker": "venor",
+            "text": "Good. Half a victory is bringing everyone back intact; the crate's just the bonus."
+          }
         ]
       ],
       "rescue": [
@@ -1751,6 +2152,16 @@
             "speaker": "venor",
             "text": "Don't look so pleased. ...Good work."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "They're clear of the treeline. Another empty rope instead of an empty seat."
+          },
+          {
+            "speaker": "venor",
+            "text": "...I used to tell myself you can't pull everybody out of the dark. Turns out you're stubborn enough to test that math."
+          }
         ]
       ],
       "hold": [
@@ -1762,6 +2173,16 @@
           {
             "speaker": "player",
             "text": "Someone can cut wood here without looking over their shoulder."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Quiet again. Didn't think my arms would stop ringing."
+          },
+          {
+            "speaker": "venor",
+            "text": "Shake 'em out. You held the line without folding, kid. Most people take years to learn that."
           }
         ]
       ],
@@ -1779,6 +2200,16 @@
             "speaker": "player",
             "text": "He didn't."
           }
+        ],
+        [
+          {
+            "speaker": "driver",
+            "text": "Every wheel intact, not a nail spilled. I'll tell the whole gate you saved my skin!"
+          },
+          {
+            "speaker": "venor",
+            "text": "Tell them to oil their axles next time. Quieter."
+          }
         ]
       ],
       "hunt": [
@@ -1790,6 +2221,16 @@
           {
             "speaker": "venor",
             "text": "And the rest will think twice for a while. A short while."
+          }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "Big one's down for good. That should take the edge off the roads."
+          },
+          {
+            "speaker": "venor",
+            "text": "Gives us a breather. Don't mistake a breather for peace — just enjoy it while it lasts."
           }
         ]
       ]
@@ -1805,43 +2246,255 @@
             "speaker": "venor",
             "text": "The driver's running and breathing. That's the part that mattered. Learn from the rest."
           }
+        ],
+        [
+          {
+            "speaker": "player",
+            "text": "We should have held closer to the rear axle. That load could've fed folks."
+          },
+          {
+            "speaker": "venor",
+            "text": "Wood burns and crates crack. I've hauled people out of worse days than a broken cart. Eat the lesson, keep the driver moving, and let's go home."
+          }
         ]
       ]
     },
     "beatrice": {
       "lead": {
+        "chest": [
+          {
+            "speaker": "nun",
+            "text": "Salvaging nails and timber? Wonderful. Nothing says 'righteous crusade' like sensible home repair."
+          },
+          {
+            "speaker": "venor",
+            "text": "Better than praying the roof grows back."
+          },
+          {
+            "speaker": "nun",
+            "text": "Heaven helps those who bring a hammer, Venor."
+          }
+        ],
         "rescue": [
           {
             "speaker": "nun",
             "text": "Somebody's frightened and alone. I'll bring the bandages and the candlestick."
-          }
-        ],
-        "hunt": [
+          },
+          {
+            "speaker": "player",
+            "text": "Just the bandages, Beatrice?"
+          },
           {
             "speaker": "nun",
-            "text": "A bully with a following. I do so enjoy correcting those."
+            "text": "Oh, the candlestick's mostly for arguing with whoever tied them up."
+          }
+        ],
+        "hold": [
+          {
+            "speaker": "nun",
+            "text": "Standing still while angry things run at us. You two really know how to plan an outing."
+          },
+          {
+            "speaker": "venor",
+            "text": "Stay behind the edge of the clearing and keep us standing."
+          },
+          {
+            "speaker": "nun",
+            "text": "Always, dear. Just try not to dodge out of my line of sight."
           }
         ],
         "escort": [
           {
             "speaker": "nun",
             "text": "If they're carrying anything medicinal, we're being very charming to them."
+          },
+          {
+            "speaker": "venor",
+            "text": "Define 'charming.'"
+          },
+          {
+            "speaker": "nun",
+            "text": "I smile, and you stop scowling at the horse."
+          }
+        ],
+        "hunt": [
+          {
+            "speaker": "nun",
+            "text": "A bully with a following. I do so enjoy correcting those."
+          },
+          {
+            "speaker": "venor",
+            "text": "Corrections from a safe distance, sister."
+          }
+        ]
+      },
+      "mark": {
+        "iron": [
+          {
+            "speaker": "nun",
+            "text": "More iron for the smithy. Poor blacksmith's been eyeing my candleholders like raw ore."
+          }
+        ],
+        "scroll": [
+          {
+            "speaker": "nun",
+            "text": "Old scripture or old spells — either way, someone went to a lot of trouble to hide it. Worth reading twice."
+          }
+        ],
+        "teacher": [
+          {
+            "speaker": "nun",
+            "text": "A master waiting out in the brush? Oh, do be polite. People who live alone usually keep the sharpest truths."
+          },
+          {
+            "speaker": "venor",
+            "text": "Or the worst tempers."
+          },
+          {
+            "speaker": "nun",
+            "text": "Then you two will have plenty in common."
+          }
+        ],
+        "elite": [
+          {
+            "speaker": "nun",
+            "text": "Something especially loud and full of itself guarding that spot. Do let's remind it of its manners."
+          }
+        ],
+        "survivor": [
+          {
+            "speaker": "nun",
+            "text": "One more soul out in the cold means one more chair to pull up. That's the only math worth doing out here."
           }
         ]
       },
       "meet": {
+        "chest": [
+          {
+            "speaker": "nun",
+            "text": "A very messy camp. Honestly, if you're going to hoard stolen lumber, at least stack it straight."
+          },
+          {
+            "speaker": "venor",
+            "text": "Keep your voice down and your hands ready."
+          }
+        ],
+        "escort": [
+          {
+            "speaker": "nun",
+            "text": "Easy, friend — breathe through your nose. We've got sharp steel, steady heels, and passable company."
+          },
+          {
+            "speaker": "driver",
+            "text": "Is... is that a nun with a battle face?"
+          },
+          {
+            "speaker": "nun",
+            "text": "Only on Tuesdays, dear. Walk along."
+          }
+        ],
         "rescue": [
           {
             "speaker": "nun",
             "text": "Hold still, dear. You can fall apart once we're home, I insist on it."
+          },
+          {
+            "speaker": "captive",
+            "text": "Thank you — I didn't think anyone would hear me."
+          },
+          {
+            "speaker": "nun",
+            "text": "The stubborn ones always hear. Come along, we've got warm soup waiting."
+          }
+        ],
+        "hold": [
+          {
+            "speaker": "nun",
+            "text": "Stand close enough that my prayers reach you, and far enough apart that one swing doesn't get both of you. Clear?"
+          },
+          {
+            "speaker": "player",
+            "text": "Clear."
+          }
+        ],
+        "hunt": [
+          {
+            "speaker": "nun",
+            "text": "Goodness, it's big. Well — pride always makes a wider target."
+          },
+          {
+            "speaker": "venor",
+            "text": "Stay behind me until its back is turned."
+          }
+        ],
+        "teacher": [
+          {
+            "speaker": "nun",
+            "text": "Take your time, young one. Good advice is cheaper than scars, even out here."
+          },
+          {
+            "speaker": "teacher",
+            "text": "Finally, someone who understands the cost of bad form."
           }
         ]
       },
       "done": {
+        "chest": [
+          {
+            "speaker": "nun",
+            "text": "All accounted for, and nobody even lost a boot. A small miracle — I'll file it with the others."
+          }
+        ],
+        "rescue": [
+          {
+            "speaker": "nun",
+            "text": "See how lighter the road feels going back with one more person on it? Never stop believing that matters."
+          },
+          {
+            "speaker": "venor",
+            "text": "...I didn't say it didn't."
+          }
+        ],
         "hold": [
           {
             "speaker": "nun",
             "text": "Nobody died. I'd like that to become a habit."
+          },
+          {
+            "speaker": "player",
+            "text": "With you watching our backs, it might."
+          }
+        ],
+        "escort": [
+          {
+            "speaker": "nun",
+            "text": "Wagon safe, driver steadied, and Venor only muttered under his breath four times. A banner day."
+          },
+          {
+            "speaker": "venor",
+            "text": "It was five."
+          }
+        ],
+        "hunt": [
+          {
+            "speaker": "nun",
+            "text": "No joy in killing it — just relief that fewer mothers will lie awake tonight listening to the trees."
+          },
+          {
+            "speaker": "player",
+            "text": "I'll take relief."
+          }
+        ]
+      },
+      "failed": {
+        "escort": [
+          {
+            "speaker": "nun",
+            "text": "Don't stare at the splinters. Look at the driver — he's standing, he's breathing, and tomorrow we'll carry twice as carefully."
+          },
+          {
+            "speaker": "venor",
+            "text": "Listen to her. Wood gets replaced. People don't."
           }
         ]
       }
@@ -1854,13 +2507,21 @@
       "spells": "simple_heal, mend, smite, fatigue_sapping",
       "after": "beatrice_joins"
     },
-    "settler_1": { "class": "knight" },
-    "settler_2": { "class": "barbarian" },
-    "settler_3": { "class": "ranger" },
-    "settler_4": { "class": "carpenter" }
+    "settler_1": {
+      "class": "knight"
+    },
+    "settler_2": {
+      "class": "barbarian"
+    },
+    "settler_3": {
+      "class": "ranger"
+    },
+    "settler_4": {
+      "class": "carpenter"
+    }
   },
   "quips": {
-    "note": "Short remarks a companion makes beside their party card, written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; the one the remark is about never speaks.",
+    "note": "Short remarks a companion makes beside their party card, plus calm two-way banter (`banter`), written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; reactive quips never fire on the member they are about.",
     "seconds": 4.5,
     "gap": 6,
     "repeat": 25,
@@ -1869,26 +2530,160 @@
         "musket_fumble": [
           "*scoffs* Two hands, and both of them lefts.",
           "*scoffs* It's a musket, not a puzzle box.",
-          "Again. Slower. Think, this time."
+          "Again. Slower. Think, this time.",
+          "Ramrod first, panic never. Try it in that order.",
+          "You load like you're trying to apologize to the powder."
         ],
         "musket_misfire": [
           "*scoffs* Were you saving that powder for later?",
-          "A click. Terrifying. They're trembling."
+          "A click. Terrifying. They're trembling.",
+          "Check your flint before you blame the steel.",
+          "Dry pan, clean tap. Do it right and it stops humiliating you."
         ],
-        "musket_burst": ["*scoffs* The barrel is not a cooking pot.", "Keep your eyebrows. You may want them."],
-        "down": ["Don't you dare. Hold on.", "Stay down, stay breathing. I'll deal with this."],
-        "low_health": ["You're bleeding. Stop being brave.", "Back. Now."],
-        "lifted": ["Up. We are not doing that twice.", "Good. I had no wish to carry you."],
-        "level_up": ["Hm. Some of it is sticking.", "Better. Don't let it go to your head."]
+        "musket_burst": [
+          "*scoffs* The barrel is not a cooking pot.",
+          "Keep your eyebrows. You may want them.",
+          "Half-charge, kid. You were trying to reach the next valley.",
+          "Still got ten fingers? Good. Now stop making iron scream."
+        ],
+        "down": [
+          "Don't you dare. Hold on.",
+          "Stay down, stay breathing. I'll deal with this.",
+          "Not on my watch. Not again.",
+          "Keep your eyes open, kid. Hear me?",
+          "Damn it — hold still, I'm coming."
+        ],
+        "low_health": [
+          "You're bleeding. Stop being brave.",
+          "Back. Now.",
+          "You've proved you can take a hit. Prove you can step back.",
+          "Don't make me carry you before dinner.",
+          "Breathe, guard up, give me space to work."
+        ],
+        "lifted": [
+          "Up. We are not doing that twice.",
+          "Good. I had no wish to carry you.",
+          "Check your knees. Still work? Good — move.",
+          "...Glad you came back. Don’t tell anyone I said it."
+        ],
+        "level_up": [
+          "Hm. Some of it is sticking.",
+          "Better. Don't let it go to your head.",
+          "Sharp eyes, steadier hands. Starting to look less fragile.",
+          "Not bad. You're making it harder for me to complain."
+        ],
+        "parry": [
+          "Clean. Felt that from here.",
+          "Good timing. Keep your wrist just like that.",
+          "Ha! Almost looked like you meant to do it.",
+          "Now punish it before it remembers how to stand."
+        ],
+        "guard_break": [
+          "Brace, not freeze! Reset your feet!",
+          "Too stiff — roll out of the next one.",
+          "Get behind me till your breath catches up.",
+          "Shook that right through your boots. Shake it off."
+        ],
+        "big_kill": [
+          "There it goes. Biggest ones always sound the dumbest falling.",
+          "Clean drop. Take a breath, check the flanks.",
+          "Thought that'd take longer. Good work, kid.",
+          "Nothing left to brag about out here. Keep moving."
+        ],
+        "rain_start": [
+          "Rain. Watch your powder and your footing.",
+          "Wonderful. Mud in the seams, damp in the knees.",
+          "Keep the lock covered — wet flint's just a heavy club.",
+          "Good weather for slipping. Short steps, eyes down."
+        ],
+        "night_fall": [
+          "Light drops fast out here. Stay inside the torch ring.",
+          "Dark makes one goblin sound like six. Count before you swing.",
+          "Stick close. I’ve pulled too many folks out of shadows.",
+          "My eyes aren't young, and yours aren't owls. Mind the gap."
+        ]
       },
       "nun": {
-        "musket_fumble": ["I'll pretend I didn't see that. Mostly.", "Shall I pray for your fingers?"],
-        "musket_misfire": ["A merciful shot. Nobody was harmed."],
-        "musket_burst": ["Goodness. Still got all your fingers?"],
-        "down": ["Not on my watch. Hold fast!"],
-        "low_health": ["You're hurt. Come here, quickly."],
-        "lifted": ["There you are. I'd only just begun to worry."],
-        "level_up": ["Look at you. I'm a little proud."]
+        "musket_fumble": [
+          "I'll pretend I didn't see that. Mostly.",
+          "Shall I pray for your fingers?",
+          "Deep breath, dear. Loud iron hates being rushed.",
+          "Oh, don't blush — Venor's seen much worse. Probably did half of it."
+        ],
+        "musket_misfire": [
+          "A merciful shot. Nobody was harmed.",
+          "Well, that gave them a polite warning at least.",
+          "Click! I think you startled a squirrel.",
+          "Try tapping it firmly — like asking a stubborn deacon to listen."
+        ],
+        "musket_burst": [
+          "Goodness. Still got all your fingers?",
+          "Let's call that an enthusiastic blessing.",
+          "Hold still — singed eyebrows grow back, stubbornness doesn’t.",
+          "Oh, mercy! Next time leave some smoke for the rest of us."
+        ],
+        "down": [
+          "Not on my watch. Hold fast!",
+          "Stay with me, dear — you haven't earned a rest yet!",
+          "Oh, no you don't. Keep breathing, I'm right here!",
+          "Back off them, all of you! Now!",
+          "I didn't drag myself out of a stone church to lose you in the mud!"
+        ],
+        "low_health": [
+          "You're hurt. Come here, quickly.",
+          "Stop pretending you're fine — I can see the red from here.",
+          "Step toward my voice, dear. Let me mend what’s leaking.",
+          "Courage is lovely. Blood staying inside you is lovelier."
+        ],
+        "lifted": [
+          "There you are. I'd only just begun to worry.",
+          "Goodness, don't scare an old-ish woman like that.",
+          "Welcome back to the living. We're keeping you this time.",
+          "Breathe slow. You've got more days left than that."
+        ],
+        "level_up": [
+          "Look at you. I'm a little proud.",
+          "Growing sharper by the mile — Venor's running out of scolds.",
+          "Well earned, dear. Just remember who patched you up on the way.",
+          "Steady grace, steady hands. Keep going."
+        ],
+        "parry": [
+          "Oh, splendid! Did you see the sparks?",
+          "Textbook! Venor’s trying very hard not to smile.",
+          "Denied with style. I approve thoroughly.",
+          "My turn to watch them look surprised!"
+        ],
+        "guard_break": [
+          "Steady, dear — step behind me for a beat!",
+          "Catch your breath! I'm not letting them finish that.",
+          "Ouch, I felt that in my teeth. Reset and breathe!",
+          "Rough hit — keep your chin up, help's right here."
+        ],
+        "big_kill": [
+          "Heaven be praised — and good riddance to a loud nuisance.",
+          "Down it goes! Check for cuts, everyone.",
+          "I almost feel sorry for it. Almost.",
+          "That's one less nightmare pacing the dark."
+        ],
+        "heal_ally": [
+          "Hold still — stitching stubbornness takes extra effort.",
+          "Easy now. Let the warmth settle before you run off again.",
+          "There. Better. Try not to return that favor immediately.",
+          "Breathe in. Mercy works faster when you let it.",
+          "If you dodge my healing one more time, I'm using the candlestick."
+        ],
+        "rain_start": [
+          "Oh, lovely — free laundry and wet hems.",
+          "Cold rain keeps the mind awake, at least. Watch the roots!",
+          "Poor Venor's knees are going to compose a sermon in this.",
+          "Keep close, dears. Rain hides footsteps, good and bad."
+        ],
+        "night_fall": [
+          "Night settles thick here. Stay near the light, please.",
+          "Keep each other in sight. Dark loves a lonely wanderer.",
+          "I'm not fond of shadows, though they do make quiet prayers easier.",
+          "Hold the lantern high — I'd rather see trouble coming cleanly."
+        ]
       },
       "settler_1": {
         "musket_fumble": ["I'd have had that loaded twice by now."],
@@ -1920,6 +2715,180 @@
         "lifted": ["There we go. Soup when we get home."],
         "level_up": ["Oh, well done! We should celebrate."]
       }
-    }
+    },
+    "banterGap": 55,
+    "banterAfter": 18,
+    "banter": [
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "nun",
+            "text": "You’re walking point again, Venor. Even when the road’s empty."
+          },
+          {
+            "speaker": "venor",
+            "text": "Empty roads are where smart ambushes sleep. Stop counting my steps."
+          },
+          {
+            "speaker": "nun",
+            "text": "I only count the ones where you pretend your left knee doesn’t ache."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "venor",
+            "text": "Still don’t get why you traded stone walls for boot mud."
+          },
+          {
+            "speaker": "nun",
+            "text": "Stone walls kept me safe while everyone outside them burned. I didn’t like the bargain."
+          },
+          {
+            "speaker": "venor",
+            "text": "...Fair answer. Keep your hood down anyway."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "nun",
+            "text": "You smile about once every three ruins, you know. It suits you."
+          },
+          {
+            "speaker": "venor",
+            "text": "Must’ve been indigestion. Don’t spread rumors."
+          },
+          {
+            "speaker": "nun",
+            "text": "Too late — I’m putting it in the parish record."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "venor",
+            "text": "You don’t get tired of fixing people who just walk back into teeth?"
+          },
+          {
+            "speaker": "nun",
+            "text": "You don’t get tired of shooting things before they reach people who never learn?"
+          },
+          {
+            "speaker": "venor",
+            "text": "...Point taken, sister."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "nun",
+            "text": "Quiet stretch. Ever think about what you’ll do once this valley lets us out?"
+          },
+          {
+            "speaker": "venor",
+            "text": "Find a chair that doesn’t creak, oil this barrel, stop waking up checking the latch."
+          },
+          {
+            "speaker": "nun",
+            "text": "And drop by the village twice a week just to grumble about the fence."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "venor",
+            "text": "Kid’s gotten sharper since Tuesday. Doesn’t flinch half as wide."
+          },
+          {
+            "speaker": "nun",
+            "text": "Look at you, practically beaming. Careful — your reputation won’t survive warmth."
+          },
+          {
+            "speaker": "venor",
+            "text": "Don’t ruin a quiet observation."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "nun",
+            "text": "You lost someone before you ever met us, didn’t you?"
+          },
+          {
+            "speaker": "venor",
+            "text": "...Walk quiet for a minute, Beatrice."
+          },
+          {
+            "speaker": "nun",
+            "text": "Of course, dear. I’m right here."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "venor",
+            "text": "Magic holding a whole town in place. Never trusted anything you can’t track in mud."
+          },
+          {
+            "speaker": "nun",
+            "text": "Oddly enough, I trust it less than you do. At least steel doesn’t pretend to be fate."
+          },
+          {
+            "speaker": "venor",
+            "text": "Hah. Finally, theology I can use."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "nun",
+            "text": "If you keep skipping meals to check the perimeter, I’m praying for rain on your boots."
+          },
+          {
+            "speaker": "venor",
+            "text": "Already checked the pack. There’s bread."
+          },
+          {
+            "speaker": "nun",
+            "text": "Good. Eat it before it turns into flint."
+          }
+        ]
+      },
+      {
+        "speakers": ["venor", "nun"],
+        "lines": [
+          {
+            "speaker": "venor",
+            "text": "Funny thing about stubbornness. Half the time it gets you killed."
+          },
+          {
+            "speaker": "nun",
+            "text": "And the other half, it builds a roof back over eight shivering people. Worth the odds."
+          },
+          {
+            "speaker": "venor",
+            "text": "...Keep talking like that and I’ll start agreeing in daylight."
+          }
+        ]
+      }
+    ]
   }
 }

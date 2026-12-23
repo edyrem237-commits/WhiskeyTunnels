@@ -434,6 +434,11 @@ const versionNotes = [
     'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
     ['Tools', 'Testing tools rebuilt.'],
   ],
+  [
+    'Beatrice and Venor depth',
+    'Deepened Venor and Beatrice with expanded story beats (burned village, Beatrice joining, terrain arrivals and campaign victory), more rotating village and venture talk, Beatrice asides across every venture phase, new reactive quip triggers (parry, guard break, heavy kills, healing, rain, nightfall) and calm two-way banter between them.',
+    ['Story', 'Companions have more to say on the road and in combat.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

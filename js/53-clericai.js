@@ -42,12 +42,14 @@ function aiSimpleHeal(m, p) {
     m.mana -= cost;
     m.lastCast = time;
     const h = Math.min(s.healPerSecond, p.maxhp - p.hp);
+    const low = p.hp / p.maxhp < 0.7;
     p.hp += h;
     healXp(m, h);
     spikeCleanse(m, p);
     practice(m, 'simple_heal');
     texts.push({ x: p.x, y: p.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });
     m.castT = 1;
+    if (p !== m && low) partyQuip('heal_ally', p, m.storyId);
     return true;
   });
 }
@@ -111,8 +113,10 @@ function aiCleric(m, sp, dt, foe, allow, held) {
       sees = p === m || los(m.x, m.y, p.x, p.y);
     if (sees && dist(p, m) <= range) {
       if (m.castT <= 0) {
-        if (canMend && castSpell(m, 'mend', p.x, p.y, p.z || 0)) m.castT = CLERIC_AI.healEvery;
-        else aiSimpleHeal(m, p);
+        if (canMend && castSpell(m, 'mend', p.x, p.y, p.z || 0)) {
+          m.castT = CLERIC_AI.healEvery;
+          if (p !== m) partyQuip('heal_ally', p, m.storyId);
+        } else aiSimpleHeal(m, p);
       }
     } else if (free && !pressed && spellKnown(m, canMend ? 'mend' : 'simple_heal')) {
       aiWalkTo(m, p, sp, dt);

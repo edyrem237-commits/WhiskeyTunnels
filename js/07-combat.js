@@ -520,6 +520,7 @@ function meleeHit(att, def, dmg, dir) {
       } else def.atk = null;
       say(def, 'Guard broken', '#ff6b6b', 0.8);
       sfx('guard_break', def);
+      if (def === ctrl) partyQuip('guard_break', def);
       {
         const mx = (att.x + def.x) / 2,
           my = (att.y + def.y) / 2;
@@ -542,6 +543,7 @@ function meleeHit(att, def, dmg, dir) {
       }
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
+      if (def === ctrl) partyQuip('parry', def);
       {
         const mx = (att.x + def.x) / 2,
           my = (att.y + def.y) / 2;
@@ -615,6 +617,8 @@ function damage(t, dmg, src, o = {}) {
     else {
       onPartyKill(t.lastBy);
       gainXp(enemyXp(t), t.lastBy);
+      if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
+        partyQuip('big_kill', t.lastBy || ctrl);
       enemyDrops(t);
     }
   }
