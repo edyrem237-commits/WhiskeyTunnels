@@ -500,6 +500,11 @@ const versionNotes = [
     'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
     ['Combat', 'Fighting and growing stronger feel different now.'],
   ],
+  [
+    'Party portraits only',
+    'Only party members are pictured in conversations; everyone else speaks without a portrait.',
+    ['Story', 'Conversations were touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

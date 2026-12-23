@@ -3532,20 +3532,27 @@ const sim = (page, n) =>
       JSON.stringify(hunt)
   );
   const talkers = await sPage.evaluate(async () => {
-    const g = window.__game;
-    const kept = dialogue;
+    const kept = dialogue,
+      was = party.slice();
+    // stand-ins that only have what a portrait needs
+    for (const [storyId, outfit] of [
+      ['venor', 'venor'],
+      ['nun', 'beatrice'],
+    ])
+      if (!party.some(m => m.storyId === storyId)) party.push({ ...party[0], storyId, outfit });
     openDialogue(
       [
         { speaker: 'venor', text: 'a' },
         { speaker: 'nun', text: 'b' },
         { speaker: 'player', text: 'c' },
+        { speaker: 'farmer', text: 'd' },
       ],
       null
     );
     const step = async () => {
-      g.render();
+      drawTalkPortraits(dialogueBox(), dialogue.lines[dialogue.i].speaker);
       await new Promise(ok => setTimeout(ok, 400));
-      g.render();
+      drawTalkPortraits(dialogueBox(), dialogue.lines[dialogue.i].speaker);
       return [talkPose.lit.get('venor'), talkPose.lit.get('nun')];
     };
     const first = await step();
@@ -3553,10 +3560,12 @@ const sim = (page, n) =>
     const second = await step();
     dialogue.i = 2;
     const third = await step();
-    const noPlayer = !talkPose.lit.has('player');
+    const noOutsider = !talkPose.lit.has('player') && !talkPose.lit.has('farmer');
     const art = ['venor', 'nun'].every(id => speakerPortrait(speakerMember(id)) instanceof HTMLImageElement);
     dialogue = kept;
-    return { first, second, third, noPlayer, art };
+    party.length = 0;
+    party.push(...was);
+    return { first, second, third, noOutsider, art };
   });
   check(
     talkers.art &&
@@ -3565,8 +3574,9 @@ const sim = (page, n) =>
       talkers.second[0] < 0.05 &&
       talkers.second[1] > 0.95 &&
       talkers.third.every(v => v < 0.05) &&
-      talkers.noPlayer,
-    'everyone but the player character has a portrait, and only the one speaking is lit ' + JSON.stringify(talkers)
+      talkers.noOutsider,
+    'only party members other than the player have a portrait, and only the one speaking is lit ' +
+      JSON.stringify(talkers)
   );
   // the caravan: it comes home with the third finished venture (and to older saves that are already past it)
   const cav = await sPage.evaluate(() => {
