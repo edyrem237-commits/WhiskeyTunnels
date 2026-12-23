@@ -499,8 +499,14 @@ function meleeHit(att, def, dmg, dir) {
         def.anim = null;
       } else def.atk = null;
       say(def, 'Guard broken', '#ff6b6b', 0.8);
-      sfx('block', def);
-      fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.3 });
+      sfx('guard_break', def);
+      {
+        const mx = (att.x + def.x) / 2,
+          my = (att.y + def.y) / 2;
+        fxRing(mx, my, 0.15, 1.1, 3.2, '#ff6b6b', 0.35, def.z || 0);
+        fxHitSparks(mx, my, 20, Math.atan2(att.y - def.y, att.x - def.x), 16, def.z || 0);
+        fx.push({ kind: 'spark', x: mx, y: my, t: 0.3 });
+      }
       damage(def, dmg * (1 - had / cost), att, { kb: 4 });
       return;
     }
@@ -516,7 +522,14 @@ function meleeHit(att, def, dmg, dir) {
       }
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
-      fx.push({ kind: 'spark', x: (att.x + def.x) / 2, y: (att.y + def.y) / 2, t: 0.3 });
+      {
+        const mx = (att.x + def.x) / 2,
+          my = (att.y + def.y) / 2;
+        fxRing(mx, my, 0.12, 1.05, 3.0, '#7fe3ff', 0.32, def.z || 0);
+        fxGlint(mx, my, 22, 22, '#fffdf0', def.z || 0, 0.16);
+        fxHitSparks(mx, my, 20, Math.atan2(att.y - def.y, att.x - def.x), 18, def.z || 0);
+        fx.push({ kind: 'spark', x: mx, y: my, t: 0.3 });
+      }
       return;
     }
     if (right) {

@@ -664,18 +664,55 @@ function fxDrawGround(f) {
   } else if (f.kind === 'beam_back') {
     const s = fxFloorPt(f, f.x, f.y),
       w = f.r * HW * (1.15 - u * 0.55);
-    ctx.globalAlpha = k * 0.42;
+    ctx.globalAlpha = k * 0.28;
     ctx.fillStyle = '#7ee07e';
-    ctx.fillRect(s.x - w * 0.55, s.y - f.h, w * 1.1, f.h);
-    ctx.globalAlpha = k * 0.65;
-    ctx.fillStyle = '#fff6c0';
-    ctx.fillRect(s.x - w * 0.24, s.y - f.h, w * 0.48, f.h);
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, w * 0.72, w * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = k * 0.42;
+    poly(
+      [
+        { x: s.x - w * 0.62, y: s.y },
+        { x: s.x - w * 0.38, y: s.y - f.h },
+        { x: s.x + w * 0.38, y: s.y - f.h },
+        { x: s.x + w * 0.62, y: s.y },
+      ],
+      '#7ee07e'
+    );
+    ctx.globalAlpha = k * 0.68;
+    poly(
+      [
+        { x: s.x - w * 0.28, y: s.y },
+        { x: s.x - w * 0.14, y: s.y - f.h },
+        { x: s.x + w * 0.14, y: s.y - f.h },
+        { x: s.x + w * 0.28, y: s.y },
+      ],
+      '#fff6c0'
+    );
   }
   ctx.restore();
 }
 const FX_GROUND = new Set(['ring2', 'concussion_ring', 'scorch', 'earth_crack', 'seal', 'beam_back']);
 const fxIsGround = f => FX_GROUND.has(f.kind);
 
+// Organic 6-point cel-shaded puff with shadow crescent and dark ink outline.
+function drawSmokeBlob(x, y, sz, rot, fill, ink = FX_INK) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = rot + (i / 6) * Math.PI * 2;
+    const r = sz * (i % 2 === 0 ? 1.05 : 0.78);
+    pts.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.86 });
+  }
+  poly(pts, fill, ink);
+  ctx.fillStyle = 'rgba(20,12,10,0.28)';
+  ctx.beginPath();
+  ctx.moveTo(pts[2].x, pts[2].y);
+  ctx.lineTo(pts[3].x, pts[3].y);
+  ctx.lineTo(pts[4].x, pts[4].y);
+  ctx.lineTo(x, y + sz * 0.1);
+  ctx.closePath();
+  ctx.fill();
+}
 // everything else, drawn over the characters. s is the floor point under the effect.
 function fxDraw(f, s) {
   const k = Math.max(0, f.t / f.dur),
@@ -701,16 +738,10 @@ function fxDraw(f, s) {
     ctx.fillStyle = k > 0.4 ? '#fffdf0' : '#ffe07a';
     ctx.fillRect(s.x - f.sz * 0.55, y - f.sz * 0.55, f.sz * 1.1, f.sz * 1.1);
   } else if (f.kind === 'bp_smoke' || f.kind === 'ink_smoke') {
-    const sz = f.sz * (1 + u * (f.grow - 1)),
+    const sz = f.sz * (1 + u * (f.grow - 1)) * 0.58,
       fade = f.kind === 'bp_smoke' && u < 0.07 ? u / 0.07 : Math.pow(k, 0.85);
     ctx.globalAlpha = Math.min(f.alpha || 0.88, fade * (f.alpha || 0.88) * 1.1);
-    ctx.translate(s.x, y);
-    ctx.rotate(f.rot ?? 0.785);
-    ctx.fillStyle = f.c;
-    ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
-    ctx.strokeStyle = FX_INK;
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
+    drawSmokeBlob(s.x, y, sz, f.rot ?? 0.785, f.c, FX_INK);
   } else if (f.kind === 'flame_shard') {
     const sz = f.sz * (0.45 + 0.75 * k);
     ctx.globalAlpha = Math.min(0.96, k * 1.3);
@@ -727,9 +758,32 @@ function fxDraw(f, s) {
   } else if (f.kind === 'glint') {
     const sz = f.sz * k;
     ctx.globalAlpha = k;
-    ctx.fillStyle = f.c;
-    ctx.fillRect(s.x - sz, y - 1.5, sz * 2, 3);
-    ctx.fillRect(s.x - 1.5, y - sz, 3, sz * 2);
+    poly(
+      [
+        { x: s.x, y: y - sz * 1.1 },
+        { x: s.x + sz * 0.19, y: y - sz * 0.19 },
+        { x: s.x + sz * 1.1, y: y },
+        { x: s.x + sz * 0.19, y: y + sz * 0.19 },
+        { x: s.x, y: y + sz * 1.1 },
+        { x: s.x - sz * 0.19, y: y + sz * 0.19 },
+        { x: s.x - sz * 1.1, y: y },
+        { x: s.x - sz * 0.19, y: y - sz * 0.19 },
+      ],
+      f.c
+    );
+    poly(
+      [
+        { x: s.x, y: y - sz * 0.65 },
+        { x: s.x + sz * 0.11, y: y - sz * 0.11 },
+        { x: s.x + sz * 0.65, y: y },
+        { x: s.x + sz * 0.11, y: y + sz * 0.11 },
+        { x: s.x, y: y + sz * 0.65 },
+        { x: s.x - sz * 0.11, y: y + sz * 0.11 },
+        { x: s.x - sz * 0.65, y: y },
+        { x: s.x - sz * 0.11, y: y - sz * 0.11 },
+      ],
+      '#fffdf0'
+    );
   } else if (f.kind === 'blast_cone') {
     const ux = Math.cos(f.ang),
       uy = Math.sin(f.ang),
@@ -748,15 +802,32 @@ function fxDraw(f, s) {
     const sz = f.sz * (0.6 + 0.4 * k);
     ctx.globalAlpha = Math.min(1, k * 1.4);
     if (f.cross) {
-      ctx.fillStyle = f.c;
-      ctx.fillRect(s.x - sz, y - 1.3, sz * 2, 2.6);
-      ctx.fillRect(s.x - 1.3, y - sz, 2.6, sz * 2);
+      poly(
+        [
+          { x: s.x, y: y - sz * 1.15 },
+          { x: s.x + sz * 0.24, y: y - sz * 0.24 },
+          { x: s.x + sz * 1.15, y: y },
+          { x: s.x + sz * 0.24, y: y + sz * 0.24 },
+          { x: s.x, y: y + sz * 1.15 },
+          { x: s.x - sz * 0.24, y: y + sz * 0.24 },
+          { x: s.x - sz * 1.15, y: y },
+          { x: s.x - sz * 0.24, y: y - sz * 0.24 },
+        ],
+        f.c
+      );
     } else {
-      ctx.fillStyle = f.c;
-      ctx.fillRect(s.x - sz * 0.5, y - sz * 0.5, sz, sz);
-      ctx.strokeStyle = FX_INK;
-      ctx.lineWidth = 0.9;
-      ctx.strokeRect(s.x - sz * 0.5, y - sz * 0.5, sz, sz);
+      poly(
+        [
+          { x: s.x, y: y - sz * 0.95 },
+          { x: s.x + sz * 0.68, y: y },
+          { x: s.x, y: y + sz * 0.62 },
+          { x: s.x - sz * 0.68, y: y },
+        ],
+        f.c,
+        FX_INK
+      );
+      ctx.fillStyle = '#fffdf0';
+      ctx.fillRect(s.x - 1, y - sz * 0.4, 2, 2);
     }
   } else if (f.kind === 'pillar') {
     const h = f.h * Math.sin(Math.min(1, u * 1.9) * Math.PI * 0.5),
@@ -764,18 +835,35 @@ function fxDraw(f, s) {
     ctx.globalAlpha = Math.min(0.92, k * 1.35);
     poly(
       [
-        { x: s.x - w * 0.52, y: s.y },
-        { x: s.x - w * 0.32, y: s.y - h },
-        { x: s.x + w * 0.32, y: s.y - h },
-        { x: s.x + w * 0.52, y: s.y },
+        { x: s.x - w * 0.58, y: s.y },
+        { x: s.x - w * 0.34, y: s.y - h * 0.72 },
+        { x: s.x, y: s.y - h * 1.06 },
+        { x: s.x + w * 0.34, y: s.y - h * 0.72 },
+        { x: s.x + w * 0.58, y: s.y },
       ],
       f.cols[0],
       FX_INK
     );
-    ctx.fillStyle = f.cols[1];
-    ctx.fillRect(s.x - w * 0.26, s.y - h * 0.94, w * 0.52, h * 0.94);
-    ctx.fillStyle = f.cols[2];
-    ctx.fillRect(s.x - w * 0.12, s.y - h * 0.82, w * 0.24, h * 0.82);
+    poly(
+      [
+        { x: s.x - w * 0.32, y: s.y },
+        { x: s.x - w * 0.19, y: s.y - h * 0.68 },
+        { x: s.x, y: s.y - h * 0.96 },
+        { x: s.x + w * 0.19, y: s.y - h * 0.68 },
+        { x: s.x + w * 0.32, y: s.y },
+      ],
+      f.cols[1]
+    );
+    poly(
+      [
+        { x: s.x - w * 0.15, y: s.y },
+        { x: s.x - w * 0.08, y: s.y - h * 0.56 },
+        { x: s.x, y: s.y - h * 0.8 },
+        { x: s.x + w * 0.08, y: s.y - h * 0.56 },
+        { x: s.x + w * 0.15, y: s.y },
+      ],
+      f.cols[2]
+    );
   } else if (f.kind === 'cyclone') {
     for (let layer = 0; layer < 7; layer++) {
       const lf = layer / 6,
@@ -860,30 +948,157 @@ function fxDraw(f, s) {
   ctx.restore();
 }
 
-// spell projectile body: an inked two-tone gem that spins, in its element's colour
+// spell projectile body: distinct cel-shaded anime shapes per element oriented along flight.
 function fxOrb(s, k, p) {
+  const sx = ((p.vx || 0) - (p.vy || 0)) * HW;
+  const sy = ((p.vx || 0) + (p.vy || 0)) * HH;
+  const ang = Math.hypot(sx, sy) > 0.01 ? Math.atan2(sy, sx) : 0;
   ctx.save();
   ctx.translate(s.x, s.y);
-  ctx.rotate(time * 9);
-  ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
-  ctx.strokeStyle = FX_INK;
-  ctx.lineWidth = 1.6;
-  ctx.fillRect(-k - 1, -k - 1, k * 2 + 2, k * 2 + 2);
-  ctx.strokeRect(-k - 1, -k - 1, k * 2 + 2, k * 2 + 2);
-  ctx.rotate(0.785);
-  ctx.fillStyle = '#fffdf0';
-  ctx.fillRect(-k * 0.5, -k * 0.5, k, k);
+  if (p.kind === 'fire') {
+    ctx.rotate(ang);
+    const tail = k * (2.5 + 0.35 * Math.sin(time * 24));
+    poly(
+      [
+        { x: -tail, y: 0 },
+        { x: -k * 0.2, y: -k * 1.05 },
+        { x: k * 1.1, y: 0 },
+        { x: -k * 0.2, y: k * 1.05 },
+      ],
+      '#e14b4b',
+      '#a82414'
+    );
+    poly(
+      [
+        { x: -tail * 0.68, y: 0 },
+        { x: -k * 0.1, y: -k * 0.7 },
+        { x: k * 0.9, y: 0 },
+        { x: -k * 0.1, y: k * 0.7 },
+      ],
+      '#ff9c2e'
+    );
+    ctx.fillStyle = '#fffdf0';
+    ctx.beginPath();
+    ctx.arc(k * 0.15, 0, Math.max(2, k * 0.45), 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 2; i++) {
+      const a = time * 14 + i * Math.PI;
+      ctx.fillStyle = '#ffe680';
+      ctx.fillRect(-k * 0.9 + Math.cos(a) * k * 0.55, Math.sin(a) * k * 0.85, 2.2, 2.2);
+    }
+  } else if (p.kind === 'water') {
+    ctx.rotate(ang);
+    ctx.fillStyle = '#4ba8e1';
+    ctx.strokeStyle = FX_INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(k * 1.25, 0);
+    ctx.quadraticCurveTo(k * 0.1, -k * 1.1, -k * 1.4, 0);
+    ctx.quadraticCurveTo(k * 0.1, k * 1.1, k * 1.25, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d8f0ff';
+    ctx.beginPath();
+    ctx.arc(k * 0.2, -k * 0.26, Math.max(1.5, k * 0.34), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8fd6f5';
+    ctx.beginPath();
+    ctx.arc(-k * 1.65, 0, Math.max(1.3, k * 0.26), 0, Math.PI * 2);
+    ctx.fill();
+  } else if (p.kind === 'air') {
+    ctx.rotate(time * 16);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      ctx.rotate(Math.PI);
+      ctx.strokeStyle = i === 0 ? '#ffffff' : '#7fe3ff';
+      ctx.lineWidth = Math.max(2, k * 0.35);
+      ctx.beginPath();
+      ctx.arc(0, 0, k * 1.05, -1.0, 0.85);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fffdf0';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.8, k * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+  } else if (p.kind === 'earth') {
+    ctx.rotate(time * 6);
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const r = k * (i % 2 ? 1.15 : 0.88);
+      pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+    poly(pts, '#cfa063', FX_INK);
+    poly([pts[2], pts[3], pts[4], { x: 0, y: 0 }], '#6e4d27');
+  } else if (p.kind === 'dark') {
+    ctx.rotate(time * -10);
+    const pts = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = k * (i % 2 === 0 ? 1.3 : 0.52);
+      pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+    poly(pts, '#3a1954', '#9c5cff');
+    ctx.fillStyle = '#e5c8ff';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.8, k * 0.38), 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.rotate(time * 8);
+    const col = ELCOL[p.kind] || '#e9e4d4';
+    const r = k * 1.25;
+    poly(
+      [
+        { x: 0, y: -r },
+        { x: r * 0.28, y: -r * 0.28 },
+        { x: r, y: 0 },
+        { x: r * 0.28, y: r * 0.28 },
+        { x: 0, y: r },
+        { x: -r * 0.28, y: r * 0.28 },
+        { x: -r, y: 0 },
+        { x: -r * 0.28, y: -r * 0.28 },
+      ],
+      col,
+      FX_INK
+    );
+    ctx.fillStyle = '#fffdf0';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.6, k * 0.36), 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
-// the free hand of a caster channeling: a spinning cube of the spell's element above the glove
+// the free hand of a caster channeling: a glowing faceted diamond + orbiting ring above the glove
 function fxPalmOrb(x, y, col) {
   ctx.save();
   ctx.translate(x, y - 9);
-  ctx.rotate(time * 7);
-  ctx.fillStyle = col;
-  ctx.strokeStyle = FX_INK;
+  ctx.strokeStyle = col;
+  ctx.globalAlpha = 0.65;
   ctx.lineWidth = 1.4;
-  ctx.fillRect(-5.5, -5.5, 11, 11);
-  ctx.strokeRect(-5.5, -5.5, 11, 11);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 10, 4.2, Math.sin(time * 4) * 0.35, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.rotate(time * 6);
+  poly(
+    [
+      { x: 0, y: -7.5 },
+      { x: 5.2, y: 0 },
+      { x: 0, y: 7.5 },
+      { x: -5.2, y: 0 },
+    ],
+    col,
+    FX_INK
+  );
+  poly(
+    [
+      { x: 0, y: -4.2 },
+      { x: 2.8, y: 0 },
+      { x: 0, y: 4.2 },
+      { x: -2.8, y: 0 },
+    ],
+    '#fffdf0'
+  );
   ctx.restore();
 }
