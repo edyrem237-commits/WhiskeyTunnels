@@ -359,6 +359,11 @@ const versionNotes = [
     'Gave fire spells distinct luminous arcane flames (keeping smoky tiered ground fires separate), upgraded all elemental projectiles, slashes, arrows, bullets, torches, parry/guard-break bursts and smoke to cel-shaded anime FX, and reworked magic and combat synth SFX including dedicated lightning and guard-break sounds.',
     ['Combat', 'Combat visuals and spell audio have been polished.'],
   ],
+  [
+    'New dungeon floors',
+    'Freeplay floors now grow their own outline with branches and dead ends, rooms have cut or notched corners, and rooms are furnished (braziers, sarcophagi, weapon racks, tables, shelves, bones, rubble). Chests, crates and barrels have new models and now sit at the right height on raised floors.',
+    ['Dungeons', 'New layouts and furnishings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

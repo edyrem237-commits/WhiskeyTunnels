@@ -734,6 +734,7 @@ function buildDoorDungeon() {
   dungeonRooms = [hall, chamber].concat(vaults).map(r => ({ ...r }));
   paintDungeonPalettes();
   placeParty(hall.cx, hall.cy + 1);
+  furnishDungeon([hall, chamber], story.seed | 0, hall.cx, hall.cy + 1);
   const D = STORY.dungeon || {},
     F = D.firstVisit || {};
   story.exitArmed = true;
