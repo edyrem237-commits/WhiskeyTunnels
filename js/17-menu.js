@@ -389,6 +389,11 @@ const versionNotes = [
     "Each musket above the starting one now hits harder and reloads faster: Flintlock 135 damage, Rifled musket 170, Heavy arquebus 210, Mythril rifle 245, so each matches the damage per second of the bow on the same rung. The item panel shows a musket's reload time. Bows and muskets are now separate upgrade ladders, so a musketeer upgrades muskets from the start and a bow user is never moved onto a musket. The Rifled musket and Mythril rifle are far more accurate, and aiming them moves the view toward the cursor and lets you see half again as far ahead.",
     ['Balance', 'Weapon numbers adjusted.'],
   ],
+  [
+    'The morning after',
+    'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
+    ['World', 'The village changes as time passes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
