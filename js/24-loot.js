@@ -141,13 +141,18 @@ function gainCoins(n, at, who) {
 
 // ---------- drops ----------
 /** An enemy died: maybe coins, rarely an item, left on the floor where it fell. */
+function dropCoins(x, y, z, n) {
+  const pile = pickups.find(p => p.coins > 0 && p.z === z && Math.hypot(p.x - x, p.y - y) < SC.coinMergeTiles);
+  if (pile) pile.coins += n;
+  else pickups.push({ x, y, z, coins: n, item: null, t: 0 });
+}
 function enemyDrops(e) {
   const b = e.b || {};
   if (e.zombie) return;
   const z = e.z || 0;
   if (b.coinsMax > 0 && rnd() < (LT.enemyCoinChance ?? 0.6)) {
     const n = scaledCoins(b.coinsMin || 0, b.coinsMax);
-    if (n > 0) pickups.push({ x: e.x, y: e.y, z, coins: n, item: null, t: 0 });
+    if (n > 0) dropCoins(e.x, e.y, z, n);
   }
   if (rnd() < (LT.enemyItemChance ?? 0)) {
     const id = rnd() < 0.5 ? rollWeapon() : tableItem();

@@ -985,6 +985,7 @@ function partyCard(slot, index) {
       <label>Class<select name="class"></select></label>
       <label>Subclass<select name="subclass"></select></label>
       <label>Gender<select name="gender"></select></label>
+      ${mode === 'waves' && !storyPick ? '<label>Weapon<select name="weapon"></select></label>' : ''}
       <button type="button" class="hair-btn" name="randomize">Randomize</button>
       <label>Preset<button type="button" class="hair-btn" name="nekomimi">Nekomimi (&gt;.&lt; 3)</button></label>
     </div>
@@ -1000,6 +1001,7 @@ function partyCard(slot, index) {
     role.closest('label').hidden = true;
     sub.closest('label').hidden = true;
   }
+  const weaponPick = /** @type {HTMLSelectElement} */ (card.querySelector('[name=weapon]'));
   const nameIn = /** @type {HTMLInputElement} */ (card.querySelector('input[name=name]'));
   if (nameIn) {
     nameIn.value = slot.name || '';
@@ -1029,6 +1031,18 @@ function partyCard(slot, index) {
     sub.replaceChildren(new Option(c.alternate ? slot.cid[0].toUpperCase() + slot.cid.slice(1) : c.name, slot.cid));
     if (c.alternate) sub.add(new Option(c.alternate[0].toUpperCase() + c.alternate.slice(1), c.alternate));
     sub.value = slot.subclass;
+    if (weaponPick) {
+      weaponPick.replaceChildren(new Option('Usual', ''));
+      for (const w of waveWeapons(slot.cid, slot.subclass)) {
+        const option = new Option(w.open ? IT[w.id].name : 'Clear round ' + w.round, w.id);
+        option.disabled = !w.open;
+        weaponPick.add(option);
+      }
+      weaponPick.value = waveWeapons(slot.cid, slot.subclass).some(w => w.open && w.id === slot.waveWeapon)
+        ? slot.waveWeapon
+        : '';
+      weaponPick.onchange = () => (slot.waveWeapon = weaponPick.value);
+    }
     card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
     drawSlotLook(canvasEl, slot);
     looks.sync();
@@ -1044,7 +1058,7 @@ function partyCard(slot, index) {
       if (it.range)
         item.textContent +=
           ' · ' +
-          it.damage +
+          fmtNum(it.damage * SC.base) +
           ' damage · ' +
           it.maxTargets +
           (it.maxTargets === 1 ? ' target' : ' targets') +

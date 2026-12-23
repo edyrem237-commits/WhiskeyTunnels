@@ -117,10 +117,15 @@ function WT_load() {
   const over = WT_stored(WT_G.WT_KEY);
   const data = WT_merge(WT_G.WT_DEFAULTS, over);
   // Older editor saves include a full copy of the previous defaults.
-  if (over && over.waves && over.waves.perWave === undefined) {
-    // saved before waves grew by a fixed step: untouched old numbers move to the new ones, edited numbers stay
-    const was = { maxAlive: 3000, hpPerWave: 0.04 };
-    for (const k of Object.keys(was)) if (over.waves[k] === was[k]) data.waves[k] = WT_G.WT_DEFAULTS.waves[k];
+  if (over && !over.scaling) {
+    // saved before the number curve: untouched old values move to the new ones, edited values stay
+    const was = [
+      ['waves', 'maxAlive', 3000],
+      ['sword', 'minVelocity', 0.4],
+      ['sword', 'staminaRegen', 5],
+      ['floors', 'enemyScalingPerFloor', 0.15],
+    ];
+    for (const [part, k, v] of was) if (over[part] && over[part][k] === v) data[part][k] = WT_G.WT_DEFAULTS[part][k];
   }
   if (data.items.tome.type === 'tool') data.items.tome.type = 'weapon';
   return data;

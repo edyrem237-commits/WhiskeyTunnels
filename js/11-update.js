@@ -21,7 +21,8 @@ function tickStatus(o, dt) {
     o.burnTick -= dt;
     if (o.burnTick <= 0) {
       o.burnTick = 0.5;
-      damage(o, 3, o, { col: ELCOL.fire, kb: 0 });
+      // burning counts for whoever lit it, so it keeps up with the target
+      damage(o, 3, o, { col: ELCOL.fire, kb: 0, by: o.team === 'enemy' ? o.lastBy : null });
     }
   }
   moveBody(o, o.kx * dt, o.ky * dt);
@@ -73,7 +74,7 @@ function updateMemberMove(m, dt) {
     m.sta = Math.min(
       ms,
       m.sta +
-        (SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
+        actionCost(m, SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
           (1 + m.mul.staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
@@ -136,7 +137,7 @@ function updateMemberMove(m, dt) {
       wantCrouch &&
       canSprint &&
       Math.hypot(vx, vy) > walkSp * MOVE.slideStartMult &&
-      (godmode || m.sta >= SLIDE_STAM_COST);
+      (godmode || m.sta >= actionCost(m, SLIDE_STAM_COST));
     const sliding = startingSlide || (m.sliding && grounded && !m.inWater && wantCrouch && !scoped && !m.blocking);
     m.crouch = grounded && wantCrouch && !sliding;
     // sprint: hold the sprint key while moving. Drains stamina and stops regen; not while blocking, swinging,
@@ -145,7 +146,7 @@ function updateMemberMove(m, dt) {
     if (m.crouch) sp = crouchSp;
     if (m.sprint) {
       sp = sprintSp;
-      m.sta = Math.max(0, m.sta - D.sprint.staminaPerSecond * (1 - (m.add.sprintSave || 0)) * dt);
+      m.sta = Math.max(0, m.sta - actionCost(m, D.sprint.staminaPerSecond) * (1 - (m.add.sprintSave || 0)) * dt);
       m.staT = 0.5;
       if (m.sta <= 0) {
         say(m, 'Winded', '#8c8578');
@@ -154,13 +155,13 @@ function updateMemberMove(m, dt) {
     }
     if (sliding) {
       if (startingSlide) {
-        if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_COST);
+        if (!godmode) m.sta = Math.max(0, m.sta - actionCost(m, SLIDE_STAM_COST));
         m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
         m.slideT = 0;
         m.slideSp = sprintSp;
         if (!m.ai) sfx('slide', m);
       } else {
-        if (!godmode) m.sta = Math.max(0, m.sta - SLIDE_STAM_PER_SEC * dt);
+        if (!godmode) m.sta = Math.max(0, m.sta - actionCost(m, SLIDE_STAM_PER_SEC) * dt);
         m.staT = Math.max(m.staT, 0.25);
       }
       m.sliding = true;
@@ -231,7 +232,7 @@ function updateMemberMove(m, dt) {
     // Space jump (gated by stamina). Out of a slide it leaves at sprint speed plus a small share of the slide's extra speed.
     if (m.jumpBufT > 0 && (grounded || m.coyoteT > 0)) {
       const fromSlide = sliding || m.slideGraceT > 0;
-      const jumpCost = fromSlide ? BHOP_JUMP_STAM_COST : JUMP_STAM_COST;
+      const jumpCost = actionCost(m, fromSlide ? BHOP_JUMP_STAM_COST : JUMP_STAM_COST);
       if (!godmode && m.sta < jumpCost) {
         m.jumpBufT = 0;
       } else {
@@ -382,7 +383,7 @@ function updateMemberMove(m, dt) {
       const keepMin = Math.max(2.5, band.min);
       if (d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
       else if (d > Math.min(w.range * 0.9, band.max + 2)) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
-      if (m.sta >= w.staminaCost) startSwing(m, 'thrust');
+      if (m.sta >= actionCost(m, w.staminaCost)) startSwing(m, 'thrust');
       return;
     }
     // Respect ordered enemy standoff distance (CLOSE / MID / FAR)
@@ -392,7 +393,7 @@ function updateMemberMove(m, dt) {
       if (d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
       else if (d > band.max) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     }
-    if (allow.melee && !w.range && d < w.reach + foe.r && m.aiT <= 0 && m.sta > w.staminaCost + 5) {
+    if (allow.melee && !w.range && d < w.reach + foe.r && m.aiT <= 0 && m.sta > actionCost(m, w.staminaCost + 5)) {
       startSwing(m, DIRS[ri(0, 3)]);
       m.aiT = 0.5 + rnd() * 0.5;
     }
@@ -441,7 +442,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
     if (!m.bayonetFixed && !m.bayonetAction) {
       if (loaded && allow.ranged && sees && !m.bayonetShotDone && !m.inWater) {
         // Loaded: fire the shot first, then switch to the bayonet
-        if (m.sta >= weapon(m).staminaCost) {
+        if (m.sta >= actionCost(m, weapon(m).staminaCost)) {
           startSwing(m, 'thrust');
           m.bayonetShotDone = true;
         }
@@ -662,12 +663,23 @@ function spawnZombieEdge() {
   }
   return false;
 }
-/** Zombies in wave w for a party of n: every wave adds the same step, which is larger for each member after the first. */
+/** `waves.counts` is [round, zombies] pairs; between them it grows evenly, past the last by `countPerWaveAfter`. */
 function waveSize(w, n) {
-  return Math.min(WV.maxPerWave, Math.round(w * (WV.perWave + WV.perWavePerMember * Math.max(0, n - 1))));
+  const c = WV.counts,
+    last = c[c.length - 1];
+  let k = last[1] + (w - last[0]) * WV.countPerWaveAfter;
+  for (let i = 1; i < c.length && w <= last[0]; i++)
+    if (w <= c[i][0]) {
+      k = c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * (w - c[i - 1][0])) / (c[i][0] - c[i - 1][0]);
+      break;
+    }
+  return Math.round(k * (1 + WV.partyStep * Math.max(0, n - 1)));
 }
-/** Zombie health multiplier in wave w; it compounds. */
-const waveHp = w => Math.pow(1 + WV.hpPerWave, Math.max(0, w - 1));
+/** How far round w is from round 1 to the last (`waves.rounds`), for the numbers given as [first, last]. */
+const waveRamp = (w, r) => r[0] + (r[1] - r[0]) * clamp((w - 1) / Math.max(1, WV.rounds - 1), 0, 1);
+/** Hits a zombie of round w takes from an ordinary swing at its level; play past the last round keeps adding. */
+const waveHits = w => waveRamp(w, WV.hitsToKill) + Math.max(0, w - WV.rounds) * WV.hitsPerWaveAfter;
+const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
 function beginWave() {
   wave++;
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
@@ -693,7 +705,11 @@ function clearWave() {
   wphase = 'build';
   sfx('wave_clear');
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
-  banner('WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON', '#f0ede4');
+  const opened = mode === 'waves' && wave % WV.unlockEvery === 0 && wave <= WV.unlockEvery * WV.unlockTiers.length;
+  banner(
+    'WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON' + (opened ? '  · NEW STARTING WEAPONS' : ''),
+    '#f0ede4'
+  );
 }
 function updateWaves(dt) {
   if (wphase === 'build') {
@@ -702,7 +718,8 @@ function updateWaves(dt) {
     return;
   }
   if (toSpawn > 0) {
-    spawnAcc += Math.max(WV.spawnPerSecond, waveTotal / WV.spawnSecondsMax) * dt;
+    // zombies keep arriving for most of the round's target length
+    spawnAcc += (waveTotal / (waveRamp(wave, WV.roundSeconds) * WV.spawnPortion)) * dt;
     while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) {
       spawnAcc--;
       if (spawnZombieEdge()) toSpawn--;
@@ -1098,7 +1115,7 @@ function update(dt) {
         }
         if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
-          t.sta -= p.dmg * SW.blockCostPerDamage;
+          t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage;
           t.staT = 0.7;
           say(t, 'Block', '#9fb0c8', 0.5);
           p.life = 0;
@@ -1111,7 +1128,7 @@ function update(dt) {
         }
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
-          spellHit(t, p.s || SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy }, p.dmg);
+          spellHit(t, p.s || SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy, src: p.src }, p.dmg);
           if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
@@ -1124,7 +1141,7 @@ function update(dt) {
         damage(
           t,
           p.dmg,
-          { x: p.x - p.vx, y: p.y - p.vy },
+          { x: p.x - p.vx, y: p.y - p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
           { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
         );
         if (p.kind === 'bullet' || p.kind === 'arrow')
@@ -1183,7 +1200,7 @@ function update(dt) {
   keepIf(texts, t => t.t > 0);
   // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
   let over = texts.length - TEXTS_MAX;
-  if (over > 0) keepIf(texts, t => over <= 0 || !/^\d+$/.test(t.s) || !over--);
+  if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   if (story) updateStory(dt);

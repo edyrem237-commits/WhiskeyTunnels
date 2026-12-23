@@ -1134,7 +1134,7 @@ function updateBurst() {
             e,
             g.damagePerHit * burst.hits * (e.b.undead ? GL.light.undeadMultiplier : 1),
             { x: burst.wx, y: burst.wy },
-            { col: '#f3c76a', kb: 4 }
+            { col: '#f3c76a', kb: 4, by: ctrl }
           );
       say(ctrl, 'Burst ' + burst.hits + '/5', '#f0ede4');
       sfx('glyph_light', { x: burst.wx, y: burst.wy });
@@ -1246,9 +1246,10 @@ function tickSimpleHealPlain(m, dt) {
   healBeam = { from: m, to: healHoverTarget };
   healTextAcc += gained;
   if (healTextAcc >= 1) {
-    const shown = Math.floor(healTextAcc);
-    healTextAcc -= shown;
-    texts.push({ x: healHoverTarget.x, y: healHoverTarget.y, z: 1.35, s: '+' + shown, c: '#7ee07e', t: 0.65 });
+    const amount = Math.floor(healTextAcc);
+    healTextAcc -= amount;
+    const text = '+' + fmtNum(shown(amount, healHoverTarget));
+    texts.push({ x: healHoverTarget.x, y: healHoverTarget.y, z: 1.35, s: text, c: '#7ee07e', t: 0.65 });
   }
   return true;
 }
@@ -1379,7 +1380,7 @@ function tickHealingPrayerPlain(m, dt) {
         p.hp += h;
         healXp(m, h);
         spikeCleanse(m, p);
-        if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + Math.round(h), c: '#7ee07e', t: 0.9 });
+        if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
       }
     }
   }

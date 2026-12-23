@@ -279,7 +279,7 @@ function useItem(m, entry) {
     if (m === ctrl) sfx('heal_item');
     const h = Math.min(it.heal, m.maxhp - m.hp);
     m.hp += h;
-    texts.push({ x: m.x, y: m.y, z: 1.3, s: '+' + Math.round(h) + ' ' + it.name, c: '#7ee07e', t: 1 });
+    texts.push({ x: m.x, y: m.y, z: 1.3, s: '+' + fmtNum(shown(h, m)) + ' ' + it.name, c: '#7ee07e', t: 1 });
     m.inv.splice(m.inv.indexOf(entry), 1);
     return true;
   }
@@ -349,6 +349,7 @@ function spawnEnemy(type, x, y, mult) {
     r: b.size,
     hp: b.hp * m,
     maxhp: b.hp * m,
+    lvl: spawnLevel(),
     sta: b.stamina ?? 40, // blocking drains it; at 0 the guard breaks (meleeHit)
     maxSta: b.stamina ?? 40,
     staT: 0,

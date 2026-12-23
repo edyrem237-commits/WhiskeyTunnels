@@ -102,7 +102,7 @@ function aiCleric(m, sp, dt, foe, allow, held) {
     moved = true;
     // cornered: swing
     if (Math.hypot(m.x - x, m.y - y) < sp * dt * 0.3 && allow.melee && !m.atk && !weapon(m).range)
-      if (m.sta > weapon(m).staminaCost) startSwing(m, DIRS[ri(0, 3)]);
+      if (m.sta > actionCost(m, weapon(m).staminaCost)) startSwing(m, DIRS[ri(0, 3)]);
   }
   if (!allow.clerical) return moved;
   const p = healTarget(m);

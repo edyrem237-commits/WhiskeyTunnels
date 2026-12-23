@@ -713,7 +713,7 @@ const sim = (page, n) =>
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
-  // wave size: 50 a wave plus 15 per extra member, health +10% a wave, and the floating numbers stay capped
+  // wave size follows the 20 round table, grows with the party and has no cap; the floating numbers stay capped
   s = await page.evaluate(() => {
     const g = window.__game;
     g.setWave(1);
@@ -725,7 +725,10 @@ const sim = (page, n) =>
     const edited = WT_load().waves;
     if (old === null) localStorage.removeItem(WT_KEY);
     else localStorage.setItem(WT_KEY, old);
-    for (let i = 0; i < 400; i++) say(g.ctrl, i % 40 ? '3' : 'Winded', '#fff', 5);
+    for (let i = 0; i < 400; i++) {
+      say(g.ctrl, i % 40 ? '3' : 'Winded', '#fff', 5);
+      if (i % 40) texts[texts.length - 1].num = true;
+    }
     g.update(1 / 60);
     const words = texts.filter(t => t.s === 'Winded').length,
       n = texts.length;
@@ -735,20 +738,22 @@ const sim = (page, n) =>
       total: waveTotal,
       party: g.party.length,
       late: waveSize(99, 1),
+      seconds: [1, 20].map(w => waveRamp(w, WV.roundSeconds)),
       hp: [1, 2, 11].map(w => +waveHp(w).toFixed(2)),
-      saves: [kept.perWave, kept.maxAlive, kept.hpPerWave, edited.maxAlive, edited.hpPerWave],
+      saves: [kept.maxAlive, edited.maxAlive],
       words,
       n,
     };
   });
   check(
-    s.sizes.join() === '50,150,65,195,1250' &&
-      s.total === 50 + 15 * (s.party - 1) &&
-      s.late === 3000 &&
-      s.hp.join() === '1,1.1,2.59',
-    'waves add a fixed step that grows with the party, and health compounds ' + JSON.stringify(s)
+    s.sizes.join() === '100,225,130,293,2250' &&
+      s.total === Math.round(100 * (1 + 0.3 * (s.party - 1))) &&
+      s.late === 15040 &&
+      s.seconds.join() === '60,240' &&
+      s.hp.join() === '0.42,0.47,0.86',
+    'zombie rounds follow the 20 round table, grow with the party and have no cap ' + JSON.stringify(s)
   );
-  check(s.saves.join() === '50,500,0.1,800,0.2', 'old editor saves pick up the new wave counts, edited ones stay');
+  check(s.saves.join() === '500,800', 'old editor saves pick up the new wave numbers, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
   // XP: the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing
   s = await page.evaluate(() => {
@@ -811,6 +816,67 @@ const sim = (page, n) =>
     'the killer gets full XP and teammates a tenth ' + JSON.stringify(s)
   );
   check(s.heal.join() === '5,0' && s.mageHeal === 0, 'clerics earn XP for health restored, without overhealing');
+  // the number curve: equal levels fight the same with bigger numbers, level gaps multiply damage and blocking
+  s = await page.evaluate(() => {
+    const g = window.__game;
+    g.setMode('waves');
+    g.startRun();
+    g.paused = true;
+    const a = party[0],
+      set = n => party.forEach(m => (m.level = n));
+    const hit = (lv, enemyLv) => {
+      set(lv);
+      ents.length = 0;
+      texts.length = 0;
+      spawnEnemy('goblin', a.x + 6, a.y, 1);
+      const e = ents[0];
+      e.lvl = enemyLv;
+      damage(e, 20, a);
+      return [+(e.maxhp - e.hp).toFixed(0), texts[0].s];
+    };
+    const out = { low: hit(1, 1), high: hit(20, 20), over: hit(4, 1) };
+    // one swing into a crowd makes one number
+    set(1);
+    ents.length = 0;
+    texts.length = 0;
+    for (let i = 0; i < 12; i++) spawnEnemy('zombie', a.x + 6, a.y, 1);
+    for (const e of ents) damage(e, 20, a);
+    out.merged = texts.map(t => t.s);
+    // a strong attacker drains a weak guard far more
+    const drain = enemyLv => {
+      ents.length = 0;
+      spawnEnemy('brute', a.x + 1, a.y, 1);
+      const e = ents[0];
+      e.lvl = enemyLv;
+      a.blocking = true;
+      a.blockDir = 'left';
+      a.parryT = 0;
+      a.sta = maxSta(a);
+      meleeHit(e, a, 10, 'left');
+      return +(maxSta(a) - a.sta).toFixed(1);
+    };
+    out.drain = [drain(1), drain(4)];
+    a.blocking = false;
+    out.cost = +(actionCost(a, 10) / maxSta(a)).toFixed(3);
+    out.weapons = waveWeapons('knight', 'knight').map(w => w.round);
+    ents.length = 0;
+    texts.length = 0;
+    g.paused = false;
+    return out;
+  });
+  check(
+    s.low[0] === 20 &&
+      s.high[0] === 20 &&
+      s.low[1] === '5' &&
+      s.high[1] === '5,103' &&
+      s.over[0] === 60 &&
+      s.merged.length === 1 &&
+      s.merged[0] === 'x12 · 60' &&
+      s.drain[1] > s.drain[0] * 2 &&
+      s.cost === 0.07 &&
+      s.weapons.join() === '5,10,15,20',
+    'the number curve: 5 at level 1, thousands at 20, one number per swing ' + JSON.stringify(s)
+  );
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
   await sim(page, 60 * 6);
@@ -2680,8 +2746,8 @@ const sim = (page, n) =>
     const jumpedLowSta = m.vz > 0;
     g.setKey(KB.sprint, false);
     return {
-      slideCost: g.SLIDE_STAM_COST,
-      jumpCost: g.JUMP_STAM_COST,
+      slideCost: actionCost(m, g.SLIDE_STAM_COST),
+      jumpCost: actionCost(m, g.JUMP_STAM_COST),
       staAfterSlide,
       slidWithSta,
       staAfterJump,
@@ -2692,12 +2758,12 @@ const sim = (page, n) =>
   });
   check(
     stamMoveRes.slidWithSta &&
-      stamMoveRes.staAfterSlide <= 100 - stamMoveRes.slideCost + 0.25 &&
+      stamMoveRes.staAfterSlide <= 100 - stamMoveRes.slideCost + 0.4 &&
       stamMoveRes.jumpedWithSta &&
-      stamMoveRes.staAfterJump <= 100 - stamMoveRes.jumpCost + 0.25 &&
+      stamMoveRes.staAfterJump <= 100 - stamMoveRes.jumpCost + 0.4 &&
       !stamMoveRes.slidLowSta &&
       !stamMoveRes.jumpedLowSta,
-    'sliding and jumping deduct stamina (14 slide / 12 jump) and are blocked when stamina is insufficient ' +
+    'sliding and jumping deduct their share of stamina and are blocked when stamina is insufficient ' +
       JSON.stringify(stamMoveRes)
   );
 

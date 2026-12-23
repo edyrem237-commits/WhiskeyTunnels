@@ -15096,6 +15096,107 @@
       "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies", "mix", "strong", "strongFromFloor"],
       "additionalProperties": false
     },
+    "scaling": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "minimum": 0
+        },
+        "perLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tierLevels": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "storyTiers": {
+          "type": "number",
+          "minimum": 0
+        },
+        "levelsPerFloor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxTierLead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "weakHitFloor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "companionLag": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpPerTier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpOutlevelFrom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpOutlevelStep": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpOutlevelMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staminaReference": {
+          "type": "number",
+          "minimum": 0
+        },
+        "killRefund": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mergeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitSounds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitSparks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "coinMergeTiles": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "base",
+        "perLevel",
+        "tierLevels",
+        "storyTiers",
+        "levelsPerFloor",
+        "maxTierLead",
+        "weakHitFloor",
+        "companionLag",
+        "xpPerTier",
+        "xpOutlevelFrom",
+        "xpOutlevelStep",
+        "xpOutlevelMin",
+        "staminaReference",
+        "killRefund",
+        "mergeSeconds",
+        "hitSounds",
+        "hitSparks",
+        "coinMergeTiles"
+      ],
+      "additionalProperties": false
+    },
     "waves": {
       "description": "Zombie waves mode. Wave n has n x (perWave + perWavePerMember for each party member after the first) zombies; at most maxPerWave come and at most maxAlive stand on the map at once. Zombie health grows by hpPerWave each wave, compounding.",
       "type": "object",
@@ -15112,35 +15213,11 @@
           "type": "number",
           "minimum": 0
         },
-        "perWave": {
-          "type": "number",
-          "minimum": 0
-        },
-        "perWavePerMember": {
-          "type": "number",
-          "minimum": 0
-        },
-        "maxPerWave": {
-          "type": "number",
-          "minimum": 0
-        },
         "maxAlive": {
           "type": "number",
           "minimum": 0
         },
-        "spawnPerSecond": {
-          "type": "number",
-          "minimum": 0
-        },
-        "spawnSecondsMax": {
-          "type": "number",
-          "minimum": 0
-        },
         "intermission": {
-          "type": "number",
-          "minimum": 0
-        },
-        "hpPerWave": {
           "type": "number",
           "minimum": 0
         },
@@ -15163,25 +15240,89 @@
         "rewardIronPerWave": {
           "type": "number",
           "minimum": 0
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "countPerWaveAfter": {
+          "type": "number",
+          "minimum": 0
+        },
+        "partyStep": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rounds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "roundSeconds": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "spawnPortion": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitsToKill": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "hitsPerWaveAfter": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unlockEvery": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unlockTiers": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
         }
       },
       "required": [
         "mapSize",
         "treeDensity",
         "clearRadius",
-        "perWave",
-        "perWavePerMember",
-        "maxPerWave",
         "maxAlive",
-        "spawnPerSecond",
-        "spawnSecondsMax",
         "intermission",
-        "hpPerWave",
         "healBetweenWaves",
         "rewardWood",
         "rewardWoodPerWave",
         "rewardIron",
-        "rewardIronPerWave"
+        "rewardIronPerWave",
+        "counts",
+        "countPerWaveAfter",
+        "partyStep",
+        "rounds",
+        "roundSeconds",
+        "spawnPortion",
+        "hitsToKill",
+        "hitsPerWaveAfter",
+        "hitDamage",
+        "unlockEvery",
+        "unlockTiers"
       ],
       "additionalProperties": false
     },
@@ -16572,6 +16713,7 @@
     "enemies",
     "levels",
     "floors",
+    "scaling",
     "waves",
     "resources",
     "trees",
