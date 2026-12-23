@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Whiskey Tunnels export</title>
+    <style>
+      body {
+        background: #17100d;
+        color: #eee6d8;
+        font:
+          16px system-ui,
+          sans-serif;
+        max-width: 34em;
+        margin: 12vh auto;
+        padding: 0 20px;
+      }
+      button {
+        background: #2a2826;
+        color: #eee6d8;
+        border: 1px solid #8a8274;
+        padding: 12px 22px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #eee6d8;
+        color: #17100d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Export your game</h1>
+    <p>This works even when the game won't start. It saves a file with your campaign, settings and recent errors.</p>
+    <button id="go">Download export</button>
+    <p><a href="index.html" style="color: inherit">Back to the game</a></p>
+    <script src="js/51-report.js"></script>
+    <script>
+      document.getElementById('go').onclick = downloadReport;
+    </script>
+  </body>
+</html>

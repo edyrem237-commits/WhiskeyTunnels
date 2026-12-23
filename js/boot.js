@@ -4,6 +4,22 @@
 var WT_BUILD = '__BUILD__';
 var WT_V = WT_BUILD.indexOf('__') === 0 ? String(Date.now()) : WT_BUILD;
 
+// Remember recent errors in this browser, so the export (js/51-report.js) can show what broke.
+function WT_noteError(err) {
+  try {
+    const text = String((err && err.stack) || (err && err.message) || err).slice(0, 1200);
+    const list = JSON.parse(localStorage.getItem('wt-errors-v1') || '[]');
+    const old = list.find(e => e.error === text);
+    if (old) {
+      old.times++;
+      old.last = new Date().toISOString();
+    } else list.push({ error: text, times: 1, last: new Date().toISOString(), build: WT_BUILD });
+    localStorage.setItem('wt-errors-v1', JSON.stringify(list.slice(-15)));
+  } catch (e) {}
+}
+addEventListener('error', e => WT_noteError(e.error || e.message));
+addEventListener('unhandledrejection', e => WT_noteError(e.reason));
+
 /** @param {string[]} scripts */
 function WT_boot(scripts) {
   const get = f =>
@@ -49,7 +65,7 @@ function WT_boot(scripts) {
       p.textContent =
         'Could not load the game data.\n\n' +
         err +
-        '\n\nIf you opened the file directly (file://), serve the folder instead, for example:\n  python3 -m http.server\nthen open http://localhost:8000/';
+        '\n\nIf you opened the file directly (file://), serve the folder instead, for example:\n  python3 -m http.server\nthen open http://localhost:8000/\n\nTo save your game anyway, open export.html.';
       document.body.append(p);
     });
 }
