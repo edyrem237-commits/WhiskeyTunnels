@@ -18,8 +18,6 @@ const spot = o => (o ? { x: o.x, y: o.y } : null);
 /** Where this venture's next step is. */
 function ventureSpot() {
   if (story.exitBlock) return spot(story.exitBlock);
-  if (story.entrance && !story.inside) return spot(story.entrance);
-  if (story.doors && !story.mainChest) return spot(story.doors[1] || story.doors[0]);
   const v = story.venture;
   if (!v || v.type === 'chest') return spot(story.mainChest);
   if (v.done) return null;
@@ -30,8 +28,6 @@ function ventureSpot() {
 }
 function ventureStep() {
   if (story.exitBlock) return 'Step into the block to go home';
-  if (story.entrance && !story.inside) return 'Find the way into the dungeon';
-  if (story.doors) return story.mainChest ? 'Take what is behind the door' : 'Choose one of the doors';
   return ventureGoalText() || 'Take the chest at the end of the trail';
 }
 

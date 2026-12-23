@@ -7374,6 +7374,188 @@
           "solid": false
         }
       ]
+    },
+    "hut_wall": {
+      "name": "Hut wall",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 1,
+          "h": 1.15,
+          "color": "#5a4230",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1.15,
+          "w": 1,
+          "d": 1,
+          "h": 0.12,
+          "color": "#3f2e22",
+          "part": "prop",
+          "solid": true
+        }
+      ]
+    },
+    "stake_wall": {
+      "name": "Stake wall",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 1,
+          "h": 0.9,
+          "color": "#4d3a29",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0.9,
+          "w": 0.3,
+          "d": 0.3,
+          "h": 0.45,
+          "color": "#6a5238",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0.6,
+          "y": 0.6,
+          "z": 0.9,
+          "w": 0.3,
+          "d": 0.3,
+          "h": 0.45,
+          "color": "#6a5238",
+          "part": "prop",
+          "solid": true
+        }
+      ]
+    },
+    "camp_tent": {
+      "name": "Camp tent",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0.05,
+          "z": 0,
+          "w": 1,
+          "d": 0.9,
+          "h": 0.55,
+          "color": "#8a7a5c",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0,
+          "y": 0.25,
+          "z": 0.55,
+          "w": 1,
+          "d": 0.5,
+          "h": 0.35,
+          "color": "#9c8c6c",
+          "part": "prop",
+          "solid": true
+        },
+        {
+          "x": 0,
+          "y": 0.42,
+          "z": 0.9,
+          "w": 1,
+          "d": 0.16,
+          "h": 0.2,
+          "color": "#6f624a",
+          "part": "prop",
+          "solid": false
+        }
+      ]
+    },
+    "camp_fire": {
+      "name": "Camp fire",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0,
+          "w": 0.6,
+          "d": 0.6,
+          "h": 0.12,
+          "color": "#3a3330",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.34,
+          "y": 0.34,
+          "z": 0.12,
+          "w": 0.32,
+          "d": 0.32,
+          "h": 0.26,
+          "color": "#d9682f",
+          "part": "prop",
+          "solid": false
+        },
+        {
+          "x": 0.42,
+          "y": 0.42,
+          "z": 0.38,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 0.18,
+          "color": "#f3b04a",
+          "part": "prop",
+          "solid": false
+        }
+      ]
+    },
+    "cave_rock": {
+      "name": "Cave rock",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 1,
+          "h": 1.5,
+          "color": "#5d5852",
+          "part": "prop",
+          "solid": true
+        }
+      ]
     }
   }
 }

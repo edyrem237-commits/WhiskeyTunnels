@@ -11,6 +11,7 @@ const rule = key => (story && depth > 0 && story.overworld && story.rules ? stor
 function hexInfo(id) {
   const h = HEXES.get(id);
   if (!h || !story || id === HOME_HEX || h.t === 'L') return { type: 'chest', mark: null };
+  if (relicAt(id)) return { type: 'relic', mark: null };
   if (siteAt(id)) return { type: siteAt(id), mark: null };
   const r = mulberry32((story.seed ^ Math.imul(h.c + 7, 0x9e3779b1) ^ Math.imul(h.r + 13, 0x85ebca6b)) | 0),
     pick = table => {
@@ -28,13 +29,28 @@ const ventureName = type => (VENT()[type] || {}).name || 'Chest';
 const markName = mark => (MARKS()[mark] || {}).name || '';
 /** "Rescue · Iron" for the world map. */
 function hexOffer(id) {
+  const relic = relicAt(id);
+  if (relic) return String(relicDef(relic).label);
   if (party.some(m => m.classless) || siteAt(id)) return '';
   const I = hexInfo(id);
   return ventureName(I.type) + (I.mark ? ' · ' + markName(I.mark) : '');
 }
 /** A small tag on a world map hex: the venture's letter, and a diamond in the mark's colour. */
 function drawHexTag(x, y, s, id) {
-  if (party.some(m => m.classless)) return; // the first venture is the three doors, wherever you go
+  const relic = relicAt(id);
+  if (relic) {
+    const text = relic.toUpperCase();
+    ctx.font = uiText(Math.max(8, Math.round(s * 0.3)), true);
+    const w = ctx.measureText(text).width + 8;
+    ctx.fillStyle = '#f0ede4';
+    ctx.fillRect(x - w / 2, y - s * 0.22, w, s * 0.44);
+    ctx.fillStyle = '#19191a';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x, y + s * 0.11);
+    ctx.textAlign = 'left';
+    return;
+  }
+  if (party.some(m => m.classless)) return;
   const I = hexInfo(id);
   if (I.type !== 'chest') {
     ctx.fillStyle = 'rgba(12,10,10,.82)';
@@ -170,6 +186,7 @@ function updateVenture(dt) {
     }
   } else if (v.type === 'escort') updateCart(v, dt, near);
   else if (GATHER.includes(v.type)) updateGather(v, dt, near);
+  else if (v.type === 'relic') updateRelic();
 }
 /** The cart rolls along the trail while someone is with it and no foe is in its way. */
 function updateCart(v, dt, near) {
@@ -252,6 +269,7 @@ const ventureGoalText = () => {
   const v = story && story.venture;
   if (!v || depth === 0 || !story.overworld) return '';
   if (v.done) return (v.failed ? 'Lost.' : 'Done.') + ' Leave through the block.';
+  if (v.type === 'relic') return relicGoalText();
   if (GATHER.includes(v.type)) return gatherGoal(v);
   if (v.type === 'hunt') return 'Hunt: bring down the marked enemy';
   if (v.type === 'rescue') return 'Rescue: free the captive at the end of the trail';

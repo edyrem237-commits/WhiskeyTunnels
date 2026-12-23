@@ -14683,6 +14683,521 @@
             "coinsMax"
           ],
           "additionalProperties": false
+        },
+        "orc": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "orc_archer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "mercenary": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "mercenary_archer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "bear": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -14695,7 +15210,12 @@
         "skeleton_mage",
         "zombie",
         "goblin",
-        "troll"
+        "troll",
+        "orc",
+        "orc_archer",
+        "mercenary",
+        "mercenary_archer",
+        "bear"
       ],
       "additionalProperties": false
     },

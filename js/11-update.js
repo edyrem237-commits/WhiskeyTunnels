@@ -32,8 +32,12 @@ function tickStatus(o, dt) {
 function nearestFoe(m, maxD) {
   let best = null,
     bd = maxD;
+  // a companion holds fire until someone has seen you, and only defends themself while you run
+  const hush = m.ai && m.team === 'party' && stealthOn(),
+    running = hush && !!(story.venture && story.venture.ran);
   for (const e of ents) {
     if (e.hp <= 0) continue;
+    if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
     // a marked enemy counts as much closer, so companions go for it
     const d = e.markT > 0 ? Math.min(dist(e, m), 0.1) : dist(e, m);
     if (e.markT > 0 && dist(e, m) > 11) continue;
@@ -53,6 +57,8 @@ function updateMember(m, dt) {
   tickWater(m, dt);
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   updateMemberMove(m, dt);
+  // companions get down when you do, until the fighting starts
+  if (m.ai && ctrl && stealthOn() && stealthQuiet()) m.crouch = !!ctrl.crouch;
   updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
   if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir() && !m.order)) {
@@ -781,8 +787,10 @@ function updateEnemy(e, dt) {
   if (!tgt) return;
   e.target = tgt;
   if (e.march && td > 5 && e.st !== 'stun') return foeMarch(e, dt);
-  if (!e.aggro && sense[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
-  if (!e.aggro) return;
+  if (e.post && stealthOn()) {
+    if (stealthThink(e, dt)) return;
+  } else if (!e.aggro && sense[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
+  if (!e.aggro && e.st !== 'stun') return;
   idleSound(e, dt);
   e.t -= dt;
   if (e.st === 'stun') {
@@ -961,6 +969,7 @@ function update(dt) {
   if (W) updateWaves(dt);
   else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
+  updateStealthNoise(dt);
   if (state !== 'play') return;
   updateDowned(dt);
   if (state !== 'play') return;

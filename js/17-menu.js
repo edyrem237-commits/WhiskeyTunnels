@@ -12,6 +12,11 @@ const modeButtons = menuModes.querySelectorAll('button[data-mode]');
 /** @type {[string, string, [string, string]?][]} */
 const versionNotes = [
   [
+    'Three weapons and stealth',
+    'Venture 1 is reworked: Venor knows of a bow in a bear cave, a tome in a hut by the wizard tower and a sword in a mercenary camp, on three hexes next to home. Enemies on campaign maps have to see or hear you, search where they last saw you, and a gunshot draws them from far off. Crouch and use tall grass. If you are seen, Venor calls a run for the trail head. The other two weapons can be fetched later.',
+    ['New ways in', 'Early ventures have changed, and going quietly now matters.'],
+  ],
+  [
     'Village command mode',
     'In the campaign village, press T to select party members, send them somewhere, and set them to chopping trees or rebuilding ruins. They only do what you order.',
     ['Village life', 'There is a new way to run things at home.'],
@@ -990,7 +995,7 @@ function buildMenu() {
   sz.hidden = storyPick;
   document.getElementById('sizesTitle').hidden = storyPick;
   document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the door you open on the first venture. ' +
+    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the weapon you go after on the first venture. ' +
       Object.values(STORY.companions || {})
         .map(c => c.name + ' (level ' + c.level + ')')
         .join(', ') +

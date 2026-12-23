@@ -592,7 +592,11 @@ function damage(t, dmg, src, o = {}) {
   if (t.team === 'party') dmg *= 1 - armor(t);
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
+  // a blow nobody saw coming lands harder; a survivor knows where it came from
+  const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
+  if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
   t.hp -= dmg;
+  if (unaware && t.hp > 0) alarm(t, (src && src.team === 'party' ? src : src && src.src) || ctrl);
   if (t.dummy) devHit(t, Math.max(1, Math.round(shown(dmg, t))));
   if (t.team === 'enemy') {
     // whoever last hurt it gets the kill (fire keeps burning in the name of the member who lit it)

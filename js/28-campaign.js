@@ -31,7 +31,7 @@ function generateWorldMap(seed) {
     if (
       land.length >= (G.minLand || 0) &&
       land.some(h => h.t === 'L') &&
-      hexNeighbors(HOME_HEX).length >= 2 &&
+      hexNeighbors(HOME_HEX).length >= 3 &&
       kinds.every(t => land.filter(h => h.t === t).length >= (G.minPerTerrain || 1))
     )
       break;
@@ -115,9 +115,11 @@ const terrainOf = id => (CAMPAIGN.terrain || {})[(HEXES.get(id) || { t: '' }).t]
 const hexName = id =>
   id === HOME_HEX
     ? 'Home village'
-    : story && siteAt(id)
-      ? ACT1.villages[siteAt(id)].name
-      : terrainOf(id).name || 'Unknown';
+    : story && relicAt(id)
+      ? relicPlace(relicAt(id))
+      : story && siteAt(id)
+        ? ACT1.villages[siteAt(id)].name
+        : terrainOf(id).name || 'Unknown';
 /** Centre of a hex in units of its radius: flat-top hexes, odd columns half a hex lower. */
 const hexCenter = h => ({ x: 1 + h.c * 1.5, y: Math.sqrt(3) * (h.r + 0.5 + (h.c % 2) * 0.5) });
 /** Land hexes touching this one. */
@@ -141,8 +143,11 @@ const openHexes = () =>
   [...HEXES.values()].filter(
     h =>
       h.t !== '~' &&
-      (revisitable(h) ||
-        (!story.captured.includes(h.id) && hexNeighbors(h.id).some(n => story.captured.includes(n.id))))
+      (!!relicAt(h.id) ||
+        // with nothing but a dagger, Venor only takes you where a weapon is
+        (!party.some(m => m.classless) &&
+          (revisitable(h) ||
+            (!story.captured.includes(h.id) && hexNeighbors(h.id).some(n => story.captured.includes(n.id))))))
   );
 /** Mark a venture's hex as explored. True when that was the lair, for the first time. */
 function captureHex(id) {
@@ -406,7 +411,16 @@ function drawWorldMap() {
             : 'Explore a neighboring hex first';
     const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
     ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 35);
-    ctx.fillText(site ? siteStatus(site) : terrainOf(info.id).ruleText || '', 30, VH - 19);
+    const relic = relicAt(info.id);
+    ctx.fillText(
+      relic
+        ? 'Venor knows of a ' + String(relicDef(relic).label).toLowerCase() + ' here. Go unseen.'
+        : site
+          ? siteStatus(site)
+          : terrainOf(info.id).ruleText || '',
+      30,
+      VH - 19
+    );
   }
   for (const [r, text] of /** @type {[typeof L.go, string][]} */ ([
     [L.back, 'STAY  [ESC]'],
@@ -634,6 +648,8 @@ function buildHexWorld(id) {
     for (let j = 0; j < n; j++) spawnNear(pick(), t[0], t[1], 1.5, 4);
   }
   setupVenture({ id, goal, start, path, chest, boss, foe, pick, mult });
+  // whoever is standing about has not noticed you yet (js/56-stealth.js)
+  for (const e of ents) if (!e.aggro && !e.march) postEnemy(e);
   gate = null;
 }
 
@@ -649,6 +665,8 @@ const STORY_SAVED = [
   'hex',
   'burned',
   'bench',
+  'relics', // which of Venor's three weapons you have (js/57-relics.js)
+  'lastRun',
   'won',
   'pending',
   'traderStock',

@@ -8,6 +8,7 @@ WT_SND.user = Object.assign({ master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 },
 /** Play sound id; `at` (anything with x and y in tiles) makes it positional. Leave `at` out for UI sounds. */
 function sfx(id, at, o) {
   if (typeof captionCue === 'function') captionCue(id, at);
+  if (at && typeof stealthSound === 'function') stealthSound(id, at);
   if (at) return WT_SND.play(id, at.x, at.y, o);
   return WT_SND.play(id, undefined, undefined, o);
 }

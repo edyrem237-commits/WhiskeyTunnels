@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the first venture 'dungeonEnter', 'doorsSeen', 'doorOpened', 'itemTaken') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'door' limits 'doorOpened' and 'itemTaken' to one of the 'pedestals' ids. 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you. Every dialogue has a 'note' for the designer and agents: events 'note', a person's 'note', 'town.newcomerNote' and 'ventureTalk.about' (keyed phase.kind). Versions of one moment: an event's 'rainLines' plays instead of 'lines' in rain; events sharing 'family' are choices, each named by 'version'; a ventureTalk list holds versions that take turns.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the three weapon ventures 'itemTaken', 'spotted', 'fleeing') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'relic' limits an event to that weapon's venture; 'first' to taking your first weapon (or not); 'ran' to having been seen (or not). 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you. Every dialogue has a 'note' for the designer and agents: events 'note', a person's 'note', 'town.newcomerNote' and 'ventureTalk.about' (keyed phase.kind). Versions of one moment: an event's 'rainLines' plays instead of 'lines' in rain; events sharing 'family' are choices, each named by 'version'; a ventureTalk list holds versions that take turns.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -41,20 +41,11 @@
     "boss": "troll",
     "enemiesPerRoom": [2, 3],
     "bossRoomEnemies": 4,
-    "treasureRolls": 3,
-    "firstVisit": {
-      "layout": "three_doors",
-      "forestSize": 60,
-      "enemies": [5, 7]
-    }
+    "treasureRolls": 3
   },
   "prompts": {
     "exitTitle": "Venture finished",
     "exit": "Finish this venture and return to camp?",
-    "sealed": "The other doors lock",
-    "door": "Open the {item} door? The other two will lock for good.",
-    "doorTitle": "Three doors",
-    "inside": "The dungeon",
     "recruit": "Recruit {name} ({class})? They stay home until you ask them to join.",
     "join": "Ask {name} to join the party?"
   },
@@ -62,7 +53,7 @@
     {
       "id": "venor_agrees",
       "on": "villageStart",
-      "note": "Opening scene. The player has asked many times and Venor finally agrees. Sets up Venor’s dry, protective voice and the need for real gear.",
+      "note": "Opening scene. Venor finally agrees, and has already picked three hard places: a tome, a sword, a bow. He wants it to be a challenge because the player has asked for so long.",
       "lines": [
         {
           "speaker": "player",
@@ -86,137 +77,181 @@
         },
         {
           "speaker": "venor",
-          "text": "...Gods help my knees. Fine. Once. You stay behind my shoulder, you keep your mouth shut when I raise a hand, and you don't try to be a hero."
+          "text": "...Gods help my knees. Fine. But you've been asking so long, it'd be an insult to hand you something easy."
         },
         {
           "speaker": "player",
-          "text": "Deal. Wait — really?"
+          "text": "You've already got somewhere in mind."
         },
         {
           "speaker": "venor",
-          "text": "North gate. Move, before my better judgment catches up with me."
+          "text": "Three somewheres, all a short walk out. A bow, a tome, and a sword. Real pieces, with something still left in them."
+        },
+        {
+          "speaker": "venor",
+          "text": "The tome's in a hut beside the old wizard tower, and there are orcs camped all round it. A band of sellswords has the sword. The bow is at the back of a cave, and the bears were there first."
+        },
+        {
+          "speaker": "player",
+          "text": "You picked the three worst places within walking distance."
+        },
+        {
+          "speaker": "venor",
+          "text": "I picked three places where charging in gets you killed. Show me you can walk quietly before I watch you carry something loud."
+        },
+        {
+          "speaker": "player",
+          "text": "Deal. Which one do we go for?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Your weapon, your choice. North gate. Move, before my better judgment catches up with me."
         }
       ]
     },
     {
-      "id": "venor_first_visit",
+      "id": "arrive_bow",
       "on": "ventureStart",
-      "note": "Walking the forest trail on venture 1. The player is eager, Venor has passed the door before and never went in.",
-      "venture": 1,
+      "note": "Arriving near the bear cave. Why Venor chose it, and how to sneak.",
+      "family": "Arriving for a weapon",
+      "version": "Bear cave",
+      "relic": "bow",
+      "once": false,
       "lines": [
         {
           "speaker": "venor",
-          "text": "Stick to the hard dirt and watch the roots. Sprain an ankle out here and I'm leaving you for the squirrels."
+          "text": "Smell that? Old fish and wet fur. The cave's just ahead."
         },
         {
           "speaker": "player",
-          "text": "Noted. Where does this path actually lead?"
+          "text": "You want me to rob a bear."
         },
         {
           "speaker": "venor",
-          "text": "Old stone door at the end of the trees. Passed it a dozen times, never bothered knocking."
-        },
-        {
-          "speaker": "player",
-          "text": "Never even looked inside?"
+          "text": "I want you to borrow from one. You can't argue with it, you can't frighten it, and your dagger will only annoy it. So it can't know you were there."
         },
         {
           "speaker": "venor",
-          "text": "I already owned a musket and all ten fingers. You're the one shopping."
+          "text": "Two are asleep inside. Stay low, go slow, and don't run. Feet carry further than you think."
         }
       ]
     },
     {
-      "id": "first_dungeon",
-      "on": "dungeonEnter",
-      "note": "Stepping into the dungeon. Venor’s first combat advice. The player only has a dagger here.",
-      "venture": 1,
+      "id": "arrive_tome",
+      "on": "ventureStart",
+      "note": "Arriving at the hut by the wizard tower. Why Venor chose it.",
+      "family": "Arriving for a weapon",
+      "version": "Wizard tower hut",
+      "relic": "tome",
+      "once": false,
       "lines": [
         {
           "speaker": "venor",
-          "text": "Goblins. Smell like wet wool and bad decisions."
+          "text": "There's the tower. Whoever lived up there stopped paying attention a long time ago. The hut beside it still has its roof beams."
         },
         {
           "speaker": "player",
-          "text": "How many are we looking at?"
+          "text": "And about half a dozen orcs."
         },
         {
           "speaker": "venor",
-          "text": "Enough to make a mess if you charge in like a storybook knight. Let them come to you, keep that dagger up, and aim for the ribs."
+          "text": "You asked for so long I wanted it to be worth the asking. Orcs see what's in front of them. Don't be in front of them."
+        },
+        {
+          "speaker": "venor",
+          "text": "Crouch. Use the grass. There's a gap in the back wall if the door looks crowded."
         }
       ]
     },
     {
-      "id": "three_doors",
-      "on": "doorsSeen",
-      "note": "Seeing the three doors. Must make clear that opening one locks the other two for good.",
-      "venture": 1,
+      "id": "arrive_sword",
+      "on": "ventureStart",
+      "note": "Arriving at the mercenary camp. Why Venor chose it.",
+      "family": "Arriving for a weapon",
+      "version": "Mercenary camp",
+      "relic": "sword",
+      "once": false,
       "lines": [
         {
-          "speaker": "player",
-          "text": "A bow, a tome, and a sword. Somebody built a whole vault just for three weapons."
-        },
-        {
           "speaker": "venor",
-          "text": "Save the wonder and look at the ironwork. One heavy bolt runs behind all three frames."
+          "text": "Smoke and bad singing. That's our sellswords."
         },
         {
           "speaker": "player",
-          "text": "Meaning the mechanism's linked?"
+          "text": "Couldn't we just ask them for it?"
         },
         {
           "speaker": "venor",
-          "text": "Meaning you lift one latch and the other two slam shut for good. Whoever built this liked dramatic choices."
-        },
-        {
-          "speaker": "player",
-          "text": "One shot to pick what I'm going to fight with."
+          "text": "You could. They'd sell it back to you after they took your boots. You've asked me for a sword since you could reach my belt. This one you earn."
         },
         {
           "speaker": "venor",
-          "text": "Take a breath and pick what you can actually live with. Nothing's biting at our heels right now."
+          "text": "Hired swords watch the front, because that's what they're paid to look like they're doing. Go round. Stay out of their eyes."
         }
       ]
     },
     {
-      "id": "door_bow",
-      "on": "doorOpened",
-      "note": "Venor teases the choice of the bow. Short, before the item is taken.",
-      "family": "Opening a door",
-      "version": "Bow",
-      "door": "bow",
+      "id": "venor_spotted",
+      "on": "spotted",
+      "note": "Stealth failed. Venor curses and makes the plan: run for the trail head, no heroics.",
+      "once": false,
       "lines": [
         {
           "speaker": "venor",
-          "text": "The bow. Good — at least when you miss, I'll be able to tell you why."
+          "text": "Ah, hells. Damn it all. They've seen you."
+        },
+        {
+          "speaker": "player",
+          "text": "What do we do?"
+        },
+        {
+          "speaker": "venor",
+          "text": "We leave. Back down the trail, the way we came. If it's in reach you take it on the way, and if it isn't, it waits."
+        },
+        {
+          "speaker": "venor",
+          "text": "Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
         }
       ]
     },
     {
-      "id": "door_tome",
-      "on": "doorOpened",
-      "note": "Venor teases the choice of the tome. Short, before the item is taken.",
-      "family": "Opening a door",
-      "version": "Tome",
-      "door": "tome",
+      "id": "venor_fleeing",
+      "on": "fleeing",
+      "note": "On the way back after being seen. Venor chastises the player.",
+      "once": false,
       "lines": [
         {
           "speaker": "venor",
-          "text": "A spellbook. Wonderful. Just don't expect me to sound out the long words for you."
+          "text": "'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' That was you, yes?"
+        },
+        {
+          "speaker": "player",
+          "text": "I know. I got careless."
+        },
+        {
+          "speaker": "venor",
+          "text": "Careless is what people say when they live through it. I've buried some who never got to say it."
+        },
+        {
+          "speaker": "venor",
+          "text": "...Keep moving. You can feel sorry about it at home."
         }
       ]
     },
     {
-      "id": "door_sword",
-      "on": "doorOpened",
-      "note": "Venor teases the choice of the sword. Short, before the item is taken.",
-      "family": "Opening a door",
-      "version": "Sword",
-      "door": "sword",
+      "id": "take_later",
+      "on": "itemTaken",
+      "note": "Coming back for a second or third of the special weapons.",
+      "first": false,
+      "once": false,
       "lines": [
         {
+          "speaker": "player",
+          "text": "That's another of the three."
+        },
+        {
           "speaker": "venor",
-          "text": "The sword. Try to remember which end goes toward the enemy."
+          "text": "Greedy. Good. Put it somewhere you won't sit on it."
         }
       ]
     },
@@ -226,7 +261,7 @@
       "note": "Taking the bow. Must say special training is needed before its magic works.",
       "family": "Taking a weapon",
       "version": "Bow",
-      "door": "bow",
+      "relic": "bow",
       "lines": [
         {
           "speaker": "player",
@@ -252,7 +287,8 @@
           "speaker": "venor",
           "text": "Treat it like plain wood and string. Keep your distance and put the arrow where it counts."
         }
-      ]
+      ],
+      "first": true
     },
     {
       "id": "take_tome",
@@ -260,7 +296,7 @@
       "note": "Taking the tome. Only one spell is readable until the player gets special training.",
       "family": "Taking a weapon",
       "version": "Tome",
-      "door": "tome",
+      "relic": "tome",
       "lines": [
         {
           "speaker": "player",
@@ -286,7 +322,8 @@
           "speaker": "venor",
           "text": "Good attitude. Now stand behind me when you test it so I keep my eyebrows."
         }
-      ]
+      ],
+      "first": true
     },
     {
       "id": "take_sword",
@@ -294,7 +331,7 @@
       "note": "Taking the green sword. Must say special training is needed before its magic wakes.",
       "family": "Taking a weapon",
       "version": "Sword",
-      "door": "sword",
+      "relic": "sword",
       "lines": [
         {
           "speaker": "player",
@@ -320,7 +357,8 @@
           "speaker": "venor",
           "text": "Then use the edge and leave the miracles until someone teaches you how not to lose a hand."
         }
-      ]
+      ],
+      "first": true
     },
     {
       "id": "village_burned",
@@ -365,6 +403,68 @@
         {
           "speaker": "venor",
           "text": "...Church stone doesn’t burn like thatch. If anyone’s breathing, we start there. Walk behind me."
+        }
+      ],
+      "ran": false,
+      "family": "Home after the first venture",
+      "version": "Unseen"
+    },
+    {
+      "id": "venor_burned_village_ran",
+      "on": "villageReturn",
+      "venture": 1,
+      "ran": true,
+      "family": "Home after the first venture",
+      "version": "Seen and chased",
+      "note": "Home after a venture where the player was seen. Venor is still lecturing when the burnt village stops him.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "And another thing. The next time I say low, you get so low the worms complain."
+        },
+        {
+          "speaker": "player",
+          "text": "Venor."
+        },
+        {
+          "speaker": "venor",
+          "text": "I'm not finished. A blown approach is how..."
+        },
+        {
+          "speaker": "player",
+          "text": "Venor. Look at the village."
+        },
+        {
+          "speaker": "venor",
+          "text": "..."
+        },
+        {
+          "speaker": "venor",
+          "text": "Not a roof left standing. Every timber down to the bone."
+        },
+        {
+          "speaker": "player",
+          "text": "It was fine this morning. Who could have done this so fast?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Forget what I was saying. It can wait."
+        },
+        {
+          "speaker": "venor",
+          "text": "...I took you out that gate this morning and left it wide behind us."
+        },
+        {
+          "speaker": "player",
+          "text": "You didn't light the match. And I'm the one who made us run the long way home."
+        },
+        {
+          "speaker": "venor",
+          "text": "Don't. You tripped a camp. Somebody did this on purpose."
+        },
+        {
+          "speaker": "venor",
+          "text": "Church stone doesn't burn like thatch. If anyone's breathing, we start there. Walk behind me."
         }
       ]
     },
@@ -1103,14 +1203,12 @@
       "items": ["shortbow"],
       "class": "ranger",
       "subclass": "ranger",
-      "glow": "#f3c76a",
-      "prefab": "door_bow"
+      "glow": "#f3c76a"
     },
     {
       "id": "tome",
       "label": "Tome",
       "items": ["tome", "spell_scroll"],
-      "prefab": "door_tome",
       "class": "mage",
       "subclass": "mage",
       "glow": "#7fe3ff"
@@ -1121,8 +1219,7 @@
       "items": ["glowing_green_sword"],
       "class": "knight",
       "subclass": "knight",
-      "glow": "#7dff7d",
-      "prefab": "door_sword"
+      "glow": "#7dff7d"
     }
   ],
   "trader": {
@@ -3868,6 +3965,71 @@
     "rebuild": {
       "title": "Rebuild home",
       "text": "Put the village back together with your own wood and iron."
+    }
+  },
+  "relics": {
+    "bow": {
+      "place": "Bear cave",
+      "enemies": [
+        ["bear", -4, -3, 20, true],
+        ["bear", -4, 3, -20, true],
+        ["bear", 6, 4, 10, false]
+      ]
+    },
+    "tome": {
+      "place": "Wizard tower hut",
+      "enemies": [
+        ["orc", 5, -1, 0, false],
+        ["orc", 5, 4, 40, false],
+        ["orc", 0, 6, 90, false],
+        ["orc", -2, -5, -90, false],
+        ["orc_archer", 8, -7, -20, false],
+        ["orc", -7, 5, 150, false]
+      ]
+    },
+    "sword": {
+      "place": "Mercenary camp",
+      "enemies": [
+        ["mercenary", 10, -1, 0, false],
+        ["mercenary", 10, 2, 0, false],
+        ["mercenary", 2, 2, 200, false],
+        ["mercenary", -2, -2, 70, false],
+        ["mercenary_archer", 5, 0, 0, false],
+        ["mercenary", -6, 5, -90, true],
+        ["mercenary_archer", -10, -6, 180, false]
+      ]
+    }
+  },
+  "stealth": {
+    "sight": 10,
+    "nightSight": 0.4,
+    "coneDegrees": 120,
+    "behind": 1.8,
+    "crouchSight": 0.55,
+    "coverSight": 0.4,
+    "companionSight": 0.45,
+    "notice": 1,
+    "loseAfter": 1,
+    "searchSeconds": 6,
+    "shout": 9,
+    "sneakDamage": 2,
+    "steps": {
+      "crouch": 0.8,
+      "walk": 3,
+      "run": 7
+    },
+    "noise": {
+      "musket_shot": 70,
+      "bow_shot": 3,
+      "ballista": 8,
+      "swing_": 4,
+      "cast_": 10,
+      "clerical": 6,
+      "chop": 10,
+      "jump": 3,
+      "land": 4,
+      "slide": 5,
+      "splash_in": 5
     }
   }
 }
