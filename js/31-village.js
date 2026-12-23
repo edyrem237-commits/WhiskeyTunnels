@@ -139,7 +139,8 @@ function buildVillage(burned) {
       }
     }
   for (const [x, y] of WL.towers) {
-    const st = wallState(x, y, 2);
+    const fell = burned && (V.fallen || []).some(f => f[0] === x && f[1] === y),
+      st = fell ? 'breach' : wallState(x, y, 2);
     addTower(x, y, WL, burned && st === 'rubble' ? 'breach' : st, seed++);
     strokeTiles([[x, y], [x, y]], WL.towerRadius + 1, (tx, ty, i) => (taken[i] = Math.max(1, taken[i]))); // prettier-ignore
   }
@@ -225,6 +226,8 @@ function buildVillage(burned) {
   rnd = keepRnd;
   seen.fill(1); // home: the whole map is known
   story.ruins = ruins;
+  scorched.clear();
+  if (burned) buildAftermath(ruins);
   gate = { x: V.gate.x, y: V.gate.y, label: V.gate.label };
   story.gate = { x: gate.x, y: gate.y };
   placeParty(V.start[0], V.start[1]);

@@ -257,6 +257,8 @@ function devScenes() {
   });
   add('Campaign', 'village', 'Village before the fire', o => devCampaign(o, 0));
   add('Campaign', 'village-burned', 'Village after the fire', o => devCampaign(o, 2));
+  for (const n of [1, 2, 3, 4])
+    add('Campaign', 'village-stage-' + n, 'Burned village, clean-up stage ' + n, o => devCampaign(o, n));
   add('Campaign', 'world-map', 'World map', o => {
     devCampaign(o, 2);
     devSkipTalk();
@@ -562,7 +564,9 @@ function devBuildPanel() {
     )
   );
   // show what is on screen now, not the first entry of each list
-  const pick = (id, v) => /** @type {HTMLSelectElement} */ (devPanel.querySelector('#' + id).value = v);
+  const pick = (id, v) => {
+    /** @type {HTMLSelectElement} */ (devPanel.querySelector('#' + id)).value = v;
+  };
   if (devScene) {
     scene.value = devScene.id;
     pick('devSceneCls', devScene.opts.cls || '');

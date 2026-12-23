@@ -150,7 +150,6 @@ function startStory() {
     exitBlock: null,
     gate: null,
     exitArmed: true,
-    smokeT: 0,
   };
   dialogue = null;
   enterFloor();
@@ -551,30 +550,6 @@ function updateStory(dt) {
   if (!story || !ctrl || dialogue) return;
   updateResidents(dt);
   if (dialogue) return;
-  if (depth === 0 && story.gate) {
-    // smoke rises from the ruins around you
-    const near = (story.ruins || []).filter(r => Math.abs(r.x - ctrl.x) < 26 && Math.abs(r.y - ctrl.y) < 26);
-    if (near.length) {
-      story.smokeT -= dt;
-      if (story.smokeT <= 0) {
-        story.smokeT = 0.35;
-        const r = near[Math.floor(rnd() * near.length)];
-        fx.push({
-          kind: 'dark_smoke',
-          x: r.x + rnd() * r.w,
-          y: r.y + rnd() * r.d,
-          z: 18 + rnd() * 10,
-          vx: 0.3,
-          vy: -0.1,
-          vz: 18 + rnd() * 10,
-          size: 14 + rnd() * 12,
-          c: ['#1c1917', '#2b2623', '#3b3530'][Math.floor(rnd() * 3)],
-          t: 2.4,
-          dur: 2.4,
-        });
-      }
-    }
-  }
   if (depth > 0 && story.doors && !story.doorsSeen && doorsInView()) {
     story.doorsSeen = true;
     storyTrigger('doorsSeen');
@@ -612,6 +587,7 @@ function updateStory(dt) {
 }
 // The exit block is deliberately non-diegetic: a flat, glowing UI-colored cube that spins in place.
 function drawStoryWorld() {
+  if (story && depth === 0) drawVillageSmoke();
   if (story && depth > 0) {
     drawPedestals();
     drawFirstMissionPrompts();

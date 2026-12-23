@@ -400,6 +400,11 @@ const versionNotes = [
     ['Maintenance', 'Behind the scenes work.'],
   ],
   [
+    'The morning after',
+    'The burned village now starts in chaos: buildings on fire, smoke everywhere, two wall turrets on the ground, rubble and wrecked carts in the streets. Each venture clears more of it (fires out after the second, debris heaped at the roadsides after the third, gone after the fourth). The ruins and fallen turrets remain.',
+    ['World', 'The village changes as time passes.'],
+  ],
+  [
     'Dev lab',
     'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
     ['Tools', 'Testing tools rebuilt.'],
