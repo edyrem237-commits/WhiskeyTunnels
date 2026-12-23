@@ -138,8 +138,8 @@ function drawInteriorPrompts() {
 
 // ---------- out of the rain ----------
 const raining = () => weather.type === 'rainy' || weather.type === 'thunder';
-/** Who goes into the church when it rains: survivors with no rebuilt house yet, once you have met them. */
-const sheltersIn = o => !!(story && story.burned && o.group === 'survivors' && !o.home && !meetEvent(o.group));
+/** Who goes into the church when it rains: survivors with no rebuilt house yet. */
+const sheltersIn = o => !!(story && story.burned && o.group === 'survivors' && !o.home);
 const SHELTER_WALK = 20; // seconds before someone whose way is blocked is simply inside
 /** Survivors who came in while you are in the church stand around it. */
 function welcome(list) {

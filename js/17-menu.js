@@ -365,6 +365,11 @@ const versionNotes = [
     ['Dungeons', 'New layouts and furnishings.'],
   ],
   [
+    'Rain scene and dialogue versions',
+    'If it rains before you have met the survivors, they wait inside the church and the meeting plays there with its own lines. Edit mode groups the versions of a moment (rain or not, each door, venture talk that takes turns) with a colour-coded switcher, shows a note on every dialogue and can now edit the talk around ventures.',
+    ['Story', 'Dialogue updates.'],
+  ],
+  [
     'Character creation',
     'The appearance dropdowns and pop-up grids are replaced by tabs beside the portrait, where every choice is shown as a picture. A Randomize button rolls a look for the selected gender, any part can be locked so it stays, and the Nekomimi eyes now face inward.',
     ['Menu', 'Character creation is quicker.'],
