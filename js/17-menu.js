@@ -485,6 +485,11 @@ const versionNotes = [
     'The manor is now a grand stone house inside its walls, beside a courtyard with a fountain and formal garden, with a great tower in one corner. After the fire you can go inside: a ground floor and an upper floor with fourteen beds. The local map (N) can take you to its courtyard.',
     ['World', 'There is more of home to explore.'],
   ],
+  [
+    'Act 1: the other villages',
+    'After the church meeting the dock village (south of home) and the mountain village appear on the world map. What each elder tells you depends on which you visit first. Both can be repaired, given a watch and defended. New ventures: refugees to walk home, a camp to defend and a waystation to repair.',
+    ['Story', 'New places and new kinds of trips.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

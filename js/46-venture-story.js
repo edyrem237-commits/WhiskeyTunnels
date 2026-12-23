@@ -72,7 +72,7 @@ function teacherInteract() {
 function meetVenture(v) {
   if (v.met) return;
   const at = v.type === 'escort' ? v.cart : v.type === 'hunt' ? v.prey : v;
-  if (!at || v.type === 'rescue') return;
+  if (!at || v.type === 'rescue' || v.type === 'refugees') return;
   const d = Math.hypot(ctrl.x - at.x, ctrl.y - at.y);
   if (d > (v.type === 'hunt' ? 9 : v.type === 'escort' ? 3.5 : 6)) return;
   if (v.type === 'hunt' && !vis[Math.floor(at.y) * MW + Math.floor(at.x)]) return;

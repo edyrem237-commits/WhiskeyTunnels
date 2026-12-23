@@ -1,7 +1,7 @@
 // The home village: a walled river town on the coast, built from data/village.json (paths for the river, roads and
 // walls; lists for bridges, buildings, fields). The same layout is drawn before the fire and after it: buildings,
 // walls, bridges and fields carry what the fire does to them.
-const VILLAGE = window.WT_VILLAGE_DEFAULT || {};
+let VILLAGE = window.WT_VILLAGE_DEFAULT || {};
 
 /** A smooth curve through points (Catmull-Rom), as a denser list of points. */
 function smoothPath(P, n = 6) {
@@ -159,7 +159,7 @@ function buildVillage(burned) {
   // buildings and market
   const ruins = [];
   V.buildings.forEach(b => {
-    const state = burned && b.after && b.after !== 'intact' && !isRebuilt(b) ? b.after : 'intact',
+    const state = burned && b.after && b.after !== 'intact' && (V.away || !isRebuilt(b)) ? b.after : 'intact',
       S = placeBuilding(b, state);
     if (!S) return;
     for (let y = b.y - 1; y <= b.y + S.d; y++)
@@ -191,7 +191,7 @@ function buildVillage(burned) {
     } else if (burned && !def.structure) for (const b of inst.boxes) b.color = mixColor(b.color, '#2b2623', 0.4);
   });
   if (!burned) for (const [type, x, y] of V.containers) addProp(type, x, y);
-  if (burned && BOARD.x) {
+  if (burned && !V.away && BOARD.x) {
     ensurePrefab('notice_board');
     addPrefabInstance('notice_board', BOARD.x, BOARD.y);
   }
@@ -203,7 +203,7 @@ function buildVillage(burned) {
         if (map[i] !== 0) continue;
         biome[i] = soil;
         taken[i] = 2;
-        if (burned && f.burns && !townBuilt('fields')) map[i] = rnd() < 0.86 ? 14 : 0;
+        if (burned && f.burns && (V.away || !townBuilt('fields'))) map[i] = rnd() < 0.86 ? 14 : 0;
         else setPlant(x, y, 'wheat');
       }
   // planted gardens: flower beds and single trees, set out by hand; the fire takes some of the flowers

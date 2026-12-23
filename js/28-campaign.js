@@ -112,7 +112,12 @@ function tryWorldMap(rng, G) {
   return grid.map(row => row.join(''));
 }
 const terrainOf = id => (CAMPAIGN.terrain || {})[(HEXES.get(id) || { t: '' }).t] || {};
-const hexName = id => (id === HOME_HEX ? 'Home village' : terrainOf(id).name || 'Unknown');
+const hexName = id =>
+  id === HOME_HEX
+    ? 'Home village'
+    : story && siteAt(id)
+      ? ACT1.villages[siteAt(id)].name
+      : terrainOf(id).name || 'Unknown';
 /** Centre of a hex in units of its radius: flat-top hexes, odd columns half a hex lower. */
 const hexCenter = h => ({ x: 1 + h.c * 1.5, y: Math.sqrt(3) * (h.r + 0.5 + (h.c % 2) * 0.5) });
 /** Land hexes touching this one. */
@@ -134,7 +139,10 @@ function hexNeighbors(id) {
 /** Hexes you can venture to: not explored yet, next to an explored one. (`story.captured` holds the explored ids.) */
 const openHexes = () =>
   [...HEXES.values()].filter(
-    h => h.t !== '~' && !story.captured.includes(h.id) && hexNeighbors(h.id).some(n => story.captured.includes(n.id))
+    h =>
+      h.t !== '~' &&
+      (revisitable(h) ||
+        (!story.captured.includes(h.id) && hexNeighbors(h.id).some(n => story.captured.includes(n.id))))
   );
 /** Mark a venture's hex as explored. True when that was the lair, for the first time. */
 function captureHex(id) {
@@ -328,8 +336,9 @@ function drawWorldMap() {
       continue;
     }
     for (const [color, shapes] of HEX_MARKS[h.t] || []) hexShapes(p.x, p.y, s, color, shapes);
-    if (open.includes(h)) drawHexTag(p.x, p.y, s, h.id);
-    if (!near && h.t !== 'L') {
+    const site = siteAt(h.id);
+    if (!site && open.includes(h)) drawHexTag(p.x, p.y, s, h.id);
+    if (!near && h.t !== 'L' && !site) {
       // out of reach for now
       hexPath(p.x, p.y, s - 1);
       ctx.fillStyle = 'rgba(12,10,10,.5)';
@@ -349,13 +358,18 @@ function drawWorldMap() {
     const h = HEXES.get(id);
     if (!h) continue;
     outline(h, '#7fe3ff', 3, 3);
-    if (h.t === 'H') continue;
+    if (h.t === 'H' || siteAt(h.id)) continue;
     const p = at(h);
     ctx.fillStyle = '#f0ede4';
     ctx.fillRect(p.x + s * 0.3, p.y - s * 0.62, 3, s * 0.7);
     hexShapes(p.x, p.y, s, '#7fe3ff', [[0.34, -0.62, 0.72, -0.46, 0.34, -0.3]]);
   }
   for (const h of open) outline(h, '#b8b6b0', 2, 3);
+  // villages last, so their names lie over the neighbouring hexes
+  for (const h of HEXES.values()) {
+    const site = siteAt(h.id);
+    if (site) drawSiteMark(at(h).x, at(h).y, s, site);
+  }
   if (hover && open.includes(hover)) outline(hover, '#f0ede4', 3, 3);
   const sel = dialogue.sel && HEXES.get(dialogue.sel);
   if (sel) outline(sel, '#f0ede4', 5, 4);
@@ -381,16 +395,18 @@ function drawWorldMap() {
     ctx.fillText(hexName(info.id).toUpperCase(), 30, VH - 52);
     ctx.font = uiText(13);
     ctx.fillStyle = UI.muted;
-    const status = story.captured.includes(info.id)
-      ? 'Explored'
-      : dialogue.view && info.id === story.hex
-        ? 'You are here'
-        : open.includes(info)
-          ? 'Venture ' + (story.visits + 1)
-          : 'Explore a neighboring hex first';
+    const site = siteAt(info.id);
+    const status =
+      story.captured.includes(info.id) && !site
+        ? 'Explored'
+        : dialogue.view && info.id === story.hex
+          ? 'You are here'
+          : open.includes(info)
+            ? 'Venture ' + (story.visits + 1)
+            : 'Explore a neighboring hex first';
     const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
     ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 35);
-    ctx.fillText(terrainOf(info.id).ruleText || '', 30, VH - 19);
+    ctx.fillText(site ? siteStatus(site) : terrainOf(info.id).ruleText || '', 30, VH - 19);
   }
   for (const [r, text] of /** @type {[typeof L.go, string][]} */ ([
     [L.back, 'STAY  [ESC]'],
@@ -554,6 +570,11 @@ function foePicker(T, fallback) {
   return () => (bag.length ? bag[ri(0, bag.length - 1)] : fallback);
 }
 function buildHexWorld(id) {
+  const site = siteAt(id);
+  if (site) {
+    story.overworld = true;
+    return buildSite(site);
+  }
   const W = CAMPAIGN.world || {},
     D = STORY.dungeon || {},
     T = terrainOf(id),
@@ -636,6 +657,7 @@ const STORY_SAVED = [
   'smithed', // finished ventures when the smith last worked for you
   'baked',
   'search', // who has been found, and the church meeting (js/54-search.js)
+  'act1', // people ready to help, what the other villages have told you and their repairs (js/55-act1.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
