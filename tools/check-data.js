@@ -90,6 +90,7 @@ for (const e of story.events) if (e.lines || e.rainLines) noNote('events.' + e.i
 for (const [g, G] of Object.entries(story.residents))
   for (const p of G.people || []) if (p.talk?.length) noNote('residents.' + g + '.' + p.id, p.note);
 noNote('town.newcomerTalk', story.town.newcomerNote);
+noNote('quips', story.quips.note);
 const T = story.ventureTalk;
 for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
   for (const key of Object.keys(T[phase] || {})) noNote('ventureTalk.' + phase + '.' + key, T.about[phase + '.' + key]);

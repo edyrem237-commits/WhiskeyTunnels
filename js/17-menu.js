@@ -405,6 +405,11 @@ const versionNotes = [
     ['World', 'The village changes as time passes.'],
   ],
   [
+    'Party quips',
+    'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
+    ['Party', 'Small additions to companions.'],
+  ],
+  [
     'Character creator',
     'A separate character creator page (main menu) where you build a look, write a comment, attach reference pictures and save one file to send.',
     ['Tools', 'A new tool.'],
