@@ -133,6 +133,8 @@ function wreckFits(x, y, w, d) {
   const V = VILLAGE,
     keep = [V.start, [V.gate.x, V.gate.y], [V.trader.x, V.trader.y]];
   if (BOARD.x) keep.push([BOARD.x, BOARD.y]);
+  const door = tavernDoor();
+  if (door) keep.push([door.x, door.y]);
   return keep.every(([kx, ky]) => Math.hypot(x - kx, y - ky) > 6);
 }
 /** Is (x, y) within `r` tiles of one of the two streets in from the north gate? */

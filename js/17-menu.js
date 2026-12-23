@@ -410,6 +410,11 @@ const versionNotes = [
     ['Party', 'Small additions to companions.'],
   ],
   [
+    'The tavern',
+    'Two cottages near the north gate are now one tavern. It lies wrecked after the fire and can be repaired for 60 wood and 8 iron. Press F at its door to summon recruited party members or send them home.',
+    ['Village', 'A new building in the village.'],
+  ],
+  [
     'Character creator',
     'A separate character creator page (main menu) where you build a look, write a comment, attach reference pictures and save one file to send.',
     ['Tools', 'A new tool.'],
