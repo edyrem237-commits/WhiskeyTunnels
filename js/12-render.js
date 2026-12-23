@@ -689,7 +689,9 @@ function render() {
         z = da.z || 0;
       const o = dpush(dk);
       o.darch = da;
-      if (da.kind === 'pillar') depthVol(da.x + 0.14, da.y + 0.14, da.x + 0.86, da.y + 0.86, z, z + da.h, dk);
+      const P = DUNGEON_PROPS[da.kind];
+      if (P) depthVol(da.x + 0.08, da.y + 0.1, da.x + P.w - 0.08, da.y + P.d - 0.1, z, z + (P.solid ? 1 : 0.2), dk);
+      else if (da.kind === 'pillar') depthVol(da.x + 0.14, da.y + 0.14, da.x + 0.86, da.y + 0.86, z, z + da.h, dk);
       else if (da.orient === 'H') {
         depthVol(da.x, da.y + 0.35, da.x + 0.18, da.y + 0.65, z, z + 1.65, dk);
         depthVol(da.x + 0.82, da.y + 0.35, da.x + 1, da.y + 0.65, z, z + 1.65, dk);
@@ -869,7 +871,10 @@ function render() {
     } else if (o.darch) {
       const da = o.darch;
       const bz = (da.z || 0) * Z_PX;
-      if (da.kind === 'pillar') {
+      if (DUNGEON_PROPS[da.kind]) {
+        ctx.globalAlpha = fogA(o.v);
+        drawDungeonProp(da);
+      } else if (da.kind === 'pillar') {
         const ps = toScreenZ(da.x + 0.5, da.y + 0.5, da.z || 0);
         const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
         ctx.globalAlpha = fade ? 0.32 : fogA(o.v);
@@ -1005,8 +1010,12 @@ function render() {
           o.y
         );
       else if (o.tile === 8) drawTower(o.x, o.y);
-      else if (o.tile === 6) drawProp(propAt(o.x, o.y));
-      else if (kind) {
+      else if (o.tile === 6) {
+        const ez = elevAt(o.x, o.y);
+        if (ez) ctx.translate(0, -ez * Z_PX);
+        drawProp(propAt(o.x, o.y));
+        if (ez) ctx.translate(0, ez * Z_PX);
+      } else if (kind) {
         const ez = elevAt(o.x, o.y);
         if (ez) ctx.translate(0, -ez * Z_PX);
         drawFloraTree(o.x, o.y);
@@ -1850,39 +1859,9 @@ function drawProp(p) {
     open = invOpen && openProp === p;
   if (drawSprite('object.' + p.type, x + 0.5, y + 0.5, 0, false)) {
     /* your sprite */
-  } else if (p.type === 'chest') {
-    prism(x + 0.15, y + 0.25, x + 0.85, y + 0.75, 14 * ZS, shade(c, 1.2), shade(c, 0.6), shade(c, 0.8));
-    prismAt(
-      x + 0.12,
-      y + 0.22,
-      x + 0.88,
-      y + 0.78,
-      14 * ZS,
-      open ? 2 : 6 * ZS,
-      open ? '#000' : shade(c, 1.35),
-      '#3d2c1b',
-      '#4a3521'
-    );
   } else if (p.d.shop) {
     drawTraderProp(p, c);
-  } else if (p.type === 'crate') {
-    prism(x + 0.18, y + 0.18, x + 0.82, y + 0.82, 22 * ZS, shade(c, 1.2), shade(c, 0.6), shade(c, 0.8));
-    const a = toScreen(x + 0.82, y + 0.18),
-      b = toScreen(x + 0.82, y + 0.82);
-    ctx.strokeStyle = '#3d2c1b';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y - 22 * ZS);
-    ctx.moveTo(a.x, a.y - 22 * ZS);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-    ctx.lineWidth = 1;
-  } else {
-    prism(x + 0.25, y + 0.25, x + 0.75, y + 0.75, 26 * ZS, shade(c, 1.3), shade(c, 0.6), shade(c, 0.8));
-    prismAt(x + 0.24, y + 0.24, x + 0.76, y + 0.76, 8 * ZS, 3, '#2b2825', '#2b2825', '#2b2825');
-    prismAt(x + 0.24, y + 0.24, x + 0.76, y + 0.76, 19 * ZS, 3, '#2b2825', '#2b2825', '#2b2825');
-  }
+  } else drawContainer(p, open);
   if (ctrl && nearProp(ctrl) === p && !invOpen) {
     const s = toScreen(x + 0.5, y + 0.5);
     drawUiTag(

@@ -789,6 +789,7 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
 
   smoothDungeonElevAndStairs();
   paintDungeonPalettes();
+  furnishDungeon(dungeonRooms, s, sx, sy);
 
   for (const m of party || []) m.z = elevAt(Math.floor(m.x), Math.floor(m.y));
   for (const e of ents || []) e.z = elevAt(Math.floor(e.x), Math.floor(e.y));
@@ -802,85 +803,73 @@ function generateRoomDungeon(seed) {
   // Room pacing: layout topology varies with depth so deeper floors are not identical 3x3 stamps
   const fd = Math.max(1, depth || 1);
   const topo = (fd - 1) % 3; // 0: 3x3 (9 rooms), 1: 4x2 (8 rooms), 2: 3x2 (6 rooms, larger cells)
-  const cols = topo === 1 ? 4 : 3,
-    rows = topo === 0 ? 3 : 2;
+  const cols = 4,
+    rows = 3,
+    count = [9, 8, 6][topo];
   const W = 84 + rr(0, 2) * 4,
-    H = 64 + rr(0, 2) * 3;
+    H = 66 + rr(0, 2) * 3;
   newMap(W, H, 1);
   dungeonPal = null;
   const cw = Math.floor((W - 4) / cols),
     ch = Math.floor((H - 6) / rows);
+  const maxW = Math.min(16, cw - 2 * DUNGEON_WALL_GAP - 1),
+    maxH = Math.min(14, ch - 2 * DUNGEON_WALL_GAP);
+  // grow a connected group of cells, so each floor has its own outline, branches and dead ends
+  const cells = [[rr(0, cols - 1), rr(0, rows - 1)]],
+    tree = [],
+    key = (c, r) => r * cols + c,
+    used = new Map([[key(cells[0][0], cells[0][1]), 0]]);
+  while (cells.length < count) {
+    const from = rr(0, cells.length - 1),
+      [c, r] = cells[from],
+      [dc, dr] = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ][rr(0, 3)],
+      nc = c + dc,
+      nr = r + dr;
+    if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || used.has(key(nc, nr))) continue;
+    used.set(key(nc, nr), cells.length);
+    tree.push([from, cells.length]);
+    cells.push([nc, nr]);
+  }
+  // the room nearest the middle is the centrepiece: it starts at full size and the others stay smaller
+  const mid = cells.reduce(
+    (best, [c, r], i) =>
+      Math.abs(c - 1.5) + Math.abs(r - 1) < Math.abs(cells[best][0] - 1.5) + Math.abs(cells[best][1] - 1) ? i : best,
+    0
+  );
   const rooms = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const maxW = Math.min(16, cw - 2 * DUNGEON_WALL_GAP - 1),
-        maxH = Math.min(14, ch - 2 * DUNGEON_WALL_GAP);
-      const w = rr(Math.max(10, maxW - 3), maxW),
-        h = rr(Math.max(10, maxH - 2), maxH);
-      const x = 2 + c * cw + DUNGEON_WALL_GAP + Math.floor((cw - 2 * DUNGEON_WALL_GAP - w) / 2) + rr(0, 1);
-      const y = 3 + r * ch + DUNGEON_WALL_GAP + Math.floor((ch - 2 * DUNGEON_WALL_GAP - h) / 2);
-      rooms.push({
-        x,
-        y,
-        w,
-        h,
-        c,
-        r,
-        cx: x + (w >> 1),
-        cy: y + (h >> 1),
-        z: 0,
-        style: 'hall',
-        pal: 0,
-        role: 'standard',
-      });
-    }
+  cells.forEach(([c, r], i) => {
+    const w = i === mid ? maxW : rr(10, maxW - 1),
+      h = i === mid ? maxH : rr(10, maxH - 1);
+    const x = 2 + c * cw + DUNGEON_WALL_GAP + Math.floor((cw - 2 * DUNGEON_WALL_GAP - w) / 2) + rr(0, 1);
+    const y = 3 + r * ch + DUNGEON_WALL_GAP + Math.floor((ch - 2 * DUNGEON_WALL_GAP - h) / 2);
+    rooms.push({
+      x,
+      y,
+      w,
+      h,
+      c,
+      r,
+      cx: x + (w >> 1),
+      cy: y + (h >> 1),
+      z: 0,
+      style: 'hall',
+      pal: 0,
+      role: 'standard',
+      /** rows and columns that a hallway arrives on */
+      laneY: [],
+      laneX: [],
+    });
+  });
   const carve = (x, y) => {
     if (x > 0 && y > 0 && x < W - 1 && y < H - 1) map[y * MW + x] = 3;
   };
-  for (const R of rooms) for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) carve(x, y);
-  const at = (c, r) => rooms[r * cols + c];
-  const hw = DUNGEON_HALL_W;
-  // spanning tree plus one loop: every room reachable, hallways straight and axis aligned
-  /** @type {[string, number, number][]} */
-  const links = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols - 1; c++) links.push(['H', c, r]);
-  for (let c = 0; c < cols; c++) for (let r = 0; r < rows - 1; r++) links.push(['V', c, r]);
-  // drop a couple of links at random but keep connectivity (drop only loop edges)
-  const drop = new Set();
-  const candidates = links.filter(l => !(l[0] === 'H' && l[2] === 1) && !(l[0] === 'V' && l[1] === 1));
-  for (let k = 0; k < 2; k++) {
-    const l = candidates[rr(0, candidates.length - 1)];
-    drop.add(l.join(','));
-  }
-  for (const [dir, c, r] of links) {
-    if (drop.has([dir, c, r].join(','))) continue;
-    if (dir === 'H') {
-      const a = at(c, r),
-        b = at(c + 1, r);
-      // align on a row inside both rooms
-      const lo = Math.max(a.y + 1, b.y + 1),
-        hi = Math.min(a.y + a.h - 1, b.y + b.h - 1) - hw;
-      const y0 = clamp(Math.round((a.cy + b.cy) / 2) - (hw >> 1), lo, Math.max(lo, hi));
-      for (let x = a.x + a.w; x < b.x; x++) for (let y = y0; y < y0 + hw; y++) carve(x, y);
-    } else {
-      const a = at(c, r),
-        b = at(c, r + 1);
-      const lo = Math.max(a.x + 1, b.x + 1),
-        hi = Math.min(a.x + a.w - 1, b.x + b.w - 1) - hw;
-      const x0 = clamp(Math.round((a.cx + b.cx) / 2) - (hw >> 1), lo, Math.max(lo, hi));
-      for (let y = a.y + a.h; y < b.y; y++) for (let x = x0; x < x0 + hw; x++) carve(x, y);
-    }
-  }
   // Central chamber: the room nearest the floor centre becomes a distinctly oversized centrepiece
-  let central = rooms[0],
-    bestC = Infinity;
-  for (const R of rooms) {
-    const d = Math.abs(R.cx - W / 2) + Math.abs(R.cy - H / 2);
-    if (d < bestC) {
-      bestC = d;
-      central = R;
-    }
-  }
+  const central = rooms[mid];
   {
     const gapOk = (x, y, w, h) =>
       rooms.every(
@@ -914,9 +903,37 @@ function generateRoomDungeon(seed) {
     central.cy = central.y + (central.h >> 1);
     central.role = 'central';
     central.style = 'grand_chamber';
-    for (let y = central.y; y < central.y + central.h; y++)
-      for (let x = central.x; x < central.x + central.w; x++) carve(x, y);
   }
+  for (const R of rooms) for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) carve(x, y);
+  const hw = DUNGEON_HALL_W;
+  // the growth tree plus two loops; hallways are straight and axis aligned
+  const links = tree.slice();
+  const extra = [];
+  rooms.forEach((a, i) =>
+    rooms.forEach((b, j) => {
+      if (j <= i || Math.abs(a.c - b.c) + Math.abs(a.r - b.r) !== 1) return;
+      if (!links.some(([p, q]) => (p === i && q === j) || (p === j && q === i))) extra.push([i, j]);
+    })
+  );
+  for (let k = 0; k < 2 && extra.length; k++) links.push(extra.splice(rr(0, extra.length - 1), 1)[0]);
+  for (const [i, j] of links) {
+    const [a, b] = [rooms[i], rooms[j]].sort((p, q) => p.c - q.c || p.r - q.r);
+    if (a.r === b.r) {
+      // align on a row inside both rooms
+      const lo = Math.max(a.y + 1, b.y + 1),
+        hi = Math.min(a.y + a.h - 1, b.y + b.h - 1) - hw;
+      const y0 = clamp(Math.round((a.cy + b.cy) / 2) - (hw >> 1), lo, Math.max(lo, hi));
+      for (let x = a.x + a.w; x < b.x; x++) for (let y = y0; y < y0 + hw; y++) carve(x, y);
+      for (let y = y0; y < y0 + hw; y++) (a.laneY.push(y), b.laneY.push(y));
+    } else {
+      const lo = Math.max(a.x + 1, b.x + 1),
+        hi = Math.min(a.x + a.w - 1, b.x + b.w - 1) - hw;
+      const x0 = clamp(Math.round((a.cx + b.cx) / 2) - (hw >> 1), lo, Math.max(lo, hi));
+      for (let y = a.y + a.h; y < b.y; y++) for (let x = x0; x < x0 + hw; x++) carve(x, y);
+      for (let x = x0; x < x0 + hw; x++) (a.laneX.push(x), b.laneX.push(x));
+    }
+  }
+  shapeDungeonRooms(rooms, rr);
   dungeonLayout = { cols, rows, topo };
   return rooms;
 }

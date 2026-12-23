@@ -1285,6 +1285,11 @@ async function suiteVerticalDungeon() {
     const pillars = new Set(g.dungeonDecor.filter(q => q.kind === 'pillar').map(q => q.y * W + q.x));
     const sx = Math.floor(g.ctrl.x),
       sy = Math.floor(g.ctrl.y);
+    // solid furniture blocks like a column does, so the walk below has to get round it
+    const furniture = g.dungeonDecor.filter(q => DUNGEON_PROPS[q.kind]);
+    for (const q of furniture)
+      if (DUNGEON_PROPS[q.kind].solid) for (let k = 0; k < q.w; k++) pillars.add(q.y * W + q.x + k);
+    let cutOff = 0;
     const reach = new Uint8Array(W * H),
       queue = [sy * W + sx];
     reach[sy * W + sx] = 1;
@@ -1305,6 +1310,7 @@ async function suiteVerticalDungeon() {
         queue.push(ni);
       }
     }
+    for (let i = 0; i < W * H; i++) if (walk(i % W, (i / W) | 0) && !reach[i] && !pillars.has(i)) cutOff++;
     let roomsReached = 0;
     for (const r of rooms) {
       let hit = false;
@@ -1326,6 +1332,10 @@ async function suiteVerticalDungeon() {
       d,
       W,
       H,
+      cutOff,
+      furniture: furniture.length,
+      clash: furniture.filter(q => g.props.some(p => p.y === q.y && p.x >= q.x && p.x < q.x + q.w)).length,
+      shapes: new Set(rooms.map(r => r.shape)).size,
       rooms: rooms.length,
       minRoomW: Math.min(...rooms.map(r => r.w)),
       minRoomH: Math.min(...rooms.map(r => r.h)),
@@ -1343,6 +1353,16 @@ async function suiteVerticalDungeon() {
       styles: new Set(rooms.map(r => r.style)).size,
     });
   }
+  ok(
+    'every room kind gets furniture, none on a container, and no floor tile is walled off by it',
+    layouts.every(l => l.furniture >= l.rooms * 2 && l.clash === 0 && l.cutOff === 0),
+    layouts.map(l => ({ d: l.d, furniture: l.furniture, clash: l.clash, cutOff: l.cutOff }))
+  );
+  ok(
+    'rooms come in more than one outline',
+    layouts.every(l => l.shapes >= 2),
+    layouts.map(l => l.shapes)
+  );
   ok(
     'dungeon floors are substantially larger (>= 80x60, was 40..44 x 48..52)',
     layouts.every(l => l.W >= 80 && l.H >= 60),
@@ -2011,7 +2031,19 @@ async function suiteElevationProjectiles() {
   g.depth = 1;
   g.buildDungeon();
   const MW = g.MW;
-  // Large room-based floor 1: clear hallway stair lane along y = 10 (x 29..30 steps 0 -> 1, flat floors on both sides).
+  // A stair lane of its own, so the shots don't depend on where the generator puts its hallways: a 5-wide hall
+  // along y = 10 (x 29..30 steps 0 -> 1, flat floors on both sides), walled above and below.
+  for (let y = 6; y <= 14; y++)
+    for (let x = 17; x <= 36; x++) {
+      const i = y * MW + x;
+      g.map[i] = y < 8 || y > 12 || x < 18 || x > 35 ? 1 : 3;
+      g.elev[i] = x < 29 ? 0 : x === 29 ? 0.5 : 1;
+      delete prefabSolidCells[i];
+    }
+  props = props.filter(p => p.x < 17 || p.x > 36 || p.y < 6 || p.y > 14);
+  dungeonDecor = dungeonDecor.filter(o => o.x < 16 || o.x > 36 || o.y < 6 || o.y > 14);
+  smoothDungeonElevAndStairs();
+  paintDungeonPalettes();
   const Y = 10.5,
     LOW = 22.5,
     HIGH = 31.5;
