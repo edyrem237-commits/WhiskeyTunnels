@@ -181,8 +181,11 @@ function storyTrigger(on, then, group) {
       if (then) then();
       return;
     }
+    // `after` waits for an earlier event, which may have just played in this same batch
+    if (ev.after && !story.done[ev.after]) return next();
     story.done[ev.id] = true;
     if (ev.effect === 'burnVillage') story.burned = true;
+    if (ev.join) joinParty(ev.join);
     if (Array.isArray(ev.lines) && ev.lines.length) openDialogue(ev.lines, next, ['story', 'events', ev.id, 'lines']);
     else next();
   };
@@ -578,6 +581,7 @@ function updateStory(dt) {
     if (dialogue) return;
   }
   updateVenture(dt);
+  if (dialogue) return;
   updateMastery();
   if (dialogue) return;
   if (depth > 0) {
@@ -589,7 +593,10 @@ function updateStory(dt) {
     // looted: emptied, or closed after taking something (a full pack must not lock you in the dungeon)
     const looted =
       c && story.mainChestOpened && (c.inv.length === 0 || (openProp !== c && c.inv.length < story.mainChestCount));
-    if (c && !story.exitBlock && looted && !party.some(m => m.classless)) spawnExitBlock();
+    if (c && !story.exitBlock && looted && !party.some(m => m.classless)) {
+      spawnExitBlock();
+      if (story.overworld) ventureTalk('done', 'chest');
+    }
     const b = story.exitBlock;
     if (b) {
       b.t += dt;

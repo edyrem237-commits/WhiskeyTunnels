@@ -102,6 +102,7 @@ function setupVenture(V) {
     Object.assign(v, { path, at: Math.min(path.length - 1, 14), cart: { x: from.x, y: from.y }, hp, maxhp: hp });
     Object.assign(v, { ambush: [0.4, 0.72], pick, mult, hitT: 0 });
   }
+  placeVenturePeople(v, path);
   const R = story.rules || {};
   if (R.ambush) {
     v.traps = [];
@@ -136,6 +137,7 @@ function ventureDone(failed = false) {
     { x: Math.floor(ctrl.x), y: Math.floor(ctrl.y) },
     failed ? 'THE CART IS LOST' : (VENT()[v.type] || {}).done || 'DONE'
   );
+  ventureTalk(failed ? 'failed' : 'done', v.type);
 }
 /** Per frame on a hex map. */
 function updateVenture(dt) {
@@ -150,7 +152,10 @@ function updateVenture(dt) {
       banner('AMBUSH', '#e14b4b');
       return false;
     });
+  if (v.driver) Object.assign(v.driver, { x: v.cart.x - 1.2, y: v.cart.y, z: surfaceZAt(v.cart.x - 1.2, v.cart.y) });
   if (v.done) return;
+  meetVenture(v);
+  if (dialogue) return;
   if (v.type === 'hunt') {
     if (!v.prey || v.prey.hp <= 0) ventureDone();
   } else if (v.type === 'hold') {
@@ -183,7 +188,7 @@ function updateCart(v, dt, near) {
     }
     if (v.hp <= 0) return ventureDone(true);
   }
-  if (!close && near(c.x, c.y, 4.5)) {
+  if (v.met && !close && near(c.x, c.y, 4.5)) {
     let step = ((VENT().escort || {}).speed || 1.1) * dt;
     while (step > 0 && v.at < v.path.length - 1) {
       const p = v.path[v.at + 1],
@@ -206,8 +211,9 @@ function updateCart(v, dt, near) {
   }
   if (v.at >= v.path.length - 1) ventureDone();
 }
-/** F at the captive. */
+/** F at the teacher or the captive. */
 function ventureInteract() {
+  if (teacherInteract()) return true;
   const v = story && story.venture;
   if (!v || v.done || v.type !== 'rescue' || depth === 0 || !story.overworld) return false;
   if (Math.hypot(ctrl.x - v.x, ctrl.y - v.y) > 1.8) return false;
@@ -216,7 +222,7 @@ function ventureInteract() {
     sfx('ui_denied');
     return true;
   }
-  ventureDone();
+  ventureTalk('meet', 'rescue', () => ventureDone());
   return true;
 }
 /** What the finished venture pays besides the chest. Called on the way home, unless it failed. */
@@ -231,9 +237,7 @@ function ventureReward() {
     coins += 40 + 8 * story.completed;
     giveScroll();
   } else if (v.mark === 'scroll') giveScroll();
-  else if (v.mark === 'teacher') {
-    lesson();
-  } else if (v.mark === 'survivor' && story.town) {
+  else if (v.mark === 'survivor' && story.town) {
     story.town.newcomers = (story.town.newcomers || 0) + 1;
     banner('A SURVIVOR JOINS THE VILLAGE', '#7ee07e');
   }
@@ -261,13 +265,6 @@ function drawVenture() {
     if (!v.wave) label(v.x, v.y, 50 * ZS, 'HOLD HERE', '#7fe3ff');
   }
   if (v.type === 'rescue' && !v.done && shown(v.x, v.y)) {
-    const s = toScreenZ(v.x, v.y, v.z);
-    ctx.fillStyle = '#6d5a48';
-    ctx.fillRect(s.x - 9 * ZS, s.y - 30 * ZS, 18 * ZS, 30 * ZS);
-    ctx.fillStyle = '#d9b48f';
-    ctx.fillRect(s.x - 8 * ZS, s.y - 46 * ZS, 16 * ZS, 15 * ZS);
-    ctx.fillStyle = '#19191a';
-    ctx.fillRect(s.x - 10 * ZS, s.y - 20 * ZS, 20 * ZS, 3 * ZS);
     const near = ctrl && Math.hypot(ctrl.x - v.x, ctrl.y - v.y) < 1.8;
     label(v.x, v.y, 66 * ZS, near ? keyName(KB.interact) + ': FREE' : 'CAPTIVE', '#7fe3ff');
   }
@@ -285,6 +282,9 @@ function drawVenture() {
     ctx.fillStyle = '#7ee07e';
     ctx.fillRect(s.x - 22 * ZS + 1, s.y - 52 * ZS + 1, (44 * ZS - 2) * clamp(v.hp / v.maxhp, 0, 1), 3);
   }
+  const t = v.teacher;
+  if (t && !v.taught && shown(t.x, t.y) && !dialogue)
+    label(t.x, t.y, 66 * ZS, nearTeacher() ? keyName(KB.interact) + ': TEACHER' : 'TEACHER', '#e3c26a');
   const text = ventureGoalText();
   if (text) {
     ctx.font = uiText(13, true);

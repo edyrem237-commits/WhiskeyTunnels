@@ -344,6 +344,11 @@ const versionNotes = [
     'Enemy types now fight their own way (skirmishers, heavies, casters, archers) and all of them appear in the campaign. Hexes show a venture type (rescue, hold out, escort, hunt) and a mark, and each terrain has its own rule. At 0 HP a member is downed and can be revived with F. Barbarian, Carpenter and Ranger have an E ability, and Venor holds back while ahead of you. Campaign magic has eight spells per category, learned from scrolls and mastered by casting or a lesson.',
     ['Campaign', 'New things to do, and new ways to fight and learn.'],
   ],
+  [
+    'Reasons to go',
+    'Hexes are explored, with talk before setting out, on arrival and after. A teacher stands on teacher hexes. The caravan says magic keeps everyone here, and Beatrice joins as a cleric once it arrives. Every class can spend skill points on general upgrades (skill screen, General tab).',
+    ['Campaign', 'More to hear, and more ways to grow.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -64,7 +64,9 @@ function placeResidents() {
   residents = [];
   for (const [id, G] of residentGroups()) {
     if (!groupHere(G)) continue;
-    for (const d of G.people) residents.push(makeResident(d, id, G.x + d.x, G.y + d.y));
+    // whoever has joined the party no longer stands about the village
+    for (const d of G.people)
+      if (!party.some(m => m.storyId === d.id)) residents.push(makeResident(d, id, G.x + d.x, G.y + d.y));
   }
   for (const d of newcomers()) residents.push(makeResident(d, 'newcomers', d.x, d.y));
   if (story.burned) houseResidents();
@@ -84,7 +86,8 @@ function residentById(id) {
   if (late) return makeResident(late, 'newcomers', 0, 0);
   for (const [group, G] of residentGroups())
     for (const d of G.people) if (d.id === id) return makeResident(d, group, 0, 0);
-  return null;
+  const other = venturePerson(id);
+  return other ? makeResident(other, 'venture', 0, 0) : null;
 }
 /** The unplayed 'meet' event of a group that is here, or undefined. */
 const meetEvent = id => (STORY.events || []).find(ev => ev.group === id && storyEventMatches(ev, 'meet'));
