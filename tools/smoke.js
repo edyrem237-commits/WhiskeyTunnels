@@ -4928,9 +4928,20 @@ const sim = (page, n) =>
       weather.wind = Math.sin(i / 9) * 1.2;
       g.render();
     }
-    const tiles = wxSheetCache.size;
+    const drops = rainN,
+      cap = RAIN_MAX;
     g.setWeather('sunny');
-    return { farStep, nearStep, d0: +d0.toFixed(1), d1: +d1.toFixed(1), deckOk, decks: g.decks.size, nonDeck, tiles };
+    return {
+      farStep,
+      nearStep,
+      d0: +d0.toFixed(1),
+      d1: +d1.toFixed(1),
+      deckOk,
+      decks: g.decks.size,
+      nonDeck,
+      drops,
+      cap,
+    };
   });
   check(
     perfRes.farStep > 1 &&
@@ -4938,9 +4949,9 @@ const sim = (page, n) =>
       perfRes.d1 < perfRes.d0 - 1 &&
       perfRes.deckOk &&
       perfRes.nonDeck === 0 &&
-      perfRes.tiles >= 1 &&
-      perfRes.tiles <= 6,
-    'perf pass: far zombies run at a lower rate but still close in, deck mask matches the deck map, rain sheet cache stays small ' +
+      perfRes.drops > 0 &&
+      perfRes.drops <= perfRes.cap,
+    'perf pass: far zombies run at a lower rate but still close in, deck mask matches the deck map, rain stays within its pool of drops ' +
       JSON.stringify(perfRes)
   );
 
