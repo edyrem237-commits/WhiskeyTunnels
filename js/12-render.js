@@ -82,17 +82,18 @@ function dpush(d) {
 const lastOcclusion = { prefabs: new Map(), bridges: new Map(), cliffs: new Map() };
 function tileColorFor(t, x, y) {
   const b = BIOME_PALETTE[biomeNameAt(x, y)] || BIOME_PALETTE.forest;
-  if (t === 0 || t === 10 || t === 12 || t >= T_BUILT) return b.floor[(x + y) & 1];
-  if (t === 9) return b.road[(x + y) & 1];
+  // one flat colour to a kind of ground: the Wang textures (js/47-textures.js) give it its variation
+  if (t === 0 || t === 10 || t === 12 || t >= T_BUILT) return b.floor[0];
+  if (t === 9) return b.road[0];
   if (dungeonPal && isDungeonUnderground() && (t === 3 || t === 5 || t === 1)) {
     const pal = DUNGEON_PALETTES[dungeonPalAt(x, y)] || DUNGEON_PALETTES[0];
     if (t === 1) return pal.wallTop;
     // cold bone-limestone trim: stair treads and the lip of raised dais / pit edges read clearly
     if (dungeonStairs && dungeonStairs.has(y * MW + x)) return DUNGEON_BONE.mid;
-    return pal.floor[(x + y) & 1];
+    return pal.floor[0];
   }
   const col = FLOORC[t] || FLOORC[3];
-  return col[(x + y) & 1];
+  return col[0];
 }
 function prefabScreenBounds(inst) {
   let minX = Infinity,
@@ -475,17 +476,19 @@ function render() {
         o.y = y;
         o.v = v;
         if (t === 2) {
-          if (v > 0) floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
+          if (v > 0) {
+            floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
+            const tex = floorTex(t, x, y);
+            if (tex) texFloor.push(tex, sx, sy, v);
+          }
           if (kind) queueFlora(x, y, i, t, 0, v);
         }
         continue;
       }
       if (v > 0) {
         floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
-        if (t === 9 || t === 3 || t === 5) {
-          const tex = floorTex(t, x, y);
-          if (tex) texFloor.push(tex, sx, sy, v);
-        }
+        const tex = floorTex(t, x, y);
+        if (tex) texFloor.push(tex, sx, sy, v);
       }
       if (t === 0 && flora[i]) queueFlora(x, y, i, t, 0, v);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
@@ -867,7 +870,7 @@ function render() {
           );
         }
         // raised tops are flagged too: in bone stone underground, where the cornice covers them
-        const tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, texHash(o.x, o.y), '') : floorTex(mt, o.x, o.y);
+        const tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, wangMask(o.x, o.y), 0, '') : floorTex(mt, o.x, o.y);
         if (tex) stampFloor(tex, sxOf(o.x, o.y), syOf(o.x, o.y) - o.cliff * Z_PX);
         // Cell-transition hatch marker on raised dungeon tile
         if (mt === 5) {

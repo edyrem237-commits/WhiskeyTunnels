@@ -500,6 +500,11 @@ const versionNotes = [
     'Only party members are pictured in conversations; everyone else speaks without a portrait.',
     ['Story', 'Conversations were touched up.'],
   ],
+  [
+    'Wang tiled ground',
+    'Grass, snow, sand, ash, fields, water, paving and road textures are Wang tiled so they run across tile edges without a repeating grid, and banks and biome borders have ragged edges instead of straight diamonds.',
+    ['Visuals', 'The scenery was touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
