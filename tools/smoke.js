@@ -3051,8 +3051,21 @@ const sim = (page, n) =>
     };
     out.cutOff = walk();
     story.burned = true;
-    buildVillage(true);
-    out.cutOffBurned = walk();
+    // the four stages of the cleanup: each has to stay walkable, and each leaves less lying about
+    const was = story.completed;
+    out.cutOffBurned = [];
+    out.stages = [1, 2, 3, 4].map(n => {
+      story.completed = n;
+      buildVillage(true);
+      out.cutOffBurned.push(...walk().map(k => n + ':' + k));
+      return {
+        wreck: dungeonDecor.length,
+        fires: villageFires.length,
+        smoke: villageSmoke.length,
+        turret: dungeonDecor.filter(o => o.kind.startsWith('turret_')).length,
+      };
+    });
+    story.completed = was;
     story.burned = false;
     enterFloor();
     g.paused = false;
@@ -3067,6 +3080,20 @@ const sim = (page, n) =>
       !strRes.cutOffBurned.length,
     'structures block, sort and fade around bodies; every village area is reachable on foot, burnt or not ' +
       JSON.stringify(strRes)
+  );
+  const [s1, s2, s3, s4] = strRes.stages;
+  check(
+    s1.fires > 20 &&
+      !s2.fires &&
+      s1.smoke > s2.smoke &&
+      s2.smoke > 0 &&
+      !s3.smoke &&
+      s1.wreck > s2.wreck &&
+      s2.wreck > s3.wreck &&
+      s3.wreck > s4.wreck &&
+      s4.turret > 0 &&
+      s4.turret === s1.turret,
+    'the burned village is cleaned up a stage per venture, and the fallen turrets stay ' + JSON.stringify(strRes.stages)
   );
   const st2 = await sPage.evaluate(() => {
     const g = window.__game;
@@ -3873,17 +3900,21 @@ const sim = (page, n) =>
     s.story.captured.length = 1;
     storeCampaign(s);
   });
+  const exported = JSON.parse(fs.readFileSync(savePath, 'utf8'));
   await input.setInputFiles(savePath);
   await sPage.waitForFunction(() => document.getElementById('saveImport').textContent === 'Replace save?');
   const before = await sPage.evaluate(() => campaignSave().coins);
   await sPage.click('#saveImport');
   const after = await sPage.evaluate(() => JSON.stringify(campaignSave()));
   check(
-    /^whiskeytunnels-save-venture-2\.json$/.test(saveFile.suggestedFilename()) &&
+    /^whiskeytunnels-export-[\d-]+-venture-2\.json$/.test(saveFile.suggestedFilename()) &&
+      exported.summary.length > 1 &&
+      !!exported.browserStorage &&
+      !exported.summary.couldNotRead &&
       before === 1 &&
-      after === fs.readFileSync(savePath, 'utf8') &&
+      after === JSON.stringify(exported.campaignSave) &&
       /Continue · 3 hexes/.test(await sPage.locator('#resume').textContent()),
-    'a save exports to a file, a wrong file is refused, and importing asks before replacing and restores it exactly'
+    'a save exports to a readable file, a wrong file is refused, and importing asks before replacing and restores it exactly'
   );
   await sPage.click('#go'); // first click only asks
   const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';
@@ -4104,6 +4135,26 @@ const sim = (page, n) =>
     closeDialogue(true);
     const joined = party.find(m => m.storyId === 'settler_1');
     out.joined = !!joined && !story.bench.settler_1 && !residents.some(o => o.id === 'settler_1');
+    // the tavern door calls party members, ruined or repaired
+    const at = [ctrl.x, ctrl.y],
+      door = tavernDoor(),
+      wasBurned = story.burned;
+    out.tavern = [false, true].every(built => {
+      story.burned = true;
+      story.rebuilt = built ? ['247,105'] : [];
+      buildVillage(true);
+      placeParty(Math.floor(door.x), Math.floor(door.y));
+      const state = structures.find(s => s.id === 'tavern').state,
+        open = !collides(door.x, door.y, ctrl.r);
+      const ok = rebuildInteract() && !!dialogue && dialogue.title === 'Company';
+      dialogue = null;
+      return ok && open && state === (built ? 'intact' : 'ruin');
+    });
+    story.rebuilt = [];
+    story.burned = wasBurned;
+    enterFloor();
+    skip();
+    placeParty(Math.floor(at[0]), Math.floor(at[1]));
     openCompany();
     out.company = dialogue.rows.map(r => r.id).join() === 'nun,settler_1';
     dialogue.rows[1].act();
@@ -4145,6 +4196,7 @@ const sim = (page, n) =>
       camp.general &&
       camp.tab &&
       camp.offered &&
+      camp.tavern &&
       camp.recruited &&
       camp.joined &&
       camp.company &&

@@ -1666,6 +1666,157 @@
         }
       ]
     },
+    "tavern": {
+      "name": "Tavern",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 12,
+      "d": 7,
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 11.8,
+          "d": 6.8,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "storey": 0,
+          "x": 0.35,
+          "y": 0.35,
+          "z": 0,
+          "w": 11.3,
+          "d": 6.3,
+          "h": 2.0,
+          "color": "#8d877a",
+          "pattern": "stone",
+          "timber": "#3b2a1c",
+          "windows": { "every": 1.6, "w": 0.6, "h": 0.7, "z": 0.7 },
+          "shutter": "#6b3b2e",
+          "doors": [
+            { "face": "s", "at": 0.5, "w": 1.5, "h": 1.55, "kind": "gate" },
+            { "face": "e", "at": 0.5, "w": 0.8, "h": 1.25 }
+          ]
+        },
+        {
+          "part": "wall",
+          "storey": 1,
+          "x": 0.1,
+          "y": 0.1,
+          "z": 2.0,
+          "w": 11.8,
+          "d": 6.8,
+          "h": 1.8,
+          "color": "#c7a97a",
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "windows": { "every": 1.4, "w": 0.55, "h": 0.7, "z": 0.7 },
+          "shutter": "#6b3b2e"
+        },
+        {
+          "part": "roof",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.35,
+          "x": -0.25,
+          "y": -0.25,
+          "z": 3.8,
+          "w": 12.5,
+          "d": 7.5,
+          "h": 3.4,
+          "color": "#8a4531",
+          "pattern": "shingle",
+          "gable": "#c7a97a",
+          "gablePattern": "fachwerk",
+          "timber": "#3b2a1c",
+          "gableWindow": "window"
+        },
+        {
+          "part": "chimney",
+          "x": 2.0,
+          "y": 1.6,
+          "z": 4.8,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 2.8,
+          "color": "#6f675c",
+          "pattern": "stone"
+        },
+        {
+          "part": "chimney",
+          "x": 9.4,
+          "y": 1.6,
+          "z": 4.8,
+          "w": 0.7,
+          "d": 0.7,
+          "h": 2.6,
+          "color": "#6f675c",
+          "pattern": "stone"
+        },
+        {
+          "part": "prop",
+          "x": 7.3,
+          "y": 6.9,
+          "z": 1.9,
+          "w": 0.12,
+          "d": 0.5,
+          "h": 0.1,
+          "color": "#3b2a1c",
+          "pattern": "planks"
+        },
+        {
+          "part": "prop",
+          "x": 7.3,
+          "y": 7.05,
+          "z": 1.15,
+          "w": 0.12,
+          "d": 0.35,
+          "h": 0.7,
+          "color": "#c9a24a",
+          "pattern": "planks"
+        },
+        {
+          "part": "prop",
+          "x": 1.0,
+          "y": 6.75,
+          "z": 0,
+          "w": 0.5,
+          "d": 0.5,
+          "h": 0.65,
+          "color": "#6b4a2e",
+          "pattern": "planks"
+        },
+        {
+          "part": "prop",
+          "x": 1.6,
+          "y": 6.75,
+          "z": 0,
+          "w": 0.5,
+          "d": 0.5,
+          "h": 0.65,
+          "color": "#5b4128",
+          "pattern": "planks"
+        },
+        {
+          "part": "prop",
+          "x": 9.2,
+          "y": 6.8,
+          "z": 0,
+          "w": 1.8,
+          "d": 0.35,
+          "h": 0.35,
+          "color": "#6b4a2e",
+          "pattern": "planks"
+        }
+      ]
+    },
     "cottage": {
       "name": "Cottage",
       "category": "building",

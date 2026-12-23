@@ -332,7 +332,7 @@ function updateMemberMove(m, dt) {
     if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3;
     else m.itemT = 1;
   }
-  // healing, stamina and holy attacks (js/52-clericai.js); true when it moved them
+  // healing, stamina and holy attacks (js/53-clericai.js); true when it moved them
   if (m.c.clerical && (aiCleric(m, sp, dt, foe, allow, retreating) || retreating)) return;
   // support & offensive magic (strictly obeying RTS allowed flags)
   if (m.castT <= 0) {
@@ -924,6 +924,7 @@ function update(dt) {
   if (state !== 'play') return;
   updateDowned(dt);
   if (state !== 'play') return;
+  tickQuips();
   updateTreePopup();
   tickMarks(dt);
   // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,

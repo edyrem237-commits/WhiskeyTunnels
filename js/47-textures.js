@@ -112,7 +112,8 @@ function floorTex(t, x, y) {
     const road = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH || map[ty * MW + tx] === 9 || !!deckAt(tx, ty);
     const edges =
       (road(x, y - 1) ? 0 : 1) | (road(x + 1, y) ? 0 : 2) | (road(x, y + 1) ? 0 : 4) | (road(x - 1, y) ? 0 : 8);
-    return roadTex(tileColorFor(9, x, y), texHash(x, y), edges);
+    const c = tileColorFor(9, x, y);
+    return roadTex(scorched.has(y * MW + x) ? tone(c, 0.55) : c, texHash(x, y), edges);
   }
   if ((t === 3 || t === 5) && dungeonPal && isDungeonUnderground()) {
     if (dungeonStairs && dungeonStairs.has(y * MW + x)) return null;

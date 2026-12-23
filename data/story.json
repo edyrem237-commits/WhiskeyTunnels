@@ -1059,6 +1059,12 @@
         "iron": 12,
         "does": "Fallen companions come home at full health."
       },
+      "tavern": {
+        "name": "Tavern",
+        "wood": 60,
+        "iron": 8,
+        "does": "Summon party members here."
+      },
       "smithy": {
         "name": "Blacksmith",
         "wood": 35,
@@ -1852,5 +1858,68 @@
     "settler_2": { "class": "barbarian" },
     "settler_3": { "class": "ranger" },
     "settler_4": { "class": "carpenter" }
+  },
+  "quips": {
+    "note": "Short remarks a companion makes beside their party card, written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; the one the remark is about never speaks.",
+    "seconds": 4.5,
+    "gap": 6,
+    "repeat": 25,
+    "speakers": {
+      "venor": {
+        "musket_fumble": [
+          "*scoffs* Two hands, and both of them lefts.",
+          "*scoffs* It's a musket, not a puzzle box.",
+          "Again. Slower. Think, this time."
+        ],
+        "musket_misfire": [
+          "*scoffs* Were you saving that powder for later?",
+          "A click. Terrifying. They're trembling."
+        ],
+        "musket_burst": ["*scoffs* The barrel is not a cooking pot.", "Keep your eyebrows. You may want them."],
+        "down": ["Don't you dare. Hold on.", "Stay down, stay breathing. I'll deal with this."],
+        "low_health": ["You're bleeding. Stop being brave.", "Back. Now."],
+        "lifted": ["Up. We are not doing that twice.", "Good. I had no wish to carry you."],
+        "level_up": ["Hm. Some of it is sticking.", "Better. Don't let it go to your head."]
+      },
+      "nun": {
+        "musket_fumble": ["I'll pretend I didn't see that. Mostly.", "Shall I pray for your fingers?"],
+        "musket_misfire": ["A merciful shot. Nobody was harmed."],
+        "musket_burst": ["Goodness. Still got all your fingers?"],
+        "down": ["Not on my watch. Hold fast!"],
+        "low_health": ["You're hurt. Come here, quickly."],
+        "lifted": ["There you are. I'd only just begun to worry."],
+        "level_up": ["Look at you. I'm a little proud."]
+      },
+      "settler_1": {
+        "musket_fumble": ["I'd have had that loaded twice by now."],
+        "musket_burst": ["I've built quieter collapses than that."],
+        "down": ["Hang on! I'll tell everyone I saved you!"],
+        "lifted": ["Easiest rescue I've ever done. And I've done hundreds."],
+        "level_up": ["Not bad. I did that in a week, mind."]
+      },
+      "settler_2": {
+        "musket_fumble": ["There's a sequence to it. I read about it."],
+        "musket_burst": ["Could we do that somewhere else? Loud."],
+        "down": ["Oh no. I was enjoying the quiet, not this quiet."],
+        "lifted": ["Please don't make a habit of it."],
+        "level_up": ["Noted. Congratulations."]
+      },
+      "settler_3": {
+        "musket_fumble": ["That's a bad sign. That's a very bad sign."],
+        "musket_misfire": ["It's cursed. I said it was cursed."],
+        "musket_burst": ["We're all going to die!"],
+        "down": ["I knew it! I knew this would happen!"],
+        "low_health": ["You look pale. Pale is bad."],
+        "lifted": ["Don't do that. My heart can't take it."]
+      },
+      "settler_4": {
+        "musket_fumble": ["No rush, love. Well, a little rush."],
+        "musket_burst": ["Well, that woke everybody up!"],
+        "down": ["We've got you! Don't move!"],
+        "low_health": ["Somebody look after our friend, please."],
+        "lifted": ["There we go. Soup when we get home."],
+        "level_up": ["Oh, well done! We should celebrate."]
+      }
+    }
   }
 }

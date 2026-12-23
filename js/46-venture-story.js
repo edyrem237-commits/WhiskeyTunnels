@@ -227,7 +227,7 @@ function recruitOffer(o) {
       }
     );
 }
-/** The recruits, from the notice board: who comes with you and who stays home. */
+/** The recruits, from the notice board or the tavern door: who comes with you and who stays home. */
 function openCompany(sel = 0) {
   const rows = [];
   for (const id of Object.keys(STORY.recruits || {})) {
