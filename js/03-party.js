@@ -114,7 +114,7 @@ function makeMember(
     }
   }
   // spells: casters start with the starter tier 1 spells of their categories and learn the rest later
-  // (the skill tree, js/49-skilltree.js, or campaign scrolls); unknown spells stay greyed out in the radial
+  // (the skill tree, js/50-skilltree.js, or campaign scrolls); unknown spells stay greyed out in the radial
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
     m.eq.secondary = 'dagger';
   const known = startingSpells(c);

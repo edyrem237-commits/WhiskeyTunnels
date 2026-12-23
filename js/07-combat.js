@@ -664,7 +664,7 @@ function addXp(m, n) {
     applyLevelGrowth(m, 1);
     gainLevelPerks(m, m.level - 1, m.level);
     if (m === ctrl) {
-      // the tree pops up on its own once nothing is close (js/49-skilltree.js)
+      // the tree pops up on its own once nothing is close (js/50-skilltree.js)
       if (usesTree() && !m.classless) m.treeNew = true;
       banner('LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')', '#f0ede4');
     }
@@ -928,7 +928,7 @@ function buyTreeNode(m, tree, n) {
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/49-skilltree.js)
+let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/50-skilltree.js)
 /** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
 const generalSkills = m =>
   parseSkills(LV.generalSkills)

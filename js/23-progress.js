@@ -67,7 +67,7 @@ function spikeCleanse(caster, t) {
 function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
   applySpike(m);
-  // the dot tree (js/49-skilltree.js); the campaign learns from scrolls instead
+  // the dot tree (js/50-skilltree.js); the campaign learns from scrolls instead
   treeLevelUp(m, to - from);
   if (m !== ctrl) return;
   const tiers = LV.spellTierLevels || [];
