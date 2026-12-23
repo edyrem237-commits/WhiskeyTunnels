@@ -495,6 +495,11 @@ const versionNotes = [
     'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
     ['Combat', 'Fighting and growing stronger feel different now.'],
   ],
+  [
+    'Screams in the search',
+    'The four missing are now found two at a time. Each pair screams once and the map marks roughly where. The rubble or boards they are under jump and flash red with every bang. Rebuild prompts wait for the church meeting, and village management shows them over the ruins.',
+    ['Story', 'Part of the story was reworked.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

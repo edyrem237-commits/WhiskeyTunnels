@@ -707,6 +707,7 @@ function drawManageUi(V) {
   // panels first in the hit list, so a click on them never picks what lies under them
   const F = townFacts();
   const run = !!(T && d.run);
+  drawSearchMarks(at);
   if (run) {
     left.h = 128 + TOWN_STORES.length * 24 + 22 + Math.min(7, T.log.length) * 17 + 12;
     right.h = 74 + Object.keys(TOWN.jobs || {}).length * 32 + 34 + (TOWN.projects || []).length * 56;
@@ -725,7 +726,8 @@ function drawManageUi(V) {
     ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
     return { p, on };
   };
-  const tags = [];
+  const tags = [],
+    prompts = [];
   if (run) {
     for (const [id, b] of SITES) {
       const S = structures.find(s => s.site === id);
@@ -740,7 +742,9 @@ function drawManageUi(V) {
           done ? '#f0ede4' : canPay(siteKind(b)) ? '#7fe3ff' : '#6b6964',
           big
         );
-      if (big || m.on || (d.sel && d.sel.site === id)) tags.push([m.p, siteName(b)]);
+      if (done) {
+        if (m.on) tags.push([m.p, siteName(b)]);
+      } else prompts.push({ b, p: m.p, big, first: m.on || !!(d.sel && d.sel.site === id) });
     }
     for (const b of VILLAGE.bridges || [])
       if (b.lost) {
@@ -762,6 +766,7 @@ function drawManageUi(V) {
   ctx.beginPath();
   ctx.arc(me.x, me.y, 5, 0, Math.PI * 2);
   ctx.fill();
+  drawRebuildTags(prompts, run ? [left, right] : []);
   for (const [p, name] of tags) drawUiTag(p.x, p.y - 20, name.toUpperCase(), { font: uiText(11, true), h: 17 });
   // header and footer
   ctx.textAlign = 'left';
@@ -773,6 +778,33 @@ function drawManageUi(V) {
   }
   if (T) drawRunToggle();
   drawUiTag(VW / 2, VH - 24, keyName(KB.manage) + ': BACK DOWN   ·   WHEEL: ZOOM   ·   ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join('') + ': MOVE', { h: 22 }); // prettier-ignore
+}
+/**
+ * A rebuild prompt over every ruin. They never pile up: the one you point at goes first, then the named buildings,
+ * then the houses, and one that would cover another waits until you zoom in (its square still marks it).
+ */
+function drawRebuildTags(prompts, panels) {
+  const d = dialogue,
+    font = uiText(11, true),
+    taken = [],
+    hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  prompts.sort((a, b) => Number(b.first) - Number(a.first) || Number(b.big) - Number(a.big));
+  for (const { b, p, big, first } of prompts) {
+    const K = siteKind(b),
+      name = big || first ? (b.id === 'church' ? 'Repair ' : 'Rebuild ') + siteName(b) + ' · ' : '+ ',
+      text = (name + (K.wood || 0) + 'W ' + (K.iron || 0) + 'I').toUpperCase();
+    ctx.font = font;
+    const w = Math.ceil(ctx.measureText(text).width) + 16,
+      free = r => !taken.some(o => hits(r, o)) && !panels.some(o => hits(r, o)),
+      // a named building may sit its tag lower or higher rather than go without
+      lifts = big ? [29, -6, 48, -25] : [29],
+      spots = lifts.map(up => ({ x: p.x - w / 2, y: p.y - up, w, h: 17 })),
+      r = spots.find(free) || (first ? spots[0] : null);
+    if (!r) continue;
+    taken.push(r);
+    drawUiTag(p.x, r.y + 9, text, { font, h: 17, color: canPay(K) ? UI.paper : '#c98a84' });
+    d.btns.push({ ...r, act: () => (d.sel = { site: siteId(b), name: siteName(b) }) });
+  }
 }
 const signed = n => (n > 0 ? '+' : '') + n;
 /** Left panel: the stores with what the next venture will change, and what the last one did. */
