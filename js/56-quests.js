@@ -50,9 +50,10 @@ function questList() {
     L.push(quest('survivors', 'main', 'Speak with the people at the church', home && G ? spot(groupOrigin(G[1])) : null)); // prettier-ignore
   }
   if (searching()) {
-    const missing = stillMissing(), // places, each with a pair
-      people = searchPeople(),
-      found = people.filter(p => isFound(p.id)).length;
+    // places still holding someone; the count is of people (they are hidden in pairs)
+    const missing = stillMissing(),
+      total = searchPeople().length,
+      found = total - missingCount();
     // only someone you have already heard is marked
     const heard = missing.map(p => searchSpots[p.id]).filter(s => s && s.heard);
     heard.sort((a, b) => Math.hypot(a.x - ctrl.x, a.y - ctrl.y) - Math.hypot(b.x - ctrl.x, b.y - ctrl.y));
@@ -62,7 +63,7 @@ function questList() {
         'search',
         'main',
         missing.length
-          ? 'Find those still missing (' + found + ' of ' + people.length + ' found)'
+          ? 'Find those still missing (' + found + ' of ' + total + ' found)'
           : 'Call the meeting at the front of the church',
         home ? spot(missing.length ? heard[0] : church) : null
       )
