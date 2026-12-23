@@ -270,7 +270,7 @@ const sim = (page, n) =>
     await page.locator('#slots select[name=class]').first().selectOption('mage');
     await page.locator('#slots select[name=gender]').last().selectOption('Female');
     check(
-      (await page.locator('#slots canvas').count()) === 2 &&
+      (await page.locator('#slots .portrait canvas').count()) === 2 &&
         (await page.locator('#slots ul').first().textContent()).includes(await page.evaluate(() => IT.tome.name)),
       'each slot has a portrait and the mage kit updates'
     );
@@ -1940,103 +1940,118 @@ const sim = (page, n) =>
   );
   await edWPage.close();
 
-  // ---- New feature checks: Ctrl+W guard, enlarged menu portrait + non-blocking hair popout, fire spread + water extinguish, Fatigue Sapping + no C clerical, Movement overhaul (slide/jump/bhop/5x cap) ----
+  // ---- New feature checks: Ctrl+W guard, menu appearance picker, fire spread + water extinguish, Fatigue Sapping + no C clerical, Movement overhaul (slide/jump/bhop/5x cap) ----
   const fPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await fPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
   await fPage.waitForSelector('#play');
   await fPage.click('#play');
   await fPage.click('#modes button[data-mode="dungeon"]');
-  await fPage.waitForSelector('#slots .slot .hair-btn');
+  await fPage.waitForSelector('#slots .slot .look-grid');
 
-  // 1. Menu enlarged portrait + intercardinal hair + non-blocking click-to-popout hover preview
-  await fPage.evaluate(() => document.querySelector('#slots .slot .hair-btn').click());
-  await fPage.waitForSelector('#hairPopout .hair-grid canvas');
+  // 1. Appearance picker: every choice is visible on the card, hover previews, leave reverts, click picks
+  await fPage.locator('#slots .slot .look-tile canvas').first().waitFor();
   const menuUi = await fPage.evaluate(() => {
     const slot = document.querySelector('#slots .slot');
     const portrait = slot.querySelector('.portrait');
     const canvas = portrait.querySelector('canvas');
-    const btn = slot.querySelector('.hair-btn');
-    const origHair = btn.dataset.hairId;
-    const slotRect = slot.getBoundingClientRect();
+    const grid = slot.querySelector('.look-grid');
     const portRect = portrait.getBoundingClientRect();
-    const guardOnMenu = window.__game.shouldGuardUnload();
-    const pop = document.getElementById('hairPopout');
-    const popRect = pop ? pop.getBoundingClientRect() : null;
-    const overlaps =
-      popRect &&
-      popRect.left < portRect.right &&
-      popRect.right > portRect.left &&
-      popRect.top < portRect.bottom &&
-      popRect.bottom > portRect.top;
-    const opts = pop ? Array.from(pop.querySelectorAll('button[data-hair-id]')) : [];
-    const thumbs = opts.filter(o => o.querySelector('canvas')).length;
-    const alt = opts.find(o => o.dataset.hairId !== origHair);
-    let hoverRendered = null,
-      hoverCommitted = null,
-      leaveRendered = null,
-      clickedCommitted = null,
-      popStaysOnPick = false,
-      popClosedByToggle = false,
-      colorGrid = null;
-    if (alt) {
-      alt.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-      hoverRendered = canvas.dataset.hairRendered;
-      hoverCommitted = btn.dataset.hairId;
-      pop.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-      leaveRendered = canvas.dataset.hairRendered;
-      alt.click();
-      clickedCommitted = btn.dataset.hairId;
-      popStaysOnPick = document.getElementById('hairPopout') === pop && alt.classList.contains('on');
-      btn.click();
-      popClosedByToggle = !document.getElementById('hairPopout');
-      const colorBtn = slot.querySelector('[name=hairColor]');
-      const origColor = colorBtn.dataset.hairId;
-      colorBtn.click();
-      const tiles = Array.from(document.querySelectorAll('#hairPopout button[data-hair-id]'));
-      tiles.find(o => o.dataset.hairId === 'violet').click();
-      colorGrid = {
-        all: tiles.length === HAIR_COLOR_IDS.length,
-        picked: colorBtn.dataset.hairId !== origColor && partySlots[0].hairColor === colorBtn.dataset.hairId,
-      };
-      colorBtn.click();
-      colorGrid.closed = !document.getElementById('hairPopout');
-    }
+    const gridRect = grid.getBoundingClientRect();
+    const hover = el => el.dispatchEvent(new MouseEvent('mouseenter'));
+    const leave = el => el.dispatchEvent(new MouseEvent('mouseleave'));
+    const me = partySlots[0];
+    const orig = me.hair;
+    const alt = [...grid.children].find(b => b.dataset.id !== orig);
+    hover(alt);
+    const hoverRendered = canvas.dataset.hairRendered;
+    const hoverCommitted = me.hair;
+    leave(grid);
+    const leaveRendered = canvas.dataset.hairRendered;
+    alt.click();
+    const picked = me.hair === alt.dataset.id && alt.getAttribute('aria-pressed') === 'true';
+    const colors = [...slot.querySelectorAll('.look-color')];
+    colors.find(b => b.dataset.id === 'violet').click();
+    const colorPicked = me.hairColor === 'violet';
+    const tab = id => slot.querySelector('.look-tabs [data-tab="' + id + '"]').click();
+    const tile = id => grid.querySelector('[data-id="' + id + '"]');
+    tab('eyes');
+    tile('m_sharp').click();
+    const eyesPicked = me.eyes === 'm_sharp';
+    tab('acc');
+    for (const id of ['monocle', 'nose_ring', 'ear_cuff', 'lip_ring']) tile(id).click();
+    const capped = me.faceAcc.join();
+    tile('nose_ring').click();
+    const removed = me.faceAcc.join();
+    tile('none').click();
     return {
-      guardOnMenu,
+      guardOnMenu: window.__game.shouldGuardUnload(),
       canvasW: canvas.width,
-      portFrac: portRect.width / slotRect.width,
-      hasPop: !!pop,
-      overlaps: !!overlaps,
-      origHair,
-      altHair: alt ? alt.dataset.hairId : null,
+      overlaps: gridRect.left < portRect.right && gridRect.right > portRect.left,
+      orig,
+      altHair: alt.dataset.id,
       hoverRendered,
       hoverCommitted,
       leaveRendered,
-      clickedCommitted,
-      popStaysOnPick,
-      popClosedByToggle,
-      colorGrid,
-      thumbs: thumbs > 0 && thumbs < opts.length,
+      picked,
+      allColors: colors.length === HAIR_COLOR_IDS.length,
+      colorPicked,
+      eyesPicked,
+      capped,
+      removed,
+      cleared: me.faceAcc.length === 0,
     };
   });
   check(
     menuUi.guardOnMenu === false &&
       menuUi.canvasW >= 200 &&
-      menuUi.portFrac >= 0.48 &&
-      menuUi.hasPop &&
       menuUi.overlaps === false &&
       menuUi.hoverRendered === menuUi.altHair &&
-      menuUi.hoverCommitted === menuUi.origHair &&
-      menuUi.leaveRendered === menuUi.origHair &&
-      menuUi.clickedCommitted === menuUi.altHair &&
-      menuUi.thumbs &&
-      menuUi.popStaysOnPick &&
-      menuUi.popClosedByToggle &&
-      menuUi.colorGrid.all &&
-      menuUi.colorGrid.picked &&
-      menuUi.colorGrid.closed,
-    'menu portrait is enlarged, hair and color grids toggle, never block the preview, hover previews & reverts, click commits ' +
+      menuUi.hoverCommitted === menuUi.orig &&
+      menuUi.leaveRendered === menuUi.orig &&
+      menuUi.picked &&
+      menuUi.allColors &&
+      menuUi.colorPicked &&
+      menuUi.eyesPicked &&
+      menuUi.capped === 'monocle,nose_ring,ear_cuff' &&
+      menuUi.removed === 'monocle,ear_cuff' &&
+      menuUi.cleared,
+    'appearance picker shows every choice beside the portrait, hover previews & reverts, click picks, extras cap at 3 ' +
       JSON.stringify(menuUi)
+  );
+
+  // Randomize stays inside the selected gender's sets
+  const rolls = await fPage.evaluate(() => {
+    const bad = [];
+    const me = { ...partySlots[0] };
+    for (const gender of ['Female', 'Male'])
+      for (let i = 0; i < 200; i++) {
+        me.gender = gender;
+        randomizeLook(me);
+        const g = gender.toLowerCase();
+        const ok =
+          hairIdsFor(g).includes(me.hair) &&
+          EYE_STYLES[me.eyes].group === g &&
+          MOUTH_STYLES[me.mouth].group === g &&
+          (g === 'male' || (me.beard === 'none' && me.mustache === 'none'));
+        if (!ok) bad.push(gender + ' ' + me.hair + ' ' + me.eyes + ' ' + me.mouth);
+      }
+    const before = JSON.stringify(partySlots[0]);
+    document.querySelector('#slots .slot [name=randomize]').click();
+    const changed = JSON.stringify(partySlots[0]) !== before;
+    const card = document.querySelector('#slots .slot');
+    card.querySelector('[data-tab=hair]').click();
+    card.querySelector('[data-lock=hairColor]').click();
+    const color = partySlots[0].hairColor;
+    let held = true;
+    for (let i = 0; i < 40; i++) {
+      card.querySelector('[name=randomize]').click();
+      held = held && partySlots[0].hairColor === color;
+    }
+    return { bad: bad.slice(0, 3), changed, held };
+  });
+  check(
+    rolls.bad.length === 0 && rolls.changed && rolls.held,
+    'Randomize changes the look, keeps locked parts and stays within the selected gender ' + JSON.stringify(rolls)
   );
 
   // Start a Dungeon forest run (4 party members: Knight, Mage, Cleric, Barbarian)
