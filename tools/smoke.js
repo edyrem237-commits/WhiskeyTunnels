@@ -3900,17 +3900,21 @@ const sim = (page, n) =>
     s.story.captured.length = 1;
     storeCampaign(s);
   });
+  const exported = JSON.parse(fs.readFileSync(savePath, 'utf8'));
   await input.setInputFiles(savePath);
   await sPage.waitForFunction(() => document.getElementById('saveImport').textContent === 'Replace save?');
   const before = await sPage.evaluate(() => campaignSave().coins);
   await sPage.click('#saveImport');
   const after = await sPage.evaluate(() => JSON.stringify(campaignSave()));
   check(
-    /^whiskeytunnels-save-venture-2\.json$/.test(saveFile.suggestedFilename()) &&
+    /^whiskeytunnels-export-[\d-]+-venture-2\.json$/.test(saveFile.suggestedFilename()) &&
+      exported.summary.length > 1 &&
+      !!exported.browserStorage &&
+      !exported.summary.couldNotRead &&
       before === 1 &&
-      after === fs.readFileSync(savePath, 'utf8') &&
+      after === JSON.stringify(exported.campaignSave) &&
       /Continue · 3 hexes/.test(await sPage.locator('#resume').textContent()),
-    'a save exports to a file, a wrong file is refused, and importing asks before replacing and restores it exactly'
+    'a save exports to a readable file, a wrong file is refused, and importing asks before replacing and restores it exactly'
   );
   await sPage.click('#go'); // first click only asks
   const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';

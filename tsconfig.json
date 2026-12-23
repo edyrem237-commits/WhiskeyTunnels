@@ -47,6 +47,7 @@
     "js/48-dungeon.js",
     "js/52-aftermath.js",
     "js/50-skilltree.js",
+    "js/51-report.js",
     "js/51-glyphcast.js",
     "js/12-render.js",
     "js/29-flora.js",
