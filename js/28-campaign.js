@@ -665,7 +665,6 @@ const MEMBER_SAVED = [
   'casts',
   'mastery',
   'ripe',
-  'spellPicks',
   'rts',
   'healPick',
   'level',
@@ -809,7 +808,6 @@ function loadCampaign() {
     m.mem = m.mem.filter(id => SP[id]);
     if (!SP[m.spell]) m.spell = null;
     if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
-    m.spellPicks = 0; // the campaign learns from scrolls now
     return m;
   });
   ctrl = party.find(m => m.storyId === 'player') || party[0];

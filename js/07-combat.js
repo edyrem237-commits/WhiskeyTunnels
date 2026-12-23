@@ -558,6 +558,8 @@ function damage(t, dmg, src, o = {}) {
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
     if (t.markT > 0) dmg *= 1 + ABIL.markTarget.bonus;
+    const by = o.by || src;
+    if (by && by.add && by.add.execute && t.hp < t.maxhp * 0.3) dmg *= 1 + by.add.execute;
   }
   if (t.team === 'party') dmg *= 1 - armor(t);
   dmg = Math.round(dmg);
@@ -661,8 +663,11 @@ function addXp(m, n) {
     m.points += LV.pointsPerLevel;
     applyLevelGrowth(m, 1);
     gainLevelPerks(m, m.level - 1, m.level);
-    if (m === ctrl)
+    if (m === ctrl) {
+      // the tree pops up on its own once nothing is close (js/49-skilltree.js)
+      if (usesTree() && !m.classless) m.treeNew = true;
       banner('LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')', '#f0ede4');
+    }
     say(m, 'LEVEL ' + m.level, '#f0ede4', 1.6);
     sfx('level_up');
     fx.push({ kind: 'ring', x: m.x, y: m.y, r: 1.2, t: 0.5, c: '#f3c76a' });
@@ -923,15 +928,16 @@ function buyTreeNode(m, tree, n) {
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class'; // 'class' or 'general'
+let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/49-skilltree.js)
 /** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
 const generalSkills = m =>
   parseSkills(LV.generalSkills)
     .filter(sk => sk.stat !== 'mana' || m.c.mana > 0)
     .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
-/** The two tabs at the top right of the skill screen. */
+/** The tabs at the top right of the skill screen (the dot tree is not part of the campaign). */
 function skillTabs(L) {
-  return ['class', 'general'].map((id, i) => ({ id, x: L.x + L.w - 222 + i * 104, y: L.y + 36, w: 98, h: 22 }));
+  const ids = usesTree() ? ['class', 'general', 'tree'] : ['class', 'general'];
+  return ids.map((id, i) => ({ id, x: L.x + L.w - 14 - (ids.length - i) * 104, y: L.y + 36, w: 98, h: 22 }));
 }
 function skillLayout() {
   const general = skillTab === 'general',
@@ -980,6 +986,10 @@ function skillNodes() {
   });
 }
 function skillClick(button) {
+  if (treeOpen()) {
+    treeClick(button);
+    return;
+  }
   const L = skillLayout();
   if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) {
     skillsOpen = false;
@@ -1042,6 +1052,10 @@ function skillClick(button) {
 }
 function drawSkills() {
   if (!skillsOpen || !ctrl) return;
+  if (treeOpen()) {
+    drawTree();
+    return;
+  }
   const L = skillLayout(),
     m = ctrl;
   ctx.save();
@@ -1056,7 +1070,7 @@ function drawSkills() {
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(
-    'LEVEL ' + m.level + '   POINTS ' + m.points + (castsSpells(m) ? '   SPELLS TO LEARN ' + (m.spellPicks || 0) : ''),
+    'LEVEL ' + m.level + '   POINTS ' + m.points + (usesTree() ? '   TREE POINTS ' + (m.treePts || 0) : ''),
     L.x + 20,
     L.y + 52
   );
@@ -1290,13 +1304,7 @@ function drawSkills() {
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '11px system-ui';
   ctx.fillText(
-    (castsSpells(m) && !story
-      ? 'Spells to learn: ' + (m.spellPicks || 0) + ' (pick them in the ' + keyName(KB.ability) + ' radial). '
-      : '') +
-      keyName(KB.skills) +
-      ' or right click: close   ' +
-      keyName(KB.switchChar) +
-      ': next member',
+    keyName(KB.skills) + ' or right click: close   ' + keyName(KB.switchChar) + ': next member',
     L.x + 20,
     L.y + L.h - 14
   );

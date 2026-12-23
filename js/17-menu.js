@@ -369,6 +369,11 @@ const versionNotes = [
     'If it rains before you have met the survivors, they wait inside the church and the meeting plays there with its own lines. Edit mode groups the versions of a moment (rain or not, each door, venture talk that takes turns) with a colour-coded switcher, shows a note on every dialogue and can now edit the talk around ventures.',
     ['Story', 'Dialogue updates.'],
   ],
+  [
+    'Skill tree',
+    'Freeplay, Zombie Waves and the dev test now have a dot skill tree: each level gives 3 tree points, and every spell (or, without magic, a perk) sits behind two stat dots, with caps on what the stats add. It replaces spell picks and opens after a level-up once nothing is close. The campaign still learns from scrolls.',
+    ['Progression', 'Changes to how characters grow.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

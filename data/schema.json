@@ -14625,10 +14625,6 @@
             "minimum": 0
           }
         },
-        "spellsPerLevel": {
-          "type": "number",
-          "minimum": 0
-        },
         "generalSkills": {
           "type": "string"
         },
@@ -14705,6 +14701,202 @@
           ],
           "additionalProperties": false
         },
+        "tree": {
+          "type": "object",
+          "properties": {
+            "pointsPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "quietRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "hp": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "stamina": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "mana": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "manaRegen": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "manaCost": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "damage": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "armor": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "speed": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "blockCost": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
+              "additionalProperties": false
+            },
+            "caps": {
+              "type": "object",
+              "properties": {
+                "hp": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "stamina": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "mana": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "manaRegen": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "manaCost": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "damage": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "armor": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "speed": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "blockCost": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
+              "additionalProperties": false
+            },
+            "perks": {
+              "type": "object",
+              "properties": {
+                "braced": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "watchful": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "anvil": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "quick": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "flowing": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "execute": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "breath": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "blood": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rally": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "light": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sneak": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "wind": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "braced",
+                "watchful",
+                "anvil",
+                "quick",
+                "flowing",
+                "execute",
+                "breath",
+                "blood",
+                "rally",
+                "light",
+                "sneak",
+                "wind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": ["pointsPerLevel", "quietRange", "props", "caps", "perks"],
+          "additionalProperties": false
+        },
         "overchannelHpPerMana": {
           "type": "number",
           "minimum": 0
@@ -14729,9 +14921,9 @@
         "healOnLevelUp",
         "spikeLevel",
         "spellTierLevels",
-        "spellsPerLevel",
         "generalSkills",
         "spike",
+        "tree",
         "overchannelHpPerMana",
         "focusedRegenDelay"
       ],
