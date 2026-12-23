@@ -1165,66 +1165,139 @@ function render() {
       continue;
     }
     if (f.kind === 'spark') {
-      ctx.fillStyle = '#fff6c0';
-      for (let k = 0; k < 6; k++) ctx.fillRect(s.x + (rnd() - 0.5) * 26, s.y - 20 + (rnd() - 0.5) * 26, 3, 3);
+      const k = Math.max(0, f.t / (f.dur || 0.25));
+      const u = 1 - k;
+      const seed = f.x * 17.3 + f.y * 31.1;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, k * 1.4);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = seed + (i / 6) * Math.PI * 2;
+        const r0 = 3 + u * 6;
+        const r1 = r0 + (7 + (i % 2) * 5) * k;
+        ctx.strokeStyle = '#241512';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(s.x + Math.cos(a) * r0, s.y - 20 + Math.sin(a) * r0);
+        ctx.lineTo(s.x + Math.cos(a) * r1, s.y - 20 + Math.sin(a) * r1);
+        ctx.stroke();
+        ctx.strokeStyle = i % 2 ? '#ffe07a' : '#fffdf0';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      const fs = 8 * k;
+      poly(
+        [
+          { x: s.x, y: s.y - 20 - fs },
+          { x: s.x + fs * 0.28, y: s.y - 20 - fs * 0.28 },
+          { x: s.x + fs, y: s.y - 20 },
+          { x: s.x + fs * 0.28, y: s.y - 20 + fs * 0.28 },
+          { x: s.x, y: s.y - 20 + fs },
+          { x: s.x - fs * 0.28, y: s.y - 20 + fs * 0.28 },
+          { x: s.x - fs, y: s.y - 20 },
+          { x: s.x - fs * 0.28, y: s.y - 20 - fs * 0.28 },
+        ],
+        '#fffdf0'
+      );
+      ctx.restore();
     }
     if (f.kind === 'puff') {
-      ctx.globalAlpha = f.t * 2.5;
-      ctx.fillStyle = f.c;
-      for (let k = 0; k < 8; k++) ctx.fillRect(s.x + (rnd() - 0.5) * 34, s.y - 10 + (rnd() - 0.5) * 24, 5, 5);
-      ctx.globalAlpha = 1;
+      const k = Math.max(0, f.t / (f.dur || 0.4));
+      const u = 1 - k;
+      const seed = f.x * 13.7 + f.y * 19.3;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, k * 1.15);
+      for (let i = 0; i < 4; i++) {
+        const a = seed + (i / 4) * Math.PI * 2;
+        const d = u * 16 + (i % 2) * 3;
+        const px = s.x + Math.cos(a) * d;
+        const py = s.y - 10 + Math.sin(a) * d * 0.6 - u * 8;
+        const sz = (5 + (i % 2) * 2.5) * (0.65 + u * 0.75);
+        drawSmokeBlob(px, py, sz, seed + i * 1.3, f.c || '#b8b0a0', '#241512');
+      }
+      ctx.restore();
     }
     if (f.kind === 'muzzle') {
       const k = Math.max(0, f.t / (f.dur || 0.09));
-      const sz = Math.round(12 + (1 - k) * 10);
+      const sz = 11 + (1 - k) * 9;
+      const my = s.y - f.z;
+      const outer = [],
+        inner = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const r = (i % 2 === 0 ? sz : sz * 0.42) * (0.85 + 0.2 * Math.sin(i * 2.3 + f.x));
+        outer.push({ x: s.x + Math.cos(a) * r, y: my + Math.sin(a) * r });
+        inner.push({ x: s.x + Math.cos(a) * r * 0.56, y: my + Math.sin(a) * r * 0.56 });
+      }
+      ctx.save();
       ctx.globalAlpha = k;
-      ctx.fillStyle = '#fff0a8';
-      ctx.fillRect(s.x - sz / 2, s.y - f.z - sz / 2, sz, sz);
-      ctx.fillStyle = '#f3c76a';
-      ctx.fillRect(s.x - sz / 4, s.y - f.z - sz / 4, sz / 2, sz / 2);
-      ctx.globalAlpha = 1;
+      poly(outer, '#ff8a3d', '#241512');
+      poly(inner, '#fffdf0');
+      ctx.restore();
     }
     if (f.kind === 'smoke' || f.kind === 'dark_smoke') {
       const k = Math.max(0, f.t / (f.dur || 0.7));
       const grow = f.kind === 'dark_smoke' ? 2.2 - 1.1 * k : 1.85 - 0.85 * k;
-      const sz = Math.round((f.size || 8) * grow);
+      const sz = (f.size || 8) * grow * 0.58;
+      ctx.save();
       ctx.globalAlpha = Math.min(0.9, k * 0.95);
-      ctx.fillStyle = f.c || '#2b2623';
-      ctx.fillRect(s.x - sz / 2, s.y - (f.z || 0) - sz / 2, sz, sz);
-      ctx.globalAlpha = 1;
+      drawSmokeBlob(s.x, s.y - (f.z || 0), sz, f.x * 7 + f.y * 5 + (1 - k) * 0.8, f.c || '#2b2623', '#241512');
+      ctx.restore();
     }
     if (f.kind === 'blaze') {
       const k = Math.max(0, f.t / (f.dur || 0.35));
       const sz = Math.max(4, Math.round((f.size || 10) * (0.6 + 0.7 * k)));
       const by = s.y - (f.z || 0);
+      ctx.save();
       ctx.globalAlpha = Math.min(0.95, k * 1.1);
-      ctx.fillStyle = f.c || '#ff8a3d';
-      ctx.strokeStyle = '#241512';
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = '#ff6e24';
+      ctx.strokeStyle = '#c7331a';
+      ctx.lineWidth = 1.2;
       ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(s.x - sz * 0.42, by);
-      ctx.quadraticCurveTo(s.x - sz * 0.65, by - sz * 0.65, s.x, by - sz * 1.45);
+      ctx.quadraticCurveTo(s.x - sz * 0.65, by - sz * 0.65, s.x, by - sz * 1.48);
       ctx.quadraticCurveTo(s.x + sz * 0.65, by - sz * 0.65, s.x + sz * 0.42, by);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fff099';
+      ctx.fillStyle = '#ffe680';
       ctx.beginPath();
-      ctx.moveTo(s.x - sz * 0.2, by - 1);
-      ctx.quadraticCurveTo(s.x - sz * 0.28, by - sz * 0.4, s.x, by - sz * 0.8);
-      ctx.quadraticCurveTo(s.x + sz * 0.28, by - sz * 0.4, s.x + sz * 0.2, by - 1);
+      ctx.moveTo(s.x - sz * 0.28, by - 0.5);
+      ctx.quadraticCurveTo(s.x - sz * 0.38, by - sz * 0.48, s.x, by - sz * 1.02);
+      ctx.quadraticCurveTo(s.x + sz * 0.38, by - sz * 0.48, s.x + sz * 0.28, by - 0.5);
       ctx.closePath();
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fffdf0';
+      ctx.beginPath();
+      ctx.moveTo(s.x - sz * 0.14, by - 1);
+      ctx.quadraticCurveTo(s.x - sz * 0.2, by - sz * 0.32, s.x, by - sz * 0.65);
+      ctx.quadraticCurveTo(s.x + sz * 0.2, by - sz * 0.32, s.x + sz * 0.14, by - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
     if (f.kind === 'splash') {
       const k = Math.max(0, f.t / (f.dur || 0.4));
-      const sz = Math.max(3, Math.round((f.size || 5) * (0.5 + 0.5 * k)));
+      const sz = Math.max(3, (f.size || 5) * (0.55 + 0.5 * k));
+      const sy = s.y - (f.z || 0);
+      ctx.save();
       ctx.globalAlpha = Math.min(0.95, k * 1.1);
       ctx.fillStyle = f.c || '#4ba8e1';
-      ctx.fillRect(s.x - sz / 2, s.y - (f.z || 0) - sz / 2, sz, sz);
-      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#241512';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(s.x, sy - sz * 1.15);
+      ctx.quadraticCurveTo(s.x + sz * 0.8, sy - sz * 0.1, s.x, sy + sz * 0.55);
+      ctx.quadraticCurveTo(s.x - sz * 0.8, sy - sz * 0.1, s.x, sy - sz * 1.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d8f0ff';
+      ctx.beginPath();
+      ctx.arc(s.x - sz * 0.18, sy - sz * 0.2, Math.max(1, sz * 0.24), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     if (f.kind === 'gust') {
       const k = 1 - Math.max(0, f.t / (f.dur || 0.42));
@@ -1257,38 +1330,64 @@ function render() {
       ctx.globalAlpha = Math.min(0.95, k * 1.15);
       if (f.dir === 'thrust') {
         const a = toScreen(f.x + Math.cos(f.face) * 0.25, f.y + Math.sin(f.face) * 0.25);
-        const b = toScreen(f.x + Math.cos(f.face) * (r * 1.25), f.y + Math.sin(f.face) * (r * 1.25));
-        ctx.strokeStyle = '#241512';
-        ctx.lineWidth = 7.5;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y - zOff);
-        ctx.lineTo(b.x, b.y - zOff);
-        ctx.stroke();
-        ctx.strokeStyle = f.c || '#e9e4d4';
-        ctx.lineWidth = 4;
-        ctx.stroke();
+        const b = toScreen(f.x + Math.cos(f.face) * (r * 1.28), f.y + Math.sin(f.face) * (r * 1.28));
+        const dx = b.x - a.x,
+          dy = b.y - a.y,
+          len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len,
+          ny = dx / len,
+          hw = f.shape === 'dagger' ? 3.5 : 6;
+        poly(
+          [
+            { x: a.x + nx * hw * 0.85, y: a.y - zOff + ny * hw * 0.85 },
+            { x: b.x, y: b.y - zOff },
+            { x: a.x - nx * hw * 0.85, y: a.y - zOff - ny * hw * 0.85 },
+            { x: a.x - (dx / len) * 6, y: a.y - zOff - (dy / len) * 6 },
+          ],
+          f.c || '#e9e4d4',
+          '#241512'
+        );
+        poly(
+          [
+            { x: a.x + nx * hw * 0.35, y: a.y - zOff + ny * hw * 0.35 },
+            { x: b.x, y: b.y - zOff },
+            { x: a.x - nx * hw * 0.35, y: a.y - zOff - ny * hw * 0.35 },
+          ],
+          '#ffffff'
+        );
+        const cx = b.x - (dx / len) * 10,
+          cy = b.y - zOff - (dy / len) * 10;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx + nx * 8, cy + ny * 8);
+        ctx.quadraticCurveTo(b.x - (dx / len) * 3, b.y - zOff - (dy / len) * 3, cx - nx * 8, cy - ny * 8);
         ctx.stroke();
       } else {
         const arc = f.shape === 'dagger' ? 0.72 : 1.08;
-        const pts = [];
-        for (let i = -3; i <= 3; i++) {
-          const ang = f.face + (i / 3) * arc;
-          const p = toScreen(f.x + Math.cos(ang) * r, f.y + Math.sin(ang) * r);
-          pts.push({ x: p.x, y: p.y - zOff });
+        const thick = (f.shape === 'dagger' ? 0.16 : 0.25) * Math.max(0.55, k);
+        const outer = [],
+          inner = [];
+        const segs = 10;
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const ang = f.face + (u * 2 - 1) * arc;
+          const taper = Math.sin(u * Math.PI);
+          const pOut = toScreen(f.x + Math.cos(ang) * (r * 1.06), f.y + Math.sin(ang) * (r * 1.06));
+          const pIn = toScreen(
+            f.x + Math.cos(ang) * (r * (1.06 - thick * taper)),
+            f.y + Math.sin(ang) * (r * (1.06 - thick * taper))
+          );
+          outer.push({ x: pOut.x, y: pOut.y - zOff });
+          inner.push({ x: pIn.x, y: pIn.y - zOff });
         }
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.strokeStyle = '#241512';
-        ctx.lineWidth = (f.shape === 'dagger' ? 3 : 5) + 3.5;
-        ctx.stroke();
-        ctx.strokeStyle = f.c || '#e9e4d4';
-        ctx.lineWidth = f.shape === 'dagger' ? 3 : 5;
-        ctx.stroke();
+        poly(outer.concat(inner.reverse()), f.c || '#e9e4d4', '#241512');
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(outer[0].x, outer[0].y);
+        for (let i = 1; i < outer.length; i++) ctx.lineTo(outer[i].x, outer[i].y);
         ctx.stroke();
       }
       ctx.restore();
@@ -1297,13 +1396,22 @@ function render() {
       const k = Math.max(0, f.t / (f.dur || 0.14));
       const a = f.z0 != null ? toScreenZ(f.x0, f.y0, f.z0) : toScreen(f.x0, f.y0),
         b = f.z1 != null ? toScreenZ(f.x1, f.y1, f.z1) : toScreen(f.x1, f.y1);
+      const w = f.w || 2.5;
       ctx.save();
-      ctx.globalAlpha = Math.min(0.95, k * 1.1);
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = Math.min(0.45, k * 0.55);
       ctx.strokeStyle = f.c || '#e9e4d4';
-      ctx.lineWidth = f.w || 2;
+      ctx.lineWidth = w * 2.8;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.globalAlpha = Math.min(0.95, k * 1.15);
+      ctx.strokeStyle = f.c || '#e9e4d4';
+      ctx.lineWidth = w * 1.1;
+      ctx.stroke();
+      ctx.strokeStyle = '#fffdf0';
+      ctx.lineWidth = Math.max(1, w * 0.45);
       ctx.stroke();
       ctx.restore();
     }

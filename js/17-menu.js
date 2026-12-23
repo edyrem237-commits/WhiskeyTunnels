@@ -345,9 +345,9 @@ const versionNotes = [
     ['Campaign', 'New things to do, and new ways to fight and learn.'],
   ],
   [
-    'Reasons to go',
-    'Hexes are explored, with talk before setting out, on arrival and after. A teacher stands on teacher hexes. The caravan says magic keeps everyone here, and Beatrice joins as a cleric once it arrives. Every class can spend skill points on general upgrades (skill screen, General tab).',
-    ['Campaign', 'More to hear, and more ways to grow.'],
+    'Combat FX and spell audio polish',
+    'Gave fire spells distinct luminous arcane flames (keeping smoky tiered ground fires separate), upgraded all elemental projectiles, slashes, arrows, bullets, torches, parry/guard-break bursts and smoke to cel-shaded anime FX, and reworked magic and combat synth SFX including dedicated lightning and guard-break sounds.',
+    ['Combat', 'Combat visuals and spell audio have been polished.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');

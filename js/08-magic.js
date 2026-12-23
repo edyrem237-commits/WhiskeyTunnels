@@ -512,14 +512,94 @@ function drawFireTiles() {
     drawFlameCluster(q.x, q.y, fireIntensityOf(fl), fl.x * 13.7 + fl.y * 7.3, big, vis[idx] ? 0.95 : 0.48, wind);
   }
 }
+// Deterministic luminous arcane flame for fire spells (no dark soot or charred mud).
+function drawArcaneFlame(qx, qy, scale = 1, seed = 0, alpha = 1, wind = 0) {
+  const pulse = 0.92 + 0.08 * Math.sin(time * 11 + seed);
+  const hBase = 24 * scale * pulse;
+  const wBase = 14 * scale;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.26;
+  ctx.fillStyle = '#ff7a29';
+  ctx.beginPath();
+  ctx.ellipse(qx, qy + 1, wBase * 1.15, Math.max(4, wBase * 0.55), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = alpha * 0.32;
+  ctx.fillStyle = '#ffe07a';
+  ctx.beginPath();
+  ctx.ellipse(qx, qy + 1, wBase * 0.65, Math.max(2.5, wBase * 0.32), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = alpha;
+  const spires = [
+    [-0.32, 0.72, 0.68],
+    [0.32, 0.78, 0.66],
+    [0, 1.0, 0.95],
+  ];
+  for (let k = 0; k < spires.length; k++) {
+    const [u, hm, wm] = spires[k];
+    const bx = qx + u * wBase;
+    const flick = 0.85 + 0.18 * Math.sin(time * (12 + k * 2.1) + seed + k * 1.8);
+    const h = hBase * hm * flick;
+    const w = wBase * wm;
+    const lean = wind * 0.25 * h + Math.sin(time * 10 + seed + k * 2.3) * 2.2 * scale;
+    ctx.fillStyle = '#ff5a1f';
+    ctx.strokeStyle = '#a82414';
+    ctx.lineWidth = Math.max(1, 1.2 * scale);
+    ctx.lineJoin = 'round';
+    flameTonguePath(bx, qy, w, h, lean, lean * 0.35);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ff9c2e';
+    flameTonguePath(bx, qy - 0.5, w * 0.68, h * 0.76, lean * 0.8, lean * 0.25);
+    ctx.fill();
+    ctx.fillStyle = '#fffdf0';
+    flameTonguePath(bx, qy - 1, w * 0.36, h * 0.48, lean * 0.55, lean * 0.15);
+    ctx.fill();
+  }
+  for (let k = 0; k < 2; k++) {
+    const p = (((time * (1.6 + k * 0.45) + seed * 0.37 + k * 0.5) % 1) + 1) % 1;
+    const sx = qx + wind * 14 * p + Math.sin(p * 6 + seed + k * 2.9) * wBase * 0.45;
+    const sy = qy - hBase * (0.45 + p * 0.95);
+    const sz = Math.max(1.2, 2.3 * scale * (1 - p * 0.65));
+    ctx.globalAlpha = alpha * Math.sin(p * Math.PI);
+    ctx.fillStyle = '#fff6c0';
+    ctx.fillRect(sx - sz / 2, sy - sz / 2, sz, sz);
+  }
+  ctx.restore();
+}
 function drawZones() {
   const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
-  for (const z of zones)
+  for (const z of zones) {
+    if (z.pts.length > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 1; i < z.pts.length; i++) {
+        const a = z.pts[i - 1],
+          b = z.pts[i];
+        if (Math.hypot(b.x - a.x, b.y - a.y) > 1.2) continue;
+        const p0 = toScreenZ(a.x, a.y, surfaceZAt(a.x, a.y));
+        const p1 = toScreenZ(b.x, b.y, surfaceZAt(b.x, b.y));
+        const al = Math.min(1, Math.min(a.t, b.t));
+        ctx.globalAlpha = al * 0.55;
+        ctx.strokeStyle = '#ff6a22';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.globalAlpha = al * 0.8;
+        ctx.strokeStyle = '#ffe680';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     z.pts.forEach((p, i) => {
       if (drawSprite('object.fx.firewall', p.x, p.y, -i * 0.13, false, Math.min(1, p.t))) return;
       const q = toScreenZ(p.x, p.y, surfaceZAt(p.x, p.y));
-      drawFlameCluster(q.x, q.y, p.t > 1.2 ? 'med' : 'low', i * 3.17, 0.8, Math.min(1, p.t), wind);
+      drawArcaneFlame(q.x, q.y, 0.85, i * 2.13, Math.min(1, p.t), wind);
     });
+  }
 }
 const SPELL_LIFE = 1.4;
 const front = (m, d) => ({ x: m.x + Math.cos(m.face) * d, y: m.y + Math.sin(m.face) * d });
