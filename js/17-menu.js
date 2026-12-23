@@ -410,6 +410,11 @@ const versionNotes = [
     ['Party', 'Small additions to companions.'],
   ],
   [
+    'The tavern',
+    'Two cottages near the north gate are now one tavern. It lies wrecked after the fire and can be repaired for 60 wood and 8 iron. Press F at its door to summon recruited party members or send them home.',
+    ['Village', 'A new building in the village.'],
+  ],
+  [
     'Dev lab',
     'Rebuilt the Dev Test: scenes for every part of the game, an F4 panel for spawning, items, levels, weather and speed, damage dummies, shareable links, and dev scenes never write over your save.',
     ['Tools', 'Testing tools rebuilt.'],
