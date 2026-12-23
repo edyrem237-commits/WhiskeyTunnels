@@ -1326,8 +1326,5 @@ function memberDied(m) {
     }
     return;
   }
-  if (ctrl === m) {
-    ctrl = party[0];
-    ctrl.ai = false;
-  }
+  if (ctrl === m) takeControl(party.find(canControl));
 }

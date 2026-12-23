@@ -908,9 +908,11 @@ function update(dt) {
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   updateWeatherAndTime(dt);
   updateBook(dt);
-  tickBuildEffort(ctrl, dt);
-  tickSimpleHeal(ctrl, dt);
-  tickFatigueSapping(ctrl, dt);
+  if (!spectating()) {
+    tickBuildEffort(ctrl, dt);
+    tickSimpleHeal(ctrl, dt);
+    tickFatigueSapping(ctrl, dt);
+  }
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
   // glyph users holding Q: the burst glyph starts once the hold passes the tap window

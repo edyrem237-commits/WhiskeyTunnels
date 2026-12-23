@@ -91,31 +91,137 @@ const recruitLook = id => {
   const d = residentDef(id) || {};
   return { name: d.name || id, gender: d.gender, hair: d.hair || null, hairColor: d.hairColor || null };
 };
-/** Bring a villager into the party at your level (`recruits` in data/story.json). */
-function joinParty(id) {
+// Recruiting and joining are two steps. A recruit is one of yours but stays home (their saved self waits in
+// `story.bench`) until you ask them to join the party, and can be asked to stay home again.
+const MAX_PARTY = 6;
+/** The `recruits` entry for someone you can recruit right now (`after`: only once that story event has played). */
+const recruitable = id => {
+  const R = (STORY.recruits || {})[id];
+  return R && CL[R.class] && (!R.after || story.done[R.after]) ? R : null;
+};
+const recruited = id => !!(story.bench || {})[id] || inParty(id) || (story.fallen || []).some(m => m.storyId === id);
+/** Level up someone who has fallen behind you. */
+function catchUp(m) {
+  const lv = clamp((storyPlayer() || m).level, 1, LV.maxLevel),
+    from = m.level;
+  if (lv <= from) return;
+  m.level = lv;
+  m.points += (lv - from) * LV.pointsPerLevel;
+  applyLevelGrowth(m, lv - from);
+  gainLevelPerks(m, from, lv);
+  autoSpendPoints(m);
+}
+/** Sign a villager up. They stay where they are. */
+function recruit(id) {
   const R = (STORY.recruits || {})[id],
-    d = residentDef(id),
-    me = storyPlayer();
-  if (!R || !d || !CL[R.class] || !me || inParty(id)) return;
+    d = residentDef(id);
+  if (!R || !d || !CL[R.class] || !storyPlayer() || recruited(id)) return false;
   const m = makeMember(
     { cid: R.class, subclass: R.subclass || R.class, gender: d.gender, hair: d.hair, hairColor: d.hairColor },
     true
   );
-  m.name = d.name || id;
-  m.storyId = id;
-  const lv = clamp(me.level, 1, LV.maxLevel);
-  m.level = lv;
-  m.points = (lv - 1) * LV.pointsPerLevel;
-  applyLevelGrowth(m, lv - 1);
-  gainLevelPerks(m, 1, lv);
-  autoSpendPoints(m);
+  Object.assign(m, recruitLook(id), { storyId: id });
+  catchUp(m);
   m.hp = m.maxhp;
   m.sta = maxSta(m);
   m.mana = m.c.mana;
-  const at = residents.find(o => o.id === id);
-  Object.assign(m, { x: (at || me).x, y: (at || me).y, z: (at || me).z });
+  (story.bench = story.bench || {})[id] = pickKeys(m, MEMBER_SAVED);
+  return true;
+}
+/** Ask a recruit who is at home to come along. False when they can't. */
+function askToJoin(id) {
+  const saved = (story.bench || {})[id];
+  if (!saved) return false;
+  if (party.length + downed.length >= MAX_PARTY) {
+    say(ctrl, 'Your party is full', '#8c8578', 1.4);
+    sfx('ui_denied');
+    return false;
+  }
+  const m = restoreMember(saved);
+  delete story.bench[id];
+  catchUp(m);
+  m.hp = m.maxhp;
+  m.sta = maxSta(m);
+  m.mana = m.c.mana;
+  const at = residents.find(o => o.id === id) || ctrl;
+  Object.assign(m, { x: at.x, y: at.y, z: at.z });
   party.push(m);
-  placeResidents();
+  if (interior) residents = residents.filter(o => o.id !== id);
+  else placeResidents();
   banner(m.name.toUpperCase() + ' JOINS THE PARTY', '#7ee07e');
   sfx('level_up');
+  return true;
+}
+/** Send a recruit home from the party. Venor is not a recruit, so this never applies to him. */
+function askToStay(id) {
+  const m = party.find(o => o.storyId === id);
+  if (!m || !(STORY.recruits || {})[id]) return false;
+  if (ctrl === m) takeControl(storyPlayer());
+  party = party.filter(o => o !== m);
+  (story.bench = story.bench || {})[id] = pickKeys(m, MEMBER_SAVED);
+  placeResidents();
+  banner(m.name.toUpperCase() + ' STAYS HOME', '#f0ede4');
+  sfx('ui_click');
+  return true;
+}
+/** A story event that brings someone in (`join` in data/story.json): both steps at once. */
+function joinParty(id) {
+  recruit(id);
+  askToJoin(id);
+}
+/** After talking to someone: offer to recruit them or, once recruited, to bring them along. */
+function recruitOffer(o) {
+  if (!storyPlayer() || storyPlayer().classless || inParty(o.id)) return null;
+  const home = !!(story.bench || {})[o.id],
+    R = home ? (STORY.recruits || {})[o.id] : recruitable(o.id);
+  if (!R) return null;
+  const P = STORY.prompts || {},
+    fill = t => String(t).replace('{name}', o.name).replace('{class}', CL[R.class].name);
+  return () =>
+    openChoice(
+      o.name,
+      fill(home ? P.join || 'Ask {name} to join the party?' : P.recruit || 'Recruit {name} ({class})?'),
+      () => {
+        if (home) askToJoin(o.id);
+        else if (recruit(o.id)) {
+          banner(o.name.toUpperCase() + ' RECRUITED', '#7ee07e');
+          sfx('level_up');
+        }
+        saveCampaign();
+      }
+    );
+}
+/** The recruits, from the notice board: who comes with you and who stays home. */
+function openCompany(sel = 0) {
+  const rows = [];
+  for (const id of Object.keys(STORY.recruits || {})) {
+    if (!recruited(id)) continue;
+    const m = party.find(o => o.storyId === id) || (story.bench || {})[id];
+    if (!m) continue;
+    const here = inParty(id);
+    rows.push({
+      id,
+      title: m.name,
+      text:
+        CL[m.cid].name +
+        ', level ' +
+        m.level +
+        (here ? '. In the party: pick to ask them to stay home.' : '. At home: pick to ask them to join.'),
+      act: () => {
+        if (here) askToStay(id);
+        else askToJoin(id);
+        saveCampaign();
+        openCompany(rows.findIndex(r => r.id === id));
+      },
+    });
+  }
+  freezeInput();
+  dialogue = {
+    kind: 'board',
+    rows,
+    sel,
+    title: 'Company',
+    sub: 'Party ' + party.length + ' of ' + MAX_PARTY + '. Venor always comes along.',
+    verb: 'PICK',
+  };
 }

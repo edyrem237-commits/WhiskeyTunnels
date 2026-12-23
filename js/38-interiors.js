@@ -24,6 +24,9 @@ function holdWorld() {
     ({ puddles, dungeonStairs, dungeonDecor, dungeonRooms, dungeonPal, ents, projs, fx, zones, texts, props } = rest);
     ({ pickups, gate, residents, camX, camY } = last);
     for (const [m, was] of bodies) Object.assign(m, was);
+    // someone who joined in here steps out beside you, and no longer stands about
+    for (const m of party) if (!bodies.some(b => b[0] === m)) Object.assign(m, { x: ctrl.x, y: ctrl.y, z: ctrl.z });
+    residents = residents.filter(o => !party.some(m => m.storyId === o.id));
     if (story) Object.assign(story, outside);
     resetFlow();
     fogSnap = true;

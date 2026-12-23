@@ -622,6 +622,7 @@ const STORY_SAVED = [
   'captured',
   'hex',
   'burned',
+  'bench',
   'won',
   'pending',
   'traderStock',
@@ -786,6 +787,23 @@ function arriveHome(triggers) {
   };
   next(0);
 }
+/** A party member as saved (MEMBER_SAVED) made whole again. */
+function restoreMember(d) {
+  const m = makeMember(d, d.storyId !== 'player');
+  const kept = pickKeys(d, MEMBER_SAVED);
+  for (const k of ['c', 'eq', 'rts', 'mul', 'add', 'abilities']) kept[k] = Object.assign(m[k], kept[k]);
+  Object.assign(m, kept);
+  if ((STORY.companions || {})[m.storyId]) Object.assign(m, companionLook(m.storyId));
+  if ((STORY.recruits || {})[m.storyId]) Object.assign(m, recruitLook(m.storyId));
+  // items and spells the designer has since removed
+  m.inv = m.inv.filter(e => IT[e.id]);
+  for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
+  m.slots = m.slots.map(id => (SP[id] ? id : null));
+  m.mem = m.mem.filter(id => SP[id]);
+  if (!SP[m.spell]) m.spell = null;
+  if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
+  return m;
+}
 /** Go back to the last save. False when there is none. */
 function loadCampaign() {
   const s = campaignSave();
@@ -794,22 +812,7 @@ function loadCampaign() {
   setWorldMap(s.story.map);
   mode = 'dungeon';
   downed = [];
-  party = s.party.map(d => {
-    const m = makeMember(d, d.storyId !== 'player');
-    const kept = pickKeys(d, MEMBER_SAVED);
-    for (const k of ['c', 'eq', 'rts', 'mul', 'add', 'abilities']) kept[k] = Object.assign(m[k], kept[k]);
-    Object.assign(m, kept);
-    if ((STORY.companions || {})[m.storyId]) Object.assign(m, companionLook(m.storyId));
-    if ((STORY.recruits || {})[m.storyId]) Object.assign(m, recruitLook(m.storyId));
-    // items and spells the designer has since removed
-    m.inv = m.inv.filter(e => IT[e.id]);
-    for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
-    m.slots = m.slots.map(id => (SP[id] ? id : null));
-    m.mem = m.mem.filter(id => SP[id]);
-    if (!SP[m.spell]) m.spell = null;
-    if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
-    return m;
-  });
+  party = s.party.map(restoreMember);
   ctrl = party.find(m => m.storyId === 'player') || party[0];
   ctrl.ai = false;
   elem = 0;
