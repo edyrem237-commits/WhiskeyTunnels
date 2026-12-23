@@ -3629,7 +3629,18 @@ const sim = (page, n) =>
     ctrl.hand = hand;
     // the bakery and a house: bread once per venture, beds, a full rest
     res.wood = res.iron = 500;
+    // the N map's picture: a new building repaints its own spot at once, and matches a picture painted from scratch
+    startOverview();
+    while (!stepOverview(500));
     rebuildSite(siteOf('bakery'));
+    startOverview();
+    out.patched = !overview.job;
+    const patched = overview.c.toDataURL();
+    overview.key = '';
+    overview.c = null;
+    startOverview();
+    while (!stepOverview(500));
+    out.samePicture = overview.c.toDataURL() === patched;
     const inv = ctrl.inv;
     ctrl.inv = [];
     residentService(residents.find(o => o.id === 'baker'));
@@ -3722,6 +3733,8 @@ const sim = (page, n) =>
     const spot = travelSpots().find(q => q.id === 'market');
     out.spots += '|' + spot.open;
     travelTo(spot);
+    dialogue.t0 -= 5000;
+    g.render();
     out.travel = !dialogue && Math.hypot(ctrl.x - spot.x, ctrl.y - spot.y) < 12 && !collides(ctrl.x, ctrl.y, ctrl.r);
     openManage();
     dialogue.t0 -= 5000;
@@ -3761,6 +3774,8 @@ const sim = (page, n) =>
       reb.moved &&
       reb.smith &&
       reb.bread === 3 &&
+      reb.patched &&
+      reb.samePicture &&
       reb.noRest &&
       reb.rest &&
       reb.apart,
@@ -3844,6 +3859,15 @@ const sim = (page, n) =>
     out.released = !o.order;
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     out.shut = !command;
+    // an order still standing when you set out must not hold them in place on the venture
+    giveOrder(o, { type: 'move', x: o.x, y: o.y, reach: 0.75 });
+    run(2);
+    const visits = story.visits;
+    enterStoryDungeon();
+    while (dialogue) dialogueKey(' ');
+    out.freed = party.every(m => !m.order);
+    story.visits = visits;
+    depth = 0;
     Object.assign(res, keep.res);
     story.rebuilt = keep.rebuilt;
     enterFloor();

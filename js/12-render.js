@@ -385,6 +385,7 @@ function inTorchLight(x, y) {
   }
   return false;
 }
+let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the N map)
 function render() {
   if (dialogue && dialogue.kind === 'manage') {
     ctx = worldCtx;
@@ -1413,6 +1414,8 @@ function render() {
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
   if (typeof drawOrigins === 'function') drawOrigins();
+  if (worldOnly) return;
+  if (!dialogue) idleOverview();
   beginUi();
   hud();
   drawBayonetHud();

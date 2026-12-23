@@ -178,32 +178,66 @@ function startProject(p) {
 }
 
 // ---------- the picture of the whole village ----------
-// Drawn once, a slice per frame, and kept until something in the village changes. OV world pixels go into one of its own.
+// OV world pixels go into one of its own. It is painted a slice at a time, mostly while you walk about the village, so
+// that N finds it ready. Putting up one building repaints only that spot; a bigger change paints a second picture
+// behind the one on screen and swaps them.
 const OV = 9,
-  OV_TOP = 40; // room above the northern corner for tall buildings
-const overview = { key: '', c: null, items: [], at: 0, minis: new Map() };
+  OV_TOP = 40, // room above the northern corner for tall buildings
+  OV_BAND = 32, // rows of ground painted at once
+  OV_PATCH = 6; // more buildings changed than this and the whole picture is painted again
+/** c: the picture to show. job: the one being painted. minis: small images of buildings, kept between paints. */
+const overview = {
+  key: '',
+  world: '',
+  base: '',
+  c: null,
+  spare: null,
+  job: null,
+  items: [],
+  minis: new Map(),
+  tick: 0,
+};
 const overviewAt = (x, y) => ({ x: ((x - y + MH) * HW) / OV, y: ((x + y) * HH) / OV + OV_TOP });
-const overviewKey = () =>
-  [
-    story.seed,
-    story.completed,
-    story.burned,
-    (story.rebuilt || []).length,
-    ((story.town || {}).built || []).length,
-  ].join();
+const overviewWorld = () => [story.seed, story.burned].join();
+/** Changes that need the whole picture again; a rebuilt house does not. */
+const overviewBase = () => [story.seed, story.completed, story.burned, ((story.town || {}).built || []).join()].join();
+const overviewKey = () => overviewBase() + ':' + (story.rebuilt || []).join();
+const overviewId = S => S.key + '@' + S.x + ',' + S.y;
+/** Bring the picture up to date: at once for a new building, otherwise by starting a new paint for stepOverview. */
 function startOverview() {
   const O = overview,
     key = overviewKey();
   if (O.key === key && O.c) return;
+  const base = overviewBase(),
+    world = overviewWorld();
   O.key = key;
-  O.at = 0;
-  O.minis.clear();
-  const c = O.c || (O.c = document.createElement('canvas'));
+  if (!O.job && O.c && O.base === base && patchOverview()) return;
+  // keep showing the old picture of this village while the new one is painted
+  let c = O.job && O.job.c;
+  if (!c || c === O.c) {
+    const keep = O.c && O.world === world && !(O.job && O.job.c === O.c);
+    c = keep ? O.spare || document.createElement('canvas') : O.c || document.createElement('canvas');
+    O.spare = null;
+    if (!keep) O.c = c;
+  }
+  O.base = base;
+  O.world = world;
   c.width = Math.ceil(((MW + MH) * HW) / OV);
   c.height = Math.ceil(((MW + MH) * HH) / OV) + OV_TOP + 4;
-  // ground: one lookup per pixel
-  const g = c.getContext('2d'),
-    img = g.createImageData(c.width, c.height),
+  O.job = { c, row: 0, items: overviewItems(), at: 0 };
+  O.items = O.job.items;
+}
+/** Everything that stands on the ground, back to front. */
+function overviewItems() {
+  const L = [];
+  for (let i = 0; i < map.length; i++) if (map[i] === 2) L.push({ d: (i % MW) + Math.floor(i / MW) + 1, tree: i });
+  for (const S of structures) L.push({ d: S.bx1 + S.by1 - Math.min(S.bx1 - S.bx0, S.by1 - S.by0) / 2, S });
+  for (const p of worldPrefabs) L.push({ d: p.x + p.y + (p.w + p.d) / 2, pre: p });
+  return L.sort((a, b) => a.d - b.d);
+}
+/** The ground inside the rectangle R of the picture: one lookup per pixel. */
+function overviewGround(g, R) {
+  const img = g.createImageData(R.w, R.h),
     px = new Uint32Array(img.data.buffer),
     rgb = h => {
       const n = parseInt(h.slice(1), 16);
@@ -223,10 +257,10 @@ function startOverview() {
     sandId = BIOME_IDS.indexOf('desert'),
     soilId = BIOME_IDS.indexOf('field'),
     wheatId = PLANT0 + PLANT_IDS.indexOf('wheat');
-  for (let y = 0; y < c.height; y++) {
-    const s = ((y + 0.5 - OV_TOP) * OV) / HH;
-    for (let x = 0; x < c.width; x++) {
-      const u = ((x + 0.5) * OV) / HW - MH,
+  for (let y = 0; y < R.h; y++) {
+    const s = ((R.y + y + 0.5 - OV_TOP) * OV) / HH;
+    for (let x = 0; x < R.w; x++) {
+      const u = ((R.x + x + 0.5) * OV) / HW - MH,
         tx = Math.floor((s + u) / 2),
         ty = Math.floor((s - u) / 2);
       if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
@@ -252,63 +286,146 @@ function startOverview() {
                       : flora[i] >= PLANT0
                         ? meadow
                         : grass;
-      px[y * c.width + x] = P[(tx + ty) & 1];
+      px[y * R.w + x] = P[(tx + ty) & 1];
     }
   }
-  g.putImageData(img, 0, 0);
-  // what stands on it, back to front
-  const L = (O.items = []);
-  for (let i = 0; i < map.length; i++)
-    if (map[i] === 2) L.push({ d: (i % MW) + Math.floor(i / MW) + 1, tree: i });
-    else if (map[i] === 6) L.push({ d: (i % MW) + Math.floor(i / MW) + 1, prop: i });
-  for (const S of structures) L.push({ d: S.bx1 + S.by1 - Math.min(S.bx1 - S.bx0, S.by1 - S.by0) / 2, S });
-  for (const p of worldPrefabs) L.push({ d: p.x + p.y + (p.w + p.d) / 2, pre: p });
-  L.sort((a, b) => a.d - b.d);
+  g.putImageData(img, R.x, R.y);
 }
-/** Paint more of the picture for up to ms milliseconds. True once it is complete. */
-function stepOverview(ms) {
+/** The part of the picture an item covers. */
+function overviewBox(it) {
+  if (it.S) {
+    const F = structFrame(it.S),
+      p = overviewAt(it.S.x, it.S.y);
+    return { x0: p.x - F.ox / OV, y0: p.y - F.oy / OV, x1: p.x + (F.w - F.ox) / OV, y1: p.y + (F.h - F.oy) / OV };
+  }
+  if (it.tree !== undefined) {
+    const p = overviewAt((it.tree % MW) + 0.5, Math.floor(it.tree / MW) + 0.5);
+    return { x0: p.x - 3, y0: p.y - 9, x1: p.x + 4, y1: p.y + 1 };
+  }
+  const R = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const b of it.pre.boxes) {
+    const p = overviewAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2),
+      w = Math.max(1, ((b.x1 - b.x0) * HW) / OV),
+      top = p.y - (b.z1 * Z_PX) / OV;
+    R.x0 = Math.min(R.x0, p.x - w / 2);
+    R.x1 = Math.max(R.x1, p.x + w / 2);
+    R.y0 = Math.min(R.y0, top);
+    R.y1 = Math.max(R.y1, top + Math.max(1, w / 2));
+  }
+  return R;
+}
+/** Repaint only where buildings have come or gone. False when too much changed for that. */
+function patchOverview() {
   const O = overview,
-    t0 = performance.now(),
-    g = O.c.getContext('2d');
-  while (O.at < O.items.length) {
-    const it = O.items[O.at++];
-    if (it.S) miniStructure(g, it.S);
-    else if (it.tree !== undefined) {
-      const T = treeKindAt(it.tree),
-        p = overviewAt((it.tree % MW) + 0.5, Math.floor(it.tree / MW) + 0.5),
-        crown = (T && T.leaf) || '#4d6b35';
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.fillRect(p.x - 2.5, p.y - 1, 6, 2);
-      g.fillStyle = shade(crown, 0.62);
-      g.fillRect(p.x - 3, p.y - 7, 6, 7);
-      g.fillStyle = shade(crown, 0.95);
-      g.fillRect(p.x - 2, p.y - 9, 4, 6);
-    } else if (it.pre)
-      for (const b of it.pre.boxes) {
-        const p = overviewAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2),
-          w = Math.max(1, ((b.x1 - b.x0) * HW) / OV);
-        g.fillStyle = b.color;
-        g.fillRect(p.x - w / 2, p.y - (b.z1 * Z_PX) / OV, w, Math.max(1, w / 2));
-      }
-    if (performance.now() - t0 > ms) return O.at >= O.items.length;
+    had = new Map(O.items.filter(it => it.S).map(it => [overviewId(it.S), it.S])),
+    changed = [];
+  for (const S of structures) if (!had.delete(overviewId(S))) changed.push(S);
+  changed.push(...had.values());
+  if (changed.length > OV_PATCH) return false;
+  O.items = overviewItems();
+  const g = O.c.getContext('2d');
+  for (const S of changed) {
+    const B = overviewBox({ S }),
+      pad = 24, // the scorched ring round a ruin reaches past its picture
+      x = Math.max(0, Math.floor(B.x0 - pad)),
+      y = Math.max(0, Math.floor(B.y0 - pad)),
+      R = { x, y, w: Math.min(O.c.width, Math.ceil(B.x1 + pad)) - x, h: Math.min(O.c.height, Math.ceil(B.y1 + pad)) - y }; // prettier-ignore
+    overviewGround(g, R);
+    g.save();
+    g.beginPath();
+    g.rect(R.x, R.y, R.w, R.h);
+    g.clip();
+    for (const it of O.items) {
+      const b = overviewBox(it);
+      if (b.x1 > R.x && b.x0 < R.x + R.w && b.y1 > R.y && b.y0 < R.y + R.h) overviewItem(g, it);
+    }
+    g.restore();
   }
   return true;
 }
-/** Stamp a small copy of a building. Its full image is dropped again unless the town around you is using it. */
+function overviewItem(g, it) {
+  if (it.S) miniStructure(g, it.S);
+  else if (it.tree !== undefined) {
+    const T = treeKindAt(it.tree),
+      p = overviewAt((it.tree % MW) + 0.5, Math.floor(it.tree / MW) + 0.5),
+      crown = (T && T.leaf) || '#4d6b35';
+    g.fillStyle = 'rgba(0,0,0,.3)';
+    g.fillRect(p.x - 2.5, p.y - 1, 6, 2);
+    g.fillStyle = shade(crown, 0.62);
+    g.fillRect(p.x - 3, p.y - 7, 6, 7);
+    g.fillStyle = shade(crown, 0.95);
+    g.fillRect(p.x - 2, p.y - 9, 4, 6);
+  } else
+    for (const b of it.pre.boxes) {
+      const p = overviewAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2),
+        w = Math.max(1, ((b.x1 - b.x0) * HW) / OV);
+      g.fillStyle = b.color;
+      g.fillRect(p.x - w / 2, p.y - (b.z1 * Z_PX) / OV, w, Math.max(1, w / 2));
+    }
+}
+/** Paint more of the new picture for up to ms milliseconds. True once there is nothing left to paint. */
+function stepOverview(ms) {
+  const O = overview,
+    J = O.job;
+  if (!J) return true;
+  const t0 = performance.now(),
+    g = J.c.getContext('2d');
+  while (J.row < J.c.height) {
+    overviewGround(g, { x: 0, y: J.row, w: J.c.width, h: Math.min(OV_BAND, J.c.height - J.row) });
+    J.row += OV_BAND;
+    if (performance.now() - t0 > ms) return false;
+  }
+  while (J.at < J.items.length) {
+    overviewItem(g, J.items[J.at++]);
+    if (performance.now() - t0 > ms) break;
+  }
+  if (J.at < J.items.length) return false;
+  if (J.c !== O.c) {
+    O.spare = O.c;
+    O.c = J.c;
+  }
+  O.job = null;
+  return true;
+}
+/** While you walk about the village, paint a little of the picture, so that N finds it ready. */
+function idleOverview() {
+  if (!story || depth !== 0 || state !== 'play' || interior) return;
+  // a house put up since the last paint waits for N: patching it now would only add to the frame it was built in
+  if (!overview.c || overview.base !== overviewBase()) startOverview();
+  if (overview.job && ++overview.tick % 2 === 0) stepOverview(2);
+}
+/** Stamp a small copy of a building, painted straight at this size so that no full image has to be made for it. */
 function miniStructure(g, S) {
   let m = overview.minis.get(S.key);
   if (!m) {
-    const had = STRUCT_BAKES.has(S.key),
-      B = structImage(S),
+    const F = structFrame(S),
+      B = STRUCT_BAKES.get(S.key),
       c = document.createElement('canvas');
-    c.width = Math.max(1, Math.ceil(B.w / OV));
-    c.height = Math.max(1, Math.ceil(B.h / OV));
+    c.width = Math.max(1, Math.ceil(F.w / OV));
+    c.height = Math.max(1, Math.ceil(F.h / OV));
     const k = c.getContext('2d');
-    k.imageSmoothingQuality = 'high';
-    k.drawImage(B.full.c, 0, 0, B.w / OV, B.h / OV);
-    m = { c, ox: B.ox / OV, oy: B.oy / OV };
+    if (B) {
+      k.imageSmoothingQuality = 'high';
+      k.drawImage(B.full.c, 0, 0, F.w / OV, F.h / OV);
+    } else {
+      const main = ctx,
+        sx = camSX,
+        sy = camSY;
+      ctx = k;
+      k.scale(1 / OV, 1 / OV);
+      camSX = VW / 2 - F.ox;
+      camSY = VH / 2 - F.oy;
+      try {
+        faceSeed = 1;
+        S.paint(false);
+      } finally {
+        ctx = main;
+        camSX = sx;
+        camSY = sy;
+      }
+    }
+    m = { c, ox: F.ox / OV, oy: F.oy / OV };
     overview.minis.set(S.key, m);
-    if (!had && STRUCT_BAKES.delete(S.key)) structPx -= B.w * B.h;
   }
   const p = overviewAt(S.x, S.y);
   g.drawImage(m.c, p.x - m.ox, p.y - m.oy);
@@ -323,15 +440,12 @@ function openManage(run = false) {
   freezeInput();
   buildOn = false;
   skillsOpen = memOpen = false;
-  const snap = document.createElement('canvas');
-  snap.width = cv.width;
-  snap.height = cv.height;
-  snap.getContext('2d').drawImage(cv, 0, 0);
+  const snap = liveSnapshot();
   startOverview();
   dialogue = {
     kind: 'manage',
     run,
-    snap,
+    snap: softEdges(snap),
     t0: performance.now(),
     last: performance.now(),
     closing: false,
@@ -342,6 +456,46 @@ function openManage(run = false) {
     btns: [],
   };
   sfx('ui_click');
+}
+/** The view as it is now without the HUD: what shrinks into the map and grows out of it. */
+function liveSnapshot() {
+  const open = dialogue,
+    snap = document.createElement('canvas');
+  dialogue = null;
+  worldOnly = true;
+  try {
+    render();
+  } finally {
+    worldOnly = false;
+    dialogue = open;
+  }
+  snap.width = cv.width;
+  snap.height = cv.height;
+  snap.getContext('2d').drawImage(cv, 0, 0);
+  return snap;
+}
+/** The same picture with its edges faded away, so that it shrinks into the map without a hard frame round it. */
+function softEdges(snap) {
+  const c = document.createElement('canvas'),
+    w = (c.width = snap.width),
+    h = (c.height = snap.height),
+    g = c.getContext('2d'),
+    e = Math.round(Math.min(w, h) * 0.2);
+  g.drawImage(snap, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  for (const [x, y, rw, rh, x0, y0, x1, y1] of [
+    [0, 0, e, h, 0, 0, e, 0],
+    [w - e, 0, e, h, w, 0, w - e, 0],
+    [0, 0, w, e, 0, 0, 0, e],
+    [0, h - e, w, e, 0, h, 0, h - e],
+  ]) {
+    const fade = g.createLinearGradient(x0, y0, x1, y1);
+    fade.addColorStop(0, '#000');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fade;
+    g.fillRect(x, y, rw, rh);
+  }
+  return c;
 }
 function closeManage() {
   const d = dialogue;
@@ -429,10 +583,12 @@ function travelSpots() {
   }
   return spots;
 }
+/** Move the party there, then close the map onto the new place. */
 function travelTo(s) {
-  dialogue = null;
-  prebakeStructures(120, 32);
-  teleportHome(s.x, s.y);
+  const d = dialogue;
+  if (d.closing || !teleportHome(s.x, s.y)) return;
+  d.snap = softEdges(liveSnapshot());
+  closeManage();
 }
 /** The map itself: a marker on each place you can travel to, and the same places as a list. */
 function drawTravel(at) {
@@ -486,16 +642,18 @@ function drawRunToggle() {
 /** Draws the whole frame. False when it just closed, so the game draws itself instead. */
 function drawManage() {
   const d = dialogue,
-    V = manageView(),
     now = performance.now(),
-    dt = Math.min(0.1, (now - d.last) / 1000);
+    gap = now - d.last,
+    dt = Math.min(0.1, gap / 1000);
   d.last = now;
+  // a slow frame holds the zoom back instead of making it jump ahead
+  if (gap > 50) d.t0 = Math.min(now, d.t0 + gap - 50);
+  const V = manageView();
   if (d.closing && V.raw >= 1) {
     dialogue = null;
-    prebakeStructures(120, 32);
     return false;
   }
-  stepOverview(V.t < 1 ? 16 : 40);
+  stepOverview(V.t < 1 ? 5 : 20);
   if (V.t >= 1) {
     const pan = (600 * dt) / V.k;
     if (keys[KB.left] || keys.arrowleft) d.fx -= pan;
@@ -517,10 +675,10 @@ function drawManage() {
   if (near > 0) {
     const f = V.k / OV,
       me = overviewAt(ctrl.x, ctrl.y);
+    const x = VW / 2 + (me.x - V.x) * V.k - (VW * f) / 2,
+      y = VH / 2 + (me.y - V.y) * V.k - (VH * f) / 2;
     ctx.globalAlpha = near;
-    const x = VW / 2 + (me.x - V.x) * V.k,
-      y = VH / 2 + (me.y - V.y) * V.k;
-    ctx.drawImage(d.snap, x - (VW * f) / 2, y - (VH * f) / 2, VW * f, VH * f);
+    ctx.drawImage(d.snap, x, y, VW * f, VH * f);
     ctx.globalAlpha = 1;
   }
   d.btns = [];

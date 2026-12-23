@@ -1419,6 +1419,7 @@ function placeParty(tx, ty) {
     m.slideT = 0;
     m.bhopChain = 0;
     m.atk = null;
+    m.order = null; // command mode orders belong to the map they were given on
   });
 }
 

@@ -1087,14 +1087,8 @@ function addArch(a, b, W, state) {
 const STRUCT_BAKES = new Map(), // key -> images, least recently used first
   STRUCT_PX_MAX = 28e6; // pixels of building images to keep (up to 8 bytes each with the dimmed copy)
 let structPx = 0;
-/** Images of a structure: the full view and, once needed, the low stub. Drawn on first use, then shared by key. */
-function structImage(S) {
-  let B = STRUCT_BAKES.get(S.key);
-  if (B) {
-    STRUCT_BAKES.delete(S.key);
-    STRUCT_BAKES.set(S.key, B);
-    return B;
-  }
+/** How big a structure's image is, and where the structure's own point (S.x, S.y) falls in it. */
+function structFrame(S) {
   let u0 = Infinity,
     u1 = -Infinity,
     s0 = Infinity,
@@ -1109,10 +1103,23 @@ function structImage(S) {
   }
   u0 = Math.floor(u0 - S.over);
   u1 = Math.ceil(u1 + S.over);
-  const ox = Math.ceil(-u0 * HW),
-    oy = Math.ceil((S.imgH + 0.3) * Z_PX - (s0 - 1) * HH),
-    w = Math.ceil((u1 - u0) * HW),
-    h = Math.ceil(oy + (s1 + 1) * HH);
+  return {
+    u0,
+    ox: Math.ceil(-u0 * HW),
+    oy: Math.ceil((S.imgH + 0.3) * Z_PX - (s0 - 1) * HH),
+    w: Math.ceil((u1 - u0) * HW),
+    h: Math.ceil(Math.ceil((S.imgH + 0.3) * Z_PX - (s0 - 1) * HH) + (s1 + 1) * HH),
+  };
+}
+/** Images of a structure: the full view and, once needed, the low stub. Drawn on first use, then shared by key. */
+function structImage(S) {
+  let B = STRUCT_BAKES.get(S.key);
+  if (B) {
+    STRUCT_BAKES.delete(S.key);
+    STRUCT_BAKES.set(S.key, B);
+    return B;
+  }
+  const { u0, ox, oy, w, h } = structFrame(S);
   const make = cut => {
     const c = bake('struct', w, h, ox, oy, () => {
       faceSeed = 1;
@@ -1195,9 +1202,14 @@ function queueStructures(x0, x1, y0, y1) {
       if (!S.keys) structKeys(S, B);
       S.kx = B.u0 + S.x - S.y; // u of the first strip
       drawnStructs.push(S);
+      // the low stub has its own outline, so a building that is fading is copied by its footprint alone
+      const rows = S.fade ? null : stripRows(B);
       for (let k = 0; k < S.keys.length; k++) {
         const px = sx - B.ox + k * HW;
         if (px > VW || px + HW < 0) continue;
+        const top = rows ? Math.max(S.tops[k], rows[k * 2]) : S.tops[k],
+          end = rows ? Math.min(S.ends[k], rows[k * 2 + 1]) : S.ends[k];
+        if (end <= top) continue;
         const o = dpush(S.keys[k]);
         o.struct = B;
         o.k = k;
@@ -1206,11 +1218,35 @@ function queueStructures(x0, x1, y0, y1) {
         o.y = sy - B.oy;
         o.v = lit;
         o.fade = S.fade;
-        o.top = S.tops[k];
-        o.hgt = S.ends[k] - S.tops[k];
+        o.top = top;
+        o.hgt = end - top;
       }
       if (S.owner) S.owner.fade = Math.max(...S.owner.parts.map(q => q.fade));
     }
+}
+/**
+ * The first and one past the last row with anything on it, for each strip column of a building's image. About half of a
+ * column's height is empty air above the roof and ground below the walls, and copying it costs as much as the rest.
+ * Read back once per image.
+ */
+function stripRows(B) {
+  if (B.rows) return B.rows;
+  const { w, h } = B,
+    px = new Uint32Array(B.full.c.getContext('2d').getImageData(0, 0, w, h).data.buffer),
+    R = (B.rows = []);
+  for (let x0 = 0; x0 < w; x0 += HW) {
+    const x1 = Math.min(w, x0 + HW),
+      used = y => {
+        for (let i = y * w + x0, e = y * w + x1; i < e; i++) if (px[i]) return true;
+        return false;
+      };
+    let top = 0,
+      end = h;
+    while (top < end && !used(top)) top++;
+    while (end > top && !used(end - 1)) end--;
+    R.push(top, end);
+  }
+  return R;
 }
 /** Sort key of each strip (the front edge of the footprint there) and the part of the image it covers. */
 function structKeys(S, B) {
