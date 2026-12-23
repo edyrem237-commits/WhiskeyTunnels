@@ -3726,6 +3726,66 @@ const sim = (page, n) =>
       reb.clean,
     'the notice board lists what there is to do and puts the party there on free ground; M opens the world map; N opens village management: jobs, a forecast that comes true, a bridge project paid from the village stores, all kept in the save'
   );
+  // command mode: select villagers, send them, chop and rebuild on order, release
+  const cmd = await sPage.evaluate(() => {
+    const g = window.__game,
+      keep = { res: { ...res }, rebuilt: story.rebuilt, seed: story.seed },
+      out = {},
+      run = n => {
+        for (let i = 0; i < n; i++) g.update(1 / 30);
+        g.render();
+      };
+    g.paused = true;
+    enterFloor();
+    res.wood = 80;
+    res.iron = 40;
+    weather.type = 'sunny';
+    const site = [...SITES.values()].find(b => isHouse(b) && !isRebuilt(b)),
+      d = doorstep(site);
+    teleportHome(d.x, d.y + 2);
+    run(2);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: KB.command }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: KB.command }));
+    out.open = !!command;
+    const o = residents.find(r => r.id === 'blacksmith'),
+      at = freeNear(ctrl.x + 2, ctrl.y + 1, 6, party);
+    Object.assign(o, { x: at.x, y: at.y, z: elevAt(Math.floor(at.x), Math.floor(at.y)) });
+    command.sel = new Set([o]);
+    // move: they walk there and then wait
+    const to = freeNear(o.x - 4, o.y + 1, 6, party);
+    out.sent = giveOrder(o, { type: 'move', x: to.x, y: to.y, reach: 0.75 });
+    run(150);
+    out.moved = Math.hypot(o.x - to.x, o.y - to.y) < 1 && o.order.type === 'hold';
+    // chop: a tree falls and its wood is yours
+    const i = Math.floor(o.y) * MW + Math.floor(o.x) + 3,
+      was = map[i],
+      wood = res.wood;
+    map[i] = 2;
+    giveOrder(o, { type: 'chop', tx: i % MW, ty: Math.floor(i / MW), x: (i % MW) + 0.5, y: Math.floor(i / MW) + 0.5 });
+    run(200);
+    out.chopped = map[i] !== 2 && res.wood > wood;
+    map[i] = was;
+    // rebuild: only once someone has worked on it
+    const S = structures.find(s => s.site === siteId(site));
+    out.build = giveOrder(o, { type: 'build', site: S.site, S, x: (S.bx0 + S.bx1) / 2, y: S.by1 + 0.5 });
+    out.notYet = !isRebuilt(site);
+    run(600);
+    out.rebuilt = isRebuilt(site);
+    release(o);
+    out.released = !o.order;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    out.shut = !command;
+    Object.assign(res, keep.res);
+    story.rebuilt = keep.rebuilt;
+    enterFloor();
+    g.paused = false;
+    return out;
+  });
+  check(
+    Object.values(cmd).every(Boolean),
+    'command mode sends a villager, has them chop a tree and rebuild a ruin on order, then releases them ' +
+      JSON.stringify(cmd)
+  );
   // venture 2: a terrain map with a hex event; dying goes back to the save made on leaving the village
   const st4 = await sPage.evaluate(() => {
     const g = window.__game;

@@ -616,10 +616,13 @@ function drawStoryWorld() {
     drawPedestals();
     drawFirstMissionPrompts();
   }
-  drawGatePrompt();
-  drawResidentPrompts();
-  drawRebuildPrompts();
-  drawInteriorPrompts();
+  if (!command) drawGatePrompt();
+  if (!command) {
+    drawResidentPrompts();
+    drawRebuildPrompts();
+    drawInteriorPrompts();
+  }
+  drawCommand();
   drawVenture();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;

@@ -156,6 +156,13 @@ const aimPan = { x: 0, y: 0 }; // screen pixels the view is pushed off your char
 function syncCamera() {
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
+  if (command) {
+    camX = command.x;
+    camY = command.y;
+    camSX = (camX - camY) * HW;
+    camSY = (camX + camY) * HH - elevAt(Math.floor(camX), Math.floor(camY)) * Z_PX;
+    return;
+  }
   camX = ctrl.x + (x / HW + y / HH) / 2;
   camY = ctrl.y + (y / HH - x / HW) / 2;
   camSX = (ctrl.x - ctrl.y) * HW + x;

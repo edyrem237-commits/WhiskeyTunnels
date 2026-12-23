@@ -60,7 +60,8 @@ function placeGroupProps() {
 }
 /** Put everyone who has arrived where they belong now. Also called when a building is finished. */
 function placeResidents() {
-  const said = new Map(residents.map(o => [o.id, o.said]));
+  const said = new Map(residents.map(o => [o.id, o.said])),
+    ordered = new Map(residents.filter(o => o.order).map(o => [o.id, o]));
   residents = [];
   for (const [id, G] of residentGroups()) {
     if (!groupHere(G)) continue;
@@ -77,6 +78,11 @@ function placeResidents() {
     const G = STORY.residents[o.group];
     o.routine = planResident(o, o.home || !G ? o : G, index);
   });
+  // someone under orders stays where the work is
+  for (const o of residents) {
+    const was = ordered.get(o.id);
+    if (was) Object.assign(o, { x: was.x, y: was.y, z: was.z, face: was.face, order: was.order });
+  }
 }
 /** The person a dialogue line names, whether or not they are in the village yet. */
 function residentById(id) {
@@ -204,6 +210,16 @@ function updateResident(o, dt) {
     sx = (o.x - o.y) * HW - camSX + VW / 2,
     sy = (o.x + o.y) * HH - camSY + VH / 2 - o.z * Z_PX,
     active = close || (sx > -90 && sx < VW + 90 && sy > -90 && sy < VH + 120);
+  if (o.order) {
+    // ordered about (js/51-command.js): no routine, no shelter, no gossip until released
+    const x = o.x,
+      y = o.y,
+      stride = o.stride;
+    orderStep(o, dt);
+    o.z = elevAt(Math.floor(o.x), Math.floor(o.y));
+    updateWalkBob(o, dt, Math.hypot(o.x - x, o.y - y), stride);
+    return;
+  }
   if (shelterResident(o, dt, active)) return;
   const plan = o.routine;
   if (!active && (!plan || time < plan.next)) return;
