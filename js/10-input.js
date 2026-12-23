@@ -2,7 +2,6 @@
 // ---------- input ----------
 let rebinding = null; // action waiting for a key in the settings screen
 let editOn = false; // edit mode is open (js/35-editmode.js): the world stands still
-let ultDown = null; // time the ultimate key went down (glyph users: tap = spellbook, hold = burst glyph)
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
 function canBlock(m) {
   return (
@@ -171,6 +170,8 @@ addEventListener('keydown', e => {
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
+  // reaching for another tool puts the glyph page away, unpaid
+  if (book && [KB.ability, KB.inventory, KB.skills, KB.rts].includes(k)) closeBook(false);
   if (k === KB.facingMode) {
     setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true);
     return;
@@ -258,9 +259,9 @@ addEventListener('keydown', e => {
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
   // E: magic users open the spell radial (below); everyone else fires their class ability at once (no tap delay)
   if (k === KB.ability && !canOpenMagicRadial(ctrl)) triggerAbility(ctrl);
-  // Q: glyph users tap for the spellbook, hold for the burst glyph (see 11-update); others use their ultimate
+  // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
-    if (ctrl.c.glyphs) ultDown = time;
+    if (ctrl.c.glyphs) openBook();
     else if (canOpenMagicRadial(ctrl))
       triggerAbility(ctrl); // E is their radial, so their class abilities live on Q
     else triggerUltimate(ctrl);
@@ -339,12 +340,7 @@ addEventListener('keyup', e => {
     return;
   }
   if (k === KB.ability && radial && radial.stage === 'spell' && radial.hover >= 0 && radial.moved) closeRadial(true);
-  if (k === KB.ultimate && ultDown !== null && ctrl) {
-    // a tap (released before the burst glyph started) toggles the spellbook
-    ultDown = null;
-    if (book) closeBook(false);
-    else openBook();
-  }
+  if (k === KB.ultimate && book) closeBook(true);
 });
 /** Spell hand: release the left button to cast what you aimed. */
 function releaseSpell() {
@@ -367,6 +363,7 @@ addEventListener('blur', () => {
   }
   for (const k in keys) keys[k] = false;
   for (const c in downAs) delete downAs[c];
+  book = null;
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {
@@ -378,19 +375,7 @@ cv.addEventListener('mousemove', e => {
     const w = pickWorld(mouse.sx, mouse.sy);
     setAuxCursor(w.x, w.y);
   }
-  if (book && book.cur) {
-    const L = bookLayout();
-    if (inPage(L, mouse.sx, mouse.sy)) {
-      const l = book.cur[book.cur.length - 1];
-      if (Math.hypot(mouse.sx - l.x, mouse.sy - l.y) > 3) {
-        book.cur.push({ x: mouse.sx, y: mouse.sy });
-        sfx('glyph_draw');
-      }
-    } else {
-      if (book.cur.length > 1) book.strokes.push(book.cur);
-      book.cur = null;
-    }
-  }
+  bookDrag(mouse.sx, mouse.sy);
   mouse.mdx = mouse.mdx * 0.8 + dx;
   mouse.mdy = mouse.mdy * 0.8 + dy;
   if (Math.hypot(mouse.mdx, mouse.mdy) > 6)
@@ -435,21 +420,9 @@ cv.addEventListener('mousedown', e => {
   }
   if (invOpen && invClick(e.button)) return;
   if (book) {
-    if (e.button === 2) {
-      e.preventDefault();
-      turnBookPage();
-      return;
-    }
-    if (e.button === 0) {
-      const L = bookLayout();
-      if (inPage(L, mouse.sx, mouse.sy)) {
-        book.cur = [{ x: mouse.sx, y: mouse.sy }];
-      } else if (!inBook(L, mouse.sx, mouse.sy)) {
-        const w = pickWorld(mouse.sx, mouse.sy);
-        setAuxCursor(w.x, w.y);
-        auxCursor.dragging = true;
-      }
-    }
+    e.preventDefault();
+    if (e.button === 2) turnBookPage();
+    else if (e.button === 0) bookPress(mouse.sx, mouse.sy);
     return;
   }
   if (buildOn) {
@@ -556,10 +529,7 @@ addEventListener('mouseup', e => {
     if (fireLay) fireLay.last = null;
     if (ctrl && ctrl.hand === 'spell' && state === 'play') releaseSpell();
   }
-  if (e.button === 0 && book && book.cur) {
-    if (book.cur.length > 1) book.strokes.push(book.cur);
-    book.cur = null;
-  }
+  if (e.button === 0) endStroke();
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('contextmenu', e => {
@@ -571,6 +541,12 @@ addEventListener(
   'wheel',
   e => {
     if (state !== 'play' || !ctrl || menu.style.display === 'flex' || settingsOpen() || editOn) return;
+    if (book) {
+      // with the page open the wheel switches instant cast / floor trap
+      e.preventDefault();
+      setGlyphTrapMode(!glyphTrapMode);
+      return;
+    }
     e.preventDefault();
     if (dialogue) {
       if (dialogue.kind === 'manage') manageWheel(e.deltaY);

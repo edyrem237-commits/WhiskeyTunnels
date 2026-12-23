@@ -214,7 +214,7 @@ const KB_LABEL = {
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
   ability: 'Class ability (magic users: spell radial)',
-  ultimate: 'Ultimate (glyph users: tap spellbook, hold burst glyph)',
+  ultimate: 'Ultimate (glyph users: hold to draw a glyph)',
   plant: 'Plant a seed',
   nextWave: 'Start next wave now',
   worldMap: 'Campaign: world map',

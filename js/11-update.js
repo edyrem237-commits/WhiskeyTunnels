@@ -14,6 +14,7 @@ function tickStatus(o, dt) {
   o.stunT = Math.max(0, (o.stunT || 0) - dt);
   o.slowT = Math.max(0, (o.slowT || 0) - dt);
   o.flash = Math.max(0, (o.flash || 0) - dt);
+  o.hurtT = Math.max(0, (o.hurtT || 0) - dt);
   o.parryT = Math.max(0, (o.parryT || 0) - dt);
   if (o.burn > 0) {
     o.burn -= dt;
@@ -66,7 +67,6 @@ function updateMemberMove(m, dt) {
   if (m.hp <= 0) return;
   updateWeapons(m, dt);
   updateClassAbility(m, dt);
-  m.hurtT = Math.max(0, m.hurtT - dt);
   const ms = maxSta(m);
   m.staT -= dt;
   if (m.staT <= 0 && !m.blocking)
@@ -91,7 +91,7 @@ function updateMemberMove(m, dt) {
     m.blocking = false;
     return;
   }
-  // under orders (js/51-command.js). Your own walking keys take you back.
+  // under orders (js/52-command.js). Your own walking keys take you back.
   if (m.order && !m.ai && !command && inputDir()) release(m);
   if (m.order || (command && m === ctrl)) {
     m.blocking = m.sprint = m.crouch = m.sliding = false;
@@ -102,6 +102,7 @@ function updateMemberMove(m, dt) {
   }
   if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
   let sp = m.c.speed * hasteMul(m) * (m.slowT > 0 ? 0.5 : 1) * waterMul(m) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
+  if (book && m === ctrl) sp *= GL.castSlow;
   if (!m.ai) {
     const scoped = m.aimTime !== null;
     if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing))
@@ -370,7 +371,7 @@ function updateMemberMove(m, dt) {
       m.mana >= GL.dark.mana &&
       m.ink >= GL.dark.ink
     ) {
-      castGlyph(m, { el: rnd() < 0.5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y, ex: foe.x, ey: foe.y });
+      castGlyph(m, { el: rnd() < 0.5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y });
       m.castT = 2.2;
     }
   }
@@ -486,7 +487,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
   tickWater(e, dt);
-  if (e.burn > 0 || e.stunT > 0 || e.slowT > 0 || e.flash > 0) tickStatus(e, dt);
+  if (e.burn > 0 || e.stunT > 0 || e.slowT > 0 || e.flash > 0 || e.hurtT > 0) tickStatus(e, dt);
   else if (Math.abs(e.kx) + Math.abs(e.ky) > 0.02) {
     moveBody(e, e.kx * dt, e.ky * dt);
     e.kx *= Math.pow(0.02, dt);
@@ -918,7 +919,7 @@ function update(dt) {
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   tickCommand(dt);
   updateWeatherAndTime(dt);
-  updateBook(dt);
+  updateBook();
   if (!spectating()) {
     tickBuildEffort(ctrl, dt);
     tickSimpleHeal(ctrl, dt);
@@ -926,12 +927,8 @@ function update(dt) {
   }
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
-  // glyph users holding Q: the burst glyph starts once the hold passes the tap window
-  if (ultDown !== null && keys[KB.ultimate] && time - ultDown > 0.3) {
-    ultDown = null;
-    if (ctrl && ctrl.c.glyphs && !burst && !book) startBurst();
-  }
   updateBurst();
+  updateTraps(dt);
   const W = wavesMode();
   updateFlow(dt);
   computeVis();
@@ -1134,11 +1131,6 @@ function update(dt) {
             t.st = 'stun';
             t.t = SP.earth.stun;
           }
-        }
-        if (p.kind === 'dark' && p.src && p.src.hp > 0) {
-          // Dark Priest level 5 spike: dark glyphs heal for double.
-          const h = Math.round(p.dmg * GL.dark.drain * (spikeIs(p.src, 'darkpriest') ? SPK().darkDrain || 2 : 1));
-          p.src.hp = Math.min(p.src.maxhp, p.src.hp + h);
         }
         if (p.pierce > 0) {
           p.pierce--;

@@ -650,6 +650,7 @@ function render() {
       ctx.lineWidth = 1;
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
+  drawGlyphGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) queueResidents();
   const onScreen = (x, y, m) => {
@@ -2312,7 +2313,7 @@ function drawClericalOverlay() {
 function drawAuxCursor() {
   if (!auxCursor.active || state !== 'play') return;
   const s = toScreenZ(auxCursor.x, auxCursor.y, elevAt(Math.floor(auxCursor.x), Math.floor(auxCursor.y)));
-  const col = book ? UI.paper : '#7ee07e';
+  const col = '#7ee07e';
   ctx.save();
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 4;
@@ -2322,7 +2323,7 @@ function drawAuxCursor() {
   ctx.strokeRect(s.x - 14, s.y - 14, 28, 28);
   ctx.fillStyle = col;
   ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
-  drawUiTag(s.x, s.y + 27, book ? 'GLYPH CURSOR' : 'AOE CURSOR', { font: uiText(10, true), color: col, h: 16 });
+  drawUiTag(s.x, s.y + 27, 'AOE CURSOR', { font: uiText(10, true), color: col, h: 16 });
   ctx.restore();
 }
 

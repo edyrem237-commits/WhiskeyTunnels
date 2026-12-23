@@ -14,14 +14,28 @@ const VERSION_NAMES = { before: 'Before the fire', ruined: 'Ruined', repaired: '
 function holdWorld() {
   const w = { MW, MH, map, biome, flora, elev, decks, worldPrefabs, prefabSolidCells, structures, seen, vis, sense },
     more = { visFade, nextE, nextP, hashHead, fortCells, forts, treeHp, saplings, fireTiles, wetTiles, waterfalls },
-    rest = { puddles, dungeonStairs, dungeonDecor, dungeonRooms, dungeonPal, ents, projs, fx, zones, texts, props },
+    rest = {
+      traps,
+      puddles,
+      dungeonStairs,
+      dungeonDecor,
+      dungeonRooms,
+      dungeonPal,
+      ents,
+      projs,
+      fx,
+      zones,
+      texts,
+      props,
+    },
     last = { pickups, gate, residents, camX, camY },
     bodies = party.map(m => [m, { x: m.x, y: m.y, z: m.z, face: m.face, vx: m.vx, vy: m.vy, vz: m.vz }]),
     outside = story && { gate: story.gate, ruins: story.ruins };
   return () => {
     ({ MW, MH, map, biome, flora, elev, decks, worldPrefabs, prefabSolidCells, structures, seen, vis, sense } = w);
     ({ visFade, nextE, nextP, hashHead, fortCells, forts, treeHp, saplings, fireTiles, wetTiles, waterfalls } = more);
-    ({ puddles, dungeonStairs, dungeonDecor, dungeonRooms, dungeonPal, ents, projs, fx, zones, texts, props } = rest);
+    ({ traps, puddles, dungeonStairs, dungeonDecor, dungeonRooms, dungeonPal, ents, projs, fx, zones, texts, props } =
+      rest);
     ({ pickups, gate, residents, camX, camY } = last);
     for (const [m, was] of bodies) Object.assign(m, was);
     // someone who joined in here steps out beside you, and no longer stands about

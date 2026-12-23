@@ -211,7 +211,7 @@ function updateResident(o, dt) {
     sy = (o.x + o.y) * HH - camSY + VH / 2 - o.z * Z_PX,
     active = close || (sx > -90 && sx < VW + 90 && sy > -90 && sy < VH + 120);
   if (o.order) {
-    // ordered about (js/51-command.js): no routine, no shelter, no gossip until released
+    // ordered about (js/52-command.js): no routine, no shelter, no gossip until released
     const x = o.x,
       y = o.y,
       stride = o.stride;
