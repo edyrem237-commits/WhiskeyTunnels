@@ -14629,6 +14629,9 @@
           "type": "number",
           "minimum": 0
         },
+        "generalSkills": {
+          "type": "string"
+        },
         "spike": {
           "type": "object",
           "properties": {
@@ -14727,6 +14730,7 @@
         "spikeLevel",
         "spellTierLevels",
         "spellsPerLevel",
+        "generalSkills",
         "spike",
         "overchannelHpPerMana",
         "focusedRegenDelay"

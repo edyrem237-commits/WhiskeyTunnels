@@ -3346,15 +3346,15 @@ const sim = (page, n) =>
       cav.two.shop === 0 &&
       cav.three.lines === 'caravan_leader,player,trader,venor' &&
       cav.three.faces &&
-      cav.three.people === 14 &&
+      cav.three.people === 13 &&
       cav.three.wagons === 2 &&
       cav.three.shop === 1 &&
       cav.three.clear &&
       cav.again.lines === '' &&
-      cav.again.people === 14 &&
+      cav.again.people === 13 &&
       cav.old.lines === cav.three.lines &&
       cav.opens,
-    'the caravan arrives with the third finished venture: 2 wagons, 6 people and a stocked trader by the gate, its dialogue plays once with a portrait for every speaker, and an older save further along still gets it ' +
+    'the caravan arrives with the third finished venture: 2 wagons, 6 people and a stocked trader by the gate (Beatrice leaves the church crowd to join the party), its dialogue plays once with a portrait for every speaker, and an older save further along still gets it ' +
       JSON.stringify(cav)
   );
   const routines = await sPage.evaluate(() => {
@@ -3370,6 +3370,7 @@ const sim = (page, n) =>
     };
     story.done = { ...story.done, survivors_meet: true, caravan_meet: true };
     story.completed = 3;
+    party = party.filter(m => m.storyId !== 'nun'); // back in the village crowd for the rest of these checks
     enterFloor();
     const nun = residents.find(o => o.id === 'nun');
     const trader = residents.find(o => o.id === 'trader');
@@ -3672,6 +3673,7 @@ const sim = (page, n) =>
     );
     coins = 77;
     ventureTo(target.id);
+    for (let i = 0; i < 9 && depth === 0 && dialogue; i++) closeDialogue(true);
     const hexEvent =
       !!story.done.t_hex &&
       !!story.done.t_terrain &&
@@ -3893,6 +3895,9 @@ const sim = (page, n) =>
       party[0] = ctrl = m;
       setMemberLevel(m, level);
     };
+    const skip = () => {
+      while (dialogue && dialogue.kind === 'talk') closeDialogue(true);
+    };
     const go = (x, y) => {
       for (const m of party) Object.assign(m, { x, y, z: surfaceZAt(x, y) });
     };
@@ -3905,19 +3910,21 @@ const sim = (page, n) =>
         hex = openHexes().find(h => hexInfo(h.id).type === type);
       }
       ventureTo(hex.id);
-      dialogue = null;
+      skip(); // why you are going
       const v = story.venture;
       if (type === 'hunt') v.prey.hp = 0;
       if (type === 'rescue') {
         ents = [];
         go(v.x, v.y + 0.5);
         ventureInteract();
+        skip();
       }
       if (type === 'hold') {
         ents = [];
         go(v.x, v.y);
         for (let i = 0; i < 9 && !v.done; i++) {
           updateVenture(0.1);
+          skip();
           for (const e of v.alive) e.hp = 0;
         }
       }
@@ -3925,6 +3932,7 @@ const sim = (page, n) =>
         ents = [];
         go(v.cart.x, v.cart.y);
         updateVenture(0.1);
+        skip();
       }
       updateVenture(0.1);
       out.types[type] = !!(v.done && !v.failed && story.exitBlock);
@@ -3932,7 +3940,7 @@ const sim = (page, n) =>
     }
     campaign('barbarian', 6);
     ventureTo(openHexes()[0].id);
-    dialogue = null;
+    skip();
     ents = [];
     const me = ctrl,
       venor = party.find(m => m.storyId === 'venor');
@@ -3974,8 +3982,58 @@ const sim = (page, n) =>
     if (dialogue) closeDialogue(false);
     out.mastery = mage.mastery.firebolt;
     step(1);
+    // every line in the venture talk has someone to say it
+    const T = STORY.ventureTalk,
+      lines = ['lead', 'mark', 'meet', 'done', 'failed'].flatMap(k => Object.values(T[k]).flat(2));
+    const known = ['player', 'venor', 'nun', ...T.people.map(p => p.id)];
+    out.voices = lines.length > 20 && lines.every(l => l.text && known.includes(l.speaker));
+    // a teacher hex: talk first, and the lesson comes from them
+    campaign('mage', 6);
+    let hex = null;
+    for (let s = 1; s < 500 && !hex; s++) {
+      story.seed = s;
+      hex = openHexes().find(h => hexInfo(h.id).mark === 'teacher' && hexInfo(h.id).type === 'chest');
+    }
+    ventureTo(hex.id);
+    out.lead = !!dialogue && depth === 0;
+    skip();
+    const t = story.venture.teacher;
+    go(t.x + 1, t.y);
+    ventureInteract();
+    out.teacher = !!dialogue && !story.venture.taught;
+    skip();
+    out.taught = story.venture.taught && (ctrl.ripe || []).length === 1;
+    // Beatrice asks to join on the return that brings the caravan, and is there for the next venture
+    startStory();
+    skip();
+    for (const ev of STORY.events) if (!/caravan|beatrice/.test(ev.id)) story.done[ev.id] = 1;
+    story.visits = story.completed = 3;
+    ctrl.classless = false;
+    storyTrigger('villageReturn');
+    skip();
+    const nun = party.find(m => m.storyId === 'nun');
+    out.nun = !!nun && nun.cid === 'cleric' && !residents.some(o => o.id === 'nun');
+    saveCampaign();
+    loadCampaign();
+    skip();
+    out.nunSaved = party.some(m => m.storyId === 'nun' && m.name === 'Beatrice');
+    // the upgrades every class shares
+    const before = ctrl.maxhp;
+    ctrl.points = 1;
+    out.general = buySkill(ctrl, generalSkills(ctrl)[0]) && ctrl.maxhp === before + 10;
+    skillsOpen = true;
+    const tab = skillTabs(skillLayout())[1];
+    Object.assign(mouse, { sx: tab.x + 5, sy: tab.y + 5 });
+    skillClick(0);
+    out.tab = skillNodes().length >= 4 && skillNodes().every(n => n.sk && n.sk.id.startsWith('gen_'));
+    skillsOpen = false;
     return out;
   });
+  check(
+    camp.voices && camp.lead && camp.teacher && camp.taught && camp.nun && camp.nunSaved && camp.general && camp.tab,
+    'venture talk has speakers, a teacher gives the lesson, Beatrice joins and is saved, general upgrades buy ' +
+      JSON.stringify(camp)
+  );
   check(
     Object.values(camp.types).every(Boolean) &&
       camp.support &&

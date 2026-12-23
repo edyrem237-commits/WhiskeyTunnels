@@ -3466,6 +3466,7 @@
     "spikeLevel": 5,
     "spellTierLevels": [1, 3, 5, 9, 13],
     "spellsPerLevel": 2,
+    "generalSkills": "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5",
     "spike": {
       "followWindow": 0.4,
       "followWindup": 0.1,
