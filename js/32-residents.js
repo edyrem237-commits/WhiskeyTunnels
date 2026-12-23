@@ -66,15 +66,25 @@ function placeGroupProps() {
     }
   }
 }
+/** The searchKey() the residents were placed for. */
+let placedFor = 0;
 /** Put everyone who has arrived where they belong now. Also called when a building is finished. */
 function placeResidents() {
   const said = new Map(residents.map(o => [o.id, o.said]));
   residents = [];
+  placedFor = searchKey();
   for (const [id, G] of residentGroups()) {
     if (!groupHere(G)) continue;
     // whoever has joined the party no longer stands about the village
-    for (const d of G.people)
-      if (!party.some(m => m.storyId === d.id)) residents.push(makeResident(d, id, G.x + d.x, G.y + d.y));
+    const at = groupOrigin(G);
+    for (const d of groupPeople(G)) {
+      if (party.some(m => m.storyId === d.id)) continue;
+      let x = at.x + d.x,
+        y = at.y + d.y;
+      // the manor courtyard has a fountain and garden in it
+      if (at !== G) ({ x, y } = freeNear(x, y, 8, residents) || { x, y });
+      residents.push(makeResident(d, id, x, y));
+    }
   }
   for (const d of newcomers()) residents.push(makeResident(d, 'newcomers', d.x, d.y));
   if (story.burned) houseResidents();
@@ -83,7 +93,7 @@ function placeResidents() {
     // Rebuilt shopkeepers stay at their doorsteps so the village services remain available.
     if (o.id === 'trader' || (o.works && hasBuilt(o.works))) return;
     const G = STORY.residents[o.group];
-    o.routine = planResident(o, o.home || !G ? o : G, index);
+    o.routine = planResident(o, o.home || !G ? o : groupOrigin(G), index);
   });
 }
 /** The person a dialogue line names, whether or not they are in the village yet. */
@@ -270,7 +280,9 @@ function updateResident(o, dt) {
 
 function updateResidents(dt) {
   if (interior && !interior.preview && raining()) welcome(interior.waiting()); // rain that starts while you are in
-  if (!residents.length || depth !== 0) return;
+  if (depth !== 0) return;
+  if (!interior && placedFor !== searchKey()) placeResidents();
+  if (!residents.length) return;
   let meet = null;
   for (const o of residents) {
     updateResident(o, dt);
@@ -352,5 +364,6 @@ function drawResidentPrompts() {
 function drawResidentPointers() {
   if (!story || depth !== 0 || dialogue || interior) return;
   for (const [id, G] of residentGroups())
-    if (groupHere(G) && meetEvent(id)) drawEdgePointer(G.x, G.y, (G.label || id).toUpperCase());
+    if (groupHere(G) && meetEvent(id))
+      drawEdgePointer(groupOrigin(G).x, groupOrigin(G).y, (G.label || id).toUpperCase());
 }

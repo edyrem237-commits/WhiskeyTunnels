@@ -470,6 +470,11 @@ const versionNotes = [
     ['Performance', 'The game runs smoother.'],
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
+  [
+    'Survivor search and church meeting',
+    'After the first venture the survivors move to the manor and four more are hidden in the burned village. Follow the knocking and hold F to dig them out. Calling the meeting in the church ends the search, makes you the village\u2019s leader and unlocks village management.',
+    ['Story', 'New story content.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
