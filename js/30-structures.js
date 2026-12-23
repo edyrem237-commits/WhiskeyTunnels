@@ -282,6 +282,24 @@ function paintOpening(a, b, w, h, kind, col, piece) {
     }
     return;
   }
+  if (kind === 'sash') {
+    // a tall Georgian window: pale stone surround, sill and lintel, six panes
+    const S = piece.trim || '#e2d8bc';
+    ctx.fillStyle = col(S);
+    fillBar(a - 0.1, b - 0.06, w + 0.2, h + 0.14);
+    fillBar(a - 0.17, b - 0.14, w + 0.34, 0.11);
+    fillBar(a - 0.15, b + h + 0.08, w + 0.3, 0.13);
+    ctx.fillStyle = burnt ? '#0b0908' : col('#2c4a5c', 1.12);
+    fillBar(a, b, w, h);
+    if (!burnt) {
+      ctx.fillStyle = col('#86a2ad', 1);
+      fillBar(a + w * 0.1, b + h * 0.58, w * 0.28, h * 0.3);
+    }
+    ctx.fillStyle = col(S, 0.92);
+    fillBar(a + w / 2 - 0.02, b, 0.04, h);
+    for (const q of [0.34, 0.67]) fillBar(a, b + h * q, w, 0.035);
+    return;
+  }
   if (kind === 'slit') {
     ctx.fillStyle = '#14110f';
     fillBar(a, b, w, h);
@@ -423,6 +441,22 @@ function paintPiece(p) {
       }
       return;
     }
+    case 'hip': {
+      // four slopes up to a ridge along `ridge`; the ends slope in as far as the sides do
+      const alongX = p.ridge !== 'y',
+        run = (alongX ? p.d : p.w) / 2,
+        a = alongX ? [x0 + run, cy, z1] : [cx, y0 + run, z1],
+        b = alongX ? [x1 - run, cy, z1] : [cx, y1 - run, z1],
+        nw = [x0, y0, z0],
+        ne = [x1, y0, z0],
+        se = [x1, y1, z0],
+        sw = [x0, y1, z0];
+      const faces = alongX
+        ? [[ne, nw, a, b], [sw, se, b, a], [se, ne, b], [nw, sw, a]] // prettier-ignore
+        : [[ne, nw, a], [sw, se, b], [se, ne, a, b], [nw, sw, b, a]]; // prettier-ignore
+      faces.forEach((f, i) => paintSlope(f, p, i === 1 || i === 2 ? holes : null));
+      return;
+    }
     case 'halfwedge': {
       // lean-to: `low` names the side where the roof comes down
       const zs = p.low === 's' ? z0 : z1,
@@ -502,8 +536,16 @@ const gableWindow = p =>
     ? (w, h, col) =>
         paintOpening(w / 2 - 0.3, h * 0.28, 0.6, 0.75, p.gableWindow === 'rose' ? 'church' : 'window', col, p)
     : null;
-/** Order pieces back to front: a piece goes before every piece it is behind, left of, or under. */
+/**
+ * Pieces in drawing order. A piece may name a `layer` (roofs over wide walls, a turret in front of that roof): lower
+ * layers are drawn first and each layer is ordered on its own.
+ */
 function sortPieces(L) {
+  const layers = [...new Set(L.map(p => p.layer || 0))].sort((a, b) => a - b);
+  return layers.flatMap(n => sortLayer(L.filter(p => (p.layer || 0) === n)));
+}
+/** Order pieces back to front: a piece goes before every piece it is behind, left of, or under. */
+function sortLayer(L) {
   const E = 0.02,
     n = L.length,
     behind = (a, b) =>

@@ -480,6 +480,11 @@ const versionNotes = [
     'After the first venture the survivors move to the manor and four more are hidden in the burned village. Follow the knocking and hold F to dig them out. Calling the meeting in the church ends the search, makes you the village\u2019s leader and unlocks village management.',
     ['Story', 'New story content.'],
   ],
+  [
+    'The manor',
+    'The manor is now a grand stone house inside its walls, beside a courtyard with a fountain and formal garden, with a great tower in one corner. After the fire you can go inside: a ground floor and an upper floor with fourteen beds. The local map (N) can take you to its courtyard.',
+    ['World', 'There is more of home to explore.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
