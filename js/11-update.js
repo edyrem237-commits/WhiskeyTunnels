@@ -306,7 +306,10 @@ function updateMemberMove(m, dt) {
   // AI companion (class formation defaults + F1 RTS distance & allowed combat rules)
   m.aiT -= dt;
   m.castT -= dt;
-  if (aiRevive(m, sp, dt) || aiRetreat(m, sp, dt)) return;
+  if (aiRevive(m, sp, dt)) return;
+  // a badly hurt healer still falls back, but keeps casting from there
+  const retreating = aiRetreat(m, sp, dt);
+  if (retreating && !m.c.clerical) return;
   const rts = m.rts || AI_CLASS_DEFAULTS[m.cid] || AI_CLASS_DEFAULTS.knight;
   const allow = rts.allowed || { melee: true, ranged: true, clerical: true, magic: true };
   const band = AI_DIST[rts.dist] || AI_DIST.mid;
@@ -329,21 +332,14 @@ function updateMemberMove(m, dt) {
     if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3;
     else m.itemT = 1;
   }
+  // healing, stamina and holy attacks (js/53-clericai.js); true when it moved them
+  if (m.c.clerical && (aiCleric(m, sp, dt, foe, allow, retreating) || retreating)) return;
   // support & offensive magic (strictly obeying RTS allowed flags)
   if (m.castT <= 0) {
-    const sh = SP.simple_heal || { maxRange: 2, healPerSecond: 2, manaPerSecond: 3 };
-    const hurt = party.find(p => p.hp > 0 && p.hp < p.maxhp * 0.75 && dist(p, m) <= (sh.maxRange || 2));
     const fireCast = ['firebolt', 'fireball'].filter(
       id => SP[id] && spellKnown(m, id) && m.mana >= manaCostOf(m, SP[id].mana)
     );
-    if (allow.clerical && m.c.clerical && hurt && m.mana >= (sh.manaPerSecond || 3)) {
-      m.mana = Math.max(0, m.mana - (sh.manaPerSecond || 3));
-      const h = Math.min(sh.healPerSecond || 2, hurt.maxhp - hurt.hp);
-      hurt.hp += h;
-      healXp(m, h);
-      if (h > 0) texts.push({ x: hurt.x, y: hurt.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });
-      m.castT = 1.0;
-    } else if (
+    if (
       allow.magic &&
       foe &&
       m.c.spells &&
@@ -1093,7 +1089,7 @@ function update(dt) {
         }
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
-          spellHit(t, SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy }, p.dmg);
+          spellHit(t, p.s || SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy }, p.dmg);
           if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;

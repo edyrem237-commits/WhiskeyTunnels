@@ -157,7 +157,7 @@ function explode(p) {
   p.done = true;
   if (p.form) {
     // data-driven spell (js/20-spells.js): a ball bursts in its radius; a water bolt that meets fire douses it
-    const s = SP[p.spell];
+    const s = p.s || SP[p.spell];
     spellArea(p.x, p.y, p.aoe || 0.9, p.aoe ? s : Object.assign({}, s, { damage: 0 }), p.kind, p.src, {
       splash: true,
       quiet: !p.aoe,
@@ -1336,6 +1336,9 @@ function tickFatigueSappingPlain(m, dt) {
 // Healing Prayer: holding E channels for 3.5s (letting go spills progress to 0).
 // Finishing heals all party within 2.5 tiles for 50 HP, costs 55 mana, 45s cooldown.
 function tickHealingPrayer(m, dt) {
+  return withMastery(m, 'healing_prayer', () => tickHealingPrayerPlain(m, dt));
+}
+function tickHealingPrayerPlain(m, dt) {
   if (!m) return;
   if (m.prayerCd > 0) m.prayerCd = Math.max(0, m.prayerCd - dt);
   if (m !== ctrl) return;

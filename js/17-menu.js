@@ -419,6 +419,11 @@ const versionNotes = [
     'A separate character creator page (main menu) where you build a look, write a comment, attach reference pictures and save one file to send.',
     ['Tools', 'A new tool.'],
   ],
+  [
+    'The nun and smarter healers',
+    'The cleric has a nun subclass: 1.5 times stronger clerical magic, more mana, much weaker melee. Cleric, nun and Dark Priest companions heal whoever has the lowest share of health, mainly with Mend, keep healing while hurt, restore stamina and use Smite. Beatrice is a nun.',
+    ['Party', 'Healers behave differently, and there is a new option.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

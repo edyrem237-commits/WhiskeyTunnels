@@ -146,7 +146,12 @@ function layoutTree(tree) {
 }
 
 // ---------- owning dots ----------
-const treeOwned = (m, n) => n.kind === 'root' || !!n.free || !!(m.tree && m.tree[n.id]);
+const treeOwned = (m, n) =>
+  n.kind === 'root' ||
+  !!n.free ||
+  !!(m.tree && m.tree[n.id]) ||
+  // a subclass's extra starting spell counts as taken, so it never costs a point
+  !!(n.spell && m.c && m.c.bonusSpells && spellList(m.c.bonusSpells).includes(n.spell));
 /** Why `n` can't be bought now, or '' when it can. */
 function treeBlocked(m, n) {
   if (treeOwned(m, n)) return 'Owned';
