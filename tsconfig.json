@@ -46,6 +46,7 @@
     "js/47-textures.js",
     "js/48-dungeon.js",
     "js/50-skilltree.js",
+    "js/51-glyphcast.js",
     "js/12-render.js",
     "js/29-flora.js",
     "js/37-ground.js",

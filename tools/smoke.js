@@ -4944,7 +4944,7 @@ const sim = (page, n) =>
       JSON.stringify(fxDaggerRes)
   );
 
-  // D. Bottom-right G spellbook + 2nd cursor place/drag + glyph cast at 2nd cursor + Fatigue Sapping AoE teammate assist
+  // D. Lock-and-draw page at the cursor + glyph cast on the locked tile + Fatigue Sapping AoE teammate assist
   const glyphRes = await zPage.evaluate(() => {
     const g = window.__game;
     g.setCtrl(1); // Mage
@@ -4952,41 +4952,20 @@ const sim = (page, n) =>
     mage.mana = 200;
     mage.ink = 50;
     g.openBook();
+    const tx = g.book.x,
+      ty = g.book.y;
     const L = g.bookLayout();
-    const bottomRight = L.x > window.innerWidth * 0.45 && L.y > window.innerHeight * 0.45;
-    const cursorActive = g.auxCursor.active;
-    // Place an enemy at a custom spot and move 2nd cursor there
-    const tx = mage.x + 3.2,
-      ty = mage.y + 0.5;
-    g.setAuxCursor(tx, ty);
-    // Keep visual FX + open book + 2nd cursor on screen for screenshot 3
-    g.emitFireFx(mage.x + 2.0, mage.y - 1.5, 6);
-    g.emitWaterSplash(mage.x - 1.5, mage.y + 1.8, 8, true);
-    g.emitAirGust(mage.x, mage.y, 0.3, 1.2);
-    g.render();
-    // Draw a closed Light glyph stroke inside the right page and cast
-    const cx = L.px + L.pw * 0.5,
-      cy = L.py + L.ph * 0.5,
-      rr = 36;
     const stroke = [];
     for (let i = 0; i <= 16; i++) {
       const a = (i / 16) * Math.PI * 2;
-      stroke.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
+      stroke.push({ x: L.px + L.pw * 0.5 + Math.cos(a) * 60, y: L.py + L.ph * 0.5 + Math.sin(a) * 60 });
     }
     g.book.strokes.push(stroke);
+    g.render();
     const inkBefore = mage.ink;
-    const casted = g.castBookStroke();
-    const inkAfter = mage.ink;
-    const ringAtCursor = g.fx.some(f => f.kind === 'ring' && Math.hypot(f.x - tx, f.y - ty) < 0.25);
-    // Re-open book briefly for screenshot 3
-    return {
-      glyphKey: KB.ultimate,
-      bottomRight,
-      cursorActive,
-      casted,
-      inkSpent: inkBefore - inkAfter,
-      ringAtCursor,
-    };
+    const casted = g.closeBook(true);
+    const ringAtTile = g.fx.some(f => f.kind === 'ring' && Math.hypot(f.x - tx, f.y - ty) < 0.25);
+    return { glyphKey: KB.ultimate, casted, inkSpent: inkBefore - mage.ink, ringAtTile };
   });
   await zPage.screenshot({ path: path.join(shotDir, '3-glyph-book-cursor-fx.png') });
   const aoeFatigueRes = await zPage.evaluate(() => {
@@ -5013,14 +4992,12 @@ const sim = (page, n) =>
   });
   check(
     glyphRes.glyphKey === 'q' &&
-      glyphRes.bottomRight &&
-      glyphRes.cursorActive &&
       glyphRes.casted &&
       glyphRes.inkSpent > 0 &&
-      glyphRes.ringAtCursor &&
+      glyphRes.ringAtTile &&
       aoeFatigueRes.a1Sta > 21 &&
       aoeFatigueRes.a2Sta > 21,
-    'Q opens bottom-right spellbook with 2nd cursor, casts glyph at 2nd cursor, and Fatigue Sapping AoE assists multiple teammates ' +
+    'Q locks a tile and casts the drawn glyph on it, and Fatigue Sapping AoE assists multiple teammates ' +
       JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
   );
 

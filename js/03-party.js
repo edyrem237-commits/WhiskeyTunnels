@@ -38,6 +38,7 @@ function makeMember(
     sta: c.stamina,
     mana: c.mana,
     ink: c.ink,
+    glyphCasts: {},
     face: 0,
     atk: null,
     blocking: false,

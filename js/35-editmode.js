@@ -440,7 +440,7 @@ function openEdit() {
   if (rtsRad) closeRtsRadial();
   if (book) closeBook(false);
   skillsOpen = memOpen = false;
-  healRad = healDown = ultDown = null;
+  healRad = healDown = null;
   editOn = true;
   ed.said = '';
   editRoot.hidden = false;
