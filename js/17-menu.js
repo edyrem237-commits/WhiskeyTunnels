@@ -464,6 +464,7 @@ const versionNotes = [
     'Venor and Beatrice have new drawn portraits, and your own character is no longer pictured in conversations.',
     ['Story', 'Conversations were touched up.'],
   ],
+  ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
