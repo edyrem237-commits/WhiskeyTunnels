@@ -344,6 +344,11 @@ const versionNotes = [
     'Enemy types now fight their own way (skirmishers, heavies, casters, archers) and all of them appear in the campaign. Hexes show a venture type (rescue, hold out, escort, hunt) and a mark, and each terrain has its own rule. At 0 HP a member is downed and can be revived with F. Barbarian, Carpenter and Ranger have an E ability, and Venor holds back while ahead of you. Campaign magic has eight spells per category, learned from scrolls and mastered by casting or a lesson.',
     ['Campaign', 'New things to do, and new ways to fight and learn.'],
   ],
+  [
+    'Walls on the grid',
+    'Town walls now run along the tiles or straight diagonals, wall towers are square, and round roofs and turrets on buildings are square too.',
+    ['World', 'Tidier building shapes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

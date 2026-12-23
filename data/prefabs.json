@@ -2081,7 +2081,7 @@
         {
           "part": "roof",
           "shape": "spire",
-          "sides": 8,
+          "sides": 4,
           "x": 3.95,
           "y": 2.85,
           "z": 11.9,
@@ -2206,8 +2206,6 @@
         },
         {
           "part": "chimney",
-          "shape": "cylinder",
-          "sides": 10,
           "x": 4.55,
           "y": 2.6,
           "z": 0,
@@ -2220,7 +2218,7 @@
         {
           "part": "roof",
           "shape": "spire",
-          "sides": 10,
+          "sides": 4,
           "x": 4.5,
           "y": 2.55,
           "z": 1,
@@ -2587,8 +2585,6 @@
         {
           "part": "wall",
           "storey": 0,
-          "shape": "cylinder",
-          "sides": 12,
           "x": 6.2,
           "y": 1.2,
           "z": 0,
@@ -2601,7 +2597,7 @@
         {
           "part": "roof",
           "shape": "spire",
-          "sides": 12,
+          "sides": 4,
           "x": 5.9,
           "y": 0.9,
           "z": 3.6,
@@ -2645,7 +2641,7 @@
         {
           "part": "roof",
           "shape": "spire",
-          "sides": 8,
+          "sides": 4,
           "x": 0.75,
           "y": 0.75,
           "z": 9.75,
@@ -3045,8 +3041,6 @@
         {
           "part": "wall",
           "storey": 0,
-          "shape": "cylinder",
-          "sides": 12,
           "x": 0.2,
           "y": 0.2,
           "z": 0,
@@ -3058,8 +3052,6 @@
         },
         {
           "part": "roof",
-          "shape": "cylinder",
-          "sides": 12,
           "x": -0.05,
           "y": -0.05,
           "z": 8.6,
@@ -3072,7 +3064,7 @@
         {
           "part": "roof",
           "shape": "spire",
-          "sides": 12,
+          "sides": 4,
           "x": -0.25,
           "y": -0.25,
           "z": 9.1,

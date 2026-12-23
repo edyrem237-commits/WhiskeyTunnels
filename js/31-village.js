@@ -125,7 +125,7 @@ function buildVillage(burned) {
       return q < 0.42 ? 'damaged' : q < 0.72 ? 'breach' : q < 0.88 ? 'rubble' : 'vines';
     };
   let seed = 1;
-  for (const run of WL.runs)
+  for (const run of WL.runs.map(tilePath))
     for (let k = 0; k + 1 < run.length; k++) {
       const [ax, ay] = run[k],
         [bx, by] = run[k + 1],

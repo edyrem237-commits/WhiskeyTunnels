@@ -2854,6 +2854,20 @@ const sim = (page, n) =>
     houses: structures.filter(s => PREFABS[s.id]).length,
     size: MW + 'x' + MH,
     walls: structures.filter(s => s.id === 'town_wall').length,
+    snapped: JSON.stringify(
+      tilePath([
+        [0, 0],
+        [5.2, 2],
+        [5, 9],
+      ])
+    ),
+    offGrid: VILLAGE.walls.runs.flatMap(r =>
+      r.slice(1).filter(([x, y], k) => {
+        const dx = Math.abs(x - r[k][0]),
+          dy = Math.abs(y - r[k][1]);
+        return dx && dy && dx !== dy;
+      })
+    ).length,
     wheat: flora.filter(f => f === PLANT0 + PLANT_IDS.indexOf('wheat')).length,
     stalls: worldPrefabs.filter(p => p.id === 'market_stall').length,
     gate: !!story.gate,
@@ -2871,10 +2885,12 @@ const sim = (page, n) =>
       st1.size === '474x290' &&
       st1.houses > 100 &&
       st1.walls > 50 &&
+      st1.offGrid === 0 &&
+      st1.snapped === '[[0,0],[2,2],[5,2],[5,9]]' &&
       st1.wheat > 10000 &&
       st1.stalls >= 3 &&
       st1.gate,
-    'story start: classless level 1 (dagger only, no spells), level 10 Venor, river village with houses/walls/wheat/market/gate ' +
+    'story start: classless level 1 (dagger only, no spells), level 10 Venor, river village with houses/walls (on the tile axes or 45 degrees)/wheat/market/gate ' +
       JSON.stringify(st1)
   );
   // Depth sorting: a character at the back of a house floor draws after the floor (not under it),
