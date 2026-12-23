@@ -63,19 +63,63 @@ function randomizeLook(slot) {
   Object.assign(slot, rolled);
 }
 
+// Party and story portraits use the same layered south-facing art as gameplay.
+function drawPortrait(
+  canvas,
+  color,
+  hairId,
+  hairColorId,
+  cid,
+  gender,
+  zoom = 1 / 73,
+  feet = 0.91,
+  face = Math.PI / 4,
+  beard = 'none',
+  mustache = 'none',
+  extra = {}
+) {
+  const o = {
+    team: 'party',
+    c: { color },
+    cid,
+    gender,
+    x: 0,
+    y: 0,
+    face,
+    hair: hairId,
+    hairColor: hairColorId,
+    beard: beard || 'none',
+    mustache: mustache || 'none',
+    eyes: extra.eyes || null,
+    brows: extra.brows || 'default',
+    mouth: extra.mouth || null,
+    blemish: extra.blemish || 'none',
+    faceAcc: Array.isArray(extra.faceAcc) ? extra.faceAcc.slice(0, 3) : [],
+    eq: {},
+    hp: 1,
+    expression: 'neutral',
+    still: true,
+  };
+  characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
+  canvas.dataset.hairRendered = hairId || '';
+  Dolls.afterImages(() => {
+    if (canvas.isConnected && canvas.dataset.hairRendered === (hairId || ''))
+      characterCanvas(canvas, o, canvas.height * zoom, canvas.height * feet, 1, false);
+  });
+}
 /** Draws a slot's look on a canvas. `patch` overrides fields for hover previews and thumbnails. */
-function drawSlotLook(canvas, slot, patch = {}, zoom = 1 / 78, feet = 0.92) {
+function drawSlotLook(canvas, slot, patch = {}, zoom = 1 / 78, feet = 0.92, face = Math.PI / 4) {
   const o = { ...slot, ...patch };
   drawPortrait(
     canvas,
-    CL[o.cid].color,
+    CL[o.cid] ? CL[o.cid].color : o.color, // plain clothes aren't a class
     o.hair,
     o.hairColor,
     o.cid,
     o.gender,
     zoom,
     feet,
-    Math.PI / 4,
+    face,
     o.beard,
     o.mustache,
     o
