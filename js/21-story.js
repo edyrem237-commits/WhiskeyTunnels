@@ -667,6 +667,7 @@ function buildStoryFloor() {
   story.overworld = false;
   story.rules = null;
   story.pedestals = story.doors = story.entrance = story.bossRoom = story.mainChest = story.exitBlock = null;
+  story.away = story.raid = null;
   story.mainChestOpened = false;
   residents = [];
   if (depth === 0) {
@@ -709,6 +710,8 @@ function updateStory(dt) {
   }
   updateVenture(dt);
   if (dialogue) return;
+  updateRaid(dt);
+  if (dialogue) return;
   updateMastery();
   if (dialogue) return;
   if (depth > 0) {
@@ -732,14 +735,18 @@ function updateStory(dt) {
       if (d < 0.85 && story.exitArmed) {
         story.exitArmed = false;
         const P = STORY.prompts || {};
-        openChoice(P.exitTitle || 'Venture finished', P.exit || 'Return to camp?', finishStoryDungeon);
+        openChoice(
+          story.away ? ACT1.villages[story.away].name : P.exitTitle || 'Venture finished',
+          P.exit || 'Return to camp?',
+          finishStoryDungeon
+        );
       }
     }
   }
 }
 // The exit block is deliberately non-diegetic: a flat, glowing UI-colored cube that spins in place.
 function drawStoryWorld() {
-  if (story && depth === 0) drawVillageSmoke();
+  if (story && (depth === 0 || story.away)) drawVillageSmoke();
   if (story && depth > 0) {
     drawPedestals();
     drawFirstMissionPrompts();
@@ -753,6 +760,7 @@ function drawStoryWorld() {
   }
   drawCommand();
   drawVenture();
+  drawAct1();
   if (!story || !story.exitBlock || depth === 0) return;
   const b = story.exitBlock;
   if (!seen[Math.floor(b.y) * MW + Math.floor(b.x)]) return;
@@ -993,6 +1001,7 @@ function nearPedestal(m) {
 /** F in the story: the gate, people, ruins, the first venture's entrance, doors and pedestal. Returns true when it did something. */
 function storyInteract() {
   if (ventureInteract()) return true;
+  if (siteInteract()) return true;
   if (searchInteract()) return true;
   if (interior && interiorInteract()) return true;
   if (atGate(ctrl)) {

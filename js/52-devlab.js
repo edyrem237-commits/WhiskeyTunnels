@@ -185,7 +185,7 @@ function devCampaign(o, done) {
   if (done) {
     story.visits = story.completed = done;
     story.burned = true;
-    for (const ev of STORY.events || []) story.done[ev.id] = true;
+    for (const ev of STORY.events || []) if (!/^(siteInfo|act1)/.test(ev.on)) story.done[ev.id] = true;
     const cid = CL[o.cls] ? o.cls : 'knight',
       was = party[0],
       m = makeMember({ cid, subclass: cid, gender: was.gender }, false);
@@ -263,6 +263,13 @@ function devScenes() {
       if (ev.id === 'search_starts' || ev.on === 'found' || ev.on === 'meeting') delete story.done[ev.id];
     enterFloor();
   });
+  for (const kind of SITE_IDS)
+    add('Campaign', 'village-' + kind, ACT1.villages[kind].name, o => {
+      devCampaign(o, 2);
+      devSkipTalk();
+      story.hex = siteHexes()[kind];
+      enterStoryDungeon();
+    });
   add('Campaign', 'village-burned', 'Village after the fire', o => devCampaign(o, 2));
   for (const n of [1, 2, 3, 4])
     add('Campaign', 'village-stage-' + n, 'Burned village, clean-up stage ' + n, o => devCampaign(o, n));

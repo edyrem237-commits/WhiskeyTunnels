@@ -922,6 +922,156 @@
           "text": "...Ask me again after a hot meal and three days off my feet. Actually — ask me now. Yeah, kid. I'm glad I listened."
         }
       ]
+    },
+    {
+      "id": "dock_first",
+      "on": "siteInfo",
+      "group": "dock_first",
+      "family": "What the other villages know",
+      "version": "Dock first",
+      "note": "PLACEHOLDER. The dock village is visited before the mountain village. Gives information specific to the early events.",
+      "lines": [
+        {
+          "speaker": "dock_elder",
+          "text": "Orcs and three demons. You got the same visitors we did."
+        },
+        {
+          "speaker": "venor",
+          "text": "We know what came. We want to know why."
+        },
+        {
+          "speaker": "dock_elder",
+          "text": "[Placeholder: what the dock saw early on, before the attack.]"
+        },
+        {
+          "speaker": "player",
+          "text": "Has the mountain village heard any of this?"
+        },
+        {
+          "speaker": "dock_elder",
+          "text": "Ask them. They see things from higher up."
+        }
+      ]
+    },
+    {
+      "id": "mountain_second",
+      "on": "siteInfo",
+      "group": "mountain_second",
+      "family": "What the other villages know",
+      "version": "Mountain second (after the dock)",
+      "note": "PLACEHOLDER. The mountain village after the dock village. Their idea only exists because you bring the dock account first.",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "The dock village told us what they saw early on."
+        },
+        {
+          "speaker": "mountain_elder",
+          "text": "Did they. Then what we noticed stops being nonsense."
+        },
+        {
+          "speaker": "mountain_elder",
+          "text": "[Placeholder: the mountain's own idea, which only makes sense after the dock's account.]"
+        },
+        {
+          "speaker": "venor",
+          "text": "So it was planned."
+        }
+      ]
+    },
+    {
+      "id": "mountain_first",
+      "on": "siteInfo",
+      "group": "mountain_first",
+      "family": "What the other villages know",
+      "version": "Mountain first",
+      "note": "PLACEHOLDER. The mountain village is visited before the dock village. Gives information specific to the early events.",
+      "lines": [
+        {
+          "speaker": "mountain_elder",
+          "text": "Orcs, with three demons at their backs. Same as you, by the look of your faces."
+        },
+        {
+          "speaker": "venor",
+          "text": "Same. Do you know why?"
+        },
+        {
+          "speaker": "mountain_elder",
+          "text": "[Placeholder: what the mountain saw early on, before the attack.]"
+        },
+        {
+          "speaker": "mountain_elder",
+          "text": "The dock village may have the other half. Go and ask them."
+        }
+      ]
+    },
+    {
+      "id": "dock_second",
+      "on": "siteInfo",
+      "group": "dock_second",
+      "family": "What the other villages know",
+      "version": "Dock second (after the mountain)",
+      "note": "PLACEHOLDER. The dock village after the mountain village. Their idea only exists because you bring the mountain account first.",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "The mountain village told us what they saw early on."
+        },
+        {
+          "speaker": "dock_elder",
+          "text": "Then there is something we had written off."
+        },
+        {
+          "speaker": "dock_elder",
+          "text": "[Placeholder: the dock's own idea, which only makes sense after the mountain's account.]"
+        },
+        {
+          "speaker": "venor",
+          "text": "So it was planned."
+        }
+      ]
+    },
+    {
+      "id": "act1_why",
+      "on": "act1Why",
+      "note": "PLACEHOLDER. Plays once, right after the second village. Both accounts together: the attack came from a rising devil.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "Put the two accounts side by side and it only reads one way."
+        },
+        {
+          "speaker": "player",
+          "text": "A devil is rising."
+        },
+        {
+          "speaker": "venor",
+          "text": "[Placeholder: what that means for the three villages.]"
+        },
+        {
+          "speaker": "venor",
+          "text": "Then nobody here gets to stay weak. Walls up, hands on them."
+        }
+      ]
+    },
+    {
+      "id": "act1_done",
+      "on": "act1Done",
+      "note": "PLACEHOLDER. Both villages are secured and the reason is known: act 1 ends.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "Two villages that can hold a gate. Three, counting ours."
+        },
+        {
+          "speaker": "player",
+          "text": "Then we stop waiting for them to come to us."
+        },
+        {
+          "speaker": "venor",
+          "text": "[Placeholder: the push into the middle lands, act 2.]"
+        }
+      ]
     }
   ],
   "pedestals": [
@@ -1068,7 +1218,8 @@
         "name": "Rescue",
         "letter": "R",
         "chance": 0.12,
-        "done": "CAPTIVE FREED"
+        "done": "CAPTIVE FREED",
+        "manpower": 1
       },
       "hold": {
         "name": "Hold out",
@@ -1083,13 +1234,43 @@
         "chance": 0.11,
         "hp": 260,
         "speed": 1.1,
-        "done": "THE CART ARRIVED"
+        "done": "THE CART ARRIVED",
+        "failed": "THE CART IS LOST"
       },
       "hunt": {
         "name": "Hunt",
         "letter": "H",
         "chance": 0.14,
         "done": "HUNT COMPLETE"
+      },
+      "refugees": {
+        "name": "Refugees",
+        "letter": "F",
+        "chance": 0.1,
+        "done": "THE REFUGEES ARE SAFE",
+        "failed": "THE REFUGEES SCATTERED",
+        "hp": 220,
+        "manpower": 4
+      },
+      "defend": {
+        "name": "Defend camp",
+        "letter": "C",
+        "chance": 0.1,
+        "done": "THE CAMP HOLDS",
+        "failed": "THE CAMP IS LOST",
+        "waves": 3,
+        "hp": 320,
+        "manpower": 3
+      },
+      "repair": {
+        "name": "Waystation",
+        "letter": "W",
+        "chance": 0.08,
+        "done": "THE WAYSTATION STANDS",
+        "seconds": 4,
+        "wood": 20,
+        "iron": 10,
+        "manpower": 2
       }
     },
     "marks": {
@@ -1784,6 +1965,150 @@
         "gender": "Female",
         "hair": "f_braid",
         "hairColor": "silver"
+      },
+      {
+        "id": "dock_elder",
+        "name": "Dock elder",
+        "persona": "Placeholder persona.",
+        "color": "#3f5a6b",
+        "gender": "Female",
+        "hair": "f_braid",
+        "hairColor": "silver"
+      },
+      {
+        "id": "dock_captain",
+        "name": "Dock watch",
+        "persona": "Placeholder persona.",
+        "color": "#4a5560",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "brown"
+      },
+      {
+        "id": "dock_folk_1",
+        "name": "Dock villager",
+        "persona": "Placeholder persona.",
+        "color": "#5a6a70",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "dock_folk_2",
+        "name": "Dock villager",
+        "persona": "Placeholder persona.",
+        "color": "#6b6250",
+        "gender": "Female",
+        "hair": "f_long",
+        "hairColor": "brown"
+      },
+      {
+        "id": "dock_folk_3",
+        "name": "Dock villager",
+        "persona": "Placeholder persona.",
+        "color": "#55606b",
+        "gender": "Female",
+        "hair": "f_braid",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "mountain_elder",
+        "name": "Mountain elder",
+        "persona": "Placeholder persona.",
+        "color": "#5b4a3f",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "silver"
+      },
+      {
+        "id": "mountain_captain",
+        "name": "Mountain watch",
+        "persona": "Placeholder persona.",
+        "color": "#4f4a44",
+        "gender": "Female",
+        "hair": "f_braid",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "mountain_folk_1",
+        "name": "Mountain villager",
+        "persona": "Placeholder persona.",
+        "color": "#6a5a4a",
+        "gender": "Female",
+        "hair": "f_long",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "mountain_folk_2",
+        "name": "Mountain villager",
+        "persona": "Placeholder persona.",
+        "color": "#70665a",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "brown"
+      },
+      {
+        "id": "mountain_folk_3",
+        "name": "Mountain villager",
+        "persona": "Placeholder persona.",
+        "color": "#5f5348",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "refugee_1",
+        "name": "Refugee",
+        "persona": "Placeholder persona.",
+        "color": "#6d5a48",
+        "gender": "Female",
+        "hair": "f_long",
+        "hairColor": "brown"
+      },
+      {
+        "id": "refugee_2",
+        "name": "Refugee",
+        "persona": "Placeholder persona.",
+        "color": "#5d6048",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "refugee_3",
+        "name": "Refugee",
+        "persona": "Placeholder persona.",
+        "color": "#4d5a58",
+        "gender": "Female",
+        "hair": "f_braid",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "camp_1",
+        "name": "Camp elder",
+        "persona": "Placeholder persona.",
+        "color": "#66543c",
+        "gender": "Male",
+        "hair": "m_curtain",
+        "hairColor": "silver"
+      },
+      {
+        "id": "camp_2",
+        "name": "Camper",
+        "persona": "Placeholder persona.",
+        "color": "#5a4c3e",
+        "gender": "Female",
+        "hair": "f_long",
+        "hairColor": "dark_brown"
+      },
+      {
+        "id": "wayward",
+        "name": "Waystation keeper",
+        "persona": "Placeholder persona.",
+        "color": "#54604a",
+        "gender": "Female",
+        "hair": "f_braid",
+        "hairColor": "brown"
       }
     ],
     "about": {
@@ -1830,7 +2155,20 @@
       "beatrice.done.rescue": "Beatrice's aside after rescuing a captive.",
       "beatrice.done.escort": "Beatrice's aside after bringing the cart home.",
       "beatrice.done.hunt": "Beatrice's aside after killing the hunted enemy.",
-      "beatrice.failed.escort": "Beatrice's aside after losing the escorted cart."
+      "beatrice.failed.escort": "Beatrice's aside after losing the escorted cart.",
+      "lead.dock": "Setting out for the dock village.",
+      "lead.mountain": "Setting out for the mountain village.",
+      "lead.refugees": "Picking a hex where refugees are stranded.",
+      "lead.defend": "Picking a hex with a camp about to be attacked.",
+      "lead.repair": "Picking a hex with a broken waystation.",
+      "meet.refugees": "Reaching the refugees (F). They follow you back after this.",
+      "meet.defend": "Reaching the camp, before the raiders.",
+      "meet.repair": "Meeting the keeper at the waystation.",
+      "done.refugees": "The refugees reach safety.",
+      "done.defend": "The camp holds.",
+      "done.repair": "The waystation is standing.",
+      "failed.refugees": "The refugees were lost.",
+      "failed.defend": "The camp was overrun."
     },
     "lead": {
       "chest": [
@@ -2076,6 +2414,54 @@
           {
             "speaker": "venor",
             "text": "Right now it thinks it owns the woods. Time to explain rent. Watch its shoulders, not its teeth — shoulders tell you where the blow's going."
+          }
+        ]
+      ],
+      "dock": [
+        [
+          {
+            "speaker": "venor",
+            "text": "The dock village is south of us. If anyone heard something on the water, it was them."
+          }
+        ]
+      ],
+      "mountain": [
+        [
+          {
+            "speaker": "venor",
+            "text": "The mountain village next. They were hit like us. Keep your eyes open on the way up."
+          }
+        ]
+      ],
+      "refugees": [
+        [
+          {
+            "speaker": "player",
+            "text": "There are people out there with nowhere to go."
+          },
+          {
+            "speaker": "venor",
+            "text": "Then we walk them out. They can hold a spear once they have eaten."
+          }
+        ]
+      ],
+      "defend": [
+        [
+          {
+            "speaker": "venor",
+            "text": "A camp out there is about to be hit. Get there first."
+          }
+        ]
+      ],
+      "repair": [
+        [
+          {
+            "speaker": "player",
+            "text": "A waystation we could put back up."
+          },
+          {
+            "speaker": "venor",
+            "text": "Roads with somewhere safe on them. Good."
           }
         ]
       ]
@@ -2428,6 +2814,42 @@
             "text": "Practical is all I keep. Step up."
           }
         ]
+      ],
+      "refugees": [
+        [
+          {
+            "speaker": "refugee_1",
+            "text": "Are you with them or against them?"
+          },
+          {
+            "speaker": "player",
+            "text": "Against. Stay close and we go back the way we came."
+          }
+        ]
+      ],
+      "defend": [
+        [
+          {
+            "speaker": "camp_1",
+            "text": "They have been circling since dusk."
+          },
+          {
+            "speaker": "venor",
+            "text": "Get behind the wagons. Leave the rest to us."
+          }
+        ]
+      ],
+      "repair": [
+        [
+          {
+            "speaker": "wayward",
+            "text": "Three posts down. Cover me and they go back up."
+          },
+          {
+            "speaker": "player",
+            "text": "You work, we watch."
+          }
+        ]
       ]
     },
     "done": {
@@ -2544,6 +2966,34 @@
             "text": "Gives us a breather. Don't mistake a breather for peace — just enjoy it while it lasts."
           }
         ]
+      ],
+      "refugees": [
+        [
+          {
+            "speaker": "refugee_2",
+            "text": "We can work. We can stand a watch."
+          },
+          {
+            "speaker": "venor",
+            "text": "You will get the chance."
+          }
+        ]
+      ],
+      "defend": [
+        [
+          {
+            "speaker": "camp_1",
+            "text": "Some of us will come and help where you need hands."
+          }
+        ]
+      ],
+      "repair": [
+        [
+          {
+            "speaker": "wayward",
+            "text": "She will hold. Take what is left over."
+          }
+        ]
       ]
     },
     "failed": {
@@ -2566,6 +3016,26 @@
           {
             "speaker": "venor",
             "text": "Wood burns and crates crack. I've hauled people out of worse days than a broken cart. Eat the lesson, keep the driver moving, and let's go home."
+          }
+        ]
+      ],
+      "refugees": [
+        [
+          {
+            "speaker": "player",
+            "text": "We lost them."
+          },
+          {
+            "speaker": "venor",
+            "text": "We walk closer next time."
+          }
+        ]
+      ],
+      "defend": [
+        [
+          {
+            "speaker": "venor",
+            "text": "Camp is gone. Note where we stood wrong."
           }
         ]
       ]
@@ -3279,5 +3749,74 @@
         }
       }
     ]
+  },
+  "act1": {
+    "note": "Act 1, after the church meeting: the two villages that were also attacked (why it happened), and getting them able to protect themselves. All numbers are placeholders.",
+    "villages": {
+      "dock": {
+        "name": "Dock village",
+        "short": "DOCK",
+        "elder": "dock_elder",
+        "captain": "dock_captain",
+        "folk": ["dock_folk_1", "dock_folk_2", "dock_folk_3"],
+        "guard": 8,
+        "raiders": {
+          "brute": 1,
+          "grunt": 3
+        },
+        "layout": {
+          "size": [400, 280],
+          "sea": 70,
+          "beach": 84,
+          "walls": [100, 70, 296, 226],
+          "houses": 190,
+          "snow": false,
+          "piers": 6
+        }
+      },
+      "mountain": {
+        "name": "Mountain village",
+        "short": "MOUNTAIN",
+        "elder": "mountain_elder",
+        "captain": "mountain_captain",
+        "folk": ["mountain_folk_1", "mountain_folk_2", "mountain_folk_3"],
+        "guard": 6,
+        "raiders": {
+          "brute": 1,
+          "archer": 2,
+          "grunt": 2
+        },
+        "layout": {
+          "size": [340, 240],
+          "sea": -30,
+          "beach": -30,
+          "walls": [96, 52, 252, 192],
+          "houses": 120,
+          "snow": true,
+          "piers": 0
+        }
+      }
+    },
+    "repairs": [
+      {
+        "id": "gate",
+        "label": "GATE",
+        "wood": 20,
+        "iron": 10
+      },
+      {
+        "id": "wall",
+        "label": "WALL",
+        "wood": 10,
+        "iron": 15
+      },
+      {
+        "id": "well",
+        "label": "WELL",
+        "wood": 15,
+        "iron": 5
+      }
+    ],
+    "waves": 2
   }
 }

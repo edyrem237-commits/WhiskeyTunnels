@@ -480,6 +480,11 @@ const versionNotes = [
     'After the first venture the survivors move to the manor and four more are hidden in the burned village. Follow the knocking and hold F to dig them out. Calling the meeting in the church ends the search, makes you the village\u2019s leader and unlocks village management.',
     ['Story', 'New story content.'],
   ],
+  [
+    'Act 1: the other villages',
+    'After the church meeting the dock village (south of home) and the mountain village appear on the world map. What each elder tells you depends on which you visit first. Both can be repaired, given a watch and defended. New ventures: refugees to walk home, a camp to defend and a waystation to repair.',
+    ['Story', 'New places and new kinds of trips.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
