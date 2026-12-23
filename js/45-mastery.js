@@ -20,13 +20,18 @@ function upgradesFor(id) {
     has = k => UPGRADES[k].keys.some(key => key !== 'speed' && s[key]);
   return [has('wide') ? 'wide' : has('long') ? 'long' : 'far', 'cheap'];
 }
-/** Run something that casts `id` with the caster's upgrade in place. */
+const CLERIC_POWER_KEYS = ['heal', 'healPerSecond', 'undeadDamage', 'stamina', 'staminaPerSecond', 'regen'];
+/** Run something that casts `id` with the caster's upgrade and clerical power in place. */
 function withMastery(m, id, fn) {
   const up = m && m.mastery && UPGRADES[m.mastery[id]];
-  if (!up || !SP[id]) return fn();
+  // the nun's clerical power: more healing, stamina and undead damage; cost, range and cooldown stay
+  const pow = (m && m.c && m.c.clericalPower) || 1;
+  const boost = pow !== 1 && !!SP[id] && SP[id].element === 'clerical';
+  if (!SP[id] || (!up && !boost)) return fn();
   const base = SP[id],
     s = { ...base };
-  for (const k of up.keys) if (s[k]) s[k] *= up.mul;
+  if (up) for (const k of up.keys) if (s[k]) s[k] *= up.mul;
+  if (boost) for (const k of CLERIC_POWER_KEYS) if (s[k]) s[k] *= pow;
   SP[id] = s;
   try {
     return fn();

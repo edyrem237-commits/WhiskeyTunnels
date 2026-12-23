@@ -23,6 +23,8 @@ function makeMember(
 ) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   c.items = startingItems(cid, subclass);
+  // a subclass may change stats as well as the kit (data: classes.<id>.alternateStats)
+  if (subclass === c.alternate) Object.assign(c, c.alternateStats);
   const m = {
     team: 'party',
     cid,
@@ -119,6 +121,7 @@ function makeMember(
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
     m.eq.secondary = 'dagger';
   const known = startingSpells(c);
+  for (const id of spellList(c.bonusSpells)) if (!known.includes(id)) known.push(id);
   m.known = {};
   for (const id of known) m.known[id] = true;
   const n = Math.max(1, SP.slots || 8);
@@ -128,7 +131,7 @@ function makeMember(
   m.prayerT = 0;
   m.prayerCd = 0;
   const rtsDef = AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
-  m.rts = { rank: rtsDef.rank, dist: rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
+  m.rts = { rank: rtsDef.rank, dist: c.aiDist || rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null;
   m.level = 1;
@@ -203,6 +206,12 @@ function autoPlace(m, id) {
   return false;
 }
 /** "id x3, other" -> [['id', 3], ['other', 1]], keeping only known item ids. @returns {[string, number][]} */
+/** A comma list of spell ids, keeping the ones that exist. */
+const spellList = str =>
+  String(str || '')
+    .split(',')
+    .map(t => t.trim())
+    .filter(id => SP[id]);
 function parseList(str) {
   /** @type {[string, number][]} */
   const out = [];

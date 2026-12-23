@@ -38,6 +38,9 @@ function noteSwingEnd(m, a) {
 }
 /** Turn Undead on V (cleric spike): the Turn Undead spell's burst, free, on its own cooldown. */
 function castTurnUndeadAbility(m) {
+  return withMastery(m, 'turn_undead', () => castTurnUndeadPlain(m));
+}
+function castTurnUndeadPlain(m) {
   const cd = (m.abilityCd && m.abilityCd.turnUndead) || 0;
   if (cd > 0) {
     if (m === ctrl) {

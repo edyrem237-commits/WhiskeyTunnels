@@ -394,6 +394,11 @@ const versionNotes = [
     'Glyph users now hold Q to lock a tile and open a see-through page at the cursor, draw, and release to cast. Neater drawings hit harder, glyphs can be left as floor traps (3 at most), Dark Burst lands on the tile, and Light then Dark chains into Eclipse Chain once practised.',
     ['Magic', 'A magic control reworked.'],
   ],
+  [
+    'The nun and smarter healers',
+    'The cleric has a nun subclass: 1.5 times stronger clerical magic, more mana, much weaker melee. Cleric, nun and Dark Priest companions heal whoever has the lowest share of health, mainly with Mend, keep healing while hurt, restore stamina and use Smite. Beatrice is a nun.',
+    ['Party', 'Healers behave differently, and there is a new option.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

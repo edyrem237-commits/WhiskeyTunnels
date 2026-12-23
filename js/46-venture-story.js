@@ -111,6 +111,37 @@ function catchUp(m) {
   gainLevelPerks(m, from, lv);
   autoSpendPoints(m);
 }
+/** A recruit who starts with a set list of spells (`spells`): the rest comes from scrolls, like the player. */
+function setRecruitSpells(m, list) {
+  m.known = {};
+  m.discovered = {};
+  m.slots = m.slots.map(() => null);
+  m.mem = [];
+  m.spell = null;
+  for (const id of spellList(list)) {
+    m.known[id] = true;
+    slotSpell(m, id);
+  }
+}
+/** An older save's recruit whose subclass has changed since (Beatrice, once a plain cleric). */
+function updateSubclass(m) {
+  const R = (STORY.recruits || {})[m.storyId];
+  if (!R || !R.subclass || m.subclass === R.subclass) return;
+  const base = CL[m.cid],
+    alt = R.subclass === base.alternate && base.alternateStats;
+  if (!alt) return;
+  m.subclass = R.subclass;
+  // numbers move by the difference, so levels and skills already bought are kept
+  for (const [k, v] of Object.entries(alt))
+    m.c[k] = typeof v === 'number' && typeof base[k] === 'number' ? +(m.c[k] + v - base[k]).toFixed(3) : v;
+  m.mana = m.c.mana;
+  if (alt.aiDist) m.rts.dist = alt.aiDist;
+  if (!R.spells) return;
+  // drop the plain cleric's starters; keep anything learned from scrolls since
+  const starters = startingSpells(base),
+    learned = Object.keys(m.known).filter(id => !starters.includes(id));
+  setRecruitSpells(m, [R.spells, ...learned].join(', '));
+}
 /** Sign a villager up. They stay where they are. */
 function recruit(id) {
   const R = (STORY.recruits || {})[id],
@@ -121,6 +152,7 @@ function recruit(id) {
     true
   );
   Object.assign(m, recruitLook(id), { storyId: id });
+  if (R.spells) setRecruitSpells(m, R.spells);
   catchUp(m);
   m.hp = m.maxhp;
   m.sta = maxSta(m);
@@ -176,7 +208,11 @@ function recruitOffer(o) {
     R = home ? (STORY.recruits || {})[o.id] : recruitable(o.id);
   if (!R) return null;
   const P = STORY.prompts || {},
-    fill = t => String(t).replace('{name}', o.name).replace('{class}', CL[R.class].name);
+    cls = R.subclass === CL[R.class].alternate && (CL[R.class].alternateStats || {}).name,
+    fill = t =>
+      String(t)
+        .replace('{name}', o.name)
+        .replace('{class}', cls || CL[R.class].name);
   return () =>
     openChoice(
       o.name,
@@ -203,7 +239,8 @@ function openCompany(sel = 0) {
       id,
       title: m.name,
       text:
-        CL[m.cid].name +
+        ((STORY.recruits[id].subclass === CL[m.cid].alternate && (CL[m.cid].alternateStats || {}).name) ||
+          CL[m.cid].name) +
         ', level ' +
         m.level +
         (here ? '. In the party: pick to ask them to stay home.' : '. At home: pick to ask them to join.'),
