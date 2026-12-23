@@ -1148,7 +1148,7 @@
       "camps": [4, 6],
       "campEnemies": [2, 3],
       "guards": 4,
-      "enemyScalingPerVenture": 0.06
+      "enemyScalingPerVenture": 0
     },
     "terrain": {
       "p": {

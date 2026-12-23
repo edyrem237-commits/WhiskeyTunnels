@@ -490,6 +490,11 @@ const versionNotes = [
     'After the church meeting the dock village (south of home) and the mountain village appear on the world map. What each elder tells you depends on which you visit first. Both can be repaired, given a watch and defended. New ventures: refugees to walk home, a camp to defend and a waystation to repair.',
     ['Story', 'New places and new kinds of trips.'],
   ],
+  [
+    'Combat and levelling',
+    'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
+    ['Combat', 'Fighting and growing stronger feel different now.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -926,7 +931,7 @@ function showClassPreview(slot, kit) {
   const stats = document.getElementById('stats');
   stats.replaceChildren();
   const values = {
-    Health: c.hp,
+    Health: Math.round(c.hp * SC.base),
     Stamina: Math.round(maxSta({ c })),
     Mana: c.mana,
     Ink: c.ink,
@@ -937,7 +942,7 @@ function showClassPreview(slot, kit) {
       value = document.createElement('span');
     row.textContent = label;
     value.textContent = String(n);
-    bar.max = Math.max(150, n);
+    bar.max = Math.max(label === 'Health' ? 150 * SC.base : 150, n);
     bar.value = n;
     bar.setAttribute('aria-label', label);
     row.append(value, bar);
@@ -1005,6 +1010,7 @@ function partyCard(slot, index) {
       <label>Class<select name="class"></select></label>
       <label>Subclass<select name="subclass"></select></label>
       <label>Gender<select name="gender"></select></label>
+      ${mode === 'waves' && !storyPick ? '<label>Weapon<select name="weapon"></select></label>' : ''}
       <button type="button" class="hair-btn" name="randomize">Randomize</button>
       <label>Preset<button type="button" class="hair-btn" name="nekomimi">Nekomimi (&gt;.&lt; 3)</button></label>
     </div>
@@ -1020,6 +1026,7 @@ function partyCard(slot, index) {
     role.closest('label').hidden = true;
     sub.closest('label').hidden = true;
   }
+  const weaponPick = /** @type {HTMLSelectElement} */ (card.querySelector('[name=weapon]'));
   const nameIn = /** @type {HTMLInputElement} */ (card.querySelector('input[name=name]'));
   if (nameIn) {
     nameIn.value = slot.name || '';
@@ -1049,6 +1056,18 @@ function partyCard(slot, index) {
     sub.replaceChildren(new Option(c.alternate ? slot.cid[0].toUpperCase() + slot.cid.slice(1) : c.name, slot.cid));
     if (c.alternate) sub.add(new Option(c.alternate[0].toUpperCase() + c.alternate.slice(1), c.alternate));
     sub.value = slot.subclass;
+    if (weaponPick) {
+      weaponPick.replaceChildren(new Option('Usual', ''));
+      for (const w of waveWeapons(slot.cid, slot.subclass)) {
+        const option = new Option(w.open ? IT[w.id].name : 'Clear round ' + w.round, w.id);
+        option.disabled = !w.open;
+        weaponPick.add(option);
+      }
+      weaponPick.value = waveWeapons(slot.cid, slot.subclass).some(w => w.open && w.id === slot.waveWeapon)
+        ? slot.waveWeapon
+        : '';
+      weaponPick.onchange = () => (slot.waveWeapon = weaponPick.value);
+    }
     card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
     drawSlotLook(canvasEl, slot);
     looks.sync();
@@ -1064,7 +1083,7 @@ function partyCard(slot, index) {
       if (it.range)
         item.textContent +=
           ' · ' +
-          it.damage +
+          fmtNum(it.damage * SC.base) +
           ' damage · ' +
           it.maxTargets +
           (it.maxTargets === 1 ? ' target' : ' targets') +

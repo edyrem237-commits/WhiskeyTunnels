@@ -127,7 +127,7 @@ function conductLightningWater(x, y, s, el, src, hitSet, dmgMul = 0.65) {
     if (hitSet) hitSet.add(e);
     e.lastBy = src;
     fxLightningArc({ x, y }, e);
-    spellHit(e, s, el, { x, y }, dmg);
+    spellHit(e, s, el, { x, y, src }, dmg);
     count++;
   }
   return count;
@@ -135,7 +135,7 @@ function conductLightningWater(x, y, s, el, src, hitSet, dmgMul = 0.65) {
 
 /** Instant area effect at (x, y): hits enemies, supports allies, and fire/water touch the ground. */
 function spellArea(x, y, r, s, el, src, o = {}) {
-  const from = o.from || { x, y };
+  const from = o.from || { x, y, src };
   const hitSet = new Set();
   let anyWet = isWetAt(x, y);
   let n = 0;
@@ -182,7 +182,7 @@ function supportAllies(list, s, src, scale = 1) {
       if (h > 0) {
         p.hp += h;
         healXp(src, h);
-        texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + Math.round(h), c: '#7ee07e', t: 0.8 });
+        texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.8 });
       }
     }
     if (s.stamina) p.sta = Math.min(maxSta(p), p.sta + s.stamina * scale);
@@ -457,7 +457,7 @@ function castChain(m, s, el, tx, ty) {
   for (let j = 0; j <= (s.jumps || 0) + bonusJumps && cur; j++) {
     zap(prev, cur);
     cur.lastBy = m;
-    spellHit(cur, s, el, prev, dmg);
+    spellHit(cur, s, el, { x: prev.x, y: prev.y, src: m }, dmg);
     hit.add(cur);
     const wetCur = isWetBody(cur);
     const hopRange = jr * rangeMult;
@@ -498,7 +498,7 @@ function castDash(m, s, el, a) {
       if (!hit.has(e)) {
         hit.add(e);
         e.lastBy = m;
-        spellHit(e, s, el, { x: x0, y: y0 });
+        spellHit(e, s, el, { x: x0, y: y0, src: m });
       }
     if (Math.round(d / step) % 3 === 0) {
       if (el === 'fire') {

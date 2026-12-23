@@ -314,7 +314,8 @@ function treeInfo(m, n) {
     return [s.name, ['Tier ' + n.tier + ' spell', cost + (s.cooldown ? ', ' + s.cooldown + 's cooldown' : '')]];
   }
   if (n.perk) return [TREE_PERKS[n.perk].name, [TREE_PERKS[n.perk].text((TREE().perks || {})[n.perk] || 0)]];
-  const fmt = v => '+' + (TREE_PCT.has(n.stat) ? +(v * 100).toFixed(1) + '%' : v),
+  const fmt = v =>
+      '+' + (TREE_PCT.has(n.stat) ? +(v * 100).toFixed(1) + '%' : n.stat === 'hp' ? fmtNum(shown(v, m)) : v),
     cap = (TREE().caps || {})[n.stat],
     gain = treeOwned(m, n) ? n.amt : treeGain(m, n);
   return [

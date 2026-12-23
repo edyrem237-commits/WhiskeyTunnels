@@ -84,7 +84,7 @@ function startBayonetRemove(m) {
 function bayonetThrust(m) {
   if (m.bayonetMeleeT > 0 || m.bayonetCd > 0 || m.stunT > 0) return false;
   const w = weapon(m);
-  if (!useSta(m, BAYONET.staCost)) {
+  if (!useSta(m, actionCost(m, BAYONET.staCost))) {
     if (m === ctrl) {
       say(m, 'Winded', '#8c8578');
       sfx('winded');
@@ -287,7 +287,8 @@ function startSwing(m, dir) {
   }
   if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
   if (m.reloads[wid] > 0) return;
-  if (!useSta(m, w.staminaCost)) {
+  const swingCost = actionCost(m, w.staminaCost);
+  if (!useSta(m, swingCost)) {
     if (m === ctrl) {
       say(m, 'Winded', '#8c8578');
       sfx('winded');
@@ -422,6 +423,8 @@ function startSwing(m, dir) {
     t: 0,
     follow,
     cleave,
+    cost: swingCost,
+    refunded: 0,
     wind: (SW.windup / sp) * windMul,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
@@ -504,7 +507,8 @@ function meleeHit(att, def, dmg, dir) {
     const right = def.blockDir === dir;
     const bc =
       def.team === 'party' ? (def.c.blockCost || 1) * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0)) : 1;
-    const cost = dmg * SW.blockCostPerDamage * bc,
+    // a much stronger attacker drains a weaker guard by as much as it out-levels it
+    const cost = dmg * gap(att, def) * SW.blockCostPerDamage * bc,
       had = def.sta ?? 0;
     def.sta = Math.max(0, had - cost);
     def.staT = 0.7;
@@ -571,7 +575,7 @@ function meleeHit(att, def, dmg, dir) {
     dmg *= Math.max(0.1, SW.wrongGuardDamage - ((def.add && def.add.wrongGuard) || 0));
     say(def, 'Wrong guard', '#ff6b6b', 0.6);
   }
-  fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
+  if (burstRoom('spark')) fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
   damage(def, dmg, att, { kb: 3 });
 }
 function damage(t, dmg, src, o = {}) {
@@ -583,11 +587,13 @@ function damage(t, dmg, src, o = {}) {
     const by = o.by || src;
     if (by && by.add && by.add.execute && t.hp < t.maxhp * 0.3) dmg *= 1 + by.add.execute;
   }
+  const att = attackerOf(src, o);
+  dmg *= gap(att, t);
   if (t.team === 'party') dmg *= 1 - armor(t);
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
   t.hp -= dmg;
-  if (t.dummy) devHit(t, dmg);
+  if (t.dummy) devHit(t, Math.max(1, Math.round(shown(dmg, t))));
   if (t.team === 'enemy') {
     // whoever last hurt it gets the kill (fire keeps burning in the name of the member who lit it)
     const by = o.by || (src && (src.team === 'party' && src.c ? src : src.src));
@@ -595,26 +601,22 @@ function damage(t, dmg, src, o = {}) {
   }
   t.flash = 0.12;
   t.hurtT = 0.2;
-  if (t.hp > 0) sfx(t.team === 'party' ? 'hurt' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
+  if (t.hp > 0 && (t.team === 'party' || burstRoom('sound')))
+    sfx(t.team === 'party' ? 'hurt' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
   if (t.team === 'enemy') t.aggro = true;
   const a = Math.atan2(t.y - src.y, t.x - src.x),
     kb = o.kb ?? 2;
   const heft = t.b && t.b.ai === 'heavy' ? 0.4 : 1;
   t.kx += Math.cos(a) * kb * heft;
   t.ky += Math.sin(a) * kb * heft;
-  texts.push({
-    x: t.x,
-    y: t.y,
-    z: 1.3,
-    s: (t.team === 'party' ? '-' : '') + dmg,
-    c: o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'),
-    t: 0.7,
-  });
+  damageText(t, shown(dmg, t), att, o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'));
   if (t.hp <= 0) {
+    const room = t.team === 'party' || burstRoom('sound');
     fx.push({ kind: 'puff', x: t.x, y: t.y, t: 0.4, c: t.team === 'party' ? t.c.color : t.b.color });
-    sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
+    if (room) sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
     if (t.team === 'party') memberDown(t);
     else {
+      if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       onPartyKill(t.lastBy);
       gainXp(enemyXp(t), t.lastBy);
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
@@ -625,12 +627,6 @@ function damage(t, dmg, src, o = {}) {
 }
 // ---------- levels and skills ----------
 const xpNeed = lv => Math.round(LV.xpFirst * Math.pow(LV.xpGrowth, lv - 1));
-/** XP for a kill: the enemy type's `xp` (scaled with its floor HP scaling), else the old HP-based fallback. */
-function enemyXp(t) {
-  const b = t.b || {};
-  if (typeof b.xp === 'number') return b.xp * (b.hp > 0 ? t.maxhp / b.hp : 1);
-  return t.maxhp * LV.xpPerEnemyHp * (t.zombie ? LV.zombieXp : 1);
-}
 // "stat +N[%] [xMax] [at-sign Level]" entries, e.g. "manaCost +5% x3" or "overchannel +1 x1 @5".
 function parseSkills(str) {
   const out = [];
@@ -665,6 +661,7 @@ const SKILL_NAME = {
 };
 /** Player-facing line for a stat board skill. */
 function skillLabel(sk) {
+  if (sk.stat === 'hp' && !/%/.test(sk.id) && ctrl) return 'HEALTH  +' + fmtNum(shown(sk.amt, ctrl)) + ' per rank';
   if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
   return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
 }

@@ -127,8 +127,8 @@ function drawInvDetails(L) {
   const lines = [
     it.type + '   ' + w + ' × ' + h,
     [
-      it.heal ? 'Heals +' + it.heal : '',
-      it.damage ? 'Damage ' + it.damage : '',
+      it.heal ? 'Heals +' + fmtNum(shown(it.heal, ctrl)) : '',
+      it.damage ? 'Damage ' + fmtNum(shown(it.damage * (it.range ? 1 : ctrl.c.meleeDamage || 1), ctrl)) : '',
       it.range ? 'Range ' + it.range : '',
       it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
     ]

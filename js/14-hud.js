@@ -43,7 +43,7 @@ function drawRoster() {
       ctx.font = expanded ? '13px system-ui' : '10px system-ui';
       ctx.fillText(label, x, top);
       ctx.textAlign = 'right';
-      ctx.fillText(String(Math.ceil(value)), x + (expanded ? 264 : 91), top);
+      ctx.fillText(fmtNum(Math.ceil(value)), x + (expanded ? 264 : 91), top);
       ctx.textAlign = 'left';
       ctx.fillStyle = '#505055';
       ctx.fillRect(track, top - 7, width, 5);
@@ -53,7 +53,7 @@ function drawRoster() {
     if (me && !buildOn && !book && state === 'play') {
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 0);
     } else {
-      meter(expanded ? 'Health' : 'HP', m.hp, m.maxhp, '#d49387', 0);
+      meter(expanded ? 'Health' : 'HP', shown(m.hp, m), shown(m.maxhp, m), '#d49387', 0);
       meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
       meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
@@ -120,10 +120,10 @@ function drawHotbar() {
     ctx.textAlign = 'left';
     ctx.fillText(label, x + 8, t + 11, 54);
     ctx.textAlign = 'right';
-    ctx.fillText(Math.ceil(value) + ' / ' + Math.round(max), left + w - 8, t + 11, 66);
+    ctx.fillText(fmtNum(Math.ceil(value)) + ' / ' + fmtNum(Math.ceil(max)), left + w - 8, t + 11, 66);
   }
   row('Stamina', y, ctrl.sta, maxSta(ctrl), '#8e9f76');
-  row('Health', y + 21, ctrl.hp, ctrl.maxhp, '#ac5854');
+  row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), '#ac5854');
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
     const b = w / 4,
