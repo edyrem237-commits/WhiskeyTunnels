@@ -409,6 +409,11 @@ const versionNotes = [
     'Companions now remark on what happens, in a box beside their card at the top left: a fumbled, short or burst musket load, going down, being lifted, low health and level-ups. Venor, Beatrice and the four caravan settlers each speak in their own voice.',
     ['Party', 'Small additions to companions.'],
   ],
+  [
+    'The tavern',
+    'Two cottages near the north gate are now one tavern. It lies wrecked after the fire and can be repaired for 60 wood and 8 iron. Press F at its door to summon recruited party members or send them home.',
+    ['Village', 'A new building in the village.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

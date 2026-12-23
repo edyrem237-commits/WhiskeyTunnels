@@ -1059,6 +1059,12 @@
         "iron": 12,
         "does": "Fallen companions come home at full health."
       },
+      "tavern": {
+        "name": "Tavern",
+        "wood": 60,
+        "iron": 8,
+        "does": "Summon party members here."
+      },
       "smithy": {
         "name": "Blacksmith",
         "wood": 35,
