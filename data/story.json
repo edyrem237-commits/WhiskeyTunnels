@@ -451,6 +451,219 @@
       ]
     },
     {
+      "id": "search_starts",
+      "on": "meet",
+      "group": "survivors",
+      "after": "survivors_meet",
+      "effect": "startSearch",
+      "note": "Right after meeting the survivors. Beatrice counted twelve and has eight, so four are missing. Everyone moves to the manor. Points to the search and the church meeting that ends it.",
+      "lines": [
+        {
+          "speaker": "nun",
+          "text": "Before anyone sits down. I counted twelve getting out. I have eight."
+        },
+        {
+          "speaker": "venor",
+          "text": "Then four are still under something. The church can't sleep all of us. The manor still has a roof, mostly."
+        },
+        {
+          "speaker": "player",
+          "text": "We move everyone to the manor, then we look. Where would they be?"
+        },
+        {
+          "speaker": "nun",
+          "text": "Ask me and I'll tell you where I last saw them. Listen for knocking."
+        },
+        {
+          "speaker": "venor",
+          "text": "No shouting, no guessing. Stand still and hear it. When you've done all you can, we meet in the church."
+        }
+      ]
+    },
+    {
+      "id": "found_mason",
+      "on": "found",
+      "group": "mason",
+      "family": "Finding the missing",
+      "version": "Mason",
+      "note": "Digging the mason out by the market.",
+      "lines": [
+        {
+          "speaker": "mason",
+          "text": "Easy with that beam. It's resting on the only leg I'm fond of."
+        },
+        {
+          "speaker": "player",
+          "text": "Can you walk? Everyone's at the manor."
+        },
+        {
+          "speaker": "mason",
+          "text": "For a roof, I'd crawl."
+        }
+      ]
+    },
+    {
+      "id": "found_tavern_keeper",
+      "on": "found",
+      "group": "tavern_keeper",
+      "family": "Finding the missing",
+      "version": "Tavern keeper",
+      "note": "Forcing the tavern cellar.",
+      "lines": [
+        {
+          "speaker": "tavern_keeper",
+          "text": "Daylight! I've been down there with nothing but the good stock. I didn't touch it. Much."
+        },
+        {
+          "speaker": "venor",
+          "text": "Up. The manor's courtyard. Walk straight, if you can manage it."
+        }
+      ]
+    },
+    {
+      "id": "found_hunter",
+      "on": "found",
+      "group": "hunter",
+      "family": "Finding the missing",
+      "version": "Hunter",
+      "note": "Pulling the hunter out from under the boathouse floor.",
+      "lines": [
+        {
+          "speaker": "hunter",
+          "text": "Leg's bad. Ears aren't. Took you long enough."
+        },
+        {
+          "speaker": "player",
+          "text": "Beatrice is at the manor. She can look at that leg."
+        },
+        {
+          "speaker": "hunter",
+          "text": "Get me off my back and I'll fill your pots."
+        }
+      ]
+    },
+    {
+      "id": "found_record_keeper",
+      "on": "found",
+      "group": "record_keeper",
+      "family": "Finding the missing",
+      "version": "Record keeper",
+      "note": "Finding the record keeper in the guild hall.",
+      "lines": [
+        {
+          "speaker": "record_keeper",
+          "text": "I saved the ledgers. Myself was something of an afterthought."
+        },
+        {
+          "speaker": "venor",
+          "text": "Hug your paper later. Manor. Now."
+        }
+      ]
+    },
+    {
+      "id": "village_meeting",
+      "on": "meeting",
+      "note": "The meeting in the church. The player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. Script approved by the designer.",
+      "lines": [
+        {
+          "speaker": "nun",
+          "text": "Sit, or lean on something that isn't about to fall. If we don't decide things, the weather will."
+        },
+        {
+          "speaker": "blacksmith",
+          "text": "Forge first. No nails, no roofs."
+        },
+        {
+          "speaker": "baker",
+          "text": "No bread, no one to swing your hammer."
+        },
+        {
+          "speaker": "farmer_wife",
+          "text": "And who's deciding? Because it isn't going to be whoever shouts loudest, love."
+        },
+        {
+          "speaker": "farmer",
+          "text": "Venor's the one who knows how to keep folks alive."
+        },
+        {
+          "speaker": "venor",
+          "text": "Keeping them alive, sure. Running them? I've done that. No."
+        },
+        {
+          "speaker": "nun",
+          "text": "You're not getting out of this that easily."
+        },
+        {
+          "speaker": "venor",
+          "text": "Watch me. Kid talked me into going out that gate. Kid had a plan for this place before the ash was cold. Ask the kid."
+        },
+        {
+          "speaker": "player",
+          "text": "Me? Yesterday I was asking for your permission."
+        },
+        {
+          "speaker": "venor",
+          "text": "And today you're done asking. I'll be right behind you, telling you when you're being stupid."
+        },
+        {
+          "speaker": "player",
+          "text": "How often will that be?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Pace yourself. Often."
+        },
+        {
+          "speaker": "nun",
+          "text": "All in favor of these two? Blacksmith, that's a hand, not a hammer."
+        },
+        {
+          "speaker": "blacksmith",
+          "text": "...Fine. Forge still first."
+        },
+        {
+          "speaker": "player",
+          "text": "Then here's how we start. Beds before anything. After that, we pick together."
+        }
+      ]
+    },
+    {
+      "id": "meeting_all",
+      "on": "meeting",
+      "found": "all",
+      "family": "The end of the meeting",
+      "version": "Everyone found",
+      "note": "Closes the meeting when all four hidden people were found.",
+      "lines": [
+        {
+          "speaker": "nun",
+          "text": "Twelve went running and twelve are standing here. I'm writing that down before anyone spoils it."
+        }
+      ]
+    },
+    {
+      "id": "meeting_missing",
+      "on": "meeting",
+      "found": "some",
+      "family": "The end of the meeting",
+      "version": "Someone missing",
+      "note": "Closes the meeting when at least one hidden person was not found. They are gone for good.",
+      "lines": [
+        {
+          "speaker": "nun",
+          "text": "Before we go. There are names I won't be calling today."
+        },
+        {
+          "speaker": "player",
+          "text": "I should have looked longer."
+        },
+        {
+          "speaker": "venor",
+          "text": "Maybe. Carry it, don't kneel under it. These ones are still waiting on you."
+        }
+      ]
+    },
+    {
       "id": "caravan_arrives",
       "on": "villageReturn",
       "note": "Venture 3 or later. The caravan cannot leave because of magic they do not understand. The player welcomes them and the trader opens shop.",
@@ -961,7 +1174,7 @@
           "faceAcc": ["hairpin_cross", "bandage_cheek"],
           "outfit": "beatrice",
           "talk": [
-            "Eight people under one stone roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
+            "All these people under one roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
             "Prayer is lovely for the soul, dear, though I've found a firm word — and the occasional heavy candlestick — settles injustice much faster.",
             "You know what hurts worse than losing a roof? Sitting down at dusk and realizing your hands have nothing left to fix. Keep folks busy, and they keep breathing.",
             "I don't forgive people easily. I just refuse to let them turn me into somebody cruel while they're taking their time repenting.",
@@ -1044,7 +1257,7 @@
           "size": 0.72,
           "talk": [
             "If I'd been awake when the fire started, I would've thrown a bucket right in its face. Mum made me run instead.",
-            "I'm not scared of sleeping in the church! The echoes are just... practicing their monster voices.",
+            "I'm not scared of sleeping somewhere new! The echoes are just... practicing their monster voices.",
             "Next time you go fight goblins, take me. I can throw rocks real hard."
           ],
           "works": "bakery"
@@ -1104,7 +1317,11 @@
             "Beatrice let me ring the little bell once when nobody was watching. Don't tell Mum."
           ]
         }
-      ]
+      ],
+      "manor": {
+        "x": 269,
+        "y": 203
+      }
     },
     "caravan": {
       "label": "Caravan",
@@ -1238,6 +1455,83 @@
           "hand": true
         }
       ]
+    },
+    "found": {
+      "label": "Found after the fire",
+      "fromVenture": 1,
+      "found": true,
+      "x": 269,
+      "y": 214,
+      "people": [
+        {
+          "id": "mason",
+          "name": "Mason",
+          "persona": "Dry, patient, measures everything by eye.",
+          "note": "Dug out from a fallen wall by the market. Works in the village like any villager.",
+          "x": -2,
+          "y": 0,
+          "color": "#6d6a62",
+          "gender": "Male",
+          "hair": "m_slick",
+          "hairColor": "dark_brown",
+          "talk": [
+            "Half these walls can stand again. The other half were lying about it before the fire.",
+            "Point me at rubble. I owe it a grudge."
+          ],
+          "hand": true
+        },
+        {
+          "id": "tavern_keeper",
+          "name": "Tavern keeper",
+          "persona": "Loud, generous, sentimental about the good barrels.",
+          "note": "Found in the tavern cellar. Works in the village like any villager.",
+          "x": -0.4,
+          "y": 0.6,
+          "color": "#7a4a3a",
+          "gender": "Female",
+          "hair": "f_ponytail",
+          "hairColor": "auburn",
+          "talk": [
+            "I've poured for worse crowds than this. Not dirtier ones.",
+            "When that tavern has a roof again, the first round is on you. You're the leader now."
+          ],
+          "hand": true
+        },
+        {
+          "id": "hunter",
+          "name": "Hunter",
+          "persona": "Quiet, watchful, stubborn about being helped.",
+          "note": "Found under a boathouse floor with a hurt leg. Works in the village like any villager.",
+          "x": 1.2,
+          "y": 0,
+          "color": "#4f5d3c",
+          "gender": "Male",
+          "hair": "m_ponytail",
+          "hairColor": "ginger",
+          "talk": [
+            "Leg's mending. The deer don't need to know that yet.",
+            "Smoke drives game off. They'll drift back if we're quiet about it."
+          ],
+          "hand": true
+        },
+        {
+          "id": "record_keeper",
+          "name": "Record keeper",
+          "persona": "Fussy, precise, braver than they look.",
+          "note": "Found in the guild hall ruins, guarding the ledgers. Works in the village like any villager.",
+          "x": 2.8,
+          "y": 0.6,
+          "color": "#4a4f66",
+          "gender": "Female",
+          "hair": "f_bob",
+          "hairColor": "black",
+          "talk": [
+            "Who owned which field, who owed whom a goat. It's all dry and it's all safe.",
+            "I've opened a fresh page. Page one says who came back."
+          ],
+          "hand": true
+        }
+      ]
     }
   },
   "rebuild": {
@@ -1319,7 +1613,8 @@
       "wood": ["Cut wood", "Trees outside the west wall."],
       "manor": ["Go to the manor", "Across the river, south-east of town."],
       "manage": ["Manage the village", "People, food, jobs and projects."],
-      "company": ["Company", "Your recruits: who comes along and who stays home."]
+      "company": ["Company", "Your recruits: who comes along and who stays home."],
+      "meeting": ["Church meeting", "Call everyone together when you have searched enough."]
     }
   },
   "town": {
@@ -1335,7 +1630,7 @@
       "treasury": 0,
       "morale": 50
     },
-    "shelter": 10,
+    "shelter": 14,
     "wagons": 6,
     "farm": 13,
     "farmReplanted": 8,
@@ -2904,6 +3199,84 @@
             "text": "...Keep talking like that and I’ll start agreeing in daylight."
           }
         ]
+      }
+    ]
+  },
+  "search": {
+    "notes": "After venture 1: four people are still hidden in the village. 'spot' is a village tile; 'building' is the x,y of a building in data/village.json, searched at its front. 'hint' is what Beatrice tells you. They are gone for good if the meeting starts without them. All lines and numbers are stand-ins.",
+    "digSeconds": 2.5,
+    "knockRange": 20,
+    "knockEvery": 3.5,
+    "meetingSpot": [7.5, 6],
+    "shelter": [
+      [11, 14],
+      [13, 14],
+      [15, 14],
+      [17, 14],
+      [11, 16],
+      [13, 16],
+      [15, 16],
+      [17, 16],
+      [11, 18],
+      [13, 18],
+      [15, 18],
+      [17, 18]
+    ],
+    "people": [
+      {
+        "id": "mason",
+        "kind": "rubble",
+        "spot": [287, 142],
+        "hint": "The mason was mending a wall by the market when it started. Look under what fell."
+      },
+      {
+        "id": "tavern_keeper",
+        "kind": "door",
+        "building": [247, 105],
+        "hint": "The tavern keeper would not leave the cellar with the barrels still in it. The tavern, up by the north gate."
+      },
+      {
+        "id": "hunter",
+        "kind": "door",
+        "building": [66, 154],
+        "hint": "The hunter keeps a skiff at the boathouses on the west shore, down by the river mouth side."
+      },
+      {
+        "id": "record_keeper",
+        "kind": "door",
+        "building": [237, 142],
+        "hint": "The record keeper sleeps at the guild hall, south of the church. Ledgers for a pillow."
+      }
+    ],
+    "priorities": [
+      {
+        "id": "housing",
+        "title": "Roofs",
+        "text": "More beds: 20 wood and 6 iron for your pack.",
+        "res": {
+          "wood": 20,
+          "iron": 6
+        }
+      },
+      {
+        "id": "forge",
+        "title": "The forge",
+        "text": "Metal work: 16 iron for your pack and 4 metal for the village.",
+        "res": {
+          "iron": 16
+        },
+        "town": {
+          "metal": 4
+        }
+      },
+      {
+        "id": "food",
+        "title": "Food",
+        "text": "Full stores: 20 wheat and 8 game for the village.",
+        "town": {
+          "wheat": 20,
+          "game": 8
+        }
       }
     ]
   }

@@ -3,6 +3,7 @@
 
 /** Short names. A sound missing here uses its label; interface clicks have no caption. */
 const CAPTION_NAMES = {
+  knock: 'Knocking',
   swing: 'Sword swings',
   swing_sword: 'Sword swings',
   swing_dagger: 'Dagger slashes',

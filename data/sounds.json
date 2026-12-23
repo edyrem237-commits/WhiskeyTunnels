@@ -4281,6 +4281,77 @@
           }
         ]
       }
+    },
+    "knock": {
+      "label": "Knocking",
+      "cat": "world",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.9,
+      "pitchVar": 0.04,
+      "volVar": 0.12,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.3,
+      "maxVoices": 2,
+      "cooldown": 0.5,
+      "priority": 6,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.9,
+        "layers": [
+          {
+            "wave": "sine",
+            "f": [190, 90],
+            "a": 0.002,
+            "d": 0.06,
+            "gain": 0.8,
+            "delay": 0
+          },
+          {
+            "wave": "noise",
+            "f": [900, 300],
+            "a": 0.001,
+            "d": 0.035,
+            "gain": 0.5,
+            "delay": 0
+          },
+          {
+            "wave": "sine",
+            "f": [190, 90],
+            "a": 0.002,
+            "d": 0.06,
+            "gain": 0.8,
+            "delay": 0.26
+          },
+          {
+            "wave": "noise",
+            "f": [900, 300],
+            "a": 0.001,
+            "d": 0.035,
+            "gain": 0.5,
+            "delay": 0.26
+          },
+          {
+            "wave": "sine",
+            "f": [190, 90],
+            "a": 0.002,
+            "d": 0.06,
+            "gain": 0.8,
+            "delay": 0.52
+          },
+          {
+            "wave": "noise",
+            "f": [900, 300],
+            "a": 0.001,
+            "d": 0.035,
+            "gain": 0.5,
+            "delay": 0.52
+          }
+        ]
+      }
     }
   }
 }

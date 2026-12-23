@@ -256,6 +256,13 @@ function devScenes() {
     enterDoorDungeon();
   });
   add('Campaign', 'village', 'Village before the fire', o => devCampaign(o, 0));
+  add('Campaign', 'village-search', 'Burned village: the search and the meeting', o => {
+    devCampaign(o, 1);
+    delete story.search;
+    for (const ev of STORY.events)
+      if (ev.id === 'search_starts' || ev.on === 'found' || ev.on === 'meeting') delete story.done[ev.id];
+    enterFloor();
+  });
   add('Campaign', 'village-burned', 'Village after the fire', o => devCampaign(o, 2));
   for (const n of [1, 2, 3, 4])
     add('Campaign', 'village-stage-' + n, 'Burned village, clean-up stage ' + n, o => devCampaign(o, n));

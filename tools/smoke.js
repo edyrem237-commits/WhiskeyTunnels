@@ -3259,7 +3259,7 @@ const sim = (page, n) =>
           !collides(o.x, o.y, o.r) && residents.every((q, j) => i === j || Math.hypot(o.x - q.x, o.y - q.y) > o.r + q.r)
       );
       weather.type = 'sunny'; // in rain they would be inside the church
-      const nun = residents.find(o => o.id === 'nun');
+      let nun = residents.find(o => o.id === 'nun');
       const waiting = !!meetEvent('survivors') && !dialogue;
       near(nun.x + 0.2, nun.y + 1.1);
       g.update(1 / 60);
@@ -3268,11 +3268,20 @@ const sim = (page, n) =>
       while (dialogue) dialogueKey(' ');
       g.update(1 / 60);
       const once = !dialogue && !meetEvent('survivors');
-      storyInteract();
+      // they move to the manor once the talking is over
+      nun = residents.find(o => o.id === 'nun');
+      const smith = residents.find(o => o.id === 'blacksmith');
+      near(smith.x, smith.y + 1.1);
+      g.update(1 / 60);
+      talkTo(smith);
       const first = dialogue && dialogue.lines[0];
       while (dialogue) dialogueKey(' ');
-      storyInteract();
+      talkTo(smith);
       const second = dialogue && dialogue.lines[0];
+      while (dialogue) dialogueKey(' ');
+      near(nun.x, nun.y + 1.1);
+      g.update(1 / 60);
+      talkTo(nun);
       while (dialogue) dialogueKey(' ');
       near(nun.x + 0.1, nun.y);
       g.update(1 / 60);
@@ -3283,7 +3292,7 @@ const sim = (page, n) =>
         met,
         once,
         saved: !!campaignSave().story.done.survivors_meet,
-        nun: first && first.speaker,
+        nun: nun.id,
         turns: !!second && second.text !== first.text,
         pushed: Math.hypot(ctrl.x - nun.x, ctrl.y - nun.y) > (ctrl.r + nun.r) * 0.95,
       };
@@ -3360,13 +3369,105 @@ const sim = (page, n) =>
       st3.met === 'blacksmith' &&
       st3.once &&
       st3.saved &&
-      st3.nun === 'nun' &&
       st3.turns &&
       st3.pushed &&
       st3.fellOut &&
       st3.friendBack,
     'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back at half health; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
       JSON.stringify(st3)
+  );
+  // the search for the four still hidden, and the church meeting that ends it
+  const hunt = await sPage.evaluate(() => {
+    const g = window.__game,
+      out = {},
+      was = { res: { ...res }, at: party.map(m => [m, m.x, m.y]), done: { ...story.done } },
+      run = seconds => {
+        for (let i = 0; i < seconds * 30; i++) g.update(1 / 30);
+      },
+      put = (x, y) => {
+        for (const m of party) Object.assign(m, { x, y, z: elevAt(Math.floor(x), Math.floor(y)) });
+      },
+      talk = () => {
+        const all = [];
+        while (dialogue && dialogue.kind === 'talk') {
+          all.push(...dialogue.lines.map(l => l.text));
+          dialogue.i = dialogue.lines.length - 1;
+          dialogueKey(' ');
+        }
+        return all;
+      };
+    g.paused = true;
+    weather.type = 'sunny';
+    weather.timer = 999;
+    openWorldMap();
+    out.held = dialogue.view;
+    dialogue = null;
+    out.board = !boardEntries().some(r => r.id === 'venture' || r.id === 'manage');
+    openManage(true);
+    out.locked = !dialogue.run;
+    dialogue = null;
+    out.hidden = Object.keys(searchSpots).length === 4;
+    for (const id of ['mason', 'tavern_keeper', 'record_keeper']) {
+      const s = searchSpots[id];
+      put(s.x, s.y + 0.2);
+      run(0.5);
+      out['heard_' + id] = s.heard;
+      storyInteract();
+      keys[KB.interact] = true;
+      run(1);
+      out['slow_' + id] = !isFound(id);
+      run(2);
+      keys[KB.interact] = false;
+      out['found_' + id] = isFound(id) && talk().length > 1 && residents.some(o => o.id === id);
+    }
+    const nun = residents.find(o => o.id === 'nun');
+    put(nun.x, nun.y + 1.1);
+    run(0.2);
+    searchTalk(nun);
+    out.hint = talk().join() === SEARCH.people.find(p => p.id === 'hunter').hint;
+    enterInterior('church');
+    out.gathered = residents.filter(o => o.group === 'survivors' || o.group === 'found').length;
+    put(...SEARCH.meetingSpot);
+    out.stand = !collides(ctrl.x, ctrl.y, ctrl.r);
+    residents = residents.filter(o => Math.hypot(o.x - ctrl.x, o.y - ctrl.y) > 2);
+    storyInteract();
+    out.warned = dialogue && dialogue.kind === 'choice' && dialogue.text.startsWith('1 person');
+    dialogueKey(KB.interact);
+    const said = talk();
+    out.meeting = said.some(t => t.includes('Ask the kid')) && said.some(t => t.startsWith('Before we go'));
+    run(0.2);
+    out.pick = dialogue && dialogue.kind === 'board' && dialogue.locked;
+    dialogueKey('escape');
+    out.stays = !!dialogue;
+    g.render();
+    const iron = res.iron;
+    dialogue.sel = 1;
+    dialogueKey(KB.interact);
+    out.paid = res.iron === iron + 16 && campaignSave().story.search.priority === 'forge';
+    leaveInterior();
+    run(0.2);
+    openWorldMap();
+    out.free = !dialogue.view;
+    dialogue = null;
+    openManage(true);
+    out.managed = dialogue.run;
+    dialogue = null;
+    out.workers = townPeople().filter(p => p.hand && p.id === 'mason').length === 1;
+    out.lost = !residents.some(o => o.id === 'hunter') && !Object.keys(searchSpots).length;
+    // the checks below were written for the eight from the church
+    story.search = { found: [], over: true, priority: 'none' };
+    story.done = was.done;
+    Object.assign(res, was.res);
+    for (const [m, x, y] of was.at) Object.assign(m, { x, y });
+    placeResidents();
+    saveCampaign();
+    g.paused = false;
+    return out;
+  });
+  check(
+    Object.values(hunt).every(Boolean) && hunt.gathered === 11,
+    'after the survivors are met: no setting out or managing until the meeting; hidden people knock, are dug out by holding the key and join the village; Beatrice hints at the rest; the church meeting warns, loses who is still missing, and ends in a first priority that unlocks management ' +
+      JSON.stringify(hunt)
   );
   const talkers = await sPage.evaluate(async () => {
     const g = window.__game;
@@ -3550,6 +3651,8 @@ const sim = (page, n) =>
     g.paused = true;
     while (dialogue) dialogueKey(' ');
     delete story.done.survivors_meet;
+    const search = story.search;
+    delete story.search; // unmet survivors have not started the search
     story.completed = 1;
     placeResidents();
     weather.type = 'rainy';
@@ -3562,6 +3665,7 @@ const sim = (page, n) =>
     while (dialogue) dialogueKey(' ');
     leaveInterior();
     story.done = was.done;
+    story.search = search;
     story.completed = was.venture;
     weather.type = was.type;
     for (const [m, x, y] of was.party) Object.assign(m, { x, y });
