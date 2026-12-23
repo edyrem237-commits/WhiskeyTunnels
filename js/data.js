@@ -44,7 +44,7 @@ function WT_checkPrefabs(prefabs) {
     return out;
   }
   const PARTS = ['base', 'wall', 'roof', 'prop', 'chimney'];
-  const SHAPES = ['box', 'wedge', 'halfwedge', 'pyramid', 'spire', 'cylinder', 'stairs'];
+  const SHAPES = ['box', 'wedge', 'hip', 'halfwedge', 'pyramid', 'spire', 'cylinder', 'stairs'];
   const PATTERNS = ['plaster', 'fachwerk', 'stone', 'ashlar', 'shingle', 'tile', 'planks', 'flag'];
   const BIOMES = ['forest', 'snow', 'desert', 'ash', 'any'];
   for (const [id, p] of Object.entries(prefabs)) {

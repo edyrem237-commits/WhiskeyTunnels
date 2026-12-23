@@ -563,11 +563,39 @@
     {
       "id": "village_meeting",
       "on": "meeting",
-      "note": "The meeting in the church. The player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. Script approved by the designer.",
+      "note": "The meeting in the church. First what attacked comes out (orcs with 3 demons; nobody knows why: the designer's lore, the wording is a stand-in). Then the player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. The leadership script was approved by the designer.",
       "lines": [
         {
           "speaker": "nun",
           "text": "Sit, or lean on something that isn't about to fall. If we don't decide things, the weather will."
+        },
+        {
+          "speaker": "player",
+          "text": "Before anything else. Venor and I weren't here. What did this?"
+        },
+        {
+          "speaker": "farmer",
+          "text": "Orcs. Three demons walking with them. I counted twice."
+        },
+        {
+          "speaker": "venor",
+          "text": "Demons. And what did they want?"
+        },
+        {
+          "speaker": "blacksmith",
+          "text": "If anyone knows, they haven't told me."
+        },
+        {
+          "speaker": "baker",
+          "text": "We're a middling village in the middle of the nation. Why would anyone bother with us?"
+        },
+        {
+          "speaker": "nun",
+          "text": "I've asked everyone here. We know what came. Not one of us knows why."
+        },
+        {
+          "speaker": "venor",
+          "text": "Then that's a question we go and answer. After there's something here to come back to."
         },
         {
           "speaker": "blacksmith",
@@ -1781,7 +1809,7 @@
     "x": 236,
     "y": 139,
     "wood": [205, 120],
-    "manor": [270, 232],
+    "manor": [270, 215],
     "text": {
       "venture": ["Set out", "The north gate, and the world map."],
       "smithy": ["Rebuild the smithy", "A reworked weapon after every venture."],
