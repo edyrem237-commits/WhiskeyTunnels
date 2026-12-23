@@ -13,7 +13,7 @@ const KM_CATS = [
   ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'buildGrid', 'rotate', 'plant', 'nextWave']],
-  ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills', 'worldMap', 'manage', 'command']],
+  ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills', 'quests', 'worldMap', 'manage', 'command']],
   ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap', 'editMode']],
 ];
 const KM_SHORT = {
@@ -36,6 +36,7 @@ const KM_SHORT = {
   slide: 'Crouch',
   jump: 'Jump',
   skills: 'Skills',
+  quests: 'Quests',
   mainWeapon: 'Wpn 1',
   secondaryWeapon: 'Wpn 2',
   torch: 'Torch',
@@ -345,6 +346,7 @@ function kmLoad(name, keys) {
   for (const a of Object.keys(KB_DEFAULT))
     if (typeof keys[a] === 'string' && !KB_BLOCKED.has(keys[a])) km.draft[a] = keys[a];
   addMusketKeys(km.draft, keys);
+  addQuestKey(km.draft, keys);
   km.armed = null;
   km.msg = 'Loaded preset "' + name + '". Save to use it.';
 }

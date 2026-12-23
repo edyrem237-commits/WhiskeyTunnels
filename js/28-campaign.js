@@ -659,6 +659,7 @@ const STORY_SAVED = [
   'search', // who has been found, and the church meeting (js/54-search.js)
   'act1', // people ready to help, what the other villages have told you and their repairs (js/55-act1.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
+  'tracked', // the quest shown under the venture panel (js/56-quests.js)
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [

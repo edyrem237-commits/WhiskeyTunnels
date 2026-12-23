@@ -292,7 +292,8 @@ function drawVenture() {
   const t = v.teacher;
   if (t && !v.taught && shown(t.x, t.y) && !dialogue)
     label(t.x, t.y, 66 * ZS, nearTeacher() ? keyName(KB.interact) + ': TEACHER' : 'TEACHER', '#e3c26a');
-  const text = ventureGoalText();
+  // the line at the top gives way to the tracked quest when that is this venture
+  const text = ['venture', 'first'].includes((trackedQuest() || {}).id) ? '' : ventureGoalText();
   if (text) {
     ctx.font = uiText(13, true);
     ctx.textAlign = 'center';

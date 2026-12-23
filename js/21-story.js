@@ -259,6 +259,7 @@ function dialogueKey(k) {
   if (dialogue.kind === 'map') return worldMapKey(k);
   if (dialogue.kind === 'board') return boardKey(k);
   if (dialogue.kind === 'manage') return manageKey(k);
+  if (dialogue.kind === 'quests') return questKey(k);
   if (dialogue.kind === 'talk') {
     if (k === KB.interact || k === ' ' || k === 'enter' || k === 'e') advanceDialogue();
     return true;
@@ -276,6 +277,7 @@ function dialogueClick() {
   if (dialogue.kind === 'map') return worldMapClick();
   if (dialogue.kind === 'board') return boardClick();
   if (dialogue.kind === 'manage') return manageClick();
+  if (dialogue.kind === 'quests') return questClick();
   const b = choiceButtons().findIndex(
     r => mouse.sx >= r.x && mouse.sx < r.x + r.w && mouse.sy >= r.y && mouse.sy < r.y + r.h
   );
@@ -468,6 +470,7 @@ function drawDialogue() {
   if (!dialogue) return;
   if (dialogue.kind === 'map') return drawWorldMap();
   if (dialogue.kind === 'board') return drawBoard();
+  if (dialogue.kind === 'quests') return drawQuests();
   const B = dialogueBox();
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.fillRect(0, 0, VW, VH);

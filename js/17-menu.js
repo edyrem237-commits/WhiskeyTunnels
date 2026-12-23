@@ -496,6 +496,11 @@ const versionNotes = [
     ['Combat', 'Fighting and growing stronger feel different now.'],
   ],
   [
+    'Quest list',
+    'Press J in the campaign for the quest list. Track a quest and it shows under the venture panel with a marker and distance. The hotbar is 1 primary weapon, 2 secondary, 3 torch, 4 healing, also for keys saved earlier.',
+    ['Interface', 'Keeping track of things is easier.'],
+  ],
+  [
     'Party portraits only',
     'Only party members are pictured in conversations; everyone else speaks without a portrait.',
     ['Story', 'Conversations were touched up.'],
