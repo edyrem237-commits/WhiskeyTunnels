@@ -3375,6 +3375,7 @@ const sim = (page, n) =>
       [
         { speaker: 'venor', text: 'a' },
         { speaker: 'nun', text: 'b' },
+        { speaker: 'player', text: 'c' },
       ],
       null
     );
@@ -3387,17 +3388,22 @@ const sim = (page, n) =>
     const first = await step();
     dialogue.i = 1;
     const second = await step();
+    dialogue.i = 2;
+    const third = await step();
+    const noPlayer = !talkPose.lit.has('player');
     const art = ['venor', 'nun'].every(id => speakerPortrait(speakerMember(id)) instanceof HTMLImageElement);
     dialogue = kept;
-    return { first, second, art };
+    return { first, second, third, noPlayer, art };
   });
   check(
     talkers.art &&
       talkers.first[0] > 0.95 &&
       talkers.first[1] === 0 &&
       talkers.second[0] < 0.05 &&
-      talkers.second[1] > 0.95,
-    'everyone in a conversation has a portrait, and only the one speaking is lit ' + JSON.stringify(talkers)
+      talkers.second[1] > 0.95 &&
+      talkers.third.every(v => v < 0.05) &&
+      talkers.noPlayer,
+    'everyone but the player character has a portrait, and only the one speaking is lit ' + JSON.stringify(talkers)
   );
   // the caravan: it comes home with the third finished venture (and to older saves that are already past it)
   const cav = await sPage.evaluate(() => {

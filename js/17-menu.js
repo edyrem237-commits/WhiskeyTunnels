@@ -459,6 +459,11 @@ const versionNotes = [
     'Venor has the face and hair the designer built in the character creator: dark brown swept half-tie, stubble and a scar over the left eye, without the glasses. The outfit is unchanged.',
     ['Characters', 'A character looks different.'],
   ],
+  [
+    'New Beatrice portrait',
+    'Beatrice has a new drawn portrait, and your own character is no longer pictured in conversations.',
+    ['Story', 'Conversations were touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
