@@ -469,6 +469,7 @@ const versionNotes = [
     'The N map is painted while you walk about the village, so it opens finished and zooms without stuttering; the HUD no longer shrinks into it, and picking a place to travel zooms down onto it. Putting up a building repaints only that spot instead of clearing the whole map. Buildings in the village cost less to draw.',
     ['Performance', 'The game runs smoother.'],
   ],
+  ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
