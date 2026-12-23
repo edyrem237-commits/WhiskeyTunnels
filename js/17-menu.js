@@ -470,6 +470,11 @@ const versionNotes = [
     ['Performance', 'The game runs smoother.'],
   ],
   ['Venor redrawn', 'Venor has a new drawn portrait in conversations.', ['Story', 'A portrait was touched up.']],
+  [
+    'The manor',
+    'The manor is now one house round a courtyard with a fountain and garden, with a great tower in one corner. After the fire you can go inside: a ground floor and an upper floor with fourteen beds. The local map (N) can take you to its courtyard.',
+    ['World', 'There is more of home to explore.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -123,11 +123,9 @@ function buildVillage(burned) {
   }
   // walls, arches and towers
   const WL = V.walls,
-    [[sx0, sy0], [sx1, sy1]] = WL.standing, // the manor's own wall comes through the fire better
     wallState = (x, y, k) => {
       if (!burned) return 'vines';
       const q = hash2D(Math.floor(x), Math.floor(y), 40 + k);
-      if (x > sx0 && x < sx1 && y > sy0 && y < sy1) return q < 0.35 ? 'damaged' : 'vines';
       return q < 0.42 ? 'damaged' : q < 0.72 ? 'breach' : q < 0.88 ? 'rubble' : 'vines';
     };
   let seed = 1;
@@ -206,6 +204,21 @@ function buildVillage(burned) {
         if (burned && f.burns && !townBuilt('fields')) map[i] = rnd() < 0.86 ? 14 : 0;
         else setPlant(x, y, 'wheat');
       }
+  // planted gardens: flower beds and single trees, set out by hand; the fire takes some of the flowers
+  for (const g of V.gardens || [])
+    for (let y = g.y; y < g.y + g.d; y++)
+      for (let x = g.x; x < g.x + g.w; x++) {
+        const i = y * W + x;
+        if (map[i] !== 0) continue;
+        taken[i] = 2;
+        if (burned && hash2D(x, y, 41) < 0.4) map[i] = 14;
+        else setPlant(x, y, g.plant);
+      }
+  for (const [x, y, kind] of V.trees || [])
+    if (map[y * W + x] === 0 || map[y * W + x] === 14) {
+      setTree(x, y, kind);
+      taken[y * W + x] = 2;
+    }
   // woods and meadows: chosen per tile, so the same trees stand there before and after the fire
   const kinds = ['oak', 'spruce', 'birch', 'beech', 'cherry'].filter(id => TREES[id]);
   for (let y = 0; y < H; y++)

@@ -135,6 +135,10 @@ function wreckFits(x, y, w, d) {
   if (BOARD.x) keep.push([BOARD.x, BOARD.y]);
   const door = tavernDoor();
   if (door) keep.push([door.x, door.y]);
+  for (const I of Object.values(INTERIORS)) {
+    const H = I.door && V.buildings.find(q => q.id === I.building);
+    if (H) keep.push([H.x + I.door[0], H.y + I.door[1]]);
+  }
   return keep.every(([kx, ky]) => Math.hypot(x - kx, y - ky) > 6);
 }
 /** Is (x, y) within `r` tiles of one of the two streets in from the north gate? */

@@ -572,6 +572,11 @@ function travelSpots() {
   const spots = [],
     B = (VILLAGE.buildings || []).find(q => q.id === 'church');
   if (B) spots.push({ id: 'church', name: 'Church', x: B.x + INTERIORS.church.door[0], y: B.y + INTERIORS.church.door[1] + 1.2, open: true }); // prettier-ignore
+  // other buildings with a travel point of their own (the manor's courtyard)
+  for (const [id, I] of Object.entries(INTERIORS)) {
+    const H = I.travel && VILLAGE.buildings.find(q => q.id === I.building);
+    if (H) spots.push({ id, name: I.name, x: H.x + I.travel[0], y: H.y + I.travel[1], open: true });
+  }
   if (!story.burned) return spots;
   for (const b of VILLAGE.bridges || []) {
     if (!b.lost) continue;
