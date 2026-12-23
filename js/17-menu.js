@@ -486,6 +486,11 @@ const versionNotes = [
     ['World', 'There is more of home to explore.'],
   ],
   [
+    'Act 1: the other villages',
+    'After the church meeting the dock village (south of home) and the mountain village appear on the world map. What each elder tells you depends on which you visit first. Both can be repaired, given a watch and defended. New ventures: refugees to walk home, a camp to defend and a waystation to repair.',
+    ['Story', 'New places and new kinds of trips.'],
+  ],
+  [
     'Combat and levelling',
     'Numbers now grow from single digits at level 1 to thousands: each level of difference multiplies damage, enemies come in tiers, and block cost follows the gap. Stamina costs are a share of your pool. Zombie Waves is a 20 round climb with no cap on a round, and every 5th round cleared unlocks another starting weapon. Hits from one swing add into one number.',
     ['Combat', 'Fighting and growing stronger feel different now.'],

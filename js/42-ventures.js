@@ -11,6 +11,7 @@ const rule = key => (story && depth > 0 && story.overworld && story.rules ? stor
 function hexInfo(id) {
   const h = HEXES.get(id);
   if (!h || !story || id === HOME_HEX || h.t === 'L') return { type: 'chest', mark: null };
+  if (siteAt(id)) return { type: siteAt(id), mark: null };
   const r = mulberry32((story.seed ^ Math.imul(h.c + 7, 0x9e3779b1) ^ Math.imul(h.r + 13, 0x85ebca6b)) | 0),
     pick = table => {
       let x = r();
@@ -27,7 +28,7 @@ const ventureName = type => (VENT()[type] || {}).name || 'Chest';
 const markName = mark => (MARKS()[mark] || {}).name || '';
 /** "Rescue · Iron" for the world map. */
 function hexOffer(id) {
-  if (party.some(m => m.classless)) return '';
+  if (party.some(m => m.classless) || siteAt(id)) return '';
   const I = hexInfo(id);
   return ventureName(I.type) + (I.mark ? ' · ' + markName(I.mark) : '');
 }
@@ -102,6 +103,7 @@ function setupVenture(V) {
     Object.assign(v, { path, at: Math.min(path.length - 1, 14), cart: { x: from.x, y: from.y }, hp, maxhp: hp });
     Object.assign(v, { ambush: [0.4, 0.72], pick, mult, hitT: 0 });
   }
+  if (GATHER.includes(I.type)) setupGather(v, V);
   placeVenturePeople(v, path);
   const R = story.rules || {};
   if (R.ambush) {
@@ -135,7 +137,7 @@ function ventureDone(failed = false) {
   v.failed = failed;
   spawnExitBlock(
     { x: Math.floor(ctrl.x), y: Math.floor(ctrl.y) },
-    failed ? 'THE CART IS LOST' : (VENT()[v.type] || {}).done || 'DONE'
+    (VENT()[v.type] || {})[failed ? 'failed' : 'done'] || (failed ? 'FAILED' : 'DONE')
   );
   ventureTalk(failed ? 'failed' : 'done', v.type);
 }
@@ -167,6 +169,7 @@ function updateVenture(dt) {
       banner('HOLD · WAVE ' + v.wave + ' OF ' + v.waves, '#e14b4b');
     }
   } else if (v.type === 'escort') updateCart(v, dt, near);
+  else if (GATHER.includes(v.type)) updateGather(v, dt, near);
 }
 /** The cart rolls along the trail while someone is with it and no foe is in its way. */
 function updateCart(v, dt, near) {
@@ -215,7 +218,9 @@ function updateCart(v, dt, near) {
 function ventureInteract() {
   if (teacherInteract()) return true;
   const v = story && story.venture;
-  if (!v || v.done || v.type !== 'rescue' || depth === 0 || !story.overworld) return false;
+  if (!v || v.done || depth === 0 || !story.overworld) return false;
+  if (GATHER.includes(v.type)) return gatherInteract(v);
+  if (v.type !== 'rescue') return false;
   if (Math.hypot(ctrl.x - v.x, ctrl.y - v.y) > 1.8) return false;
   if (ents.some(e => e.hp > 0 && Math.hypot(e.x - v.x, e.y - v.y) < 6)) {
     say(ctrl, 'Clear the camp first', '#8c8578');
@@ -229,6 +234,7 @@ function ventureInteract() {
 function ventureReward() {
   const v = story.venture;
   if (!v) return;
+  gatherReward(v);
   if (v.mark === 'iron') {
     const n = ri(...((MARKS().iron || {}).amount || [15, 25]));
     res.iron += n;
@@ -245,7 +251,8 @@ function ventureReward() {
 const ventureGoalText = () => {
   const v = story && story.venture;
   if (!v || depth === 0 || !story.overworld) return '';
-  if (v.done) return v.failed ? 'The cart is lost. Leave through the block.' : 'Done. Leave through the block.';
+  if (v.done) return (v.failed ? 'Lost.' : 'Done.') + ' Leave through the block.';
+  if (GATHER.includes(v.type)) return gatherGoal(v);
   if (v.type === 'hunt') return 'Hunt: bring down the marked enemy';
   if (v.type === 'rescue') return 'Rescue: free the captive at the end of the trail';
   if (v.type === 'hold')

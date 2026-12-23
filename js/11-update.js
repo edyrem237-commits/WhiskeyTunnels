@@ -780,6 +780,7 @@ function updateEnemy(e, dt) {
   }
   if (!tgt) return;
   e.target = tgt;
+  if (e.march && td > 5 && e.st !== 'stun') return foeMarch(e, dt);
   if (!e.aggro && sense[Math.floor(e.y) * MW + Math.floor(e.x)] && td < 9) e.aggro = true;
   if (!e.aggro) return;
   idleSound(e, dt);

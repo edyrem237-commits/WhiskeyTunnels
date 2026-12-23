@@ -4124,7 +4124,7 @@ const sim = (page, n) =>
     story = Object.assign({}, story);
     depth = 1;
     for (const h of HEXES.values()) {
-      if (h.t === '~' || h.t === 'H') continue;
+      if (h.t === '~' || h.t === 'H' || siteAt(h.id)) continue; // a village hex has no chest
       story.hex = h.id;
       story.captured = [hexNeighbors(h.id)[0].id];
       buildHexWorld(h.id);
@@ -4519,6 +4519,67 @@ const sim = (page, n) =>
       camp.mastery === 'cheap',
     'campaign variety: each venture type finishes, a downed player is revived, Shoulder Charge staggers, eight spells per category, scrolls teach and practice masters ' +
       JSON.stringify(camp)
+  );
+  // act 1: the other villages, what order they are asked in, their watch and raid, and the gathering ventures
+  await vPage.reload({ waitUntil: 'networkidle' });
+  const act = await vPage.evaluate(() => {
+    window.__game.paused = true;
+    const talk = () => {
+      const seen = [];
+      for (let n = 0; dialogue && n < 40; n++) {
+        const d = dialogue;
+        if (d.src) seen.push(d.src[2]);
+        if (d.kind === 'choice') closeDialogue(true);
+        else while (dialogue === d) advanceDialogue();
+      }
+      return seen;
+    };
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    dialogue = null;
+    const at = siteHexes(),
+      out = { apart: !!at.dock && !!at.mountain && at.dock !== at.mountain, scenes: [], raids: 0 };
+    for (const kind of ['mountain', 'dock']) {
+      story.hex = at[kind];
+      enterStoryDungeon();
+      talk();
+      learn(kind);
+      out.scenes.push(...talk());
+      res.wood = res.iron = 500;
+      for (const s of villageState(kind).spots) repairSpot(s);
+      act1State().manpower = 20;
+      organize(kind);
+      talk();
+      finishStoryDungeon();
+      talk();
+      story.hex = at[kind];
+      enterStoryDungeon();
+      talk();
+      out.raids += story.raid ? 1 : 0;
+      for (let k = 0; k < 6 && story.raid; k++) {
+        updateRaid(0.1);
+        for (const e of ents) e.hp = 0;
+      }
+      talk();
+      finishStoryDungeon();
+      talk();
+    }
+    out.done = !!act1State().done;
+    // a wave finds its way to a camp with nobody near it
+    window.WT_DEV.load('venture-defend', { level: 8, god: true });
+    const v = story.venture;
+    v.met = true;
+    updateVenture(0.05);
+    out.marchers = v.alive.filter(e => e.march && e.march.field[Math.floor(e.y) * MW + Math.floor(e.x)] >= 0).length;
+    return out;
+  });
+  check(
+    act.apart &&
+      act.scenes.join() === 'mountain_first,dock_second,act1_why' &&
+      act.raids === 2 &&
+      act.done &&
+      act.marchers > 0,
+    'act 1: the dock and mountain villages are on the map, the second one tells you something else, each is repaired, manned and defended, and raiders can reach a camp ' +
+      JSON.stringify(act)
   );
   await vPage.close();
 
