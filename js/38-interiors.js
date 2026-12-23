@@ -2,12 +2,18 @@
 // aside whole and put back as it was on the way out, so nothing out there is rebuilt or rerolled. Each interior has a
 // version from before the fire, a ruined one and a repaired one (still scarred); which one you walk into follows the
 // fire and the rebuilding (js/33-rebuild.js). Edit mode can look into any of them from anywhere (js/35-editmode.js).
+// An interior may lead on to another by its `stairs` (the manor's two floors), and a version it has not got can't be
+// walked into (the manor opens only after the fire).
 // Also here: the survivors going inside while it rains.
 const INTERIORS = VILLAGE.interiors || {};
 /** The interior on screen, or null outdoors. `world` puts the outdoors back; `guests` are [outdoors, indoors] pairs. */
 let interior = /** @type {null | { id: string, version: string, preview: boolean, world: () => void, guests: any[][], waiting: () => any[] }} */ (null); // prettier-ignore
 
-const interiorVersion = I => (!story || !story.burned ? 'before' : hasBuilt(I.building) ? 'repaired' : 'ruined');
+/** The version of I that can be walked into now, or '' when it has none. */
+const interiorVersion = I => {
+  const v = !story || !story.burned ? 'before' : hasBuilt(I.building) ? 'repaired' : 'ruined';
+  return I.versions[v] ? v : '';
+};
 const VERSION_NAMES = { before: 'Before the fire', ruined: 'Ruined', repaired: 'Repaired' };
 
 /** Put the current world aside. Returns a function that puts it back. */
@@ -47,14 +53,14 @@ function holdWorld() {
     computeVis();
   };
 }
-/** Walk into (or look into) one version of an interior. */
-function enterInterior(id, version = '', preview = false) {
+/** Walk into (or look into) one version of an interior. `at` puts the party somewhere else than its start. */
+function enterInterior(id, version = '', preview = false, at = null) {
   const I = INTERIORS[id];
-  if (!I) return false;
+  const v = I && (version || interiorVersion(I)),
+    V = v && I.versions[v];
+  if (!V) return false;
   leaveInterior();
-  const v = version || interiorVersion(I),
-    V = I.versions[v],
-    guests = preview ? [] : residents.filter(sheltersIn),
+  const guests = preview || !I.shelter ? [] : residents.filter(sheltersIn),
     world = holdWorld(),
     [W, H] = I.size,
     [fx0, fy0, fw, fd] = I.floor,
@@ -64,7 +70,7 @@ function enterInterior(id, version = '', preview = false) {
   for (let y = fy0; y < fy0 + fd; y++) for (let x = fx0; x < fx0 + fw; x++) map[y * W + x] = 3;
   for (const [x, y, w, d, tile] of (I.paint || []).concat(V.paint || []))
     for (let ty = y; ty < y + d; ty++) for (let tx = x; tx < x + w; tx++) map[ty * W + tx] = tile;
-  const [dx, dy, dw] = I.exit;
+  const [dx, dy, dw] = I.exit || [0, 0, 0]; // an upper floor has no way out but its stairs
   for (let x = dx; x < dx + dw; x++) map[dy * W + x] = 3;
   ents = [];
   projs = [];
@@ -83,7 +89,7 @@ function enterInterior(id, version = '', preview = false) {
   }
   rnd = dice;
   // looking in shows the whole room with the party in the middle of it; walking in starts at the door
-  const [sx, sy] = preview ? I.middle : I.start;
+  const [sx, sy] = preview ? I.middle : at || I.start;
   seen.fill(0);
   placeParty(sx, sy);
   camX = ctrl.x;
@@ -120,21 +126,32 @@ function doorAt(m) {
   if (!story || depth !== 0 || interior || !m) return '';
   for (const [id, I] of Object.entries(INTERIORS)) {
     const b = (VILLAGE.buildings || []).find(q => q.id === I.building);
-    if (b && Math.hypot(m.x - b.x - I.door[0], m.y - b.y - I.door[1]) < I.reach) return id;
+    if (b && interiorVersion(I) && Math.hypot(m.x - b.x - I.door[0], m.y - b.y - I.door[1]) < I.reach) return id;
   }
   return '';
 }
 const atExit = m => {
-  if (!interior || !m) return false;
-  const [x, y, w] = INTERIORS[interior.id].exit;
+  const E = interior && INTERIORS[interior.id].exit;
+  if (!E || !m) return false;
+  const [x, y, w] = E;
   return m.y > y - 1.2 && m.x > x - 0.3 && m.x < x + w + 0.3;
 };
-/** F at a door, either side of it. True when it did something. */
+/** The stairs m stands at, indoors. */
+const stairsAt = m =>
+  (interior &&
+    m &&
+    (INTERIORS[interior.id].stairs || []).find(s => Math.hypot(m.x - s.at[0], m.y - s.at[1]) < s.reach)) ||
+  null;
+/** F at a door or on the stairs, either side of it. True when it did something. */
 function interiorInteract() {
   if (interior) {
     const who = nearResident(ctrl);
+    const up = stairsAt(ctrl);
     if (atExit(ctrl)) useDoor('');
-    else if (who) talkTo(who);
+    else if (up && !who) {
+      enterInterior(up.to, interior.version, interior.preview, up.start);
+      sfx('step_wood');
+    } else if (who) talkTo(who);
     return true; // nothing outdoors is in reach from in here
   }
   const id = doorAt(ctrl);
@@ -145,8 +162,10 @@ function drawInteriorPrompts() {
   if (dialogue || state !== 'play') return;
   const F = '[' + keyName(KB.interact) + '] ';
   if (interior) {
-    const [x, y, w] = INTERIORS[interior.id].exit;
-    if (atExit(ctrl)) label(x + w / 2, y + 0.5, 60 * ZS, F + 'LEAVE', '#7fe3ff');
+    const E = INTERIORS[interior.id].exit,
+      up = stairsAt(ctrl);
+    if (atExit(ctrl)) label(E[0] + E[2] / 2, E[1] + 0.5, 60 * ZS, F + 'LEAVE', '#7fe3ff');
+    else if (up && !nearResident(ctrl)) label(ctrl.x, ctrl.y, 74 * ZS, F + up.label, '#7fe3ff');
     return;
   }
   const id = doorAt(ctrl);

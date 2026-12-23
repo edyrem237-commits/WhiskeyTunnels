@@ -1536,12 +1536,7 @@
               "w": 0.8,
               "h": 1.25
             },
-            {
-              "face": "e",
-              "at": 0.5,
-              "w": 0.8,
-              "h": 1.25
-            }
+            { "face": "e", "at": 0.5, "w": 0.8, "h": 1.25 }
           ]
         },
         {
@@ -1881,12 +1876,7 @@
               "w": 0.8,
               "h": 1.25
             },
-            {
-              "face": "e",
-              "at": 0.5,
-              "w": 0.8,
-              "h": 1.25
-            }
+            { "face": "e", "at": 0.5, "w": 0.8, "h": 1.25 }
           ]
         },
         {
@@ -3011,14 +3001,14 @@
         }
       ]
     },
-    "manor_hall": {
-      "name": "Manor hall",
+    "manor": {
+      "name": "Manor",
       "category": "building",
       "biome": "forest",
       "enterable": false,
       "structure": true,
-      "w": 16,
-      "d": 9,
+      "w": 19,
+      "d": 18,
       "boxes": [
         {
           "part": "base",
@@ -3026,6 +3016,1210 @@
           "y": 0,
           "z": 0,
           "w": 16,
+          "d": 18,
+          "h": 0.12,
+          "color": "#6b665c",
+          "pattern": "flag",
+          "layer": -40
+        },
+        {
+          "part": "base",
+          "x": 16,
+          "y": 5,
+          "z": 0,
+          "w": 3,
+          "d": 8,
+          "h": 0.12,
+          "color": "#8f887a",
+          "pattern": "flag"
+        },
+        {
+          "part": "wall",
+          "x": 2.2,
+          "y": 0.5,
+          "z": 0.0,
+          "w": 11.6,
+          "d": 17,
+          "h": 2.5,
+          "color": "#a8987a",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.8, "h": 1.45, "z": 0.55, "kind": "sash" },
+          "layer": -30
+        },
+        {
+          "part": "wall",
+          "x": 0.5,
+          "y": 2.2,
+          "z": 0.0,
+          "w": 1.7,
+          "d": 13.6,
+          "h": 2.5,
+          "color": "#a8987a",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.8, "h": 1.45, "z": 0.55, "kind": "sash" },
+          "layer": -30
+        },
+        {
+          "part": "wall",
+          "x": 13.8,
+          "y": 2.2,
+          "z": 0.0,
+          "w": 1.7,
+          "d": 13.6,
+          "h": 2.5,
+          "color": "#a8987a",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.8, "h": 1.45, "z": 0.55, "kind": "sash" },
+          "layer": -30
+        },
+        {
+          "part": "wall",
+          "x": 15.5,
+          "y": 6,
+          "z": 0.0,
+          "w": 1.0,
+          "d": 6,
+          "h": 2.5,
+          "color": "#a8987a",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "doors": [{ "face": "e", "at": 0.5, "w": 2.0, "h": 2.2 }],
+          "layer": -30
+        },
+        {
+          "part": "wall",
+          "x": 2.2,
+          "y": 0.5,
+          "z": 2.72,
+          "w": 11.6,
+          "d": 17,
+          "h": 2.7,
+          "color": "#cbb993",
+          "storey": 1,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.85, "h": 1.95, "z": 0.4, "kind": "sash" },
+          "layer": -20
+        },
+        {
+          "part": "wall",
+          "x": 0.5,
+          "y": 2.2,
+          "z": 2.72,
+          "w": 1.7,
+          "d": 13.6,
+          "h": 2.7,
+          "color": "#cbb993",
+          "storey": 1,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.85, "h": 1.95, "z": 0.4, "kind": "sash" },
+          "layer": -20
+        },
+        {
+          "part": "wall",
+          "x": 13.8,
+          "y": 2.2,
+          "z": 2.72,
+          "w": 1.7,
+          "d": 13.6,
+          "h": 2.7,
+          "color": "#cbb993",
+          "storey": 1,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.85, "h": 1.95, "z": 0.4, "kind": "sash" },
+          "layer": -20
+        },
+        {
+          "part": "wall",
+          "x": 15.5,
+          "y": 6,
+          "z": 2.72,
+          "w": 1.0,
+          "d": 6,
+          "h": 2.7,
+          "color": "#cbb993",
+          "storey": 1,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 1.8, "w": 0.85, "h": 1.9500000000000002, "z": 0.4, "kind": "sash" },
+          "layer": -20
+        },
+        {
+          "part": "wall",
+          "x": 2.2,
+          "y": 0.5,
+          "z": 5.64,
+          "w": 11.6,
+          "d": 17,
+          "h": 1.9,
+          "color": "#cbb993",
+          "storey": 2,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.75, "h": 1.05, "z": 0.4, "kind": "sash" },
+          "layer": -10
+        },
+        {
+          "part": "wall",
+          "x": 0.5,
+          "y": 2.2,
+          "z": 5.64,
+          "w": 1.7,
+          "d": 13.6,
+          "h": 1.9,
+          "color": "#cbb993",
+          "storey": 2,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.75, "h": 1.05, "z": 0.4, "kind": "sash" },
+          "layer": -10
+        },
+        {
+          "part": "wall",
+          "x": 13.8,
+          "y": 2.2,
+          "z": 5.64,
+          "w": 1.7,
+          "d": 13.6,
+          "h": 1.9,
+          "color": "#cbb993",
+          "storey": 2,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.75, "h": 1.05, "z": 0.4, "kind": "sash" },
+          "layer": -10
+        },
+        {
+          "part": "wall",
+          "x": 15.5,
+          "y": 6,
+          "z": 5.64,
+          "w": 1.0,
+          "d": 6,
+          "h": 1.9,
+          "color": "#cbb993",
+          "storey": 2,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 1.8, "w": 0.85, "h": 1.15, "z": 0.4, "kind": "sash" },
+          "layer": -10
+        },
+        {
+          "part": "roof",
+          "x": 2.2,
+          "y": 17.3,
+          "z": 2.5,
+          "w": 11.6,
+          "d": 0.35,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -25
+        },
+        {
+          "part": "roof",
+          "x": 15.35,
+          "y": 2.2,
+          "z": 2.5,
+          "w": 0.3,
+          "d": 3.8,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -25
+        },
+        {
+          "part": "roof",
+          "x": 16.35,
+          "y": 6,
+          "z": 2.5,
+          "w": 0.3,
+          "d": 6,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -25
+        },
+        {
+          "part": "roof",
+          "x": 15.35,
+          "y": 12,
+          "z": 2.5,
+          "w": 0.3,
+          "d": 3.8,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -25
+        },
+        {
+          "part": "roof",
+          "x": 2.2,
+          "y": 17.3,
+          "z": 5.42,
+          "w": 11.6,
+          "d": 0.35,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -15
+        },
+        {
+          "part": "roof",
+          "x": 15.35,
+          "y": 2.2,
+          "z": 5.42,
+          "w": 0.3,
+          "d": 3.8,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -15
+        },
+        {
+          "part": "roof",
+          "x": 16.35,
+          "y": 6,
+          "z": 5.42,
+          "w": 0.3,
+          "d": 6,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -15
+        },
+        {
+          "part": "roof",
+          "x": 15.35,
+          "y": 12,
+          "z": 5.42,
+          "w": 0.3,
+          "d": 3.8,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -15
+        },
+        {
+          "part": "roof",
+          "x": 2.2,
+          "y": 17.3,
+          "z": 7.54,
+          "w": 11.6,
+          "d": 0.35,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -5
+        },
+        {
+          "part": "roof",
+          "x": 15.35,
+          "y": 2.2,
+          "z": 7.54,
+          "w": 0.3,
+          "d": 3.8,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -5
+        },
+        {
+          "part": "roof",
+          "x": 16.35,
+          "y": 6,
+          "z": 7.54,
+          "w": 0.3,
+          "d": 6,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -5
+        },
+        {
+          "part": "roof",
+          "x": 15.35,
+          "y": 12,
+          "z": 7.54,
+          "w": 0.3,
+          "d": 3.8,
+          "h": 0.22,
+          "color": "#e6dcc0",
+          "layer": -5
+        },
+        {
+          "part": "roof",
+          "x": 2.6,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 3.55,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 4.5,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 5.449999999999999,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 6.4,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 7.35,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 8.299999999999999,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 9.25,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 10.2,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 11.149999999999999,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 12.1,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 13.049999999999999,
+          "y": 17.15,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 2.5,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 3.45,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 4.4,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 5.35,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 12.95,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 13.899999999999999,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.15,
+          "y": 14.85,
+          "z": 7.76,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.55,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 2.4,
+          "y": 17.12,
+          "z": 8.31,
+          "w": 11.4,
+          "d": 0.36,
+          "h": 0.14,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.11,
+          "y": 2.3,
+          "z": 8.31,
+          "w": 0.36,
+          "d": 3.5,
+          "h": 0.14,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 15.11,
+          "y": 12.2,
+          "z": 8.31,
+          "w": 0.36,
+          "d": 3.5,
+          "h": 0.14,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 1.6,
+          "y": 1.6,
+          "z": 7.76,
+          "w": 12.8,
+          "d": 14.8,
+          "h": 4.2,
+          "color": "#47545f",
+          "shape": "hip",
+          "pattern": "shingle",
+          "ridge": "y",
+          "layer": 1
+        },
+        {
+          "part": "roof",
+          "x": 13.9,
+          "y": 5.8,
+          "z": 7.76,
+          "w": 2.9,
+          "d": 6.4,
+          "h": 2.0,
+          "color": "#47545f",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.2,
+          "pattern": "shingle",
+          "gable": "#cbb993",
+          "gablePattern": "ashlar",
+          "timber": "#e6dcc0",
+          "gableWindow": "rose",
+          "layer": 2
+        },
+        {
+          "part": "wall",
+          "x": 12.9,
+          "y": 3.2,
+          "z": 8.6,
+          "w": 1.1,
+          "d": 1.1,
+          "h": 1.0,
+          "color": "#cbb993",
+          "storey": 3,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 1.0, "w": 0.5, "h": 0.6, "z": 0.2, "kind": "sash" },
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 12.75,
+          "y": 3.0500000000000003,
+          "z": 9.6,
+          "w": 1.45,
+          "d": 1.4,
+          "h": 0.7,
+          "color": "#47545f",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.1,
+          "pattern": "shingle",
+          "gable": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "wall",
+          "x": 12.9,
+          "y": 13.9,
+          "z": 8.6,
+          "w": 1.1,
+          "d": 1.1,
+          "h": 1.0,
+          "color": "#cbb993",
+          "storey": 3,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 1.0, "w": 0.5, "h": 0.6, "z": 0.2, "kind": "sash" },
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 12.75,
+          "y": 13.75,
+          "z": 9.6,
+          "w": 1.45,
+          "d": 1.4,
+          "h": 0.7,
+          "color": "#47545f",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.1,
+          "pattern": "shingle",
+          "gable": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 3.4,
+          "y": 4,
+          "z": 9.6,
+          "w": 1.5,
+          "d": 0.7,
+          "h": 3.8,
+          "color": "#a5785c",
+          "pattern": "stone",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 3.3,
+          "y": 3.9,
+          "z": 13.399999999999999,
+          "w": 1.7,
+          "d": 0.9,
+          "h": 0.2,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 3.4,
+          "y": 13.3,
+          "z": 9.6,
+          "w": 1.5,
+          "d": 0.7,
+          "h": 3.8,
+          "color": "#a5785c",
+          "pattern": "stone",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 3.3,
+          "y": 13.200000000000001,
+          "z": 13.399999999999999,
+          "w": 1.7,
+          "d": 0.9,
+          "h": 0.2,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 9.2,
+          "y": 4,
+          "z": 9.6,
+          "w": 1.5,
+          "d": 0.7,
+          "h": 3.8,
+          "color": "#a5785c",
+          "pattern": "stone",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 9.1,
+          "y": 3.9,
+          "z": 13.399999999999999,
+          "w": 1.7,
+          "d": 0.9,
+          "h": 0.2,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 9.2,
+          "y": 13.3,
+          "z": 9.6,
+          "w": 1.5,
+          "d": 0.7,
+          "h": 3.8,
+          "color": "#a5785c",
+          "pattern": "stone",
+          "layer": 2
+        },
+        {
+          "part": "chimney",
+          "x": 9.1,
+          "y": 13.200000000000001,
+          "z": 13.399999999999999,
+          "w": 1.7,
+          "d": 0.9,
+          "h": 0.2,
+          "color": "#e6dcc0",
+          "layer": 2
+        },
+        {
+          "part": "wall",
+          "x": 7,
+          "y": 8,
+          "z": 11.9,
+          "w": 2.2,
+          "d": 2.2,
+          "h": 1.3,
+          "color": "#e6dcc0",
+          "storey": 3,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 1.0, "w": 0.45, "h": 0.8, "z": 0.25, "kind": "sash" },
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 6.85,
+          "y": 7.85,
+          "z": 13.2,
+          "w": 2.5,
+          "d": 2.5,
+          "h": 1.7,
+          "color": "#6f7a80",
+          "shape": "pyramid",
+          "pattern": "shingle",
+          "layer": 2
+        },
+        {
+          "part": "roof",
+          "x": 8.0,
+          "y": 9.0,
+          "z": 14.7,
+          "w": 0.18,
+          "d": 0.18,
+          "h": 0.9,
+          "color": "#c9a54a",
+          "layer": 2
+        },
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 2.2,
+          "d": 2.2,
+          "h": 9.0,
+          "color": "#cbb993",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.45, "h": 1.1, "z": 6.6, "kind": "church" },
+          "layer": -40
+        },
+        {
+          "part": "roof",
+          "x": -0.15,
+          "y": -0.15,
+          "z": 9.0,
+          "w": 2.5,
+          "d": 2.5,
+          "h": 0.3,
+          "color": "#e6dcc0",
+          "layer": -40
+        },
+        {
+          "part": "roof",
+          "x": -0.2,
+          "y": -0.2,
+          "z": 9.3,
+          "w": 2.6,
+          "d": 2.6,
+          "h": 4.4,
+          "color": "#47545f",
+          "shape": "spire",
+          "pattern": "shingle",
+          "sides": 4,
+          "layer": -40
+        },
+        {
+          "part": "roof",
+          "x": 1.02,
+          "y": 1.02,
+          "z": 13.55,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 0.8,
+          "color": "#c9a54a",
+          "layer": -40
+        },
+        {
+          "part": "wall",
+          "x": 13.8,
+          "y": 0,
+          "z": 0,
+          "w": 2.2,
+          "d": 2.2,
+          "h": 9.0,
+          "color": "#cbb993",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.45, "h": 1.1, "z": 6.6, "kind": "church" },
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 13.65,
+          "y": -0.15,
+          "z": 9.0,
+          "w": 2.5,
+          "d": 2.5,
+          "h": 0.3,
+          "color": "#e6dcc0",
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 13.600000000000001,
+          "y": -0.2,
+          "z": 9.3,
+          "w": 2.6,
+          "d": 2.6,
+          "h": 4.4,
+          "color": "#47545f",
+          "shape": "spire",
+          "pattern": "shingle",
+          "sides": 4,
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 14.82,
+          "y": 1.02,
+          "z": 13.55,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 0.8,
+          "color": "#c9a54a",
+          "layer": 3
+        },
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 15.8,
+          "z": 0,
+          "w": 2.2,
+          "d": 2.2,
+          "h": 9.0,
+          "color": "#cbb993",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.45, "h": 1.1, "z": 6.6, "kind": "church" },
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": -0.15,
+          "y": 15.65,
+          "z": 9.0,
+          "w": 2.5,
+          "d": 2.5,
+          "h": 0.3,
+          "color": "#e6dcc0",
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": -0.2,
+          "y": 15.600000000000001,
+          "z": 9.3,
+          "w": 2.6,
+          "d": 2.6,
+          "h": 4.4,
+          "color": "#47545f",
+          "shape": "spire",
+          "pattern": "shingle",
+          "sides": 4,
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 1.02,
+          "y": 16.82,
+          "z": 13.55,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 0.8,
+          "color": "#c9a54a",
+          "layer": 3
+        },
+        {
+          "part": "wall",
+          "x": 13.8,
+          "y": 15.8,
+          "z": 0,
+          "w": 2.2,
+          "d": 2.2,
+          "h": 9.0,
+          "color": "#cbb993",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "trim": "#e6dcc0",
+          "windows": { "every": 2.0, "w": 0.45, "h": 1.1, "z": 6.6, "kind": "church" },
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 13.65,
+          "y": 15.65,
+          "z": 9.0,
+          "w": 2.5,
+          "d": 2.5,
+          "h": 0.3,
+          "color": "#e6dcc0",
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 13.600000000000001,
+          "y": 15.600000000000001,
+          "z": 9.3,
+          "w": 2.6,
+          "d": 2.6,
+          "h": 4.4,
+          "color": "#47545f",
+          "shape": "spire",
+          "pattern": "shingle",
+          "sides": 4,
+          "layer": 3
+        },
+        {
+          "part": "roof",
+          "x": 14.82,
+          "y": 16.82,
+          "z": 13.55,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 0.8,
+          "color": "#c9a54a",
+          "layer": 3
+        },
+        {
+          "part": "prop",
+          "x": 17.9,
+          "y": 6.4,
+          "z": 0,
+          "w": 1.0,
+          "d": 5.2,
+          "h": 0.36,
+          "color": "#b9b1a0",
+          "shape": "stairs",
+          "dir": "w",
+          "steps": 3,
+          "pattern": "flag"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 6.25,
+          "z": 0,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.35,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.52,
+          "y": 6.319999999999999,
+          "z": 0.35,
+          "w": 0.31,
+          "d": 0.31,
+          "h": 2.55,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 6.25,
+          "z": 2.9,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.2,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 7.55,
+          "z": 0,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.35,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.52,
+          "y": 7.619999999999999,
+          "z": 0.35,
+          "w": 0.31,
+          "d": 0.31,
+          "h": 2.55,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 7.55,
+          "z": 2.9,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.2,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 10.049999999999999,
+          "z": 0,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.35,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.52,
+          "y": 10.12,
+          "z": 0.35,
+          "w": 0.31,
+          "d": 0.31,
+          "h": 2.55,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 10.049999999999999,
+          "z": 2.9,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.2,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 11.35,
+          "z": 0,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.35,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.52,
+          "y": 11.42,
+          "z": 0.35,
+          "w": 0.31,
+          "d": 0.31,
+          "h": 2.55,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "prop",
+          "x": 17.45,
+          "y": 11.35,
+          "z": 2.9,
+          "w": 0.45,
+          "d": 0.45,
+          "h": 0.2,
+          "color": "#e6dcc0"
+        },
+        {
+          "part": "roof",
+          "x": 16.5,
+          "y": 6.0,
+          "z": 3.1,
+          "w": 1.6,
+          "d": 6.0,
+          "h": 0.42,
+          "color": "#e6dcc0",
+          "layer": -20
+        },
+        {
+          "part": "roof",
+          "x": 16.5,
+          "y": 6.0,
+          "z": 3.52,
+          "w": 1.6,
+          "d": 6.0,
+          "h": 1.25,
+          "color": "#6f7a80",
+          "shape": "wedge",
+          "ridge": "x",
+          "over": 0.1,
+          "pattern": "shingle",
+          "gable": "#e6dcc0",
+          "gablePattern": "ashlar",
+          "timber": "#c9a54a",
+          "layer": -20
+        }
+      ],
+      "solid": [
+        [0, 0, 16, 18],
+        [16, 6, 2, 6]
+      ]
+    },
+    "manor_great_tower": {
+      "name": "Manor great tower",
+      "category": "building",
+      "biome": "forest",
+      "enterable": false,
+      "structure": true,
+      "w": 9,
+      "d": 9,
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 9,
           "d": 9,
           "h": 0.12,
           "color": "#6b665c",
@@ -3033,253 +4227,56 @@
         },
         {
           "part": "wall",
-          "storey": 0,
-          "x": 0.3,
-          "y": 0.8,
-          "z": 0,
-          "w": 15.4,
-          "d": 7.4,
-          "h": 1.8,
-          "color": "#989181",
-          "pattern": "ashlar",
-          "timber": "#4a4034",
-          "windows": {
-            "every": 1.7,
-            "w": 0.75,
-            "h": 1,
-            "z": 0.5
-          },
-          "doors": [
-            {
-              "face": "s",
-              "at": 0.5,
-              "w": 2,
-              "h": 1.7
-            }
-          ]
-        },
-        {
-          "part": "wall",
-          "storey": 1,
-          "x": 0.3,
-          "y": 0.8,
-          "z": 1.8,
-          "w": 15.4,
-          "d": 7.4,
-          "h": 1.8,
-          "color": "#989181",
-          "pattern": "ashlar",
-          "timber": "#4a4034",
-          "windows": {
-            "every": 1.7,
-            "w": 0.75,
-            "h": 1.15,
-            "z": 0.5
-          }
-        },
-        {
-          "part": "wall",
-          "storey": 2,
-          "x": 0.1,
-          "y": 0.6,
-          "z": 3.6,
-          "w": 15.8,
-          "d": 7.8,
-          "h": 1.8,
-          "color": "#cbbd9c",
-          "pattern": "fachwerk",
-          "timber": "#3b2a1c",
-          "windows": {
-            "every": 1.3,
-            "w": 0.6,
-            "h": 0.9,
-            "z": 0.55
-          },
-          "shutter": "#5d6b4a"
-        },
-        {
-          "part": "roof",
-          "shape": "wedge",
-          "ridge": "x",
-          "over": 0.35,
-          "x": -0.3,
+          "x": 0.2,
           "y": 0.2,
-          "z": 5.4,
-          "w": 16.6,
+          "z": 0,
+          "w": 8.6,
           "d": 8.6,
-          "h": 5.6,
-          "color": "#8a4531",
-          "pattern": "tile",
-          "gable": "#cbbd9c",
-          "gablePattern": "fachwerk",
-          "timber": "#3b2a1c",
-          "gableWindow": "window"
-        },
-        {
-          "part": "wall",
-          "storey": 0,
-          "x": 5.8,
-          "y": 7,
-          "z": 0,
-          "w": 4.4,
-          "d": 1.7,
-          "h": 5.4,
+          "h": 6.6,
           "color": "#989181",
+          "storey": 0,
           "pattern": "ashlar",
           "timber": "#4a4034",
-          "windows": {
-            "every": 2.2,
-            "w": 0.8,
-            "h": 2.2,
-            "z": 2.4,
-            "kind": "church"
-          },
-          "doors": [
-            {
-              "face": "s",
-              "at": 0.5,
-              "w": 1.7,
-              "h": 1.8
-            }
-          ]
-        },
-        {
-          "part": "roof",
-          "shape": "wedge",
-          "ridge": "y",
-          "over": 0.35,
-          "x": 5.4,
-          "y": 4.2,
-          "z": 5.4,
-          "w": 5.2,
-          "d": 4.8,
-          "h": 3.9,
-          "color": "#8a4531",
-          "pattern": "tile",
-          "gable": "#989181",
-          "gablePattern": "ashlar",
-          "timber": "#3b2a1c",
-          "gableWindow": "window"
-        },
-        {
-          "part": "chimney",
-          "x": 2.6,
-          "y": 3.1,
-          "z": 8.6,
-          "w": 0.8,
-          "d": 0.8,
-          "h": 3.1,
-          "color": "#6f675c",
-          "pattern": "stone"
-        },
-        {
-          "part": "chimney",
-          "x": 12.6,
-          "y": 3.1,
-          "z": 8.6,
-          "w": 0.8,
-          "d": 0.8,
-          "h": 3.1,
-          "color": "#6f675c",
-          "pattern": "stone"
-        }
-      ]
-    },
-    "manor_wing": {
-      "name": "Manor wing",
-      "category": "building",
-      "biome": "forest",
-      "enterable": false,
-      "structure": true,
-      "w": 7,
-      "d": 13,
-      "boxes": [
-        {
-          "part": "base",
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "w": 7,
-          "d": 13,
-          "h": 0.12,
-          "color": "#6b665c",
-          "pattern": "flag"
+          "windows": { "every": 2.6, "w": 0.6, "h": 1.3, "z": 3.2, "kind": "church" },
+          "doors": [{ "face": "e", "at": 0.75, "w": 1.2, "h": 1.7 }]
         },
         {
           "part": "wall",
-          "storey": 0,
-          "x": 0.3,
-          "y": 0.3,
-          "z": 0,
-          "w": 6.4,
-          "d": 12.4,
-          "h": 1.8,
+          "x": 0.2,
+          "y": 0.2,
+          "z": 6.6,
+          "w": 8.6,
+          "d": 8.6,
+          "h": 6.6,
           "color": "#989181",
-          "pattern": "ashlar",
-          "timber": "#4a4034",
-          "windows": {
-            "every": 1.7,
-            "w": 0.75,
-            "h": 1,
-            "z": 0.5
-          },
-          "doors": [
-            {
-              "face": "e",
-              "at": 0.5,
-              "w": 1,
-              "h": 1.4
-            }
-          ]
-        },
-        {
-          "part": "wall",
           "storey": 1,
-          "x": 0.1,
-          "y": 0.1,
-          "z": 1.8,
-          "w": 6.8,
-          "d": 12.8,
-          "h": 1.8,
-          "color": "#cbbd9c",
-          "pattern": "fachwerk",
-          "timber": "#3b2a1c",
-          "windows": {
-            "every": 1.3,
-            "w": 0.6,
-            "h": 0.9,
-            "z": 0.55
-          },
-          "shutter": "#5d6b4a"
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": { "every": 2.6, "w": 0.7, "h": 1.4, "z": 2.6, "kind": "church" }
         },
         {
           "part": "roof",
-          "shape": "wedge",
-          "ridge": "y",
-          "over": 0.35,
-          "x": -0.3,
-          "y": -0.2,
-          "z": 3.6,
-          "w": 7.6,
-          "d": 13.5,
-          "h": 4.6,
-          "color": "#8a4531",
-          "pattern": "tile",
-          "gable": "#cbbd9c",
-          "gablePattern": "fachwerk",
-          "timber": "#3b2a1c",
-          "gableWindow": "window"
+          "x": -0.15,
+          "y": -0.15,
+          "z": 13.2,
+          "w": 9.3,
+          "d": 9.3,
+          "h": 0.6,
+          "color": "#8a8373",
+          "pattern": "ashlar"
         },
         {
-          "part": "chimney",
-          "x": 4.6,
-          "y": 4,
-          "z": 5.6,
-          "w": 0.7,
-          "d": 0.7,
-          "h": 3.4,
-          "color": "#6f675c",
-          "pattern": "stone"
+          "part": "roof",
+          "x": -0.35,
+          "y": -0.35,
+          "z": 13.8,
+          "w": 9.7,
+          "d": 9.7,
+          "h": 8.4,
+          "color": "#4d6b5e",
+          "shape": "spire",
+          "sides": 4,
+          "pattern": "shingle"
         }
       ]
     },
@@ -4639,6 +5636,1743 @@
         { "part": "prop", "x": 0.1, "y": 0.2, "z": 0, "w": 0.35, "d": 0.3, "h": 0.15, "color": "#6f6a60" },
         { "part": "prop", "x": 0.45, "y": 0.45, "z": 0, "w": 0.3, "d": 0.3, "h": 0.2, "color": "#5c574f" },
         { "part": "prop", "x": 0.25, "y": 0.55, "z": 0, "w": 0.2, "d": 0.2, "h": 0.1, "color": "#6f6a60" }
+      ]
+    },
+    "manor_hedge": {
+      "name": "Garden hedge",
+      "category": "interior",
+      "enterable": false,
+      "w": 3,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0.2,
+          "z": 0,
+          "w": 3,
+          "d": 0.6,
+          "h": 0.55,
+          "color": "#3f6234",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.3,
+          "z": 0.55,
+          "w": 2.6,
+          "d": 0.4,
+          "h": 0.12,
+          "color": "#4f7a40",
+          "solid": false
+        }
+      ]
+    },
+    "manor_bed": {
+      "name": "Bed",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 2,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 2,
+          "h": 0.35,
+          "color": "#5a3f28",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.08,
+          "y": 0.55,
+          "z": 0.35,
+          "w": 0.84,
+          "d": 1.4,
+          "h": 0.14,
+          "color": "#8b4a43",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.12,
+          "y": 0.08,
+          "z": 0.35,
+          "w": 0.76,
+          "d": 0.42,
+          "h": 0.18,
+          "color": "#d9d2c0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0.35,
+          "w": 1,
+          "d": 0.1,
+          "h": 0.55,
+          "color": "#4a331f",
+          "solid": true
+        }
+      ]
+    },
+    "manor_table": {
+      "name": "Long table",
+      "category": "interior",
+      "enterable": false,
+      "w": 4,
+      "d": 2,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.3,
+          "z": 0,
+          "w": 0.2,
+          "d": 0.2,
+          "h": 0.65,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 3.6,
+          "y": 0.3,
+          "z": 0,
+          "w": 0.2,
+          "d": 0.2,
+          "h": 0.65,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 1.5,
+          "z": 0,
+          "w": 0.2,
+          "d": 0.2,
+          "h": 0.65,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 3.6,
+          "y": 1.5,
+          "z": 0,
+          "w": 0.2,
+          "d": 0.2,
+          "h": 0.65,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0.15,
+          "z": 0.65,
+          "w": 4,
+          "d": 1.7,
+          "h": 0.14,
+          "color": "#7a5636",
+          "solid": true
+        }
+      ]
+    },
+    "manor_desk": {
+      "name": "Desk",
+      "category": "interior",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.05,
+          "y": 0.1,
+          "z": 0,
+          "w": 0.25,
+          "d": 0.8,
+          "h": 0.7,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.7,
+          "y": 0.1,
+          "z": 0,
+          "w": 0.25,
+          "d": 0.8,
+          "h": 0.7,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0.7,
+          "w": 2,
+          "d": 1,
+          "h": 0.12,
+          "color": "#7a5636",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.4,
+          "y": 0.3,
+          "z": 0.82,
+          "w": 0.5,
+          "d": 0.35,
+          "h": 0.04,
+          "color": "#d9d2c0",
+          "solid": false
+        }
+      ]
+    },
+    "manor_wardrobe": {
+      "name": "Wardrobe",
+      "category": "interior",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.05,
+          "y": 0.15,
+          "z": 0,
+          "w": 1.9,
+          "d": 0.7,
+          "h": 1.7,
+          "color": "#5a3f28",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0.1,
+          "z": 1.7,
+          "w": 2,
+          "d": 0.8,
+          "h": 0.12,
+          "color": "#4a331f",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.98,
+          "y": 0.84,
+          "z": 0.15,
+          "w": 0.05,
+          "d": 0.04,
+          "h": 1.4,
+          "color": "#2b1e13",
+          "solid": false
+        }
+      ]
+    },
+    "manor_hearth": {
+      "name": "Hearth",
+      "category": "interior",
+      "enterable": false,
+      "w": 3,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0.5,
+          "d": 1,
+          "h": 1.3,
+          "color": "#6f675c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 2.5,
+          "y": 0,
+          "z": 0,
+          "w": 0.5,
+          "d": 1,
+          "h": 1.3,
+          "color": "#6f675c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 1.3,
+          "w": 3,
+          "d": 1,
+          "h": 0.3,
+          "color": "#8a8373",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.5,
+          "y": 0,
+          "z": 0,
+          "w": 2,
+          "d": 0.25,
+          "h": 1.3,
+          "color": "#1d1915",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.9,
+          "y": 0.35,
+          "z": 0,
+          "w": 1.2,
+          "d": 0.4,
+          "h": 0.18,
+          "color": "#3a2a1c",
+          "solid": true
+        }
+      ]
+    },
+    "manor_stairs": {
+      "name": "Stairs up",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 3,
+      "d": 4,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 3,
+          "d": 4,
+          "h": 2.6,
+          "color": "#6b4d31",
+          "shape": "stairs",
+          "dir": "n",
+          "steps": 8,
+          "pattern": "planks"
+        }
+      ]
+    },
+    "manor_stairwell": {
+      "name": "Stairwell",
+      "category": "interior",
+      "enterable": false,
+      "w": 3,
+      "d": 4,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0,
+          "z": 0,
+          "w": 2.6,
+          "d": 3.6,
+          "h": 0.03,
+          "color": "#14100d",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0.2,
+          "d": 3.6,
+          "h": 0.7,
+          "color": "#5a3f28",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 2.8,
+          "y": 0,
+          "z": 0,
+          "w": 0.2,
+          "d": 3.6,
+          "h": 0.7,
+          "color": "#5a3f28",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0,
+          "z": 0,
+          "w": 2.6,
+          "d": 0.2,
+          "h": 0.7,
+          "color": "#5a3f28",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.5,
+          "y": 2.6,
+          "z": 0.03,
+          "w": 2,
+          "d": 0.5,
+          "h": 0.06,
+          "color": "#6b4d31",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.5,
+          "y": 1.7,
+          "z": 0.03,
+          "w": 2,
+          "d": 0.5,
+          "h": 0.05,
+          "color": "#4f3823",
+          "solid": false
+        }
+      ]
+    },
+    "manor_wall_28h": {
+      "name": "Manor wall 28 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 28,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 28,
+          "d": 1,
+          "h": 3.2,
+          "color": "#989181",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": { "every": 3.6, "w": 0.9, "h": 1.6, "z": 0.9, "kind": "church" }
+        }
+      ]
+    },
+    "manor_wall_10v": {
+      "name": "Manor wall 10 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 10,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 10,
+          "h": 3.2,
+          "color": "#989181",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034",
+          "windows": { "every": 3.6, "w": 0.9, "h": 1.6, "z": 0.9, "kind": "church" }
+        }
+      ]
+    },
+    "manor_low_10v": {
+      "name": "Manor low wall 10 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 10,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 10,
+          "h": 0.5,
+          "color": "#989181",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034"
+        }
+      ]
+    },
+    "manor_low_12h": {
+      "name": "Manor low wall 12 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 12,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 12,
+          "d": 1,
+          "h": 0.5,
+          "color": "#989181",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034"
+        }
+      ]
+    },
+    "manor_low_13h": {
+      "name": "Manor low wall 13 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 13,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 13,
+          "d": 1,
+          "h": 0.5,
+          "color": "#989181",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034"
+        }
+      ]
+    },
+    "manor_part_5v": {
+      "name": "Manor partition 5 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 5,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 5,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_9h": {
+      "name": "Manor partition 9 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 9,
+      "d": 1,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 9,
+          "d": 1,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_6v": {
+      "name": "Manor partition 6 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 6,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 6,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_3h": {
+      "name": "Manor partition 3 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 3,
+      "d": 1,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 3,
+          "d": 1,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_3v": {
+      "name": "Manor partition 3 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 3,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 3,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_7h": {
+      "name": "Manor partition 7 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 7,
+      "d": 1,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 7,
+          "d": 1,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_4v": {
+      "name": "Manor partition 4 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 4,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 4,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_low_14h": {
+      "name": "Manor low wall 14 east-west",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 14,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 14,
+          "d": 1,
+          "h": 0.5,
+          "color": "#989181",
+          "storey": 0,
+          "pattern": "ashlar",
+          "timber": "#4a4034"
+        }
+      ]
+    },
+    "manor_part_2v": {
+      "name": "Manor partition 2 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 2,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 2,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_7v": {
+      "name": "Manor partition 7 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 7,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 7,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_part_9v": {
+      "name": "Manor partition 9 north-south",
+      "category": "interior",
+      "enterable": false,
+      "structure": true,
+      "w": 1,
+      "d": 9,
+      "low": true,
+      "boxes": [
+        {
+          "part": "wall",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 1,
+          "d": 9,
+          "h": 1.2,
+          "color": "#cbbd9c",
+          "storey": 0,
+          "pattern": "fachwerk",
+          "timber": "#3b2a1c"
+        }
+      ]
+    },
+    "manor_fountain": {
+      "name": "Manor fountain",
+      "category": "prop",
+      "biome": "any",
+      "enterable": false,
+      "structure": true,
+      "low": true,
+      "w": 4,
+      "d": 4,
+      "boxes": [
+        {
+          "part": "base",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 4,
+          "d": 4,
+          "h": 0.1,
+          "color": "#6b665c",
+          "pattern": "flag"
+        },
+        {
+          "part": "prop",
+          "x": 0.15,
+          "y": 0.15,
+          "z": 0,
+          "w": 3.7,
+          "d": 0.35,
+          "h": 0.6,
+          "color": "#cbb993",
+          "solid": true,
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 0.15,
+          "y": 0.5,
+          "z": 0,
+          "w": 0.35,
+          "d": 3.0,
+          "h": 0.6,
+          "color": "#cbb993",
+          "solid": true,
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 3.5,
+          "y": 0.5,
+          "z": 0,
+          "w": 0.35,
+          "d": 3.0,
+          "h": 0.6,
+          "color": "#cbb993",
+          "solid": true,
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 0.15,
+          "y": 3.5,
+          "z": 0,
+          "w": 3.7,
+          "d": 0.35,
+          "h": 0.6,
+          "color": "#cbb993",
+          "solid": true,
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0,
+          "w": 3.0,
+          "d": 3.0,
+          "h": 0.42,
+          "color": "#3d7ea6",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.6,
+          "y": 1.6,
+          "z": 0.42,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.8,
+          "color": "#e6dcc0",
+          "solid": true,
+          "pattern": "ashlar"
+        },
+        {
+          "part": "prop",
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.22,
+          "w": 2.0,
+          "d": 2.0,
+          "h": 0.2,
+          "color": "#e6dcc0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.15,
+          "y": 1.15,
+          "z": 1.42,
+          "w": 1.7,
+          "d": 1.7,
+          "h": 0.05,
+          "color": "#3d7ea6",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.8,
+          "y": 1.8,
+          "z": 1.47,
+          "w": 0.4,
+          "d": 0.4,
+          "h": 0.8,
+          "color": "#e6dcc0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.45,
+          "y": 1.45,
+          "z": 2.27,
+          "w": 1.1,
+          "d": 1.1,
+          "h": 0.16,
+          "color": "#e6dcc0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.8,
+          "y": 1.8,
+          "z": 2.43,
+          "w": 0.4,
+          "d": 0.4,
+          "h": 0.55,
+          "color": "#c9a54a",
+          "solid": true,
+          "shape": "pyramid"
+        },
+        {
+          "part": "prop",
+          "x": 1.95,
+          "y": 3.0,
+          "z": 0.45,
+          "w": 0.1,
+          "d": 0.06,
+          "h": 0.8,
+          "color": "#8fc4dd",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 3.0,
+          "y": 1.95,
+          "z": 0.45,
+          "w": 0.06,
+          "d": 0.1,
+          "h": 0.8,
+          "color": "#8fc4dd",
+          "solid": true
+        }
+      ]
+    },
+    "manor_topiary": {
+      "name": "Clipped yew",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0,
+          "w": 0.6,
+          "d": 0.6,
+          "h": 0.45,
+          "color": "#9a8f7c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.42,
+          "y": 0.42,
+          "z": 0.45,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 0.3,
+          "color": "#4a3626",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.15,
+          "y": 0.15,
+          "z": 0.75,
+          "w": 0.7,
+          "d": 0.7,
+          "h": 0.6,
+          "color": "#33572c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.27,
+          "y": 0.27,
+          "z": 1.35,
+          "w": 0.46,
+          "d": 0.46,
+          "h": 0.45,
+          "color": "#3f6a34",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.37,
+          "y": 0.37,
+          "z": 1.8,
+          "w": 0.26,
+          "d": 0.26,
+          "h": 0.3,
+          "color": "#4a7a3c",
+          "solid": true
+        }
+      ]
+    },
+    "manor_statue": {
+      "name": "Statue",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.25,
+          "color": "#e6dcc0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.22,
+          "y": 0.22,
+          "z": 0.25,
+          "w": 0.56,
+          "d": 0.56,
+          "h": 0.8,
+          "color": "#cbb993",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.15,
+          "y": 0.15,
+          "z": 1.05,
+          "w": 0.7,
+          "d": 0.7,
+          "h": 0.12,
+          "color": "#e6dcc0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.33,
+          "y": 0.36,
+          "z": 1.17,
+          "w": 0.34,
+          "d": 0.28,
+          "h": 0.85,
+          "color": "#d9d6cc",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.38,
+          "y": 0.38,
+          "z": 2.02,
+          "w": 0.24,
+          "d": 0.24,
+          "h": 0.26,
+          "color": "#d9d6cc",
+          "solid": true
+        }
+      ]
+    },
+    "manor_lamp": {
+      "name": "Lamp post",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.36,
+          "y": 0.36,
+          "z": 0,
+          "w": 0.28,
+          "d": 0.28,
+          "h": 0.2,
+          "color": "#1f2224",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.45,
+          "y": 0.45,
+          "z": 0.2,
+          "w": 0.1,
+          "d": 0.1,
+          "h": 2.0,
+          "color": "#1f2224",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.34,
+          "y": 0.34,
+          "z": 2.2,
+          "w": 0.32,
+          "d": 0.32,
+          "h": 0.36,
+          "color": "#f2d38a",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.3,
+          "y": 0.3,
+          "z": 2.56,
+          "w": 0.4,
+          "d": 0.4,
+          "h": 0.14,
+          "color": "#1f2224",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.46,
+          "y": 0.46,
+          "z": 2.7,
+          "w": 0.08,
+          "d": 0.08,
+          "h": 0.2,
+          "color": "#c9a54a",
+          "solid": true
+        }
+      ]
+    },
+    "manor_rug_hall": {
+      "name": "Rug hall",
+      "category": "interior",
+      "enterable": false,
+      "w": 9,
+      "d": 7,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 9,
+          "d": 7,
+          "h": 0.02,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0.02,
+          "w": 8.6,
+          "d": 6.6,
+          "h": 0.01,
+          "color": "#7a2e2a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.55,
+          "y": 0.55,
+          "z": 0.03,
+          "w": 7.9,
+          "d": 5.9,
+          "h": 0.005,
+          "color": "#8d3b33",
+          "solid": false
+        }
+      ]
+    },
+    "manor_rug_room": {
+      "name": "Rug room",
+      "category": "interior",
+      "enterable": false,
+      "w": 5,
+      "d": 4,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 5,
+          "d": 4,
+          "h": 0.02,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0.02,
+          "w": 4.6,
+          "d": 3.6,
+          "h": 0.01,
+          "color": "#2f4a46",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.55,
+          "y": 0.55,
+          "z": 0.03,
+          "w": 3.9,
+          "d": 2.9,
+          "h": 0.005,
+          "color": "#3a5a55",
+          "solid": false
+        }
+      ]
+    },
+    "manor_runner": {
+      "name": "Runner",
+      "category": "interior",
+      "enterable": false,
+      "w": 3,
+      "d": 8,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 3,
+          "d": 8,
+          "h": 0.02,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.2,
+          "z": 0.02,
+          "w": 2.6,
+          "d": 7.6,
+          "h": 0.01,
+          "color": "#7a2e2a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.55,
+          "y": 0.55,
+          "z": 0.03,
+          "w": 1.9,
+          "d": 6.9,
+          "h": 0.005,
+          "color": "#8d3b33",
+          "solid": false
+        }
+      ]
+    },
+    "manor_column": {
+      "name": "Column",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.3,
+          "color": "#e6dcc0",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.25,
+          "y": 0.25,
+          "z": 0.3,
+          "w": 0.5,
+          "d": 0.5,
+          "h": 2.4,
+          "color": "#cbb993",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 2.7,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.25,
+          "color": "#e6dcc0",
+          "solid": true
+        }
+      ]
+    },
+    "manor_portrait": {
+      "name": "Portrait",
+      "category": "interior",
+      "enterable": false,
+      "w": 2,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0,
+          "z": 1.1,
+          "w": 1.6,
+          "d": 0.12,
+          "h": 1.5,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.32,
+          "y": 0.1,
+          "z": 1.22,
+          "w": 1.36,
+          "d": 0.04,
+          "h": 1.26,
+          "color": "#2b2620",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.75,
+          "y": 0.13,
+          "z": 1.3,
+          "w": 0.5,
+          "d": 0.02,
+          "h": 0.6,
+          "color": "#6b4a3a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0.85,
+          "y": 0.13,
+          "z": 1.9,
+          "w": 0.3,
+          "d": 0.02,
+          "h": 0.32,
+          "color": "#c79e7d",
+          "solid": false
+        }
+      ]
+    },
+    "manor_candelabrum": {
+      "name": "Candelabrum",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.3,
+          "y": 0.3,
+          "z": 0,
+          "w": 0.4,
+          "d": 0.4,
+          "h": 0.1,
+          "color": "#c9a54a",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.45,
+          "y": 0.45,
+          "z": 0.1,
+          "w": 0.1,
+          "d": 0.1,
+          "h": 1.3,
+          "color": "#c9a54a",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.45,
+          "z": 1.4,
+          "w": 0.6,
+          "d": 0.1,
+          "h": 0.08,
+          "color": "#c9a54a",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.22,
+          "y": 0.46,
+          "z": 1.48,
+          "w": 0.08,
+          "d": 0.08,
+          "h": 0.22,
+          "color": "#efe6cf",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.46,
+          "y": 0.46,
+          "z": 1.48,
+          "w": 0.08,
+          "d": 0.08,
+          "h": 0.28,
+          "color": "#efe6cf",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.7,
+          "y": 0.46,
+          "z": 1.48,
+          "w": 0.08,
+          "d": 0.08,
+          "h": 0.22,
+          "color": "#efe6cf",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.47,
+          "y": 0.47,
+          "z": 1.76,
+          "w": 0.06,
+          "d": 0.06,
+          "h": 0.12,
+          "color": "#f5b648",
+          "solid": false
+        }
+      ]
+    },
+    "manor_armchair": {
+      "name": "Armchair",
+      "category": "interior",
+      "enterable": false,
+      "w": 1,
+      "d": 1,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0,
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.42,
+          "color": "#6d2b2b",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.1,
+          "z": 0.42,
+          "w": 0.8,
+          "d": 0.22,
+          "h": 0.75,
+          "color": "#7d3330",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.32,
+          "z": 0.42,
+          "w": 0.18,
+          "d": 0.58,
+          "h": 0.25,
+          "color": "#5a2322",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.72,
+          "y": 0.32,
+          "z": 0.42,
+          "w": 0.18,
+          "d": 0.58,
+          "h": 0.25,
+          "color": "#5a2322",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.14,
+          "y": 0.12,
+          "z": 1.17,
+          "w": 0.72,
+          "d": 0.18,
+          "h": 0.08,
+          "color": "#c9a54a",
+          "solid": false
+        }
+      ]
+    },
+    "manor_piano": {
+      "name": "Piano",
+      "category": "interior",
+      "enterable": false,
+      "w": 3,
+      "d": 2,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0.2,
+          "y": 0.3,
+          "z": 0,
+          "w": 0.18,
+          "d": 0.18,
+          "h": 0.6,
+          "color": "#1b1512",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 2.6,
+          "y": 0.3,
+          "z": 0,
+          "w": 0.18,
+          "d": 0.18,
+          "h": 0.6,
+          "color": "#1b1512",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 2.6,
+          "y": 1.4,
+          "z": 0,
+          "w": 0.18,
+          "d": 0.18,
+          "h": 0.6,
+          "color": "#1b1512",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0.2,
+          "z": 0.6,
+          "w": 3,
+          "d": 1.4,
+          "h": 0.4,
+          "color": "#1f1815",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 1.6,
+          "z": 0.68,
+          "w": 2.2,
+          "d": 0.3,
+          "h": 0.1,
+          "color": "#e9e3d2",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.2,
+          "z": 1.0,
+          "w": 2.9,
+          "d": 1.2,
+          "h": 0.07,
+          "color": "#2b221d",
+          "solid": true
+        }
+      ]
+    },
+    "manor_fourposter": {
+      "name": "Four-poster bed",
+      "category": "interior",
+      "enterable": false,
+      "w": 2,
+      "d": 3,
+      "boxes": [
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 2,
+          "d": 3,
+          "h": 0.45,
+          "color": "#4a2d1c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.1,
+          "y": 0.7,
+          "z": 0.45,
+          "w": 1.8,
+          "d": 2.2,
+          "h": 0.18,
+          "color": "#7a2e2a",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0.15,
+          "y": 0.12,
+          "z": 0.45,
+          "w": 1.7,
+          "d": 0.55,
+          "h": 0.2,
+          "color": "#e9e3d2",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0.45,
+          "w": 2,
+          "d": 0.12,
+          "h": 0.9,
+          "color": "#3d2416",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 2.3,
+          "color": "#4a2d1c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.84,
+          "y": 0,
+          "z": 0,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 2.3,
+          "color": "#4a2d1c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 2.84,
+          "z": 0,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 2.3,
+          "color": "#4a2d1c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 1.84,
+          "y": 2.84,
+          "z": 0,
+          "w": 0.16,
+          "d": 0.16,
+          "h": 2.3,
+          "color": "#4a2d1c",
+          "solid": true
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0,
+          "z": 2.3,
+          "w": 2,
+          "d": 0.16,
+          "h": 0.16,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 2.84,
+          "z": 2.3,
+          "w": 2,
+          "d": 0.16,
+          "h": 0.16,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 0,
+          "y": 0.16,
+          "z": 2.3,
+          "w": 0.16,
+          "d": 2.68,
+          "h": 0.16,
+          "color": "#c9a54a",
+          "solid": false
+        },
+        {
+          "part": "prop",
+          "x": 1.84,
+          "y": 0.16,
+          "z": 2.3,
+          "w": 0.16,
+          "d": 2.68,
+          "h": 0.16,
+          "color": "#c9a54a",
+          "solid": false
+        }
       ]
     }
   }

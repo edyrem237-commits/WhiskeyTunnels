@@ -2869,7 +2869,7 @@ const sim = (page, n) =>
     venorGun: party[1] && party[1].eq.weapon,
     kit: [ctrl.eq.weapon, ctrl.eq.secondary, ctrl.eq.offhand, ctrl.eq.body, ctrl.inv.length],
     spells: ctrl.slots.filter(Boolean).concat(ctrl.mem),
-    fountain: structures.filter(p => p.id === 'fountain').length,
+    fountain: structures.filter(p => /fountain$/.test(p.id)).length,
     houses: structures.filter(s => PREFABS[s.id]).length,
     size: MW + 'x' + MH,
     walls: structures.filter(s => s.id === 'town_wall').length,
@@ -3049,7 +3049,7 @@ const sim = (page, n) =>
         return false;
       };
       return Object.entries({
-        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 222],
+        gate: [249, 75], north: [285, 50], church: [232, 134], market: [288, 155], manor: [270, 215],
         pocket: [312, 110], coast: [25, 95], south: [141, 230], pier: [9, 95],
       }).filter(([, [x, y]]) => !near(x, y)).map(([k]) => k); // prettier-ignore
     };
@@ -3706,7 +3706,7 @@ const sim = (page, n) =>
     while (!stepOverview(500));
     dialogue.t0 -= 5000;
     g.render();
-    // N opens the map: the church door and three broken bridges, to travel by
+    // N opens the map: the church door, the manor and three broken bridges, to travel by
     out.spots = dialogue.btns
       .filter((b, i) => i < dialogue.btns.length - 1 && i % 2 === 0)
       .map(b => !b.locked)
@@ -3798,7 +3798,7 @@ const sim = (page, n) =>
       reb.map &&
       reb.mapShut &&
       reb.manage === 'manage' &&
-      reb.spots === 'true,false,false,false|true' &&
+      reb.spots === 'true,true,false,false,false|true' &&
       reb.travel &&
       reb.buttons >= 14 &&
       reb.jobs === 4 &&
@@ -4675,6 +4675,76 @@ const sim = (page, n) =>
       inside.clean,
     'the church can be walked into, untouched before the fire and ruined after; survivors go in out of the rain, and leaving puts the village back; edit mode looks into either version and a note there keeps where, when, what, why and a drawing ' +
       JSON.stringify(inside)
+  );
+  // the manor: open only after the fire, two floors joined by stairs, every bed and both stairs within reach
+  const manor = await ePage.evaluate(() => {
+    const was = { burned: story.burned, map, x: ctrl.x, y: ctrl.y },
+      out = {},
+      H = VILLAGE.buildings.find(b => b.id === 'manor'),
+      I = INTERIORS.manor,
+      at = { x: H.x + I.door[0], y: H.y + I.door[1] };
+    closeEdit();
+    story.burned = false;
+    Object.assign(ctrl, at);
+    out.shutBefore = doorAt(ctrl) === '' && !enterInterior('manor');
+    story.burned = true;
+    /** Tiles walked to from (sx, sy), and whether every bed and stair is next to one of them. */
+    const reaches = () => {
+      const start = INTERIORS[interior.id].start,
+        got = new Set([start[1] * MW + start[0]]),
+        q = [...got];
+      while (q.length) {
+        const i = q.pop();
+        for (const j of [i - 1, i + 1, i - MW, i + MW])
+          if (!got.has(j) && !collides((j % MW) + 0.5, Math.floor(j / MW) + 0.5, 0.3)) (got.add(j), q.push(j));
+      }
+      const near = (x, y, r) => [...got].some(i => Math.hypot((i % MW) + 0.5 - x, Math.floor(i / MW) + 0.5 - y) < r);
+      const beds = INTERIORS[interior.id].versions.ruined.pieces.filter(
+        p => p[0] === 'manor_bed' || p[0] === 'manor_fourposter'
+      );
+      return {
+        beds: beds.length,
+        cut: beds.filter(p => !near(p[1] + 1, p[2] + 1.5, 2.6)).length,
+        stairs: INTERIORS[interior.id].stairs.every(t => near(t.at[0], t.at[1], t.reach)),
+        rooms: near(5, 5, 2) && near(5, 18, 2) && near(24, 7, 2.5) && near(15, 14, 2),
+      };
+    };
+    out.door = storyInteract() && !!interior && interior.id + ':' + interior.version;
+    out.ground = reaches();
+    const climb = () => {
+      const t = INTERIORS[interior.id].stairs[0];
+      Object.assign(ctrl, { x: t.at[0], y: t.at[1] });
+      storyInteract();
+      return interior && interior.id;
+    };
+    out.up = climb();
+    out.upper = reaches();
+    out.down = climb();
+    const E = I.exit;
+    Object.assign(ctrl, { x: E[0] + 1.5, y: E[1] - 0.5 });
+    storyInteract();
+    out.left = !interior && map === was.map && Math.hypot(ctrl.x - at.x, ctrl.y - at.y) < 0.1;
+    const spot = travelSpots().find(q => q.id === 'manor');
+    out.travel = !!spot && spot.open && !collides(spot.x, spot.y, ctrl.r);
+    story.burned = was.burned;
+    Object.assign(ctrl, { x: was.x, y: was.y });
+    openEdit();
+    return out;
+  });
+  check(
+    manor.shutBefore &&
+      manor.door === 'manor:ruined' &&
+      manor.up === 'manor_upper' &&
+      manor.down === 'manor' &&
+      manor.left &&
+      manor.travel &&
+      manor.upper.beds === 14 &&
+      manor.upper.cut === 0 &&
+      manor.ground.stairs &&
+      manor.upper.stairs &&
+      manor.ground.rooms,
+    'the manor opens after the fire, its stairs lead up and down, fourteen places to sleep can be walked to, and the courtyard has a travel point ' +
+      JSON.stringify(manor)
   );
   await ePage.evaluate(() => editGo('changes'));
   await ePage.waitForTimeout(100);
