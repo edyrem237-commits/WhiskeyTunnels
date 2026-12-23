@@ -390,6 +390,11 @@ const versionNotes = [
     ['Balance', 'Weapon numbers adjusted.'],
   ],
   [
+    'Lock-and-draw glyphs',
+    'Glyph users now hold Q to lock a tile and open a see-through page at the cursor, draw, and release to cast. Neater drawings hit harder, glyphs can be left as floor traps (3 at most), Dark Burst lands on the tile, and Light then Dark chains into Eclipse Chain once practised.',
+    ['Magic', 'A magic control reworked.'],
+  ],
+  [
     'Readable export',
     'Export save now writes a readable file with a summary, recent errors, what was on screen and your settings, in any mode. export.html gets it when the game will not start.',
     ['Maintenance', 'Behind the scenes work.'],
@@ -532,7 +537,7 @@ function controlsTable() {
     ],
     [
       K('ultimate'),
-      'Ultimate. Glyph users: tap for the spellbook (bottom-right; LMB on the map places the 2nd cursor, draw on the right page to cast there), hold for the burst glyph (click the five points as their rings close)',
+      'Ultimate. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
     ],
     [
       K('slide') + ' or Ctrl / ' + K('jump'),
@@ -1355,8 +1360,10 @@ window.__game = {
   isNight,
   openBook,
   closeBook,
-  castBookStroke,
   turnBookPage,
+  get traps() {
+    return traps;
+  },
   classifyGlyphQ,
   bookLayout,
   bowDrawMetrics,

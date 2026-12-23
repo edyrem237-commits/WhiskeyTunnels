@@ -1465,63 +1465,98 @@ async function suiteQGlyphs() {
   const rFizz = g.classifyGlyphQ([scribble], diag);
   ok('mangled scribble fizzles below accuracy threshold', rFizz && rFizz.fizzle === true, rFizz);
 
-  // Multi-stroke persistence on LC mouseup + RMB page turn casts to auxCursor
+  // Lock-and-draw: strokes stay across mouse-ups, releasing casts on the locked tile
+  g.closeBook(false);
   const cvEl = document.querySelector('canvas');
-  const dummy = mx.dummy('grunt', dp.x + 2.5, dp.y);
-  const hp0 = dummy.hp;
-  g.setAuxCursor(dummy.x, dummy.y);
+  const draw = strokes => {
+    for (const st of strokes) {
+      const at = p => ({ button: 0, clientX: p.x, clientY: p.y, bubbles: true });
+      cvEl.dispatchEvent(new MouseEvent('mousedown', at(st[0])));
+      for (const p of st.slice(1)) cvEl.dispatchEvent(new MouseEvent('mousemove', at(p)));
+      window.dispatchEvent(new MouseEvent('mouseup', at(st[st.length - 1])));
+    }
+  };
+  // open a page, then move its locked tile onto the spot and rebuild the strokes inside it
+  const openOn = (x, y) => {
+    g.openBook();
+    g.book.x = x;
+    g.book.y = y;
+    const b = g.bookLayout();
+    return pts => pts.map(p => ({ x: b.x + ((p.x - L.x) / L.w) * b.w, y: b.y + ((p.y - L.y) / L.h) * b.h }));
+  };
+  const rmb = () => cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
+  let who = dp;
+  const fresh = () => {
+    mx.reset();
+    who = mx.control('mage');
+    window.WT_DEV.tpBay('combat');
+    mx.park(who);
+    who.mana = who.c.mana;
+    who.ink = who.c.ink;
+    return mx.dummy('grunt', who.x + 3, who.y);
+  };
 
-  // Draw stroke 1 (fig8) via mouse events
-  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: fig8[0].x, clientY: fig8[0].y, bubbles: true }));
-  for (let i = 1; i < fig8.length; i++)
-    cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: fig8[i].x, clientY: fig8[i].y, bubbles: true }));
-  window.dispatchEvent(
-    new MouseEvent('mouseup', {
-      button: 0,
-      clientX: fig8[fig8.length - 1].x,
-      clientY: fig8[fig8.length - 1].y,
-      bubbles: true,
-    })
-  );
-  // Draw stroke 2 (bar) via mouse events
-  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: bar[0].x, clientY: bar[0].y, bubbles: true }));
-  for (let i = 1; i < bar.length; i++)
-    cvEl.dispatchEvent(new MouseEvent('mousemove', { clientX: bar[i].x, clientY: bar[i].y, bubbles: true }));
-  window.dispatchEvent(
-    new MouseEvent('mouseup', {
-      button: 0,
-      clientX: bar[bar.length - 1].x,
-      clientY: bar[bar.length - 1].y,
-      bubbles: true,
-    })
-  );
+  let e = fresh(),
+    hp0 = e.hp;
+  let fit = openOn(e.x, e.y);
+  draw([fit(fig8), fit(bar)]);
+  ok('strokes stay on the page across mouse-ups, nothing cast yet', g.book.strokes.length === 2 && e.hp === hp0, {
+    strokes: g.book.strokes.length,
+  });
+  g.closeBook(true);
+  ok('release casts Crossed Eight on the locked tile', !g.book && e.hp < hp0 && who.ink < who.c.ink, {
+    dealt: hp0 - e.hp,
+  });
 
+  e = fresh();
+  hp0 = e.hp;
+  fit = openOn(e.x, e.y);
+  draw([fit(circle)]);
+  g.closeBook(false);
+  ok('putting the page away costs nothing', e.hp === hp0 && who.ink === who.c.ink, { ink: who.ink });
+
+  // Floor traps: wait for an enemy, three at most
+  e = fresh();
+  hp0 = e.hp;
+  const home = { x: e.x, y: e.y };
+  e.x += 8;
+  for (let i = 0; i < 4; i++) {
+    who.ink = who.c.ink;
+    who.mana = who.c.mana;
+    g.castGlyph(who, { el: 'light', scale: 1, cx: home.x, cy: home.y, trap: true });
+  }
+  ok('floor traps are capped at 3', g.traps.length === WT_DEFAULTS.glyphs.trap.max, { traps: g.traps.length });
+  for (let i = 0; i < 40; i++) g.update(1 / 60);
+  ok('a trap waits while nobody is near', g.traps.length === 3 && e.hp === hp0, { traps: g.traps.length });
+  e.x = home.x;
+  e.y = home.y;
+  g.update(1 / 60);
+  ok('a trap fires when an enemy steps on it', g.traps.length < 3 && e.hp < hp0, { dealt: hp0 - e.hp });
+  g.traps.length = 0;
+
+  // Eclipse Chain: Light, right click, Dark, release
+  e = fresh();
+  hp0 = e.hp;
+  who.glyphCasts = { light: 5, dark: 5 };
+  fit = openOn(e.x, e.y);
+  draw([fit(circle)]);
+  rmb();
+  draw([fit(zigzag)]);
+  g.closeBook(true);
+  const gl = WT_DEFAULTS.glyphs;
   ok(
-    'multi-stroke drawing stays on page across LC mouse-ups',
-    g.book && g.book.strokes.length === 2 && dummy.hp === hp0,
-    { strokes: g.book && g.book.strokes.length, hpUnchanged: dummy.hp === hp0 }
-  );
-
-  const pageBefore = g.book.pageNum;
-  const inkBefore = dp.ink;
-  // RMB turns page & casts to 2nd cursor!
-  cvEl.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: L.px + 20, clientY: L.py + 20, bubbles: true }));
-  ok(
-    'RMB turns page, clears strokes, triggers flip animation, and casts Crossed Eight at 2nd cursor',
-    g.book.pageNum === pageBefore + 1 &&
-      g.book.strokes.length === 0 &&
-      g.book.flipT > 0 &&
-      dp.ink < inkBefore &&
-      dummy.hp < hp0,
+    'Light then Dark chains into Eclipse for both costs',
+    who.c.ink - who.ink === gl.light.ink + gl.dark.ink && e.hp < hp0,
     {
-      pageAfter: g.book.pageNum,
-      flipT: g.book.flipT,
-      inkSpent: inkBefore - dp.ink,
-      dmgDealt: +(hp0 - dummy.hp).toFixed(1),
-      lastResult: g.book.lastResult,
+      ink: who.c.ink - who.ink,
+      dealt: hp0 - e.hp,
     }
   );
-  g.closeBook(false);
+  ok(
+    'each half of a chain counts as practice',
+    who.glyphCasts.light === 6 && who.glyphCasts.dark === 6,
+    who.glyphCasts
+  );
   return out;
 }
 

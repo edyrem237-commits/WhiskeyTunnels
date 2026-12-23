@@ -55,6 +55,7 @@ let MW,
   burst,
   drawing,
   glyphPath,
+  traps = [], // glyph floor traps waiting on this map
   state,
   flowT,
   camX,

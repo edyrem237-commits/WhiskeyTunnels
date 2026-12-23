@@ -1,4 +1,4 @@
-// Spells, fire zones, glyph spellbook and burst glyph.
+// Spells, fire zones, the glyph recognizer and burst glyph (glyph casting itself is in 51-glyphcast.js).
 // ---------- magic ----------
 function emitFireFx(x, y, count = 6) {
   const smokeCols = ['#1c1917', '#2b2623', '#3b3530'];
@@ -638,82 +638,6 @@ function drawAimedSpell() {
   }
   // Non-firewall spells use the 3D elevation-aware aim line + floor marker (drawElevationAim, js/12-render.js).
 }
-function castLight(m, x, y, scale) {
-  const g = GL.light;
-  const R = g.radius * scale;
-  fx.push({ kind: 'ring', x, y, r: R, t: 0.45, c: ELCOL.light });
-  for (const e of ents)
-    if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r) {
-      damage(e, g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1), { x, y }, { col: ELCOL.light, kb: 3, by: m });
-      e.stunT = Math.max(e.stunT, g.stun);
-      e.st = 'stun';
-      e.t = g.stun;
-    }
-}
-function castCrossEight(m, x, y, scale) {
-  const g = GL.cross_eight || { damage: 24, radius: 2.8, stun: 0.9, undeadMultiplier: 1.5 };
-  const R = g.radius * (0.75 + 0.35 * scale);
-  fx.push({ kind: 'ring', x, y, r: R, t: 0.55, c: ELCOL.cross_eight });
-  fx.push({ kind: 'ring', x, y, r: R * 0.55, t: 0.42, c: '#f3c76a' });
-  fx.push({ kind: 'puff', x, y, t: 0.45, c: ELCOL.cross_eight });
-  for (const e of ents) {
-    if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r) {
-      damage(
-        e,
-        g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
-        { x, y },
-        { col: ELCOL.cross_eight, kb: 4.2, by: m }
-      );
-      e.stunT = Math.max(e.stunT, g.stun);
-      e.st = 'stun';
-      e.t = g.stun;
-    }
-  }
-}
-function castGlyph(m, shape) {
-  if (!shape) return false;
-  if (!m.c.glyphs) {
-    say(m, 'This class has no glyphs', '#8c8578');
-    return false;
-  }
-  const accPct = shape.accPct != null ? shape.accPct : Math.round((shape.accuracy ?? 1) * 100);
-  if (shape.fizzle) {
-    say(m, 'Glyph fizzled (' + accPct + '% ACC)', '#8c8578', 1.1);
-    if (m === ctrl) sfx('burst_miss');
-    return false;
-  }
-  const g = GL[shape.el] || GL.light;
-  if (m.ink < g.ink || !canPayMana(m, g.mana)) {
-    say(m, 'Not enough mana or ink', '#8c8578');
-    if (m === ctrl) sfx('no_mana');
-    return false;
-  }
-  payMana(m, g.mana);
-  m.ink -= g.ink;
-  sfx(shape.el === 'dark' ? 'glyph_dark' : 'glyph_light', m);
-  const label = shape.name || (shape.el === 'cross_eight' ? 'Crossed Eight' : shape.el === 'light' ? 'Light' : 'Dark');
-  say(m, label + ' ' + accPct + '% ACC', ELCOL[shape.el] || '#f0ede4', 1.1);
-  if (shape.el === 'light') castLight(m, shape.cx, shape.cy, shape.scale);
-  else if (shape.el === 'cross_eight') castCrossEight(m, shape.cx, shape.cy, shape.scale);
-  else {
-    const a = Math.atan2(shape.ey - m.y, shape.ex - m.x);
-    const darkProj = {
-      x: m.x,
-      y: m.y,
-      vx: Math.cos(a) * g.speed,
-      vy: Math.sin(a) * g.speed,
-      team: 'party',
-      kind: 'dark',
-      dmg: g.damage * shape.scale,
-      life: 1.4,
-      r: 0.2,
-      src: m,
-    };
-    applyAim3D(darkProj, aimProjectile3D(m, shape.ex, shape.ey, g.speed, { floorZ: auxCursor.z, angle: a }));
-    projs.push(darkProj);
-  }
-  return true;
-}
 // ---------- spreadable forest fire & Water fire negation ----------
 const FIRE_CAP = 220;
 let fireDmgTick = 0;
@@ -1122,7 +1046,9 @@ function classifyGlyphQ(strokes, pageDiag) {
   const minAcc = GL.minAccuracy != null ? GL.minAccuracy : 0.45;
   const fizzle = accuracy < minAcc;
   const sizeFactor = clamp(diag / Math.max(40, (pageDiag || 160) * 0.55), 0.75, 1.25);
-  const scale = clamp((0.55 + 0.95 * accuracy) * (0.85 + 0.15 * sizeFactor), 0.5, 1.6);
+  // neater strokes hit harder, and the curve rewards the last stretch most
+  const neat = clamp((accuracy - minAcc) / (1 - minAcc), 0, 1);
+  const scale = (GL.powerMin + (GL.powerMax - GL.powerMin) * Math.pow(neat, 1.3)) * (0.9 + 0.1 * sizeFactor);
   return {
     el: bestT.el,
     name: bestT.name,
@@ -1151,189 +1077,8 @@ function setAuxCursor(wx, wy) {
   auxCursor.z = targetFloorZAt(auxCursor.x, auxCursor.y);
   auxCursor.active = true;
 }
-function aimShape(m, shape) {
-  ensureAuxCursor();
-  const tx = auxCursor.active ? auxCursor.x : front(m, 2.6).x;
-  const ty = auxCursor.active ? auxCursor.y : front(m, 2.6).y;
-  return Object.assign(shape, { cx: tx, cy: ty, ex: tx, ey: ty });
-}
-// ---------- spellbook (toggle with G, anchored bottom-right, RMB turns page & casts at 2nd cursor) ----------
-let book = null;
-function bookLayout() {
-  const w = Math.min(392, VW - 24),
-    h = Math.min(256, VH - 90),
-    x = VW - w - 14,
-    y = VH - h - 72;
-  return { x, y, w, h, px: x + Math.round(w * 0.48) + 8, py: y + 26, pw: Math.round(w * 0.52) - 18, ph: h - 56 };
-}
-function inBook(L, x, y) {
-  return x >= L.x - 8 && x <= L.x + L.w + 8 && y >= L.y - 8 && y <= L.y + L.h + 8;
-}
-function openBook() {
-  if (!ctrl || !ctrl.c.glyphs) {
-    if (ctrl) say(ctrl, 'This class has no glyphs', '#8c8578');
-    return;
-  }
-  book = { strokes: [], cur: null, flipT: 0, flipDur: 0.24, pageNum: 1, lastResult: null };
-  ensureAuxCursor();
-}
-function closeBook(cast) {
-  if (!book) return;
-  const L = bookLayout(),
-    shape = cast ? classifyGlyphQ(book.strokes, Math.hypot(L.pw, L.ph)) : null;
-  book = null;
-  auxCursor.dragging = false;
-  if (!isClericFatigueSapping(ctrl)) auxCursor.active = false;
-  if (cast && shape) castGlyph(ctrl, aimShape(ctrl, shape));
-}
-function turnBookPage() {
-  if (!book || !ctrl) return null;
-  if (book.cur && book.cur.length > 1) book.strokes.push(book.cur);
-  book.cur = null;
-  const L = bookLayout();
-  const shape = classifyGlyphQ(book.strokes, Math.hypot(L.pw, L.ph));
-  book.strokes = [];
-  book.flipT = book.flipDur || 0.24;
-  book.pageNum = (book.pageNum || 1) + 1;
-  if (typeof playPageTurnSfx === 'function') playPageTurnSfx();
-  if (!shape) {
-    say(ctrl, 'Blank page turned', '#8c8578', 0.8);
-    book.lastResult = { name: 'BLANK', accPct: 0, fizzle: true, el: 'light', t: 1.8 };
-    return null;
-  }
-  const aimed = aimShape(ctrl, shape);
-  const castOk = castGlyph(ctrl, aimed);
-  book.lastResult = {
-    name: shape.name || shape.el,
-    accPct: shape.accPct,
-    fizzle: shape.fizzle || !castOk,
-    el: shape.el,
-    t: 2.6,
-  };
-  return aimed;
-}
-function castBookStroke() {
-  return !!turnBookPage();
-}
-function updateBook(dt) {
-  if (!book) return;
-  if (book.flipT > 0) book.flipT = Math.max(0, book.flipT - dt);
-  if (book.lastResult && book.lastResult.t > 0) book.lastResult.t = Math.max(0, book.lastResult.t - dt);
-}
-function inPage(L, x, y) {
-  return x >= L.px && x < L.px + L.pw && y >= L.py && y < L.py + L.ph;
-}
-function drawBook() {
-  if (!book) return;
-  const L = bookLayout(),
-    m = ctrl,
-    mid = L.x + Math.round(L.w * 0.48);
-  // charcoal binding like the Settings card, ivory pages
-  ctx.fillStyle = '#000';
-  ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h);
-  ctx.fillStyle = '#343437';
-  ctx.fillRect(L.x - 7, L.y - 7, L.w + 14, L.h + 14);
-  ctx.strokeStyle = '#565658';
-  ctx.strokeRect(L.x - 6.5, L.y - 6.5, L.w + 13, L.h + 13);
-  ctx.fillStyle = '#e9e4d4';
-  ctx.fillRect(L.x, L.y, mid - L.x - 2, L.h);
-  ctx.fillStyle = '#f0ede4';
-  ctx.fillRect(mid + 2, L.y, L.x + L.w - mid - 2, L.h);
-  ctx.fillStyle = '#242426';
-  ctx.fillRect(mid - 2, L.y, 4, L.h);
-  ctx.fillStyle = '#19191a';
-  ctx.textAlign = 'left';
-  ctx.font = uiDisplay(19);
-  ctx.fillText('SPELLBOOK', L.x + 8, L.y + 21);
-  ctx.font = uiText(10);
-  ctx.textAlign = 'right';
-  ctx.fillText('[' + keyName(KB.ultimate) + ']  P.' + (book.pageNum || 1), mid - 8, L.y + 20);
-  ctx.textAlign = 'left';
-  ctx.font = uiText(11);
-  const c8 = GL.cross_eight || { mana: 12, ink: 20 };
-  const lines = [
-    'LMB page: draw strokes',
-    'RMB: turn page & cast',
-    'LMB map: 2nd cursor',
-    '',
-    'GLYPHS ($Q):',
-    'O     = LIGHT',
-    'Z /   = DARK',
-    '8+BAR = CROSSED EIGHT',
-    '',
-    'MP ' + Math.floor(m.mana) + '  INK ' + Math.floor(m.ink),
-    'L:' + GL.light.mana + ' D:' + GL.dark.mana + ' 8:' + c8.mana + ' MP',
-  ];
-  lines.forEach((t, i) => ctx.fillText(t, L.x + 8, L.y + 39 + i * 16));
-  if (book.lastResult && book.lastResult.t > 0) {
-    const lr = book.lastResult;
-    ctx.fillStyle = '#242426';
-    ctx.fillRect(L.x + 8, L.y + L.h - 24, mid - L.x - 18, 18);
-    ctx.fillStyle = lr.fizzle ? '#e14b4b' : '#7ee07e';
-    ctx.font = uiText(10, true);
-    ctx.fillText(
-      (lr.fizzle ? 'FIZZLE ' : 'CAST ') + lr.name.toUpperCase().slice(0, 10) + ' ' + lr.accPct + '%',
-      L.x + 12,
-      L.y + L.h - 11
-    );
-  }
-  ctx.strokeStyle = '#8f8a80';
-  ctx.setLineDash([4, 4]);
-  ctx.strokeRect(L.px, L.py, L.pw, L.ph);
-  ctx.setLineDash([]);
-  const allStrokes = book.strokes.concat(book.cur ? [book.cur] : []);
-  ctx.strokeStyle = '#19191a';
-  ctx.lineWidth = 3;
-  ctx.lineJoin = 'miter';
-  for (const st of allStrokes) {
-    if (st.length < 2) continue;
-    ctx.beginPath();
-    ctx.moveTo(st[0].x, st[0].y);
-    for (const p of st) ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 1;
-  // Flat-color rough-UI page-flip animation sweeping from right page across spine to left
-  if (book.flipT > 0) {
-    const prog = 1 - book.flipT / (book.flipDur || 0.24); // 0 -> 1
-    const rw = L.x + L.w - mid - 2;
-    const lw = mid - L.x - 2;
-    if (prog < 0.5) {
-      const w = Math.max(4, Math.round(rw * (1 - prog * 2)));
-      ctx.fillStyle = '#d6d2c6';
-      ctx.fillRect(mid + 2, L.y + 2, w, L.h - 4);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(mid + 2, L.y + 2, w, L.h - 4);
-    } else {
-      const w = Math.max(4, Math.round(lw * ((prog - 0.5) * 2)));
-      ctx.fillStyle = '#e2ded3';
-      ctx.fillRect(mid - 2 - w, L.y + 2, w, L.h - 4);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(mid - 2 - w, L.y + 2, w, L.h - 4);
-    }
-    ctx.lineWidth = 1;
-  }
-  const g = classifyGlyphQ(allStrokes, Math.hypot(L.pw, L.ph));
-  ctx.fillStyle = '#242426';
-  ctx.fillRect(L.px, L.y + L.h - 24, L.pw, 18);
-  ctx.font = uiText(11, true);
-  if (g) {
-    ctx.fillStyle = g.fizzle
-      ? '#e14b4b'
-      : g.el === 'cross_eight'
-        ? '#7fe3ff'
-        : g.el === 'light'
-          ? '#f3c76a'
-          : '#ff8a3d';
-    ctx.fillText(g.name.toUpperCase() + '  ' + g.accPct + '% ACC', L.px + 6, L.y + L.h - 11);
-  } else {
-    ctx.fillStyle = '#dedbd3';
-    ctx.fillText(allStrokes.length ? 'RMB: TURN PAGE & CAST' : 'DRAW GLYPH (MULTI-STROKE)', L.px + 6, L.y + L.h - 11);
-  }
-}
-function startBurst() {
+/** The point-clicking burst glyph, on a spot in the world. */
+function startBurst(wx, wy) {
   const m = ctrl,
     g = GL.burst;
   if (!m.c.glyphs) {
@@ -1348,7 +1093,7 @@ function startBurst() {
   payMana(m, g.mana);
   m.ink -= g.ink;
   const pts = [],
-    w = front(m, 2.6),
+    w = { x: wx, y: wy },
     sc = toScreen(w.x, w.y);
   for (let i = 0; i < 5; i++) {
     const a = -Math.PI / 2 + i * ((Math.PI * 4) / 5);

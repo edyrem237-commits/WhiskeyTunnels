@@ -677,6 +677,7 @@ const MEMBER_SAVED = [
   'abilities',
   'spikeDone',
   'activeAbility',
+  'glyphCasts',
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {

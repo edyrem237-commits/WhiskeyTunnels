@@ -3029,7 +3029,7 @@
       "mana": 8,
       "ink": 15,
       "damage": 16,
-      "radius": 2.2,
+      "radius": 3,
       "stun": 0.6,
       "undeadMultiplier": 2
     },
@@ -3038,7 +3038,8 @@
       "ink": 15,
       "damage": 14,
       "drain": 0.5,
-      "speed": 10
+      "drainHits": 3,
+      "radius": 2.8
     },
     "burst": {
       "mana": 10,
@@ -3047,11 +3048,27 @@
       "radius": 2.6
     },
     "minAccuracy": 0.45,
+    "powerMin": 0.6,
+    "powerMax": 1.7,
+    "castSlow": 0.65,
+    "trap": {
+      "max": 3,
+      "armTime": 0.5,
+      "trigger": 0.9
+    },
+    "chain": {
+      "radiusMult": 1.25
+    },
+    "mastery": {
+      "chainAt": 5,
+      "masterAt": 15,
+      "power": 0.2
+    },
     "cross_eight": {
       "mana": 12,
       "ink": 20,
       "damage": 24,
-      "radius": 2.8,
+      "radius": 3.2,
       "stun": 0.9,
       "undeadMultiplier": 1.5
     },
