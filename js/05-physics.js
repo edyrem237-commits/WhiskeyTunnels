@@ -88,12 +88,17 @@ function groundZ(o) {
   const r = o.r;
   let best = 0;
   let found = false;
-  // the centre and the four corners of the body (no per-call arrays: this runs several times per body per frame)
-  for (let k = 0; k < 5; k++) {
-    const cx = k === 0 ? o.x : k & 1 ? o.x - r : o.x + r,
-      cy = k === 0 ? o.y : k < 3 ? o.y - r : o.y + r;
-    const tx = Math.floor(cx),
-      ty = Math.floor(cy);
+  // Each tile the centre or a corner of the body is on, once: asking about the same tile five times was most of the
+  // cost in big crowds. A body under a tile wide touches at most 2x2, all of them under a corner. A wider one is
+  // sampled at its centre and corners only.
+  const wide = r >= 0.5,
+    ax = Math.floor(o.x - r),
+    ay = Math.floor(o.y - r),
+    nx = wide ? 5 : Math.floor(o.x + r) - ax + 1,
+    n = wide ? 5 : nx * (Math.floor(o.y + r) - ay + 1);
+  for (let k = 0; k < n; k++) {
+    const tx = wide ? Math.floor(k === 0 ? o.x : k & 1 ? o.x - r : o.x + r) : ax + (k % nx),
+      ty = wide ? Math.floor(k === 0 ? o.y : k < 3 ? o.y - r : o.y + r) : ay + ((k / nx) | 0);
     if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
     let h = floorZAt(tx, ty, z);
     if (jumpableTileAt(tx, ty) && z >= elevAt(tx, ty) + MOVE.stepClearZ) {

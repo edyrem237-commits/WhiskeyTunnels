@@ -391,6 +391,14 @@ function render() {
     beginUi();
     if (drawManage()) return;
   }
+  // the world map covers the whole screen, so nothing under it needs drawing
+  if (dialogue && dialogue.kind === 'map') {
+    ctx = worldCtx;
+    beginUi();
+    drawWorldMap();
+    if (typeof drawOriginLine === 'function') drawOriginLine();
+    return;
+  }
   ctx = worldCtx;
   ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   ctx.fillStyle = '#0a0908';

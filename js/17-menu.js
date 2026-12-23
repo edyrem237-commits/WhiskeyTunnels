@@ -445,6 +445,16 @@ const versionNotes = [
     ['Characters', 'Venor and Beatrice now wear signature outfits that upgrade with campaign progress.'],
   ],
   [
+    'Faster loading and lighter drawing',
+    'The home village builds faster and the game starts sooner. A full party turning no longer redraws its characters over and over, the hit flash is cheaper, huge zombie crowds update faster, and nothing is drawn behind the world map or Settings.',
+    ['Performance', 'The game runs smoother.'],
+  ],
+  [
+    'Dialogue portraits',
+    'Conversations now stand their speakers on the right, JRPG style: listeners are shaded and whoever is talking lights up and steps forward. Venor and Beatrice have drawn full-body portraits.',
+    ['Story', 'Conversations look different.'],
+  ],
+  [
     'Venor’s new look',
     'Venor has the face and hair the designer built in the character creator: dark brown swept half-tie, stubble and a scar over the left eye, without the glasses. The outfit is unchanged.',
     ['Characters', 'A character looks different.'],
@@ -1150,7 +1160,8 @@ function frame(now) {
     if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
-    render();
+    // Settings and the keyboard map cover the game, so there is nothing to draw behind them
+    if (!settingsOpen()) render();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
