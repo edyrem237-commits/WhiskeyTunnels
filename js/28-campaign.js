@@ -148,6 +148,11 @@ function captureHex(id) {
 /** view: only look (on a venture you can't set out for another hex). */
 function openWorldMap(view = false) {
   freezeInput();
+  if (!view && villageHeld()) {
+    view = true;
+    const venor = party.find(m => m.storyId === 'venor') || ctrl;
+    say(venor, 'Not yet. We see to the village first.', '#f0ede4', 2.6);
+  }
   const open = view ? [] : openHexes();
   // start on the open hex closest to the lair side
   dialogue = { kind: 'map', view, sel: open.length ? open.reduce((a, h) => (h.c > a.c ? h : a)).id : null };
@@ -630,6 +635,7 @@ const STORY_SAVED = [
   'rebuilt', // site ids of rebuilt buildings (js/33-rebuild.js)
   'smithed', // finished ventures when the smith last worked for you
   'baked',
+  'search', // who has been found, and the church meeting (js/54-search.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.

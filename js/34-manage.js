@@ -48,7 +48,7 @@ function newcomers() {
 /** Everyone in the village by now, straight from the data: used by the step, which may run before the map is built. */
 function townPeople() {
   const L = [];
-  for (const [, G] of residentGroups()) if (groupHere(G)) L.push(...G.people);
+  for (const [, G] of residentGroups()) if (groupHere(G)) L.push(...groupPeople(G));
   return L.concat(newcomers()).filter(p => p.id !== 'trader');
 }
 /** What the step needs to know about the village besides its stores. */
@@ -444,7 +444,7 @@ function openManage(run = false) {
   startOverview();
   dialogue = {
     kind: 'manage',
-    run,
+    run: run && !villageHeld(),
     snap: softEdges(snap),
     t0: performance.now(),
     last: performance.now(),
@@ -562,7 +562,7 @@ function manageClick() {
 /** Switch between the map and village management (which only exists once the village needs running). */
 function toggleRun() {
   const d = dialogue;
-  if (d.closing || !story.town) return sfx('ui_denied');
+  if (d.closing || !story.town || villageHeld()) return sfx('ui_denied');
   d.run = !d.run;
   d.sel = null;
   sfx('ui_click');
@@ -640,7 +640,11 @@ function drawRunToggle() {
   ctx.textAlign = 'center';
   ctx.font = uiText(13, true);
   ctx.fillStyle = uiTileInk({ on });
-  ctx.fillText(d.run ? 'BACK TO MAP  [TAB]' : 'VILLAGE MANAGEMENT  [TAB]', b.x + b.w / 2, b.y + 22);
+  ctx.fillText(
+    villageHeld() ? 'AFTER THE CHURCH MEETING' : d.run ? 'BACK TO MAP  [TAB]' : 'VILLAGE MANAGEMENT  [TAB]',
+    b.x + b.w / 2,
+    b.y + 22
+  );
   ctx.textAlign = 'left';
   d.btns.push(b);
 }

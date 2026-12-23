@@ -184,6 +184,9 @@ function whenText(ev) {
     doorsSeen: 'you reach the three doors',
     doorOpened: 'you open ' + door + 'door',
     itemTaken: 'you take ' + door + 'item',
+    found: 'you dig out ' + String(ev.group || '').replace(/_/g, ' '),
+    meeting:
+      'you call the church meeting' + (ev.found ? (ev.found === 'all' ? ', everyone found' : ', someone missing') : ''),
     meet: 'you walk up to ' + (G ? G.label.charAt(0).toLowerCase() + G.label.slice(1) : 'them'),
   };
   return 'Plays when ' + (map[ev.on] || ev.on) + v;
