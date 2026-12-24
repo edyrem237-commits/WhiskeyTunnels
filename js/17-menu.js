@@ -571,6 +571,21 @@ const versionNotes = [
     ['Magic', 'Some spells feel snappier.'],
   ],
   [
+    'The stone lands harder',
+    'First venture: impact frames, camera shake and surprised enemy shouts when the stone lands. Venor no longer jitters at his watch spot or talks while he is back up the trail, and his lines are rewritten to follow on from each other.',
+    ['Story', 'An early expedition hits harder and its conversations flow better.'],
+  ],
+  [
+    'A scouting job',
+    'First venture rebuilt: one mercenary camp under a mage tower, Venor on a hill, a sword stolen from their armory, a catapult strike, sniper cover while you get out, and the smoke noticed once you regroup. The church no longer hands out a sword.',
+    ['Story', 'The first expedition has been rebuilt from the start.'],
+  ],
+  [
+    'Under bombardment',
+    'First venture: four catapult shots close the camp’s front and sides so you leave past the tower; count the mercenaries and report to Venor, who had his back to the smoke. His cover fire is slower, and he says why he sent you in.',
+    ['Story', 'The first expedition ends under heavier fire, by a different way out.'],
+  ],
+  [
     'Softer fog, quicker turning',
     'The fog of war now fades at its edges and into unexplored ground instead of stepping tile by tile, and lights and darkens more gently. Sight range is unchanged. Turning is less heavy: up to 360 degrees a second (was 270), winding up and following the cursor faster.',
     ['Smoother view', 'Looking around feels gentler.'],

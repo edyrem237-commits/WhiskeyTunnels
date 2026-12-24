@@ -18,6 +18,7 @@ const quipState = {
 };
 /** Show a quip line on `m` and clear any other open quip box. */
 function showQuip(m, text) {
+  if (venorWatching(m)) return; // too far back to be heard
   for (const o of party) o.quip = null; // one box at a time
   m.quip = { text, from: time, until: time + (QUIPS.seconds || 4.5) };
 }

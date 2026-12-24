@@ -790,6 +790,8 @@ function buildStoryFloor() {
   if (depth === 0) {
     dayTime = story.villageTime ?? dayTime;
     buildVillage(story.burned);
+    // a campaign that did the first venture before the sword was taken there
+    if (story.opening?.hex && !story.opening.sword && storyPlayer()?.classless) openingSword(storyPlayer());
     startTown();
     migrateSearch();
     placeSearch();
@@ -984,6 +986,7 @@ function storyUse() {
 }
 /** Turn the classless player into the pedestal's class, keeping level, XP, name, look and position. */
 function takePedestal(p) {
+  if (story.venture?.opening) return takeArmorySword(p);
   const old = ctrl,
     def = p.def;
   if (!CL[def.class]) return;
