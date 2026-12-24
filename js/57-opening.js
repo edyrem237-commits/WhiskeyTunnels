@@ -2,77 +2,101 @@
 const OPENING_SITES = {
   bow: {
     lead: [
-      'You said there was a bow in the cave. I’d like to see if I can get near enough to tell.',
-      'Then mind what lives in the cave. It has as much right to be there as the bow.',
-      'Watch the way out as you go in. Every step you remember will be one less to guess at later.',
+      ['venor', 'Smell that? Old fish and wet fur. The cave’s just ahead.'],
+      ['player', 'You want me to take a bow off a bear.'],
+      [
+        'venor',
+        'I want you to borrow from one. You can’t argue with it and your dagger will only annoy it, so it can’t know you were there.',
+      ],
+    ],
+    watch: [
+      ['player', 'I can see the mouth of the cave.'],
+      [
+        'venor',
+        'Two are asleep inside. Stay low, don’t run, and listen before each step. Feet carry further than you think.',
+      ],
     ],
     smoke: [
-      'There’s smoke above the cave now.',
-      'I see it. Keep walking. We don’t know who’s still up there.',
-      'Let’s get word to the village before anyone else goes that way.',
+      'Now the cave’s burning too.',
+      'Whoever threw that stone wasn’t done. Don’t stop to watch it.',
+      'Let’s get word home that nobody should come this way.',
     ],
     report: 'People came from the tower road and the camp. Both burned. The paths up to them are closed.',
     reply: 'Then we tell anyone asking for the tome or the sword to stay clear.',
     revisit: [
-      'This was where we saw the bow. I can barely make out the entrance.',
-      'The ground’s loose where it burned. Look from here.',
+      'The bow’s still under there. I can barely make out the entrance.',
+      'That’s what one stone did. The ground’s still loose, so look from here.',
       'We can come away knowing why we left.',
     ],
   },
   tome: {
     lead: [
-      'I want to see the tome in that hut. A dagger can only take me so far.',
-      'It’s a book. It won’t hurry. Go quietly enough to have time to read the cover.',
-      'You can learn a great deal before you open a book. Pay attention to what’s around it first.',
+      ['venor', 'There’s the tower. The hut beside it is the part that still has a roof.'],
+      ['player', 'And about half a dozen orcs.'],
+      [
+        'venor',
+        'You asked for so long I wanted it to be worth the asking. Orcs see what’s in front of them. Don’t be in front of them.',
+      ],
+    ],
+    watch: [
+      ['player', 'That’s the hut. I can get there through the grass.'],
+      ['venor', 'Stay low. If the door looks crowded, there’s a gap in the back wall. And remember the way out.'],
     ],
     smoke: [
-      'Smoke. Right where the tower was.',
-      'The hut’s below that. Leave it. We’re still a long way from home.',
-      'Whatever started it, people on the trail will need to be warned.',
+      'Now the hut’s burning too.',
+      'Whoever threw that stone wasn’t done. Don’t stop to watch it.',
+      'People on this trail will need to be warned.',
     ],
     report:
       'Someone saw smoke over the cave. Then people came in from the camp road. Both places burned, and neither path is passable.',
     reply: 'We’ll have to leave the bow and the sword where they are.',
     revisit: [
-      'That’s the threshold. I remember where the tome was.',
-      'I remember the sound that sent us back. Come away from that wall.',
+      'That was the door. The tome was just inside.',
+      'I still hear that stone coming in. Come away from what’s left of the wall.',
       'We can leave it here. Someone may still need us at home.',
     ],
   },
   sword: {
     lead: [
-      'I’d put the sword to use straightaway. Let’s try the camp.',
-      'They may have put it there because they use it, too. Watch the people before you watch the rack.',
-      'The way you go in will decide how hard it is to get back out.',
+      ['venor', 'Smoke and bad singing. That’s our sellswords.'],
+      ['player', 'Couldn’t we just ask them for the sword?'],
+      ['venor', 'They’d sell it back to you after they took your boots. This one you earn.'],
+    ],
+    watch: [
+      ['player', 'The camp’s just ahead. I’ll look for a way in.'],
+      [
+        'venor',
+        'Hired swords watch the front, because that’s what they’re paid to look like they’re doing. Go round, and find a gap you can use twice.',
+      ],
     ],
     smoke: [
-      'The smoke behind us is coming from the camp.',
-      'It is. We’re going to find out where the smoke ahead is coming from.',
-      'Remember where you saw it. We can tell the others when we get back.',
+      'Now the camp’s burning too.',
+      'Whoever threw that stone wasn’t done. Don’t stop to watch it.',
+      'We’ll tell the others what we saw when we get back.',
     ],
     report: 'The cave road and the track to the tower are closed. Both sites burned. Nobody here saw how it started.',
     reply: 'So there’s no going after the bow or the tome. I’ll pass the word.',
     revisit: [
       'That was the way into the room with the sword.',
-      'It’s easier to see the opening now. Harder to trust anything over it.',
+      'One stone did all that. Don’t trust anything still standing over it.',
       'Stay on the clear ground. We’ve seen enough.',
     ],
   },
 };
 const OPENING_OUTCOMES = {
   unseen: [
-    'They never saw us. I wish I had something to show for it.',
-    'You got to the door unseen on your first try. The empty hands are a nuisance. What you learned will serve you.',
+    'They never saw me. I wish I had something to show for it.',
+    'I watched you the whole way and not one head turned. Empty hands aren’t your fault. You did your part.',
     'You paid attention. You can do that again, wherever we go next.',
   ],
   unseenCleared: [
-    'Nobody raised an alarm. I checked the approach twice.',
-    'You cleared it and kept it quiet. I’ll be disappointed about the weapon on my own time.',
+    'Nobody raised an alarm. There’s nobody left who could.',
+    'You cleared it and I barely heard a thing. I’ll be sorry about the weapon on my own time.',
     'You kept your head through it. Remember how that felt when we get home.',
   ],
   seen: [
     'I let them see me. There were still people between us and the weapon room.',
-    'They saw you before you’d picked your way back. Remember where you stood when that happened. We’ll go over it once we’re clear.',
+    'They did. Remember where you were standing when the first head turned. We’ll go over it once we’re clear.',
     'Watch the return trail. We can make the rest of the walk more carefully.',
   ],
   seenCleared: [
@@ -81,37 +105,41 @@ const OPENING_OUTCOMES = {
     'You held your ground. Save enough of that strength for the walk home.',
   ],
   earlyUnseen: [
-    'I couldn’t see a good way in. I turned us back.',
-    'You made a choice while you could still make it. We can look again.',
+    'I couldn’t see a good way in, so I turned back.',
+    'You chose while you still had a choice. That’s most of the job. We can look again.',
     'We have the trail back. Take that much with you.',
   ],
   earlySeen: [
     'They saw me before I could reach the weapon.',
-    'Then remember where they first turned toward you. We got out early enough to do something with that.',
+    'Then remember where they first turned toward you. You got out early enough to learn something from it.',
     'Take a breath when we’re clear. We can decide about going back from somewhere quiet.',
   ],
   earlyCleared: [
     'The way I came back was clear by then.',
-    'I saw the camp when you were done. I hadn’t expected you to clear it.',
+    'I saw what you left behind. I hadn’t expected you to clear it.',
     'Then we have a little room to walk more slowly.',
   ],
 };
 /** Health and extraction lines, [player, Venor, Beatrice]. null: nobody says that one. */
 const OPENING_HEALTH = {
-  unhurt: ['I’m steady. Let’s keep going.', 'Good. Watch the next turn.', 'Keep a pace the rest of us can follow.'],
+  unhurt: [
+    'I’m steady. Let’s keep going.',
+    'Good. Stay that way until we’re home.',
+    'Keep a pace the rest of us can follow.',
+  ],
   wounded: [
     'I can walk. Give me a moment.',
     'Show me your side when we get clear. We can talk about the approach after that.',
-    'Take shorter steps. I’ll keep the same pace.',
+    'Take shorter steps. I’ll match you.',
   ],
   recovered: [
     'I lost my feet back there. I’m up now.',
-    'I saw you go down. Look at the ground in front of you for the next few steps. The rest can wait.',
+    'I saw you go down, and I didn’t care for it. Watch your footing. The rest can wait.',
     'Tell me straightaway if your legs start to go again.',
   ],
   carriedVenor: [
     'I can hear you.',
-    'Good. Keep listening. I’ve got you. Whatever I was going to say about that approach can wait until you’re on your own feet.',
+    'Good. Keep listening, kid. I’ve got you. The lecture can wait until you’re on your own feet.',
     'I’ll take the lead. Call if you need to stop.',
   ],
   carriedNun: [
@@ -124,7 +152,11 @@ const OPENING_HEALTH = {
     'Keep still a moment. They’ve got you. I’ll look where they’re walking.',
     'Tell us if the movement makes it worse. We can slow down.',
   ],
-  venorWounded: ['Venor, let me take the lead.', 'All right. Call before you turn.', 'We’ll set a pace you can keep.'],
+  venorWounded: [
+    'Venor, let me take the lead.',
+    'All right. But call out before you take a turn.',
+    'We’ll set a pace you can keep.',
+  ],
   nunWounded: [
     'Beatrice, can you keep walking?',
     'We’ll slow down. Tell me when you need a stop.',
@@ -148,27 +180,12 @@ const OPENING_HEALTH = {
     'Start with the person closest to you. Call if you need another pair of hands.',
   ],
 };
-const OPENING_APPROACH = {
-  bow: [
-    'I can see the mouth of the cave.',
-    'Then stop where you are and listen to it.',
-    'Give your eyes a moment before you walk into the dark.',
-  ],
-  tome: [
-    'That must be the hut. I can get there using the cover.',
-    'Watch the last stretch. That’s where people start thinking they’ve already arrived.',
-    'I’ll remember the way back from here.',
-  ],
-  sword: [
-    'The camp’s just ahead. I’ll look for a way in.',
-    'Look for a gap someone can walk through twice.',
-    'Let’s find somewhere we can meet if we’re separated.',
-  ],
-};
 const OPENING_CAST = ['player', 'venor', 'nun'];
 const openingLine = (speaker, text) => ({ speaker, text });
 const openingCastLines = (texts, able) =>
   OPENING_CAST.flatMap((id, i) => (texts[i] && able.has(id) ? [openingLine(id, texts[i])] : []));
+/** A scene written as [speaker, text] rows, without whoever isn't there. */
+const rowLines = (rows, able) => rows.flatMap(([id, text]) => (able.has(id) ? [openingLine(id, text)] : []));
 const openingAble = () => new Set(party.filter(m => m.hp > 0).map(m => m.storyId));
 const campaignCanVenture = () => {
   const player = storyPlayer();
@@ -201,10 +218,9 @@ function saveOpeningDialogue() {
 function openingOnArrival() {
   const v = story.venture;
   // A retry on the same trail skips its briefing. Another trail has its own information.
-  openingScene(
-    (v.aftermath ? 'revisit/' : 'brief/') + v.relic,
-    openingCastLines(OPENING_SITES[v.relic][v.aftermath ? 'revisit' : 'lead'], openingAble())
-  );
+  const site = OPENING_SITES[v.relic];
+  const lines = v.aftermath ? openingCastLines(site.revisit, openingAble()) : rowLines(site.lead, openingAble());
+  openingScene((v.aftermath ? 'revisit/' : 'brief/') + v.relic, lines);
 }
 function openingExitText() {
   const v = story.venture;
@@ -214,7 +230,10 @@ function openingExitText() {
 }
 function openingGoalText(v, name) {
   if (v.aftermath) return 'Return to the village along the trail';
-  if (v.interrupted) return 'The weapon is buried in burning rubble. Smoke toward home: get back to the trail head';
+  if (v.interrupted)
+    return v.watch?.on && !v.reunited
+      ? 'The weapon is buried. Smoke toward home: get back to Venor'
+      : 'Smoke toward home: get back to the trail head';
   return (v.ran ? 'Spotted. ' : '') + 'Reach the room with the ' + name + '  ·  ' + keyName(KB.slide) + ': crouch';
 }
 function interruptOpening() {
@@ -226,28 +245,46 @@ function interruptOpening() {
   return true;
 }
 // Stand-in lines, written by Claude for the designer to replace.
+/** At the wrecked room: whoever is left shouts, then you. Venor is back up the trail and says nothing here. */
 function strikeLines(v, able) {
   const lines = [];
-  const add = (id, text) => able.has(id) && lines.push(openingLine(id, text));
-  const room = 'That came from over the trees. The whole room’s gone.';
-  const smoke = 'Smoke. That’s the direction of home.';
-  const prize = 'The ' + v.relic + ' was right in there.';
-  if (able.has('venor')) {
-    add('player', room);
-    add('venor', 'Catapult, and a long way off. Don’t stare at the hole. Look behind us.');
-    add('player', smoke);
-    add('venor', 'I make it the same. It’s dark and still climbing, so something’s feeding it.');
-    add('nun', 'Then there may be people hurt. We should be on that road now.');
-    add('player', prize);
-    add('venor', 'It’s under rubble that’s still burning. It stays there. We go back the way we came, quickly.');
-  } else if (able.has('nun')) {
-    add('player', room);
-    add('player', smoke);
-    add('nun', 'I see it. There may be people hurt. We should be on that road now.');
-    add('player', prize);
-    add('nun', 'You can’t reach it through that fire. Come. We’re needed.');
-  } else add('player', 'The whole room’s gone, and that smoke is toward home. I have to get back.');
+  const alive = kind => v.initialEnemies.filter(e => e.hp > 0 && String(e.type).startsWith(kind)).length;
+  const shout = (speaker, rows, n) => rows.slice(0, n).forEach(text => lines.push(openingLine(speaker, text)));
+  shout('Orc', ['Sky’s falling! Run!', 'What was that?! Get away from it!'], alive('orc'));
+  shout('Mercenary', ['What in blazes was that?!', 'Hold your posts! Nobody moves until we know!'], alive('mercenary'));
+  const room = 'The whole room’s gone.';
+  if (able.has('venor'))
+    lines.push(openingLine('player', room + ' And that’s smoke, over toward home. I need to get back to Venor.'));
+  else {
+    lines.push(openingLine('player', room + ' And that smoke is toward home. I have to get back.'));
+    if (able.has('nun')) lines.push(openingLine('nun', 'Then leave it. There may be people hurt. Come.'));
+  }
   return lines;
+}
+/** What the two of you make of it, once you are back beside him. */
+function reunionLines(v, able) {
+  return rowLines(
+    [
+      ['venor', 'That was a catapult. I heard it go clean over my head. You whole, kid?'],
+      ['player', 'I’m whole. The ' + v.relic + ' isn’t coming with me. It’s under burning rubble.'],
+      ['venor', 'Then it stays there. Look past my shoulder. That smoke’s coming from home.'],
+      ['player', 'That’s a lot of smoke.'],
+      ['venor', 'Dark, and still climbing. Something’s feeding it. We go now, the way we came.'],
+    ],
+    able
+  );
+}
+function updateReunion(v) {
+  if (!v.interrupted || v.reunited || ctrl.hp <= 0) return;
+  if (!party.some(m => m !== ctrl && m.storyId === 'venor' && m.hp > 0 && dist(m, ctrl) < 5)) return;
+  v.reunited = true;
+  openingScene('reunion', reunionLines(v, openingAble()));
+}
+/** Caught while he was back up the trail: he has his say when he reaches you. */
+function updateCaughtTalk(v) {
+  if (!v.tellCaught || !party.some(m => m.storyId === 'venor' && m.hp > 0 && dist(m, ctrl) < 6)) return;
+  v.tellCaught = false;
+  storyTrigger('spotted');
 }
 
 // ---------- Venor's watch ----------
@@ -271,7 +308,7 @@ const venorUnseen = m => {
 /** He stays put while you go on alone. Turning back, falling or being seen brings him to you. */
 function venorWatching(m) {
   const v = story?.venture;
-  if (!v?.watch?.on || v.interrupted || !venorUnseen(m) || !ctrl || ctrl.hp <= 0 || ctrl === m) return false;
+  if (!v?.watch?.on || v.reunited || !venorUnseen(m) || !ctrl || ctrl.hp <= 0 || ctrl === m) return false;
   return dist(ctrl, v) < dist(v.watch, v) + WATCH.leash;
 }
 function holdWatch(m, sp) {
@@ -285,13 +322,12 @@ function updateWatch(v) {
   if (dist(ctrl, w) > WATCH.join && dist(ctrl, v) > dist(w, v)) return;
   if (!party.some(m => m.storyId === 'venor' && m.hp > 0 && m.ai)) return;
   w.on = true;
-  // stand-in line, from the designer's wording
-  openingScene('watch', [
-    openingLine(
-      'venor',
-      'Two of us is too many, kid. They’d spot us. I’ll hold here and watch over you. Good practice, anyway.'
-    ),
-  ]);
+  // stand-in lines; his last one follows the designer's wording
+  const stay = [
+    'venor',
+    'Two of us is too many, kid. They’d spot us. I’ll hold here and watch over you. Good practice, anyway.',
+  ];
+  openingScene('watch/' + v.relic, rowLines([...OPENING_SITES[v.relic].watch, stay], openingAble()));
 }
 
 // ---------- the catapult stone ----------
@@ -380,6 +416,8 @@ function strikeImpact(v) {
   fx.push({ kind: 'ring', x: v.x, y: v.y, z: v.z, r: 4, t: 0.5, c: '#d8b878' });
   for (const f of v.flames) fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.6, c: '#8a6a3a' });
   sfx('amb_rumble');
+  v.impactAt = performance.now();
+  joltCamera();
   banner('THE ROOM IS HIT · SMOKE TOWARD HOME', '#f2b28b');
 }
 function updateStrike(v) {
@@ -395,6 +433,33 @@ function updateStrike(v) {
   const t = time - v.strike.t0;
   if (!v.strike.hit && t >= STRIKE.flight) strikeImpact(v);
   else if (v.strike.hit && t >= STRIKE.flight + STRIKE.settle) interruptOpening();
+}
+/** Three hard frames as it lands: the picture in negative, then white, then black, with lines from the hit. */
+function drawImpact(v) {
+  const ms = performance.now() - (v.impactAt ?? -1e9);
+  if (ms > 520) return;
+  const at = toScreenZ(v.x, v.y, v.z);
+  const wash = (color, mode = /** @type {GlobalCompositeOperation} */ ('source-over')) => {
+    ctx.globalCompositeOperation = mode;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, VW, VH);
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  if (ms >= 280) return wash('rgba(255,255,255,' + 0.35 * (1 - (ms - 280) / 240) + ')');
+  if (ms < 90) wash('#fff', 'difference');
+  else wash(ms < 180 ? 'rgba(255,255,255,.88)' : 'rgba(0,0,0,.78)');
+  ctx.fillStyle = ms < 180 ? '#000' : '#fff';
+  const far = VW + VH;
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * 6.283 + ((i * 7) % 5) * 0.05,
+      near = 70 + ((i * 37) % 130),
+      half = 0.012 + ((i * 11) % 7) * 0.005;
+    ctx.beginPath();
+    ctx.moveTo(at.x + Math.cos(a) * near, at.y + Math.sin(a) * near);
+    ctx.lineTo(at.x + Math.cos(a - half) * far, at.y + Math.sin(a - half) * far);
+    ctx.lineTo(at.x + Math.cos(a + half) * far, at.y + Math.sin(a + half) * far);
+    ctx.fill();
+  }
 }
 /** The stone in the air, then the fires where it landed. */
 function drawStrike() {
@@ -422,13 +487,13 @@ function drawStrike() {
     const p = toScreenZ(f.x, f.y, v.z + 0.7);
     drawFlameCluster(p.x, p.y, 1, f.x * 13.7 + f.y * 7.3, ZS * 1.3, 0.92, weather.wind || 0);
   }
+  drawImpact(v);
 }
 function updateOpening(v) {
-  if (!v.interrupted && !v.aftermath && !v.strike && !v.ran && ctrl.hp > 0 && dist(ctrl, v) < 11) {
-    openingScene('approach/' + v.relic, openingCastLines(OPENING_APPROACH[v.relic], openingAble()));
-  }
+  if (!dialogue) updateCaughtTalk(v);
   if (!dialogue) updateWatch(v);
   if (!dialogue) updateStrike(v);
+  if (!dialogue) updateReunion(v);
   if (!v.interrupted || !spectating()) return;
   // Venor is normally not playable. He can extract the player once he reaches them.
   const carrier = party.find(m => m.hp > 0 && dist(m, ctrl) < DOWN.reach);
@@ -488,7 +553,8 @@ function finishOpeningTrip(v, then) {
   const smoke = openingCastLines(OPENING_SITES[v.relic].smoke, able);
   if (!smoke.length && carrier)
     smoke.push(openingLine(carrier, 'Smoke’s coming from the place we just left. Keep moving.'));
-  openingScene('debrief', [...lines, ...extraction], () => {
+  const missed = v.reunited || !v.watch?.on || !able.has('venor') ? [] : reunionLines(v, able);
+  openingScene('debrief', [...missed, ...lines, ...extraction], () => {
     for (const inst of worldPrefabs) {
       if (Math.hypot(inst.x - v.x, inst.y - v.y) < 9) burnPrefab(inst, 0.2);
     }

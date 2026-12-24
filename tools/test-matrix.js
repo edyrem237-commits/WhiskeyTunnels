@@ -3070,8 +3070,20 @@ async function suiteOpening() {
   const post = story.venture.watch;
   [ctrl.x, ctrl.y] = [post.x, post.y];
   updateOpening(v);
-  ok('Venor says he will wait, short of their reach', post.on && /watch over you/.test(dialogue?.lines[0]?.text));
+  ok(
+    'Venor says he will wait, short of their reach',
+    post.on && dialogue?.lines.some(l => /watch over you/.test(l.text))
+  );
   drain();
+  [scout.x, scout.y] = [v.from.x, v.from.y];
+  for (let i = 0; i < 600; i++) updateMember(scout, 1 / 30);
+  const stood = { x: scout.x, y: scout.y };
+  for (let i = 0; i < 30; i++) updateMember(scout, 1 / 30);
+  ok(
+    'Venor gets to his spot and stands still there',
+    dist(scout, post) < 2 && dist(scout, stood) < 0.1,
+    dist(scout, post)
+  );
   ok(
     'nobody can pick Venor out before you are seen',
     v.initialEnemies.every(e => detect(e, scout) === null)
@@ -3089,9 +3101,15 @@ async function suiteOpening() {
   v.strike.t0 -= STRIKE.settle;
   updateOpening(v);
   ok(
-    'Venor names the catapult',
-    dialogue?.lines.some(l => /Catapult/.test(l.text)),
-    dialogue?.lines[0]?.text
+    'at the room the orcs shout and Venor, back up the trail, says nothing',
+    dialogue?.lines.some(l => l.speaker === 'Orc') && !dialogue.lines.some(l => l.speaker === 'venor')
+  );
+  drain();
+  [scout.x, scout.y] = [ctrl.x + 1, ctrl.y];
+  updateOpening(v);
+  ok(
+    'back beside him, Venor names the catapult',
+    dialogue?.lines.some(l => /catapult/.test(l.text))
   );
   drain();
   ok('the weapon room interrupts and the tome stays', v.interrupted && !v.got);

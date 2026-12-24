@@ -560,6 +560,11 @@ const versionNotes = [
     'First venture: a catapult stone now wrecks the weapon room as you get close, leaving burning rubble; orcs and bears scatter, mercenaries hold their posts, and the smoke exchange is rewritten. Venor waits at a watch spot and can no longer be what gets you caught. Beatrice’s elements are picked from a numbered reply list and confirmed as permanent.',
     ['Story', 'An early expedition plays out differently, and one conversation is now easier to answer.'],
   ],
+  [
+    'The stone lands harder',
+    'First venture: impact frames, camera shake and surprised enemy shouts when the stone lands. Venor no longer jitters at his watch spot or talks while he is back up the trail, and his lines are rewritten to follow on from each other.',
+    ['Story', 'An early expedition hits harder and its conversations flow better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

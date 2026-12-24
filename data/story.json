@@ -111,6 +111,7 @@
     },
     {
       "id": "arrive_bow",
+      "opening": false,
       "on": "ventureStart",
       "note": "Arriving near the bear cave. Why Venor chose it, and how to sneak.",
       "family": "Arriving for a weapon",
@@ -138,6 +139,7 @@
     },
     {
       "id": "arrive_tome",
+      "opening": false,
       "on": "ventureStart",
       "note": "Arriving at the hut by the wizard tower. Why Venor chose it.",
       "family": "Arriving for a weapon",
@@ -165,6 +167,7 @@
     },
     {
       "id": "arrive_sword",
+      "opening": false,
       "on": "ventureStart",
       "note": "Arriving at the mercenary camp. Why Venor chose it.",
       "family": "Arriving for a weapon",
@@ -221,7 +224,7 @@
       "note": "Caught on the first venture, where the weapon can't be taken. Venor curses and calls the retreat.",
       "opening": true,
       "lines": [
-        { "speaker": "venor", "text": "Ah, hells. Damn it all. They've seen you." },
+        { "speaker": "venor", "text": "Ah, hells. They’ve seen you, kid. I’m with you now." },
         { "speaker": "player", "text": "What do we do?" },
         { "speaker": "venor", "text": "We leave. Back down the trail, the way we came." },
         {
