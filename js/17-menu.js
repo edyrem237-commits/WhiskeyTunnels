@@ -641,6 +641,11 @@ const versionNotes = [
     ['Travel', 'More places to go.'],
   ],
   [
+    'The sword can be taken',
+    'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
+    ['Fixes', 'The first expedition can be finished as intended.'],
+  ],
+  [
     'Bug recorder',
     'F8 saves the last half minute or more of play as one small file (your keys, the mouse and everything in the run), so a bug can be played again exactly. The Dev Test panel (F4) can jump to story moments, run scripts, turn the fog off, fly the camera and show motion frame by frame.',
     ['Tools', 'Bugs are easier to report.'],

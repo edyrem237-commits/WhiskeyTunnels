@@ -970,7 +970,10 @@ function storyUse() {
   if (depth === 0 && (interiorInteract() || rebuildInteract())) return true;
   const p = ctrl && depth > 0 ? nearPedestal(ctrl) : null;
   if (!p) return false;
-  if (story.venture?.opening) return interruptOpening();
+  if (story.venture?.opening) {
+    takeArmorySword(p);
+    return true;
+  }
   const first = !!ctrl.classless;
   if (!first && !(p.def.items || []).filter(id => IT[id]).every(id => autoPlace(ctrl, id))) {
     say(ctrl, 'No room in your pack', '#8c8578');

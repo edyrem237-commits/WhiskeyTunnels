@@ -53,7 +53,10 @@ function questList() {
       : depth === 0
         ? 'Press ' + keyName(KB.interact) + ' at the north gate and choose a weapon site'
         : ventureStep();
-    L.push(quest('first', 'main', goal, depth === 0 ? gateSpot : ventureSpot()));
+    const v = story.venture,
+      regroup = depth > 0 && v?.opening && v.got && !v.reunited && !v.aftermath;
+    const at = depth === 0 ? gateSpot : ventureSpot();
+    L.push(regroup ? quest('regroup', 'main', goal, at, 'Regroup with Venor') : quest('first', 'main', goal, at));
   } else if (depth > 0 && story.venture && !story.away) {
     const title = ventureName(story.venture.type) + ' · ' + hexName(story.hex);
     L.push(quest('venture', 'venture', ventureStep(), ventureSpot(), title));
