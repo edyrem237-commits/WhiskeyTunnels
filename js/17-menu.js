@@ -640,6 +640,11 @@ const versionNotes = [
     'The local map (N) in the village now travels to every bridge that stands: the five that never broke, and the three broken ones once they are rebuilt. Before the fire all of them are open.',
     ['Travel', 'More places to go.'],
   ],
+  [
+    'The sword can be taken',
+    'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
+    ['Fixes', 'The first expedition can be finished as intended.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
