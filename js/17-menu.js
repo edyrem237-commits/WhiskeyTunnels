@@ -626,8 +626,8 @@ const versionNotes = [
     ['Magic', 'A spell leaves more of a trace.'],
   ],
   [
-    'Faster graphics card in the Windows app',
-    'The Windows download now asks for the stronger graphics card on a PC that has two. F3 exact draw timing no longer slows the game after it is closed.',
+    'Village frame rate',
+    'The village does less work each frame: the quest marker finds buildings faster and the N map is painted more slowly while frames run long. F3 shows whether the graphics card is used, and the Windows download insists on it.',
     ['Performance', 'Performance fixes.'],
   ],
 ];

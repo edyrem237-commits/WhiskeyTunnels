@@ -16,17 +16,9 @@ const perf = {
   problems: [],
 };
 /** Wait for the canvas to finish drawing (exact draw timing for F3 and npm run bench). */
-// The game canvases are copied to a one-pixel probe and the probe is read: reading a game canvas itself again and
-// again makes the browser move it off the graphics card for the rest of the session.
-let perfProbe = null;
 function perfFlush() {
-  if (!perfProbe) {
-    perfProbe = document.createElement('canvas').getContext('2d');
-    perfProbe.canvas.width = perfProbe.canvas.height = 1;
-  }
-  perfProbe.drawImage(worldCtx.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
-  if (ctx !== worldCtx) perfProbe.drawImage(ctx.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
-  perfProbe.getImageData(0, 0, 1, 1);
+  worldCtx.getImageData(0, 0, 1, 1);
+  if (ctx !== worldCtx) ctx.getImageData(0, 0, 1, 1);
 }
 try {
   perf.problems = WT_check(D, MAPS, null);
@@ -86,6 +78,26 @@ function perfSummary() {
     problems: perf.problems.length,
   };
 }
+let perfGpuName = '';
+/**
+ * What draws the game. The Windows app reports the canvas itself (WT_CANVAS_GPU, tools/desktop/main.js); a browser only
+ * tells which graphics chip it uses, and that is a software one when hardware acceleration is off.
+ */
+function perfGpu() {
+  if (perfGpuName) return perfGpuName;
+  let name = '';
+  const gl = document.createElement('canvas').getContext('webgl');
+  if (gl) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  const canvas = /** @type {any} */ (window).WT_CANVAS_GPU;
+  const off = !name || /swiftshader|llvmpipe|basic render|software/i.test(name) || (canvas && !/^enabled/.test(canvas));
+  // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x...) Direct3D11 ...)" -> the middle part, without its ids
+  const chip = (name.split(', ')[1] || name || 'none').replace(/ \(0x.*| Direct3D.*/, '');
+  return (perfGpuName = (off ? 'GRAPHICS CARD NOT USED: ' : 'graphics: ') + chip.slice(0, 30));
+}
 function drawPerf() {
   const s = perfSummary(),
     f = v => v.toFixed(1);
@@ -98,6 +110,7 @@ function drawPerf() {
     'zombies ' + s.zombies + '  enemies ' + s.enemies + '  party ' + s.party,
     'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
     'heap ' + mem + '  ' + VW + 'x' + VH + ' at ' + Math.round(renderScale * 100) + '%  build ' + WT_V.slice(0, 8),
+    perfGpu(),
     s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
   ];
   const W = 370,

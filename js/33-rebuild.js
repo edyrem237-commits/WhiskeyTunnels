@@ -131,7 +131,8 @@ function freeNear(x, y, reach, taken = []) {
 }
 /** The spot in front of a building (its south side, which faces the screen). */
 function doorstep(b, k = 0) {
-  const S = structures.find(s => s.site === siteId(b));
+  const id = siteId(b), // once: the quest marker asks for every ruin each frame
+    S = structures.find(s => s.site === id);
   return S ? { x: (S.bx0 + S.bx1) / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.2, y: S.by1 + 1 } : b;
 }
 /** Move people to where they work or live now: the smithy, the bakery, then houses in the order they were built. */

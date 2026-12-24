@@ -19,6 +19,9 @@ function serve(request) {
 
 // On a PC with two graphics chips (most gaming laptops) Windows may hand the window to the weak one.
 app.commandLine.appendSwitch('force_high_performance_gpu');
+// Chromium draws on the processor, two to three times slower, when the graphics driver is on its list of doubtful ones.
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
 
 app.on('web-contents-created', (_, contents) => {
   contents.setWindowOpenHandler(({ url }) => {
@@ -61,6 +64,11 @@ else {
     win.once('ready-to-show', () => {
       win.maximize();
       win.show();
+    });
+    // for the F3 overlay
+    win.webContents.on('did-finish-load', () => {
+      const canvas = JSON.stringify(String(app.getGPUFeatureStatus()['2d_canvas']));
+      win.webContents.executeJavaScript('window.WT_CANVAS_GPU = ' + canvas + '; perfGpuName = ""; 0').catch(() => {});
     });
     win.loadURL('app://game/index.html');
   });

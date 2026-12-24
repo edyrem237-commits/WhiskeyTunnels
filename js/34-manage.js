@@ -392,7 +392,9 @@ function idleOverview() {
   if (!story || depth !== 0 || state !== 'play' || interior) return;
   // a house put up since the last paint waits for N: patching it now would only add to the frame it was built in
   if (!overview.c || overview.base !== overviewBase()) startOverview();
-  if (overview.job && ++overview.tick % 2 === 0) stepOverview(2);
+  // the picture can wait when frames already run long
+  const every = perfStat(perf.frame, 10)[0] > 20 ? 8 : 2;
+  if (overview.job && ++overview.tick % every === 0) stepOverview(2);
 }
 /** Stamp a small copy of a building, painted straight at this size so that no full image has to be made for it. */
 function miniStructure(g, S) {
