@@ -3058,6 +3058,10 @@ async function suiteOpening() {
   WT_DEV.load('relic-tome', {});
   drain();
   const goal = relicGoalText();
+  relicSpotted();
+  ok('being caught gets a word from Venor at once', dialogue?.lines[0]?.speaker === 'venor', dialogue?.lines[0]?.text);
+  drain();
+  story.venture.ran = false;
   ok('the first venture names its goal and crouch key', /Reach the room with the tome/.test(goal), goal);
   ctrl.x = story.venture.x;
   ctrl.y = story.venture.y + 1;
