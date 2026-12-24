@@ -579,7 +579,7 @@ addEventListener(
   { passive: false }
 );
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const TURN_ACCEL = 45; // radians per second squared
+const TURN_ACCEL = 70; // radians per second squared
 /** Fastest a body or its view can turn, in radians per second. Applies whatever the smoothing setting is. */
 const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
 /** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */

@@ -1781,14 +1781,14 @@
     "nightAhead": 4.5,
     "torchAhead": 5.5,
     "sense": 7,
-    "turnDegreesPerSecond": 270,
+    "turnDegreesPerSecond": 360,
     "fogDay": 0.26,
     "fogNight": 0.1,
     "fogTorch": 0.2
   },
   "controls": {
     "wheelDegreesPerNotch": 4,
-    "turnSmoothing": 0.85,
+    "turnSmoothing": 0.78,
     "altMode": "hold"
   },
   "sword": {

@@ -586,6 +586,11 @@ const versionNotes = [
     ['Story', 'The first expedition ends under heavier fire, by a different way out.'],
   ],
   [
+    'Softer fog, quicker turning',
+    'The fog of war now fades at its edges and into unexplored ground instead of stepping tile by tile, and lights and darkens more gently. Sight range is unchanged. Turning is less heavy: up to 360 degrees a second (was 270), winding up and following the cursor faster.',
+    ['Smoother view', 'Looking around feels gentler.'],
+  ],
+  [
     'Flame and whip',
     'The flamethrower is thinner and longer and leaves far less burning behind. The water whip flicks up and cracks straight ahead instead of sweeping.',
     ['Magic', 'Some spells move differently.'],
