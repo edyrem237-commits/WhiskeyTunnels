@@ -656,6 +656,14 @@ const versionNotes = [
     ['Tools', 'Bugs are easier to report.'],
   ],
   [
+    'A camp that feels lived in',
+    'First venture camp: the sword lies on a table instead of floating, with timber racks and a spear barrel on the armory walls, tents that cover six tiles, and a three-storey ruined tower. The quest marker no longer hangs over the sword, and one smoke-test fire check now uses fixed rolls. Camp props carry painted materials (`tex`, js/31-materials.js), and long props on raised ground are drawn tile by tile, so the ground no longer covers their front edge.',
+    [
+      'World',
+      'The mercenary camp looks more real, with bigger tents, a taller tower, and wood, cloth, metal and stone you can tell apart.',
+    ],
+  ],
+  [
     'Drawn enemies',
     'Zombies, goblins, grunts, skeletons, orcs and mercenaries are drawn characters instead of boxes, with a walk, a guard, a wind-up and strike for each attack direction, a flinch and a fall. Zombies come in three outfits. Attack marks now sit above their heads.',
     ['Looks', 'Some old stand-ins have proper drawings.'],

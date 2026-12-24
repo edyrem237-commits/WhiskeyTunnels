@@ -576,12 +576,23 @@ function render() {
       const occ = checkPrefabTranslucency(inst);
       lastOcclusion.prefabs.set(inst.id + '@' + inst.x + ',' + inst.y, occ);
       for (const bx of inst.boxes) {
-        const key = prefabBoxKey(bx);
-        const o = dpush(key);
-        if (!flatBox(bx)) depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
-        o.pbox = bx;
-        o.pinst = inst;
-        o.v = lit;
+        if (flatBox(bx) || (inst.z <= 0 && !bx.tex)) {
+          const key = prefabBoxKey(bx),
+            o = dpush(key);
+          if (!flatBox(bx)) depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
+          o.pbox = bx;
+          o.pinst = inst;
+          o.v = lit;
+          continue;
+        }
+        for (const p of boxOnTiles(bx)) {
+          const key = pieceKey(p),
+            o = dpush(key);
+          depthVol(p.x0, p.y0, p.x1, p.y1, p.z0, p.z1, key);
+          o.pbox = p;
+          o.pinst = inst;
+          o.v = lit;
+        }
       }
     }
   }
@@ -808,20 +819,24 @@ function render() {
       const bx = o.pbox,
         inst = o.pinst;
       const occ = !!lastOcclusion.prefabs.get(inst.id + '@' + inst.x + ',' + inst.y);
-      const isFrontWall = bx.part === 'wall' && (bx.y1 >= inst.y + inst.d - 0.5 || bx.x1 >= inst.x + inst.w - 0.5);
+      const whole = bx.whole || bx;
+      const isFrontWall =
+        whole.part === 'wall' && (whole.y1 >= inst.y + inst.d - 0.5 || whole.x1 >= inst.x + inst.w - 0.5);
       const fade = occ && (bx.part === 'roof' || isFrontWall);
       ctx.globalAlpha = fade ? 0.28 : fogA(o.v);
-      prismAt(
-        bx.x0,
-        bx.y0,
-        bx.x1,
-        bx.y1,
-        bx.z0 * Z_PX,
-        bx.h * Z_PX,
-        shade(bx.color, 1.14),
-        shade(bx.color, 0.62),
-        shade(bx.color, 0.84)
-      );
+      if (bx.whole || bx.tex) texturedBox(bx);
+      else
+        prismAt(
+          bx.x0,
+          bx.y0,
+          bx.x1,
+          bx.y1,
+          bx.z0 * Z_PX,
+          bx.h * Z_PX,
+          shade(bx.color, 1.14),
+          shade(bx.color, 0.62),
+          shade(bx.color, 0.84)
+        );
       ctx.globalAlpha = 1;
     } else if (o.tile) {
       const s = toScreen(o.x + 0.5, o.y + 0.5);
