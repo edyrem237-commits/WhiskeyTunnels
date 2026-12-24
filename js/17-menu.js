@@ -596,6 +596,11 @@ const versionNotes = [
     ['Magic', 'Some spells move differently.'],
   ],
   [
+    'Safer campaign saves',
+    'Imported and stored campaign saves now keep a party of at most six, require finite coins and resources, restore only the saved story fields, and rebuild class stats from the shipped class data.',
+    ['Saving', 'Saves are checked more carefully.'],
+  ],
+  [
     'Flamethrower sound',
     'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
     ['Magic', 'A spell sounds different.'],
@@ -1272,7 +1277,7 @@ importInput.onchange = async () => {
   const f = importInput.files[0];
   importInput.value = ''; // so the same file can be picked again
   if (!f) return;
-  const s = f.size < 2e7 ? parseSaveFile(await f.text()) : null;
+  const s = f.size > 0 && f.size < CAMPAIGN_IMPORT_MAX ? parseSaveFile(await f.text()) : null;
   if (!s) return saveNote('That file is not a campaign save.');
   if (!campaignSave()) return finishImport(s);
   // there is one save: importing replaces it, so ask with a second click

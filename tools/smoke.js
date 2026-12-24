@@ -4244,6 +4244,32 @@ const sim = (page, n) =>
       /Continue · 3 hexes/.test(await sPage.locator('#resume').textContent()),
     'a save exports to a readable file, a wrong file is refused, and importing asks before replacing and restores it exactly'
   );
+  const saveGuard = await sPage.evaluate(() => {
+    const raw = localStorage.getItem(CAMPAIGN_KEY);
+    const base = parseCampaign(raw);
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const big = clone(base);
+    while (big.party.length <= 6) {
+      const extra = clone(big.party[0]);
+      extra.storyId = 'extra' + big.party.length;
+      big.party.push(extra);
+    }
+    const badCoins = clone(base);
+    badCoins.coins = 'nope';
+    const badRes = clone(base);
+    badRes.res = { wood: 'lots', iron: 0, seeds: 3 };
+    return {
+      roundTrip: !!base && JSON.stringify(campaignSave().story.map) === JSON.stringify(base.story.map),
+      big: parseCampaign(JSON.stringify(big)) === null,
+      coins: parseCampaign(JSON.stringify(badCoins)) === null,
+      res: parseCampaign(JSON.stringify(badRes)) === null,
+    };
+  });
+  check(
+    saveGuard.roundTrip && saveGuard.big && saveGuard.coins && saveGuard.res,
+    'campaign saves still parse after export, and oversized parties or bad coins and resources are refused ' +
+      JSON.stringify(saveGuard)
+  );
   await sPage.click('#go'); // first click only asks
   const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';
   await sPage.click('#resume');
