@@ -109,7 +109,13 @@ function updateMemberMove(m, dt) {
     return;
   }
   if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
-  let sp = m.c.speed * hasteMul(m) * (m.slowT > 0 ? 0.5 : 1) * waterMul(m) * (m.blocking ? 0.5 : 1) * (m.atk ? 0.5 : 1);
+  let sp =
+    m.c.speed *
+    hasteMul(m) *
+    (m.slowT > 0 ? 0.5 : 1) *
+    waterMul(m) *
+    (m.blocking ? 0.5 : 1) *
+    (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1);
   if (book && m === ctrl) sp *= GL.castSlow;
   if (!m.ai) {
     const scoped = m.aimTime !== null;

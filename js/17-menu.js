@@ -631,8 +631,18 @@ const versionNotes = [
     ['Interface', 'A screen fits better.'],
   ],
   [
+    'Sword combo',
+    'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
+    ['Combat', 'Melee changes.'],
+  ],
+  [
+    'Travel to every bridge',
+    'The local map (N) in the village now travels to every bridge that stands: the five that never broke, and the three broken ones once they are rebuilt. Before the fire all of them are open.',
+    ['Travel', 'More places to go.'],
+  ],
+  [
     'Footsteps and rustling',
-    'Your footsteps now change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
+    'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
     ['Sound', 'Moving about sounds different.'],
   ],
 ];
@@ -735,7 +745,7 @@ function controlsTable() {
     ],
     [
       'Left click',
-      'Click to shoot a ranged weapon. For melee, hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
+      'Click to shoot a ranged weapon. Melee: hold to wind up (it holds while you keep holding), let go to strike. Swords: click in succession to chain a five-hit combo that steps forward, and toward an enemy under the cursor. More stamina means a faster, harder swing',
     ],
     [
       'Hold right click',
