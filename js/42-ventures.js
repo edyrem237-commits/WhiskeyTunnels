@@ -55,15 +55,15 @@ function drawHexTag(x, y, s, id) {
   const I = hexInfo(id);
   if (I.type !== 'chest') {
     ctx.fillStyle = 'rgba(12,10,10,.82)';
-    ctx.fillRect(x - s * 0.55, y - s * 0.7, s * 0.42, s * 0.42);
+    ctx.fillRect(x - s * 0.55, y - s * 0.56, s * 0.42, s * 0.42);
     ctx.fillStyle = '#f0ede4';
     ctx.font = uiText(Math.max(8, Math.round(s * 0.32)), true);
     ctx.textAlign = 'center';
-    ctx.fillText((VENT()[I.type] || {}).letter || '?', x - s * 0.34, y - s * 0.38);
+    ctx.fillText((VENT()[I.type] || {}).letter || '?', x - s * 0.34, y - s * 0.24);
     ctx.textAlign = 'left';
   }
   const m = I.mark && MARKS()[I.mark];
-  if (m) hexShapes(x, y, s, m.color || '#fff', [[0, 0.42, 0.18, 0.6, 0, 0.78, -0.18, 0.6]]);
+  if (m) hexShapes(x, y, s, m.color || '#fff', [[0, 0.24, 0.16, 0.4, 0, 0.56, -0.16, 0.4]]);
 }
 
 // ---------- building the objective ----------

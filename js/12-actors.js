@@ -267,6 +267,27 @@ function drawWaterRings(o) {
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
 }
+/** A zombie with its drawn sprite (js/59-foeart.js): one or two stamps, plus the waterline when it wades. */
+function drawFoeZombie(o, zLift) {
+  const sunk = o.sink > 0 ? sinkPx(o, 22 * ZS) : 0;
+  if (sunk) {
+    ctx.translate(0, sunk);
+    waterY = toScreen(o.x, o.y).y - sunk;
+    clipToWater(o, 22 * ZS);
+  }
+  FoeArt.draw(o);
+  if (sunk) {
+    unclipWater();
+    waterY = null;
+    ctx.translate(0, -sunk);
+  }
+  if (o.st === 'wind') {
+    const s = toScreen(o.x, o.y);
+    ctx.fillStyle = '#e14b4b';
+    ctx.fillRect(s.x - 3, s.y + sunk - FoeArt.height(o.type) - 14, 6, 10);
+  }
+  if (zLift) ctx.translate(0, zLift);
+}
 // cheap draw for crowds: one box, a head, a hit flash
 function drawZombie(o) {
   const zLift = (o.z || 0) * Z_PX + (o.lift || 0) * ZS;
@@ -276,6 +297,7 @@ function drawZombie(o) {
     h = 22 * ZS - sunk, // a box in water is just a shorter box
     c = o.flash > 0 ? '#ffffff' : o.b.color;
   if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return;
+  if (FoeArt.has(o.type)) return drawFoeZombie(o, zLift);
   const oct = ((Math.round(o.face / (Math.PI / 4)) % 8) + 8) % 8,
     fa = (oct * Math.PI) / 4;
   stamp(
@@ -531,7 +553,9 @@ function drawEnt(o) {
     swing = swingBody(o);
   o.face += swing.twist;
   if (swing.crouch) o.crouchPose = Math.max(crouch || 0, swing.crouch);
-  const spr = entSprite(o); // your sprite sheet, if this action has one
+  const sheet = entSprite(o), // your sprite sheet, if this action has one
+    art = !sheet && FoeArt.draw(o), // else the sprite drawn in code, if this enemy has one
+    spr = sheet || art;
   unclipWater();
   if (!spr) {
     if (o.team === 'party') Dolls.prepare(o);
@@ -595,7 +619,7 @@ function drawEnt(o) {
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = uiText(15, true);
-  const ty = s.y - h - (o.team === 'party' ? 16 : 8) - bobOf(o) + sunk; // labels follow the bobbing head
+  const ty = s.y - (art ? FoeArt.height(o.type) : h) - (o.team === 'party' ? 16 : 8) - bobOf(o) + sunk; // labels follow the bobbing head
   if (o.st === 'wind' && o.team === 'enemy') {
     const k = 1 - Math.max(0, o.t) / (o.special ? o.windT : o.b.windup);
     if (o.tele) groundRing(o.tele.x, o.tele.y, o.z, o.tele.r, '#e14b4b', k);

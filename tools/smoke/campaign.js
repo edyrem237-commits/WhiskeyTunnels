@@ -1188,10 +1188,11 @@ module.exports = async ({ browser, base, check, failures }) => {
     const first = story.captured[1];
     // these checks are about the chest run; the other venture types have their own
     for (const v of Object.values(CAMPAIGN.ventures)) v.chance = 0;
+    const plain = () => openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
+    // on about 1 map in 150 only story places touch the hexes held so far: hold one more then
+    while (!plain().length) story.captured.push(openHexes().find(h => !story.captured.includes(h.id)).id);
     openWorldMap();
-    const open = openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
-    if (!open.length)
-      throw new Error('nowhere to go: ' + JSON.stringify([campaignCanVenture(), party.map(m => [m.name, m.classless]), story.captured, openHexes(), relicHexes(), siteHexes(), story.map])); // prettier-ignore
+    const open = plain();
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
     const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
     STORY.events.push(
@@ -1253,7 +1254,8 @@ module.exports = async ({ browser, base, check, failures }) => {
     while (dialogue) dialogueKey(' ');
     const after = campaignSave();
     // every hex builds a map whose chest can be reached
-    const bad = [];
+    const bad = [],
+      dry = [];
     const keep = story;
     story = Object.assign({}, story);
     depth = 1;
@@ -1264,7 +1266,27 @@ module.exports = async ({ browser, base, check, failures }) => {
       buildHexWorld(h.id);
       const c = story.mainChest;
       if (!c || ![1, -1, MW, -MW].some(d => hexReach[c.y * MW + c.x + d])) bad.push(h.id);
+      if (worldRivers().has(h.id) && map.filter(t => t === 11).length < 100) dry.push(h.id);
     }
+    // a river leaves each hex by an edge its neighbour shares
+    const flows = worldRivers(),
+      torn = [...flows].filter(([id, edges]) =>
+        edges.some(i => {
+          const n = hexAcross(HEXES.get(id), i);
+          return !n || (n.t !== '~' && !(flows.get(n.id) || []).includes((i + 3) % 6));
+        })
+      );
+    const river = { hexes: flows.size, torn: torn.length, dry };
+    // the cursor finds each hex where the tilted map draws it
+    const L = worldMapLayout(),
+      cursor = [mouse.sx, mouse.sy],
+      missed = [...HEXES.values()].filter(h => {
+        const p = hexCenter(h);
+        mouse.sx = L.x + p.x * L.s;
+        mouse.sy = L.y + p.y * L.s * HEX_TILT;
+        return h.t !== '~' && hoveredHex(L) !== h;
+      }).length;
+    [mouse.sx, mouse.sy] = cursor;
     const lairWins = captureHex([...HEXES.values()].find(h => h.t === 'L').id) && story.won;
     story = keep;
     depth = 0;
@@ -1281,6 +1303,8 @@ module.exports = async ({ browser, base, check, failures }) => {
       savedHexes: after && after.story.captured.length,
       pending: after && after.story.pending,
       bad,
+      river,
+      missed,
       lairWins,
     };
   });
@@ -1292,6 +1316,11 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(
     st4.world.foes > 5 && st4.world.chest && st4.world.reach && !st4.bad.length && st4.lairWins,
     'every hex on the world map builds with a reachable main chest, and capturing the lair wins'
+  );
+  check(st4.missed === 0, 'the cursor picks every land hex on the tilted world map');
+  check(
+    st4.river.hexes > 3 && !st4.river.torn && !st4.river.dry.length,
+    'rivers cross hex edges without a break, and river hexes have water on their own maps ' + JSON.stringify(st4.river)
   );
   check(
     st4.dead === 'dead' &&

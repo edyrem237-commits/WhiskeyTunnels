@@ -301,7 +301,10 @@ function drawQuestHud() {
 function drawQuestPointer() {
   if (!story || !ctrl || state !== 'play' || dialogue) return;
   const q = trackedQuest();
-  if (q && q.at) drawQuestMarker(q.at);
+  // near the armory you can see it for yourself
+  const v = story.venture,
+    inSight = v?.opening && !v.got && q?.at && Math.hypot(q.at.x - v.x, q.at.y - v.y) < 1 && dist(ctrl, v) < 12;
+  if (q && q.at && !inSight) drawQuestMarker(q.at);
 }
 /** A diamond over the spot while it is in view, an arrow at the edge of the screen while it is not. */
 function drawQuestMarker(at) {
