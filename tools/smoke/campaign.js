@@ -1188,8 +1188,11 @@ module.exports = async ({ browser, base, check, failures }) => {
     const first = story.captured[1];
     // these checks are about the chest run; the other venture types have their own
     for (const v of Object.values(CAMPAIGN.ventures)) v.chance = 0;
+    const plain = () => openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
+    // on some maps every hex next to the first two is a story place: hold one more then
+    while (!plain().length) story.captured.push(openHexes()[0].id);
     openWorldMap();
-    const open = openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
+    const open = plain();
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
     const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
     STORY.events.push(

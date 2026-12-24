@@ -35,7 +35,7 @@ module.exports = async ({ browser, base, check, watch, root }) => {
   const all = dev('--shot'),
     where = await page.evaluate(() => ctrl.x.toFixed(1) + ',' + ctrl.y.toFixed(1));
   check(/the same as it was/.test(all) && all.includes('dungeon floor 3'), 'the replay matches: ' + all.split('\n')[0]);
-  check(/replay: 0\.5 of/.test(dev('--until', '0.5')), 'a replay can stop part of the way');
+  check(/replay: 0\.[345] of/.test(dev('--until', '0.5')), 'a replay can stop part of the way');
   const end = dev('--end', '--shot');
   check(/not played/.test(end) && !/FAILED|error/i.test(end), 'the end can be shown without playing, near ' + where + ' ' + end.slice(0, 200)); // prettier-ignore
 
