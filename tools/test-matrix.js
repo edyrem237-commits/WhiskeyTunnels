@@ -289,7 +289,12 @@ async function suiteSpells() {
     const r = holdSpell('firebolt', 1.5);
     ok(
       'flamethrower: pours flame, drains mana and burns the target',
-      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && !r.busy && !g.fireTiles.size,
+      r.casted &&
+        r.flame > 20 &&
+        r.spent > 0 &&
+        r.dealt > 0 &&
+        !r.busy &&
+        [...g.fireTiles.values()].every(f => f.light),
       r
     );
   }
@@ -333,7 +338,7 @@ async function suiteSpells() {
       for (let i = 0; i < seconds * 60; i++) g.update(1 / 60);
     };
     press(0);
-    run(0.75);
+    run(0.38);
     lift();
     const gathered = rockCount(m);
     run(0.5);
@@ -353,6 +358,55 @@ async function suiteSpells() {
         left: rockCount(m),
       }
     );
+    // one stone, one body: a neighbour touching the target takes nothing
+    ents = [];
+    projs.length = 0;
+    resetHeld();
+    m.face = 0;
+    const two = [mx.dummy('grunt', m.x + 2.5, m.y), mx.dummy('grunt', m.x + 2.5, m.y + 0.3)];
+    const hp = two.map(e => e.hp);
+    press(0);
+    run(0.25);
+    lift();
+    m.rockCd = 0;
+    shootRock(m, 'earth', two[0].x, two[0].y);
+    run(0.6);
+    const hurt = two.filter((e, i) => e.hp < hp[i]).length;
+    ok('rubble revolver: a stone hurts one enemy only', hurt === 1, { hurt });
+    ents = [];
+    resetHeld();
+    // night: a flame far outside the torchless sight circle lights its own patch of ground
+    ents = [];
+    projs.length = 0;
+    const was = [dayTime, m.face];
+    dayTime = DAY_SECONDS + 60;
+    m.face = Math.PI;
+    const at = () => Math.floor(m.y) * MW + Math.floor(m.x + 8);
+    computeVis();
+    const dark = vis[at()];
+    fireFlash(m.x + 8, m.y, 3, 1);
+    computeVis();
+    const lit = vis[at()];
+    // a light fire is short, weak and marks nothing
+    g.fireTiles.clear();
+    const gx = Math.floor(m.x + 4),
+      gy = Math.floor(m.y),
+      ground = map[gy * MW + gx];
+    const caught = igniteTile(gx, gy, true, m, 0, true);
+    let most = g.fireTiles.size;
+    for (let i = 0; i < 600; i++) {
+      updateFireTiles(1 / 60);
+      most = Math.max(most, g.fireTiles.size);
+    }
+    ok(
+      'flamethrower: its fires are small, barely spread and leave no mark',
+      (!caught || most <= 4) && !g.fireTiles.size && map[gy * MW + gx] === ground,
+      { caught, most, left: g.fireTiles.size }
+    );
+    ok('firelight: fire lights the ground at night', nightFactor() === 1 && !dark && !!lit, { dark, lit });
+    fireFlashes.length = 0;
+    [dayTime, m.face] = was;
+    computeVis();
     m.spell = 'firebolt';
     press(0);
     run(0.3);

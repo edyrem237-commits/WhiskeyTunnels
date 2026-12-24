@@ -113,6 +113,7 @@ const FOG_STEPS = 9, // one digit: floorBucket keys end in the step
   FOG_OUT = 0.6; // ...and to go dark again
 let fogSoft = new Float32Array(0); // visFade averaged over each tile's neighbourhood, for drawing only
 const torchFloor = [],
+  fireFloor = [], // floor lit by fire at night
   texFloor = []; // textures to stamp over the floor in vision: canvas, sx, sy, visibility
 const fogAround = new Float32Array(9); // fogSoft of a tile and its neighbours, reused by lightFloor
 let fogDim = 0.26,
@@ -211,6 +212,22 @@ function inTorchLight(x, y) {
   }
   return false;
 }
+/** Tint the floor diamonds listed as screen points (top corners). */
+function glowFloor(list, color, alpha) {
+  if (!list.length) return;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let j = 0; j < list.length; j += 2) {
+    const x = list[j],
+      y = list[j + 1];
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + HW, y + HH);
+    ctx.lineTo(x, y + 2 * HH);
+    ctx.lineTo(x - HW, y + HH);
+  }
+  ctx.fill();
+}
 let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the N map)
 function render() {
   if (devView && !devLooking) return devLook(render);
@@ -260,6 +277,7 @@ function render() {
   fadeFog(x0, x1, y0, y1);
   softenFog(x0, x1, y0, y1);
   torchFloor.length = 0;
+  fireFloor.length = 0;
   texFloor.length = 0;
   floorSpecial.length = 0;
   tickFloraWind();
@@ -277,7 +295,10 @@ function render() {
         below = kind ? kind.height * Z_PX * 1.2 : solid || flora[i] ? 130 : 4;
       if (sx < -side || sx > VW + side || sy < -2 * HH - 4 || sy > VH + below) continue;
       const v = Math.round(fogSoft[i] * FOG_STEPS) / FOG_STEPS;
-      if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0) && inTorchLight(x, y)) torchFloor.push(sx, sy);
+      if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0)) {
+        if (fireGlow.has(i)) fireFloor.push(sx, sy);
+        else if (inTorchLight(x, y)) torchFloor.push(sx, sy);
+      }
       const ez = elev ? elev[i] : 0;
       if (ez > 0) {
         // Raised 0.5-step terrace / cliff tile: depth-sorted prism with flat-shaded side skirts
@@ -350,21 +371,9 @@ function render() {
     ctx.globalAlpha = texFloor[j + 3];
     stampFloor(texFloor[j], texFloor[j + 1], texFloor[j + 2]);
   }
-  // warm torchlight on the floor at night
-  if (torchFloor.length) {
-    ctx.globalAlpha = 0.16 * nfVis;
-    ctx.fillStyle = '#ff9c40';
-    ctx.beginPath();
-    for (let j = 0; j < torchFloor.length; j += 2) {
-      const x = torchFloor[j],
-        y = torchFloor[j + 1];
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + HW, y + HH);
-      ctx.lineTo(x, y + 2 * HH);
-      ctx.lineTo(x - HW, y + HH);
-    }
-    ctx.fill();
-  }
+  // warm torchlight and firelight on the floor at night
+  glowFloor(torchFloor, '#ff9c40', 0.16 * nfVis);
+  glowFloor(fireFloor, '#ff7a26', 0.24 * nfVis);
   for (let j = 0; j < floorSpecial.length; j += 4) {
     const t = floorSpecial[j],
       x = floorSpecial[j + 1],

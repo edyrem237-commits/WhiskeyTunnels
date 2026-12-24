@@ -322,6 +322,59 @@ function visionRange(m, nf = nightFactor()) {
       Math.floor(mz * (nf > 0.05 && lt <= 0 ? 1.2 : 2.5)),
   };
 }
+// ---------- firelight ----------
+// At night fire lights the ground round it: flames, fireballs, burning zones and bodies, and a short flash
+// wherever fire bursts. Lit tiles can be seen and get a warm glow; walls block the light.
+const fireFlashes = []; // {x, y, r, until}
+const fireGlow = new Set(); // tiles lit by fire this frame
+function fireFlash(x, y, r, dur) {
+  fireFlashes.push({ x, y, r, until: time + dur });
+  if (fireFlashes.length > 80) fireFlashes.shift();
+}
+/** One light for each 2x2 block of tiles that holds fire: the widest one there. */
+function fireLights() {
+  const lights = new Map();
+  const add = (x, y, r) => {
+    if (Math.abs(x - ctrl.x) > 30 || Math.abs(y - ctrl.y) > 30) return;
+    const k = Math.floor(y / 2) * MW + Math.floor(x / 2),
+      had = lights.get(k);
+    if (!had || had.r < r) lights.set(k, { x, y, r });
+  };
+  for (const f of fireFlashes) if (f.until > time && f.until - time <= 1.5) add(f.x, f.y, f.r);
+  for (const f of flames) add(f.x, f.y, 3);
+  for (const p of projs) if (p.kind === 'fire' && p.life > 0) add(p.x, p.y, 4);
+  for (const z of zones) if (z.kind === 'fire') for (const p of z.pts) add(p.x, p.y, 3);
+  for (const z of spellZones) if (z.el === 'fire') add(z.x, z.y, z.r + 2);
+  for (const list of [ents, party]) for (const e of list) if (e.hp > 0 && e.burn > 0) add(e.x, e.y, 2.5);
+  return lights.values();
+}
+function lightByFire(nf) {
+  fireGlow.clear();
+  if (nf <= 0.05 || !ctrl) return;
+  const lit = (x, y) => {
+    const i = y * MW + x;
+    vis[i] = seen[i] = 1;
+    fireGlow.add(i);
+  };
+  for (const l of fireLights()) {
+    const px = Math.floor(l.x),
+      py = Math.floor(l.y),
+      R = Math.ceil(l.r),
+      eyeZ = elevAt(px, py) + 0.85;
+    for (let y = Math.max(0, py - R); y <= Math.min(MH - 1, py + R); y++)
+      for (let x = Math.max(0, px - R); x <= Math.min(MW - 1, px + R); x++) {
+        if ((x - px) ** 2 + (y - py) ** 2 > l.r * l.r || fireGlow.has(y * MW + x)) continue;
+        const s = opaqueT(tileAt(x, y)),
+          cx = x + 0.5,
+          cy = y + 0.5;
+        const tx = s ? cx + Math.sign(l.x - cx) * 0.45 : cx,
+          ty = s ? cy + Math.sign(l.y - cy) * 0.45 : cy;
+        if (losZ(l.x, l.y, eyeZ, tx, ty, elevAt(x, y) + 0.55)) lit(x, y);
+      }
+  }
+  // tiles that are themselves on fire glow too (they are revealed below)
+  for (const f of fireTiles.values()) if (seen[f.y * MW + f.x]) lit(f.x, f.y);
+}
 function computeVis() {
   vis.fill(0);
   sense.fill(0);
@@ -365,6 +418,7 @@ function computeVis() {
       }
   }
   commandLight();
+  lightByFire(nf);
   // Active forest fires cast a local glow scaled by intensity through Fog of War
   if (fireTiles && fireTiles.size) {
     for (const f of fireTiles.values()) {
