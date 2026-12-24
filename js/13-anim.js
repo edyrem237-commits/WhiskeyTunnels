@@ -33,6 +33,7 @@ const blockPose = () => keysAt(animKeys('player.block'), 0) || { a: 0.2, z: 26, 
 function poseAt(an, t) {
   const keys = animKeys((an.set || 'player') + '.swing_' + an.dir);
   if (keys) return keysAt(keys, clamp(t / (an.wind + an.strike + an.rec), 0, 1));
+  if (an.fig) return comboPose(an, t);
   const P = POSES[an.dir] || POSES.right;
   if (t < an.wind) return lerpP(REST, P.start, ease(t / an.wind));
   if (t < an.wind + an.strike) return lerpP(P.start, P.end, ease((t - an.wind) / an.strike));
@@ -403,7 +404,8 @@ function drawWeapon(o, h, pass) {
         drawBlade(o, look, pose, o.face, handZ, 1);
       } else {
         // motion trail during the strike
-        if (an.t > an.wind && an.t < an.wind + an.strike + 0.06)
+        drawBladeSmear(o, look, an, handZ, side);
+        if (!an.fig && an.t > an.wind && an.t < an.wind + an.strike + 0.06)
           for (let k = 4; k >= 1; k--) {
             const tt = an.t - k * 0.025;
             if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, 0.12 * (5 - k), side);
