@@ -626,6 +626,11 @@ const versionNotes = [
     ['Magic', 'A spell leaves more of a trace.'],
   ],
   [
+    'Keyboard map fits',
+    'The keyboard map sizes its keys to the panel, so the keyboard and mouse no longer spill past the edges. In small windows the whole screen scrolls.',
+    ['Interface', 'A screen fits better.'],
+  ],
+  [
     'A painted world map',
     'The campaign world map is painted: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages.',
     ['Interface', 'A screen looks different.'],
