@@ -1,0 +1,738 @@
+// Enemy sprites drawn in code: one jointed body (hips, knees, shoulders, elbows) that every kind of enemy dresses in
+// its own head, clothes and weapon. Each pose is painted once into a small canvas and stamped after that, so a horde
+// costs one drawImage a body. An enemy type without an entry in LOOKS keeps the placeholder box (js/12-actors.js), and
+// a sprite sheet from the editor still wins over both. Art space: feet at 0,0, up is negative, about 150 tall.
+const FoeArt = (() => {
+  const INK = '#17130f';
+  /** @type {CanvasRenderingContext2D} */
+  let g = null;
+  /** Darker below 1, blended toward white above it. Takes #rrggbb or rgb(). */
+  function tone(c, k) {
+    const v = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
+    return 'rgb(' + v.map(x => Math.round(clamp(k > 1 ? x + (255 - x) * (k - 1) : x * k, 0, 255))).join(',') + ')';
+  }
+  /** The same hue, just brighter: for skin, which goes grey when blended toward white. */
+  const vivid = (c, k) => 'rgb(' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k))) + ')'; // prettier-ignore
+  function trace(p) {
+    g.beginPath();
+    for (const [x, y] of p) g.lineTo(x, y);
+    g.closePath();
+  }
+  function fill(p, c) {
+    trace(p);
+    g.fillStyle = c;
+    g.fill();
+  }
+  function part(p, c, w = 5) {
+    trace(p);
+    g.lineJoin = 'round';
+    g.strokeStyle = INK;
+    g.lineWidth = w;
+    g.stroke();
+    g.fillStyle = c;
+    g.fill();
+  }
+  const at = (q, p, k = 1) => p.map(([x, y]) => [q[0] + x * k, q[1] + y * k]);
+
+  // ---------- limbs ----------
+  /** A tapered limb with a lit and a shaded side; the light comes from the upper left. */
+  function limb(a, b, wa, wb, c) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      ux = (b[0] - a[0]) / L,
+      uy = (b[1] - a[1]) / L,
+      s = ux > uy ? -1 : 1, // the normal points at the light
+      nx = -uy * s,
+      ny = ux * s,
+      m = Math.max(wa, wb) * 1.12;
+    const P = (t, side) => {
+      const w = t < 0.5 ? wa + (m - wa) * t * 2 : m + (wb - m) * (t * 2 - 1);
+      return [a[0] + ux * L * t + nx * w * side, a[1] + uy * L * t + ny * w * side];
+    };
+    part([P(-0.12, 0.5), P(0, 1), P(0.45, 1), P(1, 1), P(1.08, 0), P(1, -1), P(0.45, -1), P(0, -1), P(-0.12, -0.5)], c);
+    fill([P(0, -0.15), P(0.45, -0.35), P(1.05, -0.1), P(1, -1), P(0.45, -1), P(0, -1)], tone(c, 0.66)); // prettier-ignore
+    fill([P(0.05, 0.9), P(0.42, 0.95), P(0.62, 0.45), P(0.3, 0.3)], tone(c, 1.22));
+  }
+  function bone(a, b, w, c) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      nx = (-(b[1] - a[1]) / L) * w,
+      ny = ((b[0] - a[0]) / L) * w;
+    const knob = p => part(at(p, [[-1, -1.5], [1, -1.5], [1.6, 0], [1, 1.5], [-1, 1.5], [-1.6, 0]], w), c, 4); // prettier-ignore
+    knob(a);
+    knob(b);
+    part([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], c, 4); // prettier-ignore
+    fill(at(a, [[-1, -1.2], [1, -1.2], [1.2, 0.8], [-1.2, 0.8]], w), c); // prettier-ignore
+    fill(at(b, [[-1, -0.8], [1, -0.8], [1, 1.2], [-1, 1.2]], w), tone(c, 0.8)); // prettier-ignore
+  }
+  /** Where the elbow or knee goes for a limb from a to b, and b pulled in if it is out of reach. */
+  function joint(a, b, l1, l2, side) {
+    let dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      d = Math.hypot(dx, dy) || 0.01;
+    const max = (l1 + l2) * 0.985;
+    if (d > max) {
+      dx *= max / d;
+      dy *= max / d;
+      d = max;
+    }
+    const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
+      out = Math.sqrt(Math.max(0, l1 * l1 - along * along)) * side;
+    return [
+      [a[0] + (dx * along - dy * out) / d, a[1] + (dy * along + dx * out) / d],
+      [a[0] + dx, a[1] + dy],
+    ];
+  }
+
+  // ---------- poses ----------
+  // [weapon hand x, y, weapon angle, lean, front foot step, crouch, other hand x, y]. The front view faces down-right,
+  // the back view up-right; facing left mirrors them. Angles are chosen so the weapon travels past the chest.
+  const ARMED = {
+    front: {
+      rest: [-36, -56, 2.53, 0.03, 0, 0, 39, -54],
+      block: [6, -84, -1.15, -0.06, -3, 5, 34, -66],
+      hurt: [-46, -70, 2.9, -0.24, -8, 6, 48, -74],
+      over: [
+        [-30, -142, 3.78, -0.2, -7, 3, 42, -66],
+        [44, -52, 6.83, 0.32, 20, 11, 20, -54],
+      ],
+      left: [
+        [22, -88, 0.1, -0.12, -5, 4, 40, -62],
+        [-44, -64, 2.95, 0.16, 15, 8, 40, -62],
+      ],
+      right: [
+        [-50, -86, 3.3, -0.16, -7, 4, 38, -66],
+        [44, -66, 0.15, 0.24, 17, 9, 24, -50],
+      ],
+      thrust: [
+        [-40, -70, 0.5, -0.14, -8, 5, 42, -70],
+        [52, -60, 0.44, 0.28, 23, 11, 18, -56],
+      ],
+    },
+    back: {
+      rest: [38, -58, 0.55, 0.03, 0, 0, -34, -54],
+      block: [26, -98, -1.9, -0.04, -3, 5, -30, -66],
+      hurt: [50, -72, 0.2, -0.2, -8, 6, -46, -74],
+      over: [
+        [20, -146, -2.3, -0.16, -7, 3, -36, -66],
+        [56, -88, -0.12, 0.26, 18, 8, -26, -58],
+      ],
+      left: [
+        [6, -100, -2.5, -0.1, -5, 4, -34, -60],
+        [54, -72, 0.4, 0.18, 15, 8, -34, -60],
+      ],
+      right: [
+        [54, -78, 0.5, -0.12, -7, 4, -34, -62],
+        [16, -104, -2.0, 0.2, 16, 8, -28, -56],
+      ],
+      thrust: [
+        [24, -72, -0.35, -0.12, -8, 5, -36, -68],
+        [62, -98, -0.46, 0.24, 21, 9, -26, -60],
+      ],
+    },
+  };
+  // Zombies reach with both arms, and every attack is the same grab.
+  const CLAWS = {
+    front: {
+      rest: [8, -74, 0, 0.13, 0, 3, 60, -80],
+      hurt: [-40, -76, 0, -0.2, -8, 6, 50, -96],
+      over: [
+        [-16, -126, 0, -0.16, -6, 3, 38, -128],
+        [18, -56, 0, 0.36, 20, 12, 62, -58],
+      ],
+    },
+    back: {
+      rest: [58, -98, 0, 0.12, 0, 3, 8, -108],
+      hurt: [54, -80, 0, -0.18, -8, 6, -46, -84],
+      over: [
+        [36, -130, 0, -0.14, -6, 3, -16, -130],
+        [66, -86, 0, 0.32, 18, 10, 18, -98],
+      ],
+    },
+  };
+  const blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const WALK = 8,
+    IDLE = 4,
+    WIND = 4,
+    STRIKE = 3,
+    REC = 3;
+  /** The body position for frame `n` of an action. */
+  function poseFor(set, act, n, dir) {
+    if (act === 'block' || act === 'hurt') return set[act] || set.rest;
+    if (act === 'idle' || act === 'walk') return set.rest;
+    const [up, hit] = set[dir] || set.over;
+    if (act === 'wind') return blend(set.rest, up, ease((n + 1) / WIND));
+    if (act === 'strike') return blend(up, hit, ((n + 1) / STRIKE) ** 1.5);
+    return blend(hit, set.rest, ease((n + 0.5) / REC));
+  }
+
+  // ---------- weapons: grip at 0,0, pointing right ----------
+  const grip = () => part([[-13, -3], [14, -3.5], [14, 3.5], [-13, 3]], '#5b3a24', 4); // prettier-ignore
+  function straightBlade(len, w, c) {
+    grip();
+    part([[17, -w], [len - 11, -w * 0.85], [len, 0], [len - 11, w * 0.85], [17, w]], c, 4); // prettier-ignore
+    fill([[17, 0], [len - 2, 0], [len - 11, w * 0.8], [17, w * 0.9]], tone(c, 1.5)); // prettier-ignore
+    part([[12, -w - 6], [18, -w - 6], [18, w + 6], [12, w + 6]], '#7d7466', 3.5); // prettier-ignore
+  }
+  const WEAPONS = {
+    cleaver() {
+      grip();
+      part([[12, -6], [17, -7], [17, 8], [12, 7]], '#7d7466', 4); // prettier-ignore
+      part([[16, -6], [52, -13], [64, -4], [58, 12], [40, 14], [36, 9], [31, 13], [16, 7]], '#a9aaa6'); // prettier-ignore
+      fill([[18, 4], [58, 3], [57, 11], [41, 13], [36, 8], [31, 12], [17, 6]], '#d9dad4'); // prettier-ignore
+      fill([[18, -5], [51, -12], [60, -5], [40, -5], [18, -1]], '#73767a'); // prettier-ignore
+    },
+    dagger: () => straightBlade(48, 5.5, '#9a9c9b'),
+    sword: () => straightBlade(76, 5.5, '#9da2a8'),
+    rusty() {
+      straightBlade(68, 5.5, '#8d7f70');
+      fill([[34, -6], [40, -6], [38, -1]], INK); // prettier-ignore
+      fill([[24, 1], [36, 2], [30, 5]], '#9a5c38'); // prettier-ignore
+      fill([[44, 0], [53, 1], [48, 4]], '#9a5c38'); // prettier-ignore
+    },
+    axe() {
+      part([[-16, -3], [56, -3], [56, 3], [-16, 3]], '#6b4a2e', 4); // prettier-ignore
+      part([[36, 3], [52, 3], [60, 20], [46, 27], [30, 21]], '#999c9e'); // prettier-ignore
+      fill([[31, 20], [59, 19], [46, 26]], '#dcddd9'); // prettier-ignore
+      part([[38, -8], [51, -8], [52, 6], [37, 6]], '#74777b', 4); // prettier-ignore
+    },
+  };
+
+  // ---------- looks ----------
+  const eye = (p, c, pupil) => {
+    fill(p, c);
+    if (pupil) fill(pupil, INK);
+  };
+  /** A bare or clothed chest; `soft` keeps cloth from showing muscles. */
+  function torso(c, back, soft) {
+    part([[-31, -92], [-14, -101], [14, -101], [31, -92], [29, -74], [21, -50], [-21, -50], [-29, -74]], c); // prettier-ignore
+    fill([[6, -100], [14, -100], [30, -91], [28, -74], [20, -51], [4, -51], [10, -72]], tone(c, 0.68)); // prettier-ignore
+    if (soft) {
+      fill([[-27, -90], [-12, -98], [-8, -80], [-17, -58], [-26, -74]], tone(c, 1.15)); // prettier-ignore
+    } else if (back) {
+      fill([[-2, -98], [2, -98], [3, -54], [-1, -54]], tone(c, 0.55)); // prettier-ignore
+      fill([[-24, -90], [-8, -92], [-9, -78], [-20, -72]], tone(c, 1.18)); // prettier-ignore
+    } else {
+      fill([[-25, -91], [-4, -92], [0, -80], [-9, -74], [-23, -76]], tone(c, 1.2)); // prettier-ignore
+      fill([[2, -80], [8, -92], [25, -90], [24, -77], [10, -73]], tone(c, 0.86)); // prettier-ignore
+      fill([[-10, -71], [-1, -71], [-1, -55], [-8, -55]], tone(c, 1.1)); // prettier-ignore
+      fill([[-0.5, -74], [2, -74], [2, -54], [0, -54]], tone(c, 0.5)); // prettier-ignore
+    }
+  }
+  function strap(back, c, buckle) {
+    if (back)
+      part([[-28, -88], [-21, -94], [22, -58], [19, -50]], c, 3); // prettier-ignore
+    else {
+      part([[29, -88], [22, -94], [-22, -58], [-19, -50]], c, 3); // prettier-ignore
+      if (buckle) part([[-5, -79], [3, -84], [8, -77], [0, -71]], buckle, 3); // prettier-ignore
+    }
+  }
+  function belt(back, c, buckle) {
+    part([[-23, -54], [23, -54], [22, -45], [-22, -45]], c, 4); // prettier-ignore
+    if (!back && buckle) part([[-6, -56], [7, -56], [7, -43], [-6, -43]], buckle, 3); // prettier-ignore
+  }
+  /** Cloth hanging from the hips; `low` is how far it reaches and `sway` follows the stride. */
+  function skirt(c, sway, low = -20) {
+    part([[-20, -50], [20, -50], [24, -34], [13, low - 7], [8 + sway, low], [-6 + sway, low + 1], [-13, low - 8], [-24, -34]], c); // prettier-ignore
+    fill([[4, -50], [20, -50], [23, -34], [13, low - 8], [8 + sway, low - 1], [2, -30]], tone(c, 0.65)); // prettier-ignore
+  }
+  function collar(c) {
+    part([[-31, -93], [-25, -104], [-12, -107], [12, -107], [26, -103], [31, -93], [25, -88], [19, -94], [12, -87], [5, -94], [-3, -87], [-10, -94], [-18, -87], [-24, -93]], c); // prettier-ignore
+    fill([[-28, -94], [-23, -102], [-11, -105], [-9, -97], [-18, -90], [-23, -95]], tone(c, 1.25)); // prettier-ignore
+  }
+  function plate(q, c, spike) {
+    part(at(q, [[-15, 4], [-13, -10], [-1, -17], [12, -11], [15, 3], [0, 9]]), c); // prettier-ignore
+    fill(at(q, [[-12, -9], [-1, -15], [2, -4], [-12, 1]]), tone(c, 1.4)); // prettier-ignore
+    fill(at(q, [[3, -4], [13, 2], [0, 7], [-11, 3]]), tone(c, 0.6)); // prettier-ignore
+    if (spike) part(at(q, [[-4, -13], [4, -13], [5 * spike, -27]]), '#d8cfb8', 3); // prettier-ignore
+  }
+  function skull(c, back, wide = 1) {
+    const w = p => p.map(([x, y]) => [x * wide, y]);
+    if (back) {
+      part(w([[-22, -34], [-13, -46], [10, -47], [22, -35], [24, -16], [16, -1], [-15, -1], [-23, -15]]), c); // prettier-ignore
+      fill(w([[4, -46], [10, -46], [21, -35], [23, -16], [15, -2], [3, -2], [11, -20]]), tone(c, 0.68)); // prettier-ignore
+      fill(w([[-20, -33], [-12, -44], [-1, -45], [-7, -32]]), tone(c, 1.2)); // prettier-ignore
+    } else {
+      part(w([[-22, -34], [-12, -46], [11, -47], [22, -36], [24, -20], [25, -8], [15, 4], [-7, 4], [-20, -6], [-24, -18]]), c); // prettier-ignore
+      fill(w([[10, -46], [21, -36], [23, -20], [24, -8], [15, 3], [4, 3], [14, -9], [15, -28]]), tone(c, 0.7)); // prettier-ignore
+      fill(w([[-19, -34], [-11, -44], [4, -45], [0, -36], [-14, -29]]), tone(c, 1.22)); // prettier-ignore
+    }
+  }
+
+  // Each look: size on screen, joint widths, colours (from the enemy's own colour `c`), and what to paint on the frame.
+  // `open` is true while attacking, `sway` follows the stride.
+  const LOOKS = {
+    orc: {
+      size: 0.52,
+      weapon: 'cleaver',
+      colors: c => ({ arm: vivid(c, 1.18), fore: '#6b4128', hand: vivid(c, 1.18), leg: '#5a4632', shin: '#6b4128' }),
+      body(c, back, sway) {
+        skirt('#6a2b26', sway);
+        torso(vivid(c, 1.18), back);
+        strap(back, '#6b4128', '#8b8d8f');
+        belt(back, '#6b4128', '#b08a4a');
+        collar('#4a3b2f');
+      },
+      shoulder: (q, back) => plate(q, '#8b8d8f', back ? 1 : -1),
+      head(c, back, open) {
+        const skin = vivid(c, 1.18);
+        const ear = (m, k) => part([[m * 21, -24], [m * 42, -35], [m * 36, -19], [m * 22, -11]], tone(skin, k), 4); // prettier-ignore
+        ear(-1, 0.93);
+        if (back) {
+          ear(1, 0.72);
+          skull(skin, true);
+          part([[-6, -44], [5, -45], [7, -30], [11, -12], [2, 3], [-6, -10], [-8, -28]], '#241c1a', 4); // prettier-ignore
+          fill([[-4, -42], [0, -42], [1, -12], [-3, -14]], '#4a3a34'); // prettier-ignore
+          part([[-7, -37], [7, -38], [7, -31], [-7, -30]], '#b08a4a', 3); // prettier-ignore
+          return;
+        }
+        part([[-6, -46], [2, -60], [-16, -64], [-32, -52], [-36, -34], [-27, -40], [-17, -45]], '#241c1a', 4); // prettier-ignore
+        fill([[-8, -50], [-4, -58], [-16, -61], [-28, -51], [-18, -53]], '#4a3a34'); // prettier-ignore
+        skull(skin, false);
+        part([[-10, -49], [0, -51], [1, -43], [-9, -41]], '#b08a4a', 3); // prettier-ignore
+        ear(1, 0.72);
+        fill([[-13, -25], [3, -21], [2, -15], [-10, -16]], INK); // prettier-ignore
+        fill([[9, -21], [22, -25], [20, -16], [10, -15]], INK); // prettier-ignore
+        eye([[-7, -21], [1, -19], [0, -16], [-6, -17]], '#f2c94c', [[-3, -20.5], [0, -19.5], [-1, -16.5], [-3, -17]]); // prettier-ignore
+        eye([[11, -19], [18, -22], [17, -17], [11, -16]], '#f2c94c', [[13, -20], [15.5, -21], [15, -17], [13, -16.5]]); // prettier-ignore
+        part([[-16, -30], [4, -25], [8, -25], [23, -30], [23, -25], [9, -20], [3, -20], [-15, -25]], tone(skin, 0.85), 2.5); // prettier-ignore
+        fill([[4, -21], [9, -21], [13, -11], [8, -9], [1, -11]], tone(skin, 1.15)); // prettier-ignore
+        const m = open ? 5 : 0;
+        fill([[-9, -5], [6, -6], [20, -6], [18, -1 + m * 0.6], [5, m * 0.8], [-8, -1 + m * 0.6]], '#2c0f10'); // prettier-ignore
+        part([[-9, -2], [-3, -2], [-6, -13]], '#efe6cc', 2.5); // prettier-ignore
+        part([[14, -2], [20, -3], [19, -14]], '#efe6cc', 2.5); // prettier-ignore
+      },
+    },
+    goblin: {
+      size: 0.4,
+      thin: 0.78,
+      headSize: 1.24,
+      weapon: 'dagger',
+      colors: c => ({ arm: c, fore: c, hand: c, leg: tone(c, 0.92), shin: '#6e5a3e' }),
+      body(c, back, sway) {
+        g.save();
+        g.translate(0, -8);
+        g.scale(0.84, 0.86);
+        skirt('#54432f', sway, -18);
+        torso('#8a6a42', back, true);
+        strap(back, '#3f2d20');
+        belt(back, '#3f2d20', '#8b8d8f');
+        g.restore();
+      },
+      head(c, back, open) {
+        const ear = (m, k) => {
+          part([[m * 18, -28], [m * 40, -40], [m * 58, -38], [m * 44, -24], [m * 20, -12]], tone(c, k), 4); // prettier-ignore
+          if (!back) fill([[m * 23, -25], [m * 40, -35], [m * 49, -35], [m * 38, -26], [m * 24, -17]], '#a8604a'); // prettier-ignore
+        };
+        ear(-1, 0.95);
+        if (back) ear(1, 0.74);
+        skull(c, back, 0.96);
+        if (back) {
+          part([[-5, -46], [0, -56], [5, -47], [4, -34], [-3, -34]], '#2d231c', 3); // prettier-ignore
+          return;
+        }
+        ear(1, 0.74);
+        part([[-3, -46], [-8, -58], [2, -52], [6, -60], [8, -46]], '#2d231c', 3); // prettier-ignore
+        part([[-16, -26], [-6, -30], [3, -23], [-3, -15], [-13, -16]], '#efe3a0', 3); // prettier-ignore
+        part([[10, -23], [17, -29], [23, -25], [21, -16], [13, -15]], '#efe3a0', 3); // prettier-ignore
+        fill([[-6, -25], [-1, -23], [-3, -17], [-7, -18]], INK); // prettier-ignore
+        fill([[14, -24], [18, -25], [17, -18], [14, -18]], INK); // prettier-ignore
+        part([[-18, -31], [4, -24], [3, -21], [-17, -26]], tone(c, 0.8), 2); // prettier-ignore
+        part([[10, -24], [23, -32], [23, -27], [11, -21]], tone(c, 0.8), 2); // prettier-ignore
+        const m = open ? 4 : 0;
+        fill([[-10, -8], [2, -5], [20, -8], [16, m - 1], [3, m + 1], [-6, m - 2]], '#2c0f10'); // prettier-ignore
+        for (const x of [-6, 1, 14]) fill([[x, -6.5], [x + 5, -6], [x + 2.5, -1]], '#efe6cc'); // prettier-ignore
+        part([[3, -23], [10, -23], [20, -9], [16, -5], [5, -10]], tone(c, 1.12), 3); // prettier-ignore
+      },
+    },
+    grunt: {
+      size: 0.47,
+      weapon: 'axe',
+      thin: 0.92,
+      colors: () => ({ arm: '#57483a', fore: '#6b4a30', hand: '#3c2d23', leg: '#4a4038', shin: '#5a3d28' }),
+      body(c, back, sway) {
+        const coat = tone(c, 0.46);
+        skirt(coat, sway, -17);
+        torso(coat, back, true);
+        if (!back) {
+          part([[-13, -99], [13, -99], [16, -52], [-14, -52]], '#6b4a30', 4); // prettier-ignore
+          fill([[3, -98], [12, -98], [15, -53], [5, -53]], '#49301f'); // prettier-ignore
+          for (const y of [-86, -74, -62]) fill([[-3, y], [3, y], [3, y + 4], [-3, y + 4]], '#a5a29a'); // prettier-ignore
+        } else strap(true, '#6b4a30');
+        belt(back, '#33251c', '#8b8d8f');
+      },
+      head(c, back) {
+        const cloth = tone(c, 0.72);
+        if (back) {
+          part([[-27, -30], [-14, -50], [6, -54], [22, -42], [29, -16], [30, 8], [4, 15], [-28, 8]], cloth); // prettier-ignore
+          fill([[4, -52], [21, -41], [28, -16], [29, 7], [6, 13], [12, -20]], tone(cloth, 0.68)); // prettier-ignore
+          fill([[-24, -29], [-13, -47], [0, -50], [-10, -26]], tone(cloth, 1.18)); // prettier-ignore
+          return;
+        }
+        part([[-28, -26], [-17, -48], [0, -58], [18, -48], [29, -26], [31, 6], [6, 16], [-29, 6]], cloth); // prettier-ignore
+        fill([[2, -56], [17, -47], [28, -26], [30, 5], [8, 14], [22, -14]], tone(cloth, 0.66)); // prettier-ignore
+        fill([[-26, -25], [-16, -46], [-3, -54], [-12, -36], [-19, -16]], tone(cloth, 1.18)); // prettier-ignore
+        part([[-15, -28], [-4, -39], [13, -39], [21, -27], [21, -6], [8, 5], [-9, 1], [-16, -11]], '#c08f6c', 4); // prettier-ignore
+        fill([[-15, -28], [-4, -39], [13, -39], [21, -27], [20, -23], [3, -26], [-14, -23]], '#5e4433'); // prettier-ignore
+        eye([[-9, -22], [1, -20], [0, -16], [-8, -17]], '#f3ead6', [[-4, -21.5], [-0.5, -20.5], [-1, -16], [-4, -16.5]]); // prettier-ignore
+        eye([[9, -20], [17, -22], [16, -17], [9, -16]], '#f3ead6', [[11, -20.5], [14, -21.5], [14, -16.5], [11, -16]]); // prettier-ignore
+        fill([[-11, -26], [3, -21], [2, -19], [-11, -22]], INK); // prettier-ignore
+        fill([[8, -21], [18, -26], [18, -22], [9, -18]], INK); // prettier-ignore
+        part([[-17, -14], [6, -11], [22, -14], [22, -4], [9, 8], [-9, 4], [-17, -6]], '#3a2f2a', 3.5); // prettier-ignore
+        fill([[-14, -12], [5, -9], [4, -3], [-13, -6]], '#5a4a41'); // prettier-ignore
+      },
+    },
+    mercenary: {
+      size: 0.49,
+      weapon: 'sword',
+      thin: 0.95,
+      colors: c => ({ arm: c, fore: '#7c8084', hand: '#4a3527', leg: '#4b4541', shin: '#7c8084' }),
+      body(c, back, sway) {
+        skirt(tone(c, 0.9), sway, -18);
+        torso('#85898e', back, true);
+        fill([[-27, -78], [27, -78], [26, -74], [-27, -74]], '#4d5055'); // prettier-ignore
+        fill([[-24, -65], [24, -65], [23, -61], [-23, -61]], '#4d5055'); // prettier-ignore
+        belt(back, '#4a3527', '#b08a4a');
+        part([[-28, -92], [-14, -106], [14, -106], [28, -92], [12, -86], [-12, -86]], c, 4); // prettier-ignore
+        fill([[4, -105], [13, -105], [26, -92], [12, -87], [5, -87]], tone(c, 0.66)); // prettier-ignore
+      },
+      shoulder: q => plate(q, '#85898e'),
+      head(c, back, open) {
+        const steel = '#8f949a',
+          hair = '#3d2a20';
+        if (back) {
+          skull(hair, true, 0.94);
+          part([[-25, -24], [-20, -44], [-4, -55], [12, -53], [23, -40], [26, -22], [0, -18]], steel); // prettier-ignore
+          fill([[3, -53], [12, -52], [22, -39], [25, -23], [6, -19], [12, -34]], tone(steel, 0.62)); // prettier-ignore
+          fill([[-20, -27], [-16, -43], [-4, -52], [-8, -34]], tone(steel, 1.35)); // prettier-ignore
+          return;
+        }
+        skull('#c99a76', false, 0.92);
+        part([[-19, -10], [-10, -8], [2, -10], [12, -9], [23, -12], [22, -4], [14, 6], [-7, 6], [-18, -4]], hair, 3); // prettier-ignore
+        fill([[-14, -8], [-2, -7], [-6, 1], [-12, -3]], tone(hair, 1.2)); // prettier-ignore
+        fill([[-3, -5], [12, -5.5], [10, open ? 1 : -2.5], [0, open ? 1 : -2.5]], '#3a1212'); // prettier-ignore
+        eye([[-10, -21], [1, -20], [0, -15], [-8, -16]], '#f3ead6', [[-4, -21], [-0.5, -20], [-1, -15], [-4, -15.5]]); // prettier-ignore
+        eye([[9, -20], [18, -21], [16, -16], [9, -15]], '#f3ead6', [[11, -20], [14.5, -20.5], [14, -15.5], [11, -15]]); // prettier-ignore
+        fill([[4, -20], [8, -20], [11, -11], [2, -11]], '#e0b48f'); // prettier-ignore
+        part([[-25, -23], [-20, -43], [-4, -55], [12, -53], [23, -40], [27, -23], [6, -27]], steel); // prettier-ignore
+        fill([[4, -53], [12, -52], [22, -39], [26, -24], [10, -27], [14, -38]], tone(steel, 0.62)); // prettier-ignore
+        fill([[-21, -28], [-17, -42], [-5, -51], [-7, -34]], tone(steel, 1.35)); // prettier-ignore
+        part([[2, -52], [8, -52], [9, -17], [4, -17]], tone(steel, 0.9), 3); // prettier-ignore
+      },
+    },
+    skeleton: {
+      size: 0.47,
+      weapon: 'rusty',
+      bones: true,
+      colors: c => ({ arm: c, fore: c, hand: c, leg: c, shin: c }),
+      body(c, back, sway) {
+        const dark = '#2a2320';
+        part([[-4, -100], [5, -100], [5, -46], [-4, -46]], tone(c, 0.75), 4); // prettier-ignore
+        part([[-20, -56], [-8, -51], [8, -51], [20, -56], [16, -42], [5, -37], [-5, -37], [-16, -42]], c, 4); // prettier-ignore
+        fill([[-11, -48], [-4, -47], [-5, -41], [-10, -43]], dark); // prettier-ignore
+        fill([[4, -47], [11, -48], [10, -43], [5, -41]], dark); // prettier-ignore
+        part([[-24, -95], [-9, -101], [9, -101], [24, -95], [22, -77], [13, -64], [-13, -64], [-22, -77]], dark, 4); // prettier-ignore
+        for (const [y, w] of /** @type {[number, number][]} */ ([
+          [-93, 23],
+          [-83, 22],
+          [-73, 17],
+        ])) {
+          fill([[-w, y - 3], [-3, y], [-3, y + 5], [-w, y + 3]], c); // prettier-ignore
+          fill([[4, y], [w, y - 3], [w, y + 3], [4, y + 5]], tone(c, 0.72)); // prettier-ignore
+        }
+        fill([[-4, -99], [5, -99], [4, -66], [-3, -66]], tone(c, back ? 0.85 : 1.1)); // prettier-ignore
+        // a strip of what it was buried in
+        part([[-20, -53], [20, -53], [21, -45], [9, -42], [6 + sway, -24], [-3 + sway, -29], [-8, -22], [-12, -43], [-21, -45]], '#5b4a52', 4); // prettier-ignore
+      },
+      head(c, back, open) {
+        if (back) {
+          skull(c, true, 0.92);
+          fill([[-9, -30], [-3, -36], [-4, -27], [1, -22], [-6, -24]], tone(c, 0.5)); // prettier-ignore
+          return;
+        }
+        const drop = open ? 5 : 0;
+        part([[-9, -5 + drop], [17, -5 + drop], [16, 4 + drop], [10, 7 + drop], [-4, 7 + drop], [-9, 2 + drop]], tone(c, 0.82), 4); // prettier-ignore
+        part([[-22, -30], [-13, -45], [8, -48], [21, -37], [24, -20], [18, -11], [17, -3], [-9, -3], [-11, -11], [-22, -17]], c); // prettier-ignore
+        fill([[9, -47], [20, -36], [23, -20], [17, -11], [16, -4], [9, -4], [15, -30]], tone(c, 0.7)); // prettier-ignore
+        fill([[-19, -31], [-12, -43], [3, -45], [-3, -35]], tone(c, 1.5)); // prettier-ignore
+        fill([[-13, -27], [-4, -29], [1, -22], [-3, -15], [-11, -16]], INK); // prettier-ignore
+        fill([[9, -23], [15, -29], [21, -26], [20, -17], [12, -15]], INK); // prettier-ignore
+        fill([[-7, -23], [-4, -24], [-3, -20], [-6, -19]], '#d8674a'); // prettier-ignore
+        fill([[14, -24], [17, -24], [17, -20], [14, -19]], '#d8674a'); // prettier-ignore
+        fill([[4, -17], [8, -17], [10, -11], [3, -11]], INK); // prettier-ignore
+        for (let x = -5; x < 16; x += 5) fill([[x, -7], [x + 1.4, -7], [x + 1.4, 2 + drop], [x, 2 + drop]], INK); // prettier-ignore
+      },
+    },
+    zombie: {
+      size: 0.45,
+      thin: 0.88,
+      claws: true,
+      variants: 3, // clothes, so a horde is not one person many times
+      colors: (c, v) => ({ arm: c, fore: c, hand: c, leg: ['#4b4a55', '#574836', '#3f4a45'][v], shin: ['#43424c', '#4c3f30', tone(c, 0.9)][v] }), // prettier-ignore
+      body(c, back, sway, v) {
+        const shirt = ['#75584a', '#59636e', '#7d7458'][v];
+        torso(shirt, back, true);
+        if (!back) {
+          part([[-20, -80], [-8, -86], [0, -76], [-5, -62], [-16, -64]], tone(c, 0.85), 3); // prettier-ignore
+          fill([[-16, -77], [-4, -79], [-4, -76], [-16, -74]], '#6b2a28'); // prettier-ignore
+          fill([[-14, -70], [-5, -71], [-6, -68], [-14, -67]], '#6b2a28'); // prettier-ignore
+        } else part([[4, -84], [16, -88], [18, -72], [9, -66]], tone(c, 0.7), 3); // prettier-ignore
+        const e = -40 + sway * 0.5;
+        part([[-22, -56], [22, -56], [24, -40], [16, e - 2], [11, e + 8], [4, e - 1], [-3, e + 6], [-9, e - 2], [-16, e + 7], [-24, -42]], shirt); // prettier-ignore
+        fill([[4, -56], [21, -56], [23, -40], [16, e - 3], [11, e + 5], [5, e - 3]], tone(shirt, 0.66)); // prettier-ignore
+      },
+      head(c, back, open, v) {
+        const hair = ['#2f2722', '#54402c', '#6b675f'][v];
+        g.rotate(v === 1 ? -0.12 : 0.1);
+        skull(c, back, 0.94);
+        if (back) {
+          part([[-22, -32], [-13, -48], [11, -49], [22, -36], [20, -20], [12, -26], [6, -12], [-2, -22], [-10, -10], [-21, -20]], hair, 4); // prettier-ignore
+          fill([[-18, -32], [-11, -45], [0, -46], [-8, -30]], tone(hair, 1.2)); // prettier-ignore
+          return;
+        }
+        part([[-23, -30], [-14, -48], [10, -50], [21, -38], [13, -38], [8, -33], [1, -39], [-7, -31], [-12, -36], [-18, -22]], hair, 4); // prettier-ignore
+        fill([[-15, -25], [-1, -26], [1, -16], [-12, -14]], tone(c, 0.5)); // prettier-ignore
+        fill([[8, -25], [21, -25], [19, -14], [9, -15]], tone(c, 0.42)); // prettier-ignore
+        eye([[-9, -23], [-2, -23], [-2, -18], [-8, -18]], '#e8e4c4', [[-5, -21.5], [-3, -21.5], [-3, -19.5], [-5, -19.5]]); // prettier-ignore
+        eye([[10, -23], [16, -23], [15, -18], [10, -18]], '#e8e4c4', [[12, -21.5], [14, -21.5], [14, -19.5], [12, -19.5]]); // prettier-ignore
+        fill([[4, -16], [8, -16], [9, -11], [3, -11]], tone(c, 0.45)); // prettier-ignore
+        const m = open ? 5 : 1;
+        fill([[-8, -8], [5, -9], [17, -7], [15, m], [3, m + 2], [-6, m - 1]], '#33110f'); // prettier-ignore
+        for (const x of [-4, 3, 10]) fill([[x, -8], [x + 4, -8], [x + 2, -4.5]], '#d9cfa4'); // prettier-ignore
+        fill([[9, m], [13, m], [12, m + 6], [10, m + 5]], '#6b2a28'); // prettier-ignore
+      },
+    },
+  };
+
+  // ---------- one figure ----------
+  function foot(p, back, c) {
+    if (back) return part(at(p, [[-9, -13], [9, -13], [12, -3], [9, 0], [-10, 0], [-11, -5]]), c); // prettier-ignore
+    part(at(p, [[-9, -13], [8, -13], [20, -3], [18, 4], [-8, 3], [-11, -3]]), c); // prettier-ignore
+    fill(at(p, [[-8, -1], [19, -1], [17, 3], [-7, 2]]), tone(c, 0.55)); // prettier-ignore
+    fill(at(p, [[-6, -12], [5, -12], [10, -7], [-4, -6]]), tone(c, 1.2)); // prettier-ignore
+  }
+  function fist(p, c) {
+    part(at(p, [[-8, -7], [7, -7], [9, 2], [4, 9], [-7, 8]]), c); // prettier-ignore
+    fill(at(p, [[0, -1], [8, 0], [4, 8], [-4, 7]]), tone(c, 0.68)); // prettier-ignore
+  }
+  function claw(p, c, back) {
+    const up = back ? -1 : 1;
+    part(at(p, [[-6, -7], [6, -7], [16, -3 * up], [9, 1], [15, 6 * up], [5, 8], [-6, 6]]), c, 4); // prettier-ignore
+  }
+  function paint(L, c, back, act, n, dir, v) {
+    const set = (L.claws ? CLAWS : ARMED)[back ? 'back' : 'front'],
+      P = poseFor(set, act, n, dir),
+      col = L.colors(c, v),
+      thin = L.thin || 1,
+      walking = act === 'walk',
+      phase = walking ? (n / WALK) * 2 * Math.PI : 0,
+      s = Math.sin(phase),
+      open = act === 'wind' || act === 'strike',
+      lean = P[3],
+      drop = P[5] + (walking ? Math.abs(Math.cos(phase)) * 4 : act === 'idle' ? 1 + Math.sin((n / IDLE) * 2 * Math.PI) * 1.3 : 0); // prettier-ignore
+    const segment = (a, b, wa, wb, k) => (L.bones ? bone(a, b, 3.6, k) : limb(a, b, wa * thin, wb * thin, k));
+    // legs: the far one first, both under the hips
+    const slope = back ? -0.45 : 0.45;
+    for (const [x, side, step, dark] of [
+      [back ? -14 : 13, -1, P[4], 0.72],
+      [back ? 13 : -15, 1, -P[4] * 0.45, 1],
+    ]) {
+      const dx = s * side * 17 + step,
+        ankle = [
+          x + dx - 1,
+          (back ? -13 : -12) + dx * slope - (walking ? Math.max(0, Math.cos(phase) * side) * 11 : 0),
+        ],
+        hip = [x * 0.72, -45 + drop],
+        [knee, end] = joint(hip, ankle, 21, 21, -1);
+      segment(hip, knee, 11.5, 9.5, tone(col.leg, dark));
+      segment(knee, end, 9, 7, tone(col.shin, dark));
+      if (L.bones)
+        part(at(end, back ? [[-5, 2], [6, 2], [7, 10], [-6, 10]] : [[-6, 2], [5, 2], [18, 10], [16, 14], [-7, 12]]), tone(col.leg, dark), 4); // prettier-ignore
+      else foot([end[0] + 1, end[1] + 11], back, tone('#4a2f20', dark < 1 ? 0.78 : 1));
+    }
+    // everything above the hips leans together
+    g.save();
+    g.translate(0, -47 + drop);
+    g.rotate(lean);
+    g.translate(0, 47);
+    const local = (x, y) => {
+      const dy = y + 47 - drop,
+        C = Math.cos(lean),
+        S = Math.sin(lean);
+      return [x * C + dy * S, -x * S + dy * C - 47];
+    };
+    const near = back ? [27 * thin, -88] : [-27 * thin, -86],
+      far = back ? [-25 * thin, -90] : [27 * thin, -90],
+      swing = walking ? s * (L.claws ? 4 : 12) : 0,
+      hand = (p, k) => (L.claws ? claw(p, k, back) : fist(p, k));
+    const other = local(P[6] + swing, P[7] - Math.abs(swing) * 0.3);
+    const farArm = () => {
+      const [e, h] = joint(far, other, 21, 20, back ? 1 : -1);
+      segment(far, e, 10.5, 9, tone(col.arm, 0.8));
+      segment(e, h, 9.5, 8, tone(col.fore, 0.85));
+      if (!L.bones || L.claws) hand(h, tone(col.hand, 0.85));
+    };
+    farArm();
+    L.body(c, back, walking ? -s * 4 : 0, v);
+    g.save();
+    g.translate(back ? 3 : 5, L.bones ? -99 : -102);
+    g.rotate(-lean * 0.55);
+    if (L.headSize) g.scale(L.headSize, L.headSize);
+    L.head(c, back, open, v);
+    g.restore();
+    const [e, h] = joint(near, local(P[0] - swing * 0.6, P[1]), 22, 21, back ? -1 : 1);
+    segment(near, e, 11.5, 10, col.arm);
+    if (L.weapon) {
+      g.save();
+      g.translate(h[0], h[1]);
+      g.rotate(P[2] - lean);
+      WEAPONS[L.weapon]();
+      g.restore();
+    }
+    segment(e, h, 10.5, 8.5, col.fore);
+    if (L.bones)
+      part(at(h, [[-5, -5], [5, -5], [6, 4], [-5, 5]]), col.hand, 4); // prettier-ignore
+    else hand(h, col.hand);
+    if (L.shoulder) L.shoulder(near, back);
+    g.restore();
+  }
+
+  // ---------- frames ----------
+  const frames = new Map();
+  const LEFT = 122,
+    TOP = 212,
+    BOTTOM = 34; // room around the feet, in art units
+  const scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  /** One painted frame, cut to its visible pixels (a horde pays for every empty one); ox, oy is where the feet are. */
+  function frame(type, c, back, act, n, dir, v, flip) {
+    const key = type + c + (back ? 'b' : 'f') + (flip ? 'l' : 'r') + act + n + dir + v;
+    let f = frames.get(key);
+    if (f) return f;
+    const L = LOOKS[type],
+      w = 2 * Math.ceil(LEFT * L.size),
+      h = Math.ceil((TOP + BOTTOM) * L.size),
+      feet = Math.round(TOP * L.size);
+    g = scratch;
+    g.canvas.width = w; // setting the size also clears it
+    g.canvas.height = h;
+    g.translate(w / 2, feet);
+    g.scale(flip ? -L.size : L.size, L.size);
+    if (L.claws && act !== 'hurt') {
+      // zombies carry their shadow in the frame; the others stand on the one drawEnt draws
+      g.fillStyle = 'rgba(0,0,0,.4)';
+      g.beginPath();
+      g.ellipse(0, -5, 34, 15, 0, 0, 2 * Math.PI);
+      g.fill();
+    }
+    paint(L, c, back, act, n, dir, v);
+    const px = g.getImageData(0, 0, w, h).data;
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
+    for (let y = 0, i = 3; y < h; y++)
+      for (let x = 0; x < w; x++, i += 4)
+        if (px[i]) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = y;
+        }
+    const image = document.createElement('canvas');
+    image.width = x1 - x0 + 1;
+    image.height = y1 - y0 + 1;
+    image.getContext('2d').drawImage(scratch.canvas, -x0, -y0);
+    f = { image, ox: w / 2 - x0, oy: feet - y0 };
+    frames.set(key, f);
+    return f;
+  }
+  const looksOf = new WeakMap(); // drawing state per enemy: last spot, stride, which way it faces, last frame
+  function stateOf(o) {
+    let s = looksOf.get(o);
+    if (!s) {
+      const seed = Math.abs(Math.round((o.sx * 7.3 + o.sy * 13.7) * 10));
+      s = { x: o.x, y: o.y, walk: seed % 7, still: 9, back: false, flip: false, seed, frame: null };
+      looksOf.set(o, s);
+    }
+    return s;
+  }
+  const count = (k, n) => clamp(Math.floor(k * n), 0, n - 1);
+  function pick(o, s) {
+    const L = LOOKS[o.type];
+    const moved = Math.hypot(o.x - s.x, o.y - s.y);
+    s.x = o.x;
+    s.y = o.y;
+    if (moved > 0.0008 && moved < 1) {
+      s.still = 0;
+      s.walk += (moved * 2.7) / L.size / 2;
+    } else s.still++;
+    // keep the last side near a boundary, so a body walking along it does not flicker
+    const across = Math.cos(o.face) - Math.sin(o.face),
+      down = Math.cos(o.face) + Math.sin(o.face);
+    s.flip = across < (s.flip ? 0.15 : -0.15);
+    s.back = down < (s.back ? 0.05 : -0.25);
+    let act = 'idle',
+      n = Math.floor(time * 2 + s.seed) % IDLE,
+      dir = '';
+    const a = o.anim;
+    if (o.st === 'stun' || o.stunT > 0) {
+      act = 'hurt';
+      n = 0;
+    } else if (a || o.st === 'wind') {
+      const t = a ? a.t : (o.special ? o.windT : o.b.windup) - o.t,
+        wind = a ? a.wind : o.special ? o.windT : o.b.windup;
+      dir = L.claws ? '' : (a && a.dir) || o.dir || 'over';
+      if (t < wind || !a) [act, n] = ['wind', count(t / wind, WIND)];
+      else if (t < wind + a.strike) [act, n] = ['strike', count((t - wind) / a.strike, STRIKE)];
+      else [act, n] = ['rec', count((t - wind - a.strike) / a.rec, REC)];
+    } else if (L.claws && o.st === 'rec' && o.b.recover - o.t < 0.4) {
+      // zombies have no weapon animation of their own: the grab plays out over the start of their recovery
+      const t = o.b.recover - o.t;
+      if (t < 0.15) [act, n] = ['strike', count(t / 0.15, STRIKE)];
+      else [act, n] = ['rec', count((t - 0.15) / 0.25, REC)];
+    } else if (o.blocking && !L.claws) [act, n] = ['block', 0];
+    else if (o.hurtT > 0) [act, n] = ['hurt', 0];
+    else if (s.still < 5) [act, n] = ['walk', Math.floor(s.walk * WALK) % WALK];
+    return frame(o.type, o.b.color, s.back, act, n, dir, L.variants ? s.seed % L.variants : 0, s.flip);
+  }
+  const stampFrame = (f, x, y) => ctx.drawImage(f.image, Math.round(x) - f.ox, Math.round(y) + 3 - f.oy);
+  return {
+    looks: LOOKS,
+    frame,
+    has: type => Object.hasOwn(LOOKS, type),
+    /** How tall the figure stands on screen, for the marks above its head. */
+    height: type => LOOKS[type].size * 158 * (LOOKS[type].headSize ? 1.06 : 1),
+    /** Draws an enemy at its feet; false when its type has no look yet. */
+    draw(o) {
+      const L = Object.hasOwn(LOOKS, o.type) && LOOKS[o.type];
+      if (!L) return false;
+      const s = stateOf(o),
+        p = toScreen(o.x, o.y);
+      s.frame = pick(o, s);
+      stampFrame(s.frame, p.x, p.y);
+      if (o.flash > 0) {
+        // brighten by adding the body to itself, like the party's hurt flash
+        ctx.globalCompositeOperation = 'lighter';
+        stampFrame(s.frame, p.x, p.y);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      return true;
+    },
+    /** A dead enemy topples over and fades. Nothing for a type without a look or one that was never on screen. */
+    fall(o) {
+      const s = Object.hasOwn(LOOKS, o.type) && looksOf.get(o);
+      if (!s) return;
+      const v = LOOKS[o.type].variants ? s.seed % LOOKS[o.type].variants : 0;
+      const f = frame(o.type, o.b.color, s.back, 'hurt', 0, '', v, s.flip);
+      fx.push({ kind: 'foefall', x: o.x, y: o.y, z: o.z || 0, t: 0.6, dur: 0.6, frame: f, flip: s.flip });
+    },
+    drawFall(f) {
+      const p = toScreenZ(f.x, f.y, f.z),
+        u = 1 - Math.max(0, f.t) / f.dur;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
+      ctx.translate(p.x, p.y);
+      ctx.rotate((f.flip ? 1 : -1) * 1.5 * Math.min(1, u * 1.8) ** 2);
+      stampFrame(f.frame, 0, 0);
+      ctx.restore();
+    },
+  };
+})();

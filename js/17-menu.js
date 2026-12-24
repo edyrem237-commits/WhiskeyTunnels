@@ -635,6 +635,11 @@ const versionNotes = [
     'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
     ['Combat', 'Melee changes.'],
   ],
+  [
+    'Drawn enemies',
+    'Zombies, goblins, grunts, skeletons, orcs and mercenaries are drawn characters instead of boxes, with a walk, a guard, a wind-up and strike for each attack direction, a flinch and a fall. Zombies come in three outfits. Attack marks now sit above their heads.',
+    ['Looks', 'Some old stand-ins have proper drawings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
