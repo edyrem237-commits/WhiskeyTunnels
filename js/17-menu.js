@@ -612,7 +612,7 @@ const versionNotes = [
   ],
   [
     'Sword combo',
-    'Swords now chain a four-hit combo: click in succession for two cuts, a lunge and an overhead finisher, each stepping forward. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
+    'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
     ['Combat', 'Melee changes.'],
   ],
 ];
@@ -715,7 +715,7 @@ function controlsTable() {
     ],
     [
       'Left click',
-      'Click to shoot a ranged weapon. Melee: hold to wind up (it holds while you keep holding), let go to strike. Swords: click in succession to chain a four-hit combo that steps forward, and toward an enemy under the cursor. More stamina means a faster, harder swing',
+      'Click to shoot a ranged weapon. Melee: hold to wind up (it holds while you keep holding), let go to strike. Swords: click in succession to chain a five-hit combo that steps forward, and toward an enemy under the cursor. More stamina means a faster, harder swing',
     ],
     [
       'Hold right click',

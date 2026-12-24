@@ -204,7 +204,8 @@ async function suiteWeapons() {
       if (dealt !== expected) mismatches.push(id + '/' + type + ':' + dealt + '!=' + expected);
       // slash arc for melee, tracer for bows/muskets
       // slash arc for melee (after the wind-up), tracer for bows/muskets (at the shot)
-      if (ranged ? !kinds.has('tracer') : !kinds.has('slash')) fxMissing.push(id + '/' + type);
+      // weapons with a melee style draw their smear with the blade instead of an effect
+      if (ranged ? !kinds.has('tracer') : !kinds.has('slash') && !meleeStyle(w.shape)) fxMissing.push(id + '/' + type);
     }
   }
   ok(
@@ -248,13 +249,17 @@ async function suiteWeapons() {
     aim(48, 11.5);
     const a = swing();
     dirs.push(a.dir);
-    moved.push(+(m.x - 43.5).toFixed(2));
+    // how far, whichever way the step angles off
+    moved.push(+Math.hypot(m.x - 43.5, m.y - 11.5).toFixed(2));
   }
   const want = style.steps.map(s => s.dir).concat(style.steps[0].dir);
   ok('sword combo runs its steps in order and starts over', dirs.join() === want.join(), dirs);
   ok(
     'every combo step carries the swordsman forward',
-    moved.every((d, i) => Math.abs(d - style.steps[i % style.steps.length].forward) < 0.02),
+    moved.every((d, i) => {
+      const S = style.steps[i % style.steps.length];
+      return Math.abs(d - Math.hypot(S.forward, S.side)) < 0.02;
+    }),
     moved
   );
   for (let i = 0; i < 90; i++) g.update(1 / 60);

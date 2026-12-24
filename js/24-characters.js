@@ -345,7 +345,7 @@ const Dolls = (() => {
       lead *
       (0.065 * gait +
         (o.sprint ? 0.11 : 0) +
-        effort * 0.19 +
+        effort * (attack && attack.fig ? 0.34 : 0.19) + // a combo cut puts the whole body into it
         thrust * 0.21 -
         kick * 0.2 -
         draw * 0.06 -

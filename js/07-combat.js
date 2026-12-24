@@ -454,6 +454,10 @@ function updateSwing(m, dt, foes) {
     if (a.comboStep && a.held) aimSwing(m, a);
     a.hold = false;
   }
+  if (a.freeze > 0) {
+    a.freeze -= dt;
+    return;
+  }
   a.t += dt;
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
@@ -469,22 +473,23 @@ function updateSwing(m, dt, foes) {
         ? 'swing_' + a.shape
         : 'swing';
     sfx(swSnd, m);
-    fx.push({
-      kind: 'slash',
-      x: m.x,
-      y: m.y,
-      z: m.z || 0,
-      face: a.face,
-      dir: a.dir,
-      reach: a.reach,
-      arc: a.arc,
-      shape: a.shape || 'sword',
-      c: a.col || '#e9e4d4',
-      t: 0.18,
-      dur: 0.18,
-    });
+    // a combo step draws its own smear with the weapon (js/07-melee.js)
+    if (!a.fig)
+      fx.push({
+        kind: 'slash',
+        x: m.x,
+        y: m.y,
+        z: m.z || 0,
+        face: a.face,
+        dir: a.dir,
+        reach: a.reach,
+        shape: a.shape || 'sword',
+        c: a.col || '#e9e4d4',
+        t: 0.18,
+        dur: 0.18,
+      });
   }
-  if (a.t > a.wind && a.t < a.wind + a.strike) {
+  if (a.t > a.wind && a.t < a.wind + a.strike && (!a.fig || swingBeat(m, a))) {
     const arc = (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
       reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
     for (const e of foes) {
@@ -494,6 +499,7 @@ function updateSwing(m, dt, foes) {
       if (Math.abs(Math.atan2(Math.sin(ang - a.face), Math.cos(ang - a.face))) > arc) continue;
       a.hit.add(e);
       meleeHit(m, e, a.dmg, a.dir, a.kb);
+      swingImpact(a);
     }
     if (m.team === 'party' && !a.chop && !m.ai) {
       // cut the tree you are swinging at (a weapon with chopRadius also cuts every tree near it)

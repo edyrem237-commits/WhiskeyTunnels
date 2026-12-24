@@ -8381,6 +8381,18 @@
                         "type": "number",
                         "minimum": 0
                       },
+                      "land": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "hitStop": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "shake": {
+                        "type": "number",
+                        "minimum": 0
+                      },
                       "pose": {
                         "type": "array",
                         "items": {
@@ -8390,6 +8402,10 @@
                             "minimum": -180
                           }
                         }
+                      },
+                      "crouch": {
+                        "type": "number",
+                        "minimum": 0
                       }
                     },
                     "required": [
@@ -8403,7 +8419,11 @@
                       "reach",
                       "arc",
                       "knockback",
-                      "pose"
+                      "land",
+                      "hitStop",
+                      "shake",
+                      "pose",
+                      "crouch"
                     ],
                     "additionalProperties": false
                   }

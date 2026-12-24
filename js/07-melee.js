@@ -64,6 +64,7 @@ function choreograph(m, a) {
   a.arc = S.arc;
   a.kb = S.knockback;
   a.pose = S.pose;
+  a.fig = S;
   a.comboStep = { A: style.assist, S, foot: n % 2 ? -1 : 1 };
   aimSwing(m, a);
 }
@@ -93,8 +94,9 @@ function aimSwing(m, a) {
 function stepSwing(m, a) {
   const mv = a.move;
   if (!mv) return;
+  // the feet arrive just after the cut starts
   const from = a.wind,
-    to = a.wind + a.strike * 0.8,
+    to = a.wind + a.strike * Math.min(1, a.fig.land + 0.5),
     u = clamp((a.t - from) / (to - from), 0, 1),
     k = 1 - (1 - u) * (1 - u),
     part = k - mv.done;
@@ -114,6 +116,78 @@ function stepSwing(m, a) {
   const side = mv.side * part;
   moveBody(m, fx0 * fwd - fy0 * side, fy0 * fwd + fx0 * side);
 }
+/** How far through the strike a swing is, 0 to 1. */
+const strikeAt = (a, t = a.t) => clamp((t - a.wind) / a.strike, 0, 1);
+/**
+ * The blade's pose for a combo step at time t. A step's `pose` is its choreography: keyframes over the strike of
+ * [when (0 to 1), angle from facing in degrees, height, reach]. The wind-up leads into the first.
+ */
+function comboPose(an, t) {
+  const at = k => ({ a: (k[1] * Math.PI) / 180, z: k[2], ext: k[3] }),
+    keys = an.pose,
+    end = keys[keys.length - 1];
+  if (t < an.wind) return lerpP(REST, at(keys[0]), ease(t / an.wind));
+  // hold the finish for a beat before coming back to guard: that is what makes a cut read
+  if (t >= an.wind + an.strike)
+    return lerpP(at(end), REST, ease(clamp(((t - an.wind - an.strike) / an.rec - 0.55) / 0.45, 0, 1)));
+  const u = strikeAt(an, t);
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1][0] <= u) i++;
+  return lerpP(at(keys[i]), at(keys[i + 1]), clamp((u - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1));
+}
+/** The body a combo step draws: hips turned with the blade, and how deep the knees are bent. Drawing only. */
+function swingBody(o) {
+  const a = o.team === 'party' && o.atk;
+  if (!a || !a.fig) return { twist: 0, crouch: 0 };
+  const ang = comboPose(a, a.t).a,
+    // down into the cut, held with the finish, up again in recovery
+    down = clamp(strikeAt(a) / 0.6, 0, 1) * (1 - clamp(((a.t - a.wind - a.strike) / a.rec - 0.55) / 0.45, 0, 1));
+  return { twist: clamp(Math.atan2(Math.sin(ang), Math.cos(ang)) * 0.45, -0.85, 0.85), crouch: down * a.fig.crouch };
+}
+/** The steel smear behind a combo cut: the path the outer part of the blade really took in the last instant. */
+function drawBladeSmear(o, look, an, handZ, side) {
+  if (!an.fig || an.t <= an.wind || an.t > an.wind + an.strike + 0.1) return;
+  const edge = [],
+    inner = [];
+  for (let i = 18; i >= 0; i--) {
+    const t = Math.max(an.wind, Math.min(an.t, an.wind + an.strike) - i * 0.009),
+      rig = weaponRigidPose(o, look, comboPose(an, t), an.face, handZ, side),
+      // the smear thins to nothing at its tail
+      depth = 0.04 + 0.55 * (1 - i / 18);
+    const mix = k => proj3(rig.tip.x + (rig.hand.x - rig.tip.x) * k, rig.tip.y + (rig.hand.y - rig.tip.y) * k, rig.tip.z + (rig.hand.z - rig.tip.z) * k); // prettier-ignore
+    edge.push(mix(0));
+    inner.push(mix(depth));
+  }
+  const fade = an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.1 : 1;
+  ctx.save();
+  ctx.globalAlpha = 0.42 * fade;
+  poly(edge.concat(inner.reverse()), '#d9dde0');
+  ctx.globalAlpha = 0.85 * fade;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(edge[0].x, edge[0].y);
+  for (const p of edge) ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  ctx.restore();
+}
+/** During the strike. Returns false until the blade is on its cutting line (a feint or a circle hits nothing). */
+function swingBeat(m, a) {
+  if (strikeAt(a) < a.fig.land) return false;
+  if (!a.landed) {
+    a.landed = true;
+    // dust where the front foot comes down
+    if (a.move && a.move.fwd > 0.3)
+      fx.push({ kind: 'puff', x: m.x + Math.cos(a.face) * 0.25, y: m.y + Math.sin(a.face) * 0.25, t: 0.22, c: '#8d8672' }); // prettier-ignore
+    if (a.fig.shake && m === ctrl) joltCamera(a.fig.shake);
+  }
+  return true;
+}
+/** A blow connected: hold the blade there for a moment so it reads. */
+function swingImpact(a) {
+  if (a.fig) a.freeze = a.fig.hitStop;
+}
+
 /** A finished combo step: open the window for the next one, and go straight on if you already clicked again. */
 function chainSwing(m, a) {
   if (!a.move && !a.pose) return;

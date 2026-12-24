@@ -524,6 +524,12 @@ function drawEnt(o) {
   if (bob) ctx.translate(0, -bob);
   if (sunk) waterY = toScreen(o.x, o.y).y - sunk + bobOf(o);
   clipToWater(o, h);
+  // a combo step turns the hips and bends the knees; put back once drawn
+  const face = o.face,
+    crouch = o.crouchPose,
+    swing = swingBody(o);
+  o.face += swing.twist;
+  if (swing.crouch) o.crouchPose = Math.max(crouch || 0, swing.crouch);
   const spr = entSprite(o); // your sprite sheet, if this action has one
   unclipWater();
   if (!spr) {
@@ -580,6 +586,8 @@ function drawEnt(o) {
   }
   // weapon, animated through wind-up, strike and recovery
   if (!spr && o.type !== 'bear') drawWeapon(o, h, 'front');
+  o.face = face;
+  o.crouchPose = crouch;
   if (bob) ctx.translate(0, bob);
   waterY = null;
   const s = toScreenZ(o.x, o.y, o.z); // feet, at the entity's own height
