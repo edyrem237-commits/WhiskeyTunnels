@@ -636,6 +636,11 @@ const versionNotes = [
     ['Combat', 'Melee changes.'],
   ],
   [
+    'Travel to every bridge',
+    'The local map (N) in the village now travels to every bridge that stands: the five that never broke, and the three broken ones once they are rebuilt. Before the fire all of them are open.',
+    ['Travel', 'More places to go.'],
+  ],
+  [
     'A painted world map',
     'The campaign world map is painted and seen from a slight tilt: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
     ['Interface', 'A screen looks different.'],
