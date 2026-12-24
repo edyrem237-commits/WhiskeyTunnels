@@ -606,6 +606,11 @@ const versionNotes = [
     ['Magic', 'A spell sounds different.'],
   ],
   [
+    'Quips overhead',
+    "Companion quips are now plain white text above the speaker's head instead of a box beside their card.",
+    ['Interface', 'Some text moved.'],
+  ],
+  [
     'Faster rubble',
     'The Rubble Revolver pulls its stones up twice as fast, so it does more damage. Each stone still hits one enemy.',
     ['Magic', 'A spell is stronger.'],
