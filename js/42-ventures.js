@@ -30,8 +30,9 @@ const markName = mark => (MARKS()[mark] || {}).name || '';
 /** "Rescue · Iron" for the world map. */
 function hexOffer(id) {
   const relic = relicAt(id);
+  if (story.opening?.hex && relicHexes()[id]) return 'Burned site';
   if (relic) return String(relicDef(relic).label);
-  if (party.some(m => m.classless) || siteAt(id)) return '';
+  if (!campaignCanVenture() || siteAt(id)) return '';
   const I = hexInfo(id);
   return ventureName(I.type) + (I.mark ? ' · ' + markName(I.mark) : '');
 }
@@ -39,7 +40,7 @@ function hexOffer(id) {
 function drawHexTag(x, y, s, id) {
   const relic = relicAt(id);
   if (relic) {
-    const text = relic.toUpperCase();
+    const text = story.opening?.hex ? 'ASH' : relic.toUpperCase();
     ctx.font = uiText(Math.max(8, Math.round(s * 0.3)), true);
     const w = ctx.measureText(text).width + 8;
     ctx.fillStyle = '#f0ede4';
@@ -50,7 +51,7 @@ function drawHexTag(x, y, s, id) {
     ctx.textAlign = 'left';
     return;
   }
-  if (party.some(m => m.classless)) return;
+  if (!campaignCanVenture() || (story.opening?.hex && relicHexes()[id])) return;
   const I = hexInfo(id);
   if (I.type !== 'chest') {
     ctx.fillStyle = 'rgba(12,10,10,.82)';

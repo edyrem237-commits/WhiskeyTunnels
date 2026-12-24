@@ -3183,6 +3183,7 @@ const sim = (page, n) =>
     ventureTo(far); // out of reach: nothing happens
     const kept = dialogue && dialogue.kind === 'map' && story.visits === 0;
     g.render();
+    delete story.opening; // exercise the original relic route for older campaigns
     // with only a dagger, the three weapon hexes are the only ones open
     const spots = relicHexes(),
       open = openHexes().map(h => spots[h.id]);
@@ -4089,7 +4090,7 @@ const sim = (page, n) =>
     // these checks are about the chest run; the other venture types have their own
     for (const v of Object.values(CAMPAIGN.ventures)) v.chance = 0;
     openWorldMap();
-    const open = openHexes().filter(h => !relicAt(h.id)); // the weapon hexes have their own checks
+    const open = openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
     const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
     STORY.events.push(

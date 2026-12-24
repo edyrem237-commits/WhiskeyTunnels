@@ -156,6 +156,7 @@ function startStory() {
   coins = 0;
   const seed = (rnd() * 0x7fffffff) | 0;
   story = {
+    opening: { seen: [], teachers: {} },
     visits: 0, // ventures started so far
     completed: 0, // ventures finished through the exit block
     done: {}, // event ids that already ran
@@ -263,11 +264,15 @@ function dialogueKey(k) {
   if (dialogue.kind === 'board') return boardKey(k);
   if (dialogue.kind === 'manage') return manageKey(k);
   if (dialogue.kind === 'quests') return questKey(k);
+  if (dialogue.kind === 'practice') return true;
   if (dialogue.kind === 'talk') {
     if (k === KB.interact || k === ' ' || k === 'enter' || k === 'e') advanceDialogue();
     return true;
   }
-  if (k === 'escape' || k === KB.settings || k === 'n') closeDialogue(false);
+  if (k === 'escape' || k === KB.settings) {
+    if (dialogue.cancelChoice) dialogue = null;
+    else closeDialogue(false);
+  } else if (k === 'n') closeDialogue(false);
   else if (k === 'y') closeDialogue(true);
   else if (k === KB.interact || k === 'enter' || k === ' ') closeDialogue(dialogue.sel === 0);
   else if (k.startsWith('arrow') || k === KB.left || k === KB.right || k === KB.up || k === KB.down)
@@ -275,7 +280,7 @@ function dialogueKey(k) {
   return true;
 }
 function dialogueClick() {
-  if (!dialogue) return;
+  if (!dialogue || dialogue.kind === 'practice') return;
   if (dialogue.kind === 'talk') return advanceDialogue();
   if (dialogue.kind === 'map') return worldMapClick();
   if (dialogue.kind === 'board') return boardClick();
@@ -471,6 +476,11 @@ function wrapText(text, maxW) {
 }
 function drawDialogue() {
   if (!dialogue) return;
+  if (dialogue.kind === 'practice') {
+    ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, (performance.now() - dialogue.started) / 360) + ')';
+    ctx.fillRect(0, 0, VW, VH);
+    return;
+  }
   if (dialogue.kind === 'map') return drawWorldMap();
   if (dialogue.kind === 'board') return drawBoard();
   if (dialogue.kind === 'quests') return drawQuests();
@@ -641,21 +651,32 @@ function enterStoryDungeon() {
   story.inside = false;
   depth = 1;
   enterFloor();
-  storyTrigger('ventureStart');
+  if (story.venture?.opening) openingOnArrival();
+  else storyTrigger('ventureStart');
 }
 function finishStoryDungeon() {
-  story.completed = Math.max(story.completed, story.visits);
+  const v = story.venture;
+  const openingTrip = !!v?.opening;
+  const firstReturn = openingTrip && !!v.interrupted;
+  if (firstReturn) {
+    story.opening.hex = story.hex;
+    story.burned = true;
+  }
+  if (!openingTrip || firstReturn) {
+    if (story.opening) story.completed++;
+    else story.completed = Math.max(story.completed, story.visits);
+  }
   if (story.town) tickTown();
+  if (openingTrip) v.extraction = openingExtraction(v);
   // whoever is still down when the venture ends comes home like the rest of the fallen
   for (const d of downed) (story.fallen = story.fallen || []).push(d.m);
   downed = [];
-  const v = story.venture;
   // leaving a weapon behind: the hex stays open for another try
   if (v && v.type === 'relic') v.failed = !v.got;
   story.lastRun = { ran: !!(v && v.ran) };
   const failed = !!(v && v.failed),
-    won = !failed && captureHex(story.hex);
-  storyTrigger('ventureComplete', () => {
+    won = (!failed || firstReturn) && captureHex(story.hex);
+  const returnHome = () => {
     // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
     for (const m of story.fallen || []) {
       m.hp = Math.max(1, Math.round(m.maxhp * (hasBuilt('church') ? 1 : 0.5)));
@@ -677,8 +698,10 @@ function finishStoryDungeon() {
     story.venture = null;
     restAtHome();
     if (won) banner('CAMPAIGN COMPLETE', '#f0ede4');
-    arriveHome(won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
-  });
+    arriveHome(openingTrip ? [] : won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
+  };
+  if (openingTrip) finishOpeningTrip(v, returnHome);
+  else storyTrigger('ventureComplete', returnHome);
 }
 /** Called from enterFloor when a story run is active. */
 function buildStoryFloor() {
@@ -702,6 +725,7 @@ function buildStoryFloor() {
     const relic = !siteAt(story.hex) && relicAt(story.hex);
     if (relic) buildRelicHex(story.hex, relic);
     else buildHexWorld(story.hex);
+    placeApprenticeshipTeachers();
     const where = relic ? relicPlace(relic) : hexName(story.hex);
     banner('VENTURE ' + story.visits + ' · ' + where.toUpperCase(), '#f0ede4');
   }
@@ -729,7 +753,7 @@ function updateStory(dt) {
     // looted: emptied, or closed after taking something (a full pack must not lock you in the dungeon)
     const looted =
       c && story.mainChestOpened && (c.inv.length === 0 || (openProp !== c && c.inv.length < story.mainChestCount));
-    if (c && !story.exitBlock && looted && !party.some(m => m.classless)) {
+    if (c && !story.exitBlock && looted && campaignCanVenture()) {
       spawnExitBlock();
       if (story.overworld) ventureTalk('done', 'chest');
     }
@@ -743,9 +767,11 @@ function updateStory(dt) {
         const P = STORY.prompts || {};
         openChoice(
           story.away ? ACT1.villages[story.away].name : P.exitTitle || 'Venture finished',
-          story.venture && story.venture.type === 'relic' && !story.venture.got
-            ? P.exitEmpty || 'Head home without it?'
-            : P.exit || 'Return to camp?',
+          story.venture?.opening
+            ? openingExitText()
+            : story.venture && story.venture.type === 'relic' && !story.venture.got
+              ? P.exitEmpty || 'Head home without it?'
+              : P.exit || 'Return to camp?',
           finishStoryDungeon
         );
       }
@@ -756,12 +782,15 @@ function updateStory(dt) {
 function drawStoryWorld() {
   if (story && (depth === 0 || story.away)) drawVillageSmoke();
   if (story && depth > 0) {
+    drawOpeningSmoke();
+    drawApprenticeshipPrompt();
     drawStealth();
     drawPedestals();
   }
   if (!command) drawGatePrompt();
   if (!command) {
     drawSearchPrompts();
+    drawChurchOpeningPrompt();
     drawResidentPrompts();
     drawRebuildPrompts();
     drawInteriorPrompts();
@@ -840,6 +869,7 @@ function nearPedestal(m) {
 }
 /** F in the story: the gate, people, ruins, the first venture's entrance, doors and pedestal. Returns true when it did something. */
 function storyInteract() {
+  if (openingInteract() || apprenticeshipInteract()) return true;
   if (ventureInteract()) return true;
   if (siteInteract()) return true;
   if (searchInteract()) return true;
@@ -856,6 +886,7 @@ function storyInteract() {
   if (depth === 0 && (interiorInteract() || rebuildInteract())) return true;
   const p = ctrl && depth > 0 ? nearPedestal(ctrl) : null;
   if (!p) return false;
+  if (story.venture?.opening) return interruptOpening();
   const first = !!ctrl.classless;
   if (!first && !(p.def.items || []).filter(id => IT[id]).every(id => autoPlace(ctrl, id))) {
     say(ctrl, 'No room in your pack', '#8c8578');
