@@ -137,6 +137,44 @@ const FoeArt = (() => {
       ],
     },
   };
+  // Archers: the other hand holds the bow out along the shot while the weapon hand pulls the string.
+  const ARCHER = {
+    front: {
+      rest: [-36, -56, 0, 0.03, 0, 0, 40, -56],
+      hurt: [-46, -70, 0, -0.24, -8, 6, 48, -74],
+      over: [
+        [-6, -84, 0, -0.06, -7, 3, 60, -62],
+        [-26, -88, 0, -0.1, -7, 3, 60, -62],
+      ],
+    },
+    back: {
+      rest: [38, -58, 0, 0.03, 0, 0, -36, -54],
+      hurt: [50, -72, 0, -0.2, -8, 6, -46, -74],
+      over: [
+        [14, -72, 0, 0.02, -7, 3, 66, -100],
+        [2, -64, 0, -0.02, -7, 3, 66, -100],
+      ],
+    },
+  };
+  // Casters lift the staff, then point it.
+  const CASTER = {
+    front: {
+      rest: [-36, -58, -1.65, 0.03, 0, 0, 38, -54],
+      hurt: [-46, -66, -2.1, -0.24, -8, 6, 48, -74],
+      over: [
+        [-34, -108, -1.75, -0.14, -6, 2, 46, -96],
+        [16, -72, -0.35, 0.22, 14, 8, 40, -62],
+      ],
+    },
+    back: {
+      rest: [38, -58, -1.5, 0.03, 0, 0, -34, -54],
+      hurt: [50, -68, -1.1, -0.2, -8, 6, -46, -74],
+      over: [
+        [32, -110, -1.4, -0.12, -6, 2, -42, -96],
+        [54, -92, -0.6, 0.2, 14, 7, -30, -62],
+      ],
+    },
+  };
   const blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const WALK = 8,
     IDLE = 4,
@@ -176,6 +214,12 @@ const FoeArt = (() => {
       fill([[34, -6], [40, -6], [38, -1]], INK); // prettier-ignore
       fill([[24, 1], [36, 2], [30, 5]], '#9a5c38'); // prettier-ignore
       fill([[44, 0], [53, 1], [48, 4]], '#9a5c38'); // prettier-ignore
+    },
+    staff() {
+      part([[-44, -3], [46, -3.5], [46, 3.5], [-44, 3]], '#5b4334', 4); // prettier-ignore
+      part([[42, -5], [58, -15], [70, -9], [60, -7], [54, 0], [60, 7], [70, 9], [58, 15], [42, 5]], '#4a3a4c', 4); // prettier-ignore
+      part([[57, 0], [64, -6], [72, 0], [64, 6]], '#e8743a', 3); // prettier-ignore
+      fill([[59, 0], [64, -4], [66, -1], [62, 1]], '#ffd08a'); // prettier-ignore
     },
     axe() {
       part([[-16, -3], [56, -3], [56, 3], [-16, 3]], '#6b4a2e', 4); // prettier-ignore
@@ -244,6 +288,38 @@ const FoeArt = (() => {
       fill(w([[10, -46], [21, -36], [23, -20], [24, -8], [15, 3], [4, 3], [14, -9], [15, -28]]), tone(c, 0.7)); // prettier-ignore
       fill(w([[-19, -34], [-11, -44], [4, -45], [0, -36], [-14, -29]]), tone(c, 1.22)); // prettier-ignore
     }
+  }
+
+  /** A bow gripped at 0,0 and pointing right; `nock` is where the string is held, or null when it is loose. */
+  function bow(nock, arrow) {
+    const s = nock || [-13, 0];
+    for (const [c, w] of /** @type {[string, number][]} */ ([
+      [INK, 4],
+      ['#e6ddc8', 1.8],
+    ])) {
+      g.beginPath();
+      g.moveTo(-13, -40);
+      g.lineTo(s[0], s[1]);
+      g.lineTo(-13, 40);
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.stroke();
+    }
+    part([[-15, -42], [-10, -43], [3, -24], [6, 0], [3, 24], [-10, 43], [-15, 42], [-4, 22], [-1, 0], [-4, -22]], '#8a5c34', 4); // prettier-ignore
+    fill([[-10, -41], [2, -23], [5, 0], [2, 0], [-2, -22]], '#b98550'); // prettier-ignore
+    if (!arrow) return;
+    part([[s[0], s[1] - 1.5], [24, -1.5], [24, 1.5], [s[0], s[1] + 1.5]], '#d9c49a', 3); // prettier-ignore
+    part([[22, -5], [35, 0], [22, 5]], '#b9bcc0', 3); // prettier-ignore
+  }
+  function quiver(back) {
+    const fletch = (x, y) => part([[x - 4, y], [x - 5, y - 12], [x, y - 15], [x + 5, y - 12], [x + 4, y]], '#d8cfb8', 3); // prettier-ignore
+    if (!back) {
+      for (const [x, y] of [[-32, -98], [-24, -102]]) fletch(x, y); // prettier-ignore
+      return part([[-40, -94], [-22, -102], [-14, -84], [-30, -78]], '#6b4128', 4); // prettier-ignore
+    }
+    for (const [x, y] of [[-20, -92], [-11, -97], [-3, -98]]) fletch(x, y); // prettier-ignore
+    part([[-26, -88], [-2, -98], [20, -58], [4, -50]], '#6b4128', 4); // prettier-ignore
+    fill([[-6, -95], [-2, -97], [18, -59], [11, -56]], '#472a1a'); // prettier-ignore
   }
 
   // Each look: size on screen, joint widths, colours (from the enemy's own colour `c`), and what to paint on the frame.
@@ -384,8 +460,9 @@ const FoeArt = (() => {
         fill([[4, -105], [13, -105], [26, -92], [12, -87], [5, -87]], tone(c, 0.66)); // prettier-ignore
       },
       shoulder: q => plate(q, '#85898e'),
+      cap: '#8f949a',
       head(c, back, open) {
-        const steel = '#8f949a',
+        const steel = this.cap,
           hair = '#3d2a20';
         if (back) {
           skull(hair, true, 0.94);
@@ -491,6 +568,67 @@ const FoeArt = (() => {
     },
   };
 
+  // The ranged ones share a head with the kind they fight beside.
+  /** @param {any} base @param {any} own */
+  const archerOf = (base, own = {}) => ({
+    ...base,
+    weapon: null,
+    shoulder: null,
+    bow: true,
+    body(c, back, sway, v) {
+      if (!back) quiver(false);
+      (own.dress || base.body).call(this, c, back, sway, v);
+      if (back) quiver(true);
+    },
+    ...own,
+  });
+  Object.assign(LOOKS, {
+    archer: archerOf(LOOKS.grunt),
+    orc_archer: archerOf(LOOKS.orc, { size: 0.48 }),
+    skeleton_archer: archerOf(LOOKS.skeleton),
+    mercenary_archer: archerOf(LOOKS.mercenary, {
+      cap: '#7a5a40',
+      colors: () => ({ cuff: '#6b4128', hand: '#4a3527', leg: '#4b4541' }),
+      dress(c, back, sway) {
+        skirt(tone(c, 0.8), sway, -18);
+        torso('#5f4a3a', back, true);
+        strap(back, '#33251c', '#8b8d8f');
+        belt(back, '#33251c', '#b08a4a');
+        part([[-28, -92], [-14, -106], [14, -106], [28, -92], [12, -86], [-12, -86]], c, 4); // prettier-ignore
+        fill([[4, -105], [13, -105], [26, -92], [12, -87], [5, -87]], tone(c, 0.66)); // prettier-ignore
+      },
+    }),
+    skeleton_mage: {
+      ...LOOKS.skeleton,
+      weapon: 'staff',
+      caster: true,
+      body(c, back, sway) {
+        const robe = '#4a3f63';
+        torso(robe, back, true);
+        part([[-22, -56], [22, -56], [29, -30], [22 + sway, -17], [10 + sway, -21], [0, -15], [-11 + sway, -21], [-23 + sway, -16], [-29, -30]], robe); // prettier-ignore
+        fill([[5, -56], [21, -56], [28, -30], [21 + sway, -19], [10 + sway, -23], [4, -18]], tone(robe, 0.62)); // prettier-ignore
+        if (!back) {
+          part([[-8, -99], [9, -99], [7, -56], [-5, -56]], '#2a2320', 3); // prettier-ignore
+          for (const y of [-92, -82, -72]) fill([[-6, y], [7, y], [6, y + 5], [-5, y + 5]], tone(c, 0.85)); // prettier-ignore
+        }
+        belt(back, '#2e2740', '#b08a4a');
+      },
+      head(c, back, open) {
+        const hood = '#5a4d78';
+        if (!back) {
+          part([[-27, -20], [-22, -44], [-4, -60], [15, -50], [28, -28], [28, 2], [8, 12], [-24, 4]], tone(hood, 0.55)); // prettier-ignore
+          LOOKS.skeleton.head(c, false, open);
+          part([[-30, 4], [-29, -26], [-20, -48], [-2, -62], [17, -51], [29, -29], [31, 2], [24, 4], [22, -26], [11, -42], [-3, -47], [-15, -38], [-22, -20], [-22, 4]], hood, 4); // prettier-ignore
+          fill([[0, -60], [16, -50], [28, -29], [30, 1], [25, 2], [23, -27], [12, -43]], tone(hood, 0.66)); // prettier-ignore
+          return;
+        }
+        part([[-28, 6], [-28, -26], [-17, -48], [2, -62], [20, -46], [29, -20], [30, 6], [4, 14]], hood); // prettier-ignore
+        fill([[4, -60], [19, -45], [28, -20], [29, 5], [6, 12], [12, -22]], tone(hood, 0.66)); // prettier-ignore
+        fill([[-25, -25], [-15, -46], [-1, -57], [-11, -26]], tone(hood, 1.18)); // prettier-ignore
+      },
+    },
+  });
+
   // ---------- one figure ----------
   function foot(p, back, c) {
     if (back) return part(at(p, [[-9, -13], [9, -13], [12, -3], [9, 0], [-10, 0], [-11, -5]]), c); // prettier-ignore
@@ -511,7 +649,7 @@ const FoeArt = (() => {
     BODY = 0.82,
     HEAD = 1.28;
   function paint(L, c, back, act, n, dir, v) {
-    const set = (L.claws ? CLAWS : ARMED)[back ? 'back' : 'front'],
+    const set = (L.claws ? CLAWS : L.bow ? ARCHER : L.caster ? CASTER : ARMED)[back ? 'back' : 'front'],
       P = poseFor(set, act, n, dir),
       col = L.colors(c, v),
       thin = L.thin || 1,
@@ -566,8 +704,30 @@ const FoeArt = (() => {
         (L.claws ? claw : fist)([0, 0], k, back);
         g.restore();
       };
-    const farHand = reach(far, local(P[6] + swing, P[7] - Math.abs(swing) * 0.3));
-    hand(far, farHand, tone(col.hand, 0.85), 0.8);
+    // seen from behind, a drawn bow is held out past the shoulder so the shot can be read
+    const farHand = reach(
+      L.bow && back && act !== 'hurt' && P[6] > 0 ? near : far,
+      local(P[6] + swing, P[7] - Math.abs(swing) * 0.3)
+    );
+    const h = reach(near, local(P[0] - swing * 0.6, P[1]));
+    const otherHand = () => {
+      if (L.bow) {
+        const shot = Math.atan2(back ? -0.5 : 0.5, 1),
+          a = (open ? shot : shot * 0.4) - lean,
+          dx = h[0] - farHand[0],
+          dy = h[1] - farHand[1],
+          pulled = act === 'wind';
+        g.save();
+        g.translate(farHand[0], farHand[1]);
+        g.rotate(a);
+        bow(pulled ? [dx * Math.cos(a) + dy * Math.sin(a), dy * Math.cos(a) - dx * Math.sin(a)] : null, pulled);
+        g.restore();
+      }
+      hand(far, farHand, tone(col.hand, 0.85), 0.8);
+    };
+    // a bow aimed at the viewer is in front of the chest, one aimed away behind it
+    const over = L.bow && open && !back;
+    if (!over) otherHand();
     g.save();
     g.translate(0, -47);
     g.scale(BODY, BODY);
@@ -580,7 +740,7 @@ const FoeArt = (() => {
     g.scale(HEAD * (L.headSize || 1), HEAD * (L.headSize || 1));
     L.head(c, back, open, v);
     g.restore();
-    const h = reach(near, local(P[0] - swing * 0.6, P[1]));
+    if (over) otherHand();
     if (L.weapon) {
       g.save();
       g.translate(h[0], h[1]);
@@ -654,7 +814,8 @@ const FoeArt = (() => {
   }
   const count = (k, n) => clamp(Math.floor(k * n), 0, n - 1);
   function pick(o, s) {
-    const L = LOOKS[o.type];
+    const L = LOOKS[o.type],
+      ownPace = L.claws || L.bow || L.caster;
     const moved = Math.hypot(o.x - s.x, o.y - s.y);
     s.x = o.x;
     s.y = o.y;
@@ -677,16 +838,16 @@ const FoeArt = (() => {
     } else if (a || o.st === 'wind') {
       const t = a ? a.t : (o.special ? o.windT : o.b.windup) - o.t,
         wind = a ? a.wind : o.special ? o.windT : o.b.windup;
-      dir = L.claws ? '' : (a && a.dir) || o.dir || 'over';
+      dir = ownPace ? '' : (a && a.dir) || o.dir || 'over';
       if (t < wind || !a) [act, n] = ['wind', count(t / wind, WIND)];
       else if (t < wind + a.strike) [act, n] = ['strike', count((t - wind) / a.strike, STRIKE)];
       else [act, n] = ['rec', count((t - wind - a.strike) / a.rec, REC)];
-    } else if (L.claws && o.st === 'rec' && o.b.recover - o.t < 0.4) {
-      // zombies have no weapon animation of their own: the grab plays out over the start of their recovery
+    } else if (ownPace && o.st === 'rec' && o.b.recover - o.t < 0.4) {
+      // these have no weapon animation of their own: the grab, shot or cast plays out over the start of their recovery
       const t = o.b.recover - o.t;
       if (t < 0.15) [act, n] = ['strike', count(t / 0.15, STRIKE)];
       else [act, n] = ['rec', count((t - 0.15) / 0.25, REC)];
-    } else if (o.blocking && !L.claws) [act, n] = ['block', 0];
+    } else if (o.blocking && !ownPace) [act, n] = ['block', 0];
     else if (o.hurtT > 0) [act, n] = ['hurt', 0];
     else if (s.still < 5) [act, n] = ['walk', Math.floor(s.walk * WALK) % WALK];
     return frame(o.type, o.b.color, s.back, act, n, dir, L.variants ? s.seed % L.variants : 0, s.flip);

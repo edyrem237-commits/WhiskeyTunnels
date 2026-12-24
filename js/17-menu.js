@@ -678,6 +678,11 @@ const versionNotes = [
     'Torches, fires and fire spells give off soft light that fades with distance and stops at walls. Unlit dungeon floors and nights are darker. Walls, buildings and raised ground shade towards the ground, corners darken where they meet the floor, and shadows under characters are soft. Settings > Graphics can turn it off.',
     ['Visuals', 'The world looks softer.'],
   ],
+  [
+    'Drawn archers and mage',
+    'The archer, orc archer, skeleton archer, mercenary archer and skeleton mage are drawn characters too: the archers pull and loose a bow, and the mage lifts and points a staff.',
+    ['Looks', 'More old stand-ins have proper drawings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
