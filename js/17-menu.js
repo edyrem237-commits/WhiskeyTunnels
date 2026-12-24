@@ -631,8 +631,13 @@ const versionNotes = [
     ['Interface', 'A screen fits better.'],
   ],
   [
+    'Sword combo',
+    'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
+    ['Combat', 'Melee changes.'],
+  ],
+  [
     'A painted world map',
-    'The campaign world map is painted: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
+    'The campaign world map is painted and seen from a slight tilt: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
     ['Interface', 'A screen looks different.'],
   ],
 ];
@@ -735,7 +740,7 @@ function controlsTable() {
     ],
     [
       'Left click',
-      'Click to shoot a ranged weapon. For melee, hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
+      'Click to shoot a ranged weapon. Melee: hold to wind up (it holds while you keep holding), let go to strike. Swords: click in succession to chain a five-hit combo that steps forward, and toward an enemy under the cursor. More stamina means a faster, harder swing',
     ],
     [
       'Hold right click',

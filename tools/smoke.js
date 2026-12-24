@@ -4175,6 +4175,16 @@ const sim = (page, n) =>
         })
       );
     const river = { hexes: flows.size, torn: torn.length, dry };
+    // the cursor finds each hex where the tilted map draws it
+    const L = worldMapLayout(),
+      cursor = [mouse.sx, mouse.sy],
+      missed = [...HEXES.values()].filter(h => {
+        const p = hexCenter(h);
+        mouse.sx = L.x + p.x * L.s;
+        mouse.sy = L.y + p.y * L.s * HEX_TILT;
+        return h.t !== '~' && hoveredHex(L) !== h;
+      }).length;
+    [mouse.sx, mouse.sy] = cursor;
     const lairWins = captureHex([...HEXES.values()].find(h => h.t === 'L').id) && story.won;
     story = keep;
     depth = 0;
@@ -4192,6 +4202,7 @@ const sim = (page, n) =>
       pending: after && after.story.pending,
       bad,
       river,
+      missed,
       lairWins,
     };
   });
@@ -4204,6 +4215,7 @@ const sim = (page, n) =>
     st4.world.foes > 5 && st4.world.chest && st4.world.reach && !st4.bad.length && st4.lairWins,
     'every hex on the world map builds with a reachable main chest, and capturing the lair wins'
   );
+  check(st4.missed === 0, 'the cursor picks every land hex on the tilted world map');
   check(
     st4.river.hexes > 3 && !st4.river.torn && !st4.river.dry.length,
     'rivers cross hex edges without a break, and river hexes have water on their own maps ' + JSON.stringify(st4.river)

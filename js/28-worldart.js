@@ -1,46 +1,71 @@
 // Campaign: the painted land of the hex world map (woods, hills, ranges, dunes, a wavy coast).
 // Placeholder shapes only, drawn once into a canvas and redrawn only when the map or the window changes.
-// js/28-campaign.js lays the hex grid, dimming, outlines and tags over it.
+// The map is seen from a tilt: the ground is squashed by HEX_TILT (js/28-campaign.js), what stands on it is not.
+// js/28-campaign.js lays the outlines and tags over it.
 
 /** @type {{ key: string, c: HTMLCanvasElement | null }} */
 const worldArt = { key: '', c: null };
 const HEX_H = Math.sqrt(3);
 
-/** Draw the land under the world map screen, laid out by worldMapLayout(). */
-function drawWorldArt(L) {
+/** Draw the land under the world map screen, laid out by worldMapLayout(). Hexes not in `lit` are shaded. */
+function drawWorldArt(L, lit) {
   const k = renderScale,
+    pad = L.s * 0.5,
     w = Math.ceil(L.s * (HEX_COLS * 1.5 + 1.5)),
-    h = Math.ceil(L.s * HEX_H * (HEX_ROWS + 1.5)),
-    key = [L.s.toFixed(2), k, [...HEXES.values()].map(x => x.id + x.t).join(), [...worldRivers()].join()].join('|');
+    h = Math.ceil(L.s * (HEX_H * HEX_TILT * (HEX_ROWS + 0.5) + HEX_SLAB + 1)),
+    key = [
+      L.s.toFixed(2),
+      k,
+      [...HEXES.values()].map(x => x.id + x.t + (lit.has(x.id) ? '*' : '')).join(),
+      [...worldRivers()].join(),
+    ].join('|');
   if (worldArt.key !== key || !worldArt.c) {
     const c = worldArt.c || document.createElement('canvas');
     c.width = Math.ceil(w * k);
     c.height = Math.ceil(h * k);
     const g = c.getContext('2d');
     g.setTransform(k, 0, 0, k, 0, 0);
-    paintWorld(g, L.s, L.s * 0.5);
+    paintWorld(g, L.s, pad, lit);
     worldArt.c = c;
     worldArt.key = key;
   }
-  ctx.drawImage(worldArt.c, L.x - L.s * 0.5, L.y - L.s * 0.5, worldArt.c.width / k, worldArt.c.height / k);
+  ctx.drawImage(worldArt.c, L.x - pad, L.y - pad, worldArt.c.width / k, worldArt.c.height / k);
 }
 
+/** While set, everything is painted in shade: hexes that are out of reach for now. */
+let artShaded = false;
+const ART_SHADE = 0.34;
+/** @type {Map<string, string>} */
+const artInks = new Map();
+/** The colour to paint with: as given, or darkened while artShaded is set. */
+function artInk(color) {
+  if (!artShaded || typeof color !== 'string') return color;
+  let ink = artInks.get(color);
+  if (!ink) {
+    const c =
+      color[0] === '#' ? [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)) : color.match(/[\d.]+/g).map(Number);
+    const mix = [12, 10, 10].map((v, i) => Math.round(c[i] + (v - c[i]) * ART_SHADE));
+    ink = 'rgba(' + mix.join() + ',' + (c[3] ?? 1) + ')';
+    artInks.set(color, ink);
+  }
+  return ink;
+}
 /** A filled straight-edged shape from a flat list of x, y pairs. */
 function artPoly(g, color, p) {
-  g.fillStyle = color;
+  g.fillStyle = artInk(color);
   g.beginPath();
   for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
   g.closePath();
   g.fill();
 }
 function artOval(g, color, x, y, rx, ry = rx) {
-  g.fillStyle = color;
+  g.fillStyle = artInk(color);
   g.beginPath();
   g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   g.fill();
 }
 function artLine(g, color, width, p) {
-  g.strokeStyle = color;
+  g.strokeStyle = artInk(color);
   g.lineWidth = width;
   g.beginPath();
   for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
@@ -75,7 +100,7 @@ function artPine(g, x, y, h) {
 function artOak(g, x, y, h, rng) {
   const leaf = rng() < 0.8 ? '#3d6130' : '#6a6a2c';
   artOval(g, 'rgba(0,0,0,.28)', x + h * 0.16, y, h * 0.4, h * 0.14);
-  g.fillStyle = '#2a1d14';
+  g.fillStyle = artInk('#2a1d14');
   g.fillRect(x - h * 0.05, y - h * 0.28, h * 0.1, h * 0.28);
   artOval(g, artShade(leaf, -0.34), x, y - h * 0.52, h * 0.38, h * 0.34);
   artOval(g, leaf, x - h * 0.07, y - h * 0.6, h * 0.27, h * 0.23);
@@ -93,16 +118,19 @@ function artTuft(g, x, y, h) {
 function artHill(g, x, y, w, ground) {
   const h = w * 0.42;
   artOval(g, 'rgba(0,0,0,.2)', x + w * 0.2, y, w * 0.62, h * 0.24);
-  g.fillStyle = artShade(ground, 0.16);
+  const foot = h * 0.2;
+  g.fillStyle = artInk(artShade(ground, 0.14));
   g.beginPath();
   g.moveTo(x - w / 2, y);
-  g.quadraticCurveTo(x - w * 0.18, y - h * 1.7, x + w / 2, y);
+  g.bezierCurveTo(x - w * 0.3, y - h * 1.25, x + w * 0.24, y - h * 1.25, x + w / 2, y);
+  g.quadraticCurveTo(x, y + foot * 2, x - w / 2, y);
   g.fill();
-  g.fillStyle = artShade(ground, -0.2);
+  g.fillStyle = artInk(artShade(ground, -0.18));
   g.beginPath();
   g.moveTo(x + w / 2, y);
-  g.quadraticCurveTo(x + w * 0.16, y - h * 0.92, x - w * 0.02, y - h * 0.84);
-  g.quadraticCurveTo(x + w * 0.2, y - h * 0.4, x + w * 0.08, y);
+  g.bezierCurveTo(x + w * 0.36, y - h * 0.68, x + w * 0.2, y - h * 0.93, x, y - h * 0.94);
+  g.quadraticCurveTo(x + w * 0.26, y - h * 0.5, x + w * 0.1, y + foot * 0.94);
+  g.quadraticCurveTo(x + w * 0.34, y + foot * 0.8, x + w / 2, y);
   g.fill();
 }
 function artPeak(g, x, y, h, rng) {
@@ -112,8 +140,8 @@ function artPeak(g, x, y, h, rng) {
     ty = y - h,
     mx = tx + h * 0.08;
   artOval(g, 'rgba(0,0,0,.25)', x + h * 0.24, y, r, h * 0.14);
-  artPoly(g, '#99928a', [x - l, y, tx - l * 0.34, ty + h * 0.42, tx, ty, mx, y - h * 0.48, x, y]);
-  artPoly(g, '#4a4541', [tx, ty, tx + r * 0.3, ty + h * 0.34, x + r, y, x, y, mx, y - h * 0.48]);
+  artPoly(g, '#99928a', [x - l, y, tx - l * 0.34, ty + h * 0.42, tx, ty, mx, y - h * 0.48, x, y + h * 0.13]);
+  artPoly(g, '#4a4541', [tx, ty, tx + r * 0.3, ty + h * 0.34, x + r, y, x, y + h * 0.13, mx, y - h * 0.48]);
   // snow: the top third, with a ragged lower edge
   const sx = tx - l * 0.25,
     sy = ty + h * 0.31,
@@ -135,13 +163,13 @@ function artPeak(g, x, y, h, rng) {
 }
 function artDune(g, x, y, w) {
   const h = w * 0.26;
-  g.fillStyle = '#d8bd7e';
+  g.fillStyle = artInk('#d8bd7e');
   g.beginPath();
   g.moveTo(x - w / 2, y);
   g.quadraticCurveTo(x, y - h * 2, x + w / 2, y);
   g.quadraticCurveTo(x, y - h * 0.6, x - w / 2, y);
   g.fill();
-  g.fillStyle = '#8f7442';
+  g.fillStyle = artInk('#8f7442');
   g.beginPath();
   g.moveTo(x + w * 0.06, y - h);
   g.quadraticCurveTo(x + w * 0.3, y - h * 0.8, x + w / 2, y);
@@ -163,26 +191,42 @@ function artSnag(g, x, y, h) {
   artLine(g, '#140b0a', Math.max(1, h * 0.14), [x, y, x, y - h]);
   artLine(g, '#140b0a', 1, [x - h * 0.4, y - h * 0.85, x, y - h * 0.45, x + h * 0.35, y - h * 0.95]);
 }
-/** A cottage: walls, a pitched roof and a door. */
+/** A cottage seen from its corner: the gable end on the left, the long wall and roof running back to the right. */
 function artHouse(g, x, y, w) {
-  artOval(g, 'rgba(0,0,0,.3)', x + w * 0.2, y, w * 0.7, w * 0.18);
-  g.fillStyle = '#e4dccb';
-  g.fillRect(x - w / 2, y - w * 0.5, w, w * 0.5);
-  artPoly(g, '#8c4a36', [x - w * 0.64, y - w * 0.46, x, y - w, x, y - w * 0.46]);
-  artPoly(g, '#62301f', [x, y - w * 0.46, x, y - w, x + w * 0.64, y - w * 0.46]);
-  g.fillStyle = '#2a1d14';
-  g.fillRect(x - w * 0.11, y - w * 0.28, w * 0.22, w * 0.28);
+  const at = p => p.map((v, i) => (i % 2 ? y : x) + v * w);
+  artOval(g, 'rgba(0,0,0,.3)', x + w * 0.22, y - w * 0.02, w * 0.68, w * 0.2);
+  artPoly(g, '#a89c88', at([-0.05, 0.08, 0.6, -0.14, 0.6, -0.56, -0.05, -0.34]));
+  artPoly(g, '#eae2d1', at([-0.55, -0.1, -0.05, 0.08, -0.05, -0.34, -0.3, -0.77, -0.55, -0.52]));
+  artPoly(g, '#2a1d14', at([-0.39, -0.04, -0.21, 0.02, -0.21, -0.26, -0.39, -0.32]));
+  artPoly(g, '#4a3a2a', at([0.2, -0.2, 0.36, -0.25, 0.36, -0.4, 0.2, -0.35]));
+  artPoly(g, '#9c5440', at([-0.3, -0.84, 0.35, -1.05, 0.68, -0.52, 0.01, -0.27]));
+  artPoly(g, '#62301f', at([-0.3, -0.84, 0.01, -0.27, -0.05, -0.27, -0.3, -0.7, -0.57, -0.43, -0.62, -0.47]));
 }
+/** The lair: square towers seen from their corners, with a lit gate. (x, y) is the middle of its ground. */
 function artLair(g, x, y, s) {
   const glow = g.createRadialGradient(x, y, 0, x, y, s * 0.95);
-  glow.addColorStop(0, 'rgba(225,75,75,.55)');
+  glow.addColorStop(0, 'rgba(225,75,75,.5)');
   glow.addColorStop(1, 'rgba(225,75,75,0)');
-  artOval(g, /** @type {any} */ (glow), x, y, s * 0.95);
+  artOval(g, /** @type {any} */ (glow), x, y, s * 0.95, s * 0.95 * HEX_TILT);
   const at = p => p.map((v, i) => (i % 2 ? y : x) + v * s);
-  artPoly(g, '#170d0d', at([-0.56, 0.42, -0.5, -0.5, -0.36, -0.14, -0.22, -0.16, 0, -0.76, 0.22, -0.16, 0.36, -0.14]));
-  artPoly(g, '#170d0d', at([-0.56, 0.42, -0.22, -0.16, 0.36, -0.14, 0.5, -0.5, 0.56, 0.42]));
-  artPoly(g, '#e14b4b', at([-0.11, 0.42, -0.11, 0.16, 0, 0.04, 0.11, 0.16, 0.11, 0.42]));
-  for (const wx of [-0.34, 0, 0.34]) artPoly(g, '#ff8a5c', at([wx - 0.03, -0.02, wx, -0.1, wx + 0.03, -0.02]));
+  const tower = (cx, foot, r, h, spire) => {
+    const top = foot - h;
+    artPoly(g, '#4a2626', at([cx - r, foot - r * 0.4, cx, foot, cx, top, cx - r, top - r * 0.4]));
+    artPoly(g, '#1c0f0f', at([cx, foot, cx + r, foot - r * 0.4, cx + r, top - r * 0.4, cx, top]));
+    artPoly(g, '#5c2c2a', at([cx - r * 1.25, top - r * 0.4, cx, top + r * 0.12, cx, top - spire]));
+    artPoly(g, '#261212', at([cx, top + r * 0.12, cx + r * 1.25, top - r * 0.4, cx, top - spire]));
+    artPoly(
+      g,
+      '#ff8a5c',
+      at([cx - r * 0.6, top + h * 0.34, cx - r * 0.35, top + h * 0.38, cx - r * 0.47, top + h * 0.18])
+    );
+  };
+  tower(0.02, 0.02, 0.2, 0.52, 0.42);
+  tower(-0.42, 0.16, 0.14, 0.38, 0.32);
+  tower(0.44, 0.16, 0.14, 0.38, 0.32);
+  artPoly(g, '#3a1d1d', at([-0.36, 0.14, 0, 0.32, 0, 0.02, -0.36, -0.14]));
+  artPoly(g, '#170d0d', at([0, 0.32, 0.38, 0.14, 0.38, -0.14, 0, 0.02]));
+  artPoly(g, '#e14b4b', at([-0.24, 0.2, -0.1, 0.27, -0.1, 0.1, -0.17, 0.0, -0.24, 0.05]));
 }
 
 // ---------- shared edges (Wang tiling): both hexes of a pair read one edge, so what crosses it always matches ----------
@@ -231,14 +275,18 @@ function artRagged(t, i, s, coast) {
 }
 
 // ---------- the whole map ----------
-/** Paint every hex into g, hex radius s, with the map's corner at (pad, pad). */
-function paintWorld(g, s, pad) {
+/**
+ * Paint every hex into g, hex radius s, with the map's corner at (pad, pad). The ground is worked out as if seen from
+ * straight above and painted through a squashed view; standing things are moved to their spot and painted upright.
+ */
+function paintWorld(g, s, pad, lit) {
   const tiles = [...HEXES.values()].map(h => {
       const p = hexCenter(h);
       return {
         h,
         x: pad + p.x * s,
-        y: pad + p.y * s,
+        y: pad / HEX_TILT + p.y * s,
+        dark: h.t !== '~' && h.t !== 'L' && !lit.has(h.id),
         rng: mulberry32((h.c * 73856093) ^ (h.r * 19349663)),
         ground: h.t === 'H' ? '#76803f' : (CAMPAIGN.terrain[h.t] || {}).color || '#555555',
       };
@@ -257,26 +305,14 @@ function paintWorld(g, s, pad) {
   };
   g.lineCap = 'round';
 
-  // the sea, darker away from shore
-  for (const t of sea) fillHex(t, '#1c384b', s + 0.6);
-  g.save();
-  g.beginPath();
-  for (const t of sea) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      g[i ? 'lineTo' : 'moveTo'](t.x + Math.cos(a) * (s + 0.6), t.y + Math.sin(a) * (s + 0.6));
-    }
-    g.closePath();
-  }
-  g.clip();
-  // the six neighbours of each land hex, by edge; undefined off the map
+  // the six neighbours of each hex, by edge; undefined off the map
   const next = (t, i) => {
     const a = (i * Math.PI) / 3 + Math.PI / 6,
       nx = t.x + Math.cos(a) * s * HEX_H,
       ny = t.y + Math.sin(a) * s * HEX_H;
     return tiles.find(q => Math.abs(q.x - nx) < s * 0.3 && Math.abs(q.y - ny) < s * 0.3);
   };
-  const around = new Map(land.map(t => [t, [0, 1, 2, 3, 4, 5].map(i => next(t, i))]));
+  const around = new Map(tiles.map(t => [t, [0, 1, 2, 3, 4, 5].map(i => next(t, i))]));
   // each hex's outline: straight where the ground carries on, ragged where it meets sea or another ground
   const outlines = new Map(
     land.map(t => [
@@ -293,7 +329,41 @@ function paintWorld(g, s, pad) {
     for (const [x, y] of pts) g.lineTo(x, y);
     g.closePath();
   };
-  // surf and shallows along the coast
+  g.save();
+  g.scale(1, HEX_TILT);
+  // the map is a slab: its near rim shows earth under the land and deep water under the sea
+  const corner = (t, i) => [t.x + Math.cos((i * Math.PI) / 3) * s, t.y + Math.sin((i * Math.PI) / 3) * s];
+  for (const t of tiles)
+    around.get(t).forEach((q, i) => {
+      if (q || i > 2) return;
+      const [ax, ay] = corner(t, i),
+        [bx, by] = corner(t, i + 1),
+        wall = (from, to, color) => {
+          const u = (from * s * HEX_SLAB) / HEX_TILT,
+            v = (to * s * HEX_SLAB) / HEX_TILT;
+          artPoly(g, color, [ax, ay + u, bx, by + u, bx, by + v, ax, ay + v]);
+        },
+        ground = t.h.t === '~' ? '#1c384b' : t.ground,
+        light = [-0.62, -0.5, -0.38][i];
+      artShaded = t.dark;
+      wall(0, 1, artShade(ground, light));
+      if (t.h.t !== '~') wall(0.38, 1, artShade('#5a4636', light + 0.12));
+    });
+  artShaded = false;
+  // the sea, darker away from shore
+  for (const t of sea) fillHex(t, '#1c384b', s + 0.6);
+  g.save();
+  g.beginPath();
+  for (const t of sea) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      g[i ? 'lineTo' : 'moveTo'](t.x + Math.cos(a) * (s + 0.6), t.y + Math.sin(a) * (s + 0.6));
+    }
+    g.closePath();
+  }
+  g.clip();
+  // surf and shallows along the coast; the land stands a little above the sea, so near shores show a low bank
+  const bank = (s * 0.08) / HEX_TILT;
   g.lineJoin = 'round';
   for (const [width, color] of /** @type {[number, string][]} */ ([
     [s * 0.6, 'rgba(70,130,150,.22)'],
@@ -304,9 +374,25 @@ function paintWorld(g, s, pad) {
     for (const t of land)
       around.get(t).forEach((q, i) => {
         if (!q || q.h.t !== '~') return;
-        const line = artRagged(t, i, s, true);
-        artLine(g, color, width, line.flat());
+        const drop = i < 3 ? bank : 0;
+        artLine(
+          g,
+          color,
+          width,
+          artRagged(t, i, s, true).flatMap(([x, y]) => [x, y + drop])
+        );
       });
+  for (const t of land)
+    around.get(t).forEach((q, i) => {
+      if (!q || q.h.t !== '~' || i > 2) return;
+      const line = artRagged(t, i, s, true);
+      artShaded = t.dark;
+      artPoly(g, artShade('#8a7450', [-0.4, -0.25, -0.1][i]), [
+        ...line.flat(),
+        ...line.reverse().flatMap(([x, y]) => [x, y + bank]),
+      ]);
+    });
+  artShaded = false;
   for (const t of sea)
     for (let k = 0; k < 2; k++) {
       const [dx, dy] = artSpot(t.rng, s * 0.7),
@@ -325,7 +411,8 @@ function paintWorld(g, s, pad) {
   // the ground, then mottled
   for (const t of land) {
     trace(outlines.get(t));
-    g.fillStyle = g.strokeStyle = t.ground;
+    artShaded = t.dark;
+    g.fillStyle = g.strokeStyle = artInk(t.ground);
     g.lineWidth = 0.8;
     g.fill();
     g.stroke();
@@ -338,11 +425,13 @@ function paintWorld(g, s, pad) {
   }
   g.clip();
   g.globalAlpha = 0.2;
-  for (const t of land)
+  for (const t of land) {
+    artShaded = t.dark;
     for (let k = 0; k < 22; k++) {
       const [dx, dy] = artSpot(t.rng, s);
       artOval(g, artShade(t.ground, k % 2 ? 0.22 : -0.28), t.x + dx, t.y + dy, s * (0.05 + t.rng() * 0.12), s * 0.07);
     }
+  }
   g.globalAlpha = 1;
   g.restore();
 
@@ -357,20 +446,24 @@ function paintWorld(g, s, pad) {
     [0.14, '#2f6484'],
     [0.035, 'rgba(160,210,225,.55)'],
   ]))
-    for (const [t, lines] of water)
+    for (const [t, lines] of water) {
+      artShaded = t.dark;
       if (!only || t.h.t === only) for (const line of lines) artLine(g, color, width * s, line.flat());
+    }
   const banks = [...water].flatMap(([t, lines]) => lines.flat().map(p => [p[0], p[1], t.h.t === 'm' ? 0.3 : 0.17]));
 
   // what stands on it, drawn from the back forward
-  /** @type {{ y: number, draw: () => void }[]} */
+  /** @type {{ y: number, dark: boolean, draw: () => void }[]} */
   const things = [];
+  let dark = false;
   // nothing stands in a river
   const put = (x, y, draw) => {
     if (!banks.some(([bx, by, r]) => Math.abs(bx - x) < r * s && by - y < r * s && y - by < r * s * 1.6))
-      things.push({ y, draw });
+      things.push({ y, dark, draw });
   };
   for (const t of land) {
     const { rng, x, y } = t;
+    artShaded = dark = t.dark;
     const scatter = (n, r, draw, size) => {
       for (let i = 0; i < n; i++) {
         const [dx, dy] = artSpot(rng, s * r),
@@ -452,7 +545,7 @@ function paintWorld(g, s, pad) {
       case 'L':
         scatter(9, 0.85, artSnag, 0.24);
         scatter(6, 0.85, artRock, 0.09);
-        put(x, y + s * 0.45, () => artLair(g, x, y, s));
+        put(x, y, () => artLair(g, x, y, s));
         break;
     }
   }
@@ -460,6 +553,7 @@ function paintWorld(g, s, pad) {
   for (const t of land)
     around.get(t).forEach((q, i) => {
       if (!q || q.h.t !== t.h.t || i > 2) return;
+      dark = t.dark && q.dark;
       const e = artEdge(t, i, s),
         rng = mulberry32(e.seed ^ 0x5eed),
         along = (f, jitter) => [
@@ -488,14 +582,24 @@ function paintWorld(g, s, pad) {
         }
       }
     });
-  things.sort((a, b) => a.y - b.y);
-  for (const t of things) t.draw();
 
-  // a very faint grid, so the hexes can still be picked out
+  // a very faint grid on the ground, so the hexes can still be picked out
+  artShaded = false;
   g.lineWidth = 1;
-  g.strokeStyle = 'rgba(10,8,6,.14)';
+  g.strokeStyle = 'rgba(10,8,6,.16)';
   for (const t of land) {
     hexAt(t.x, t.y, s - 0.5);
     g.stroke();
   }
+  g.restore();
+
+  things.sort((a, b) => a.y - b.y);
+  for (const t of things) {
+    artShaded = t.dark;
+    g.save();
+    g.translate(0, t.y * (HEX_TILT - 1));
+    t.draw();
+    g.restore();
+  }
+  artShaded = false;
 }

@@ -120,6 +120,9 @@ const hexName = id =>
       : story && siteAt(id)
         ? ACT1.villages[siteAt(id)].name
         : terrainOf(id).name || 'Unknown';
+/** How far the world map leans back (1 = seen from straight above), and how thick its slab is in hex radii. */
+const HEX_TILT = 0.72,
+  HEX_SLAB = 0.24;
 /** Centre of a hex in units of its radius: flat-top hexes, odd columns half a hex lower. */
 const hexCenter = h => ({ x: 1 + h.c * 1.5, y: Math.sqrt(3) * (h.r + 0.5 + (h.c % 2) * 0.5) });
 /** Land hexes touching this one. */
@@ -185,9 +188,12 @@ function ventureTo(id) {
 function worldMapLayout() {
   const top = 84,
     bottom = 104,
-    s = Math.min((VW - 48) / (HEX_COLS * 1.5 + 0.5), (VH - top - bottom) / (Math.sqrt(3) * (HEX_ROWS + 0.5)));
+    s = Math.min(
+      (VW - 48) / (HEX_COLS * 1.5 + 0.5),
+      (VH - top - bottom) / (Math.sqrt(3) * HEX_TILT * (HEX_ROWS + 0.5) + HEX_SLAB)
+    );
   const w = s * (HEX_COLS * 1.5 + 0.5),
-    h = s * Math.sqrt(3) * (HEX_ROWS + 0.5);
+    h = s * (Math.sqrt(3) * HEX_TILT * (HEX_ROWS + 0.5) + HEX_SLAB);
   const by = VH - 74;
   return {
     s,
@@ -203,7 +209,7 @@ function hoveredHex(L) {
   for (const h of HEXES.values()) {
     if (h.t === '~') continue;
     const p = hexCenter(h);
-    if (Math.hypot(mouse.sx - L.x - p.x * L.s, mouse.sy - L.y - p.y * L.s) < L.s * 0.86) return h;
+    if (Math.hypot(mouse.sx - L.x - p.x * L.s, (mouse.sy - L.y) / HEX_TILT - p.y * L.s) < L.s * 0.86) return h;
   }
   return null;
 }
@@ -251,9 +257,11 @@ function worldMapKey(k) {
   }
   return true;
 }
+/** A hex lying on the tilted ground of the world map. */
 function hexPath(x, y, r) {
   ctx.beginPath();
-  for (let i = 0; i < 6; i++) ctx.lineTo(x + Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r);
+  for (let i = 0; i < 6; i++)
+    ctx.lineTo(x + Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r * HEX_TILT);
   ctx.closePath();
 }
 /** Fill straight-edged shapes, each a flat list of x, y pairs in hex radii around (x, y). */
@@ -276,20 +284,12 @@ function drawWorldMap() {
   ctx.fillRect(0, 0, VW, VH);
   const at = h => {
     const p = hexCenter(h);
-    return { x: L.x + p.x * s, y: L.y + p.y * s };
+    return { x: L.x + p.x * s, y: L.y + p.y * s * HEX_TILT };
   };
-  drawWorldArt(L);
-  // hexes out of reach for now are shaded as one shape, so no seams show between them
-  ctx.beginPath();
-  for (const h of HEXES.values()) {
-    if (h.t === '~' || h.t === 'L' || siteAt(h.id) || story.captured.includes(h.id) || open.includes(h)) continue;
-    const p = at(h);
-    for (let i = 0; i < 6; i++)
-      ctx[i ? 'lineTo' : 'moveTo'](p.x + Math.cos((i * Math.PI) / 3) * s, p.y + Math.sin((i * Math.PI) / 3) * s);
-    ctx.closePath();
-  }
-  ctx.fillStyle = 'rgba(12,10,10,.34)';
-  ctx.fill();
+  const lit = new Set([...HEXES.keys()].filter(id => siteAt(id)));
+  for (const id of story.captured) lit.add(id);
+  for (const h of open) lit.add(h.id);
+  drawWorldArt(L, lit);
   for (const h of open) if (!siteAt(h.id)) drawHexTag(at(h).x, at(h).y, s, h.id);
   // outlines go on top, so a neighbour never covers them
   ctx.lineJoin = 'miter';

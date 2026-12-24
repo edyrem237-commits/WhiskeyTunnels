@@ -77,8 +77,8 @@ function drawSiteMark(x, y, s, kind) {
   ctx.fillStyle = secured(kind) ? '#7ee07e' : '#f0ede4';
   ctx.lineWidth = 3;
   ctx.strokeStyle = 'rgba(12,10,10,.85)';
-  ctx.strokeText(ACT1.villages[kind].short, x, y + s * 0.74);
-  ctx.fillText(ACT1.villages[kind].short, x, y + s * 0.74);
+  ctx.strokeText(ACT1.villages[kind].short, x, y + s * 0.62);
+  ctx.fillText(ACT1.villages[kind].short, x, y + s * 0.62);
   ctx.lineWidth = 1;
   ctx.textAlign = 'left';
 }
