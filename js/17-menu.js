@@ -625,6 +625,11 @@ const versionNotes = [
     'The flamethrower sets the grass lightly alight again, in small short fires that barely spread, and its stream breaks and licks up against walls, trees and enemies.',
     ['Magic', 'A spell leaves more of a trace.'],
   ],
+  [
+    'Keyboard map fits',
+    'The keyboard map sizes its keys to the panel, so the keyboard and mouse no longer spill past the edges. In small windows the whole screen scrolls.',
+    ['Interface', 'A screen fits better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
