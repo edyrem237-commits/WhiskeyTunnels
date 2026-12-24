@@ -570,6 +570,11 @@ const versionNotes = [
     'The flamethrower is a larger stream that leaves far less burning behind, the water whip cracks, and Rubble Revolver gathers and fires faster for lighter stones.',
     ['Magic', 'Some spells feel snappier.'],
   ],
+  [
+    'Softer fog, quicker turning',
+    'The fog of war now fades at its edges and into unexplored ground instead of stepping tile by tile, and lights and darkens more gently. Sight range is unchanged. Turning is less heavy: up to 360 degrees a second (was 270), winding up and following the cursor faster.',
+    ['Smoother view', 'Looking around feels gentler.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

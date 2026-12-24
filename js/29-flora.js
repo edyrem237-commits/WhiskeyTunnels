@@ -370,7 +370,7 @@ function queueFlora(x, y, i, t, ez, v) {
   const P = t !== 2 && f >= PLANT0 && PLANTS[PLANT_IDS[f - PLANT0]];
   if (!P || fortCells[i]) return;
   // a tall plant in the dark is in the cached ground too, unless lit floor behind it would paint over its top
-  if (!v && !visFade[i - 1] && !visFade[i - MW] && !visFade[i - MW - 1] && tallInGround(x, y, i, t)) return;
+  if (!v && !fogSoft[i - 1] && !fogSoft[i - MW] && !fogSoft[i - MW - 1] && tallInGround(x, y, i, t)) return;
   // Tall plants are split in two so a body in the tile stands between the halves. On raised ground everything is
   // sorted, just above its own tile.
   for (let half = P.tall ? 1 : 0; half <= (P.tall ? 2 : 0); half++) {
