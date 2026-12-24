@@ -560,6 +560,11 @@ const versionNotes = [
     'First venture: a catapult stone now wrecks the weapon room as you get close, leaving burning rubble; orcs and bears scatter, mercenaries hold their posts, and the smoke exchange is rewritten. Venor waits at a watch spot and can no longer be what gets you caught. Beatrice’s elements are picked from a numbered reply list and confirmed as permanent.',
     ['Story', 'An early expedition plays out differently, and one conversation is now easier to answer.'],
   ],
+  [
+    'The four first spells, redone',
+    'Hold left click: fire is a flamethrower that leaves burning napalm, water is a whip that lashes on a rhythm, Wind Current charges for a second and throws enemies into the air, and Rubble Revolver gathers six stones behind you to shoot one tap at a time.',
+    ['Magic', 'Some spells work very differently now.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

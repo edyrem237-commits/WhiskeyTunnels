@@ -10,6 +10,7 @@
 //   zone  lingering area (at the aimed point, or at the caster with at: 'self'): duration, damagePerSecond, healPerSecond
 //   chain jumps between enemies: jumps, jumpRange, falloff
 //   dash  moves the caster up to range, hitting enemies on the way
+//   stream / whip / gust / orbit  held spells, in js/58-held.js
 //   buff / heal  support: target 'self' | 'allies' (around the caster) | 'point'; heal, regen, haste, ward,
 //         stamina, manaRestore, cleanse, duration
 // Shared effect keys: damage, undeadDamage (extra vs undead), undeadOnly, burnTime, slowTime, stun, knockback, pull,
@@ -212,6 +213,7 @@ function castFormSpell(m, id, tx, ty, floorZ) {
     if (m === ctrl) say(m, m.c.spells || m.c.clerical ? 'Not unlocked' : 'This class has no spells', '#8c8578');
     return false;
   }
+  if (HELD_FORMS[s.form]) return heldCast(m, id, tx, ty, floorZ);
   const cd = spellCdLeft(m, id);
   if (cd > 0) {
     if (m === ctrl) say(m, s.name + ' ' + Math.ceil(cd) + 's', '#8c8578', 0.6);
@@ -566,6 +568,7 @@ function updateSpellWorld(dt) {
 function resetSpellWorld() {
   spellZones = [];
   spellEvents = [];
+  resetHeld();
 }
 
 // ---------- drawing ----------

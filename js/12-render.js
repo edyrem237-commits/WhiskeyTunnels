@@ -61,6 +61,7 @@ function dpush(d) {
   o.fort = null;
   o.ghost = undefined; // Only previews carry a placement result (null or an error message).
   o.proj = null;
+  o.held = null;
   o.pick = null;
   o.lintel = false;
   o.hide = null;
@@ -521,6 +522,7 @@ function render() {
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
   for (const p of pickups) if (vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).pick = p;
+  queueHeld();
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws) if (o.ent) resolveEntDepth(o);
   draws.sort((a, b) => a.d - b.d);
@@ -868,6 +870,7 @@ function render() {
     else if (o.lintel) drawLintel();
     else if (o.hide) drawHiding(o.hide);
     else if (o.pick) drawPickup(o.pick);
+    else if (o.held) drawHeld(o.held);
     else drawProj(o.proj);
   }
   drawLabels();

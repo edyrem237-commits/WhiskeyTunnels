@@ -5423,18 +5423,24 @@ const sim = (page, n) =>
     mage.known.fireball = true; // tier 3: learned at level 5, granted here for the FX check
     g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
     g.castSpell(mage, 'water', mage.x, mage.y + 4);
+    // held spells take one at a time: let the whip lash before the wind gathers
+    const early = new Set();
+    for (let i = 0; i < 16; i++) {
+      g.update(0.05);
+      for (const f of g.fx) early.add(f.kind);
+    }
     g.castSpell(mage, 'air', mage.x + 3, mage.y + 3);
     // Melee dagger slash + Knight/Bow tracer
     mage.hand = 'secondary';
     mage.sta = 100;
     g.startSwing(mage, 'right');
-    let hasDarkSmoke = false,
-      hasBlaze = false,
-      hasSplash = false,
+    let hasDarkSmoke = early.has('dark_smoke'),
+      hasBlaze = early.has('blaze'),
+      hasSplash = early.has('splash'),
       hasGust = false,
       hasSlash = false;
-    for (let i = 0; i < 8; i++) {
-      g.update(0.05);
+    for (let i = 0; i < 30; i++) {
+      g.update(0.05); // long enough for the gust to charge
       if (g.fx.some(f => f.kind === 'dark_smoke')) hasDarkSmoke = true;
       if (g.fx.some(f => f.kind === 'blaze')) hasBlaze = true;
       if (g.fx.some(f => f.kind === 'splash')) hasSplash = true;
