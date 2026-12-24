@@ -42,7 +42,7 @@ npm run dev -- --list                                  scenes, playthroughs and 
 npm run dev -- village-burned --both                   load a scene; the player's view and fog off, side by side
 npm run dev -- --to at-the-rack --do "press interact; expect holds iron_sword"
 npm run dev -- --replay bug.json.gz                    play a bug file from the player (F8 in the game) again
-npm test                                               everything, about a minute and a half
+npm test                                               everything, about two minutes
 npm test -- campaign                                   only the parts with that in their name (--list shows them)
 npm test -- --failed                                   only what failed last time
 ```
