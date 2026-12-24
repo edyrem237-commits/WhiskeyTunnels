@@ -1,0 +1,401 @@
+// Campaign: the painted land of the hex world map (woods, hills, ranges, dunes, a wavy coast).
+// Placeholder shapes only, drawn once into a canvas and redrawn only when the map or the window changes.
+// js/28-campaign.js lays the hex grid, dimming, outlines and tags over it.
+
+/** @type {{ key: string, c: HTMLCanvasElement | null }} */
+const worldArt = { key: '', c: null };
+const HEX_H = Math.sqrt(3);
+
+/** Draw the land under the world map screen, laid out by worldMapLayout(). */
+function drawWorldArt(L) {
+  const k = renderScale,
+    w = Math.ceil(L.s * (HEX_COLS * 1.5 + 1.5)),
+    h = Math.ceil(L.s * HEX_H * (HEX_ROWS + 1.5)),
+    key = [L.s.toFixed(2), k, [...HEXES.values()].map(x => x.id + x.t).join()].join('|');
+  if (worldArt.key !== key || !worldArt.c) {
+    const c = worldArt.c || document.createElement('canvas');
+    c.width = Math.ceil(w * k);
+    c.height = Math.ceil(h * k);
+    const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, 0, 0);
+    paintWorld(g, L.s, L.s * 0.5);
+    worldArt.c = c;
+    worldArt.key = key;
+  }
+  ctx.drawImage(worldArt.c, L.x - L.s * 0.5, L.y - L.s * 0.5, worldArt.c.width / k, worldArt.c.height / k);
+}
+
+/** A filled straight-edged shape from a flat list of x, y pairs. */
+function artPoly(g, color, p) {
+  g.fillStyle = color;
+  g.beginPath();
+  for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+  g.closePath();
+  g.fill();
+}
+function artOval(g, color, x, y, rx, ry = rx) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
+}
+function artLine(g, color, width, p) {
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.beginPath();
+  for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+  g.stroke();
+}
+/** #rrggbb lightened (k > 0) or darkened (k < 0). */
+function artShade(hex, k) {
+  const n = parseInt(hex.slice(1), 16),
+    f = v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k));
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
+/** A random point inside a flat-top hex of radius r around (0, 0). */
+function artSpot(rng, r) {
+  for (;;) {
+    const x = (rng() * 2 - 1) * r,
+      y = ((rng() * 2 - 1) * r * HEX_H) / 2;
+    if (Math.abs(x) * HEX_H + Math.abs(y) <= r * HEX_H) return [x, y];
+  }
+}
+
+// ---------- the things that stand on the land; each is (g, x, y, size, rng) with (x, y) at its foot ----------
+function artPine(g, x, y, h) {
+  artOval(g, 'rgba(0,0,0,.28)', x + h * 0.14, y, h * 0.34, h * 0.13);
+  for (const [base, top, half] of [
+    [0, 0.72, 0.34],
+    [0.34, 1, 0.26],
+  ]) {
+    artPoly(g, '#2d5232', [x - h * half, y - h * base, x, y - h * top, x, y - h * base]);
+    artPoly(g, '#172d1d', [x, y - h * base, x, y - h * top, x + h * half, y - h * base]);
+  }
+}
+function artOak(g, x, y, h, rng) {
+  const leaf = rng() < 0.8 ? '#3d6130' : '#6a6a2c';
+  artOval(g, 'rgba(0,0,0,.28)', x + h * 0.16, y, h * 0.4, h * 0.14);
+  g.fillStyle = '#2a1d14';
+  g.fillRect(x - h * 0.05, y - h * 0.28, h * 0.1, h * 0.28);
+  artOval(g, artShade(leaf, -0.34), x, y - h * 0.52, h * 0.38, h * 0.34);
+  artOval(g, leaf, x - h * 0.07, y - h * 0.6, h * 0.27, h * 0.23);
+  artOval(g, artShade(leaf, 0.14), x - h * 0.13, y - h * 0.68, h * 0.12, h * 0.1);
+}
+function artBush(g, x, y, h) {
+  artOval(g, 'rgba(0,0,0,.22)', x + h * 0.2, y, h * 0.7, h * 0.25);
+  artOval(g, '#4a5a28', x, y - h * 0.3, h * 0.6, h * 0.4);
+  artOval(g, '#72803a', x - h * 0.15, y - h * 0.45, h * 0.3, h * 0.2);
+}
+function artTuft(g, x, y, h) {
+  artLine(g, '#a3ac5c', 1, [x - h * 0.6, y - h * 0.7, x, y, x, y - h, x, y, x + h * 0.6, y - h * 0.7]);
+}
+/** A round green or brown hill, lit from the left. `ground` is the terrain colour under it. */
+function artHill(g, x, y, w, ground) {
+  const h = w * 0.42;
+  artOval(g, 'rgba(0,0,0,.2)', x + w * 0.2, y, w * 0.62, h * 0.24);
+  g.fillStyle = artShade(ground, 0.16);
+  g.beginPath();
+  g.moveTo(x - w / 2, y);
+  g.quadraticCurveTo(x - w * 0.18, y - h * 1.7, x + w / 2, y);
+  g.fill();
+  g.fillStyle = artShade(ground, -0.2);
+  g.beginPath();
+  g.moveTo(x + w / 2, y);
+  g.quadraticCurveTo(x + w * 0.16, y - h * 0.92, x - w * 0.02, y - h * 0.84);
+  g.quadraticCurveTo(x + w * 0.2, y - h * 0.4, x + w * 0.08, y);
+  g.fill();
+}
+function artPeak(g, x, y, h, rng) {
+  const l = h * (0.62 + rng() * 0.16),
+    r = h * (0.62 + rng() * 0.16),
+    tx = x + h * (rng() - 0.5) * 0.24,
+    ty = y - h,
+    mx = tx + h * 0.08;
+  artOval(g, 'rgba(0,0,0,.25)', x + h * 0.24, y, r, h * 0.14);
+  artPoly(g, '#99928a', [x - l, y, tx - l * 0.34, ty + h * 0.42, tx, ty, mx, y - h * 0.48, x, y]);
+  artPoly(g, '#4a4541', [tx, ty, tx + r * 0.3, ty + h * 0.34, x + r, y, x, y, mx, y - h * 0.48]);
+  // snow: the top third, with a ragged lower edge
+  const sx = tx - l * 0.25,
+    sy = ty + h * 0.31,
+    ex = tx + r * 0.27,
+    ey = ty + h * 0.31;
+  artPoly(g, '#eeeae2', [
+    sx,
+    sy,
+    tx,
+    ty,
+    mx,
+    ty + h * 0.36,
+    tx - h * 0.04,
+    ty + h * 0.24,
+    tx - h * 0.13,
+    sy + h * 0.06,
+  ]);
+  artPoly(g, '#aeb4bd', [tx, ty, ex, ey, tx + h * 0.14, ey - h * 0.07, mx, ty + h * 0.36]);
+}
+function artDune(g, x, y, w) {
+  const h = w * 0.26;
+  g.fillStyle = '#d8bd7e';
+  g.beginPath();
+  g.moveTo(x - w / 2, y);
+  g.quadraticCurveTo(x, y - h * 2, x + w / 2, y);
+  g.quadraticCurveTo(x, y - h * 0.6, x - w / 2, y);
+  g.fill();
+  g.fillStyle = '#8f7442';
+  g.beginPath();
+  g.moveTo(x + w * 0.06, y - h);
+  g.quadraticCurveTo(x + w * 0.3, y - h * 0.8, x + w / 2, y);
+  g.quadraticCurveTo(x + w * 0.22, y - h * 0.3, x - w * 0.02, y - h * 0.3);
+  g.fill();
+}
+function artRock(g, x, y, h) {
+  artOval(g, 'rgba(0,0,0,.22)', x + h * 0.3, y, h, h * 0.3);
+  artPoly(g, '#8d857a', [x - h, y, x - h * 0.4, y - h * 0.9, x + h * 0.2, y - h * 0.6, x, y]);
+  artPoly(g, '#564f47', [x, y, x + h * 0.2, y - h * 0.6, x + h * 0.7, y]);
+}
+function artCactus(g, x, y, h) {
+  artOval(g, 'rgba(0,0,0,.22)', x + h * 0.2, y, h * 0.3, h * 0.1);
+  artLine(g, '#4f6b3a', Math.max(1, h * 0.18), [x, y, x, y - h]);
+  artLine(g, '#4f6b3a', Math.max(1, h * 0.13), [x - h * 0.3, y - h * 0.75, x - h * 0.3, y - h * 0.45, x, y - h * 0.45]);
+  artLine(g, '#4f6b3a', Math.max(1, h * 0.13), [x + h * 0.3, y - h * 0.9, x + h * 0.3, y - h * 0.6, x, y - h * 0.6]);
+}
+function artSnag(g, x, y, h) {
+  artLine(g, '#140b0a', Math.max(1, h * 0.14), [x, y, x, y - h]);
+  artLine(g, '#140b0a', 1, [x - h * 0.4, y - h * 0.85, x, y - h * 0.45, x + h * 0.35, y - h * 0.95]);
+}
+/** A cottage: walls, a pitched roof and a door. */
+function artHouse(g, x, y, w) {
+  artOval(g, 'rgba(0,0,0,.3)', x + w * 0.2, y, w * 0.7, w * 0.18);
+  g.fillStyle = '#e4dccb';
+  g.fillRect(x - w / 2, y - w * 0.5, w, w * 0.5);
+  artPoly(g, '#8c4a36', [x - w * 0.64, y - w * 0.46, x, y - w, x, y - w * 0.46]);
+  artPoly(g, '#62301f', [x, y - w * 0.46, x, y - w, x + w * 0.64, y - w * 0.46]);
+  g.fillStyle = '#2a1d14';
+  g.fillRect(x - w * 0.11, y - w * 0.28, w * 0.22, w * 0.28);
+}
+function artLair(g, x, y, s) {
+  const glow = g.createRadialGradient(x, y, 0, x, y, s * 0.95);
+  glow.addColorStop(0, 'rgba(225,75,75,.55)');
+  glow.addColorStop(1, 'rgba(225,75,75,0)');
+  artOval(g, /** @type {any} */ (glow), x, y, s * 0.95);
+  const at = p => p.map((v, i) => (i % 2 ? y : x) + v * s);
+  artPoly(g, '#170d0d', at([-0.56, 0.42, -0.5, -0.5, -0.36, -0.14, -0.22, -0.16, 0, -0.76, 0.22, -0.16, 0.36, -0.14]));
+  artPoly(g, '#170d0d', at([-0.56, 0.42, -0.22, -0.16, 0.36, -0.14, 0.5, -0.5, 0.56, 0.42]));
+  artPoly(g, '#e14b4b', at([-0.11, 0.42, -0.11, 0.16, 0, 0.04, 0.11, 0.16, 0.11, 0.42]));
+  for (const wx of [-0.34, 0, 0.34]) artPoly(g, '#ff8a5c', at([wx - 0.03, -0.02, wx, -0.1, wx + 0.03, -0.02]));
+}
+
+// ---------- the whole map ----------
+/** Paint every hex into g, hex radius s, with the map's corner at (pad, pad). */
+function paintWorld(g, s, pad) {
+  const tiles = [...HEXES.values()].map(h => {
+      const p = hexCenter(h);
+      return {
+        h,
+        x: pad + p.x * s,
+        y: pad + p.y * s,
+        rng: mulberry32((h.c * 73856093) ^ (h.r * 19349663)),
+        ground: h.t === 'H' ? '#76803f' : (CAMPAIGN.terrain[h.t] || {}).color || '#555555',
+      };
+    }),
+    land = tiles.filter(t => t.h.t !== '~'),
+    sea = tiles.filter(t => t.h.t === '~'),
+    wet = new Set(sea.map(t => t.h.id));
+  const hexAt = (x, y, r) => {
+    g.beginPath();
+    for (let i = 0; i < 6; i++) g.lineTo(x + Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r);
+    g.closePath();
+  };
+  const fillHex = (t, color, r) => {
+    hexAt(t.x, t.y, r);
+    g.fillStyle = color;
+    g.fill();
+  };
+  g.lineCap = 'round';
+
+  // the sea, darker away from shore
+  for (const t of sea) fillHex(t, '#1c384b', s + 0.6);
+  g.save();
+  g.beginPath();
+  for (const t of sea) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      g[i ? 'lineTo' : 'moveTo'](t.x + Math.cos(a) * (s + 0.6), t.y + Math.sin(a) * (s + 0.6));
+    }
+    g.closePath();
+  }
+  g.clip();
+  // where each shore hex meets water, as points along that edge
+  const shore = [];
+  for (const t of land)
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + Math.PI / 6,
+        nx = t.x + Math.cos(a) * s * HEX_H,
+        ny = t.y + Math.sin(a) * s * HEX_H;
+      if (!sea.some(q => Math.hypot(q.x - nx, q.y - ny) < s * 0.3)) continue;
+      const a0 = (i * Math.PI) / 3,
+        a1 = a0 + Math.PI / 3;
+      for (let k = 0; k <= 4; k++) {
+        const f = k / 4;
+        shore.push({
+          x: t.x + (Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * s,
+          y: t.y + (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * s,
+          r: s * (0.07 + t.rng() * 0.12),
+          ground: t.ground,
+        });
+      }
+    }
+  for (const [grow, color] of /** @type {[number, string][]} */ ([
+    [s * 0.34, 'rgba(70,130,150,.22)'],
+    [s * 0.2, 'rgba(96,160,170,.3)'],
+  ]))
+    for (const p of shore) artOval(g, color, p.x, p.y, p.r + grow);
+  for (const p of shore) artOval(g, '#b9d3cf', p.x, p.y, p.r + 2.6);
+  for (const p of shore) artOval(g, '#a8966a', p.x, p.y, p.r + 1.4);
+  for (const t of sea)
+    for (let k = 0; k < 2; k++) {
+      const [dx, dy] = artSpot(t.rng, s * 0.7),
+        w = s * (0.14 + t.rng() * 0.14);
+      artLine(g, 'rgba(150,200,215,.2)', 1.2, [
+        t.x + dx - w,
+        t.y + dy,
+        t.x + dx,
+        t.y + dy - w * 0.3,
+        t.x + dx + w,
+        t.y + dy,
+      ]);
+    }
+  for (const p of shore) artOval(g, p.ground, p.x, p.y, p.r);
+  g.restore();
+
+  // the ground, with each biome bleeding a little into its neighbours and then mottled
+  for (const t of land) fillHex(t, t.ground, s + 0.6);
+  g.save();
+  g.beginPath();
+  for (const t of land) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      g[i ? 'lineTo' : 'moveTo'](t.x + Math.cos(a) * (s + 0.6), t.y + Math.sin(a) * (s + 0.6));
+    }
+    g.closePath();
+  }
+  g.clip();
+  for (const t of land)
+    for (let k = 0; k < 16; k++) {
+      const a = t.rng() * Math.PI * 2,
+        d = s * (0.7 + t.rng() * 0.35);
+      g.globalAlpha = 0.55;
+      artOval(g, t.ground, t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, s * (0.1 + t.rng() * 0.16));
+    }
+  g.globalAlpha = 0.2;
+  for (const t of land)
+    for (let k = 0; k < 22; k++) {
+      const [dx, dy] = artSpot(t.rng, s);
+      artOval(g, artShade(t.ground, k % 2 ? 0.22 : -0.28), t.x + dx, t.y + dy, s * (0.05 + t.rng() * 0.12), s * 0.07);
+    }
+  g.globalAlpha = 1;
+  g.restore();
+
+  // what stands on it, drawn from the back forward
+  /** @type {{ y: number, draw: () => void }[]} */
+  const things = [];
+  const put = (y, draw) => things.push({ y, draw });
+  for (const t of land) {
+    const { rng, x, y } = t;
+    const scatter = (n, r, draw, size) => {
+      for (let i = 0; i < n; i++) {
+        const [dx, dy] = artSpot(rng, s * r),
+          z = size * s * (0.8 + rng() * 0.4);
+        put(y + dy, () => draw(g, x + dx, y + dy, z, rng));
+      }
+    };
+    switch (t.h.t) {
+      case 'f': {
+        // four kinds of wood: pines, broadleaf, mixed, and pines round a clearing
+        const v = Math.floor(rng() * 4);
+        for (let row = -3; row <= 3; row++)
+          for (let col = -3; col <= 3; col++) {
+            const dx = (col + (row & 1) / 2 + (rng() - 0.5) * 0.5) * s * 0.29,
+              dy = (row + (rng() - 0.5) * 0.5) * s * 0.25;
+            if (Math.abs(dx) * HEX_H + Math.abs(dy) > s * 0.82 * HEX_H || Math.abs(dy) > s * 0.7) continue;
+            if (v === 3 && Math.hypot(dx, dy) < s * 0.34) continue;
+            const pine = v === 1 ? rng() < 0.15 : v === 2 ? rng() < 0.5 : true,
+              z = s * (0.28 + rng() * 0.12);
+            put(y + dy + z * 0.3, () => (pine ? artPine : artOak)(g, x + dx, y + dy + z * 0.3, z, rng));
+          }
+        break;
+      }
+      case 'p':
+        if (rng() < 0.45) {
+          // a ploughed patch
+          const [dx, dy] = artSpot(rng, s * 0.4),
+            crop = rng() < 0.5 ? '#9c9440' : '#7d6a38';
+          artPoly(g, crop, [
+            x + dx - s * 0.3,
+            y + dy - s * 0.16,
+            x + dx + s * 0.24,
+            y + dy - s * 0.22,
+            x + dx + s * 0.32,
+            y + dy + s * 0.14,
+            x + dx - s * 0.24,
+            y + dy + s * 0.2,
+          ]);
+          for (let i = -2; i <= 2; i++)
+            artLine(g, 'rgba(40,30,10,.3)', 1, [
+              x + dx + i * s * 0.1 - s * 0.03,
+              y + dy - s * 0.17,
+              x + dx + i * s * 0.1 + s * 0.05,
+              y + dy + s * 0.15,
+            ]);
+        }
+        scatter(16, 0.82, artTuft, 0.09);
+        scatter(2 + Math.floor(rng() * 3), 0.7, artBush, 0.14);
+        if (rng() < 0.6) scatter(1 + Math.floor(rng() * 2), 0.5, (gg, a, b, w) => artHill(gg, a, b, w, t.ground), 0.62);
+        break;
+      case 'd':
+        scatter(3 + Math.floor(rng() * 2), 0.6, artDune, 0.8);
+        scatter(2, 0.75, artRock, 0.09);
+        if (rng() < 0.3) scatter(1 + Math.floor(rng() * 2), 0.6, artCactus, 0.26);
+        break;
+      case 'm': {
+        const big = s * (0.82 + rng() * 0.22),
+          dx = (rng() - 0.5) * s * 0.2;
+        put(y + s * 0.36, () => artPeak(g, x + dx, y + s * 0.36, big, rng));
+        for (const side of [-1, 1]) {
+          const z = s * (0.4 + rng() * 0.2),
+            px = x + side * s * (0.45 + rng() * 0.1),
+            py = y + s * (0.15 + rng() * 0.4);
+          put(py, () => artPeak(g, px, py, z, rng));
+        }
+        scatter(3, 0.8, artRock, 0.08);
+        scatter(3, 0.78, artPine, 0.2);
+        break;
+      }
+      case 'H':
+        scatter(7, 0.85, artPine, 0.26);
+        for (const [dx, dy, w] of [
+          [-0.36, -0.08, 0.3],
+          [0.36, 0.06, 0.3],
+          [0, 0.34, 0.5],
+        ])
+          put(y + dy * s, () => artHouse(g, x + dx * s, y + dy * s, w * s));
+        break;
+      case 'L':
+        scatter(9, 0.85, artSnag, 0.24);
+        scatter(6, 0.85, artRock, 0.09);
+        put(y + s * 0.45, () => artLair(g, x, y, s));
+        break;
+    }
+  }
+  things.sort((a, b) => a.y - b.y);
+  for (const t of things) t.draw();
+
+  // a faint grid, so the hexes can still be picked out
+  g.lineWidth = 1;
+  g.strokeStyle = 'rgba(10,8,6,.34)';
+  for (const t of land) {
+    if (wet.has(t.h.id)) continue;
+    hexAt(t.x, t.y, s - 0.5);
+    g.stroke();
+  }
+}

@@ -266,57 +266,6 @@ function hexShapes(x, y, s, color, shapes) {
     ctx.fill();
   }
 }
-// Placeholder terrain marks: [colour, shapes] layers per map character.
-/** @type {Record<string, [string, number[][]][]>} */
-const HEX_MARKS = {
-  p: [
-    [
-      '#8f994f',
-      [
-        [-0.5, 0.2, -0.42, -0.08, -0.34, 0.2],
-        [0.05, -0.2, 0.13, -0.48, 0.21, -0.2],
-        [0.3, 0.42, 0.38, 0.14, 0.46, 0.42],
-      ],
-    ],
-  ],
-  f: [
-    [
-      '#1d331b',
-      [
-        [-0.55, 0.3, -0.28, -0.42, -0.01, 0.3],
-        [0.02, 0.05, 0.27, -0.58, 0.52, 0.05],
-        [-0.05, 0.56, 0.22, -0.12, 0.49, 0.56],
-      ],
-    ],
-  ],
-  d: [
-    [
-      '#8f7340',
-      [
-        [-0.6, 0.02, -0.2, -0.3, 0.12, 0.02],
-        [-0.12, 0.46, 0.26, 0.12, 0.6, 0.46],
-      ],
-    ],
-  ],
-  m: [
-    [
-      '#35322f',
-      [
-        [-0.66, 0.44, -0.18, -0.56, 0.2, 0.44],
-        [-0.06, 0.44, 0.3, -0.22, 0.66, 0.44],
-      ],
-    ],
-    ['#dcdad2', [[-0.3, -0.3, -0.18, -0.56, -0.07, -0.28, -0.18, -0.16]]],
-  ],
-  H: [
-    ['#f0ede4', [[-0.38, 0.4, -0.38, -0.08, 0, -0.48, 0.38, -0.08, 0.38, 0.4]]],
-    ['#19191a', [[-0.1, 0.4, -0.1, 0.06, 0.1, 0.06, 0.1, 0.4]]],
-  ],
-  L: [
-    ['#0f0a0a', [[-0.56, 0.44, -0.5, -0.56, -0.2, -0.02, 0, -0.68, 0.2, -0.02, 0.5, -0.56, 0.56, 0.44]]],
-    ['#e14b4b', [[-0.1, 0.44, -0.1, 0.1, 0.1, 0.1, 0.1, 0.44]]],
-  ],
-};
 function drawWorldMap() {
   const L = worldMapLayout(),
     s = L.s,
@@ -329,27 +278,17 @@ function drawWorldMap() {
     const p = hexCenter(h);
     return { x: L.x + p.x * s, y: L.y + p.y * s };
   };
+  drawWorldArt(L);
   for (const h of HEXES.values()) {
+    if (h.t === '~') continue;
     const p = at(h),
-      water = h.t === '~',
-      mine = story.captured.includes(h.id),
-      near = mine || open.includes(h);
-    hexPath(p.x, p.y, water ? s + 0.6 : s - 1);
-    ctx.fillStyle = water ? '#1d3a4d' : h.t === 'H' ? '#76803f' : terrainOf(h.id).color || '#555';
-    ctx.fill();
-    if (water) {
-      ctx.fillStyle = '#2c526a';
-      ctx.fillRect(p.x - s * 0.4, p.y - s * 0.16, s * 0.42, 2);
-      ctx.fillRect(p.x - s * 0.02, p.y + s * 0.24, s * 0.42, 2);
-      continue;
-    }
-    for (const [color, shapes] of HEX_MARKS[h.t] || []) hexShapes(p.x, p.y, s, color, shapes);
+      near = story.captured.includes(h.id) || open.includes(h);
     const site = siteAt(h.id);
     if (!site && open.includes(h)) drawHexTag(p.x, p.y, s, h.id);
     if (!near && h.t !== 'L' && !site) {
       // out of reach for now
       hexPath(p.x, p.y, s - 1);
-      ctx.fillStyle = 'rgba(12,10,10,.5)';
+      ctx.fillStyle = 'rgba(12,10,10,.34)';
       ctx.fill();
     }
   }

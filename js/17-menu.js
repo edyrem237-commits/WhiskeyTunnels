@@ -625,6 +625,11 @@ const versionNotes = [
     'The flamethrower sets the grass lightly alight again, in small short fires that barely spread, and its stream breaks and licks up against walls, trees and enemies.',
     ['Magic', 'A spell leaves more of a trace.'],
   ],
+  [
+    'A painted world map',
+    'The campaign world map is painted: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages.',
+    ['Interface', 'A screen looks different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

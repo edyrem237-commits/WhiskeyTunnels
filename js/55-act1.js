@@ -65,15 +65,21 @@ function siteAt(id) {
 const revisitable = h => !!siteAt(h.id) && story.captured.includes(h.id);
 /** The village's mark and name on the world map. */
 function drawSiteMark(x, y, s, kind) {
-  const roof = [-0.56, 0.14, -0.56, -0.14, -0.3, -0.36, -0.04, -0.14, -0.04, 0.14],
-    other = [0.04, 0.3, 0.04, 0.02, 0.3, -0.2, 0.56, 0.02, 0.56, 0.3];
-  hexShapes(x, y, s, '#f0ede4', [roof, other]);
-  if (kind === 'dock') hexShapes(x, y, s, '#5aa9c9', [[-0.6, 0.34, 0.6, 0.34, 0.6, 0.42, -0.6, 0.42]]);
-  else hexShapes(x, y, s, '#dcdad2', [[-0.2, -0.34, 0.06, -0.72, 0.34, -0.34, 0.06, -0.46]]);
+  if (kind === 'dock') {
+    // a jetty out over the water's edge
+    hexShapes(x, y, s, '#5aa9c9', [[-0.66, 0.3, 0.66, 0.3, 0.66, 0.44, -0.66, 0.44]]);
+    hexShapes(x, y, s, '#7a5a38', [[-0.14, 0.18, 0.02, 0.18, 0.02, 0.46, -0.14, 0.46]]);
+  } else artPeak(ctx, x, y + s * 0.06, s * 0.8, mulberry32(7));
+  artHouse(ctx, x - s * 0.27, y + s * 0.2, s * 0.4);
+  artHouse(ctx, x + s * 0.25, y + s * 0.28, s * 0.34);
   ctx.font = uiText(Math.max(8, Math.round(s * 0.28)), true);
   ctx.textAlign = 'center';
   ctx.fillStyle = secured(kind) ? '#7ee07e' : '#f0ede4';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(12,10,10,.85)';
+  ctx.strokeText(ACT1.villages[kind].short, x, y + s * 0.74);
   ctx.fillText(ACT1.villages[kind].short, x, y + s * 0.74);
+  ctx.lineWidth = 1;
   ctx.textAlign = 'left';
 }
 /** The second line under the world map for a village hex. */
