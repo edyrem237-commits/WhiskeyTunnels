@@ -641,6 +641,11 @@ const versionNotes = [
     ['Travel', 'More places to go.'],
   ],
   [
+    'The sword can be taken',
+    'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
+    ['Fixes', 'The first expedition can be finished as intended.'],
+  ],
+  [
     'A painted world map',
     'The campaign world map is painted and seen from a slight tilt: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
     ['Interface', 'A screen looks different.'],

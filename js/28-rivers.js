@@ -31,8 +31,9 @@ function hexEdgeSeed(h, i) {
 function worldRivers() {
   const all = [...HEXES.values()],
     text = all.map(h => h.id + h.t).join(),
-    // home, the other villages and the lair have maps of their own
-    closed = h => h.t === 'H' || h.t === 'L' || !!(story && siteAt(h.id)),
+    // home, the other villages, the weapon hexes and the lair have hand-made maps, so rivers go round them
+    weapons = story ? relicHexes() : {},
+    closed = h => h.t === 'H' || h.t === 'L' || !!weapons[h.id] || !!(story && siteAt(h.id)),
     key = text + '|' + all.filter(closed).map(h => h.id);
   if (rivers.key === key) return rivers.hexes;
   const out = /** @type {Map<string, number[]>} */ (new Map()),
