@@ -172,6 +172,11 @@ async function suiteWeapons() {
       fx.length = 0;
       rnd = () => 0.5; // centre musket spread
       mouse.l = false;
+      // swings with a melee style go to the cursor, so put it on the dummy
+      const at = g.toScreenZ(e.x, e.y, e.z);
+      mouse.sx = at.x;
+      mouse.sy = at.y;
+      m.combo = null;
       startSwing(m, 'right');
       if (m.atk) m.atk.hold = false;
       rnd = savedRnd;
@@ -199,7 +204,8 @@ async function suiteWeapons() {
       if (dealt !== expected) mismatches.push(id + '/' + type + ':' + dealt + '!=' + expected);
       // slash arc for melee, tracer for bows/muskets
       // slash arc for melee (after the wind-up), tracer for bows/muskets (at the shot)
-      if (ranged ? !kinds.has('tracer') : !kinds.has('slash')) fxMissing.push(id + '/' + type);
+      // weapons with a melee style draw their smear with the blade instead of an effect
+      if (ranged ? !kinds.has('tracer') : !kinds.has('slash') && !meleeStyle(w.shape)) fxMissing.push(id + '/' + type);
     }
   }
   ok(
@@ -209,6 +215,103 @@ async function suiteWeapons() {
   );
   ok('every weapon swing deducts exactly its stamina cost', !stamMismatch.length, stamMismatch.slice(0, 8));
   ok('melee swings emit slash FX and bows/muskets emit tracer FX', !fxMissing.length, fxMissing.slice(0, 8));
+
+  // Sword style: a combo that carries the body forward and leans toward the enemy under the cursor
+  const style = D.sword.styles.blade;
+  const swing = () => {
+    m.atk = null;
+    m.sta = maxSta(m);
+    startSwing(m, 'thrust');
+    const a = m.atk;
+    for (let i = 0; i < 200 && m.atk === a; i++) g.update(1 / 60);
+    return a;
+  };
+  const aim = (x, y) => {
+    const at = g.toScreenZ(x, y, m.z);
+    mouse.sx = at.x;
+    mouse.sy = at.y;
+  };
+  const park = () => {
+    m.x = 43.5;
+    m.y = 11.5;
+    m.vx = m.vy = 0;
+    m.face = 0;
+  };
+  ents = [];
+  m.eq.weapon = 'iron_sword';
+  m.hand = 'weapon';
+  m.combo = null;
+  mouse.l = false;
+  const dirs = [],
+    moved = [];
+  for (let i = 0; i <= style.steps.length; i++) {
+    park();
+    aim(48, 11.5);
+    const a = swing();
+    dirs.push(a.dir);
+    // how far, whichever way the step angles off
+    moved.push(+Math.hypot(m.x - 43.5, m.y - 11.5).toFixed(2));
+  }
+  const want = style.steps.map(s => s.dir).concat(style.steps[0].dir);
+  ok('sword combo runs its steps in order and starts over', dirs.join() === want.join(), dirs);
+  ok(
+    'every combo step carries the swordsman forward',
+    moved.every((d, i) => {
+      const S = style.steps[i % style.steps.length];
+      return Math.abs(d - Math.hypot(S.forward, S.side)) < 0.02;
+    }),
+    moved
+  );
+  for (let i = 0; i < 90; i++) g.update(1 / 60);
+  park();
+  aim(48, 11.5);
+  ok('a pause starts the combo again', swing().dir === style.steps[0].dir);
+  // chaining takes a click for each step: a click during a swing asks for the next, a held button does not
+  const settle = () => {
+    for (let i = 0; i < 200; i++) g.update(1 / 60);
+  };
+  const clickThrough = again => {
+    settle();
+    park();
+    aim(48, 11.5);
+    m.sta = maxSta(m);
+    startSwing(m, 'thrust');
+    m.atk.hold = false;
+    const first = m.atk;
+    if (again) startSwing(m, 'thrust');
+    for (let i = 0; i < 200 && m.atk === first; i++) g.update(1 / 60);
+    return m.atk;
+  };
+  ok('one click swings once', clickThrough(false) === null);
+  const next = clickThrough(true);
+  ok('a second click chains the next step', next && next.dir === style.steps[1].dir, next && next.dir);
+  settle();
+  // holding winds the step up where you stand; letting go strikes and steps, with no next swing on its own
+  park();
+  aim(48, 11.5);
+  m.sta = maxSta(m);
+  mouse.l = true;
+  startSwing(m, 'thrust');
+  const held = m.atk;
+  settle();
+  ok('holding the button keeps the wind-up, without stepping', m.atk === held && held.t === held.wind && m.x === 43.5);
+  mouse.l = false;
+  settle();
+  ok('letting go strikes and steps once', m.atk === null && m.x > 43.8, m.x);
+  // aim assist: the cursor on an enemy off to the side pulls the step to them and stops short of them
+  park();
+  m.combo = null;
+  const near = mx.dummy('grunt', 44.5, 12.9);
+  aim(near.x, near.y);
+  const a = swing();
+  const to = Math.atan2(near.y - 11.5, near.x - 43.5),
+    gapLeft = Math.hypot(44.5 - m.x, 12.9 - m.y) - near.r - m.r; // where it stood, before the knockback
+  ok('aim assist turns the step to the enemy under the cursor', Math.abs(a.face - to) < 0.05 && a.hit.has(near), {
+    face: a.face,
+    to,
+  });
+  ok('the step stops at striking distance', gapLeft > 0 && gapLeft < style.assist.gap + 0.1, gapLeft);
+  ents = [];
 
   // Not enough stamina: a swing is refused and nothing is spent
   m.eq.weapon = 'iron_sword';

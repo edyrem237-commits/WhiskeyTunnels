@@ -631,6 +631,11 @@ const versionNotes = [
     ['Interface', 'A screen fits better.'],
   ],
   [
+    'Sword combo',
+    'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
+    ['Combat', 'Melee changes.'],
+  ],
+  [
     'The sword can be taken',
     'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],
@@ -735,7 +740,7 @@ function controlsTable() {
     ],
     [
       'Left click',
-      'Click to shoot a ranged weapon. For melee, hold to wind up (it holds while you keep holding), let go to strike the way you face. More stamina means a faster, harder swing',
+      'Click to shoot a ranged weapon. Melee: hold to wind up (it holds while you keep holding), let go to strike. Swords: click in succession to chain a five-hit combo that steps forward, and toward an enemy under the cursor. More stamina means a faster, harder swing',
     ],
     [
       'Hold right click',

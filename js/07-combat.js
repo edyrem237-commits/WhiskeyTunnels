@@ -268,7 +268,12 @@ function swingWeaponId(m) {
   return weaponId(m);
 }
 function startSwing(m, dir) {
-  if (m.atk || m.stunT > 0 || !m.c.sword) return;
+  if (m.atk) {
+    // a click during a combo step asks for the next one
+    if (m === ctrl && !m.ai && m.atk.pose) m.swingQueued = true;
+    return;
+  }
+  if (m.stunT > 0 || !m.c.sword) return;
   const v = velocity(m);
   const wid = swingWeaponId(m),
     w = IT[wid] || UN;
@@ -437,17 +442,29 @@ function startSwing(m, dir) {
     shape: w.shape || 'sword',
     col: w.color || '#e9e4d4',
   };
+  m.swingQueued = false;
+  choreograph(m, m.atk);
 }
 function updateSwing(m, dt, foes) {
   const a = m.atk;
   if (!a) return;
   // hold to strike: the player's wind-up holds while left click is held; letting go strikes
-  if (a.hold && (m !== ctrl || !mouse.l)) a.hold = false;
+  if (a.hold && (m !== ctrl || !mouse.l)) {
+    // letting go of a held combo step aims it again
+    if (a.comboStep && a.held) aimSwing(m, a);
+    a.hold = false;
+  }
+  if (a.freeze > 0) {
+    a.freeze -= dt;
+    return;
+  }
   a.t += dt;
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
     a.face = m.face;
+    a.held = true;
   }
+  stepSwing(m, a);
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
     const swSnd = a.bayonet
@@ -456,22 +473,24 @@ function updateSwing(m, dt, foes) {
         ? 'swing_' + a.shape
         : 'swing';
     sfx(swSnd, m);
-    fx.push({
-      kind: 'slash',
-      x: m.x,
-      y: m.y,
-      z: m.z || 0,
-      face: a.face,
-      dir: a.dir,
-      reach: a.reach,
-      shape: a.shape || 'sword',
-      c: a.col || '#e9e4d4',
-      t: 0.18,
-      dur: 0.18,
-    });
+    // a combo step draws its own smear with the weapon (js/07-melee.js)
+    if (!a.fig)
+      fx.push({
+        kind: 'slash',
+        x: m.x,
+        y: m.y,
+        z: m.z || 0,
+        face: a.face,
+        dir: a.dir,
+        reach: a.reach,
+        shape: a.shape || 'sword',
+        c: a.col || '#e9e4d4',
+        t: 0.18,
+        dur: 0.18,
+      });
   }
-  if (a.t > a.wind && a.t < a.wind + a.strike) {
-    const arc = (a.dir === 'thrust' ? 0.45 : 1.15) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
+  if (a.t > a.wind && a.t < a.wind + a.strike && (!a.fig || swingBeat(m, a))) {
+    const arc = (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
       reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
     for (const e of foes) {
       if (e.hp <= 0 || a.hit.has(e)) continue;
@@ -479,7 +498,8 @@ function updateSwing(m, dt, foes) {
       const ang = Math.atan2(e.y - m.y, e.x - m.x);
       if (Math.abs(Math.atan2(Math.sin(ang - a.face), Math.cos(ang - a.face))) > arc) continue;
       a.hit.add(e);
-      meleeHit(m, e, a.dmg, a.dir);
+      meleeHit(m, e, a.dmg, a.dir, a.kb);
+      swingImpact(a);
     }
     if (m.team === 'party' && !a.chop && !m.ai) {
       // cut the tree you are swinging at (a weapon with chopRadius also cuts every tree near it)
@@ -499,10 +519,11 @@ function updateSwing(m, dt, foes) {
   if (a.t > a.wind + a.strike + a.rec) {
     if (!a.flurry) noteSwingEnd(m, a);
     m.atk = null;
+    chainSwing(m, a);
   }
 }
 // resolve a melee hit, including directional block and parry
-function meleeHit(att, def, dmg, dir) {
+function meleeHit(att, def, dmg, dir, kb = 3) {
   if (def.blocking && def.stunT <= 0) {
     const right = def.blockDir === dir;
     const bc =
@@ -576,7 +597,7 @@ function meleeHit(att, def, dmg, dir) {
     say(def, 'Wrong guard', '#ff6b6b', 0.6);
   }
   if (burstRoom('spark')) fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
-  damage(def, dmg, att, { kb: 3 });
+  damage(def, dmg, att, { kb });
 }
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
