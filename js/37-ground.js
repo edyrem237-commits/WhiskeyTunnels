@@ -91,9 +91,10 @@ function paintGround(cell, gx, gy) {
     textures = [],
     plants = [];
   groundTiles(gx, gy, (x, y, i) => {
-    const t = map[i];
-    if (!seen[i] || (elev && elev[i] > 0) || (solidT(t) && t < T_BUILT && t !== 2)) return;
-    const col = tileColorFor(t === 2 ? 0 : t, x, y);
+    const t = map[i],
+      under = underProp(x, y);
+    if (!seen[i] || (elev && elev[i] > 0) || (solidT(t) && t < T_BUILT && t !== 2 && !under)) return;
+    const col = under || tileColorFor(t === 2 ? 0 : t, x, y);
     const tex = floorTex(t, x, y);
     let least = 1;
     frontierParts(x, y, (dx, dy, size, shade) => {
@@ -104,7 +105,9 @@ function paintGround(cell, gx, gy) {
       if (!at.has(col)) at.set(col, []);
       at.get(col).push(x, y, dx, dy, size);
     });
+    const corner = cornerAt(x, y);
     if (tex && least > 0) textures.push(tex, x, y, least);
+    if (corner && least > 0) textures.push(corner, x, y, least);
     const k = lowFloraAt(i, t);
     if (k !== null) plants.push(x, y, k);
     else if (tallInGround(x, y, i, t)) plants.push(x, y, flora[i] - PLANT0);

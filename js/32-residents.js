@@ -338,15 +338,17 @@ function drawResident(o) {
     r = o.r;
   ctx.save();
   ctx.globalAlpha = visFade[Math.floor(o.y) * MW + Math.floor(o.x)];
-  poly(
-    [
-      toScreenZ(o.x - r, o.y - r, o.z),
-      toScreenZ(o.x + r, o.y - r, o.z),
-      toScreenZ(o.x + r, o.y + r, o.z),
-      toScreenZ(o.x - r, o.y + r, o.z),
-    ],
-    'rgba(0,0,0,.45)'
-  );
+  if (softLight()) contactShadow(o.x, o.y, o.z, r);
+  else
+    poly(
+      [
+        toScreenZ(o.x - r, o.y - r, o.z),
+        toScreenZ(o.x + r, o.y - r, o.z),
+        toScreenZ(o.x + r, o.y + r, o.z),
+        toScreenZ(o.x - r, o.y + r, o.z),
+      ],
+      'rgba(0,0,0,.45)'
+    );
   ctx.translate(s.x, s.y);
   ctx.scale(o.size, o.size);
   const flat = toScreen(o.x, o.y);

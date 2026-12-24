@@ -645,6 +645,11 @@ const versionNotes = [
     'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
+  [
+    'Soft lighting',
+    'Torches, fires and fire spells give off soft light that fades with distance and stops at walls. Unlit dungeon floors and nights are darker. Walls, buildings and raised ground shade towards the ground, corners darken where they meet the floor, and shadows under characters are soft. Settings > Graphics can turn it off.',
+    ['Visuals', 'The world looks softer.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -904,6 +909,7 @@ function buildSettings() {
   inputEl('sCaptions').checked = !!SET.captions;
   inputEl('sAiDetect').checked = !!SET.aiDetect;
   inputEl('sScale').value = SET.renderScale;
+  inputEl('sSoftLight').checked = softLight();
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -1027,6 +1033,10 @@ inputEl('sScale').onchange = e => {
   applyRenderScale();
 };
 applyRenderScale();
+inputEl('sSoftLight').onchange = () => {
+  setSoftLight(inputEl('sSoftLight').checked);
+  saveSettings();
+};
 const fsLockBtn = document.getElementById('sFsLock');
 if (fsLockBtn) fsLockBtn.onclick = () => toggleFullscreenLock();
 document.getElementById('sReset').onclick = () => {
@@ -1039,6 +1049,7 @@ document.getElementById('sReset').onclick = () => {
   SET.captions = false;
   SET.aiDetect = false;
   SET.renderScale = 'auto';
+  setSoftLight(true);
   applyRenderScale();
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);

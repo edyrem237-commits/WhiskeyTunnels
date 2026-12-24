@@ -102,6 +102,7 @@ function paintFace(o, ax, up, pts, piece, extra) {
   if (extra) extra(w, h, (c, k = 1) => shade(c, +(f * k).toFixed(3)), rng);
   if (piece.vines) paintVines(w, h, (c, k = 1) => shade(c, +(f * k * 1.15).toFixed(3)), rng, piece.vines);
   if (piece.soot) paintSoot(w, h, rng, piece.soot);
+  if (nz < 0.01) shadeFace(w, h, o[2]);
   ctx.restore();
 }
 const fillBar = (a, b, w, h) => ctx.fillRect(a, b, w, h);

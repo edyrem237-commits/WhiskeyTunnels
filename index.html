@@ -242,7 +242,7 @@
             </tr>
           </table>
         </section>
-        <section data-search="graphics performance resolution render scale fps">
+        <section data-search="graphics performance resolution render scale fps soft lighting shadows shading">
           <h2>Graphics</h2>
           <p>
             How sharp the world is drawn. Lower is faster, most of all on a large screen. Text and menus stay sharp.
@@ -260,6 +260,15 @@
                   <option value="14">64%</option>
                   <option value="12">55%</option>
                 </select>
+              </td>
+            </tr>
+            <tr>
+              <td>Soft lighting</td>
+              <td>
+                <label
+                  ><input id="sSoftLight" type="checkbox" /> Soft light and shadows. Turn off if the game runs
+                  slowly</label
+                >
               </td>
             </tr>
           </table>
@@ -322,6 +331,7 @@
         'js/12-depth.js',
         'js/12-actors.js',
         'js/12-aim.js',
+        'js/12-light.js',
         'js/29-flora.js',
         'js/37-ground.js',
         'js/30-structures.js',

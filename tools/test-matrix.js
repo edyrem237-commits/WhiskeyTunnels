@@ -536,6 +536,23 @@ async function suiteSpells() {
       { caught, most, left: g.fireTiles.size }
     );
     ok('firelight: fire lights the ground at night', nightFactor() === 1 && !dark && !!lit, { dark, lit });
+    // soft lighting: clear and warm by the fire, fading with distance, and nothing to draw by day without a fire
+    const soft = SET.softLight;
+    setSoftLight(true);
+    const wide = () => spreadLight(0, MW - 1, 0, MH - 1, lightDark()),
+      far = (Math.floor(m.y) + 6) * MW + Math.floor(m.x + 8);
+    fireFlashes.length = 0;
+    fireFlash(m.x + 8, m.y, 3, 1);
+    wide();
+    const fireAt = at(),
+      glow = [lightClear[fireAt], lightHeat[fireAt], lightHeat[far]];
+    ok('soft light: fire clears and warms the ground and fades out', glow[0] > 0.8 && glow[1] > 0.8 && glow[2] < 0.1, {
+      glow,
+    });
+    setSoftLight(false);
+    const flat = cornerShade(1, 1);
+    setSoftLight(soft);
+    ok('soft light: turning it off drops the corner shade', flat === null, {});
     fireFlashes.length = 0;
     [dayTime, m.face] = was;
     computeVis();

@@ -66,6 +66,7 @@
     "js/12-depth.js",
     "js/12-actors.js",
     "js/12-aim.js",
+    "js/12-light.js",
     "js/29-flora.js",
     "js/37-ground.js",
     "js/30-structures.js",

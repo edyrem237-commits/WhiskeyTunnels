@@ -503,6 +503,7 @@ function drawEnt(o) {
   const sunk = sinkPx(o, h); // wading: the body is drawn this much lower and hidden below the surface
   if (sunk) drawWaterRings(o);
   // shadow (stays anchored on the supporting floor/terrace/bridge while jumping/bobbing); none on water
+  else if (softLight()) contactShadow(o.x, o.y, gZ, r);
   else
     poly(
       [
