@@ -567,7 +567,7 @@ function toggleRun() {
   d.sel = null;
   sfx('ui_click');
 }
-/** Where you can travel to: the church door, and each broken bridge once it is fixed. */
+/** Where you can travel to: the church door, the manor, and every bridge that stands (a lost one once it is rebuilt). */
 function travelSpots() {
   const spots = [],
     B = (VILLAGE.buildings || []).find(q => q.id === 'church');
@@ -577,14 +577,20 @@ function travelSpots() {
     const H = I.travel && VILLAGE.buildings.find(q => q.id === I.building);
     if (H) spots.push({ id, name: I.name, x: H.x + I.travel[0], y: H.y + I.travel[1], open: true });
   }
-  if (!story.burned) return spots;
   for (const b of VILLAGE.bridges || []) {
-    if (!b.lost) continue;
+    // the pier goes out to sea and crosses nothing
+    if (b.id === 'pier') continue;
     const P = (TOWN.projects || []).find(q => q.id === b.id),
       // the end nearer the church
       far = e => Math.hypot(e[0] - (B ? B.x : 0), e[1] - (B ? B.y : 0)),
       [x, y] = far(b.from) < far(b.to) ? b.from : b.to;
-    spots.push({ id: b.id, name: P ? P.name : 'Bridge', x, y, open: townBuilt(b.id) });
+    spots.push({
+      id: b.id,
+      name: P ? P.name : b.name || 'Bridge',
+      x,
+      y,
+      open: !story.burned || !b.lost || townBuilt(b.id),
+    });
   }
   return spots;
 }
