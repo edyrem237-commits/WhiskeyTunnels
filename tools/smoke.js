@@ -3909,7 +3909,7 @@ const sim = (page, n) =>
     while (!stepOverview(500));
     dialogue.t0 -= 5000;
     g.render();
-    // N opens the map: the church door, the manor and three broken bridges, to travel by
+    // N opens the map: the church door, the manor and eight bridges (three still broken), to travel by
     out.spots = dialogue.btns
       .filter((b, i) => i < dialogue.btns.length - 1 && i % 2 === 0)
       .map(b => !b.locked)
@@ -4001,7 +4001,7 @@ const sim = (page, n) =>
       reb.map &&
       reb.mapShut &&
       reb.manage === 'manage' &&
-      reb.spots === 'true,true,false,false,false|true' &&
+      reb.spots === 'true,true,true,true,true,false,true,false,true,false|true' &&
       reb.travel &&
       reb.buttons >= 14 &&
       reb.jobs === 4 &&

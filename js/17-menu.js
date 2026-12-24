@@ -635,6 +635,11 @@ const versionNotes = [
     'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
     ['Combat', 'Melee changes.'],
   ],
+  [
+    'Travel to every bridge',
+    'The local map (N) in the village now travels to every bridge that stands: the five that never broke, and the three broken ones once they are rebuilt. Before the fire all of them are open.',
+    ['Travel', 'More places to go.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
