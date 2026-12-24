@@ -565,6 +565,11 @@ const versionNotes = [
     'First venture: impact frames, camera shake and surprised enemy shouts when the stone lands. Venor no longer jitters at his watch spot or talks while he is back up the trail, and his lines are rewritten to follow on from each other.',
     ['Story', 'An early expedition hits harder and its conversations flow better.'],
   ],
+  [
+    'A scouting job',
+    'First venture rebuilt: one mercenary camp under a mage tower, Venor on a hill, a sword stolen from their armory, a catapult strike, sniper cover while you get out, and the smoke noticed once you regroup. The church no longer hands out a sword.',
+    ['Story', 'The first expedition has been rebuilt from the start.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

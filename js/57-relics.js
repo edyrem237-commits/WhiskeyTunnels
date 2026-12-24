@@ -4,7 +4,12 @@ const RELICS = () => STORY.relics || {};
 const relicDef = id => (STORY.pedestals || []).find(d => d.id === id);
 /** { hexId: relicId }, the same for one campaign: home's neighbours, then the ring beyond on a narrow coast. */
 function relicHexes() {
-  if (story.opening) return openingRelicHexes();
+  if (story.opening) {
+    // one job, at the camp; an older campaign keeps the site it already went to
+    const all = openingRelicHexes(),
+      pick = story.opening.hex || Object.keys(all).find(id => all[id] === 'sword');
+    return pick && all[pick] ? { [pick]: all[pick] } : {};
+  }
   const taken = new Set(Object.values(siteHexes())),
     ok = h => h.t !== 'L' && !taken.has(h.id),
     near = hexNeighbors(HOME_HEX).filter(ok);
@@ -64,7 +69,8 @@ function relicAt(hex) {
   if (story.opening?.hex) return hex === story.opening.hex ? id : null;
   return id && !relicState()[id] ? id : null;
 }
-const relicPlace = id => (RELICS()[id] || {}).place || 'Unknown';
+const relicPlace = id =>
+  story?.opening && id === 'sword' ? 'Mage tower camp' : (RELICS()[id] || {}).place || 'Unknown';
 
 // ---------- the maps ----------
 function buildRelicHex(hex, id) {
@@ -125,7 +131,8 @@ function buildRelicHex(hex, id) {
   const W = (u, v, prefab) => wall(...turn(u, v), prefab);
   ['hut_wall', 'camp_tent', 'camp_fire', 'stake_wall', 'cave_rock'].forEach(ensurePrefab);
   let spot = [0, 0];
-  if (id === 'tome') {
+  if (story.opening && id === 'sword') spot = buildOpeningCamp({ W, clear, prop, turn });
+  else if (id === 'tome') {
     for (let u = -3; u <= 2; u++)
       for (let v = -3; v <= 3; v++) {
         clear(...turn(u, v), 3);
@@ -169,7 +176,9 @@ function buildRelicHex(hex, id) {
     py = gy + spot[1];
   clear(spot[0], spot[1], map[at(px, py)] === 3 ? 3 : 0);
   addPrefabInstance('pedestal', px, py, 0);
-  story.pedestals = [{ x: px + 0.5, y: py + 0.5, def, taken: false, t: 0 }];
+  // on the first venture it is a plain sword off their rack, not the old heirloom
+  const rack = story.opening && id === 'sword' ? { ...def, label: 'a sword', glow: '#cfd6df' } : def;
+  story.pedestals = [{ x: px + 0.5, y: py + 0.5, def: rack, taken: false, t: 0 }];
   if (aftermath) {
     story.pedestals[0].taken = true;
     for (const inst of worldPrefabs) {
@@ -197,7 +206,10 @@ function buildRelicHex(hex, id) {
     story.venture.initialEnemies = ents.slice();
     relicExit(aftermath ? 'RETURN TRAIL' : 'TRAIL HEAD');
     if (aftermath) wreckWeaponRoom(story.venture);
-    else story.venture.watch = watchSpot(story.venture);
+    else {
+      story.venture.watch = watchSpot(story.venture);
+      raiseHill(story.venture.watch);
+    }
   }
   gate = null;
 }
@@ -217,9 +229,8 @@ function relicSpotted() {
   relicExit();
   // on the first venture the lines are Venor's, so he has to be on his feet
   if (!v.opening) return storyTrigger('spotted');
-  const venor = party.find(m => m.storyId === 'venor' && m.hp > 0);
-  if (venor && dist(venor, ctrl) < 6) storyTrigger('spotted');
-  else if (venor) v.tellCaught = true;
+  // he calls it from wherever he is
+  if (party.some(m => m.storyId === 'venor' && m.hp > 0)) storyTrigger('spotted');
 }
 /** The weapon is in your hands (js/21-story.js takePedestal). */
 function relicTaken(id) {
@@ -245,7 +256,7 @@ function updateRelic() {
 function relicGoalText() {
   const v = story.venture,
     name = String(relicDef(v.relic).label).toLowerCase();
-  if (v.opening) return openingGoalText(v, name);
+  if (v.opening) return openingGoalText(v);
   if (v.ran) return v.got ? 'Spotted: run for the trail head' : 'Spotted: run, or grab the ' + name + ' first';
   if (v.got) return 'Slip back to the trail head';
   return 'Take the ' + name + ' without being seen  ·  C: crouch';

@@ -17,7 +17,12 @@ const spot = o => (o ? { x: o.x, y: o.y } : null);
 
 /** Where this venture's next step is. */
 function ventureSpot() {
-  if (story.venture?.opening && !story.venture.interrupted && !story.venture.aftermath) return spot(story.venture);
+  const o = story.venture;
+  if (o?.opening && !o.aftermath && !o.reunited) {
+    if (!o.got) return spot(o.watch?.on ? o : o.watch);
+    // then back to Venor
+    return spot(party.find(m => m.storyId === 'venor' && m.hp > 0) || story.exitBlock || o);
+  }
   if (story.exitBlock) return spot(story.exitBlock);
   const v = story.venture;
   if (!v || v.type === 'chest') return spot(story.mainChest);
@@ -38,18 +43,16 @@ function questList() {
   const L = [],
     home = depth === 0 && !interior,
     gateSpot = home && story.gate ? { x: story.gate.x, y: story.gate.y + 1 } : null,
-    first = story.opening
-      ? !story.opening.hex || !story.opening.sword
-      : story.completed < 1 || party.some(m => m.classless);
+    first = story.opening ? !story.opening.hex : story.completed < 1 || party.some(m => m.classless);
   if (first) {
-    const church = story.opening?.hex && depth === 0;
-    // until you have met the people at the church, the quest to speak with them leads there
-    const goal = church
-      ? 'Press ' + keyName(KB.interact) + ' at the church to ask the refugees for a weapon'
+    const goal = story.opening
+      ? depth === 0
+        ? 'Press ' + keyName(KB.interact) + ' at the north gate and set out with Venor'
+        : ventureStep()
       : depth === 0
         ? 'Press ' + keyName(KB.interact) + ' at the north gate and choose a weapon site'
         : ventureStep();
-    if (!church || refugeesMet()) L.push(quest('first', 'main', goal, church ? spot(churchDoor()) : depth === 0 ? gateSpot : ventureSpot())); // prettier-ignore
+    L.push(quest('first', 'main', goal, depth === 0 ? gateSpot : ventureSpot()));
   } else if (depth > 0 && story.venture && !story.away) {
     const title = ventureName(story.venture.type) + ' · ' + hexName(story.hex);
     L.push(quest('venture', 'venture', ventureStep(), ventureSpot(), title));
