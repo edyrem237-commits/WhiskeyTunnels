@@ -20,7 +20,8 @@ function ventureSpot() {
   const o = story.venture;
   if (o?.opening && !o.aftermath && !o.reunited) {
     if (!o.got) return spot(o.watch?.on ? o : o.watch);
-    // then back to Venor
+    // then out the back of the camp, and round to Venor
+    if (o.centre && Math.max(Math.abs(ctrl.x - o.centre.x), Math.abs(ctrl.y - o.centre.y)) < 8) return spot(o.back);
     return spot(party.find(m => m.storyId === 'venor' && m.hp > 0) || story.exitBlock || o);
   }
   if (story.exitBlock) return spot(story.exitBlock);

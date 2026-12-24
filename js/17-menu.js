@@ -570,6 +570,11 @@ const versionNotes = [
     'First venture rebuilt: one mercenary camp under a mage tower, Venor on a hill, a sword stolen from their armory, a catapult strike, sniper cover while you get out, and the smoke noticed once you regroup. The church no longer hands out a sword.',
     ['Story', 'The first expedition has been rebuilt from the start.'],
   ],
+  [
+    'Under bombardment',
+    'First venture: four catapult shots close the camp’s front and sides so you leave past the tower; count the mercenaries and report to Venor, who had his back to the smoke. His cover fire is slower, and he says why he sent you in.',
+    ['Story', 'The first expedition ends under heavier fire, by a different way out.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -84,9 +84,15 @@ function buildRelicHex(hex, id) {
   let land = null;
   for (let k = 0; k < 6 && !(land && land.ok); k++)
     land = shapeHexTerrain(T, S, seed + k * 101, hexEntryAngle(hex), k === 5);
-  const { start, goal } = land,
-    [gx, gy] = goal,
-    level = elevAt(gx, gy),
+  const { start, goal } = land;
+  let [gx, gy] = goal;
+  if (story.opening && id === 'sword') {
+    // the camp, its tower and the way round the back all have to fit: pull it in from the hex's edge
+    const len = Math.hypot(start[0] - gx, start[1] - gy) || 1;
+    gx = clamp(Math.round(gx + ((start[0] - gx) / len) * 10), 18, S - 19);
+    gy = clamp(Math.round(gy + ((start[1] - gy) / len) * 10), 18, S - 19);
+  }
+  const level = elevAt(gx, gy),
     rng = mulberry32(seed ^ 0x51ab);
   const at = (x, y) => y * MW + x;
   const inside = (x, y) => x > 1 && y > 1 && x < MW - 2 && y < MH - 2;
@@ -131,8 +137,11 @@ function buildRelicHex(hex, id) {
   const W = (u, v, prefab) => wall(...turn(u, v), prefab);
   ['hut_wall', 'camp_tent', 'camp_fire', 'stake_wall', 'cave_rock'].forEach(ensurePrefab);
   let spot = [0, 0];
-  if (story.opening && id === 'sword') spot = buildOpeningCamp({ W, clear, prop, turn });
-  else if (id === 'tome') {
+  let camp = null;
+  if (story.opening && id === 'sword') {
+    camp = buildOpeningCamp({ gx, gy, level, W, clear, prop, turn });
+    spot = camp.spot;
+  } else if (id === 'tome') {
     for (let u = -3; u <= 2; u++)
       for (let v = -3; v <= 3; v++) {
         clear(...turn(u, v), 3);
@@ -169,6 +178,7 @@ function buildRelicHex(hex, id) {
     spot = turn(-6, 0);
   }
   floodHex(start[0], start[1]);
+  camp?.openRoute({ x: start[0] + 0.5, y: start[1] + 0.5 }); // the hex's edge can cut across the camp
   story.overworld = true;
   story.rules = null;
   placeParty(start[0], start[1]);
@@ -204,9 +214,12 @@ function buildRelicHex(hex, id) {
     story.venture.opening = true;
     story.venture.aftermath = aftermath;
     story.venture.initialEnemies = ents.slice();
+    if (camp) Object.assign(story.venture, { gates: camp.gates, back: camp.back, centre: camp.centre });
     relicExit(aftermath ? 'RETURN TRAIL' : 'TRAIL HEAD');
-    if (aftermath) wreckWeaponRoom(story.venture);
-    else {
+    if (aftermath) {
+      for (const t of strikeTargets(story.venture)) wreckAt(story.venture, t, t.r);
+      story.pedestals = [];
+    } else {
       story.venture.watch = watchSpot(story.venture);
       raiseHill(story.venture.watch);
     }

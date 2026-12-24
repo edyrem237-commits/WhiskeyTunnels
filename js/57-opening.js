@@ -12,9 +12,11 @@ const OPENING_SITES = {
     ],
     watch: [
       ['venor', 'This is as far as I go. From up here I can see the whole camp.'],
+      ['player', 'You could be in and out before I got there.'],
+      ['venor', 'I could. You’d learn nothing from watching me. Go and get the experience.'],
       [
         'venor',
-        'You have my leave. Stay low, go round the fires, and take one good sword. If it turns ugly, I’ll back you.',
+        'You have my leave. Stay low, count every head, and take one good sword. If it turns ugly, I’ll back you.',
       ],
     ],
     revisit: [
@@ -168,10 +170,11 @@ function openingExitText() {
 function openingGoalText(v) {
   if (v.aftermath) return 'Return to the village along the trail';
   if (v.reunited) return 'Smoke toward home: get back to the trail head';
-  if (v.got) return 'Get out of the camp and regroup with Venor on the hill';
+  if (v.got) return 'Get out past the tower and regroup with Venor on the hill';
+  const count = '  ·  mercenaries counted: ' + headCount(v);
   const crouch = '  ·  ' + keyName(KB.slide) + ': crouch';
-  if (!v.watch?.on) return 'Scout the camp under the mage tower with Venor' + crouch;
-  return (v.ran ? 'Spotted. ' : '') + 'Steal a sword from their armory' + crouch;
+  if (!v.watch?.on) return 'Scout the camp under the mage tower with Venor' + count + crouch;
+  return (v.ran ? 'Spotted. ' : '') + 'Steal a sword from their armory' + count + crouch;
 }
 function interruptOpening() {
   const v = story.venture;
@@ -187,20 +190,44 @@ function strikeLines(v, able) {
   for (const text of ['What in blazes was that?!', 'The armory! Somebody’s been in the armory!'].slice(0, alive))
     lines.push(openingLine('Mercenary', text));
   if (able.has('venor'))
-    lines.push(openingLine('venor', 'Get out of there, kid! Come to me on the hill. I’ll keep them off you.'));
+    lines.push(
+      openingLine('venor', 'Get out of there, kid! The front’s burning. Go out the back, past the tower.'),
+      openingLine('venor', 'They’re too busy ducking stones to come looking for me. I’ll keep them off you.')
+    );
   else lines.push(openingLine('player', 'I have the sword. I need to get out of here.'));
   return lines;
 }
-/** Back beside him: the job is done, and only then does either of you see the smoke. */
+const COUNT_WORDS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const countWord = n => COUNT_WORDS[n] || String(n);
+const headCount = v => v.initialEnemies.filter(e => e.counted).length;
+/** A mercenary counts once you have laid eyes on him. */
+function updateCount(v) {
+  if (v.reunited || v.aftermath || ctrl.hp <= 0) return;
+  for (const e of v.initialEnemies)
+    if (!e.counted && e.hp > 0 && dist(e, ctrl) < 14 && vis[Math.floor(e.y) * MW + Math.floor(e.x)]) e.counted = true;
+}
+/** Back beside him: your count, and only then does either of you see the smoke behind him. */
 function reunionLines(v, able) {
+  const mine = headCount(v),
+    all = v.initialEnemies.length,
+    missed = all - mine;
+  const verdict = missed
+    ? countWord(mine) +
+      '? I made it ' +
+      countWord(all).toLowerCase() +
+      '. You walked past ' +
+      countWord(missed).toLowerCase() +
+      ' of them. Eyes up next time.'
+    : countWord(all) + '. Same as I made it. You looked properly.';
   return rowLines(
     [
       ['player', 'I’ve got the sword.'],
-      ['venor', 'And we’ve got our count. That’s the job done. You did well.'],
+      ['venor', 'Good. Now the count. How many?'],
+      ['player', countWord(mine) + '.'],
+      ['venor', verdict],
       ['player', 'Venor. Behind you. Is that smoke?'],
-      ['venor', '...It is. And it’s coming from home.'],
-      ['player', 'That’s a lot of smoke.'],
-      ['venor', 'Dark, and still climbing. We go now.'],
+      ['venor', '...I had my back to it the whole time. I only had eyes on you.'],
+      ['venor', 'That’s home. Dark, and still climbing. We go now.'],
     ],
     able
   );
@@ -215,7 +242,7 @@ function updateReunion(v) {
 // ---------- Venor's watch ----------
 // He walks in with you, then takes a hill short of their reach and stays on it. While he is there nobody can pick him
 // out. Once you are seen, or have the sword, he shoots whoever is after you, far past his musket's usual reach.
-const WATCH = { clear: 12, join: 3, leash: 5, hill: 2.6, range: 45, every: 2.2, threat: 7 };
+const WATCH = { clear: 12, join: 3, leash: 5, hill: 2.6, range: 45, every: 5, threat: 7 };
 /** A spot on the way in, just before any of them could see it. */
 function watchSpot(v) {
   const path = findPath(v.from.x, v.from.y, v.x, v.y, (x, y) => Math.hypot(x + 0.5 - v.x, y + 0.5 - v.y) < 6) || [];
@@ -287,8 +314,9 @@ function updateCover(v) {
 }
 
 // ---------- the catapult stone ----------
-// As you lift the sword, a stone from far off flattens the armory and throws you out of its door.
-const STRIKE = { flight: 1.3, settle: 1.6, radius: 2.8 };
+// As you lift the sword a bombardment starts: the first stone flattens the armory and throws you out of its door, and
+// three more close the front and side gates, leaving the back way past the tower. It doesn't give you away.
+const STRIKE = { flight: 1.3, gap: 0.8, settle: 1.6, radius: 2.8, gate: 1.8 };
 /** The sword goes on your hip; the dagger moves to the second slot. */
 function openingSword(m) {
   const old = m.eq.weapon;
@@ -307,7 +335,8 @@ function takeArmorySword(p) {
   openingSword(ctrl);
   v.got = true;
   relicExit();
-  v.strike = { t0: time, hit: false };
+  v.strike = { t0: time, hits: 0 };
+  banner('INCOMING', '#f2b28b');
   sfx('amb_rumble');
 }
 const RUBBLE = 'opening_rubble';
@@ -325,20 +354,18 @@ function rubblePrefab() {
     ],
   };
 }
-/** The weapon's room as burning rubble that nobody can walk into. */
-function wreckWeaponRoom(v) {
-  const R = STRIKE.radius;
-  const off = (x, y) => Math.hypot(x - v.x, y - v.y);
+/** Where a shot lands, as burning rubble nobody can walk into. `at` is its centre, `R` how far it spreads. */
+function wreckAt(v, at, R) {
+  const off = (x, y) => Math.hypot(x - at.x, y - at.y);
   rubblePrefab();
   for (const inst of worldPrefabs) {
     const d = off(inst.x + 0.5, inst.y + 0.5);
     if (inst.id === 'pedestal' && d < R) inst.boxes = [];
-    else if (d < R + 1.5) burnPrefab(inst, 0.1);
+    else if (inst.id !== RUBBLE && d < R + 0.5) burnPrefab(inst, 0.1);
   }
-  story.pedestals = [];
-  v.flames = [];
-  for (let y = Math.floor(v.y - R); y <= v.y + R; y++)
-    for (let x = Math.floor(v.x - R); x <= v.x + R; x++) {
+  v.flames ||= [];
+  for (let y = Math.floor(at.y - R); y <= at.y + R; y++)
+    for (let x = Math.floor(at.x - R); x <= at.x + R; x++) {
       const d = off(x + 0.5, y + 0.5);
       if (d > R || x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1) continue;
       const i = y * MW + x;
@@ -355,48 +382,62 @@ function wreckWeaponRoom(v) {
   for (const o of [...party, ...ents]) {
     if (o.hp <= 0 || off(o.x, o.y) > R + o.r) continue;
     const ours = o.team !== 'enemy';
-    const bearing = ours ? Math.atan2(v.from.y - v.y, v.from.x - v.x) : Math.atan2(o.y - v.y, o.x - v.x);
-    const at = clearSpot(v, bearing, R + 1);
-    o.x = at.x;
-    o.y = at.y;
+    const bearing = ours ? Math.atan2(v.from.y - at.y, v.from.x - at.x) : Math.atan2(o.y - at.y, o.x - at.x);
+    const to = clearSpot(v, at, bearing, R + 1);
+    o.x = to.x;
+    o.y = to.y;
     o.z = groundZ(o);
     o.path = null;
-    if (o.post) o.post = { x: at.x, y: at.y, face: o.post.face };
+    if (o.post) o.post = { x: to.x, y: to.y, face: o.post.face };
   }
 }
-/** Open ground about `far` from the weapon, as near the given bearing as there is. */
-function clearSpot(v, bearing, far) {
+/** Open ground about `far` from `c`, as near the given bearing as there is. */
+function clearSpot(v, c, bearing, far) {
   for (let turn = 0; turn < 24; turn++) {
     const a = bearing + ((turn % 2 ? 1 : -1) * Math.ceil(turn / 2) * Math.PI) / 12;
     for (let d = far; d < far + 5; d++) {
-      const x = v.x + Math.cos(a) * d,
-        y = v.y + Math.sin(a) * d;
+      const x = c.x + Math.cos(a) * d,
+        y = c.y + Math.sin(a) * d;
       if (x > 2 && y > 2 && x < MW - 2 && y < MH - 2 && !solidAt(x, y) && !prefabBlocksAt(x, y, v.z)) return { x, y };
     }
   }
   return { x: v.from.x, y: v.from.y };
 }
-function strikeImpact(v) {
-  v.strike.hit = true;
-  wreckWeaponRoom(v);
-  fx.push({ kind: 'ring', x: v.x, y: v.y, z: v.z, r: 4, t: 0.5, c: '#d8b878' });
-  for (const f of v.flames) fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.6, c: '#8a6a3a' });
+/** Where the stones come down: the weapon first, then the camp's ways out. */
+const strikeTargets = v => [
+  { x: v.x, y: v.y, r: STRIKE.radius },
+  ...(v.gates || []).map(g => ({ ...g, r: STRIKE.gate })),
+];
+function strikeImpact(v, target) {
+  wreckAt(v, target, target.r);
+  story.pedestals = [];
+  fx.push({ kind: 'ring', x: target.x, y: target.y, z: v.z, r: target.r + 1.5, t: 0.5, c: '#d8b878' });
+  for (const f of v.flames)
+    if (Math.hypot(f.x - target.x, f.y - target.y) <= target.r)
+      fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.6, c: '#8a6a3a' });
+  // they are too busy ducking to do much
+  for (const e of v.initialEnemies) if (e.hp > 0) e.stunT = Math.max(e.stunT || 0, STRIKE.gap);
   sfx('amb_rumble');
   v.impactAt = performance.now();
+  v.impactSpot = target;
   joltCamera();
-  banner('THE ARMORY IS HIT', '#f2b28b');
+  banner('THE CAMP IS UNDER BOMBARDMENT', '#f2b28b');
 }
 function updateStrike(v) {
   if (!v.strike || v.interrupted || v.aftermath) return;
-  const t = time - v.strike.t0;
-  if (!v.strike.hit && t >= STRIKE.flight) strikeImpact(v);
-  else if (v.strike.hit && t >= STRIKE.flight + STRIKE.settle) interruptOpening();
+  const t = time - v.strike.t0,
+    shots = strikeTargets(v);
+  if (v.strike.hits < shots.length) {
+    while (v.strike.hits < shots.length && t >= STRIKE.flight + v.strike.hits * STRIKE.gap)
+      strikeImpact(v, shots[v.strike.hits++]);
+  } else if (t >= STRIKE.flight + (shots.length - 1) * STRIKE.gap + STRIKE.settle) interruptOpening();
 }
 /** Three hard frames as it lands: the picture in negative, then white, then black, with lines from the hit. */
 function drawImpact(v) {
   const ms = performance.now() - (v.impactAt ?? -1e9);
   if (ms > 520) return;
-  const at = toScreenZ(v.x, v.y, v.z);
+  const spot = v.impactSpot || v,
+    at = toScreenZ(spot.x, spot.y, v.z);
   const wash = (color, mode = /** @type {GlobalCompositeOperation} */ ('source-over')) => {
     ctx.globalCompositeOperation = mode;
     ctx.fillStyle = color;
@@ -419,26 +460,29 @@ function drawImpact(v) {
     ctx.fill();
   }
 }
-/** The stone in the air, then the fires where it landed. */
+/** A stone still in the air, and its shadow. */
+function drawStone(v, target, i) {
+  const k = (time - v.strike.t0 - i * STRIKE.gap) / STRIKE.flight;
+  if (i < v.strike.hits || k < 0 || k > 1) return;
+  const at = toScreenZ(target.x, target.y, v.z);
+  ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.3 * k) + ')';
+  ctx.beginPath();
+  ctx.ellipse(at.x, at.y, (10 + 26 * k) * ZS, (5 + 13 * k) * ZS, 0, 0, 6.283);
+  ctx.fill();
+  ctx.fillStyle = '#57504a';
+  ctx.strokeStyle = '#1c1917';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(at.x - (1 - k) * 420 * ZS, at.y - (1 - k * k) * 340 * ZS, 20 * ZS, 0, 6.283);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+/** The stones in the air, then the fires where they landed. */
 function drawStrike() {
   const v = story.venture;
   if (!v?.opening) return;
-  if (v.strike && !v.strike.hit) {
-    const at = toScreenZ(v.x, v.y, v.z),
-      k = clamp((time - v.strike.t0) / STRIKE.flight, 0, 1);
-    ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.3 * k) + ')';
-    ctx.beginPath();
-    ctx.ellipse(at.x, at.y, (10 + 26 * k) * ZS, (5 + 13 * k) * ZS, 0, 0, 6.283);
-    ctx.fill();
-    ctx.fillStyle = '#57504a';
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(at.x - (1 - k) * 420 * ZS, at.y - (1 - k * k) * 340 * ZS, 20 * ZS, 0, 6.283);
-    ctx.fill();
-    ctx.stroke();
-    ctx.lineWidth = 1;
-  }
+  if (v.strike) strikeTargets(v).forEach((target, i) => drawStone(v, target, i));
   if (v.aftermath) return;
   // a burning room shows through the dark
   for (const f of v.flames || []) {
@@ -448,6 +492,7 @@ function drawStrike() {
   drawImpact(v);
 }
 function updateOpening(v) {
+  updateCount(v);
   if (!dialogue) updateWatch(v);
   if (!dialogue) updateStrike(v);
   if (!dialogue) updateReunion(v);
@@ -657,12 +702,44 @@ function drawOpeningSmoke() {
 }
 
 /** The camp under the mage tower: stake wall, tents and fires, the stone armory in the middle and the tower behind.
- * `u` runs toward the trail and `v` across. Returns where the sword rests. */
-function buildOpeningCamp({ W, clear, prop, turn }) {
+ * `u` runs toward the trail and `v` across. Returns where the sword rests, and the gates the bombardment closes. */
+function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
+  const trail = (u, v) => {
+    const [dx, dy] = turn(u, v),
+      x = gx + dx,
+      y = gy + dy;
+    if (x < 2 || y < 2 || x >= MW - 2 || y >= MH - 2) return;
+    clear(dx, dy);
+    elev[y * MW + x] = level;
+  };
+  // the way round: out of the back gap and along one side to the front, always level and open
+  const openRoute = head => {
+    // pulling the camp in from the hex's edge can leave it up a cliff: grade a track down to the trail head
+    const [u, v] = turn(12, 0),
+      a = { x: gx + u + 0.5, y: gy + v + 0.5 },
+      end = elevAt(Math.floor(head.x), Math.floor(head.y)),
+      n = Math.ceil(dist(a, head));
+    for (let k = 0; k <= n; k++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = Math.floor(a.x + ((head.x - a.x) * k) / n) + dx,
+            y = Math.floor(a.y + ((head.y - a.y) * k) / n) + dy,
+            i = y * MW + x;
+          if (x < 2 || y < 2 || x >= MW - 2 || y >= MH - 2 || map[i] === 9 || map[i] === T_BUILT) continue;
+          map[i] = 0;
+          flora[i] = 0;
+          elev[i] = level + ((end - level) * k) / n;
+        }
+    for (let v = 4; v <= 11; v++) for (const u of [-10, -9]) trail(u, v);
+    for (let u = -8; u <= 12; u++) for (const v of [9, 10, 11]) trail(u, v);
+    // and inside: from the armory door to the back gap
+    for (let u = -8; u <= -1; u++) for (let v = 3; v <= 6; v++) if (u > -3 || v > 2) trail(u, v);
+    for (let v = 0; v <= 3; v++) for (const u of [-2, -1]) trail(u, v);
+  };
   for (let v = -8; v <= 8; v++)
-    for (const u of [-8, 8]) if (Math.abs(v) > 1 && !(u === -8 && v > 3 && v < 7)) W(u, v, 'stake_wall');
+    for (const u of [-8, 8]) if (!(u === 8 && Math.abs(v) <= 1) && !(u === -8 && v > 3 && v < 7)) W(u, v, 'stake_wall');
   for (let u = -7; u <= 7; u++) for (const v of [-8, 8]) if (Math.abs(u - 2) > 1) W(u, v, 'stake_wall');
-  for (const [u, v] of [[-5, -5], [-5, 5], [4, -5], [4, 5]]) prop(...turn(u, v), 'camp_tent'); // prettier-ignore
+  for (const [u, v] of [[-5, -5], [0, 5], [4, -5], [4, 5]]) prop(...turn(u, v), 'camp_tent'); // prettier-ignore
   for (const [u, v] of [[1, 1], [-1, -4]]) prop(...turn(u, v), 'camp_fire'); // prettier-ignore
   for (let u = -7; u <= -3; u++)
     for (let v = -2; v <= 2; v++) {
@@ -671,12 +748,22 @@ function buildOpeningCamp({ W, clear, prop, turn }) {
       if ((u === -7 || u === -3 || Math.abs(v) === 2) && !door) W(u, v, 'hut_wall');
     }
   // the tower: a broken ring of old stone, its doorway toward the camp
-  for (let u = -13; u <= -9; u++)
-    for (let v = -7; v <= -3; v++) {
-      const r = Math.hypot(u + 11, v + 5);
+  for (let u = -14; u <= -10; u++)
+    for (let v = 3; v <= 7; v++) {
+      const r = Math.hypot(u + 12, v - 5);
       if (r > 2.4) continue;
       clear(...turn(u, v), 3);
-      if (r > 1.4 && !(u === -9 && v === -5)) W(u, v);
+      if (r > 1.4 && !(u === -10 && v === 5)) W(u, v);
     }
-  return turn(-5, 0);
+  const gate = (u, v) => {
+    const [dx, dy] = turn(u, v);
+    return { x: gx + dx + 0.5, y: gy + dy + 0.5 };
+  };
+  return {
+    openRoute,
+    spot: turn(-5, 0),
+    gates: [gate(8, 0), gate(2, 8), gate(2, -8)],
+    back: gate(-9, 5),
+    centre: gate(0, 0),
+  };
 }

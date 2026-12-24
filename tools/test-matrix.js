@@ -3087,18 +3087,29 @@ async function suiteOpening() {
     'lifting the sword takes it and keeps your class',
     ctrl.classless && ctrl.eq.weapon === 'iron_sword' && ctrl.eq.secondary === 'dagger'
   );
-  ok('and a stone is on its way', v.got && v.strike && !v.strike.hit);
-  v.strike.t0 -= STRIKE.flight;
+  ok('and the bombardment is on its way', v.got && v.strike && v.strike.hits === 0);
+  v.strike.t0 -= 10;
   updateOpening(v);
   ok(
     'the armory is rubble and you are thrown clear',
     prefabBlocksAt(v.x, v.y, v.z) && !prefabBlocksAt(ctrl.x, ctrl.y, ctrl.z)
   );
-  v.strike.t0 -= STRIKE.settle;
+  ok('four stones land', v.strike.hits === 4, v.strike.hits);
+  const out4 = findPath(
+    ctrl.x,
+    ctrl.y,
+    v.watch.x,
+    v.watch.y,
+    (x, y) => Math.hypot(x + 0.5 - v.watch.x, y + 0.5 - v.watch.y) < 1.6
+  );
+  ok(
+    'the front is shut and there is still a way to Venor',
+    v.gates.every(g => prefabBlocksAt(g.x, g.y, v.z)) && !!out4
+  );
   updateOpening(v);
   ok(
     'Venor calls you out, with no word of smoke yet',
-    dialogue?.lines.some(l => /Get out of there/.test(l.text)) && !dialogue.lines.some(l => /[Ss]moke/.test(l.text))
+    dialogue?.lines.some(l => /past the tower/.test(l.text)) && !dialogue.lines.some(l => /[Ss]moke/.test(l.text))
   );
   drain();
   ok('the goal is to regroup', /regroup with Venor/.test(relicGoalText()), relicGoalText());
@@ -3111,7 +3122,7 @@ async function suiteOpening() {
   updateOpening(v);
   ok(
     'back with him, the job is done and then the smoke',
-    dialogue?.lines.some(l => /job done/.test(l.text)) && dialogue.lines.some(l => /smoke/.test(l.text))
+    dialogue?.lines.some(l => /How many/.test(l.text)) && dialogue.lines.some(l => /smoke/.test(l.text))
   );
   drain();
   const me = ctrl;
