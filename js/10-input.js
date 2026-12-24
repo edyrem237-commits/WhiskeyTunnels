@@ -576,7 +576,7 @@ const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
 /** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */
 function steerFacing(m, dt, aim = null) {
   // no turning mid-swing
-  if (aim === null && (m.atk || radial || rtsRad || memOpen || skillsOpen || healRad)) return;
+  if (aim === null && ((m.atk && !meleeHeld(m.atk)) || radial || rtsRad || memOpen || skillsOpen || healRad)) return;
   let target;
   if (aim !== null) target = aim;
   else if (wheelMode) {
