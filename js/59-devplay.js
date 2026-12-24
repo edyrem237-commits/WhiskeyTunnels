@@ -563,11 +563,11 @@ function* devDoLine(line) {
   }
   throw new Error('unknown step: ' + line);
 }
-/** `;` splits steps too, except inside js and cheat lines. */
+const DEV_VERBS = 'scene|walk|look|press|click|talk|choose|loot|tap|fight|wait|until|expect|if|play|upto|mark|cheat';
+/** `;` splits steps too, where another step follows it (so js keeps its own). */
 const devLines = text =>
   String(text)
-    .split('\n')
-    .flatMap(l => (/^\s*(cheat|if js|until js|expect js|expect not js)\b/.test(l) ? [l] : l.split(';')))
+    .split(new RegExp('\\n|;\\s*(?=(?:' + DEV_VERBS + ')\\b)|;\\s*$'))
     .map(l => l.trim())
     .filter(l => l && !l.startsWith('#'));
 /** The whole script as a generator that yields once per step of the game. Stops after `mark <to>`. */

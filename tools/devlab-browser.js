@@ -1,4 +1,4 @@
-// Serves the repo and opens the game in headless Chromium, paused, for tools/dev.js and tools/test-devlab.js.
+// Serves the repo and opens the game in headless Chromium, paused, for tools/dev.js and the tests.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +18,8 @@ const TYPES = {
   '.ogg': 'audio/ogg',
 };
 
-async function open(viewport = { width: 1280, height: 800 }) {
+/** Serve the repo on a free port. */
+async function serve() {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0]);
     const file = path.join(root, url === '/' ? 'index.html' : url);
@@ -30,7 +31,10 @@ async function open(viewport = { width: 1280, height: 800 }) {
     fs.createReadStream(file).pipe(res);
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', () => ok(null)));
-  const base = 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/';
+  return { server, base: 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/' };
+}
+async function open(viewport = { width: 1280, height: 800 }) {
+  const { server, base } = await serve();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -53,4 +57,11 @@ async function open(viewport = { width: 1280, height: 800 }) {
     },
   };
 }
-module.exports = { open };
+/** `--shard 2/3` on the command line: the list's share for this process. */
+function shard(list) {
+  const at = process.argv.indexOf('--shard');
+  if (at < 0) return list;
+  const [i, n] = process.argv[at + 1].split('/').map(Number);
+  return list.filter((_, k) => k % n === i - 1);
+}
+module.exports = { open, serve, shard };

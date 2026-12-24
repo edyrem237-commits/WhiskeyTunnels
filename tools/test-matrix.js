@@ -5,38 +5,9 @@
 //   2. Spell x Target / effect              5. Night darkness x torch/fire x chest/enemy visibility
 //   3. Biome x fire spread                  6. Building x material x effort x auto-connect
 // Prints a PASS/FAIL table per suite with assertion counts and exits non-zero on any failure.
-// `npm run smoke` runs this too. Needs Playwright with Chromium (same as the smoke test).
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
+// `npm test` runs it in shards (--shard 1/3). Needs Playwright with Chromium (same as the smoke test).
 const { chromium } = require('playwright');
-
-const root = path.join(__dirname, '..');
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.json': 'application/json',
-  '.css': 'text/css',
-  '.png': 'image/png',
-  '.glb': 'model/gltf-binary',
-  '.wav': 'audio/wav',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-};
-
-function serve() {
-  const server = http.createServer((req, res) => {
-    const url = decodeURIComponent(req.url.split('?')[0]);
-    const file = path.join(root, url === '/' ? 'index.html' : url);
-    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-      res.writeHead(404);
-      return res.end('not found');
-    }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
-  });
-  return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server)));
-}
+const { serve, shard } = require('./devlab-browser');
 
 // ---------- suites (each runs inside the page and returns [{ name, ok, info }]) ----------
 
@@ -3530,8 +3501,7 @@ const SUITES = [
 ];
 
 (async () => {
-  const server = await serve();
-  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const { server, base } = await serve();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const pageErrors = [];
@@ -3552,7 +3522,7 @@ const SUITES = [
   let totalPass = 0,
     totalFail = 0;
   const failures = [];
-  for (const [name, fn] of SUITES) {
+  for (const [name, fn] of shard(SUITES)) {
     let res;
     try {
       res = await page.evaluate(fn);
@@ -3604,7 +3574,7 @@ const SUITES = [
       ' |'
   );
   console.log(line);
-  console.log('assertions: ' + (totalPass + totalFail) + ', page errors: ' + pageErrors.length);
+  console.log('checks: ' + (totalPass + totalFail) + ', page errors: ' + pageErrors.length);
   for (const e of pageErrors) console.log('FAIL ' + e);
   process.exit(totalFail || pageErrors.length ? 1 : 0);
 })().catch(e => {
