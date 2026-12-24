@@ -563,6 +563,7 @@ function radialItems() {
       if (unlocked && sp) {
         if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
         else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
+        else if (isHeldSpell(id)) sub = heldCost(sp);
         else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
         else if (spellCdLeft(ctrl, id) > 0) sub = 'CD ' + Math.ceil(spellCdLeft(ctrl, id)) + 'S';
         else sub = (sp.mana || 0) + ' MP' + (sp.cooldown ? ' / ' + sp.cooldown + 'S' : '');
@@ -866,7 +867,11 @@ function drawMemory() {
     if (sp) {
       ctx.font = uiText(10);
       ctx.fillStyle = sel ? '#3a3a3c' : UI.muted;
-      ctx.fillText(sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : sp.mana + ' MP', c.x + 9, c.y + 31);
+      ctx.fillText(
+        sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : isHeldSpell(c.id) ? heldCost(sp) : sp.mana + ' MP',
+        c.x + 9,
+        c.y + 31
+      );
     }
   }
   if (!ctrl.mem.length) {

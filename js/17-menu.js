@@ -561,6 +561,11 @@ const versionNotes = [
     ['Story', 'An early expedition plays out differently, and one conversation is now easier to answer.'],
   ],
   [
+    'The four first spells, redone',
+    'Hold left click: fire is a flamethrower that leaves burning napalm, water is a whip that lashes on a rhythm, Wind Current charges for a second and throws enemies into the air, and Rubble Revolver gathers six stones behind you to shoot one tap at a time.',
+    ['Magic', 'Some spells work very differently now.'],
+  ],
+  [
     'The stone lands harder',
     'First venture: impact frames, camera shake and surprised enemy shouts when the stone lands. Venor no longer jitters at his watch spot or talks while he is back up the trail, and his lines are rewritten to follow on from each other.',
     ['Story', 'An early expedition hits harder and its conversations flow better.'],

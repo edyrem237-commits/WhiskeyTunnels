@@ -574,8 +574,8 @@ const CHURCH_LESSONS = [
   [
     'firebolt',
     'Fire. Something small enough to aim.',
-    'Clear the space in front of you. Breathe, and keep it where your eyes are.',
-    'That was a Firebolt. Let your hands settle before you try another one.',
+    'Clear the space in front of you. Breathe, and hold it where your eyes are.',
+    'That was real flame. Let your hands settle before you try another one.',
   ],
   [
     'water',
