@@ -646,6 +646,11 @@ const versionNotes = [
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
   [
+    'Footsteps and rustling',
+    'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
+    ['Sound', 'Moving about sounds different.'],
+  ],
+  [
     'Soft lighting',
     'Torches, fires and fire spells give off soft light that fades with distance and stops at walls. Unlit dungeon floors and nights are darker. Walls, buildings and raised ground shade towards the ground, corners darken where they meet the floor, and shadows under characters are soft. Settings > Graphics can turn it off.',
     ['Visuals', 'The world looks softer.'],
