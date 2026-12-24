@@ -646,6 +646,11 @@ const versionNotes = [
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
   [
+    'Footsteps and rustling',
+    'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
+    ['Sound', 'Moving about sounds different.'],
+  ],
+  [
     'Bug recorder',
     'F8 saves the last half minute or more of play as one small file (your keys, the mouse and everything in the run), so a bug can be played again exactly. The Dev Test panel (F4) can jump to story moments, run scripts, turn the fog off, fly the camera and show motion frame by frame.',
     ['Tools', 'Bugs are easier to report.'],
