@@ -14,8 +14,8 @@ const WHIP_DRAW = 0.2; // seconds to materialise
 const WHIP_SWING = 0.45; // seconds of one lash
 const WHIP_BACK = 0.3, // share of a lash spent drawing back
   WHIP_CRACK = 0.62; // and where in it the tip cracks
-const HAND_Z = 20;
-const POOL_EVERY = 1900; // one glob in this many stays burning where it lands // height of the casting hand, in unzoomed pixels
+const HAND_Z = 20; // height of the casting hand, in unzoomed pixels
+const POOL_EVERY = 2500; // one glob in this many stays burning where it lands
 let flames = [], // flamethrower globs
   pools = [], // burning gel on the floor
   poolTick = 0,
@@ -201,9 +201,7 @@ function tickStream(m, c, s, a, dt) {
       src: m,
       // one in a few stays where it lands
       pool:
-        (first + i) % POOL_EVERY === POOL_EVERY >> 1
-          ? { life: s.poolTime, dps: s.poolDamagePerSecond, burn: s.burnTime }
-          : null,
+        (first + i) % POOL_EVERY === 100 ? { life: s.poolTime, dps: s.poolDamagePerSecond, burn: s.burnTime } : null,
     });
   }
   c.tick -= dt;
