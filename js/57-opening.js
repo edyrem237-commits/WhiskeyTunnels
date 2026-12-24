@@ -184,12 +184,14 @@ function interruptOpening() {
   openingScene('interruption', strikeLines(v, openingAble()));
   return true;
 }
-/** As the armory falls: whoever is left shouts, and Venor calls you out from the hill. */
+/** What whoever is left shouts as the first stone lands. */
+const shoutLines = v =>
+  ['What in blazes was that?!', 'The armory! Somebody’s been in the armory!']
+    .slice(0, v.initialEnemies.filter(e => e.hp > 0).length)
+    .map(text => openingLine('Mercenary', text));
+/** Once the stones are down, Venor calls you out from the hill. */
 function strikeLines(v, able) {
   const lines = [];
-  const alive = v.initialEnemies.filter(e => e.hp > 0).length;
-  for (const text of ['What in blazes was that?!', 'The armory! Somebody’s been in the armory!'].slice(0, alive))
-    lines.push(openingLine('Mercenary', text));
   if (able.has('venor'))
     lines.push(
       openingLine('venor', 'Get out of there, kid! The front’s burning. Go out the back, past the tower.'),
@@ -501,6 +503,8 @@ function updateStrike(v) {
   if (v.strike.hits < shots.length) {
     while (v.strike.hits < shots.length && t >= STRIKE.flight + v.strike.hits * STRIKE.gap)
       strikeImpact(v, shots[v.strike.hits++]);
+    // between the first stone and the second: time stands still while they shout
+    if (v.strike.hits === 1 && t >= STRIKE.flight + STRIKE.gap / 2) openingScene('shouts', shoutLines(v));
   } else if (t >= STRIKE.flight + (shots.length - 1) * STRIKE.gap + STRIKE.settle) interruptOpening();
 }
 /** Three hard frames as it lands: the picture in negative, then white, then black, with lines from the hit. */
