@@ -565,6 +565,11 @@ const versionNotes = [
     'Hold left click: fire is a flamethrower that leaves burning napalm, water is a whip that lashes on a rhythm, Wind Current charges for a second and throws enemies into the air, and Rubble Revolver gathers six stones behind you to shoot one tap at a time.',
     ['Magic', 'Some spells work very differently now.'],
   ],
+  [
+    'Spell feel',
+    'The flamethrower is a larger stream that leaves far less burning behind, the water whip cracks, and Rubble Revolver gathers and fires faster for lighter stones.',
+    ['Magic', 'Some spells feel snappier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
