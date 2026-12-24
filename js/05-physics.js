@@ -56,6 +56,27 @@ function prefabBlocksAt(x, y, z) {
   return false;
 }
 
+// Top of the furniture (or other prefab box) under a body's corners that can hold it: one it has jumped above, or
+// is falling past. A step-up it can't walk (prefabBlocksAt stops it first), and without this a jump onto a table
+// ended inside it, free to walk through.
+const PREFAB_CATCH = 0.4; // more than the longest fall of one frame
+function prefabTopUnder(o, z) {
+  let top = 0;
+  for (let k = 0; k < 4; k++) {
+    const x = o.x + (k & 1 ? o.r : -o.r),
+      y = o.y + (k < 2 ? -o.r : o.r),
+      tx = Math.floor(x),
+      ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+    const list = prefabSolidCells[ty * MW + tx];
+    if (!list) continue;
+    for (const b of list)
+      if (b.z1 > top && b.z1 <= z + PREFAB_CATCH && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)
+        if (!b.edges || insideEdges(b.edges, x, y)) top = b.z1;
+  }
+  return top;
+}
+
 function solidAtFor(x, y, z, grounded = true) {
   const tx = Math.floor(x),
     ty = Math.floor(y);
@@ -112,6 +133,7 @@ function groundZ(o) {
     }
   }
   if (!found) best = floorZAt(Math.floor(o.x), Math.floor(o.y), z);
+  if (prefabSolidCells) best = Math.max(best, prefabTopUnder(o, z));
   if (forts.length && z >= best + MOVE.stepClearZ) {
     for (let ty = Math.floor(o.y - r); ty <= Math.floor(o.y + r); ty++)
       for (let tx = Math.floor(o.x - r); tx <= Math.floor(o.x + r); tx++) {

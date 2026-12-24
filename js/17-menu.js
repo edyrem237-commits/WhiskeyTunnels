@@ -520,6 +520,11 @@ const versionNotes = [
     'Grass, snow, sand, ash, fields, water, paving and road textures are Wang tiled so they run across tile edges without a repeating grid, and banks and biome borders have ragged edges instead of straight diamonds.',
     ['Visuals', 'The scenery was touched up.'],
   ],
+  [
+    'Furniture and rugs',
+    'Jumping onto a table or bench now lands you on top of it instead of inside it, and rugs no longer draw over chairs, tables and feet.',
+    ['Fixes', 'Small things were fixed indoors.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

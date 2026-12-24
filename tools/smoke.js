@@ -4974,6 +4974,19 @@ const sim = (page, n) =>
     };
     out.door = storyInteract() && !!interior && interior.id + ':' + interior.version;
     out.ground = reaches();
+    // a jump lands on the hall table instead of ending inside it
+    Object.assign(ctrl, { x: 13, y: 12, z: 1.1 });
+    out.tableTop = +groundZ(ctrl).toFixed(2);
+    ctrl.z = 0;
+    // the rugs are drawn under everything standing on them
+    const boxes = worldPrefabs.flatMap(i => i.boxes),
+      rugs = boxes.filter(flatBox);
+    out.covered = boxes.filter(
+      b =>
+        !flatBox(b) &&
+        rugs.some(r => b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1 && prefabBoxKey(b) <= prefabBoxKey(r))
+    ).length;
+    out.rugs = rugs.length;
     const climb = () => {
       const t = INTERIORS[interior.id].stairs[0];
       Object.assign(ctrl, { x: t.at[0], y: t.at[1] });
@@ -5005,7 +5018,10 @@ const sim = (page, n) =>
       manor.upper.cut === 0 &&
       manor.ground.stairs &&
       manor.upper.stairs &&
-      manor.ground.rooms,
+      manor.ground.rooms &&
+      manor.tableTop === 0.79 &&
+      manor.rugs > 0 &&
+      manor.covered === 0,
     'the manor opens after the fire, its stairs lead up and down, fourteen places to sleep can be walked to, and the courtyard has a travel point ' +
       JSON.stringify(manor)
   );
