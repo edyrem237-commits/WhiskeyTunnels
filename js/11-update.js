@@ -16,6 +16,7 @@ function tickStatus(o, dt) {
   o.flash = Math.max(0, (o.flash || 0) - dt);
   o.hurtT = Math.max(0, (o.hurtT || 0) - dt);
   o.parryT = Math.max(0, (o.parryT || 0) - dt);
+  if (o.team === 'party') tickGuard(o, dt);
   tickLoft(o, dt);
   if (o.burn > 0) {
     o.burn -= dt;
@@ -1145,6 +1146,7 @@ function update(dt) {
           t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage;
           t.staT = 0.7;
           say(t, 'Block', '#9fb0c8', 0.5);
+          guardCaught(t, t.blockDir);
           p.life = 0;
           break;
         }

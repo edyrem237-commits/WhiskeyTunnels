@@ -47,6 +47,8 @@ function makeMember(
     blocking: false,
     blockDir: 'right',
     parryT: 0,
+    guardT: 0, // how far into the guard stance (js/07-guard.js)
+    guardHit: null, // the blow just caught, while its pose plays
     stunT: 0,
     slowT: 0,
     burn: 0,

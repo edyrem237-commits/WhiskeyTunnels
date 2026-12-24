@@ -460,7 +460,7 @@ const Dolls = (() => {
     const crouch = crouchOf(o);
     for (const sign of [-1, 1]) {
       const swing = motion.step * sign;
-      const x = 64 + sign * w * (0.26 + crouch * 0.1) + swing * (7 + Math.abs(sx) * 5);
+      const x = 64 + sign * w * (0.26 + crouch * 0.1 + (o.guardT || 0) * 0.2) + swing * (7 + Math.abs(sx) * 5);
       const y = -Math.max(0, swing * 12);
       ctx.save();
       rotateFrom(x, 148 + y, swing * 0.2);
@@ -1094,6 +1094,7 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           expression: expression === 'auto' ? null : expression,
           hp: expression === 'death' ? 0 : 100,
           blocking: action === 'block',
+          guardT: action === 'block' ? 1 : 0,
           aimBlend: demo?.aim ?? (action === 'aim' ? 1 : 0),
           bowDrawing: bow && action === 'aim',
           bowDraw: phase * BOW_DRAW.fullDraw,

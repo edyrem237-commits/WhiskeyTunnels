@@ -640,7 +640,9 @@ function drawEnt(o) {
   }
   if (o.blocking) {
     ctx.fillStyle = '#9fb0c8';
-    ctx.fillText('[' + DIRSYM[o.blockDir] + ']', s.x + 24, ty + 4);
+    // above the weapon a party member holds overhead (js/07-guard.js)
+    if (o.team === 'party') ctx.fillText('[' + DIRSYM[o.blockDir] + ']', s.x, ty - 24);
+    else ctx.fillText('[' + DIRSYM[o.blockDir] + ']', s.x + 24, ty + 4);
   }
   if (o.stunT > 0 || o.st === 'stun') {
     ctx.fillStyle = UI.paper;

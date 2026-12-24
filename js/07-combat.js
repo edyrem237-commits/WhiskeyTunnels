@@ -2,7 +2,8 @@
 // ---------- combat ----------
 function say(o, s, c, t = 0.8) {
   if (o.team === 'party') o[s === 'Winded' ? 'windedUntil' : 'talkUntil'] = time + t;
-  texts.push({ x: o.x, y: o.y, gz: o.z, z: 1.6, s, c, t });
+  // clear of a weapon held overhead (js/07-guard.js)
+  texts.push({ x: o.x, y: o.y, gz: o.z, z: o.team === 'party' && o.guardT ? 3 : 1.6, s, c, t });
 }
 function useSta(m, n) {
   if (!n) return true; // free actions (musket shots) don't interrupt regen either
@@ -568,6 +569,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       }
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
+      guardCaught(def, dir, SW.guard.parryHold);
       if (def === ctrl) partyQuip('parry', def);
       {
         const mx = (att.x + def.x) / 2,
@@ -582,6 +584,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     if (right) {
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
+      guardCaught(def, dir);
       fxHitSparks(
         (att.x + def.x) / 2,
         (att.y + def.y) / 2,

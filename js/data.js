@@ -315,7 +315,7 @@ function WT_animDefaults(D) {
     scale: 1,
   });
   A['player.rest'] = still('player', 'Weapon at rest (all classes)', rest);
-  A['player.block'] = still('player', 'Weapon while blocking (all classes)', { a: 11, z: 26, ext: 0.7 });
+  A['player.block'] = still('player', 'Weapon while blocking (enemies drawn as boxes)', { a: 11, z: 26, ext: 0.7 });
   for (const d of Object.keys(swing))
     A['player.swing_' + d] = poseAction('player', DIRN[d] + ' (all classes)', swing[d][0], swing[d][1]);
   for (const [id, c] of Object.entries(D.classes || {}))
