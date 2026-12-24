@@ -695,6 +695,7 @@ const MEMBER_SAVED = [
   'beard',
   'mustache',
   'eyes',
+  'eyeColor',
   'brows',
   'mouth',
   'blemish',

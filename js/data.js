@@ -168,6 +168,7 @@ const WT_LOOK = {
   gender: v => ['Unspecified', 'Female', 'Male', 'Nonbinary'].includes(v),
   hair: v => /^[mf]_[a-z0-9_]+$/.test(v),
   hairColor: v => /^([a-z_]+|#[0-9a-f]{6})$/.test(v),
+  eyeColor: v => /^([a-z_]+|#[0-9a-f]{6})$/.test(v),
   color: v => /^#[0-9a-f]{6}$/.test(v),
   wears: v => /^[a-z]+$/.test(v),
   size: v => typeof v === 'number' && v >= 0.5 && v <= 1.5,
