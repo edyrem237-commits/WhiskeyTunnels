@@ -16,7 +16,10 @@ function tickStatus(o, dt) {
   o.flash = Math.max(0, (o.flash || 0) - dt);
   o.hurtT = Math.max(0, (o.hurtT || 0) - dt);
   o.parryT = Math.max(0, (o.parryT || 0) - dt);
-  if (o.team === 'party') tickGuard(o, dt);
+  if (o.team === 'party') {
+    tickGuard(o, dt);
+    o.recoilT = Math.max(0, (o.recoilT || 0) - dt);
+  }
   tickLoft(o, dt);
   if (o.burn > 0) {
     o.burn -= dt;
@@ -533,6 +536,7 @@ function updateZombie(e, dt) {
         e.tf = null;
       } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2)
         meleeHit(e, e.target, b.damage, e.dir);
+      if (e.st === 'stun') return; // staggered by the block
       e.st = 'rec';
       e.t = b.recover;
     }
@@ -853,6 +857,7 @@ function updateEnemy(e, dt) {
         applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
         projs.push(ebolt);
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
+      if (e.st === 'stun') return; // staggered by the block
       e.st = 'rec';
       e.t = b.recover;
       if (b.ai === 'skirmisher') {

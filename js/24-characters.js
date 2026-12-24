@@ -349,7 +349,8 @@ const Dolls = (() => {
         thrust * 0.21 -
         kick * 0.2 -
         draw * 0.06 -
-        (o.blocking ? 0.06 : 0) +
+        (o.blocking ? 0.06 : 0) -
+        (o.recoilT > 0 ? 0.4 * Math.sin((Math.PI * o.recoilT) / SW.recoil.time) : 0) +
         (o.sliding ? 0.24 : 0) +
         crouchOf(o) * 0.14);
     const bodyState = states.get(o);

@@ -57,6 +57,36 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(l.drop < -0.4 && r.drop < -0.4, 'both hang the blade with the hilt high and the tip down');
   const after = await at('right', 60);
   check(Math.abs(after.right - right.right) < 0.05, 'the weapon flows back to the stance');
+  // a plain block staggers lesser enemies, and heavy hits throw you back
+  const stuns = await page.evaluate(() => {
+    const block = (type, lead) => {
+      ents.length = 0;
+      window.WT_DEV.spawn(type, 1);
+      const e = ents[0];
+      e.lvl = combatLevel(ctrl) + lead;
+      ctrl.stunT = ctrl.parryT = 0;
+      ctrl.blocking = true;
+      ctrl.blockDir = 'left';
+      ctrl.sta = maxSta(ctrl);
+      meleeHit(e, ctrl, 3, 'left');
+      return e.stunT;
+    };
+    return [block('orc', 0), block('orc', 2), block('troll', 0)];
+  });
+  check(
+    stuns[0] > 0.5 && !stuns[1] && !stuns[2],
+    'blocking staggers an orc, not a troll or a far stronger orc ' + stuns
+  );
+  const push = await page.evaluate(() => {
+    const hit = share => {
+      ctrl.hp = ctrl.maxhp;
+      ctrl.kx = ctrl.ky = 0;
+      damage(ctrl, (ctrl.maxhp * share) / (1 - armor(ctrl)), { x: ctrl.x - 1, y: ctrl.y });
+      return ctrl.kx;
+    };
+    return [hit(0.1), hit(0.25)];
+  });
+  check(push[0] <= 1 && push[1] >= 6, 'only a hit over 20% of your health throws you back ' + push);
   await page.mouse.up({ button: 'right' });
   check((await at('right', 15)).amount === 0, 'letting go lowers the guard');
   await page.close();

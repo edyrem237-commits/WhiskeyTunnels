@@ -8294,6 +8294,41 @@
           "type": "number",
           "minimum": 0
         },
+        "blockStun": {
+          "type": "number",
+          "minimum": 0
+        },
+        "blockStunLead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "recoil": {
+          "type": "object",
+          "properties": {
+            "share": {
+              "type": "number",
+              "minimum": 0
+            },
+            "push": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lightPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shake": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["share", "push", "lightPush", "time", "shake"],
+          "additionalProperties": false
+        },
         "guard": {
           "type": "object",
           "properties": {
@@ -8693,6 +8728,9 @@
         "parryWindow",
         "parryStun",
         "guardBreakStun",
+        "blockStun",
+        "blockStunLead",
+        "recoil",
         "guard",
         "styles"
       ],
@@ -14389,6 +14427,9 @@
               "type": "number",
               "minimum": 0
             },
+            "sturdy": {
+              "type": "boolean"
+            },
             "undead": {
               "type": "boolean"
             },
@@ -14434,6 +14475,7 @@
             "guard",
             "stamina",
             "staminaRegen",
+            "sturdy",
             "undead",
             "ranged",
             "ai",
@@ -15110,6 +15152,9 @@
               "type": "number",
               "minimum": 0
             },
+            "sturdy": {
+              "type": "boolean"
+            },
             "undead": {
               "type": "boolean"
             },
@@ -15155,6 +15200,7 @@
             "guard",
             "stamina",
             "staminaRegen",
+            "sturdy",
             "undead",
             "ranged",
             "ai",
@@ -15625,6 +15671,9 @@
               "type": "number",
               "minimum": 0
             },
+            "sturdy": {
+              "type": "boolean"
+            },
             "undead": {
               "type": "boolean"
             },
@@ -15670,6 +15719,7 @@
             "guard",
             "stamina",
             "staminaRegen",
+            "sturdy",
             "undead",
             "ranged",
             "ai",
