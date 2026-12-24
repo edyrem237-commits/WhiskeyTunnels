@@ -1054,7 +1054,6 @@ input[type='range'] {
   display: none;
 }
 #keymap {
-  --u: min(54px, calc((100vw - 420px) / 24.2));
   --k-move: #7f9fb5;
   display: flex;
   gap: 24px;
@@ -1119,6 +1118,7 @@ input[type='range'] {
   padding: 0 22px 18px;
   max-height: calc(100vh - 24px);
   overflow: auto;
+  container-type: inline-size;
 }
 .km-card .settings-search {
   top: 0;
@@ -1195,6 +1195,8 @@ input[type='range'] {
   border: 2px solid #c29a4f;
 }
 .km-board {
+  /* Key size follows the card: the board is 22.7 keys wide plus 56px of gaps, padding and border. */
+  --u: min(54px, calc((100cqw - 56px) / 22.7));
   display: flex;
   gap: calc(var(--u) * 0.4);
   align-items: flex-start;
@@ -1221,7 +1223,7 @@ input[type='range'] {
   flex: none;
   width: calc(var(--u) * var(--w) + 3px * (var(--w) - 1));
   height: var(--u);
-  padding: 2px 3px;
+  padding: 2px 1px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1235,7 +1237,7 @@ input[type='range'] {
   text-align: left;
 }
 #keymap .km-key b {
-  font: 600 11px system-ui;
+  font: 600 clamp(8px, calc(var(--u) * 0.26), 11px) system-ui;
   line-height: 1.1;
 }
 #keymap .km-key.free {
@@ -1280,8 +1282,8 @@ input[type='range'] {
 }
 .km-chip {
   max-width: 100%;
-  font: 9px/1.2 system-ui;
-  padding: 0 2px;
+  font: clamp(7px, calc(var(--u) * 0.2), 10px) / 1.2 system-ui;
+  padding: 0 1px;
   background: #19191a;
   border-left: 2px solid var(--c);
   color: #e9e4d4;
@@ -1436,10 +1438,20 @@ input[type='range'] {
   #keymap {
     flex-direction: column;
     align-items: stretch;
-    --u: calc((100vw - 110px) / 15.6);
+    overflow: auto;
   }
+  /* Stacked: the whole page scrolls, so neither panel is squeezed or cut off. */
   #keymap .km-arch {
     margin-top: 110px;
+  }
+  .km-card {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+  /* Only the 15-key main block shows here. */
+  .km-board {
+    --u: calc((100cqw - 70px) / 15);
   }
   .km-bottom {
     grid-template-columns: 1fr;

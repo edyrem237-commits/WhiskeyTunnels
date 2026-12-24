@@ -626,6 +626,11 @@ const versionNotes = [
     ['Magic', 'A spell leaves more of a trace.'],
   ],
   [
+    'Keyboard map fits',
+    'The keyboard map sizes its keys to the panel, so the keyboard and mouse no longer spill past the edges. In small windows the whole screen scrolls.',
+    ['Interface', 'A screen fits better.'],
+  ],
+  [
     'The sword can be taken',
     'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],
