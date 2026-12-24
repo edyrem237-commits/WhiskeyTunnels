@@ -26,10 +26,13 @@ function playVentureCast(phase, key, casts, then) {
   const stem = phase + '/' + key + '/' + cast + '/';
   const index = scenes.findIndex((_, i) => !story.ventureDialogueSeen.includes(stem + i));
   if (index < 0) return then && then();
-  // Consume the scene when it starts. Reopening a checkpoint mid-scene must not replay its first line.
-  story.ventureDialogueSeen.push(stem + index);
-  saveVentureDialogueProgress();
-  openDialogue(scenes[index], then, ['story', 'ventureTalk', 'byCast', phase, key, cast, String(index)]);
+  // A scene counts as heard once it finishes, so quitting halfway through doesn't use it up.
+  const done = () => {
+    story.ventureDialogueSeen.push(stem + index);
+    saveVentureDialogueProgress();
+    if (then) then();
+  };
+  openDialogue(scenes[index], done, ['story', 'ventureTalk', 'byCast', phase, key, cast, String(index)]);
 }
 
 /** The list of line lists for a moment, e.g. ('lead', 'escort'). */
@@ -39,7 +42,7 @@ const talkList = (phase, key) => (TALK()[phase] || {})[key] || [];
  * changes with the venture number and the hex, so neighbouring ventures don't repeat each other.
  */
 function ventureTalk(phase, key, then) {
-  if (!story || party.some(m => m.classless)) return then && then();
+  if (!story || !campaignCanVenture()) return then && then();
   const casts = TALK().byCast?.[phase]?.[key];
   if (casts) return playVentureCast(phase, key, casts, then);
   const list = talkList(phase, key);
@@ -55,7 +58,7 @@ function ventureTalk(phase, key, then) {
 }
 /** Chosen a hex on the map: why you are going there, then go. */
 function ventureLead(id, go) {
-  if (party.some(m => m.classless)) return go();
+  if (!campaignCanVenture() || id === story.opening?.hex) return go();
   story.hex = id;
   const I = hexInfo(id),
     mark = I.type === 'rescue' ? null : I.mark;
@@ -171,7 +174,9 @@ function setRecruitSpells(m, list) {
 /** An older save's recruit whose subclass has changed since (Beatrice, once a plain cleric). */
 function updateSubclass(m) {
   const R = (STORY.recruits || {})[m.storyId];
-  if (!R || !R.subclass || m.subclass === R.subclass) return;
+  if (!R || !R.subclass) return;
+  if (R.subclass === 'nun' && m.eq.weapon === 'morning_star') m.eq.weapon = 'tome';
+  if (m.subclass === R.subclass) return;
   const base = CL[m.cid],
     alt = R.subclass === base.alternate && base.alternateStats;
   if (!alt) return;
@@ -262,7 +267,7 @@ function joinParty(id) {
 }
 /** After talking to someone: offer to recruit them or, once recruited, to bring them along. */
 function recruitOffer(o) {
-  if (!storyPlayer() || storyPlayer().classless || inParty(o.id)) return null;
+  if (!storyPlayer() || !campaignCanVenture() || inParty(o.id)) return null;
   const home = !!(story.bench || {})[o.id],
     R = home ? (STORY.recruits || {})[o.id] : recruitable(o.id);
   if (!R) return null;
