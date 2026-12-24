@@ -249,13 +249,20 @@
     }
   ],
   "bridges": [
-    { "id": "coast", "from": [77, 133], "to": [77, 151], "width": 5, "mat": "wood" },
-    { "id": "west", "from": [150, 115], "to": [172, 113], "width": 5, "mat": "wood" },
-    { "id": "town_west", "from": [194, 111.5], "to": [213, 111.5], "width": 5, "mat": "wood" },
+    { "id": "coast", "name": "Coast bridge", "from": [77, 133], "to": [77, 151], "width": 5, "mat": "wood" },
+    { "id": "west", "name": "West bridge", "from": [150, 115], "to": [172, 113], "width": 5, "mat": "wood" },
+    {
+      "id": "town_west",
+      "name": "Town west bridge",
+      "from": [194, 111.5],
+      "to": [213, 111.5],
+      "width": 5,
+      "mat": "wood"
+    },
     { "id": "southwest", "from": [170, 207.5], "to": [190, 206], "width": 8, "mat": "stone", "lost": true },
-    { "id": "northeast", "from": [264, 115], "to": [286, 117], "width": 5, "mat": "wood" },
+    { "id": "northeast", "name": "North-east bridge", "from": [264, 115], "to": [286, 117], "width": 5, "mat": "wood" },
     { "id": "east", "from": [331, 112], "to": [352, 112], "width": 7, "mat": "stone", "lost": true },
-    { "id": "town_east", "from": [246, 184], "to": [264, 184], "width": 5, "mat": "stone" },
+    { "id": "town_east", "name": "Town east bridge", "from": [246, 184], "to": [264, 184], "width": 5, "mat": "stone" },
     { "id": "market", "from": [284, 180.5], "to": [304, 179], "width": 5, "mat": "wood", "lost": true },
     { "id": "pier", "from": [6, 95], "to": [17, 95], "width": 3, "mat": "wood" }
   ],
