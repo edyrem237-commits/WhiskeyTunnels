@@ -1030,6 +1030,12 @@ function drawPedestals() {
   const near = ctrl ? nearPedestal(ctrl) : null;
   for (const p of story.pedestals) {
     if (p.taken || !seen[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
+    // a thing that is really there needs no icon over it, only the key when you can reach it
+    if (p.def.diegetic) {
+      if (p === near)
+        label(p.x, p.y, 66 * ZS, keyName(KB.interact) + ': TAKE ' + String(p.def.label).toUpperCase(), p.def.glow);
+      continue;
+    }
     const bob = Math.sin(time * 2.4 + p.t) * 5;
     const s = toScreen(p.x, p.y);
     const cx = s.x,

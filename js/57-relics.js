@@ -187,7 +187,7 @@ function buildRelicHex(hex, id) {
   clear(spot[0], spot[1], map[at(px, py)] === 3 ? 3 : 0);
   addPrefabInstance(camp ? 'armory_stand' : 'pedestal', px, py, 0);
   // on the first venture it is a plain sword off their rack, not the old heirloom
-  const rack = story.opening && id === 'sword' ? { ...def, label: 'a sword', glow: '#cfd6df' } : def;
+  const rack = story.opening && id === 'sword' ? { ...def, label: 'a sword', glow: '#cfd6df', diegetic: true } : def;
   story.pedestals = [{ x: px + 0.5, y: py + 0.5, def: rack, taken: false, t: 0 }];
   if (aftermath) {
     story.pedestals[0].taken = true;
