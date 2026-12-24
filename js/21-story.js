@@ -88,6 +88,7 @@ function companionLook(id) {
     hair: def.hair || null,
     hairColor: def.hairColor || null,
     eyes: def.eyes || null,
+    eyeColor: def.eyeColor || 'default',
     brows: def.brows || 'default',
     mouth: def.mouth || null,
     beard: def.beard || 'none',
@@ -108,6 +109,7 @@ function makeCompanion(id) {
       hair: def.hair,
       hairColor: def.hairColor,
       eyes: def.eyes || null,
+      eyeColor: def.eyeColor || 'default',
       brows: def.brows || 'default',
       mouth: def.mouth || null,
       beard: def.beard || 'none',
@@ -191,6 +193,7 @@ function storyEventMatches(ev, on, group) {
   if (ev.found && ev.found !== (stillMissingAfter() ? 'some' : 'all')) return false;
   if (ev.relic && ev.relic !== (story.venture || {}).relic) return false;
   if (ev.first !== undefined && ev.first !== !!(story.venture || {}).first) return false;
+  if (ev.opening !== undefined && ev.opening !== !!(story.venture || {}).opening) return false;
   if (ev.ran !== undefined && ev.ran !== !!(story.lastRun || {}).ran) return false;
   if (ev.terrain && ev.terrain !== (HEXES.get(story.hex) || { t: '' }).t) return false;
   return true;
@@ -244,6 +247,19 @@ function openChoice(title, text, onYes, onNo) {
   freezeInput();
   dialogue = { kind: 'choice', title, text, sel: 0, onYes, onNo: onNo || null, hover: -1 };
 }
+/** Numbered replies under a line, Fallout style. options: [{ text, pick }]. */
+function openReplies(speaker, text, options) {
+  freezeInput();
+  dialogue = { kind: 'replies', lines: [{ speaker, text }], options, sel: 0 };
+}
+function pickReply(i) {
+  const d = dialogue,
+    o = d?.kind === 'replies' && d.options[i];
+  if (!o) return;
+  dialogue = null;
+  sfx('ui_click');
+  o.pick();
+}
 function closeDialogue(result) {
   const d = dialogue;
   dialogue = null;
@@ -268,6 +284,7 @@ function dialogueKey(k) {
   if (dialogue.kind === 'manage') return manageKey(k);
   if (dialogue.kind === 'quests') return questKey(k);
   if (dialogue.kind === 'practice') return true;
+  if (dialogue.kind === 'replies') return replyKey(k);
   if (dialogue.kind === 'talk') {
     if (k === KB.interact || k === ' ' || k === 'enter' || k === 'e') advanceDialogue();
     return true;
@@ -282,9 +299,19 @@ function dialogueKey(k) {
     dialogue.sel = 1 - dialogue.sel;
   return true;
 }
+function replyKey(k) {
+  const n = dialogue.options.length;
+  if (k === 'escape' || k === KB.settings) dialogue = null;
+  else if (k >= '1' && k <= String(n)) pickReply(Number(k) - 1);
+  else if (k === 'arrowup' || k === KB.up) dialogue.sel = (dialogue.sel + n - 1) % n;
+  else if (k === 'arrowdown' || k === KB.down) dialogue.sel = (dialogue.sel + 1) % n;
+  else if (k === KB.interact || k === 'enter' || k === ' ') pickReply(dialogue.sel);
+  return true;
+}
 function dialogueClick() {
   if (!dialogue || dialogue.kind === 'practice' || historyClick()) return;
   if (dialogue.kind === 'talk') return advanceDialogue();
+  if (dialogue.kind === 'replies') return pickReply(replyRows(replyBox()).findIndex(overRect));
   if (dialogue.kind === 'map') return worldMapClick();
   if (dialogue.kind === 'board') return boardClick();
   if (dialogue.kind === 'manage') return manageClick();
@@ -302,6 +329,32 @@ function dialogueBox() {
 function choiceButtons() {
   const B = dialogueBox();
   return [0, 1].map(i => ({ x: B.x + 24 + i * 190, y: B.y + B.h - 58, w: 170, h: 38 }));
+}
+/** The reply list's box grows with what was said and how many answers there are. */
+function replyBox() {
+  const w = Math.min(980, VW - 40);
+  ctx.font = uiText(17);
+  const said = wrapText(dialogue.lines[0].text, w - 52),
+    h = 62 + said.length * 24 + dialogue.options.length * 32;
+  return { x: Math.round((VW - w) / 2), y: Math.round(VH - h - 22), w, h, said };
+}
+const replyRows = B =>
+  dialogue.options.map((_, i) => ({ x: B.x + 18, y: B.y + 36 + B.said.length * 24 + i * 32, w: B.w - 36, h: 30 }));
+function drawReplies(B) {
+  ctx.font = uiText(17);
+  ctx.fillStyle = '#e9e4d4';
+  B.said.forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
+  replyRows(B).forEach((r, i) => {
+    if (overRect(r)) dialogue.sel = i;
+    const on = dialogue.sel === i;
+    if (on) drawUiTile(r.x, r.y, r.w, r.h, { on });
+    ctx.fillStyle = on ? uiTileInk({ on }) : '#7fe3ff';
+    ctx.font = uiText(16);
+    ctx.fillText(i + 1 + '.  ' + dialogue.options[i].text, r.x + 10, r.y + 21);
+  });
+  ctx.font = uiText(12);
+  ctx.fillStyle = UI.muted;
+  ctx.fillText('1-' + dialogue.options.length + ' / CLICK: ANSWER  ·  ESC: LEAVE', B.x + 26, B.y + B.h - 12);
 }
 function speakerMember(id) {
   return party.find(m => m.storyId === id) || (story ? residentById(id) : null) || previewSpeaker(id);
@@ -361,6 +414,7 @@ function speakerPortrait(m) {
     m.beard || 'none',
     m.mustache || 'none',
     m.eyes || '',
+    m.eyeColor || 'default',
     m.brows || 'default',
     m.mouth || '',
     m.blemish || 'none',
@@ -388,6 +442,7 @@ function speakerPortrait(m) {
       m.mustache || 'none',
       {
         eyes: m.eyes || null,
+        eyeColor: m.eyeColor || 'default',
         brows: m.brows || 'default',
         mouth: m.mouth || null,
         blemish: m.blemish || 'none',
@@ -496,13 +551,14 @@ function drawDialogue() {
     drawQuests();
     return drawHistoryButton();
   }
-  const B = dialogueBox();
+  const B = dialogue.kind === 'replies' ? replyBox() : dialogueBox();
   // a line with an `area` cuts to the village map (js/54-search.js)
   if (dialogue.kind === 'talk' && (dialogue.lines[dialogue.i] || {}).area) drawScreamMap();
   else {
     ctx.fillStyle = 'rgba(0,0,0,.35)';
     ctx.fillRect(0, 0, VW, VH);
     if (dialogue.kind === 'talk') drawTalkPortraits(B, (dialogue.lines[dialogue.i] || {}).speaker);
+    if (dialogue.kind === 'replies') drawTalkPortraits(B, dialogue.lines[0].speaker);
   }
   // charcoal card like Settings: thick slate border, side bars and a hard drop shadow
   ctx.fillStyle = '#000';
@@ -513,6 +569,14 @@ function drawDialogue() {
   ctx.strokeRect(B.x + 3.5, B.y + 3.5, B.w - 7, B.h - 7);
   ctx.lineWidth = 1;
   ctx.textAlign = 'left';
+  if (dialogue.kind === 'replies') {
+    const name = dialogueName(dialogue.lines[0].speaker).toUpperCase();
+    ctx.font = uiDisplay(24);
+    drawUiTile(B.x + 14, B.y - 16, ctx.measureText(name).width + 30, 32, { accent: '#7fe3ff' });
+    ctx.fillStyle = uiTileInk({});
+    ctx.fillText(name, B.x + 29, B.y + 8);
+    return drawReplies(B);
+  }
   if (dialogue.kind === 'talk') {
     const line = dialogue.lines[dialogue.i] || { speaker: '', text: '' };
     const m = speakerMember(line.speaker);
@@ -726,6 +790,8 @@ function buildStoryFloor() {
   if (depth === 0) {
     dayTime = story.villageTime ?? dayTime;
     buildVillage(story.burned);
+    // a campaign that did the first venture before the sword was taken there
+    if (story.opening?.hex && !story.opening.sword && storyPlayer()?.classless) openingSword(storyPlayer());
     startTown();
     migrateSearch();
     placeSearch();
@@ -794,6 +860,7 @@ function updateStory(dt) {
 function drawStoryWorld() {
   if (story && (depth === 0 || story.away)) drawVillageSmoke();
   if (story && depth > 0) {
+    drawStrike();
     drawOpeningSmoke();
     drawApprenticeshipPrompt();
     drawStealth();
@@ -919,6 +986,7 @@ function storyUse() {
 }
 /** Turn the classless player into the pedestal's class, keeping level, XP, name, look and position. */
 function takePedestal(p) {
+  if (story.venture?.opening) return takeArmorySword(p);
   const old = ctrl,
     def = p.def;
   if (!CL[def.class]) return;

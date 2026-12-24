@@ -1,9 +1,10 @@
-// Party quips: a companion remarks on what just happened, in a box beside their card at the top left (js/14-hud.js).
+// Party quips: a companion remarks on what just happened, in white text above their head.
 // Who says what lives in data/story.json (quips), written to each persona. Anyone without lines stays silent.
 // Calm stretches can also trigger short queued banter exchanges (`quips.banter`).
 // Nothing here draws from the seeded rnd, so quips never change a replay.
 
 const QUIPS = STORY.quips || { speakers: {} };
+const QUIP_HEIGHT = 66; // pixels from the speaker's feet to the last line
 const quipState = {
   at: -1e9,
   last: {},
@@ -16,9 +17,10 @@ const quipState = {
   wasNight: /** @type {boolean | null} */ (null),
   lastTime: 0,
 };
-/** Show a quip line on `m` and clear any other open quip box. */
+/** Show a quip line on `m` and clear any other open quip. */
 function showQuip(m, text) {
-  for (const o of party) o.quip = null; // one box at a time
+  if (venorWatching(m)) return; // too far back to be heard
+  for (const o of party) o.quip = null; // one quip at a time
   m.quip = { text, from: time, until: time + (QUIPS.seconds || 4.5) };
 }
 /** Something worth a remark happened to `about`. One companion with a line for it says it. */
@@ -114,27 +116,34 @@ function tickQuips() {
     }
   }
 }
-/** The remark beside m's card: a square box whose left edge is at x. */
-function drawQuip(m, x, y) {
-  const q = m.quip;
-  if (!q || dialogue || time < q.from || time >= q.until) return;
-  const w = Math.min(255, VW - x - 8);
-  if (w < 120) return;
-  ctx.save();
-  ctx.font = uiText(13);
-  ctx.textAlign = 'left';
-  const lines = [''];
-  for (const word of q.text.split(' ')) {
-    const next = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + word : word;
-    if (ctx.measureText(next).width <= w - 20 || !lines[lines.length - 1]) lines[lines.length - 1] = next;
-    else lines.push(word);
+/** Open quips as plain white text above the speaker's head, with a dark outline so it reads on any ground. */
+function drawQuips() {
+  if (dialogue) return;
+  for (const m of party) {
+    const q = m.quip;
+    if (!q || m.hp <= 0 || time < q.from || time >= q.until) continue;
+    const p = toScreenZ(m.x, m.y, m.z != null ? m.z : surfaceZAt(m.x, m.y));
+    if (p.x < 0 || p.x > VW || p.y < 0 || p.y > VH) continue; // the speaker is out of view
+    ctx.save();
+    ctx.font = uiText(14, true);
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#19191a';
+    ctx.fillStyle = '#ffffff';
+    const lines = [''];
+    for (const word of q.text.split(' ')) {
+      const next = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + word : word;
+      if (ctx.measureText(next).width <= 220 || !lines[lines.length - 1]) lines[lines.length - 1] = next;
+      else lines.push(word);
+    }
+    const half = Math.max(...lines.map(line => ctx.measureText(line).width)) / 2 + 6,
+      x = clamp(p.x, half, VW - half),
+      y = Math.max(16, p.y - QUIP_HEIGHT - (lines.length - 1) * 17);
+    lines.forEach((line, i) => {
+      ctx.strokeText(line, x, y + i * 17);
+      ctx.fillText(line, x, y + i * 17);
+    });
+    ctx.restore();
   }
-  const h = 30 + lines.length * 16;
-  drawSlate(x, y, w, h, '#aaa9a4');
-  ctx.fillStyle = UI.paper;
-  ctx.font = uiDisplay(15);
-  ctx.fillText(m.name || m.c.name, x + 10, y + 18, w - 20);
-  ctx.font = uiText(13);
-  lines.forEach((line, i) => ctx.fillText(line, x + 10, y + 36 + i * 16, w - 20));
-  ctx.restore();
 }

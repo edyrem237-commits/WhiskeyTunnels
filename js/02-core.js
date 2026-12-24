@@ -159,6 +159,11 @@ function screenToWorldAtZ(sx, sy, wz) {
 let camSX = 0,
   camSY = 0;
 const aimPan = { x: 0, y: 0 }; // screen pixels the view is pushed off your character (js/07-combat.js)
+let joltAt = -1e9;
+/** Something heavy landed: the view shakes, dying away over most of a second. */
+function joltCamera() {
+  joltAt = performance.now();
+}
 /** Centre the view on the member you control, plus the aiming push. */
 function syncCamera() {
   const x = dialogue ? 0 : aimPan.x,
@@ -174,6 +179,12 @@ function syncCamera() {
   camY = ctrl.y + (y / HH - x / HW) / 2;
   camSX = (ctrl.x - ctrl.y) * HW + x;
   camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX + y;
+  const t = performance.now() - joltAt,
+    k = 1 - t / 900;
+  if (k > 0) {
+    camSX += Math.sin(t * 0.09) * 22 * k * k;
+    camSY += Math.cos(t * 0.13) * 17 * k * k;
+  }
 }
 function screenToWorld(sx, sy) {
   const ux = sx - VW / 2 + camSX,

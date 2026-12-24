@@ -61,6 +61,7 @@ function dpush(d) {
   o.fort = null;
   o.ghost = undefined; // Only previews carry a placement result (null or an error message).
   o.proj = null;
+  o.held = null;
   o.pick = null;
   o.lintel = false;
   o.hide = null;
@@ -103,13 +104,17 @@ const floorBucket = (col, v) => {
   return floorBuckets[k] || (floorBuckets[k] = []);
 };
 // ---------- fog of war shading ----------
-// Every tile outside vision is dimmed to one level (fogDim). A tile fades between dim and lit in FOG_STEPS steps, so
-// the edge glides as you turn, and a fast sweep never fully lights what it passes over.
-const FOG_STEPS = 5,
-  FOG_IN = 0.28, // seconds for a tile to light up
-  FOG_OUT = 0.4; // ...and to go dark again
+// Every tile outside vision is dimmed to one level (fogDim). A tile fades between dim and lit over time, so the edge
+// glides as you turn and a fast sweep never fully lights what it passes over. On screen the edge is also soft in space:
+// each tile is averaged with its neighbours (fogSoft), and floor tiles on the edge are drawn in four small diamonds
+// that shade evenly into the next tile (lightFloor). Things standing on a tile take its value in FOG_STEPS steps.
+const FOG_STEPS = 9, // one digit: floorBucket keys end in the step
+  FOG_IN = 0.35, // seconds for a tile to light up
+  FOG_OUT = 0.6; // ...and to go dark again
+let fogSoft = new Float32Array(0); // visFade averaged over each tile's neighbourhood, for drawing only
 const torchFloor = [],
   texFloor = []; // textures to stamp over the floor in vision: canvas, sx, sy, visibility
+const fogAround = new Float32Array(9); // fogSoft of a tile and its neighbours, reused by lightFloor
 let fogDim = 0.26,
   fogT = 0;
 const fogA = v => fogDim + (1 - fogDim) * v;
@@ -135,6 +140,64 @@ function fadeFog(x0, x1, y0, y1) {
       if (vis[i]) {
         if (f < 1) visFade[i] = Math.min(1, f + up);
       } else if (f > 0) visFade[i] = Math.max(0, f - down);
+    }
+}
+/**
+ * Average each tile's visFade with the eight around it (itself 4, sides 2, corners 1), so the edge of vision is a ramp
+ * about two tiles wide centred where the hard edge was. Unexplored neighbours are left out: they are black anyway, and
+ * counting them would darken the walls and corridors of a place just entered.
+ */
+function softenFog(x0, x1, y0, y1) {
+  if (fogSoft.length !== vis.length) fogSoft = new Float32Array(vis.length);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      let sum = 0,
+        weight = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= MH) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= MW) continue;
+          const j = ny * MW + nx;
+          if (!seen[j]) continue;
+          const w = (dx ? 1 : 2) * (dy ? 1 : 2);
+          sum += visFade[j] * w;
+          weight += w;
+        }
+      }
+      fogSoft[y * MW + x] = weight ? sum / weight : 0;
+    }
+}
+/**
+ * Queue the lit floor of tile (x, y), top corner at sx, sy. An even tile is one diamond. On the edge of vision it is
+ * split in four, each part taking the value between this tile's centre and its neighbours' centres.
+ */
+function lightFloor(col, x, y, sx, sy) {
+  const i = y * MW + x,
+    v = fogSoft[i];
+  let even = true;
+  for (let dy = -1; dy <= 1; dy++) {
+    const ny = y + dy;
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx,
+        j = ny * MW + nx,
+        n = nx >= 0 && ny >= 0 && nx < MW && ny < MH ? (seen[j] ? fogSoft[j] : 0) : v;
+      fogAround[(dy + 1) * 3 + dx + 1] = n;
+      if (Math.abs(n - v) > 0.5 / FOG_STEPS) even = false;
+    }
+  }
+  if (even) {
+    if (v * FOG_STEPS >= 0.5) floorBucket(col, v).push(sx, sy, 1);
+    return;
+  }
+  // quarters: each sits a quarter of the way from this tile's centre to the centres on its two sides
+  for (let b = 0; b < 2; b++)
+    for (let a = 0; a < 2; a++) {
+      const nx = a ? 5 : 3,
+        ny = b ? 7 : 1,
+        s = (v * 9 + (fogAround[nx] + fogAround[ny]) * 3 + fogAround[ny + (a ? 1 : -1)]) / 16;
+      if (s * FOG_STEPS >= 0.5) floorBucket(col, s).push(sx + ((a - b) * HW) / 2, sy + ((a + b) * HH) / 2, 0.5);
     }
 }
 /** Is the floor tile inside the light circle of someone holding a torch? */
@@ -194,6 +257,7 @@ function render() {
   const nfVis = nightFactor();
   setFogAlpha(nfVis);
   fadeFog(x0, x1, y0, y1);
+  softenFog(x0, x1, y0, y1);
   torchFloor.length = 0;
   texFloor.length = 0;
   floorSpecial.length = 0;
@@ -211,7 +275,7 @@ function render() {
         side = HW + 4 + (kind ? kind.crownWidth * HW : 0),
         below = kind ? kind.height * Z_PX * 1.2 : solid || flora[i] ? 130 : 4;
       if (sx < -side || sx > VW + side || sy < -2 * HH - 4 || sy > VH + below) continue;
-      const v = Math.round(visFade[i] * FOG_STEPS) / FOG_STEPS;
+      const v = Math.round(fogSoft[i] * FOG_STEPS) / FOG_STEPS;
       if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0) && inTorchLight(x, y)) torchFloor.push(sx, sy);
       const ez = elev ? elev[i] : 0;
       if (ez > 0) {
@@ -238,8 +302,8 @@ function render() {
         o.y = y;
         o.v = v;
         if (t === 2) {
+          lightFloor(tileColorFor(0, x, y), x, y, sx, sy);
           if (v > 0) {
-            floorBucket(tileColorFor(0, x, y), v).push(sx, sy);
             const tex = floorTex(t, x, y);
             if (tex) texFloor.push(tex, sx, sy, v);
           }
@@ -247,8 +311,8 @@ function render() {
         }
         continue;
       }
+      lightFloor(tileColorFor(t, x, y), x, y, sx, sy);
       if (v > 0) {
-        floorBucket(tileColorFor(t, x, y), v).push(sx, sy);
         const tex = floorTex(t, x, y);
         if (tex) texFloor.push(tex, sx, sy, v);
       }
@@ -268,13 +332,15 @@ function render() {
     ctx.globalAlpha = (k.charCodeAt(k.length - 1) - 48) / FOG_STEPS;
     ctx.fillStyle = k.slice(0, -1);
     ctx.beginPath();
-    for (let j = 0; j < B.length; j += 2) {
+    for (let j = 0; j < B.length; j += 3) {
       const x = B[j],
-        y = B[j + 1];
+        y = B[j + 1],
+        w = HW * B[j + 2],
+        h = HH * B[j + 2];
       ctx.moveTo(x, y);
-      ctx.lineTo(x + HW, y + HH);
-      ctx.lineTo(x, y + 2 * HH);
-      ctx.lineTo(x - HW, y + HH);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + 2 * h);
+      ctx.lineTo(x - w, y + h);
       ctx.closePath();
     }
     ctx.fill();
@@ -445,7 +511,7 @@ function render() {
       if (!seen[dk.y * MW + dk.x]) continue;
       const o = dpush(deckKey(dk));
       o.bridge = dk;
-      o.v = visFade[dk.y * MW + dk.x];
+      o.v = fogSoft[dk.y * MW + dk.x];
       if (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1)) {
         const r = dpush(deckRailKey(dk));
         r.bridge = dk;
@@ -480,7 +546,7 @@ function render() {
       }
       o.x = da.x;
       o.y = da.y;
-      o.v = visFade[idx];
+      o.v = fogSoft[idx];
     }
   }
   // Voxel-prism buildings & props
@@ -521,6 +587,7 @@ function render() {
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
   for (const p of pickups) if (vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).pick = p;
+  queueHeld();
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws) if (o.ent) resolveEntDepth(o);
   draws.sort((a, b) => a.d - b.d);
@@ -868,6 +935,7 @@ function render() {
     else if (o.lintel) drawLintel();
     else if (o.hide) drawHiding(o.hide);
     else if (o.pick) drawPickup(o.pick);
+    else if (o.held) drawHeld(o.held);
     else drawProj(o.proj);
   }
   drawLabels();
@@ -1185,6 +1253,7 @@ function render() {
   if (typeof drawOrigins === 'function') drawOrigins();
   if (worldOnly) return;
   if (!dialogue) idleOverview();
+  drawQuips(); // over the night and weather tint, under the HUD
   beginUi();
   hud();
   drawBayonetHud();

@@ -53,64 +53,25 @@
     {
       "id": "venor_agrees",
       "on": "villageStart",
-      "note": "Opening scene. Venor finally agrees, and has already picked three hard places: a tome, a sword, a bow. He wants it to be a challenge because the player has asked for so long.",
+      "note": "Opening scene. The player asks to come along; Venor brings them on a scouting job and tells them to steal a better weapon while they are at it.",
       "lines": [
-        {
-          "speaker": "player",
-          "text": "Venor. I'm asking one more time."
-        },
-        {
-          "speaker": "venor",
-          "text": "Funny. You said 'one more time' on Tuesday, too. I'm starting to think you don't know how numbers work."
-        },
-        {
-          "speaker": "player",
-          "text": "I've got a kitchen-grade dagger and good intentions. Good intentions don't stop a goblin."
-        },
+        { "speaker": "player", "text": "Venor. Take me out with you. Just once." },
+        { "speaker": "venor", "text": "You’ve been asking since you could reach my belt." },
+        { "speaker": "player", "text": "Then say yes. I’ve got a kitchen-grade dagger and I want to learn." },
         {
           "speaker": "venor",
-          "text": "Finally, something sensible out of you. No, they don't. They mostly just get you buried faster."
+          "text": "All right. Yes. I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count."
         },
-        {
-          "speaker": "player",
-          "text": "People out there need help, and I can't do any of it stuck behind this fence. Take me out once — just long enough to earn real gear."
-        },
+        { "speaker": "player", "text": "And the dagger?" },
         {
           "speaker": "venor",
-          "text": "...Gods help my knees. Fine. But you've been asking so long, it'd be an insult to hand you something easy."
-        },
-        {
-          "speaker": "player",
-          "text": "You've already got somewhere in mind."
-        },
-        {
-          "speaker": "venor",
-          "text": "Three somewheres, all a short walk out. A bow, a tome, and a sword. Real pieces, with something still left in them."
-        },
-        {
-          "speaker": "venor",
-          "text": "The tome's in a hut beside the old wizard tower, and there are orcs camped all round it. A band of sellswords has the sword. The bow is at the back of a cave, and the bears were there first."
-        },
-        {
-          "speaker": "player",
-          "text": "You picked the three worst places within walking distance."
-        },
-        {
-          "speaker": "venor",
-          "text": "I picked three places where charging in gets you killed. Show me you can walk quietly before I watch you carry something loud."
-        },
-        {
-          "speaker": "player",
-          "text": "Deal. Which one do we go for?"
-        },
-        {
-          "speaker": "venor",
-          "text": "Your weapon, your choice. North gate. Move, before my better judgment catches up with me."
+          "text": "Is why you’re going to steal something better from their armory. North gate. Move, before my better judgment catches up."
         }
       ]
     },
     {
       "id": "arrive_bow",
+      "opening": false,
       "on": "ventureStart",
       "note": "Arriving near the bear cave. Why Venor chose it, and how to sneak.",
       "family": "Arriving for a weapon",
@@ -138,6 +99,7 @@
     },
     {
       "id": "arrive_tome",
+      "opening": false,
       "on": "ventureStart",
       "note": "Arriving at the hut by the wizard tower. Why Venor chose it.",
       "family": "Arriving for a weapon",
@@ -165,6 +127,7 @@
     },
     {
       "id": "arrive_sword",
+      "opening": false,
       "on": "ventureStart",
       "note": "Arriving at the mercenary camp. Why Venor chose it.",
       "family": "Arriving for a weapon",
@@ -194,6 +157,7 @@
       "id": "venor_spotted",
       "on": "spotted",
       "note": "Stealth failed. Venor curses and makes the plan: run for the trail head, no heroics.",
+      "opening": false,
       "once": false,
       "lines": [
         {
@@ -212,6 +176,17 @@
           "speaker": "venor",
           "text": "Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
         }
+      ]
+    },
+    {
+      "id": "venor_spotted_first_venture",
+      "on": "spotted",
+      "note": "Caught on the first venture, where the weapon can't be taken. Venor curses and calls the retreat.",
+      "opening": true,
+      "lines": [
+        { "speaker": "venor", "text": "Ah, hells. They’ve seen you, kid. Keep your head." },
+        { "speaker": "player", "text": "What do I do?" },
+        { "speaker": "venor", "text": "Get what you came for or get out. Either way, I’ve got them in my sights." }
       ]
     },
     {
@@ -13421,7 +13396,7 @@
     }
   },
   "quips": {
-    "note": "Short remarks a companion makes beside their party card, plus calm two-way banter (`banter`), written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; reactive quips never fire on the member they are about.",
+    "note": "Short remarks a companion makes, shown in white above their head, plus calm two-way banter (`banter`), written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; reactive quips never fire on the member they are about.",
     "seconds": 4.5,
     "gap": 6,
     "repeat": 25,

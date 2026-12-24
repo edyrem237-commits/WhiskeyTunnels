@@ -4244,6 +4244,32 @@ const sim = (page, n) =>
       /Continue · 3 hexes/.test(await sPage.locator('#resume').textContent()),
     'a save exports to a readable file, a wrong file is refused, and importing asks before replacing and restores it exactly'
   );
+  const saveGuard = await sPage.evaluate(() => {
+    const raw = localStorage.getItem(CAMPAIGN_KEY);
+    const base = parseCampaign(raw);
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const big = clone(base);
+    while (big.party.length <= 6) {
+      const extra = clone(big.party[0]);
+      extra.storyId = 'extra' + big.party.length;
+      big.party.push(extra);
+    }
+    const badCoins = clone(base);
+    badCoins.coins = 'nope';
+    const badRes = clone(base);
+    badRes.res = { wood: 'lots', iron: 0, seeds: 3 };
+    return {
+      roundTrip: !!base && JSON.stringify(campaignSave().story.map) === JSON.stringify(base.story.map),
+      big: parseCampaign(JSON.stringify(big)) === null,
+      coins: parseCampaign(JSON.stringify(badCoins)) === null,
+      res: parseCampaign(JSON.stringify(badRes)) === null,
+    };
+  });
+  check(
+    saveGuard.roundTrip && saveGuard.big && saveGuard.coins && saveGuard.res,
+    'campaign saves still parse after export, and oversized parties or bad coins and resources are refused ' +
+      JSON.stringify(saveGuard)
+  );
   await sPage.click('#go'); // first click only asks
   const asks = (await sPage.evaluate(() => window.__game.state)) === 'menu';
   await sPage.click('#resume');
@@ -5423,18 +5449,24 @@ const sim = (page, n) =>
     mage.known.fireball = true; // tier 3: learned at level 5, granted here for the FX check
     g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
     g.castSpell(mage, 'water', mage.x, mage.y + 4);
+    // held spells take one at a time: let the whip lash before the wind gathers
+    const early = new Set();
+    for (let i = 0; i < 16; i++) {
+      g.update(0.05);
+      for (const f of g.fx) early.add(f.kind);
+    }
     g.castSpell(mage, 'air', mage.x + 3, mage.y + 3);
     // Melee dagger slash + Knight/Bow tracer
     mage.hand = 'secondary';
     mage.sta = 100;
     g.startSwing(mage, 'right');
-    let hasDarkSmoke = false,
-      hasBlaze = false,
-      hasSplash = false,
+    let hasDarkSmoke = early.has('dark_smoke'),
+      hasBlaze = early.has('blaze'),
+      hasSplash = early.has('splash'),
       hasGust = false,
       hasSlash = false;
-    for (let i = 0; i < 8; i++) {
-      g.update(0.05);
+    for (let i = 0; i < 30; i++) {
+      g.update(0.05); // long enough for the gust to charge
       if (g.fx.some(f => f.kind === 'dark_smoke')) hasDarkSmoke = true;
       if (g.fx.some(f => f.kind === 'blaze')) hasBlaze = true;
       if (g.fx.some(f => f.kind === 'splash')) hasSplash = true;

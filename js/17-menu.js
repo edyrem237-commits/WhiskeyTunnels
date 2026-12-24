@@ -546,6 +546,71 @@ const versionNotes = [
     ['Campaign', 'The opening expedition and early character progression have changed.'],
   ],
   [
+    'Character customization polish',
+    'Polished all 31 eyes, 16 eyebrows, 31 mouths, 16 blemishes/scars, 15 face accessories, and stubble/facial hair alignment across E/SE/S/SW/W views: layered cel-shaded irises with a new 16-swatch Eye Color picker, curved half-lids, tapered hair-tinted brows, differentiated mouths with tooth/tongue interiors, two-tone tapered scars, foreshortened glasses/monocle/eyepatches with lens shine, rounded padded bandages, paired front-view earrings, post-hair cross hairpins, sculpted hatched stubble, and synced beard/mustache offsets.',
+    ['Appearance', 'Character faces and accessories look sharper, with new eye colors to choose from.'],
+  ],
+  [
+    'Caught on the first venture',
+    'Fixed: Venor says something again the moment you are seen on the first venture.',
+    ['A small fix', 'Something that had stopped showing is back.'],
+  ],
+  [
+    'A wrecked room and a choice of element',
+    'First venture: a catapult stone now wrecks the weapon room as you get close, leaving burning rubble; orcs and bears scatter, mercenaries hold their posts, and the smoke exchange is rewritten. Venor waits at a watch spot and can no longer be what gets you caught. Beatrice’s elements are picked from a numbered reply list and confirmed as permanent.',
+    ['Story', 'An early expedition plays out differently, and one conversation is now easier to answer.'],
+  ],
+  [
+    'The four first spells, redone',
+    'Hold left click: fire is a flamethrower that leaves burning napalm, water is a whip that lashes on a rhythm, Wind Current charges for a second and throws enemies into the air, and Rubble Revolver gathers six stones behind you to shoot one tap at a time.',
+    ['Magic', 'Some spells work very differently now.'],
+  ],
+  [
+    'Spell feel',
+    'The flamethrower is a larger stream that leaves far less burning behind, the water whip cracks, and Rubble Revolver gathers and fires faster for lighter stones.',
+    ['Magic', 'Some spells feel snappier.'],
+  ],
+  [
+    'The stone lands harder',
+    'First venture: impact frames, camera shake and surprised enemy shouts when the stone lands. Venor no longer jitters at his watch spot or talks while he is back up the trail, and his lines are rewritten to follow on from each other.',
+    ['Story', 'An early expedition hits harder and its conversations flow better.'],
+  ],
+  [
+    'A scouting job',
+    'First venture rebuilt: one mercenary camp under a mage tower, Venor on a hill, a sword stolen from their armory, a catapult strike, sniper cover while you get out, and the smoke noticed once you regroup. The church no longer hands out a sword.',
+    ['Story', 'The first expedition has been rebuilt from the start.'],
+  ],
+  [
+    'Under bombardment',
+    'First venture: four catapult shots close the camp’s front and sides so you leave past the tower; count the mercenaries and report to Venor, who had his back to the smoke. His cover fire is slower, and he says why he sent you in.',
+    ['Story', 'The first expedition ends under heavier fire, by a different way out.'],
+  ],
+  [
+    'Softer fog, quicker turning',
+    'The fog of war now fades at its edges and into unexplored ground instead of stepping tile by tile, and lights and darkens more gently. Sight range is unchanged. Turning is less heavy: up to 360 degrees a second (was 270), winding up and following the cursor faster.',
+    ['Smoother view', 'Looking around feels gentler.'],
+  ],
+  [
+    'Flame and whip',
+    'The flamethrower is thinner and longer and leaves far less burning behind. The water whip flicks up and cracks straight ahead instead of sweeping.',
+    ['Magic', 'Some spells move differently.'],
+  ],
+  [
+    'Safer campaign saves',
+    'Imported and stored campaign saves now keep a party of at most six, require finite coins and resources, restore only the saved story fields, and rebuild class stats from the shipped class data.',
+    ['Saving', 'Saves are checked more carefully.'],
+  ],
+  [
+    'Flamethrower sound',
+    'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
+    ['Magic', 'A spell sounds different.'],
+  ],
+  [
+    'Quips overhead',
+    "Companion quips are now plain white text above the speaker's head instead of a box beside their card.",
+    ['Interface', 'Some text moved.'],
+  ],
+  [
     'Sword combo',
     'Swords now chain a four-hit combo: click in succession for two cuts, a lunge and an overhead finisher, each stepping forward. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
     ['Combat', 'Melee changes.'],
@@ -1097,6 +1162,7 @@ function partyCard(slot, index) {
   if (!slot.beard) slot.beard = 'none';
   if (!slot.mustache) slot.mustache = 'none';
   if (!slot.eyes) slot.eyes = slot.gender === 'Female' ? 'f_default' : 'm_default';
+  if (!slot.eyeColor) slot.eyeColor = 'default';
   if (!slot.brows) slot.brows = 'default';
   if (!slot.mouth) slot.mouth = slot.gender === 'Female' ? 'f_default' : 'm_default';
   if (!slot.blemish) slot.blemish = 'none';
@@ -1221,7 +1287,7 @@ importInput.onchange = async () => {
   const f = importInput.files[0];
   importInput.value = ''; // so the same file can be picked again
   if (!f) return;
-  const s = f.size < 2e7 ? parseSaveFile(await f.text()) : null;
+  const s = f.size > 0 && f.size < CAMPAIGN_IMPORT_MAX ? parseSaveFile(await f.text()) : null;
   if (!s) return saveNote('That file is not a campaign save.');
   if (!campaignSave()) return finishImport(s);
   // there is one save: importing replaces it, so ask with a second click

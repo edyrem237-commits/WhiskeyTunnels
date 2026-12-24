@@ -81,6 +81,7 @@ function lookBody(who) {
       beard: def.beard || 'none',
       mustache: def.mustache || 'none',
       eyes: def.eyes || null,
+      eyeColor: def.eyeColor || 'default',
       brows: def.brows || 'default',
       mouth: def.mouth || null,
       blemish: def.blemish || 'none',
@@ -142,6 +143,7 @@ function drawLook(canvas, who, over = {}, zoom = undefined, feet = undefined, fa
     B.outfit
       ? {
           eyes: B.eyes || null,
+          eyeColor: B.eyeColor || 'default',
           brows: B.brows || 'default',
           mouth: B.mouth || null,
           blemish: B.blemish || 'none',

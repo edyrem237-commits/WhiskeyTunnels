@@ -350,10 +350,11 @@ addEventListener('keyup', e => {
 function releaseSpell() {
   if (ctrl) ctrl.prayerT = 0;
   if (!aiming) return;
+  releaseHeld(ctrl);
   aiming = false;
   fireLay = null;
   const id = curSpell();
-  if (!SP[id].manaPerTile) {
+  if (!SP[id].manaPerTile && !isHeldSpell(id)) {
     // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
     const c = cursorWorld();
     castSpell(ctrl, id, c.x, c.y, c.z);
@@ -368,6 +369,10 @@ addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   for (const c in downAs) delete downAs[c];
   book = null;
+  if (ctrl && ctrl.channel) {
+    mouse.l = aiming = false;
+    endChannel(ctrl);
+  }
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {
@@ -450,6 +455,7 @@ cv.addEventListener('mousedown', e => {
       aiming = false;
       fireLay = null;
       ctrl.prayerT = 0;
+      cancelHeld(ctrl);
       return;
     }
     if (e.button !== 0) return;
@@ -465,7 +471,10 @@ cv.addEventListener('mousedown', e => {
         say(ctrl, 'Not enough mana', '#8c8578', 0.8);
         sfx('no_mana');
       }
-    } else if (canAimSpell(ctrl)) aiming = true;
+    } else if (canAimSpell(ctrl)) {
+      aiming = true;
+      if (isHeldSpell(curSpell())) startChannel(ctrl, curSpell());
+    }
     return;
   }
   if (e.button === 2 && KB.block === 'mouse2' && canBlock(ctrl)) {
@@ -570,7 +579,7 @@ addEventListener(
   { passive: false }
 );
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const TURN_ACCEL = 45; // radians per second squared
+const TURN_ACCEL = 70; // radians per second squared
 /** Fastest a body or its view can turn, in radians per second. Applies whatever the smoothing setting is. */
 const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
 /** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */

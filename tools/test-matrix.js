@@ -361,29 +361,132 @@ async function suiteSpells() {
       e,
     };
   };
-  for (const id of ['firebolt', 'fireball']) {
-    const r = cast(id);
+  {
+    const r = cast('fireball');
     ok(
-      id + ': spends its mana, damages the target, emits dark_smoke + blaze FX',
-      r.casted && r.spent === SP[id].mana && r.dealt > 0 && r.kinds.has('dark_smoke') && r.kinds.has('blaze'),
+      'fireball: spends its mana, damages the target, emits dark_smoke + blaze FX',
+      r.casted && r.spent === SP.fireball.mana && r.dealt > 0 && r.kinds.has('dark_smoke') && r.kinds.has('blaze'),
       { spent: r.spent, dealt: r.dealt, fx: [...r.kinds] }
     );
   }
+  // the four first spells work while they are held (js/58-held.js); a scripted cast holds itself
+  const holdSpell = (id, seconds, dx = 3) => {
+    ents = [];
+    projs.length = 0;
+    fx.length = 0;
+    puddles.length = 0;
+    resetHeld();
+    g.fireTiles.clear(); // the flamethrower sets the grass alight; keep it off the caster
+    m.x = 43.5;
+    m.y = 11.5;
+    m.stunT = 0;
+    m.mana = m.c.mana = Math.max(m.c.mana, 100);
+    const e = mx.dummy('grunt', m.x + dx, m.y);
+    e.hp = e.maxhp = 5000;
+    e.b = { ...e.b, speed: 0, damage: 0 }; // it takes the spell and does not fight back
+    m.hp = m.maxhp;
+    const mana0 = m.mana;
+    const casted = g.castSpell(m, id, e.x, e.y);
+    let lifted = 0,
+      most = 0,
+      flame = 0;
+    const kinds = new Set();
+    for (let i = 0; i < seconds * 60; i++) {
+      g.update(1 / 60);
+      lifted = Math.max(lifted, e.lift || 0);
+      most = Math.max(most, rockCount(m));
+      flame = Math.max(flame, flames.length);
+      for (const q of fx) kinds.add(q.kind);
+    }
+    return {
+      casted,
+      spent: mana0 - m.mana,
+      dealt: 5000 - e.hp,
+      lifted,
+      most,
+      flame,
+      kinds,
+      puddles: puddles.length,
+      slow: e.slowT || 0,
+      moved: e.x - (43.5 + dx),
+      busy: !!m.channel,
+    };
+  };
   {
-    const r = cast('water');
+    const r = holdSpell('firebolt', 1.5);
     ok(
-      'water: spends mana, damages and slows the target, emits splash FX and leaves puddles',
-      r.casted && r.spent === SP.water.mana && r.dealt > 0 && r.slow > 0 && r.kinds.has('splash') && r.puddles > 0,
-      { spent: r.spent, dealt: r.dealt, slow: r.slow, puddles: r.puddles, fx: [...r.kinds] }
+      'flamethrower: pours flame, drains mana and burns the target',
+      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && !r.busy && !g.fireTiles.size,
+      r
     );
   }
   {
-    const r = cast('air');
+    const r = holdSpell('water', 1, 2);
     ok(
-      'air: spends mana, damages the target and emits a gust FX',
-      r.casted && r.spent === SP.air.mana && r.dealt > 0 && r.kinds.has('gust'),
-      { spent: r.spent, dealt: r.dealt, fx: [...r.kinds] }
+      'water whip: one lash damages and slows the target and wets the floor',
+      r.casted && r.dealt > 0 && r.slow > 0 && r.kinds.has('splash') && r.puddles > 0 && !r.busy,
+      r
     );
+  }
+  {
+    const early = holdSpell('air', 0.8);
+    ok('wind current: nothing happens before the charge is done', early.casted && !early.dealt && !early.spent, early);
+    const r = holdSpell('air', 2.4);
+    ok(
+      'wind current: damages the target and throws it up and back',
+      r.dealt > 0 && r.lifted > 10 && r.moved > 0.5 && r.kinds.has('gust'),
+      r
+    );
+  }
+  {
+    const r = holdSpell('earth', 3.5);
+    ok(
+      'rubble revolver: gathers its six stones and shoots them',
+      r.casted && r.most === SP.earth.max && r.dealt > 0 && !r.busy,
+      r
+    );
+  }
+  {
+    // the player's own button: a long hold gathers, a tap shoots one, right click drops the rest
+    ents = [];
+    projs.length = 0;
+    resetHeld();
+    m.mana = m.c.mana;
+    m.spell = 'earth';
+    m.hand = 'spell';
+    const press = button => cv.dispatchEvent(new MouseEvent('mousedown', { button, clientX: 700, clientY: 300 }));
+    const lift = () => dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
+    const run = seconds => {
+      for (let i = 0; i < seconds * 60; i++) g.update(1 / 60);
+    };
+    press(0);
+    run(0.75);
+    lift();
+    const gathered = rockCount(m);
+    run(0.5);
+    press(0);
+    run(0.1);
+    lift();
+    const afterTap = rockCount(m),
+      shot = projs.length;
+    press(2);
+    ok(
+      'rubble revolver: holding gathers, a tap shoots one, right click drops them',
+      gathered === 3 && afterTap === 2 && shot === 1 && rockCount(m) === 0,
+      {
+        gathered,
+        afterTap,
+        shot,
+        left: rockCount(m),
+      }
+    );
+    m.spell = 'firebolt';
+    press(0);
+    run(0.3);
+    const on = !!m.channel;
+    lift();
+    ok('flamethrower: stops when the button is let go', on && !m.channel, { on });
+    m.hand = 'weapon';
   }
   {
     m.mana = 0;
@@ -2312,7 +2415,7 @@ async function suiteElevationProjectiles() {
     return res;
   };
 
-  for (const kind of ['firebolt', 'fireball', 'arrow', 'bullet']) {
+  for (const kind of ['ignite', 'fireball', 'arrow', 'bullet']) {
     const up = fire(kind, LOW, HIGH);
     ok(
       kind +
@@ -2467,7 +2570,8 @@ async function suiteFormSpells() {
     cleric = mx.member('cleric');
   window.WT_DEV.tpBay('combat');
   mx.flat(36, 2, 56, 19);
-  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form);
+  // the held spells (js/58-held.js) are tested on their own above
+  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form && !HELD_FORMS[SP[id].form]);
   for (const id of ids) {
     const s = SP[id];
     const m = s.element === 'clerical' ? cleric : mage;
@@ -3153,15 +3257,76 @@ async function suiteOpening() {
   const drain = () => {
     while (dialogue && dialogue.kind === 'talk') advanceDialogue();
   };
-  WT_DEV.load('relic-tome', {});
+  WT_DEV.load('relic-sword', {});
   drain();
   const goal = relicGoalText();
-  ok('the first venture names its goal and crouch key', /Reach the room with the tome/.test(goal), goal);
-  ctrl.x = story.venture.x;
-  ctrl.y = story.venture.y + 1;
-  updateOpening(story.venture);
+  ok('the job starts as scouting, with the crouch key', /Scout the camp/.test(goal), goal);
+  const v = story.venture;
+  const scout = party.find(m => m.storyId === 'venor');
+  const post = v.watch;
+  ok('only the camp is on offer', Object.values(relicHexes()).join() === 'sword', relicHexes());
+  [ctrl.x, ctrl.y] = [post.x, post.y];
+  updateOpening(v);
+  ok('Venor stops on his hill and gives leave', post.on && dialogue?.lines.some(l => /You have my leave/.test(l.text)));
   drain();
-  ok('the weapon room interrupts and the tome stays', story.venture.interrupted && !story.venture.got);
+  [scout.x, scout.y] = [v.from.x, v.from.y];
+  for (let i = 0; i < 600; i++) updateMember(scout, 1 / 30);
+  const stood = { x: scout.x, y: scout.y };
+  for (let i = 0; i < 30; i++) updateMember(scout, 1 / 30);
+  ok(
+    'Venor gets to the hill and stands still there',
+    dist(scout, post) < 2 && dist(scout, stood) < 0.1,
+    dist(scout, post)
+  );
+  ok(
+    'nobody can pick Venor out',
+    v.initialEnemies.every(e => detect(e, scout) === null)
+  );
+  const p = story.pedestals[0];
+  [ctrl.x, ctrl.y] = [p.x + 1, p.y];
+  takePedestal(p);
+  ok(
+    'lifting the sword takes it and keeps your class',
+    ctrl.classless && ctrl.eq.weapon === 'iron_sword' && ctrl.eq.secondary === 'dagger'
+  );
+  ok('and the bombardment is on its way', v.got && v.strike && v.strike.hits === 0);
+  v.strike.t0 -= 10;
+  updateOpening(v);
+  ok(
+    'the armory is rubble and you are thrown clear',
+    prefabBlocksAt(v.x, v.y, v.z) && !prefabBlocksAt(ctrl.x, ctrl.y, ctrl.z)
+  );
+  ok('four stones land', v.strike.hits === 4, v.strike.hits);
+  const out4 = findPath(
+    ctrl.x,
+    ctrl.y,
+    v.watch.x,
+    v.watch.y,
+    (x, y) => Math.hypot(x + 0.5 - v.watch.x, y + 0.5 - v.watch.y) < 1.6
+  );
+  ok(
+    'the front is shut and there is still a way to Venor',
+    v.gates.every(g => prefabBlocksAt(g.x, g.y, v.z)) && !!out4
+  );
+  updateOpening(v);
+  ok(
+    'Venor calls you out, with no word of smoke yet',
+    dialogue?.lines.some(l => /past the tower/.test(l.text)) && !dialogue.lines.some(l => /[Ss]moke/.test(l.text))
+  );
+  drain();
+  ok('the goal is to regroup', /regroup with Venor/.test(relicGoalText()), relicGoalText());
+  const foe = v.initialEnemies.find(e => e.hp > 0);
+  [foe.x, foe.y] = [ctrl.x + 3, ctrl.y];
+  v.nextShot = 0;
+  updateCover(v);
+  ok('Venor shoots whoever is on you, from the hill', foe.hp <= 0, foe.hp);
+  [scout.x, scout.y] = [ctrl.x + 1, ctrl.y];
+  updateOpening(v);
+  ok(
+    'back with him, the job is done and then the smoke',
+    dialogue?.lines.some(l => /How many/.test(l.text)) && dialogue.lines.some(l => /smoke/.test(l.text))
+  );
+  drain();
   const me = ctrl;
   const venor = party.find(m => m.storyId === 'venor');
   venor.x = me.x + 0.6;
@@ -3171,13 +3336,14 @@ async function suiteOpening() {
   drain();
   drain();
   ok('carried home, you are still the one in control', depth === 0 && ctrl === me && !me.ai, { depth, ai: me.ai });
-  ok('no sword is offered before you meet the refugees', !questList().some(q => q.id === 'first'));
+  ok('the first venture quest is closed', !questList().some(q => q.id === 'first'));
   story.done.survivors_meet = true;
   ctrl.x = churchDoor().x;
   ctrl.y = churchDoor().y + 1;
   storyInteract();
   drain();
-  ok('the church gives the sword and keeps the dagger', me.eq.weapon === 'iron_sword' && me.eq.secondary === 'dagger');
+  ok('the church has no sword to give', !story.opening.seen.includes('churchSword'));
+  dialogue = null;
   story.search = { found: searchPeople(), over: true, priority: 'none' };
   ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
   story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true, darkpriest: true };
@@ -3185,6 +3351,13 @@ async function suiteOpening() {
     'with everyone met the apprenticeship shows',
     questList().some(q => q.id === 'apprentice')
   );
+  me.classless = true;
+  chooseChurchElement(me, 'Which?');
+  dialogueKey('2');
+  ok('picking an element asks to confirm that it is permanent', /permanent/.test(dialogue?.text), dialogue?.text);
+  dialogueKey('escape');
+  ok('backing out returns to the list', dialogue?.kind === 'replies' && dialogue.options.length === 5);
+  dialogueKey('escape');
   const far = routeDistances(siteHexes().dock, new Set()).get(siteHexes().mountain);
   ok('more than five hexes lie between the two villages', far > 6, far);
   openDialogue([{ speaker: 'venor', text: 'History check.' }]);
@@ -3283,6 +3456,151 @@ async function suiteQuests() {
   return out;
 }
 
+async function suiteCampaignSaves() {
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const clone = o => JSON.parse(JSON.stringify(o));
+  sandbox = false;
+  story = null;
+  startStory();
+  dialogue = null;
+  const saved = saveCampaign();
+  const raw = localStorage.getItem(CAMPAIGN_KEY);
+  const parsed = parseCampaign(raw);
+  const player0 = party.find(m => m.storyId === 'player');
+  const venor0 = party.find(m => m.storyId === 'venor');
+  const before = {
+    party: party.length,
+    coins,
+    res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
+    playerHp: player0.hp,
+    playerMax: player0.maxhp,
+    playerMelee: player0.c.meleeDamage,
+    playerSpeed: player0.c.speed,
+    playerClassless: player0.classless,
+    venorHp: venor0.hp,
+    venorMax: venor0.maxhp,
+    venorMelee: venor0.c.meleeDamage,
+    venorSpeed: venor0.c.speed,
+    venorLevel: venor0.level,
+    map: JSON.stringify(story.map),
+  };
+  ok('a normal campaign writes a save that parseCampaign accepts', saved && !!parsed, {
+    saved,
+    bytes: raw && raw.length,
+  });
+  const loaded = loadCampaign();
+  const player1 = party.find(m => m.storyId === 'player');
+  const venor1 = party.find(m => m.storyId === 'venor');
+  ok(
+    'a normal save/load round-trip keeps party, coins, resources, class stats and the world map',
+    loaded &&
+      party.length === before.party &&
+      coins === before.coins &&
+      res.wood === before.res.wood &&
+      res.iron === before.res.iron &&
+      res.seeds === before.res.seeds &&
+      player1.hp === before.playerHp &&
+      player1.maxhp === before.playerMax &&
+      player1.c.meleeDamage === before.playerMelee &&
+      player1.c.speed === before.playerSpeed &&
+      player1.classless === before.playerClassless &&
+      venor1.hp === before.venorHp &&
+      venor1.maxhp === before.venorMax &&
+      venor1.c.meleeDamage === before.venorMelee &&
+      venor1.c.speed === before.venorSpeed &&
+      venor1.level === before.venorLevel &&
+      JSON.stringify(story.map) === before.map,
+    {
+      player: { hp: player1.hp, maxhp: player1.maxhp, melee: player1.c.meleeDamage, speed: player1.c.speed },
+      venor: { hp: venor1.hp, maxhp: venor1.maxhp, melee: venor1.c.meleeDamage, speed: venor1.c.speed },
+    }
+  );
+
+  const base = clone(parsed);
+  const big = clone(base);
+  while (big.party.length <= CAMPAIGN_PARTY_MAX) {
+    const extra = clone(big.party[0]);
+    extra.storyId = 'extra' + big.party.length;
+    big.party.push(extra);
+  }
+  ok('parseCampaign rejects a party larger than 6', parseCampaign(JSON.stringify(big)) === null, big.party.length);
+
+  const badCoins = clone(base);
+  badCoins.coins = '999999';
+  const negCoins = clone(base);
+  negCoins.coins = -4;
+  const infCoins = JSON.stringify(base).replace(/"coins":\s*0/, '"coins":1e999');
+  ok('parseCampaign rejects non-numeric coins', parseCampaign(JSON.stringify(badCoins)) === null);
+  ok('parseCampaign rejects negative coins', parseCampaign(JSON.stringify(negCoins)) === null);
+  ok('parseCampaign rejects infinite coins', parseCampaign(infCoins) === null, parseCampaign(infCoins));
+
+  const badRes = clone(base);
+  badRes.res = { wood: 'lots', iron: 0, seeds: 3 };
+  const negRes = clone(base);
+  negRes.res = { wood: 15, iron: -1, seeds: 3 };
+  ok('parseCampaign rejects non-numeric resources', parseCampaign(JSON.stringify(badRes)) === null);
+  ok('parseCampaign rejects negative resources', parseCampaign(JSON.stringify(negRes)) === null);
+
+  const extraStory = clone(base);
+  extraStory.story.hacked = true;
+  extraStory.story.exitArmed = false;
+  extraStory.story.fallen = [{ evil: true }];
+  extraStory.story.overworld = true;
+  storeCampaign(parseCampaign(JSON.stringify(extraStory)));
+  loadCampaign();
+  ok(
+    'loading a save ignores unknown story keys and unsaved live fields',
+    story.hacked === undefined &&
+      story.exitArmed === true &&
+      Array.isArray(story.fallen) &&
+      story.fallen.length === 0 &&
+      !story.overworld,
+    { hacked: story.hacked, exitArmed: story.exitArmed, fallen: story.fallen, overworld: story.overworld }
+  );
+
+  const tampered = clone(base);
+  const tp = tampered.party.find(m => m.storyId === 'player');
+  tp.c.hp = 99999;
+  tp.c.meleeDamage = 50;
+  tp.c.speed = 99;
+  tp.maxhp = 99999;
+  tp.hp = 99999;
+  storeCampaign(parseCampaign(JSON.stringify(tampered)));
+  loadCampaign();
+  const fixed = party.find(m => m.storyId === 'player');
+  ok(
+    'tampered class stats are rebuilt from shipped class data and capped',
+    fixed.c.meleeDamage === CL.knight.meleeDamage &&
+      fixed.c.speed <= classProgressCaps(fixed).speed &&
+      fixed.c.hp <= classProgressCaps(fixed).hp &&
+      fixed.maxhp === fixed.c.hp &&
+      fixed.hp <= fixed.maxhp &&
+      fixed.c.meleeDamage !== 50 &&
+      fixed.c.speed !== 99 &&
+      fixed.maxhp !== 99999,
+    {
+      melee: fixed.c.meleeDamage,
+      speed: fixed.c.speed,
+      hp: fixed.hp,
+      maxhp: fixed.maxhp,
+      caps: classProgressCaps(fixed),
+    }
+  );
+
+  storeCampaign(parsed);
+  const again = loadCampaign();
+  const venor2 = party.find(m => m.storyId === 'venor');
+  ok(
+    'restoring the original save after the tamper checks still round-trips Venor',
+    again && venor2.hp === before.venorHp && venor2.c.speed === before.venorSpeed && venor2.maxhp === before.venorMax,
+    { hp: venor2.hp, speed: venor2.c.speed, maxhp: venor2.maxhp }
+  );
+
+  WT_DEV.load('gym', {});
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -3305,6 +3623,7 @@ const SUITES = [
   ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
   ['Loot tiers x coins x trader', suiteLootTrade],
   ['Audit fixes: saves x keys x drops x enemy stamina', suiteAuditFixes],
+  ['Campaign save parse x load x tamper', suiteCampaignSaves],
   ['Water x musket x lightning x crouch synergy', suiteWaterMusketCrouch],
 ];
 

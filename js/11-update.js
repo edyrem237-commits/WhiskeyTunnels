@@ -16,6 +16,7 @@ function tickStatus(o, dt) {
   o.flash = Math.max(0, (o.flash || 0) - dt);
   o.hurtT = Math.max(0, (o.hurtT || 0) - dt);
   o.parryT = Math.max(0, (o.parryT || 0) - dt);
+  tickLoft(o, dt);
   if (o.burn > 0) {
     o.burn -= dt;
     o.burnTick -= dt;
@@ -329,6 +330,7 @@ function updateMemberMove(m, dt) {
   m.aiT -= dt;
   m.castT -= dt;
   if (aiRevive(m, sp, dt)) return;
+  if (venorWatching(m)) return holdWatch(m, sp * dt);
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
@@ -359,7 +361,12 @@ function updateMemberMove(m, dt) {
   // support & offensive magic (strictly obeying RTS allowed flags)
   if (m.castT <= 0) {
     const fireCast = ['firebolt', 'fireball'].filter(
-      id => SP[id] && spellKnown(m, id) && m.mana >= manaCostOf(m, SP[id].mana)
+      id =>
+        SP[id] &&
+        spellKnown(m, id) &&
+        m.mana >= manaCostOf(m, SP[id].mana || SP[id].manaPerSecond) &&
+        // a flame only goes so far
+        (SP[id].form !== 'stream' || (foe && dist(foe, m) < SP[id].range * 0.85))
     );
     if (
       allow.magic &&
@@ -369,9 +376,10 @@ function updateMemberMove(m, dt) {
       dist(foe, m) > 1.8 &&
       los(m.x, m.y, foe.x, foe.y) &&
       castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y, foe.z || 0)
-    )
+    ) {
+      if (m.channel) m.channel.target = foe; // the flame follows them
       m.castT = 1.6;
-    else if (
+    } else if (
       allow.magic &&
       foe &&
       m.c.glyphs &&
@@ -496,7 +504,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
   tickWater(e, dt);
-  if (e.burn > 0 || e.stunT > 0 || e.slowT > 0 || e.flash > 0 || e.hurtT > 0) tickStatus(e, dt);
+  if (e.burn > 0 || e.stunT > 0 || e.loft || e.slowT > 0 || e.flash > 0 || e.hurtT > 0) tickStatus(e, dt);
   else if (Math.abs(e.kx) + Math.abs(e.ky) > 0.02) {
     moveBody(e, e.kx * dt, e.ky * dt);
     e.kx *= Math.pow(0.02, dt);
@@ -1188,6 +1196,7 @@ function update(dt) {
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
   updateSpellWorld(dt);
+  updateHeld(dt);
   updateFireTiles(dt);
   if (puddles && puddles.length) {
     for (const pd of puddles) pd.t -= dt;

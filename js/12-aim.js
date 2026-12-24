@@ -253,7 +253,12 @@ function drawElevationAim(m) {
   const bow = shape === 'bow' && m.bowDrawing && m.bowDraw !== null;
   const musket = shape === 'musket' && m.aimTime !== null;
   const sp0 = SP[curSpell()];
-  const spell = aiming && canAimSpell(m) && sp0 && !sp0.manaPerTile && (!sp0.form || PROJECTILE_FORMS[sp0.form]);
+  const spell =
+    aiming &&
+    canAimSpell(m) &&
+    sp0 &&
+    !sp0.manaPerTile &&
+    (!sp0.form || PROJECTILE_FORMS[sp0.form] || (sp0.form === 'orbit' && rockCount(m) > 0));
   if (!bow && !musket && !spell) return;
   const c = cursorWorld();
   const aim = aimProjectile3D(m, c.x, c.y, 1, { floorZ: c.z });

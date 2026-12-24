@@ -61,7 +61,7 @@ function drawBeard(id, i, color) {
     ctx.translate(128, 0);
     ctx.scale(-1, 1);
   }
-  const cx = profile ? 79 : 64 + side * 11;
+  const cx = profile ? 79 : 64 + side * 13;
   const lw = 2.8;
   const pt = (lx, ly) => [
     profile ? (lx < 0 ? 79 + lx * 0.85 : 79 + lx * 0.42) : cx + lx * (1 - Math.abs(side) * 0.16),
@@ -75,28 +75,55 @@ function drawBeard(id, i, color) {
     );
 
   if (id === 'stubble') {
-    ctx.globalAlpha = 0.38;
+    ctx.globalAlpha = 0.34;
     poly(
       [
-        [-25, 57],
-        [-18, 69],
-        [0, 78],
-        [18, 69],
-        [25, 57],
-        [20, 62],
-        [11, 71],
-        [0, 73],
-        [-11, 71],
-        [-20, 62],
+        [-23, 58],
+        [-17, 69],
+        [0, 77.5],
+        [17, 69],
+        [23, 58],
+        [18, 63],
+        [10, 70.5],
+        [0, 72.5],
+        [-10, 70.5],
+        [-18, 63],
       ],
       dark,
       0
     );
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = shade(color, 0.45);
-    for (let k = -14; k <= 14; k += 4) {
-      const [x, y] = pt(k, 72 + (Math.abs(k) < 7 ? 2 : -2));
-      ctx.fillRect(x - 0.8, y, 1.6, 2.2);
+    ctx.globalAlpha = 0.24;
+    poly(
+      [
+        [-12, 72.5],
+        [0, 77.5],
+        [12, 72.5],
+        [7, 70.8],
+        [0, 72.0],
+        [-7, 70.8],
+      ],
+      shade(color, 0.42),
+      0
+    );
+    ctx.globalAlpha = 0.56;
+    ctx.strokeStyle = shade(color, 0.44);
+    ctx.lineWidth = 1.25;
+    ctx.lineCap = 'round';
+    for (const [hx, hy, tilt] of [
+      [-14, 67.5, -0.5],
+      [-9.5, 71.2, -0.3],
+      [-4.5, 73.6, -0.15],
+      [0, 74.4, 0],
+      [4.5, 73.6, 0.15],
+      [9.5, 71.2, 0.3],
+      [14, 67.5, 0.5],
+    ]) {
+      const [x1, y1] = pt(hx, hy);
+      const [x2, y2] = pt(hx + tilt * 2.2, hy + 2.3);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
   } else if (id === 'goatee') {
@@ -497,7 +524,7 @@ function drawMustache(id, i, color) {
     ctx.scale(-1, 1);
   }
   const mx = profile ? 87 : 64 + side * 11 + side * 5;
-  ctx.translate(mx, 67);
+  ctx.translate(mx, 65.5);
   ctx.scale(profile ? 0.62 : 1 - Math.abs(side) * 0.14, 1);
   const lw = 2.4;
 
