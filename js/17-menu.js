@@ -650,6 +650,11 @@ const versionNotes = [
     'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
     ['Sound', 'Moving about sounds different.'],
   ],
+  [
+    'Bug recorder',
+    'F8 saves the last half minute or more of play as one small file (your keys, the mouse and everything in the run), so a bug can be played again exactly. The Dev Test panel (F4) can jump to story moments, run scripts, turn the fog off, fly the camera and show motion frame by frame.',
+    ['Tools', 'Bugs are easier to report.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -828,6 +833,7 @@ function controlsTable() {
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
+    [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],
   ];
   const t = document.getElementById('ctl');
   t.innerHTML = '';
@@ -1286,6 +1292,7 @@ function partyCard(slot, index) {
 }
 function showMenu() {
   sandbox = devGod = devFreeze = devPlain = false;
+  devView = null;
   devSpeed = 1;
   if (godmode) {
     godmode = false;
@@ -1364,13 +1371,14 @@ function frame(now) {
   if (loopPaused) return requestAnimationFrame(frame);
   try {
     tickRenderScale(raw);
+    recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
     if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
-    if (!settingsOpen()) render();
+    if (!settingsOpen()) recDraw();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {

@@ -71,3 +71,18 @@
   color: #b8b0a0;
   overflow-wrap: anywhere;
 }
+#devScript {
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  color: #e9e4d4;
+  background: #24201d;
+  border: 1px solid #5a4a3a;
+}
+#devPic img {
+  width: 100%;
+  margin-top: 6px;
+  cursor: pointer;
+}

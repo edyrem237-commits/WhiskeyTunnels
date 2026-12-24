@@ -188,6 +188,7 @@ const KB_DEFAULT = {
   perf: 'f3',
   keyMap: 'k',
   editMode: 'f2',
+  saveBug: 'f8',
 };
 const KB_LABEL = {
   up: 'Move up',
@@ -229,6 +230,7 @@ const KB_LABEL = {
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',
   editMode: 'Edit mode (when turned on in Settings)',
+  saveBug: 'Save the last 30 seconds as a bug file',
 };
 // Keys the designer turned off as game keys: nothing can be bound to them (Ctrl still guards browser shortcuts).
 const KB_BLOCKED = new Set(['h', 'control']);
@@ -364,6 +366,11 @@ try {
     if (o.keys && !o.keys.editMode) {
       const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'editMode' ? [SET.keys[a]] : [])));
       SET.keys.editMode = ['f2', 'f4', 'f6', 'f7', 'f8', 'f9'].find(k => !taken.has(k)) || 'f2';
+    }
+    // Saved settings from before the bug key: F8, or the next free key if F8 is taken.
+    if (o.keys && !o.keys.saveBug) {
+      const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'saveBug' ? [SET.keys[a]] : [])));
+      SET.keys.saveBug = ['f8', 'f9', 'f7', 'f6'].find(k => !taken.has(k)) || 'f8';
     }
     if (o.keys) addQuestKey(SET.keys, o.keys);
     // The designer set the hotbar order: 1 primary, 2 secondary, 3 torch, 4 healing. Applied once over saved keys.
