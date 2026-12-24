@@ -646,7 +646,7 @@ const FoeArt = (() => {
   function stateOf(o) {
     let s = looksOf.get(o);
     if (!s) {
-      const seed = Math.abs(Math.round((o.sx * 7.3 + o.sy * 13.7) * 10));
+      const seed = o.look || 0;
       s = { x: o.x, y: o.y, walk: seed % 7, still: 9, back: false, flip: false, seed, frame: null };
       looksOf.set(o, s);
     }
@@ -714,13 +714,12 @@ const FoeArt = (() => {
       }
       return true;
     },
-    /** A dead enemy topples over and fades. Nothing for a type without a look or one that was never on screen. */
+    /** A dead enemy topples over and fades. The effect belongs to the run, so it holds plain data and no picture. */
     fall(o) {
-      const s = Object.hasOwn(LOOKS, o.type) && looksOf.get(o);
-      if (!s) return;
-      const v = LOOKS[o.type].variants ? s.seed % LOOKS[o.type].variants : 0;
-      const f = frame(o.type, o.b.color, s.back, 'hurt', 0, '', v, s.flip);
-      fx.push({ kind: 'foefall', x: o.x, y: o.y, z: o.z || 0, t: 0.6, dur: 0.6, frame: f, flip: s.flip });
+      if (!Object.hasOwn(LOOKS, o.type)) return;
+      const flip = Math.cos(o.face) < Math.sin(o.face),
+        back = Math.cos(o.face) + Math.sin(o.face) < -0.1;
+      fx.push({ kind: 'foefall', x: o.x, y: o.y, z: o.z || 0, t: 0.6, dur: 0.6, type: o.type, c: o.b.color, back, flip, look: o.look || 0 }); // prettier-ignore
     },
     drawFall(f) {
       const p = toScreenZ(f.x, f.y, f.z),
@@ -729,7 +728,7 @@ const FoeArt = (() => {
       ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
       ctx.translate(p.x, p.y);
       ctx.rotate((f.flip ? 1 : -1) * 1.5 * Math.min(1, u * 1.8) ** 2);
-      stampFrame(f.frame, 0, 0);
+      stampFrame(frame(f.type, f.c, f.back, 'hurt', 0, '', f.look % (LOOKS[f.type].variants || 1), f.flip), 0, 0);
       ctx.restore();
     },
   };

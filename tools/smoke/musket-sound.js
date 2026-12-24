@@ -1,0 +1,100 @@
+const fs = require('fs');
+const path = require('path');
+
+module.exports = async ({ browser, base, check, watch, sim, root }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, 'musket');
+  await page.goto(base + 'index.html');
+  await page.waitForFunction(() => !!window.__game && !document.getElementById('dataLoading'), null, {
+    timeout: 30000,
+  });
+  await page.evaluate(() => {
+    window.__game.setMode('dungeon');
+    window.__game.startRun();
+    window.__game.setDepth(1);
+  });
+  await sim(page, 30);
+  // Designer's sounds export: musket_shot has the designer's audio file; global musket muffle (lowpass)
+  const soundsFile = JSON.parse(fs.readFileSync(path.join(root, 'data/sounds.json'), 'utf8')).sounds;
+  check(
+    Array.isArray(soundsFile.musket_shot.files) &&
+      soundsFile.musket_shot.files.includes('sounds/musket_shot-1.mp3') &&
+      fs.existsSync(path.join(root, 'sounds/musket_shot-1.mp3')) &&
+      soundsFile.tree_fall.files.includes('sounds/tree_fall-1.mp3') &&
+      soundsFile.ui_click.files.includes('sounds/ui_click-1.mp3'),
+    "musket_shot plays the designer's imported audio file (sounds/musket_shot-1.mp3)"
+  );
+  await page.mouse.click(640, 400);
+  const muffleGraph = await page.evaluate(async () => {
+    await WT_SND.unlock();
+    for (let i = 0; i < 100 && !WT_SND.source.musket_shot; i++) await new Promise(r => setTimeout(r, 50));
+    const f = WT_SND.globalLowpass;
+    return {
+      has: !!f,
+      type: f && f.type,
+      idle: f && f.frequency.value,
+      q: f && f.Q.value,
+      source: WT_SND.source.musket_shot,
+    };
+  });
+  check(
+    muffleGraph.has &&
+      muffleGraph.type === 'lowpass' &&
+      muffleGraph.idle >= 19000 &&
+      Math.abs(muffleGraph.q - 0.7) < 0.01,
+    'global lowpass filter sits on the master output, open (20000 Hz, Q 0.7) when idle ' + JSON.stringify(muffleGraph)
+  );
+  check(muffleGraph.source === 'repo', 'musket_shot sound loads from the repo file (' + muffleGraph.source + ')');
+  // fire the musket through startSwing and watch the cutoff dip and recover
+  const muffleShot = await page.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const before = WT_SND.muffles;
+    party = [ctrl];
+    ents = [];
+    held = null;
+    ctrl.eq.weapon = 'musket';
+    ctrl.hand = 'weapon';
+    delete ctrl.loads.musket;
+    ctrl.sta = maxSta(ctrl);
+    ctrl.atk = null;
+    startSwing(ctrl, 'thrust');
+    const fired = !!ctrl.loads.musket;
+    const triggered = WT_SND.muffles - before;
+    await wait(150);
+    const during = WT_SND.muffleCutoff();
+    await wait(1500);
+    const after = WT_SND.muffleCutoff();
+    return { fired, triggered, during, after };
+  });
+  check(
+    muffleShot.fired &&
+      muffleShot.triggered === 1 &&
+      muffleShot.during !== null &&
+      muffleShot.during < 3000 &&
+      muffleShot.after > 18000,
+    'firing the musket dips the global lowpass and it recovers to open ' + JSON.stringify(muffleShot)
+  );
+  // retrigger mid-recovery, and calls without a live filter must not throw
+  const muffleAgain = await page.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    WT_SND.muffle();
+    await wait(500);
+    const mid = WT_SND.muffleCutoff();
+    const ok = WT_SND.muffle();
+    await wait(120);
+    const redip = WT_SND.muffleCutoff();
+    await wait(1500);
+    const end = WT_SND.muffleCutoff();
+    const saved = WT_SND.globalLowpass;
+    WT_SND.globalLowpass = null;
+    const none = WT_SND.muffle();
+    WT_SND.globalLowpass = saved;
+    return { mid, ok, redip, end, none };
+  });
+  check(
+    muffleAgain.ok && muffleAgain.redip < 3000 && muffleAgain.end > 18000 && muffleAgain.none === false,
+    'a second musket muffle mid-recovery retriggers cleanly and a missing filter is a no-op ' +
+      JSON.stringify(muffleAgain)
+  );
+  await page.close();
+};

@@ -610,7 +610,7 @@ function buildHexWorld(id) {
     early = story.visits < LATE_VENTURE,
     wanted = (early && T.earlyBoss) || T.boss || D.boss,
     bossType = EN[wanted] ? wanted : 'brute';
-  const pick = foePicker(T, foe);
+  const pick = madeBy(foePicker, T, foe);
   const spawnNear = (type, x, y, lo, hi) => {
     let t = hexSpot(x, y, lo, hi);
     if (!t) return null;
@@ -983,7 +983,7 @@ function restoreRes(bag) {
 function loadCampaign() {
   const s = campaignSave();
   if (!s) return false;
-  rnd = mulberry32((Date.now() ^ 0x5bd1e995) & 0xffffffff);
+  rnd = seededDice(((Math.random() * 2 ** 32) ^ 0x5bd1e995) & 0xffffffff);
   setWorldMap(s.story.map);
   mode = 'dungeon';
   downed = [];
