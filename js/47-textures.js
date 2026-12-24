@@ -389,6 +389,7 @@ function bakeFloor(t, x, y) {
 // The texture each tile was last given, and what it was chosen from, so a frame only compares numbers.
 let floorFor = null,
   floorCanvas = [],
+  floorCorner = [], // the shade where a tile meets walls (cornerShade in js/12-light.js)
   floorSign = null;
 function floorStamp(x, y) {
   let h = scorched.has(y * MW + x) ? 2 : 1;
@@ -407,16 +408,20 @@ function floorTex(t, x, y) {
   if (floorFor !== map) {
     floorFor = map;
     floorCanvas = new Array(MW * MH);
+    floorCorner = new Array(MW * MH);
     floorSign = new Int32Array(MW * MH);
   }
   const i = y * MW + x,
     sign = floorStamp(x, y);
   if (floorCanvas[i] === undefined || floorSign[i] !== sign) {
     floorCanvas[i] = bakeFloor(t === 2 ? 0 : t, x, y);
+    floorCorner[i] = cornerShade(x, y);
     floorSign[i] = sign;
   }
   return floorCanvas[i];
 }
+/** The shade to lay over the floor of a tile beside walls or higher ground, or null. Call floorTex for it first. */
+const cornerAt = (x, y) => floorCorner[y * MW + x];
 const stampFloor = (c, sx, sy) => ctx.drawImage(c, Math.round(sx) - HW, Math.round(sy));
 
 // ---------- masonry ----------

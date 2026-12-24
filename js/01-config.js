@@ -291,6 +291,7 @@ let SET = {
   smoothing: CT.turnSmoothing,
   guardCtrlW: true,
   renderScale: 'auto', // 'auto', or a fixed step of RENDER_STEPS (js/15-perf.js)
+  softLight: true, // soft light, shading and ambient occlusion (js/12-light.js)
   editor: false, // edit mode (js/35-editmode.js): off until the player turns it on
   vol: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's volume sliders (js/16-audio.js)
 };

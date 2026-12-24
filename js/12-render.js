@@ -323,6 +323,8 @@ function render() {
         o.x = x;
         o.y = y;
         o.v = v;
+        const under = underProp(x, y);
+        if (under) lightFloor(under, x, y, sx, sy);
         if (t === 2) {
           lightFloor(tileColorFor(0, x, y), x, y, sx, sy);
           if (v > 0) {
@@ -335,8 +337,10 @@ function render() {
       }
       lightFloor(tileColorFor(t, x, y), x, y, sx, sy);
       if (v > 0) {
-        const tex = floorTex(t, x, y);
+        const tex = floorTex(t, x, y),
+          corner = cornerAt(x, y);
         if (tex) texFloor.push(tex, sx, sy, v);
+        if (corner) texFloor.push(corner, sx, sy, v);
       }
       if (t === 0 && flora[i]) queueFlora(x, y, i, t, 0, v);
       if (t === 15 || t === 4 || t === 5) floorSpecial.push(t, x, y, v);
@@ -372,8 +376,10 @@ function render() {
     stampFloor(texFloor[j], texFloor[j + 1], texFloor[j + 2]);
   }
   // warm torchlight and firelight on the floor at night
-  glowFloor(torchFloor, '#ff9c40', 0.16 * nfVis);
-  glowFloor(fireFloor, '#ff7a26', 0.24 * nfVis);
+  if (!softLight()) {
+    glowFloor(torchFloor, '#ff9c40', 0.16 * nfVis);
+    glowFloor(fireFloor, '#ff7a26', 0.24 * nfVis);
+  }
   for (let j = 0; j < floorSpecial.length; j += 4) {
     const t = floorSpecial[j],
       x = floorSpecial[j + 1],
@@ -723,8 +729,13 @@ function render() {
           );
         }
         // raised tops are flagged too: in bone stone underground, where the cornice covers them
-        const tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, wangMask(o.x, o.y), 0, '') : floorTex(mt, o.x, o.y);
+        const own = floorTex(mt, o.x, o.y),
+          tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, wangMask(o.x, o.y), 0, '') : own;
         if (tex) stampFloor(tex, sxOf(o.x, o.y), syOf(o.x, o.y) - o.cliff * Z_PX);
+        const corner = cornerAt(o.x, o.y);
+        if (corner) stampFloor(corner, sxOf(o.x, o.y), syOf(o.x, o.y) - o.cliff * Z_PX);
+        if (!dPal && (elevAt(o.x + 1, o.y) < o.cliff || elevAt(o.x, o.y + 1) < o.cliff))
+          shadeBlock(o.x, o.y, 0, o.cliff * Z_PX);
         // Cell-transition hatch marker on raised dungeon tile
         if (mt === 5) {
           const hz = o.cliff * Z_PX;
@@ -739,11 +750,19 @@ function render() {
       if (DUNGEON_PROPS[da.kind]) {
         // out in the village wreckage is part of the scenery, like the buildings, so it never looks see-through
         ctx.globalAlpha = story && depth === 0 ? Math.max(0.9, fogA(o.v)) : fogA(o.v);
+        if (softLight() && !(story && depth === 0))
+          contactShadow(
+            da.x + DUNGEON_PROPS[da.kind].w / 2,
+            da.y + DUNGEON_PROPS[da.kind].d / 2,
+            da.z || 0,
+            Math.min(DUNGEON_PROPS[da.kind].w, DUNGEON_PROPS[da.kind].d) / 2
+          );
         drawDungeonProp(da);
       } else if (da.kind === 'pillar') {
         const ps = toScreenZ(da.x + 0.5, da.y + 0.5, da.z || 0);
         const fade = o.d > pd + 0.4 && o.d < pd + 5 && Math.abs(ps.x - toScreen(ctrl.x, ctrl.y).x) < 70;
         ctx.globalAlpha = fade ? 0.32 : fogA(o.v);
+        if (softLight()) contactShadow(da.x + 0.5, da.y + 0.5, da.z || 0, 0.5);
         // Plinth, carved shaft, and capital
         const block = (i, z, h) =>
           stonePrism(da.x, da.y, i, i, 1 - i, 1 - i, z, h, DUNGEON_BONE.mid, DUNGEON_BONE.top, 'ashlar');
@@ -866,12 +885,14 @@ function render() {
           );
         } else if (wez > 0) {
           prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, '#5e5850', '#3a3631', '#4a453e');
+          shadeBlock(o.x, o.y, wez * Z_PX, WALLH);
         } else {
           stamp(
             bake('wall', 100, 160, 50, 110, () => prism(0, 0, 1, 1, WALLH, '#5e5850', '#3a3631', '#4a453e')),
             o.x,
             o.y
           );
+          shadeBlock(o.x, o.y, 0, WALLH);
         }
       } else if (o.tile === 7)
         stamp(
@@ -883,6 +904,7 @@ function render() {
       else if (o.tile === 6) {
         const ez = elevAt(o.x, o.y);
         if (ez) ctx.translate(0, -ez * Z_PX);
+        if (softLight()) contactShadow(o.x + 0.5, o.y + 0.5, 0, 0.42);
         drawProp(propAt(o.x, o.y));
         if (ez) ctx.translate(0, ez * Z_PX);
       } else if (kind) {
@@ -1260,8 +1282,9 @@ function render() {
       ctx.strokeRect(p.sx - r, p.sy - r, r * 2, r * 2);
       ctx.lineWidth = 1;
     });
-  // Night: one even tint over the whole view (the fog of war does the rest)
-  if (nfVis > 0) {
+  // Soft light and dark, or one even tint at night (the fog of war does the rest)
+  if (softLight()) drawLight(x0, x1, y0, y1);
+  else if (nfVis > 0) {
     ctx.fillStyle = 'rgba(4,6,16,' + ((light(ctrl) > 0 ? 0.2 : 0.34) * nfVis).toFixed(3) + ')';
     ctx.fillRect(0, 0, VW, VH);
   }
