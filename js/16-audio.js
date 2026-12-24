@@ -31,6 +31,11 @@ const AUD = {
   farFull: 80,
   hordeEvery: 0.2, // seconds between horde counts
   stepDistance: 1.15, // tiles per step, about 0.36s at knight walking speed
+  crouchStep: 0.45, // footstep volume while crouching...
+  runStep: 1.3, // ...and while sprinting
+  headStand: 2.1, // height of the head, for brushing low leaves
+  headCrouch: 1.25,
+  leafReach: [1.15, 1.5], // tiles from a trunk's middle where its crown can brush you (crown radius, held in this range)
   ambEvery: [5, 14], // seconds between random environment sounds (animals, drips...)
   ambDist: [9, 18], // how far away (tiles) they play, in a random direction
   ambSurface: ['amb_bird', 'amb_bird', 'amb_crow', 'amb_owl', 'amb_wolf', 'amb_leaves'], // repeats = more often
@@ -59,20 +64,71 @@ const aud = {
 };
 
 // Count only distance covered by walking, excluding knockback, teleports and walking into a wall.
+// A step is the sound of the ground, plus a rustle when there is greenery at the feet or leaves at head height.
 function walkSound(m, distance) {
   m.stride += distance;
   if (m.stride < AUD.stepDistance) return;
   m.stride %= AUD.stepDistance;
+  const volume = m.crouch ? AUD.crouchStep : m.sprint ? AUD.runStep : 1;
+  sfx(groundStepSound(m), undefined, { volume });
+  for (const id of rustleSounds(m)) sfx(id, undefined, { volume: m.sprint ? AUD.runStep : 1 });
+}
+/** The footstep for the ground under m. */
+function groundStepSound(m) {
   const tx = Math.floor(m.x),
     ty = Math.floor(m.y);
-  if (m.inWater) return sfx('step_water');
-  if (typeof deckAt === 'function' && deckAt(tx, ty)) return sfx('step_wood');
+  if (m.inWater) return 'step_water';
+  if (deckAt(tx, ty)) return 'step_wood';
+  if (dungeonDecor.some(o => o.kind === 'debris' && tx === o.x && ty === o.y)) return 'step_rubble';
   const t = tileAt(tx, ty);
-  if (t === 3 || t === 4 || t === 5 || t === 9 || isDungeonUnderground()) return sfx('step_stone');
-  const b = typeof biomeNameAt === 'function' ? biomeNameAt(tx, ty) : 'forest';
-  if (b === 'snow') return sfx('step_snow');
-  if (b === 'desert') return sfx('step_sand');
-  sfx('step_grass');
+  if (t === 3 || t === 4 || t === 5 || t === 9 || isDungeonUnderground()) return 'step_stone';
+  const b = biomeNameAt(tx, ty);
+  if (t === 13 || t === 14 || b === 'ash') return 'step_ash';
+  if (b === 'snow') return 'step_snow';
+  if (b === 'desert') return 'step_sand';
+  if (b === 'field' || t === 12) return 'step_dirt';
+  return 'step_grass';
+}
+/** Rustles for m: the plant on its tile, and the closest tree or sapling whose leaves reach it. */
+function rustleSounds(m) {
+  const tx = Math.floor(m.x),
+    ty = Math.floor(m.y),
+    low = m.crouch || m.sliding ? '_crouch' : '',
+    out = [];
+  if (isDungeonUnderground() || tx < 0 || ty < 0 || tx >= MW || ty >= MH) return out;
+  const plant = flora && plantKindAt(ty * MW + tx);
+  if (plant && !m.inWater) {
+    const kind = plant === PLANTS.wheat ? 'wheat' : plant.tall ? 'tall' : plant.flower ? 'flowers' : 'grass';
+    out.push('rustle_' + kind + low);
+  }
+  const leaves = leavesAt(m);
+  if (leaves) out.push(leaves + low);
+  return out;
+}
+/**
+ * 'rustle_leaves' or 'rustle_needles' when a crown hangs where m's body is: m is within the crown's reach of the
+ * trunk, and the lowest leaves are no higher than m's head (lower while crouching). Saplings count when stepped in.
+ */
+function leavesAt(m) {
+  const tx = Math.floor(m.x),
+    ty = Math.floor(m.y),
+    head = (m.z || 0) + (m.crouch || m.sliding ? AUD.headCrouch : AUD.headStand);
+  if (tileAt(tx, ty) === 10) return 'rustle_leaves';
+  let found = null,
+    best = Infinity;
+  for (let y = ty - 2; y <= ty + 2; y++)
+    for (let x = tx - 2; x <= tx + 2; x++) {
+      if (tileAt(x, y) !== 2 || !flora) continue;
+      const T = treeKindAt(y * MW + x);
+      if (!T) continue;
+      const size = TREE_SIZES[floraVariant(x, y, TREE_SIZES.length)],
+        reach = clamp(T.crownWidth * 0.5 * size, AUD.leafReach[0], AUD.leafReach[1]),
+        d = Math.hypot(m.x - x - 0.5, m.y - y - 0.5);
+      if (d > reach || d >= best || elevAt(x, y) + T.trunkHeight * size > head) continue;
+      best = d;
+      found = T.crown === 'cone' ? 'rustle_needles' : 'rustle_leaves';
+    }
+  return found;
 }
 
 // ---------- weather audio (layered rain + resonant wind + 2-stage thunder) with dungeon muffling ----------

@@ -645,6 +645,11 @@ const versionNotes = [
     'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
+  [
+    'Footsteps and rustling',
+    'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
+    ['Sound', 'Moving about sounds different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
