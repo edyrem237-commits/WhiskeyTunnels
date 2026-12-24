@@ -105,6 +105,28 @@ async function lists(page, check) {
     return bad;
   });
   for (const [what, list] of Object.entries(all)) check(!list.length, 'every one of the ' + what + ' works ' + list);
+
+  // enemies with a drawn sprite (js/59-foeart.js): every pose paints something, and a killed one falls over
+  const art = await page.evaluate(() => {
+    const bad = [];
+    for (const type of Object.keys(FoeArt.looks)) {
+      if (!EN[type]) bad.push(type + ' is not an enemy');
+      for (const act of ['idle', 'walk', 'wind', 'strike', 'rec', 'block', 'hurt'])
+        for (const dir of ['left', 'right', 'over', 'thrust'])
+          for (const back of [false, true]) {
+            const f = FoeArt.frame(type, EN[type].color, back, act, 0, dir, 0, back);
+            if (f.image.width < 20 || f.image.height < 40) bad.push([type, act, dir, back].join(' '));
+          }
+      window.WT_DEV.load('arena', { god: true });
+      window.WT_DEV.spawn(type, 1);
+      window.__game.render();
+      damage(ents[0], 1e6, ctrl);
+      if (!fx.some(f => f.kind === 'foefall')) bad.push(type + ' does not fall');
+      window.__game.render();
+    }
+    return bad;
+  });
+  check(!art.length, 'every enemy sprite paints and falls ' + art);
 }
 
 /** The panel, the measuring tools, moments, scripts and pictures. */

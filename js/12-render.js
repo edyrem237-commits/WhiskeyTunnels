@@ -1012,6 +1012,7 @@ function render() {
       );
       ctx.restore();
     }
+    if (f.kind === 'foefall') FoeArt.drawFall(f);
     if (f.kind === 'puff') {
       const k = Math.max(0, f.t / (f.dur || 0.4));
       const u = 1 - k;
