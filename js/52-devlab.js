@@ -173,7 +173,7 @@ function devStartRun(kind, seed, o) {
   startRun();
   partySize = keep.size;
   partySlots.splice(0, partySlots.length, ...keep.slots);
-  rnd = mulberry32(seed);
+  rnd = seededDice(seed);
 }
 /** A campaign after `done` finished ventures, at home, with the player as o.cls (classless before the first). */
 function devCampaign(o, done) {
@@ -184,7 +184,7 @@ function devCampaign(o, done) {
   story.map = generateWorldMap(seed);
   story.captured = [HOME_HEX];
   story.pending = null;
-  rnd = mulberry32(seed);
+  rnd = seededDice(seed);
   if (done) {
     story.visits = story.completed = done;
     story.burned = true;
@@ -329,7 +329,7 @@ function devLoad(id, opts = {}) {
   sandbox = true;
   menu.style.display = 'none';
   // the same scene loads the same way whatever was played before
-  rnd = mulberry32(opts.seed || 1);
+  rnd = seededDice(opts.seed || 1);
   story = null;
   mode = 'dungeon';
   time = simFrame = lodSeed = noiseT = 0;
@@ -738,6 +738,8 @@ Object.assign(window.WT_DEV, {
   link: devLink,
   state: devState,
   report: devReport,
+  replay: recReplay,
+  bugFile: recFile,
   play: devPlay,
   plays: () => Object.entries(DEV_PLAYS).map(([id, p]) => ({ id, label: p.label })),
   moments: devMoments,
@@ -788,3 +790,5 @@ Object.assign(window.WT_DEV, {
     }
   }
 }
+// the last script of the page, so every variable the bug recorder looks for is there now
+recFindNames().catch(err => console.warn('bug recorder off:', err));

@@ -75,12 +75,15 @@ function devInside(fn) {
 function devReleaseTimers() {
   for (const t of devClock.timers.splice(0)) devReal.setTimeout(t.f, Math.max(0, t.at - devClock.at));
 }
-/** One step of the game on the script's clock. */
-function devTickOnce(dt = DEV_DT) {
-  devClock.at += dt * 1000;
+function devRunTimers() {
   const due = devClock.timers.filter(t => t.at <= devClock.at).sort((a, b) => a.at - b.at);
   devClock.timers = devClock.timers.filter(t => t.at > devClock.at);
   for (const t of due) t.f();
+}
+/** One step of the game on the script's clock. */
+function devTickOnce(dt = DEV_DT) {
+  devClock.at += dt * 1000;
+  devRunTimers();
   devTick();
   update(dt);
   if (ctrl) syncCamera(); // the cursor's spot in the world follows the camera, which drawing would have moved

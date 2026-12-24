@@ -6,6 +6,9 @@
 //   npm run dev -- --to camp --do "walk quest; talk"          then go on with these steps
 //   npm run dev -- --play first-venture                       a whole playthrough
 //   npm run dev -- arena --do "cheat WT_DEV.spawn('troll', 1, true); look troll; click" --strip 8 --over 0.8
+//   npm run dev -- --replay bug.json.gz                       play a bug file (F8 in the game) again, all of it
+//   npm run dev -- --replay bug.json.gz --until -2 --strip 8  stop 2 s before its end and show the next second
+//   npm run dev -- --replay bug.json.gz --end                 the end as it was saved, not played. Also --saw: its picture
 // Pictures (all go to --out, or the OS temp folder, and the path is printed):
 //   --shot        the player's view          --both        player's view and fog off, side by side
 //   --clear       fog off, lights on         --strip <n>   n frames of the next --over <seconds> (default 1), around --at
@@ -18,9 +21,46 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const zlib = require('zlib');
+const { execFileSync } = require('child_process');
 const { open } = require('./devlab-browser');
 
-const SWITCHES = ['list', 'state', 'god', 'freeze', 'talk', 'shot', 'both', 'clear', 'bare', 'screen', 'quiet'];
+const SWITCHES = [
+  'list',
+  'state',
+  'god',
+  'freeze',
+  'talk',
+  'shot',
+  'both',
+  'clear',
+  'bare',
+  'screen',
+  'quiet',
+  'end',
+  'saw',
+];
+
+/** Set the page up like the player's, then play the file. False when the replay stops matching it. */
+async function replay(lab, bug, flags) {
+  await lab.page.evaluate(kept => {
+    for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
+  }, bug.settings);
+  await lab.reload();
+  const here = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
+  if (/^\w{8}$/.test(bug.build) && !here.startsWith(bug.build))
+    console.log(`made with build ${bug.build}, not this one: git checkout it if the replay stops matching`);
+  const r = await lab.page.evaluate(
+    ([bug, how]) => window.WT_DEV.replay(bug, how),
+    [bug, { end: !!flags.end, until: flags.until === undefined ? undefined : +flags.until }]
+  );
+  console.log(
+    `replay: ${r.played.toFixed(1)} of ${r.seconds.toFixed(1)} s, ` +
+      (r.matches ? 'the same as it was' + (r.note ? ' (' + r.note + ')' : '') : r.note)
+  );
+  for (const e of bug.errors) console.log(`error in the player's browser (${e.times}x, last ${e.last}): ${e.error}`);
+  return r.matches;
+}
 
 (async () => {
   const args = process.argv.slice(2),
@@ -32,6 +72,9 @@ const SWITCHES = ['list', 'state', 'god', 'freeze', 'talk', 'shot', 'both', 'cle
     else if (SWITCHES.includes(a.slice(2))) flags[a.slice(2)] = true;
     else flags[a.slice(2)] = args[++i];
   }
+  const packed = flags.replay && fs.readFileSync(flags.replay),
+    bug = packed && JSON.parse(String(packed[0] === 0x1f ? zlib.gunzipSync(packed) : packed));
+  if (bug) flags.size = bug.window.slice(0, 2).join('x');
   const [width, height] = String(flags.size || '1280x800')
     .split('x')
     .map(Number);
@@ -51,6 +94,15 @@ const SWITCHES = ['list', 'state', 'god', 'freeze', 'talk', 'shot', 'both', 'cle
         console.log(`play ${p.id}: ` + all.moments.filter(m => m.play === p.id).map(m => m.moment).join(' > ')); // prettier-ignore
       return;
     }
+    if (bug) {
+      ok = await replay(lab, bug, flags);
+      if (flags.saw) {
+        const saw = path.join(os.tmpdir(), 'whiskeytunnels-shots', 'dev', 'saw.jpg');
+        fs.mkdirSync(path.dirname(saw), { recursive: true });
+        fs.writeFileSync(saw, Buffer.from(bug.picture.split(',')[1], 'base64'));
+        console.log('what the player saw: ' + saw);
+      }
+    }
     const opts = {
       cls: flags.class,
       party: flags.party,
@@ -62,18 +114,20 @@ const SWITCHES = ['list', 'state', 'god', 'freeze', 'talk', 'shot', 'both', 'cle
       freeze: flags.freeze,
       talk: flags.talk,
     };
-    ok = await lab.page.evaluate(
-      ([scene, opts, f]) => {
-        const D = window.WT_DEV;
-        if (f.to) return D.goNow(f.to, f.do);
-        if (f.play) return D.play('play ' + f.play + '\n' + (f.do || ''));
-        D.load(scene || 'gym', opts);
-        return f.do ? D.play(f.do) : true;
-      },
-      [scene, opts, flags]
-    );
+    if (!bug)
+      ok = await lab.page.evaluate(
+        ([scene, opts, f]) => {
+          const D = window.WT_DEV;
+          if (f.to) return D.goNow(f.to, f.do);
+          if (f.play) return D.play('play ' + f.play + '\n' + (f.do || ''));
+          D.load(scene || 'gym', opts);
+          return f.do ? D.play(f.do) : true;
+        },
+        [scene, opts, flags]
+      );
     if (flags.eval) console.log('eval:', JSON.stringify(await lab.page.evaluate(flags.eval)));
-    if (flags.step || !(flags.do || flags.to || flags.play))
+    if (bug && flags.do) ok = (await lab.page.evaluate(s => window.WT_DEV.play(s), flags.do)) && ok;
+    if (flags.step || !(flags.do || flags.to || flags.play || bug))
       await lab.page.evaluate(s => window.WT_DEV.step(s), +flags.step || 0.2);
     if (!flags.quiet)
       console.log(
@@ -92,7 +146,7 @@ const SWITCHES = ['list', 'state', 'god', 'freeze', 'talk', 'shot', 'both', 'cle
             : D.shot(view, f.at);
         return c.toDataURL('image/png');
       }, flags);
-      const name = flags.to || flags.play || scene || 'gym',
+      const name = (bug && 'replay') || flags.to || flags.play || scene || 'gym',
         out = path.resolve(flags.out || path.join(os.tmpdir(), 'whiskeytunnels-shots', 'dev', name + '.png'));
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));

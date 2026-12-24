@@ -59,7 +59,7 @@ function buildVillage(burned) {
   const V = VILLAGE,
     [W, H] = V.size,
     keepRnd = rnd;
-  rnd = mulberry32((V.seed || 1207) | 0); // same layout every visit
+  rnd = seededDice((V.seed || 1207) | 0); // same layout every visit
   newMap(W, H, 0);
   for (const id of new Set([...V.buildings, ...V.props].map(b => b.id))) ensurePrefab(id);
   const taken = new Uint8Array(W * H), // 1: keep free of trees, 2: also free of plants

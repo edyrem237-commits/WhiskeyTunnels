@@ -42,15 +42,20 @@ async function open(viewport = { width: 1280, height: 800 }) {
   page.on('console', m => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game && window.WT_DEV && window.WT_DEV.load, null, { timeout: 30000 });
-  await page.evaluate(() => {
-    window.__game.paused = true;
-  });
+  /** Load the page (again), paused, with everything ready. */
+  const reload = async () => {
+    await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+    await page.evaluate(() => {
+      window.__game.paused = true;
+    });
+  };
+  await reload();
   return {
     base,
     page,
     errors,
+    reload,
     async close() {
       await browser.close();
       server.close();

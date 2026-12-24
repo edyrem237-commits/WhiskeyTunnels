@@ -1345,13 +1345,14 @@ function frame(now) {
   if (loopPaused) return requestAnimationFrame(frame);
   try {
     tickRenderScale(raw);
+    recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
     if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
-    if (!settingsOpen()) render();
+    if (!settingsOpen()) recDraw();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
