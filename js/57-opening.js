@@ -11,7 +11,7 @@ const OPENING_SITES = {
       ['venor', 'The little house in the middle. One sword, in and out.'],
     ],
     watch: [
-      ['venor', 'This is as far as I go. From up here I can see the whole camp.'],
+      ['venor', 'This is as far as I go. Two of us is too many, kid. They’d spot us.'],
       ['player', 'You could be in and out before I got there.'],
       ['venor', 'I could. You’d learn nothing from watching me. Go and get the experience.'],
       [
@@ -20,8 +20,8 @@ const OPENING_SITES = {
       ],
     ],
     revisit: [
-      'That was the armory. I had the sword in my hand right there.',
-      'One stone did all that. Don’t trust anything still standing over it.',
+      'That was the armory. I was standing right in it with the sword.',
+      'Four stones did all that. Don’t trust anything still standing.',
       'Stay on the clear ground. We’ve seen enough.',
     ],
   },
@@ -180,6 +180,7 @@ function interruptOpening() {
   const v = story.venture;
   if (!v?.opening || v.interrupted || v.aftermath) return !!v?.opening;
   v.interrupted = true;
+  banner('NEW QUEST: REGROUP WITH VENOR', '#f0ede4');
   openingScene('interruption', strikeLines(v, openingAble()));
   return true;
 }
@@ -219,12 +220,23 @@ function reunionLines(v, able) {
       countWord(missed).toLowerCase() +
       ' of them. Eyes up next time.'
     : countWord(all) + '. Same as I made it. You looked properly.';
+  // how the run really went
+  const cleared = v.initialEnemies.every(e => e.hp <= 0);
+  const ran = !v.ran
+    ? 'Not one head turned your way. Good. Remember how you did that.'
+    : cleared && v.sniped
+      ? 'They saw you, and between us there’s not one left standing. We’ll talk about the first part.'
+      : cleared
+        ? 'They saw you, and there’s not one left standing. I’d a lecture ready. I didn’t expect you to win.'
+        : 'They saw you. Next time a head turns, you go still. We’ll talk about it.';
   return rowLines(
     [
       ['player', 'I’ve got the sword.'],
-      ['venor', 'Good. Now the count. How many?'],
+      ['venor', ran],
+      ['venor', 'Now the count. How many?'],
       ['player', countWord(mine) + '.'],
       ['venor', verdict],
+      ['venor', 'That’s the job done.'],
       ['player', 'Venor. Behind you. Is that smoke?'],
       ['venor', '...I had my back to it the whole time. I only had eyes on you.'],
       ['venor', 'That’s home. Dark, and still climbing. We go now.'],
@@ -283,6 +295,11 @@ function venorWatching(m) {
 function holdWatch(m, sp) {
   const w = story.venture.watch;
   m.blocking = false;
+  // a route walked for a while may no longer lead anywhere: look again
+  if (time >= (m.repath || 0)) {
+    m.path = null;
+    m.repath = time + 2;
+  }
   if (stealthWalk(m, w, sp)) m.face = Math.atan2(story.venture.y - m.y, story.venture.x - m.x);
 }
 function updateWatch(v) {
@@ -310,13 +327,15 @@ function updateCover(v) {
   fx.push({ kind: 'tracer', x0: m.x, y0: m.y, x1: after.x, y1: after.y, z0, z1, c: '#fff0a8', t: 0.3, dur: 0.3, w: 3 });
   fx.push({ kind: 'puff', x: m.x, y: m.y, t: 0.4, c: '#d8d4c8' });
   sfx('musket_shot');
+  after.counted = true; // you hear who he drops
+  v.sniped = true;
   damage(after, after.maxhp, m);
 }
 
 // ---------- the catapult stone ----------
 // As you lift the sword a bombardment starts: the first stone flattens the armory and throws you out of its door, and
 // three more close the front and side gates, leaving the back way past the tower. It doesn't give you away.
-const STRIKE = { flight: 1.3, gap: 0.8, settle: 1.6, radius: 2.8, gate: 1.8 };
+const STRIKE = { flight: 1.6, gap: 0.8, settle: 1.6, radius: 2.8, gate: 1.8 };
 /** The sword goes on your hip; the dagger moves to the second slot. */
 function openingSword(m) {
   const old = m.eq.weapon;
@@ -336,9 +355,13 @@ function takeArmorySword(p) {
   v.got = true;
   relicExit();
   v.strike = { t0: time, hits: 0 };
-  banner('INCOMING', '#f2b28b');
+  banner('CATAPULTS!', '#f2b28b');
   sfx('amb_rumble');
 }
+const openingBombarded = () => {
+  const v = story?.venture;
+  return !!(v?.opening && v.strike && !v.interrupted);
+};
 const RUBBLE = 'opening_rubble';
 function rubblePrefab() {
   const box = (x, y, z, w, d, h, color, solid) => ({ x, y, z, w, d, h, color, part: 'prop', solid });
@@ -354,13 +377,61 @@ function rubblePrefab() {
     ],
   };
 }
+/** The armory's stone, racks and stores, and the tower's masonry. Built once, when the camp is. */
+function campPrefabs() {
+  const box = (x, y, z, w, d, h, color, solid = true) => ({ x, y, z, w, d, h, color, part: 'prop', solid });
+  const make = (id, boxes) => (PREFABS[id] ||= { w: 1, d: 1, category: 'prop', boxes });
+  const stone = h => [box(0, 0, 0, 1, 1, h, '#77736c'), box(0, 0, h, 1, 1, 0.14, '#98938a')];
+  make('armory_wall', stone(1.5));
+  make('armory_wall_low', stone(0.4));
+  make('tower_wall', [
+    ...stone(1.4),
+    box(0, 0, 1.54, 1, 1, 1.3, '#6c6872'),
+    box(0.1, 0.1, 2.84, 0.8, 0.8, 0.16, '#8f8a99'),
+  ]);
+  make('tower_stub', stone(0.7));
+  // a rack of swords and spears
+  const blade = (x, y, tall) => [
+    box(x, y, 0.3, 0.09, 0.09, tall, '#d5dde6', false),
+    box(x - 0.05, y - 0.05, 0.42, 0.19, 0.19, 0.06, '#c8a24a', false),
+  ];
+  const frame = [
+    box(0.1, 0.1, 0, 0.8, 0.8, 0.18, '#4a3527'),
+    box(0.18, 0.18, 0.62, 0.64, 0.64, 0.08, '#6b4d33', false),
+  ];
+  make('armory_rack', [...frame, ...blade(0.24, 0.24, 1.1), ...blade(0.45, 0.45, 0.9), ...blade(0.66, 0.66, 1.1)]);
+  make('armory_spears', [
+    box(0.2, 0.2, 0, 0.6, 0.6, 0.55, '#6b4d33'),
+    box(0.18, 0.18, 0.38, 0.64, 0.64, 0.07, '#3b3b40', false),
+    ...[
+      [0.28, 0.3],
+      [0.55, 0.28],
+      [0.4, 0.58],
+    ].flatMap(([x, y]) => [
+      box(x, y, 0.55, 0.07, 0.07, 1, '#8a6a44', false),
+      box(x - 0.02, y - 0.02, 1.55, 0.11, 0.11, 0.2, '#c9d1da', false),
+    ]),
+  ]);
+  make('armory_stores', [
+    box(0.08, 0.1, 0, 0.55, 0.55, 0.5, '#7a5a3a'),
+    box(0.55, 0.45, 0, 0.38, 0.45, 0.3, '#4a4d55'),
+    box(0.5, 0.4, 0.3, 0.48, 0.55, 0.14, '#6d717b'),
+    box(0.16, 0.18, 0.5, 0.36, 0.36, 0.08, '#a33a30', false),
+    box(0.27, 0.29, 0.58, 0.14, 0.14, 0.06, '#c8a24a', false),
+  ]);
+  // where the one you came for stands, hilt up
+  make('armory_stand', [
+    box(0.2, 0.2, 0, 0.6, 0.6, 0.35, '#5a4230'),
+    box(0.26, 0.26, 0.35, 0.48, 0.48, 0.07, '#a33a30', false),
+  ]);
+}
 /** Where a shot lands, as burning rubble nobody can walk into. `at` is its centre, `R` how far it spreads. */
 function wreckAt(v, at, R) {
   const off = (x, y) => Math.hypot(x - at.x, y - at.y);
   rubblePrefab();
   for (const inst of worldPrefabs) {
     const d = off(inst.x + 0.5, inst.y + 0.5);
-    if (inst.id === 'pedestal' && d < R) inst.boxes = [];
+    if ((inst.id === 'pedestal' || inst.id === 'armory_stand') && d < R) inst.boxes = [];
     else if (inst.id !== RUBBLE && d < R + 0.5) burnPrefab(inst, 0.1);
   }
   v.flames ||= [];
@@ -460,20 +531,83 @@ function drawImpact(v) {
     ctx.fill();
   }
 }
-/** A stone still in the air, and its shadow. */
+/** Where catapult `i` stands on screen: far off along the top of the view, on the side away from the trail. */
+function catapultAt(v, i) {
+  const c = v.centre || v,
+    here = toScreenZ(c.x, c.y, v.z),
+    back = toScreenZ(c.x + (c.x - v.from.x), c.y + (c.y - v.from.y), v.z),
+    side = back.x < here.x ? 0.3 : 0.68;
+  return { x: VW * side + (i - 1.5) * 66 * ZS, y: 232 + (i % 2) * 16 * ZS, face: side < 0.5 ? 1 : -1 };
+}
+/** A siege engine: wheels, frame and a throwing arm that snaps up as its stone leaves. */
+function drawCatapult(v, i) {
+  const at = catapultAt(v, i),
+    since = time - v.strike.t0 - i * STRIKE.gap,
+    swing = since < 0 ? 0 : Math.min(1, since / 0.18),
+    // drawn facing right: the arm lies back when loaded and stands forward once loosed
+    a = Math.PI * (0.94 - 0.5 * swing);
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.scale(at.face * ZS * 0.85, ZS * 0.85);
+  // a rise for it to stand on, so it reads as distant ground
+  ctx.fillStyle = 'rgba(20,16,13,.75)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 42, 11, 0, 0, 6.283);
+  ctx.fill();
+  const beam = (x0, y0, x1, y1, w, c) => {
+    ctx.lineCap = 'round';
+    for (const [width, color] of [
+      [w + 3, '#14100d'],
+      [w, c],
+    ]) {
+      // prettier-ignore
+      ctx.lineWidth = Number(width);
+      ctx.strokeStyle = String(color);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+  };
+  beam(-28, 0, 28, 0, 7, '#8a6a44');
+  beam(-16, 0, 2, -30, 6, '#a58258');
+  beam(18, 0, 2, -30, 6, '#a58258');
+  const tip = { x: 2 + Math.cos(a) * 36, y: -24 - Math.sin(a) * 36 };
+  beam(2, -24, tip.x, tip.y, 5, '#c29a68');
+  ctx.fillStyle = '#3b3530';
+  ctx.strokeStyle = '#14100d';
+  ctx.lineWidth = 2;
+  for (const x of [-20, 20]) {
+    ctx.beginPath();
+    ctx.arc(x, 3, 9, 0, 6.283);
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (since < 0) {
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y - 4, 7, 0, 6.283);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/** A stone on its way from its catapult, and the shadow where it will land. */
 function drawSiegeStone(v, target, i) {
   const k = (time - v.strike.t0 - i * STRIKE.gap) / STRIKE.flight;
   if (i < v.strike.hits || k < 0 || k > 1) return;
-  const at = toScreenZ(target.x, target.y, v.z);
+  const at = toScreenZ(target.x, target.y, v.z),
+    from = catapultAt(v, i);
   ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.3 * k) + ')';
   ctx.beginPath();
   ctx.ellipse(at.x, at.y, (10 + 26 * k) * ZS, (5 + 13 * k) * ZS, 0, 0, 6.283);
   ctx.fill();
-  ctx.fillStyle = '#57504a';
-  ctx.strokeStyle = '#1c1917';
+  const x = from.x + (at.x - from.x) * k,
+    y = from.y - 50 * ZS + (at.y - from.y + 50 * ZS) * k - Math.sin(k * Math.PI) * 190 * ZS;
+  ctx.fillStyle = '#6b625a';
+  ctx.strokeStyle = '#14100d';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(at.x - (1 - k) * 420 * ZS, at.y - (1 - k * k) * 340 * ZS, 20 * ZS, 0, 6.283);
+  ctx.arc(x, y, 17 * ZS, 0, 6.283);
   ctx.fill();
   ctx.stroke();
   ctx.lineWidth = 1;
@@ -482,12 +616,15 @@ function drawSiegeStone(v, target, i) {
 function drawStrike() {
   const v = story.venture;
   if (!v?.opening) return;
-  if (v.strike) strikeTargets(v).forEach((target, i) => drawSiegeStone(v, target, i));
   if (v.aftermath) return;
   // a burning room shows through the dark
   for (const f of v.flames || []) {
     const p = toScreenZ(f.x, f.y, v.z + 0.7);
     drawFlameCluster(p.x, p.y, 1, f.x * 13.7 + f.y * 7.3, ZS * 1.3, 0.92, weather.wind || 0);
+  }
+  if (v.strike && !v.reunited) {
+    strikeTargets(v).forEach((_, i) => drawCatapult(v, i));
+    strikeTargets(v).forEach((target, i) => drawSiegeStone(v, target, i));
   }
   drawImpact(v);
 }
@@ -497,8 +634,8 @@ function updateOpening(v) {
   if (!dialogue) updateStrike(v);
   if (!dialogue) updateReunion(v);
   if (!dialogue) updateCover(v);
-  if (!v.interrupted || !spectating()) return;
-  // Venor is normally not playable. He can extract the player once he reaches them.
+  if (!spectating()) return;
+  // Venor is normally not playable. He can carry the player out once he reaches them.
   const carrier = party.find(m => m.hp > 0 && dist(m, ctrl) < DOWN.reach);
   if (carrier) finishStoryDungeon();
 }
@@ -546,6 +683,7 @@ function finishOpeningTrip(v, then) {
   const outcome = v.ran ? 'earlySeen' : 'earlyUnseen';
   const cleared = v.initialEnemies.every(e => e.hp <= 0);
   const injuries = () => openingScene('earlyInjury/' + extraction.map(l => l.text).join('|'), extraction, then);
+  if (v.extraction.carrier) return injuries();
   openingScene(outcome, openingCastLines(OPENING_OUTCOMES[outcome], able), () => {
     if (cleared) openingScene('earlyCleared', openingCastLines(OPENING_OUTCOMES.earlyCleared, able), injuries);
     else injuries();
@@ -691,7 +829,6 @@ function drawOpeningSmoke() {
   const sy = clamp(p.y, 90, VH - 48);
   const img = smokeSprite();
   ctx.save();
-  if (!site) drawFlameCluster(sx, sy, 1, v.x + v.y, ZS * 0.72, 0.65, weather.wind || 0);
   for (let i = 0; i < 6; i++) {
     const phase = (time * 0.18 + i / 6) % 1;
     const size = (36 + 72 * phase) * ZS;
@@ -704,6 +841,7 @@ function drawOpeningSmoke() {
 /** The camp under the mage tower: stake wall, tents and fires, the stone armory in the middle and the tower behind.
  * `u` runs toward the trail and `v` across. Returns where the sword rests, and the gates the bombardment closes. */
 function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
+  campPrefabs();
   const trail = (u, v) => {
     const [dx, dy] = turn(u, v),
       x = gx + dx,
@@ -728,7 +866,8 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
           if (x < 2 || y < 2 || x >= MW - 2 || y >= MH - 2 || map[i] === 9 || map[i] === T_BUILT) continue;
           map[i] = 0;
           flora[i] = 0;
-          elev[i] = level + ((end - level) * k) / n;
+          // whole half steps: a body climbs 0.5, no more
+          elev[i] = Math.round((level + ((end - level) * k) / n) * 2) / 2;
         }
     for (let v = 4; v <= 11; v++) for (const u of [-10, -9]) trail(u, v);
     for (let u = -8; u <= 12; u++) for (const v of [9, 10, 11]) trail(u, v);
@@ -741,19 +880,37 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
   for (let u = -7; u <= 7; u++) for (const v of [-8, 8]) if (Math.abs(u - 2) > 1) W(u, v, 'stake_wall');
   for (const [u, v] of [[-5, -5], [0, 5], [4, -5], [4, 5]]) prop(...turn(u, v), 'camp_tent'); // prettier-ignore
   for (const [u, v] of [[1, 1], [-1, -4]]) prop(...turn(u, v), 'camp_fire'); // prettier-ignore
+  // the armory: tall stone at the back with the racks against it, low walls on the side you look in from
+  const [cx, cy] = turn(-5, 0);
   for (let u = -7; u <= -3; u++)
     for (let v = -2; v <= 2; v++) {
       clear(...turn(u, v), 3);
       const door = u === -3 && v === 0;
-      if ((u === -7 || u === -3 || Math.abs(v) === 2) && !door) W(u, v, 'hut_wall');
+      if ((u === -7 || u === -3 || Math.abs(v) === 2) && !door) {
+        const [dx, dy] = turn(u, v);
+        W(u, v, dx - cx === 2 || dy - cy === 2 ? 'armory_wall_low' : 'armory_wall');
+      }
     }
-  // the tower: a broken ring of old stone, its doorway toward the camp
-  for (let u = -14; u <= -10; u++)
+  for (let du = -1; du <= 1; du++)
+    for (let dv = -1; dv <= 1; dv++) {
+      const x = cx + du,
+        y = cy + dv;
+      const [a, b] = turn(1, 0); // toward the door
+      if ((du === 0 && dv === 0) || (du === a && dv === b)) continue;
+      // against whichever walls are tall, so nothing stands between you and the sword
+      if (du === -1) prop(x, y, dv === 1 ? 'armory_spears' : 'armory_rack');
+      else if (dv === -1) prop(x, y, du === 1 ? 'armory_stores' : 'armory_rack');
+    }
+  // the tower: a broken ring of old stone behind the camp, tall on its far side, its doorway toward the camp
+  const [tx, ty] = turn(-13, 5);
+  for (let u = -15; u <= -11; u++)
     for (let v = 3; v <= 7; v++) {
-      const r = Math.hypot(u + 12, v - 5);
+      const r = Math.hypot(u + 13, v - 5);
       if (r > 2.4) continue;
+      trail(u, v);
       clear(...turn(u, v), 3);
-      if (r > 1.4 && !(u === -10 && v === 5)) W(u, v);
+      const [dx, dy] = turn(u, v);
+      if (r > 1.4 && !(u === -11 && v === 5)) W(u, v, dx - tx + (dy - ty) > 0 ? 'tower_stub' : 'tower_wall');
     }
   const gate = (u, v) => {
     const [dx, dy] = turn(u, v);

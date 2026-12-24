@@ -18,7 +18,7 @@ function postEnemy(e, asleep = false) {
 }
 /** How clearly enemy e makes out member p right now: null when it can't, else 0 (edge of sight) to 1 (on top of it). */
 function detect(e, p) {
-  if (venorUnseen(p)) return null;
+  if (venorUnseen(p) || openingBombarded()) return null; // nobody is looking while the stones fall
   const S = STEALTH(),
     d = dist(e, p),
     low = p.crouch || p.sliding;

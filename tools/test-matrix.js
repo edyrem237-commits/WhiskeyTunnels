@@ -3186,7 +3186,7 @@ async function suiteOpening() {
   );
   const p = story.pedestals[0];
   [ctrl.x, ctrl.y] = [p.x + 1, p.y];
-  takePedestal(p);
+  storyInteract(); // the way the player does it: F beside the rack
   ok(
     'lifting the sword takes it and keeps your class',
     ctrl.classless && ctrl.eq.weapon === 'iron_sword' && ctrl.eq.secondary === 'dagger'

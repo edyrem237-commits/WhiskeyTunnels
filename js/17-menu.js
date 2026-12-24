@@ -605,6 +605,11 @@ const versionNotes = [
     'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
     ['Magic', 'A spell sounds different.'],
   ],
+  [
+    'The sword can be taken',
+    'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with four catapults you can see, a stone armory with weapon racks and a taller ruined tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
+    ['Fixes', 'The first expedition can be finished as intended.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

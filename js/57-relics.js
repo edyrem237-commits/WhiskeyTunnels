@@ -185,7 +185,7 @@ function buildRelicHex(hex, id) {
   const px = gx + spot[0],
     py = gy + spot[1];
   clear(spot[0], spot[1], map[at(px, py)] === 3 ? 3 : 0);
-  addPrefabInstance('pedestal', px, py, 0);
+  addPrefabInstance(camp ? 'armory_stand' : 'pedestal', px, py, 0);
   // on the first venture it is a plain sword off their rack, not the old heirloom
   const rack = story.opening && id === 'sword' ? { ...def, label: 'a sword', glow: '#cfd6df' } : def;
   story.pedestals = [{ x: px + 0.5, y: py + 0.5, def: rack, taken: false, t: 0 }];
@@ -242,6 +242,8 @@ function relicSpotted() {
   relicExit();
   // on the first venture the lines are Venor's, so he has to be on his feet
   if (!v.opening) return storyTrigger('spotted');
+  // with the sword already in hand, what he says about getting it no longer fits
+  if (v.got) return;
   // he calls it from wherever he is
   if (party.some(m => m.storyId === 'venor' && m.hp > 0)) storyTrigger('spotted');
 }
