@@ -17,6 +17,9 @@ function serve(request) {
   return net.fetch(pathToFileURL(file).toString()).catch(() => new Response('Not found', { status: 404 }));
 }
 
+// On a PC with two graphics chips (most gaming laptops) Windows may hand the window to the weak one.
+app.commandLine.appendSwitch('force_high_performance_gpu');
+
 app.on('web-contents-created', (_, contents) => {
   contents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('app://')) return { action: 'allow' };

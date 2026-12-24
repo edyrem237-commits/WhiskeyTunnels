@@ -610,6 +610,11 @@ const versionNotes = [
     "Companion quips are now plain white text above the speaker's head instead of a box beside their card.",
     ['Interface', 'Some text moved.'],
   ],
+  [
+    'Faster graphics card in the Windows app',
+    'The Windows download now asks for the stronger graphics card on a PC that has two. F3 exact draw timing no longer slows the game after it is closed.',
+    ['Performance', 'Performance fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

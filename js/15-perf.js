@@ -16,9 +16,17 @@ const perf = {
   problems: [],
 };
 /** Wait for the canvas to finish drawing (exact draw timing for F3 and npm run bench). */
+// The game canvases are copied to a one-pixel probe and the probe is read: reading a game canvas itself again and
+// again makes the browser move it off the graphics card for the rest of the session.
+let perfProbe = null;
 function perfFlush() {
-  worldCtx.getImageData(0, 0, 1, 1);
-  if (ctx !== worldCtx) ctx.getImageData(0, 0, 1, 1);
+  if (!perfProbe) {
+    perfProbe = document.createElement('canvas').getContext('2d');
+    perfProbe.canvas.width = perfProbe.canvas.height = 1;
+  }
+  perfProbe.drawImage(worldCtx.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+  if (ctx !== worldCtx) perfProbe.drawImage(ctx.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+  perfProbe.getImageData(0, 0, 1, 1);
 }
 try {
   perf.problems = WT_check(D, MAPS, null);
