@@ -3081,6 +3081,54 @@ async function suiteQuests() {
   story.tracked = undefined;
   const t = trackedQuest();
   ok('on a venture it is tracked first and has a spot', t && t.id === 'venture' && t.at, t);
+  story.ventureDialogueSeen = [];
+  const originalParty = party;
+  const extras = [
+    makeMember({ cid: 'ranger', subclass: 'ranger' }, true),
+    makeMember({ cid: 'cleric', subclass: 'cleric' }, true),
+  ];
+  extras[0].storyId = 'venor';
+  extras[1].storyId = 'nun';
+  const heard = new Set();
+  let lines = 0,
+    ended = 0,
+    castsOK = true;
+  for (const [members, speakers] of [
+    [[], 'player'],
+    [[extras[0]], 'player,venor'],
+    [[extras[1]], 'player,nun'],
+    [extras, 'venor,nun'],
+  ]) {
+    party = [ctrl, ...members];
+    for (let i = 0; i < 10; i++) {
+      ventureTalk('lead', 'hunt', () => ended++);
+      castsOK &&= dialogue?.lines.map(l => l.speaker).join(',') === speakers;
+      for (const line of dialogue?.lines || []) {
+        heard.add(line.text);
+        lines++;
+      }
+      closeDialogue(true);
+    }
+    ventureTalk('lead', 'hunt', () => ended++);
+    castsOK &&= !dialogue;
+  }
+  ok(
+    'venture lines are distinct across all four casts and the exhausted pool still allows play',
+    castsOK && lines === 70 && heard.size === 70 && ended === 44,
+    { lines, different: heard.size, ended }
+  );
+  ok(
+    'the saved checkpoint includes consumed scene IDs',
+    pickKeys(story, STORY_SAVED).ventureDialogueSeen.length === 40
+  );
+  party = originalParty;
+  menuScreen('home');
+  const count = document.getElementById('ventureSceneCount').textContent;
+  ok(
+    'main menu shows the count computed from the active scene pools',
+    ventureDialogueCount() === 1080 && count.includes(ventureDialogueCount().toLocaleString()),
+    count
+  );
   WT_DEV.load('gym', {});
   return out;
 }

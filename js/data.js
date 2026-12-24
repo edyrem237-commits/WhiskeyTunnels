@@ -212,7 +212,18 @@ function WT_editOk(e) {
   if (!Array.isArray(v)) return WT_lookOk(e.path, v);
   const spoken = () => v.every(l => l && typeof l.speaker === 'string' && typeof l.text === 'string');
   if (a === 'events') return ['lines', 'rainLines'].includes(e.path[3]) && spoken();
-  if (a === 'ventureTalk') return e.path.length === 5 && spoken();
+  if (a === 'ventureTalk') {
+    if (e.path[2] !== 'byCast') return e.path.length === 5 && spoken();
+    const [, , , phase, type, cast, index] = e.path;
+    return (
+      e.path.length === 7 &&
+      /^(lead|meet|done|failed)$/.test(phase) &&
+      /^(chest|hunt|rescue|hold|escort|refugees|defend|repair)$/.test(type) &&
+      /^(solo|venor|beatrice|both)$/.test(cast) &&
+      /^[0-9]$/.test(index) &&
+      spoken()
+    );
+  }
   return (a === 'residents' || a === 'town') && v.every(l => typeof l === 'string');
 }
 /** The saved edits and notes of this browser. */

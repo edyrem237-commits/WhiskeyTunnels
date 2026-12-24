@@ -4,6 +4,34 @@
 const TALK = () => STORY.ventureTalk || {};
 const inParty = id => party.some(m => m.storyId === id);
 
+/** Count the scenes the game can select, regardless of campaign progress or active party. */
+function ventureDialogueCount() {
+  let n = 0;
+  for (const types of Object.values(TALK().byCast || {}))
+    for (const casts of Object.values(types)) for (const scenes of Object.values(casts)) n += scenes.length;
+  return n;
+}
+
+function ventureCast() {
+  const venor = inParty('venor'),
+    beatrice = inParty('nun');
+  return venor && beatrice ? 'both' : venor ? 'venor' : beatrice ? 'beatrice' : 'solo';
+}
+
+/** A scene belongs to one cast. Every spoken line is unique across these pools. */
+function playVentureCast(phase, key, casts, then) {
+  const cast = ventureCast(),
+    scenes = casts[cast] || [];
+  if (!Array.isArray(story.ventureDialogueSeen)) story.ventureDialogueSeen = [];
+  const stem = phase + '/' + key + '/' + cast + '/';
+  const index = scenes.findIndex((_, i) => !story.ventureDialogueSeen.includes(stem + i));
+  if (index < 0) return then && then();
+  // Consume the scene when it starts. Reopening a checkpoint mid-scene must not replay its first line.
+  story.ventureDialogueSeen.push(stem + index);
+  saveVentureDialogueProgress();
+  openDialogue(scenes[index], then, ['story', 'ventureTalk', 'byCast', phase, key, cast, String(index)]);
+}
+
 /** The list of line lists for a moment, e.g. ('lead', 'escort'). */
 const talkList = (phase, key) => (TALK()[phase] || {})[key] || [];
 /**
@@ -11,8 +39,11 @@ const talkList = (phase, key) => (TALK()[phase] || {})[key] || [];
  * changes with the venture number and the hex, so neighbouring ventures don't repeat each other.
  */
 function ventureTalk(phase, key, then) {
+  if (!story || party.some(m => m.classless)) return then && then();
+  const casts = TALK().byCast?.[phase]?.[key];
+  if (casts) return playVentureCast(phase, key, casts, then);
   const list = talkList(phase, key);
-  if (!story || !list.length || party.some(m => m.classless)) return then && then();
+  if (!list.length) return then && then();
   const h = HEXES.get(story.hex) || { c: 0, r: 0 },
     i = (story.visits + h.c + h.r) % list.length,
     aside = ((TALK().beatrice || {})[phase] || {})[key],

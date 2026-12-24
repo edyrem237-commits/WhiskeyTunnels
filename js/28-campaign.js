@@ -678,6 +678,7 @@ const STORY_SAVED = [
   'act1', // people ready to help, what the other villages have told you and their repairs (js/55-act1.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
   'tracked', // the quest shown under the venture panel (js/56-quests.js)
+  'ventureDialogueSeen',
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [
@@ -745,6 +746,20 @@ function saveCampaign() {
     return false;
   }
 }
+/** Update only dialogue progress on the current checkpoint, leaving venture loot and party state untouched. */
+function saveVentureDialogueProgress() {
+  if (sandbox) return;
+  const saved = campaignSave();
+  if (!saved || saved.story.seed !== story.seed) return;
+  try {
+    const already = Array.isArray(saved.story.ventureDialogueSeen) ? saved.story.ventureDialogueSeen : [];
+    saved.story.ventureDialogueSeen = [...new Set([...already, ...story.ventureDialogueSeen])];
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(saved));
+  } catch {
+    banner('COULD NOT SAVE DIALOGUE PROGRESS', '#e14b4b');
+  }
+}
+
 /** Save on the way out of the game, if you are home. Open dialogue keeps the arrival save, so it plays again. */
 function saveAtHome() {
   if (story && state === 'play' && depth === 0 && (!dialogue || dialogue.kind === 'map')) saveCampaign();
