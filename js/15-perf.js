@@ -96,7 +96,7 @@ function perfGpu() {
   const off = !name || /swiftshader|llvmpipe|basic render|software/i.test(name) || (canvas && !/^enabled/.test(canvas));
   // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x...) Direct3D11 ...)" -> the middle part, without its ids
   const chip = (name.split(', ')[1] || name || 'none').replace(/ \(0x.*| Direct3D.*/, '');
-  return (perfGpuName = (off ? 'GRAPHICS CARD NOT USED: ' : 'graphics: ') + chip.slice(0, 24));
+  return (perfGpuName = (off ? 'NOT USED: ' : 'graphics: ') + chip.slice(0, 38));
 }
 function drawPerf() {
   const s = perfSummary(),
@@ -111,6 +111,7 @@ function drawPerf() {
     'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
     'heap ' + mem + '  ' + VW + 'x' + VH + ' at ' + Math.round(renderScale * 100) + '%  build ' + WT_V.slice(0, 8),
     perfGpu(),
+    'canvas: ' + /** @type {any} */ ((window).WT_CANVAS_GPU || 'not reported'),
     s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
   ];
   const W = 370,
