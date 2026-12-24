@@ -234,10 +234,15 @@ function depthVol(x0, y0, x1, y1, z0, z1, key) {
       a.push(v);
     }
 }
+// Rugs and other sheets lying on the ground: drawn under everything that stands on them, and never in front of a
+// character. Sorted by their centre, a big rug painted over the chairs and feet on its far half.
+const flatBox = bx => bx.part !== 'base' && bx.part !== 'roof' && bx.z1 <= 0.1;
 const prefabBoxKey = bx =>
-  (bx.x0 + bx.x1) * 0.5 +
-  (bx.y0 + bx.y1) * 0.5 +
-  (bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18) * 0.35;
+  flatBox(bx)
+    ? bx.x0 + bx.y0 - 1 + bx.z0
+    : (bx.x0 + bx.x1) * 0.5 +
+      (bx.y0 + bx.y1) * 0.5 +
+      (bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18) * 0.35;
 const cliffKey = (x, y, ez) => x + y + 1 + (ez - 0.2) * 0.35;
 const raisedSolidKey = (x, y, ez) => x + y + 1 + (ez + 0.1) * 0.35;
 const deckKey = dk => dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35;
@@ -741,7 +746,7 @@ function render() {
       for (const bx of inst.boxes) {
         const key = prefabBoxKey(bx);
         const o = dpush(key);
-        depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
+        if (!flatBox(bx)) depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
         o.pbox = bx;
         o.pinst = inst;
         o.v = lit;
