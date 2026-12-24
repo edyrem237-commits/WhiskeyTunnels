@@ -640,6 +640,11 @@ const versionNotes = [
     'The local map (N) in the village now travels to every bridge that stands: the five that never broke, and the three broken ones once they are rebuilt. Before the fire all of them are open.',
     ['Travel', 'More places to go.'],
   ],
+  [
+    'Bug recorder',
+    'F8 saves the last half minute or more of play as one small file (your keys, the mouse and everything in the run), so a bug can be played again exactly. The Dev Test panel (F4) can jump to story moments, run scripts, turn the fog off, fly the camera and show motion frame by frame.',
+    ['Tools', 'Bugs are easier to report.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -818,6 +823,7 @@ function controlsTable() {
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
+    [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],
   ];
   const t = document.getElementById('ctl');
   t.innerHTML = '';

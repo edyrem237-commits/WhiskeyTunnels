@@ -237,7 +237,7 @@ async function saves(lab, check) {
     'a ?dev= link opens its scene'
   );
   await page.goto(lab.base + 'index.html?moment=floor-1&noaudio=1');
-  await page.waitForFunction(() => window.WT_DEV && devScene && devScene.moment === 'floor-1', null, {
+  await page.waitForFunction(() => typeof devScene !== 'undefined' && devScene && devScene.moment === 'floor-1', null, {
     timeout: 30000,
   });
   check(await page.evaluate(() => state === 'play' && !__game.paused), 'a ?moment= link plays up to it and hands over');
