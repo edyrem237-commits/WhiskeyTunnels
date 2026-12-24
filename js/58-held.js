@@ -9,14 +9,17 @@
 // that runs by itself (heldCast). Gathered rubble is m.rocks and stays until shot or dropped.
 
 const HELD_FORMS = { stream: 1, whip: 1, gust: 1, orbit: 1 };
-const HELD_TAP = 0.25; // a shorter press than this shoots a stone
+const HELD_TAP = 0.18; // a shorter press than this shoots a stone
 const WHIP_DRAW = 0.2; // seconds to materialise
-const WHIP_SWING = 0.3; // seconds of one lash
+const WHIP_SWING = 0.34; // seconds of one lash
+const WHIP_BACK = 0.3, // share of a lash spent drawing back
+  WHIP_CRACK = 0.62; // and where in it the tip cracks
 const HAND_Z = 20; // height of the casting hand, in unzoomed pixels
 let flames = [], // flamethrower globs
   pools = [], // burning gel on the floor
   poolTick = 0,
-  whipFades = []; // whips coming apart after release
+  whipFades = [], // whips coming apart after release
+  whipCracks = []; // the flash at a tip that has just cracked
 
 const isHeldSpell = id => !!(SP[id] && HELD_FORMS[SP[id].form]);
 const rockCount = m => (m && m.rocks ? m.rocks.length : 0);
@@ -52,7 +55,7 @@ function heldCast(m, id, tx, ty, floorZ) {
     s.form === 'stream'
       ? 1
       : s.form === 'whip'
-        ? WHIP_DRAW + WHIP_SWING
+        ? WHIP_DRAW + WHIP_SWING + 0.05
         : s.form === 'gust'
           ? (s.charge || 1) + 0.05
           : s.gather * s.max + 0.05;
@@ -98,6 +101,7 @@ function resetHeld() {
   flames = [];
   pools = [];
   whipFades = [];
+  whipCracks = [];
   for (const m of party) {
     m.channel = null;
     m.rocks = [];
@@ -137,6 +141,8 @@ function updateHeld(dt) {
   tickPools(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
+  for (const w of whipCracks) w.t -= dt;
+  keepIf(whipCracks, w => w.t > 0);
 }
 
 function tickChannel(m, c, s, dt) {
@@ -170,7 +176,8 @@ function tickStream(m, c, s, a, dt) {
   }
   practice(m, c.id, dt);
   const half = (s.arc * DEG) / 2,
-    n = Math.floor((c.t + dt) * 120) - Math.floor(c.t * 120);
+    n = Math.floor((c.t + dt) * 160) - Math.floor(c.t * 160),
+    first = Math.floor(c.t * 160);
   for (let i = 0; i < n; i++) {
     const b = a + (rnd() - 0.5) * half * 1.7,
       life = 0.34 + rnd() * 0.1,
@@ -184,13 +191,13 @@ function tickStream(m, c, s, a, dt) {
       vy: Math.sin(b) * v,
       t: life,
       dur: life,
-      size: 0.85 + rnd() * 0.55,
+      size: 1.2 + rnd() * 0.7,
       seed: rnd() * 6.28,
       // some globs fall out of the stream early and dribble
       sag: rnd() < 0.18 ? 2.2 : 1,
       src: m,
       // one in a few stays where it lands
-      pool: i % 5 === 0 ? { life: s.poolTime, dps: s.poolDamagePerSecond, burn: s.burnTime } : null,
+      pool: (first + i) % 55 === 0 ? { life: s.poolTime, dps: s.poolDamagePerSecond, burn: s.burnTime } : null,
     });
   }
   c.tick -= dt;
@@ -210,7 +217,7 @@ function tickStream(m, c, s, a, dt) {
     b = a + (rnd() - 0.5) * half,
     x = m.x + Math.cos(b) * d,
     y = m.y + Math.sin(b) * d;
-  if (!solidAt(x, y) && los(m.x, m.y, x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0.2);
+  if (rnd() < 0.2 && !solidAt(x, y) && los(m.x, m.y, x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0.2);
 }
 
 function tickFlames(dt) {
@@ -223,7 +230,7 @@ function tickFlames(dt) {
     f.vx *= drag;
     f.vy *= drag;
     // heavy stuff: it leaves the hand flat and drops to the floor
-    f.h = Math.max(0, HAND_Z * (1 - age * age * f.sag));
+    f.h = Math.max(0, HAND_Z * (1 - 0.45 * age * age * f.sag)); // the stream stays in the air to its end
     if (solidAt(f.x, f.y)) {
       f.x -= f.vx * dt; // it sticks at the foot of what it hit
       f.y -= f.vy * dt;
@@ -285,9 +292,14 @@ function tickWhip(m, c, s, a, dt) {
   if (c.lash) {
     const l = c.lash;
     l.t += dt;
-    if (!l.hit && l.t >= WHIP_SWING * 0.5) {
+    if (!l.hit && l.t >= WHIP_SWING * WHIP_CRACK) {
       l.hit = true;
       whipStrike(m, s, l.a);
+      const x = m.x + Math.cos(l.a) * s.range,
+        y = m.y + Math.sin(l.a) * s.range;
+      whipCracks.push({ x, y, z: groundZ(m) + airZ(m), t: 0.14 });
+      emitWaterSplash(x, y, 7, false);
+      sfx('whip_crack', m);
     }
     if (l.t >= WHIP_SWING) c.lash = null;
   }
@@ -300,7 +312,7 @@ function tickWhip(m, c, s, a, dt) {
     c.next = c.t + s.interval;
     c.side = -c.side;
     c.lash = { t: 0, a, hit: false };
-    sfx('cast_water', m);
+    sfx('swing', m);
   }
 }
 
@@ -326,31 +338,79 @@ function whipPoints(m) {
   const c = m.channel,
     s = SP[c.id],
     pts = [],
-    N = 16,
-    a = c.a ?? m.face,
-    grow = Math.min(1, c.t / WHIP_DRAW),
-    l = c.lash,
-    half = (s.arc * DEG) / 2,
-    p = l ? Math.min(1, l.t / WHIP_SWING) : 0,
-    ease = p * p * (3 - 2 * p);
+    N = 22,
+    grow = Math.min(1, c.t / WHIP_DRAW);
   for (let i = 0; i <= N; i++) {
-    const k = (i / N) * grow;
-    let b, d, h;
-    if (l) {
-      // the lash sweeps across the arc with the tip trailing behind the hand
-      const q = clamp(ease * 1.35 - k * 0.35, 0, 1);
-      b = l.a + c.side * half * (q * 2 - 1);
-      d = 0.3 + k * (s.range - 0.3);
-      h = HAND_Z + Math.sin(k * Math.PI) * 10 * (1 - p) - k * 8;
-    } else {
-      // held ready: a loose coil hanging off the hand, rippling
-      b = a + c.side * (0.5 + k * 1.3) + Math.sin(time * 7 - k * 7) * 0.22 * k;
-      d = 0.3 + Math.sin(k * Math.PI * 0.75) * 1.15;
-      h = HAND_Z * (1 - k) + 3 * k + Math.sin(time * 9 - k * 9) * 3 * k;
-    }
+    const k = (i / N) * grow,
+      [b, d, h] = c.lash ? lashPoint(c, s, k) : readyPoint(c, c.a ?? m.face, k);
     pts.push({ x: m.x + Math.cos(b) * d, y: m.y + Math.sin(b) * d, z: groundZ(m) + airZ(m), h: Math.max(1, h) });
   }
   return pts;
+}
+
+/** Held ready: a loose coil hanging off the hand, rippling. [angle, distance, height] */
+function readyPoint(c, a, k) {
+  return [
+    a + c.side * (0.5 + k * 1.3) + Math.sin(time * 7 - k * 7) * 0.22 * k,
+    0.3 + Math.sin(k * Math.PI * 0.75) * 1.15,
+    HAND_Z * (1 - k) + 3 * k + Math.sin(time * 9 - k * 9) * 3 * k,
+  ];
+}
+
+/**
+ * A point k of the way along the whip during a lash. Drawn back, then a loop runs out to the tip, faster and
+ * faster, until the whole length snaps straight; then it recoils. The hand sweeps the arc the whole way.
+ */
+function lashPoint(c, s, k) {
+  const l = c.lash,
+    p = Math.min(1, l.t / WHIP_SWING),
+    half = (s.arc * DEG) / 2,
+    len = s.range - 0.3;
+  if (p < WHIP_BACK) {
+    const w = p / WHIP_BACK;
+    return [l.a + c.side * (half + w * 1.6 + k * 0.6), 0.3 + k * 1.5, HAND_Z + 22 * w * k];
+  }
+  if (p < WHIP_CRACK) {
+    const q = (p - WHIP_BACK) / (WHIP_CRACK - WHIP_BACK),
+      u = q * q, // how much of the length has rolled out
+      b = l.a + c.side * half * (1 - u);
+    if (k <= u) return [b, 0.3 + k * len, HAND_Z];
+    // the rest is still folded back over the top of the loop
+    return [b, 0.3 + (2 * u - k) * len, HAND_Z + Math.min(1, (k - u) * 7) * 18 * (1 - u * 0.5)];
+  }
+  const r = (p - WHIP_CRACK) / (1 - WHIP_CRACK);
+  return [
+    l.a - c.side * half * r * r + Math.sin(k * 15 - r * 16) * 0.12 * (1 - r) * k,
+    0.3 + k * len * (1 - 0.45 * r * k),
+    HAND_Z - k * 16 * r + Math.sin(k * 13 - r * 18) * 11 * (1 - r) * k,
+  ];
+}
+
+/** The white burst where the tip breaks the air. */
+function drawCrack(w) {
+  const q = onFloor(w),
+    y = q.y - HAND_Z * ZS,
+    p = 1 - w.t / 0.14;
+  ctx.save();
+  ctx.globalAlpha = 1 - p * 0.7;
+  ctx.lineCap = 'round';
+  for (const [col, width] of [
+    [FX_INK, 4.5],
+    ['#ffffff', 2.5],
+  ]) {
+    ctx.strokeStyle = String(col);
+    ctx.lineWidth = Number(width);
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3,
+        r0 = (3 + p * 9) * ZS,
+        r1 = r0 + (i % 2 ? 6 : 12) * ZS;
+      ctx.moveTo(q.x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+      ctx.lineTo(q.x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ---------- wind current ----------
@@ -426,7 +486,7 @@ function tickOrbit(m, c, s, aim) {
 
 function shootRock(m, id, tx, ty, floorZ) {
   if (!rockCount(m) || m.rockCd > 0) return;
-  m.rockCd = 0.12;
+  m.rockCd = 0.06;
   m.rocks.shift();
   const a = Math.atan2(ty - m.y, tx - m.x);
   m.face = a;
@@ -455,6 +515,7 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 function queueHeld() {
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25);
+  for (const w of whipCracks) dpush(w.x + w.y + 0.3).held = { crack: w };
   // under the feet of whoever stands in it
   for (const p of pools)
     if (!seen || seen[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y - 0.45).held = { gel: p };
@@ -483,6 +544,7 @@ function drawHeld(o) {
   else if (o.rock) drawRingStone(o.m, o.rock);
   else if (o.charge) drawCharge(o.charge);
   else if (o.gel) drawNapalm(o.gel);
+  else if (o.crack) drawCrack(o.crack);
   else drawFlamePuff(o);
 }
 
@@ -502,20 +564,21 @@ function blob(x, y, r, squash, seed, n = 10) {
 function drawFlamePuff(f) {
   const q = onFloor(f),
     age = 1 - f.t / f.dur,
-    r = (3 + age * 10) * f.size * ZS,
+    r = (3 + age * 12 - Math.max(0, age - 0.7) * 22) * f.size * ZS, // swells, then burns away
     y = q.y - f.h * ZS,
-    col = age < 0.16 ? '#ffe9a3' : age < 0.45 ? '#ffa62b' : age < 0.8 ? '#f0641a' : '#b8321a';
+    col = age < 0.22 ? '#ffe9a3' : age < 0.55 ? '#ffa62b' : age < 0.85 ? '#f4701c' : '#d8441a';
   ctx.save();
   // black smoke rolling off the far end of the stream
   if (age > 0.45 && f.seed < 1.6) {
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = '#1c1917';
-    blob(q.x + Math.sin(f.seed * 9) * 6, y - (10 + age * 26) * ZS, r * 0.85, 0.85, f.seed * 3, 8);
+    blob(q.x + Math.sin(f.seed * 9) * 6, y - (10 + age * 26) * ZS, r * 0.85, 0.85, f.seed * 3, 14);
   }
-  ctx.globalAlpha = 0.95;
-  // a dark skin around the burning gel
-  ctx.fillStyle = '#7a1f12';
-  blob(q.x, y + 1.5, r * 1.16, 0.85, f.seed);
+  const fade = age < 0.65 ? 1 : Math.max(0, (1 - age) / 0.35);
+  ctx.globalAlpha = 0.95 * fade;
+  // a darker skin around the burning gel
+  ctx.fillStyle = '#a82c12';
+  blob(q.x, y + 1.5, r * 1.12, 0.85, f.seed);
   ctx.fillStyle = col;
   blob(q.x, y, r * 0.95, 0.85, f.seed);
   if (age < 0.7) {
@@ -537,7 +600,7 @@ function drawNapalm(p) {
   ctx.fillStyle = '#e8561a';
   blob(q.x, q.y, w * (0.62 + 0.05 * Math.sin(time * 9 + p.seed)), 0.5, p.seed + 1, 12);
   ctx.restore();
-  drawFlameCluster(q.x, q.y, p.t > 1.2 ? 'med' : 'low', p.seed, 0.85, fade, wind);
+  drawFlameCluster(q.x, q.y, 'low', p.seed, 0.8, fade, wind);
 }
 
 function drawWhipSegment({ seg: [a, b], k, alpha }) {

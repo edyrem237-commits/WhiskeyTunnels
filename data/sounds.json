@@ -659,6 +659,50 @@
         ]
       }
     },
+    "whip_crack": {
+      "label": "Water whip crack",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.9,
+      "pitchVar": 0.08,
+      "volVar": 0.1,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.2,
+      "maxVoices": 4,
+      "cooldown": 0.05,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.24,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [11000, 2600],
+            "a": 0.001,
+            "d": 0.03,
+            "gain": 1
+          },
+          {
+            "wave": "noise",
+            "f": [2400, 600],
+            "a": 0.006,
+            "d": 0.11,
+            "gain": 0.4
+          },
+          {
+            "wave": "tri",
+            "f": [1900, 240],
+            "a": 0.001,
+            "d": 0.05,
+            "gain": 0.35
+          }
+        ]
+      }
+    },
     "cast_water": {
       "label": "Cast: water",
       "cat": "magic",
