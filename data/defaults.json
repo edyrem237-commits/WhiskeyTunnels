@@ -1888,8 +1888,6 @@
       "arc": 14,
       "knockback": 0.4,
       "burnTime": 4,
-      "poolTime": 2.5,
-      "poolDamagePerSecond": 10,
       "tier": 1,
       "starter": true
     },

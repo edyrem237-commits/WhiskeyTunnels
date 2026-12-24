@@ -595,6 +595,11 @@ const versionNotes = [
     'The flamethrower is thinner and longer and leaves far less burning behind. The water whip flicks up and cracks straight ahead instead of sweeping.',
     ['Magic', 'Some spells move differently.'],
   ],
+  [
+    'Flamethrower sound',
+    'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
+    ['Magic', 'A spell sounds different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

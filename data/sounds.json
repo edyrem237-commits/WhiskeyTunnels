@@ -659,6 +659,145 @@
         ]
       }
     },
+    "flame_ignite": {
+      "label": "Flamethrower lights",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.85,
+      "pitchVar": 0.05,
+      "volVar": 0.08,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.12,
+      "maxVoices": 2,
+      "cooldown": 0.1,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.45,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [260, 3400],
+            "a": 0.035,
+            "d": 0.13,
+            "gain": 0.9
+          },
+          {
+            "wave": "sine",
+            "f": [120, 55],
+            "a": 0.008,
+            "d": 0.16,
+            "gain": 0.6
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "hp": 2500,
+            "a": 0.001,
+            "d": 0.009,
+            "gain": 0.7,
+            "delay": 0.01
+          }
+        ]
+      }
+    },
+    "flame_roar": {
+      "label": "Flamethrower roar",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0.05,
+      "volVar": 0.08,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.12,
+      "maxVoices": 4,
+      "cooldown": 0.1,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.72,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [380, 520],
+            "a": 0.11,
+            "d": 0.5,
+            "gain": 1,
+            "am": [19, 0.4]
+          },
+          {
+            "wave": "noise",
+            "f": [2800, 2100],
+            "hp": 600,
+            "a": 0.09,
+            "d": 0.42,
+            "gain": 0.34,
+            "am": [31, 0.55]
+          },
+          {
+            "wave": "saw",
+            "f": [58, 52],
+            "a": 0.12,
+            "d": 0.4,
+            "gain": 0.14,
+            "am": [13, 0.5]
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "hp": 2500,
+            "a": 0.001,
+            "d": 0.009,
+            "gain": 0.45,
+            "delay": 0.06
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "hp": 2500,
+            "a": 0.001,
+            "d": 0.009,
+            "gain": 0.3,
+            "delay": 0.19
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "hp": 2500,
+            "a": 0.001,
+            "d": 0.009,
+            "gain": 0.5,
+            "delay": 0.27
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "hp": 2500,
+            "a": 0.001,
+            "d": 0.009,
+            "gain": 0.25,
+            "delay": 0.41
+          },
+          {
+            "wave": "noise",
+            "f": [9000, 4000],
+            "hp": 2500,
+            "a": 0.001,
+            "d": 0.009,
+            "gain": 0.4,
+            "delay": 0.55
+          }
+        ]
+      }
+    },
     "whip_crack": {
       "label": "Water whip crack",
       "cat": "magic",
