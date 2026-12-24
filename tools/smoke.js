@@ -1589,6 +1589,66 @@ const sim = (page, n) =>
     bobWalk.settleEnd === 0 && bobWalk.monotone,
     'walk bob eases smoothly back to 0 after stopping ' + JSON.stringify([bobWalk.monotone, bobWalk.settleEnd])
   );
+  // footsteps follow the ground, and greenery at the feet or head adds a rustle
+  const steps = await godKnight.evaluate(() => {
+    const x = Math.floor(ctrl.x),
+      y = Math.floor(ctrl.y),
+      keep = [];
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        const i = (y + dy) * MW + x + dx;
+        keep.push([i, map[i], flora[i]]);
+        map[i] = 0;
+        flora[i] = 0;
+      }
+    const sounds = () => rustleSounds(ctrl).join(),
+      at = [ctrl.x, ctrl.y];
+    ctrl.x = x + 0.7; // near the east edge, beside the tree planted there
+    ctrl.y = y + 0.5;
+    ctrl.crouch = false;
+    const bare = sounds();
+    setPlant(x, y, 'tall_grass');
+    const tall = sounds();
+    ctrl.crouch = true;
+    const low = sounds();
+    setPlant(x, y, 'wheat');
+    const wheat = sounds();
+    flora[y * MW + x] = 0;
+    setTree(x + 1, y, 'birch');
+    const overHead = sounds();
+    ctrl.crouch = false;
+    const birch = sounds();
+    setTree(x + 1, y, 'spruce');
+    const spruce = sounds();
+    map[y * MW + x] = 14;
+    const ash = groundStepSound(ctrl);
+    for (const [i, t, f] of keep) {
+      map[i] = t;
+      flora[i] = f;
+    }
+    [ctrl.x, ctrl.y] = at;
+    const missing = ['step_dirt', 'step_ash', 'step_rubble']
+      .concat(
+        ['grass', 'tall', 'wheat', 'flowers', 'leaves', 'needles'].flatMap(k => [
+          'rustle_' + k,
+          'rustle_' + k + '_crouch',
+        ])
+      )
+      .filter(id => !WT_SND.defs.sounds[id]);
+    return { bare, tall, low, wheat, overHead, birch, spruce, ash, missing };
+  });
+  check(
+    steps.bare === '' &&
+      steps.tall === 'rustle_tall' &&
+      steps.low === 'rustle_tall_crouch' &&
+      steps.wheat === 'rustle_wheat_crouch' &&
+      steps.overHead === '' &&
+      steps.birch === 'rustle_leaves' &&
+      steps.spruce === 'rustle_needles' &&
+      steps.ash === 'step_ash' &&
+      !steps.missing.length,
+    'footsteps and rustles follow the ground, plants and low leaves ' + JSON.stringify(steps)
+  );
   const bobAI = await godKnight.evaluate(() => {
     const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
     m.stride = 0;

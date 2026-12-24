@@ -175,6 +175,7 @@ var WT_SND = {
   voices: [],
   loops: {}, // id -> { src, gain, pan, vol }
   last: {}, // id -> ctx time of the last play (cooldowns)
+  lastPick: {}, // id -> variation played last
   lx: 0,
   ly: 0, // listener, in world tiles
   stats: { played: 0, skipped: 0, stolen: 0, cooled: 0, far: 0 },
@@ -606,7 +607,11 @@ var WT_SND = {
       this.stats.stolen++;
     }
     const src = ctx.createBufferSource();
-    src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
+    // never the same variation twice in a row, when there are enough of them
+    let pick = Math.floor(Math.random() * bufs.length);
+    if (bufs.length > 2 && pick === this.lastPick[id]) pick = (pick + 1) % bufs.length;
+    this.lastPick[id] = pick;
+    src.buffer = bufs[pick];
     src.playbackRate.value = Math.max(0.05, (d.pitch || 1) * (1 + (Math.random() * 2 - 1) * (d.pitchVar || 0)));
     const gain = ctx.createGain();
     gain.gain.value = vol * att;
