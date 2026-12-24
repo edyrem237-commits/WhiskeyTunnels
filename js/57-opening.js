@@ -760,7 +760,8 @@ function finishOpeningTrip(v, then) {
 const churchDoor = () => travelSpots().find(p => p.id === 'church');
 const openingChurchNearby = () => {
   if (depth !== 0 || !ctrl || ctrl.storyId !== 'player') return false;
-  if (interior) return interior.id === 'church' && !interior.preview && !atMeeting(ctrl);
+  // at the way out, F leaves: it doesn't ask for a lesson
+  if (interior) return interior.id === 'church' && !interior.preview && !atMeeting(ctrl) && !atExit(ctrl);
   const door = churchDoor();
   return door && dist(ctrl, door) < 3;
 };
