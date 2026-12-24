@@ -771,33 +771,48 @@ function saveAtHome() {
   if (story && state === 'play' && depth === 0 && (!dialogue || dialogue.kind === 'map')) saveCampaign();
 }
 addEventListener('pagehide', saveAtHome);
+const CAMPAIGN_PARTY_MAX = 6;
+const CAMPAIGN_IMPORT_MAX = 2e6; // bytes; a readable export is far smaller, even with browser keys
+const finiteSaveNum = n => typeof n === 'number' && Number.isFinite(n);
+const nonNegSaveNum = n => finiteSaveNum(n) && n >= 0;
+const isSaveObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+/** True when a resource bag is missing or only holds finite amounts that are not negative. */
+function saveResOk(bag) {
+  if (bag === undefined) return true;
+  if (!isSaveObj(bag)) return false;
+  return ['wood', 'iron', 'seeds'].every(k => bag[k] === undefined || nonNegSaveNum(bag[k]));
+}
 /** Read a save from text (this browser's slot or an imported file). Null when it isn't a usable campaign save. */
 function parseCampaign(text) {
-  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o),
-    strings = a => Array.isArray(a) && a.every(x => typeof x === 'string');
+  const strings = a => Array.isArray(a) && a.every(x => typeof x === 'string');
   try {
     const s = JSON.parse(text || 'null');
     const good =
-      isObj(s) &&
+      isSaveObj(s) &&
       s.v === 1 &&
-      isObj(s.story) &&
-      isObj(s.story.done) &&
+      isSaveObj(s.story) &&
+      isSaveObj(s.story.done) &&
       strings(s.story.captured) &&
       strings(s.story.map) &&
       s.story.map.length <= 64 &&
       s.story.map.every(row => row.length <= 64) &&
       s.story.map.some(row => row.includes('H')) &&
+      (s.coins === undefined || nonNegSaveNum(s.coins)) &&
+      saveResOk(s.res) &&
       Array.isArray(s.party) &&
-      s.party.some(m => m && m.storyId === 'player') &&
+      s.party.length >= 1 &&
+      s.party.length <= CAMPAIGN_PARTY_MAX &&
+      s.party.filter(m => m && m.storyId === 'player').length === 1 &&
       s.party.every(
         m =>
-          isObj(m) &&
+          isSaveObj(m) &&
           CL[m.cid] &&
+          finiteSaveNum(m.hp) &&
           m.hp > 0 &&
-          ['c', 'eq', 'rts', 'mul', 'add', 'abilities', 'known', 'ranks'].every(k => isObj(m[k])) &&
+          ['c', 'eq', 'rts', 'mul', 'add', 'abilities', 'known', 'ranks'].every(k => isSaveObj(m[k])) &&
           ['inv', 'slots', 'mem'].every(k => Array.isArray(m[k])) &&
-          (m.discovered === undefined || isObj(m.discovered)) &&
-          m.inv.every(isObj)
+          (m.discovered === undefined || isSaveObj(m.discovered)) &&
+          m.inv.every(isSaveObj)
       );
     return good ? s : null;
   } catch (e) {
@@ -863,23 +878,106 @@ function arriveHome(triggers) {
   };
   next(0);
 }
+/** Highest legal pool for a restored member: shipped class, levels, skills, the class tree and the dot-tree caps. */
+function classProgressCaps(m) {
+  const cl = CL[m.cid] || {},
+    base = Object.assign({}, cl);
+  if (m.subclass === cl.alternate && cl.alternateStats) Object.assign(base, cl.alternateStats);
+  const per = k => (typeof cl[k] === 'number' ? cl[k] : LV[k] || 0),
+    lv = clamp(Math.floor(finiteSaveNum(m.level) ? m.level : 1), 1, LV.maxLevel || 20),
+    grown = lv - 1,
+    caps = {
+      hp: (base.hp || 0) + per('hpPerLevel') * grown,
+      stamina: (base.stamina || 0) + per('staminaPerLevel') * grown,
+      mana: (base.mana || 0) + ((base.mana || 0) > 0 ? per('manaPerLevel') * grown : 0),
+      ink: base.ink || 0,
+      speed: base.speed || 0,
+    };
+  const addSkill = sk => {
+    if (!sk.pct && sk.stat in caps) caps[sk.stat] += sk.amt * sk.max;
+  };
+  for (const sk of parseSkills(cl.skills)) addSkill(sk);
+  for (const sk of parseSkills(LV.generalSkills)) addSkill(sk);
+  const tree = classSkillTree(m.cid);
+  if (tree)
+    for (const n of tree.nodes) {
+      const hp = String(n.entry || '').match(/\+([\d.]+)\s*max\s*hp\b/i);
+      if (hp) caps.hp += +hp[1];
+    }
+  const treeCaps = LV.tree && LV.tree.caps,
+    treePerks = LV.tree && LV.tree.perks;
+  caps.hp += (treeCaps && treeCaps.hp) || 0;
+  caps.stamina += (treeCaps && treeCaps.stamina) || 0;
+  caps.mana += (treeCaps && treeCaps.mana) || 0;
+  caps.speed += ((treeCaps && treeCaps.speed) || 0) + ((treePerks && treePerks.light) || 0);
+  if (m.cid === 'mage') caps.mana = Math.round(caps.mana * ((LV.spike && LV.spike.mageMana) || 1.4));
+  if (m.classless) caps.mana = Math.max(caps.mana, 24 + per('manaPerLevel') * grown);
+  return caps;
+}
+/** Copy finite bonus numbers from a save onto the member's own mul/add tables. */
+function restoreBonus(base, saved, hi) {
+  const out = Object.assign({}, base);
+  if (!isSaveObj(saved)) return out;
+  for (const k of Object.keys(out)) if (finiteSaveNum(saved[k])) out[k] = clamp(saved[k], 0, hi);
+  return out;
+}
+/** Put saved level growth and skill pools back onto a class rebuilt from shipped data. */
+function restoreClassStats(m, d) {
+  const saved = isSaveObj(d.c) ? d.c : {},
+    caps = classProgressCaps(m);
+  for (const k of ['hp', 'stamina', 'mana', 'ink', 'speed'])
+    if (finiteSaveNum(saved[k]) && saved[k] >= 0) m.c[k] = Math.min(saved[k], caps[k]);
+  if (m.classless) {
+    m.c.glyphs = false;
+    m.c.clerical = false;
+    m.c.ink = 0;
+    if (saved.spells) {
+      m.c.spells = true;
+      m.c.mana = Math.min(Math.max(finiteSaveNum(saved.mana) ? saved.mana : 24, 24), caps.mana);
+    } else {
+      m.c.spells = false;
+      m.c.mana = 0;
+    }
+  }
+  m.maxhp = m.c.hp;
+  m.hp = clamp(finiteSaveNum(d.hp) && d.hp > 0 ? d.hp : m.maxhp, 1e-6, m.maxhp);
+  m.sta = clamp(finiteSaveNum(d.sta) ? d.sta : maxSta(m), 0, maxSta(m));
+  m.mana = clamp(finiteSaveNum(d.mana) ? d.mana : m.c.mana, 0, m.c.mana);
+  m.ink = clamp(finiteSaveNum(d.ink) ? d.ink : m.c.ink || 0, 0, m.c.ink || 0);
+}
 /** A party member as saved (MEMBER_SAVED) made whole again. */
 function restoreMember(d) {
   const m = makeMember(d, d.storyId !== 'player');
   const kept = pickKeys(d, MEMBER_SAVED);
-  for (const k of ['c', 'eq', 'rts', 'mul', 'add', 'abilities']) kept[k] = Object.assign(m[k], kept[k]);
+  for (const k of ['c', 'hp', 'maxhp', 'sta', 'mana', 'ink', 'mul', 'add']) delete kept[k];
+  for (const k of ['eq', 'rts', 'abilities']) kept[k] = Object.assign(m[k], isSaveObj(kept[k]) ? kept[k] : {});
   Object.assign(m, kept);
+  m.level = clamp(Math.floor(finiteSaveNum(d.level) ? d.level : 1), 1, LV.maxLevel || 20);
+  m.classless = !!d.classless;
+  m.xp = nonNegSaveNum(d.xp) ? d.xp : 0;
+  m.points = nonNegSaveNum(d.points) ? d.points : 0;
+  m.ranks = {};
+  if (isSaveObj(d.ranks)) for (const [k, v] of Object.entries(d.ranks)) if (nonNegSaveNum(v) && v > 0) m.ranks[k] = v;
+  m.mul = restoreBonus(m.mul, d.mul, 2);
+  m.add = restoreBonus(m.add, d.add, 100);
+  restoreClassStats(m, d);
   if ((STORY.companions || {})[m.storyId]) Object.assign(m, companionLook(m.storyId));
   if ((STORY.recruits || {})[m.storyId]) Object.assign(m, recruitLook(m.storyId));
   // items and spells the designer has since removed
-  m.inv = m.inv.filter(e => IT[e.id]);
+  m.inv = (Array.isArray(m.inv) ? m.inv : []).filter(e => e && IT[e.id]).slice(0, 200);
   for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
-  m.slots = m.slots.map(id => (SP[id] ? id : null));
-  m.mem = m.mem.filter(id => SP[id]);
+  m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (SP[id] ? id : null));
+  m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(id => SP[id]);
   if (!SP[m.spell]) m.spell = null;
   if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
   updateSubclass(m);
   return m;
+}
+/** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */
+function restoreRes(bag) {
+  const src = isSaveObj(bag) ? bag : {},
+    n = (v, d) => (nonNegSaveNum(v) ? v : d);
+  return { wood: n(src.wood, 0), iron: n(src.iron, 0), seeds: n(src.seeds, 0) };
 }
 /** Go back to the last save. False when there is none. */
 function loadCampaign() {
@@ -896,9 +994,11 @@ function loadCampaign() {
   depth = 0;
   time = 0;
   buildOn = false;
-  res = Object.assign({ wood: 0, iron: 0, seeds: 0 }, s.res);
-  coins = s.coins || 0;
-  story = Object.assign({ exitArmed: true, smokeT: 0, fallen: [] }, s.story);
+  res = restoreRes(s.res);
+  coins = nonNegSaveNum(s.coins) ? s.coins : 0;
+  story = Object.assign({ exitArmed: true, smokeT: 0, fallen: [] }, pickKeys(s.story, STORY_SAVED));
+  if (Array.isArray(story.history) && story.history.length > HISTORY_MAX)
+    story.history = story.history.slice(-HISTORY_MAX);
   if (story.traderStock) story.traderStock.inv = story.traderStock.inv.filter(e => IT[e.id]);
   dialogue = null;
   enterFloor();
