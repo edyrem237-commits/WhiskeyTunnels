@@ -202,6 +202,7 @@ function tickStream(m, c, s, a, dt) {
   }
   for (const e of inArc(m, a, s.range, s.arc)) {
     e.lastBy = m;
+    e.hosedAt = time;
     spellHit(e, s, 'fire', m, s.damagePerSecond * 0.2);
   }
   // the floor catches here and there where the flame reaches
@@ -256,7 +257,7 @@ function addPool(f) {
   if (pools.length > 60) pools.shift();
 }
 
-/** Standing in the gel burns, and it comes away stuck to you. Pools do not stack. */
+/** Standing in the gel burns, and it comes away stuck to you. Pools do not stack, with each other or the stream. */
 function tickPools(dt) {
   for (const p of pools) p.t -= dt;
   keepIf(pools, p => p.t > 0);
@@ -264,7 +265,7 @@ function tickPools(dt) {
   if (poolTick > 0 || !pools.length) return;
   poolTick = 0.5;
   for (const e of ents) {
-    if (e.hp <= 0 || e.lift > 4) continue;
+    if (e.hp <= 0 || e.lift > 4 || time - (e.hosedAt ?? -1) < 0.4) continue;
     const p = pools.find(p => Math.hypot(p.x - e.x, p.y - e.y) <= p.r + (e.r || 0.3));
     if (!p) continue;
     e.lastBy = p.src;
