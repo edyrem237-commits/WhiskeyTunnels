@@ -66,9 +66,10 @@ else {
       win.show();
     });
     // for the F3 overlay; Electron only knows the state after a gpu-info-update, which can come after the page loads
-    let known = false;
+    let known = false,
+      loaded = false;
     const report = () => {
-      if (!known || win.isDestroyed() || win.webContents.isLoading()) return;
+      if (!known || !loaded || win.isDestroyed()) return;
       const canvas = JSON.stringify(String(app.getGPUFeatureStatus()['2d_canvas']));
       win.webContents.executeJavaScript('window.WT_CANVAS_GPU = ' + canvas + '; perfGpuName = ""; 0').catch(() => {});
     };
@@ -76,7 +77,10 @@ else {
       known = true;
       report();
     });
-    win.webContents.on('did-finish-load', report);
+    win.webContents.on('did-finish-load', () => {
+      loaded = true;
+      report();
+    });
     app.getGPUInfo('complete').then(
       () => {
         known = true;

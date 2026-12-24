@@ -79,6 +79,8 @@ function perfSummary() {
   };
 }
 let perfGpuName = '';
+/** Whether the Windows app's canvas is on the graphics card, in Chromium's words ('' in a browser, which won't say). */
+const perfCanvas = () => /** @type {any} */ (window).WT_CANVAS_GPU || '';
 /**
  * What draws the game. The Windows app reports the canvas itself (WT_CANVAS_GPU, tools/desktop/main.js); a browser only
  * tells which graphics chip it uses, and that is a software one when hardware acceleration is off.
@@ -92,7 +94,7 @@ function perfGpu() {
     name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
-  const canvas = /** @type {any} */ (window).WT_CANVAS_GPU;
+  const canvas = perfCanvas();
   const off = !name || /swiftshader|llvmpipe|basic render|software/i.test(name) || (canvas && !/^enabled/.test(canvas));
   // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x...) Direct3D11 ...)" -> the middle part, without its ids
   const chip = (name.split(', ')[1] || name || 'none').replace(/ \(0x.*| Direct3D.*/, '');
@@ -111,7 +113,7 @@ function drawPerf() {
     'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
     'heap ' + mem + '  ' + VW + 'x' + VH + ' at ' + Math.round(renderScale * 100) + '%  build ' + WT_V.slice(0, 8),
     perfGpu(),
-    'canvas: ' + /** @type {any} */ ((window).WT_CANVAS_GPU || 'not reported'),
+    'canvas: ' + (perfCanvas() || 'not reported'),
     s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
   ];
   const W = 370,
