@@ -610,6 +610,11 @@ const versionNotes = [
     "Companion quips are now plain white text above the speaker's head instead of a box beside their card.",
     ['Interface', 'Some text moved.'],
   ],
+  [
+    'Keyboard map fits',
+    'The keyboard map sizes its keys to the panel, so the keyboard and mouse no longer spill past the edges. In small windows the whole screen scrolls.',
+    ['Interface', 'A screen fits better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
