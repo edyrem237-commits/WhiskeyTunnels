@@ -37,6 +37,7 @@ function memberDown(m) {
   m.stunT = m.burn = m.slowT = 0;
   party = party.filter(p => p !== m);
   downed.push({ m, t: DOWN.time, p: 0, held: false, wasCtrl: ctrl === m });
+  if (story?.venture?.opening) (story.venture.wentDown ||= new Set()).add(m.storyId);
   say(m, m.c.name + ' is down', '#e14b4b', 1.6);
   partyQuip('down', m);
   if (ctrl === m && !takeControl(party.find(canControl))) dropActions();

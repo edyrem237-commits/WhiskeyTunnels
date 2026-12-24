@@ -17,6 +17,7 @@ const spot = o => (o ? { x: o.x, y: o.y } : null);
 
 /** Where this venture's next step is. */
 function ventureSpot() {
+  if (story.venture?.opening && !story.venture.interrupted && !story.venture.aftermath) return spot(story.venture);
   if (story.exitBlock) return spot(story.exitBlock);
   const v = story.venture;
   if (!v || v.type === 'chest') return spot(story.mainChest);
@@ -27,6 +28,7 @@ function ventureSpot() {
   return spot(v);
 }
 function ventureStep() {
+  if (story.venture?.opening) return relicGoalText();
   if (story.exitBlock) return 'Step into the block to go home';
   return ventureGoalText() || 'Take the chest at the end of the trail';
 }
@@ -36,14 +38,39 @@ function questList() {
   const L = [],
     home = depth === 0 && !interior,
     gateSpot = home && story.gate ? { x: story.gate.x, y: story.gate.y + 1 } : null,
-    first = story.completed < 1 || party.some(m => m.classless);
+    first = story.opening
+      ? !story.opening.hex || !story.opening.sword
+      : story.completed < 1 || party.some(m => m.classless);
   if (first) {
-    L.push(quest('first', 'main', depth === 0 ? 'Go out through the north gate' : ventureStep(), depth === 0 ? gateSpot : ventureSpot())); // prettier-ignore
+    const church = story.opening?.hex && depth === 0;
+    // until you have met the people at the church, the quest to speak with them leads there
+    const goal = church
+      ? 'Press ' + keyName(KB.interact) + ' at the church to ask the refugees for a weapon'
+      : depth === 0
+        ? 'Press ' + keyName(KB.interact) + ' at the north gate and choose a weapon site'
+        : ventureStep();
+    if (!church || refugeesMet()) L.push(quest('first', 'main', goal, church ? spot(churchDoor()) : depth === 0 ? gateSpot : ventureSpot())); // prettier-ignore
   } else if (depth > 0 && story.venture && !story.away) {
     const title = ventureName(story.venture.type) + ' · ' + hexName(story.hex);
     L.push(quest('venture', 'venture', ventureStep(), ventureSpot(), title));
     const T = story.venture.teacher;
     if (T && !story.venture.taught) L.push(quest('teacher', 'venture', 'Speak with the teacher on the trail', spot(T)));
+  }
+  if (story.opening?.sword && !story.opening.lesson && home && openingBeatriceAvailable()) {
+    L.push(
+      quest(
+        'mana',
+        'village',
+        'Press ' + keyName(KB.interact) + ' at the church to ask Beatrice about using mana',
+        spot(churchDoor()),
+        'Practice mana'
+      )
+    );
+  }
+  // nothing about teachers shows until you have met them all
+  if (story.opening?.sword && storyPlayer()?.classless && sitesKnown() && allApprenticeshipTeachersMet()) {
+    const goal = 'Press ' + keyName(KB.interact) + ' beside someone you learned from to talk about an apprenticeship';
+    L.push(quest('apprentice', 'main', goal, gateSpot, 'Learn a trade'));
   }
   if (story.burned && !story.search) {
     const G = residentGroups().find(([id]) => id === 'survivors');

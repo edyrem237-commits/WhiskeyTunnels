@@ -1,10 +1,10 @@
 // The three special weapons Venor knows of: a bow in a bear cave, a tome in a hut by an abandoned wizard tower and a
-// sword in a mercenary camp, each on a hex next to home. Venture 1 goes for one of them, unseen if you can; the others
-// stay on the map for later. Names and enemies: `relics` in data/story.json; what each gives: `pedestals`.
+// sword in a mercenary camp, on hexes close to home. Names and enemies are in `relics` in data/story.json.
 const RELICS = () => STORY.relics || {};
 const relicDef = id => (STORY.pedestals || []).find(d => d.id === id);
 /** { hexId: relicId }, the same for one campaign: home's neighbours, then the ring beyond on a narrow coast. */
 function relicHexes() {
+  if (story.opening) return openingRelicHexes();
   const taken = new Set(Object.values(siteHexes())),
     ok = h => h.t !== 'L' && !taken.has(h.id),
     near = hexNeighbors(HOME_HEX).filter(ok);
@@ -17,6 +17,36 @@ function relicHexes() {
     if (h) out[h.id] = id;
   });
   return out;
+}
+function routeDistances(root, excluded) {
+  const out = new Map([[root, 0]]);
+  for (const id of out.keys()) {
+    for (const h of hexNeighbors(id)) {
+      if (!out.has(h.id) && !excluded.has(h.id) && h.t !== 'L') out.set(h.id, out.get(id) + 1);
+    }
+  }
+  return out;
+}
+let openingRelicCache = { map: null, seed: null, sites: {} };
+function openingRelicHexes() {
+  const { map, seed } = story;
+  if (map === openingRelicCache.map && seed === openingRelicCache.seed) return openingRelicCache.sites;
+  const villages = new Set(Object.values(siteHexes()));
+  const weapons = Object.keys(RELICS());
+  const blocked = new Set();
+  const available = routeDistances(HOME_HEX, blocked);
+  // A burned weapon site can't be used for travel. Leave every route connected
+  // even when the player never returns to the chosen ruin.
+  for (const id of available.keys()) {
+    if (id === HOME_HEX || villages.has(id)) continue;
+    blocked.add(id);
+    if (routeDistances(HOME_HEX, blocked).size !== available.size - blocked.size) blocked.delete(id);
+    if (blocked.size === weapons.length) break;
+  }
+  const turn = Math.abs(seed) % weapons.length;
+  const sites = Object.fromEntries([...blocked].map((id, i) => [id, weapons[(i + turn) % weapons.length]]));
+  openingRelicCache = { map, seed, sites };
+  return sites;
 }
 /** Which weapons you have. An older campaign that already chose a class has that class's weapon. */
 function relicState() {
@@ -31,12 +61,14 @@ function relicState() {
 function relicAt(hex) {
   if (!story) return null;
   const id = relicHexes()[hex];
+  if (story.opening?.hex) return hex === story.opening.hex ? id : null;
   return id && !relicState()[id] ? id : null;
 }
 const relicPlace = id => (RELICS()[id] || {}).place || 'Unknown';
 
 // ---------- the maps ----------
 function buildRelicHex(hex, id) {
+  const aftermath = story.opening?.hex === hex;
   const R = RELICS()[id],
     def = relicDef(id),
     h = HEXES.get(hex) || { c: 0, r: 0 },
@@ -138,7 +170,13 @@ function buildRelicHex(hex, id) {
   clear(spot[0], spot[1], map[at(px, py)] === 3 ? 3 : 0);
   addPrefabInstance('pedestal', px, py, 0);
   story.pedestals = [{ x: px + 0.5, y: py + 0.5, def, taken: false, t: 0 }];
-  for (const [type, u, v, face, asleep] of R.enemies || []) {
+  if (aftermath) {
+    story.pedestals[0].taken = true;
+    for (const inst of worldPrefabs) {
+      if (Math.hypot(inst.x - gx, inst.y - gy) < 14) burnPrefab(inst, 0.15);
+    }
+  }
+  for (const [type, u, v, face, asleep] of aftermath ? [] : R.enemies || []) {
     const [dx, dy] = turn(u, v),
       [fx, fy] = turn(Math.cos((face * Math.PI) / 180), Math.sin((face * Math.PI) / 180));
     if (!EN[type] || !inside(gx + dx, gy + dy)) continue;
@@ -153,15 +191,21 @@ function buildRelicHex(hex, id) {
   for (const m of party) m.face = m.look = Math.atan2(gy - start[1], gx - start[0]);
   if (ctrl) faceTarget = ctrl.face;
   story.venture = { type: 'relic', relic: id, mark: null, done: false, failed: false, got: false, ran: false, x: px + 0.5, y: py + 0.5, z: level, from: { x: start[0] + 0.5, y: start[1] + 0.5 } }; // prettier-ignore
+  if (aftermath || (story.opening && !story.opening.hex && storyPlayer()?.classless)) {
+    story.venture.opening = true;
+    story.venture.aftermath = aftermath;
+    story.venture.initialEnemies = ents.slice();
+    relicExit(aftermath ? 'RETURN TRAIL' : 'TRAIL HEAD');
+  }
   gate = null;
 }
 
 // ---------- the way out ----------
-function relicExit() {
+function relicExit(title) {
   const v = story.venture;
   if (story.exitBlock) return;
   story.exitArmed = false;
-  spawnExitBlock({ x: Math.floor(v.from.x), y: Math.floor(v.from.y) }, v.ran ? 'RUN' : 'SLIP AWAY');
+  spawnExitBlock({ x: Math.floor(v.from.x), y: Math.floor(v.from.y) }, title || (v.ran ? 'RUN' : 'SLIP AWAY'));
 }
 /** Someone has made you out: Venor's plan is to run for the trail head. */
 function relicSpotted() {
@@ -169,7 +213,7 @@ function relicSpotted() {
   if (!v || v.type !== 'relic' || v.ran) return;
   v.ran = true;
   relicExit();
-  storyTrigger('spotted');
+  if (!v.opening) storyTrigger('spotted');
 }
 /** The weapon is in your hands (js/21-story.js takePedestal). */
 function relicTaken(id) {
@@ -182,6 +226,7 @@ function relicTaken(id) {
 function updateRelic() {
   const v = story.venture;
   if (!v || v.type !== 'relic') return;
+  if (v.opening) return updateOpening(v);
   // on the way back, once he has his breath
   if (v.ran && !v.scolded) {
     const home = Math.hypot(ctrl.x - v.from.x, ctrl.y - v.from.y);
@@ -194,6 +239,7 @@ function updateRelic() {
 function relicGoalText() {
   const v = story.venture,
     name = String(relicDef(v.relic).label).toLowerCase();
+  if (v.opening) return openingGoalText(v, name);
   if (v.ran) return v.got ? 'Spotted: run for the trail head' : 'Spotted: run, or grab the ' + name + ' first';
   if (v.got) return 'Slip back to the trail head';
   return 'Take the ' + name + ' without being seen  ·  C: crouch';

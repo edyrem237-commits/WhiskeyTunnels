@@ -3048,6 +3048,58 @@ function suiteNunCleric() {
   return out;
 }
 
+/** The first venture and what follows it (js/57-opening.js, 57-apprenticeship.js, 57-history.js). */
+async function suiteOpening() {
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const drain = () => {
+    while (dialogue && dialogue.kind === 'talk') advanceDialogue();
+  };
+  WT_DEV.load('relic-tome', {});
+  drain();
+  const goal = relicGoalText();
+  ok('the first venture names its goal and crouch key', /Reach the room with the tome/.test(goal), goal);
+  ctrl.x = story.venture.x;
+  ctrl.y = story.venture.y + 1;
+  updateOpening(story.venture);
+  drain();
+  ok('the weapon room interrupts and the tome stays', story.venture.interrupted && !story.venture.got);
+  const me = ctrl;
+  const venor = party.find(m => m.storyId === 'venor');
+  venor.x = me.x + 0.6;
+  venor.y = me.y;
+  memberDown(me);
+  updateOpening(story.venture);
+  drain();
+  drain();
+  ok('carried home, you are still the one in control', depth === 0 && ctrl === me && !me.ai, { depth, ai: me.ai });
+  ok('no sword is offered before you meet the refugees', !questList().some(q => q.id === 'first'));
+  story.done.survivors_meet = true;
+  ctrl.x = churchDoor().x;
+  ctrl.y = churchDoor().y + 1;
+  storyInteract();
+  drain();
+  ok('the church gives the sword and keeps the dagger', me.eq.weapon === 'iron_sword' && me.eq.secondary === 'dagger');
+  story.search = { found: searchPeople(), over: true, priority: 'none' };
+  ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
+  story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true, darkpriest: true };
+  ok(
+    'with everyone met the apprenticeship shows',
+    questList().some(q => q.id === 'apprentice')
+  );
+  const far = routeDistances(siteHexes().dock, new Set()).get(siteHexes().mountain);
+  ok('more than five hexes lie between the two villages', far > 6, far);
+  openDialogue([{ speaker: 'venor', text: 'History check.' }]);
+  historyKey('h');
+  dialogueKey('e');
+  ok('history opens over a line and holds it there', dialogue.i === 0 && dialogue.log === 0);
+  historyKey('escape');
+  ok('closing it returns to the line, which is logged', dialogue && story.history.at(-1).text === 'History check.');
+  dialogue = null;
+  WT_DEV.load('gym', {});
+  return out;
+}
+
 /** The quest list: opening with J, tracking, and the hotbar and J keys over settings saved before them. */
 async function suiteQuests() {
   const out = [];
@@ -3139,6 +3191,7 @@ const SUITES = [
   ['Skill tree x class x caps', suiteSkillTree],
   ['Form spells x target (20 per category)', suiteFormSpells],
   ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
+  ['First venture x church x apprenticeship x history', suiteOpening],
   ['Quest list x J key x saved hotbar keys', suiteQuests],
   ['Nun x clerical companion AI', suiteNunCleric],
   ['Biome x fire spread', suiteBiomes],

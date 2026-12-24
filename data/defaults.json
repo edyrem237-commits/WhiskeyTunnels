@@ -58,7 +58,7 @@
       "ink": 0,
       "speed": 3.1,
       "alternate": "nun",
-      "alternateItems": "morning_star, cleric_robes",
+      "alternateItems": "tome, cleric_robes",
       "alternateStats": {
         "name": "Nun",
         "mana": 150,

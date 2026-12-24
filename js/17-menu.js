@@ -540,6 +540,11 @@ const versionNotes = [
     'Added 1,080 venture dialogue scenes with 1,890 distinct spoken lines across four party combinations. Each campaign remembers which scenes played across saves and retries. The main menu displays the venture scene count.',
     ['Dialogue', 'Ventures have more conversations, and the game remembers which ones you’ve heard.'],
   ],
+  [
+    'A different first venture',
+    'The first venture is interrupted and the party turns back, with dialogue for how it went. The church gives you a sword, Beatrice can teach a first spell, apprenticeships open as you travel, and a History button keeps what was said.',
+    ['Campaign', 'The opening expedition and early character progression have changed.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
