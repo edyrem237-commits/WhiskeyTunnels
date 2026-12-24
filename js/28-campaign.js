@@ -669,6 +669,7 @@ const STORY_SAVED = [
   'burned',
   'bench',
   'opening',
+  'history', // dialogue you have read (js/57-history.js)
   'relics', // which of Venor's three weapons you have (js/57-relics.js)
   'lastRun',
   'won',

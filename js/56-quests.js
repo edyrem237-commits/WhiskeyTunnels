@@ -43,12 +43,13 @@ function questList() {
       : story.completed < 1 || party.some(m => m.classless);
   if (first) {
     const church = story.opening?.hex && depth === 0;
+    // until you have met the people at the church, the quest to speak with them leads there
     const goal = church
-      ? 'Ask the refugees at the church for a weapon'
+      ? 'Press ' + keyName(KB.interact) + ' at the church to ask the refugees for a weapon'
       : depth === 0
-        ? 'Go out through the north gate and choose a weapon site'
+        ? 'Press ' + keyName(KB.interact) + ' at the north gate and choose a weapon site'
         : ventureStep();
-    L.push(quest('first', 'main', goal, church ? spot(churchDoor()) : depth === 0 ? gateSpot : ventureSpot()));
+    if (!church || refugeesMet()) L.push(quest('first', 'main', goal, church ? spot(churchDoor()) : depth === 0 ? gateSpot : ventureSpot())); // prettier-ignore
   } else if (depth > 0 && story.venture && !story.away) {
     const title = ventureName(story.venture.type) + ' · ' + hexName(story.hex);
     L.push(quest('venture', 'venture', ventureStep(), ventureSpot(), title));
@@ -57,21 +58,19 @@ function questList() {
   }
   if (story.opening?.sword && !story.opening.lesson && home && openingBeatriceAvailable()) {
     L.push(
-      quest('mana', 'village', 'Ask Beatrice about using mana at the church', spot(churchDoor()), 'Practice mana')
-    );
-  }
-  if (story.opening?.sword && storyPlayer()?.classless && sitesKnown()) {
-    L.push(
       quest(
-        'apprentice',
-        'main',
-        allApprenticeshipTeachersMet()
-          ? 'Speak with someone you met about an apprenticeship'
-          : 'Visit Dock Village and Mountain Village. Speak with refugees and their helpers along the way',
-        gateSpot,
-        allApprenticeshipTeachersMet() ? 'Learn a trade' : 'Along the road'
+        'mana',
+        'village',
+        'Press ' + keyName(KB.interact) + ' at the church to ask Beatrice about using mana',
+        spot(churchDoor()),
+        'Practice mana'
       )
     );
+  }
+  // nothing about teachers shows until you have met them all
+  if (story.opening?.sword && storyPlayer()?.classless && sitesKnown() && allApprenticeshipTeachersMet()) {
+    const goal = 'Press ' + keyName(KB.interact) + ' beside someone you learned from to talk about an apprenticeship';
+    L.push(quest('apprentice', 'main', goal, gateSpot, 'Learn a trade'));
   }
   if (story.burned && !story.search) {
     const G = residentGroups().find(([id]) => id === 'survivors');

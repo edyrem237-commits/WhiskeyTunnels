@@ -553,7 +553,8 @@ addEventListener(
     }
     e.preventDefault();
     if (dialogue) {
-      if (dialogue.kind === 'manage') manageWheel(e.deltaY);
+      if (dialogue.log !== undefined) scrollHistory(e.deltaY < 0 ? 3 : -3);
+      else if (dialogue.kind === 'manage') manageWheel(e.deltaY);
       return;
     }
     if (command) return;

@@ -59,6 +59,7 @@
     "js/57-relics.js",
     "js/57-opening.js",
     "js/57-apprenticeship.js",
+    "js/57-history.js",
     "js/12-render.js",
     "js/12-depth.js",
     "js/12-actors.js",

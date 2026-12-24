@@ -238,6 +238,7 @@ function freezeInput() {
 function openDialogue(lines, onEnd, src = null, at = 0) {
   freezeInput();
   dialogue = { kind: 'talk', lines: lines.slice(), i: 0, onEnd: onEnd || null, src, at, preview: false };
+  logDialogue();
 }
 function openChoice(title, text, onYes, onNo) {
   freezeInput();
@@ -256,10 +257,12 @@ function advanceDialogue() {
   dialogue.i++;
   sfx('ui_click');
   if (dialogue.i >= dialogue.lines.length) closeDialogue(true);
+  else logDialogue();
 }
 /** Keyboard while a dialogue or prompt is open. Returns true when the key was used. */
 function dialogueKey(k) {
   if (!dialogue) return false;
+  if (historyKey(k)) return true;
   if (dialogue.kind === 'map') return worldMapKey(k);
   if (dialogue.kind === 'board') return boardKey(k);
   if (dialogue.kind === 'manage') return manageKey(k);
@@ -280,7 +283,7 @@ function dialogueKey(k) {
   return true;
 }
 function dialogueClick() {
-  if (!dialogue || dialogue.kind === 'practice') return;
+  if (!dialogue || dialogue.kind === 'practice' || historyClick()) return;
   if (dialogue.kind === 'talk') return advanceDialogue();
   if (dialogue.kind === 'map') return worldMapClick();
   if (dialogue.kind === 'board') return boardClick();
@@ -302,6 +305,11 @@ function choiceButtons() {
 }
 function speakerMember(id) {
   return party.find(m => m.storyId === id) || (story ? residentById(id) : null) || previewSpeaker(id);
+}
+function dialogueName(id) {
+  if (id === 'scream') return 'A scream';
+  const m = speakerMember(id);
+  return (m && m.name) || ((STORY.companions || {})[id] || {}).name || id || '';
 }
 // ---------- dialogue portraits ----------
 // JRPG style: everyone in the conversation stands on the right behind the box; listeners are shaded, the speaker lights up and pops up.
@@ -483,7 +491,11 @@ function drawDialogue() {
   }
   if (dialogue.kind === 'map') return drawWorldMap();
   if (dialogue.kind === 'board') return drawBoard();
-  if (dialogue.kind === 'quests') return drawQuests();
+  if (dialogue.log !== undefined) return drawHistory();
+  if (dialogue.kind === 'quests') {
+    drawQuests();
+    return drawHistoryButton();
+  }
   const B = dialogueBox();
   // a line with an `area` cuts to the village map (js/54-search.js)
   if (dialogue.kind === 'talk' && (dialogue.lines[dialogue.i] || {}).area) drawScreamMap();
@@ -504,10 +516,7 @@ function drawDialogue() {
   if (dialogue.kind === 'talk') {
     const line = dialogue.lines[dialogue.i] || { speaker: '', text: '' };
     const m = speakerMember(line.speaker);
-    const name =
-      line.speaker === 'scream'
-        ? 'A scream'
-        : (m && m.name) || ((STORY.companions || {})[line.speaker] || {}).name || line.speaker || '';
+    const name = dialogueName(line.speaker);
     // name, top left: an ivory nameplate for the player, charcoal with a cyan strip for others
     const you = !!(m && m.storyId === 'player');
     ctx.font = uiDisplay(24);
@@ -527,6 +536,7 @@ function drawDialogue() {
       B.x + 26,
       B.y + B.h - 16
     );
+    drawHistoryButton();
     return;
   }
   ctx.font = uiDisplay(24);
@@ -673,7 +683,8 @@ function finishStoryDungeon() {
   downed = [];
   // leaving a weapon behind: the hex stays open for another try
   if (v && v.type === 'relic') v.failed = !v.got;
-  story.lastRun = { ran: !!(v && v.ran) };
+  const hurt = openingTrip && v.extraction.lenient;
+  story.lastRun = { ran: !!(v && v.ran) && !hurt };
   const failed = !!(v && v.failed),
     won = (!failed || firstReturn) && captureHex(story.hex);
   const returnHome = () => {
@@ -687,6 +698,7 @@ function finishStoryDungeon() {
       if (!m.ai) {
         ctrl.ai = true;
         ctrl = m;
+        m.ai = false; // they may already have been `ctrl`, carried home
       }
       party.push(m);
     }
@@ -698,7 +710,7 @@ function finishStoryDungeon() {
     story.venture = null;
     restAtHome();
     if (won) banner('CAMPAIGN COMPLETE', '#f0ede4');
-    arriveHome(openingTrip ? [] : won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
+    arriveHome(openingTrip && !firstReturn ? [] : won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
   };
   if (openingTrip) finishOpeningTrip(v, returnHome);
   else storyTrigger('ventureComplete', returnHome);
@@ -870,6 +882,11 @@ function nearPedestal(m) {
 /** F in the story: the gate, people, ruins, the first venture's entrance, doors and pedestal. Returns true when it did something. */
 function storyInteract() {
   if (openingInteract() || apprenticeshipInteract()) return true;
+  if (storyUse()) return true;
+  return apprenticeshipInteract(true);
+}
+/** Everything else F does in the story. */
+function storyUse() {
   if (ventureInteract()) return true;
   if (siteInteract()) return true;
   if (searchInteract()) return true;

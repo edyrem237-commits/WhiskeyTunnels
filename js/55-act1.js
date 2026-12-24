@@ -23,7 +23,7 @@ const secured = kind => {
 let siteCache = { key: '', at: /** @type {Record<string, string>} */ ({}) };
 /** { dock: hex id, mountain: hex id }, worked out from the campaign's own map, so nothing about it is saved. */
 function siteHexes() {
-  const key = story.map.join('|');
+  const key = (story.opening ? 'far|' : '') + story.map.join('|');
   if (siteCache.key === key) return siteCache.at;
   const home = HEXES.get(HOME_HEX),
     steps = new Map([[HOME_HEX, 0]]);
@@ -38,10 +38,13 @@ function siteHexes() {
     h => (coast(h) ? 0 : 40) + (h.r > home.r ? 0 : 20) + Math.abs(steps.get(h.id) - 2) * 4 + h.c * 0.5
   );
   // the mountain village: in the first third of the map (act 1), in the mountains if any reach that far
+  // campaigns with apprenticeships keep more than five hexes between the two villages, for the teachers on the road
+  const road = story.opening && dock ? routeDistances(dock.id, new Set()) : null,
+    close = h => (road ? Math.max(0, 7 - (road.get(h.id) || 0)) * 1000 : 0);
   const third = Math.ceil(HEX_COLS / 3),
     mountain = best(
       land.filter(h => h !== dock && steps.get(h.id) > 2),
-      h => (h.c <= third + 1 ? 0 : (h.c - third) * 10) + (h.t === 'm' ? 0 : 6) + Math.abs(h.c - third)
+      h => close(h) + (h.c <= third + 1 ? 0 : (h.c - third) * 10) + (h.t === 'm' ? 0 : 6) + Math.abs(h.c - third)
     );
   siteCache = { key, at: { dock: dock && dock.id, mountain: mountain && mountain.id } };
   return siteCache.at;

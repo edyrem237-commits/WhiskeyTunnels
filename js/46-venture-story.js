@@ -26,10 +26,13 @@ function playVentureCast(phase, key, casts, then) {
   const stem = phase + '/' + key + '/' + cast + '/';
   const index = scenes.findIndex((_, i) => !story.ventureDialogueSeen.includes(stem + i));
   if (index < 0) return then && then();
-  // Consume the scene when it starts. Reopening a checkpoint mid-scene must not replay its first line.
-  story.ventureDialogueSeen.push(stem + index);
-  saveVentureDialogueProgress();
-  openDialogue(scenes[index], then, ['story', 'ventureTalk', 'byCast', phase, key, cast, String(index)]);
+  // A scene counts as heard once it finishes, so quitting halfway through doesn't use it up.
+  const done = () => {
+    story.ventureDialogueSeen.push(stem + index);
+    saveVentureDialogueProgress();
+    if (then) then();
+  };
+  openDialogue(scenes[index], done, ['story', 'ventureTalk', 'byCast', phase, key, cast, String(index)]);
 }
 
 /** The list of line lists for a moment, e.g. ('lead', 'escort'). */

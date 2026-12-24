@@ -542,7 +542,7 @@ const versionNotes = [
   ],
   [
     'A different first venture',
-    'The opening expedition leads back to the church. Learn a first spell there, then discover apprenticeships as you travel.',
+    'The first venture is interrupted and the party turns back, with dialogue for how it went. The church gives you a sword, Beatrice can teach a first spell, apprenticeships open as you travel, and a History button keeps what was said.',
     ['Campaign', 'The opening expedition and early character progression have changed.'],
   ],
 ];

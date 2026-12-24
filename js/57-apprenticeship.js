@@ -3,11 +3,6 @@ const TEACHERS = {
   ranger: {
     name: 'Venor',
     id: 'venor',
-    intro: [
-      'Stop here and listen. Can you tell which way the sound’s going?',
-      'Away from us. I think.',
-      'Then take another moment until you’re sure. We’ve got time while it’s the other thing doing the walking.',
-    ],
     offer: [
       'Venor, I want to learn to scout and fight at range. Can I learn from you?',
       'Yes. First lesson’s on the road. You can tell me what you saw after I tell you what you missed.',
@@ -16,11 +11,6 @@ const TEACHERS = {
   cleric: {
     name: 'Beatrice',
     id: 'nun',
-    intro: [
-      'Could you take the light end of this bundle?',
-      'I can take it.',
-      'Someone’s waiting for the cloth at the far bench. I’m glad you came through the door.',
-    ],
     offer: [
       'Beatrice, I want to learn to keep people on their feet. Will you teach me?',
       'I will. Bring the same patience you’d want someone to have with you.',
@@ -75,8 +65,8 @@ const TEACHERS = {
       'Until we know where everyone is, yes. It’s easier to ask after somebody by name.',
     ],
     offer: [
-      'I want to learn what you do for the people who don’t make it back.',
-      'Start by remembering their names. The rest takes time and care.',
+      'I want to learn what you do with the things people are afraid to face.',
+      'Sit with me a while. Listen to what people say when they know you’ll stay to hear it.',
     ],
   },
   mage: {
@@ -89,12 +79,14 @@ const TEACHERS = {
       'Here, then. That puts the steep bit farther south than I drew it. Someone with a cart will be glad you told me.',
     ],
     offer: [
-      'I want to learn to work with mana. Would you teach me?',
-      'Bring your own question. If we find an answer, we’ll start with what it lets you ask next.',
+      'I want to understand how you use and study magic. Will you show me?',
+      'Bring me something you can already do once. We’ll start by finding out how to do it twice.',
     ],
   },
 };
 const TRAIL_TEACHERS = ['knight', 'barbarian', 'darkpriest'];
+/** The people you have to have met. Venor and Beatrice come with the story. */
+const MET_ON_THE_ROAD = ['carpenter', 'mage', ...TRAIL_TEACHERS];
 let teacherHexCache = { key: '', byHex: {} };
 
 function apprenticeshipHexes() {
@@ -119,6 +111,8 @@ function apprenticeshipHexes() {
     const id = candidates.shift();
     if (id) byHex[id] = cid;
   });
+  // some groups on the road have nobody to learn from, so a refugee group doesn't give a teacher away
+  for (const id of candidates.slice(0, 2)) byHex[id] = '';
   teacherHexCache = { key, byHex };
   return byHex;
 }
@@ -132,26 +126,34 @@ function revisitableTeacherHex(id) {
   );
 }
 function allApprenticeshipTeachersMet() {
-  return !!(story.opening?.teachers && Object.keys(TEACHERS).every(cid => story.opening.teachers[cid]));
+  return !!(story.opening?.teachers && MET_ON_THE_ROAD.every(cid => story.opening.teachers[cid]));
 }
 function placeApprenticeshipTeachers() {
   if (!story.opening?.sword || !sitesKnown() || !storyPlayer()?.classless || depth === 0) return;
   const cid = story.away
     ? Object.keys(TEACHERS).find(k => TEACHERS[k].site === story.away)
     : apprenticeshipHexes()[story.hex];
-  if (!cid) return;
+  if (cid === undefined) return;
   const def = TEACHERS[cid];
   const home = party.find(m => m.storyId === 'player') || ctrl;
-  const tile = !story.away && hexSpot(home.x, home.y, 3, 6);
-  const t = tile
-    ? freeNear(tile[0] + 0.5, tile[1] + 0.5, 0.8, [...party, ...residents])
-    : freeNear(home.x + 4, home.y, 7, [...party, ...residents]);
-  const stop = t || freeNear(home.x, home.y, 4, [...party, ...residents]);
+  const taken = () => [...party, ...residents];
+  // freeNear reads ground level, so on high ground along a trail fall back to a tile the party can walk to
+  const place = (x, y, reach) => {
+    const free = freeNear(x, y, reach, taken());
+    if (free || story.away) return free;
+    for (let k = 0; k < 40; k++) {
+      const s = hexSpot(x, y, 1, 6);
+      if (s && !taken().some(o => Math.hypot(o.x - s[0] - 0.5, o.y - s[1] - 0.5) < 0.95))
+        return { x: s[0] + 0.5, y: s[1] + 0.5 };
+    }
+    return null;
+  };
+  const stop = place(home.x + 4, home.y, 7);
   if (!stop) return;
-  residents.push(makeResident({ id: def.id, name: def.name, wears: cid }, 'apprenticeship', stop.x, stop.y));
+  if (def) residents.push(makeResident({ id: def.id, name: def.name, wears: cid }, 'apprenticeship', stop.x, stop.y));
   if (!story.away) {
     for (let i = 1; i <= 2; i++) {
-      const s = freeNear(stop.x + i, stop.y, 4, [...party, ...residents]);
+      const s = place(stop.x + i, stop.y, 4);
       if (s)
         residents.push(
           makeResident({ id: 'teacher_refugee_' + i, name: 'Refugee' }, 'apprenticeship-refugees', s.x, s.y)
@@ -165,13 +167,17 @@ function teacherNearby(cid) {
   const person = party.find(m => m.storyId === id) || residents.find(o => o.id === id && !o.indoors);
   return person && dist(person, ctrl) < TALK_RANGE;
 }
-function apprenticeshipInteract() {
+/** F beside a teacher. `companions`: also those walking with you, asked last so they don't get in the way of F. */
+function apprenticeshipInteract(companions = false) {
   if (!story.opening?.sword || ctrl?.storyId !== 'player' || !ctrl.classless) return false;
   if (story.raid && ents.some(e => e.hp > 0)) return false;
-  const cid = Object.keys(TEACHERS).find(teacherNearby);
+  const cid = Object.keys(TEACHERS).find(
+    k => teacherNearby(k) && (companions || !party.some(m => m.storyId === TEACHERS[k].id))
+  );
   if (!cid) return false;
-  if (!story.opening.teachers[cid]) {
-    const { id, intro } = TEACHERS[cid];
+  const { id, intro } = TEACHERS[cid];
+  const ready = allApprenticeshipTeachersMet();
+  if (intro && !story.opening.teachers[cid]) {
     openDialogue(
       intro.map((line, i) => openingLine(i === 1 ? 'player' : id, line)),
       () => {
@@ -182,15 +188,45 @@ function apprenticeshipInteract() {
     );
     return true;
   }
-  if (!allApprenticeshipTeachersMet()) return false;
-  offerApprenticeship(cid);
+  if (ready) offerApprenticeship(cid);
+  else if (intro)
+    openDialogue([
+      openingLine('player', 'Will you be around later?'),
+      openingLine(id, 'Ask for me here if you’re passing back through. Someone will know where I’ve gone.'),
+    ]);
+  else return false;
   return true;
 }
 function offerApprenticeship(cid) {
   const def = TEACHERS[cid];
-  openChoice(def.name, 'Apprentice as ' + CL[cid].name + '?', () => {
-    openDialogue([openingLine('player', def.offer[0]), openingLine(def.id, def.offer[1])], () => apprentice(cid));
-  });
+  const deferred = story.opening.seen.includes('deferred/' + cid);
+  const opening = deferred
+    ? [
+        openingLine('player', 'I’ve had time to think. Is the offer still open?'),
+        openingLine(def.id, 'It is. Tell me what you want to learn.'),
+      ]
+    : [
+        openingLine(
+          def.id,
+          'I’ve seen how you work. If you want to spend some time learning my trade, I can make time to teach you.'
+        ),
+      ];
+  openDialogue(opening, () =>
+    openChoice(
+      def.name,
+      'Apprentice as ' + CL[cid].name + '?',
+      () =>
+        openDialogue([openingLine('player', def.offer[0]), openingLine(def.id, def.offer[1])], () => apprentice(cid)),
+      () => {
+        if (!deferred) story.opening.seen.push('deferred/' + cid);
+        saveOpeningDialogue();
+        openDialogue([
+          openingLine('player', 'I want to think about what I’d spend that time learning.'),
+          openingLine(def.id, 'Do. Come see me when you’ve decided.'),
+        ]);
+      }
+    )
+  );
 }
 function apprentice(cid) {
   const old = storyPlayer();

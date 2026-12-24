@@ -4,14 +4,15 @@ const OPENING_SITES = {
     lead: [
       'You said there was a bow in the cave. I’d like to see if I can get near enough to tell.',
       'Then mind what lives in the cave. It has as much right to be there as the bow.',
-      'Watch the way out as you go in.',
+      'Watch the way out as you go in. Every step you remember will be one less to guess at later.',
     ],
     smoke: [
       'There’s smoke above the cave now.',
       'I see it. Keep walking. We don’t know who’s still up there.',
-      'Let’s warn anyone else heading this way.',
+      'Let’s get word to the village before anyone else goes that way.',
     ],
     report: 'People came from the tower road and the camp. Both burned. The paths up to them are closed.',
+    reply: 'Then we tell anyone asking for the tome or the sword to stay clear.',
     revisit: [
       'This was where we saw the bow. I can barely make out the entrance.',
       'The ground’s loose where it burned. Look from here.',
@@ -22,15 +23,16 @@ const OPENING_SITES = {
     lead: [
       'I want to see the tome in that hut. A dagger can only take me so far.',
       'It’s a book. It won’t hurry. Go quietly enough to have time to read the cover.',
-      'Pay attention to what’s around it before you open it.',
+      'You can learn a great deal before you open a book. Pay attention to what’s around it first.',
     ],
     smoke: [
       'Smoke. Right where the tower was.',
       'The hut’s below that. Leave it. We’re still a long way from home.',
-      'People on the trail will need to be warned.',
+      'Whatever started it, people on the trail will need to be warned.',
     ],
     report:
       'Someone saw smoke over the cave. Then people came in from the camp road. Both places burned, and neither path is passable.',
+    reply: 'We’ll have to leave the bow and the sword where they are.',
     revisit: [
       'That’s the threshold. I remember where the tome was.',
       'I remember the sound that sent us back. Come away from that wall.',
@@ -49,6 +51,7 @@ const OPENING_SITES = {
       'Remember where you saw it. We can tell the others when we get back.',
     ],
     report: 'The cave road and the track to the tower are closed. Both sites burned. Nobody here saw how it started.',
+    reply: 'So there’s no going after the bow or the tome. I’ll pass the word.',
     revisit: [
       'That was the way into the room with the sword.',
       'It’s easier to see the opening now. Harder to trust anything over it.',
@@ -59,7 +62,7 @@ const OPENING_SITES = {
 const OPENING_OUTCOMES = {
   unseen: [
     'They never saw us. I wish I had something to show for it.',
-    'You got to the door unseen. The empty hands are a nuisance. What you learned will serve you.',
+    'You got to the door unseen on your first try. The empty hands are a nuisance. What you learned will serve you.',
     'You paid attention. You can do that again, wherever we go next.',
   ],
   unseenCleared: [
@@ -68,29 +71,81 @@ const OPENING_OUTCOMES = {
     'You kept your head through it. Remember how that felt when we get home.',
   ],
   seen: [
-    'I let them see me. I should have watched the way back.',
-    'They saw you before you’d picked your way out. Remember where you stood when that happened.',
+    'I let them see me. There were still people between us and the weapon room.',
+    'They saw you before you’d picked your way back. Remember where you stood when that happened. We’ll go over it once we’re clear.',
     'Watch the return trail. We can make the rest of the walk more carefully.',
   ],
   seenCleared: [
-    'They saw me, but I got through every one of them.',
-    'I heard the alarm and thought I’d be hauling you out. By the time I got there, you’d cleared the place. I didn’t see that coming.',
+    'They saw me, but I got through the whole camp.',
+    'I heard the alarm and thought I’d be hauling you out. By the time I got there, you’d cleared it. I didn’t see that coming.',
     'You held your ground. Save enough of that strength for the walk home.',
   ],
   earlyUnseen: [
-    'I decided to turn us back before we reached the weapon.',
+    'I couldn’t see a good way in. I turned us back.',
     'You made a choice while you could still make it. We can look again.',
     'We have the trail back. Take that much with you.',
   ],
   earlySeen: [
     'They saw me before I could reach the weapon.',
-    'Remember where they first turned toward you. We got out early enough to do something with that.',
+    'Then remember where they first turned toward you. We got out early enough to do something with that.',
     'Take a breath when we’re clear. We can decide about going back from somewhere quiet.',
   ],
   earlyCleared: [
     'The way I came back was clear by then.',
-    'I saw what you left behind. I hadn’t expected you to clear it.',
+    'I saw the camp when you were done. I hadn’t expected you to clear it.',
     'Then we have a little room to walk more slowly.',
+  ],
+};
+/** Health and extraction lines, [player, Venor, Beatrice]. null: nobody says that one. */
+const OPENING_HEALTH = {
+  unhurt: ['I’m steady. Let’s keep going.', 'Good. Watch the next turn.', 'Keep a pace the rest of us can follow.'],
+  wounded: [
+    'I can walk. Give me a moment.',
+    'Show me your side when we get clear. We can talk about the approach after that.',
+    'Take shorter steps. I’ll keep the same pace.',
+  ],
+  recovered: [
+    'I lost my feet back there. I’m up now.',
+    'I saw you go down. Look at the ground in front of you for the next few steps. The rest can wait.',
+    'Tell me straightaway if your legs start to go again.',
+  ],
+  carriedVenor: [
+    'I can hear you.',
+    'Good. Keep listening. I’ve got you. Whatever I was going to say about that approach can wait until you’re on your own feet.',
+    'I’ll take the lead. Call if you need to stop.',
+  ],
+  carriedNun: [
+    'Sorry. I thought I could make it.',
+    'Save your breath. I’ll look ahead.',
+    'You can save that breath for walking later. Right now I’ve got you.',
+  ],
+  carriedOther: [
+    'I’m still here.',
+    'Keep still a moment. They’ve got you. I’ll look where they’re walking.',
+    'Tell us if the movement makes it worse. We can slow down.',
+  ],
+  venorWounded: ['Venor, let me take the lead.', 'All right. Call before you turn.', 'We’ll set a pace you can keep.'],
+  nunWounded: [
+    'Beatrice, can you keep walking?',
+    'We’ll slow down. Tell me when you need a stop.',
+    'I can walk. Stay close enough that I can ask for help if that changes.',
+  ],
+  venorRecovered: [
+    'You went down. Can you stand?',
+    'I can stand. Give me a second before you ask me to prove it.',
+    'Take my arm if you need it.',
+  ],
+  nunRecovered: [
+    'Can you hear me, Beatrice?',
+    'Leave her room to get her feet under her.',
+    'I can hear you. Give me a hand up.',
+  ],
+  venorCarried: ['I’ve got Venor. Keep the way clear.', null, 'I’ll walk ahead and warn you before the path narrows.'],
+  nunCarried: ['I’ve got Beatrice. Keep the way clear.', 'I’ll go ahead. Tell me the moment you need a stop.', null],
+  several: [
+    'We can’t all carry someone and watch the trail. Who can still walk?',
+    'Everyone who can walk answers. Then we go together.',
+    'Start with the person closest to you. Call if you need another pair of hands.',
   ],
 };
 const OPENING_APPROACH = {
@@ -124,9 +179,11 @@ const campaignCanVenture = () => {
 function openingScene(id, lines, then) {
   const seen = story.opening.seen;
   if (seen.includes(id) || !lines.length) return then?.();
-  seen.push(id);
-  if (depth > 0) saveOpeningDialogue();
-  openDialogue(lines, then);
+  openDialogue(lines, () => {
+    seen.push(id);
+    if (depth > 0) saveOpeningDialogue();
+    then?.();
+  });
 }
 function saveOpeningDialogue() {
   if (depth === 0) return saveCampaign();
@@ -158,7 +215,7 @@ function openingExitText() {
 function openingGoalText(v, name) {
   if (v.aftermath) return 'Return to the village along the trail';
   if (v.interrupted) return 'Fire toward home. Leave the weapon and return to the trail head';
-  return (v.ran ? 'Spotted. ' : '') + 'Reach the room with the ' + name + '  ·  ' + keyName(KB.crouch) + ': crouch';
+  return (v.ran ? 'Spotted. ' : '') + 'Reach the room with the ' + name + '  ·  ' + keyName(KB.slide) + ': crouch';
 }
 function interruptOpening() {
   const v = story.venture;
@@ -168,23 +225,19 @@ function interruptOpening() {
   banner('DISTANT THUNDER · SMOKE TOWARD HOME', '#f2b28b');
   sfx('amb_rumble', ctrl);
   const able = openingAble(),
-    lead = able.has('venor') ? 'venor' : able.has('nun') ? 'nun' : 'player';
-  const lines = openingCastLines(
-    [
-      'Is that toward the village?',
-      'Yes. How far the fire’s gone, I can’t tell. We’re going back.',
-      'They’ll be able to hear it from the church. Let’s get back while we can see the road.',
-    ],
-    able
-  );
-  if (able.has('player')) lines.push(openingLine('player', 'The ' + v.relic + ' is right there.'));
-  if (able.has(lead))
-    lines.push(
-      openingLine(
-        lead,
-        lead === 'player' ? 'I can see the fires from here. I need to get home.' : 'Leave it. We need the time more.'
-      )
-    );
+    venor = able.has('venor'),
+    nun = able.has('nun'),
+    me = able.has('player');
+  const lines = [];
+  const say_ = (id, text) => able.has(id) && lines.push(openingLine(id, text));
+  if (venor || nun) say_('player', 'Is that toward the village?');
+  else say_('player', 'That’s the way home. I need to get back while the road is clear.');
+  say_('venor', 'Yes. How far the fire’s gone, I can’t tell. We’re going back.');
+  say_('nun', 'They’ll be able to hear it from the church. Let’s get back while we can see the road.');
+  if (me) say_('player', 'The ' + v.relic + ' is right there.');
+  if (venor) say_('venor', 'Leave it. We need the time more.');
+  else if (nun) say_('nun', 'Leave it here. We know where we’re needed.');
+  else say_('player', 'I can see it. I’m leaving it.');
   openingScene('interruption', lines);
   return true;
 }
@@ -212,67 +265,28 @@ function openingExtraction(v) {
     if (carrier) carriers.set(id, carrier);
   }
   const lines = [];
+  const speakers = new Set(able);
   const playerCarrier = carriers.get('player');
+  if (playerCarrier) speakers.add('player'); // carried, but can still answer
+  const add = row => {
+    for (const l of openingCastLines(OPENING_HEALTH[row], speakers))
+      if (!lines.some(x => x.speaker === l.speaker && x.text === l.text)) lines.push(l);
+  };
+  const me = storyPlayer();
+  const hurt = m => m.hp < m.maxhp * 0.75;
   if (playerCarrier) {
     const id = playerCarrier.storyId;
-    lines.push(
-      openingLine(
-        id,
-        id === 'venor'
-          ? 'I’ve got you. Whatever I was going to say about that approach can wait until you’re on your own feet.'
-          : id === 'nun'
-            ? 'Save that breath for walking later. Right now I’ve got you.'
-            : 'I’ve got you. We’ll follow the trail home.'
-      )
-    );
-  } else {
-    const player = storyPlayer();
-    const recovered = v.wentDown?.has('player');
-    if (player && (recovered || player.hp < player.maxhp)) {
-      lines.push(
-        ...openingCastLines(
-          recovered
-            ? [
-                'I lost my feet back there. I’m up now.',
-                'I saw you go down. Look at the ground in front of you for the next few steps. The rest can wait.',
-                'Tell me if your legs start to go again.',
-              ]
-            : [
-                'I can walk. Give me a moment.',
-                'Show me your side when we get clear. We can talk about the approach after that.',
-                'Take shorter steps. I’ll keep the same pace.',
-              ],
-          able
-        )
-      );
-    }
-  }
+    add(id === 'venor' ? 'carriedVenor' : id === 'nun' ? 'carriedNun' : 'carriedOther');
+  } else if (me && me.hp > 0) add(v.wentDown?.has('player') ? 'recovered' : hurt(me) ? 'wounded' : 'unhurt');
   for (const id of ['venor', 'nun']) {
-    const carrier = carriers.get(id);
-    const who = id === 'venor' ? 'Venor' : 'Beatrice';
-    if (carrier) lines.push(openingLine(carrier.storyId, 'I’ve got ' + who + '. Keep the way clear.'));
-    else if (able.has(id) && v.wentDown?.has(id))
-      lines.push(
-        openingLine(
-          id,
-          id === 'venor'
-            ? 'I can walk. Give me a second before you ask me to prove it.'
-            : 'I can hear you. Give me a hand up.'
-        )
-      );
-    else if (standing.some(m => m.storyId === id && m.hp < m.maxhp * 0.75))
-      lines.push(
-        openingLine(
-          id,
-          id === 'venor'
-            ? 'Let somebody else lead for a bit. Call before you turn.'
-            : 'I can walk. Stay close enough that I can ask for help if that changes.'
-        )
-      );
+    const m = standing.find(o => o.storyId === id);
+    if (carriers.has(id)) add(id + 'Carried');
+    else if (m && v.wentDown?.has(id)) add(id + 'Recovered');
+    else if (m && hurt(m)) add(id + 'Wounded');
   }
-  if (bodies.size > 1 && able.has('player'))
-    lines.push(openingLine('player', 'Everyone who can walk, stay close. Call if you need another pair of hands.'));
-  return { able, lines, carrier: playerCarrier?.storyId };
+  if (bodies.size > 1) add('several');
+  const lenient = !!playerCarrier || !!(me && hurt(me));
+  return { able, lines, lenient, carrier: playerCarrier?.storyId };
 }
 function finishOpeningTrip(v, then) {
   if (v.aftermath) return then();
@@ -314,8 +328,10 @@ const openingChurchNearby = () => {
 function openingBeatriceAvailable() {
   return inParty('nun') || residents.some(o => o.id === 'nun');
 }
+/** The refugees at the church can help once you have met them. */
+const refugeesMet = () => !!(story.opening.sword || story.done.survivors_meet);
 function drawChurchOpeningPrompt() {
-  if (!story?.opening?.hex || dialogue || !openingChurchNearby()) return;
+  if (!story?.opening?.hex || !refugeesMet() || dialogue || !openingChurchNearby()) return;
   let text = '';
   if (!story.opening.sword) text = 'SPEAK WITH THE REFUGEES';
   else if (!story.opening.lesson && openingBeatriceAvailable()) text = 'ASK BEATRICE';
@@ -338,23 +354,26 @@ function giveChurchSword() {
   saveCampaign();
 }
 function churchSword() {
-  const relic = relicHexes()[story.opening.hex];
-  const venor = inParty('venor');
+  const site = OPENING_SITES[relicHexes()[story.opening.hex]];
+  const who = new Set(party.map(m => m.storyId));
+  const refugee = text => openingLine('Church refugee', text);
+  const has = (id, text) => (who.has(id) ? [openingLine(id, text)] : []);
   openingScene(
     'churchSword',
     [
-      openingLine('Church refugee', OPENING_SITES[relic].report),
+      refugee(site.report),
+      openingLine('player', site.reply),
+      ...has('venor', 'Three sites gone. That’s what we know. Keep it to that when you tell people.'),
+      ...has('nun', 'I’ll repeat the warning at the church. Someone will try those roads if they haven’t heard.'),
       openingLine(
         'player',
-        'Tell anyone else looking for the weapons to stay clear. I still need something longer than a dagger.'
+        'I need something longer than a dagger. If someone sees me coming, I’d like to reach them before they reach me.'
       ),
-      openingLine('Church refugee', 'There’s a sword under the bench. It’s plain, but the edge is good. Take it.'),
-      ...(venor
-        ? [
-            openingLine('venor', 'We went all that way, and there was a sword under the bench.'),
-            openingLine('Church refugee', 'You didn’t ask.'),
-          ]
-        : []),
+      refugee('There’s a sword under the bench. It’s plain, but the edge is good. Take it.'),
+      ...has('venor', 'We went all that way, and there was a sword under the bench.'),
+      ...(who.has('venor') ? [refugee('You didn’t ask.')] : []),
+      ...has('nun', 'Try the grip before you go. Bring it back for sharpening when you need to.'),
+      openingLine('player', 'It fits. Thank you.'),
     ],
     giveChurchSword
   );
@@ -423,20 +442,28 @@ function chooseChurchElement(m, index = 0) {
     'Try ' + names[index].toLowerCase() + '?',
     () => practiceMana(m, index),
     () => {
-      if (index < names.length - 1) chooseChurchElement(m, index + 1);
+      if (index < names.length - 1) return chooseChurchElement(m, index + 1);
+      if (!story.opening.seen.includes('lessonLater')) story.opening.seen.push('lessonLater');
+      saveCampaign();
+      openDialogue([
+        openingLine('player', 'I’d like a little time to think.'),
+        openingLine('nun', 'Take it. Ask me again when you’re ready.'),
+      ]);
     }
   );
   dialogue.labels = [names[index], index < names.length - 1 ? 'NEXT' : 'LATER'];
   dialogue.cancelChoice = true;
 }
 function openingInteract() {
-  if (!story.opening?.hex || !openingChurchNearby()) return false;
+  if (!story.opening?.hex || !refugeesMet() || !openingChurchNearby()) return false;
   if (!story.opening.sword) {
     churchSword();
     return true;
   }
-  if (!story.opening.teachers.cleric && teacherNearby('cleric')) return false;
   if (story.opening.lesson || !openingBeatriceAvailable()) return false;
+  // after "later", F at the door goes back to opening the door: ask inside the church or beside Beatrice
+  const nun = residents.find(o => o.id === 'nun' && !o.indoors);
+  if (story.opening.seen.includes('lessonLater') && !interior && !(nun && dist(nun, ctrl) < TALK_RANGE)) return false;
   if (ctrl.classless && allApprenticeshipTeachersMet()) {
     openChoice(
       'Beatrice',
