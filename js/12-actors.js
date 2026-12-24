@@ -269,7 +269,7 @@ function drawWaterRings(o) {
 }
 // cheap draw for crowds: one box, a head, a hit flash
 function drawZombie(o) {
-  const zLift = (o.z || 0) * Z_PX;
+  const zLift = (o.z || 0) * Z_PX + (o.lift || 0) * ZS;
   if (zLift) ctx.translate(0, -zLift);
   const r = o.r * 0.8,
     sunk = o.sink > 0 ? Math.round(sinkPx(o, 22 * ZS) / 5) * 5 : 0, // in steps, so few looks get baked
@@ -520,7 +520,7 @@ function drawEnt(o) {
   }
   const c = flash ? '#ffffff' : col;
   // walk bob + vertical Z elevation/jump height (1.0 world Z = Z_PX = 44 px, 0.5 step = 22 px)
-  const bob = bobOf(o) + (o.z || 0) * Z_PX - sunk;
+  const bob = bobOf(o) + (o.z || 0) * Z_PX - sunk + (o.lift || 0) * ZS; // lift: thrown by wind
   if (bob) ctx.translate(0, -bob);
   if (sunk) waterY = toScreen(o.x, o.y).y - sunk + bobOf(o);
   clipToWater(o, h);

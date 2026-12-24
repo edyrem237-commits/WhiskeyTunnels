@@ -98,7 +98,7 @@ function emitAirGust(x, y, angle, scale = 1.0) {
 /** Cast a spell with the caster's mastery applied; a cast that goes off is practice. */
 function castSpell(m, id, tx, ty, floorZ) {
   const ok = withMastery(m, id, () => castPlainSpell(m, id, tx, ty, floorZ));
-  if (ok) practice(m, id);
+  if (ok && !isHeldSpell(id)) practice(m, id); // held spells count their own practice as they go
   return ok;
 }
 function castPlainSpell(m, id, tx, ty, floorZ) {
@@ -165,7 +165,7 @@ function explode(p) {
     return;
   }
   if (p.kind === 'water') {
-    const rad = p.aoe || (SP.water && SP.water.radius) || 2.4;
+    const rad = p.aoe || 2.4;
     const wet = (SP.water && SP.water.wetDuration) || 14;
     sfx('cast_water', p);
     emitWaterSplash(p.x, p.y, 12, true);
@@ -610,6 +610,7 @@ function drawSpellPreview() {
   withMastery(ctrl, curSpell(), drawAimedSpell);
 }
 function drawAimedSpell() {
+  if (isHeldSpell(curSpell())) return drawHeldPreview(ctrl, curSpell());
   if (isFormSpell(curSpell()) && !PROJECTILE_FORMS[SP[curSpell()].form]) return drawFormPreview(ctrl, curSpell());
   const id = curSpell(),
     s = SP[id],

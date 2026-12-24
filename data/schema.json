@@ -8477,6 +8477,9 @@
             "element": {
               "type": "string"
             },
+            "form": {
+              "type": "string"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
@@ -8485,7 +8488,19 @@
               "type": "number",
               "minimum": 0
             },
-            "slow": {
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "interval": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
               "type": "number",
               "minimum": 0
             },
@@ -8493,15 +8508,7 @@
               "type": "number",
               "minimum": 0
             },
-            "radius": {
-              "type": "number",
-              "minimum": 0
-            },
             "wetDuration": {
-              "type": "number",
-              "minimum": 0
-            },
-            "speed": {
               "type": "number",
               "minimum": 0
             },
@@ -8516,13 +8523,15 @@
           "required": [
             "name",
             "element",
+            "form",
             "mana",
             "damage",
-            "slow",
+            "range",
+            "arc",
+            "interval",
+            "knockback",
             "slowTime",
-            "radius",
             "wetDuration",
-            "speed",
             "tier",
             "starter"
           ],
@@ -8537,6 +8546,9 @@
             "element": {
               "type": "string"
             },
+            "form": {
+              "type": "string"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
@@ -8545,11 +8557,23 @@
               "type": "number",
               "minimum": 0
             },
+            "charge": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
             "knockback": {
               "type": "number",
               "minimum": 0
             },
-            "speed": {
+            "airTime": {
               "type": "number",
               "minimum": 0
             },
@@ -8561,7 +8585,20 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "element", "mana", "damage", "knockback", "speed", "tier", "starter"],
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "charge",
+            "range",
+            "arc",
+            "knockback",
+            "airTime",
+            "tier",
+            "starter"
+          ],
           "additionalProperties": false
         },
         "fireball": {
@@ -8610,19 +8647,34 @@
             "element": {
               "type": "string"
             },
+            "form": {
+              "type": "string"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
             },
-            "damage": {
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
               "type": "number",
               "minimum": 0
             },
             "burnTime": {
-              "type": "number",
-              "minimum": 0
-            },
-            "speed": {
               "type": "number",
               "minimum": 0
             },
@@ -8634,7 +8686,20 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "element", "mana", "damage", "burnTime", "speed", "tier", "starter"],
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "manaPerSecond",
+            "damagePerSecond",
+            "range",
+            "arc",
+            "knockback",
+            "burnTime",
+            "tier",
+            "starter"
+          ],
           "additionalProperties": false
         },
         "firewall": {
@@ -8703,11 +8768,22 @@
             "element": {
               "type": "string"
             },
+            "form": {
+              "type": "string"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
             },
             "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "gather": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
               "type": "number",
               "minimum": 0
             },
@@ -8719,6 +8795,10 @@
               "type": "number",
               "minimum": 0
             },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
             "tier": {
               "type": "number",
               "minimum": 0
@@ -8727,7 +8807,20 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "element", "mana", "damage", "stun", "speed", "tier", "starter"],
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "gather",
+            "max",
+            "stun",
+            "speed",
+            "size",
+            "tier",
+            "starter"
+          ],
           "additionalProperties": false
         },
         "simple_heal": {

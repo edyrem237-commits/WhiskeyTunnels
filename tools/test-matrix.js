@@ -263,29 +263,131 @@ async function suiteSpells() {
       e,
     };
   };
-  for (const id of ['firebolt', 'fireball']) {
-    const r = cast(id);
+  {
+    const r = cast('fireball');
     ok(
-      id + ': spends its mana, damages the target, emits dark_smoke + blaze FX',
-      r.casted && r.spent === SP[id].mana && r.dealt > 0 && r.kinds.has('dark_smoke') && r.kinds.has('blaze'),
+      'fireball: spends its mana, damages the target, emits dark_smoke + blaze FX',
+      r.casted && r.spent === SP.fireball.mana && r.dealt > 0 && r.kinds.has('dark_smoke') && r.kinds.has('blaze'),
       { spent: r.spent, dealt: r.dealt, fx: [...r.kinds] }
     );
   }
+  // the four first spells work while they are held (js/58-held.js); a scripted cast holds itself
+  const holdSpell = (id, seconds, dx = 3) => {
+    ents = [];
+    projs.length = 0;
+    fx.length = 0;
+    puddles.length = 0;
+    resetHeld();
+    m.x = 43.5;
+    m.y = 11.5;
+    m.stunT = 0;
+    m.mana = m.c.mana = Math.max(m.c.mana, 100);
+    const e = mx.dummy('grunt', m.x + dx, m.y);
+    e.hp = e.maxhp = 5000;
+    e.b = { ...e.b, speed: 0, damage: 0 }; // it takes the spell and does not fight back
+    m.hp = m.maxhp;
+    const mana0 = m.mana;
+    const casted = g.castSpell(m, id, e.x, e.y);
+    let lifted = 0,
+      most = 0,
+      flame = 0;
+    const kinds = new Set();
+    for (let i = 0; i < seconds * 60; i++) {
+      g.update(1 / 60);
+      lifted = Math.max(lifted, e.lift || 0);
+      most = Math.max(most, rockCount(m));
+      flame = Math.max(flame, flames.length);
+      for (const q of fx) kinds.add(q.kind);
+    }
+    return {
+      casted,
+      spent: mana0 - m.mana,
+      dealt: 5000 - e.hp,
+      lifted,
+      most,
+      flame,
+      kinds,
+      puddles: puddles.length,
+      slow: e.slowT || 0,
+      moved: e.x - (43.5 + dx),
+      busy: !!m.channel,
+    };
+  };
   {
-    const r = cast('water');
+    const r = holdSpell('firebolt', 1.5);
     ok(
-      'water: spends mana, damages and slows the target, emits splash FX and leaves puddles',
-      r.casted && r.spent === SP.water.mana && r.dealt > 0 && r.slow > 0 && r.kinds.has('splash') && r.puddles > 0,
-      { spent: r.spent, dealt: r.dealt, slow: r.slow, puddles: r.puddles, fx: [...r.kinds] }
+      'flamethrower: pours flame, drains mana and burns the target',
+      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && !r.busy,
+      r
     );
   }
   {
-    const r = cast('air');
+    const r = holdSpell('water', 1, 2);
     ok(
-      'air: spends mana, damages the target and emits a gust FX',
-      r.casted && r.spent === SP.air.mana && r.dealt > 0 && r.kinds.has('gust'),
-      { spent: r.spent, dealt: r.dealt, fx: [...r.kinds] }
+      'water whip: one lash damages and slows the target and wets the floor',
+      r.casted && r.dealt > 0 && r.slow > 0 && r.kinds.has('splash') && r.puddles > 0 && !r.busy,
+      r
     );
+  }
+  {
+    const early = holdSpell('air', 0.8);
+    ok('wind current: nothing happens before the charge is done', early.casted && !early.dealt && !early.spent, early);
+    const r = holdSpell('air', 2.4);
+    ok(
+      'wind current: damages the target and throws it up and back',
+      r.dealt > 0 && r.lifted > 10 && r.moved > 0.5 && r.kinds.has('gust'),
+      r
+    );
+  }
+  {
+    const r = holdSpell('earth', 3.5);
+    ok(
+      'rubble revolver: gathers six stones over two seconds and shoots them',
+      r.casted && r.most === SP.earth.max && r.dealt > 0 && !r.busy,
+      r
+    );
+  }
+  {
+    // the player's own button: a long hold gathers, a tap shoots one, right click drops the rest
+    ents = [];
+    projs.length = 0;
+    resetHeld();
+    m.mana = m.c.mana;
+    m.spell = 'earth';
+    m.hand = 'spell';
+    const press = button => cv.dispatchEvent(new MouseEvent('mousedown', { button, clientX: 700, clientY: 300 }));
+    const lift = () => dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
+    const run = seconds => {
+      for (let i = 0; i < seconds * 60; i++) g.update(1 / 60);
+    };
+    press(0);
+    run(1.05);
+    lift();
+    const gathered = rockCount(m);
+    run(0.5);
+    press(0);
+    run(0.1);
+    lift();
+    const afterTap = rockCount(m),
+      shot = projs.length;
+    press(2);
+    ok(
+      'rubble revolver: holding gathers, a tap shoots one, right click drops them',
+      gathered === 3 && afterTap === 2 && shot === 1 && rockCount(m) === 0,
+      {
+        gathered,
+        afterTap,
+        shot,
+        left: rockCount(m),
+      }
+    );
+    m.spell = 'firebolt';
+    press(0);
+    run(0.3);
+    const on = !!m.channel;
+    lift();
+    ok('flamethrower: stops when the button is let go', on && !m.channel, { on });
+    m.hand = 'weapon';
   }
   {
     m.mana = 0;
@@ -2214,7 +2316,7 @@ async function suiteElevationProjectiles() {
     return res;
   };
 
-  for (const kind of ['firebolt', 'fireball', 'arrow', 'bullet']) {
+  for (const kind of ['ignite', 'fireball', 'arrow', 'bullet']) {
     const up = fire(kind, LOW, HIGH);
     ok(
       kind +
@@ -2369,7 +2471,8 @@ async function suiteFormSpells() {
     cleric = mx.member('cleric');
   window.WT_DEV.tpBay('combat');
   mx.flat(36, 2, 56, 19);
-  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form);
+  // the held spells (js/58-held.js) are tested on their own above
+  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form && !HELD_FORMS[SP[id].form]);
   for (const id of ids) {
     const s = SP[id];
     const m = s.element === 'clerical' ? cleric : mage;
