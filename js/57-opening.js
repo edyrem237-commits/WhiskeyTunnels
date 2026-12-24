@@ -186,7 +186,7 @@ function interruptOpening() {
 }
 /** As the first stone lands: whoever is left shouts, and Venor calls you out from the hill. */
 function strikeLines(v, able) {
-  const lines = ['What in blazes was that?!', 'Stones! Get your heads down!']
+  const lines = ['What the hell was that?!', 'Stones! Get your heads down!']
     .slice(0, v.initialEnemies.filter(e => e.hp > 0).length)
     .map(text => openingLine('Mercenary', text));
   if (able.has('venor'))
