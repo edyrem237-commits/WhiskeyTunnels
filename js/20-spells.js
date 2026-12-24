@@ -569,7 +569,7 @@ function resetSpellWorld() {
 }
 
 // ---------- drawing ----------
-function groundRing(x, y, r, col, alpha, fill) {
+function spellRing(x, y, r, col, alpha, fill) {
   const pts = [];
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * 6.283;
@@ -586,9 +586,9 @@ function drawSpellWorld() {
     if (seen && !seen[idx]) continue;
     const col = ELCOL[z.el] || '#e9e4d4',
       fade = Math.min(1, z.t);
-    groundRing(z.x, z.y, z.r, col, 0.18 * fade, true);
+    spellRing(z.x, z.y, z.r, col, 0.18 * fade, true);
     ctx.lineWidth = 2;
-    groundRing(z.x, z.y, z.r, col, 0.8 * fade, false);
+    spellRing(z.x, z.y, z.r, col, 0.8 * fade, false);
     ctx.lineWidth = 1;
     for (let k = 0; k < 6; k++) {
       const a = k * 1.047 + time * (z.el === 'air' || z.s.pull ? 2.5 : 0.4),
@@ -680,7 +680,7 @@ function drawSpellWorld() {
     if (ev.t > 1.5) continue;
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 5]);
-    groundRing(ev.x, ev.y, ev.r, ELCOL[ev.el] || '#e9e4d4', 0.85, false);
+    spellRing(ev.x, ev.y, ev.r, ELCOL[ev.el] || '#e9e4d4', 0.85, false);
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
   }
@@ -706,11 +706,11 @@ function drawFormPreview(m, id) {
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
   if (f === 'nova' || ((f === 'buff' || f === 'heal') && s.target !== 'point') || (f === 'zone' && s.at === 'self'))
-    groundRing(m.x, m.y, s.radius || 1, col, 0.9, false);
+    spellRing(m.x, m.y, s.radius || 1, col, 0.9, false);
   else if (f === 'burst' || f === 'rain' || f === 'zone' || f === 'buff' || f === 'heal') {
     const p = clampToRange(m, c.x, c.y, s.range || 8);
     line(m.x, m.y, p.x, p.y);
-    groundRing(p.x, p.y, (s.radius || 0) + (s.impactRadius || 0) || 1, col, 0.9, false);
+    spellRing(p.x, p.y, (s.radius || 0) + (s.impactRadius || 0) || 1, col, 0.9, false);
   } else if (f === 'cone') {
     const r = s.range || 4,
       half = ((s.arc || 60) * DEG) / 2;

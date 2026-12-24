@@ -525,6 +525,16 @@ const versionNotes = [
     'Jumping onto a table or bench now lands you on top of it instead of inside it, and rugs no longer draw over chairs, tables and feet.',
     ['Fixes', 'Small things were fixed indoors.'],
   ],
+  [
+    'Spell rings show again',
+    'Fixed: the rings marking lingering spell zones and spell aim areas were not being drawn.',
+    ['A small fix', 'Something that had stopped showing is back.'],
+  ],
+  [
+    'Big code files split',
+    'The hair, character art and world drawing files are each split into smaller files. Nothing in the game looks or plays differently.',
+    ['Housekeeping', 'Some behind-the-scenes tidying.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
