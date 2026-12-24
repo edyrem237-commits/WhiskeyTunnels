@@ -8678,14 +8678,6 @@
               "type": "number",
               "minimum": 0
             },
-            "poolTime": {
-              "type": "number",
-              "minimum": 0
-            },
-            "poolDamagePerSecond": {
-              "type": "number",
-              "minimum": 0
-            },
             "tier": {
               "type": "number",
               "minimum": 0
@@ -8705,8 +8697,6 @@
             "arc",
             "knockback",
             "burnTime",
-            "poolTime",
-            "poolDamagePerSecond",
             "tier",
             "starter"
           ],

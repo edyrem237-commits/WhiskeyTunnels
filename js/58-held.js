@@ -1,6 +1,6 @@
 // The four first element spells, which work while the left button is held (form in data/defaults.json):
-//   stream  a flamethrower: burning gel pours toward the cursor,
-//           sticks, and lies burning where it falls                    (firebolt)
+//   stream  a flamethrower: burning gel pours toward the cursor and
+//           sticks to what it hits                                      (firebolt)
 //   whip    a water whip that lashes every `interval` seconds        (water)
 //   gust    charge for `charge` seconds, then a blast that throws    (air)
 //   orbit   rubble gathers behind you, a stone every `gather`
@@ -15,10 +15,7 @@ const WHIP_SWING = 0.45; // seconds of one lash
 const WHIP_BACK = 0.3, // share of a lash spent drawing back
   WHIP_CRACK = 0.62; // and where in it the tip cracks
 const HAND_Z = 20; // height of the casting hand, in unzoomed pixels
-const POOL_EVERY = 2500; // one glob in this many stays burning where it lands
 let flames = [], // flamethrower globs
-  pools = [], // burning gel on the floor
-  poolTick = 0,
   whipFades = [], // whips coming apart after release
   whipCracks = []; // the flash at a tip that has just cracked
 
@@ -100,7 +97,6 @@ function dropRocks(m) {
 
 function resetHeld() {
   flames = [];
-  pools = [];
   whipFades = [];
   whipCracks = [];
   for (const m of party) {
@@ -139,7 +135,6 @@ function updateHeld(dt) {
     withMastery(m, c.id, () => tickChannel(m, c, SP[c.id], dt));
   }
   tickFlames(dt);
-  tickPools(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
   for (const w of whipCracks) w.t -= dt;
@@ -176,9 +171,13 @@ function tickStream(m, c, s, a, dt) {
     return endChannel(m);
   }
   practice(m, c.id, dt);
+  if (c.sound === undefined) sfx('flame_ignite', m);
+  if (c.sound === undefined || c.t - c.sound >= 0.45) {
+    c.sound = c.t;
+    sfx('flame_roar', m);
+  }
   const half = (s.arc * DEG) / 2,
-    n = Math.floor((c.t + dt) * 340) - Math.floor(c.t * 340),
-    first = Math.floor(c.t * 340);
+    n = Math.floor((c.t + dt) * 340) - Math.floor(c.t * 340);
   for (let i = 0; i < n; i++) {
     const b = a + (rnd() - 0.5) * half * 1.7,
       life = 0.34 + rnd() * 0.1,
@@ -198,30 +197,16 @@ function tickStream(m, c, s, a, dt) {
       seed: rnd() * 6.28,
       // some globs fall out of the stream early and dribble
       sag: rnd() < 0.05 ? 2 : 1,
-      src: m,
-      // one in a few stays where it lands
-      pool:
-        (first + i) % POOL_EVERY === 100 ? { life: s.poolTime, dps: s.poolDamagePerSecond, burn: s.burnTime } : null,
     });
   }
   c.tick -= dt;
   if (c.tick > 0) return;
   c.tick = 0.2;
-  if (c.sound === undefined || c.t - c.sound > 0.55) {
-    c.sound = c.t;
-    sfx('cast_fire', m);
-  }
   for (const e of inArc(m, a, s.range, s.arc)) {
     e.lastBy = m;
     e.hosedAt = time;
     spellHit(e, s, 'fire', m, s.damagePerSecond * 0.2);
   }
-  // the floor catches here and there where the flame reaches
-  const d = 1.2 + rnd() * (s.range - 1.2),
-    b = a + (rnd() - 0.5) * half,
-    x = m.x + Math.cos(b) * d,
-    y = m.y + Math.sin(b) * d;
-  if (rnd() < 0.02 && !solidAt(x, y) && los(m.x, m.y, x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0.2);
 }
 
 function tickFlames(dt) {
@@ -240,54 +225,8 @@ function tickFlames(dt) {
       f.y -= f.vy * dt;
       f.t = 0;
     }
-    if (f.t <= 0 && f.pool) addPool(f);
   }
   keepIf(flames, f => f.t > 0);
-}
-
-/** Leave burning gel where a glob came down, or feed the pool already there. */
-function addPool(f) {
-  if (solidAt(f.x, f.y)) return;
-  const near = pools.find(p => p.z === f.z && Math.hypot(p.x - f.x, p.y - f.y) < 0.45);
-  if (near) {
-    near.t = f.pool.life;
-    near.src = f.src;
-    return;
-  }
-  pools.push({
-    x: f.x,
-    y: f.y,
-    z: f.z,
-    t: f.pool.life,
-    dps: f.pool.dps,
-    burn: f.pool.burn,
-    r: 0.45 + rnd() * 0.15,
-    seed: f.seed,
-    src: f.src,
-  });
-  if (pools.length > 60) pools.shift();
-}
-
-/** Standing in the gel burns, and it comes away stuck to you. Pools do not stack, with each other or the stream. */
-function tickPools(dt) {
-  for (const p of pools) p.t -= dt;
-  keepIf(pools, p => p.t > 0);
-  poolTick -= dt;
-  if (poolTick > 0 || !pools.length) return;
-  poolTick = 0.5;
-  for (const e of ents) {
-    if (e.hp <= 0 || e.lift > 4 || time - (e.hosedAt ?? -1) < 0.4) continue;
-    const p = pools.find(p => Math.hypot(p.x - e.x, p.y - e.y) <= p.r + (e.r || 0.3));
-    if (!p) continue;
-    e.lastBy = p.src;
-    e.burn = Math.max(e.burn || 0, p.burn);
-    damage(e, p.dps * 0.5, { x: e.x, y: e.y, src: p.src }, { col: ELCOL.fire, kb: 0, by: p.src });
-  }
-}
-
-/** Water washes the gel away. */
-function dousePools(x, y, r) {
-  keepIf(pools, p => Math.hypot(p.x - x, p.y - y) > r + p.r);
 }
 
 // ---------- water whip ----------
@@ -530,9 +469,6 @@ function queueHeld() {
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25);
   for (const w of whipCracks) dpush(w.x + w.y + 0.3).held = { crack: w };
-  // under the feet of whoever stands in it
-  for (const p of pools)
-    if (!seen || seen[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y - 0.45).held = { gel: p };
   for (const m of party) {
     if (m.hp <= 0) continue;
     if (m.channel && SP[m.channel.id].form === 'whip' && m.channel.t > 0) queueWhip(whipPoints(m), 1);
@@ -554,7 +490,6 @@ function drawHeld(o) {
   if (o.whip) drawWhip(o);
   else if (o.rock) drawRingStone(o.m, o.rock);
   else if (o.charge) drawCharge(o.charge);
-  else if (o.gel) drawNapalm(o.gel);
   else if (o.crack) drawCrack(o.crack);
   else drawFlamePuff(o);
 }
@@ -597,21 +532,6 @@ function drawFlamePuff(f) {
     blob(q.x - r * 0.2, y - r * 0.2, r * 0.42, 0.85, f.seed + 2, 8);
   }
   ctx.restore();
-}
-
-function drawNapalm(p) {
-  const q = onFloor(p),
-    fade = Math.min(1, p.t),
-    w = p.r * 40 * ZS,
-    wind = (weather && weather.wind) || 0;
-  ctx.save();
-  ctx.globalAlpha = 0.85 * fade;
-  ctx.fillStyle = '#35100a';
-  blob(q.x, q.y, w, 0.5, p.seed, 12);
-  ctx.fillStyle = '#e8561a';
-  blob(q.x, q.y, w * (0.62 + 0.05 * Math.sin(time * 9 + p.seed)), 0.5, p.seed + 1, 12);
-  ctx.restore();
-  drawFlameCluster(q.x, q.y, 'low', p.seed, 0.8, fade, wind);
 }
 
 function drawWhip({ whip, alpha }) {

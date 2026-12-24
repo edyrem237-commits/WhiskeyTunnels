@@ -318,27 +318,8 @@ async function suiteSpells() {
     const r = holdSpell('firebolt', 1.5);
     ok(
       'flamethrower: pours flame, drains mana and burns the target',
-      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && !r.busy && pools.length > 0,
+      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && !r.busy && !g.fireTiles.size,
       r
-    );
-  }
-  {
-    const e = mx.dummy('grunt', pools[0].x, pools[0].y);
-    e.hp = e.maxhp = 5000;
-    e.b = { ...e.b, speed: 0, damage: 0 };
-    for (let i = 0; i < 40; i++) g.update(1 / 60);
-    const burned = 5000 - e.hp,
-      stuck = e.burn;
-    douseFire(e.x, e.y, 2, 5);
-    const washed = !pools.some(p => Math.hypot(p.x - e.x, p.y - e.y) < 2);
-    for (let i = 0; i < 300; i++) {
-      g.fireTiles.clear();
-      g.update(1 / 60);
-    }
-    ok(
-      'napalm: the pools burn what walks in, stick to it, wash off and burn out',
-      burned > 0 && stuck > 2 && washed && !pools.length,
-      { burned, stuck, washed, left: pools.length }
     );
   }
   {

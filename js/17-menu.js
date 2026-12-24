@@ -600,6 +600,11 @@ const versionNotes = [
     'Imported and stored campaign saves now keep a party of at most six, require finite coins and resources, restore only the saved story fields, and rebuild class stats from the shipped class data.',
     ['Saving', 'Saves are checked more carefully.'],
   ],
+  [
+    'Flamethrower sound',
+    'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
+    ['Magic', 'A spell sounds different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
