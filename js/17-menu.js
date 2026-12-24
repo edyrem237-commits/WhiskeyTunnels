@@ -605,6 +605,16 @@ const versionNotes = [
     'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
     ['Magic', 'A spell sounds different.'],
   ],
+  [
+    'Faster rubble',
+    'The Rubble Revolver pulls its stones up twice as fast, so it does more damage. Each stone still hits one enemy.',
+    ['Magic', 'A spell is stronger.'],
+  ],
+  [
+    'Firelight',
+    'At night, fire spells and burning things light up the ground round them, so you can see by them.',
+    ['Night', 'The dark behaves differently.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

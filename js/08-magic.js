@@ -1,6 +1,8 @@
 // Spells, fire zones, the glyph recognizer and burst glyph (glyph casting itself is in 51-glyphcast.js).
 // ---------- magic ----------
 function emitFireFx(x, y, count = 6) {
+  // bigger bursts of flame throw light farther and linger
+  fireFlash(x, y, count >= 8 ? 6 : 3.5, count >= 8 ? 1.2 : 0.5);
   const smokeCols = ['#1c1917', '#2b2623', '#3b3530'];
   const blazeCols = ['#e14b4b', '#ff8a3d', '#f3c76a'];
   for (let i = 0; i < count; i++) {
