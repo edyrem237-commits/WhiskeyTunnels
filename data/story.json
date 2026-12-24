@@ -13396,7 +13396,7 @@
     }
   },
   "quips": {
-    "note": "Short remarks a companion makes beside their party card, plus calm two-way banter (`banter`), written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; reactive quips never fire on the member they are about.",
+    "note": "Short remarks a companion makes, shown in white above their head, plus calm two-way banter (`banter`), written to each persona. All lines are Claude's placeholders for the designer to rewrite. Speakers are party member ids; reactive quips never fire on the member they are about.",
     "seconds": 4.5,
     "gap": 6,
     "repeat": 25,
