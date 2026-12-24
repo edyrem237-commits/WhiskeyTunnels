@@ -535,6 +535,11 @@ const versionNotes = [
     'The hair, character art and world drawing files are each split into smaller files. Nothing in the game looks or plays differently.',
     ['Housekeeping', 'Some behind-the-scenes tidying.'],
   ],
+  [
+    'Venture dialogue variants',
+    'Added 1,080 venture dialogue scenes with 1,890 distinct spoken lines across four party combinations. Each campaign remembers which scenes played across saves and retries. The main menu displays the venture scene count.',
+    ['Dialogue', 'Ventures have more conversations, and the game remembers which ones you’ve heard.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
