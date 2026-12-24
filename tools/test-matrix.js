@@ -3377,6 +3377,151 @@ async function suiteQuests() {
   return out;
 }
 
+async function suiteCampaignSaves() {
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const clone = o => JSON.parse(JSON.stringify(o));
+  sandbox = false;
+  story = null;
+  startStory();
+  dialogue = null;
+  const saved = saveCampaign();
+  const raw = localStorage.getItem(CAMPAIGN_KEY);
+  const parsed = parseCampaign(raw);
+  const player0 = party.find(m => m.storyId === 'player');
+  const venor0 = party.find(m => m.storyId === 'venor');
+  const before = {
+    party: party.length,
+    coins,
+    res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
+    playerHp: player0.hp,
+    playerMax: player0.maxhp,
+    playerMelee: player0.c.meleeDamage,
+    playerSpeed: player0.c.speed,
+    playerClassless: player0.classless,
+    venorHp: venor0.hp,
+    venorMax: venor0.maxhp,
+    venorMelee: venor0.c.meleeDamage,
+    venorSpeed: venor0.c.speed,
+    venorLevel: venor0.level,
+    map: JSON.stringify(story.map),
+  };
+  ok('a normal campaign writes a save that parseCampaign accepts', saved && !!parsed, {
+    saved,
+    bytes: raw && raw.length,
+  });
+  const loaded = loadCampaign();
+  const player1 = party.find(m => m.storyId === 'player');
+  const venor1 = party.find(m => m.storyId === 'venor');
+  ok(
+    'a normal save/load round-trip keeps party, coins, resources, class stats and the world map',
+    loaded &&
+      party.length === before.party &&
+      coins === before.coins &&
+      res.wood === before.res.wood &&
+      res.iron === before.res.iron &&
+      res.seeds === before.res.seeds &&
+      player1.hp === before.playerHp &&
+      player1.maxhp === before.playerMax &&
+      player1.c.meleeDamage === before.playerMelee &&
+      player1.c.speed === before.playerSpeed &&
+      player1.classless === before.playerClassless &&
+      venor1.hp === before.venorHp &&
+      venor1.maxhp === before.venorMax &&
+      venor1.c.meleeDamage === before.venorMelee &&
+      venor1.c.speed === before.venorSpeed &&
+      venor1.level === before.venorLevel &&
+      JSON.stringify(story.map) === before.map,
+    {
+      player: { hp: player1.hp, maxhp: player1.maxhp, melee: player1.c.meleeDamage, speed: player1.c.speed },
+      venor: { hp: venor1.hp, maxhp: venor1.maxhp, melee: venor1.c.meleeDamage, speed: venor1.c.speed },
+    }
+  );
+
+  const base = clone(parsed);
+  const big = clone(base);
+  while (big.party.length <= CAMPAIGN_PARTY_MAX) {
+    const extra = clone(big.party[0]);
+    extra.storyId = 'extra' + big.party.length;
+    big.party.push(extra);
+  }
+  ok('parseCampaign rejects a party larger than 6', parseCampaign(JSON.stringify(big)) === null, big.party.length);
+
+  const badCoins = clone(base);
+  badCoins.coins = '999999';
+  const negCoins = clone(base);
+  negCoins.coins = -4;
+  const infCoins = JSON.stringify(base).replace(/"coins":\s*0/, '"coins":1e999');
+  ok('parseCampaign rejects non-numeric coins', parseCampaign(JSON.stringify(badCoins)) === null);
+  ok('parseCampaign rejects negative coins', parseCampaign(JSON.stringify(negCoins)) === null);
+  ok('parseCampaign rejects infinite coins', parseCampaign(infCoins) === null, parseCampaign(infCoins));
+
+  const badRes = clone(base);
+  badRes.res = { wood: 'lots', iron: 0, seeds: 3 };
+  const negRes = clone(base);
+  negRes.res = { wood: 15, iron: -1, seeds: 3 };
+  ok('parseCampaign rejects non-numeric resources', parseCampaign(JSON.stringify(badRes)) === null);
+  ok('parseCampaign rejects negative resources', parseCampaign(JSON.stringify(negRes)) === null);
+
+  const extraStory = clone(base);
+  extraStory.story.hacked = true;
+  extraStory.story.exitArmed = false;
+  extraStory.story.fallen = [{ evil: true }];
+  extraStory.story.overworld = true;
+  storeCampaign(parseCampaign(JSON.stringify(extraStory)));
+  loadCampaign();
+  ok(
+    'loading a save ignores unknown story keys and unsaved live fields',
+    story.hacked === undefined &&
+      story.exitArmed === true &&
+      Array.isArray(story.fallen) &&
+      story.fallen.length === 0 &&
+      !story.overworld,
+    { hacked: story.hacked, exitArmed: story.exitArmed, fallen: story.fallen, overworld: story.overworld }
+  );
+
+  const tampered = clone(base);
+  const tp = tampered.party.find(m => m.storyId === 'player');
+  tp.c.hp = 99999;
+  tp.c.meleeDamage = 50;
+  tp.c.speed = 99;
+  tp.maxhp = 99999;
+  tp.hp = 99999;
+  storeCampaign(parseCampaign(JSON.stringify(tampered)));
+  loadCampaign();
+  const fixed = party.find(m => m.storyId === 'player');
+  ok(
+    'tampered class stats are rebuilt from shipped class data and capped',
+    fixed.c.meleeDamage === CL.knight.meleeDamage &&
+      fixed.c.speed <= classProgressCaps(fixed).speed &&
+      fixed.c.hp <= classProgressCaps(fixed).hp &&
+      fixed.maxhp === fixed.c.hp &&
+      fixed.hp <= fixed.maxhp &&
+      fixed.c.meleeDamage !== 50 &&
+      fixed.c.speed !== 99 &&
+      fixed.maxhp !== 99999,
+    {
+      melee: fixed.c.meleeDamage,
+      speed: fixed.c.speed,
+      hp: fixed.hp,
+      maxhp: fixed.maxhp,
+      caps: classProgressCaps(fixed),
+    }
+  );
+
+  storeCampaign(parsed);
+  const again = loadCampaign();
+  const venor2 = party.find(m => m.storyId === 'venor');
+  ok(
+    'restoring the original save after the tamper checks still round-trips Venor',
+    again && venor2.hp === before.venorHp && venor2.c.speed === before.venorSpeed && venor2.maxhp === before.venorMax,
+    { hp: venor2.hp, speed: venor2.c.speed, maxhp: venor2.maxhp }
+  );
+
+  WT_DEV.load('gym', {});
+  return out;
+}
+
 const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
@@ -3399,6 +3544,7 @@ const SUITES = [
   ['3D elevation projectiles x stairs x bow aim x 40 t/s', suiteElevationProjectiles],
   ['Loot tiers x coins x trader', suiteLootTrade],
   ['Audit fixes: saves x keys x drops x enemy stamina', suiteAuditFixes],
+  ['Campaign save parse x load x tamper', suiteCampaignSaves],
   ['Water x musket x lightning x crouch synergy', suiteWaterMusketCrouch],
 ];
 
