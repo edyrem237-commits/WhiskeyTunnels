@@ -461,7 +461,7 @@ function drawImpact(v) {
   }
 }
 /** A stone still in the air, and its shadow. */
-function drawStone(v, target, i) {
+function drawSiegeStone(v, target, i) {
   const k = (time - v.strike.t0 - i * STRIKE.gap) / STRIKE.flight;
   if (i < v.strike.hits || k < 0 || k > 1) return;
   const at = toScreenZ(target.x, target.y, v.z);
@@ -482,7 +482,7 @@ function drawStone(v, target, i) {
 function drawStrike() {
   const v = story.venture;
   if (!v?.opening) return;
-  if (v.strike) strikeTargets(v).forEach((target, i) => drawStone(v, target, i));
+  if (v.strike) strikeTargets(v).forEach((target, i) => drawSiegeStone(v, target, i));
   if (v.aftermath) return;
   // a burning room shows through the dark
   for (const f of v.flames || []) {
