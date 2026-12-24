@@ -3218,7 +3218,7 @@ async function suiteOpening() {
   drain();
   ok('the goal is to regroup', /regroup with Venor/.test(relicGoalText()), relicGoalText());
   const foe = v.initialEnemies.find(e => e.hp > 0);
-  [foe.x, foe.y] = [ctrl.x + 3, ctrl.y];
+  [foe.x, foe.y] = [ctrl.x + 0.5, ctrl.y]; // the nearest one to you
   v.nextShot = 0;
   updateCover(v);
   ok('Venor shoots whoever is on you, from the hill', foe.hp <= 0, foe.hp);

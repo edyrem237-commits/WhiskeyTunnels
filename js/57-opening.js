@@ -184,17 +184,14 @@ function interruptOpening() {
   openingScene('interruption', strikeLines(v, openingAble()));
   return true;
 }
-/** What whoever is left shouts as the first stone lands. */
-const shoutLines = v =>
-  ['What in blazes was that?!', 'The armory! Somebody’s been in the armory!']
+/** As the first stone lands: whoever is left shouts, and Venor calls you out from the hill. */
+function strikeLines(v, able) {
+  const lines = ['What in blazes was that?!', 'Stones! Get your heads down!']
     .slice(0, v.initialEnemies.filter(e => e.hp > 0).length)
     .map(text => openingLine('Mercenary', text));
-/** Once the stones are down, Venor calls you out from the hill. */
-function strikeLines(v, able) {
-  const lines = [];
   if (able.has('venor'))
     lines.push(
-      openingLine('venor', 'Get out of there, kid! The front’s burning. Go out the back, past the tower.'),
+      openingLine('venor', 'Get out of there, kid! Run! Out the back, past the tower.'),
       openingLine('venor', 'They’re too busy ducking stones to come looking for me. I’ll keep them off you.')
     );
   else lines.push(openingLine('player', 'I have the sword. I need to get out of here.'));
@@ -335,9 +332,10 @@ function updateCover(v) {
 }
 
 // ---------- the catapult stone ----------
-// As you lift the sword a bombardment starts: the first stone flattens the armory and throws you out of its door, and
-// three more close the front and side gates, leaving the back way past the tower. It doesn't give you away.
-const STRIKE = { flight: 1.6, gap: 0.8, settle: 1.6, radius: 2.8, gate: 1.8 };
+// As you lift the sword a bombardment starts from somewhere out of sight: three stones close the front and side gates,
+// leaving the back way past the tower, and the fourth flattens the armory (throwing you out if you're still in it).
+// Mercenaries and Venor react to the first. It doesn't give you away.
+const STRIKE = { flight: 1.6, gap: 1.5, settle: 0.6, radius: 2.8, gate: 1.8 };
 /** The sword goes on your hip; the dagger moves to the second slot. */
 function openingSword(m) {
   const old = m.eq.weapon;
@@ -357,12 +355,12 @@ function takeArmorySword(p) {
   v.got = true;
   relicExit();
   v.strike = { t0: time, hits: 0 };
-  banner('CATAPULTS!', '#f2b28b');
+  banner('INCOMING', '#f2b28b');
   sfx('amb_rumble');
 }
 const openingBombarded = () => {
   const v = story?.venture;
-  return !!(v?.opening && v.strike && !v.interrupted);
+  return !!(v?.opening && v.strike && time - v.strike.t0 < STRIKE.flight + 3 * STRIKE.gap + 1.5);
 };
 const RUBBLE = 'opening_rubble';
 function rubblePrefab() {
@@ -476,10 +474,10 @@ function clearSpot(v, c, bearing, far) {
   }
   return { x: v.from.x, y: v.from.y };
 }
-/** Where the stones come down: the weapon first, then the camp's ways out. */
+/** Where the stones come down, in order: the camp's ways out, then the armory. */
 const strikeTargets = v => [
-  { x: v.x, y: v.y, r: STRIKE.radius },
   ...(v.gates || []).map(g => ({ ...g, r: STRIKE.gate })),
+  { x: v.x, y: v.y, r: STRIKE.radius },
 ];
 function strikeImpact(v, target) {
   wreckAt(v, target, target.r);
@@ -497,15 +495,13 @@ function strikeImpact(v, target) {
   banner('THE CAMP IS UNDER BOMBARDMENT', '#f2b28b');
 }
 function updateStrike(v) {
-  if (!v.strike || v.interrupted || v.aftermath) return;
+  if (!v.strike || v.aftermath) return;
   const t = time - v.strike.t0,
     shots = strikeTargets(v);
-  if (v.strike.hits < shots.length) {
-    while (v.strike.hits < shots.length && t >= STRIKE.flight + v.strike.hits * STRIKE.gap)
-      strikeImpact(v, shots[v.strike.hits++]);
-    // between the first stone and the second: time stands still while they shout
-    if (v.strike.hits === 1 && t >= STRIKE.flight + STRIKE.gap / 2) openingScene('shouts', shoutLines(v));
-  } else if (t >= STRIKE.flight + (shots.length - 1) * STRIKE.gap + STRIKE.settle) interruptOpening();
+  while (v.strike.hits < shots.length && t >= STRIKE.flight + v.strike.hits * STRIKE.gap)
+    strikeImpact(v, shots[v.strike.hits++]);
+  // a moment after the first one lands, time stands still while they shout
+  if (v.strike.hits && t >= STRIKE.flight + STRIKE.settle) interruptOpening();
 }
 /** Three hard frames as it lands: the picture in negative, then white, then black, with lines from the hit. */
 function drawImpact(v) {
@@ -535,83 +531,25 @@ function drawImpact(v) {
     ctx.fill();
   }
 }
-/** Where catapult `i` stands on screen: far off along the top of the view, on the side away from the trail. */
-function catapultAt(v, i) {
-  const c = v.centre || v,
-    here = toScreenZ(c.x, c.y, v.z),
-    back = toScreenZ(c.x + (c.x - v.from.x), c.y + (c.y - v.from.y), v.z),
-    side = back.x < here.x ? 0.3 : 0.68;
-  return { x: VW * side + (i - 1.5) * 66 * ZS, y: 232 + (i % 2) * 16 * ZS, face: side < 0.5 ? 1 : -1 };
-}
-/** A siege engine: wheels, frame and a throwing arm that snaps up as its stone leaves. */
-function drawCatapult(v, i) {
-  const at = catapultAt(v, i),
-    since = time - v.strike.t0 - i * STRIKE.gap,
-    swing = since < 0 ? 0 : Math.min(1, since / 0.18),
-    // drawn facing right: the arm lies back when loaded and stands forward once loosed
-    a = Math.PI * (0.94 - 0.5 * swing);
-  ctx.save();
-  ctx.translate(at.x, at.y);
-  ctx.scale(at.face * ZS * 0.85, ZS * 0.85);
-  // a rise for it to stand on, so it reads as distant ground
-  ctx.fillStyle = 'rgba(20,16,13,.75)';
-  ctx.beginPath();
-  ctx.ellipse(0, 12, 42, 11, 0, 0, 6.283);
-  ctx.fill();
-  const beam = (x0, y0, x1, y1, w, c) => {
-    ctx.lineCap = 'round';
-    for (const [width, color] of [
-      [w + 3, '#14100d'],
-      [w, c],
-    ]) {
-      // prettier-ignore
-      ctx.lineWidth = Number(width);
-      ctx.strokeStyle = String(color);
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-    }
-  };
-  beam(-28, 0, 28, 0, 7, '#8a6a44');
-  beam(-16, 0, 2, -30, 6, '#a58258');
-  beam(18, 0, 2, -30, 6, '#a58258');
-  const tip = { x: 2 + Math.cos(a) * 36, y: -24 - Math.sin(a) * 36 };
-  beam(2, -24, tip.x, tip.y, 5, '#c29a68');
-  ctx.fillStyle = '#3b3530';
-  ctx.strokeStyle = '#14100d';
-  ctx.lineWidth = 2;
-  for (const x of [-20, 20]) {
-    ctx.beginPath();
-    ctx.arc(x, 3, 9, 0, 6.283);
-    ctx.fill();
-    ctx.stroke();
-  }
-  if (since < 0) {
-    ctx.beginPath();
-    ctx.arc(tip.x, tip.y - 4, 7, 0, 6.283);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-/** A stone on its way from its catapult, and the shadow where it will land. */
+/** A stone on its way in from beyond the edge of the view, and the shadow where it will land. */
 function drawSiegeStone(v, target, i) {
   const k = (time - v.strike.t0 - i * STRIKE.gap) / STRIKE.flight;
   if (i < v.strike.hits || k < 0 || k > 1) return;
   const at = toScreenZ(target.x, target.y, v.z),
-    from = catapultAt(v, i);
+    // from the side away from the trail
+    far = toScreenZ(target.x * 2 - v.from.x, target.y * 2 - v.from.y, v.z),
+    sx = at.x + (far.x < at.x ? -520 : 520) * ZS;
   ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.3 * k) + ')';
   ctx.beginPath();
   ctx.ellipse(at.x, at.y, (10 + 26 * k) * ZS, (5 + 13 * k) * ZS, 0, 0, 6.283);
   ctx.fill();
-  const x = from.x + (at.x - from.x) * k,
-    y = from.y - 50 * ZS + (at.y - from.y + 50 * ZS) * k - Math.sin(k * Math.PI) * 190 * ZS;
+  const x = sx + (at.x - sx) * k,
+    y = -40 + (at.y + 40) * k - Math.sin(k * Math.PI) * 90 * ZS;
   ctx.fillStyle = '#6b625a';
   ctx.strokeStyle = '#14100d';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(x, y, 17 * ZS, 0, 6.283);
+  ctx.arc(x, y, 18 * ZS, 0, 6.283);
   ctx.fill();
   ctx.stroke();
   ctx.lineWidth = 1;
@@ -627,7 +565,6 @@ function drawStrike() {
     drawFlameCluster(p.x, p.y, 1, f.x * 13.7 + f.y * 7.3, ZS * 1.3, 0.92, weather.wind || 0);
   }
   if (v.strike && !v.reunited) {
-    strikeTargets(v).forEach((_, i) => drawCatapult(v, i));
     strikeTargets(v).forEach((target, i) => drawSiegeStone(v, target, i));
   }
   drawImpact(v);
