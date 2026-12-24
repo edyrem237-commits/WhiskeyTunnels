@@ -605,6 +605,11 @@ const versionNotes = [
     'The flamethrower has its own ignition and roar, and no longer leaves burning patches or sets the grass alight.',
     ['Magic', 'A spell sounds different.'],
   ],
+  [
+    'Quips overhead',
+    "Companion quips are now plain white text above the speaker's head instead of a box beside their card.",
+    ['Interface', 'Some text moved.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
