@@ -351,6 +351,9 @@ function openingSword(m) {
 function takeArmorySword(p) {
   const v = story.venture;
   p.taken = true;
+  // it leaves the table
+  for (const inst of worldPrefabs)
+    if (inst.id === 'armory_stand') inst.boxes = inst.boxes.filter(b => b.part !== 'item');
   openingSword(ctrl);
   v.got = true;
   relicExit();
@@ -410,15 +413,29 @@ function campPrefabs() {
     trim(0.5, 0.54, 1.95, 0.05, 0.42, 0.45, '#9c2f27'),
     trim(0.52, 0.66, 2.08, 0.05, 0.18, 0.18, '#d8b14c'),
   ]);
-  // canvas on a ridge pole, its flap tied back
-  const canvas = ['#b7a57f', '#c2b18b', '#cdbd98', '#d8c9a6', '#e0d3b2'];
-  both('opening_tent', [
-    ...canvas.map((c, i) => box(0.02, 0.04 + i * 0.09, i * 0.19, 0.96, 0.92 - i * 0.18, 0.19, c, i < 3)),
-    trim(0, 0.46, 0.95, 1, 0.08, 0.07, '#5a4230'),
-    trim(0.97, 0.3, 0, 0.04, 0.4, 0.38, '#2b231b'),
-    trim(0.97, 0.39, 0.38, 0.04, 0.22, 0.22, '#2b231b'),
-    trim(0.3, 0.02, 0.19, 0.2, 0.06, 0.04, '#9c2f27'),
-  ]);
+  // a company tent: three tiles of canvas on a ridge pole, its flap tied back, guyed down at the corners
+  const canvas = ['#a8966f', '#b2a079', '#bcaa84', '#c6b590', '#cfbf9b', '#d6c7a5', '#ddcfae'];
+  const tent = [
+    ...canvas.map((c, i) => {
+      const b = box(0.15, 0.08 + i * 0.13, i * 0.27, 2.7, 1.84 - i * 0.26, 0.27, c, i < 3);
+      return i < 3 ? b : { ...b, part: 'roof' };
+    }),
+    { ...trim(0.02, 0.94, 1.89, 2.96, 0.12, 0.09, '#5a4230'), part: 'roof' },
+    trim(2.84, 0.58, 0, 0.05, 0.84, 0.54, '#241d16'),
+    trim(2.84, 0.71, 0.54, 0.05, 0.58, 0.54, '#241d16'),
+    trim(2.84, 0.84, 1.08, 0.05, 0.32, 0.4, '#241d16'),
+    trim(2.86, 0.4, 0, 0.06, 0.2, 0.75, '#e4d8b8'),
+    trim(0.5, 0.06, 0.54, 0.45, 0.05, 0.08, '#9c2f27'),
+    trim(1.9, 0.06, 0.54, 0.45, 0.05, 0.08, '#9c2f27'),
+    ...[
+      [0.02, 0.02],
+      [2.9, 0.02],
+      [0.02, 1.9],
+      [2.9, 1.9],
+    ].map(([x, y]) => trim(x, y, 0, 0.08, 0.08, 0.22, '#4a3624')),
+  ];
+  PREFABS.opening_tent_x ||= { w: 3, d: 2, category: 'prop', boxes: tent };
+  PREFABS.opening_tent_y ||= { w: 2, d: 3, category: 'prop', boxes: tent.map(b => ({ ...b, x: b.y, y: b.x, w: b.d, d: b.w })) }; // prettier-ignore
   // ringed with stones, a pot over it
   make('opening_fire', [
     ...[
@@ -462,10 +479,11 @@ function campPrefabs() {
     trim(0.37, 0.39, 1.15, 0.26, 0.22, 0.24, '#d3b675'),
     trim(0.68, 0.44, 0.74, 0.04, 0.16, 0.18, '#9c2f27'),
   ]);
+  // thicker than a rug: thinner sheets are painted under the ground tile beside them
   make('opening_plank', [
-    box(0.02, 0.02, 0, 0.96, 0.3, 0.04, '#6f5236', false),
-    box(0.02, 0.35, 0, 0.96, 0.3, 0.04, '#7b5c3d', false),
-    box(0.02, 0.68, 0, 0.96, 0.3, 0.04, '#664a30', false),
+    box(0.02, 0.02, 0, 0.96, 0.32, 0.12, '#6f5236', false),
+    box(0.02, 0.35, 0, 0.96, 0.32, 0.12, '#7b5c3d', false),
+    box(0.02, 0.68, 0, 0.96, 0.32, 0.12, '#664a30', false),
   ]);
   // dressed stone on a plinth, capped
   const stone = h => [
@@ -491,22 +509,28 @@ function campPrefabs() {
     trim(0.38, 0.38, 1.36, 0.24, 0.24, 0.18, '#d9682f'),
     trim(0.44, 0.44, 1.54, 0.12, 0.12, 0.14, '#ffd36a'),
   ]);
-  // old masonry with a rune that still glows
+  // old masonry, three storeys still standing, with a rune that glows
+  const high = (x, y, z, w, d, h, color) => ({ ...box(x, y, z, w, d, h, color), part: 'roof' });
+  const slit = (z, h) => [
+    { ...trim(0.95, 0.4, z, 0.04, 0.2, h, '#17141c'), part: 'roof' },
+    { ...trim(0.4, 0.95, z, 0.2, 0.04, h, '#17141c'), part: 'roof' },
+  ];
   const masonry = [
     ...stone(1.4),
-    box(0.04, 0.04, 1.52, 0.92, 0.92, 1.25, '#6c6775'),
-    trim(0.02, 0.02, 2.14, 0.96, 0.96, 0.07, '#57525f'),
+    box(0.03, 0.03, 1.52, 0.94, 0.94, 1.5, '#6c6775'),
+    high(0, 0, 3.02, 1, 1, 0.14, '#8f8a99'),
+    high(0.05, 0.05, 3.16, 0.9, 0.9, 1.6, '#676271'),
+    high(0, 0, 4.76, 1, 1, 0.14, '#8f8a99'),
+    high(0.08, 0.08, 4.9, 0.84, 0.84, 1.25, '#625d6c'),
   ];
-  make('tower_wall', [
-    ...masonry,
-    box(0, 0, 2.77, 1, 1, 0.14, '#8f8a99'),
-    box(0.08, 0.08, 2.91, 0.38, 0.38, 0.28, '#7d7887'),
-  ]);
+  const crown = [high(0, 0, 6.15, 1, 1, 0.16, '#8f8a99'), high(0.08, 0.08, 6.31, 0.4, 0.4, 0.36, '#7d7887')];
+  make('tower_wall', [...masonry, ...crown, ...slit(3.6, 0.7)]);
   make('tower_rune', [
     ...masonry,
-    box(0, 0, 2.77, 1, 1, 0.14, '#8f8a99'),
-    trim(0.95, 0.42, 1.68, 0.07, 0.16, 0.4, '#7fe3ff'),
-    trim(0.42, 0.95, 1.68, 0.16, 0.07, 0.4, '#7fe3ff'),
+    high(0.2, 0.2, 6.15, 0.6, 0.6, 0.3, '#7d7887'),
+    { ...trim(0.95, 0.42, 2.0, 0.07, 0.16, 0.55, '#7fe3ff'), part: 'roof' },
+    { ...trim(0.42, 0.95, 2.0, 0.16, 0.07, 0.55, '#7fe3ff'), part: 'roof' },
+    ...slit(5.2, 0.5),
   ]);
   make('tower_stub', [...stone(0.6), trim(0.12, 0.5, 0.72, 0.4, 0.34, 0.2, '#8f8a99')]);
   make('tower_crystal', [
@@ -516,26 +540,36 @@ function campPrefabs() {
     trim(0.43, 0.43, 1.04, 0.14, 0.14, 0.18, '#cbb8ff'),
     trim(0.43, 0.43, 0.5, 0.14, 0.14, 0.12, '#7a5ad6'),
   ]);
-  // a rack of swords and spears
-  const blade = (x, y, tall) => [
-    box(x, y, 0.3, 0.09, 0.09, tall, '#d5dde6', false),
-    box(x - 0.05, y - 0.05, 0.42, 0.19, 0.19, 0.06, '#c8a24a', false),
+  // swords stood hilt up in a timber rack against the wall
+  const steel = '#8f979f',
+    leather = '#3d2a1c',
+    brass = '#a8863c';
+  const stood = x => [
+    trim(x, 0.2, 0.1, 0.09, 0.05, 0.7, steel),
+    trim(x - 0.06, 0.18, 0.8, 0.21, 0.09, 0.06, brass),
+    trim(x + 0.015, 0.195, 0.86, 0.06, 0.06, 0.2, leather),
+    trim(x + 0.005, 0.185, 1.06, 0.08, 0.08, 0.07, brass),
   ];
-  const frame = [
-    box(0.1, 0.1, 0, 0.8, 0.8, 0.18, '#4a3527'),
-    box(0.18, 0.18, 0.62, 0.64, 0.64, 0.08, '#6b4d33', false),
-  ];
-  make('armory_rack', [...frame, ...blade(0.24, 0.24, 1.1), ...blade(0.45, 0.45, 0.9), ...blade(0.66, 0.66, 1.1)]);
+  both('armory_rack', [
+    box(0.04, 0.06, 0, 0.92, 0.3, 0.1, '#4a3527'),
+    box(0.04, 0.06, 0.1, 0.08, 0.12, 0.85, '#5e432e'),
+    box(0.88, 0.06, 0.1, 0.08, 0.12, 0.85, '#5e432e'),
+    trim(0.04, 0.08, 0.62, 0.92, 0.08, 0.09, '#6b4d33'),
+    ...stood(0.2),
+    ...stood(0.46),
+    ...stood(0.72),
+  ]);
   make('armory_spears', [
-    box(0.2, 0.2, 0, 0.6, 0.6, 0.55, '#6b4d33'),
-    box(0.18, 0.18, 0.38, 0.64, 0.64, 0.07, '#3b3b40', false),
+    box(0.1, 0.1, 0, 0.5, 0.5, 0.6, '#6b4d33'),
+    trim(0.08, 0.08, 0.14, 0.54, 0.54, 0.06, '#3b3b40'),
+    trim(0.08, 0.08, 0.44, 0.54, 0.54, 0.06, '#3b3b40'),
     ...[
-      [0.28, 0.3],
-      [0.55, 0.28],
-      [0.4, 0.58],
+      [0.18, 0.2],
+      [0.42, 0.18],
+      [0.28, 0.42],
     ].flatMap(([x, y]) => [
-      box(x, y, 0.55, 0.07, 0.07, 1, '#8a6a44', false),
-      box(x - 0.02, y - 0.02, 1.55, 0.11, 0.11, 0.2, '#c9d1da', false),
+      trim(x, y, 0.6, 0.06, 0.06, 0.95, '#7d5f3f'),
+      trim(x - 0.015, y - 0.015, 1.55, 0.09, 0.09, 0.2, steel),
     ]),
   ]);
   make('armory_stores', [
@@ -545,10 +579,17 @@ function campPrefabs() {
     box(0.16, 0.18, 0.5, 0.36, 0.36, 0.08, '#a33a30', false),
     box(0.27, 0.29, 0.58, 0.14, 0.14, 0.06, '#c8a24a', false),
   ]);
-  // where the one you came for stands, hilt up
+  // where the one you came for lies: on a cloth across a trestle table
+  const sword = (x, y, z, w, d, h, color) => ({ ...trim(x, y, z, w, d, h, color), part: 'item' });
   make('armory_stand', [
-    box(0.2, 0.2, 0, 0.6, 0.6, 0.35, '#5a4230'),
-    box(0.26, 0.26, 0.35, 0.48, 0.48, 0.07, '#a33a30', false),
+    box(0.12, 0.3, 0, 0.1, 0.4, 0.42, '#4a3527'),
+    box(0.78, 0.3, 0, 0.1, 0.4, 0.42, '#4a3527'),
+    box(0.06, 0.24, 0.42, 0.88, 0.52, 0.09, '#77573a'),
+    trim(0.14, 0.3, 0.51, 0.72, 0.4, 0.02, '#6e2f29'),
+    sword(0.34, 0.47, 0.53, 0.5, 0.07, 0.03, '#b7bfc6'),
+    sword(0.3, 0.38, 0.53, 0.05, 0.25, 0.05, brass),
+    sword(0.18, 0.47, 0.53, 0.12, 0.07, 0.05, leather),
+    sword(0.13, 0.46, 0.53, 0.05, 0.09, 0.06, brass),
   ]);
 }
 /** Where a shot lands, as burning rubble nobody can walk into. `at` is its centre, `R` how far it spreads. */
@@ -955,8 +996,25 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
     for (const v of [-8, 8])
       if (Math.abs(u - 2) > 1) W(u, v, Math.abs(u - 2) === 2 ? 'opening_gatepost' : 'opening_stakes' + along);
   // tents in two rows with a bedroll by each, two cook fires, and the baggage against the palisade
-  for (const [u, v] of [[-5, -5], [-4, -5], [0, 5], [1, 5], [4, -5], [5, -5], [4, 5], [5, 5]]) lay(u, v, 'opening_tent' + along); // prettier-ignore
-  for (const [u, v] of [[-4, -4], [1, 4], [4, -4], [5, 4]]) lay(u, v, 'opening_bedroll' + across); // prettier-ignore
+  // each tent covers three tiles toward the trail and two across
+  for (const [u, v] of [
+    [-6, -6],
+    [3, -6],
+    [3, 4],
+    [0, 5],
+  ]) {
+    const xs = [],
+      ys = [];
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++) {
+        const [x, y] = turn(u + i, v + j);
+        clear(x, y);
+        xs.push(x);
+        ys.push(y);
+      }
+    prop(Math.min(...xs), Math.min(...ys), 'opening_tent' + along);
+  }
+  for (const [u, v] of [[-4, -4], [1, 4], [4, -4], [2, 4]]) lay(u, v, 'opening_bedroll' + across); // prettier-ignore
   for (const [u, v] of [
     [1, 1],
     [-1, -4],
@@ -1005,9 +1063,12 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
       const [a, b] = turn(1, 0); // toward the door
       if ((du === 0 && dv === 0) || (du === a && dv === b)) continue;
       // against whichever walls are tall, so nothing stands between you and the sword
-      if (du === -1) prop(x, y, dv === 1 ? 'armory_spears' : 'armory_rack');
-      else if (dv === -1) prop(x, y, du === 1 ? 'armory_stores' : 'armory_rack');
+      if (du === -1 && dv === -1) prop(x, y, 'armory_spears');
+      else if (du === -1) prop(x, y, 'armory_rack_y');
+      else if (dv === -1) prop(x, y, du === 1 ? 'armory_stores' : 'armory_rack_x');
     }
+  // setting furniture down cleared the floor under it back to grass
+  for (let u = -6; u <= -4; u++) for (let v = -1; v <= 1; v++) map[(gy + turn(u, v)[1]) * MW + gx + turn(u, v)[0]] = 3;
   // the tower: a broken ring of old stone behind the camp, tall on its far side, its doorway toward the camp
   const [tx, ty] = turn(-13, 5);
   for (let u = -15; u <= -11; u++)
@@ -1026,7 +1087,16 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
   const filled = /^(opening_(stakes|gatepost|tent|crates|barrels|dummy)|tower_crystal)/;
   for (const inst of worldPrefabs)
     if (filled.test(inst.id))
-      (prefabSolidCells[inst.y * MW + inst.x] ||= []).push({ x0: inst.x, y0: inst.y, x1: inst.x + 1, y1: inst.y + 1, z0: inst.z, z1: inst.z + 1.2 }); // prettier-ignore
+      for (let y = inst.y; y < inst.y + inst.d; y++)
+        for (let x = inst.x; x < inst.x + inst.w; x++)
+          (prefabSolidCells[y * MW + x] ||= []).push({
+            x0: x,
+            y0: y,
+            x1: x + 1,
+            y1: y + 1,
+            z0: inst.z,
+            z1: inst.z + 1.2,
+          });
   const gate = (u, v) => {
     const [dx, dy] = turn(u, v);
     return { x: gx + dx + 0.5, y: gy + dy + 0.5 };

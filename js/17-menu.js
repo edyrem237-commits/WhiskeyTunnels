@@ -645,6 +645,11 @@ const versionNotes = [
     'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
+  [
+    'A camp that feels lived in',
+    'First venture camp: the sword lies on a table instead of floating, with timber racks and a spear barrel on the armory walls, tents that cover six tiles, and a three-storey ruined tower. The quest marker no longer hangs over the sword, and one smoke-test fire check now uses fixed rolls.',
+    ['World', 'The mercenary camp looks more real, with bigger tents and a taller tower.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
