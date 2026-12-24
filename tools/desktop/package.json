@@ -1,0 +1,30 @@
+{
+  "name": "whiskeytunnels",
+  "productName": "Whiskey Tunnels",
+  "version": "0.0.0",
+  "description": "Whiskey Tunnels desktop build",
+  "author": "edyrem237-commits",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "dist": "node build.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.edyrem237commits.whiskeytunnels",
+    "files": [
+      "main.js",
+      "package.json",
+      "game/**"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "WhiskeyTunnels.exe"
+    }
+  }
+}

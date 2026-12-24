@@ -1,2 +1,4 @@
 node_modules/
 smoke-shots/
+tools/desktop/game/
+tools/desktop/dist/
