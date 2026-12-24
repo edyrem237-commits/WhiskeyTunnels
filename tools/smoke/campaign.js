@@ -1188,10 +1188,11 @@ module.exports = async ({ browser, base, check, failures }) => {
     const first = story.captured[1];
     // these checks are about the chest run; the other venture types have their own
     for (const v of Object.values(CAMPAIGN.ventures)) v.chance = 0;
+    const plain = () => openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
+    // on about 1 map in 150 only story places touch the hexes held so far: hold one more then
+    while (!plain().length) story.captured.push(openHexes().find(h => !story.captured.includes(h.id)).id);
     openWorldMap();
-    const open = openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
-    if (!open.length)
-      throw new Error('nowhere to go: ' + JSON.stringify([campaignCanVenture(), party.map(m => [m.name, m.classless]), story.captured, openHexes(), relicHexes(), siteHexes(), story.map])); // prettier-ignore
+    const open = plain();
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
     const target = open.find(h => !hexNeighbors(HOME_HEX).includes(h)) || open[0];
     STORY.events.push(

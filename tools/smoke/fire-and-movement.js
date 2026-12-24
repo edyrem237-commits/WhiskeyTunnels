@@ -220,8 +220,13 @@ module.exports = async ({ browser, base, check }) => {
       g.wetTiles.clear();
       g.setWeather(wt);
       if (wt === 'sunny') g.weather.wet = 0;
+      // the same rolls every run: left to chance, a dry fire sometimes burnt out before it spread and failed this
+      const dice = rnd;
+      let roll = 7;
+      rnd = () => (roll = (roll * 16807) % 2147483647) / 2147483647;
       g.igniteTile(bx + 3, by + 3, true);
       for (let i = 0; i < 280; i++) g.update(0.05);
+      rnd = dice;
       return g.fireTiles.size;
     };
     // both weathers roll the same fixed dice: left to chance, about 3 dry runs in 200 never spread at all

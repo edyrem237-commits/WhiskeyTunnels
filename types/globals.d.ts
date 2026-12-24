@@ -14,6 +14,8 @@ interface WTPrefabBox {
   color: string;
   part: 'base' | 'wall' | 'roof' | 'prop' | string;
   solid?: boolean;
+  /** A material from PATTERNS (js/31-materials.js). */
+  tex?: string;
 }
 interface WTPrefab {
   name: string;

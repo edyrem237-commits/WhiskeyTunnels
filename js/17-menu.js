@@ -656,6 +656,14 @@ const versionNotes = [
     ['Tools', 'Bugs are easier to report.'],
   ],
   [
+    'A camp that feels lived in',
+    'First venture camp: the sword lies on a table instead of floating, with timber racks and a spear barrel on the armory walls, tents that cover six tiles, and a three-storey ruined tower. The quest marker no longer hangs over the sword, and one smoke-test fire check now uses fixed rolls. Camp props carry painted materials (`tex`, js/31-materials.js), and long props on raised ground are drawn tile by tile, so the ground no longer covers their front edge.',
+    [
+      'World',
+      'The mercenary camp looks more real, with bigger tents, a taller tower, and wood, cloth, metal and stone you can tell apart.',
+    ],
+  ],
+  [
     'A painted world map',
     'The campaign world map is painted and seen from a slight tilt: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
     ['Interface', 'A screen looks different.'],
