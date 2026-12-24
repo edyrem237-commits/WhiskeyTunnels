@@ -611,6 +611,26 @@ const versionNotes = [
     ['Interface', 'Some text moved.'],
   ],
   [
+    'Faster rubble',
+    'The Rubble Revolver pulls its stones up twice as fast, so it does more damage. Each stone still hits one enemy.',
+    ['Magic', 'A spell is stronger.'],
+  ],
+  [
+    'Firelight',
+    'At night, fire spells and burning things light up the ground round them, so you can see by them.',
+    ['Night', 'The dark behaves differently.'],
+  ],
+  [
+    'Catching flames',
+    'The flamethrower sets the grass lightly alight again, in small short fires that barely spread, and its stream breaks and licks up against walls, trees and enemies.',
+    ['Magic', 'A spell leaves more of a trace.'],
+  ],
+  [
+    'Keyboard map fits',
+    'The keyboard map sizes its keys to the panel, so the keyboard and mouse no longer spill past the edges. In small windows the whole screen scrolls.',
+    ['Interface', 'A screen fits better.'],
+  ],
+  [
     'Sword combo',
     'Swords now chain a five-hit combo: click in succession for two cuts, a moulinet, a feint and lunge and a great cleave, each on its own footwork. With the cursor on an enemy you step toward them. Holding still winds up the hit.',
     ['Combat', 'Melee changes.'],
