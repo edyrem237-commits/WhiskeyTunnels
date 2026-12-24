@@ -630,6 +630,11 @@ const versionNotes = [
     'The keyboard map sizes its keys to the panel, so the keyboard and mouse no longer spill past the edges. In small windows the whole screen scrolls.',
     ['Interface', 'A screen fits better.'],
   ],
+  [
+    'Travel to every bridge',
+    'The local map (N) in the village now travels to every bridge that stands: the five that never broke, and the three broken ones once they are rebuilt. Before the fire all of them are open.',
+    ['Travel', 'More places to go.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
