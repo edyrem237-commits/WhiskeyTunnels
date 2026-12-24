@@ -229,8 +229,13 @@ module.exports = async ({ browser, base, check }) => {
       rnd = dice;
       return g.fireTiles.size;
     };
+    // both weathers roll the same fixed dice: left to chance, about 3 dry runs in 200 never spread at all
+    const dice = rnd;
+    rnd = seededDice(1);
     const dryFires = runSpread('sunny');
+    rnd = seededDice(1);
     const rainFires = runSpread('thunder');
+    rnd = dice;
 
     // River blocking: vertical river + diagonal bend separating burning trees from dry bank
     g.setWeather('sunny');

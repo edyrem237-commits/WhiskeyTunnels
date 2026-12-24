@@ -668,6 +668,11 @@ const versionNotes = [
     'Zombies, goblins, grunts, skeletons, orcs and mercenaries are drawn characters instead of boxes, with a walk, a guard, a wind-up and strike for each attack direction, a flinch and a fall. Zombies come in three outfits. Attack marks now sit above their heads.',
     ['Looks', 'Some old stand-ins have proper drawings.'],
   ],
+  [
+    'A painted world map',
+    'The campaign world map is painted and seen from a slight tilt: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
+    ['Interface', 'A screen looks different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
