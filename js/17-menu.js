@@ -585,6 +585,11 @@ const versionNotes = [
     'First venture: four catapult shots close the camp’s front and sides so you leave past the tower; count the mercenaries and report to Venor, who had his back to the smoke. His cover fire is slower, and he says why he sent you in.',
     ['Story', 'The first expedition ends under heavier fire, by a different way out.'],
   ],
+  [
+    'Flame and whip',
+    'The flamethrower is thinner and longer and leaves far less burning behind. The water whip flicks up and cracks straight ahead instead of sweeping.',
+    ['Magic', 'Some spells move differently.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
