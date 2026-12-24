@@ -1424,8 +1424,8 @@ function placeParty(tx, ty) {
 }
 
 function startRun() {
-  rnd = mulberry32(
-    mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : (Date.now() ^ 0x9e3779b9) & 0xffffffff
+  rnd = seededDice(
+    mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : ((Math.random() * 2 ** 32) ^ 0x9e3779b9) & 0xffffffff
   );
   story = null; // Dungeons Freeplay, zombie waves and dev test are not story runs
   dialogue = null;

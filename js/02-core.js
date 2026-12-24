@@ -9,7 +9,22 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-let rnd = mulberry32(Date.now() & 0xffffffff);
+/** The same numbers as mulberry32, and their place can be read and set: dice.state(), dice.state(n). */
+function seededDice(a) {
+  const dice = () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  /** @param {number} [n] */
+  dice.state = n => (n === undefined ? a : (a = n));
+  return dice;
+}
+let rnd = seededDice(Date.now() & 0xffffffff);
+/** maker(...args), for a function that is kept in the run: it remembers how to make it again (js/16-recorder.js). */
+const madeBy = (maker, ...args) => Object.assign(maker(...args), { made: [maker.name, ...args] });
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -69,6 +84,9 @@ let sandbox = false,
   devGod = false,
   devFreeze = false,
   devSpeed = 1,
+  /** How the Dev lab looks at the world (js/59-devview.js); null is the player's view.
+   * @type {{ clear: boolean, bare: boolean, zoom: number, cam: { x: number, y: number } | null } | null} */
+  devView = null,
   devPlain = false; // the empty arena: the dev-test stage without its bays
 let mode = 'dungeon',
   res = { wood: 0, iron: 0, seeds: 0 },
@@ -170,9 +188,10 @@ function joltCamera(power = 1) {
 function syncCamera() {
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
-  if (command) {
-    camX = command.x;
-    camY = command.y;
+  const free = command || (devView && devView.cam);
+  if (free) {
+    camX = free.x;
+    camY = free.y;
     camSX = (camX - camY) * HW;
     camSY = (camX + camY) * HH - elevAt(Math.floor(camX), Math.floor(camY)) * Z_PX;
     return;
