@@ -1,5 +1,6 @@
 // The four first element spells, which work while the left button is held (form in data/defaults.json):
-//   stream  a flamethrower: flame pours toward the cursor            (firebolt)
+//   stream  a flamethrower: burning gel pours toward the cursor,
+//           sticks, and lies burning where it falls                    (firebolt)
 //   whip    a water whip that lashes every `interval` seconds        (water)
 //   gust    charge for `charge` seconds, then a blast that throws    (air)
 //   orbit   rubble gathers behind you, a stone every `gather`
@@ -12,7 +13,9 @@ const HELD_TAP = 0.25; // a shorter press than this shoots a stone
 const WHIP_DRAW = 0.2; // seconds to materialise
 const WHIP_SWING = 0.3; // seconds of one lash
 const HAND_Z = 20; // height of the casting hand, in unzoomed pixels
-let flames = [], // flamethrower puffs
+let flames = [], // flamethrower globs
+  pools = [], // burning gel on the floor
+  poolTick = 0,
   whipFades = []; // whips coming apart after release
 
 const isHeldSpell = id => !!(SP[id] && HELD_FORMS[SP[id].form]);
@@ -93,6 +96,7 @@ function dropRocks(m) {
 
 function resetHeld() {
   flames = [];
+  pools = [];
   whipFades = [];
   for (const m of party) {
     m.channel = null;
@@ -130,6 +134,7 @@ function updateHeld(dt) {
     withMastery(m, c.id, () => tickChannel(m, c, SP[c.id], dt));
   }
   tickFlames(dt);
+  tickPools(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
 }
@@ -165,11 +170,11 @@ function tickStream(m, c, s, a, dt) {
   }
   practice(m, c.id, dt);
   const half = (s.arc * DEG) / 2,
-    n = Math.floor((c.t + dt) * 140) - Math.floor(c.t * 140);
+    n = Math.floor((c.t + dt) * 120) - Math.floor(c.t * 120);
   for (let i = 0; i < n; i++) {
     const b = a + (rnd() - 0.5) * half * 1.7,
       life = 0.34 + rnd() * 0.1,
-      v = (s.range / life) * (0.8 + rnd() * 0.25);
+      v = (s.range / life) * (0.75 + rnd() * 0.3);
     flames.push({
       x: m.x + Math.cos(a) * 0.45,
       y: m.y + Math.sin(a) * 0.45,
@@ -179,8 +184,13 @@ function tickStream(m, c, s, a, dt) {
       vy: Math.sin(b) * v,
       t: life,
       dur: life,
-      size: 0.8 + rnd() * 0.45,
+      size: 0.85 + rnd() * 0.55,
       seed: rnd() * 6.28,
+      // some globs fall out of the stream early and dribble
+      sag: rnd() < 0.18 ? 2.2 : 1,
+      src: m,
+      // one in a few stays where it lands
+      pool: i % 5 === 0 ? { life: s.poolTime, dps: s.poolDamagePerSecond, burn: s.burnTime } : null,
     });
   }
   c.tick -= dt;
@@ -207,13 +217,65 @@ function tickFlames(dt) {
     f.t -= dt;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
-    const drag = Math.pow(0.35, dt);
+    const drag = Math.pow(0.35, dt),
+      age = 1 - Math.max(0, f.t) / f.dur;
     f.vx *= drag;
     f.vy *= drag;
-    f.h += 14 * dt * (1 - f.t / f.dur);
-    if (solidAt(f.x, f.y)) f.t = Math.min(f.t, 0);
+    // heavy stuff: it leaves the hand flat and drops to the floor
+    f.h = Math.max(0, HAND_Z * (1 - age * age * f.sag));
+    if (solidAt(f.x, f.y)) {
+      f.x -= f.vx * dt; // it sticks at the foot of what it hit
+      f.y -= f.vy * dt;
+      f.t = 0;
+    }
+    if (f.t <= 0 && f.pool) addPool(f);
   }
   keepIf(flames, f => f.t > 0);
+}
+
+/** Leave burning gel where a glob came down, or feed the pool already there. */
+function addPool(f) {
+  if (solidAt(f.x, f.y)) return;
+  const near = pools.find(p => p.z === f.z && Math.hypot(p.x - f.x, p.y - f.y) < 0.45);
+  if (near) {
+    near.t = f.pool.life;
+    near.src = f.src;
+    return;
+  }
+  pools.push({
+    x: f.x,
+    y: f.y,
+    z: f.z,
+    t: f.pool.life,
+    dps: f.pool.dps,
+    burn: f.pool.burn,
+    r: 0.45 + rnd() * 0.15,
+    seed: f.seed,
+    src: f.src,
+  });
+  if (pools.length > 60) pools.shift();
+}
+
+/** Standing in the gel burns, and it comes away stuck to you. Pools do not stack. */
+function tickPools(dt) {
+  for (const p of pools) p.t -= dt;
+  keepIf(pools, p => p.t > 0);
+  poolTick -= dt;
+  if (poolTick > 0 || !pools.length) return;
+  poolTick = 0.5;
+  for (const e of ents) {
+    if (e.hp <= 0 || e.lift > 4) continue;
+    const p = pools.find(p => Math.hypot(p.x - e.x, p.y - e.y) <= p.r + (e.r || 0.3));
+    if (!p) continue;
+    e.lastBy = p.src;
+    e.burn = Math.max(e.burn || 0, p.burn);
+    damage(e, p.dps * 0.5, { x: e.x, y: e.y, src: p.src }, { col: ELCOL.fire, kb: 0, by: p.src });
+  }
+}
+
+/** Water washes the gel away. */
+function dousePools(x, y, r) {
+  keepIf(pools, p => Math.hypot(p.x - x, p.y - y) > r + p.r);
 }
 
 // ---------- water whip ----------
@@ -392,6 +454,9 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 function queueHeld() {
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25);
+  // under the feet of whoever stands in it
+  for (const p of pools)
+    if (!seen || seen[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y - 0.45).held = { gel: p };
   for (const m of party) {
     if (m.hp <= 0) continue;
     if (m.channel && SP[m.channel.id].form === 'whip' && m.channel.t > 0) queueWhip(whipPoints(m), 1);
@@ -416,28 +481,62 @@ function drawHeld(o) {
   if (o.seg) drawWhipSegment(o);
   else if (o.rock) drawRingStone(o.m, o.rock);
   else if (o.charge) drawCharge(o.charge);
+  else if (o.gel) drawNapalm(o.gel);
   else drawFlamePuff(o);
+}
+
+/** A ragged blob of n points around (x, y). */
+function blob(x, y, r, squash, seed, n = 10) {
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = seed + (i / n) * Math.PI * 2,
+      rr = r * (i % 2 ? 0.76 : 1.14);
+    if (i) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * squash);
+    else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * squash);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawFlamePuff(f) {
   const q = onFloor(f),
     age = 1 - f.t / f.dur,
-    r = (3 + age * 11) * f.size * ZS,
+    r = (3 + age * 10) * f.size * ZS,
     y = q.y - f.h * ZS,
-    col = age < 0.18 ? '#fff6c0' : age < 0.4 ? '#ffd86b' : age < 0.68 ? '#ff7d2c' : age < 0.86 ? '#d93829' : '#3b3530';
+    col = age < 0.16 ? '#ffe9a3' : age < 0.45 ? '#ffa62b' : age < 0.8 ? '#f0641a' : '#b8321a';
   ctx.save();
-  ctx.globalAlpha = age < 0.68 ? 0.92 : Math.max(0, (1 - age) * 2.4);
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = f.seed + (i / 10) * Math.PI * 2,
-      rr = r * (i % 2 ? 0.8 : 1.08);
-    if (i) ctx.lineTo(q.x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-    else ctx.moveTo(q.x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  // black smoke rolling off the far end of the stream
+  if (age > 0.45 && f.seed < 1.6) {
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#1c1917';
+    blob(q.x + Math.sin(f.seed * 9) * 6, y - (10 + age * 26) * ZS, r * 0.85, 0.85, f.seed * 3, 8);
   }
-  ctx.closePath();
-  ctx.fill();
+  ctx.globalAlpha = 0.95;
+  // a dark skin around the burning gel
+  ctx.fillStyle = '#7a1f12';
+  blob(q.x, y + 1.5, r * 1.16, 0.85, f.seed);
+  ctx.fillStyle = col;
+  blob(q.x, y, r * 0.95, 0.85, f.seed);
+  if (age < 0.7) {
+    ctx.fillStyle = '#ffd86b';
+    blob(q.x - r * 0.2, y - r * 0.2, r * 0.42, 0.85, f.seed + 2, 8);
+  }
   ctx.restore();
+}
+
+function drawNapalm(p) {
+  const q = onFloor(p),
+    fade = Math.min(1, p.t),
+    w = p.r * 40 * ZS,
+    wind = (weather && weather.wind) || 0;
+  ctx.save();
+  ctx.globalAlpha = 0.85 * fade;
+  ctx.fillStyle = '#35100a';
+  blob(q.x, q.y, w, 0.5, p.seed, 12);
+  ctx.fillStyle = '#e8561a';
+  blob(q.x, q.y, w * (0.62 + 0.05 * Math.sin(time * 9 + p.seed)), 0.5, p.seed + 1, 12);
+  ctx.restore();
+  drawFlameCluster(q.x, q.y, p.t > 1.2 ? 'med' : 'low', p.seed, 0.85, fade, wind);
 }
 
 function drawWhipSegment({ seg: [a, b], k, alpha }) {

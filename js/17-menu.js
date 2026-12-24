@@ -562,7 +562,7 @@ const versionNotes = [
   ],
   [
     'The four first spells, redone',
-    'Hold left click: fire is a flamethrower, water is a whip that lashes on a rhythm, Wind Current charges for a second and throws enemies into the air, and Rubble Revolver gathers six stones behind you to shoot one tap at a time.',
+    'Hold left click: fire is a flamethrower that leaves burning napalm, water is a whip that lashes on a rhythm, Wind Current charges for a second and throws enemies into the air, and Rubble Revolver gathers six stones behind you to shoot one tap at a time.',
     ['Magic', 'Some spells work very differently now.'],
   ],
 ];

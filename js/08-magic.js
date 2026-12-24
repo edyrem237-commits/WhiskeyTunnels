@@ -724,6 +724,7 @@ function igniteArea(wx, wy, radius, by = null, boost = 0) {
 }
 // Water magic extinguishes active fire tiles & firewall points, clears burn status, and wets tiles against re-ignition.
 function douseFire(wx, wy, radius, wetDuration = 14) {
+  dousePools(wx, wy, radius);
   const r = Math.ceil(radius);
   const cx = Math.floor(wx),
     cy = Math.floor(wy);

@@ -1887,7 +1887,9 @@
       "range": 4.5,
       "arc": 30,
       "knockback": 0.4,
-      "burnTime": 1,
+      "burnTime": 4,
+      "poolTime": 4,
+      "poolDamagePerSecond": 10,
       "tier": 1,
       "starter": true
     },
