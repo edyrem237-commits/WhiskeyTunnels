@@ -83,7 +83,7 @@ function buildRelicHex(hex, id) {
     T = CAMPAIGN.terrain.f;
   let land = null;
   for (let k = 0; k < 6 && !(land && land.ok); k++)
-    land = shapeHexTerrain(T, S, seed + k * 101, hexEntryAngle(hex), k === 5);
+    land = shapeHexTerrain(T, S, seed + k * 101, hexEntryAngle(hex), k === 5, riverLines(/** @type {Hex} */ (h)));
   const { start, goal } = land;
   let [gx, gy] = goal;
   if (story.opening && id === 'sword') {

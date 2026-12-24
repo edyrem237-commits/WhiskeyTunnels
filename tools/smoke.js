@@ -4152,7 +4152,8 @@ const sim = (page, n) =>
     while (dialogue) dialogueKey(' ');
     const after = campaignSave();
     // every hex builds a map whose chest can be reached
-    const bad = [];
+    const bad = [],
+      dry = [];
     const keep = story;
     story = Object.assign({}, story);
     depth = 1;
@@ -4163,7 +4164,17 @@ const sim = (page, n) =>
       buildHexWorld(h.id);
       const c = story.mainChest;
       if (!c || ![1, -1, MW, -MW].some(d => hexReach[c.y * MW + c.x + d])) bad.push(h.id);
+      if (worldRivers().has(h.id) && map.filter(t => t === 11).length < 100) dry.push(h.id);
     }
+    // a river leaves each hex by an edge its neighbour shares
+    const flows = worldRivers(),
+      torn = [...flows].filter(([id, edges]) =>
+        edges.some(i => {
+          const n = hexAcross(HEXES.get(id), i);
+          return !n || (n.t !== '~' && !(flows.get(n.id) || []).includes((i + 3) % 6));
+        })
+      );
+    const river = { hexes: flows.size, torn: torn.length, dry };
     const lairWins = captureHex([...HEXES.values()].find(h => h.t === 'L').id) && story.won;
     story = keep;
     depth = 0;
@@ -4180,6 +4191,7 @@ const sim = (page, n) =>
       savedHexes: after && after.story.captured.length,
       pending: after && after.story.pending,
       bad,
+      river,
       lairWins,
     };
   });
@@ -4191,6 +4203,10 @@ const sim = (page, n) =>
   check(
     st4.world.foes > 5 && st4.world.chest && st4.world.reach && !st4.bad.length && st4.lairWins,
     'every hex on the world map builds with a reachable main chest, and capturing the lair wins'
+  );
+  check(
+    st4.river.hexes > 3 && !st4.river.torn && !st4.river.dry.length,
+    'rivers cross hex edges without a break, and river hexes have water on their own maps ' + JSON.stringify(st4.river)
   );
   check(
     st4.dead === 'dead' &&

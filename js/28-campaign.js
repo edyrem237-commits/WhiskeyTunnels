@@ -279,19 +279,18 @@ function drawWorldMap() {
     return { x: L.x + p.x * s, y: L.y + p.y * s };
   };
   drawWorldArt(L);
+  // hexes out of reach for now are shaded as one shape, so no seams show between them
+  ctx.beginPath();
   for (const h of HEXES.values()) {
-    if (h.t === '~') continue;
-    const p = at(h),
-      near = story.captured.includes(h.id) || open.includes(h);
-    const site = siteAt(h.id);
-    if (!site && open.includes(h)) drawHexTag(p.x, p.y, s, h.id);
-    if (!near && h.t !== 'L' && !site) {
-      // out of reach for now
-      hexPath(p.x, p.y, s - 1);
-      ctx.fillStyle = 'rgba(12,10,10,.34)';
-      ctx.fill();
-    }
+    if (h.t === '~' || h.t === 'L' || siteAt(h.id) || story.captured.includes(h.id) || open.includes(h)) continue;
+    const p = at(h);
+    for (let i = 0; i < 6; i++)
+      ctx[i ? 'lineTo' : 'moveTo'](p.x + Math.cos((i * Math.PI) / 3) * s, p.y + Math.sin((i * Math.PI) / 3) * s);
+    ctx.closePath();
   }
+  ctx.fillStyle = 'rgba(12,10,10,.34)';
+  ctx.fill();
+  for (const h of open) if (!siteAt(h.id)) drawHexTag(at(h).x, at(h).y, s, h.id);
   // outlines go on top, so a neighbour never covers them
   ctx.lineJoin = 'miter';
   const outline = (h, color, width, inset) => {
@@ -423,7 +422,46 @@ function hexEntryAngle(id) {
     dy = b.y - a.y;
   return Math.atan2(dy - dx, dx + dy); // screen right is world (+x, -y), screen down is (+x, +y)
 }
-function shapeHexTerrain(T, S, seed, angle, flat) {
+/** The hex's river on its own map: a winding, wadeable channel crossing the same way it does on the world map. */
+function carveRiver(lines, S, seed, trail, clear) {
+  const water = new Uint8Array(S * S),
+    // world map to world: screen right is (+x, -y), screen down is (+x, +y), and an edge sits half a map out
+    k = S / 2 / (Math.sqrt(3) / 2) / Math.SQRT2,
+    tile = ([x, y]) => [S / 2 + (x + y) * k, S / 2 + (y - x) * k];
+  for (const line of lines) {
+    const pts = line.map(tile);
+    // run on past the edge to the border of the square map
+    const run = (p, q) => [p[0] + (p[0] - q[0]) * 40, p[1] + (p[1] - q[1]) * 40];
+    pts.unshift(run(pts[0], pts[1]));
+    if (Math.hypot(...line[line.length - 1]) > 0.6) pts.push(run(pts[pts.length - 1], pts[pts.length - 2]));
+    let z = null,
+      step = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1],
+        [bx, by] = pts[i],
+        len = Math.hypot(bx - ax, by - ay);
+      for (let d = 0; d < len; d++) {
+        const wind = (fbm2D(step++ * 0.07, 3.1, seed + 53, 2) - 0.5) * 6,
+          cx = ax + ((bx - ax) * d) / len - ((by - ay) / len) * wind,
+          cy = ay + ((by - ay) * d) / len + ((bx - ax) / len) * wind;
+        if (cx < 0 || cy < 0 || cx >= S || cy >= S) continue;
+        const ground = elevAt(Math.floor(cx), Math.floor(cy));
+        if (z === null) z = ground;
+        else if (step % 8 === 0) z += clamp(ground - z, -0.5, 0.5);
+        for (let y = Math.floor(cy - 4); y <= cy + 4; y++)
+          for (let x = Math.floor(cx - 4); x <= cx + 4; x++) {
+            const at = y * S + x,
+              r = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+            if (x < 1 || y < 1 || x >= S - 1 || y >= S - 1 || r > 3.4 || clear(x, y)) continue;
+            if (trail[at] === 99) elev[at] = z;
+            if (r <= 2) water[at] = 1;
+          }
+      }
+    }
+  }
+  return water;
+}
+function shapeHexTerrain(T, S, seed, angle, flat, lines = []) {
   const rng = mulberry32(seed ^ 0x3c6ef372);
   newMap(S, S, 0);
   const base = Math.max(0, BIOME_IDS.indexOf(T.biome)),
@@ -484,6 +522,9 @@ function shapeHexTerrain(T, S, seed, angle, flat) {
   };
   clearing(a, clearStart, elevAt(Math.floor(a.x), Math.floor(a.y)));
   clearing(b, clearGoal, zGoal);
+  // the river goes round both clearings; where the trail meets it, the stones make a ford
+  const near = (p, r, x, y) => Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) < r + 1;
+  const water = carveRiver(lines, S, seed, trail, (x, y) => near(a, clearStart, x, y) || near(b, clearGoal, x, y));
   // ground cover
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
@@ -492,6 +533,7 @@ function shapeHexTerrain(T, S, seed, angle, flat) {
       biome[i] = T.snowAbove !== undefined && elev[i] >= T.snowAbove ? snow : base;
       if (x === 0 || y === 0 || x === S - 1 || y === S - 1) map[i] = 1;
       else if (trail[i] < 1.2) map[i] = 9;
+      else if (water[i]) map[i] = 11;
       else if (trail[i] < 99) continue;
       else if (T.ponds && elev[i] === 0 && fbm2D(x * 0.09, y * 0.09, seed + 311, 2) > T.ponds) map[i] = 11;
       else {
@@ -539,7 +581,8 @@ function buildHexWorld(id) {
     seed = (story.seed ^ Math.imul(h.c + 1, 73856093) ^ Math.imul(h.r + 1, 19349663)) | 0,
     angle = hexEntryAngle(id);
   let land = null;
-  for (let k = 0; k < 6 && !(land && land.ok); k++) land = shapeHexTerrain(T, S, seed + k * 101, angle, k === 5);
+  for (let k = 0; k < 6 && !(land && land.ok); k++)
+    land = shapeHexTerrain(T, S, seed + k * 101, angle, k === 5, riverLines(h));
   const { start, goal, path } = land;
   story.overworld = true;
   story.rules = T.rules || null;

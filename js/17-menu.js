@@ -632,7 +632,7 @@ const versionNotes = [
   ],
   [
     'A painted world map',
-    'The campaign world map is painted: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages.',
+    'The campaign world map is painted: woods, hills, mountain ranges, dunes and a wavy coast with surf, with small drawn houses for the villages. Neighbouring hexes share their edges, and rivers run from the mountains to the sea, both on the map and through the hexes you venture into.',
     ['Interface', 'A screen looks different.'],
   ],
 ];

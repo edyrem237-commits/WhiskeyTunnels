@@ -11,7 +11,7 @@ function drawWorldArt(L) {
   const k = renderScale,
     w = Math.ceil(L.s * (HEX_COLS * 1.5 + 1.5)),
     h = Math.ceil(L.s * HEX_H * (HEX_ROWS + 1.5)),
-    key = [L.s.toFixed(2), k, [...HEXES.values()].map(x => x.id + x.t).join()].join('|');
+    key = [L.s.toFixed(2), k, [...HEXES.values()].map(x => x.id + x.t).join(), [...worldRivers()].join()].join('|');
   if (worldArt.key !== key || !worldArt.c) {
     const c = worldArt.c || document.createElement('canvas');
     c.width = Math.ceil(w * k);
@@ -185,6 +185,51 @@ function artLair(g, x, y, s) {
   for (const wx of [-0.34, 0, 0.34]) artPoly(g, '#ff8a5c', at([wx - 0.03, -0.02, wx, -0.1, wx + 0.03, -0.02]));
 }
 
+// ---------- shared edges (Wang tiling): both hexes of a pair read one edge, so what crosses it always matches ----------
+/** The edge i (0 = lower right, going clockwise) of hex t: its ends, middle and seed, the same from either side. */
+function artEdge(t, i, s) {
+  const corner = k => [t.x + Math.cos((k * Math.PI) / 3) * s, t.y + Math.sin((k * Math.PI) / 3) * s],
+    p = corner(i),
+    q = corner(i + 1),
+    a = (i * Math.PI) / 3 + Math.PI / 6,
+    // the middle in half-radius and half-row steps, whole numbers whatever the window size
+    u = Math.round(hexCenter(t.h).x * 4 + Math.cos(a) * HEX_H * Math.cos(Math.PI / 6) * 2),
+    v = Math.round((hexCenter(t.h).y * 4) / HEX_H + Math.sin(a) * 2),
+    flip = p[0] > q[0] + 0.01 || (Math.abs(p[0] - q[0]) <= 0.01 && p[1] > q[1]);
+  return {
+    from: flip ? q : p,
+    to: flip ? p : q,
+    flip,
+    mx: (p[0] + q[0]) / 2,
+    my: (p[1] + q[1]) / 2,
+    out: [Math.cos(a), Math.sin(a)],
+    seed: (u * 73856093) ^ (v * 19349663),
+  };
+}
+/**
+ * A ragged line along an edge, from corner i to corner i + 1. It starts and ends on the corners, so tiles still fit.
+ * With `coast`, it only bulges out into the sea.
+ */
+function artRagged(t, i, s, coast) {
+  const e = artEdge(t, i, s),
+    rng = mulberry32(e.seed),
+    dx = e.to[0] - e.from[0],
+    dy = e.to[1] - e.from[1];
+  let off = [0, 0];
+  for (let amp = s * 0.2; off.length < 17; amp *= 0.6)
+    off = off.flatMap((v, k) => (k + 1 < off.length ? [v, (v + off[k + 1]) / 2 + (rng() - 0.5) * 2 * amp] : [v]));
+  // the normal of the canonical direction, turned to point out of this hex for a coast
+  let nx = -dy / s,
+    ny = dx / s;
+  if (coast && nx * e.out[0] + ny * e.out[1] < 0) [nx, ny] = [-nx, -ny];
+  const line = off.map((v, k) => {
+    const f = k / (off.length - 1),
+      d = coast ? Math.abs(v) : v;
+    return [e.from[0] + dx * f + nx * d, e.from[1] + dy * f + ny * d];
+  });
+  return e.flip ? line.reverse() : line;
+}
+
 // ---------- the whole map ----------
 /** Paint every hex into g, hex radius s, with the map's corner at (pad, pad). */
 function paintWorld(g, s, pad) {
@@ -199,8 +244,7 @@ function paintWorld(g, s, pad) {
       };
     }),
     land = tiles.filter(t => t.h.t !== '~'),
-    sea = tiles.filter(t => t.h.t === '~'),
-    wet = new Set(sea.map(t => t.h.id));
+    sea = tiles.filter(t => t.h.t === '~');
   const hexAt = (x, y, r) => {
     g.beginPath();
     for (let i = 0; i < 6; i++) g.lineTo(x + Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r);
@@ -225,33 +269,44 @@ function paintWorld(g, s, pad) {
     g.closePath();
   }
   g.clip();
-  // where each shore hex meets water, as points along that edge
-  const shore = [];
-  for (const t of land)
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + Math.PI / 6,
-        nx = t.x + Math.cos(a) * s * HEX_H,
-        ny = t.y + Math.sin(a) * s * HEX_H;
-      if (!sea.some(q => Math.hypot(q.x - nx, q.y - ny) < s * 0.3)) continue;
-      const a0 = (i * Math.PI) / 3,
-        a1 = a0 + Math.PI / 3;
-      for (let k = 0; k <= 4; k++) {
-        const f = k / 4;
-        shore.push({
-          x: t.x + (Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * s,
-          y: t.y + (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * s,
-          r: s * (0.07 + t.rng() * 0.12),
-          ground: t.ground,
-        });
-      }
-    }
-  for (const [grow, color] of /** @type {[number, string][]} */ ([
-    [s * 0.34, 'rgba(70,130,150,.22)'],
-    [s * 0.2, 'rgba(96,160,170,.3)'],
+  // the six neighbours of each land hex, by edge; undefined off the map
+  const next = (t, i) => {
+    const a = (i * Math.PI) / 3 + Math.PI / 6,
+      nx = t.x + Math.cos(a) * s * HEX_H,
+      ny = t.y + Math.sin(a) * s * HEX_H;
+    return tiles.find(q => Math.abs(q.x - nx) < s * 0.3 && Math.abs(q.y - ny) < s * 0.3);
+  };
+  const around = new Map(land.map(t => [t, [0, 1, 2, 3, 4, 5].map(i => next(t, i))]));
+  // each hex's outline: straight where the ground carries on, ragged where it meets sea or another ground
+  const outlines = new Map(
+    land.map(t => [
+      t,
+      around.get(t).flatMap((q, i) => {
+        if (q && (q.h.t === '~' || q.ground !== t.ground)) return artRagged(t, i, s, q.h.t === '~');
+        const a = (i * Math.PI) / 3;
+        return [[t.x + Math.cos(a) * s, t.y + Math.sin(a) * s]];
+      }),
+    ])
+  );
+  const trace = pts => {
+    g.beginPath();
+    for (const [x, y] of pts) g.lineTo(x, y);
+    g.closePath();
+  };
+  // surf and shallows along the coast
+  g.lineJoin = 'round';
+  for (const [width, color] of /** @type {[number, string][]} */ ([
+    [s * 0.6, 'rgba(70,130,150,.22)'],
+    [s * 0.36, 'rgba(96,160,170,.3)'],
+    [5.2, '#b9d3cf'],
+    [2.8, '#a8966a'],
   ]))
-    for (const p of shore) artOval(g, color, p.x, p.y, p.r + grow);
-  for (const p of shore) artOval(g, '#b9d3cf', p.x, p.y, p.r + 2.6);
-  for (const p of shore) artOval(g, '#a8966a', p.x, p.y, p.r + 1.4);
+    for (const t of land)
+      around.get(t).forEach((q, i) => {
+        if (!q || q.h.t !== '~') return;
+        const line = artRagged(t, i, s, true);
+        artLine(g, color, width, line.flat());
+      });
   for (const t of sea)
     for (let k = 0; k < 2; k++) {
       const [dx, dy] = artSpot(t.rng, s * 0.7),
@@ -265,28 +320,23 @@ function paintWorld(g, s, pad) {
         t.y + dy,
       ]);
     }
-  for (const p of shore) artOval(g, p.ground, p.x, p.y, p.r);
   g.restore();
 
-  // the ground, with each biome bleeding a little into its neighbours and then mottled
-  for (const t of land) fillHex(t, t.ground, s + 0.6);
+  // the ground, then mottled
+  for (const t of land) {
+    trace(outlines.get(t));
+    g.fillStyle = g.strokeStyle = t.ground;
+    g.lineWidth = 0.8;
+    g.fill();
+    g.stroke();
+  }
   g.save();
   g.beginPath();
   for (const t of land) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      g[i ? 'lineTo' : 'moveTo'](t.x + Math.cos(a) * (s + 0.6), t.y + Math.sin(a) * (s + 0.6));
-    }
+    outlines.get(t).forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y));
     g.closePath();
   }
   g.clip();
-  for (const t of land)
-    for (let k = 0; k < 16; k++) {
-      const a = t.rng() * Math.PI * 2,
-        d = s * (0.7 + t.rng() * 0.35);
-      g.globalAlpha = 0.55;
-      artOval(g, t.ground, t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, s * (0.1 + t.rng() * 0.16));
-    }
   g.globalAlpha = 0.2;
   for (const t of land)
     for (let k = 0; k < 22; k++) {
@@ -296,17 +346,36 @@ function paintWorld(g, s, pad) {
   g.globalAlpha = 1;
   g.restore();
 
+  // rivers, cut into canyons where they cross the mountains
+  const water = new Map(
+    land.map(t => [t, riverLines(t.h).map(line => line.map(([x, y]) => [t.x + x * s, t.y + y * s]))])
+  );
+  for (const [width, color, only] of /** @type {[number, string, string?][]} */ ([
+    [0.4, '#2b2522', 'm'],
+    [0.3, '#5b5049', 'm'],
+    [0.2, '#8d8260'],
+    [0.14, '#2f6484'],
+    [0.035, 'rgba(160,210,225,.55)'],
+  ]))
+    for (const [t, lines] of water)
+      if (!only || t.h.t === only) for (const line of lines) artLine(g, color, width * s, line.flat());
+  const banks = [...water].flatMap(([t, lines]) => lines.flat().map(p => [p[0], p[1], t.h.t === 'm' ? 0.3 : 0.17]));
+
   // what stands on it, drawn from the back forward
   /** @type {{ y: number, draw: () => void }[]} */
   const things = [];
-  const put = (y, draw) => things.push({ y, draw });
+  // nothing stands in a river
+  const put = (x, y, draw) => {
+    if (!banks.some(([bx, by, r]) => Math.abs(bx - x) < r * s && by - y < r * s && y - by < r * s * 1.6))
+      things.push({ y, draw });
+  };
   for (const t of land) {
     const { rng, x, y } = t;
     const scatter = (n, r, draw, size) => {
       for (let i = 0; i < n; i++) {
         const [dx, dy] = artSpot(rng, s * r),
           z = size * s * (0.8 + rng() * 0.4);
-        put(y + dy, () => draw(g, x + dx, y + dy, z, rng));
+        put(x + dx, y + dy, () => draw(g, x + dx, y + dy, z, rng));
       }
     };
     switch (t.h.t) {
@@ -321,12 +390,12 @@ function paintWorld(g, s, pad) {
             if (v === 3 && Math.hypot(dx, dy) < s * 0.34) continue;
             const pine = v === 1 ? rng() < 0.15 : v === 2 ? rng() < 0.5 : true,
               z = s * (0.28 + rng() * 0.12);
-            put(y + dy + z * 0.3, () => (pine ? artPine : artOak)(g, x + dx, y + dy + z * 0.3, z, rng));
+            put(x + dx, y + dy + z * 0.3, () => (pine ? artPine : artOak)(g, x + dx, y + dy + z * 0.3, z, rng));
           }
         break;
       }
       case 'p':
-        if (rng() < 0.45) {
+        if (rng() < 0.45 && !water.get(t).length) {
           // a ploughed patch
           const [dx, dy] = artSpot(rng, s * 0.4),
             crop = rng() < 0.5 ? '#9c9440' : '#7d6a38';
@@ -360,12 +429,12 @@ function paintWorld(g, s, pad) {
       case 'm': {
         const big = s * (0.82 + rng() * 0.22),
           dx = (rng() - 0.5) * s * 0.2;
-        put(y + s * 0.36, () => artPeak(g, x + dx, y + s * 0.36, big, rng));
+        put(x + dx, y + s * 0.36, () => artPeak(g, x + dx, y + s * 0.36, big, rng));
         for (const side of [-1, 1]) {
           const z = s * (0.4 + rng() * 0.2),
             px = x + side * s * (0.45 + rng() * 0.1),
             py = y + s * (0.15 + rng() * 0.4);
-          put(py, () => artPeak(g, px, py, z, rng));
+          put(px, py, () => artPeak(g, px, py, z, rng));
         }
         scatter(3, 0.8, artRock, 0.08);
         scatter(3, 0.78, artPine, 0.2);
@@ -378,23 +447,54 @@ function paintWorld(g, s, pad) {
           [0.36, 0.06, 0.3],
           [0, 0.34, 0.5],
         ])
-          put(y + dy * s, () => artHouse(g, x + dx * s, y + dy * s, w * s));
+          put(x + dx * s, y + dy * s, () => artHouse(g, x + dx * s, y + dy * s, w * s));
         break;
       case 'L':
         scatter(9, 0.85, artSnag, 0.24);
         scatter(6, 0.85, artRock, 0.09);
-        put(y + s * 0.45, () => artLair(g, x, y, s));
+        put(x, y + s * 0.45, () => artLair(g, x, y, s));
         break;
     }
   }
+  // across each edge between two hexes of one kind: woods close up, ridges link, dunes and hedges run on
+  for (const t of land)
+    around.get(t).forEach((q, i) => {
+      if (!q || q.h.t !== t.h.t || i > 2) return;
+      const e = artEdge(t, i, s),
+        rng = mulberry32(e.seed ^ 0x5eed),
+        along = (f, jitter) => [
+          e.from[0] + (e.to[0] - e.from[0]) * f + (rng() - 0.5) * jitter * s,
+          e.from[1] + (e.to[1] - e.from[1]) * f + (rng() - 0.5) * jitter * s,
+        ],
+        stand = (x, y, z, draw) => put(x, y, () => draw(g, x, y, z * s, rng));
+      if (t.h.t === 'f')
+        for (let k = 0; k < 10; k++) {
+          const [x, y] = along((k % 5) / 4, 0.36);
+          stand(x, y + s * 0.08, 0.26 + rng() * 0.12, rng() < 0.6 ? artPine : artOak);
+        }
+      else if (t.h.t === 'm') {
+        for (const f of [0.25, 0.75]) {
+          const [x, y] = along(f, 0.16);
+          stand(x, y + s * 0.2, 0.36 + rng() * 0.2, artPeak);
+        }
+      } else if (t.h.t === 'd') {
+        const [x, y] = along(0.5, 0.2);
+        stand(x, y + s * 0.08, 0.62, artDune);
+      } else if (t.h.t === 'p') {
+        const hedge = rng() < 0.35;
+        for (let k = 0; k < 6; k++) {
+          const [x, y] = along(k / 5, hedge ? 0.06 : 0.3);
+          stand(x, y, hedge ? 0.11 : 0.09, hedge ? artBush : artTuft);
+        }
+      }
+    });
   things.sort((a, b) => a.y - b.y);
   for (const t of things) t.draw();
 
-  // a faint grid, so the hexes can still be picked out
+  // a very faint grid, so the hexes can still be picked out
   g.lineWidth = 1;
-  g.strokeStyle = 'rgba(10,8,6,.34)';
+  g.strokeStyle = 'rgba(10,8,6,.14)';
   for (const t of land) {
-    if (wet.has(t.h.id)) continue;
     hexAt(t.x, t.y, s - 0.5);
     g.stroke();
   }
