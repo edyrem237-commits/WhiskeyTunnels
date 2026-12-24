@@ -334,13 +334,18 @@ const Dolls = (() => {
     const rangedKick = shotAge >= 0 ? Math.max(0, 1 - shotAge / 0.23) ** 2 : 0;
     const kick = weapon(o).shape === 'musket' ? rangedKick : rangedKick * 0.36;
     const draw = o.bowDrawing ? clamp((o.bowDraw || 0) / BOW_DRAW.fullDraw, 0, 1) : 0;
-    const walk = gait * weight * (o.sprint ? 1.22 : 1);
+    // a combo step swings one leg through, alternating feet
+    const stride =
+      attack && attack.move && attack.t < attack.wind + attack.strike
+        ? attack.move.foot * Math.sin((Math.PI * attack.t) / (attack.wind + attack.strike))
+        : 0;
+    const walk = stride || gait * weight * (o.sprint ? 1.22 : 1);
     const lean =
       weight *
       lead *
       (0.065 * gait +
         (o.sprint ? 0.11 : 0) +
-        effort * 0.19 +
+        effort * (attack && attack.fig ? 0.34 : 0.19) + // a combo cut puts the whole body into it
         thrust * 0.21 -
         kick * 0.2 -
         draw * 0.06 -

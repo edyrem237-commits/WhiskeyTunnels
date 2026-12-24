@@ -1159,7 +1159,7 @@ function render() {
         ctx.quadraticCurveTo(b.x - (dx / len) * 3, b.y - zOff - (dy / len) * 3, cx - nx * 8, cy - ny * 8);
         ctx.stroke();
       } else {
-        const arc = f.shape === 'dagger' ? 0.72 : 1.08;
+        const arc = f.arc || (f.shape === 'dagger' ? 0.72 : 1.08);
         const thick = (f.shape === 'dagger' ? 0.16 : 0.25) * Math.max(0.55, k);
         const outer = [],
           inner = [];
