@@ -147,20 +147,20 @@ const prefabBoxKey = bx =>
       (bx.y0 + bx.y1) * 0.5 +
       (bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18) * 0.35;
 const cliffKey = (x, y, ez) => x + y + 1 + (ez - 0.2) * 0.35;
+const BOX_PIECES = new WeakMap(); // only for drawing, so kept off the box and out of saved bug files
 /**
  * Raised ground is drawn in the same pass as what stands on it, a tile at a time, so a long box sorted by its centre went
  * under the tiles beneath its front half (a tent lost its hem to the grass). Cut it along the tiles instead, and keep
  * each piece above its own tile. Pieces are remembered until the box changes (burning lowers it).
  */
 function boxOnTiles(bx) {
-  const same = bx.pieces && bx.piecesZ0 === bx.z0 && bx.piecesH === bx.h && bx.piecesColor === bx.color;
-  if (same) return bx.pieces;
+  const had = BOX_PIECES.get(bx);
+  if (had && had.z0 === bx.z0 && had.h === bx.h && had.color === bx.color) return had.out;
   const out = [];
   for (let ty = Math.floor(bx.y0 + 1e-6); ty < bx.y1 - 1e-6; ty++)
     for (let tx = Math.floor(bx.x0 + 1e-6); tx < bx.x1 - 1e-6; tx++)
       out.push({
         ...bx,
-        pieces: null,
         whole: bx,
         tx,
         ty,
@@ -171,10 +171,8 @@ function boxOnTiles(bx) {
         cutE: bx.x1 > tx + 1 + 1e-6,
         cutS: bx.y1 > ty + 1 + 1e-6,
       });
-  bx.piecesZ0 = bx.z0;
-  bx.piecesH = bx.h;
-  bx.piecesColor = bx.color;
-  return (bx.pieces = out);
+  BOX_PIECES.set(bx, { z0: bx.z0, h: bx.h, color: bx.color, out });
+  return out;
 }
 function pieceKey(p) {
   const key = prefabBoxKey(p),

@@ -1,5 +1,5 @@
 // Ground and masonry textures, each drawn once into a small canvas and stamped per tile.
-// Everything runs along the tiles (see "Built things follow the tiles" in HANDOFF.md).
+// Everything runs along the tiles (see "Built things follow the tiles" in docs/handoff/art-and-sound.md).
 //
 // The ground is Wang tiled: every tile edge has one of two colours, taken from the edge's own map position, so the two
 // tiles that share it always agree. Whatever crosses an edge (a tuft, a ripple, a stone) is drawn from the edge colour

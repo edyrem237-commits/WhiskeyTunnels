@@ -136,7 +136,7 @@ function makeCompanion(id) {
   return m;
 }
 function startStory() {
-  rnd = mulberry32((Date.now() ^ 0x5bd1e995) & 0xffffffff);
+  rnd = seededDice(((Math.random() * 2 ** 32) ^ 0x5bd1e995) & 0xffffffff);
   mode = 'dungeon';
   const slot = storyPlayerSlot;
   const me = makeMember(slot, false);

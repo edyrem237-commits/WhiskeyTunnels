@@ -651,6 +651,11 @@ const versionNotes = [
     ['Sound', 'Moving about sounds different.'],
   ],
   [
+    'Bug recorder',
+    'F8 saves the last half minute or more of play as one small file (your keys, the mouse and everything in the run), so a bug can be played again exactly. The Dev Test panel (F4) can jump to story moments, run scripts, turn the fog off, fly the camera and show motion frame by frame.',
+    ['Tools', 'Bugs are easier to report.'],
+  ],
+  [
     'A camp that feels lived in',
     'First venture camp: the sword lies on a table instead of floating, with timber racks and a spear barrel on the armory walls, tents that cover six tiles, and a three-storey ruined tower. The quest marker no longer hangs over the sword, and one smoke-test fire check now uses fixed rolls. Camp props carry painted materials (`tex`, js/31-materials.js), and long props on raised ground are drawn tile by tile, so the ground no longer covers their front edge.',
     [
@@ -836,6 +841,7 @@ function controlsTable() {
     [K('switchChar'), 'Control the next party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
+    [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],
   ];
   const t = document.getElementById('ctl');
   t.innerHTML = '';
@@ -1294,6 +1300,7 @@ function partyCard(slot, index) {
 }
 function showMenu() {
   sandbox = devGod = devFreeze = devPlain = false;
+  devView = null;
   devSpeed = 1;
   if (godmode) {
     godmode = false;
@@ -1372,13 +1379,14 @@ function frame(now) {
   if (loopPaused) return requestAnimationFrame(frame);
   try {
     tickRenderScale(raw);
+    recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
     if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
-    if (!settingsOpen()) render();
+    if (!settingsOpen()) recDraw();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {

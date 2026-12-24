@@ -230,6 +230,7 @@ function glowFloor(list, color, alpha) {
 }
 let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the N map)
 function render() {
+  if (devView && !devLooking) return devLook(render);
   if (dialogue && dialogue.kind === 'manage') {
     ctx = worldCtx;
     beginUi();

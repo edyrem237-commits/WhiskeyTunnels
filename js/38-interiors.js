@@ -37,6 +37,9 @@ function holdWorld() {
     last = { pickups, gate, residents, camX, camY },
     bodies = party.map(m => [m, { x: m.x, y: m.y, z: m.z, face: m.face, vx: m.vx, vy: m.vy, vz: m.vz }]),
     outside = story && { gate: story.gate, ruins: story.ruins };
+  return madeBy(worldBack, w, more, rest, last, bodies, outside);
+}
+function worldBack(w, more, rest, last, bodies, outside) {
   return () => {
     ({ MW, MH, map, biome, flora, elev, decks, worldPrefabs, prefabSolidCells, structures, seen, vis, sense } = w);
     ({ visFade, nextE, nextP, hashHead, fortCells, forts, treeHp, saplings, fireTiles, wetTiles, waterfalls } = more);
@@ -53,6 +56,7 @@ function holdWorld() {
     computeVis();
   };
 }
+const guestsWaiting = guests => () => guests;
 /** Walk into (or look into) one version of an interior. `at` puts the party somewhere else than its start. */
 function enterInterior(id, version = '', preview = false, at = null) {
   const I = INTERIORS[id];
@@ -65,7 +69,7 @@ function enterInterior(id, version = '', preview = false, at = null) {
     [W, H] = I.size,
     [fx0, fy0, fw, fd] = I.floor,
     dice = rnd;
-  rnd = mulberry32(7); // the same room every time, and the run's own dice are left alone
+  rnd = seededDice(7); // the same room every time, and the run's own dice are left alone
   newMap(W, H, 1);
   for (let y = fy0; y < fy0 + fd; y++) for (let x = fx0; x < fx0 + fw; x++) map[y * W + x] = 3;
   for (const [x, y, w, d, tile] of (I.paint || []).concat(V.paint || []))
@@ -94,7 +98,7 @@ function enterInterior(id, version = '', preview = false, at = null) {
   placeParty(sx, sy);
   camX = ctrl.x;
   camY = ctrl.y;
-  interior = { id, version: v, preview, world, guests: [], waiting: () => guests };
+  interior = { id, version: v, preview, world, guests: [], waiting: madeBy(guestsWaiting, guests) };
   fogSnap = true;
   computeVis();
   if (preview) {
