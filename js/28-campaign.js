@@ -139,19 +139,16 @@ function hexNeighbors(id) {
     .filter(n => n && n.t !== '~');
 }
 /** Hexes you can venture to: not explored yet, next to an explored one. (`story.captured` holds the explored ids.) */
-const openHexes = () => {
-  const relics = story.opening?.hex ? relicHexes() : {};
-  return [...HEXES.values()].filter(
+const openHexes = () =>
+  [...HEXES.values()].filter(
     h =>
       h.t !== '~' &&
-      (!relics[h.id] || h.id === story.opening.hex) &&
       (!!relicAt(h.id) ||
-        (campaignCanVenture() &&
+        // with nothing but a dagger, Venor only takes you where a weapon is
+        (!party.some(m => m.classless) &&
           (revisitable(h) ||
-            revisitableTeacherHex(h.id) ||
             (!story.captured.includes(h.id) && hexNeighbors(h.id).some(n => story.captured.includes(n.id))))))
   );
-};
 /** Mark a venture's hex as explored. True when that was the lair, for the first time. */
 function captureHex(id) {
   if (HEXES.has(id) && !story.captured.includes(id)) story.captured.push(id);
@@ -668,8 +665,6 @@ const STORY_SAVED = [
   'hex',
   'burned',
   'bench',
-  'opening',
-  'history', // dialogue you have read (js/57-history.js)
   'relics', // which of Venor's three weapons you have (js/57-relics.js)
   'lastRun',
   'won',
@@ -695,6 +690,7 @@ const MEMBER_SAVED = [
   'beard',
   'mustache',
   'eyes',
+  'eyeColor',
   'brows',
   'mouth',
   'blemish',

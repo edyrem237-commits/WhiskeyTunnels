@@ -23,6 +23,7 @@ function creatorBlank() {
       hair: defaultHair('Unspecified', 0),
       hairColor: defaultHairColor(0),
       eyes: 'm_default',
+      eyeColor: 'default',
       brows: 'default',
       mouth: 'm_default',
       beard: 'none',
@@ -54,6 +55,7 @@ function creatorRead(data) {
   known('hair', v => HAIR_IDS.includes(v));
   known('hairColor', v => HAIR_COLOR_IDS.includes(v) || color(v));
   known('eyes', v => Object.keys(EYE_STYLES).includes(v));
+  known('eyeColor', v => EYE_COLOR_IDS.includes(v) || color(v));
   known('brows', v => BROW_IDS.includes(v));
   known('mouth', v => Object.keys(MOUTH_STYLES).includes(v));
   known('beard', v => BEARD_IDS.includes(v));
@@ -194,7 +196,9 @@ function creatorText() {
     'Gender: ' + L.gender,
     'Clothes: ' + (L.cid === CREATOR_PLAIN ? 'plain, ' + L.color : CL[L.cid].name),
     'Hair: ' + label(HAIR_STYLES, L.hair) + ', ' + L.hairColor,
-    'Eyes: ' + label(EYE_STYLES, L.eyes),
+    'Eyes: ' +
+      label(EYE_STYLES, L.eyes) +
+      (L.eyeColor && L.eyeColor !== 'default' ? ', ' + (EYE_COLORS[L.eyeColor]?.label || L.eyeColor) : ''),
     'Brows: ' + label(BROW_STYLES, L.brows),
     'Mouth: ' + label(MOUTH_STYLES, L.mouth),
     'Beard: ' + label(BEARD_STYLES, L.beard),

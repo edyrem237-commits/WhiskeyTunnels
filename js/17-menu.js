@@ -541,9 +541,9 @@ const versionNotes = [
     ['Dialogue', 'Ventures have more conversations, and the game remembers which ones you’ve heard.'],
   ],
   [
-    'A different first venture',
-    'The first venture is interrupted and the party turns back, with dialogue for how it went. The church gives you a sword, Beatrice can teach a first spell, apprenticeships open as you travel, and a History button keeps what was said.',
-    ['Campaign', 'The opening expedition and early character progression have changed.'],
+    'Character customization polish',
+    'Polished all 31 eyes, 16 eyebrows, 31 mouths, 16 blemishes/scars, 15 face accessories, and stubble/facial hair alignment across E/SE/S/SW/W views: layered cel-shaded irises with a new 16-swatch Eye Color picker, curved half-lids, tapered hair-tinted brows, differentiated mouths with tooth/tongue interiors, two-tone tapered scars, foreshortened glasses/monocle/eyepatches with lens shine, rounded padded bandages, paired front-view earrings, post-hair cross hairpins, sculpted hatched stubble, and synced beard/mustache offsets.',
+    ['Appearance', 'Character faces and accessories look sharper, with new eye colors to choose from.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
@@ -1092,6 +1092,7 @@ function partyCard(slot, index) {
   if (!slot.beard) slot.beard = 'none';
   if (!slot.mustache) slot.mustache = 'none';
   if (!slot.eyes) slot.eyes = slot.gender === 'Female' ? 'f_default' : 'm_default';
+  if (!slot.eyeColor) slot.eyeColor = 'default';
   if (!slot.brows) slot.brows = 'default';
   if (!slot.mouth) slot.mouth = slot.gender === 'Female' ? 'f_default' : 'm_default';
   if (!slot.blemish) slot.blemish = 'none';

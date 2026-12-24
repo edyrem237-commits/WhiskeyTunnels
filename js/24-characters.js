@@ -191,6 +191,7 @@ const Dolls = (() => {
     const eyeStyle = eyeOf(o);
     const browStyle = browOf(o);
     const mouthStyle = mouthOf(o);
+    const facialColor = hairColorOf(o);
     drawBlemish(blemishOf(o), i, center, side, profile);
     ctx.save();
 
@@ -203,7 +204,9 @@ const Dolls = (() => {
     ctx.restore();
     ctx.save();
     ctx.translate(0, fierce ? 4 : tired ? 3 : 0);
-    layer(v, 'brows', () => drawCustomBrows(browStyle, eyesList, center, side, profile, fierce, tired, ink));
+    layer(v, 'brows', () =>
+      drawCustomBrows(browStyle, eyesList, center, side, profile, fierce, tired, ink, facialColor)
+    );
     ctx.restore();
     const open =
       state === 'attack' ||
@@ -225,10 +228,22 @@ const Dolls = (() => {
       drawCustomMouth(mouthStyle, x, state, open, ink);
     });
     ctx.restore();
-    const facialColor = hairColorOf(o);
     drawBeard(beardOf(o), i, facialColor);
     drawMustache(mustacheOf(o), i, facialColor);
     drawFaceAcc(faceAccOf(o), i, center, side, profile, ink);
+    ctx.restore();
+  }
+  function faceOverHair(o, i) {
+    if (i > 4) return;
+    const acc = faceAccOf(o);
+    if (!acc.length) return;
+    const v = design.views[i],
+      side = Math.cos(i * step),
+      profile = i === 0 || i === 4,
+      center = 64 + side * (profile ? 17 : 11);
+    ctx.save();
+    ctx.translate(v.x, v.y);
+    drawFaceAccOverHair(acc, i, center, side, profile, ink);
     ctx.restore();
   }
   function drawProfileHead(right) {
@@ -810,6 +825,7 @@ const Dolls = (() => {
           box(57 + Math.cos(j * step) * 42, 52, 13, 16, 6, '#e3b994');
       });
     });
+    if (!back) faceOverHair(o, j);
     if (!back && charOutfit === 'beatrice') cached('coif' + id, () => beatriceVeilCoif(charTier, j));
     ctx.restore();
     ctx.restore();
@@ -1014,13 +1030,29 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
       beards: BEARD_STYLES,
       mustaches: MUSTACHE_STYLES,
       eyes: EYE_STYLES,
+      eyeColors: EYE_COLORS,
       brows: BROW_STYLES,
       mouths: MOUTH_STYLES,
       blemishes: BLEMISH_STYLES,
       faceAccs: FACE_ACC_STYLES,
       draw(canvas, settings, t) {
-        const { dir, action, expression, hair, color, beard, mustache, eyes, brows, mouth, blemish, acc1, acc2, acc3 } =
-          settings;
+        const {
+          dir,
+          action,
+          expression,
+          hair,
+          color,
+          beard,
+          mustache,
+          eyes,
+          eyeColor,
+          brows,
+          mouth,
+          blemish,
+          acc1,
+          acc2,
+          acc3,
+        } = settings;
         const demo = action === 'Ranger motion test' ? rangerMotionAt(t) : null;
         const { cid, primary, secondary, armor } = demo
           ? { cid: 'ranger', primary: 'musket', secondary: null, armor: null }
@@ -1045,6 +1077,7 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           beard: beard || 'none',
           mustache: mustache || 'none',
           eyes: eyes || null,
+          eyeColor: eyeColor || 'default',
           brows: brows || 'default',
           mouth: mouth || null,
           blemish: blemish || 'none',
