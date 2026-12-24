@@ -213,7 +213,8 @@ function relicSpotted() {
   if (!v || v.type !== 'relic' || v.ran) return;
   v.ran = true;
   relicExit();
-  if (!v.opening) storyTrigger('spotted');
+  // on the first venture the lines are Venor's, so he has to be on his feet
+  if (!v.opening || party.some(m => m.storyId === 'venor' && m.hp > 0)) storyTrigger('spotted');
 }
 /** The weapon is in your hands (js/21-story.js takePedestal). */
 function relicTaken(id) {

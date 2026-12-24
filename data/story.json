@@ -194,6 +194,7 @@
       "id": "venor_spotted",
       "on": "spotted",
       "note": "Stealth failed. Venor curses and makes the plan: run for the trail head, no heroics.",
+      "opening": false,
       "once": false,
       "lines": [
         {
@@ -208,6 +209,21 @@
           "speaker": "venor",
           "text": "We leave. Back down the trail, the way we came. If it's in reach you take it on the way, and if it isn't, it waits."
         },
+        {
+          "speaker": "venor",
+          "text": "Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
+        }
+      ]
+    },
+    {
+      "id": "venor_spotted_first_venture",
+      "on": "spotted",
+      "note": "Caught on the first venture, where the weapon can't be taken. Venor curses and calls the retreat.",
+      "opening": true,
+      "lines": [
+        { "speaker": "venor", "text": "Ah, hells. Damn it all. They've seen you." },
+        { "speaker": "player", "text": "What do we do?" },
+        { "speaker": "venor", "text": "We leave. Back down the trail, the way we came." },
         {
           "speaker": "venor",
           "text": "Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."

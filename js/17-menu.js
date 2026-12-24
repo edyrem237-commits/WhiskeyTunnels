@@ -545,6 +545,11 @@ const versionNotes = [
     'The first venture is interrupted and the party turns back, with dialogue for how it went. The church gives you a sword, Beatrice can teach a first spell, apprenticeships open as you travel, and a History button keeps what was said.',
     ['Campaign', 'The opening expedition and early character progression have changed.'],
   ],
+  [
+    'Caught on the first venture',
+    'Fixed: Venor says something again the moment you are seen on the first venture.',
+    ['A small fix', 'Something that had stopped showing is back.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

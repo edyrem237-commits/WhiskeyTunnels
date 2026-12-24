@@ -191,6 +191,7 @@ function storyEventMatches(ev, on, group) {
   if (ev.found && ev.found !== (stillMissingAfter() ? 'some' : 'all')) return false;
   if (ev.relic && ev.relic !== (story.venture || {}).relic) return false;
   if (ev.first !== undefined && ev.first !== !!(story.venture || {}).first) return false;
+  if (ev.opening !== undefined && ev.opening !== !!(story.venture || {}).opening) return false;
   if (ev.ran !== undefined && ev.ran !== !!(story.lastRun || {}).ran) return false;
   if (ev.terrain && ev.terrain !== (HEXES.get(story.hex) || { t: '' }).t) return false;
   return true;
