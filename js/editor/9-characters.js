@@ -83,6 +83,7 @@ function setupCharacter(studio) {
   select('beard', 'Beard', studio.beards || { none: { label: 'None' } }, 'none');
   select('mustache', 'Mustache', studio.mustaches || { none: { label: 'None' } }, 'none');
   select('eyes', 'Eyes', studio.eyes || { m_default: { label: 'Classic (M)' } }, 'm_default');
+  select('eyeColor', 'Eye color', studio.eyeColors || { default: { label: 'Class Default' } }, 'default');
   select('brows', 'Eyebrows', studio.brows || { default: { label: 'Default' } }, 'default');
   select('mouth', 'Mouth', studio.mouths || { m_default: { label: 'Classic (M)' } }, 'm_default');
   select('blemish', 'Blemish / Scar', studio.blemishes || { none: { label: 'None' } }, 'none');
