@@ -372,19 +372,34 @@ function rubblePrefab() {
     w: 1,
     d: 1,
     category: 'prop',
-    boxes: [
+    boxes: withMaterials([
       box(0, 0, 0, 1, 1, 0.3, '#3b3530', false),
       box(0.08, 0.12, 0.3, 0.5, 0.4, 0.55, '#57504a', false),
       box(0.45, 0.48, 0.3, 0.45, 0.42, 0.35, '#2a2522', false),
       box(0.15, 0.55, 0.85, 0.7, 0.14, 0.14, '#1c1917', false),
-    ],
+    ]),
   };
 }
+/** What each colour in the camp is made of (js/31-materials.js); a colour not listed stays flat: flames, glows, badges. */
+const CAMP_MATERIAL = Object.fromEntries(
+  Object.entries({
+    grain:
+      '#6b4f35 #5c432d #73573b #8d6e4a #b39468 #3d2c1e #4f3a28 #5a4230 #4a3624 #4a3020 #3a2418 #6e4a2c #6f5236 #7b5c3d #664a30 #4a3527 #5e432e #6b4d33 #7d5f3f #77573a',
+    crate: '#8a6840 #7a5a36 #9a774c #7a5a3a',
+    canvas: '#a8966f #b2a079 #bcaa84 #c6b590 #cfbf9b #d6c7a5 #ddcfae #e4d8b8',
+    cloth: '#9c2f27 #7d3b32 #cdbd98 #a33a30 #6e2f29',
+    metal: '#3b3b40 #6b6e76 #5d6068 #4a4d55 #6d717b #8f979f #b7bfc6',
+    straw: '#c4a463 #d3b675',
+    stone: '#7d786f #6c6775 #676271 #625d6c',
+    rock: '#57534d #66615a #a39d91 #7b776f #8d8980 #8f8a99 #7d7887 #57525f #3b3530 #57504a #2a2522',
+  }).flatMap(([tex, colors]) => colors.split(' ').map(c => [c, tex]))
+);
+const withMaterials = boxes => boxes.map(b => ({ ...b, tex: CAMP_MATERIAL[b.color] }));
 /** The camp's own pieces: palisade, tents, fires and baggage, the armory's stone and the tower's masonry. */
 function campPrefabs() {
   const box = (x, y, z, w, d, h, color, solid = true) => ({ x, y, z, w, d, h, color, part: 'prop', solid });
   const trim = (x, y, z, w, d, h, color) => box(x, y, z, w, d, h, color, false);
-  const make = (id, boxes) => (PREFABS[id] ||= { w: 1, d: 1, category: 'prop', boxes });
+  const make = (id, boxes) => (PREFABS[id] ||= { w: 1, d: 1, category: 'prop', boxes: withMaterials(boxes) });
   // the same piece turned to run the other way
   const both = (id, boxes) => {
     make(id + '_x', boxes);
@@ -415,12 +430,12 @@ function campPrefabs() {
   ]);
   // a company tent: three tiles of canvas on a ridge pole, its flap tied back, guyed down at the corners
   const canvas = ['#a8966f', '#b2a079', '#bcaa84', '#c6b590', '#cfbf9b', '#d6c7a5', '#ddcfae'];
-  const tent = [
+  const tent = withMaterials([
     ...canvas.map((c, i) => {
       const b = box(0.15, 0.08 + i * 0.13, i * 0.27, 2.7, 1.84 - i * 0.26, 0.27, c, i < 3);
       return i < 3 ? b : { ...b, part: 'roof' };
     }),
-    { ...trim(0.02, 0.94, 1.89, 2.96, 0.12, 0.09, '#5a4230'), part: 'roof' },
+    { ...trim(0.08, 1, 1.89, 2.9, 0.12, 0.09, '#5a4230'), part: 'roof' },
     trim(2.84, 0.58, 0, 0.05, 0.84, 0.54, '#241d16'),
     trim(2.84, 0.71, 0.54, 0.05, 0.58, 0.54, '#241d16'),
     trim(2.84, 0.84, 1.08, 0.05, 0.32, 0.4, '#241d16'),
@@ -433,7 +448,7 @@ function campPrefabs() {
       [0.02, 1.9],
       [2.9, 1.9],
     ].map(([x, y]) => trim(x, y, 0, 0.08, 0.08, 0.22, '#4a3624')),
-  ];
+  ]);
   PREFABS.opening_tent_x ||= { w: 3, d: 2, category: 'prop', boxes: tent };
   PREFABS.opening_tent_y ||= { w: 2, d: 3, category: 'prop', boxes: tent.map(b => ({ ...b, x: b.y, y: b.x, w: b.d, d: b.w })) }; // prettier-ignore
   // ringed with stones, a pot over it
@@ -479,7 +494,6 @@ function campPrefabs() {
     trim(0.37, 0.39, 1.15, 0.26, 0.22, 0.24, '#d3b675'),
     trim(0.68, 0.44, 0.74, 0.04, 0.16, 0.18, '#9c2f27'),
   ]);
-  // thicker than a rug: thinner sheets are painted under the ground tile beside them
   make('opening_plank', [
     box(0.02, 0.02, 0, 0.96, 0.32, 0.12, '#6f5236', false),
     box(0.02, 0.35, 0, 0.96, 0.32, 0.12, '#7b5c3d', false),
@@ -545,15 +559,15 @@ function campPrefabs() {
     leather = '#3d2a1c',
     brass = '#a8863c';
   const stood = x => [
-    trim(x, 0.2, 0.1, 0.09, 0.05, 0.7, steel),
+    trim(x, 0.2, 0.2, 0.09, 0.05, 0.6, steel),
     trim(x - 0.06, 0.18, 0.8, 0.21, 0.09, 0.06, brass),
     trim(x + 0.015, 0.195, 0.86, 0.06, 0.06, 0.2, leather),
     trim(x + 0.005, 0.185, 1.06, 0.08, 0.08, 0.07, brass),
   ];
   both('armory_rack', [
-    box(0.04, 0.06, 0, 0.92, 0.3, 0.1, '#4a3527'),
-    box(0.04, 0.06, 0.1, 0.08, 0.12, 0.85, '#5e432e'),
-    box(0.88, 0.06, 0.1, 0.08, 0.12, 0.85, '#5e432e'),
+    box(0.04, 0.06, 0, 0.92, 0.3, 0.2, '#4a3527'),
+    box(0.04, 0.06, 0.2, 0.08, 0.12, 0.75, '#5e432e'),
+    box(0.88, 0.06, 0.2, 0.08, 0.12, 0.75, '#5e432e'),
     trim(0.04, 0.08, 0.62, 0.92, 0.08, 0.09, '#6b4d33'),
     ...stood(0.2),
     ...stood(0.46),

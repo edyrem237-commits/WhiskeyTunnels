@@ -147,6 +147,46 @@ const prefabBoxKey = bx =>
       (bx.y0 + bx.y1) * 0.5 +
       (bx.part === 'base' ? bx.z0 - 0.35 : bx.part === 'roof' ? bx.z0 + 0.55 : bx.z0 + 0.18) * 0.35;
 const cliffKey = (x, y, ez) => x + y + 1 + (ez - 0.2) * 0.35;
+/**
+ * Raised ground is drawn in the same pass as what stands on it, a tile at a time, so a long box sorted by its centre went
+ * under the tiles beneath its front half (a tent lost its hem to the grass). Cut it along the tiles instead, and keep
+ * each piece above its own tile. Pieces are remembered until the box changes (burning lowers it).
+ */
+function boxOnTiles(bx) {
+  const same = bx.pieces && bx.piecesZ0 === bx.z0 && bx.piecesH === bx.h && bx.piecesColor === bx.color;
+  if (same) return bx.pieces;
+  const out = [];
+  for (let ty = Math.floor(bx.y0 + 1e-6); ty < bx.y1 - 1e-6; ty++)
+    for (let tx = Math.floor(bx.x0 + 1e-6); tx < bx.x1 - 1e-6; tx++)
+      out.push({
+        ...bx,
+        pieces: null,
+        whole: bx,
+        tx,
+        ty,
+        x0: Math.max(bx.x0, tx),
+        y0: Math.max(bx.y0, ty),
+        x1: Math.min(bx.x1, tx + 1),
+        y1: Math.min(bx.y1, ty + 1),
+        cutE: bx.x1 > tx + 1 + 1e-6,
+        cutS: bx.y1 > ty + 1 + 1e-6,
+      });
+  bx.piecesZ0 = bx.z0;
+  bx.piecesH = bx.h;
+  bx.piecesColor = bx.color;
+  return (bx.pieces = out);
+}
+function pieceKey(p) {
+  const key = prefabBoxKey(p),
+    ez = elevAt(p.tx, p.ty);
+  if (ez <= 0 || p.z0 < ez - 0.05) return key;
+  // floorboards and bedding go under everything else on the tile
+  const wide = (p.x1 - p.x0) * (p.y1 - p.y0) > 0.25;
+  if (wide && !p.solid && p.z1 <= ez + 0.13) return cliffKey(p.tx, p.ty, ez) + 0.001 + (p.z1 - ez) * 0.005;
+  // squeezed in just above the tile, still in their own order
+  const over = key - cliffKey(p.tx, p.ty, ez) - 0.01;
+  return over >= 0 ? key : key - over + over * 0.004;
+}
 const raisedSolidKey = (x, y, ez) => x + y + 1 + (ez + 0.1) * 0.35;
 const deckKey = dk => dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35;
 const deckRailKey = dk => dk.x + dk.y + 1.94 + dk.z * 0.35;

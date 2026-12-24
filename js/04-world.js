@@ -94,6 +94,7 @@ function addPrefabInstance(id, x, y, rot = 0) {
       h: b.h,
       color: b.color,
       part: b.part || 'prop',
+      tex: b.tex, // a material from PATTERNS, painted on by texturedBox
       solid: !!b.solid,
     };
   });
