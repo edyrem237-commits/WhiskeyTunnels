@@ -611,6 +611,21 @@ const versionNotes = [
     ['Interface', 'Some text moved.'],
   ],
   [
+    'Faster rubble',
+    'The Rubble Revolver pulls its stones up twice as fast, so it does more damage. Each stone still hits one enemy.',
+    ['Magic', 'A spell is stronger.'],
+  ],
+  [
+    'Firelight',
+    'At night, fire spells and burning things light up the ground round them, so you can see by them.',
+    ['Night', 'The dark behaves differently.'],
+  ],
+  [
+    'Catching flames',
+    'The flamethrower sets the grass lightly alight again, in small short fires that barely spread, and its stream breaks and licks up against walls, trees and enemies.',
+    ['Magic', 'A spell leaves more of a trace.'],
+  ],
+  [
     'Faster graphics card in the Windows app',
     'The Windows download now asks for the stronger graphics card on a PC that has two. F3 exact draw timing no longer slows the game after it is closed.',
     ['Performance', 'Performance fixes.'],
