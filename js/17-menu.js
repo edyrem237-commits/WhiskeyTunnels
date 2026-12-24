@@ -555,6 +555,11 @@ const versionNotes = [
     'Fixed: Venor says something again the moment you are seen on the first venture.',
     ['A small fix', 'Something that had stopped showing is back.'],
   ],
+  [
+    'A wrecked room and a choice of element',
+    'First venture: a catapult stone now wrecks the weapon room as you get close, leaving burning rubble; orcs and bears scatter, mercenaries hold their posts, and the smoke exchange is rewritten. Venor waits at a watch spot and can no longer be what gets you caught. Beatrice’s elements are picked from a numbered reply list and confirmed as permanent.',
+    ['Story', 'An early expedition plays out differently, and one conversation is now easier to answer.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

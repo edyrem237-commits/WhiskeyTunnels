@@ -3065,9 +3065,36 @@ async function suiteOpening() {
   ok('the first venture names its goal and crouch key', /Reach the room with the tome/.test(goal), goal);
   ctrl.x = story.venture.x;
   ctrl.y = story.venture.y + 1;
-  updateOpening(story.venture);
+  const v = story.venture;
+  const scout = party.find(m => m.storyId === 'venor');
+  const post = story.venture.watch;
+  [ctrl.x, ctrl.y] = [post.x, post.y];
+  updateOpening(v);
+  ok('Venor says he will wait, short of their reach', post.on && /watch over you/.test(dialogue?.lines[0]?.text));
   drain();
-  ok('the weapon room interrupts and the tome stays', story.venture.interrupted && !story.venture.got);
+  ok(
+    'nobody can pick Venor out before you are seen',
+    v.initialEnemies.every(e => detect(e, scout) === null)
+  );
+  [ctrl.x, ctrl.y] = [v.x, v.y + 6];
+  updateOpening(v);
+  drain(); // the approach talk
+  updateOpening(v);
+  ok('a stone is on its way as you near the room', v.strike && !v.strike.hit);
+  const orcs = v.initialEnemies.filter(e => e.hp > 0);
+  v.strike.t0 -= STRIKE.flight;
+  updateOpening(v);
+  ok('the orcs run without finding you', orcs.every(e => e.flee && !e.aggro) && !v.ran, orcs.length);
+  ok('the room is rubble nobody can walk into', prefabBlocksAt(v.x, v.y, v.z) && !story.pedestals.length);
+  v.strike.t0 -= STRIKE.settle;
+  updateOpening(v);
+  ok(
+    'Venor names the catapult',
+    dialogue?.lines.some(l => /Catapult/.test(l.text)),
+    dialogue?.lines[0]?.text
+  );
+  drain();
+  ok('the weapon room interrupts and the tome stays', v.interrupted && !v.got);
   const me = ctrl;
   const venor = party.find(m => m.storyId === 'venor');
   venor.x = me.x + 0.6;
@@ -3091,6 +3118,13 @@ async function suiteOpening() {
     'with everyone met the apprenticeship shows',
     questList().some(q => q.id === 'apprentice')
   );
+  me.classless = true;
+  chooseChurchElement(me, 'Which?');
+  dialogueKey('2');
+  ok('picking an element asks to confirm that it is permanent', /permanent/.test(dialogue?.text), dialogue?.text);
+  dialogueKey('escape');
+  ok('backing out returns to the list', dialogue?.kind === 'replies' && dialogue.options.length === 5);
+  dialogueKey('escape');
   const far = routeDistances(siteHexes().dock, new Set()).get(siteHexes().mountain);
   ok('more than five hexes lie between the two villages', far > 6, far);
   openDialogue([{ speaker: 'venor', text: 'History check.' }]);

@@ -18,6 +18,7 @@ function postEnemy(e, asleep = false) {
 }
 /** How clearly enemy e makes out member p right now: null when it can't, else 0 (edge of sight) to 1 (on top of it). */
 function detect(e, p) {
+  if (venorUnseen(p)) return null;
   const S = STEALTH(),
     d = dist(e, p),
     low = p.crouch || p.sliding;
@@ -114,6 +115,19 @@ function stealthWalk(e, p, sp) {
 function stealthThink(e, dt) {
   if (e.st === 'stun') return false;
   const S = STEALTH();
+  // running from the catapult stone (js/57-opening.js): it looks at nothing until it gets where it is going
+  if (e.flee && !e.aggro) {
+    e.fleeT -= dt;
+    if (stealthWalk(e, e.flee, e.b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt) || e.fleeT <= 0) {
+      const face = Math.atan2(story.venture.y - e.y, story.venture.x - e.x); // back toward the noise
+      e.post = { x: e.x, y: e.y, face };
+      e.face = face;
+      e.watch = 'post';
+      e.flee = e.path = null;
+    }
+    return true;
+  }
+  e.flee = null;
   let seen = null,
     best = -1;
   for (const p of party) {

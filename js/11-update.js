@@ -323,6 +323,7 @@ function updateMemberMove(m, dt) {
   m.aiT -= dt;
   m.castT -= dt;
   if (aiRevive(m, sp, dt)) return;
+  if (venorWatching(m)) return holdWatch(m, sp);
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
