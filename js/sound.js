@@ -22,6 +22,8 @@
 // Global musket muffle tuning (seconds, Hz): see WT_SND.muffle().
 var WT_MUFFLE = { open: 20000, dip: 1000, delay: 0.035, attack: 0.025, hold: 0.2, release: 0.85 };
 var WT_SOUNDS_KEY = 'wt-sounds-v1';
+/** Random numbers for sound only. What plays depends on the speakers, so it must not use up the game's own randomness. */
+var WT_noise = Math.random.bind(Math);
 
 /** The sound list: data/sounds.json with the editor's saved settings on top. */
 function WT_loadSounds() {
@@ -258,7 +260,7 @@ var WT_SND = {
       ir = ctx.createBuffer(2, n, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const ch = ir.getChannelData(c);
-      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      for (let i = 0; i < n; i++) ch[i] = (WT_noise() * 2 - 1) * Math.pow(1 - i / n, 3);
     }
     if (!this.reverb) {
       this.reverb = ctx.createConvolver();
@@ -522,7 +524,7 @@ var WT_SND = {
       urls = id && this.musicUrls[id];
     if (!d || !urls || !urls.length) return;
     const el = new Audio();
-    el.src = urls[Math.floor(Math.random() * urls.length)];
+    el.src = urls[Math.floor(WT_noise() * urls.length)];
     el.loop = d.loop !== false;
     el.preload = 'auto';
     el.playbackRate = d.pitch || 1;
@@ -580,7 +582,7 @@ var WT_SND = {
     const bufs = this.buffers[id];
     if (!bufs || !bufs.length) return false;
     const vol =
-      (d.volume ?? 1) * (o && o.volume !== undefined ? o.volume : 1) * (1 + (Math.random() * 2 - 1) * (d.volVar || 0));
+      (d.volume ?? 1) * (o && o.volume !== undefined ? o.volume : 1) * (1 + (WT_noise() * 2 - 1) * (d.volVar || 0));
     const score = (o && o.priority !== undefined ? o.priority : (d.priority ?? 5)) * att * Math.max(0.05, vol);
     // limits: this sound's own cap, then the global cap
     this._prune(now);
@@ -606,8 +608,8 @@ var WT_SND = {
       this.stats.stolen++;
     }
     const src = ctx.createBufferSource();
-    src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
-    src.playbackRate.value = Math.max(0.05, (d.pitch || 1) * (1 + (Math.random() * 2 - 1) * (d.pitchVar || 0)));
+    src.buffer = bufs[Math.floor(WT_noise() * bufs.length)];
+    src.playbackRate.value = Math.max(0.05, (d.pitch || 1) * (1 + (WT_noise() * 2 - 1) * (d.pitchVar || 0)));
     const gain = ctx.createGain();
     gain.gain.value = vol * att;
     let node;
@@ -689,7 +691,7 @@ var WT_SND = {
       p.connect(g);
       g.connect(this.buses[d.bus] || this.buses.ambience);
       this._send(d, g);
-      src.start(0, Math.random() * bufs[0].duration);
+      src.start(0, WT_noise() * bufs[0].duration);
       L = this.loops[id] = { src, gain: g, pan: p, dying: false };
     }
     L.gain.gain.setTargetAtTime(vol * (d.volume ?? 1), ctx.currentTime, 0.3);

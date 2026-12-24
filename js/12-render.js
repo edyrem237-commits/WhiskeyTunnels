@@ -213,6 +213,7 @@ function inTorchLight(x, y) {
 }
 let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the N map)
 function render() {
+  if (devView && !devLooking) return devLook(render);
   if (dialogue && dialogue.kind === 'manage') {
     ctx = worldCtx;
     beginUi();

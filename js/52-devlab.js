@@ -10,7 +10,10 @@
  * @typedef {{ id: string, group: string, label: string, run: (o: DevOpts) => void }} DevScene
  */
 
-let devScene = null; // { id, opts } of the scene on screen
+const devFresh = { weather: { ...weather }, mouse: { ...mouse } }; // as the page starts
+/** The scene on screen, and the moment jumped to in it.
+ * @type {{ id: string, opts: DevOpts, moment?: string } | null} */
+let devScene = null;
 const devLog = { hits: 0, total: 0, last: 0, start: 0, end: 0, taken: 0, kills: [] };
 
 // ---------- building blocks ----------
@@ -325,6 +328,14 @@ function devLoad(id, opts = {}) {
   devResetLog();
   sandbox = true;
   menu.style.display = 'none';
+  // the same scene loads the same way whatever was played before
+  rnd = mulberry32(opts.seed || 1);
+  story = null;
+  mode = 'dungeon';
+  time = simFrame = lodSeed = noiseT = 0;
+  Object.assign(weather, devFresh.weather);
+  Object.assign(mouse, devFresh.mouse);
+  Object.assign(aimPan, { x: 0, y: 0 });
   scene.run(opts);
   devScene = { id, opts };
   state = 'play';
@@ -341,6 +352,7 @@ function devLoad(id, opts = {}) {
 }
 /** The address that opens the current scene again. */
 function devLink() {
+  if (devScene && devScene.moment) return location.origin + location.pathname + '?moment=' + devScene.moment;
   const q = new URLSearchParams({ dev: devScene ? devScene.id : 'gym' });
   const o = (devScene && devScene.opts) || {};
   for (const k of ['cls', 'party', 'seed', 'talk']) if (o[k]) q.set(k === 'cls' ? 'class' : k, String(+o[k] || o[k]));
@@ -369,6 +381,7 @@ function devStep(seconds = 1) {
   for (let i = 0, n = Math.round(seconds * 30); i < n; i++) {
     devTick();
     update(1 / 30);
+    if (ctrl) syncCamera(); // or the cursor would stay over the spot last drawn
   }
 }
 /** A plain object describing the run, for scripts and bug reports. */
@@ -444,6 +457,17 @@ function devDo(fn) {
   }
   devSync();
 }
+function devPlayed(ok) {
+  const last = devPlayLog[devPlayLog.length - 1];
+  devMsg = ok ? 'There. The game is yours.' : last && last.kind === 'FAILED' ? 'Stopped at "' + devPlayInfo.step + '": ' + last.text : 'Stopped. The game is yours.'; // prettier-ignore
+  devSync();
+}
+/** Show a picture in the panel; clicking it saves it at full size. */
+function devShowPic(c) {
+  const img = devEl('img', { src: c.toDataURL('image/jpeg', 0.9), title: 'Click to save' });
+  img.onclick = () => devEl('a', { href: c.toDataURL('image/png'), download: 'whiskeytunnels.png' }).click();
+  devPanel.querySelector('#devPic').replaceChildren(img);
+}
 function devBuildPanel() {
   const groups = {};
   for (const s of devScenes()) (groups[s.group] = groups[s.group] || []).push(s);
@@ -462,6 +486,19 @@ function devBuildPanel() {
     box.onchange = () => devDo(() => set(box.checked));
     return devEl('label', {}, box, ' ' + text);
   };
+  const moment = devEl('select', { id: 'devMoment' }),
+    script = devEl('textarea', {
+      id: 'devScript',
+      rows: 4,
+      spellcheck: false,
+      placeholder: 'walk quest\npress interact\ntalk',
+    });
+  for (const [id, p] of Object.entries(DEV_PLAYS)) {
+    const og = devEl('optgroup', { label: p.label });
+    for (const m of devMoments()) if (m.play === id) og.append(new Option(m.moment.replace(/-/g, ' '), m.moment));
+    moment.append(og);
+  }
+  if (devScene && devScene.moment) moment.value = devScene.moment;
   devPanel.replaceChildren(
     devRow(
       devEl('b', { textContent: 'DEV LAB' }),
@@ -493,6 +530,45 @@ function devBuildPanel() {
           })
         )
       )
+    ),
+    devSection(
+      'Moments',
+      true,
+      devRow(moment),
+      devRow(
+        devButton('Jump there', () => devDo(() => devGoTo(moment.value, false, devPlayed)), 'devJump'),
+        devButton('Watch', () => devDo(() => devGoTo(moment.value, true, devPlayed)), 'devWatchBtn'),
+        devButton('Take over', () => devDo(() => devStopPlay()))
+      ),
+      devRow(script),
+      devRow(
+        devButton('Run', () => devDo(() => devStartPlay(script.value, '', false, devPlayed)), 'devRunBtn'),
+        devButton('Run and watch', () => devDo(() => devStartPlay(script.value, '', true, devPlayed))),
+        devButton('Copy report', () =>
+          devDo(() => {
+            if (navigator.clipboard) navigator.clipboard.writeText(devReport({ log: 40 })).catch(() => {});
+            devMsg = 'Report copied';
+          })
+        )
+      )
+    ),
+    devSection(
+      'View',
+      true,
+      devRow(
+        toggle('devClear', 'Fog off, lights on', () => !!(devView && devView.clear), v => devSetView({ clear: v })) // prettier-ignore
+      ),
+      devRow(
+        toggle('devBare', 'Hide the HUD', () => !!(devView && devView.bare), v => devSetView({ bare: v })) // prettier-ignore
+      ),
+      devRow(
+        toggle('devCam', 'Free camera (drag, wheel zooms)', () => !!(devView && devView.cam), v => devSetView({ cam: v ? { x: ctrl.x, y: ctrl.y } : null, zoom: 1 })) // prettier-ignore
+      ),
+      devRow(
+        devButton('Both views', () => devDo(() => devShowPic(devBoth())), 'devBothBtn'),
+        devButton('Next second, frame by frame', () => devDo(() => devShowPic(devStrip())), 'devStripBtn')
+      ),
+      devEl('div', { id: 'devPic' })
     ),
     devSection(
       'Character',
@@ -603,7 +679,7 @@ function devSync() {
   if (!status || !meter || !ctrl) return;
   const secs = devLog.end - devLog.start;
   status.textContent =
-    devMsg ||
+    (devRunning ? `On the way: ${devClockText(devPlayTime)} played, ${devPlayInfo.step}` : devMsg) ||
     `${devScene ? devScene.id : mode} · ${ctrl.c.name} lv ${ctrl.level} · tile ${Math.floor(ctrl.x)},${Math.floor(ctrl.y)} · ${ents.length} enemies`;
   meter.textContent = devLog.hits
     ? `Last ${devLog.last} · ${devLog.hits} hits, ${devLog.total} damage` +
@@ -661,6 +737,16 @@ Object.assign(window.WT_DEV, {
   load: devLoad,
   link: devLink,
   state: devState,
+  report: devReport,
+  play: devPlay,
+  plays: () => Object.entries(DEV_PLAYS).map(([id, p]) => ({ id, label: p.label })),
+  moments: devMoments,
+  goTo: devGoTo,
+  goNow: devGoNow,
+  view: devSetView,
+  shot: devShot,
+  both: devBoth,
+  strip: devStrip,
   step: devStep,
   spawn: (type, count, dummy) => devSpawn(type, count, dummy).length,
   clear: devClear,
@@ -683,8 +769,16 @@ Object.assign(window.WT_DEV, {
 // index.html?dev=<scene id>[&class=&level=&seed=&time=&weather=&god=&freeze=&talk=&party=]
 {
   const q = new URLSearchParams(location.search),
-    id = q.get('dev');
-  if (id !== null) {
+    id = q.get('dev'),
+    moment = q.get('moment');
+  if (moment) {
+    // index.html?moment=<name>[&watch=1]: play up to a moment, then hand over
+    menu.style.display = 'none';
+    devGoTo(moment, q.get('watch') === '1', ok => {
+      if (!ok) devOpen(true);
+      devPlayed(ok);
+    });
+  } else if (id !== null) {
     try {
       devLoad(id || 'gym', devOptsFromURL(q));
     } catch (err) {

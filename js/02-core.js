@@ -69,6 +69,9 @@ let sandbox = false,
   devGod = false,
   devFreeze = false,
   devSpeed = 1,
+  /** How the Dev lab looks at the world (js/59-devview.js); null is the player's view.
+   * @type {{ clear: boolean, bare: boolean, zoom: number, cam: { x: number, y: number } | null } | null} */
+  devView = null,
   devPlain = false; // the empty arena: the dev-test stage without its bays
 let mode = 'dungeon',
   res = { wood: 0, iron: 0, seeds: 0 },
@@ -168,9 +171,10 @@ function joltCamera() {
 function syncCamera() {
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
-  if (command) {
-    camX = command.x;
-    camY = command.y;
+  const free = command || (devView && devView.cam);
+  if (free) {
+    camX = free.x;
+    camY = free.y;
     camSX = (camX - camY) * HW;
     camSY = (camX + camY) * HH - elevAt(Math.floor(camX), Math.floor(camY)) * Z_PX;
     return;

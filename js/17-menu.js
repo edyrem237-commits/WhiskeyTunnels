@@ -1246,6 +1246,7 @@ function partyCard(slot, index) {
 }
 function showMenu() {
   sandbox = devGod = devFreeze = devPlain = false;
+  devView = null;
   devSpeed = 1;
   if (godmode) {
     godmode = false;

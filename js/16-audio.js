@@ -14,9 +14,9 @@ function sfx(id, at, o) {
 }
 /** Idle noises: an enemy rolls a timer and makes its idle sound when it runs out (zombie groans, skeleton rattles). */
 function idleSound(e, dt) {
-  e.idleT = (e.idleT ?? 1 + Math.random() * AUD.idleMax) - dt;
+  e.idleT = (e.idleT ?? 1 + WT_noise() * AUD.idleMax) - dt;
   if (e.idleT > 0) return;
-  e.idleT = AUD.idleMin + Math.random() * (AUD.idleMax - AUD.idleMin);
+  e.idleT = AUD.idleMin + WT_noise() * (AUD.idleMax - AUD.idleMin);
   if (e.zombie) sfx('zombie_groan', e);
   else if (e.b.undead && e.aggro) sfx('skeleton_rattle', e);
 }
@@ -90,11 +90,11 @@ function ensureWeatherNodes() {
     b1 = 0,
     b2 = 0;
   for (let i = 0; i < len; i++) {
-    const w = Math.random() * 2 - 1;
+    const w = WT_noise() * 2 - 1;
     b0 = 0.997 * b0 + w * 0.029;
     b1 = 0.985 * b1 + w * 0.032;
     b2 = 0.95 * b2 + w * 0.048;
-    const drop = Math.random() < 0.0025 ? (Math.random() * 2 - 1) * 0.55 : 0;
+    const drop = WT_noise() < 0.0025 ? (WT_noise() * 2 - 1) * 0.55 : 0;
     data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + w * 0.14) * 1.4 + drop));
   }
   const src = ac.createBufferSource();
@@ -182,7 +182,7 @@ function playWeatherThunder(muffled) {
     const cDur = 0.28;
     const cBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * cDur), ac.sampleRate);
     const cd = cBuf.getChannelData(0);
-    for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / cd.length, 3.2);
+    for (let i = 0; i < cd.length; i++) cd[i] = (WT_noise() * 2 - 1) * Math.pow(1 - i / cd.length, 3.2);
     const cSrc = ac.createBufferSource();
     cSrc.buffer = cBuf;
     const cHp = ac.createBiquadFilter();
@@ -205,7 +205,7 @@ function playWeatherThunder(muffled) {
     const t = i / d.length;
     const swell = t < 0.08 ? t / 0.08 : Math.pow(1 - (t - 0.08) / 0.92, 1.45);
     const ripple = 0.72 + 0.28 * Math.sin(t * 28 + Math.sin(t * 9) * 2);
-    last = last * 0.86 + (Math.random() * 2 - 1) * 0.14;
+    last = last * 0.86 + (WT_noise() * 2 - 1) * 0.14;
     d[i] = last * 3.8 * swell * ripple;
   }
   const src = ac.createBufferSource();
@@ -235,7 +235,7 @@ function playPageTurnSfx() {
   for (let i = 0; i < d.length; i++) {
     const t = i / d.length;
     const env = Math.sin(t * Math.PI) * (1 - t * 0.4);
-    d[i] = (Math.random() * 2 - 1) * env;
+    d[i] = (WT_noise() * 2 - 1) * env;
   }
   const src = ac.createBufferSource();
   src.buffer = buf;
@@ -274,11 +274,11 @@ function audioFrame(dt) {
   // random environment sounds from somewhere around you: animals in the forest, drips and rumbles below
   aud.ambT -= dt;
   if (aud.ambT <= 0) {
-    aud.ambT = AUD.ambEvery[0] + Math.random() * (AUD.ambEvery[1] - AUD.ambEvery[0]);
+    aud.ambT = AUD.ambEvery[0] + WT_noise() * (AUD.ambEvery[1] - AUD.ambEvery[0]);
     const list = surface ? AUD.ambSurface : AUD.ambDungeon,
-      a = Math.random() * Math.PI * 2,
-      r = AUD.ambDist[0] + Math.random() * (AUD.ambDist[1] - AUD.ambDist[0]);
-    sfx(list[Math.floor(Math.random() * list.length)], { x: ctrl.x + Math.cos(a) * r, y: ctrl.y + Math.sin(a) * r });
+      a = WT_noise() * Math.PI * 2,
+      r = AUD.ambDist[0] + WT_noise() * (AUD.ambDist[1] - AUD.ambDist[0]);
+    sfx(list[Math.floor(WT_noise() * list.length)], { x: ctrl.x + Math.cos(a) * r, y: ctrl.y + Math.sin(a) * r });
   }
   // horde beds: count zombies near and far (and which way the far ones are), a few times a second
   aud.hordeT -= dt;
