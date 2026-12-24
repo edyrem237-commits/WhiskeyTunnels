@@ -26,6 +26,7 @@ function makeResident(def, group, x, y) {
     hair: def.hair || null,
     hairColor: def.hairColor || null,
     eyes: def.eyes || null,
+    eyeColor: def.eyeColor || 'default',
     brows: def.brows || 'default',
     mouth: def.mouth || null,
     beard: def.beard || 'none',

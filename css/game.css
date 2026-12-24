@@ -1500,10 +1500,17 @@ input[type='range'] {
   grid-template-columns: repeat(10, 1fr);
   gap: 4px;
 }
-#menu .looks .look-color {
+.look-eye-colors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+#menu .looks .look-color,
+#menu .looks .look-eye-color {
   height: 22px;
 }
-#menu .looks .look-color[aria-pressed='true'] {
+#menu .looks .look-color[aria-pressed='true'],
+#menu .looks .look-eye-color[aria-pressed='true'] {
   border-color: #19191a;
   outline: 2px solid #f0ede4;
 }

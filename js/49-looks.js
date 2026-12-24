@@ -52,6 +52,7 @@ function randomizeLook(slot) {
     hair: one(hairIdsFor(group)),
     hairColor: one(HAIR_COLOR_IDS),
     eyes: one(own(EYE_STYLES)),
+    eyeColor: one(EYE_COLOR_IDS),
     mouth: one(own(MOUTH_STYLES)),
     brows: one(BROW_IDS),
     beard: shaven ? 'none' : sometimes(0.3, BEARD_IDS),
@@ -91,6 +92,7 @@ function drawPortrait(
     beard: beard || 'none',
     mustache: mustache || 'none',
     eyes: extra.eyes || null,
+    eyeColor: extra.eyeColor || 'default',
     brows: extra.brows || 'default',
     mouth: extra.mouth || null,
     blemish: extra.blemish || 'none',
@@ -140,13 +142,14 @@ function looksPicker(slot, portrait, changed) {
   el.innerHTML = `
     <div class="look-tabs" role="tablist"></div>
     <div class="look-colors" role="group" aria-label="Hair color"></div>
+    <div class="look-eye-colors" role="group" aria-label="Eye color"></div>
     <div class="look-tools">
       <div class="look-locks"></div>
       <input type="search" placeholder="Find a hairstyle" aria-label="Find a hairstyle" />
       <span></span>
     </div>
     <div class="look-grid" role="group"></div>`;
-  const [tabs, colors, tools, grid] = /** @type {HTMLElement[]} */ ([...el.children]);
+  const [tabs, colors, eyeColors, tools, grid] = /** @type {HTMLElement[]} */ ([...el.children]);
   const search = tools.querySelector('input');
   const note = tools.querySelector('span');
   const lockRow = tools.querySelector('.look-locks');
@@ -196,7 +199,9 @@ function looksPicker(slot, portrait, changed) {
   // a lock keeps that part through Randomize; picking by hand still works
   const lockButtons = [...LOOK_TABS.map(t => ({ part: t.field, tab: t.id, label: t.label.toLowerCase() }))];
   lockButtons.splice(1, 0, { part: 'hairColor', tab: 'hair', label: 'color' });
+  lockButtons.splice(3, 0, { part: 'eyeColor', tab: 'eyes', label: 'color' });
   lockButtons[0].label = 'style';
+  lockButtons[2].label = 'style';
   for (const { part, tab: tabId, label } of lockButtons) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -226,7 +231,23 @@ function looksPicker(slot, portrait, changed) {
     b.setAttribute('aria-label', lookColorName(id));
     b.style.background = hairHex(id);
   }
-  colors.onmouseleave = grid.onmouseleave = restore;
+  for (const id of EYE_COLOR_IDS) {
+    const label = EYE_COLORS[id].label;
+    const b = button(
+      eyeColors,
+      'look-eye-color',
+      id,
+      label,
+      () => {
+        slot.eyeColor = id;
+        changed();
+      },
+      () => ({ eyeColor: id })
+    );
+    b.setAttribute('aria-label', label);
+    b.style.background = EYE_COLORS[id].hex || 'linear-gradient(135deg, #6099c0 0%, #c96f8f 50%, #68a796 100%)';
+  }
+  colors.onmouseleave = eyeColors.onmouseleave = grid.onmouseleave = restore;
 
   // Extras hold up to three at once: a click adds or removes one, "None" clears them.
   const withAcc = id => {
@@ -285,7 +306,8 @@ function looksPicker(slot, portrait, changed) {
       b.classList.toggle(
         'locked',
         LOOK_TABS.some(x => x.id === b.dataset.tab && locks.has(x.field)) ||
-          (b.dataset.tab === 'hair' && locks.has('hairColor'))
+          (b.dataset.tab === 'hair' && locks.has('hairColor')) ||
+          (b.dataset.tab === 'eyes' && locks.has('eyeColor'))
       );
     }
     for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ (lockRow.children)) {
@@ -295,6 +317,7 @@ function looksPicker(slot, portrait, changed) {
       b.setAttribute('aria-pressed', String(on));
     }
     colors.hidden = t.id !== 'hair';
+    eyeColors.hidden = t.id !== 'eyes';
     search.hidden = t.id !== 'hair';
     note.textContent =
       t.id === 'acc' ? slot.faceAcc.length + ' of ' + LOOK_MAX_ACC + ' worn. Click one again to remove it.' : '';
@@ -303,7 +326,7 @@ function looksPicker(slot, portrait, changed) {
       t.id,
       slot.gender,
       slot.cid,
-      ...['hair', 'hairColor', 'eyes', 'brows', 'mouth', 'beard', 'mustache', 'blemish', 'faceAcc']
+      ...['hair', 'hairColor', 'eyes', 'eyeColor', 'brows', 'mouth', 'beard', 'mustache', 'blemish', 'faceAcc']
         .filter(f => f !== t.field)
         .map(f => slot[f]),
     ]);
@@ -316,6 +339,8 @@ function looksPicker(slot, portrait, changed) {
       b.setAttribute('aria-pressed', String(on.includes(b.dataset.id)));
     for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ (colors.children))
       b.setAttribute('aria-pressed', String(b.dataset.id === slot.hairColor));
+    for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ (eyeColors.children))
+      b.setAttribute('aria-pressed', String(b.dataset.id === (slot.eyeColor || 'default')));
   }
   return { el, sync };
 }

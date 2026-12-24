@@ -546,6 +546,11 @@ const versionNotes = [
     ['Campaign', 'The opening expedition and early character progression have changed.'],
   ],
   [
+    'Character customization polish',
+    'Polished all 31 eyes, 16 eyebrows, 31 mouths, 16 blemishes/scars, 15 face accessories, and stubble/facial hair alignment across E/SE/S/SW/W views: layered cel-shaded irises with a new 16-swatch Eye Color picker, curved half-lids, tapered hair-tinted brows, differentiated mouths with tooth/tongue interiors, two-tone tapered scars, foreshortened glasses/monocle/eyepatches with lens shine, rounded padded bandages, paired front-view earrings, post-hair cross hairpins, sculpted hatched stubble, and synced beard/mustache offsets.',
+    ['Appearance', 'Character faces and accessories look sharper, with new eye colors to choose from.'],
+  ],
+  [
     'Caught on the first venture',
     'Fixed: Venor says something again the moment you are seen on the first venture.',
     ['A small fix', 'Something that had stopped showing is back.'],
@@ -1097,6 +1102,7 @@ function partyCard(slot, index) {
   if (!slot.beard) slot.beard = 'none';
   if (!slot.mustache) slot.mustache = 'none';
   if (!slot.eyes) slot.eyes = slot.gender === 'Female' ? 'f_default' : 'm_default';
+  if (!slot.eyeColor) slot.eyeColor = 'default';
   if (!slot.brows) slot.brows = 'default';
   if (!slot.mouth) slot.mouth = slot.gender === 'Female' ? 'f_default' : 'm_default';
   if (!slot.blemish) slot.blemish = 'none';
