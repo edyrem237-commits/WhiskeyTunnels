@@ -318,7 +318,12 @@ async function suiteSpells() {
     const r = holdSpell('firebolt', 1.5);
     ok(
       'flamethrower: pours flame, drains mana and burns the target',
-      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && !r.busy && !g.fireTiles.size,
+      r.casted &&
+        r.flame > 20 &&
+        r.spent > 0 &&
+        r.dealt > 0 &&
+        !r.busy &&
+        [...g.fireTiles.values()].every(f => f.light),
       r
     );
   }
@@ -411,6 +416,22 @@ async function suiteSpells() {
     fireFlash(m.x + 8, m.y, 3, 1);
     computeVis();
     const lit = vis[at()];
+    // a light fire is short, weak and marks nothing
+    g.fireTiles.clear();
+    const gx = Math.floor(m.x + 4),
+      gy = Math.floor(m.y),
+      ground = map[gy * MW + gx];
+    const caught = igniteTile(gx, gy, true, m, 0, true);
+    let most = g.fireTiles.size;
+    for (let i = 0; i < 600; i++) {
+      updateFireTiles(1 / 60);
+      most = Math.max(most, g.fireTiles.size);
+    }
+    ok(
+      'flamethrower: its fires are small, barely spread and leave no mark',
+      (!caught || most <= 4) && !g.fireTiles.size && map[gy * MW + gx] === ground,
+      { caught, most, left: g.fireTiles.size }
+    );
     ok('firelight: fire lights the ground at night', nightFactor() === 1 && !dark && !!lit, { dark, lit });
     fireFlashes.length = 0;
     [dayTime, m.face] = was;

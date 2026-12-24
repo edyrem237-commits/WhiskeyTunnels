@@ -669,14 +669,19 @@ function riverBetweenTiles(x0, y0, x1, y1) {
   }
   return false;
 }
-function igniteTile(tx, ty, force = false, by = null, boost = 0) {
+/**
+ * Set a tile alight. A `light` fire (the flamethrower's) is small and short, rarely spreads (and only as another light
+ * fire), hurts little and leaves the ground and trees as they were.
+ */
+function igniteTile(tx, ty, force = false, by = null, boost = 0, light = false) {
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
   const i = ty * MW + tx;
   const t = map[i];
   if (t === 11 || !isFlammableTile(t)) return false;
   if (!force && wetTiles.has(i)) return false;
-  if (fireTiles.has(i)) return false;
-  if (fireTiles.size >= FIRE_CAP) return false;
+  const burning = fireTiles.get(i);
+  if (burning && (light || !burning.light)) return false; // a real fire takes over a light one
+  if (!burning && fireTiles.size >= FIRE_CAP) return false;
   const rain = (typeof weather !== 'undefined' && weather && weather.rain) || 0;
   const wet = (typeof weather !== 'undefined' && weather && weather.wet) || 0;
   const bName = biomeNameAt(tx, ty);
@@ -693,11 +698,13 @@ function igniteTile(tx, ty, force = false, by = null, boost = 0) {
   const clBoost = clamp(boost || 0, 0, 2.2);
   const heat = clamp(baseHeat * 0.8 + clBoost - rain * 1.15, 0.35, 4.2);
   const rainDelay = 1 + rain * 2.5 + wet * 0.5;
+  const life = light ? 2 + rnd() : maxLife;
   fireTiles.set(i, {
     x: tx,
     y: ty,
-    life: maxLife,
-    maxLife,
+    light,
+    life,
+    maxLife: life,
     spreadT: ((1.9 + rnd() * 0.9) * rainDelay) / (bPal.fireRate || 1),
     isTree,
     by, // the party member who lit it, for kill credit
@@ -786,6 +793,7 @@ function updateFireTiles(dt) {
     const env = frac > 0.78 ? 0.78 + ((1 - frac) / 0.22) * 0.24 : frac >= 0.26 ? 1.04 : 0.28 + (frac / 0.26) * 0.76;
     const baseHeat = f.baseHeat ?? (f.isTree ? 2.0 : 1.1);
     f.heat = clamp((baseHeat + nBurn * 0.34 + (f.boost || 0)) * env - rain * 1.35 - wet * 0.2, 0.3, 4.5);
+    if (f.light) f.heat = Math.min(f.heat, 0.6);
     f.intensity = fireIntensityFromHeat(f.heat);
     f.spreadT -= dt;
     if (f.spreadT <= 0) {
@@ -811,13 +819,13 @@ function updateFireTiles(dt) {
         const diag = dx && dy ? 0.55 : 1;
         const nb = BIOME_PALETTE[biomeNameAt(nx, ny)] || BIOME_PALETTE.forest;
         const baseChance = nt === 2 ? 0.27 * (treeKindAt(ni)?.burn ?? 1) : nt === 10 || nt === 12 ? 0.15 : 0.11;
-        const chance = baseChance * diag * (nb.fireMult ?? 1) * spec.spreadMul * rainSpreadMul;
-        if (rnd() < chance) igniteTile(nx, ny, false, f.by, 0);
+        const chance = baseChance * diag * (nb.fireMult ?? 1) * spec.spreadMul * rainSpreadMul * (f.light ? 0.25 : 1);
+        if (rnd() < chance) igniteTile(nx, ny, false, f.by, 0, f.light);
       }
   }
   for (const [i, f] of burnedOut) {
     fireTiles.delete(i);
-    const t = map[i];
+    const t = f.light ? -1 : map[i]; // a light fire leaves no mark
     if (t === 2 || t === 12) {
       map[i] = 13; // charred stump
       treeHp.delete(i);
@@ -835,7 +843,12 @@ function updateFireTiles(dt) {
       const fl = fireTiles.get(i);
       if (fl) {
         const spec = FIRE_LEVELS[fireIntensityOf(fl)] || FIRE_LEVELS.med;
-        damage(e, Math.round(6 * spec.dmgMul), { x: e.x, y: e.y }, { col: ELCOL.fire, kb: 0, by: fl.by });
+        damage(
+          e,
+          Math.round((fl.light ? 2 : 6) * spec.dmgMul),
+          { x: e.x, y: e.y },
+          { col: ELCOL.fire, kb: 0, by: fl.by }
+        );
         e.burn = Math.max(e.burn || 0, 1.5);
       }
     }
@@ -845,13 +858,13 @@ function updateFireTiles(dt) {
       const fl = fireTiles.get(i);
       if (fl) {
         const spec = FIRE_LEVELS[fireIntensityOf(fl)] || FIRE_LEVELS.med;
-        damage(p, Math.round(4 * spec.dmgMul), { x: p.x, y: p.y }, { col: ELCOL.fire, kb: 0 });
+        damage(p, Math.round((fl.light ? 1 : 4) * spec.dmgMul), { x: p.x, y: p.y }, { col: ELCOL.fire, kb: 0 });
         p.burn = Math.max(p.burn || 0, 1.2);
       }
     }
     for (const f of forts.slice()) {
       if (f.mat !== 'wood') continue;
-      const hitIdx = f.cells.find(ci => fireTiles.has(ci));
+      const hitIdx = f.cells.find(ci => fireTiles.has(ci) && !fireTiles.get(ci).light);
       if (hitIdx !== undefined) {
         const spec = FIRE_LEVELS[fireIntensityOf(fireTiles.get(hitIdx))] || FIRE_LEVELS.med;
         fortHit(f, Math.round(8 * spec.dmgMul));

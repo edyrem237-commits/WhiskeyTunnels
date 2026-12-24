@@ -185,6 +185,7 @@ function tickStream(m, c, s, a, dt) {
     // spread each frame's globs along their first moment of flight, so the stream has no gaps
     const lead = rnd() * dt;
     flames.push({
+      by: m,
       x: m.x + Math.cos(a) * 0.45 + Math.cos(b) * v * lead,
       y: m.y + Math.sin(a) * 0.45 + Math.sin(b) * v * lead,
       z: groundZ(m) + airZ(m),
@@ -202,6 +203,13 @@ function tickStream(m, c, s, a, dt) {
   c.tick -= dt;
   if (c.tick > 0) return;
   c.tick = 0.2;
+  // now and then the ground under the stream catches, lightly
+  if (rnd() < 0.5) {
+    const d = s.range * (0.4 + rnd() * 0.6),
+      x = m.x + Math.cos(a) * d,
+      y = m.y + Math.sin(a) * d;
+    if (los(m.x, m.y, x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0, true);
+  }
   for (const e of inArc(m, a, s.range, s.arc)) {
     e.lastBy = m;
     e.hosedAt = time;
@@ -209,7 +217,30 @@ function tickStream(m, c, s, a, dt) {
   }
 }
 
+/**
+ * A glob meets something: it breaks up, rolls off to the sides and licks upward. `back` is how far it is pushed
+ * back out of what it hit (seconds of travel).
+ */
+function splashFlame(f, back) {
+  f.x -= f.vx * back;
+  f.y -= f.vy * back;
+  const a = Math.atan2(f.vy, f.vx) + (rnd() < 0.5 ? -1 : 1) * (1.2 + rnd() * 0.9),
+    v = 1.2 + rnd() * 2.6;
+  f.vx = Math.cos(a) * v;
+  f.vy = Math.sin(a) * v;
+  f.t = f.dur = 0.18 + rnd() * 0.16;
+  f.size *= 1.25;
+  f.rise = 30 + rnd() * 70;
+  if (rnd() < 0.12)
+    fxSpark(f.x, f.y, f.h, a + rnd() - 0.5, 2 + rnd() * 3, 60 + rnd() * 90, { gz: f.z, dur: 0.3 + rnd() * 0.25 });
+}
 function tickFlames(dt) {
+  const near = new Map(); // the enemies round each caster, found once a frame
+  const bodyAt = f => {
+    let list = near.get(f.by);
+    if (!list) near.set(f.by, (list = enemiesNear(f.by.x, f.by.y, 10)));
+    return list.some(e => Math.hypot(e.x - f.x, e.y - f.y) < (e.r || 0.3) + 0.05);
+  };
   for (const f of flames) {
     f.t -= dt;
     f.x += f.vx * dt;
@@ -218,13 +249,18 @@ function tickFlames(dt) {
       age = 1 - Math.max(0, f.t) / f.dur;
     f.vx *= drag;
     f.vy *= drag;
+    if (f.rise) {
+      f.h += f.rise * dt;
+      if (solidAt(f.x, f.y)) f.vx = f.vy = 0;
+      continue;
+    }
     // heavy stuff: it leaves the hand flat and drops to the floor
     f.h = Math.max(0, HAND_Z * (1 - 0.45 * age * age * f.sag)); // the stream stays in the air to its end
     if (solidAt(f.x, f.y)) {
-      f.x -= f.vx * dt; // it sticks at the foot of what it hit
-      f.y -= f.vy * dt;
-      f.t = 0;
-    }
+      // a tree or wooden thing may catch
+      if (rnd() < 0.02) igniteTile(Math.floor(f.x), Math.floor(f.y), false, f.by, 0, true);
+      splashFlame(f, dt);
+    } else if (rnd() < 0.7 && bodyAt(f)) splashFlame(f, dt * 0.5);
   }
   keepIf(flames, f => f.t > 0);
 }
