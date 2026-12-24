@@ -377,19 +377,145 @@ function rubblePrefab() {
     ],
   };
 }
-/** The armory's stone, racks and stores, and the tower's masonry. Built once, when the camp is. */
+/** The camp's own pieces: palisade, tents, fires and baggage, the armory's stone and the tower's masonry. */
 function campPrefabs() {
   const box = (x, y, z, w, d, h, color, solid = true) => ({ x, y, z, w, d, h, color, part: 'prop', solid });
+  const trim = (x, y, z, w, d, h, color) => box(x, y, z, w, d, h, color, false);
   const make = (id, boxes) => (PREFABS[id] ||= { w: 1, d: 1, category: 'prop', boxes });
-  const stone = h => [box(0, 0, 0, 1, 1, h, '#77736c'), box(0, 0, h, 1, 1, 0.14, '#98938a')];
+  // the same piece turned to run the other way
+  const both = (id, boxes) => {
+    make(id + '_x', boxes);
+    make(
+      id + '_y',
+      boxes.map(b => ({ ...b, x: b.y, y: b.x, w: b.d, d: b.w }))
+    );
+  };
+  // sharpened logs lashed with a rail
+  both('opening_stakes', [
+    ...[0.02, 0.35, 0.68].flatMap((x, i) => {
+      const h = [1.05, 1.2, 0.98][i];
+      return [
+        box(x, 0.34, 0, 0.3, 0.32, h, ['#6b4f35', '#5c432d', '#73573b'][i]),
+        box(x + 0.06, 0.4, h, 0.18, 0.2, 0.12, '#8d6e4a'),
+        trim(x + 0.11, 0.45, h + 0.12, 0.08, 0.1, 0.1, '#b39468'),
+      ];
+    }),
+    trim(0, 0.66, 0.55, 1, 0.07, 0.12, '#3d2c1e'),
+  ]);
+  // a gate post flying the company's colours
+  make('opening_gatepost', [
+    box(0.3, 0.3, 0, 0.4, 0.4, 1.7, '#4f3a28'),
+    trim(0.24, 0.24, 1.7, 0.52, 0.52, 0.12, '#6b6e76'),
+    trim(0.46, 0.46, 1.82, 0.08, 0.08, 0.65, '#3d2c1e'),
+    trim(0.5, 0.54, 1.95, 0.05, 0.42, 0.45, '#9c2f27'),
+    trim(0.52, 0.66, 2.08, 0.05, 0.18, 0.18, '#d8b14c'),
+  ]);
+  // canvas on a ridge pole, its flap tied back
+  const canvas = ['#b7a57f', '#c2b18b', '#cdbd98', '#d8c9a6', '#e0d3b2'];
+  both('opening_tent', [
+    ...canvas.map((c, i) => box(0.02, 0.04 + i * 0.09, i * 0.19, 0.96, 0.92 - i * 0.18, 0.19, c, i < 3)),
+    trim(0, 0.46, 0.95, 1, 0.08, 0.07, '#5a4230'),
+    trim(0.97, 0.3, 0, 0.04, 0.4, 0.38, '#2b231b'),
+    trim(0.97, 0.39, 0.38, 0.04, 0.22, 0.22, '#2b231b'),
+    trim(0.3, 0.02, 0.19, 0.2, 0.06, 0.04, '#9c2f27'),
+  ]);
+  // ringed with stones, a pot over it
+  make('opening_fire', [
+    ...[
+      [0.14, 0.4],
+      [0.24, 0.18],
+      [0.46, 0.12],
+      [0.68, 0.2],
+      [0.74, 0.44],
+      [0.66, 0.68],
+      [0.42, 0.74],
+      [0.2, 0.64],
+    ].map(([x, y], i) => trim(x, y, 0, 0.16, 0.16, 0.13, i % 2 ? '#7b776f' : '#8d8980')),
+    trim(0.24, 0.45, 0.02, 0.56, 0.11, 0.1, '#4a3020'),
+    trim(0.45, 0.24, 0.06, 0.11, 0.56, 0.1, '#3a2418'),
+    trim(0.36, 0.36, 0.12, 0.3, 0.3, 0.18, '#d9682f'),
+    trim(0.42, 0.44, 0.3, 0.18, 0.16, 0.18, '#f3a63a'),
+    trim(0.47, 0.47, 0.48, 0.08, 0.08, 0.14, '#ffe08a'),
+  ]);
+  make('opening_crates', [
+    box(0.06, 0.08, 0, 0.5, 0.5, 0.5, '#8a6840'),
+    trim(0.04, 0.06, 0.2, 0.54, 0.54, 0.07, '#4a3624'),
+    box(0.5, 0.48, 0, 0.42, 0.42, 0.38, '#7a5a36'),
+    box(0.16, 0.18, 0.5, 0.32, 0.32, 0.3, '#9a774c'),
+  ]);
+  const barrel = (x, y) => [
+    box(x, y, 0, 0.36, 0.36, 0.55, '#6e4a2c'),
+    trim(x - 0.02, y - 0.02, 0.1, 0.4, 0.4, 0.06, '#3b3b40'),
+    trim(x - 0.02, y - 0.02, 0.4, 0.4, 0.4, 0.06, '#3b3b40'),
+    trim(x + 0.05, y + 0.05, 0.55, 0.26, 0.26, 0.04, '#9a774c'),
+  ];
+  make('opening_barrels', [...barrel(0.08, 0.14), ...barrel(0.52, 0.5)]);
+  both('opening_bedroll', [
+    box(0.06, 0.24, 0, 0.88, 0.5, 0.05, '#7d3b32', false),
+    box(0.1, 0.28, 0.05, 0.22, 0.42, 0.04, '#cdbd98', false),
+  ]);
+  // something to hit that doesn't hit back
+  make('opening_dummy', [
+    box(0.44, 0.44, 0, 0.12, 0.12, 0.6, '#4a3624'),
+    box(0.3, 0.34, 0.6, 0.4, 0.32, 0.55, '#c4a463'),
+    trim(0.1, 0.45, 0.92, 0.8, 0.1, 0.09, '#4a3624'),
+    trim(0.37, 0.39, 1.15, 0.26, 0.22, 0.24, '#d3b675'),
+    trim(0.68, 0.44, 0.74, 0.04, 0.16, 0.18, '#9c2f27'),
+  ]);
+  make('opening_plank', [
+    box(0.02, 0.02, 0, 0.96, 0.3, 0.04, '#6f5236', false),
+    box(0.02, 0.35, 0, 0.96, 0.3, 0.04, '#7b5c3d', false),
+    box(0.02, 0.68, 0, 0.96, 0.3, 0.04, '#664a30', false),
+  ]);
+  // dressed stone on a plinth, capped
+  const stone = h => [
+    box(0, 0, 0, 1, 1, 0.18, '#57534d'),
+    box(0.04, 0.04, 0.18, 0.92, 0.92, h - 0.18, '#7d786f'),
+    trim(0.02, 0.02, h * 0.6, 0.96, 0.96, 0.06, '#66615a'),
+    box(0, 0, h, 1, 1, 0.12, '#a39d91'),
+  ];
   make('armory_wall', stone(1.5));
   make('armory_wall_low', stone(0.4));
-  make('tower_wall', [
-    ...stone(1.4),
-    box(0, 0, 1.54, 1, 1, 1.3, '#6c6872'),
-    box(0.1, 0.1, 2.84, 0.8, 0.8, 0.16, '#8f8a99'),
+  make('armory_pillar', [...stone(1.75), trim(0.3, 0.3, 1.87, 0.4, 0.4, 0.16, '#5d6068')]);
+  // the company's banner and a shield, hung on the inside of the back wall
+  both('armory_hung', [
+    ...stone(1.5),
+    trim(0.95, 0.2, 0.55, 0.07, 0.6, 0.85, '#9c2f27'),
+    trim(0.97, 0.33, 0.8, 0.07, 0.34, 0.34, '#5d6068'),
+    trim(0.99, 0.43, 0.9, 0.07, 0.14, 0.14, '#d8b14c'),
+    trim(0.93, 0.14, 1.4, 0.08, 0.72, 0.07, '#3d2c1e'),
   ]);
-  make('tower_stub', stone(0.7));
+  make('armory_doorpost', [
+    ...stone(0.9),
+    trim(0.42, 0.42, 1.02, 0.16, 0.16, 0.34, '#4a3624'),
+    trim(0.38, 0.38, 1.36, 0.24, 0.24, 0.18, '#d9682f'),
+    trim(0.44, 0.44, 1.54, 0.12, 0.12, 0.14, '#ffd36a'),
+  ]);
+  // old masonry with a rune that still glows
+  const masonry = [
+    ...stone(1.4),
+    box(0.04, 0.04, 1.52, 0.92, 0.92, 1.25, '#6c6775'),
+    trim(0.02, 0.02, 2.14, 0.96, 0.96, 0.07, '#57525f'),
+  ];
+  make('tower_wall', [
+    ...masonry,
+    box(0, 0, 2.77, 1, 1, 0.14, '#8f8a99'),
+    box(0.08, 0.08, 2.91, 0.38, 0.38, 0.28, '#7d7887'),
+  ]);
+  make('tower_rune', [
+    ...masonry,
+    box(0, 0, 2.77, 1, 1, 0.14, '#8f8a99'),
+    trim(0.95, 0.42, 1.68, 0.07, 0.16, 0.4, '#7fe3ff'),
+    trim(0.42, 0.95, 1.68, 0.16, 0.07, 0.4, '#7fe3ff'),
+  ]);
+  make('tower_stub', [...stone(0.6), trim(0.12, 0.5, 0.72, 0.4, 0.34, 0.2, '#8f8a99')]);
+  make('tower_crystal', [
+    box(0.16, 0.16, 0, 0.68, 0.68, 0.22, '#57525f'),
+    box(0.28, 0.28, 0.22, 0.44, 0.44, 0.2, '#8f8a99'),
+    trim(0.39, 0.39, 0.62, 0.22, 0.22, 0.42, '#9b7bff'),
+    trim(0.43, 0.43, 1.04, 0.14, 0.14, 0.18, '#cbb8ff'),
+    trim(0.43, 0.43, 0.5, 0.14, 0.14, 0.12, '#7a5ad6'),
+  ]);
   // a rack of swords and spears
   const blade = (x, y, tall) => [
     box(x, y, 0.3, 0.09, 0.09, tall, '#d5dde6', false),
@@ -816,21 +942,60 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
     for (let u = -8; u <= -1; u++) for (let v = 3; v <= 6; v++) if (u > -3 || v > 2) trail(u, v);
     for (let v = 0; v <= 3; v++) for (const u of [-2, -1]) trail(u, v);
   };
+  // which way a line across (or along) the camp runs on the map
+  const across = turn(0, 1)[0] ? '_x' : '_y',
+    along = turn(0, 1)[0] ? '_y' : '_x';
+  const lay = (u, v, id) => prop(...turn(u, v), id);
   for (let v = -8; v <= 8; v++)
-    for (const u of [-8, 8]) if (!(u === 8 && Math.abs(v) <= 1) && !(u === -8 && v > 3 && v < 7)) W(u, v, 'stake_wall');
-  for (let u = -7; u <= 7; u++) for (const v of [-8, 8]) if (Math.abs(u - 2) > 1) W(u, v, 'stake_wall');
-  for (const [u, v] of [[-5, -5], [0, 5], [4, -5], [4, 5]]) prop(...turn(u, v), 'camp_tent'); // prettier-ignore
-  for (const [u, v] of [[1, 1], [-1, -4]]) prop(...turn(u, v), 'camp_fire'); // prettier-ignore
+    for (const u of [-8, 8])
+      if (!(u === 8 && Math.abs(v) <= 1) && !(u === -8 && v > 3 && v < 7))
+        W(u, v, u === 8 && Math.abs(v) === 2 ? 'opening_gatepost' : 'opening_stakes' + across);
+  for (let u = -7; u <= 7; u++)
+    for (const v of [-8, 8])
+      if (Math.abs(u - 2) > 1) W(u, v, Math.abs(u - 2) === 2 ? 'opening_gatepost' : 'opening_stakes' + along);
+  // tents in two rows with a bedroll by each, two cook fires, and the baggage against the palisade
+  for (const [u, v] of [[-5, -5], [-4, -5], [0, 5], [1, 5], [4, -5], [5, -5], [4, 5], [5, 5]]) lay(u, v, 'opening_tent' + along); // prettier-ignore
+  for (const [u, v] of [[-4, -4], [1, 4], [4, -4], [5, 4]]) lay(u, v, 'opening_bedroll' + across); // prettier-ignore
+  for (const [u, v] of [
+    [1, 1],
+    [-1, -4],
+  ])
+    lay(u, v, 'opening_fire');
+  for (const [u, v] of [
+    [7, -7],
+    [-7, -7],
+    [7, 6],
+  ])
+    lay(u, v, 'opening_crates');
+  for (const [u, v] of [
+    [6, -7],
+    [7, 7],
+    [-7, -6],
+  ])
+    lay(u, v, 'opening_barrels');
+  for (const [u, v] of [
+    [6, -3],
+    [6, 3],
+  ])
+    lay(u, v, 'opening_dummy');
   // the armory: tall stone at the back with the racks against it, low walls on the side you look in from
   const [cx, cy] = turn(-5, 0);
   for (let u = -7; u <= -3; u++)
     for (let v = -2; v <= 2; v++) {
       clear(...turn(u, v), 3);
-      const door = u === -3 && v === 0;
-      if ((u === -7 || u === -3 || Math.abs(v) === 2) && !door) {
-        const [dx, dy] = turn(u, v);
-        W(u, v, dx - cx === 2 || dy - cy === 2 ? 'armory_wall_low' : 'armory_wall');
-      }
+      const door = u === -3 && v === 0,
+        [dx, dy] = turn(u, v),
+        ox = dx - cx,
+        oy = dy - cy;
+      if (!(u === -7 || u === -3 || Math.abs(v) === 2)) prop(dx, dy, 'opening_plank');
+      else if (door) prop(dx, dy, 'opening_plank');
+      else if (u === -3 && Math.abs(v) === 1) W(u, v, 'armory_doorpost');
+      else if (ox === 2 || oy === 2) W(u, v, 'armory_wall_low');
+      else if (ox === -2 && oy === -2) W(u, v, 'armory_pillar');
+      else if (ox === 0)
+        W(u, v, 'armory_hung_y'); // on the back wall that faces +y
+      else if (oy === 0) W(u, v, 'armory_hung_x');
+      else W(u, v, 'armory_wall');
     }
   for (let du = -1; du <= 1; du++)
     for (let dv = -1; dv <= 1; dv++) {
@@ -851,8 +1016,16 @@ function buildOpeningCamp({ gx, gy, level, W, clear, prop, turn }) {
       trail(u, v);
       clear(...turn(u, v), 3);
       const [dx, dy] = turn(u, v);
-      if (r > 1.4 && !(u === -11 && v === 5)) W(u, v, dx - tx + (dy - ty) > 0 ? 'tower_stub' : 'tower_wall');
+      const near = dx - tx + (dy - ty) > 0;
+      if (r > 1.4 && !(u === -11 && v === 5)) W(u, v, near ? 'tower_stub' : (u + v) % 2 ? 'tower_rune' : 'tower_wall');
     }
+  lay(-13, 5, 'tower_crystal');
+  // Posts, crates and the like are narrower than their tile, but a route is found by whole tiles: a body that slips into
+  // the spare room gets stuck there. Each of these fills its tile.
+  const filled = /^(opening_(stakes|gatepost|tent|crates|barrels|dummy)|tower_crystal)/;
+  for (const inst of worldPrefabs)
+    if (filled.test(inst.id))
+      (prefabSolidCells[inst.y * MW + inst.x] ||= []).push({ x0: inst.x, y0: inst.y, x1: inst.x + 1, y1: inst.y + 1, z0: inst.z, z1: inst.z + 1.2 }); // prettier-ignore
   const gate = (u, v) => {
     const [dx, dy] = turn(u, v);
     return { x: gx + dx + 0.5, y: gy + dy + 0.5 };

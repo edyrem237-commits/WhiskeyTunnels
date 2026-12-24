@@ -607,7 +607,7 @@ const versionNotes = [
   ],
   [
     'The sword can be taken',
-    'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a stone armory with weapon racks and a taller ruined tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
+    'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
 ];
