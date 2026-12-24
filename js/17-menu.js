@@ -566,6 +566,11 @@ const versionNotes = [
     ['Magic', 'Some spells work very differently now.'],
   ],
   [
+    'Spell feel',
+    'The flamethrower is a larger stream that leaves far less burning behind, the water whip cracks, and Rubble Revolver gathers and fires faster for lighter stones.',
+    ['Magic', 'Some spells feel snappier.'],
+  ],
+  [
     'The stone lands harder',
     'First venture: impact frames, camera shake and surprised enemy shouts when the stone lands. Venor no longer jitters at his watch spot or talks while he is back up the trail, and his lines are rewritten to follow on from each other.',
     ['Story', 'An early expedition hits harder and its conversations flow better.'],

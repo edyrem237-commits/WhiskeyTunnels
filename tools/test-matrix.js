@@ -362,7 +362,7 @@ async function suiteSpells() {
   {
     const r = holdSpell('earth', 3.5);
     ok(
-      'rubble revolver: gathers six stones over two seconds and shoots them',
+      'rubble revolver: gathers its six stones and shoots them',
       r.casted && r.most === SP.earth.max && r.dealt > 0 && !r.busy,
       r
     );
@@ -381,7 +381,7 @@ async function suiteSpells() {
       for (let i = 0; i < seconds * 60; i++) g.update(1 / 60);
     };
     press(0);
-    run(1.05);
+    run(0.75);
     lift();
     const gathered = rockCount(m);
     run(0.5);
