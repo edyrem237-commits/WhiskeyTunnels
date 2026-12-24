@@ -165,7 +165,7 @@ function surfaceZAt(x, y) {
 }
 
 /**
- * Wading: a body standing in a water tile is slowed (waterMul) and drawn sunk into it (o.sink, js/12-render.js).
+ * Wading: a body standing in a water tile is slowed (waterMul) and drawn sunk into it (o.sink, js/12-actors.js).
  * A jump out of the water stays slow until it lands on dry ground, so hopping can't dodge the slow; a jump that
  * starts on the bank keeps its speed. Bridge decks and banks sit above the water, so standing on them is dry.
  */

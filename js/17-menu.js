@@ -12,11 +12,6 @@ const modeButtons = menuModes.querySelectorAll('button[data-mode]');
 /** @type {[string, string, [string, string]?][]} */
 const versionNotes = [
   [
-    'Spell rings show again',
-    'Fixed: the rings marking lingering spell zones and spell aim areas were not being drawn.',
-    ['A small fix', 'Something that had stopped showing is back.'],
-  ],
-  [
     'Three weapons and stealth',
     'Venture 1 is reworked: Venor knows of a bow in a bear cave, a tome in a hut by the wizard tower and a sword in a mercenary camp, on three hexes next to home. Enemies on campaign maps have to see or hear you, search where they last saw you, and a gunshot draws them from far off. Crouch and use tall grass. If you are seen, Venor calls a run for the trail head. The other two weapons can be fetched later.',
     ['New ways in', 'Early ventures have changed, and going quietly now matters.'],
@@ -529,6 +524,16 @@ const versionNotes = [
     'Furniture and rugs',
     'Jumping onto a table or bench now lands you on top of it instead of inside it, and rugs no longer draw over chairs, tables and feet.',
     ['Fixes', 'Small things were fixed indoors.'],
+  ],
+  [
+    'Spell rings show again',
+    'Fixed: the rings marking lingering spell zones and spell aim areas were not being drawn.',
+    ['A small fix', 'Something that had stopped showing is back.'],
+  ],
+  [
+    'Big code files split',
+    'The hair, character art and world drawing files are each split into smaller files. Nothing in the game looks or plays differently.',
+    ['Housekeeping', 'Some behind-the-scenes tidying.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');

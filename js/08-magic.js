@@ -636,7 +636,7 @@ function drawAimedSpell() {
     );
     return;
   }
-  // Non-firewall spells use the 3D elevation-aware aim line + floor marker (drawElevationAim, js/12-render.js).
+  // Non-firewall spells use the 3D elevation-aware aim line + floor marker (drawElevationAim, js/12-aim.js).
 }
 // ---------- spreadable forest fire & Water fire negation ----------
 const FIRE_CAP = 220;
