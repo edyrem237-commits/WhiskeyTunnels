@@ -97,6 +97,52 @@ for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
   for (const key of Object.keys(T.beatrice[phase] || {}))
     noNote('ventureTalk.beatrice.' + phase + '.' + key, T.about['beatrice.' + phase + '.' + key]);
 }
+// Cast-specific venture dialogue must keep its scene count and never reuse a spoken line.
+const ventureLines = new Set();
+const castSpeakers = {
+  solo: ['player'],
+  venor: ['player', 'venor'],
+  beatrice: ['player', 'nun'],
+  both: ['venor', 'nun'],
+};
+for (const phase of ['lead', 'meet', 'done', 'failed']) {
+  const types =
+    phase === 'failed' ? ['escort', 'refugees', 'defend'] : ['chest', ...Object.keys(story.campaign.ventures)];
+  for (const type of types) {
+    const prefix = 'story.ventureTalk.byCast.' + phase + '.' + type;
+    noNote('ventureTalk.byCast.' + phase + '.' + type, T.about[phase + '.' + type]);
+    for (const [cast, speakers] of Object.entries(castSpeakers)) {
+      const scenes = T.byCast?.[phase]?.[type]?.[cast];
+      const issue = msg => out.push({ level: 'error', path: prefix + '.' + cast, msg });
+      if (!Array.isArray(scenes) || scenes.length !== 10) {
+        issue('expected 10 scenes');
+        continue;
+      }
+      for (const [index, scene] of scenes.entries()) {
+        if (
+          !Array.isArray(scene) ||
+          scene.length !== speakers.length ||
+          scene.some((l, i) => l?.speaker !== speakers[i])
+        ) {
+          issue('incorrect speakers in scene ' + (index + 1));
+          continue;
+        }
+        for (const { text } of scene) {
+          const normalized =
+            typeof text === 'string'
+              ? text
+                  .normalize('NFKC')
+                  .toLowerCase()
+                  .replace(/[^\p{L}\p{N}]/gu, '')
+              : '';
+          if (!normalized || ventureLines.has(normalized))
+            issue('missing or repeated dialogue in scene ' + (index + 1));
+          ventureLines.add(normalized);
+        }
+      }
+    }
+  }
+}
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
 const errors = out.filter(p => p.level === 'error').length;
 console.log(errors + ' errors, ' + (out.length - errors) + ' warnings');

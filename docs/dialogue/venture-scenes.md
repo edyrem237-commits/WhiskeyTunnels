@@ -1,8 +1,8 @@
 # Recurring venture dialogue
 
-Each numbered row is a complete set of alternatives for one moment. Read the Player column for the player alone. With Venor or Beatrice, follow the Player line with that companion's response. With both, read all three columns in order. The companion lines respond to the player and can stand on their own. The same numbered row has four cast-specific versions.
+This is the original dialogue draft. The playable catalog is `ventureTalk.byCast` in `data/story.json`. It replaces the draft’s shared companion lines with 10 scenes per cast in each of 27 pools. The menu counts 1,080 scenes, and the catalog contains 1,890 distinct spoken lines.
 
-Use the moment and cast to select an unseen row. Record seen rows by venture type, moment, and cast. A row already used with the same cast stays unavailable across saves and retries. Once a pool runs out, that scene is silent. Cast pools share some individual lines. Essential instructions stay in the quest UI.
+The game records each scene when it starts and saves the record into the current campaign checkpoint. An exhausted pool stays silent. Quest objectives still tell the player what to do.
 
 ## Chest run
 

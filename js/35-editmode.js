@@ -224,6 +224,12 @@ function versionsOf(path) {
       );
   }
   if (path[1] === 'ventureTalk') {
+    if (path[2] === 'byCast') {
+      const [, , , phase, key, cast] = path;
+      const titles = { solo: 'Player', venor: 'With Venor', beatrice: 'With Beatrice', both: 'With both' };
+      const scenes = STORY.ventureTalk.byCast?.[phase]?.[key]?.[cast] || [];
+      return make(scenes.map((_, i) => [titles[cast] + ' · ' + (i + 1), path.slice(0, 6).concat(String(i))]));
+    }
     const aside = path[2] === 'beatrice',
       [phase, key] = aside ? path.slice(3) : path.slice(2),
       T = STORY.ventureTalk,
@@ -245,9 +251,14 @@ function sceneInfo(path) {
     return named(ev?.family || niceId(path[2]), { sub: ev ? whenText(ev) : '', note: ev?.note || '' });
   }
   if (path[1] === 'ventureTalk') {
-    const [phase, key] = path[2] === 'beatrice' ? path.slice(3) : path.slice(2);
+    const [phase, key] = path[2] === 'beatrice' || path[2] === 'byCast' ? path.slice(3) : path.slice(2);
     return named(VENTURE_PHASES[phase] + ': ' + key, {
-      sub: versions.length > 1 ? 'Versions take turns from venture to venture' : 'Talk around a venture',
+      sub:
+        path[2] === 'byCast'
+          ? 'One-time versions for this party'
+          : versions.length > 1
+            ? 'Versions take turns from venture to venture'
+            : 'Talk around a venture',
       note: (STORY.ventureTalk.about || {})[phase + '.' + key] || '',
     });
   }
@@ -666,11 +677,15 @@ function viewScenes() {
         .map(ev => once(['story', 'events', ev.id, 'lines']))
         .filter(Boolean),
       venture = Object.keys(VENTURE_PHASES)
-        .flatMap(phase =>
-          Object.keys((STORY.ventureTalk || {})[phase] || {}).map(key =>
-            once(['story', 'ventureTalk', phase, key, '0'])
-          )
-        )
+        .flatMap(phase => {
+          const T = STORY.ventureTalk;
+          return Object.keys(T[phase] || {}).flatMap(key => {
+            const cast = T.byCast?.[phase]?.[key];
+            return cast
+              ? Object.keys(cast).map(id => once(['story', 'ventureTalk', 'byCast', phase, key, id, '0']))
+              : [once(['story', 'ventureTalk', phase, key, '0'])];
+          });
+        })
         .filter(Boolean),
       people = editPeople()
         .filter(p => p.talk.length || findEdit(talkPath(p)))

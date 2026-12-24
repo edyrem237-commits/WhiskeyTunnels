@@ -587,6 +587,9 @@ function menuScreen(screen) {
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = screen !== 'home';
+  const sceneCount = document.getElementById('ventureSceneCount');
+  sceneCount.hidden = screen !== 'home';
+  if (screen === 'home') sceneCount.textContent = ventureDialogueCount().toLocaleString() + ' venture dialogue scenes';
   menuModes.hidden = screen === 'home';
   menuBack.hidden = screen === 'home';
   partySetup.hidden = screen !== 'party';
