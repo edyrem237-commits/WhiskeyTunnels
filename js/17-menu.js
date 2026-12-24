@@ -606,6 +606,26 @@ const versionNotes = [
     ['Magic', 'A spell sounds different.'],
   ],
   [
+    'Quips overhead',
+    "Companion quips are now plain white text above the speaker's head instead of a box beside their card.",
+    ['Interface', 'Some text moved.'],
+  ],
+  [
+    'Faster rubble',
+    'The Rubble Revolver pulls its stones up twice as fast, so it does more damage. Each stone still hits one enemy.',
+    ['Magic', 'A spell is stronger.'],
+  ],
+  [
+    'Firelight',
+    'At night, fire spells and burning things light up the ground round them, so you can see by them.',
+    ['Night', 'The dark behaves differently.'],
+  ],
+  [
+    'Catching flames',
+    'The flamethrower sets the grass lightly alight again, in small short fires that barely spread, and its stream breaks and licks up against walls, trees and enemies.',
+    ['Magic', 'A spell leaves more of a trace.'],
+  ],
+  [
     'The sword can be taken',
     'First venture fixed: F at the armory rack takes the sword and starts the bombardment, with three stones closing the gates before the fourth flattens the armory, a palisaded camp with tents, cook fires and baggage, a banner-hung stone armory with weapon racks, and a ruined rune tower. Venor’s unused reactions are back, and several lines and a stuck-on-the-trail bug are corrected.',
     ['Fixes', 'The first expedition can be finished as intended.'],

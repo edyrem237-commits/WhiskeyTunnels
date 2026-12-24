@@ -1909,7 +1909,7 @@
       "form": "orbit",
       "mana": 2,
       "damage": 9,
-      "gather": 0.22,
+      "gather": 0.11,
       "max": 6,
       "stun": 0.25,
       "speed": 16,
