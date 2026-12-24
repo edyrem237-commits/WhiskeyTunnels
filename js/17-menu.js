@@ -646,6 +646,11 @@ const versionNotes = [
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
   [
+    'Footsteps and rustling',
+    'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
+    ['Sound', 'Moving about sounds different.'],
+  ],
+  [
     'A camp that feels lived in',
     'First venture camp: the sword lies on a table instead of floating, with timber racks and a spear barrel on the armory walls, tents that cover six tiles, and a three-storey ruined tower. The quest marker no longer hangs over the sword, and one smoke-test fire check now uses fixed rolls. Camp props carry painted materials (`tex`, js/31-materials.js), and long props on raised ground are drawn tile by tile, so the ground no longer covers their front edge.',
     [
