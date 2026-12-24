@@ -1,4 +1,4 @@
-// Enemy sprites drawn in code: one jointed body (hips, knees, shoulders, elbows) that every kind of enemy dresses in
+// Enemy sprites drawn in code: one posed body, with floating hands and no drawn arms or legs like the party's, that every kind of enemy dresses in
 // its own head, clothes and weapon. Each pose is painted once into a small canvas and stamped after that, so a horde
 // costs one drawImage a body. An enemy type without an entry in LOOKS keeps the placeholder box (js/12-actors.js), and
 // a sprite sheet from the editor still wins over both. Art space: feet at 0,0, up is negative, about 150 tall.
@@ -63,23 +63,12 @@ const FoeArt = (() => {
     fill(at(a, [[-1, -1.2], [1, -1.2], [1.2, 0.8], [-1.2, 0.8]], w), c); // prettier-ignore
     fill(at(b, [[-1, -0.8], [1, -0.8], [1, 1.2], [-1, 1.2]], w), tone(c, 0.8)); // prettier-ignore
   }
-  /** Where the elbow or knee goes for a limb from a to b, and b pulled in if it is out of reach. */
-  function joint(a, b, l1, l2, side) {
-    let dx = b[0] - a[0],
-      dy = b[1] - a[1],
-      d = Math.hypot(dx, dy) || 0.01;
-    const max = (l1 + l2) * 0.985;
-    if (d > max) {
-      dx *= max / d;
-      dy *= max / d;
-      d = max;
-    }
-    const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
-      out = Math.sqrt(Math.max(0, l1 * l1 - along * along)) * side;
-    return [
-      [a[0] + (dx * along - dy * out) / d, a[1] + (dy * along + dx * out) / d],
-      [a[0] + dx, a[1] + dy],
-    ];
+  const REACH = 44,
+    HAND = 1.18;
+  /** Hand position `b`, pulled in when it is further from shoulder `a` than an arm would go. */
+  function reach(a, b) {
+    const k = Math.min(1, REACH / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1));
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   }
 
   // ---------- poses ----------
@@ -263,7 +252,7 @@ const FoeArt = (() => {
     orc: {
       size: 0.52,
       weapon: 'cleaver',
-      colors: c => ({ arm: vivid(c, 1.18), fore: '#6b4128', hand: vivid(c, 1.18), leg: '#5a4632', shin: '#6b4128' }),
+      colors: c => ({ cuff: '#6b4128', hand: vivid(c, 1.18), leg: '#5a4632' }),
       body(c, back, sway) {
         skirt('#6a2b26', sway);
         torso(vivid(c, 1.18), back);
@@ -304,9 +293,9 @@ const FoeArt = (() => {
     goblin: {
       size: 0.4,
       thin: 0.78,
-      headSize: 1.24,
+      headSize: 1.08,
       weapon: 'dagger',
-      colors: c => ({ arm: c, fore: c, hand: c, leg: tone(c, 0.92), shin: '#6e5a3e' }),
+      colors: c => ({ cuff: c, hand: c, leg: tone(c, 0.92) }),
       body(c, back, sway) {
         g.save();
         g.translate(0, -8);
@@ -347,7 +336,7 @@ const FoeArt = (() => {
       size: 0.47,
       weapon: 'axe',
       thin: 0.92,
-      colors: () => ({ arm: '#57483a', fore: '#6b4a30', hand: '#3c2d23', leg: '#4a4038', shin: '#5a3d28' }),
+      colors: () => ({ cuff: '#6b4a30', hand: '#3c2d23', leg: '#4a4038' }),
       body(c, back, sway) {
         const coat = tone(c, 0.46);
         skirt(coat, sway, -17);
@@ -384,7 +373,7 @@ const FoeArt = (() => {
       size: 0.49,
       weapon: 'sword',
       thin: 0.95,
-      colors: c => ({ arm: c, fore: '#7c8084', hand: '#4a3527', leg: '#4b4541', shin: '#7c8084' }),
+      colors: c => ({ cuff: '#7c8084', hand: '#4a3527', leg: '#4b4541' }),
       body(c, back, sway) {
         skirt(tone(c, 0.9), sway, -18);
         torso('#85898e', back, true);
@@ -422,7 +411,7 @@ const FoeArt = (() => {
       size: 0.47,
       weapon: 'rusty',
       bones: true,
-      colors: c => ({ arm: c, fore: c, hand: c, leg: c, shin: c }),
+      colors: c => ({ cuff: c, hand: c, leg: c }),
       body(c, back, sway) {
         const dark = '#2a2320';
         part([[-4, -100], [5, -100], [5, -46], [-4, -46]], tone(c, 0.75), 4); // prettier-ignore
@@ -466,7 +455,7 @@ const FoeArt = (() => {
       thin: 0.88,
       claws: true,
       variants: 3, // clothes, so a horde is not one person many times
-      colors: (c, v) => ({ arm: c, fore: c, hand: c, leg: ['#4b4a55', '#574836', '#3f4a45'][v], shin: ['#43424c', '#4c3f30', tone(c, 0.9)][v] }), // prettier-ignore
+      colors: (c, v) => ({ cuff: c, hand: c, leg: ['#4b4a55', '#574836', '#3f4a45'][v] }),
       body(c, back, sway, v) {
         const shirt = ['#75584a', '#59636e', '#7d7458'][v];
         torso(shirt, back, true);
@@ -517,6 +506,10 @@ const FoeArt = (() => {
     const up = back ? -1 : 1;
     part(at(p, [[-6, -7], [6, -7], [16, -3 * up], [9, 1], [15, 6 * up], [5, 8], [-6, 6]]), c, 4); // prettier-ignore
   }
+  // the party's proportions: a large head on a small body, close over the feet
+  const SQUAT = 9,
+    BODY = 0.82,
+    HEAD = 1.28;
   function paint(L, c, back, act, n, dir, v) {
     const set = (L.claws ? CLAWS : ARMED)[back ? 'back' : 'front'],
       P = poseFor(set, act, n, dir),
@@ -527,26 +520,23 @@ const FoeArt = (() => {
       s = Math.sin(phase),
       open = act === 'wind' || act === 'strike',
       lean = P[3],
-      drop = P[5] + (walking ? Math.abs(Math.cos(phase)) * 4 : act === 'idle' ? 1 + Math.sin((n / IDLE) * 2 * Math.PI) * 1.3 : 0); // prettier-ignore
-    const segment = (a, b, wa, wb, k) => (L.bones ? bone(a, b, 3.6, k) : limb(a, b, wa * thin, wb * thin, k));
-    // legs: the far one first, both under the hips
+      drop = SQUAT + P[5] + (walking ? Math.abs(Math.cos(phase)) * 4 : act === 'idle' ? 1 + Math.sin((n / IDLE) * 2 * Math.PI) * 1.3 : 0); // prettier-ignore
+    // no legs beyond a short stub in the boot, like the party: the far foot first
     const slope = back ? -0.45 : 0.45;
     for (const [x, side, step, dark] of [
-      [back ? -14 : 13, -1, P[4], 0.72],
-      [back ? 13 : -15, 1, -P[4] * 0.45, 1],
+      [back ? -15 : 15, -1, P[4], 0.72],
+      [back ? 15 : -14, 1, -P[4] * 0.45, 1],
     ]) {
-      const dx = s * side * 17 + step,
-        ankle = [
-          x + dx - 1,
-          (back ? -13 : -12) + dx * slope - (walking ? Math.max(0, Math.cos(phase) * side) * 11 : 0),
-        ],
-        hip = [x * 0.72, -45 + drop],
-        [knee, end] = joint(hip, ankle, 21, 21, -1);
-      segment(hip, knee, 11.5, 9.5, tone(col.leg, dark));
-      segment(knee, end, 9, 7, tone(col.shin, dark));
-      if (L.bones)
-        part(at(end, back ? [[-5, 2], [6, 2], [7, 10], [-6, 10]] : [[-6, 2], [5, 2], [18, 10], [16, 14], [-7, 12]]), tone(col.leg, dark), 4); // prettier-ignore
-      else foot([end[0] + 1, end[1] + 11], back, tone('#4a2f20', dark < 1 ? 0.78 : 1));
+      const dx = s * side * 13 + step,
+        lift = walking ? Math.max(0, Math.cos(phase) * side) * 10 : 0,
+        ankle = [x + dx - 1, -12 + dx * slope - lift];
+      if (L.bones) {
+        bone([ankle[0] * 0.85, ankle[1] - 12], ankle, 4.4, tone(col.leg, dark));
+        part(at(ankle, back ? [[-7, 1], [8, 1], [9, 11], [-8, 11]] : [[-8, 1], [6, 1], [20, 10], [18, 15], [-9, 13]]), tone(col.leg, dark), 4); // prettier-ignore
+      } else {
+        limb([ankle[0] * 0.85, ankle[1] - 15], ankle, 10 * thin, 9 * thin, tone(col.leg, dark));
+        foot([ankle[0] + 1, ankle[1] + 11], back, tone('#4a2f20', dark < 1 ? 0.78 : 1));
+      }
     }
     // everything above the hips leans together
     g.save();
@@ -559,27 +549,38 @@ const FoeArt = (() => {
         S = Math.sin(lean);
       return [x * C + dy * S, -x * S + dy * C - 47];
     };
-    const near = back ? [27 * thin, -88] : [-27 * thin, -86],
-      far = back ? [-25 * thin, -90] : [27 * thin, -90],
+    const near = back ? [24 * thin, -80] : [-24 * thin, -78],
+      far = back ? [-23 * thin, -81] : [24 * thin, -81],
       swing = walking ? s * (L.claws ? 4 : 12) : 0,
-      hand = (p, k) => (L.claws ? claw(p, k, back) : fist(p, k));
-    const other = local(P[6] + swing, P[7] - Math.abs(swing) * 0.3);
-    const farArm = () => {
-      const [e, h] = joint(far, other, 21, 20, back ? 1 : -1);
-      segment(far, e, 10.5, 9, tone(col.arm, 0.8));
-      segment(e, h, 9.5, 8, tone(col.fore, 0.85));
-      if (!L.bones || L.claws) hand(h, tone(col.hand, 0.85));
-    };
-    farArm();
-    L.body(c, back, walking ? -s * 4 : 0, v);
+      // hands float free of the body; the turn follows the arm that is not drawn
+      hand = (from, p, k, dark) => {
+        g.save();
+        g.translate(p[0], p[1]);
+        g.scale(HAND, HAND);
+        if (!L.bones) {
+          g.save();
+          g.rotate(Math.atan2(p[1] - from[1], p[0] - from[0]));
+          part([[-13, -7], [-5, -8], [-5, 8], [-13, 7]], tone(col.cuff, dark), 4); // prettier-ignore
+          g.restore();
+        }
+        (L.claws ? claw : fist)([0, 0], k, back);
+        g.restore();
+      };
+    const farHand = reach(far, local(P[6] + swing, P[7] - Math.abs(swing) * 0.3));
+    hand(far, farHand, tone(col.hand, 0.85), 0.8);
     g.save();
-    g.translate(back ? 3 : 5, L.bones ? -99 : -102);
+    g.translate(0, -47);
+    g.scale(BODY, BODY);
+    g.translate(0, 47);
+    L.body(c, back, walking ? -s * 4 : 0, v);
+    g.restore();
+    g.save();
+    g.translate(back ? 3 : 5, L.bones ? -89 : -91);
     g.rotate(-lean * 0.55);
-    if (L.headSize) g.scale(L.headSize, L.headSize);
+    g.scale(HEAD * (L.headSize || 1), HEAD * (L.headSize || 1));
     L.head(c, back, open, v);
     g.restore();
-    const [e, h] = joint(near, local(P[0] - swing * 0.6, P[1]), 22, 21, back ? -1 : 1);
-    segment(near, e, 11.5, 10, col.arm);
+    const h = reach(near, local(P[0] - swing * 0.6, P[1]));
     if (L.weapon) {
       g.save();
       g.translate(h[0], h[1]);
@@ -587,10 +588,7 @@ const FoeArt = (() => {
       WEAPONS[L.weapon]();
       g.restore();
     }
-    segment(e, h, 10.5, 8.5, col.fore);
-    if (L.bones)
-      part(at(h, [[-5, -5], [5, -5], [6, 4], [-5, 5]]), col.hand, 4); // prettier-ignore
-    else hand(h, col.hand);
+    hand(near, h, col.hand, 1);
     if (L.shoulder) L.shoulder(near, back);
     g.restore();
   }
@@ -699,7 +697,7 @@ const FoeArt = (() => {
     frame,
     has: type => Object.hasOwn(LOOKS, type),
     /** How tall the figure stands on screen, for the marks above its head. */
-    height: type => LOOKS[type].size * 158 * (LOOKS[type].headSize ? 1.06 : 1),
+    height: type => LOOKS[type].size * 156,
     /** Draws an enemy at its feet; false when its type has no look yet. */
     draw(o) {
       const L = Object.hasOwn(LOOKS, o.type) && LOOKS[o.type];
