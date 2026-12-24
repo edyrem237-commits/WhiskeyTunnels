@@ -253,6 +253,7 @@ function devScenes() {
   for (const id of Object.keys(RELICS()))
     add('Campaign', 'relic-' + id, 'Venture 1: ' + relicPlace(id) + ' (stealth)', o => {
       devCampaign(o, 0);
+      if (id !== 'sword') delete story.opening; // the other two are only an older campaign's first venture
       story.hex = Object.keys(relicHexes()).find(k => relicHexes()[k] === id);
       enterStoryDungeon();
     });

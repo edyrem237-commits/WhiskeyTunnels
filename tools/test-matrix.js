@@ -3178,46 +3178,76 @@ async function suiteOpening() {
   const drain = () => {
     while (dialogue && dialogue.kind === 'talk') advanceDialogue();
   };
-  WT_DEV.load('relic-tome', {});
+  WT_DEV.load('relic-sword', {});
   drain();
   const goal = relicGoalText();
-  relicSpotted();
-  ok('being caught gets a word from Venor at once', dialogue?.lines[0]?.speaker === 'venor', dialogue?.lines[0]?.text);
-  drain();
-  story.venture.ran = false;
-  ok('the first venture names its goal and crouch key', /Reach the room with the tome/.test(goal), goal);
-  ctrl.x = story.venture.x;
-  ctrl.y = story.venture.y + 1;
+  ok('the job starts as scouting, with the crouch key', /Scout the camp/.test(goal), goal);
   const v = story.venture;
   const scout = party.find(m => m.storyId === 'venor');
-  const post = story.venture.watch;
+  const post = v.watch;
+  ok('only the camp is on offer', Object.values(relicHexes()).join() === 'sword', relicHexes());
   [ctrl.x, ctrl.y] = [post.x, post.y];
   updateOpening(v);
-  ok('Venor says he will wait, short of their reach', post.on && /watch over you/.test(dialogue?.lines[0]?.text));
+  ok('Venor stops on his hill and gives leave', post.on && dialogue?.lines.some(l => /You have my leave/.test(l.text)));
   drain();
+  [scout.x, scout.y] = [v.from.x, v.from.y];
+  for (let i = 0; i < 600; i++) updateMember(scout, 1 / 30);
+  const stood = { x: scout.x, y: scout.y };
+  for (let i = 0; i < 30; i++) updateMember(scout, 1 / 30);
   ok(
-    'nobody can pick Venor out before you are seen',
+    'Venor gets to the hill and stands still there',
+    dist(scout, post) < 2 && dist(scout, stood) < 0.1,
+    dist(scout, post)
+  );
+  ok(
+    'nobody can pick Venor out',
     v.initialEnemies.every(e => detect(e, scout) === null)
   );
-  [ctrl.x, ctrl.y] = [v.x, v.y + 6];
-  updateOpening(v);
-  drain(); // the approach talk
-  updateOpening(v);
-  ok('a stone is on its way as you near the room', v.strike && !v.strike.hit);
-  const orcs = v.initialEnemies.filter(e => e.hp > 0);
-  v.strike.t0 -= STRIKE.flight;
-  updateOpening(v);
-  ok('the orcs run without finding you', orcs.every(e => e.flee && !e.aggro) && !v.ran, orcs.length);
-  ok('the room is rubble nobody can walk into', prefabBlocksAt(v.x, v.y, v.z) && !story.pedestals.length);
-  v.strike.t0 -= STRIKE.settle;
+  const p = story.pedestals[0];
+  [ctrl.x, ctrl.y] = [p.x + 1, p.y];
+  takePedestal(p);
+  ok(
+    'lifting the sword takes it and keeps your class',
+    ctrl.classless && ctrl.eq.weapon === 'iron_sword' && ctrl.eq.secondary === 'dagger'
+  );
+  ok('and the bombardment is on its way', v.got && v.strike && v.strike.hits === 0);
+  v.strike.t0 -= 10;
   updateOpening(v);
   ok(
-    'Venor names the catapult',
-    dialogue?.lines.some(l => /Catapult/.test(l.text)),
-    dialogue?.lines[0]?.text
+    'the armory is rubble and you are thrown clear',
+    prefabBlocksAt(v.x, v.y, v.z) && !prefabBlocksAt(ctrl.x, ctrl.y, ctrl.z)
+  );
+  ok('four stones land', v.strike.hits === 4, v.strike.hits);
+  const out4 = findPath(
+    ctrl.x,
+    ctrl.y,
+    v.watch.x,
+    v.watch.y,
+    (x, y) => Math.hypot(x + 0.5 - v.watch.x, y + 0.5 - v.watch.y) < 1.6
+  );
+  ok(
+    'the front is shut and there is still a way to Venor',
+    v.gates.every(g => prefabBlocksAt(g.x, g.y, v.z)) && !!out4
+  );
+  updateOpening(v);
+  ok(
+    'Venor calls you out, with no word of smoke yet',
+    dialogue?.lines.some(l => /past the tower/.test(l.text)) && !dialogue.lines.some(l => /[Ss]moke/.test(l.text))
   );
   drain();
-  ok('the weapon room interrupts and the tome stays', v.interrupted && !v.got);
+  ok('the goal is to regroup', /regroup with Venor/.test(relicGoalText()), relicGoalText());
+  const foe = v.initialEnemies.find(e => e.hp > 0);
+  [foe.x, foe.y] = [ctrl.x + 3, ctrl.y];
+  v.nextShot = 0;
+  updateCover(v);
+  ok('Venor shoots whoever is on you, from the hill', foe.hp <= 0, foe.hp);
+  [scout.x, scout.y] = [ctrl.x + 1, ctrl.y];
+  updateOpening(v);
+  ok(
+    'back with him, the job is done and then the smoke',
+    dialogue?.lines.some(l => /How many/.test(l.text)) && dialogue.lines.some(l => /smoke/.test(l.text))
+  );
+  drain();
   const me = ctrl;
   const venor = party.find(m => m.storyId === 'venor');
   venor.x = me.x + 0.6;
@@ -3227,13 +3257,14 @@ async function suiteOpening() {
   drain();
   drain();
   ok('carried home, you are still the one in control', depth === 0 && ctrl === me && !me.ai, { depth, ai: me.ai });
-  ok('no sword is offered before you meet the refugees', !questList().some(q => q.id === 'first'));
+  ok('the first venture quest is closed', !questList().some(q => q.id === 'first'));
   story.done.survivors_meet = true;
   ctrl.x = churchDoor().x;
   ctrl.y = churchDoor().y + 1;
   storyInteract();
   drain();
-  ok('the church gives the sword and keeps the dagger', me.eq.weapon === 'iron_sword' && me.eq.secondary === 'dagger');
+  ok('the church has no sword to give', !story.opening.seen.includes('churchSword'));
+  dialogue = null;
   story.search = { found: searchPeople(), over: true, priority: 'none' };
   ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
   story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true, darkpriest: true };
