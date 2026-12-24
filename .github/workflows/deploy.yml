@@ -1,5 +1,5 @@
 name: Check and deploy
-# Every push and pull request runs the checks: formatting, lint, types, the data check and the headless smoke test.
+# Every push and pull request runs the checks: formatting, lint, types, the data check and the tests (npm test).
 # A push to main deploys to GitHub Pages only when the checks pass.
 on:
   push:
@@ -27,14 +27,14 @@ jobs:
         run: npm run check
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - name: Smoke test on the dev-test stage
+      - name: Tests, in parts
         shell: bash
         run: |
           set +e
-          npm run smoke 2>&1 | tee "$RUNNER_TEMP/wt-smoke.log"
+          npm test 2>&1 | tee "$RUNNER_TEMP/wt-smoke.log"
           result=${PIPESTATUS[0]}
           if (( result != 0 )); then
-            awk '/^FAIL|Error:/ && count++ < 10 { gsub(/%/, "%25"); print "::error::" $0 }' "$RUNNER_TEMP/wt-smoke.log"
+            awk '/FAIL|Error:/ && count++ < 10 { gsub(/%/, "%25"); print "::error::" $0 }' "$RUNNER_TEMP/wt-smoke.log"
           fi
           exit "$result"
       - name: Keep the smoke test screenshots

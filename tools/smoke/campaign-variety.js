@@ -1,0 +1,313 @@
+module.exports = async ({ browser, base, check, failures }) => {
+  // 10c. Edit mode: off by default, then dialogue and weapons changed in a frozen run, undone, copied and imported
+  // campaign variety: archetypes, venture types, revive, the new abilities, scrolls and mastery
+  const vPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  vPage.on('pageerror', e => failures.push('campaign variety pageerror: ' + e.message));
+  await vPage.goto(base + 'index.html', { waitUntil: 'networkidle' });
+  const camp = await vPage.evaluate(() => {
+    window.__game.paused = true;
+    const out = { types: {} };
+    const step = n => {
+      for (let i = 0; i < n * 30; i++) update(1 / 30);
+    };
+    // a campaign past its first venture, with the player as `cls`
+    const campaign = (cls, level) => {
+      startStory();
+      dialogue = null;
+      story.visits = story.completed = 2;
+      for (const ev of STORY.events) story.done[ev.id] = 1;
+      const m = makeMember({ cid: cls, subclass: cls }, false);
+      Object.assign(m, { storyId: 'player', name: 'Smoke' });
+      if (cls === 'mage') applyStoryStartKit(m);
+      party[0] = ctrl = m;
+      setMemberLevel(m, level);
+    };
+    const skip = () => {
+      while (dialogue && dialogue.kind === 'talk') closeDialogue(true);
+    };
+    const go = (x, y) => {
+      for (const m of party) Object.assign(m, { x, y, z: surfaceZAt(x, y) });
+    };
+    for (const type of ['hunt', 'rescue', 'hold', 'escort']) {
+      campaign('knight', 6);
+      godmode = true;
+      let hex = null;
+      for (let s = 1; s < 300 && !hex; s++) {
+        story.seed = s;
+        hex = openHexes().find(h => hexInfo(h.id).type === type);
+      }
+      ventureTo(hex.id);
+      skip(); // why you are going
+      const v = story.venture;
+      if (type === 'hunt') v.prey.hp = 0;
+      if (type === 'rescue') {
+        ents = [];
+        go(v.x, v.y + 0.5);
+        ventureInteract();
+        skip();
+      }
+      if (type === 'hold') {
+        ents = [];
+        go(v.x, v.y);
+        for (let i = 0; i < 9 && !v.done; i++) {
+          updateVenture(0.1);
+          skip();
+          for (const e of v.alive) e.hp = 0;
+        }
+      }
+      for (let i = 0; type === 'escort' && !v.done && i < 20000; i++) {
+        ents = [];
+        go(v.cart.x, v.cart.y);
+        updateVenture(0.1);
+        skip();
+      }
+      updateVenture(0.1);
+      out.types[type] = !!(v.done && !v.failed && story.exitBlock);
+      godmode = false;
+    }
+    campaign('barbarian', 6);
+    ventureTo(openHexes()[0].id);
+    skip();
+    ents = [];
+    const me = ctrl,
+      venor = party.find(m => m.storyId === 'venor');
+    out.support = supporting(venor);
+    damage(me, 9999, venor);
+    out.down = downed.length === 1 && ctrl === me && spectating() && state === 'play';
+    WT_DEV.setCtrl?.(0);
+    out.noSwitch = !canControl(venor) && !takeControl(venor) && ctrl === me;
+    Object.assign(venor, { x: me.x + 0.5, y: me.y, z: me.z });
+    venor.reviving = downed[0];
+    for (let i = 0; i < 60; i++) updateDowned(1 / 30);
+    venor.reviving = null;
+    for (let i = 0; i < 60; i++) updateDowned(1 / 30);
+    out.drains = Math.abs(downed[0].p - 1) < 0.1;
+    venor.reviving = downed[0];
+    for (let i = 0; i < 130; i++) updateDowned(1 / 30);
+    venor.reviving = null;
+    out.up = !downed.length && ctrl === me && me.hp > 0 && !me.ai;
+    spawnEnemy('brute', me.x + 1.5, me.y, 1);
+    const foe = ents[0];
+    Object.assign(foe, { z: me.z });
+    me.face = 0;
+    const hp = foe.hp;
+    useClassAbility(me, 'shoulderCharge');
+    for (let i = 0; i < 15; i++) updateClassAbility(me, 1 / 30);
+    out.charge = foe.hp < hp && foe.st === 'stun';
+    out.heavy = foe.b.ai;
+    campaign('mage', 6);
+    const mage = ctrl;
+    out.eight = MAGIC_CATEGORIES.map(c => catSpells(mage, c).length).join();
+    autoPlace(mage, 'spell_scroll');
+    useItem(
+      mage,
+      mage.inv.find(e => e.id === 'spell_scroll')
+    );
+    out.scroll = Object.keys(mage.known).length;
+    out.picks = mage.treePts || 0; // no tree in the campaign
+    for (let i = 0; i < MASTERY_CASTS; i++) practice(mage, 'firebolt');
+    updateMastery();
+    out.asked = !!dialogue && dialogue.kind === 'choice';
+    if (dialogue) closeDialogue(false);
+    out.mastery = mage.mastery.firebolt;
+    step(1);
+    // every line in the venture talk has someone to say it
+    const T = STORY.ventureTalk,
+      lines = ['lead', 'mark', 'meet', 'done', 'failed'].flatMap(k => Object.values(T[k]).flat(2));
+    const known = ['player', 'venor', 'nun', ...T.people.map(p => p.id)];
+    out.voices = lines.length > 20 && lines.every(l => l.text && known.includes(l.speaker));
+    // a teacher hex: talk first, and the lesson comes from them
+    campaign('mage', 6);
+    let hex = null;
+    for (let s = 1; s < 500 && !hex; s++) {
+      story.seed = s;
+      hex = openHexes().find(h => hexInfo(h.id).mark === 'teacher' && hexInfo(h.id).type === 'chest');
+    }
+    ventureTo(hex.id);
+    out.lead = !!dialogue && depth === 0;
+    skip();
+    const t = story.venture.teacher;
+    go(t.x + 1, t.y);
+    ventureInteract();
+    out.teacher = !!dialogue && !story.venture.taught;
+    skip();
+    out.taught = story.venture.taught && (ctrl.ripe || []).length === 1;
+    // Beatrice asks to join on the return that brings the caravan, and is there for the next venture
+    startStory();
+    skip();
+    for (const ev of STORY.events) if (!/caravan|beatrice/.test(ev.id)) story.done[ev.id] = 1;
+    story.visits = story.completed = 3;
+    ctrl.classless = false;
+    storyTrigger('villageReturn');
+    skip();
+    const nun = party.find(m => m.storyId === 'nun');
+    out.nun = !!nun && nun.cid === 'cleric' && !residents.some(o => o.id === 'nun');
+    saveCampaign();
+    loadCampaign();
+    skip();
+    out.nunSaved = party.some(m => m.storyId === 'nun' && m.name === 'Beatrice');
+    // recruiting and joining are two steps; the settlers who came with the caravan can do both
+    const settler = residents.find(o => o.id === 'settler_1');
+    talkTo(settler);
+    skip();
+    out.offered = !!dialogue && dialogue.kind === 'choice';
+    closeDialogue(true);
+    out.recruited = !!story.bench.settler_1 && !party.some(m => m.storyId === 'settler_1');
+    talkTo(residents.find(o => o.id === 'settler_1'));
+    skip();
+    closeDialogue(true);
+    const joined = party.find(m => m.storyId === 'settler_1');
+    out.joined = !!joined && !story.bench.settler_1 && !residents.some(o => o.id === 'settler_1');
+    // the tavern door calls party members, ruined or repaired
+    const at = [ctrl.x, ctrl.y],
+      door = tavernDoor(),
+      wasBurned = story.burned;
+    out.tavern = [false, true].every(built => {
+      story.burned = true;
+      story.rebuilt = built ? ['247,105'] : [];
+      buildVillage(true);
+      placeParty(Math.floor(door.x), Math.floor(door.y));
+      const state = structures.find(s => s.id === 'tavern').state,
+        open = !collides(door.x, door.y, ctrl.r);
+      const ok = rebuildInteract() && !!dialogue && dialogue.title === 'Company';
+      dialogue = null;
+      return ok && open && state === (built ? 'intact' : 'ruin');
+    });
+    story.rebuilt = [];
+    story.burned = wasBurned;
+    enterFloor();
+    skip();
+    placeParty(Math.floor(at[0]), Math.floor(at[1]));
+    openCompany();
+    out.company = dialogue.rows.map(r => r.id).join() === 'nun,settler_1';
+    dialogue.rows[1].act();
+    dialogue = null;
+    out.stayed = !!story.bench.settler_1 && residents.some(o => o.id === 'settler_1');
+    loadCampaign();
+    skip();
+    out.benchSaved = !!story.bench.settler_1 && party.every(m => m.storyId !== 'settler_1');
+    out.back = askToJoin('settler_1') && party.some(m => m.storyId === 'settler_1');
+    out.venorStays = !askToStay('venor') && party.some(m => m.storyId === 'venor');
+    // the switch key walks past Venor
+    const seenCtrl = new Set();
+    for (let i = 0; i < party.length + 1; i++) {
+      dispatchEvent(new KeyboardEvent('keydown', { key: KB.switchChar }));
+      dispatchEvent(new KeyboardEvent('keyup', { key: KB.switchChar }));
+      seenCtrl.add(ctrl.storyId);
+    }
+    out.cycle = [...seenCtrl].sort().join() === 'nun,player,settler_1';
+    takeControl(party.find(m => m.storyId === 'player'));
+    // the upgrades every class shares
+    const before = ctrl.maxhp;
+    ctrl.points = 1;
+    out.general = buySkill(ctrl, generalSkills(ctrl)[0]) && ctrl.maxhp === before + 10;
+    skillsOpen = true;
+    const tab = skillTabs(skillLayout())[1];
+    Object.assign(mouse, { sx: tab.x + 5, sy: tab.y + 5 });
+    skillClick(0);
+    out.tab = skillNodes().length >= 4 && skillNodes().every(n => n.sk && n.sk.id.startsWith('gen_'));
+    skillsOpen = false;
+    return out;
+  });
+  check(
+    camp.voices &&
+      camp.lead &&
+      camp.teacher &&
+      camp.taught &&
+      camp.nun &&
+      camp.nunSaved &&
+      camp.general &&
+      camp.tab &&
+      camp.offered &&
+      camp.tavern &&
+      camp.recruited &&
+      camp.joined &&
+      camp.company &&
+      camp.stayed &&
+      camp.benchSaved &&
+      camp.back &&
+      camp.venorStays &&
+      camp.cycle &&
+      camp.noSwitch,
+    'venture talk has speakers, a teacher gives the lesson, Beatrice joins and is saved, general upgrades buy ' +
+      JSON.stringify(camp)
+  );
+  check(
+    Object.values(camp.types).every(Boolean) &&
+      camp.support &&
+      camp.down &&
+      camp.drains &&
+      camp.up &&
+      camp.charge &&
+      camp.heavy === 'heavy' &&
+      camp.eight === '8,8,8,8,8' &&
+      camp.scroll === 2 &&
+      camp.picks === 0 &&
+      camp.asked &&
+      camp.mastery === 'cheap',
+    'campaign variety: each venture type finishes, a downed player is revived, Shoulder Charge staggers, eight spells per category, scrolls teach and practice masters ' +
+      JSON.stringify(camp)
+  );
+  // act 1: the other villages, what order they are asked in, their watch and raid, and the gathering ventures
+  await vPage.reload({ waitUntil: 'networkidle' });
+  const act = await vPage.evaluate(() => {
+    window.__game.paused = true;
+    const talk = () => {
+      const seen = [];
+      for (let n = 0; dialogue && n < 40; n++) {
+        const d = dialogue;
+        if (d.src) seen.push(d.src[2]);
+        if (d.kind === 'choice') closeDialogue(true);
+        else while (dialogue === d) advanceDialogue();
+      }
+      return seen;
+    };
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    dialogue = null;
+    const at = siteHexes(),
+      out = { apart: !!at.dock && !!at.mountain && at.dock !== at.mountain, scenes: [], raids: 0 };
+    for (const kind of ['mountain', 'dock']) {
+      story.hex = at[kind];
+      enterStoryDungeon();
+      talk();
+      learn(kind);
+      out.scenes.push(...talk());
+      res.wood = res.iron = 500;
+      for (const s of villageState(kind).spots) repairSpot(s);
+      act1State().manpower = 20;
+      organize(kind);
+      talk();
+      finishStoryDungeon();
+      talk();
+      story.hex = at[kind];
+      enterStoryDungeon();
+      talk();
+      out.raids += story.raid ? 1 : 0;
+      for (let k = 0; k < 6 && story.raid; k++) {
+        updateRaid(0.1);
+        for (const e of ents) e.hp = 0;
+      }
+      talk();
+      finishStoryDungeon();
+      talk();
+    }
+    out.done = !!act1State().done;
+    // a wave finds its way to a camp with nobody near it
+    window.WT_DEV.load('venture-defend', { level: 8, god: true });
+    const v = story.venture;
+    v.met = true;
+    updateVenture(0.05);
+    out.marchers = v.alive.filter(e => e.march && e.march.field[Math.floor(e.y) * MW + Math.floor(e.x)] >= 0).length;
+    return out;
+  });
+  check(
+    act.apart &&
+      act.scenes.join() === 'mountain_first,dock_second,act1_why' &&
+      act.raids === 2 &&
+      act.done &&
+      act.marchers > 0,
+    'act 1: the dock and mountain villages are on the map, the second one tells you something else, each is repaired, manned and defended, and raiders can reach a camp ' +
+      JSON.stringify(act)
+  );
+  await vPage.close();
+};

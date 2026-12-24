@@ -672,7 +672,10 @@ function ruinPieces(L, w, d, rng) {
 }
 
 // ---------- placing ----------
-/** Register a structure: its outline blocks bodies, its tiles block paths and, when tall, sight. */
+/**
+ * Register a structure: its outline blocks bodies, its tiles block paths and, when tall, sight.
+ * `made` is the call that made it, so a bug file can make it again with its paint function.
+ */
 function addStructure(S) {
   structBounds(S);
   for (const P of S.solids || [S.poly]) blockPoly(P, S.h > 1.6 && !S.low ? T_BUILT : T_RUIN, S.h, S);
@@ -827,6 +830,7 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
   };
   const solids = solid.map(turn);
   const S = addStructure({
+    made: ['addBuilding', id, x, y, rot, opts],
     id,
     x,
     y,
@@ -923,6 +927,7 @@ function addWallRun(a, b, W, state, seed) {
     color = burned ? char(W.color, 0.28) : W.color,
     ref = [Math.floor(a[0]), Math.floor(a[1])];
   return addStructure({
+    made: ['addWallRun', a, b, W, state, seed],
     id: 'town_wall',
     x: ref[0],
     y: ref[1],
@@ -1000,6 +1005,7 @@ function addTower(x, y, W, state, seed) {
   let h = H * (state === 'damaged' ? 0.85 : 0.55);
   const square = (cx, cy, r) => [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]]; // prettier-ignore
   return addStructure({
+    made: ['addTower', x, y, W, state, seed],
     id: 'wall_tower',
     x: Math.floor(x),
     y: Math.floor(y),
@@ -1083,6 +1089,7 @@ function addArch(a, b, W, state) {
     color = broken ? char(W.color, 0.28) : W.color,
     z0 = 2.7;
   return addStructure({
+    made: ['addArch', a, b, W, state],
     id: 'gate_arch',
     x: ref[0],
     y: ref[1],

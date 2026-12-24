@@ -464,7 +464,7 @@ function liveSnapshot() {
   dialogue = null;
   worldOnly = true;
   try {
-    render();
+    recDraw();
   } finally {
     worldOnly = false;
     dialogue = open;

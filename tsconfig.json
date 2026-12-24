@@ -84,6 +84,7 @@
     "js/16-audio.js",
     "js/49-looks.js",
     "js/52-creator.js",
+    "js/16-recorder.js",
     "js/17-menu.js",
     "js/23-keymap.js",
     "js/35-editmode.js",
@@ -101,6 +102,9 @@
     "js/25-weapons2d.js",
     "js/26-fx.js",
     "js/27-musket.js",
+    "js/59-devview.js",
+    "js/59-devplay.js",
+    "js/59-devplays.js",
     "js/52-devlab.js"
   ]
 }
