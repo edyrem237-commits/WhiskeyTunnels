@@ -214,7 +214,7 @@ function openingExitText() {
 }
 function openingGoalText(v, name) {
   if (v.aftermath) return 'Return to the village along the trail';
-  if (v.interrupted) return 'Fire toward home. Leave the weapon and return to the trail head';
+  if (v.interrupted) return 'The weapon is buried in burning rubble. Smoke toward home: get back to the trail head';
   return (v.ran ? 'Spotted. ' : '') + 'Reach the room with the ' + name + '  ·  ' + keyName(KB.slide) + ': crouch';
 }
 function interruptOpening() {
@@ -222,33 +222,213 @@ function interruptOpening() {
   if (!v?.opening || v.interrupted || v.aftermath) return !!v?.opening;
   v.interrupted = true;
   for (const p of story.pedestals) p.taken = true;
-  banner('DISTANT THUNDER · SMOKE TOWARD HOME', '#f2b28b');
-  sfx('amb_rumble', ctrl);
-  const able = openingAble(),
-    venor = able.has('venor'),
-    nun = able.has('nun'),
-    me = able.has('player');
-  const lines = [];
-  const say_ = (id, text) => able.has(id) && lines.push(openingLine(id, text));
-  if (venor || nun) say_('player', 'Is that toward the village?');
-  else say_('player', 'That’s the way home. I need to get back while the road is clear.');
-  say_('venor', 'Yes. How far the fire’s gone, I can’t tell. We’re going back.');
-  say_('nun', 'They’ll be able to hear it from the church. Let’s get back while we can see the road.');
-  if (me) say_('player', 'The ' + v.relic + ' is right there.');
-  if (venor) say_('venor', 'Leave it. We need the time more.');
-  else if (nun) say_('nun', 'Leave it here. We know where we’re needed.');
-  else say_('player', 'I can see it. I’m leaving it.');
-  openingScene('interruption', lines);
+  openingScene('interruption', strikeLines(v, openingAble()));
   return true;
 }
-function updateOpening(v) {
-  if (!v.interrupted && !v.aftermath && ctrl.hp > 0) {
-    const distance = dist(ctrl, v);
-    if (distance < 1.55) return interruptOpening();
-    if (!v.ran && distance < 9) {
-      openingScene('approach/' + v.relic, openingCastLines(OPENING_APPROACH[v.relic], openingAble()));
+// Stand-in lines, written by Claude for the designer to replace.
+function strikeLines(v, able) {
+  const lines = [];
+  const add = (id, text) => able.has(id) && lines.push(openingLine(id, text));
+  const room = 'That came from over the trees. The whole room’s gone.';
+  const smoke = 'Smoke. That’s the direction of home.';
+  const prize = 'The ' + v.relic + ' was right in there.';
+  if (able.has('venor')) {
+    add('player', room);
+    add('venor', 'Catapult, and a long way off. Don’t stare at the hole. Look behind us.');
+    add('player', smoke);
+    add('venor', 'I make it the same. It’s dark and still climbing, so something’s feeding it.');
+    add('nun', 'Then there may be people hurt. We should be on that road now.');
+    add('player', prize);
+    add('venor', 'It’s under rubble that’s still burning. It stays there. We go back the way we came, quickly.');
+  } else if (able.has('nun')) {
+    add('player', room);
+    add('player', smoke);
+    add('nun', 'I see it. There may be people hurt. We should be on that road now.');
+    add('player', prize);
+    add('nun', 'You can’t reach it through that fire. Come. We’re needed.');
+  } else add('player', 'The whole room’s gone, and that smoke is toward home. I have to get back.');
+  return lines;
+}
+
+// ---------- Venor's watch ----------
+// On the first venture Venor walks in with you, then stops short of their reach and watches from there. Until you are
+// seen nobody can pick him out, so whether you are caught is down to you.
+const WATCH = { clear: 12, join: 3, leash: 5 };
+/** A spot on the way in, just before any of them could see it. */
+function watchSpot(v) {
+  const path = findPath(v.from.x, v.from.y, v.x, v.y, (x, y) => Math.hypot(x + 0.5 - v.x, y + 0.5 - v.y) < 6) || [];
+  let spot = v.from;
+  for (const n of path) {
+    if (dist(n, v) < STRIKE.range + 4 || v.initialEnemies.some(e => dist(n, e) < WATCH.clear)) break;
+    spot = n;
+  }
+  return { x: spot.x, y: spot.y, on: false };
+}
+const venorUnseen = m => {
+  const v = story?.venture;
+  return !!(v?.opening && !v.ran && !v.aftermath && m.storyId === 'venor' && m.ai);
+};
+/** He stays put while you go on alone. Turning back, falling or being seen brings him to you. */
+function venorWatching(m) {
+  const v = story?.venture;
+  if (!v?.watch?.on || v.interrupted || !venorUnseen(m) || !ctrl || ctrl.hp <= 0 || ctrl === m) return false;
+  return dist(ctrl, v) < dist(v.watch, v) + WATCH.leash;
+}
+function holdWatch(m, sp) {
+  const w = story.venture.watch;
+  m.blocking = false;
+  if (stealthWalk(m, w, sp)) m.face = Math.atan2(story.venture.y - m.y, story.venture.x - m.x);
+}
+function updateWatch(v) {
+  const w = v.watch;
+  if (!w || w.on || v.ran || v.interrupted || v.strike || ctrl.hp <= 0) return;
+  if (dist(ctrl, w) > WATCH.join && dist(ctrl, v) > dist(w, v)) return;
+  if (!party.some(m => m.storyId === 'venor' && m.hp > 0 && m.ai)) return;
+  w.on = true;
+  // stand-in line, from the designer's wording
+  openingScene('watch', [
+    openingLine(
+      'venor',
+      'Two of us is too many, kid. They’d spot us. I’ll hold here and watch over you. Good practice, anyway.'
+    ),
+  ]);
+}
+
+// ---------- the catapult stone ----------
+// As you near the weapon, a stone from far off flattens its room. It doesn't give you away.
+const STRIKE = { range: 7, flight: 1.3, settle: 2.2, radius: 2.8, hutRadius: 3.4 };
+const RUBBLE = 'opening_rubble';
+function rubblePrefab() {
+  const box = (x, y, z, w, d, h, color, solid) => ({ x, y, z, w, d, h, color, part: 'prop', solid });
+  PREFABS[RUBBLE] ||= {
+    w: 1,
+    d: 1,
+    category: 'prop',
+    boxes: [
+      box(0, 0, 0, 1, 1, 0.3, '#3b3530', false),
+      box(0.08, 0.12, 0.3, 0.5, 0.4, 0.55, '#57504a', false),
+      box(0.45, 0.48, 0.3, 0.45, 0.42, 0.35, '#2a2522', false),
+      box(0.15, 0.55, 0.85, 0.7, 0.14, 0.14, '#1c1917', false),
+    ],
+  };
+}
+/** The weapon's room as burning rubble that nobody can walk into. */
+function wreckWeaponRoom(v) {
+  const R = v.relic === 'tome' ? STRIKE.hutRadius : STRIKE.radius;
+  const off = (x, y) => Math.hypot(x - v.x, y - v.y);
+  rubblePrefab();
+  for (const inst of worldPrefabs) {
+    const d = off(inst.x + 0.5, inst.y + 0.5);
+    if (inst.id === 'pedestal' && d < R) inst.boxes = [];
+    else if (d < R + 1.5) burnPrefab(inst, 0.1);
+  }
+  story.pedestals = [];
+  v.flames = [];
+  for (let y = Math.floor(v.y - R); y <= v.y + R; y++)
+    for (let x = Math.floor(v.x - R); x <= v.x + R; x++) {
+      const d = off(x + 0.5, y + 0.5);
+      if (d > R || x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1) continue;
+      const i = y * MW + x;
+      flora[i] = 0;
+      map[i] = T_BUILT;
+      const inst = addPrefabInstance(RUBBLE, x, y, 0);
+      // the block you can't climb, which isn't drawn
+      const z = inst.z;
+      (prefabSolidCells[i] ||= []).push({ x0: x, y0: y, x1: x + 1, y1: y + 1, z0: z, z1: z + 1.4 });
+      // a ragged ring of fires, the same every time
+      if (d < 1 || (x * 7 + y * 13) % 4 === 0) v.flames.push({ x: x + 0.5, y: y + 0.5 });
+    }
+  // anyone standing where it came down is thrown clear
+  for (const o of [...party, ...ents]) {
+    if (o.hp <= 0 || off(o.x, o.y) > R + o.r) continue;
+    const at = clearSpot(v, Math.atan2(o.y - v.y, o.x - v.x), R + 1);
+    o.x = at.x;
+    o.y = at.y;
+    o.path = null;
+    if (o.post) o.post = { x: at.x, y: at.y, face: o.post.face };
+  }
+}
+/** Open ground about `far` from the weapon, as near the given bearing as there is. */
+function clearSpot(v, bearing, far) {
+  for (let turn = 0; turn < 24; turn++) {
+    const a = bearing + ((turn % 2 ? 1 : -1) * Math.ceil(turn / 2) * Math.PI) / 12;
+    for (let d = far; d < far + 5; d++) {
+      const x = v.x + Math.cos(a) * d,
+        y = v.y + Math.sin(a) * d;
+      if (x > 2 && y > 2 && x < MW - 2 && y < MH - 2 && !solidAt(x, y) && !prefabBlocksAt(x, y, v.z)) return { x, y };
     }
   }
+  return { x: v.from.x, y: v.from.y };
+}
+function strikeImpact(v) {
+  v.strike.hit = true;
+  wreckWeaponRoom(v);
+  // orcs and beasts run from it; mercenaries stand where they were posted
+  for (const e of v.initialEnemies) {
+    if (e.hp <= 0 || !e.post || String(e.type).startsWith('mercenary')) continue;
+    // away from where it landed, and away from you so that running doesn't walk it into you
+    const off = Math.max(1, dist(e, v)),
+      you = Math.max(1, dist(e, ctrl));
+    const bearing = Math.atan2((e.y - v.y) / off + (1.5 * (e.y - ctrl.y)) / you, (e.x - v.x) / off + (1.5 * (e.x - ctrl.x)) / you); // prettier-ignore
+    e.flee = clearSpot(v, bearing, Math.max(9, off + 6));
+    e.fleeT = 5;
+    e.aggro = e.asleep = e.urgent = false;
+    e.aware = 0;
+    e.st = 'chase';
+    e.path = e.anim = null;
+  }
+  fx.push({ kind: 'ring', x: v.x, y: v.y, z: v.z, r: 4, t: 0.5, c: '#d8b878' });
+  for (const f of v.flames) fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.6, c: '#8a6a3a' });
+  sfx('amb_rumble');
+  banner('THE ROOM IS HIT · SMOKE TOWARD HOME', '#f2b28b');
+}
+function updateStrike(v) {
+  if (v.interrupted || v.aftermath) return;
+  if (!v.strike) {
+    if (ctrl.hp > 0 && dist(ctrl, v) < STRIKE.range) {
+      v.strike = { t0: time, hit: false };
+      banner('SOMETHING IS COMING DOWN', '#f2b28b');
+      sfx('amb_rumble');
+    }
+    return;
+  }
+  const t = time - v.strike.t0;
+  if (!v.strike.hit && t >= STRIKE.flight) strikeImpact(v);
+  else if (v.strike.hit && t >= STRIKE.flight + STRIKE.settle) interruptOpening();
+}
+/** The stone in the air, then the fires where it landed. */
+function drawStrike() {
+  const v = story.venture;
+  if (!v?.opening) return;
+  if (v.strike && !v.strike.hit) {
+    const at = toScreenZ(v.x, v.y, v.z),
+      k = clamp((time - v.strike.t0) / STRIKE.flight, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.3 * k) + ')';
+    ctx.beginPath();
+    ctx.ellipse(at.x, at.y, (10 + 26 * k) * ZS, (5 + 13 * k) * ZS, 0, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = '#57504a';
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(at.x - (1 - k) * 420 * ZS, at.y - (1 - k * k) * 340 * ZS, 20 * ZS, 0, 6.283);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+  if (v.aftermath) return;
+  // a burning room shows through the dark
+  for (const f of v.flames || []) {
+    const p = toScreenZ(f.x, f.y, v.z + 0.7);
+    drawFlameCluster(p.x, p.y, 1, f.x * 13.7 + f.y * 7.3, ZS * 1.3, 0.92, weather.wind || 0);
+  }
+}
+function updateOpening(v) {
+  if (!v.interrupted && !v.aftermath && !v.strike && !v.ran && ctrl.hp > 0 && dist(ctrl, v) < 11) {
+    openingScene('approach/' + v.relic, openingCastLines(OPENING_APPROACH[v.relic], openingAble()));
+  }
+  if (!dialogue) updateWatch(v);
+  if (!dialogue) updateStrike(v);
   if (!v.interrupted || !spectating()) return;
   // Venor is normally not playable. He can extract the player once he reaches them.
   const carrier = party.find(m => m.hp > 0 && dist(m, ctrl) < DOWN.reach);
@@ -406,8 +586,8 @@ const CHURCH_LESSONS = [
   ],
 ];
 function practiceMana(m, index) {
-  const [spell, request, practice, learned] = CHURCH_LESSONS[index];
-  openDialogue([openingLine('player', request), openingLine('nun', practice)], () => {
+  const [spell, , practice, learned] = CHURCH_LESSONS[index];
+  openDialogue([openingLine('nun', practice)], () => {
     const d = (dialogue = { kind: 'practice', started: performance.now() });
     setTimeout(() => {
       if (dialogue !== d) return;
@@ -435,24 +615,32 @@ function teachChurchSpell(m, spell) {
   slotSpell(m, spell);
   m.spell = spell;
 }
-function chooseChurchElement(m, index = 0) {
-  const names = ['FIRE', 'WATER', 'AIR', 'EARTH'];
+function chooseChurchElement(m, question) {
+  openReplies('nun', question, [
+    ...CHURCH_LESSONS.map(([, request], i) => ({ text: request, pick: () => confirmElement(m, i, question) })),
+    {
+      text: 'I’d like a little time to think.',
+      pick: () => {
+        logReply('I’d like a little time to think.');
+        if (!story.opening.seen.includes('lessonLater')) story.opening.seen.push('lessonLater');
+        saveCampaign();
+        openDialogue([openingLine('nun', 'Take it. Ask me again when you’re ready.')]);
+      },
+    },
+  ]);
+}
+function confirmElement(m, index, question) {
+  const [, request] = CHURCH_LESSONS[index],
+    name = ['fire', 'water', 'air', 'earth'][index];
   openChoice(
-    'Practice mana',
-    'Try ' + names[index].toLowerCase() + '?',
-    () => practiceMana(m, index),
+    'Learn ' + name + '?',
+    'Beatrice can only teach you one element. This choice is permanent.',
     () => {
-      if (index < names.length - 1) return chooseChurchElement(m, index + 1);
-      if (!story.opening.seen.includes('lessonLater')) story.opening.seen.push('lessonLater');
-      saveCampaign();
-      openDialogue([
-        openingLine('player', 'I’d like a little time to think.'),
-        openingLine('nun', 'Take it. Ask me again when you’re ready.'),
-      ]);
-    }
+      logReply(request);
+      practiceMana(m, index);
+    },
+    () => chooseChurchElement(m, question)
   );
-  dialogue.labels = [names[index], index < names.length - 1 ? 'NEXT' : 'LATER'];
-  dialogue.cancelChoice = true;
 }
 function openingInteract() {
   if (!story.opening?.hex || !refugeesMet() || !openingChurchNearby()) return false;
@@ -477,15 +665,10 @@ function openingInteract() {
   return true;
 }
 function askChurchLesson() {
+  const question = 'I can show you how to begin. Most people can call on one element. Which would you like to try?';
   openDialogue(
-    [
-      openingLine('player', 'Beatrice, could you show me how to use mana?'),
-      openingLine(
-        'nun',
-        'I can show you how to begin. Most people can call on one element. Which would you like to try?'
-      ),
-    ],
-    () => chooseChurchElement(storyPlayer())
+    [openingLine('player', 'Beatrice, could you show me how to use mana?'), openingLine('nun', question)],
+    () => chooseChurchElement(storyPlayer(), question)
   );
 }
 

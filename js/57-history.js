@@ -11,6 +11,12 @@ function logDialogue() {
   log.push({ who: dialogueName(line.speaker), text: line.text });
   if (log.length > HISTORY_MAX) log.splice(0, log.length - HISTORY_MAX);
 }
+/** A reply you picked from a list is something you said. */
+function logReply(text) {
+  if (!story || editOn) return;
+  (story.history || (story.history = [])).push({ who: dialogueName('player'), text });
+  if (story.history.length > HISTORY_MAX) story.history.shift();
+}
 const hasHistory = () => !!dialogue && (dialogue.kind === 'talk' || dialogue.kind === 'quests');
 function historyButton() {
   if (dialogue.kind === 'talk') {

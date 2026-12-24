@@ -196,6 +196,8 @@ function buildRelicHex(hex, id) {
     story.venture.aftermath = aftermath;
     story.venture.initialEnemies = ents.slice();
     relicExit(aftermath ? 'RETURN TRAIL' : 'TRAIL HEAD');
+    if (aftermath) wreckWeaponRoom(story.venture);
+    else story.venture.watch = watchSpot(story.venture);
   }
   gate = null;
 }
