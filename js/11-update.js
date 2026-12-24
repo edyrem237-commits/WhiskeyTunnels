@@ -309,6 +309,9 @@ function updateMemberMove(m, dt) {
         y = m.y;
       moveBody(m, m.vx * dt, m.vy * dt);
       if (grounded && !m.sliding) walkSound(m, Math.hypot(m.x - x, m.y - y));
+      // a slide has its own sound; it still swishes through whatever grows where it passes
+      else if (grounded && (Math.floor(m.x) !== Math.floor(x) || Math.floor(m.y) !== Math.floor(y)))
+        for (const id of rustleSounds(m)) sfx(id);
     }
     return;
   }

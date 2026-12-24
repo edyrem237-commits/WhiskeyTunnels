@@ -646,6 +646,11 @@ const versionNotes = [
     ['Fixes', 'The first expedition can be finished as intended.'],
   ],
   [
+    'Footsteps and rustling',
+    'Footsteps are now real recordings that change with the ground, including bare earth, burnt ground and rubble. Grass, tall grass, wheat, flowers, low leaves and spruce branches rustle as you move through them. Crouching is quieter, with its own slower rustles; sprinting is louder.',
+    ['Sound', 'Moving about sounds different.'],
+  ],
+  [
     'Drawn enemies',
     'Zombies, goblins, grunts, skeletons, orcs and mercenaries are drawn characters instead of boxes, with a walk, a guard, a wind-up and strike for each attack direction, a flinch and a fall. Zombies come in three outfits. Attack marks now sit above their heads.',
     ['Looks', 'Some old stand-ins have proper drawings.'],
