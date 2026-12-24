@@ -96,7 +96,7 @@ function perfGpu() {
   const off = !name || /swiftshader|llvmpipe|basic render|software/i.test(name) || (canvas && !/^enabled/.test(canvas));
   // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x...) Direct3D11 ...)" -> the middle part, without its ids
   const chip = (name.split(', ')[1] || name || 'none').replace(/ \(0x.*| Direct3D.*/, '');
-  return (perfGpuName = (off ? 'GRAPHICS CARD NOT USED: ' : 'graphics: ') + chip.slice(0, 30));
+  return (perfGpuName = (off ? 'GRAPHICS CARD NOT USED: ' : 'graphics: ') + chip.slice(0, 24));
 }
 function drawPerf() {
   const s = perfSummary(),
