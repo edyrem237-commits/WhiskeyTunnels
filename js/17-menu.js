@@ -885,7 +885,7 @@ const versionNotes = [
   ],
   [
     'Dialogue that follows what happened',
-    'With one companion along, Venor and Beatrice now answer what you actually said in 540 venture scenes; many replies had been written for a different line. Around 60 venture lines with both along were reworded too. In the story, you no longer promise beds first and then pick the forge, Beatrice counts eight here instead of eight who made it out, she asks to join without quoting a talk you may have missed, and the ending no longer makes the campaign sound a few days long. Villagers stop saying things that are no longer true once their building stands, the dock and mountain watches warn you that the raid comes after you leave, and you notice the smoke yourself when Venor is down.',
+    'With one companion along, Venor and Beatrice now answer what you actually said in 540 venture scenes; many replies had been written for a different line. In the story, you no longer promise beds first and then pick the forge, Beatrice counts eight here instead of eight who made it out, she asks to join without quoting a talk you may have missed, and the ending no longer makes the campaign sound a few days long. Villagers stop saying things that are no longer true once their building stands, the dock and mountain watches warn you that the raid comes after you leave, and you notice the smoke yourself when Venor is down.',
     ['Campaign', 'People answer what you said and remember what happened.'],
   ],
 ];

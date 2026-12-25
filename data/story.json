@@ -2403,7 +2403,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Take a spare lamp."
+                "text": "We have a minute to take a spare lamp."
               },
               {
                 "speaker": "nun",
@@ -2417,7 +2417,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Agree on a quiet signal."
+                "text": "I’d rather spend a moment now to agree on a quiet signal."
               },
               {
                 "speaker": "nun",
@@ -2817,7 +2817,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Stay close if we lose sight of the mark."
+                "text": "We have a minute to stay close if we lose sight of the mark."
               },
               {
                 "speaker": "nun",
@@ -2835,7 +2835,7 @@
               },
               {
                 "speaker": "venor",
-                "text": "Watch for trouble around the target."
+                "text": "I’d rather spend a moment now to watch for trouble around the target."
               },
               {
                 "speaker": "nun",
@@ -2845,7 +2845,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "We’ll want somewhere to regroup if this goes badly."
+                "text": "I can decide where to regroup during the hunt, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -3227,7 +3227,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Choose a sheltered place for a rest."
+                "text": "We have a minute to choose a sheltered place for a rest."
               },
               {
                 "speaker": "nun",
@@ -3241,7 +3241,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Decide who will speak when we reach them."
+                "text": "I’d rather spend a moment now to decide who will speak when we reach them."
               },
               {
                 "speaker": "nun",
@@ -3641,7 +3641,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Decide who watches the back of the position."
+                "text": "We have a minute to decide who watches the back of the position."
               },
               {
                 "speaker": "nun",
@@ -3655,7 +3655,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Pick a place to regroup outside the crush."
+                "text": "I’d rather spend a moment now to pick a place to regroup outside the crush."
               },
               {
                 "speaker": "nun",
@@ -3701,7 +3701,7 @@
               },
               {
                 "speaker": "venor",
-                "text": "All at once. Walk into that clearing together."
+                "text": "Beatrice, see if we can walk into the clearing together."
               },
               {
                 "speaker": "nun",
@@ -4051,7 +4051,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Tell the driver when the first stretch is clear."
+                "text": "We have a minute to tell the driver when the first stretch is clear."
               },
               {
                 "speaker": "nun",
@@ -4065,7 +4065,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Pull trouble away from the axle."
+                "text": "I’d rather spend a moment now to pull trouble away from the axle."
               },
               {
                 "speaker": "nun",
@@ -4083,7 +4083,7 @@
               },
               {
                 "speaker": "venor",
-                "text": "Settle who goes ahead before we reach it."
+                "text": "I can agree who goes ahead on narrow ground, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -4475,7 +4475,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Tell the refugees where we plan to take them."
+                "text": "I’d rather spend a moment now to tell the refugees where we plan to take them."
               },
               {
                 "speaker": "nun",
@@ -4489,7 +4489,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Come at them from the front, where they can see our faces."
+                "text": "I can approach where the refugees can see our faces, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -4889,7 +4889,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Meet the attack before it reaches the people."
+                "text": "I’d rather spend a moment now to meet the attack before it reaches the people."
               },
               {
                 "speaker": "nun",
@@ -4903,7 +4903,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Somebody has to watch the side away from the trail."
+                "text": "I can have someone watch the side away from the trail, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -5299,7 +5299,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Finish each repair before heading to the next."
+                "text": "I’d rather spend a moment now to finish each repair before heading to the next."
               },
               {
                 "speaker": "nun",
@@ -5701,7 +5701,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Mark the turn back."
+                "text": "We have a minute to mark the turn back."
               },
               {
                 "speaker": "nun",
@@ -5715,7 +5715,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Rest before the last few steps."
+                "text": "I’d rather spend a moment now to rest before the last few steps."
               },
               {
                 "speaker": "nun",
@@ -6111,7 +6111,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Wait for the target to commit."
+                "text": "We have a minute to wait for the target to commit."
               },
               {
                 "speaker": "nun",
@@ -6125,7 +6125,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Keep its escape routes in view."
+                "text": "I’d rather spend a moment now to keep its escape routes in view."
               },
               {
                 "speaker": "nun",
@@ -6525,7 +6525,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Stand where they can see a friendly face."
+                "text": "We have a minute to stand where they can see a friendly face."
               },
               {
                 "speaker": "nun",
@@ -6539,7 +6539,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Keep the direction home in sight."
+                "text": "I’d rather spend a moment now to keep the direction home in sight."
               },
               {
                 "speaker": "nun",
@@ -6935,7 +6935,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Bring anyone pushed away back inside the line."
+                "text": "We have a minute to bring anyone pushed away back inside the line."
               },
               {
                 "speaker": "nun",
@@ -6949,7 +6949,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Take a breath when the press eases."
+                "text": "I’d rather spend a moment now to take a breath when the press eases."
               },
               {
                 "speaker": "nun",
@@ -6963,7 +6963,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "When they scatter, stay put. That’s how they pull you off your ground."
+                "text": "I can stay close to the position when attackers scatter, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -7357,7 +7357,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Move to the side the driver can’t watch."
+                "text": "We have a minute to move to the side the driver can’t watch."
               },
               {
                 "speaker": "nun",
@@ -7371,7 +7371,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "See what stopped the cart before moving on."
+                "text": "I’d rather spend a moment now to see what stopped the cart before moving on."
               },
               {
                 "speaker": "nun",
@@ -7781,7 +7781,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Steer the people carrying bundles away from the rough edge."
+                "text": "I’d rather spend a moment now to steer the people carrying bundles away from the rough edge."
               },
               {
                 "speaker": "nun",
@@ -8195,7 +8195,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Call when the direction of the raid changes."
+                "text": "I’d rather spend a moment now to call when the direction of the raid changes."
               },
               {
                 "speaker": "nun",
@@ -8613,7 +8613,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Check both sides of the station before settling to work."
+                "text": "I’d rather spend a moment now to check both sides of the station before settling to work."
               },
               {
                 "speaker": "nun",
@@ -9011,7 +9011,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let the fullest pack set the pace."
+                "text": "We have a minute to let the fullest pack set the pace."
               },
               {
                 "speaker": "nun",
@@ -9025,7 +9025,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Count who is ready to leave the clearing."
+                "text": "I’d rather spend a moment now to count who is ready to leave the clearing."
               },
               {
                 "speaker": "nun",
@@ -9421,7 +9421,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Listen before turning away from the mark."
+                "text": "We have a minute to listen before turning away from the mark."
               },
               {
                 "speaker": "nun",
@@ -9429,7 +9429,7 @@
               },
               {
                 "speaker": "player",
-                "text": "I’m here. I can hear you both."
+                "text": "I’m here. I can hear you both. That’s everyone."
               }
             ],
             [
@@ -9439,7 +9439,7 @@
               },
               {
                 "speaker": "venor",
-                "text": "Keep clear of the target on the way out."
+                "text": "I’d rather spend a moment now to keep clear of the target on the way out."
               },
               {
                 "speaker": "nun",
@@ -9449,7 +9449,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "We’ll walk the rest of it together. No hurry."
+                "text": "I can walk the remaining stretch together, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -9831,7 +9831,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Take the easiest route out of the camp."
+                "text": "We have a minute to take the easiest route out of the camp."
               },
               {
                 "speaker": "nun",
@@ -9845,7 +9845,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Show the person we freed where to go."
+                "text": "I’d rather spend a moment now to show the person we freed where to go."
               },
               {
                 "speaker": "nun",
@@ -9867,7 +9867,7 @@
               },
               {
                 "speaker": "player",
-                "text": "Then there’s one more of us than there was this morning. I like that number better."
+                "text": "Then there are four of us. I like that number better."
               }
             ],
             [
@@ -10241,7 +10241,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Take the first clear moment to pull back."
+                "text": "We have a minute to take the first clear moment to pull back."
               },
               {
                 "speaker": "nun",
@@ -10255,7 +10255,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Walk out slower than we fought."
+                "text": "I’d rather spend a moment now to walk out slower than we fought."
               },
               {
                 "speaker": "nun",
@@ -10301,7 +10301,7 @@
               },
               {
                 "speaker": "venor",
-                "text": "Together. Nobody splits off on the way out."
+                "text": "Beatrice, see if we can leave the position without splitting the party."
               },
               {
                 "speaker": "nun",
@@ -10655,7 +10655,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Tell the driver where we’re leaving the trail."
+                "text": "We have a minute to tell the driver where we’re leaving the trail."
               },
               {
                 "speaker": "nun",
@@ -10669,7 +10669,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Look back to see that the cart is through."
+                "text": "I’d rather spend a moment now to look back to see that the cart is through."
               },
               {
                 "speaker": "nun",
@@ -11091,7 +11091,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let the group know they’ve reached the way out."
+                "text": "I’d rather spend a moment now to let the group know they’ve reached the way out."
               },
               {
                 "speaker": "nun",
@@ -11501,7 +11501,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Count the people we defended before taking the exit."
+                "text": "I’d rather spend a moment now to count the people we defended before taking the exit."
               },
               {
                 "speaker": "nun",
@@ -11911,7 +11911,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Leave space around the posts for people to pass."
+                "text": "I’d rather spend a moment now to leave space around the posts for people to pass."
               },
               {
                 "speaker": "nun",
@@ -12309,7 +12309,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Look for the exit now the escort is over."
+                "text": "We have a minute to look for the exit now the escort is over."
               },
               {
                 "speaker": "nun",
@@ -12323,7 +12323,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Stay clear of the road that ended the escort."
+                "text": "I’d rather spend a moment now to stay clear of the road that ended the escort."
               },
               {
                 "speaker": "nun",
@@ -12337,7 +12337,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Get everyone away from that cart. It’s finished."
+                "text": "I can call the party away from the disabled cart, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -12733,7 +12733,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Leave space for anyone trying to catch up."
+                "text": "I’d rather spend a moment now to leave space for anyone trying to catch up."
               },
               {
                 "speaker": "nun",
@@ -12747,7 +12747,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "They can’t hear us over the fighting. One voice at a time."
+                "text": "I can keep our voices clear over the fighting, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -13143,7 +13143,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Take the side of the camp with a gap left open."
+                "text": "I’d rather spend a moment now to take the side of the camp with a gap left open."
               },
               {
                 "speaker": "nun",
@@ -13157,7 +13157,7 @@
             [
               {
                 "speaker": "venor",
-                "text": "Once we’re past the edge, check who’s still with us."
+                "text": "I can check who’s with us beyond the breached edge, Beatrice."
               },
               {
                 "speaker": "nun",
