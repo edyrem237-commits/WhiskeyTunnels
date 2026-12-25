@@ -18036,6 +18036,25 @@
           "type": "number",
           "minimum": 0
         },
+        "zombieHit": {
+          "type": "object",
+          "properties": {
+            "strikeStunSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSpeed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed"],
+          "additionalProperties": false
+        },
         "runner": {
           "type": "object",
           "properties": {
@@ -18367,6 +18386,7 @@
         "unlockTiers",
         "featuredShare",
         "otherShare",
+        "zombieHit",
         "runner",
         "bomber",
         "armored",

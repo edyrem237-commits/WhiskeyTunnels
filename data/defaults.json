@@ -4889,6 +4889,11 @@
     "unlockTiers": [3, 5, 7, 9],
     "featuredShare": 1.7,
     "otherShare": 0.6,
+    "zombieHit": {
+      "strikeStunSeconds": 0.45,
+      "slowSeconds": 0.55,
+      "slowSpeed": 0.72
+    },
     "runner": { "from": 2, "share": [0.04, 0.12], "points": 2, "slowSeconds": 0.7 },
     "bomber": {
       "from": 3,

@@ -894,6 +894,56 @@ async function suiteWater() {
   const eDry = chase(0),
     eWet = chase(11);
   ok('water slows zombies by 65%', Math.abs(eWet / eDry - mult) < 0.03, { eDry, eWet });
+
+  // zombie hit reaction: strike lockout, light slow, recovery (not burn DoT)
+  const ZH = window.WT_DEFAULTS.waves.zombieHit;
+  mx.reset();
+  mx.flat(40, 8, 52, 14);
+  const km = mx.control('knight');
+  mx.park(km);
+  km.x = 43.5;
+  km.y = 11;
+  spawnEnemy('zombie', 44.1, 11);
+  const z = g.ents[g.ents.length - 1];
+  z.hp = z.maxhp = 500;
+  z.st = 'wind';
+  z.t = z.b.windup;
+  z.anim = { t: 0, wind: z.b.windup, strike: 0.12, rec: z.b.recover };
+  const hp0 = z.hp;
+  damage(z, 8, km, { kb: 0 });
+  ok(
+    'a party hit interrupts a zombie wind-up and applies strike stun and slow',
+    z.st !== 'wind' && z.strikeStunT > 0 && z.slowT > 0,
+    { st: z.st, strikeStunT: z.strikeStunT, slowT: z.slowT }
+  );
+  const stepsNoSwing = 20;
+  for (let i = 0; i < stepsNoSwing; i++) g.update(1 / 60);
+  ok('while strike-stunned near the party the zombie does not start a new grab', z.st !== 'wind', z.st);
+  const xBefore = z.x;
+  for (let i = 0; i < 10; i++) g.update(1 / 60);
+  ok(
+    'hit slow is lighter than a full slow (zombie still advances)',
+    Math.hypot(z.x - xBefore, z.y - z.y) > 0.02,
+    Math.hypot(z.x - xBefore, z.y - z.y)
+  );
+  z.burn = 2;
+  z.burnTick = 0.5;
+  const strikeBeforeBurn = z.strikeStunT;
+  for (let i = 0; i < 35; i++) g.update(1 / 60);
+  ok('burn ticks do not refresh zombie strike stun', z.strikeStunT < strikeBeforeBurn || strikeBeforeBurn === 0, {
+    before: strikeBeforeBurn,
+    after: z.strikeStunT,
+    hp: hp0 - z.hp,
+  });
+  for (let i = 0; i < Math.ceil(ZH.strikeStunSeconds * 60) + 5; i++) g.update(1 / 60);
+  ok('strike stun expires after its timer', z.strikeStunT <= 0, z.strikeStunT);
+  z.st = 'chase';
+  for (let i = 0; i < 80; i++) {
+    g.update(1 / 60);
+    if (z.st === 'wind') break;
+  }
+  ok('after strike stun a zombie in reach can wind up again', z.st === 'wind', z.st);
+
   ents = [];
   paint(0);
   return out;

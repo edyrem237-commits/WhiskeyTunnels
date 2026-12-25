@@ -48,6 +48,24 @@ function waveKind() {
   }
   return 'zombie';
 }
+/** A party blow interrupts a zombie's wind-up and briefly locks its strike and pace. Not burn ticks (self-sourced damage). */
+function zombieStrikeHit(t) {
+  const H = WV.zombieHit;
+  if (!t.zombie || !H) return;
+  t.strikeStunT = Math.max(t.strikeStunT || 0, H.strikeStunSeconds);
+  t.slowT = Math.max(t.slowT || 0, H.slowSeconds);
+  t.zombieSlow = H.slowSpeed;
+  if (t.st === 'wind' || t.st === 'rec') {
+    t.st = 'chase';
+    t.t = 0;
+  }
+  t.anim = null;
+}
+/** Movement slow while a zombie is slowed: hit reaction uses a lighter mul than spells or water. */
+function zombieMoveSlow(e) {
+  if (!(e.slowT > 0)) return 1;
+  return e.zombie && e.zombieSlow != null ? e.zombieSlow : 0.5;
+}
 /** An armored zombie's plate turns blows from the front. Fire, a staggered zombie and its back are open. */
 function plateStops(t, src) {
   if (t.type !== 'zombie_armored' || t.stunT > 0 || !src || src === t) return false;

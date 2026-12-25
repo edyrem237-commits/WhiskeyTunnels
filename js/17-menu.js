@@ -748,6 +748,11 @@ const versionNotes = [
     'Rain is a warmer, layered shower loop with soft patter and gentle surges, fading smoothly with intensity and sounding muffled underground and indoors.',
     ['Sound', 'Weather sounds more natural.'],
   ],
+  [
+    'Zombie hit reaction',
+    'A blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Burning ticks do not re-stun them every half second.',
+    ['Zombie Waves', 'Striking zombies now staggers their swing.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
