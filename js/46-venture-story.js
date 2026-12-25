@@ -167,6 +167,7 @@ function setRecruitSpells(m, list) {
   m.mem = [];
   m.spell = null;
   for (const id of spellList(list)) {
+    if (!SP[id]) continue;
     m.known[id] = true;
     slotSpell(m, id);
   }
@@ -189,7 +190,7 @@ function updateSubclass(m) {
   if (!R.spells) return;
   // drop the plain cleric's starters; keep anything learned from scrolls since
   const starters = startingSpells(base),
-    learned = Object.keys(m.known).filter(id => !starters.includes(id));
+    learned = Object.keys(m.known).filter(id => !starters.includes(id) && SP[id]);
   setRecruitSpells(m, [R.spells, ...learned].join(', '));
 }
 /** Sign a villager up. They stay where they are. */

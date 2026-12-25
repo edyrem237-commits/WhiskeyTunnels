@@ -126,7 +126,7 @@ function makeMember(
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
     m.eq.secondary = 'dagger';
   const known = startingSpells(c);
-  for (const id of spellList(c.bonusSpells)) if (!known.includes(id)) known.push(id);
+  for (const id of spellList(c.bonusSpells)) if (SP[id] && !known.includes(id)) known.push(id);
   m.known = {};
   for (const id of known) m.known[id] = true;
   const n = Math.max(1, SP.slots || 8);

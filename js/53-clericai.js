@@ -107,30 +107,24 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   if (!allow.clerical) return moved;
   const p = healTarget(m);
   if (p && hpShare(p) < CLERIC_AI.urgent) {
-    const mend = SP.mend,
-      canMend = aiCanCast(m, 'mend'),
-      range = canMend ? mend.range : (SP.simple_heal || {}).maxRange || 2,
+    const range = (SP.simple_heal || {}).maxRange || 2,
       sees = p === m || los(m.x, m.y, p.x, p.y);
     if (sees && dist(p, m) <= range) {
-      if (m.castT <= 0) {
-        if (canMend && castSpell(m, 'mend', p.x, p.y, p.z || 0)) {
-          m.castT = CLERIC_AI.healEvery;
-          if (p !== m) partyQuip('heal_ally', p, m.storyId);
-        } else aiSimpleHeal(m, p);
+      if (m.castT <= 0 && aiSimpleHeal(m, p)) {
+        m.castT = CLERIC_AI.healEvery;
+        if (p !== m) partyQuip('heal_ally', p, m.storyId);
       }
-    } else if (free && !pressed && spellKnown(m, canMend ? 'mend' : 'simple_heal')) {
+    } else if (free && !pressed && spellKnown(m, 'simple_heal')) {
       aiWalkTo(m, p, sp, dt);
       moved = true;
     }
     return moved;
   }
   if (m.castT > 0) return moved;
-  // everything below leaves one emergency Mend in the pool
-  const reserve = spellKnown(m, 'mend') && SP.mend ? manaCostOf(m, SP.mend.mana) : 0;
-  if (aiStamina(m, reserve)) return moved;
+  if (aiStamina(m, 0)) return moved;
   if (
     foe &&
-    aiCanCast(m, 'smite', reserve) &&
+    aiCanCast(m, 'smite', 0) &&
     // the Dark Priest keeps to glyphs while they can pay for them
     !(m.c.glyphs && allow.magic && m.ink >= GL.dark.ink) &&
     los(m.x, m.y, foe.x, foe.y) &&
