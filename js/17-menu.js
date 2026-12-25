@@ -768,6 +768,11 @@ const versionNotes = [
     'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
+  [
+    'Co-op multiplayer',
+    'Main menu Multiplayer hosts or joins Zombie Waves and Dungeons Freeplay over serverless peer-to-peer links: a short room code (Trystero), a direct PeerJS id, or copy-paste WebRTC codes with optional custom STUN. The host runs the full simulation; guests steer an assigned party slot. Single-player boot is unchanged until you open Multiplayer.',
+    ['Multiplayer', 'Play with friends online, without a dedicated server.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -837,6 +842,12 @@ playButton.onclick = () => {
   /** @type {HTMLElement} */ (modeButtons[0]).focus();
 };
 menuBack.onclick = () => {
+  if (menu.dataset.screen === 'multiplayer') {
+    if (typeof mpLeaveLobby === 'function') mpLeaveLobby();
+    if (typeof menuScreenMp === 'function') menuScreenMp('home');
+    playButton.focus();
+    return;
+  }
   if (!partySetup.hidden) {
     menuScreen('modes');
     /** @type {HTMLElement} */ (modeButtons[0]).focus();
