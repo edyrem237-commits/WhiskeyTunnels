@@ -213,7 +213,7 @@ function tickStream(m, c, s, a, dt) {
   for (const e of inArc(m, a, s.range, s.arc)) {
     e.lastBy = m;
     e.hosedAt = time;
-    spellHit(e, s, 'fire', m, s.damagePerSecond * 0.2);
+    spellHit(e, s, 'fire', m, s.damagePerSecond * 0.2, 1, { tick: true });
   }
 }
 

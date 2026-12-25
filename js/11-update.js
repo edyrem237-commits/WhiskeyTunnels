@@ -29,7 +29,7 @@ function tickStatus(o, dt) {
     if (o.burnTick <= 0) {
       o.burnTick = 0.5;
       // burning counts for whoever lit it, so it keeps up with the target
-      damage(o, 3, o, { col: ELCOL.fire, kb: 0, by: o.team === 'enemy' ? o.lastBy : null });
+      damage(o, 3, o, { col: ELCOL.fire, kb: 0, by: o.team === 'enemy' ? o.lastBy : null, noZombieHit: true });
     }
   }
   moveBody(o, o.kx * dt, o.ky * dt);

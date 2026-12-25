@@ -48,7 +48,16 @@ function waveKind() {
   }
   return 'zombie';
 }
-/** A party blow interrupts a zombie's wind-up and briefly locks its strike and pace. Not burn ticks (self-sourced damage). */
+/** True when this damage should stagger a zombie (substantial party hit, not a light or DoT tick). */
+function zombieStrikeQualifies(t, dmg, src, o) {
+  if (o.noZombieHit || !t.zombie || dmg <= 0 || src === t) return false;
+  const H = WV.zombieHit;
+  if (!H) return false;
+  const by = o.by || (src && (src.team === 'party' && src.c ? src : src.src));
+  if (!by || by.team !== 'party') return false;
+  return dmg >= (H.minDamage ?? 0);
+}
+/** A party blow interrupts a zombie's wind-up and briefly locks its strike and pace. */
 function zombieStrikeHit(t) {
   const H = WV.zombieHit;
   if (!t.zombie || !H) return;

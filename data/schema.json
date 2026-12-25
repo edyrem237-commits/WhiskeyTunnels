@@ -18050,9 +18050,13 @@
             "slowSpeed": {
               "type": "number",
               "minimum": 0
+            },
+            "minDamage": {
+              "type": "number",
+              "minimum": 0
             }
           },
-          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed"],
+          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed", "minDamage"],
           "additionalProperties": false
         },
         "runner": {
