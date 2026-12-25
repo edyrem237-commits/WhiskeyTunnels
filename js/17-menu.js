@@ -849,6 +849,11 @@ const versionNotes = [
     ['Classes', 'Clerics have a stronger heal, and companion healers choose better.'],
   ],
   [
+    'Better tomes, stronger magic',
+    'Each tier of tome after the first adds 10% to the damage of spells and glyphs, up to 90%, and 5% to healing, up to 45%. The maces of a Cleric add the same to healing. Stuns, slows and knockback do not grow. New for the Mage: the Echo staff, on five tiers. Its harmful spells and glyphs land a second time a moment later for 40% of the damage, but it raises damage only half as much as a tome. Mages find staffs as well as tomes, and a Nun now finds tomes instead of maces. The satchel shows what a tome, staff or mace does for your magic.',
+    ['Magic', 'Better tomes make stronger spells, and a new staff repeats them.'],
+  ],
+  [
     'The Bard',
     'A new class for Zombie Waves and Dungeons. E takes out an instrument and changes to the next; hold left click to play. The lute is a song: play for 3 seconds and everyone within 8 tiles takes 15% less damage for 30 seconds, unless a hard hit breaks it off. The snare drum is a rhythm: everyone in range attacks, reloads and recovers spells 15% faster for as long as you play, and right click is an accent that shoves enemies back, harder on the beat. Each member has at most one song and one rhythm. A bard earns 30% of the XP for kills by those they are helping. Companion bards play by themselves, with a MUSIC order to stop them. The instruments are silent until they get tunes.',
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],

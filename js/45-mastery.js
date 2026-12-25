@@ -29,17 +29,24 @@ const CLERIC_POWER_KEYS = [
   'staminaPerSecond',
   'regen',
 ];
-/** Run something that casts `id` with the caster's upgrade and clerical power in place. */
+const DAMAGE_KEYS = ['damage', 'damagePerSecond', 'undeadDamage'],
+  HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'regen'];
+/** Run something that casts `id` with the caster's upgrade, clerical power and tome or staff in place. */
 function withMastery(m, id, fn) {
   const up = m && m.mastery && UPGRADES[m.mastery[id]];
   // the nun's clerical power: more healing, stamina and undead damage; cost, range and cooldown stay
   const pow = (m && m.c && m.c.clericalPower) || 1;
   const boost = pow !== 1 && !!SP[id] && SP[id].element === 'clerical';
-  if (!SP[id] || (!up && !boost)) return fn();
+  const dmg = focusDamage(focusItem(m)),
+    heal = focusHeal(focusItem(m));
+  // already in place when one cast runs inside another
+  if (!SP[id] || SP[id].asCast || (!up && !boost && dmg === 1 && heal === 1)) return fn();
   const base = SP[id],
-    s = { ...base };
+    s = { ...base, asCast: true };
   if (up) for (const k of up.keys) if (s[k]) s[k] *= up.mul;
   if (boost) for (const k of CLERIC_POWER_KEYS) if (s[k]) s[k] *= pow;
+  if (dmg !== 1) for (const k of DAMAGE_KEYS) if (s[k]) s[k] *= dmg;
+  if (heal !== 1) for (const k of HEAL_KEYS) if (s[k]) s[k] *= heal;
   SP[id] = s;
   try {
     return fn();
