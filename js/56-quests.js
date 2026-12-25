@@ -121,7 +121,10 @@ function questList() {
         : 'Repairs ' + V.repaired.length + '/' + ACT1.repairs.length + ', watch ' + V.guard + '/' + C.guard + raid;
       L.push(quest('site:' + kind, 'main', goal, elder ? spot(elder) : gateSpot, C.name));
     }
-    if (!story.won) L.push(quest('lair', 'main', 'Explore toward the lair on the far side of the world map', gateSpot));
+    const lairGoal = lairShut()
+      ? 'Hear what the elders of both villages know (' + act1State().learned.length + ' of ' + SITE_IDS.length + ')'
+      : 'Explore toward the lair on the far side of the world map';
+    if (!story.won) L.push(quest('lair', 'main', lairGoal, gateSpot));
   }
   if (story.burned && !villageHeld()) {
     const left = [...SITES.values()].filter(b => !isRebuilt(b));

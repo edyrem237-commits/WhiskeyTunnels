@@ -918,6 +918,11 @@ const versionNotes = [
     'Every melee combo now opens on that weapon’s longest natural strike: one-handed swords on a crisp forward thrust at 2/3 speed with DPS unchanged; greatswords, axes, hammers, maces and tomes on a lunging overhead reach; daggers and staves on an extended thrust; bare hands on a long jab — then each string chains into varied follow-ups. Stamina and damage tuning stay balanced.',
     ['Combat', 'The first swing of every melee weapon reaches out first.'],
   ],
+  [
+    'The lair waits for both elders',
+    'You could walk across the world map straight into the demons’ lair and win without visiting either village. The lair now stays closed, with a red outline, until the elders of the dock and mountain villages have both told you what they know. Pointing at it says who you still have to ask, and so does its quest. A campaign that had already explored up to the lair can still go in.',
+    ['Campaign', 'The lair stays closed until you have heard both elders.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

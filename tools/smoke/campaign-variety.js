@@ -292,6 +292,43 @@ module.exports = async ({ browser, base, check, failures }) => {
       talk();
     }
     out.done = !!act1State().done;
+    // the lair: shut until both elders are heard, both always in reach before it, and open in a save already at its door
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    dialogue = null;
+    const lair = lairHex(),
+      isOpen = () => openHexes().includes(lair);
+    story.captured.push(hexNeighbors(lair.id)[0].id);
+    const shut = !isOpen() && /elder/.test(lairShutText());
+    ventureTo(lair.id);
+    const refused = depth === 0 && !dialogue;
+    act1State().learned = ['dock'];
+    const half = !isOpen();
+    act1State().learned = ['dock', 'mountain'];
+    const opened = isOpen();
+    act1State().learned = [];
+    const migrated = [undefined, false].map(v => {
+      story.lairOpen = v;
+      migrateLair();
+      return isOpen();
+    });
+    story.captured = [HOME_HEX];
+    delete story.lairOpen;
+    migrateLair();
+    out.lair = shut && refused && half && opened && migrated.join() === 'true,false' && story.lairOpen === false;
+    out.villagesReached = true;
+    for (let s = 1; s <= 60; s++) {
+      story.seed = s;
+      story.map = generateWorldMap(s);
+      setWorldMap(story.map);
+      story.captured = [HOME_HEX];
+      for (let more = openHexes().filter(h => !story.captured.includes(h.id)); more.length;) {
+        story.captured.push(...more.map(h => h.id));
+        more = openHexes().filter(h => !story.captured.includes(h.id));
+      }
+      const at = siteHexes();
+      out.villagesReached &&=
+        SITE_IDS.every(k => story.captured.includes(at[k])) && !story.captured.includes(lairHex().id);
+    }
     // a safe village whose elder was never asked keeps its quest, which says so and leads to them; asking ends it
     window.WT_DEV.load('world-map', { level: 8, god: true });
     dialogue = null;
@@ -335,6 +372,8 @@ module.exports = async ({ browser, base, check, failures }) => {
       act.scenes.join() === 'mountain_first,dock_second,act1_why' &&
       act.raids === 2 &&
       act.done &&
+      act.lair &&
+      act.villagesReached &&
       act.elderQuest &&
       act.elderQuestEnds &&
       act.noLecture &&
