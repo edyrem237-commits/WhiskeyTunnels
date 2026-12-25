@@ -723,6 +723,11 @@ const versionNotes = [
     'O opens a leaderboard of the party: damage dealt, kills, deaths, knocks (times knocked down) and revives, most damage first. The game keeps running behind it. It counts in every mode and stays with a campaign save. Damage past what an enemy had left does not count, and neither do training dummies or zombies that rot away.',
     ['Interface', 'See who did what in a fight.'],
   ],
+  [
+    'Sand steps and bows',
+    'Footsteps on sand are loose, dry grains giving way instead of a dull thud. Bow shots, for you and for enemy archers, are recordings of real shots with the snap of the string, and the ballista is a heavier one.',
+    ['Sound', 'Sand and bows sound more like themselves.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
