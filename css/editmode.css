@@ -288,6 +288,18 @@
   font-style: italic;
   opacity: 0.85;
 }
+#editPanel .history p {
+  margin: 4px 0;
+  white-space: normal;
+}
+#editPanel .history p.said {
+  padding-left: 8px;
+  border-left: 3px solid #45454a;
+}
+#editPanel .history summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
 #edit .item small.note2,
 #editPanel .family > small.note2 {
   width: 100%;

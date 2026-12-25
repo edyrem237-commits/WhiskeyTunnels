@@ -1,0 +1,317 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor and Beatrice given more depth",
+  "at": "2026-12-23T04:43Z",
+  "pr": 103,
+  "asked": "Not written down at the time.",
+  "why": "Their talk repeated quickly and showed little of who they are. Beatrice had nothing to say on most ventures.",
+  "context": "Venor is dry and practical and hides care behind bluntness. Beatrice is warm, sly and just. The player is young and hopeful. The home village has burned.",
+  "scenes": {
+    "events/venor_burned_village/lines": {
+      "was": [
+        "venor: Not a roof left standing. Every timber down to the bone.",
+        "player: It was fine this morning. Who could have done this so fast?",
+        "venor: Quiet, too. Too quiet.",
+        "player: No — people here aren't helpless. Someone had to get clear.",
+        "venor: Church stone doesn't burn like thatch. If anyone's breathing, we start there."
+      ],
+      "now": "aurcwb"
+    },
+    "events/beatrice_joins/lines": {
+      "was": [
+        "nun: I said I might ask to come along. I'm asking.",
+        "venor: No.",
+        "nun: Lovely, a discussion. You're bleeding, by the way.",
+        "venor: I've bled for longer than you've been preaching.",
+        "nun: And so untidily. If no one can leave, then every one of us has to come back. I can help with that.",
+        "player: We could use you. Venor, we could.",
+        "venor: ...If she slows us down, she's your problem.",
+        "nun: I've been called worse by better. When do we leave?"
+      ],
+      "now": "1vl0dmt"
+    },
+    "residents/survivors/people/nun/talk": {
+      "was": [
+        "Eight people under one stone roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
+        "Prayer is lovely for the soul, dear, though I've found a firm word—and the occasional heavy candlestick—settles injustice much faster.",
+        "Once folks here are back on their feet, don't be shocked if I ask to tag along with you two. Somebody has to keep Venor honest—and stitch you back together."
+      ],
+      "now": "tfcxsp"
+    },
+    "ventureTalk/beatrice/lead/rescue": {
+      "was": ["nun: Somebody's frightened and alone. I'll bring the bandages and the candlestick."],
+      "now": "6dzd81"
+    },
+    "ventureTalk/beatrice/lead/hunt": {
+      "was": ["nun: A bully with a following. I do so enjoy correcting those."],
+      "now": "8rnxub"
+    },
+    "ventureTalk/beatrice/lead/escort": {
+      "was": ["nun: If they're carrying anything medicinal, we're being very charming to them."],
+      "now": "ocn17e"
+    },
+    "ventureTalk/beatrice/meet/rescue": {
+      "was": ["nun: Hold still, dear. You can fall apart once we're home, I insist on it."],
+      "now": "vl4x06"
+    },
+    "ventureTalk/beatrice/done/hold": {
+      "was": ["nun: Nobody died. I'd like that to become a habit."],
+      "now": "1pg685p"
+    },
+    "quips/speakers/venor/musket_fumble": {
+      "was": [
+        "*scoffs* Two hands, and both of them lefts.",
+        "*scoffs* It's a musket, not a puzzle box.",
+        "Again. Slower. Think, this time."
+      ],
+      "now": "1ccwp5h"
+    },
+    "quips/speakers/venor/musket_misfire": {
+      "was": ["*scoffs* Were you saving that powder for later?", "A click. Terrifying. They're trembling."],
+      "now": "lxbfmp"
+    },
+    "quips/speakers/venor/musket_burst": {
+      "was": ["*scoffs* The barrel is not a cooking pot.", "Keep your eyebrows. You may want them."],
+      "now": "1b5542w"
+    },
+    "quips/speakers/venor/down": {
+      "was": ["Don't you dare. Hold on.", "Stay down, stay breathing. I'll deal with this."],
+      "now": "cyxrpb"
+    },
+    "quips/speakers/venor/low_health": {
+      "was": ["You're bleeding. Stop being brave.", "Back. Now."],
+      "now": "n1ppea"
+    },
+    "quips/speakers/venor/lifted": {
+      "was": ["Up. We are not doing that twice.", "Good. I had no wish to carry you."],
+      "now": "1219cgq"
+    },
+    "quips/speakers/venor/level_up": {
+      "was": ["Hm. Some of it is sticking.", "Better. Don't let it go to your head."],
+      "now": "cgcdse"
+    },
+    "quips/speakers/nun/musket_fumble": {
+      "was": ["I'll pretend I didn't see that. Mostly.", "Shall I pray for your fingers?"],
+      "now": "18k75mt"
+    },
+    "quips/speakers/nun/musket_misfire": {
+      "was": ["A merciful shot. Nobody was harmed."],
+      "now": "8nrxam"
+    },
+    "quips/speakers/nun/musket_burst": {
+      "was": ["Goodness. Still got all your fingers?"],
+      "now": "1ajx84w"
+    },
+    "quips/speakers/nun/down": {
+      "was": ["Not on my watch. Hold fast!"],
+      "now": "8fne34"
+    },
+    "quips/speakers/nun/low_health": {
+      "was": ["You're hurt. Come here, quickly."],
+      "now": "aucdw"
+    },
+    "quips/speakers/nun/lifted": {
+      "was": ["There you are. I'd only just begun to worry."],
+      "now": "1tf6fjl"
+    },
+    "quips/speakers/nun/level_up": {
+      "was": ["Look at you. I'm a little proud."],
+      "now": "uvtf4a"
+    },
+    "events/terrain_plains/lines": {
+      "now": "tgbork"
+    },
+    "events/terrain_desert/lines": {
+      "now": "1c9u247"
+    },
+    "events/terrain_mountain/lines": {
+      "now": "19qaz77"
+    },
+    "events/terrain_lair/lines": {
+      "now": "f11u7p"
+    },
+    "events/campaign_won/lines": {
+      "now": "d7xduu"
+    },
+    "ventureTalk/lead/chest/3": {
+      "now": "j2l3mk"
+    },
+    "ventureTalk/lead/rescue/2": {
+      "now": "dvatxi"
+    },
+    "ventureTalk/lead/hold/2": {
+      "now": "12undzs"
+    },
+    "ventureTalk/lead/escort/2": {
+      "now": "3ylv2d"
+    },
+    "ventureTalk/lead/hunt/2": {
+      "now": "4qgbsp"
+    },
+    "ventureTalk/mark/iron/1": {
+      "now": "5m1tkx"
+    },
+    "ventureTalk/mark/scroll/1": {
+      "now": "1v7zxgs"
+    },
+    "ventureTalk/mark/teacher/1": {
+      "now": "1t1ay11"
+    },
+    "ventureTalk/mark/elite/1": {
+      "now": "qxwinw"
+    },
+    "ventureTalk/mark/survivor/1": {
+      "now": "15ufgd4"
+    },
+    "ventureTalk/meet/chest/2": {
+      "now": "18cq9cw"
+    },
+    "ventureTalk/meet/escort/2": {
+      "now": "1k2fyfl"
+    },
+    "ventureTalk/meet/rescue/2": {
+      "now": "12ua0f4"
+    },
+    "ventureTalk/meet/hold/1": {
+      "now": "rgryer"
+    },
+    "ventureTalk/meet/hunt/1": {
+      "now": "rfu2ag"
+    },
+    "ventureTalk/meet/teacher/2": {
+      "now": "1a01fmt"
+    },
+    "ventureTalk/done/chest/1": {
+      "now": "9hc2f"
+    },
+    "ventureTalk/done/rescue/1": {
+      "now": "1ioelyz"
+    },
+    "ventureTalk/done/hold/1": {
+      "now": "7p70i"
+    },
+    "ventureTalk/done/escort/1": {
+      "now": "19uumfz"
+    },
+    "ventureTalk/done/hunt/1": {
+      "now": "1n09glw"
+    },
+    "ventureTalk/failed/escort/1": {
+      "now": "xm5yag"
+    },
+    "ventureTalk/beatrice/lead/chest": {
+      "now": "10j2eon"
+    },
+    "ventureTalk/beatrice/lead/hold": {
+      "now": "9e71yo"
+    },
+    "ventureTalk/beatrice/mark/iron": {
+      "now": "sdn1yr"
+    },
+    "ventureTalk/beatrice/mark/scroll": {
+      "now": "onl9b6"
+    },
+    "ventureTalk/beatrice/mark/teacher": {
+      "now": "o7rg58"
+    },
+    "ventureTalk/beatrice/mark/elite": {
+      "now": "12ygofa"
+    },
+    "ventureTalk/beatrice/mark/survivor": {
+      "now": "kfy3e0"
+    },
+    "ventureTalk/beatrice/meet/chest": {
+      "now": "i3kvbk"
+    },
+    "ventureTalk/beatrice/meet/escort": {
+      "now": "13ffmrb"
+    },
+    "ventureTalk/beatrice/meet/hold": {
+      "now": "1tbx2ql"
+    },
+    "ventureTalk/beatrice/meet/hunt": {
+      "now": "faktya"
+    },
+    "ventureTalk/beatrice/meet/teacher": {
+      "now": "7bpvbt"
+    },
+    "ventureTalk/beatrice/done/chest": {
+      "now": "8k3603"
+    },
+    "ventureTalk/beatrice/done/rescue": {
+      "now": "tqee5x"
+    },
+    "ventureTalk/beatrice/done/escort": {
+      "now": "3gokaw"
+    },
+    "ventureTalk/beatrice/done/hunt": {
+      "now": "1pgomet"
+    },
+    "ventureTalk/beatrice/failed/escort": {
+      "now": "1njix25"
+    },
+    "quips/speakers/venor/parry": {
+      "now": "thnl6t"
+    },
+    "quips/speakers/venor/guard_break": {
+      "now": "a221j0"
+    },
+    "quips/speakers/venor/big_kill": {
+      "now": "1i48470"
+    },
+    "quips/speakers/venor/rain_start": {
+      "now": "1mm0mw"
+    },
+    "quips/speakers/venor/night_fall": {
+      "now": "1xh2uxa"
+    },
+    "quips/speakers/nun/parry": {
+      "now": "1t69tct"
+    },
+    "quips/speakers/nun/guard_break": {
+      "now": "rqa6rb"
+    },
+    "quips/speakers/nun/big_kill": {
+      "now": "te6neu"
+    },
+    "quips/speakers/nun/heal_ally": {
+      "now": "11ph0vt"
+    },
+    "quips/speakers/nun/rain_start": {
+      "now": "8hawsi"
+    },
+    "quips/speakers/nun/night_fall": {
+      "now": "19o8fuw"
+    },
+    "quips/banter/0/lines": {
+      "now": "1qlc17k"
+    },
+    "quips/banter/1/lines": {
+      "now": "6dqu34"
+    },
+    "quips/banter/2/lines": {
+      "now": "b1hyws"
+    },
+    "quips/banter/3/lines": {
+      "now": "1uwtsti"
+    },
+    "quips/banter/4/lines": {
+      "now": "1f0diz5"
+    },
+    "quips/banter/5/lines": {
+      "now": "o1zbky"
+    },
+    "quips/banter/6/lines": {
+      "now": "1efq0rb"
+    },
+    "quips/banter/7/lines": {
+      "now": "6duu57"
+    },
+    "quips/banter/8/lines": {
+      "now": "11h7jep"
+    },
+    "quips/banter/9/lines": {
+      "now": "1xa8g22"
+    }
+  }
+}

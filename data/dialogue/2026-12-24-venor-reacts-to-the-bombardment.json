@@ -1,0 +1,74 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor reacts to the bombardment",
+  "at": "2026-12-24T20:07Z",
+  "pr": 142,
+  "asked": "CrosSHaru: Venor reacts to the first stone and tells the player to get out and run. The shout is \"What in the blazes was that?!\"",
+  "why": "Venor's reactions were missing and some lines described the older version.",
+  "context": "The catapults are never seen. Four stones land, and only the fourth hits the armory.",
+  "scenes": {
+    "events/venor_burned_village_ran/lines": {
+      "was": [
+        "venor: And another thing. The next time I say low, you get so low the worms complain.",
+        "player: Venor.",
+        "venor: I'm not finished. A blown approach is how...",
+        "player: Venor. Look at the village.",
+        "venor: ...",
+        "venor: Not a roof left standing. Every timber down to the bone.",
+        "player: It was fine this morning. Who could have done this so fast?",
+        "venor: Forget what I was saying. It can wait.",
+        "venor: ...I took you out that gate this morning and left it wide behind us.",
+        "player: You didn't light the match. And I'm the one who made us run the long way home.",
+        "venor: Don't. You tripped a camp. Somebody did this on purpose.",
+        "venor: Church stone doesn't burn like thatch. If anyone's breathing, we start there. Walk behind me."
+      ],
+      "now": "1yh9amk",
+      "why": "The player spoke of \"the long way home\", a run to the trail head that no longer happens.",
+      "context": "Home after the first venture, after being seen in the mercenary camp."
+    },
+    "code/OPENING_SITES": {
+      "was": [
+        "There’s the tower. Whoever lived up there is long gone. The sellswords under it aren’t.",
+        "How many?",
+        "Half a dozen, maybe more. Count them as you go. That’s the job.",
+        "And the armory?",
+        "The little house in the middle. One sword, in and out.",
+        "This is as far as I go. From up here I can see the whole camp.",
+        "You could be in and out before I got there.",
+        "I could. You’d learn nothing from watching me. Go and get the experience.",
+        "You have my leave. Stay low, count every head, and take one good sword. If it turns ugly, I’ll back you.",
+        "That was the armory. I had the sword in my hand right there.",
+        "One stone did all that. Don’t trust anything still standing over it.",
+        "Stay on the clear ground. We’ve seen enough.",
+        "The bow’s still under there. I can barely make out the entrance.",
+        "That’s what one stone did. The ground’s still loose, so look from here.",
+        "We can come away knowing why we left.",
+        "That was the door. The tome was just inside.",
+        "I still hear that stone coming in. Come away from what’s left of the wall.",
+        "We can leave it here. Someone may still need us at home."
+      ],
+      "now": "1u22okd"
+    },
+    "code/strikeLines": {
+      "was": [
+        "What in blazes was that?!",
+        "The armory! Somebody’s been in the armory!",
+        "Get out of there, kid! The front’s burning. Go out the back, past the tower.",
+        "They’re too busy ducking stones to come looking for me. I’ll keep them off you.",
+        "I have the sword. I need to get out of here."
+      ],
+      "now": "1qlnans"
+    },
+    "code/reunionLines": {
+      "was": [
+        ". Same as I made it. You looked properly.",
+        "I’ve got the sword.",
+        "Good. Now the count. How many?",
+        "Venor. Behind you. Is that smoke?",
+        "...I had my back to it the whole time. I only had eyes on you.",
+        "That’s home. Dark, and still climbing. We go now."
+      ],
+      "now": "u3kemt"
+    }
+  }
+}

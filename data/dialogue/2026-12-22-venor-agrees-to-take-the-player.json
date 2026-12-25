@@ -1,0 +1,23 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor agrees to take the player along",
+  "at": "2026-12-22T08:15Z",
+  "pr": 70,
+  "asked": "Not written down at the time.",
+  "why": "The first venture was redone and opens with Venor finally agreeing. Each of three weapons had its own exchange.",
+  "context": "Before the first venture. Nothing has burned yet.",
+  "scenes": {
+    "events/venor_agrees/lines": {
+      "now": "1rpssvt"
+    },
+    "events/take_bow/lines": {
+      "now": "1ydk0c8"
+    },
+    "events/take_tome/lines": {
+      "now": "1jembh9"
+    },
+    "events/take_sword/lines": {
+      "now": "130fdv9"
+    }
+  }
+}

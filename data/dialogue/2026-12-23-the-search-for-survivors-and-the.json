@@ -1,0 +1,64 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The search for survivors and the church meeting",
+  "at": "2026-12-23T21:59Z",
+  "pr": 115,
+  "asked": "Not written down at the time.",
+  "why": "Four people are now hidden in the village after the fire, and the meeting makes the player its leader.",
+  "context": "After venture 1. Orcs with three demons attacked, and nobody at home knows why.",
+  "scenes": {
+    "residents/survivors/people/nun/talk": {
+      "was": [
+        "Eight people under one stone roof, and nobody's strangled the blacksmith yet. I call that a minor miracle.",
+        "Prayer is lovely for the soul, dear, though I've found a firm word — and the occasional heavy candlestick — settles injustice much faster.",
+        "You know what hurts worse than losing a roof? Sitting down at dusk and realizing your hands have nothing left to fix. Keep folks busy, and they keep breathing.",
+        "I don't forgive people easily. I just refuse to let them turn me into somebody cruel while they're taking their time repenting.",
+        "Watch Venor's left shoulder when he stands near a doorway. He still angles himself between the threat and the room without noticing he's doing it. Old habits die slower than old soldiers.",
+        "The baker's kid asked if the church roof keeps monsters out. I told her stone keeps rain out, and stubbornness handles the rest. She seemed satisfied with the theology.",
+        "Once folks here are back on their feet, don't be shocked if I ask to tag along with you two. Somebody has to keep Venor honest — and stitch you both back together."
+      ],
+      "now": "dw1hzh"
+    },
+    "residents/survivors/people/baker_child/talk": {
+      "was": [
+        "If I'd been awake when the fire started, I would've thrown a bucket right in its face. Mum made me run instead.",
+        "I'm not scared of sleeping in the church! The echoes are just... practicing their monster voices.",
+        "Next time you go fight goblins, take me. I can throw rocks real hard."
+      ],
+      "now": "1phmfjs"
+    },
+    "events/search_starts/lines": {
+      "now": "16oxy89"
+    },
+    "events/village_meeting/lines": {
+      "now": "9uuzqq"
+    },
+    "events/meeting_all/lines": {
+      "now": "vf03w"
+    },
+    "events/meeting_missing/lines": {
+      "now": "1b5oszg"
+    },
+    "residents/found/people/mason/talk": {
+      "now": "1j60by7"
+    },
+    "residents/found/people/tavern_keeper/talk": {
+      "now": "1lhsfns"
+    },
+    "residents/found/people/hunter/talk": {
+      "now": "963nxc"
+    },
+    "residents/found/people/record_keeper/talk": {
+      "now": "11z8dgw"
+    },
+    "code/updateSearch": {
+      "now": "nmp83p"
+    },
+    "code/askMeeting": {
+      "now": "8pmg8t"
+    },
+    "code/openPriority": {
+      "now": "zarypd"
+    }
+  }
+}

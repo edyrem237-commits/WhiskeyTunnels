@@ -1,0 +1,14 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The dock teacher also teaches the Engineer",
+  "at": "2026-12-25T09:48Z",
+  "pr": 184,
+  "asked": "CrosSHaru: the Carpenter becomes part of a new class, the Engineer.",
+  "why": "One teacher now offers two trades.",
+  "context": "Both are taught by the carpenter at the dock.",
+  "scenes": {
+    "code/chooseWorkshop": {
+      "now": "bnuq33"
+    }
+  }
+}

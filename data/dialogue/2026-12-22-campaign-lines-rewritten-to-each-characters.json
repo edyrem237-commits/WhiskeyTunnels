@@ -1,0 +1,175 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Campaign lines rewritten to each character's persona",
+  "at": "2026-12-22T23:02Z",
+  "pr": 83,
+  "asked": "Not written down at the time.",
+  "why": "The earlier lines were stand-ins with no distinct voices.",
+  "context": "Venor is dry and practical and hides care behind bluntness. Beatrice is warm, sly and just. The player is young and hopeful.",
+  "scenes": {
+    "events/venor_agrees/lines": {
+      "was": [
+        "player: Venor. I'm asking again.",
+        "venor: I stopped counting how many times you've asked.",
+        "player: I've got a dagger and nothing else. I can't go adventuring like this.",
+        "venor: No. You can't.",
+        "player: Then take me out there. Once. I only need something worth carrying.",
+        "venor: ...Fine. You stay behind me, and you do what I say when I say it.",
+        "player: You mean it?",
+        "venor: North gate. Before I change my mind."
+      ],
+      "now": "16mw0ff"
+    },
+    "events/take_bow/lines": {
+      "was": [
+        "player: The string hums when I pull it.",
+        "venor: That isn't the wood. There's magic in it.",
+        "player: Can you show me how to use it?",
+        "venor: I can show you how to hit a deer. The magic is another matter. You'll need special training before that bow is worth what it should be.",
+        "player: And until then?",
+        "venor: Until then it's a bow. Keep your distance and shoot straight."
+      ],
+      "now": "1ewykfq"
+    },
+    "events/take_tome/lines": {
+      "was": [
+        "player: I can follow the first page. After that the words stop making sense.",
+        "venor: Then you have one page.",
+        "player: There must be a hundred in here.",
+        "venor: And you'll need special training to use them. Someone who knows magic, not me.",
+        "player: One spell, then.",
+        "venor: One spell. Stand behind me when you try it."
+      ],
+      "now": "a97xjh"
+    },
+    "events/take_sword/lines": {
+      "was": [
+        "player: It's glowing.",
+        "venor: And you're holding it like a shovel.",
+        "player: Is the light magic?",
+        "venor: It isn't a lantern. You'll need special training to fight well with that, and more of it to wake whatever's inside.",
+        "player: It still has an edge.",
+        "venor: So use the edge. Leave the rest until someone teaches you."
+      ],
+      "now": "1h9v3ee"
+    },
+    "events/venor_burned_village/lines": {
+      "was": [
+        "venor: The roofs are gone. All of them.",
+        "player: It was standing when we left.",
+        "venor: I don't hear anyone.",
+        "player: Somebody must have got out.",
+        "venor: The church still has its walls. If anyone's here, that's where they'll be."
+      ],
+      "now": "bwj1ix"
+    },
+    "events/survivors_meet/lines": {
+      "was": [
+        "blacksmith: Who's there? Stop where you are.",
+        "nun: Put the hammer down. It's those two. They're alive.",
+        "player: How many of you are there?",
+        "nun: Eight. We ran when the fire started, and came back when it was out.",
+        "baker: The bakery's gone. So is the house.",
+        "farmer: The south fields didn't burn. We won't go hungry yet.",
+        "venor: Then stay in the church until there are roofs again.",
+        "player: We'll get them built.",
+        "blacksmith: Mine first. You'll want nails."
+      ],
+      "now": "1e4desp"
+    },
+    "events/caravan_arrives/lines": {
+      "was": [
+        "caravan_leader: Easy. We mean no trouble. The gate was open.",
+        "venor: The gate is most of what's left. Who are you?",
+        "caravan_leader: Settlers, and a trader who goes where we go. We're looking for somewhere to stop.",
+        "player: Most of the houses burned. There isn't much here.",
+        "caravan_leader: We have wagons to sleep in and hands to work. We've stopped at worse.",
+        "venor: It's your call.",
+        "player: Then stay. Keep the wagons by the gate for now.",
+        "trader: And if you have coin, I'm open."
+      ],
+      "now": "1ratrhs"
+    },
+    "residents/survivors/people/nun/talk": {
+      "was": [
+        "The church has room for all of us. It's crowded, but it's dry.",
+        "I still hold the service. Come and sit, if you like."
+      ],
+      "now": "au1wgt"
+    },
+    "residents/survivors/people/blacksmith/talk": {
+      "was": [
+        "My anvil's still under the rubble. The hammer I carried out.",
+        "Give me four walls and a chimney and I'll do the rest."
+      ],
+      "now": "4d3opc"
+    },
+    "residents/survivors/people/baker/talk": {
+      "was": [
+        "I woke before dawn again. There's no oven to light.",
+        "There's grain enough from the south fields. I only need somewhere to bake it."
+      ],
+      "now": "epx42l"
+    },
+    "residents/survivors/people/baker_husband/talk": {
+      "was": ["We got the children out. That's all I was counting.", "I can carry and I can mix. Tell me where."],
+      "now": "xd44h9"
+    },
+    "residents/survivors/people/baker_child/talk": {
+      "was": [
+        "Mum says the oven was older than she is.",
+        "I'm not scared of the dark. It's just loud in there at night."
+      ],
+      "now": "1je88wi"
+    },
+    "residents/survivors/people/farmer/talk": {
+      "was": [
+        "The east fields are ash. The south ones came through.",
+        "We can sow the burned plots again. It needs hands, and time."
+      ],
+      "now": "r59urf"
+    },
+    "residents/survivors/people/farmer_wife/talk": {
+      "was": [
+        "I walked the south fields this morning. The wheat's fine.",
+        "One roof for eight of us. I've slept in worse barns."
+      ],
+      "now": "8w3nt1"
+    },
+    "residents/survivors/people/farmer_child/talk": {
+      "was": ["I helped carry the water.", "Is that a real sword?"],
+      "now": "1qplfqt"
+    },
+    "residents/caravan/people/caravan_leader/talk": {
+      "was": [
+        "We'll sleep in the wagons until there are houses. We're used to it.",
+        "Tell my people what needs lifting. They'd rather work than wait."
+      ],
+      "now": "16qyyke"
+    },
+    "residents/caravan/people/settler_1/talk": {
+      "was": ["I built barns before this. Houses can't be so different.", "Any of these ruins spoken for?"],
+      "now": "1mor2v5"
+    },
+    "residents/caravan/people/settler_2/talk": {
+      "was": ["Quiet place. I could get used to that.", "The well still works. That's a good start."],
+      "now": "1wr59jk"
+    },
+    "residents/caravan/people/settler_3/talk": {
+      "was": ["I'll take whichever house has a door.", "The wheels held all the way here. Just."],
+      "now": "1w2ezz9"
+    },
+    "residents/caravan/people/settler_4/talk": {
+      "was": ["Is the church open to anyone?", "We've enough blankets to share."],
+      "now": "tfj8pm"
+    },
+    "town/newcomerTalk": {
+      "was": [
+        "Heard there was work here, and a roof.",
+        "It's coming along, isn't it?",
+        "I like it better than where I was."
+      ],
+      "now": "19dario"
+    }
+  }
+}

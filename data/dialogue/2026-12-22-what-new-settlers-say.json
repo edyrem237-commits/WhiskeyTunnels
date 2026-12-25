@@ -1,0 +1,14 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "What new settlers say",
+  "at": "2026-12-22T07:34Z",
+  "pr": 65,
+  "asked": "Not written down at the time.",
+  "why": "New settlers move in as the village is rebuilt.",
+  "context": "Shared by every settler who moves in later, so no names and nothing personal.",
+  "scenes": {
+    "town/newcomerTalk": {
+      "now": "1t7bk4"
+    }
+  }
+}

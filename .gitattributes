@@ -1,0 +1,2 @@
+# one line per file: keep both sides' lines
+data/dialogue/files.txt merge=union
