@@ -1081,14 +1081,16 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
         try {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           if (kind === 'enemy') {
-            const k = (canvas.height - 24) / Math.max(56, FoeArt.height(id));
+            const figure = Object.hasOwn(FoeArt.looks, id),
+              k = (canvas.height - 24) / Math.max(56, figure ? FoeArt.height(id) : 0);
             ctx.translate(canvas.width / 2, canvas.height - 14);
             ctx.scale(k, k);
             camSX = VW / 2;
             camSY = VH / 2;
             const origin = toScreen(0, 0);
             ctx.translate(-origin.x, -origin.y);
-            FoeArt.stand(id, D.enemies[id].color, 0, 0);
+            if (figure) FoeArt.stand(id, D.enemies[id].color, 0, 0);
+            else drawMimic({ type: id, b: D.enemies[id], x: 0, y: 0, st: 'wind' });
           } else {
             const it = IT[id],
               k = Math.min((canvas.width - 24) / it.w, (canvas.height - 24) / it.h, 64);

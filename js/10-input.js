@@ -390,6 +390,8 @@ addEventListener('keydown', e => {
     else if (lying) grabFloorItem(lying, true);
     else {
       const p = nearProp(ctrl);
+      if (!invOpen && delveInteract()) return;
+      if (p && !invOpen && delveOpen(p)) return;
       if (p && p.d.waveProp) useWaveProp(p);
       else if (p) {
         invOpen = true;

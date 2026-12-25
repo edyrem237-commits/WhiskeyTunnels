@@ -112,7 +112,7 @@ function whenNow() {
       (story.completed === 1 ? ' venture' : ' ventures') +
       ' finished'
     );
-  return mode === 'waves' ? 'zombie waves' : mode === 'devtest' ? 'dev test stage' : 'freeplay';
+  return mode === 'waves' ? 'zombie waves' : mode === 'devtest' ? 'dev test stage' : 'dungeons';
 }
 /**
  * The note about one thing (a weapon, a scene, a spot): what should change (`more.text`), why, and whether it is only

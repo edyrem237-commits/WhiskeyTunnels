@@ -355,7 +355,7 @@ function bakeFloor(t, x, y) {
     variant = hash2D(x, y, 227) < 0.5 ? 0 : 1;
   if ((t === 3 || t === 5) && dungeonPal && isDungeonUnderground()) {
     if (dungeonStairs && dungeonStairs.has(y * MW + x)) return null;
-    const pal = DUNGEON_PALETTES[dungeonPalAt(x, y)] || DUNGEON_PALETTES[0];
+    const pal = dungeonPaletteAt(x, y);
     return flagTex(tileColorFor(t, x, y), mask, variant, STAINS[pal.id]);
   }
   const kind = groundKind(x, y);

@@ -95,7 +95,7 @@
             <span class="screen-label">Main menu</span><button class="on" id="play" aria-controls="modes">Play</button>
             <div id="modes" class="menu-modes" hidden>
               <button data-mode="story" aria-pressed="false">Campaign</button>
-              <button data-mode="dungeon" aria-pressed="false">Dungeons Freeplay</button>
+              <button data-mode="dungeon" aria-pressed="false">Dungeons</button>
               <button data-mode="waves" aria-pressed="false">Zombie Waves</button>
               <button data-mode="devtest" aria-pressed="false">Dev Test</button>
             </div>
@@ -121,8 +121,8 @@
           <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
             <h2 id="mpTitle">Play with friends</h2>
             <p class="mp-hint mp-intro">
-              Cooperate online in <strong>Zombie Waves</strong> or <strong>Dungeons Freeplay</strong>. One player hosts
-              the session; everyone else joins as an extra party member.
+              Cooperate online in <strong>Zombie Waves</strong> or <strong>Dungeons</strong>. One player hosts the
+              session; everyone else joins as an extra party member.
             </p>
             <div class="mp-grid">
               <div class="arch">
@@ -154,7 +154,7 @@
                 <label for="mpModePick">Game mode</label>
                 <select id="mpModePick">
                   <option value="waves">Zombie Waves</option>
-                  <option value="dungeon">Dungeons Freeplay</option>
+                  <option value="dungeon">Dungeons</option>
                 </select>
                 <div id="mpRoomRow" class="mp-field-row">
                   <label for="mpRoomCode" id="mpRoomCodeLabel">Room code</label>
@@ -540,6 +540,7 @@
         'js/54-scale.js',
         'js/54-wavekit.js',
         'js/62-intensity.js',
+        'js/62-delve.js',
         'js/55-act1.js',
         'js/56-quests.js',
         'js/56-stealth.js',

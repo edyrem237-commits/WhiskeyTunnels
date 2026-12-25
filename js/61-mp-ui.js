@@ -200,7 +200,7 @@ function mpGuideSteps() {
   if (t === 'room' && host) {
     if (!linked)
       return [
-        'Pick Zombie Waves or Dungeons Freeplay.',
+        'Pick Zombie Waves or Dungeons.',
         'Optional: type a room name, or leave blank for a random code.',
         'Press Create room — your code appears above.',
         'Copy the code and send it to friends (chat, text, voice).',

@@ -319,7 +319,7 @@ function hud() {
     );
   else
     ctx.fillText(
-      (depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth),
+      (depth === 0 ? 'SURFACE' : 'FLOOR ' + depth + ' OF ' + DELVE_FLOORS) + ' / BEST ' + Math.max(best, depth),
       right - 24,
       30,
       264
@@ -351,6 +351,7 @@ function hud() {
     ctx.textAlign = 'right';
   }
   drawWaveShop();
+  drawDelveHud(right);
   if (buildOn && state === 'play') {
     // build panel
     const { bw, bx, by } = buildPanel();
@@ -391,7 +392,7 @@ function hud() {
   if (state === 'play') {
     const wt = weather ? weather.type.toUpperCase() : 'SUNNY';
     const muffledTag = isDungeonUnderground() && (wt === 'RAINY' || wt === 'THUNDER') ? ' (MUFFLED)' : '';
-    let labelTxt = 'WEATHER: ' + wt + muffledTag;
+    let labelTxt = isDungeonUnderground() && delving() ? floorTitle() : 'WEATHER: ' + wt + muffledTag;
     let badgeCol = wt === 'THUNDER' ? '#7fe3ff' : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : '#f0ede4';
     if (wavesMode()) {
       const cyc = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
@@ -599,6 +600,7 @@ function hud() {
     ctx.globalAlpha = 1;
   }
   if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  else if (state === 'dead' && delving()) drawDelveEnd();
   else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
     ctx.fillRect(0, 0, VW, VH);

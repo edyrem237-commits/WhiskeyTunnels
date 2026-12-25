@@ -122,6 +122,29 @@ const DUNGEON_PROPS = {
       [0.24, 0.66, 0.46, 0.72, 0, 3, '#b9b2a0'],
     ],
   },
+  fountain: {
+    w: 2,
+    d: 2,
+    solid: true,
+    boxes: [
+      [0.12, 0.12, 1.88, 1.88, 0, 6, '#5c5a54', 'ashlar'],
+      [0.24, 0.24, 1.76, 1.76, 6, 9, SLAB, 'ashlar'],
+      [0.36, 0.36, 1.64, 1.64, 15, 1, '#3f7f92'],
+      [0.8, 0.8, 1.2, 1.2, 16, 18, '#8a877e'],
+      [0.66, 0.66, 1.34, 1.34, 34, 4, SLAB],
+      [0.76, 0.76, 1.24, 1.24, 38, 1, '#5aa3b8'],
+    ],
+  },
+  grave: {
+    w: 1,
+    d: 2,
+    boxes: [
+      [0.2, 0.1, 0.8, 0.26, 0, 26, SLAB, 'ashlar'],
+      [0.28, 0.12, 0.72, 0.24, 26, 5, '#8a877e'],
+      [0.18, 0.4, 0.82, 1.8, 0, 3, '#4a3d2e'],
+      [0.28, 0.52, 0.72, 1.68, 3, 3, '#574837'],
+    ],
+  },
   rubble: {
     w: 1,
     d: 1,
@@ -143,10 +166,15 @@ const DUNGEON_THEMES = {
   armory: ['rack', 'rack', 'table', 'brazier', 'rubble'],
   mess: ['table', 'table', 'shelf', 'brazier', 'bones'],
   ruin: ['rubble', 'rubble', 'rubble', 'bones', 'bones', 'brazier'],
+  // rooms with a purpose (js/62-delve.js)
+  camp: ['brazier', 'brazier', 'rubble'],
+  den: ['bones', 'bones', 'brazier', 'brazier', 'rubble'],
+  shrine: ['fountain', 'brazier', 'brazier'],
+  graves: ['grave', 'grave', 'grave', 'bones', 'brazier'],
 };
 
 /** A spot needs the piece's tiles and the ring round them open and level, so nothing is ever blocked off. */
-function dungeonSpotFree(x, y, w, d, sx, sy) {
+function dungeonSpotFree(x, y, w, d, sx, sy, overFoes = false) {
   if (Math.hypot(x - sx, y - sy) < 4) return false;
   const z = elev[y * MW + x];
   for (let ty = y - 1; ty <= y + d; ty++)
@@ -157,15 +185,20 @@ function dungeonSpotFree(x, y, w, d, sx, sy) {
         return false;
     }
   const on = e => e.x > x - 1 && e.x < x + w + 1 && e.y > y - 1 && e.y < y + d + 1;
-  return !ents.some(on) && !party.some(on);
+  return (overFoes || !ents.some(on)) && !party.some(on);
 }
 /** Furnish each room along its walls, on its own seed so it never disturbs the layout or the loot. */
 function furnishDungeon(rooms, seed, sx, sy) {
   const lr = mulberry32(seed ^ 0x51f0a37);
-  const plain = ['crypt', 'armory', 'mess', 'ruin'];
+  const plain = delving()
+    ? areaAt()
+        .A.themes.split(',')
+        .map(t => t.trim())
+        .filter(t => DUNGEON_THEMES[t])
+    : ['crypt', 'armory', 'mess', 'ruin'];
   let next = Math.floor(lr() * plain.length);
   for (const R of rooms) {
-    R.theme = DUNGEON_THEMES[R.role] ? R.role : plain[next++ % plain.length];
+    R.theme = DUNGEON_THEMES[R.role] ? R.role : DUNGEON_THEMES[R.kind] ? R.kind : plain[next++ % plain.length];
     const spots = [];
     for (let y = R.y + 1; y < R.y + R.h - 1; y++)
       for (let x = R.x + 1; x < R.x + R.w - 1; x++) {
@@ -181,21 +214,23 @@ function furnishDungeon(rooms, seed, sx, sy) {
       const from = Math.floor(lr() * spots.length * 0.6);
       for (let k = 0; k < spots.length; k++) {
         const [, x, y] = spots[(from + k) % spots.length];
-        if (x + P.w > R.x + R.w - 1 || !dungeonSpotFree(x, y, P.w, P.d, sx, sy)) continue;
+        if (x + P.w > R.x + R.w - 1 || y + P.d > R.y + R.h - 1 || !dungeonSpotFree(x, y, P.w, P.d, sx, sy, P.d > 1))
+          continue;
         const z = elev[y * MW + x];
         dungeonDecor.push({ kind, x, y, w: P.w, d: P.d, z });
         if (P.solid)
-          for (let tx = x; tx < x + P.w; tx++) {
-            const i = y * MW + tx;
-            (prefabSolidCells[i] || (prefabSolidCells[i] = [])).push({
-              x0: tx + (tx === x ? 0.15 : 0),
-              y0: y + 0.2,
-              x1: tx + (tx === x + P.w - 1 ? 0.85 : 1),
-              y1: y + 0.8,
-              z0: z,
-              z1: z + 0.9,
-            });
-          }
+          for (let ty = y; ty < y + P.d; ty++)
+            for (let tx = x; tx < x + P.w; tx++) {
+              const i = ty * MW + tx;
+              (prefabSolidCells[i] || (prefabSolidCells[i] = [])).push({
+                x0: tx + (tx === x ? 0.15 : 0),
+                y0: ty + (ty === y ? 0.2 : 0),
+                x1: tx + (tx === x + P.w - 1 ? 0.85 : 1),
+                y1: ty + (ty === y + P.d - 1 ? 0.8 : 1),
+                z0: z,
+                z1: z + 0.9,
+              });
+            }
         break;
       }
     }
