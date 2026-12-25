@@ -92,8 +92,7 @@ function makeMember(
     bayonetMeleeT: 0, // seconds left in the bayonet thrust animation (pauses musket reload)
     bayonetMeleeDur: 0.45,
     bayonetCd: 0, // cooldown between bayonet thrusts
-    bayonetClose: false, // AI hysteresis: an enemy is (still) close
-    bayonetShotDone: false, // AI already fired its loaded shot at the close enemy
+    bayonetClose: false, // AI: going at an enemy with the bayonet
     bowDraw: null,
     bowDrawing: false,
     stride: 0,
@@ -135,7 +134,7 @@ function makeMember(
   m.spell = known[0] || null;
   m.prayerT = 0;
   m.prayerCd = 0;
-  const rtsDef = AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
+  const rtsDef = AI_CLASS_DEFAULTS[subclass] || AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
   m.rts = { rank: rtsDef.rank, dist: c.aiDist || rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null;
