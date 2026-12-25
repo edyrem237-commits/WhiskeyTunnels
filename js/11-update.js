@@ -39,18 +39,20 @@ function tickStatus(o, dt) {
 function nearestFoe(m, maxD) {
   let best = null,
     bd = maxD;
+  const smart = m.ai && m.team === 'party';
   // a companion holds fire until someone has seen you, and only defends themself while you run
-  const hush = m.ai && m.team === 'party' && stealthOn(),
+  const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
   for (const e of ents) {
     if (e.hp <= 0) continue;
     if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
-    // a marked enemy counts as much closer, so companions go for it
-    const d = e.markT > 0 ? Math.min(dist(e, m), 0.1) : dist(e, m);
-    if (e.markT > 0 && dist(e, m) > 11) continue;
+    const d = dist(e, m);
+    if (e.markT > 0 && d > 11) continue;
     if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
-    if (d < bd && (e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) {
-      bd = d;
+    if (!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) continue;
+    const score = smart ? foePriority(m, e) : e.markT > 0 ? Math.min(d, 0.1) : d;
+    if (score < bd) {
+      bd = score;
       best = e;
     }
   }
@@ -350,6 +352,7 @@ function updateMemberMove(m, dt) {
   // AI companion (class formation defaults + F1 RTS distance & allowed combat rules)
   m.aiT -= dt;
   m.castT -= dt;
+  if (aiDodgeBlasts(m, sp, dt)) return;
   if (aiRevive(m, sp, dt)) return;
   if (venorWatching(m)) return holdWatch(m, sp * dt);
   // a badly hurt healer still falls back, but keeps casting from there
@@ -436,7 +439,14 @@ function updateMemberMove(m, dt) {
       if (!high && d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
       else if (!high && d > band.max) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     }
-    if (allow.melee && !w.range && d < w.reach + foe.r && m.aiT <= 0 && m.sta > actionCost(m, w.staminaCost + 5)) {
+    if (
+      allow.melee &&
+      !w.range &&
+      d < w.reach + foe.r &&
+      m.aiT <= 0 &&
+      m.sta > actionCost(m, w.staminaCost + 5) &&
+      armoredFlankOpen(foe, m)
+    ) {
       startSwing(m, DIRS[ri(0, 3)]);
       m.aiT = 0.5 + rnd() * 0.5;
     }
