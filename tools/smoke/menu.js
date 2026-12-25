@@ -771,6 +771,82 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
       s.weapons.join() === '5,10,15,20',
     'the number curve: 5 at level 1, thousands at 20, one number per swing ' + JSON.stringify(s)
   );
+  // strays rot away, queueing and walking zombies don't, and N skips a round for the share that died
+  s = await page.evaluate(() => {
+    const g = window.__game,
+      out = {},
+      a = g.ctrl;
+    const fresh = (left, places) => {
+      ents.length = 0;
+      wphase = 'fight';
+      wave = 1;
+      waveTotal = 100;
+      toSpawn = left;
+      strayFights.clear();
+      for (const [x, y] of places) spawnEnemy('zombie', x, y, 1);
+      return ents.slice();
+    };
+    // only the stray clock runs here, so places and walks are exact
+    const run = (secs, each) => {
+      for (let t = 0; t < secs; t += 0.5) {
+        time += 0.5;
+        if (each) each();
+        tickStrays(0.5);
+      }
+    };
+    const xp = party.map(m => m.xp).join();
+    let z = fresh(5, [[a.x + 30, a.y]]);
+    run(11);
+    out.waits = z[0].hp === z[0].maxhp;
+    run(6);
+    out.stuckDies = z[0].hp <= 0;
+    z = fresh(5, [
+      [a.x + 2, a.y],
+      [a.x + 5, a.y],
+    ]);
+    run(40, () => (z[0].st = 'wind'));
+    out.queueLives = z.every(e => e.hp === e.maxhp);
+    const pace = e => (e.x += Math.floor(time * 2) % 8 < 4 ? 1 : -1);
+    z = fresh(5, [[a.x + 40, a.y]]);
+    run(120, () => pace(z[0]));
+    out.arrivingLives = z[0].hp === z[0].maxhp;
+    z = fresh(0, [[a.x + 40, a.y]]);
+    run(80, () => pace(z[0]));
+    out.lonelyWaits = z[0].hp === z[0].maxhp;
+    run(16, () => pace(z[0]));
+    out.lonelyDies = z[0].hp <= 0;
+    out.noXp = party.map(m => m.xp).join() === xp;
+    // N, with half and then almost all of the round dead
+    const press = () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN' }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'n', code: 'KeyN' }));
+    };
+    const best = bestWave;
+    bestWave = 0;
+    fresh(49, [[a.x + 9, a.y]]);
+    let wood = res.wood;
+    press();
+    out.half = [wphase, toSpawn, ents.filter(e => e.hp > 0).length, res.wood - wood, bestWave];
+    press();
+    out.breakCut = wT;
+    fresh(0, [[a.x + 9, a.y]]);
+    wood = res.wood;
+    press();
+    out.last = [wphase, res.wood - wood, bestWave];
+    out.skipNoXp = party.map(m => m.xp).join() === xp;
+    bestWave = best;
+    localStorage.setItem('wt-best-wave', String(best));
+    ents.length = 0;
+    return out;
+  });
+  check(
+    s.waits && s.stuckDies && s.queueLives && s.arrivingLives && s.lonelyWaits && s.lonelyDies && s.noXp,
+    'stuck and lost zombies rot away, the rest stay ' + JSON.stringify(s)
+  );
+  check(
+    s.half.join() === 'build,0,0,5,0' && s.breakCut === 0 && s.last.join() === 'build,9,1' && s.skipNoXp,
+    'N skips the wave, paid by the share that died ' + JSON.stringify(s)
+  );
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
   await sim(page, 60 * 6);

@@ -219,7 +219,7 @@ const KB_LABEL = {
   ability: 'Class ability (magic users: spell radial)',
   ultimate: 'Ultimate (glyph users: hold to draw a glyph)',
   plant: 'Plant a seed',
-  nextWave: 'Start next wave now',
+  nextWave: 'Skip wave / start the next now',
   worldMap: 'Campaign: world map',
   manage: 'Campaign: local map and village management (at home)',
   command: 'Village: command mode (order party members)',

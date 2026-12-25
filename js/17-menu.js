@@ -694,6 +694,11 @@ const versionNotes = [
     ['Looks', 'More old stand-ins have proper drawings.'],
   ],
   [
+    'Stray zombies and skipping waves',
+    'In Zombie Waves a zombie stuck on one spot for 12 seconds rots away, and so does one left alone far from the party for 90 seconds once the whole wave has arrived. N now also skips the wave you are fighting: the zombies left fall apart for no XP, and the wood, iron and healing match the share you killed. A skipped wave counts for your best wave only if nine in ten were dead. The screen now names the wave without counting its zombies, and home is always just called Village.',
+    ['Zombie Waves', 'Waves no longer hang on a lost zombie, and can be skipped.'],
+  ],
+  [
     'Recorded sound effects',
     'Every computer-made sound is replaced by one mixed from real recordings: weapons, hits, blocks, bows, reloading, spells, zombies and skeletons, building, menus, weather and the sounds of the forest and the dungeons. Most have several versions, so repeats sound less alike.',
     ['Sound', 'The world sounds far more real.'],
@@ -866,7 +871,7 @@ function controlsTable() {
       'Cut it for wood and seeds. Axes cut fastest; a morning star hits several trees. Cut trees never grow back',
     ],
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
-    [K('nextWave'), 'Zombie Waves: start the next wave now'],
+    [K('nextWave'), 'Zombie Waves: skip the current wave, or start the next one now'],
     [K('worldMap'), 'Campaign: the world map'],
     [K('manage'), 'Campaign: local map (travel) and village management, at home'],
     [
