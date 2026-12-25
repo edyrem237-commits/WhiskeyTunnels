@@ -47,6 +47,7 @@ function getUp(d, frac) {
   const m = d.m;
   downed.splice(downed.indexOf(d), 1);
   m.hp = Math.max(1, Math.round(m.maxhp * frac));
+  if (m.infection > 0) m.infection = Math.min(m.infection, WV.infection.afterRevive);
   party.push(m);
   if (d.wasCtrl || m.storyId === 'player' || spectating()) takeControl(m);
   m.ai = m !== ctrl;

@@ -193,6 +193,13 @@ function fortHit(f, dmg) {
     removeFort(f);
   }
 }
+/** Mend a built piece by up to `amount` health; returns how much it took. Whoever calls it settles the price. */
+function repairFort(f, amount) {
+  if (!f.built || f.hp <= 0) return 0;
+  const n = Math.min(amount, f.maxhp - f.hp);
+  f.hp += n;
+  return n;
+}
 // the piece the cursor would place, grid-snapped by default with free-place toggle (X or hold Alt)
 function ghostFort() {
   const kind = PIECES[buildKind] || PIECES[0];
