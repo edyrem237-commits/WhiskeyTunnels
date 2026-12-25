@@ -729,6 +729,16 @@ const versionNotes = [
     ['Zombie Waves', 'New dangers, new rewards and a better end screen.'],
   ],
   [
+    'Items on the floor',
+    'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. Keep F held (or the mouse button, with the satchel open) to lift it and move it with the cursor; it swings like on a hinge around the spot you took it by. Let go to put it down, or left click while holding F to throw it. What you leave behind is lost when you leave the map.',
+    ['Inventory', 'Drop items on the floor, and watch your feet.'],
+  ],
+  [
+    'Sand steps and bows',
+    'Footsteps on sand are loose, dry grains giving way instead of a dull thud. Bow shots, for you and for enemy archers, are recordings of real shots with the snap of the string, and the ballista is a heavier one.',
+    ['Sound', 'Sand and bows sound more like themselves.'],
+  ],
+  [
     'A new way to build',
     'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps (R turns them) are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],

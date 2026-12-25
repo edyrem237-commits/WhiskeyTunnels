@@ -116,8 +116,7 @@ function readScroll(m, entry) {
 function giveScroll() {
   const m = storyPlayer();
   if (!m || !IT.spell_scroll) return;
-  if (!autoPlace(m, 'spell_scroll'))
-    pickups.push({ x: m.x, y: m.y, z: m.z || 0, coins: 0, item: 'spell_scroll', t: 0 });
+  if (!autoPlace(m, 'spell_scroll')) addFloorItem('spell_scroll', m.x, m.y, (m.z || 0) + 0.4, 0, 0, 2);
   banner('A SPELL SCROLL', '#7fe3ff');
 }
 /** A teacher: the spell you have practised most is ready to master. Without magic, it is a skill point. */

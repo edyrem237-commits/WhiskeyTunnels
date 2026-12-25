@@ -147,7 +147,7 @@ function drawProp(p) {
     drawTraderProp(p, c);
   } else drawContainer(p, open);
   if (p.d.waveProp) return drawWavePropTag(p);
-  if (ctrl && nearProp(ctrl) === p && !invOpen) {
+  if (ctrl && !invOpen && nearProp(ctrl) === p && !FLOOR_VIEW.near) {
     const s = toScreen(x + 0.5, y + 0.5);
     drawUiTag(
       s.x,
@@ -171,22 +171,18 @@ function drawTraderProp(p, c) {
   if (p.npc) return; // a person stands here already (js/32-residents.js)
   FoeArt.stand('trader', c, x + 0.64, y + 0.59);
 }
-/** Coins (a small gold stack) or an item (a little bundle in its colour) lying on the floor. */
+/** Coins (a small gold stack) or an item (js/24-flooritems.js) lying on the floor. */
 function drawPickup(p) {
+  if (p.item) {
+    drawFloorItem(p);
+    return;
+  }
   const s = toScreen(p.x, p.y),
     lift = (p.z || 0) * Z_PX + 4 + Math.abs(Math.sin(time * 4 + p.x)) * 3;
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.beginPath();
   ctx.ellipse(s.x, s.y - (p.z || 0) * Z_PX, 7, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (p.item) {
-    const it = IT[p.item];
-    ctx.fillStyle = (it && it.color) || '#cfd6de';
-    ctx.fillRect(s.x - 6, s.y - lift - 10, 12, 10);
-    ctx.strokeStyle = '#1c1c1e';
-    ctx.strokeRect(s.x - 5.5, s.y - lift - 9.5, 11, 9);
-    return;
-  }
   const n = Math.min(4, 1 + Math.floor(p.coins / 4));
   for (let k = 0; k < n; k++) {
     const yy = s.y - lift - k * 2.5;

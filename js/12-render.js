@@ -618,10 +618,14 @@ function render() {
   }
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
-  for (const p of pickups) if (vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).pick = p;
+  FLOOR_VIEW.near = pickups.length && ctrl && ctrl.hp > 0 ? (invOpen ? floorItemAtMouse() : nearFloorItem(ctrl)) : null;
+  for (const p of pickups)
+    if (vis[Math.floor(p.y) * MW + Math.floor(p.x)] && onScreen(p.x, p.y, 60)) dpush(p.x + p.y + p.z * 0.35).pick = p;
   queueHeld();
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
-  for (const o of draws) if (o.ent) resolveEntDepth(o);
+  for (const o of draws)
+    if (o.ent) resolveEntDepth(o, o.ent);
+    else if (o.pick) resolveEntDepth(o, o.pick, 0.15, 0.2);
   draws.sort((a, b) => a.d - b.d);
   joinStrips();
   const pd = ctrl.x + ctrl.y,
@@ -992,6 +996,7 @@ function render() {
     else drawProj(o.proj);
   }
   drawLabels();
+  drawFloorItemTag();
   drawDowned();
   drawAbilities();
   drawStoryWorld();

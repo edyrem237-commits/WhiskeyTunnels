@@ -236,19 +236,18 @@ function depthTile(x, y, z0, z1, key, inX = 0, inY = 0) {
   tileVol.key = key;
   depthConsider(tileVol);
 }
-function resolveEntDepth(o) {
-  const e = o.ent;
+/** `e` is a body, or something lying on the floor with its reach `r` and height given. */
+function resolveEntDepth(o, e, r = e.r, hgt = r > 0.5 ? 1.9 : 1.4) {
   const z0 = e.z || 0,
-    hgt = e.r > 0.5 ? 1.9 : 1.4,
-    ru = Math.max(0.6, e.r * 1.2);
+    ru = Math.max(0.6, r * 1.2);
   dsil.x = e.x;
   dsil.y = e.y;
   dsil.z0 = z0;
   dsil.z1 = z0 + hgt;
   dsil.u0 = e.x - e.y - ru;
   dsil.u1 = e.x - e.y + ru;
-  dsil.w0 = e.x + e.y - 2 * dsil.z1 - e.r;
-  dsil.w1 = e.x + e.y - 2 * z0 + e.r;
+  dsil.w0 = e.x + e.y - 2 * dsil.z1 - r;
+  dsil.w1 = e.x + e.y - 2 * z0 + r;
   dsil.lo = -Infinity;
   dsil.hi = Infinity;
   const cell = depthGrid.get(Math.floor(e.y / DEPTH_CELL) * 4096 + Math.floor(e.x / DEPTH_CELL));
