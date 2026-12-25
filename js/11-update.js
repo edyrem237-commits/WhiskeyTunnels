@@ -131,6 +131,7 @@ function updateMemberMove(m, dt) {
       steerFacing(m, dt, musketFacing(m));
     else if (!m.netRemote) steerFacing(m, dt);
     if (scoped) sp *= 0.5;
+    sp *= intensityMoveMul(m);
     if (!m.netRemote) {
       m.blockDir = mouse.dir;
       m.dir = mouse.dir;
@@ -540,6 +541,7 @@ function updateZombie(e, dt) {
     e.ky *= Math.pow(0.02, dt);
   }
   if (e.hp <= 0) return;
+  if (e.type === 'zombie_bomber' && e.st !== 'wind' && bomberKegSpark(e)) e.flash = 0.045;
   idleSound(e, dt);
   if (e.anim) {
     e.anim.t += dt;
@@ -552,7 +554,7 @@ function updateZombie(e, dt) {
     return;
   }
   if (e.st === 'wind') {
-    if (e.type === 'zombie_bomber' && (e.t * 8) % 1 < 0.5) e.flash = 0.05; // the fuse
+    if (bomberFuseFlash(e)) e.flash = 0.08; // planting fuse (slow blink)
     if (e.t <= 0) {
       if (e.type === 'zombie_bomber') {
         e.hp = 0;
@@ -785,23 +787,26 @@ function spawnInTile(type, x, y, mult) {
   const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
   spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
 }
-function spawnZombieEdge() {
+function spawnZombieEdge(forcedSide = null, surge = false) {
   const S = MW,
-    mult = waveHp(wave);
+    mult = waveHp(wave),
+    kind = surge ? waveKindSurge() : waveKind();
   if (zSpawns.length) {
     const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
-    spawnInTile(waveKind(), x, y, mult);
+    lastSpawnEdge = -1;
+    spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
     return true;
   }
   for (let t = 0; t < 12; t++) {
-    const side = ri(0, 3),
+    const side = forcedSide != null ? forcedSide : ri(0, 3),
       k = ri(0, S - 1),
       x = side === 0 ? 0 : side === 1 ? S - 1 : k,
       y = side === 2 ? 0 : side === 3 ? S - 1 : k;
     if (solid(x, y) || fortCells[y * MW + x]) continue;
-    spawnInTile(waveKind(), x, y, mult);
+    lastSpawnEdge = side;
+    spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     return true;
   }
@@ -831,6 +836,7 @@ function beginWave() {
   wphase = 'fight';
   spawnAcc = 0;
   pickWaveMix();
+  intensityOnBeginWave();
   banner('WAVE ' + wave, '#e14b4b');
   sfx('wave_start');
 }
@@ -947,7 +953,8 @@ function updateWaves(dt) {
     return;
   }
   tickStrays(dt);
-  if (toSpawn > 0) {
+  tickHordeSurge(dt);
+  if (toSpawn > 0 && !waveSurge) {
     // zombies keep arriving for most of the round's target length
     spawnAcc += (waveTotal / (waveRamp(wave, WV.roundSeconds) * WV.spawnPortion)) * dt;
     while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) {
@@ -1208,6 +1215,7 @@ function update(dt) {
   if (state !== 'play') return;
   updateDowned(dt);
   if (state !== 'play') return;
+  tickIntensity(dt);
   tickQuips();
   updateTreePopup();
   tickMarks(dt);
@@ -1388,8 +1396,14 @@ function update(dt) {
         damage(
           t,
           p.dmg,
-          { x: p.x - p.vx, y: p.y - p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
-          { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
+          { x: p.x - p.vx, y: p.y - p.vy, vx: p.vx, vy: p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
+          {
+            col: ELCOL[p.kind] || '#fff',
+            kb: p.kind === 'air' ? SP.air.knockback : 1.5,
+            proj: p.kind,
+            spell: p.spell,
+            exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
+          }
         );
         if (p.kind === 'bullet' || p.kind === 'arrow')
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);

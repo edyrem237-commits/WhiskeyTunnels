@@ -3757,6 +3757,22 @@
     "strong": "brute, skeleton_mage",
     "strongFromFloor": 2
   },
+  "combatIntensity": {
+    "killGain": 0.12,
+    "finisherGain": 0.22,
+    "decay": 0.38,
+    "combatRange": 14,
+    "burstSta": 0.18,
+    "burstSpeed": 1.1,
+    "burstSeconds": 2.4,
+    "riposteWindow": 0.55,
+    "riposteWindup": 0.12,
+    "riposteHitStop": 0.07,
+    "backExposeSeconds": 1,
+    "dragReviveSpeed": 0.38,
+    "breachMarkerSeconds": 8,
+    "breachRepairDanger": 4.2
+  },
   "scaling": {
     "base": 0.25,
     "perLevel": 1.44,
@@ -3811,6 +3827,15 @@
     "unlockTiers": [3, 5, 7, 9],
     "featuredShare": 1.7,
     "otherShare": 0.6,
+    "surge": {
+      "fromWave": 4,
+      "twiceFromWave": 10,
+      "shareMin": 0.15,
+      "shareMax": 0.25,
+      "seconds": 6,
+      "specialBias": 2.8,
+      "bedMul": 1.45
+    },
     "flowRebuildSeconds": 0.35,
     "flowRebuildMin": 0.12,
     "chokeOverflowSeconds": 1,
@@ -3839,7 +3864,9 @@
       "pieceDamage": 280,
       "hordeHealth": 1.05,
       "flankAngleMin": 35,
-      "flankAngleMax": 145
+      "flankAngleMax": 145,
+      "plantFuseHz": 4,
+      "kegSparkHz": 10
     },
     "armored": {
       "from": 5,

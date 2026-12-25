@@ -139,6 +139,33 @@ declare function mpLeaveLobby(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
 
+declare function CI(): any;
+declare var waveSurge: { left: number; edge: number; t: number; bed: number; label: string } | null;
+declare var lastSpawnEdge: number;
+declare function resetIntensity(): void;
+declare function intensityOnBeginWave(): void;
+declare function intensityRangedDetonate(t: any, src: any, o: any): boolean;
+declare function bomberFuseFlash(e: any): boolean;
+declare function bomberKegSpark(e: any): boolean;
+declare function waveKindSurge(): string;
+declare function tickHordeSurge(dt: number): number;
+declare function tryStartSurge(): void;
+declare function drawSurgeBanner(): void;
+declare function noteWaveBreach(x: number, y: number, z?: number): void;
+declare function drawWaveBreaches(): void;
+declare function breachDangerNear(f: any): boolean;
+declare function fortBreachScore(f: any): number;
+declare function markRiposte(def: any, att: any): void;
+declare function consumeRiposte(m: any): void;
+declare function exposeArmoredBack(e: any, toward: any): void;
+declare function intensityMoveMul(m: any): number;
+declare function gainAggression(m: any, finisher: boolean): void;
+declare function tickIntensity(dt: number): void;
+declare function drawAggressionMeter(): void;
+declare function intensitySnapExtra(): any;
+declare function applyIntensitySnap(x: any): void;
+declare function detonateBomberKeg(e: any, by: any): void;
+
 interface Window {
   __game: any;
   WT_DEV: any;

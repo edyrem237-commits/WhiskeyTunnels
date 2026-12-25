@@ -6,12 +6,14 @@ const CLERIC_AI = {
   urgent: 0.75, // heal first below this share of health
   keep: 0.9, // stay on one patient until here...
   swap: 0.2, // ...unless someone is this much worse off
-  danger: 1.8, // back away from a foe closer than this
+  danger: 2.2, // back away from a foe closer than this
   reach: 14, // how far away a patient can be and still be walked to
   tired: 0.4, // restore stamina below this share
   healEvery: 1.5,
   attackEvery: 2,
+  smiteHp: 0.45, // skip Smite when anyone in the party is below this share of health
 };
+const clericCrowded = (p, r) => ents.some(e => e.hp > 0 && e.team === 'enemy' && Math.hypot(e.x - p.x, e.y - p.y) < r);
 
 const hpShare = p => p.hp / p.maxhp;
 /** The nun's melee is a last resort. */
@@ -109,6 +111,7 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   if (p && hpShare(p) < CLERIC_AI.urgent) {
     const range = (SP.simple_heal || {}).maxRange || 2,
       sees = p === m || los(m.x, m.y, p.x, p.y);
+    if (clericCrowded(p, 2.6) && p !== m && clericCrowded(m, CLERIC_AI.danger)) return moved;
     if (sees && dist(p, m) <= range) {
       if (m.castT <= 0 && aiSimpleHeal(m, p)) {
         m.castT = CLERIC_AI.healEvery;
@@ -122,8 +125,10 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   }
   if (m.castT > 0) return moved;
   if (aiStamina(m, 0)) return moved;
+  const partyHurt = party.some(p => p.hp > 0 && hpShare(p) < CLERIC_AI.smiteHp);
   if (
     foe &&
+    !partyHurt &&
     aiCanCast(m, 'smite', 0) &&
     // the Dark Priest keeps to glyphs while they can pay for them
     !(m.c.glyphs && allow.magic && m.ink >= GL.dark.ink) &&

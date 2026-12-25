@@ -416,10 +416,12 @@ function aiBuild(m, sp, dt) {
     for (const f of forts) {
       const job = fortNeeds(f);
       if (!job || f.noWayT > time || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.helpRange) continue;
+      if (f.breachT > time && breachDangerNear(f)) continue;
       const v =
         Math.hypot(f.x - m.x, f.y - m.y) +
         (job === 'repair' ? 4 : 0) +
-        3 * party.filter(p => p !== m && p.job && p.job.f === f).length;
+        3 * party.filter(p => p !== m && p.job && p.job.f === f).length -
+        fortBreachScore(f);
       if (v < bv) {
         bv = v;
         best = f;

@@ -73,6 +73,7 @@ function choreograph(m, a) {
   Object.assign(a, m.swingFrom);
   m.swingFrom = null;
   a.comboStep = { A: style.assist, S, foot: n % 2 ? -1 : 1 };
+  a.finisher = n === style.steps.length - 1;
   aimSwing(m, a);
 }
 /** Point the step: at the enemy the aim assist takes, else toward your cursor. Also run when a held wind-up is let go. */
@@ -243,7 +244,8 @@ function swingBeat(m, a) {
 }
 /** A blow connected: hold the blade there for a moment so it reads. */
 function swingImpact(a) {
-  if (a.fig) a.freeze = a.fig.hitStop;
+  if (a.riposte) a.freeze = CI().riposteHitStop || 0.07;
+  else if (a.fig) a.freeze = a.fig.hitStop;
 }
 
 /**
