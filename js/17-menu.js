@@ -693,6 +693,11 @@ const versionNotes = [
     'The last boxes are drawn characters now: the four archers, the skeleton mage, the undead, the brute, the troll, the bear and the wandering trader. Archers pull and loose a bow, the mage lifts and points a staff, and the bear rears up and lunges.',
     ['Looks', 'More old stand-ins have proper drawings.'],
   ],
+  [
+    'Recorded sound effects',
+    'Every computer-made sound is replaced by one mixed from real recordings: weapons, hits, blocks, bows, reloading, spells, zombies and skeletons, building, menus, weather and the sounds of the forest and the dungeons. Most have several versions, so repeats sound less alike.',
+    ['Sound', 'The world sounds far more real.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
