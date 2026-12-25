@@ -768,6 +768,11 @@ const versionNotes = [
     'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
+  [
+    'Venor portrait',
+    'Venor has a new drawn conversation portrait from the designer art.',
+    ['Story', 'A portrait was touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
