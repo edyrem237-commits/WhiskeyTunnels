@@ -248,13 +248,13 @@ function waveShopKey(k) {
   buyAtPost(i);
   return true;
 }
-const SHOP_W = 168,
-  SHOP_H = 58,
-  shopTile = i => ({ x: VW / 2 - (SHOP_W * 5 + 32) / 2 + i * (SHOP_W + 8), y: VH - 206 });
+const SHOP_H = 58,
+  shopWidth = () => Math.min(168, Math.floor((VW - 24 - touchSafe.l - touchSafe.r) / 5) - 8),
+  shopTile = i => ({ x: VW / 2 - (shopWidth() * 5 + 32) / 2 + i * (shopWidth() + 8), y: VH - 206 });
 const shopAt = (sx, sy) =>
   [0, 1, 2, 3, 4].findIndex(i => {
     const t = shopTile(i);
-    return sx >= t.x && sx < t.x + SHOP_W && sy >= t.y && sy < t.y + SHOP_H;
+    return sx >= t.x && sx < t.x + shopWidth() && sy >= t.y && sy < t.y + SHOP_H;
   });
 function waveShopClick(sx, sy) {
   const i = waveShop ? shopAt(sx, sy) : -1;
@@ -267,18 +267,22 @@ function drawWaveShop() {
   waveShelf().forEach(([name, what, price], i) => {
     const t = shopTile(i),
       look = { on: over === i, locked: coins < price || (i === 0 && !price), accent: '#c9a24a' };
-    drawUiTile(t.x, t.y, SHOP_W, SHOP_H, look);
+    drawUiTile(t.x, t.y, shopWidth(), SHOP_H, look);
     ctx.fillStyle = uiTileInk(look);
     ctx.textAlign = 'left';
     ctx.font = uiDisplay(18);
-    ctx.fillText(i + 1 + '  ' + name, t.x + 12, t.y + 21, SHOP_W - 20);
+    ctx.fillText(i + 1 + '  ' + name, t.x + 12, t.y + 21, shopWidth() - 20);
     ctx.font = uiText(12);
-    ctx.fillText(what, t.x + 12, t.y + 43, SHOP_W - 80);
+    ctx.fillText(what, t.x + 12, t.y + 43, shopWidth() - 80);
     ctx.textAlign = 'right';
     ctx.font = uiText(13, true);
-    ctx.fillText(price ? String(price) : '-', t.x + SHOP_W - 10, t.y + 43);
+    ctx.fillText(price ? String(price) : '-', t.x + shopWidth() - 10, t.y + 43);
   });
-  drawUiHint(VW / 2, shopTile(0).y - 16, 'SUPPLY POST   1-5: BUY   ' + keyName(KB.interact) + ': CLOSE');
+  drawUiHint(
+    VW / 2,
+    shopTile(0).y - 16,
+    'SUPPLY POST   ' + (touchOn ? 'TAP TO BUY' : '1-5: BUY   ' + keyName(KB.interact) + ': CLOSE')
+  );
 }
 
 // ---------- gamble chest ----------
@@ -487,5 +491,5 @@ function drawWaveDeath() {
   );
   drawTally(VW / 2, y + 170);
   ctx.textAlign = 'center';
-  line('Press R to pick a new party', y + h - 16, uiText(14), '#dedbd3');
+  line((touchOn ? 'Tap' : 'Press R') + ' to pick a new party', y + h - 16, uiText(14), '#dedbd3');
 }

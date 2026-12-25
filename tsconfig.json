@@ -111,6 +111,7 @@
     "js/59-devview.js",
     "js/59-devplay.js",
     "js/59-devplays.js",
-    "js/52-devlab.js"
+    "js/52-devlab.js",
+    "js/60-touch.js"
   ]
 }

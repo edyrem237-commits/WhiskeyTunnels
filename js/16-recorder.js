@@ -12,10 +12,10 @@
 
 const REC_KEEP = 30e3; // ms of play a file holds at least
 const REC_LATEST = 75e3; // a copy is taken by then, quiet moment or not (much later where copies are slow: the village)
-const REC_EVENTS = ['keydown', 'keyup', 'mousemove', 'mousedown', 'mouseup', 'click', 'wheel', 'blur'];
-const REC_FIELDS = ['key', 'code', 'ctrlKey', 'shiftKey', 'altKey', 'metaKey', 'repeat', 'button', 'buttons', 'clientX', 'clientY', 'deltaY', 'deltaMode']; // prettier-ignore
+const REC_EVENTS = ['keydown', 'keyup', 'mousemove', 'mousedown', 'mouseup', 'click', 'wheel', 'blur', 'movestick'];
+const REC_FIELDS = ['key', 'code', 'ctrlKey', 'shiftKey', 'altKey', 'metaKey', 'repeat', 'button', 'buttons', 'clientX', 'clientY', 'deltaY', 'deltaMode', 'aimed', 'stickX', 'stickY']; // prettier-ignore
 /** Not part of the run: the testing tools, the frame clock, the window, the editor and the settings' own windows. */
-const REC_SKIP = /^(dev|rec|perf|km|edit)([A-Z]|$)|^(last|noted|loopPaused|VW|VH|renderScale|SET|cv|ctx)$/;
+const REC_SKIP = /^(dev|rec|perf|km|edit|touch)([A-Z]|$)|^(last|noted|loopPaused|VW|VH|renderScale|uiRes|SET|cv|ctx)$/;
 
 const recDrawDice = Math.random; // for drawing, which happens a different number of times in a replay
 const recDice = seededDice((recDrawDice() * 2 ** 32) | 0);
@@ -342,6 +342,7 @@ function recFile() {
     window: [innerWidth, innerHeight, devicePixelRatio],
     seconds: Math.round((performance.now() - r.copies[0].clock) / 1000),
     errors: JSON.parse(localStorage.getItem(REPORT_ERRORS_KEY) || '[]'),
+    touch: touchOn,
     settings: kept,
     start: pack(r.copies[0].copy),
     stream: r.stream.slice(r.copies[0].at),
@@ -385,6 +386,8 @@ function recReplay(file, { until = Infinity, end = false } = {}) {
     seconds = (lastFrame - first) / 1000,
     stop = first + (until < 0 ? seconds + until : until) * 1000;
   loopPaused = true;
+  touchOn = !!file.touch; // where the hotbar and panels sit
+  touchHide();
   devLoad('gym'); // a run has to be on for its parts of the page to be there
   loopPaused = true;
   recPutBack(unpack(end ? file.end : file.start));
@@ -436,7 +439,9 @@ function recReplay(file, { until = Infinity, end = false } = {}) {
 function recDispatch(type, o) {
   const init = { ...o, bubbles: true, cancelable: true };
   if (type === 'blur') return void dispatchEvent(new Event('blur'));
+  if (type === 'movestick') return void dispatchEvent(Object.assign(new Event(type), o));
   if (type.startsWith('key')) return void document.body.dispatchEvent(new KeyboardEvent(type, init));
   const under = document.elementFromPoint(o.clientX || 0, o.clientY || 0) || cv;
-  under.dispatchEvent(type === 'wheel' ? new WheelEvent(type, init) : new MouseEvent(type, init));
+  const e = type === 'wheel' ? new WheelEvent(type, init) : new MouseEvent(type, init);
+  under.dispatchEvent(Object.assign(e, { aimed: !!o.aimed }));
 }

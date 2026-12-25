@@ -1,8 +1,8 @@
 // Per-frame simulation: party, enemies, zombies, waves, projectiles.
 // ---------- update ----------
 function inputDir() {
-  let ux = (keys[KB.right] ? 1 : 0) - (keys[KB.left] ? 1 : 0),
-    uy = (keys[KB.down] ? 1 : 0) - (keys[KB.up] ? 1 : 0);
+  const ux = (keys[KB.right] ? 1 : 0) - (keys[KB.left] ? 1 : 0) + moveStick.x,
+    uy = (keys[KB.down] ? 1 : 0) - (keys[KB.up] ? 1 : 0) + moveStick.y;
   if (!ux && !uy) return null;
   // screen direction to world direction for the iso projection
   let x = (ux / HW + uy / HH) / 2,

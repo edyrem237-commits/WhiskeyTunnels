@@ -355,7 +355,10 @@ function drawBoard() {
   ctx.font = uiText(12);
   ctx.fillStyle = UI.muted;
   ctx.fillText(
-    keyName(KB.interact) + ': ' + (dialogue.verb || 'GO') + (dialogue.locked ? '' : '   ·   ESC: CLOSE'),
+    (touchOn ? 'TAP' : keyName(KB.interact)) +
+      ': ' +
+      (dialogue.verb || 'GO') +
+      (dialogue.locked || touchOn ? '' : '   ·   ESC: CLOSE'),
     L.x + 22,
     L.y + L.h - 16
   );
