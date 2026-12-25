@@ -4,17 +4,13 @@ let curPrefab = Object.keys(prefabs)[0] || '';
 let curBoxIdx = 0;
 let pfYaw = 0; // 0..3 (90-deg increments)
 let pfRoofFade = false;
-let pfDirty = false;
 /** @type {Array<{ idx: number; minX: number; minY: number; maxX: number; maxY: number }>} */
 let pfHitBoxes = [];
 
 function pfStatus(d) {
-  pfDirty = d;
-  if ($('pfStatus')) {
-    $('pfStatus').textContent = d ? 'Unsaved prefab changes' : 'Prefabs saved';
-    $('pfStatus').style.color = d ? '#f3c76a' : '#8c8578';
-  }
+  setTabDirty('prefabs', d);
 }
+registerSaver('prefabs', () => keep(WT_PREFABS_KEY, WT_setDiff(WT_PREFABS_DEFAULT, prefabs, 'prefabs')));
 
 const prefabHist = makeHist(
   () => prefabs,
@@ -78,12 +74,13 @@ function drawPrefabPreview() {
 
   const fw = pfYaw % 2 === 1 ? p.d || 1 : p.w || 1;
   const fd = pfYaw % 2 === 1 ? p.w || 1 : p.d || 1;
-  const span = Math.max(fw, fd, 3);
-  const hw = Math.max(16, Math.min(36, Math.floor(175 / span)));
+  // fit the whole thing, tall buildings too
+  const top = Math.max(1, ...p.boxes.map(b => b.z + b.h));
+  const hw = Math.max(2, Math.min(36, 230 / (fw + fd), 270 / (top + (fw + fd) / 2)));
   const hh = hw * 0.5;
   const zpx = hw; // 1.0 Z = 2 * hh
   const ox = W / 2;
-  const oy = H * 0.66 - (fw + fd) * hh * 0.35;
+  const oy = H - 24 - ((fw + fd) / 2) * hh;
   const iso = (x, y, z) => ({
     x: ox + (x - fw / 2 - (y - fd / 2)) * hw,
     y: oy + (x - fw / 2 + (y - fd / 2)) * hh - (z || 0) * zpx,
@@ -145,7 +142,7 @@ function drawPrefabPreview() {
     const sel = it.idx === curBoxIdx;
     const fade = pfRoofFade && rb.part === 'roof';
     c.globalAlpha = fade ? 0.28 : 1;
-    const strokeCol = sel ? '#f3c76a' : '#000';
+    const strokeCol = sel ? '#e59a6b' : '#000';
     c.lineWidth = sel ? 2 : 1;
     poly([d0, c0, c1, d1], pfShade(rb.color, 0.62), strokeCol);
     poly([b0, c0, c1, b1], pfShade(rb.color, 0.84), strokeCol);
@@ -163,7 +160,7 @@ function drawPrefabPreview() {
   }
 
   c.fillStyle = '#8c8578';
-  c.font = '11px "Courier New",monospace';
+  c.font = '11px system-ui';
   c.fillText(
     p.name + ' (' + (p.w || 1) + 'x' + (p.d || 1) + ', ' + p.boxes.length + ' boxes) · Yaw ' + pfYaw * 90 + '°',
     10,
@@ -245,10 +242,26 @@ function prefabUI() {
     $('pfBcol').value = /^#[0-9a-fA-F]{6}$/.test(bx.color) ? bx.color : '#8a6a3a';
     $('pfBpart').value = bx.part || 'prop';
     $('pfBsolid').checked = !!bx.solid;
+    for (const [el, k] of PF_LOOKS) $(el).value = bx[k] || '';
+    $('pfLooks').hidden = !p.structure;
   }
   drawPrefabPreview();
 }
 
+/** What only the pieces of a building have (js/30-structures.js). */
+const PF_LOOKS = [
+  ['pfBshape', 'shape'],
+  ['pfBpattern', 'pattern'],
+  ['pfBtop', 'topPattern'],
+];
+for (const [el, k] of PF_LOOKS)
+  $(el).onchange = () => {
+    const bx = prefabs[curPrefab]?.boxes[curBoxIdx];
+    if (!bx) return;
+    if ($(el).value) bx[k] = $(el).value;
+    else delete bx[k];
+    pfMark();
+  };
 // Wire Prefab Editor controls
 $('pfSel').onchange = () => {
   curPrefab = $('pfSel').value;
@@ -342,14 +355,14 @@ $('pfEnter').onchange = () => {
   pfMark();
 };
 $('pfW').oninput = () => {
-  const v = Math.max(1, Math.min(16, Math.round(+$('pfW').value) || 1));
+  const v = Math.max(1, Math.min(40, Math.round(+$('pfW').value) || 1));
   if (!prefabs[curPrefab]) return;
   prefabs[curPrefab].w = v;
   pfMark();
   drawPrefabPreview();
 };
 $('pfD').oninput = () => {
-  const v = Math.max(1, Math.min(16, Math.round(+$('pfD').value) || 1));
+  const v = Math.max(1, Math.min(40, Math.round(+$('pfD').value) || 1));
   if (!prefabs[curPrefab]) return;
   prefabs[curPrefab].d = v;
   pfMark();
@@ -364,7 +377,7 @@ const bindNum = (elId, key, minVal) => {
     if (!bx) return;
     const v = parseFloat($(elId).value);
     if (!isFinite(v)) return;
-    bx[key] = minVal !== undefined ? Math.max(minVal, v) : v;
+    bx[key] = Math.min(100, Math.max(minVal ?? -100, v));
     pfMark();
     drawPrefabPreview();
   };
@@ -446,45 +459,11 @@ $('pfDelBox').onclick = () => {
 };
 
 // Save / Export / Import / Reset
-$('pfSave').onclick = () => {
-  localStorage.setItem(WT_PREFABS_KEY, JSON.stringify(prefabs));
-  pfStatus(false);
-};
-$('pfExport').onclick = () => {
-  const payload = { format: 'whiskeytunnels-prefabs-v1', prefabs };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-  a.download = 'whiskeytunnels-prefabs.json';
-  a.click();
-};
-$('pfImport').onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  try {
-    const j = JSON.parse(await f.text());
-    const src = j && j.prefabs && typeof j.prefabs === 'object' ? j.prefabs : j;
-    if (!src || typeof src !== 'object') throw 0;
-    Object.assign(prefabs, src);
-    curPrefab = Object.keys(prefabs)[0] || '';
-    curBoxIdx = 0;
-    pfMark();
-    prefabUI();
-  } catch (err) {
-    alert('That file is not a valid prefabs JSON.');
-  }
-  e.target.value = '';
-};
 $('pfReset').onclick = () => {
-  if (!confirm('Reset every prefab back to the defaults?')) return;
-  localStorage.removeItem(WT_PREFABS_KEY);
-  prefabs = WT_loadPrefabs();
+  if (!confirm('Put every prefab back to the game’s own? Ctrl+Z brings yours back.')) return;
+  prefabs = WT_copy(WT_PREFABS_DEFAULT);
   curPrefab = Object.keys(prefabs)[0] || '';
   curBoxIdx = 0;
-  pfStatus(false);
+  pfMark();
   prefabUI();
 };
-$('save').addEventListener('click', () => {
-  localStorage.setItem(WT_PREFABS_KEY, JSON.stringify(prefabs));
-  pfStatus(false);
-});
-pfStatus(false);

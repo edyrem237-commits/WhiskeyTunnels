@@ -21,7 +21,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -133,7 +133,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -237,7 +237,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -378,7 +378,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -482,7 +482,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -586,7 +586,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -690,7 +690,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -820,7 +820,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -908,7 +908,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -996,7 +996,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1084,7 +1084,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1172,7 +1172,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1260,7 +1260,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1348,7 +1348,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1436,7 +1436,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1524,7 +1524,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1612,7 +1612,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1700,7 +1700,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1788,7 +1788,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1876,7 +1876,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1964,7 +1964,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2052,7 +2052,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2140,7 +2140,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2228,7 +2228,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2316,7 +2316,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2404,7 +2404,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2492,7 +2492,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2580,7 +2580,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2668,7 +2668,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2756,7 +2756,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2844,7 +2844,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2932,7 +2932,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3020,7 +3020,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3108,7 +3108,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3196,7 +3196,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3284,7 +3284,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3372,7 +3372,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3460,7 +3460,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3548,7 +3548,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3636,7 +3636,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3724,7 +3724,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3812,7 +3812,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3900,7 +3900,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3988,7 +3988,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4076,7 +4076,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4164,7 +4164,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4252,7 +4252,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4340,7 +4340,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4428,7 +4428,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4516,7 +4516,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4604,7 +4604,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4692,7 +4692,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4780,7 +4780,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4868,7 +4868,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4956,7 +4956,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5044,7 +5044,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5132,7 +5132,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5220,7 +5220,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5308,7 +5308,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5396,7 +5396,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5484,7 +5484,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5572,7 +5572,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5660,7 +5660,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5748,7 +5748,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5836,7 +5836,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5924,7 +5924,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6012,7 +6012,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6100,7 +6100,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6208,7 +6208,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6316,7 +6316,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6424,7 +6424,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6532,7 +6532,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6640,7 +6640,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6748,7 +6748,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6856,7 +6856,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6974,7 +6974,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7082,7 +7082,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7464,7 +7464,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7552,7 +7552,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7645,7 +7645,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -8342,7 +8342,7 @@
         },
         "windup": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0.01
         },
         "firstStrikeWind": {
           "type": "number",
@@ -8351,7 +8351,7 @@
         },
         "recover": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0.01
         },
         "blockCostPerDamage": {
           "type": "number",
@@ -8413,27 +8413,27 @@
           "properties": {
             "raise": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "lower": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "snap": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "hold": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "parryHold": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "recover": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "give": {
               "type": "number",
@@ -8726,15 +8726,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -8867,15 +8870,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9008,15 +9014,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9149,15 +9158,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9290,15 +9302,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9431,15 +9446,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9572,15 +9590,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9710,15 +9731,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9851,15 +9875,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9989,15 +10016,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -11076,7 +11106,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11179,7 +11209,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11282,7 +11312,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11389,7 +11419,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11492,7 +11522,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11595,7 +11625,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11698,7 +11728,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11801,7 +11831,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11904,7 +11934,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12007,7 +12037,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12110,7 +12140,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12213,7 +12243,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12316,7 +12346,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12423,7 +12453,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12526,7 +12556,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12629,7 +12659,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12732,7 +12762,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12835,7 +12865,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",

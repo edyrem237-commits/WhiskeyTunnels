@@ -773,6 +773,11 @@ const versionNotes = [
     'Press Esc (or your settings key) to close or go back one step everywhere: main menu screens, settings and the keyboard map, dialogue and its history, maps, village management, quests, the satchel, skill tree, radials, build mode, shop, leaderboard, and the in-game settings overlay. Keybind capture clears first without leaving settings; focused text fields blur before the parent screen closes.',
     ['Interface', 'Esc and your settings key dismiss UI consistently.'],
   ],
+  [
+    'New editor',
+    'The editor has a new look and one Save, Export and Import for everything. Its Animations tab plays every melee combo and guard pose on the real character, with a timeline to change them. Damaged saves and files no longer break the editor or the game.',
+    ['Tools', 'Shape every weapon combo yourself.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
