@@ -44,7 +44,7 @@ function aiSimpleHeal(m, p) {
     const h = Math.min(s.healPerSecond, p.maxhp - p.hp);
     const low = p.hp / p.maxhp < 0.7;
     p.hp += h;
-    healXp(m, h);
+    healXp(m, h, p);
     spikeCleanse(m, p);
     practice(m, 'simple_heal');
     texts.push({ x: p.x, y: p.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });

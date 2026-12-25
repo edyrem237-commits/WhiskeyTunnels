@@ -270,7 +270,7 @@ function containerBoxes(type, c, open) {
   const wood = c,
     dark = tone(c, 0.62),
     iron = IRON;
-  if (type === 'chest') {
+  if (type === 'chest' || type === 'gamble_chest') {
     const body = [
       [0.14, 0.24, 0.86, 0.76, 0, 13, wood, 'planks'],
       [0.12, 0.22, 0.2, 0.78, 0, 14, iron],
@@ -290,6 +290,16 @@ function containerBoxes(type, c, open) {
         ];
     return open ? lid.slice(0, 1).concat(body, lid.slice(1)) : body.concat(lid);
   }
+  if (type === 'supply_post')
+    return [
+      [0.08, 0.3, 0.92, 0.8, 0, 14, wood, 'planks'],
+      [0.04, 0.26, 0.96, 0.84, 14, 3, tone(c, 1.3), 'planks'],
+      [0.1, 0.32, 0.16, 0.38, 17, 24, dark],
+      [0.84, 0.32, 0.9, 0.38, 17, 24, dark],
+      [0.02, 0.2, 0.98, 0.7, 41, 3, '#7c3a34'],
+      [0.24, 0.42, 0.44, 0.62, 17, 7, '#d8cfb8'],
+      [0.56, 0.44, 0.74, 0.6, 17, 9, '#9a2e2e'],
+    ];
   if (type === 'crate')
     return [
       [0.2, 0.2, 0.8, 0.8, 0, 22, wood, 'planks'],
