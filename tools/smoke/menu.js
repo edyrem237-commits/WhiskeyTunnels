@@ -111,9 +111,26 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     'map closes back to Settings'
   );
   await page.click('#sClose');
+  check(!(await page.locator('#settings').isVisible()), 'Close hides settings');
+  await page.click('#openSet');
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('#settings').isVisible()), 'Escape closes settings from the home menu');
   await page.locator('#play').focus();
   await page.keyboard.press('Space');
   await page.waitForSelector('#modes', { state: 'visible' });
+  await page.keyboard.press('Escape');
+  check(await page.locator('#play').isVisible(), 'Escape from mode selection returns to home');
+  await page.keyboard.press('Space');
+  await page.click('#modes button[data-mode="dungeon"]');
+  check(await page.locator('#partySetup').isVisible(), 'mode opens party setup');
+  await page.keyboard.press('Escape');
+  check(
+    !(await page.locator('#partySetup').isVisible()) && (await page.locator('#modes').isVisible()),
+    'Escape from party setup returns to mode selection'
+  );
+  await page.keyboard.press('Escape');
+  check(await page.locator('#play').isVisible(), 'Escape from modes returns to home again');
+  await page.keyboard.press('Space');
   check(!(await historyButton.isVisible()), 'Version history only appears on the home screen');
   check(!(await page.locator('#play').isVisible()), 'Play is replaced by the mode buttons');
   check((await page.locator('#modes button').count()) === 4, 'Play reveals exactly four modes');
@@ -543,6 +560,12 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   }
   await page.keyboard.press('Escape'); // closes whatever is open, or opens settings
   await page.keyboard.press('Escape');
+  check(
+    await page.evaluate(
+      () => !invOpen && !book && !radial && document.getElementById('settings').style.display !== 'flex'
+    ),
+    'Escape dismisses stacked panels without leaving settings open'
+  );
   await page.keyboard.press('F3');
   await sim(page, 30);
   s = await page.evaluate(() => window.__game.perf);

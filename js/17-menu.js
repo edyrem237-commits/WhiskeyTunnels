@@ -768,6 +768,11 @@ const versionNotes = [
     'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
+  [
+    'Escape goes back',
+    'Press Esc (or your settings key) to close or go back one step everywhere: main menu screens, settings and the keyboard map, dialogue and its history, maps, village management, quests, the satchel, skill tree, radials, build mode, shop, leaderboard, and the in-game settings overlay. Keybind capture clears first without leaving settings; focused text fields blur before the parent screen closes.',
+    ['Interface', 'Esc and your settings key dismiss UI consistently.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -806,6 +811,45 @@ versionButton.onclick = () => {
   versionHistory.showModal();
   versionList.scrollTop = 0;
 };
+versionHistory.addEventListener('close', () => versionButton.focus());
+/** Escape in the main menu: same as Back / Close, one step at a time. */
+function menuEscapeKey() {
+  if (menu.style.display === 'none') return false;
+  if (typeof km !== 'undefined' && km.open) return false;
+  if (rebinding) return false;
+  if (settingsOpen()) return false;
+  if (versionHistory.open) {
+    versionHistory.close();
+    return true;
+  }
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement ||
+    active instanceof HTMLSelectElement
+  ) {
+    if (menu.contains(active) || active.closest('#settings')) {
+      active.blur();
+      return true;
+    }
+  }
+  if (goButton.dataset.sure === '1') {
+    delete goButton.dataset.sure;
+    goButton.textContent = goLabel();
+    return true;
+  }
+  if (importedSave) {
+    importedSave = null;
+    importButton.textContent = 'Import save';
+    saveNote('');
+    return true;
+  }
+  if (!menuBack.hidden) {
+    menuBack.click();
+    return true;
+  }
+  return false;
+}
 showVersionNotes(false);
 const resumeButton = document.getElementById('resume');
 const importButton = document.getElementById('saveImport');
