@@ -634,7 +634,7 @@ function drawAimedSpell() {
     drawUiTag(
       mouse.sx,
       mouse.sy - 24,
-      s.name.toUpperCase() + ': HOLD LEFT CLICK AND DRAG  ' + s.manaPerTile + ' MP / TILE',
+      touchWords(s.name.toUpperCase() + ': HOLD LEFT CLICK AND DRAG  ' + s.manaPerTile + ' MP / TILE'),
       { color: col }
     );
     return;
@@ -1122,7 +1122,7 @@ function burstClick() {
   if (!p) return;
   const dt = Math.abs(time - p.at),
     d = Math.hypot(mouse.sx - p.sx, mouse.sy - p.sy);
-  if (d < 26 && dt < 0.2) {
+  if (d < (touchOn ? 44 : 26) && dt < 0.2) {
     p.res = 'hit';
     burst.hits++;
     sfx('burst_tick');

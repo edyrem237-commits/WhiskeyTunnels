@@ -257,7 +257,7 @@ function drawQuests() {
   ctx.textAlign = 'left';
   ctx.font = uiText(12);
   ctx.fillStyle = UI.muted;
-  ctx.fillText(keyName(KB.interact) + ': TRACK   ·   ' + keyName(KB.quests) + ' OR ESC: CLOSE', L.x + 22, L.y + L.h - 16); // prettier-ignore
+  if (!touchOn) ctx.fillText(keyName(KB.interact) + ': TRACK   ·   ' + keyName(KB.quests) + ' OR ESC: CLOSE', L.x + 22, L.y + L.h - 16); // prettier-ignore
 }
 
 // ---------- on screen while you play ----------
@@ -270,7 +270,7 @@ function drawQuestHud() {
   const q = trackedQuest();
   if (!q) return;
   const w = 280,
-    x = VW - 12 - w,
+    x = VW - 12 - touchSafe.r - w,
     y = 90;
   ctx.font = uiText(13);
   const lines = wrapText(q.goal, w - 40),
@@ -287,7 +287,7 @@ function drawQuestHud() {
   ctx.textAlign = 'right';
   ctx.font = uiText(12, true);
   ctx.fillStyle = UI.muted;
-  ctx.fillText('[' + keyName(KB.quests) + ']', x + w - 10, y + 22);
+  if (!touchOn) ctx.fillText('[' + keyName(KB.quests) + ']', x + w - 10, y + 22);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#e9e4d4';
   ctx.font = uiText(13);

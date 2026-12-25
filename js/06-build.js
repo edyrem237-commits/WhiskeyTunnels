@@ -259,7 +259,7 @@ function placeFort() {
   }
   addFort(f);
   sfx('build_place');
-  say(ctrl, 'Blueprint placed (hold ' + keyName(KB.interact) + ' or LMB 5s)', '#f0ede4', 1.1);
+  say(ctrl, touchWords('Blueprint placed (hold ' + keyName(KB.interact) + ' or LMB 5s)'), '#f0ede4', 1.1);
   return true;
 }
 function nearestBlueprint(m, maxD = 4.5) {
