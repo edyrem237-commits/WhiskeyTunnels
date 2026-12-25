@@ -863,6 +863,11 @@ const versionNotes = [
     'A new class for Zombie Waves and Dungeons. E takes out an instrument and changes to the next; hold left click to play. The lute is a song: play for 3 seconds and everyone within 8 tiles takes 15% less damage for 30 seconds, unless a hard hit breaks it off. The snare drum is a rhythm: everyone in range attacks, reloads and recovers spells 15% faster for as long as you play, and right click is an accent that shoves enemies back, harder on the beat. Each member has at most one song and one rhythm. A bard earns 30% of the XP for kills by those they are helping. Companion bards play by themselves, with a MUSIC order to stop them. The instruments are silent until they get tunes.',
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
   ],
+  [
+    'You speak up on ventures',
+    'With both Venor and Beatrice in the party, your character now has a line in all 270 venture scenes, where before only the two of them talked. 119 of those scenes are new conversations, and drivers, captives, refugees, camp folk and the waystation keeper join in on some.',
+    ['More to say', 'Your character talks with both companions on ventures.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
