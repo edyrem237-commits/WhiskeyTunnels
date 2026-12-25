@@ -738,6 +738,11 @@ const versionNotes = [
     'Footsteps on sand are loose, dry grains giving way instead of a dull thud. Bow shots, for you and for enemy archers, are recordings of real shots with the snap of the string, and the ballista is a heavier one.',
     ['Sound', 'Sand and bows sound more like themselves.'],
   ],
+  [
+    'Quicker opening strike',
+    'The first hit of every melee combo winds up about a third quicker than before. Later steps in the string are unchanged, so you can connect before a zombie’s swing comes back when you start a fresh combo.',
+    ['Combat', 'The opening melee hit is snappier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

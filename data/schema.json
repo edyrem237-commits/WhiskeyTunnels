@@ -8344,6 +8344,11 @@
           "type": "number",
           "minimum": 0
         },
+        "firstStrikeWind": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
         "recover": {
           "type": "number",
           "minimum": 0
