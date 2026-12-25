@@ -678,6 +678,16 @@ const versionNotes = [
     'Torches, fires and fire spells give off soft light that fades with distance and stops at walls. Unlit dungeon floors and nights are darker. Walls, buildings and raised ground shade towards the ground, corners darken where they meet the floor, and shadows under characters are soft. Settings > Graphics can turn it off.',
     ['Visuals', 'The world looks softer.'],
   ],
+  [
+    'Guard stance',
+    'Holding block raises the weapon overhead with the free hand held out toward the enemy, whichever way the guard points. Catching a blow or a shot sweeps the weapon into a pose for its direction (left, right, overhead, thrust) and flows back. What a guard stops and costs is unchanged.',
+    ['Combat', 'Blocking looks different.'],
+  ],
+  [
+    'Heavy hits and block stuns',
+    'A hit worth more than 20% of your health throws you back; lighter hits hardly move you. Blocking a melee attack staggers the attacker for 0.6 s, except brutes, trolls, bears and enemies two or more levels above you.',
+    ['Combat', 'Fights feel weightier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

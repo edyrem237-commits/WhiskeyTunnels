@@ -8294,6 +8294,287 @@
           "type": "number",
           "minimum": 0
         },
+        "blockStun": {
+          "type": "number",
+          "minimum": 0
+        },
+        "blockStunLead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "recoil": {
+          "type": "object",
+          "properties": {
+            "share": {
+              "type": "number",
+              "minimum": 0
+            },
+            "push": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lightPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shake": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["share", "push", "lightPush", "time", "shake"],
+          "additionalProperties": false
+        },
+        "guard": {
+          "type": "object",
+          "properties": {
+            "raise": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lower": {
+              "type": "number",
+              "minimum": 0
+            },
+            "snap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "parryHold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "give": {
+              "type": "number",
+              "minimum": 0
+            },
+            "offHand": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -2
+              }
+            },
+            "second": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "number",
+                  "minimum": -180
+                },
+                "tilt": {
+                  "type": "number",
+                  "minimum": -180
+                }
+              },
+              "required": ["a", "tilt"],
+              "additionalProperties": false
+            },
+            "stance": {
+              "type": "object",
+              "properties": {
+                "hand": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -2
+                  }
+                },
+                "a": {
+                  "type": "number",
+                  "minimum": -180
+                },
+                "tilt": {
+                  "type": "number",
+                  "minimum": -180
+                },
+                "grip": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "twist": {
+                  "type": "number",
+                  "minimum": -2
+                },
+                "crouch": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+              "additionalProperties": false
+            },
+            "poses": {
+              "type": "object",
+              "properties": {
+                "left": {
+                  "type": "object",
+                  "properties": {
+                    "hand": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -2
+                      }
+                    },
+                    "a": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "tilt": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "grip": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "twist": {
+                      "type": "number",
+                      "minimum": -2
+                    },
+                    "crouch": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "additionalProperties": false
+                },
+                "right": {
+                  "type": "object",
+                  "properties": {
+                    "hand": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -2
+                      }
+                    },
+                    "a": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "tilt": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "grip": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "twist": {
+                      "type": "number",
+                      "minimum": -2
+                    },
+                    "crouch": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "additionalProperties": false
+                },
+                "over": {
+                  "type": "object",
+                  "properties": {
+                    "hand": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -2
+                      }
+                    },
+                    "a": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "tilt": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "grip": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "twist": {
+                      "type": "number",
+                      "minimum": -2
+                    },
+                    "crouch": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "additionalProperties": false
+                },
+                "thrust": {
+                  "type": "object",
+                  "properties": {
+                    "hand": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -2
+                      }
+                    },
+                    "a": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "tilt": {
+                      "type": "number",
+                      "minimum": -180
+                    },
+                    "grip": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "twist": {
+                      "type": "number",
+                      "minimum": -2
+                    },
+                    "crouch": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["left", "right", "over", "thrust"],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "raise",
+            "lower",
+            "snap",
+            "hold",
+            "parryHold",
+            "recover",
+            "give",
+            "offHand",
+            "second",
+            "stance",
+            "poses"
+          ],
+          "additionalProperties": false
+        },
         "styles": {
           "type": "object",
           "properties": {
@@ -8447,6 +8728,10 @@
         "parryWindow",
         "parryStun",
         "guardBreakStun",
+        "blockStun",
+        "blockStunLead",
+        "recoil",
+        "guard",
         "styles"
       ],
       "additionalProperties": false
@@ -14142,6 +14427,9 @@
               "type": "number",
               "minimum": 0
             },
+            "sturdy": {
+              "type": "boolean"
+            },
             "undead": {
               "type": "boolean"
             },
@@ -14187,6 +14475,7 @@
             "guard",
             "stamina",
             "staminaRegen",
+            "sturdy",
             "undead",
             "ranged",
             "ai",
@@ -14863,6 +15152,9 @@
               "type": "number",
               "minimum": 0
             },
+            "sturdy": {
+              "type": "boolean"
+            },
             "undead": {
               "type": "boolean"
             },
@@ -14908,6 +15200,7 @@
             "guard",
             "stamina",
             "staminaRegen",
+            "sturdy",
             "undead",
             "ranged",
             "ai",
@@ -15378,6 +15671,9 @@
               "type": "number",
               "minimum": 0
             },
+            "sturdy": {
+              "type": "boolean"
+            },
             "undead": {
               "type": "boolean"
             },
@@ -15423,6 +15719,7 @@
             "guard",
             "stamina",
             "staminaRegen",
+            "sturdy",
             "undead",
             "ranged",
             "ai",

@@ -1801,6 +1801,27 @@
     "parryWindow": 0.22,
     "parryStun": 1.2,
     "guardBreakStun": 0.8,
+    "blockStun": 0.6,
+    "blockStunLead": 2,
+    "recoil": { "share": 0.2, "push": 7, "lightPush": 1, "time": 0.4, "shake": 1 },
+    "guard": {
+      "raise": 0.14,
+      "lower": 0.12,
+      "snap": 0.07,
+      "hold": 0.2,
+      "parryHold": 0.32,
+      "recover": 0.3,
+      "give": 0.08,
+      "offHand": [0.6, -0.16, 0.95],
+      "second": { "a": 8, "tilt": 35 },
+      "stance": { "hand": [-0.3, 0.26, 1.55], "a": -18, "tilt": 16, "grip": 0, "twist": 0.55, "crouch": 0.3 },
+      "poses": {
+        "left": { "hand": [0.26, -0.4, 1.45], "a": -50, "tilt": -74, "grip": 1, "twist": 0.35, "crouch": 0.4 },
+        "right": { "hand": [0.26, 0.4, 1.45], "a": 50, "tilt": -74, "grip": 1, "twist": -0.35, "crouch": 0.4 },
+        "over": { "hand": [0.2, 0.45, 1.75], "a": -82, "tilt": -8, "grip": 1, "twist": 0.2, "crouch": 0.6 },
+        "thrust": { "hand": [0.3, 0.38, 0.9], "a": -62, "tilt": -38, "grip": 1, "twist": 0.3, "crouch": 0.5 }
+      }
+    },
     "styles": {
       "blade": {
         "shapes": ["sword"],
@@ -3451,6 +3472,7 @@
       "guard": 0.4,
       "stamina": 90,
       "staminaRegen": 8,
+      "sturdy": true,
       "undead": false,
       "ranged": false,
       "ai": "heavy",
@@ -3605,6 +3627,7 @@
       "guard": 0.35,
       "stamina": 120,
       "staminaRegen": 8,
+      "sturdy": true,
       "undead": false,
       "ranged": false,
       "ai": "heavy",
@@ -3715,6 +3738,7 @@
       "guard": 0,
       "stamina": 90,
       "staminaRegen": 8,
+      "sturdy": true,
       "undead": false,
       "ranged": false,
       "ai": "",

@@ -138,7 +138,7 @@ function comboPose(an, t) {
 /** The body a combo step draws: hips turned with the blade, and how deep the knees are bent. Drawing only. */
 function swingBody(o) {
   const a = o.team === 'party' && o.atk;
-  if (!a || !a.fig) return { twist: 0, crouch: 0 };
+  if (!a || !a.fig) return guardBody(o);
   const ang = comboPose(a, a.t).a,
     // down into the cut, held with the finish, up again in recovery
     down = clamp(strikeAt(a) / 0.6, 0, 1) * (1 - clamp(((a.t - a.wind - a.strike) / a.rec - 0.55) / 0.45, 0, 1));
@@ -147,18 +147,24 @@ function swingBody(o) {
 /** The steel smear behind a combo cut: the path the outer part of the blade really took in the last instant. */
 function drawBladeSmear(o, look, an, handZ, side) {
   if (!an.fig || an.t <= an.wind || an.t > an.wind + an.strike + 0.1) return;
+  const from = Math.min(an.t, an.wind + an.strike);
+  drawSmear(
+    i => weaponRigidPose(o, look, comboPose(an, Math.max(an.wind, from - i * 0.009)), an.face, handZ, side),
+    an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.1 : 1
+  );
+}
+/** A smear through the weapon's last 18 places, `rigBack(0)` being the newest. */
+function drawSmear(rigBack, fade) {
   const edge = [],
     inner = [];
   for (let i = 18; i >= 0; i--) {
-    const t = Math.max(an.wind, Math.min(an.t, an.wind + an.strike) - i * 0.009),
-      rig = weaponRigidPose(o, look, comboPose(an, t), an.face, handZ, side),
+    const rig = rigBack(i),
       // the smear thins to nothing at its tail
       depth = 0.04 + 0.55 * (1 - i / 18);
     const mix = k => proj3(rig.tip.x + (rig.hand.x - rig.tip.x) * k, rig.tip.y + (rig.hand.y - rig.tip.y) * k, rig.tip.z + (rig.hand.z - rig.tip.z) * k); // prettier-ignore
     edge.push(mix(0));
     inner.push(mix(depth));
   }
-  const fade = an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.1 : 1;
   ctx.save();
   ctx.globalAlpha = 0.42 * fade;
   poly(edge.concat(inner.reverse()), '#d9dde0');

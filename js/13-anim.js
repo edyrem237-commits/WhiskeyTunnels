@@ -27,6 +27,8 @@ function keysAt(keys, u) {
     ext: k0.ext + (k1.ext - k0.ext) * f,
   };
 }
+// how high the hands hang, as a share of the body's height
+const GRIP_Z = 0.55;
 const animKeys = id => (AN[id] && AN[id].kind === 'pose' ? [...AN[id].keys].sort((a, b) => a.t - b.t) : null);
 const restPose = o => keysAt(animKeys((o.team === 'party' ? 'player' : 'enemy') + '.rest'), 0);
 const blockPose = () => keysAt(animKeys('player.block'), 0) || { a: 0.2, z: 26, ext: 0.7 };
@@ -153,7 +155,6 @@ function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   // Match the approved medium-scale preview. Scale model coordinates about the grip,
   // including procedural details and support-hand sockets, independently of combat reach.
   const modelScale = o.team === 'party' ? Dolls.weaponScale() : 1;
-  const length = L * modelScale;
   const grip = (look.shape === 'musket' ? 0 : 0.9) * side;
   const armSlide = ((pose.ext || 0.85) - 0.85) * 0.42;
   const [dx, dy] = o.team === 'party' ? Dolls.offset(o, side, handZ, false, pose.stowed) : [0, 0];
@@ -161,7 +162,12 @@ function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   const hy = o.y - dx / (2 * HW) + Math.sin(face + grip) * o.r * 0.7 + Math.sin(ang) * armSlide;
   const hz = (handZ - dy) / WU_Z;
   const pitch = clamp(Math.atan2(((pose.z || 0) * ZS) / WU_Z, 0.85), -1.25, 1.25);
-  const cp = Math.cos(pitch),
+  return rigAt({ x: hx, y: hy, z: hz }, ang, pitch, { L, modelScale, stowed: !!pose.stowed });
+}
+/** The rig of a weapon held at `hand` and pointing along `ang`, tipped up by `pitch`. */
+function rigAt(hand, ang, pitch, { L, modelScale, stowed }) {
+  const length = L * modelScale,
+    cp = Math.cos(pitch),
     sp = Math.sin(pitch),
     ca = Math.cos(ang),
     sa = Math.sin(ang);
@@ -169,9 +175,8 @@ function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   const fwd = { x: ca * cp, y: sa * cp, z: sp };
   const right = { x: sa, y: -ca, z: 0 };
   const up = { x: -ca * sp, y: -sa * sp, z: cp };
-  const hand = { x: hx, y: hy, z: hz };
-  const tip = { x: hx + fwd.x * length, y: hy + fwd.y * length, z: hz + fwd.z * length };
-  return { hand, tip, fwd, right, up, L, modelScale, ang, pitch, stowed: !!pose.stowed };
+  const tip = { x: hand.x + fwd.x * length, y: hand.y + fwd.y * length, z: hand.z + fwd.z * length };
+  return { hand, tip, fwd, right, up, L, modelScale, ang, pitch, stowed };
 }
 
 function proj3(wx, wy, wz) {
@@ -236,7 +241,8 @@ function drawBox3D(rig, f0, f1, r0, r1, u0, u1, col) {
 }
 
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
-  const rig = weaponRigidPose(o, look, pose, face, handZ, side);
+  let rig = weaponRigidPose(o, look, pose, face, handZ, side);
+  if (alpha === 1 && !pose.stowed) rig = guardRig(o, rig, handZ / GRIP_Z, side);
   renderWeaponRig(o, look, rig, alpha);
   if (alpha !== 1 || o.team !== 'party' || pose.stowed) return;
   Dolls.hand(o, localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0), side);
@@ -365,14 +371,20 @@ function drawWeapon(o, h, pass) {
     }
     if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
       for (const side of look ? [-1] : [1, -1]) {
-        const ang = o.face + side * 1.35;
-        if ((pass === 'back') !== behind(o, ang, 1)) continue;
+        const ang = o.face + side * 1.35,
+          guarding = side === -1 && guardAmount(o) > 0.5,
+          [ahead, right] = SW.guard.offHand;
+        if ((pass === 'back') !== (guarding ? guardBehind(o, ahead, right) : behind(o, ang, 1))) continue;
         const [dx, dy] = Dolls.offset(o, side, h * 0.52, true),
           p = toScreen(o.x, o.y);
-        const hp = {
+        let hp = {
           x: p.x + dx + Math.cos(ang + Math.PI / 4) * 13,
           y: p.y + dy - h * 0.52 + Math.sin(ang + Math.PI / 4) * 6,
         };
+        if (side === -1 && look && guardAmount(o)) {
+          const rig = guardRig(o, weaponRigidPose(o, look, restPose(o), o.face, h * GRIP_Z), h);
+          hp = guardOffHand(o, hp, h, localPt(rig, -0.13, 0, 0));
+        }
         Dolls.hand(o, hp, side);
         if (side === 1 && o.hand === 'spell' && o === ctrl && aiming)
           fxPalmOrb(hp.x, hp.y, ELCOL[spellEl(curSpell())] || '#fff');
@@ -380,7 +392,7 @@ function drawWeapon(o, h, pass) {
     }
   }
   const an = o.team === 'party' ? o.atk : o.anim,
-    handZ = h * 0.55;
+    handZ = h * GRIP_Z;
   const otherId = partyMember ? dualOffId(o) : null;
   const swingingOff = !!otherId && an?.wid === otherId;
   const side = swingingOff ? -1 : 1;
@@ -392,16 +404,17 @@ function drawWeapon(o, h, pass) {
     const pose0 = o.bowDrawing
         ? { a: 0, z: 0, ext: 1.3 }
         : !an
-          ? o.blocking
+          ? o.blocking && !partyMember
             ? blockPose()
             : restPose(o)
           : poseAt(an, an.t),
       face0 = an ? an.face : o.face;
-    const back = behind(o, face0 + pose0.a, 1);
+    const back = guardAmount(o) > 0.5 ? guardWeaponBehind(o, look) : behind(o, face0 + pose0.a, 1);
     if ((pass === 'back') === back) {
       if (!an) {
-        const pose = pose0;
-        drawBlade(o, look, pose, o.face, handZ, 1);
+        if (partyMember && o.guardHit)
+          drawGuardSmear(o, ago => guardRig(o, weaponRigidPose(o, look, pose0, o.face, handZ), h, 1, ago));
+        drawBlade(o, look, pose0, o.face, handZ, 1);
       } else {
         // motion trail during the strike
         drawBladeSmear(o, look, an, handZ, side);
@@ -432,6 +445,8 @@ function drawWeapon(o, h, pass) {
     const [dx, dy] = Dolls.offset(o, -1, handZ);
     t.x += dx;
     t.y += dy;
+    Object.assign(t, guardOffHand(o, { x: t.x, y: t.y - handZ }, h, null));
+    t.y += handZ;
     const bx = t.x,
       by = t.y - handZ - 6;
     ctx.save();
