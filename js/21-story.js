@@ -169,6 +169,7 @@ function startStory() {
     hex: null, // the hex of the current or last venture
     burned: false,
     won: false, // the lair is captured
+    lairOpen: false, // see migrateLair
     pending: null, // home triggers whose events have not all played yet (kept in the save)
     overworld: false, // the current map is an open terrain map, not a dungeon
     mainChest: null,

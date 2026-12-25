@@ -14,6 +14,24 @@ function villageState(kind) {
   const V = act1State().villages;
   return V[kind] || (V[kind] = { repaired: [], guard: 0, defended: false, visits: 0 });
 }
+/** The lair stays shut until both elders have told you what they know. `lairOpen`: a save that was already at its door. */
+const unheard = () => SITE_IDS.filter(kind => !act1State().learned.includes(kind));
+const lairShut = () => !!(story && !story.won && !story.lairOpen && unheard().length);
+const lairHex = () => [...HEXES.values()].find(h => h.t === 'L');
+/** Why the lair is shut, for the world map. */
+const lairShutText = () =>
+  sitesKnown()
+    ? 'Closed. First hear what the elder knows: ' +
+      unheard()
+        .map(kind => ACT1.villages[kind].name)
+        .join(' and ')
+    : 'Closed for now';
+/** Saves from before the lair was shut: whoever had already explored up to it can still go in. */
+function migrateLair() {
+  if (story.lairOpen !== undefined) return;
+  const lair = lairHex();
+  story.lairOpen = !!lair && [lair, ...hexNeighbors(lair.id)].some(h => story.captured.includes(h.id));
+}
 const secured = kind => {
   const v = villageState(kind);
   return v.repaired.length >= ACT1.repairs.length && v.guard >= ACT1.villages[kind].guard && v.defended;
@@ -292,7 +310,11 @@ function learn(kind) {
   storyTrigger(
     'siteInfo',
     () => {
-      if (A.learned.length >= SITE_IDS.length) storyTrigger('act1Why', checkAct1);
+      if (A.learned.length >= SITE_IDS.length)
+        storyTrigger('act1Why', () => {
+          banner('THE LAIR IS OPEN ON THE WORLD MAP', '#f0ede4');
+          checkAct1();
+        });
     },
     kind + '_' + nth
   );

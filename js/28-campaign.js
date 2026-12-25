@@ -147,6 +147,7 @@ const openHexes = () => {
   return [...HEXES.values()].filter(
     h =>
       h.t !== '~' &&
+      !(h.t === 'L' && lairShut()) &&
       (!relics[h.id] || h.id === story.opening.hex) &&
       (!!relicAt(h.id) ||
         (campaignCanVenture() &&
@@ -311,6 +312,7 @@ function drawWorldMap() {
     hexShapes(p.x, p.y, s, '#7fe3ff', [[0.34, -0.62, 0.72, -0.46, 0.34, -0.3]]);
   }
   for (const h of open) outline(h, '#b8b6b0', 2, 3);
+  if (lairShut() && lairHex()) outline(lairHex(), '#e14b4b', 3, 3);
   // villages last, so their names lie over the neighbouring hexes
   for (const h of HEXES.values()) {
     const site = siteAt(h.id);
@@ -349,7 +351,9 @@ function drawWorldMap() {
           ? 'You are here'
           : open.includes(info)
             ? 'Venture ' + (story.visits + 1)
-            : 'Explore a neighboring hex first';
+            : info.t === 'L' && lairShut()
+              ? lairShutText()
+              : 'Explore a neighboring hex first';
     const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
     ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 35);
     const relic = relicAt(info.id);
@@ -663,6 +667,7 @@ const STORY_SAVED = [
   'baked',
   'patrols', // which orc patrols are beaten (js/56-patrols.js)
   'search', // who has been found, and the church meeting (js/54-search.js)
+  'lairOpen', // the lair was already in reach before it needed both elders (js/55-act1.js)
   'act1', // people ready to help, what the other villages have told you and their repairs (js/55-act1.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
   'tracked', // the quest shown under the venture panel (js/56-quests.js)
@@ -1017,6 +1022,7 @@ function loadCampaign() {
   story = Object.assign({ exitArmed: true, smokeT: 0, fallen: [] }, pickKeys(s.story, STORY_SAVED));
   if (Array.isArray(story.history) && story.history.length > HISTORY_MAX)
     story.history = story.history.slice(-HISTORY_MAX);
+  migrateLair();
   if (story.traderStock) story.traderStock.inv = story.traderStock.inv.filter(e => IT[e.id]);
   dialogue = null;
   enterFloor();
