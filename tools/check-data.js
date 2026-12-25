@@ -14,11 +14,18 @@ let D = W.WT_DEFAULTS,
 const file = process.argv[2];
 if (file) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (j.format === 'whiskeytunnels-skill-drafts-v1') skills = j;
+  if (j.format === 'whiskeytunnels-editor-v1') {
+    // everything changed in the editor, in one file
+    if (j.stats) D = W.WT_merge(D, j.stats);
+    if (j.animations) anims = j.animations;
+    if (j.maps) maps = j.maps.maps;
+    if (j.sounds) sounds = W.WT_fitSounds(j.sounds);
+    if (j.skills) skills = j.skills;
+  } else if (j.format === 'whiskeytunnels-skill-drafts-v1') skills = j;
   else if (j.type === 'whiskeytunnels-animations') anims = j.actions;
-  else if (j.type === 'whiskeytunnels-sounds') sounds = W.WT_merge(sounds, j);
+  else if (j.type === 'whiskeytunnels-sounds') sounds = W.WT_fitSounds(j);
   else if (Array.isArray(j.rows)) maps = { [j.id || 'imported']: j };
-  else D = j;
+  else D = W.WT_merge(D, j);
 }
 const out = W.WT_check(D, maps, anims).concat(W.WT_checkSounds(sounds));
 // validate skill trees and drafts

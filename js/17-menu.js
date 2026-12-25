@@ -814,6 +814,11 @@ const versionNotes = [
     ['Multiplayer', 'Easier to host and join without technical know-how.'],
   ],
   [
+    'New editor',
+    'The editor has a new look and one Save, Export and Import for everything. Its Animations tab plays every melee combo and guard pose on the real character, with a timeline to change them. Damaged saves and files no longer break the editor or the game.',
+    ['Tools', 'Shape every weapon combo yourself.'],
+  ],
+  [
     'Smarter companions and Cleric triage',
     'Party setup now goes up to seven members. Companion AI sidesteps bomber blasts, kites when crowded, prioritizes threats on the party over distant stragglers, and avoids wasting melee on armored fronts when a flank is open. Clerics dodge first, heal critical and infected allies before Smite, channel Healing Prayer when several are hurt and the fight is stable, with tuned Simple Heal, Prayer, Fatigue Sapping and Smite numbers.',
     ['Combat', 'Bots and Clerics fight and heal more intelligently.'],
