@@ -763,6 +763,11 @@ const versionNotes = [
     'Removed the generic data-driven filler spells (about ninety placeholder entries). Magic now keeps only the handmade spells: Flamethrower, Water Whip, Wind Current, Rubble Revolver, Firewall, Fireball, Simple Heal, Smite, Fatigue Sapping and Healing Prayer. The Q glyph system is unchanged. Older saves drop removed spell ids when they load.',
     ['Magic', 'A smaller, intentional spell list.'],
   ],
+  [
+    'Zombie hit reaction',
+    'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
+    ['Zombie Waves', 'Striking zombies now staggers their swing.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

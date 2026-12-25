@@ -48,6 +48,33 @@ function waveKind() {
   }
   return 'zombie';
 }
+/** True when this damage should stagger a zombie (substantial party hit, not a light or DoT tick). */
+function zombieStrikeQualifies(t, dmg, src, o) {
+  if (o.noZombieHit || !t.zombie || dmg <= 0 || src === t) return false;
+  const H = WV.zombieHit;
+  if (!H) return false;
+  const by = o.by || (src && (src.team === 'party' && src.c ? src : src.src));
+  if (!by || by.team !== 'party') return false;
+  return dmg >= (H.minDamage ?? 0);
+}
+/** A party blow interrupts a zombie's wind-up and briefly locks its strike and pace. */
+function zombieStrikeHit(t) {
+  const H = WV.zombieHit;
+  if (!t.zombie || !H) return;
+  t.strikeStunT = Math.max(t.strikeStunT || 0, H.strikeStunSeconds);
+  t.slowT = Math.max(t.slowT || 0, H.slowSeconds);
+  t.zombieSlow = H.slowSpeed;
+  if (t.st === 'wind' || t.st === 'rec') {
+    t.st = 'chase';
+    t.t = 0;
+  }
+  t.anim = null;
+}
+/** Movement slow while a zombie is slowed: hit reaction uses a lighter mul than spells or water. */
+function zombieMoveSlow(e) {
+  if (!(e.slowT > 0)) return 1;
+  return e.zombie && e.zombieSlow != null ? e.zombieSlow : 0.5;
+}
 /** An armored zombie's plate turns blows from the front. Fire, a staggered zombie and its back are open. */
 function plateStops(t, src) {
   if (t.type !== 'zombie_armored' || t.stunT > 0 || !src || src === t) return false;

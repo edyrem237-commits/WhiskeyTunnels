@@ -67,13 +67,18 @@ function alliesNear(x, y, r) {
 }
 
 /** One hit of a form spell on an enemy. base is the damage before the undead bonus (defaults to s.damage). */
-function spellHit(t, s, el, from, base, scale = 1) {
+function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
   if (!t || t.hp <= 0) return false;
   const undead = isUndead(t);
   if (s.undeadOnly && !undead) return false;
   const dmg = ((base ?? s.damage ?? 0) + (undead ? s.undeadDamage || 0 : 0)) * scale;
   const kb = s.knockback ?? (el === 'air' ? 4 : 1.5);
-  if (dmg > 0) damage(t, dmg, from, { col: ELCOL[el] || '#fff', kb: kb * scale });
+  if (dmg > 0)
+    damage(t, dmg, from, {
+      col: ELCOL[el] || '#fff',
+      kb: kb * scale,
+      noZombieHit: opt.noZombieHit || opt.tick,
+    });
   else if (kb) {
     const a = Math.atan2(t.y - from.y, t.x - from.x);
     t.kx += Math.cos(a) * kb * scale;
@@ -545,7 +550,7 @@ function updateSpellWorld(dt) {
       tickS = hits ? Object.assign({}, s, { knockback: 0, undeadDamage: (s.undeadDamage || 0) * 0.5 }) : null;
     for (const e of enemiesNear(z.x, z.y, z.r)) {
       e.lastBy = z.src;
-      if (tickS) spellHit(e, tickS, z.el, z, (s.damagePerSecond || 0) * 0.5);
+      if (tickS) spellHit(e, tickS, z.el, z, (s.damagePerSecond || 0) * 0.5, 1, { tick: true });
       if (s.pull) {
         const d = Math.hypot(z.x - e.x, z.y - e.y) || 1;
         e.kx += ((z.x - e.x) / d) * s.pull;

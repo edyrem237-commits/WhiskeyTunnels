@@ -10074,6 +10074,7 @@
         "minVelocity",
         "staminaRegen",
         "windup",
+        "firstStrikeWind",
         "recover",
         "blockCostPerDamage",
         "wrongGuardDamage",
@@ -13581,6 +13582,29 @@
           "type": "number",
           "minimum": 0
         },
+        "zombieHit": {
+          "type": "object",
+          "properties": {
+            "strikeStunSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minDamage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed", "minDamage"],
+          "additionalProperties": false
+        },
         "runner": {
           "type": "object",
           "properties": {
@@ -13912,6 +13936,7 @@
         "unlockTiers",
         "featuredShare",
         "otherShare",
+        "zombieHit",
         "runner",
         "bomber",
         "armored",

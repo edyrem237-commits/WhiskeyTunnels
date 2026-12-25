@@ -282,7 +282,7 @@ function updateZones(dt) {
           e,
           z.s.damagePerSecond * 0.5,
           { x: e.x - Math.cos(e.face), y: e.y - Math.sin(e.face) },
-          { col: ELCOL.fire, kb: 0, by: z.src }
+          { col: ELCOL.fire, kb: 0, by: z.src, noZombieHit: true }
         );
         e.burn = Math.max(e.burn || 0, z.s.burnTime);
       }
@@ -847,7 +847,7 @@ function updateFireTiles(dt) {
           e,
           Math.round((fl.light ? 2 : 6) * spec.dmgMul),
           { x: e.x, y: e.y },
-          { col: ELCOL.fire, kb: 0, by: fl.by }
+          { col: ELCOL.fire, kb: 0, by: fl.by, noZombieHit: true }
         );
         e.burn = Math.max(e.burn || 0, 1.5);
       }
