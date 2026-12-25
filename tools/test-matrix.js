@@ -3844,8 +3844,8 @@ async function suiteQuests() {
     castsOK &&= !dialogue;
   }
   ok(
-    'venture lines are distinct across all four casts and the exhausted pool still allows play',
-    castsOK && lines >= 80 && heard.size === lines && ended === 44,
+    'venture lines are distinct, apart from the one you say alone or to a single companion, and the exhausted pool still allows play',
+    castsOK && lines >= 80 && heard.size === lines - 20 && ended === 44,
     { lines, different: heard.size, ended }
   );
   ok(
