@@ -117,7 +117,8 @@ if (j.format === W.WT_EDITS_FORMAT) {
       console.log('skipped files for unknown sound ' + id);
       continue;
     }
-    // replace this sound's old files
+    // replace this sound's old files, and forget how the old recording looped
+    delete s.sounds[id].loopSeconds;
     for (const f of fs.readdirSync(dir)) if (f.startsWith(id + '-')) fs.unlinkSync(path.join(dir, f));
     s.sounds[id].files = list.map((f, i) => {
       const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(f.data);

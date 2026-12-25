@@ -13,11 +13,13 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     return originPanel.hidden && captionBox.hidden && captions.size === 0;
   });
   check(aOff, 'AI detection and captions are off until turned on in Settings');
+  await aPage.waitForFunction(() => WT_SND.ready);
   await aPage.evaluate(() => {
     openSettings();
     document.getElementById('sCaptions').click();
     document.getElementById('sAiDetect').click();
     closeSettings();
+    WT_SND.source.chop = 'synth'; // as if its recording had not loaded: placeholders are stamped AI
     sfx('chop', ctrl);
     sfx('musket_shot', { x: ctrl.x + 8, y: ctrl.y - 8 });
     sfx('ui_click');
