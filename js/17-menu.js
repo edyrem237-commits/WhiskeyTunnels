@@ -878,6 +878,11 @@ const versionNotes = [
     'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
     ['Story', 'The dock and mountain elders have their stories to tell.'],
   ],
+  [
+    'Musketeers fight with shot and blade',
+    'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
+    ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

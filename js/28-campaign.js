@@ -949,6 +949,9 @@ function restoreMember(d) {
   const kept = pickKeys(d, MEMBER_SAVED);
   for (const k of ['c', 'hp', 'maxhp', 'sta', 'mana', 'ink', 'mul', 'add']) delete kept[k];
   for (const k of ['eq', 'rts', 'abilities']) kept[k] = Object.assign(m[k], isSaveObj(kept[k]) ? kept[k] : {});
+  // musketeers saved with the old ranger orders (far, no melee) never used the bayonet: give them today's
+  if (m.subclass === 'musketeer' && kept.rts.dist === 'far' && kept.rts.allowed && !kept.rts.allowed.melee)
+    kept.rts = makeMember(d, true).rts;
   Object.assign(m, kept);
   m.level = clamp(Math.floor(finiteSaveNum(d.level) ? d.level : 1), 1, LV.maxLevel || 20);
   m.classless = !!d.classless;
