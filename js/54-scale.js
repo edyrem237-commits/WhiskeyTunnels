@@ -95,6 +95,7 @@ function spawnLevel() {
  */
 function enemyXp(t) {
   const b = t.b || {};
+  if (delving() && t.xpPart !== undefined) return delve.floor.pool * t.xpPart; // a share of the floor's (js/62-delve.js)
   if (mode === 'waves' && t.zombie && waveTotal > 0) {
     const n = Math.max(1, party.length);
     return ((xpNeed(clamp(wave, 1, LV.maxLevel - 1)) / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1));
@@ -166,7 +167,7 @@ function waveWeapons(cid, subclass) {
         w.weaponClass === cid &&
         w.tier === tier &&
         !!w.range === !!base.range &&
-        (!base.range || w.shape === base.shape)
+        (!(base.range || cid === 'engineer') || w.shape === base.shape)
       );
     });
     const round = (i + 1) * WV.unlockEvery;

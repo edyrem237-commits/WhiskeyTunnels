@@ -27,7 +27,49 @@ var WT_noise = Math.random.bind(Math);
 
 /** The sound list: data/sounds.json with the editor's saved settings on top. */
 function WT_loadSounds() {
-  return WT_merge(WT_G.WT_SOUNDS_DEFAULT, WT_stored(WT_SOUNDS_KEY));
+  return WT_fitSounds(WT_stored(WT_SOUNDS_KEY));
+}
+/** What a designer may set, and how far it goes. */
+var WT_SOUND_RANGE = {
+  pitch: [0.25, 4],
+  lowpass: [0, 20000],
+  highpass: [0, 20000],
+  reverb: [0, 1],
+  volume: [0, 2],
+  pitchVar: [0, 0.9],
+  volVar: [0, 1],
+  maxVoices: [1, 64],
+  cooldown: [0, 10],
+  priority: [0, 100],
+};
+var WT_MIX_RANGE = {
+  master: [0, 2],
+  sfx: [0, 2],
+  ui: [0, 2],
+  ambience: [0, 2],
+  music: [0, 2],
+  musicFade: [0, 30],
+  reverb: [0, 2],
+  reverbSeconds: [0.1, 10],
+  maxVoices: [1, 256],
+  refDistance: [0.1, 100],
+  maxDistance: [1, 500],
+};
+/** Saved or imported sound settings over the game's own. Only the settings above, within range: never file names or recipes. */
+function WT_fitSounds(over, base = WT_G.WT_SOUNDS_DEFAULT) {
+  const out = JSON.parse(JSON.stringify(base));
+  const lay = (to, from, range) => {
+    for (const [k, [lo, hi]] of Object.entries(range))
+      if (from && typeof from[k] === 'number' && isFinite(from[k])) to[k] = Math.max(lo, Math.min(hi, from[k]));
+  };
+  if (!over || typeof over !== 'object') return out;
+  lay(out.mix, over.mix, WT_MIX_RANGE);
+  for (const [id, d] of Object.entries(out.sounds)) {
+    const o = over.sounds && Object.hasOwn(over.sounds, id) ? over.sounds[id] : null;
+    lay(d, o, WT_SOUND_RANGE);
+    if (o && typeof o.positional === 'boolean') d.positional = o.positional;
+  }
+  return out;
 }
 
 // ---------- IndexedDB: the designer's uploaded files, by sound id -> [{ name, type, data: ArrayBuffer }] ----------
@@ -412,6 +454,12 @@ var WT_SND = {
     } catch (err) {
       console.warn('sound ' + id + ': ' + err.message + ', using the placeholder');
     }
+    if (d.synth === null) {
+      // an empty slot for the designer's audio (the bard's tunes): silent until it has a file
+      this.buffers[id] = [];
+      this.source[id] = 'empty';
+      return;
+    }
     return this.synthOne(id, ctx);
   },
   _decodeAll(id, arrayBuffers, src, ctx) {
@@ -745,23 +793,11 @@ function WT_checkSounds(S) {
   for (const [k, v] of Object.entries(S.mix))
     if (typeof v !== 'number' || !isFinite(v) || v < 0)
       out.push({ level: 'error', path: 'sounds.mix.' + k, msg: 'should be a number of 0 or more' });
-  const nums = {
-    pitch: [0.25, 4],
-    lowpass: [0, 20000],
-    highpass: [0, 20000],
-    reverb: [0, 1],
-    volume: [0, 2],
-    pitchVar: [0, 0.9],
-    volVar: [0, 1],
-    maxVoices: [1, 64],
-    cooldown: [0, 10],
-    priority: [0, 100],
-  };
   for (const [id, d] of Object.entries(S.sounds)) {
     const p = 'sounds.' + id;
     if (!/^[a-z0-9_]+$/.test(id))
       out.push({ level: 'error', path: p, msg: 'ids are lower case letters, digits and _' });
-    for (const [k, [lo, hi]] of Object.entries(nums)) {
+    for (const [k, [lo, hi]] of Object.entries(WT_SOUND_RANGE)) {
       const v = d[k];
       if (typeof v !== 'number' || !isFinite(v))
         out.push({ level: 'error', path: p + '.' + k, msg: 'should be a number' });
@@ -779,11 +815,12 @@ function WT_checkSounds(S) {
             path: p + '.files',
             msg: JSON.stringify(f) + ' should be sounds/<name>.wav, .mp3 or .ogg',
           });
-    if (d.bus !== 'music' && (!d.synth || !Array.isArray(d.synth.layers)))
+    if (d.bus !== 'music' && d.synth !== null && (!d.synth || !Array.isArray(d.synth.layers)))
       out.push({ level: 'warn', path: p + '.synth', msg: 'has no placeholder recipe' });
   }
   return out;
 }
 
 globalThis.WT_checkSounds = WT_checkSounds;
+globalThis.WT_fitSounds = WT_fitSounds;
 globalThis.WT_synth = WT_synth;

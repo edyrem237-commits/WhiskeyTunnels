@@ -220,21 +220,27 @@ module.exports = async ({ browser, base, check }) => {
       g.wetTiles.clear();
       g.setWeather(wt);
       if (wt === 'sunny') g.weather.wet = 0;
-      // the same rolls every run: left to chance, a dry fire sometimes burnt out before it spread and failed this
-      const dice = rnd;
-      let roll = 7;
-      rnd = () => (roll = (roll * 16807) % 2147483647) / 2147483647;
       g.igniteTile(bx + 3, by + 3, true);
-      for (let i = 0; i < 280; i++) g.update(0.05);
-      rnd = dice;
-      return g.fireTiles.size;
+      // every tile that ever burned: a fire that spread may have burnt out again by the end
+      const lit = new Set();
+      for (let i = 0; i < 280; i++) {
+        g.update(0.05);
+        for (const k of g.fireTiles.keys()) lit.add(k);
+      }
+      return lit.size;
     };
-    // both weathers roll the same fixed dice: left to chance, about 3 dry runs in 200 never spread at all
+    // the same dice in both weathers, over several fires: other things roll them too, so one dry fire can still die out
     const dice = rnd;
-    rnd = seededDice(1);
-    const dryFires = runSpread('sunny');
-    rnd = seededDice(1);
-    const rainFires = runSpread('thunder');
+    const spreadOver = wt => {
+      let n = 0;
+      for (const seed of [1, 2, 3, 4]) {
+        rnd = seededDice(seed);
+        n += runSpread(wt);
+      }
+      return n;
+    };
+    const dryFires = spreadOver('sunny');
+    const rainFires = spreadOver('thunder');
     rnd = dice;
 
     // River blocking: vertical river + diagonal bend separating burning trees from dry bank

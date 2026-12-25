@@ -108,7 +108,7 @@ function restAtHome() {
   }
 }
 /** Stamina comes back faster in the village, standing or crouched. */
-const homeRegen = () => (story && depth === 0 ? (STORY.village || {}).staminaRegen || 1 : 1);
+const homeRegen = () => (story && depth === 0 && !patrolAlert() ? (STORY.village || {}).staminaRegen || 1 : 1);
 
 // ---------- where people stand ----------
 /** The free tile centre closest to (x, y), away from the given bodies, or null. */
@@ -170,7 +170,13 @@ function betterWeapon(id) {
   const it = IT[id];
   if (!it || !it.tier || !it.weaponClass || it.weaponClass === 'relic' || it.weaponClass === 'sidearm') return null;
   const up = Object.keys(IT)
-    .filter(k => IT[k].weaponClass === it.weaponClass && IT[k].shape === it.shape && IT[k].tier > it.tier)
+    .filter(
+      k =>
+        IT[k].weaponClass === it.weaponClass &&
+        IT[k].shape === it.shape &&
+        IT[k].twist === it.twist &&
+        IT[k].tier > it.tier
+    )
     .sort((a, b) => IT[a].tier - IT[b].tier);
   return up[0] || null;
 }

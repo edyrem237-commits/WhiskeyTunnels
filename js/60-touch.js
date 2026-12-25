@@ -75,9 +75,11 @@ function touchMode() {
 /** What the attack pad does with what is in hand. */
 function touchWeapon() {
   if (ctrl.hand === 'spell') return 'spell';
+  if (ctrl.hand === 'instrument') return 'play';
   if (ctrl.hand === 'heal') return 'heal';
   const shape = weapon(ctrl).shape;
   if (shape === 'bow') return 'bow';
+  if (shape === 'crossbow') return 'crossbow';
   if (shape === 'musket' && !ctrl.bayonetFixed && !ctrl.bayonetAction) return 'musket';
   return 'melee';
 }
@@ -174,7 +176,7 @@ function touchAttackStep(now) {
   const drawn = A.kind === 'bow' || A.kind === 'musket';
   if (!A.pressed) {
     // one frame for the cursor to arrive, then a moment to turn: a swing keeps the direction it started in
-    if (now - A.at < 20 || (A.kind !== 'spell' && !touchFacing() && now - A.at < 260)) return;
+    if (now - A.at < 20 || (A.kind !== 'spell' && A.kind !== 'play' && !touchFacing() && now - A.at < 260)) return;
     A.pressed = true;
     A.since = now;
     if (drawn) touchRmb(true);
@@ -678,12 +680,23 @@ function touchDraw(now) {
     cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
     ability = activeAbility(ctrl),
     wait = ability && cool(ability) > 0 ? ' ' + Math.ceil(cool(ability)) : '';
-  show('attack', play, { bow: 'Shoot', musket: 'Shoot', spell: 'Cast', heal: 'Heal', melee: 'Attack' }[kind]);
-  show('guard', play && canBlock(ctrl), 'Guard');
+  show(
+    'attack',
+    play,
+    { bow: 'Shoot', crossbow: 'Shoot', musket: 'Shoot', spell: 'Cast', play: 'Play', heal: 'Heal', melee: 'Attack' }[
+      kind
+    ]
+  );
+  const drumming = kind === 'play' && instrumentOf(ctrl).kind === 'rhythm';
+  show('guard', play && (canBlock(ctrl) || drumming), drumming ? 'Accent' + accentWait(ctrl) : 'Guard');
   show('jump', play, 'Jump');
   show('crouch', play, 'Crouch');
   show('use', play, 'Use');
-  show('ability', play && (magic || !!ability), magic ? 'Spells' : 'Ability' + wait);
+  show(
+    'ability',
+    play && (magic || !!ability || isBard(ctrl)),
+    magic ? 'Spells' : isBard(ctrl) ? 'Music' : 'Ability' + wait
+  );
   show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
   touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),
@@ -691,7 +704,7 @@ function touchDraw(now) {
   show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : 'Load'); // prettier-ignore
   show(
     'cancel',
-    !!touchAttack && touchAttack.pressed && !touchAttack.up && kind !== 'melee' && kind !== 'heal',
+    !!touchAttack && touchAttack.pressed && !touchAttack.up && kind !== 'melee' && kind !== 'heal' && kind !== 'play',
     'Cancel'
   );
   // the bar

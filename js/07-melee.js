@@ -57,6 +57,16 @@ function choreograph(m, a) {
     n = c && time <= c.until ? (c.n + 1) % style.steps.length : 0,
     S = style.steps[n];
   m.combo = { n, until: 0, reset: style.reset, link: style.link };
+  applyStep(a, style, n);
+  // go on from where the last step's blade, weight and knees are
+  Object.assign(a, m.swingFrom);
+  m.swingFrom = null;
+  a.comboStep = { A: style.assist, S, foot: n % 2 ? -1 : 1 };
+  aimSwing(m, a);
+}
+/** Give a swing the timing, power and choreography of step n. The editor's preview (js/24-characters.js) uses it too. */
+function applyStep(a, style, n) {
+  const S = style.steps[n];
   a.dir = S.dir;
   a.wind *= S.wind;
   if (!n && SW.firstStrikeWind) a.wind *= SW.firstStrikeWind;
@@ -69,11 +79,7 @@ function choreograph(m, a) {
   a.pose = S.pose;
   a.fig = S;
   a.smear = style.smear;
-  // go on from where the last step's blade, weight and knees are
-  Object.assign(a, m.swingFrom);
-  m.swingFrom = null;
-  a.comboStep = { A: style.assist, S, foot: n % 2 ? -1 : 1 };
-  aimSwing(m, a);
+  a.finisher = n === style.steps.length - 1;
 }
 /** Point the step: at the enemy the aim assist takes, else toward your cursor. Also run when a held wind-up is let go. */
 function aimSwing(m, a) {
@@ -98,16 +104,19 @@ function aimSwing(m, a) {
   if (planted) m.vx = m.vy = 0;
   a.move = m.sliding ? null : { fwd, side, done: 0, foot };
 }
+/** How much of a step's ground is covered at time t, 0 to 1. The feet arrive just after the cut starts. */
+function stepGlide(a, t) {
+  const from = a.wind,
+    to = a.wind + a.strike * Math.min(1, a.fig.land + 0.5),
+    u = clamp((t - from) / (to - from), 0, 1);
+  // gliding into the step and out of it
+  return u ** 1.4 * (2.4 - 1.4 * u);
+}
 /** Carry the body along the step: it goes as the blade does, so a held wind-up stays put until you let go. */
 function stepSwing(m, a) {
   const mv = a.move;
   if (!mv) return;
-  // the feet arrive just after the cut starts
-  const from = a.wind,
-    to = a.wind + a.strike * Math.min(1, a.fig.land + 0.5),
-    u = clamp((a.t - from) / (to - from), 0, 1),
-    // gliding into the step and out of it
-    k = u ** 1.4 * (2.4 - 1.4 * u),
+  const k = stepGlide(a, a.t),
     part = k - mv.done;
   if (part <= 0) return;
   mv.done = k;
@@ -243,7 +252,8 @@ function swingBeat(m, a) {
 }
 /** A blow connected: hold the blade there for a moment so it reads. */
 function swingImpact(a) {
-  if (a.fig) a.freeze = a.fig.hitStop;
+  if (a.riposte) a.freeze = CI().riposteHitStop || 0.07;
+  else if (a.fig) a.freeze = a.fig.hitStop;
 }
 
 /**

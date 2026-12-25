@@ -7,7 +7,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   watch(ed, 'editor');
   await ed.goto(base + 'editor.html');
   await ed.waitForSelector('#forms *', { timeout: 15000 });
-  for (const tab of ['assets', 'maps', 'anims', 'sounds', 'json', 'stats']) {
+  for (const tab of ['gallery', 'maps', 'anims', 'sounds', 'changes', 'stats']) {
     await ed.click('nav button[data-tab="' + tab + '"]');
     await ed.waitForTimeout(150);
   }
@@ -108,7 +108,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const afterRefresh = await reference();
   const [sheetPNG] = await Promise.all([ed.waitForEvent('download'), ed.click('#charSheetPNG')]);
   check(
-    lineup === '14 views' &&
+    lineup === '16 views' &&
       hairCount === '150 views' &&
       turnCount === '6 views' &&
       beforeRefresh !== afterRefresh &&

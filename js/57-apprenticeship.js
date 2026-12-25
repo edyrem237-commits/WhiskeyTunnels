@@ -16,7 +16,7 @@ const TEACHERS = {
       'I will. Bring the same patience you’d want someone to have with you.',
     ],
   },
-  carpenter: {
+  engineer: {
     name: 'Dock carpenter',
     id: 'dock_carpenter',
     site: 'dock',
@@ -86,7 +86,7 @@ const TEACHERS = {
 };
 const TRAIL_TEACHERS = ['knight', 'barbarian', 'darkpriest'];
 /** The people you have to have met. Venor and Beatrice come with the story. */
-const MET_ON_THE_ROAD = ['carpenter', 'mage', ...TRAIL_TEACHERS];
+const MET_ON_THE_ROAD = ['engineer', 'mage', ...TRAIL_TEACHERS].filter(classOn);
 let teacherHexCache = { key: '', byHex: {} };
 
 function apprenticeshipHexes() {
@@ -109,7 +109,7 @@ function apprenticeshipHexes() {
     };
     candidates.sort((a, b) => score(a) - score(b));
     const id = candidates.shift();
-    if (id) byHex[id] = cid;
+    if (id) byHex[id] = classOn(cid) ? cid : ''; // a class that is off leaves its group without a teacher
   });
   // some groups on the road have nobody to learn from, so a refugee group doesn't give a teacher away
   for (const id of candidates.slice(0, 2)) byHex[id] = '';
@@ -150,7 +150,15 @@ function placeApprenticeshipTeachers() {
   };
   const stop = place(home.x + 4, home.y, 7);
   if (!stop) return;
-  if (def) residents.push(makeResident({ id: def.id, name: def.name, wears: cid }, 'apprenticeship', stop.x, stop.y));
+  if (def)
+    residents.push(
+      makeResident(
+        { id: def.id, name: def.name, wears: cid === 'engineer' ? 'carpenter' : cid },
+        'apprenticeship',
+        stop.x,
+        stop.y
+      )
+    );
   if (!story.away) {
     for (let i = 1; i <= 2; i++) {
       const s = place(stop.x + i, stop.y, 4);
@@ -208,7 +216,7 @@ function offerApprenticeship(cid) {
     : [
         openingLine(
           def.id,
-          'I’ve seen how you work. If you want to spend some time learning my trade, I can make time to teach you.'
+          'You asked good questions, and you waited for the answers. If you want to spend some time learning my trade, I can make time to teach you.'
         ),
       ];
   openDialogue(opening, () =>
@@ -216,7 +224,9 @@ function offerApprenticeship(cid) {
       def.name,
       'Apprentice as ' + CL[cid].name + '?',
       () =>
-        openDialogue([openingLine('player', def.offer[0]), openingLine(def.id, def.offer[1])], () => apprentice(cid)),
+        openDialogue([openingLine('player', def.offer[0]), openingLine(def.id, def.offer[1])], () =>
+          cid === 'engineer' ? chooseWorkshop(def) : apprentice(cid)
+        ),
       () => {
         if (!deferred) story.opening.seen.push('deferred/' + cid);
         saveOpeningDialogue();
@@ -228,10 +238,17 @@ function offerApprenticeship(cid) {
     )
   );
 }
-function apprentice(cid) {
+/** The Dock carpenter teaches both sides of the trade: you pick which to follow. */
+function chooseWorkshop(def) {
+  openReplies(def.id, 'What do you want to learn?', [
+    { text: 'Machines. (Engineer)', pick: () => apprentice('engineer') },
+    { text: 'Woodwork. (Carpenter)', pick: () => apprentice('engineer', 'carpenter') },
+  ]);
+}
+function apprentice(cid, subclass = cid) {
   const old = storyPlayer();
   if (!old?.classless) return;
-  const m = makeMember({ ...old, cid, subclass: cid }, false);
+  const m = makeMember({ ...old, cid, subclass }, false);
   for (const k of ['x', 'y', 'z', 'face', 'look', 'dir', 'level', 'xp', 'name', 'storyId', 'inv', 'eq', 'hand'])
     m[k] = old[k];
   m.points = (m.level - 1) * LV.pointsPerLevel;
@@ -243,7 +260,7 @@ function apprentice(cid) {
   if (story.opening.lesson) teachChurchSpell(m, story.opening.lesson);
   party[party.indexOf(old)] = m;
   takeControl(m);
-  banner('APPRENTICESHIP · ' + CL[cid].name.toUpperCase(), '#f0ede4');
+  banner('APPRENTICESHIP · ' + m.c.name.toUpperCase(), '#f0ede4');
   if (depth === 0) saveCampaign();
 }
 

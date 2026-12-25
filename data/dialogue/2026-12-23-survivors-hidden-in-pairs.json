@@ -1,0 +1,33 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Survivors hidden in pairs",
+  "at": "2026-12-23T23:35Z",
+  "pr": 119,
+  "asked": "Not written down at the time.",
+  "why": "The four missing people now hide two to a place, and each pair is heard screaming.",
+  "context": "After venture 1, before the church meeting. Beatrice has counted who is missing.",
+  "scenes": {
+    "events/search_starts/lines": {
+      "was": [
+        "nun: Before anyone sits down. I counted twelve getting out. I have eight.",
+        "venor: Then four are still under something. The church can't sleep all of us. The manor still has a roof, mostly.",
+        "player: We move everyone to the manor, then we look. Where would they be?",
+        "nun: Ask me and I'll tell you where I last saw them. Listen for knocking.",
+        "venor: No shouting, no guessing. Stand still and hear it. When you've done all you can, we meet in the church."
+      ],
+      "now": "6ejnb7"
+    },
+    "events/found_market/lines": {
+      "now": "1qoa61i"
+    },
+    "events/found_shore/lines": {
+      "now": "1arbw0i"
+    },
+    "search/sites/market/hint": {
+      "now": "sb02ph"
+    },
+    "search/sites/shore/hint": {
+      "now": "r4713i"
+    }
+  }
+}

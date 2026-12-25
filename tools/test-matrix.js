@@ -83,7 +83,7 @@ async function suiteWeapons() {
   const D = window.WT_DEFAULTS;
   const weapons = Object.entries(D.items).filter(([, it]) => it.type === 'weapon');
   const enemyTypes = Object.keys(D.enemies);
-  ok('weapon list covers 70 class weapons + dagger + starters', weapons.length >= 71, weapons.length);
+  ok('weapon list covers 80 class weapons + dagger + starters', weapons.length >= 81, weapons.length);
   const sword = D.items.iron_sword,
     dagger = D.items.dagger;
   ok(
@@ -169,8 +169,11 @@ async function suiteWeapons() {
       }
       const dealt = hp0 - e.hp;
       let expected;
-      if (ranged) expected = Math.round(w.damage * (1 + (m.mul.damage || 0)));
-      else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
+      if (ranged) {
+        // the enemy is unhurt, so a musket ball gets its opening shot
+        const opening = w.shape === 'musket' ? 1 + D.musketLoad.openingShot : 1;
+        expected = Math.round(w.damage * (1 + (m.mul.damage || 0)) * opening);
+      } else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
       hits++;
       if (dealt !== expected) mismatches.push(id + '/' + type + ':' + dealt + '!=' + expected);
       // slash arc for melee, tracer for bows/muskets
@@ -757,8 +760,8 @@ async function suiteSpells() {
   const healed = ally.hp - hp0,
     manaDelta = c.mana - mana0;
   ok(
-    'simple_heal: restores ally HP (~2 HP/s) and drains mana (~3 mana/s) while held',
-    Math.abs(healed - 2) < 0.2 && Math.abs(regenOnly - manaDelta - 3) < 0.3,
+    'simple_heal: restores ally HP (~2.5 HP/s) and drains mana (~2.5 mana/s) while held',
+    Math.abs(healed - 2.5) < 0.25 && Math.abs(regenOnly - manaDelta - 2.5) < 0.35,
     { healed: +healed.toFixed(2), manaNet: +manaDelta.toFixed(2), regenOnly: +regenOnly.toFixed(2) }
   );
 
@@ -1762,7 +1765,10 @@ async function suiteVerticalDungeon() {
     g.setDepth(d);
     const W = g.MW,
       H = g.MH;
-    const walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (g.map[y * W + x] === 3 || g.map[y * W + x] === 5);
+    // a secret room is meant to be shut (tools/smoke/dungeons.js opens it)
+    const S = delve.floor.secret,
+      hidden = (x, y) => S && x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h;
+    const walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && [3, 5, 11].includes(g.map[y * W + x]) && !hidden(x, y);
     const rooms = g.dungeonRooms;
     const inRoom = (x, y) => rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
     const alcove = new Set();
@@ -1811,7 +1817,8 @@ async function suiteVerticalDungeon() {
     // solid furniture blocks like a column does, so the walk below has to get round it
     const furniture = g.dungeonDecor.filter(q => DUNGEON_PROPS[q.kind]);
     for (const q of furniture)
-      if (DUNGEON_PROPS[q.kind].solid) for (let k = 0; k < q.w; k++) pillars.add(q.y * W + q.x + k);
+      if (DUNGEON_PROPS[q.kind].solid)
+        for (let k = 0; k < q.w * q.d; k++) pillars.add((q.y + ((k / q.w) | 0)) * W + q.x + (k % q.w));
     let cutOff = 0;
     const reach = new Uint8Array(W * H),
       queue = [sy * W + sx];
@@ -1883,7 +1890,8 @@ async function suiteVerticalDungeon() {
   );
   ok(
     'rooms come in more than one outline',
-    layouts.every(l => l.shapes >= 2),
+    // each room rolls its own, so a single floor can come out all alike
+    layouts.filter(l => l.shapes >= 2).length >= 2,
     layouts.map(l => l.shapes)
   );
   ok(
@@ -2323,7 +2331,6 @@ async function suiteMusketeerBayonet() {
     m.bayonetMeleeT = 0;
     m.bayonetCd = 0;
     m.bayonetClose = false;
-    m.bayonetShotDone = false;
     m.stunT = 0;
     mx.park(m);
     mx.flat(Math.floor(m.x) - 8, Math.floor(m.y) - 8, Math.floor(m.x) + 8, Math.floor(m.y) + 8);
@@ -2507,7 +2514,6 @@ async function suiteMusketeerBayonet() {
     ai.bayonetMeleeT = 0;
     ai.bayonetCd = 0;
     ai.bayonetClose = false;
-    ai.bayonetShotDone = false;
     ai.rts = { rank: 2, dist: 'far', allowed: { melee: true, ranged: true, clerical: false, magic: false } };
     mx.flat(Math.floor(player.x) - 10, Math.floor(player.y) - 10, Math.floor(player.x) + 10, Math.floor(player.y) + 10);
     ai.x = player.x + 6;
@@ -2884,7 +2890,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 3, water: 1, air: 1, earth: 1, clerical: 4 };
+  const handmadeCounts = { fire: 3, water: 1, air: 1, earth: 1, clerical: 5 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3056,7 +3062,7 @@ async function suiteLootTrade() {
     );
   }
   ok('traders are never scattered as loot containers', !lootPropKinds().includes('trader'), lootPropKinds());
-  // tiers follow the Freeplay floor
+  // tiers follow the dungeon floor
   const avgTier = d => {
     depth = d;
     let n = 0,
@@ -3384,7 +3390,7 @@ async function suiteSpellKnowledge() {
   );
   m.discovered = undefined;
   ok(
-    'without spell knowledge (Freeplay, waves, dev test) every spell is listed',
+    'without spell knowledge (Dungeons, waves, dev test) every spell is listed',
     stage(fire).length === fire.spells.length
   );
   Object.assign(m, { discovered: save.discovered, known: save.known, spell: save.spell });
@@ -3478,10 +3484,10 @@ function suiteNunCleric() {
     b = mk('barbarian');
   const save = { party, ctrl };
   const place = () => {
-    Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {} });
+    Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {}, prayerT: 0 });
     Object.assign(a, { x: 8, y: 6, hp: a.maxhp });
     Object.assign(b, { x: 7.5, y: 6, hp: b.maxhp });
-    for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m) });
+    for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m), infection: 0 });
     party = [a, b, nun];
     ctrl = a;
     ents = [];
@@ -3501,13 +3507,62 @@ function suiteNunCleric() {
   place();
   a.hp = a.maxhp * 0.7;
   b.hp = b.maxhp * 0.4;
+  nun.spellCd = { big_heal: 9 };
   act();
   ok(
-    'heals the lowest share, not the first under 75%, with boosted Simple Heal',
+    'heals the lowest share, not the first mildly hurt, with boosted Simple Heal',
     nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - SP.simple_heal.healPerSecond * 1.5) < 0.01 && nun.mana < 150,
     [b.hp, a.hp]
   );
-  ok('the boost does not stick to the shared spell', SP.simple_heal.healPerSecond === 2, SP.simple_heal.healPerSecond);
+  ok(
+    'the boost does not stick to the shared spell',
+    SP.simple_heal.healPerSecond === 2.5,
+    SP.simple_heal.healPerSecond
+  );
+  // two allies: one at 60% must not hold her attention while the other is dying
+  place();
+  a.hp = a.maxhp * 0.6;
+  act();
+  b.hp = b.maxhp * 0.1;
+  act();
+  ok('leaves a mildly hurt patient for a dying one', nun.healT === b, [a.hp, b.hp]);
+  place();
+  nun.level = 1;
+  b.hp = b.maxhp * 0.2;
+  const low = b.hp;
+  act();
+  const first = b.hp - low;
+  place();
+  nun.level = 11;
+  b.hp = low;
+  act();
+  ok(
+    'Big Heal: one burst that grows with level, with the nun at half again as much',
+    Math.abs(first - 42) < 0.01 && Math.abs(b.hp - low - Math.min(72, b.maxhp - low)) < 0.01 && nun.mana === 120,
+    [first, b.hp - low, nun.mana]
+  );
+  place();
+  nun.level = 1;
+  ok(
+    'Big Heal costs nothing when nobody there is hurt',
+    !castSpell(nun, 'big_heal', b.x, b.y) && nun.mana === nun.c.mana && !spellCdLeft(nun, 'big_heal')
+  );
+  place();
+  nun.prayerCd = 0;
+  a.hp = a.maxhp * 0.5;
+  b.hp = b.maxhp * 0.5;
+  nun.spellCd = { big_heal: 9 };
+  let praying = 0;
+  while (!(nun.prayerCd > 0) && praying < 400) {
+    praying++;
+    nun.castT -= 1 / 60;
+    act();
+  }
+  ok(
+    'two hurt allies: she finishes Healing Prayer in its own hold time, with her bonus',
+    Math.abs(praying / 60 - SP.healing_prayer.holdTime) < 0.05 && a.hp === Math.min(a.maxhp, a.maxhp * 0.5 + 82.5),
+    [praying / 60, a.hp, a.maxhp]
+  );
   place();
   nun.hp = nun.maxhp * 0.1;
   act(null, true);
@@ -3522,10 +3577,22 @@ function suiteNunCleric() {
   act();
   ok('nobody hurt: restores the most drained ally', b.sta > 1, b.sta);
   place();
+  a.hp = a.maxhp * 0.82;
+  b.infection = 0.56;
+  act();
+  ok('infection near sickAt steers triage toward the infected ally', nun.healT === b, [b.infection, a.hp]);
+  place();
   const foe = mx.dummy('goblin', 11, 6);
+  foe.hp = Math.max(foe.hp, 40);
   const before = projs.length;
   act(foe);
   ok('nothing else to do: a weak holy bolt', projs.length === before + 1 && projs[projs.length - 1].spell === 'smite');
+  place();
+  a.hp = a.maxhp * 0.2;
+  const crisis = mx.dummy('goblin', 11, 6);
+  const smiteBefore = projs.length;
+  for (let i = 0; i < 30; i++) act(crisis);
+  ok('critical ally blocks Smite for heals', a.hp > a.maxhp * 0.2 && projs.length === smiteBefore, a.hp);
   place();
   a.hp = 1;
   allow.clerical = false;
@@ -3537,7 +3604,7 @@ function suiteNunCleric() {
   const d = { m: b, t: 30, p: 0, held: false };
   party = [a, nun];
   a.ai = false; // the player
-  const other = mk('carpenter');
+  const other = mk('engineer');
   Object.assign(other, { x: 12, y: 6, z: 0 });
   party.push(other);
   downed = [d];
@@ -3664,7 +3731,7 @@ async function suiteOpening() {
   dialogue = null;
   story.search = { found: searchPeople(), over: true, priority: 'none' };
   ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
-  story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true, darkpriest: true };
+  story.opening.teachers = { engineer: true, mage: true, knight: true, barbarian: true };
   ok(
     'with everyone met the apprenticeship shows',
     questList().some(q => q.id === 'apprentice')
@@ -3676,6 +3743,26 @@ async function suiteOpening() {
   dialogueKey('escape');
   ok('backing out returns to the list', dialogue?.kind === 'replies' && dialogue.options.length === 5);
   dialogueKey('escape');
+  const roadTeachers = Object.values(apprenticeshipHexes());
+  ok(
+    'a class that is off has no teacher on the road, and its group stays',
+    CLASSES_OFF.length && roadTeachers.every(c => !CLASSES_OFF.includes(c)) && roadTeachers.length === 5,
+    roadTeachers
+  );
+  const offWeapons = new Set(CLASSES_OFF.flatMap(c => weaponsByClass()[c] || []));
+  let offRolled = 0;
+  for (let i = 0; i < 400; i++) if (offWeapons.has(rollWeapon(0, 0))) offRolled++;
+  ok('its weapons are never loot', offWeapons.size && !offRolled, offRolled);
+  ok('nor is it in the default party', !partySlots.some(s => CLASSES_OFF.includes(s.cid)));
+  const saveBefore = localStorage.getItem(CAMPAIGN_KEY);
+  party.push(Object.assign(makeMember({ cid: CLASSES_OFF[0], subclass: CLASSES_OFF[0] }, true), { x: me.x, y: me.y }));
+  saveCampaign();
+  const loaded = loadCampaign();
+  const kept = party.find(m => m.cid === CLASSES_OFF[0]);
+  ok('a save that has the class still loads with it', kept?.eq.weapon && kept.c.glyphs, { loaded, kept: !!kept });
+  party.splice(party.indexOf(kept), 1);
+  if (saveBefore) localStorage.setItem(CAMPAIGN_KEY, saveBefore);
+  else localStorage.removeItem(CAMPAIGN_KEY);
   const far = routeDistances(siteHexes().dock, new Set()).get(siteHexes().mountain);
   ok('more than five hexes lie between the two villages', far > 6, far);
   openDialogue([{ speaker: 'venor', text: 'History check.' }]);
@@ -3738,12 +3825,13 @@ async function suiteQuests() {
     [[], 'player'],
     [[extras[0]], 'player,venor'],
     [[extras[1]], 'player,nun'],
-    [extras, 'venor,nun'],
+    [extras, null], // written conversations: any order, but the player always speaks
   ]) {
     party = [ctrl, ...members];
     for (let i = 0; i < 10; i++) {
       ventureTalk('lead', 'hunt', () => ended++);
-      castsOK &&= dialogue?.lines.map(l => l.speaker).join(',') === speakers;
+      const said = (dialogue?.lines || []).map(l => l.speaker);
+      castsOK &&= speakers ? said.join(',') === speakers : said.includes('player') && said.length > 2;
       for (const line of dialogue?.lines || []) {
         heard.add(line.text);
         lines++;
@@ -3754,8 +3842,8 @@ async function suiteQuests() {
     castsOK &&= !dialogue;
   }
   ok(
-    'venture lines are distinct across all four casts and the exhausted pool still allows play',
-    castsOK && lines === 70 && heard.size === 70 && ended === 44,
+    'venture lines are distinct, apart from the one you say alone or to a single companion, and the exhausted pool still allows play',
+    castsOK && lines >= 80 && heard.size === lines - 20 && ended === 44,
     { lines, different: heard.size, ended }
   );
   ok(

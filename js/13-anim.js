@@ -31,6 +31,11 @@ function keysAt(keys, u) {
 const GRIP_Z = 0.55;
 const animKeys = id => (AN[id] && AN[id].kind === 'pose' ? [...AN[id].keys].sort((a, b) => a.t - b.t) : null);
 const restPose = o => keysAt(animKeys((o.team === 'party' ? 'player' : 'enemy') + '.rest'), 0);
+/** A crossbow is carried level, and points down while it is being spanned. */
+const crossbowPose = o =>
+  o.team === 'party' && o.reloads[weaponId(o)] > 0 && time - (o.firedAt ?? -9) > 0.25
+    ? { a: 0.35, z: -34, ext: 0.75 }
+    : { a: 0.05, z: 2, ext: 1.15 };
 const blockPose = () => keysAt(animKeys('player.block'), 0) || { a: 0.2, z: 26, ext: 0.7 };
 function poseAt(an, t) {
   if (an.fig) return comboPose(an, t); // a combo step brings its own choreography
@@ -115,7 +120,7 @@ function weaponLook(o) {
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick])
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color, twoHanded: false };
   if (o.team === 'party') {
-    if (o.hand === 'offhand' || o.hand === 'spell') return null;
+    if (o.hand === 'offhand' || o.hand === 'spell' || o.hand === 'instrument') return null;
     // a dual wield swing draws the weapon that is actually swinging
     const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];
@@ -155,7 +160,7 @@ function weaponRigidPose(o, look, pose, face, handZ, side = 1) {
   // Match the approved medium-scale preview. Scale model coordinates about the grip,
   // including procedural details and support-hand sockets, independently of combat reach.
   const modelScale = o.team === 'party' ? Dolls.weaponScale() : 1;
-  const grip = (look.shape === 'musket' ? 0 : 0.9) * side;
+  const grip = (look.shape === 'musket' ? 0 : look.shape === 'crossbow' ? 0.35 : 0.9) * side;
   const armSlide = ((pose.ext || 0.85) - 0.85) * 0.42;
   const [dx, dy] = o.team === 'party' ? Dolls.offset(o, side, handZ, false, pose.stowed) : [0, 0];
   const hx = o.x + dx / (2 * HW) + Math.cos(face + grip) * o.r * 0.7 + Math.cos(ang) * armSlide;
@@ -369,6 +374,7 @@ function drawWeapon(o, h, pass) {
         unclipWater();
       }
     }
+    if (o.hand === 'instrument') return drawInstrument(o, h, pass);
     if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
       const punching = look?.shape === 'fist' && o.atk?.fig?.offHand;
       for (const side of look ? [punching ? 1 : -1] : [1, -1]) {
@@ -405,11 +411,13 @@ function drawWeapon(o, h, pass) {
   } else if (look) {
     const pose0 = o.bowDrawing
         ? { a: 0, z: 0, ext: 1.3 }
-        : !an
-          ? o.blocking && !partyMember
-            ? blockPose()
-            : restPose(o)
-          : poseAt(an, an.t),
+        : look.shape === 'crossbow' && !an
+          ? crossbowPose(o)
+          : !an
+            ? o.blocking && !partyMember
+              ? blockPose()
+              : restPose(o)
+            : poseAt(an, an.t),
       face0 = an ? swingFace(an) : o.face;
     const back = guardAmount(o) > 0.5 ? guardWeaponBehind(o, look) : behind(o, face0 + pose0.a, 1);
     if ((pass === 'back') === back) {

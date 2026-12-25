@@ -1,0 +1,66 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Survivors and the caravan arrive",
+  "at": "2026-12-22T06:57Z",
+  "pr": 60,
+  "asked": "Not written down at the time.",
+  "why": "People came back to the burned village and needed something to say. All lines were stand-ins for the designer to rewrite.",
+  "context": "Survivors are at the church after venture 1. The caravan parks by the north gate after venture 3.",
+  "scenes": {
+    "events/venor_burned_village/lines": {
+      "was": [
+        "venor: [Placeholder] Venor, line 1: the village has burned. The designer writes this.",
+        "player: [Placeholder] Player reply, line 2.",
+        "venor: [Placeholder] Venor, line 3.",
+        "player: [Placeholder] Player reply, line 4.",
+        "venor: [Placeholder] Venor, line 5."
+      ],
+      "now": "86hw99"
+    },
+    "events/survivors_meet/lines": {
+      "now": "8hfrad"
+    },
+    "events/caravan_arrives/lines": {
+      "now": "1iibuay"
+    },
+    "residents/survivors/people/nun/talk": {
+      "now": "bua38d"
+    },
+    "residents/survivors/people/blacksmith/talk": {
+      "now": "q718de"
+    },
+    "residents/survivors/people/baker/talk": {
+      "now": "j7ylog"
+    },
+    "residents/survivors/people/baker_husband/talk": {
+      "now": "1635tjk"
+    },
+    "residents/survivors/people/baker_child/talk": {
+      "now": "17xjzzs"
+    },
+    "residents/survivors/people/farmer/talk": {
+      "now": "ba3qqa"
+    },
+    "residents/survivors/people/farmer_wife/talk": {
+      "now": "3jiu5k"
+    },
+    "residents/survivors/people/farmer_child/talk": {
+      "now": "wfwra7"
+    },
+    "residents/caravan/people/caravan_leader/talk": {
+      "now": "1ky7jok"
+    },
+    "residents/caravan/people/settler_1/talk": {
+      "now": "1vnjy1o"
+    },
+    "residents/caravan/people/settler_2/talk": {
+      "now": "1mmfsct"
+    },
+    "residents/caravan/people/settler_3/talk": {
+      "now": "hqced9"
+    },
+    "residents/caravan/people/settler_4/talk": {
+      "now": "15wrc59"
+    }
+  }
+}

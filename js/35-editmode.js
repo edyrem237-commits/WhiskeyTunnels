@@ -1,5 +1,6 @@
 // Edit mode (F2 in a run, once turned on in Settings): the world freezes and dialogue, weapons and how people look can be
-// changed on the spot. Looks and pictures in notes are in js/36-editlook.js.
+// changed on the spot. Looks and pictures in notes are in js/36-editlook.js,
+// and the versions of a scene in js/36-lineversions.js.
 // Edits apply to the live data at once and are kept as a list of changes in this browser (EDITS, WT_EDITS_KEY), so they can
 // be undone one by one and handed over with "Copy for Claude" (npm run import applies them to data/*.json).
 // Reading and writing a change by path: WT_editGet / WT_editSet in js/data.js.
@@ -112,7 +113,7 @@ function whenNow() {
       (story.completed === 1 ? ' venture' : ' ventures') +
       ' finished'
     );
-  return mode === 'waves' ? 'zombie waves' : mode === 'devtest' ? 'dev test stage' : 'freeplay';
+  return mode === 'waves' ? 'zombie waves' : mode === 'devtest' ? 'dev test stage' : 'dungeons';
 }
 /**
  * The note about one thing (a weapon, a scene, a spot): what should change (`more.text`), why, and whether it is only
@@ -964,6 +965,7 @@ function viewScene() {
       play,
       back
     ),
+    versionsField(),
     noteField('lines:' + pathKey(ed.path), 'Dialogue, ' + info.title),
   ];
 }
@@ -1036,7 +1038,7 @@ const HIT_LIST = ['goblin', 'skeleton', 'zombie', 'brute', 'troll'].filter(id =>
 /** Hits at full stamina without bonuses, for the class the weapon belongs to. */
 function hitsToKill(it, enemy) {
   const c = CL[it.weaponClass] || ctrl.c,
-    ranged = it.shape === 'bow' || it.shape === 'musket',
+    ranged = !!it.range,
     dmg = it.damage * (ranged ? 1 : c.meleeDamage || 1);
   return dmg > 0 ? String(Math.ceil(EN[enemy].hp / dmg - 1e-9)) : 'never';
 }

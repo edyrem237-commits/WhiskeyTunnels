@@ -661,6 +661,7 @@ const STORY_SAVED = [
   'rebuilt', // site ids of rebuilt buildings (js/33-rebuild.js)
   'smithed', // finished ventures when the smith last worked for you
   'baked',
+  'patrols', // which orc patrols are beaten (js/56-patrols.js)
   'search', // who has been found, and the church meeting (js/54-search.js)
   'act1', // people ready to help, what the other villages have told you and their repairs (js/55-act1.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
@@ -723,7 +724,15 @@ function saveCampaign() {
   const data = {
     v: 1,
     story: pickKeys(story, STORY_SAVED),
-    party: party.map(m => pickKeys(m, MEMBER_SAVED)),
+    party: party
+      .map(m => pickKeys(m, MEMBER_SAVED))
+      // whoever is down or has fallen in the village is still one of you
+      .concat(
+        [...downed.map(d => d.m), ...(story.fallen || [])].map(m => ({
+          ...pickKeys(m, MEMBER_SAVED),
+          hp: Math.round(m.maxhp / 2),
+        }))
+      ),
     res,
     coins,
   };
@@ -765,11 +774,26 @@ function saveResOk(bag) {
   if (!isSaveObj(bag)) return false;
   return ['wood', 'iron', 'seeds'].every(k => bag[k] === undefined || nonNegSaveNum(bag[k]));
 }
+/** Older saves have the Carpenter as a class of its own. It is the Engineer's subclass now, and nobody loses anything. */
+function carpentersToEngineers(s) {
+  const st = isSaveObj(s.story) ? s.story : {},
+    op = isSaveObj(st.opening) ? st.opening : {};
+  for (const list of [s.party, Object.values(st.bench || {}), st.fallen])
+    if (Array.isArray(list))
+      for (const m of list)
+        if (isSaveObj(m) && m.cid === 'carpenter') Object.assign(m, { cid: 'engineer', subclass: 'carpenter' });
+  if (isSaveObj(op.teachers) && 'carpenter' in op.teachers) {
+    op.teachers.engineer = op.teachers.carpenter;
+    delete op.teachers.carpenter;
+  }
+  if (Array.isArray(op.seen)) op.seen = op.seen.map(x => (x === 'deferred/carpenter' ? 'deferred/engineer' : x));
+}
 /** Read a save from text (this browser's slot or an imported file). Null when it isn't a usable campaign save. */
 function parseCampaign(text) {
   const strings = a => Array.isArray(a) && a.every(x => typeof x === 'string');
   try {
     const s = JSON.parse(text || 'null');
+    if (isSaveObj(s)) carpentersToEngineers(s);
     const good =
       isSaveObj(s) &&
       s.v === 1 &&
@@ -934,6 +958,9 @@ function restoreMember(d) {
   const kept = pickKeys(d, MEMBER_SAVED);
   for (const k of ['c', 'hp', 'maxhp', 'sta', 'mana', 'ink', 'mul', 'add']) delete kept[k];
   for (const k of ['eq', 'rts', 'abilities']) kept[k] = Object.assign(m[k], isSaveObj(kept[k]) ? kept[k] : {});
+  // musketeers saved with the old ranger orders (far, no melee) never used the bayonet: give them today's
+  if (m.subclass === 'musketeer' && kept.rts.dist === 'far' && kept.rts.allowed && !kept.rts.allowed.melee)
+    kept.rts = makeMember(d, true).rts;
   Object.assign(m, kept);
   m.level = clamp(Math.floor(finiteSaveNum(d.level) ? d.level : 1), 1, LV.maxLevel || 20);
   m.classless = !!d.classless;

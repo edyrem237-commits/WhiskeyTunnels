@@ -87,6 +87,21 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     closeEdit();
     return ran && back && !dialogue;
   });
+  await ePage.evaluate(() => {
+    openEdit();
+    openScene(['story', 'events', 'venor_agrees', 'lines']);
+  });
+  await ePage.waitForFunction(() => document.querySelectorAll('#editPanel .history details').length > 1);
+  const edPast = await ePage.evaluate(() => {
+    const all = [...document.querySelectorAll('#editPanel .history details')];
+    const out = { now: all[0].textContent, first: all.at(-1).textContent };
+    closeEdit();
+    return out;
+  });
+  check(
+    edPast.now.includes('(now)') && edPast.now.includes('Why') && edPast.first.startsWith('Version 1:'),
+    'a scene lists its versions and why each was written ' + JSON.stringify(edPast)
+  );
   check(edPreview, 'a scene that has not happened yet can be previewed without touching the story');
   // weapons: click the hotbar, drag, undo, copy, delete
   await ePage.evaluate(() => {
@@ -426,6 +441,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     localStorage.setItem(WT_EDITS_KEY, JSON.stringify(s));
     SET.guardCtrlW = false;
   }, belt);
+  // the page reads its own scripts in the background; a reload in the middle of that counts as a failed request
+  await ePage.waitForFunction(() => recRun.names, null, { timeout: 60000 });
   await ePage.reload();
   await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
   const edKept = await ePage.evaluate(
@@ -457,7 +474,11 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   fs.writeFileSync(path.join(tmp, 'edits.txt'), edText);
   fs.writeFileSync(path.join(tmp, 'edits.json'), edPics.file);
   const runImport = f =>
-    require('child_process').spawnSync(process.execPath, ['tools/import.js', f], { cwd: tmp, encoding: 'utf8' });
+    require('child_process').spawnSync(process.execPath, ['tools/import.js', f], {
+      cwd: tmp,
+      encoding: 'utf8',
+      env: { ...process.env, NODE_PATH: path.join(root, 'node_modules') },
+    });
   const imp = runImport('edits.txt'),
     again = runImport('edits.json'); // the saved file: same changes, plus the pictures
   const now = JSON.parse(fs.readFileSync(path.join(tmp, 'data/defaults.json'), 'utf8')),
@@ -475,6 +496,33 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
       imp.stdout.includes('NOTE') &&
       imp.stdout.includes('0 errors'),
     'the copied changes import into the game files ' + [imp, again].map(r => r.stdout + r.stderr).join(' | ')
+  );
+  const talks = path.join(tmp, 'data/dialogue');
+  const made = fs.readdirSync(talks).filter(f => f.includes('-edit-mode-'));
+  const change = made.length === 1 && JSON.parse(fs.readFileSync(path.join(talks, made[0]), 'utf8'));
+  const spoken = JSON.parse(fs.readFileSync(path.join(root, 'data/story.json'), 'utf8')).events[0].lines[0];
+  const was = change && change.scenes['events/venor_agrees/lines'].was;
+  check(
+    was &&
+      was[0] === spoken.speaker + ': ' + spoken.text &&
+      fs.readFileSync(path.join(talks, 'files.txt'), 'utf8').includes(made[0]),
+    'lines typed in edit mode are written down as one new version, with the old words ' + JSON.stringify(was)
+  );
+  // a line changed by hand fails the data check until its reason is written down
+  const run = (...a) =>
+    require('child_process').spawnSync(process.execPath, a, {
+      cwd: tmp,
+      encoding: 'utf8',
+      env: { ...process.env, NODE_PATH: path.join(root, 'node_modules') },
+    });
+  said.events[0].lines[1].text += ' Please.';
+  fs.writeFileSync(path.join(tmp, 'data/story.json'), JSON.stringify(said, null, 2));
+  const refused = run('tools/check-data.js');
+  run('tools/dialogue.js', 'record', 'manners', '--title', 'a', '--asked', 'b', '--why', 'c', '--context', 'd');
+  const passed = run('tools/check-data.js');
+  check(
+    refused.status === 1 && refused.stdout.includes('events/venor_agrees/lines') && passed.status === 0,
+    'the data check wants a reason for a changed line ' + refused.stdout.slice(-300) + passed.stdout.slice(-300)
   );
   fs.rmSync(tmp, { recursive: true, force: true });
 };

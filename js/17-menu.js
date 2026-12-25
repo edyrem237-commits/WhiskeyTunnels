@@ -794,6 +794,11 @@ const versionNotes = [
     ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
   ],
   [
+    'High-intensity combat',
+    "Shoot bomber kegs with arrows, musket fire or Fireball to detonate them early for crowd clears. From wave 4, The Push surges a share of the wave from one map edge with a horn swell and edge banner while the horde bed rises. Bomber breaches crack the wall, show a short breach marker and pull safe companions to patch when the horde is not on top of the hole. A riposte or block stagger enables a fast reply swing; combo finishers, ripostes and Wind Current expose armored zombies' backs. Melee kills and finishers fill a compact aggression meter that pays out stamina and a brief speed burst. Hold F to revive and drag a downed ally at reduced speed, with revive taking priority over floor items; co-op snapshots sync downed positions and aggression.",
+    ['Combat', 'Zombie Waves fights hit harder and move faster.'],
+  ],
+  [
     'Keqing-speed sword combo',
     'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
     ['Combat', 'Sword attacks feel much snappier.'],
@@ -804,14 +809,109 @@ const versionNotes = [
     ['Multiplayer', 'Play with friends online, without a dedicated server.'],
   ],
   [
-    'Fantasy wave maps (preview)',
-    'Five authored zombie battlefields — Salt-Mirror Cistern, Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, and Ashen Springs — load as real wave maps via ?stage=map-id or the Dev lab Waves list. Flooded courtyards, wide cloister lanes, multiple tide approaches, asymmetric observatory quadrants, and ashland mineral pools.',
-    ['Zombie Waves', 'New preview battlefields for wave runs.'],
+    'Multiplayer menu polish',
+    'The Multiplayer lobby now uses the same full-width setup layout as party select, with clearer Trystero / PeerJS / Manual SDP panels, host-only and guest-only fields, scrollable long SDP text areas, roster empty state, and status coloring. Escape backs out one step at a time without kicking you from the lobby while you are typing. In-game connection labels unchanged.',
+    ['Menus', 'Multiplayer screens are easier to read and navigate.'],
   ],
   [
-    'Zombie battlefield picker',
-    'Zombie Waves party setup now includes a Battlefield list: Procedural plus six handcrafted maps (including Mountain Ravine with light rune-mist FX). Your choice is remembered for the next run.',
-    ['Zombie Waves', 'Pick your battlefield before the horde arrives.'],
+    'Multiplayer player guide',
+    'The friends lobby speaks plain language: Host a game / Join a game, Quick room code (recommended), Direct join link, and Copy-paste codes with numbered steps. Copy buttons show Copied! feedback; room codes, link IDs, and invite codes are explained without SDP or WebRTC jargon. Party slots and connection status use short actionable messages; in-game HUD says Hosting or Co-op instead of HOST/GUEST.',
+    ['Multiplayer', 'Easier to host and join without technical know-how.'],
+  ],
+  [
+    'New editor',
+    'The editor has a new look and one Save, Export and Import for everything. Its Animations tab plays every melee combo and guard pose on the real character, with a timeline to change them. Damaged saves and files no longer break the editor or the game.',
+    ['Tools', 'Shape every weapon combo yourself.'],
+  ],
+  [
+    'Smarter companions and Cleric triage',
+    'Party setup now goes up to seven members. Companion AI sidesteps bomber blasts, kites when crowded, prioritizes threats on the party over distant stragglers, and avoids wasting melee on armored fronts when a flank is open. Clerics dodge first, heal critical and infected allies before Smite, channel Healing Prayer when several are hurt and the fight is stable, with tuned Simple Heal, Prayer, Fatigue Sapping and Smite numbers.',
+    ['Combat', 'Bots and Clerics fight and heal more intelligently.'],
+  ],
+  [
+    'The Dark Priest steps away',
+    'The Dark Priest is out of the game for now: not in party select, not taught in the campaign, and no Dark Priest weapons turn up as loot or at traders. A Ranger takes the fifth party slot. Campaigns that already have a Dark Priest keep them.',
+    ['Classes', 'One class is away for now.'],
+  ],
+  [
+    'Dungeons revamp',
+    'Dungeons Freeplay is now Dungeons: a run of 12 floors in four areas (Mines, Flooded Halls, Crypt, Depths), with new layouts every run. The third floor of each area has a boss that holds the stairs shut, calls help, uses its own moves and gets enraged. Each floor has a den whose leader carries the key to a locked vault chest, and can hide a secret room behind a cracked wall, a fountain, graves, spike traps and mimics. Clearing a floor brings the party to the level of the next one, and everyone shares kill XP. The dead come back on the next floor; when all are down the run is over. There is a floor map in the corner, a boss health bar and an end screen.',
+    ['Dungeons', 'New floors every run, more to find, and bosses.'],
+  ],
+  [
+    'Crossbows, rage and the opening shot',
+    'The Bowman now starts with a heavy crossbow, the first of five for the Knight. A click looses a bolt that goes through two enemies (three from tier 7) and through zombie armour, then the crossbow reloads by itself, also behind a raised guard. Barbarian kills build rage: up to five stacks of damage, attack speed and move speed that fade 6 seconds after the last kill. Shoulder Charge goes further and runs through a whole crowd, stopped only by brutes, trolls and bosses, and companions use it on packs of zombies. A musket ball does 75% more to the first enemy it meets if that enemy is unhurt. Also fixed: a companion who cannot reach a planned wall no longer keeps the others from building it.',
+    ['Classes', 'The Bowman, Barbarian and Musketeer each have something of their own.'],
+  ],
+  [
+    'Big Heal and better healers',
+    'The Cleric and the Nun know a new spell, Big Heal: one burst on the most hurt ally near the cursor, up to 5 tiles away. It heals 28 health plus 2 for every level after the first, for 30 mana, every 6 seconds, and costs nothing if nobody there is hurt. Companion healers use it, and two mistakes of theirs are fixed: they no longer stay with a lightly hurt ally while another is dying, and they finish Healing Prayer in 3.2 seconds instead of about 30, with the bonus of the Nun. Dungeon side niches no longer end up sealed behind a cut-off room corner.',
+    ['Classes', 'Clerics have a stronger heal, and companion healers choose better.'],
+  ],
+  [
+    'Better tomes, stronger magic',
+    'Each tier of tome after the first adds 10% to the damage of spells and glyphs, up to 90%, and 5% to healing, up to 45%. The maces of a Cleric add the same to healing. Stuns, slows and knockback do not grow. New for the Mage: the Echo staff, on five tiers. Its harmful spells and glyphs land a second time a moment later for 40% of the damage, but it raises damage only half as much as a tome. Mages find staffs as well as tomes, and a Nun now finds tomes instead of maces. The satchel shows what a tome, staff or mace does for your magic.',
+    ['Magic', 'Better tomes make stronger spells, and a new staff repeats them.'],
+  ],
+  [
+    'The Engineer, with the Carpenter as a subclass',
+    'The Carpenter is now a subclass of the new Engineer. The Engineer carries a hammer (ten to find) and sets down a Field Turret with the ability key, in any mode: it shoots 10 bolts by itself at enemies who are already fighting, its damage follows your weapon, and tapping interact beside it picks it up for a shorter wait. With an Engineer around, ballistas cost no mana and iron walls take less iron, and from level 5 holding interact beside a turret or ballista makes it shoot 50% faster. The Carpenter keeps the axe and gets a Quick Barricade: three tiles the party walks through and shoots over while enemies have to break it, gone after 12 seconds. The skills screen switches the key between it and Throwing Axe. Wooden pieces finished with a Carpenter around are 50% tougher. Existing Carpenters become Engineer (Carpenter) and keep everything, and the Dock carpenter teaches both.',
+    ['Classes', 'A new class, the Engineer, with the Carpenter as a subclass.'],
+  ],
+  [
+    'The Bard',
+    'A new class for Zombie Waves and Dungeons. E takes out an instrument and changes to the next; hold left click to play. The lute is a song: play for 3 seconds and everyone within 8 tiles takes 15% less damage for 30 seconds, unless a hard hit breaks it off. The snare drum is a rhythm: everyone in range attacks, reloads and recovers spells 15% faster for as long as you play, and right click is an accent that shoves enemies back, harder on the beat. Each member has at most one song and one rhythm. A bard earns 30% of the XP for kills by those they are helping. Companion bards play by themselves, with a MUSIC order to stop them. The instruments are silent until they get tunes.',
+    ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
+  ],
+  [
+    'Village quests that stay until they are done',
+    'The dock and mountain village quests now start with asking the elder, point to them, and stay listed until you have. Before, a village that was repaired, manned and defended dropped off the list even when its elder had not been asked, and act 1 could not end. The quest also says that the raid comes after you have been away. Coming home from the first venture after being seen, Venor no longer lectures you as if neither of you had noticed the smoke.',
+    ['Campaign', 'Clearer quests for the other villages, and a fix to the first return home.'],
+  ],
+  [
+    'You speak up on ventures',
+    'With both Venor and Beatrice in the party, your character now has a line in all 270 venture scenes, where before only the two of them talked. 119 of those scenes are new conversations, and drivers, captives, refugees, camp folk and the waystation keeper join in on some.',
+    ['More to say', 'Your character talks with both companions on ventures.'],
+  ],
+  [
+    'What the villages know',
+    'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
+    ['Story', 'The dock and mountain elders have their stories to tell.'],
+  ],
+  [
+    'Orc patrols in the burned village',
+    'Coming home after the first venture, three small bands of orcs are still walking the village: one on the street between the north gate and the church, one by the market, one on the west shore. They watch and listen like the enemies on a venture, so you can crouch past them, strike first for double damage, or fight. Venor speaks up the first time you see them. Beaten patrols stay beaten, the rest are gone once the church meeting starts, and you can’t travel by the local map while one is after you. You come home with at least 60% health, and a companion who falls in the village gets back up when it is quiet. The survivors know the orcs are still about, and at the church meeting you ask to hear what happened rather than what did it.',
+    ['Campaign', 'The burned village is not as empty as it looks.'],
+  ],
+  [
+    'Dialogue versions',
+    'In edit mode, every scene now lists its versions under its lines: what it said before, why it was changed, who asked for it and what is true in the story when it plays.',
+    ['Behind the scenes', 'Dialogue now keeps a record of its changes.'],
+  ],
+  [
+    'Musketeers fight with shot and blade',
+    'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
+    ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],
+  ],
+  [
+    'Dialogue that follows what happened',
+    'With one companion along, Venor and Beatrice now answer what you actually said in 540 venture scenes; many replies had been written for a different line. In the story, you no longer promise beds first and then pick the forge, Beatrice counts eight here instead of eight who made it out, she asks to join without quoting a talk you may have missed, and the ending no longer makes the campaign sound a few days long. Villagers stop saying things that are no longer true once their building stands, the dock and mountain watches warn you that the raid comes after you leave, and you notice the smoke yourself when Venor is down.',
+    ['Campaign', 'People answer what you said and remember what happened.'],
+  ],
+  [
+    'Who led the attack',
+    'The elders now describe the three demons more closely, and Venor works out what the third one was: a demon prince, with two demons working for it.',
+    ['Story', 'The elders remember more about the attack.'],
+  ],
+  [
+    'Venor and Beatrice find their voices',
+    'The last 151 venture scenes with both companions along are rewritten as real conversations, in place of stock lines such as "We have a minute to take a spare lamp". Drivers, captives, refugees, camp folk and the waystation keeper speak in more of them.',
+    ['More to say', 'Richer talk with both companions on ventures.'],
+  ],
+  [
+    'Fantasy zombie battlefields',
+    'Zombie Waves adds six handcrafted maps—Salt-Mirror Cistern, Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs, and Mountain Ravine—with distinct terrain, lighting and per-map FX. Party setup’s Battlefield list offers Procedural plus those six; your pick is saved for the next run. Maps also load via ?stage=map-id and the Dev lab Waves scenes.',
+    ['Zombie Waves', 'Six fantasy battlefields and a Battlefield picker (Procedural + six maps).'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
@@ -923,7 +1023,7 @@ playButton.onclick = () => {
 menuBack.onclick = () => {
   if (menu.dataset.screen === 'multiplayer') {
     if (typeof mpLeaveLobby === 'function') mpLeaveLobby();
-    if (typeof menuScreenMp === 'function') menuScreenMp('home');
+    else if (typeof menuScreenMp === 'function') menuScreenMp('home');
     playButton.focus();
     return;
   }
@@ -1299,7 +1399,7 @@ document.getElementById('openSet').onclick = () => openSettings(true);
 document.getElementById('customize').onclick = () => document.getElementById('partyLabel').scrollIntoView();
 document.getElementById('partyStart').onclick = () => document.getElementById('go').click();
 const classListEl = document.getElementById('classList');
-for (const id of CLASS_IDS) {
+for (const id of OPEN_CLASS_IDS) {
   const button = document.createElement('button');
   button.dataset.cid = id;
   button.textContent = id === 'darkpriest' ? 'Dark Priest' : id[0].toUpperCase() + id.slice(1);
@@ -1312,8 +1412,11 @@ for (const id of CLASS_IDS) {
   };
   classListEl.append(button);
 }
+/** The class as this slot plays it, with what its subclass changes. */
+const slotClass = slot =>
+  Object.assign({}, CL[slot.cid], slot.subclass === CL[slot.cid].alternate ? CL[slot.cid].alternateStats : null);
 function showClassPreview(slot, kit) {
-  const c = CL[slot.cid];
+  const c = slotClass(slot);
   for (const button of classListEl.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.cid === slot.cid));
   }
@@ -1373,7 +1476,7 @@ function buildMenu() {
       ' goes with you.'
     : 'Subclass sets starting gear.';
   document.getElementById('partyLabel').textContent = storyPick ? 'Your character' : 'Party';
-  for (let n = 1; n <= 6; n++) {
+  for (let n = 1; n <= 7; n++) {
     const b = document.createElement('button');
     b.textContent = String(n);
     b.className = n === partySize ? 'on' : '';
@@ -1447,7 +1550,7 @@ function partyCard(slot, index) {
     nameIn.value = slot.name || '';
     nameIn.oninput = () => (slot.name = nameIn.value);
   }
-  for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
+  for (const id of OPEN_CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;
@@ -1484,7 +1587,7 @@ function partyCard(slot, index) {
         : '';
       weaponPick.onchange = () => (slot.waveWeapon = weaponPick.value);
     }
-    card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
+    card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : slotClass(slot).blurb;
     drawSlotLook(canvasEl, slot);
     looks.sync();
     const list = card.querySelector('ul');

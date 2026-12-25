@@ -15,25 +15,16 @@ WT_G.WT_PREFABS_KEY = 'wt-prefabs-v1';
 
 /** Voxel-prism prefabs: the editor's saved prefabs if valid, else data/prefabs.json. */
 function WT_loadPrefabs() {
-  const base = WT_G.WT_PREFABS_DEFAULT || {};
-  const over = WT_stored(WT_G.WT_PREFABS_KEY);
-  const okBox = b =>
-    b &&
-    typeof b === 'object' &&
-    typeof b.x === 'number' &&
-    typeof b.y === 'number' &&
-    typeof b.z === 'number' &&
-    typeof b.w === 'number' &&
-    typeof b.d === 'number' &&
-    typeof b.h === 'number' &&
-    typeof b.color === 'string';
-  const ok = p => p && typeof p === 'object' && Array.isArray(p.boxes) && p.boxes.every(okBox);
-  if (over && typeof over === 'object') {
-    const out = {};
-    for (const k of Object.keys(over)) if (ok(over[k])) out[k] = over[k];
-    if (Object.keys(out).length) return out;
-  }
-  return JSON.parse(JSON.stringify(base));
+  return WT_savedSet(WT_stored(WT_G.WT_PREFABS_KEY), WT_G.WT_PREFABS_DEFAULT, 'prefabs', WT_fitPrefab, []);
+}
+/** A prefab the game can draw, or null. */
+function WT_fitPrefab(p, id) {
+  const whole = v => Number.isInteger(v) && v >= 1 && v <= 40;
+  if (!/^[a-z][a-z0-9_]*$/i.test(id) || !p || typeof p !== 'object' || !whole(p.w) || !whole(p.d)) return null;
+  if (!Array.isArray(p.boxes) || p.boxes.length > 400) return null;
+  if (p.boxes.some(b => b && ['x', 'y', 'z', 'w', 'd', 'h'].some(k => Math.abs(b[k]) > 100))) return null;
+  if (!p.name) p = { ...p, name: id }; // an emptied name box must not cost the whole prefab
+  return WT_checkPrefabs({ [id]: p }).some(x => x.level === 'error') ? null : p;
 }
 
 /** Validate voxel-prism prefabs. Returns a list of { level, path, msg }. */
@@ -92,12 +83,12 @@ function WT_stored(key) {
   }
 }
 
-/** Overlay `over` on `base`. Keys that `base` lacks and values of the wrong type are ignored. */
+/** Overlay `over` on `base`. Keys that `base` lacks, values of the wrong type and infinite numbers are ignored. */
 function WT_merge(base, over) {
   if (!over || typeof over !== 'object') return base;
   const out = { ...base };
   for (const k of Object.keys(over)) {
-    if (!(k in base)) continue;
+    if (!Object.hasOwn(base, k)) continue;
     // Lists are values, not objects to merge key by key (a merged list came back as a plain object).
     if (Array.isArray(base[k])) {
       out[k] = Array.isArray(over[k]) ? over[k] : base[k];
@@ -107,17 +98,74 @@ function WT_merge(base, over) {
       if (!Array.isArray(over[k])) out[k] = WT_merge(base[k], over[k]);
       continue;
     }
-    out[k] = typeof over[k] === typeof base[k] ? over[k] : base[k];
+    const same = typeof over[k] === typeof base[k] && (typeof over[k] !== 'number' || isFinite(over[k]));
+    out[k] = same ? over[k] : base[k];
   }
   return out;
+}
+/** What of `now` differs from `base`, or undefined for nothing. Lists count as one value. WT_merge puts it back. */
+function WT_diff(base, now) {
+  if (Array.isArray(base) || !base || typeof base !== 'object') return WT_same(base, now) ? undefined : now;
+  /** @type {any} */
+  let out;
+  for (const k of Object.keys(base)) {
+    const d = WT_diff(base[k], now[k]);
+    if (d !== undefined) (out = out || {})[k] = d;
+  }
+  return out;
+}
+
+/** The choreography mistakes a schema can't describe. Returns a list of { level, path, msg }. */
+function WT_checkMelee(sword) {
+  const out = [],
+    bad = (path, msg) => out.push({ level: 'error', path: 'data.sword.' + path, msg });
+  for (const [id, s] of Object.entries((sword && sword.styles) || {})) {
+    const at = 'styles.' + id + '.steps';
+    if (!Array.isArray(s.steps) || !s.steps.length || s.steps.length > 12) {
+      bad(at, 'should have 1 to 12 steps');
+      continue;
+    }
+    s.steps.forEach((S, i) => {
+      const here = at + '[' + i + ']';
+      if (!S || typeof S !== 'object') return bad(here, 'is not a step');
+      if (!['left', 'right', 'over', 'thrust'].includes(S.dir)) bad(here + '.dir', 'should be left, right, over or thrust'); // prettier-ignore
+      if (!(S.land >= 0 && S.land < 1)) bad(here + '.land', 'should be from 0 to below 1');
+      const P = S.pose;
+      if (!Array.isArray(P) || !P.length || P.length > 24) return bad(here + '.pose', 'should have 1 to 24 keyframes');
+      if (P.some(k => !Array.isArray(k) || k.length !== 4 || !k.every(Number.isFinite)))
+        return bad(here + '.pose', 'every keyframe is [when, angle, height, reach]');
+      if (P.some((k, j) => k[0] < 0 || k[0] > 1 || (j && k[0] <= P[j - 1][0])))
+        bad(here + '.pose', 'keyframes should run forward from 0 to 1');
+    });
+  }
+  const G = (sword && sword.guard) || {},
+    three = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+  if (!three(G.offHand)) bad('guard.offHand', 'should be three numbers');
+  for (const [id, p] of [['stance', G.stance], ...Object.entries(G.poses || {}).map(([k, v]) => ['poses.' + k, v])])
+    if (!p || !three(p.hand)) bad('guard.' + id + '.hand', 'should be three numbers');
+  return out;
+}
+/**
+ * Put every value of `v` that doesn't fit its schema back to the default, a broken list whole. A saved copy can be
+ * hand-written, damaged or from an old version, and the game has to start with it all the same.
+ */
+function WT_fit(v, def, s) {
+  if (!s) return v;
+  if (Array.isArray(def)) return (def.length && !v.length) || WT_checkSchema(v, s, '', []).length ? def : v;
+  if (def && typeof def === 'object') {
+    const out = {};
+    for (const k of Object.keys(def)) out[k] = WT_fit(v[k], def[k], (s.properties || {})[k]);
+    return out;
+  }
+  return WT_checkSchema(v, s, '', []).length ? def : v;
 }
 
 /** The game data: defaults with the editor's saved overrides on top. @returns {WTData} */
 function WT_load() {
   const over = WT_stored(WT_G.WT_KEY);
-  const data = WT_merge(WT_G.WT_DEFAULTS, over);
+  let data = WT_merge(WT_G.WT_DEFAULTS, over);
   // Older editor saves include a full copy of the previous defaults.
-  if (over && !over.scaling) {
+  if (over && !over.scaling && !over.saved) {
     // saved before the number curve: untouched old values move to the new ones, edited values stay
     const was = [
       ['waves', 'maxAlive', 3000],
@@ -128,8 +176,24 @@ function WT_load() {
     for (const [part, k, v] of was) if (over[part] && over[part][k] === v) data[part][k] = WT_G.WT_DEFAULTS[part][k];
   }
   if (data.items.tome.type === 'tool') data.items.tome.type = 'weapon';
+  return over ? WT_fitData(data) : data;
+}
+/** The data with everything the game could not run with put back to its default. */
+function WT_fitData(data) {
+  const base = WT_G.WT_DEFAULTS;
+  data = WT_fit(data, base, WT_G.WT_SCHEMA);
+  for (const p of WT_checkMelee(data.sword)) {
+    const [, , part, id] = p.path.split(/[.[]/);
+    if (part === 'styles') data.sword.styles[id] = base.sword.styles[id];
+    else data.sword.guard = base.sword.guard;
+  }
   return data;
 }
+/** What the editor stores: only the changes, so later updates of everything else still come through. */
+const WT_savedData = data => {
+  const d = WT_diff(WT_G.WT_DEFAULTS, data);
+  return d && { saved: 2, ...d };
+};
 
 // ---------- edit mode (F2 in the game, js/35-editmode.js) ----------
 // Edits are kept as a list of changes, never as a copy of the data: { path: [file, ...keys], old, new }. file is 'stats'
@@ -244,17 +308,52 @@ function WT_loadEdits() {
 
 /** The authored maps: the editor's saved maps if there are any valid ones, else data/maps.json. */
 function WT_loadMaps() {
-  const over = WT_stored(WT_G.WT_MAPS_KEY);
-  const ok = m => m && Array.isArray(m.rows) && m.rows.length && m.rows.every(r => typeof r === 'string');
-  if (over && typeof over === 'object') {
-    const out = {};
-    for (const k of Object.keys(over)) if (ok(over[k])) out[k] = over[k];
-    // maps saved before the dev-test stage existed don't have it
-    if (!out.devtest && WT_G.WT_MAPS_DEFAULT.devtest)
-      out.devtest = JSON.parse(JSON.stringify(WT_G.WT_MAPS_DEFAULT.devtest));
-    if (Object.keys(out).length) return out;
+  return WT_savedSet(WT_stored(WT_G.WT_MAPS_KEY), WT_G.WT_MAPS_DEFAULT, 'maps', WT_fitMap, ['waves', 'devtest']);
+}
+/** A map with every broken part left out, or null when its rows can't be used. */
+function WT_fitMap(m, id) {
+  if (!/^(waves|devtest|floor[1-9]\d{0,2})$/.test(id) || !m || typeof m !== 'object') return null;
+  if (!Array.isArray(m.rows) || !m.rows.length || m.rows.length > 200) return null;
+  if (!m.rows.every(r => typeof r === 'string' && r.length <= 200) || !m.rows.some(r => r)) return null;
+  const out = Object.assign({}, m),
+    n = v => typeof v === 'number' && isFinite(v);
+  out.kind = id === 'waves' || id === 'devtest' ? id : 'dungeon';
+  if (typeof m.name !== 'string') out.name = id;
+  if (!Array.isArray(m.biomes) || !m.biomes.every(r => typeof r === 'string')) delete out.biomes;
+  if (!Array.isArray(m.elev) || !m.elev.every(r => Array.isArray(r) && r.every(z => n(z) && z >= 0 && z <= 3)))
+    delete out.elev;
+  const spots = list => (Array.isArray(list) ? list.filter(b => b && n(b.x) && n(b.y)) : null);
+  if (m.bridges) out.bridges = (spots(m.bridges) || []).filter(b => n(b.z));
+  if (m.prefabs) out.prefabs = (spots(m.prefabs) || []).filter(p => typeof p.id === 'string');
+  return out;
+}
+/**
+ * Maps and prefabs the editor saved. `{ saved: 2, [key]: changed ones, removed: [ids] }` goes on top of the game's own;
+ * an older save is a full copy and stands in for them. `keep` can't be removed.
+ */
+function WT_savedSet(over, base, key, fit, keep) {
+  const all = WT_copy(base || {}) || {};
+  if (!over || typeof over !== 'object') return all;
+  const given = over.saved === 2 ? over[key] : over,
+    out = {};
+  for (const [id, v] of Object.entries((given && typeof given === 'object' && given) || {})) {
+    const ok = fit(v, id);
+    if (ok) out[id] = ok;
   }
-  return JSON.parse(JSON.stringify(WT_G.WT_MAPS_DEFAULT));
+  if (over.saved !== 2) {
+    if (!Object.keys(out).length) return all;
+    for (const id of keep) if (!out[id] && all[id]) out[id] = all[id];
+    return out;
+  }
+  for (const id of Array.isArray(over.removed) ? over.removed : []) if (!keep.includes(id)) delete all[id];
+  return Object.assign(all, out);
+}
+/** What the editor stores for maps and prefabs (see WT_savedSet), or undefined when nothing changed. */
+function WT_setDiff(base, now, key) {
+  const changed = {},
+    removed = Object.keys(base).filter(id => !Object.hasOwn(now, id));
+  for (const id of Object.keys(now)) if (!Object.hasOwn(base, id) || !WT_same(base[id], now[id])) changed[id] = now[id];
+  return Object.keys(changed).length || removed.length ? { saved: 2, [key]: changed, removed } : undefined;
 }
 
 // Animations. Three kinds:
@@ -362,12 +461,50 @@ function WT_animDefaults(D) {
   A['object.fx.fireball'] = sprite('object', 'Fireball');
   return A;
 }
+/** A picture or model: a data URL or a file of the game. Never another website. */
+const WT_fileOk = (v, type) =>
+  typeof v === 'string' && (v.startsWith('data:' + type) || /^(?!\/)(?!.*(\.\.|\/\/))[\w./-]+$/.test(v));
+/** An animation with everything the game can't play put back to its default. */
+function WT_fitAnim(v, def) {
+  const out = { ...def };
+  const num = (k, lo, hi) => {
+    if (typeof v[k] === 'number' && isFinite(v[k])) out[k] = Math.max(lo, Math.min(hi, v[k]));
+  };
+  if (def.kind === 'pose') {
+    const ok = k => k && ['t', 'a', 'z', 'ext'].every(f => typeof k[f] === 'number' && isFinite(k[f]));
+    if (Array.isArray(v.keys) && v.keys.length && v.keys.length <= 24 && v.keys.every(ok))
+      out.keys = v.keys.map(k => ({
+        t: Math.max(0, Math.min(1, k.t)),
+        a: k.a,
+        z: k.z,
+        ext: k.ext,
+        ease: k.ease === 'linear' ? 'linear' : 'ease',
+      }));
+  } else if (def.kind === 'sprite') {
+    if (WT_fileOk(v.sheet, 'image/')) out.sheet = v.sheet;
+    for (const k of ['cols', 'rows']) num(k, 1, 64);
+    num('count', 1, 256);
+    num('fps', 1, 60);
+    num('scale', 0.1, 10);
+    if (typeof v.order === 'string' && /^[\d,\s]{0,2000}$/.test(v.order)) out.order = v.order;
+    if (typeof v.loop === 'boolean') out.loop = v.loop;
+  } else {
+    if (WT_fileOk(v.file, '')) out.file = v.file;
+    if (WT_fileOk(v.png, 'image/')) out.png = v.png;
+    if (['auto', 'x', 'y', 'z'].includes(v.axis)) out.axis = v.axis;
+    if (typeof v.flip === 'boolean') out.flip = v.flip;
+    num('grip', 0, 0.9);
+    num('roll', -180, 180);
+    num('scale', 0.3, 2.5);
+  }
+  return out;
+}
 /** Built-in animations, then data/anims.json, then the editor's saved edits. */
 function WT_loadAnims(D) {
   const A = WT_animDefaults(D);
   const apply = src => {
     for (const [k, v] of Object.entries(src || {}))
-      if (A[k] && v && v.kind === A[k].kind) A[k] = Object.assign({}, A[k], v, { cat: A[k].cat, label: A[k].label });
+      if (Object.hasOwn(A, k) && v && v.kind === A[k].kind) A[k] = WT_fitAnim(v, A[k]);
   };
   apply(WT_G.WT_ANIMS_SAVED);
   apply(WT_stored(WT_G.WT_ANIMS_KEY));
@@ -396,11 +533,12 @@ function WT_checkSchema(v, s, path, out) {
     out.push({ level: 'error', path, msg: JSON.stringify(v) + ' does not match ' + s.pattern });
   if (t === 'array' && s.items) v.forEach((x, i) => WT_checkSchema(x, s.items, path + '[' + i + ']', out));
   if (t === 'object') {
-    const P = s.properties || {};
+    const own = Object.hasOwn,
+      P = s.properties || {};
     for (const k of s.required || [])
-      if (!(k in v)) out.push({ level: 'error', path: path + '.' + k, msg: 'is missing' });
+      if (!own(v, k)) out.push({ level: 'error', path: path + '.' + k, msg: 'is missing' });
     for (const k of Object.keys(v)) {
-      if (P[k]) WT_checkSchema(v[k], P[k], path + '.' + k, out);
+      if (own(P, k)) WT_checkSchema(v[k], P[k], path + '.' + k, out);
       else if (s.additionalProperties && typeof s.additionalProperties === 'object')
         WT_checkSchema(v[k], s.additionalProperties, path + '.' + k, out);
       else if (s.additionalProperties === false)
@@ -428,8 +566,9 @@ function WT_splitList(str) {
 function WT_check(D, maps, anims) {
   const out = [];
   if (WT_G.WT_SCHEMA) WT_checkSchema(D, WT_G.WT_SCHEMA, 'data', out);
+  out.push(...WT_checkMelee(D.sword));
   const ref = (path, id, table, what) => {
-    if (!table || !(id in table))
+    if (!table || !Object.hasOwn(table, id))
       out.push({ level: 'error', path, msg: JSON.stringify(id) + ' is not a known ' + what });
   };
   const list = (path, str, table, what) => {
@@ -443,9 +582,9 @@ function WT_check(D, maps, anims) {
     if ('alternateItems' in c) list('data.classes.' + id + '.alternateItems', c.alternateItems, D.items, 'item');
   }
   if (D.loot) list('data.loot.table', D.loot.table, D.items, 'item');
-  if (D.floors) {
-    list('data.floors.mix', D.floors.mix, D.enemies, 'enemy');
-    list('data.floors.strong', D.floors.strong, D.enemies, 'enemy');
+  for (const [id, A] of Object.entries(D.dungeon || {})) {
+    if (!A || typeof A !== 'object') continue;
+    for (const k of ['mix', 'summon', 'strong', 'boss']) list('data.dungeon.' + id + '.' + k, A[k], D.enemies, 'enemy');
   }
   if (maps) {
     const legend = WT_G.WT_LEGEND || {};
@@ -490,7 +629,8 @@ function WT_check(D, maps, anims) {
   if (anims) {
     const base = WT_animDefaults(D);
     for (const [k, v] of Object.entries(anims)) {
-      if (!base[k]) out.push({ level: 'warn', path: 'anims.' + k, msg: 'is not a known action, so it is ignored' });
+      if (!Object.hasOwn(base, k))
+        out.push({ level: 'warn', path: 'anims.' + k, msg: 'is not a known action, so it is ignored' });
       else if (!v || v.kind !== base[k].kind)
         out.push({ level: 'error', path: 'anims.' + k, msg: 'should be a ' + base[k].kind + ' action' });
     }
@@ -501,6 +641,14 @@ function WT_check(D, maps, anims) {
 WT_G.WT_stored = WT_stored;
 WT_G.WT_merge = WT_merge;
 WT_G.WT_load = WT_load;
+WT_G.WT_diff = WT_diff;
+WT_G.WT_fitData = WT_fitData;
+WT_G.WT_savedData = WT_savedData;
+WT_G.WT_savedSet = WT_savedSet;
+WT_G.WT_setDiff = WT_setDiff;
+WT_G.WT_fitMap = WT_fitMap;
+WT_G.WT_fitPrefab = WT_fitPrefab;
+WT_G.WT_fitAnim = WT_fitAnim;
 WT_G.WT_loadMaps = WT_loadMaps;
 WT_G.WT_copy = WT_copy;
 WT_G.WT_same = WT_same;

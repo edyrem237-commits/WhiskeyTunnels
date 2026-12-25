@@ -1,8 +1,8 @@
 // Stealth and enemy awareness on campaign venture maps. Enemies placed with a `post` (js/28-campaign.js, js/57-relics.js)
 // do not know where you are until they see or hear you. They go to where they last saw or heard you, look around, then
-// walk back. Everyone else (waves, ambush packs, Freeplay, zombies) behaves as before. Numbers: `stealth` in data/story.json.
+// walk back. Everyone else (waves, ambush packs, Dungeons, zombies) behaves as before. Numbers: `stealth` in data/story.json.
 const STEALTH = () => STORY.stealth || {};
-const stealthOn = () => !!(story && depth > 0 && story.overworld && !story.away);
+const stealthOn = () => !!(story && ((depth > 0 && story.overworld && !story.away) || patrolled()));
 /** No posted enemy is fighting you. */
 const stealthQuiet = () => !ents.some(e => e.hp > 0 && e.post && e.aggro);
 const inCover = m => {
@@ -66,6 +66,7 @@ function alarm(e, at) {
 /** A sound someone in the party made: everyone posted within r tiles goes to look. */
 function stealthNoise(at, r) {
   if (!stealthOn() || r <= 0) return;
+  if (depth === 0) r = Math.min(r, PATROLS.hearing || r); // the ruins swallow a shot
   for (const e of ents) {
     if (!e.post || e.hp <= 0 || e.aggro || Math.hypot(e.x - at.x, e.y - at.y) > (e.asleep ? r * 0.6 : r)) continue;
     e.aware = Math.max(e.aware, 0.4);
@@ -170,9 +171,11 @@ function stealthThink(e, dt) {
     if (stealthWalk(e, e.post, sp)) {
       e.watch = 'post';
       e.aware = 0;
+      e.path = null;
       e.face = e.post.face;
     }
-  } else if (!e.asleep && !seen) e.face = e.post.face + Math.sin(time * 0.6 + e.post.x * 3) * 0.9;
+  } else if (e.band && !seen) walkBeat(e, sp);
+  else if (!e.asleep && !seen) e.face = e.post.face + Math.sin(time * 0.6 + e.post.x * 3) * 0.9;
   return true;
 }
 /** Sneaking: what each posted enemy can see (while you crouch), and where they think you are. */

@@ -12,7 +12,7 @@
 //   choose <number or words>                       answer a question, or pick a row of a list
 //   loot                                           take everything out of the open container
 //   tap <words>                                    click those words on the screen
-//   fight [type]                                   walk up to enemies and swing until none are left
+//   fight [type]                                   walk up to enemies and swing until none are left on this map
 //   wait <seconds>                                 let time pass
 //   until <condition> [max=60]                     let time pass (reading what is said) until it is true
 //   expect <condition>                             fail unless it is true now
@@ -349,7 +349,9 @@ function devRoute(to, near, sneak) {
           j = ny * MW + nx;
         if (closed.has(j) || !canStand(nx, ny) || !flowEdgeOk(cx, cy, nx, ny)) continue;
         if (k > 3 && !(canStand(nx, cy) && canStand(cx, ny))) continue;
-        const c = cost.get(i) + (k > 3 ? 1.414 : 1) * (1 + (sneak ? risk(nx + 0.5, ny + 0.5) : 0));
+        // the way down ends the floor, so it is walked round unless it is where the walk goes
+        const stairs = map[j] === 5 && Math.hypot(nx + 0.5 - to.x, ny + 0.5 - to.y) > 1.5 ? 60 : 0;
+        const c = cost.get(i) + stairs + (k > 3 ? 1.414 : 1) * (1 + (sneak ? risk(nx + 0.5, ny + 0.5) : 0));
         if (c >= (cost.get(j) ?? Infinity)) continue;
         cost.set(j, c);
         from.set(j, i);
@@ -476,7 +478,9 @@ function* devTap(words) {
   yield;
 }
 function* devFight(type) {
+  const here = map;
   for (let t = 0; t < 240;) {
+    if (map !== here) return; // the chase led onto the stairs
     const foe = devTarget(type || 'enemy');
     if (!foe || dialogue) return;
     const reach = weapon(ctrl).range ? 6 : 1.3;

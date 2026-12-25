@@ -143,6 +143,8 @@ function drawInvDetails(L) {
       it.damage ? 'Damage ' + fmtNum(shown(it.damage * (it.range ? 1 : ctrl.c.meleeDamage || 1), ctrl)) : '',
       it.range ? 'Range ' + it.range : '',
       it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
+      it.shape === 'crossbow' ? 'Reload ' + it.reload.toFixed(1) + ' s' : '',
+      ...(it.type === 'weapon' ? focusText(it, ctrl) : []),
     ]
       .filter(Boolean)
       .join('   '),
@@ -1002,6 +1004,7 @@ function rtsFlagSummary(m) {
   if (a.ranged) tags.push('RNG');
   if (a.clerical) tags.push('CLR');
   if (a.magic) tags.push('MAG');
+  if (a.music) tags.push('MUS');
   return (AI_DIST[m.rts.dist] ? AI_DIST[m.rts.dist].label : 'MID') + ' · ' + (tags.length ? tags.join(' ') : 'HOLD');
 }
 function rtsItems() {
@@ -1061,6 +1064,18 @@ function rtsItems() {
       color: t.rts.allowed.magic ? '#7ee07e' : '#c63d3d',
       active: t.rts.allowed.magic,
     },
+    ...(isBard(t)
+      ? [
+          {
+            kind: 'flag',
+            key: 'music',
+            label: 'MUSIC',
+            sub: t.rts.allowed.music ? 'ALLOWED' : 'OFF',
+            color: t.rts.allowed.music ? '#7ee07e' : '#c63d3d',
+            active: t.rts.allowed.music,
+          },
+        ]
+      : []),
   ];
 }
 function rtsLayout() {

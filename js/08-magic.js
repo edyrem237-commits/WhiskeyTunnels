@@ -123,10 +123,15 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
     }
     return false;
   }
+  sfx('cast_' + spellEl(id), m);
+  launchPlain(m, id, s, tx, ty, floorZ);
+  queueEcho(m, 'plain', s, { id, x: tx, y: ty, z: floorZ });
+  return true;
+}
+/** Send a plain spell's projectile on its way (the cast itself, or its echo). */
+function launchPlain(m, id, s, tx, ty, floorZ) {
   const a = Math.atan2(ty - m.y, tx - m.x),
     el = spellEl(id);
-  if (s.manaPerTile) return false; // firewall is laid with the mouse (layFire), not cast
-  sfx('cast_' + el, m);
   const cx = m.x + Math.cos(a) * 0.45,
     cy = m.y + Math.sin(a) * 0.45;
   if (el === 'fire') emitFireFx(cx, cy, id === 'fireball' ? 6 : 3);
@@ -147,11 +152,11 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
     life: SPELL_LIFE,
     r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
     src: m,
+    echo: !!s.echo,
   };
   // Elevation-aware flight: aim at PROJECTILE_TARGET_Z_OFFSET above the floor under the target point.
   applyAim3D(spellProj, aimProjectile3D(m, tx, ty, s.speed, { floorZ, angle: a }));
   projs.push(spellProj);
-  return true;
 }
 // fireball: bursts on whatever it hits, hurting everything around
 function explode(p) {
@@ -195,10 +200,14 @@ function explode(p) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
     if (d > p.aoe + e.r) continue;
-    damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, { col: ELCOL.fire, kb: 4 });
-    e.burn = p.burn || 0;
+    damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, {
+      col: ELCOL.fire,
+      kb: p.echo ? 0 : 4,
+      noZombieHit: p.echo,
+    });
+    if (!p.echo) e.burn = p.burn || 0;
   }
-  if (p.kind === 'fire') igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
+  if (p.kind === 'fire' && !p.echo) igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
@@ -257,7 +266,8 @@ function updateZones(dt) {
     z.tick -= dt;
     if (z.tick > 0 || !z.pts.length) continue;
     z.tick = 0.5;
-    const cells = new Map();
+    const cells = new Map(),
+      burned = [];
     for (const p of z.pts) {
       const i = Math.floor(p.y) * MW + Math.floor(p.x);
       (cells.get(i) || cells.set(i, []).get(i)).push(p);
@@ -278,6 +288,7 @@ function updateZones(dt) {
               }
         }
       if (hit) {
+        burned.push(e);
         damage(
           e,
           z.s.damagePerSecond * 0.5,
@@ -287,6 +298,7 @@ function updateZones(dt) {
         e.burn = Math.max(e.burn || 0, z.s.burnTime);
       }
     }
+    queueAfterburn(z.src, burned, z.s.damagePerSecond * 0.5);
   }
   zones = zones.filter(z => z.pts.length || z === fireLay);
 }
@@ -1132,6 +1144,18 @@ function burstClick() {
   }
   burst.idx++;
 }
+/** The burst glyph going off, or its echo. */
+function burstHits(m, x, y, dmg, echo = false) {
+  const R = GL.burst.radius;
+  fx.push({ kind: 'ring', x, y, r: R, t: 0.5, c: echo ? ECHO_COL : '#f3c76a' });
+  for (const e of glyphHits(x, y, R))
+    damage(
+      e,
+      dmg * (e.b.undead ? GL.light.undeadMultiplier : 1),
+      { x, y },
+      { col: '#f3c76a', kb: echo ? 0 : 4, by: m, noZombieHit: echo }
+    );
+}
 function updateBurst() {
   if (!burst) return;
   const p = burst.pts[burst.idx];
@@ -1143,15 +1167,9 @@ function updateBurst() {
   if (burst.idx >= 5) {
     const g = GL.burst;
     if (burst.hits >= 3) {
-      fx.push({ kind: 'ring', x: burst.wx, y: burst.wy, r: g.radius, t: 0.5, c: '#f3c76a' });
-      for (const e of ents)
-        if (e.hp > 0 && Math.hypot(e.x - burst.wx, e.y - burst.wy) < g.radius + e.r)
-          damage(
-            e,
-            g.damagePerHit * burst.hits * (e.b.undead ? GL.light.undeadMultiplier : 1),
-            { x: burst.wx, y: burst.wy },
-            { col: '#f3c76a', kb: 4, by: ctrl }
-          );
+      const dmg = g.damagePerHit * burst.hits * focusDamage(focusItem(ctrl));
+      burstHits(ctrl, burst.wx, burst.wy, dmg);
+      queueEcho(ctrl, 'burst', null, { x: burst.wx, y: burst.wy, dmg });
       say(ctrl, 'Burst ' + burst.hits + '/5', '#f0ede4');
       sfx('glyph_light', { x: burst.wx, y: burst.wy });
     } else say(ctrl, 'Burst fizzles', '#8c8578');
@@ -1350,6 +1368,23 @@ function tickFatigueSappingPlain(m, dt) {
   return true;
 }
 
+/** A finished Healing Prayer (yours or a companion's): heals everyone in its ring. */
+function finishPrayer(m, sp) {
+  m.prayerT = 0;
+  payMana(m, sp.mana || 55);
+  m.prayerCd = sp.cooldown || 45;
+  const rad = sp.radius || 2.5;
+  sfx('clerical', m);
+  fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
+  for (const p of party) {
+    if (p.hp <= 0 || dist(p, m) > rad) continue;
+    const h = Math.min(sp.heal || 50, p.maxhp - p.hp);
+    p.hp += h;
+    healXp(m, h, p);
+    spikeCleanse(m, p);
+    if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
+  }
+}
 // Healing Prayer: holding E channels for 3.5s (letting go spills progress to 0).
 // Finishing heals all party within 2.5 tiles for 50 HP, costs 55 mana, 45s cooldown.
 function tickHealingPrayer(m, dt) {
@@ -1382,22 +1417,7 @@ function tickHealingPrayerPlain(m, dt) {
   m.prayerT = (m.prayerT || 0) + dt;
   const holdTime = sp.holdTime || 3.5;
   if (m.prayerT >= holdTime) {
-    m.prayerT = 0;
-    payMana(m, sp.mana || 55);
-    m.prayerCd = sp.cooldown || 45;
-    const rad = sp.radius || 2.5;
-    const amt = sp.heal || 50;
-    sfx('clerical', m);
-    fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
+    finishPrayer(m, sp);
     say(m, 'Healing Prayer!', '#7ee07e', 1.1);
-    for (const p of party) {
-      if (p.hp > 0 && dist(p, m) <= rad) {
-        const h = Math.min(amt, p.maxhp - p.hp);
-        p.hp += h;
-        healXp(m, h, p);
-        spikeCleanse(m, p);
-        if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
-      }
-    }
   }
 }

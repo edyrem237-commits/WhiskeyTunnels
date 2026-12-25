@@ -1,7 +1,7 @@
 // Campaign mode: character creation, the home village, counted ventures with scripted events, the weapon pedestal,
 // the main chest and exit block, and the dialogue box. Script and numbers: data/story.json.
 // The hex world map, the terrain maps and the save are in js/28-campaign.js.
-// The old generated dungeon run stays as "Dungeons Freeplay" (mode 'dungeon' with story === null).
+// The old generated dungeon run stays as "Dungeons" (mode 'dungeon' with story === null).
 const STORY = WT_STORY_DEFAULT || {};
 /** The active story run, or null in every other mode. */
 let story = null;
@@ -370,7 +370,7 @@ function speakerMember(id) {
 function dialogueName(id) {
   if (id === 'scream') return 'A scream';
   const m = speakerMember(id);
-  return (m && m.name) || ((STORY.companions || {})[id] || {}).name || id || '';
+  return (m && m.name) || ((STORY.companions || {})[id] || {}).name || venturePerson(id)?.name || id || '';
 }
 // ---------- dialogue portraits ----------
 /** The designer's drawings, keyed by private outfit id (`CHARACTER_OUTFIT_TIERS`). Missing files fall back to the in-game look, drawn large. */
@@ -451,7 +451,7 @@ function speakerPortrait(m) {
     const slotIdx = party.indexOf(m);
     drawPortrait(
       cv2,
-      m.npc ? m.c.color : CL[m.cid].color,
+      m.npc ? m.c.color : m.c.color || CL[m.cid].color,
       m.hair || defaultHair(m.gender, Math.max(0, slotIdx)),
       m.hairColor || defaultHairColor(Math.max(0, slotIdx)),
       m.cid,
@@ -747,6 +747,23 @@ function enterStoryDungeon() {
   if (story.venture?.opening) openingOnArrival();
   else storyTrigger('ventureStart');
 }
+/** Members who fell (memberDied keeps them in story.fallen) rejoin the party with this share of their health. */
+function bringFallenBack(share) {
+  for (const m of story.fallen || []) {
+    m.hp = Math.max(1, Math.round(m.maxhp * share));
+    m.burn = 0;
+    m.stunT = 0;
+    m.atk = null;
+    m.ai = m.storyId !== 'player';
+    if (!m.ai) {
+      ctrl.ai = true;
+      ctrl = m;
+      m.ai = false; // they may already have been `ctrl`, carried home
+    } else Object.assign(m, { x: ctrl.x, y: ctrl.y, z: ctrl.z });
+    party.push(m);
+  }
+  story.fallen = [];
+}
 function finishStoryDungeon() {
   const v = story.venture;
   const openingTrip = !!v?.opening;
@@ -771,21 +788,7 @@ function finishStoryDungeon() {
   const failed = !!(v && v.failed),
     won = (!failed || firstReturn) && captureHex(story.hex);
   const returnHome = () => {
-    // members who fell in the dungeon come home with the party at half health (memberDied keeps them in story.fallen)
-    for (const m of story.fallen || []) {
-      m.hp = Math.max(1, Math.round(m.maxhp * (hasBuilt('church') ? 1 : 0.5)));
-      m.burn = 0;
-      m.stunT = 0;
-      m.atk = null;
-      m.ai = m.storyId !== 'player';
-      if (!m.ai) {
-        ctrl.ai = true;
-        ctrl = m;
-        m.ai = false; // they may already have been `ctrl`, carried home
-      }
-      party.push(m);
-    }
-    story.fallen = [];
+    bringFallenBack(hasBuilt('church') ? 1 : 0.5);
     depth = 0;
     enterFloor();
     ventureSalvage();
@@ -817,6 +820,7 @@ function buildStoryFloor() {
     placeGroupProps();
     placeResidents();
     placeStoryTrader();
+    placePatrols();
     banner('VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
   } else {
     const relic = !siteAt(story.hex) && relicAt(story.hex);
@@ -831,6 +835,8 @@ function buildStoryFloor() {
 function updateStory(dt) {
   if (!story || !ctrl || dialogue) return;
   updateResidents(dt);
+  if (dialogue) return;
+  updatePatrols(dt);
   if (dialogue) return;
   updateSearch(dt);
   if (dialogue) return;
@@ -882,9 +888,9 @@ function drawStoryWorld() {
     drawStrike();
     drawOpeningSmoke();
     drawApprenticeshipPrompt();
-    drawStealth();
     drawPedestals();
   }
+  drawStealth();
   if (!command) drawGatePrompt();
   if (!command) {
     drawSearchPrompts();

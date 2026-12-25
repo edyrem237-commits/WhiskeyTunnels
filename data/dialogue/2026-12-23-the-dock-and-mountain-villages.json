@@ -1,0 +1,74 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The dock and mountain villages",
+  "at": "2026-12-23T22:16Z",
+  "pr": 116,
+  "asked": "Not written down at the time.",
+  "why": "Act 1 gained two villages and three kinds of venture. All lines were placeholders.",
+  "context": "After the church meeting. What an elder says depends on which village is visited first.",
+  "scenes": {
+    "events/dock_first/lines": {
+      "now": "1rd5aue"
+    },
+    "events/mountain_second/lines": {
+      "now": "1si6w6"
+    },
+    "events/mountain_first/lines": {
+      "now": "x0jzvq"
+    },
+    "events/dock_second/lines": {
+      "now": "d2s6yn"
+    },
+    "events/act1_why/lines": {
+      "now": "1mgrtun"
+    },
+    "events/act1_done/lines": {
+      "now": "1p7vln6"
+    },
+    "ventureTalk/lead/dock/0": {
+      "now": "1t1neah"
+    },
+    "ventureTalk/lead/mountain/0": {
+      "now": "rj9p11"
+    },
+    "ventureTalk/lead/refugees/0": {
+      "now": "q2c48v"
+    },
+    "ventureTalk/lead/defend/0": {
+      "now": "1xq3lpn"
+    },
+    "ventureTalk/lead/repair/0": {
+      "now": "1x95xyx"
+    },
+    "ventureTalk/meet/refugees/0": {
+      "now": "pknrzv"
+    },
+    "ventureTalk/meet/defend/0": {
+      "now": "5d3g2f"
+    },
+    "ventureTalk/meet/repair/0": {
+      "now": "1fjejip"
+    },
+    "ventureTalk/done/refugees/0": {
+      "now": "nmwgt4"
+    },
+    "ventureTalk/done/defend/0": {
+      "now": "49plz"
+    },
+    "ventureTalk/done/repair/0": {
+      "now": "1qo5xgx"
+    },
+    "ventureTalk/failed/refugees/0": {
+      "now": "190evo7"
+    },
+    "ventureTalk/failed/defend/0": {
+      "now": "ii34um"
+    },
+    "code/learn": {
+      "now": "1hvgm4w"
+    },
+    "code/organize": {
+      "now": "54864a"
+    }
+  }
+}

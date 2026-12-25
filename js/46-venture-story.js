@@ -18,7 +18,7 @@ function ventureCast() {
   return venor && beatrice ? 'both' : venor ? 'venor' : beatrice ? 'beatrice' : 'solo';
 }
 
-/** A scene belongs to one cast. Every spoken line is unique across these pools. */
+/** A scene belongs to one cast. Lines are unique, except that a companion alone with you answers the line you'd say alone. */
 function playVentureCast(phase, key, casts, then) {
   const cast = ventureCast(),
     scenes = casts[cast] || [];
@@ -45,7 +45,10 @@ function ventureTalk(phase, key, then) {
   if (!story || !campaignCanVenture()) return then && then();
   const casts = TALK().byCast?.[phase]?.[key];
   if (casts) return playVentureCast(phase, key, casts, then);
-  const list = talkList(phase, key);
+  // nobody speaks who isn't there: Venor or Beatrice may have fallen on the way
+  const list = talkList(phase, key).filter(s =>
+    s.every(l => !['venor', 'nun'].includes(l.speaker) || inParty(l.speaker))
+  );
   if (!list.length) return then && then();
   const h = HEXES.get(story.hex) || { c: 0, r: 0 },
     i = (story.visits + h.c + h.r) % list.length,

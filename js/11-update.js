@@ -39,18 +39,20 @@ function tickStatus(o, dt) {
 function nearestFoe(m, maxD) {
   let best = null,
     bd = maxD;
+  const smart = m.ai && m.team === 'party';
   // a companion holds fire until someone has seen you, and only defends themself while you run
-  const hush = m.ai && m.team === 'party' && stealthOn(),
+  const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
   for (const e of ents) {
     if (e.hp <= 0) continue;
     if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
-    // a marked enemy counts as much closer, so companions go for it
-    const d = e.markT > 0 ? Math.min(dist(e, m), 0.1) : dist(e, m);
-    if (e.markT > 0 && dist(e, m) > 11) continue;
+    const d = dist(e, m);
+    if (e.markT > 0 && d > 11) continue;
     if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
-    if (d < bd && (e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) {
-      bd = d;
+    if (!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) continue;
+    const score = smart ? foePriority(m, e) : e.markT > 0 ? Math.min(d, 0.1) : d;
+    if (score < bd) {
+      bd = score;
       best = e;
     }
   }
@@ -81,6 +83,7 @@ function updateMemberMove(m, dt) {
   if (m.hp <= 0) return;
   updateWeapons(m, dt);
   updateClassAbility(m, dt);
+  updateBard(m, dt);
   const ms = maxSta(m);
   m.staT -= dt;
   if (m.staT <= 0 && !m.blocking)
@@ -119,18 +122,22 @@ function updateMemberMove(m, dt) {
   let sp =
     m.c.speed *
     hasteMul(m) *
+    (1 + rageOf(m) * RAGE.speed) *
     (m.slowT > 0 ? 0.5 : 1) *
     waterMul(m) *
+    playingWalk(m) *
     (m.blocking ? 0.5 : 1) *
     (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1);
   if (book && m === ctrl) sp *= GL.castSlow;
   if (!m.ai) {
     if (m.netRemote) applyNetInToMember(m, dt);
     const scoped = m.aimTime !== null;
-    if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing))
+    const shoots = weapon(m).shape;
+    if (shoots === 'musket' || shoots === 'crossbow' || (shoots === 'bow' && m.bowDrawing))
       steerFacing(m, dt, musketFacing(m));
     else if (!m.netRemote) steerFacing(m, dt);
     if (scoped) sp *= 0.5;
+    sp *= intensityMoveMul(m);
     if (!m.netRemote) {
       m.blockDir = mouse.dir;
       m.dir = mouse.dir;
@@ -157,6 +164,7 @@ function updateMemberMove(m, dt) {
       !scoped &&
       !m.blocking &&
       !m.atk &&
+      !m.playing &&
       m.sta > 0
     );
     const startingSlide =
@@ -349,11 +357,13 @@ function updateMemberMove(m, dt) {
   // AI companion (class formation defaults + F1 RTS distance & allowed combat rules)
   m.aiT -= dt;
   m.castT -= dt;
+  if (aiDodgeBlasts(m, sp, dt)) return;
   if (aiRevive(m, sp, dt)) return;
   if (venorWatching(m)) return holdWatch(m, sp * dt);
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
+  if (isBard(m) && aiBard(m, sp, dt)) return;
   const rts = m.rts || AI_CLASS_DEFAULTS[m.cid] || AI_CLASS_DEFAULTS.knight;
   const allow = rts.allowed || { melee: true, ranged: true, clerical: true, magic: true };
   const band = AI_DIST[rts.dist] || AI_DIST.mid;
@@ -417,7 +427,7 @@ function updateMemberMove(m, dt) {
       a = Math.atan2(foe.y - m.y, foe.x - m.x);
     const high = perched(m); // shooters hold their place on a platform
     if (!m.atk) m.face = a;
-    // Musketeer AI: close enemies -> shoot if loaded, then fix the bayonet and thrust; remove it when clear
+    // Musketeer AI: shoot, bayonet while reloading, shoot again
     if (w.shape === 'musket' && musketeerAI(m, foe, d, a, sp, dt, allow, band)) return;
     // Ranged weapon attack if allowed
     if (w.range && allow.ranged && los(m.x, m.y, foe.x, foe.y)) {
@@ -435,16 +445,22 @@ function updateMemberMove(m, dt) {
       if (!high && d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
       else if (!high && d > band.max) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     }
-    if (allow.melee && !w.range && d < w.reach + foe.r && m.aiT <= 0 && m.sta > actionCost(m, w.staminaCost + 5)) {
+    if (
+      allow.melee &&
+      !w.range &&
+      d < w.reach + foe.r &&
+      m.aiT <= 0 &&
+      m.sta > actionCost(m, w.staminaCost + 5) &&
+      armoredFlankOpen(foe, m)
+    ) {
       startSwing(m, DIRS[ri(0, 3)]);
       m.aiT = 0.5 + rnd() * 0.5;
     }
     return;
   }
-  // Musketeer AI with no enemy in sight: take the bayonet off and forget the close-range state
+  // Musketeer AI with no enemy in sight: take the bayonet off
   if (weapon(m).shape === 'musket' && !foe) {
     m.bayonetClose = false;
-    m.bayonetShotDone = false;
     if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
   }
   if (aiBuild(m, sp, dt)) return;
@@ -473,57 +489,54 @@ function updateMemberMove(m, dt) {
     } else stepFlow(m, nextP, sp * dt);
   }
 }
+/** How near an enemy must be for this musketeer to go at it with the bayonet, by the ordered distance. */
+function bayonetChargeRange(m, band) {
+  if (perched(m)) return (weapon(m).reach || 1.65) + BAYONET.reachBonus; // holds the platform, stabs what comes up
+  return band === AI_DIST.far ? BAYONET.closeIn : BAYONET.chargeIn;
+}
 // Musketeer companion AI. Returns true when it handled this frame.
-// Close enemy (<= BAYONET.closeIn): shoot first if a loaded shot is ready, then fix the bayonet (1s) and thrust.
-// Unloaded / reloading: fix the bayonet right away. No enemy within BAYONET.closeOut: remove the bayonet and shoot again.
+// One round: fire, fix the bayonet and charge while the musket reloads, step back taking it off just as the
+// reload ends, fire again. With an order against one of the two, it stays with the other.
 function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
-  // Hysteresis so the AI does not flip between bayonet and musket every frame
-  let nearest = d;
-  for (const e of ents) if (e.hp > 0 && e.team !== 'party') nearest = Math.min(nearest, dist(e, m));
-  if (m.bayonetClose) {
-    if (nearest > BAYONET.closeOut) m.bayonetClose = false;
-  } else if (nearest <= BAYONET.closeIn) m.bayonetClose = true;
-  const wid = weaponId(m);
-  const loaded = !(m.reloads[wid] > 0);
+  const left = m.reloads[weaponId(m)] || 0;
   const sees = los(m.x, m.y, foe.x, foe.y);
-  if (m.bayonetClose && allow.melee) {
-    if (!m.bayonetFixed && !m.bayonetAction) {
-      if (loaded && allow.ranged && sees && !m.bayonetShotDone && !m.inWater) {
-        // Loaded: fire the shot first, then switch to the bayonet
-        if (m.sta >= actionCost(m, weapon(m).staminaCost)) {
-          startSwing(m, 'thrust');
-          m.bayonetShotDone = true;
-        }
-        return true;
-      }
-      startBayonetFix(m);
-    }
-    if (m.bayonetAction === 'removing') {
-      // Enemy closed in again while taking the bayonet off: finish removal, then re-fix next frames
-      return true;
-    }
-    if (m.bayonetFixed && !m.bayonetAction) {
-      const reach = (weapon(m).reach || 1.65) + BAYONET.reachBonus;
-      if (d > reach * 0.85 + foe.r * 0.5) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
-      else if (!m.atk) startSwing(m, 'thrust');
-    } else if (d > BAYONET.closeIn * 0.8) {
-      // Keep contact while fixing
-      moveBody(m, Math.cos(a) * sp * 0.6 * dt, Math.sin(a) * sp * 0.6 * dt);
-    }
+  const canShoot = allow.ranged && !m.inWater;
+  const high = perched(m);
+  const go = (dir, k = 1) => {
+    if (!high) moveBody(m, Math.cos(a) * sp * k * dir * dt, Math.sin(a) * sp * k * dir * dt);
+  };
+  const charge = bayonetChargeRange(m, band);
+  // Hysteresis, so an enemy on the edge doesn't make it start and stop. Never charges far from the leader.
+  const inRange = d <= charge + (m.bayonetClose ? BAYONET.chargeSlack : 0);
+  const led = d <= BAYONET.closeIn + BAYONET.chargeSlack || dist(foe, ctrl) <= BAYONET.leash;
+  m.bayonetClose = allow.melee && sees && inRange && led;
+  if (m.bayonetAction) {
+    // Hands are busy: close in while fixing, give ground while removing
+    if (m.bayonetAction === 'fixing') {
+      if (m.bayonetClose && d > BAYONET.closeIn * 0.6) go(1, 0.6);
+    } else if (d < BAYONET.closeIn) go(-1, 0.8);
     return true;
   }
-  // Not close (or melee not allowed): take the bayonet off so the musket can fire again
-  m.bayonetShotDone = false;
-  if (!allow.melee && m.bayonetClose) m.bayonetClose = false;
-  if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
-  if (m.bayonetFixed || m.bayonetAction) {
-    // While the bayonet is on / coming off, keep ranged spacing but do not shoot
-    if (allow.ranged) {
-      const keepMin = Math.max(2.5, band.min);
-      if (d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-      else if (d > Math.min(weapon(m).range * 0.9, band.max + 2))
-        moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+  if (m.bayonetFixed) {
+    // The shot is ready by the time the blade is off
+    const shotSoon = canShoot && left <= BAYONET.removeTime;
+    if (!m.bayonetClose || shotSoon) {
+      if (!m.atk) startBayonetRemove(m);
+      return true;
     }
+    const reach = (weapon(m).reach || 1.65) + BAYONET.reachBonus;
+    if (d > reach * 0.85 + foe.r * 0.5) go(1);
+    else if (!m.atk) startSwing(m, 'thrust');
+    return true;
+  }
+  // Fix it only when there is time to use it before the next shot
+  if (m.bayonetClose && (!canShoot || left >= BAYONET.minBout)) {
+    startBayonetFix(m);
+    return true;
+  }
+  // Loaded and up close: fire where it stands, then the blade
+  if (m.bayonetClose && left <= 0) {
+    if (!m.atk && m.sta >= actionCost(m, weapon(m).staminaCost)) startSwing(m, 'thrust');
     return true;
   }
   return false;
@@ -540,6 +553,7 @@ function updateZombie(e, dt) {
     e.ky *= Math.pow(0.02, dt);
   }
   if (e.hp <= 0) return;
+  if (e.type === 'zombie_bomber' && e.st !== 'wind' && bomberKegSpark(e)) e.flash = 0.045;
   idleSound(e, dt);
   if (e.anim) {
     e.anim.t += dt;
@@ -552,7 +566,7 @@ function updateZombie(e, dt) {
     return;
   }
   if (e.st === 'wind') {
-    if (e.type === 'zombie_bomber' && (e.t * 8) % 1 < 0.5) e.flash = 0.05; // the fuse
+    if (bomberFuseFlash(e)) e.flash = 0.08; // planting fuse (slow blink)
     if (e.t <= 0) {
       if (e.type === 'zombie_bomber') {
         e.hp = 0;
@@ -760,7 +774,7 @@ function updateBallista(f, dt) {
   const a = Math.atan2(best.y - f.y, best.x - f.x),
     sp = f.d.boltSpeed;
   f.aim = a;
-  f.cd = f.d.reload;
+  f.cd = f.d.reload / overdrive(f);
   sfx('ballista', f);
   const bolt = {
     x: f.x + Math.cos(a) * 0.5,
@@ -785,23 +799,26 @@ function spawnInTile(type, x, y, mult) {
   const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
   spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
 }
-function spawnZombieEdge() {
+function spawnZombieEdge(forcedSide = null, surge = false) {
   const S = MW,
-    mult = waveHp(wave);
+    mult = waveHp(wave),
+    kind = surge ? waveKindSurge() : waveKind();
   if (zSpawns.length) {
     const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
-    spawnInTile(waveKind(), x, y, mult);
+    lastSpawnEdge = -1;
+    spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
     return true;
   }
   for (let t = 0; t < 12; t++) {
-    const side = ri(0, 3),
+    const side = forcedSide != null ? forcedSide : ri(0, 3),
       k = ri(0, S - 1),
       x = side === 0 ? 0 : side === 1 ? S - 1 : k,
       y = side === 2 ? 0 : side === 3 ? S - 1 : k;
     if (solid(x, y) || fortCells[y * MW + x]) continue;
-    spawnInTile(waveKind(), x, y, mult);
+    lastSpawnEdge = side;
+    spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     return true;
   }
@@ -831,6 +848,7 @@ function beginWave() {
   wphase = 'fight';
   spawnAcc = 0;
   pickWaveMix();
+  intensityOnBeginWave();
   banner('WAVE ' + wave, '#e14b4b');
   sfx('wave_start');
 }
@@ -947,7 +965,8 @@ function updateWaves(dt) {
     return;
   }
   tickStrays(dt);
-  if (toSpawn > 0) {
+  tickHordeSurge(dt);
+  if (toSpawn > 0 && !waveSurge) {
     // zombies keep arriving for most of the round's target length
     spawnAcc += (waveTotal / (waveRamp(wave, WV.roundSeconds) * WV.spawnPortion)) * dt;
     while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) {
@@ -1058,6 +1077,9 @@ function updateEnemy(e, dt) {
         ebolt.vy = Math.sin(e.face) * (b.boltSpeed || 9);
         applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
         projs.push(ebolt);
+      } else if (e.tf) {
+        fortHit(e.tf, b.damage);
+        e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       if (e.st === 'stun') return; // staggered by the block
       e.st = 'rec';
@@ -1076,6 +1098,7 @@ function updateEnemy(e, dt) {
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
     sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+  if (forts.length && !b.ranged && foeBreaksFort(e, tgt, td)) return;
   if (foeThink(e, tgt, td, a, sp, dt, sees)) return;
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
@@ -1190,6 +1213,7 @@ function update(dt) {
   updateBook();
   if (!spectating()) {
     tickBuildEffort(ctrl, dt);
+    tickOverdrive(ctrl);
     tickSimpleHeal(ctrl, dt);
     tickFatigueSapping(ctrl, dt);
   }
@@ -1209,6 +1233,7 @@ function update(dt) {
   if (state !== 'play') return;
   updateDowned(dt);
   if (state !== 'play') return;
+  tickIntensity(dt);
   tickQuips();
   updateTreePopup();
   tickMarks(dt);
@@ -1240,6 +1265,7 @@ function update(dt) {
   }
   if (forts.length) updateSpikes(dt);
   for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
+  updateFieldForts(dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -1317,7 +1343,7 @@ function update(dt) {
       if (sub === 0) fxTrail(p);
       if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
       if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
-      if (forts.length && p.kind !== 'ballista') {
+      if (forts.length && p.kind !== 'ballista' && !p.over) {
         const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots && !shotOver(p, f));
         if (f) {
           p.life = 0;
@@ -1358,7 +1384,7 @@ function update(dt) {
         if (p.team === 'party' && p.src && p.src.team === 'party') {
           t.lastBy = p.src; // kill credit (mana per kill)
           // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
-          if (p.kind === 'arrow' && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
+          if (p.kind === 'arrow' && !p.heavy && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
         }
         if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
@@ -1386,11 +1412,19 @@ function update(dt) {
           p.life = 0;
           break;
         }
+        const opening = openingShot(p, t);
         damage(
           t,
-          p.dmg,
-          { x: p.x - p.vx, y: p.y - p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
-          { col: ELCOL[p.kind] || '#fff', kb: p.kind === 'air' ? SP.air.knockback : 1.5 }
+          p.dmg * (opening ? 1 + ML.openingShot : 1),
+          { x: p.x - p.vx, y: p.y - p.vy, vx: p.vx, vy: p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
+          {
+            col: ELCOL[p.kind] || '#fff',
+            kb: p.kind === 'air' ? SP.air.knockback : p.heavy ? 6 : 1.5,
+            heavy: p.heavy,
+            proj: p.kind,
+            spell: p.spell,
+            exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
+          }
         );
         if (p.kind === 'bullet' || p.kind === 'arrow')
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
@@ -1453,14 +1487,9 @@ function update(dt) {
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   if (story) updateStory(dt);
+  else updateDelve(dt);
+  if (state !== 'play') return;
   updateLoot(dt);
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));
-  if (!W && !story && (tt === 4 || tt === 5)) {
-    sfx('descend');
-    if (godmode) jumpToFloor(depth + 1);
-    else {
-      depth++;
-      enterFloor();
-    }
-  }
+  if (!W && !story && (tt === 4 || tt === 5)) takeStairs();
 }

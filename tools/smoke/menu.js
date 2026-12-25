@@ -139,7 +139,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   await page.click('#menuBack');
   check(await page.locator('#play').isVisible(), 'Back restores Play');
   for (const [id, label] of [
-    ['dungeon', 'Dungeons Freeplay'],
+    ['dungeon', 'Dungeons'],
     ['waves', 'Zombie Waves'],
     ['devtest', 'Dev Test'],
   ]) {
@@ -148,7 +148,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     check(await page.locator('#partySetup').isVisible(), label + ' reveals party setup');
     check((await page.locator('#setupTitle').textContent()) === label, label + ' is the selected mode');
     if (id === 'dungeon') {
-      for (const cid of await page.evaluate(() => CLASS_IDS)) {
+      for (const cid of await page.evaluate(() => OPEN_CLASS_IDS)) {
         await page.click('#classList [data-cid="' + cid + '"]');
         check(
           await page.evaluate(async id => {
@@ -214,7 +214,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
           party.length === 2 &&
           ctrl.cid === 'mage' &&
           ctrl.eq.weapon === 'tome' &&
-          party[1].eq.weapon === (id === 'waves' ? 'musket' : 'shortbow') &&
+          party[1].eq.weapon === (id === 'waves' ? 'musket' : id === 'dungeon' ? 'crossbow' : 'shortbow') &&
           party[1].gender === 'Female',
         id
       ),
@@ -315,7 +315,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
         for (let i = 0; i < 48; i++) update(1 / 60);
         return ents.map(e => e.maxhp - e.hp);
       });
-      check(result.join(',') === '100,100,100,100,100,0', 'musket damage through six targets: ' + result);
+      check(result.join(',') === '175,100,100,100,100,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
       await page.keyboard.press('r');
       for (const [key, hand] of [

@@ -437,7 +437,7 @@ const Dolls = (() => {
     const sx = Math.cos(i * step),
       w = 66 - 17 * Math.abs(sx),
       c = o.c.color;
-    const outfit = outfits[o.cid];
+    const outfit = outfits[outfitOf(o)];
     const charOutfit = characterOutfitId(o);
     const charTier = charOutfit ? characterOutfitTier(o) : 0;
     const motion = movementPose(o);
@@ -872,7 +872,7 @@ const Dolls = (() => {
       const charOutfit = characterOutfitId(o);
       const vT = charOutfit === 'venor' ? VENOR_TIERS[characterOutfitTier(o)] || VENOR_TIERS[1] : null;
       const bT = charOutfit === 'beatrice' ? BEATRICE_TIERS[characterOutfitTier(o)] || BEATRICE_TIERS[1] : null;
-      const glove = vT ? vT.glove : bT ? bT.glove : outfits[o.cid]?.glove || '#a8552d';
+      const glove = vT ? vT.glove : bT ? bT.glove : outfits[outfitOf(o)]?.glove || '#a8552d';
       const cuff = vT ? vT.gloveTrim : bT ? bT.gloveCuff : '#34211e';
       ctx.translate(64, 96);
       if (!feminine(o)) ctx.scale(1.13, 1.13);
@@ -1042,6 +1042,67 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
       mouths: MOUTH_STYLES,
       blemishes: BLEMISH_STYLES,
       faceAccs: FACE_ACC_STYLES,
+      // For the editor's Animations tab, which writes what is being edited into these before it draws.
+      sword: SW,
+      anims: AN,
+      tile: { HW, HH },
+      /** Every step of a melee style as swings with this weapon, each linked to the next as fast clicking does it. */
+      combo(weapon, style, cid) {
+        const w = IT[weapon] || UN,
+          sp = (CL[cid].meleeSpeed || 1) * w.speed;
+        let start = 0,
+          gone = [0, 0],
+          before = null;
+        return style.steps.map((S, n) => {
+          const a = {
+            t: 0,
+            wind: SW.windup / sp,
+            strike: 0.13 / Math.sqrt(sp),
+            rec: SW.recover / sp,
+            dmg: 0,
+            reach: 0,
+          };
+          applyStep(a, style, n);
+          Object.assign(a, before, { move: { fwd: S.forward, side: S.side, foot: n % 2 ? -1 : 1 } });
+          const hit = a.wind + a.strike,
+            step = { a, start, link: hit + a.rec * style.link, end: hit + a.rec, gone, travel: t => stepGlide(a, t) };
+          start += step.link;
+          gone = [gone[0] + S.forward, gone[1] + S.side];
+          a.t = step.link;
+          before = { from: comboPose(a, a.t), fromEffort: swingEffort(a), fromCrouch: swingCrouch(a) };
+          return step;
+        });
+      },
+      /** The game's own picture of an enemy or an item. */
+      picture(canvas, kind, id) {
+        const saved = { ctx, camSX, camSY };
+        ctx = canvas.getContext('2d');
+        ctx.save();
+        try {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (kind === 'enemy') {
+            const figure = Object.hasOwn(FoeArt.looks, id),
+              k = (canvas.height - 24) / Math.max(56, figure ? FoeArt.height(id) : 0);
+            ctx.translate(canvas.width / 2, canvas.height - 14);
+            ctx.scale(k, k);
+            camSX = VW / 2;
+            camSY = VH / 2;
+            const origin = toScreen(0, 0);
+            ctx.translate(-origin.x, -origin.y);
+            if (figure) FoeArt.stand(id, D.enemies[id].color, 0, 0);
+            else drawMimic({ type: id, b: D.enemies[id], x: 0, y: 0, st: 'wind' });
+          } else {
+            const it = IT[id],
+              k = Math.min((canvas.width - 24) / it.w, (canvas.height - 24) / it.h, 64);
+            itemBox((canvas.width - it.w * k) / 2, (canvas.height - it.h * k) / 2, it.w * k, it.h * k, id, 1);
+          }
+        } finally {
+          ctx.restore();
+          ctx = saved.ctx;
+          camSX = saved.camSX;
+          camSY = saved.camSY;
+        }
+      },
       draw(canvas, settings, t) {
         const {
           dir,
@@ -1104,26 +1165,37 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           firedAt: demo?.firedAt ?? (action === 'fire' ? t - phase : -1),
           bayonetFixed: action === 'bayonet',
           bayonetMeleeT: action === 'bayonet' ? 0.45 - phase : 0,
-          atk: ['left', 'right', 'over', 'thrust'].includes(action)
-            ? { dir: action, t: phase, wind: 0.4, strike: 0.3, rec: 0.3, face }
-            : null,
+          guardHit: settings.guardHit || null,
+          atk: settings.atk
+            ? { ...settings.atk, face }
+            : ['left', 'right', 'over', 'thrust'].includes(action)
+              ? { dir: action, t: phase, wind: 0.4, strike: 0.3, rec: 0.3, face }
+              : null,
           sprint: action === 'sprint',
           bobWalk: walk,
           leftStep: Math.floor(t) % 2,
           stride: phase * AUD.stepDistance,
           bob: demo?.bob ?? (walk ? Math.sin(phase * Math.PI) * 5 : 0),
         };
+        if (settings.atk || action === 'block') {
+          // hips and knees, as drawActor does it
+          const body = swingBody(o);
+          o.face += body.twist;
+          o.crouchPose = body.crouch;
+        }
         const reach = Math.max(IT[primary]?.reach || 1, IT[secondary]?.reach || 0);
         const width = action === 'bayonet' ? 350 : Math.max(130, reach * 130 + 30);
         const zoom = demo
             ? Math.min(canvas.width / 162, canvas.height / 113)
             : settings.zoom === 'sheet'
               ? Math.min(canvas.width / 116, canvas.height / 105)
-              : settings.zoom === 'detail'
-                ? canvas.height / 105
-                : settings.zoom === 'wide'
-                  ? canvas.width / 370
-                  : canvas.width / width,
+              : settings.zoom === 'stage'
+                ? Math.min(canvas.width / (reach * 130 + 60), canvas.height / (reach * 45 + 88))
+                : settings.zoom === 'detail'
+                  ? canvas.height / 105
+                  : settings.zoom === 'wide'
+                    ? canvas.width / 370
+                    : canvas.width / width,
           feet = canvas.height * 0.5 + zoom * 26;
         characterCanvas(canvas, o, zoom, feet, t, true);
         const points = {};
@@ -1134,6 +1206,8 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
         }
         return {
           points,
+          zoom,
+          feet,
           scale: zoom * Dolls.scale,
           caption: turntable ? Dolls.directions[Dolls.spriteFacing(face, null)] : demo?.caption,
         };

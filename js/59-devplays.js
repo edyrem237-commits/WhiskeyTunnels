@@ -111,13 +111,13 @@ const DEV_PLAYS = {
     `,
   },
   floor: {
-    label: 'Freeplay floor',
+    label: 'Dungeon floor',
     script: `
       scene floor-1 seed=2
       mark floor-1
       fight
       mark floor-1-clear
-      walk stairs near=0.2
+      if js depth === 1, walk stairs near=0.2
       until js depth === 2
       mark floor-2
     `,

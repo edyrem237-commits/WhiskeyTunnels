@@ -1,7 +1,7 @@
 // Editor: Sounds tab. Every sound in the game, grouped, with a Play button, your own files (wav / mp3 / ogg) and the
 // mixing settings. Files are kept in this browser (IndexedDB) as soon as they are added, and the game uses them
-// right away. Settings are kept on "Save sounds". "Export sounds" makes one file with the settings and the audio;
-// `npm run import -- whiskeytunnels-sounds.json` turns it into files under sounds/ and entries in data/sounds.json.
+// right away. Settings are kept on Save. Export puts the audio in its file, and `npm run import` turns that into files under sounds/
+// and entries in data/sounds.json.
 /** @type {any} */
 let sdata = WT_loadSounds();
 WT_SND.init(sdata);
@@ -47,13 +47,19 @@ const MKEYS = [
 const sStatus = t => ($('sndStatus').textContent = t);
 let sndHist;
 const sDirty = () => {
-  sStatus('Unsaved sound settings');
+  setTabDirty('sounds', true);
   if (sndHist) sndHist.mark();
 };
+registerSaver('sounds', () => keep(WT_SOUNDS_KEY, WT_soundDiff()));
 
-function tunables() {
-  const out = { mix: Object.assign({}, sdata.mix), sounds: {} };
-  for (const [id, d] of Object.entries(sdata.sounds)) {
+/** The settings that differ from the game's, or undefined. */
+function WT_soundDiff() {
+  const base = tunables(WT_SOUNDS_DEFAULT);
+  return WT_diff(base, tunables());
+}
+function tunables(sdataOf = sdata) {
+  const out = { mix: Object.assign({}, sdataOf.mix), sounds: {} };
+  for (const [id, d] of Object.entries(sdataOf.sounds)) {
     /** @type {any} */
     const o = (out.sounds[id] = {});
     for (const [k] of SKEYS) o[k] = d[k];
@@ -66,13 +72,17 @@ async function audioOn() {
   if (WT_SND.ctx && WT_SND.ctx.state !== 'running') await WT_SND.ctx.resume();
 }
 function numInput(obj, k, step, onchange) {
+  const [lo, hi] = (obj === sdata.mix ? WT_MIX_RANGE : WT_SOUND_RANGE)[k];
   const i = document.createElement('input');
   i.type = 'number';
   i.step = String(step);
   i.value = String(obj[k]);
+  i.min = String(lo);
+  i.max = String(hi);
+  i.onblur = () => (i.value = String(obj[k]));
   i.oninput = () => {
     if (i.value === '' || !isFinite(+i.value)) return;
-    obj[k] = +i.value;
+    obj[k] = Math.max(lo, Math.min(hi, +i.value));
     if (onchange) onchange();
     sDirty();
   };
@@ -134,7 +144,7 @@ function sndRow(id) {
     ? 'YOUR FILE' + (mine > 1 ? 'S x' + mine : '') + ': ' + myFiles[id].map(f => f.name).join(', ')
     : d.files.length
       ? 'BUILT IN: ' + d.files.join(', ')
-      : isMusic
+      : isMusic || !d.synth
         ? 'EMPTY SLOT: add your track (several tracks = picked at random)'
         : 'PLACEHOLDER';
   const play = document.createElement('button');
@@ -150,6 +160,7 @@ function sndRow(id) {
       : 'Play';
   play.onclick = async () => {
     await audioOn();
+    if (!isMusic && !(WT_SND.buffers[id] || []).length) return sStatus('That slot is empty. Add a track first.');
     if (isMusic) {
       if (!WT_SND.hasMusic(id)) return sStatus('That music slot is empty. Add a track first.');
       WT_SND.setMusic(WT_SND.music.id === id ? null : id);
@@ -173,7 +184,11 @@ function sndRow(id) {
   inp.accept = '.wav,.mp3,.ogg,audio/wav,audio/mpeg,audio/ogg';
   inp.onchange = async () => {
     const list = (myFiles[id] || []).slice();
-    for (const f of Array.from(inp.files)) list.push({ name: f.name, type: f.type, data: await f.arrayBuffer() });
+    for (const f of Array.from(inp.files)) {
+      if (f.size > 20e6) toast(f.name + ' is over 20 MB. Make it smaller first.', true);
+      else if (!(await playable(await f.arrayBuffer()))) toast(f.name + ' is not a sound this browser can play.', true);
+      else list.push({ name: f.name, type: f.type, data: await f.arrayBuffer() });
+    }
     await saveFiles(id, list);
   };
   add.append(inp);
@@ -221,7 +236,7 @@ async function saveFiles(id, list) {
     if (list.length) await WT_SND_DB.put(id, list);
     else await WT_SND_DB.del(id);
   } catch (err) {
-    alert('Could not keep that file in this browser: ' + err);
+    toast('Could not keep that file in this browser: ' + err, true);
     return;
   }
   if (list.length) myFiles[id] = list;
@@ -241,45 +256,49 @@ const toDataUrl = f =>
     r.onload = () => ok(r.result);
     r.readAsDataURL(new Blob([f.data], { type: f.type || 'application/octet-stream' }));
   });
-async function sndExport() {
-  const out = Object.assign({ type: 'whiskeytunnels-sounds' }, tunables(), { files: {} });
+/** The files and changed settings for an export, or undefined for none. */
+async function soundPart() {
+  const files = {};
   for (const [id, list] of Object.entries(myFiles))
-    out.files[id] = await Promise.all(list.map(async f => ({ name: f.name, data: await toDataUrl(f) })));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
-  a.download = 'whiskeytunnels-sounds.json';
-  a.click();
-  sStatus('Exported ' + Object.keys(out.files).length + ' sound(s) with your files, plus all settings.');
+    files[id] = await Promise.all(list.map(async f => ({ name: f.name, data: await toDataUrl(f) })));
+  const d = WT_soundDiff();
+  if (!d && !Object.keys(files).length) return undefined;
+  return { type: 'whiskeytunnels-sounds', mix: d?.mix || {}, sounds: d?.sounds || {}, files };
 }
-async function sndImport(file) {
-  let j;
-  try {
-    j = JSON.parse(await file.text());
-  } catch (e) {
-    alert('That file is not valid JSON.');
-    return;
-  }
-  if (j.type !== 'whiskeytunnels-sounds') {
-    alert('That is not a sounds export (whiskeytunnels-sounds.json).');
-    return;
-  }
-  sdata.mix = WT_merge(sdata.mix, j.mix);
-  for (const [id, o] of Object.entries(j.sounds || {}))
-    if (sdata.sounds[id]) sdata.sounds[id] = WT_merge(sdata.sounds[id], o);
-  for (const [id, list] of Object.entries(j.files || {})) {
-    if (!sdata.sounds[id]) continue;
-    const files = [];
-    for (const f of /** @type {any[]} */ (list)) {
-      const r = await fetch(f.data);
-      files.push({ name: f.name, type: r.headers.get('content-type') || '', data: await r.arrayBuffer() });
-    }
-    await WT_SND_DB.put(id, files);
-  }
-  myFiles = await WT_SND_DB.all();
-  localStorage.setItem(WT_SOUNDS_KEY, JSON.stringify(tunables()));
-  if (WT_SND.ctx) await WT_SND.reload();
+/** Put settings on top of the game's and show them. */
+function laySounds(over) {
+  const next = WT_fitSounds(over);
+  sdata.mix = next.mix;
+  sdata.sounds = next.sounds;
+  WT_SND.applyVolumes();
   sndUI();
-  sStatus('Imported and saved.');
+}
+async function playable(buf) {
+  try {
+    return (await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf)).length > 0;
+  } catch {
+    return false;
+  }
+}
+/** Take over imported sounds. Files must be in the export itself: a link to a website is never fetched. */
+async function importSounds(j) {
+  let left = 0;
+  laySounds(j);
+  sDirty();
+  for (const [id, list] of Object.entries(j.files || {})) {
+    const files = [];
+    if (Object.hasOwn(sdata.sounds, id) && Array.isArray(list))
+      for (const f of list.slice(0, 20)) {
+        const m = /^data:([\w/.+-]*)[^,]*;base64,/.exec(String(f?.data));
+        const buf = m ? await (await fetch(f.data)).arrayBuffer() : null;
+        if (buf && (await playable(buf.slice(0))))
+          files.push({ name: String(f.name).slice(0, 80), type: m[1], data: buf });
+        else left++;
+      }
+    else left++;
+    if (files.length) await saveFiles(id, files);
+  }
+  return left;
 }
 // a quick check of the crowd rules: 300 zombies groaning and getting hit around you within 2 seconds
 async function crowdTest() {
@@ -313,25 +332,14 @@ async function crowdTest() {
     }
   }, 66);
 }
-$('sndSave').onclick = () => {
-  localStorage.setItem(WT_SOUNDS_KEY, JSON.stringify(tunables()));
-  sStatus('Sound settings saved. Play to hear them in the game.');
-};
-$('sndExport').onclick = sndExport;
-$('sndImport').onchange = e => {
-  const f = e.target.files[0];
-  if (f) sndImport(f);
-  e.target.value = '';
-};
 $('sndReset').onclick = () => {
   if (!confirm('Reset every sound setting to the defaults? Your files stay.')) return;
-  localStorage.removeItem(WT_SOUNDS_KEY);
-  const fresh = WT_loadSounds();
+  const fresh = WT_fitSounds(null);
   sdata.mix = fresh.mix;
   sdata.sounds = fresh.sounds;
   WT_SND.applyVolumes();
   sndUI();
-  sStatus('Settings reset.');
+  sDirty();
 };
 $('sndClearFiles').onclick = async () => {
   if (!confirm('Remove all of your sound files from this browser? Export first if you want to keep them.')) return;
@@ -346,12 +354,8 @@ $('sndFilter').oninput = sndUI;
 sndHist = makeSnapHist(
   () => tunables(),
   next => {
-    sdata.mix = WT_merge(sdata.mix, next.mix);
-    for (const [id, o] of Object.entries(next.sounds || {}))
-      if (sdata.sounds[id]) sdata.sounds[id] = WT_merge(sdata.sounds[id], o);
-    WT_SND.applyVolumes();
-    sndUI();
-    sStatus('Unsaved sound settings');
+    laySounds(next);
+    setTabDirty('sounds', true);
   }
 );
 registerTabHist('sounds', sndHist);

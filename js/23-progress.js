@@ -11,9 +11,9 @@ const SPK = () => /** @type {any} */ (LV).spike || {};
 const hasSpike = m => !!m && m.team === 'party' && !m.classless && m.level >= (LV.spikeLevel || 5);
 const spikeIs = (m, ...cids) => hasSpike(m) && cids.includes(m.cid);
 /** Strike classes chain swings: a landed strike skips the next wind-up. */
-const hasFollowThrough = m => spikeIs(m, 'knight', 'barbarian', 'carpenter');
+const hasFollowThrough = m => spikeIs(m, 'knight', 'barbarian') || (hasSpike(m) && isCarpenter(m));
 /** The party has a carpenter past the spike (shared build resources, so it helps everyone). */
-const partyCarpenterSpike = () => party.some(m => m.hp > 0 && spikeIs(m, 'carpenter'));
+const partyCarpenterSpike = () => party.some(m => m.hp > 0 && hasSpike(m) && isCarpenter(m));
 
 /** One-time effects of reaching the spike level. Safe to call repeatedly. */
 function applySpike(m) {
@@ -133,7 +133,7 @@ function maxSpellTier(m) {
 const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
 // ---------- spell knowledge (campaign) ----------
 // m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell
-// shows greyed out in the radial until it is learned. A member without m.discovered (Freeplay, waves, dev test)
+// shows greyed out in the radial until it is learned. A member without m.discovered (Dungeons, waves, dev test)
 // knows every spell. Learned spells always count as discovered.
 const spellDiscovered = (m, id) => !m || !m.discovered || !!m.discovered[id] || !!(m.known && m.known[id]);
 const catDiscovered = (m, cat) => !!cat && catSpells(m, cat).some(id => SP[id] && spellDiscovered(m, id));
@@ -213,6 +213,7 @@ function manaRegenMul(m) {
 function onPartyKill(killer) {
   addTally(killer, 'kills');
   if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
+  feedRage(killer);
   const n = killer.add.manaOnKill || 0;
   if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);
   if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);

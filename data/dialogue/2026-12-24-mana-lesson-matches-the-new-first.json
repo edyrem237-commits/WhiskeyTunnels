@@ -1,0 +1,28 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Mana lesson matches the new first spells",
+  "at": "2026-12-24T08:01Z",
+  "pr": 132,
+  "asked": "CrosSHaru: the four first spells were reworked.",
+  "why": "The first four spells became ones you hold, so the lesson described the old ones.",
+  "context": "The player has never used mana before this lesson.",
+  "scenes": {
+    "code/CHURCH_LESSONS": {
+      "was": [
+        "Fire. Something small enough to aim.",
+        "Clear the space in front of you. Breathe, and keep it where your eyes are.",
+        "That was a Firebolt. Let your hands settle before you try another one.",
+        "Water. I want to see if I can make it move.",
+        "Keep your hand open. Start with a little, and show it where to go.",
+        "You did it. Keep the motion small until you can call it twice the same way.",
+        "Air. I’d like to try a gust.",
+        "Put both feet down first. Feel which way you want the air to pass.",
+        "You moved it where you meant to. Try once more when you’ve caught your breath.",
+        "Earth. I want to try moving a stone.",
+        "Choose a small one. Give it somewhere safe to land before you lift it.",
+        "That’s enough weight for today. Remember what your hands were doing before it moved."
+      ],
+      "now": "1stj77o"
+    }
+  }
+}

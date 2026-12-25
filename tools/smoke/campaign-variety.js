@@ -240,7 +240,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.up &&
       camp.charge &&
       camp.heavy === 'heavy' &&
-      camp.eight === '3,4,1,1,1' &&
+      camp.eight === '3,5,1,1,1' &&
       camp.scroll === 2 &&
       camp.picks === 0 &&
       camp.asked &&
@@ -292,6 +292,36 @@ module.exports = async ({ browser, base, check, failures }) => {
       talk();
     }
     out.done = !!act1State().done;
+    // a safe village whose elder was never asked keeps its quest, which says so and leads to them; asking ends it
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    dialogue = null;
+    story.hex = siteHexes().dock;
+    enterStoryDungeon();
+    talk();
+    const dock = villageState('dock'),
+      siteQuest = () => questList().find(q => q.id === 'site:dock');
+    dock.repaired = ACT1.repairs.map(r => r.id);
+    dock.guard = ACT1.villages.dock.guard;
+    // manned but not raided yet: the watch says why nothing has come
+    organize('dock');
+    out.raidWarning = /once you’ve gone/.test(dialogue?.lines[0].text);
+    talk();
+    dock.defended = true;
+    const asked = siteQuest(),
+      elder = residents.find(o => o.id === 'dock_elder');
+    out.elderQuest = !!asked && /elder/.test(asked.goal) && asked.at.x === elder.x && asked.at.y === elder.y;
+    learn('dock');
+    talk();
+    out.elderQuestEnds = !siteQuest();
+    // both of you saw the smoke at the camp, so nobody is told to look at the village back home
+    const seen = STORY.events.find(e => e.id === 'venor_burned_village_ran');
+    out.noLecture = !seen.lines.some(l => /Look at the village|not finished/.test(l.text));
+    // with Venor down the player notices the smoke, and nobody absent speaks
+    const trip = { interrupted: true, extraction: { able: new Set(['player']), lines: [] } };
+    story.opening.seen = story.opening.seen.filter(s => s !== 'debrief');
+    finishOpeningTrip(trip, () => {});
+    out.smokeAlone = /smoke/.test(dialogue?.lines[0].text) && dialogue.lines.every(l => l.speaker === 'player');
+    talk();
     // a wave finds its way to a camp with nobody near it
     window.WT_DEV.load('venture-defend', { level: 8, god: true });
     const v = story.venture;
@@ -305,9 +335,30 @@ module.exports = async ({ browser, base, check, failures }) => {
       act.scenes.join() === 'mountain_first,dock_second,act1_why' &&
       act.raids === 2 &&
       act.done &&
+      act.elderQuest &&
+      act.elderQuestEnds &&
+      act.noLecture &&
+      act.raidWarning &&
+      act.smokeAlone &&
       act.marchers > 0,
     'act 1: the dock and mountain villages are on the map, the second one tells you something else, each is repaired, manned and defended, and raiders can reach a camp ' +
       JSON.stringify(act)
+  );
+  // what the two villages know: written for both orders, and the rift stays unknown until act 2
+  const lore = await vPage.evaluate(() => {
+    const ids = ['dock_first', 'mountain_second', 'mountain_first', 'dock_second', 'act1_why', 'act1_done'],
+      text = id => (STORY.events.find(e => e.id === id) || { lines: [] }).lines.map(l => l.text).join(' ');
+    return {
+      unwritten: ids.filter(id => !text(id) || /placeholder/i.test(text(id))),
+      rift: ids.filter(id => /\brift\b/i.test(text(id))),
+      named: ['mountain_second', 'dock_second', 'act1_why'].filter(id => /leyline/i.test(text(id))).length,
+      early: ['dock_first', 'mountain_first'].filter(id => /leyline/i.test(text(id))),
+    };
+  });
+  check(
+    !lore.unwritten.length && !lore.rift.length && lore.named === 3 && !lore.early.length,
+    'act 1: both elders have their account in either order, only the second names the leyline, and nobody mentions the rift ' +
+      JSON.stringify(lore)
   );
   await vPage.close();
 };

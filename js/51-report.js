@@ -113,7 +113,7 @@ function reportLive() {
         : 'campaign, on a venture (floor ' + depth + ')'
     : wavesMode()
       ? mode + ', wave ' + wave + ' (' + wphase + ')'
-      : 'dungeons freeplay, floor ' + depth;
+      : 'dungeons, floor ' + depth;
   const map2 = [];
   const cx = Math.floor(ctrl.x),
     cy = Math.floor(ctrl.y);

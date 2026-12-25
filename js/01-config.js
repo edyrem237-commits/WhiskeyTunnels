@@ -101,6 +101,10 @@ const BIOME_PALETTE = {
 };
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
+/** Classes out of the game for now: not picked, taught or dropped as loot. Saves that have one still work. Empty the list to bring them back. */
+const CLASSES_OFF = ['darkpriest'];
+const classOn = cid => !CLASSES_OFF.includes(cid);
+const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
 const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // all spells in data/defaults.json
 // Modular magic categories for the 2-tier Q radial. Only integrated categories/spells can be picked;
@@ -141,11 +145,14 @@ const AI_DIST = {
 const AI_CLASS_DEFAULTS = {
   barbarian: { rank: 0, dist: 'close', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
   knight: { rank: 0, dist: 'close', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
-  carpenter: { rank: 0, dist: 'close', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
+  engineer: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
   cleric: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: false } },
   darkpriest: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: true } },
   mage: { rank: 2, dist: 'far', allowed: { melee: false, ranged: false, clerical: false, magic: true } },
   ranger: { rank: 2, dist: 'far', allowed: { melee: false, ranged: true, clerical: false, magic: false } },
+  // a subclass that fights another way than its class
+  musketeer: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
+  bard: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: false, magic: false, music: true } },
 };
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
 const KB_DEFAULT = {
@@ -430,6 +437,7 @@ function touchKeyName(k) {
   if (a === 'manage' && wavesMode()) return TOUCH_NAMES.nextWave;
   if (a === 'ability' && ctrl && canOpenMagicRadial(ctrl)) return 'SPELLS';
   if (a === 'ultimate' && ctrl && ctrl.c.glyphs) return 'GLYPH';
+  if (a === 'ability' && isBard(ctrl)) return 'INSTRUMENT';
   return TOUCH_NAMES[a];
 }
 const TOUCH_NAMES = {

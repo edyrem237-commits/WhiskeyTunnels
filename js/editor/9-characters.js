@@ -1,27 +1,14 @@
-// A lazy same-origin frame loads the game globals without starting its animation loop.
-// The editor owns the clock and draws directly into its canvas.
-let characterFrame;
-function characterUI() {
-  if (characterFrame) return;
-  characterFrame = document.createElement('iframe');
-  characterFrame.hidden = true;
-  characterFrame.src = 'index.html?characterPreview=1';
-  document.body.append(characterFrame);
-  let attempts = 0;
-  const timer = setInterval(() => {
-    // __game is set by 17-menu.js, after all the art scripts: the studio alone can appear while they still load
-    const view = /** @type {any} */ (characterFrame.contentWindow);
-    const studio = view.__game && view.characterStudio;
-    if (studio) {
-      clearInterval(timer);
-      setupCharacter(studio);
-    } else if (++attempts > 200) {
-      clearInterval(timer);
-      $('charStatus').textContent = 'Preview failed to load. Reopen this tab to retry.';
-      characterFrame.remove();
-      characterFrame = null;
-    }
-  }, 75);
+// Editor: Character Designer tab, drawn by the game's own characterStudio (see withStudio in 1-stats.js).
+let characterSetUp = false;
+async function characterUI() {
+  if (characterSetUp) return;
+  characterSetUp = true;
+  try {
+    setupCharacter(await withStudio());
+  } catch (e) {
+    characterSetUp = false;
+    $('charStatus').textContent = e.message;
+  }
 }
 function setupCharacter(studio) {
   const d = studio.dolls,
@@ -39,12 +26,15 @@ function setupCharacter(studio) {
       d.invalidate();
       sync();
       status('Unsaved character');
+      setTabDirty('characters', true);
     }
   );
+  registerSaver('characters', () => localStorage.setItem(d.key, JSON.stringify(d.design)));
   registerTabHist('characters', history);
   const dirty = () => {
     history.mark();
     status('Unsaved character');
+    setTabDirty('characters', true);
   };
   const previewSettings = () => Object.fromEntries(Object.entries(options).map(([k, v]) => [k, v.value]));
   const options = {},
@@ -252,13 +242,11 @@ function setupCharacter(studio) {
     try {
       localStorage.setItem(d.key, JSON.stringify(d.design));
       status('Saved · reload the game to apply');
+      setTabDirty('characters', false);
     } catch {
       status('Storage full. Export JSON to keep your edits.');
     }
   };
-  $('save').addEventListener('click', () => {
-    if (!$('characters').hidden) $('charSave').click();
-  });
   $('charExport').onclick = () => {
     const a = document.createElement('a');
     a.download = 'whiskeytunnels-character.json';

@@ -243,6 +243,11 @@ function reunionLines(v, able) {
     able
   );
 }
+/** Venor is down, so nobody asks for your count and you see the smoke by yourself. */
+const SMOKE_ALONE = [
+  ['player', 'Is that smoke?'],
+  ['player', 'That’s over home. We have to get back. Now.'],
+];
 function updateReunion(v) {
   if (!v.interrupted || v.reunited || ctrl.hp <= 0) return;
   if (!party.some(m => m !== ctrl && m.storyId === 'venor' && m.hp > 0 && dist(m, ctrl) < 4)) return;
@@ -799,7 +804,7 @@ function finishOpeningTrip(v, then) {
   if (v.aftermath) return then();
   const { able, lines: extraction } = v.extraction;
   if (v.interrupted) {
-    const missed = v.reunited || !able.has('venor') ? [] : reunionLines(v, able);
+    const missed = v.reunited ? [] : able.has('venor') ? reunionLines(v, able) : rowLines(SMOKE_ALONE, able);
     return openingScene('debrief', [...missed, ...extraction], then);
   }
   const outcome = v.ran ? 'earlySeen' : 'earlyUnseen';

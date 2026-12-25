@@ -285,7 +285,7 @@ function learn(kind) {
   const A = act1State(),
     nth = A.learned.length ? 'second' : 'first';
   if (A.learned.includes(kind)) {
-    openDialogue([{ speaker: ACT1.villages[kind].elder, text: 'You have what we know. Help us hold what we have left.' }], null); // prettier-ignore
+    openDialogue([{ speaker: ACT1.villages[kind].elder, text: secured(kind) ? 'You have what we know, and we have a gate that shuts.' : 'You have what we know. Help us hold what we have left.' }], null); // prettier-ignore
     return;
   }
   A.learned.push(kind);
@@ -304,7 +304,13 @@ function organize(kind) {
     want = C.guard - V.guard,
     give = Math.min(want, A.manpower),
     say1 = text => openDialogue([{ speaker: C.captain, text }], null);
-  if (!want) return say1('The watch is full. Nobody sleeps through a bell now.');
+  // a full watch still has its raid to come, and that only starts once you have been away (buildSite)
+  if (!want)
+    return say1(
+      V.defended
+        ? 'The watch is full. Nobody sleeps through a bell now.'
+        : 'The watch is full. They won’t try the gate while you’re standing in it. They’ll come once you’ve gone, so don’t stay away long.'
+    );
   if (!give) return say1('I need ' + want + ' more people. Find refugees, camps and waystations out there.');
   openChoice(C.name, 'Send ' + give + ' of your ' + A.manpower + ' people to the watch?', () => {
     A.manpower -= give;

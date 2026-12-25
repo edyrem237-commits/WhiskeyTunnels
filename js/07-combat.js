@@ -53,8 +53,11 @@ const BAYONET = {
   reachBonus: 0.6, // extra reach from the blade past the muzzle
   staCost: 8,
   aimRaise: 0.16, // seconds for the ready -> aimed pose blend to cover most of the way
-  closeIn: 3.0, // AI: an enemy this close (tiles) counts as close
-  closeOut: 4.5, // AI: ...and stays close until every enemy is beyond this (hysteresis)
+  closeIn: 3.0, // AI ordered to stay far: uses the bayonet on enemies this close (tiles)
+  chargeIn: 6.0, // AI at other distances: charges an enemy this close while the musket reloads
+  chargeSlack: 1.5, // AI: ...and keeps at it until the enemy is this much further away
+  leash: 9, // AI: only charges enemies within this many tiles of the leader
+  minBout: 2.6, // AI: seconds of reload left that make fixing the bayonet worth it
 };
 const holdingMusket = m => !!m && m.team === 'party' && weapon(m).shape === 'musket';
 /** 0..1 progress through the current fix/remove animation. */
@@ -214,12 +217,16 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
-  // Bayonet melee animation time and wading in water stop the musket reload.
-  const reloadPaused = musket && (bayonetMeleeActive(m) || !!m.inWater);
+  // Wading in water stops the musket reload, and so do your own bayonet thrusts. Companions reload through theirs,
+  // so they are back to shooting soon.
+  const reloadPaused = musket && ((bayonetMeleeActive(m) && !m.ai) || !!m.inWater);
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     if (reloadPaused && IT[id] && IT[id].shape === 'musket') continue;
-    m.reloads[id] -= dt;
+    // a crossbow is spanned by hand: only while held (guarding is fine), and quicker crouched with a foot in the stirrup
+    const spanning = IT[id] && IT[id].shape === 'crossbow';
+    if (spanning && (weaponId(m) !== id || m.stunT > 0 || m.sprint)) continue;
+    m.reloads[id] -= spanning && m.crouch ? dt / D.crouch.musketReload : dt;
     if (m.reloads[id] < 1e-8) delete m.reloads[id];
   }
   const blocked =
@@ -260,7 +267,11 @@ const DUAL_WIELD_SPEED = 0.35;
 const DUAL_WIELD_DAMAGE = 0.75;
 // Skill bonuses and Dual Wield stack additively on attack speed.
 const attackSpeedOf = m =>
-  1 + (m.mul ? m.mul.attackSpeed || 0 : 0) + (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_SPEED : 0);
+  1 +
+  (m.mul ? m.mul.attackSpeed || 0 : 0) +
+  (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_SPEED : 0) +
+  rageOf(m) * RAGE.attackSpeed +
+  tuneOf(m, 'quick');
 const dualDamageOf = m => (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_DAMAGE : 1);
 // While dual wielding, swings alternate between the ready hand and the other hand.
 function swingWeaponId(m) {
@@ -268,7 +279,12 @@ function swingWeaponId(m) {
     return m.eq[m.dualHand];
   return weaponId(m);
 }
+const CROSSBOW_SPREAD = (2.5 * Math.PI) / 180;
+/** Seconds to span a crossbow, with attack speed and the Knight's level 5 spike. */
+const crossbowReload = (m, w) =>
+  (w.reload / attackSpeedOf(m)) * (spikeIs(m, 'knight') ? SPK().crossbowReload || 0.7 : 1);
 function startSwing(m, dir) {
+  if (m.playing || m.hand === 'instrument') return; // both hands are on the instrument (js/63-bard.js)
   if (m === ctrl && guardHeld(m)) return; // no attacking from behind the guard
   if (m.atk) {
     // a click during a combo step asks for the next one
@@ -303,11 +319,13 @@ function startSwing(m, dir) {
     return;
   }
   if (w.range) {
+    const crossbow = w.shape === 'crossbow';
     const musketSpike = w.shape === 'musket' && spikeIs(m, 'ranger');
     // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at full draw with no draw or reload.
     const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
     m.quickNockT = 0;
-    if (w.shape !== 'musket') m.reloads[wid] = quickNock ? 0 : w.reload / attackSpeedOf(m);
+    if (w.shape !== 'musket')
+      m.reloads[wid] = quickNock ? 0 : crossbow ? crossbowReload(m, w) : w.reload / attackSpeedOf(m);
     else if (m.ai) m.reloads[wid] = musketAutoReload(m, w);
     else m.loads[wid] = newMusketLoad();
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
@@ -325,6 +343,8 @@ function startSwing(m, dir) {
     let angle = m.face;
     if (musket && !m.ai) {
       angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m));
+    } else if (crossbow && !m.ai) {
+      angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * CROSSBOW_SPREAD * steadiness(m));
     } else if (bowMetrics) {
       angle = worldBearing(screenBearing(m.face) + bowMetrics.swayRad + (rnd() * 2 - 1) * bowMetrics.spreadRad);
       m.bowDrawing = false;
@@ -367,7 +387,7 @@ function startSwing(m, dir) {
       m.kx += rx * 5.2 * recMul;
       m.ky += ry * 5.2 * recMul;
     }
-    const tl = Math.min(w.range * 0.45, bow ? 3.2 : 4.5);
+    const tl = Math.min(w.range * 0.45, bow || crossbow ? 3.2 : 4.5);
     fx.push({
       kind: 'tracer',
       x0: m.x,
@@ -376,7 +396,7 @@ function startSwing(m, dir) {
       y1: m.y + Math.sin(angle) * tl,
       z0: (m.z || 0) + PROJECTILE_LAUNCH_Z,
       z1: (m.z || 0) + PROJECTILE_LAUNCH_Z,
-      c: bow ? '#e9e4d4' : '#fff0a8',
+      c: bow || crossbow ? '#e9e4d4' : '#fff0a8',
       t: bow ? 0.16 : 0.12,
       dur: bow ? 0.16 : 0.12,
       w: bow ? 2 : 3,
@@ -392,7 +412,8 @@ function startSwing(m, dir) {
       y: m.y,
       px: m.x,
       py: m.y,
-      kind: bow ? 'arrow' : 'bullet',
+      kind: bow || crossbow ? 'arrow' : 'bullet',
+      heavy: crossbow, // punches through zombie plate and shoves what it hits
       vx: Math.cos(angle) * shotSpeed,
       vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
@@ -418,24 +439,35 @@ function startSwing(m, dir) {
   const sp = (m.c.meleeSpeed || 1) * w.speed * atkSpeed * (0.6 + 0.4 * v);
   if (m.team === 'party' && dualWielding(m) && dualOffId(m))
     m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
-  // Level 5 Follow-through: right after a strike lands, the next swing skips most of its wind-up.
-  const follow = m.followT > 0 && hasFollowThrough(m);
+  const rip = !!(m.riposteT > 0 && m.riposteId && m.riposteId.hp > 0 && m.riposteId.stunT > 0);
+  if (rip) consumeRiposte(m);
+  // Level 5 Follow-through: right after a strike lands, the next swing skips most of its wind-up (not stacked with riposte).
+  const follow = !rip && m.followT > 0 && hasFollowThrough(m);
   m.followT = 0;
   if (follow && m === ctrl) say(m, 'Follow-through', '#f3c76a', 0.45);
-  const windMul = (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) * (follow ? SPK().followWindup || 0.1 : 1);
+  const C = CI();
+  const windMul =
+    (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) *
+    (rip ? C.riposteWindup || 0.12 : follow ? SPK().followWindup || 0.1 : 1);
   // Level 5 Cleave (Barbarian): two-handed swings cover a wider arc with more reach.
   const cleave = spikeIs(m, 'barbarian') && w.twoHanded;
   m.atk = {
     dir,
     t: 0,
     follow,
+    riposte: rip,
     cleave,
     cost: swingCost,
     refunded: 0,
     wind: (SW.windup / sp) * windMul,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
-    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * dualDamageOf(m),
+    dmg:
+      w.damage *
+      (m.c.meleeDamage || 1) *
+      v *
+      (1 + (m.mul ? m.mul.damage : 0) + swordBonus + rageOf(m) * RAGE.damage) *
+      dualDamageOf(m),
     reach: w.reach * (cleave ? SPK().cleaveReach || 1.2 : 1),
     face: m.face,
     hit: new Set(),
@@ -577,6 +609,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
     if (right && def.parryT > 0 && !braced) {
       stagger(att, SW.parryStun + ((def.add && def.add.parryStun) || 0));
+      markRiposte(def, att);
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
       guardCaught(def, dir, SW.guard.parryHold);
@@ -595,7 +628,10 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
       guardCaught(def, dir);
-      if (def.team === 'party' && blockStuns(att, def)) stagger(att, SW.blockStun);
+      if (def.team === 'party' && blockStuns(att, def)) {
+        stagger(att, SW.blockStun);
+        markRiposte(def, att);
+      }
       fxHitSparks(
         (att.x + def.x) / 2,
         (att.y + def.y) / 2,
@@ -616,6 +652,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
   if (t.hp <= 0) return;
+  if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
     if (t.markT > 0) dmg *= 1 + ABIL.markTarget.bonus;
@@ -624,17 +661,26 @@ function damage(t, dmg, src, o = {}) {
   }
   const att = attackerOf(src, o);
   dmg *= gap(att, t);
-  if (t.team === 'party') dmg *= 1 - armor(t);
-  const plated = t.zombie && dmg > 0 && plateStops(t, src);
+  if (t.team === 'party') dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
+  const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
   if (t.team === 'party') waveHurtBy(t, src, att);
+  if (t.playing) breakSong(t, dmg);
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
   if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
   t.hp -= dmg;
+  if (
+    t.hp > 0 &&
+    t.type === 'zombie_armored' &&
+    att &&
+    att.team === 'party' &&
+    ((att.atk && (att.atk.riposte || att.atk.finisher)) || o.exposeBack)
+  )
+    exposeArmoredBack(t, att);
   if (unaware && t.hp > 0) alarm(t, (src && src.team === 'party' ? src : src && src.src) || ctrl);
   if (t.dummy) devHit(t, Math.max(1, Math.round(shown(dmg, t))));
   if (t.team === 'enemy') {
@@ -671,8 +717,10 @@ function damage(t, dmg, src, o = {}) {
     else {
       FoeArt.fall(t);
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
+      if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
       onPartyKill(t.lastBy);
       waveKill(t);
+      delveKill(t);
       gainXp(enemyXp(t), t.lastBy);
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
         partyQuip('big_kill', t.lastBy || ctrl);
@@ -720,11 +768,13 @@ function skillLabel(sk) {
   if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
   return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
 }
-/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive. */
+/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. */
 function gainXp(n, killer) {
   // a companion who is holding back hands you the kill
   if (supporting(killer)) killer = storyPlayer() || killer;
-  for (const m of party) addXp(m, m === killer ? n : n * LV.teamXpShare);
+  const share = delving() ? DG.xpShare : LV.teamXpShare;
+  for (const m of party)
+    addXp(m, m === killer ? n : n * (helpedBy(killer, m) ? Math.max(share, D.bard.xpShare) : share));
 }
 /** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
 function healXp(m, hp, patient) {
@@ -818,10 +868,11 @@ const ABILITY_NAME = {
   turnUndead: 'Turn Undead',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
+  fieldTurret: 'Field Turret',
+  quickBarricade: 'Quick Barricade',
   markTarget: 'Mark Target',
 };
-const unlockedAbilities = m =>
-  (classAbility(m) ? [classAbility(m)] : []).concat(m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
+const unlockedAbilities = m => classAbilities(m).concat(m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
 // The V ability in use: the equipped one if still unlocked, else the only unlocked one.
 function activeAbility(m) {
   const list = unlockedAbilities(m);
@@ -830,7 +881,7 @@ function activeAbility(m) {
 }
 // Equip an unlocked V ability. Leaving Dual Wield switches it off.
 function equipAbility(m, id) {
-  if (!m.abilities || !m.abilities[id]) return false;
+  if (!unlockedAbilities(m).includes(id)) return false;
   if (id !== 'dualWield') m.dualWieldOn = false;
   m.activeAbility = id;
   return true;
@@ -1074,6 +1125,7 @@ function skillClick(button) {
     skillsOpen = false;
     return;
   }
+  if (abilitySwitchClick(L.x + L.w - 320, L.y + 8)) return;
   const tab = skillTabs(L).find(
     t => mouse.sx >= t.x && mouse.sx < t.x + t.w && mouse.sy >= t.y && mouse.sy < t.y + t.h
   );
@@ -1146,6 +1198,7 @@ function drawSkills() {
   ctx.fillStyle = '#f0ede4';
   ctx.font = '23px Cormorant, Georgia';
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  drawAbilitySwitch(L.x + L.w - 320, L.y + 8);
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(
@@ -1181,7 +1234,7 @@ function drawSkills() {
     ctx.fillStyle = on ? '#f0ede4' : '#8c8578';
     ctx.font = '11px system-ui';
     ctx.fillText(
-      'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + CL[m.cid].spike,
+      'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + (m.c.spike || CL[m.cid].spike),
       L.x + 20,
       L.y + 91,
       L.w - 40
@@ -1400,14 +1453,10 @@ function memberDied(m) {
     if (!party.length) for (const d of downed) addTally(d.m, 'deaths'); // nobody is left to lift them
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';
-    if (depth > best && !sandbox) {
-      best = depth;
-      try {
-        localStorage.setItem('wt-best', String(best));
-      } catch (e) {}
-    }
+    if (delving()) delveOver(false, m);
     return;
   }
   waveTurn(m);
+  if (delving() && delve) delve.fallen.push(m); // back on the next floor (js/62-delve.js)
   if (ctrl === m) takeControl(party.find(canControl));
 }

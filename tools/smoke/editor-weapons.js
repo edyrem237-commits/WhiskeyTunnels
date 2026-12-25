@@ -11,8 +11,8 @@ module.exports = async ({ browser, base, check }) => {
     return { count: heads.length, first: heads[0], last: heads[heads.length - 1] };
   });
   check(
-    edWInfo.count === 10 && edWInfo.first.includes('Iron sword') && edWInfo.last.includes('Mythril zweihander'),
-    'editor.html devkit exposes all 10 class weapons per class for editing ' + JSON.stringify(edWInfo)
+    edWInfo.count === 15 && edWInfo.first.includes('Iron sword') && edWInfo.last.includes('Mythril arbalest'),
+    'editor.html devkit exposes all 15 Knight weapons for editing ' + JSON.stringify(edWInfo)
   );
   await edWPage.close();
 };

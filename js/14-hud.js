@@ -12,6 +12,7 @@ function drawTouchRoster() {
     ctx.font = uiDisplay(17);
     ctx.fillText((m === ctrl ? '◆ ' : '') + (m.name || m.c.name), x + 8, y + 19, w - 62);
     drawInfection(m, x + w + 6, y + 3);
+    drawTuneChips(m, x + w + 6, y + 3);
     ctx.textAlign = 'right';
     ctx.fillStyle = UI.paper;
     ctx.font = uiText(13, true);
@@ -87,6 +88,7 @@ function drawRoster() {
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
     }
     drawInfection(m, 12 + w + 6, y);
+    drawTuneChips(m, 12 + w + 6, y);
     ctx.fillStyle = '#f0ede4';
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
@@ -286,6 +288,7 @@ function drawPlanTag() {
 function hud() {
   if (!party) return;
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
+  drawAggressionMeter();
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
   const right = VW - touchSafe.r; // everything top right hangs off this edge
   drawSlate(right - 292, 10, 280, 72);
@@ -318,7 +321,7 @@ function hud() {
     );
   else
     ctx.fillText(
-      (depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth),
+      (depth === 0 ? 'SURFACE' : 'FLOOR ' + depth + ' OF ' + DELVE_FLOORS) + ' / BEST ' + Math.max(best, depth),
       right - 24,
       30,
       264
@@ -350,6 +353,7 @@ function hud() {
     ctx.textAlign = 'right';
   }
   drawWaveShop();
+  drawDelveHud(right);
   if (buildOn && state === 'play') {
     // build panel
     const { bw, bx, by } = buildPanel();
@@ -390,7 +394,7 @@ function hud() {
   if (state === 'play') {
     const wt = weather ? weather.type.toUpperCase() : 'SUNNY';
     const muffledTag = isDungeonUnderground() && (wt === 'RAINY' || wt === 'THUNDER') ? ' (MUFFLED)' : '';
-    let labelTxt = 'WEATHER: ' + wt + muffledTag;
+    let labelTxt = isDungeonUnderground() && delving() ? floorTitle() : 'WEATHER: ' + wt + muffledTag;
     let badgeCol = wt === 'THUNDER' ? '#7fe3ff' : wt === 'RAINY' ? '#4ba8e1' : wt === 'WINDY' ? '#cfd6de' : '#f0ede4';
     if (wavesMode()) {
       const cyc = ((dayTime % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
@@ -435,6 +439,7 @@ function hud() {
                   : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
             : 'pick a spell to cast')
         : null,
+      isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
       party.length > 1 ? K('rts') + ' RTS' : null,
     ]
@@ -448,9 +453,11 @@ function hud() {
           ? SP[curSpell()].name || 'Spell'
           : ctrl.hand === 'offhand'
             ? 'Torch'
-            : weaponId(ctrl)
-              ? weaponLabel(ctrl, weaponId(ctrl))
-              : 'Unarmed'
+            : ctrl.hand === 'instrument'
+              ? instrumentOf(ctrl).name
+              : weaponId(ctrl)
+                ? weaponLabel(ctrl, weaponId(ctrl))
+                : 'Unarmed'
       ).toUpperCase() +
         '   ' +
         kit,
@@ -549,7 +556,9 @@ function hud() {
         ')   ' +
         K('interact') +
         ' interact   ' +
-        (weapon(ctrl).shape === 'bow' ? 'RMB draw  LMB fire   ' : K('block') + ' block   ') +
+        (weapon(ctrl).shape === 'bow'
+          ? 'RMB draw  LMB fire   '
+          : (weapon(ctrl).shape === 'crossbow' ? 'LMB fire   ' : '') + K('block') + ' block   ') +
         K('inventory') +
         ' pack   ' +
         K('bandage') +
@@ -598,6 +607,7 @@ function hud() {
     ctx.globalAlpha = 1;
   }
   if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  else if (state === 'dead' && delving()) drawDelveEnd();
   else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
     ctx.fillRect(0, 0, VW, VH);

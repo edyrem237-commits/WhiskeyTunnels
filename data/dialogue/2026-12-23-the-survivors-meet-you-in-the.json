@@ -1,0 +1,14 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The survivors meet you in the rain",
+  "at": "2026-12-23T01:46Z",
+  "pr": 89,
+  "asked": "Not written down at the time.",
+  "why": "In rain the survivors wait inside the church, so the outdoor lines did not fit.",
+  "context": "Home after venture 1, in rain. The meeting happens inside the church.",
+  "scenes": {
+    "events/survivors_meet/rainLines": {
+      "now": "12hpaxu"
+    }
+  }
+}

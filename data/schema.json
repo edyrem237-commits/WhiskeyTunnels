@@ -21,7 +21,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -75,6 +75,22 @@
             "alternateItems": {
               "type": "string"
             },
+            "alternateStats": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "aiDist": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "aiDist"
+              ],
+              "additionalProperties": false
+            },
             "hpPerLevel": {
               "type": "number",
               "minimum": 0
@@ -111,6 +127,7 @@
             "skills",
             "alternate",
             "alternateItems",
+            "alternateStats",
             "hpPerLevel",
             "staminaPerLevel",
             "manaPerLevel",
@@ -133,7 +150,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -237,7 +254,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -286,7 +303,14 @@
                   "type": "string"
                 }
               },
-              "required": ["name", "mana", "meleeDamage", "clericalPower", "bonusSpells", "aiDist"],
+              "required": [
+                "name",
+                "mana",
+                "meleeDamage",
+                "clericalPower",
+                "bonusSpells",
+                "aiDist"
+              ],
               "additionalProperties": false
             },
             "items": {
@@ -378,7 +402,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -482,7 +506,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -571,7 +595,7 @@
           ],
           "additionalProperties": false
         },
-        "carpenter": {
+        "engineer": {
           "type": "object",
           "properties": {
             "name": {
@@ -586,7 +610,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -646,6 +670,61 @@
               "type": "number",
               "minimum": 0
             },
+            "alternate": {
+              "type": "string"
+            },
+            "alternateItems": {
+              "type": "string"
+            },
+            "alternateStats": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "blurb": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                },
+                "hp": {
+                  "type": "number",
+                  "minimum": 1
+                },
+                "meleeDamage": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "meleeSpeed": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "blockCost": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "aiDist": {
+                  "type": "string"
+                },
+                "spike": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "blurb",
+                "color",
+                "hp",
+                "meleeDamage",
+                "meleeSpeed",
+                "blockCost",
+                "aiDist",
+                "spike"
+              ],
+              "additionalProperties": false
+            },
             "spike": {
               "type": "string"
             }
@@ -671,6 +750,9 @@
             "hpPerLevel",
             "staminaPerLevel",
             "manaPerLevel",
+            "alternate",
+            "alternateItems",
+            "alternateStats",
             "spike"
           ],
           "additionalProperties": false
@@ -690,7 +772,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "stamina": {
               "type": "number",
@@ -786,9 +868,122 @@
             "spike"
           ],
           "additionalProperties": false
+        },
+        "bard": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "blurb": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ink": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "items": {
+              "type": "string"
+            },
+            "sword": {
+              "type": "boolean"
+            },
+            "spells": {
+              "type": "boolean"
+            },
+            "glyphs": {
+              "type": "boolean"
+            },
+            "clerical": {
+              "type": "boolean"
+            },
+            "meleeDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "meleeSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "skills": {
+              "type": "string"
+            },
+            "hpPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spike": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "blurb",
+            "color",
+            "hp",
+            "stamina",
+            "mana",
+            "ink",
+            "speed",
+            "items",
+            "sword",
+            "spells",
+            "glyphs",
+            "clerical",
+            "meleeDamage",
+            "meleeSpeed",
+            "blockCost",
+            "skills",
+            "hpPerLevel",
+            "staminaPerLevel",
+            "manaPerLevel",
+            "spike"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": ["knight", "mage", "cleric", "darkpriest", "barbarian", "carpenter", "ranger"],
+      "required": [
+        "knight",
+        "mage",
+        "cleric",
+        "darkpriest",
+        "barbarian",
+        "engineer",
+        "ranger",
+        "bard"
+      ],
       "additionalProperties": false
     },
     "items": {
@@ -820,7 +1015,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -908,7 +1103,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -996,7 +1191,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1084,7 +1279,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1172,7 +1367,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1260,7 +1455,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1348,7 +1543,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1436,7 +1631,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1524,7 +1719,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1612,7 +1807,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1675,7 +1870,7 @@
           ],
           "additionalProperties": false
         },
-        "two_handed_axe": {
+        "crossbow": {
           "type": "object",
           "properties": {
             "name": {
@@ -1701,6 +1896,546 @@
             "speed": {
               "type": "number",
               "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_steel_crossbow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_siege_crossbow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_arbalest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_mythril_arbalest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "two_handed_axe": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1788,7 +2523,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1876,7 +2611,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -1964,7 +2699,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2052,7 +2787,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2140,7 +2875,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2228,7 +2963,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2316,7 +3051,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2404,7 +3139,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2492,7 +3227,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2580,7 +3315,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2668,7 +3403,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2756,7 +3491,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2844,7 +3579,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -2932,7 +3667,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3020,7 +3755,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3108,7 +3843,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3196,7 +3931,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3284,7 +4019,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3372,7 +4107,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3460,7 +4195,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3548,7 +4283,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3636,7 +4371,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3724,7 +4459,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3812,7 +4547,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3900,7 +4635,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -3988,7 +4723,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4076,7 +4811,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4164,7 +4899,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4252,7 +4987,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4315,7 +5050,7 @@
           ],
           "additionalProperties": false
         },
-        "dp_spiked_mace": {
+        "mage_echo_staff": {
           "type": "object",
           "properties": {
             "name": {
@@ -4341,6 +5076,491 @@
             "speed": {
               "type": "number",
               "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_iron_echo_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_silver_echo_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_steel_echo_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_mythril_echo_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "dp_spiked_mace": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4428,7 +5648,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4516,7 +5736,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4604,7 +5824,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4692,7 +5912,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4780,7 +6000,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4868,7 +6088,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -4956,7 +6176,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5044,7 +6264,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5132,7 +6352,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5220,7 +6440,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5308,7 +6528,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5396,7 +6616,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5484,7 +6704,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5572,7 +6792,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5660,7 +6880,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5748,7 +6968,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5836,7 +7056,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -5924,7 +7144,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6012,7 +7232,887 @@
             },
             "speed": {
               "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
               "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_iron_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_cross_peen": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_steel_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_riveting_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_sledge": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_forge_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_weighted_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_silver_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_mythril_hammer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6100,7 +8200,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6208,7 +8308,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6316,7 +8416,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6424,7 +8524,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6532,7 +8632,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6640,7 +8740,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6748,7 +8848,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6856,7 +8956,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -6974,7 +9074,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7082,7 +9182,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7205,7 +9305,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "light", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "light",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "bandage": {
@@ -7238,7 +9346,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "heal", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "heal",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "bread": {
@@ -7271,7 +9387,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "heal", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "heal",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "health_potion": {
@@ -7304,7 +9428,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "heal", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "heal",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "knight_gear": {
@@ -7337,7 +9469,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armor",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "mage_robes": {
@@ -7370,7 +9510,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armor",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "cleric_robes": {
@@ -7403,7 +9551,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armor",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "dark_priest_robes": {
@@ -7436,7 +9592,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armor",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "dagger": {
@@ -7464,7 +9628,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7552,7 +9716,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7645,7 +9809,7 @@
             },
             "speed": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.05
             },
             "reach": {
               "type": "number",
@@ -7739,7 +9903,894 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_short_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_traveler_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_bright_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_slim_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_duelist_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_fluted_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_silvered_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_masterwork_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_star_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_mythril_blade": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "value"
+          ],
           "additionalProperties": false
         }
       },
@@ -7754,6 +10805,11 @@
         "knight_flamberge",
         "knight_silver_greatsword",
         "knight_mythril_zweihander",
+        "crossbow",
+        "knight_steel_crossbow",
+        "knight_siege_crossbow",
+        "knight_arbalest",
+        "knight_mythril_arbalest",
         "two_handed_axe",
         "barb_cleaver_axe",
         "barb_bearded_axe",
@@ -7784,6 +10840,11 @@
         "mage_steel_codex",
         "mage_master_folio",
         "mage_mythril_codex",
+        "mage_echo_staff",
+        "mage_iron_echo_staff",
+        "mage_silver_echo_staff",
+        "mage_steel_echo_staff",
+        "mage_mythril_echo_staff",
         "dp_spiked_mace",
         "dp_barbed_mace",
         "dp_heavy_censer",
@@ -7804,6 +10865,16 @@
         "carp_master_broadaxe",
         "carp_silver_axe",
         "carp_mythril_axe",
+        "eng_hammer",
+        "eng_iron_hammer",
+        "eng_cross_peen",
+        "eng_steel_hammer",
+        "eng_riveting_hammer",
+        "eng_sledge",
+        "eng_forge_hammer",
+        "eng_weighted_hammer",
+        "eng_silver_hammer",
+        "eng_mythril_hammer",
         "shortbow",
         "ranger_recurve_bow",
         "ranger_longbow",
@@ -7825,7 +10896,17 @@
         "dagger",
         "magic_staff",
         "glowing_green_sword",
-        "spell_scroll"
+        "spell_scroll",
+        "bard_short_blade",
+        "bard_traveler_blade",
+        "bard_bright_blade",
+        "bard_slim_blade",
+        "bard_duelist_blade",
+        "bard_fluted_blade",
+        "bard_silvered_blade",
+        "bard_masterwork_blade",
+        "bard_star_blade",
+        "bard_mythril_blade"
       ],
       "additionalProperties": false
     },
@@ -7864,7 +10945,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
+          "required": [
+            "name",
+            "w",
+            "h",
+            "color",
+            "lootRolls",
+            "coinsMin",
+            "coinsMax"
+          ],
           "additionalProperties": false
         },
         "crate": {
@@ -7898,7 +10987,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
+          "required": [
+            "name",
+            "w",
+            "h",
+            "color",
+            "lootRolls",
+            "coinsMin",
+            "coinsMax"
+          ],
           "additionalProperties": false
         },
         "barrel": {
@@ -7932,7 +11029,15 @@
               "minimum": 0
             }
           },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
+          "required": [
+            "name",
+            "w",
+            "h",
+            "color",
+            "lootRolls",
+            "coinsMin",
+            "coinsMax"
+          ],
           "additionalProperties": false
         },
         "supply_post": {
@@ -7969,7 +11074,16 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
+          "required": [
+            "name",
+            "w",
+            "h",
+            "color",
+            "lootRolls",
+            "coinsMin",
+            "coinsMax",
+            "waveProp"
+          ],
           "additionalProperties": false
         },
         "gamble_chest": {
@@ -8006,7 +11120,16 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
+          "required": [
+            "name",
+            "w",
+            "h",
+            "color",
+            "lootRolls",
+            "coinsMin",
+            "coinsMax",
+            "waveProp"
+          ],
           "additionalProperties": false
         },
         "trader": {
@@ -8043,11 +11166,27 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "shop"],
+          "required": [
+            "name",
+            "w",
+            "h",
+            "color",
+            "lootRolls",
+            "coinsMin",
+            "coinsMax",
+            "shop"
+          ],
           "additionalProperties": false
         }
       },
-      "required": ["chest", "crate", "barrel", "supply_post", "gamble_chest", "trader"],
+      "required": [
+        "chest",
+        "crate",
+        "barrel",
+        "supply_post",
+        "gamble_chest",
+        "trader"
+      ],
       "additionalProperties": false
     },
     "loot": {
@@ -8225,7 +11364,15 @@
           "minimum": 0
         }
       },
-      "required": ["damage", "speed", "reach", "staminaCost", "chopHits", "chopOneHitChance", "chopRadius"],
+      "required": [
+        "damage",
+        "speed",
+        "reach",
+        "staminaCost",
+        "chopHits",
+        "chopOneHitChance",
+        "chopRadius"
+      ],
       "additionalProperties": false
     },
     "inventory": {
@@ -8240,7 +11387,10 @@
           "minimum": 0
         }
       },
-      "required": ["width", "height"],
+      "required": [
+        "width",
+        "height"
+      ],
       "additionalProperties": false
     },
     "vision": {
@@ -8323,10 +11473,17 @@
         "altMode": {
           "description": "hold: hold the facing key to turn with the wheel. toggle: press it to switch.",
           "type": "string",
-          "enum": ["hold", "toggle"]
+          "enum": [
+            "hold",
+            "toggle"
+          ]
         }
       },
-      "required": ["wheelDegreesPerNotch", "turnSmoothing", "altMode"],
+      "required": [
+        "wheelDegreesPerNotch",
+        "turnSmoothing",
+        "altMode"
+      ],
       "additionalProperties": false
     },
     "sword": {
@@ -8342,7 +11499,7 @@
         },
         "windup": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0.01
         },
         "firstStrikeWind": {
           "type": "number",
@@ -8351,7 +11508,7 @@
         },
         "recover": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0.01
         },
         "blockCostPerDamage": {
           "type": "number",
@@ -8405,7 +11562,13 @@
               "minimum": 0
             }
           },
-          "required": ["share", "push", "lightPush", "time", "shake"],
+          "required": [
+            "share",
+            "push",
+            "lightPush",
+            "time",
+            "shake"
+          ],
           "additionalProperties": false
         },
         "guard": {
@@ -8413,27 +11576,27 @@
           "properties": {
             "raise": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "lower": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "snap": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "hold": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "parryHold": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "recover": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0.01
             },
             "give": {
               "type": "number",
@@ -8458,7 +11621,10 @@
                   "minimum": -180
                 }
               },
-              "required": ["a", "tilt"],
+              "required": [
+                "a",
+                "tilt"
+              ],
               "additionalProperties": false
             },
             "stance": {
@@ -8492,7 +11658,14 @@
                   "minimum": 0
                 }
               },
-              "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+              "required": [
+                "hand",
+                "a",
+                "tilt",
+                "grip",
+                "twist",
+                "crouch"
+              ],
               "additionalProperties": false
             },
             "poses": {
@@ -8529,7 +11702,14 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "required": [
+                    "hand",
+                    "a",
+                    "tilt",
+                    "grip",
+                    "twist",
+                    "crouch"
+                  ],
                   "additionalProperties": false
                 },
                 "right": {
@@ -8563,7 +11743,14 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "required": [
+                    "hand",
+                    "a",
+                    "tilt",
+                    "grip",
+                    "twist",
+                    "crouch"
+                  ],
                   "additionalProperties": false
                 },
                 "over": {
@@ -8597,7 +11784,14 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "required": [
+                    "hand",
+                    "a",
+                    "tilt",
+                    "grip",
+                    "twist",
+                    "crouch"
+                  ],
                   "additionalProperties": false
                 },
                 "thrust": {
@@ -8631,11 +11825,23 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
+                  "required": [
+                    "hand",
+                    "a",
+                    "tilt",
+                    "grip",
+                    "twist",
+                    "crouch"
+                  ],
                   "additionalProperties": false
                 }
               },
-              "required": ["left", "right", "over", "thrust"],
+              "required": [
+                "left",
+                "right",
+                "over",
+                "thrust"
+              ],
               "additionalProperties": false
             }
           },
@@ -8705,7 +11911,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -8726,15 +11938,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -8795,7 +12010,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "greatsword": {
@@ -8846,7 +12069,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -8867,15 +12096,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -8936,7 +12168,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "axe": {
@@ -8987,7 +12227,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9008,15 +12254,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9077,7 +12326,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "greataxe": {
@@ -9128,7 +12385,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9149,15 +12412,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9218,7 +12484,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "mace": {
@@ -9269,7 +12543,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9290,15 +12570,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9359,7 +12642,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "hammer": {
@@ -9410,7 +12701,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9431,15 +12728,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9500,7 +12800,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "knife": {
@@ -9551,7 +12859,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9572,15 +12886,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9641,7 +12958,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "staff": {
@@ -9689,7 +13014,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9710,15 +13041,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9779,7 +13113,14 @@
                   }
                 }
               },
-              "required": ["shapes", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "tome": {
@@ -9830,7 +13171,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9851,15 +13198,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -9920,7 +13270,15 @@
                   }
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             },
             "fists": {
@@ -9968,7 +13326,13 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["range", "extra", "gap", "height", "cursorPx"],
+                  "required": [
+                    "range",
+                    "extra",
+                    "gap",
+                    "height",
+                    "cursorPx"
+                  ],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9989,15 +13353,18 @@
                       },
                       "wind": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "strike": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "recover": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0.05,
+                        "maximum": 20
                       },
                       "damage": {
                         "type": "number",
@@ -10062,11 +13429,29 @@
                   }
                 }
               },
-              "required": ["shapes", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps"
+              ],
               "additionalProperties": false
             }
           },
-          "required": ["blade", "greatsword", "axe", "greataxe", "mace", "hammer", "knife", "staff", "tome", "fists"],
+          "required": [
+            "blade",
+            "greatsword",
+            "axe",
+            "greataxe",
+            "mace",
+            "hammer",
+            "knife",
+            "staff",
+            "tome",
+            "fists"
+          ],
           "additionalProperties": false
         }
       },
@@ -10135,6 +13520,10 @@
         "stepStamina": {
           "type": "number",
           "minimum": 0
+        },
+        "openingShot": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -10148,7 +13537,8 @@
         "transition",
         "dumpTime",
         "burstDelay",
-        "stepStamina"
+        "stepStamina",
+        "openingShot"
       ],
       "additionalProperties": false
     },
@@ -10164,7 +13554,10 @@
           "minimum": 0
         }
       },
-      "required": ["speedMultiplier", "staminaPerSecond"],
+      "required": [
+        "speedMultiplier",
+        "staminaPerSecond"
+      ],
       "additionalProperties": false
     },
     "crouch": {
@@ -10234,7 +13627,13 @@
           "minimum": 0
         }
       },
-      "required": ["speedMultiplier", "sink", "lightningRangeMult", "lightningExtraJumps", "lightningSplashRadius"],
+      "required": [
+        "speedMultiplier",
+        "sink",
+        "lightningRangeMult",
+        "lightningExtraJumps",
+        "lightningSplashRadius"
+      ],
       "additionalProperties": false
     },
     "spells": {
@@ -10416,7 +13815,16 @@
               "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "damage", "radius", "burnTime", "speed", "tier"],
+          "required": [
+            "name",
+            "element",
+            "mana",
+            "damage",
+            "radius",
+            "burnTime",
+            "speed",
+            "tier"
+          ],
           "additionalProperties": false
         },
         "firebolt": {
@@ -10654,6 +14062,78 @@
           ],
           "additionalProperties": false
         },
+        "big_heal": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "single": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "target",
+            "single",
+            "mana",
+            "heal",
+            "healPerLevel",
+            "radius",
+            "range",
+            "cooldown",
+            "speed",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
         "healing_prayer": {
           "type": "object",
           "properties": {
@@ -10692,7 +14172,17 @@
               "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "heal", "radius", "holdTime", "cooldown", "speed", "tier"],
+          "required": [
+            "name",
+            "element",
+            "mana",
+            "heal",
+            "radius",
+            "holdTime",
+            "cooldown",
+            "speed",
+            "tier"
+          ],
           "additionalProperties": false
         },
         "fatigue_sapping": {
@@ -10786,7 +14276,17 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "speed", "tier", "starter"],
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "undeadDamage",
+            "speed",
+            "tier",
+            "starter"
+          ],
           "additionalProperties": false
         }
       },
@@ -10800,6 +14300,7 @@
         "firewall",
         "earth",
         "simple_heal",
+        "big_heal",
         "healing_prayer",
         "fatigue_sapping",
         "smite"
@@ -10841,7 +14342,14 @@
               "minimum": 0
             }
           },
-          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
+          "required": [
+            "mana",
+            "ink",
+            "damage",
+            "radius",
+            "stun",
+            "undeadMultiplier"
+          ],
           "additionalProperties": false
         },
         "dark": {
@@ -10872,7 +14380,14 @@
               "minimum": 0
             }
           },
-          "required": ["mana", "ink", "damage", "drain", "drainHits", "radius"],
+          "required": [
+            "mana",
+            "ink",
+            "damage",
+            "drain",
+            "drainHits",
+            "radius"
+          ],
           "additionalProperties": false
         },
         "burst": {
@@ -10895,7 +14410,12 @@
               "minimum": 0
             }
           },
-          "required": ["mana", "ink", "damagePerHit", "radius"],
+          "required": [
+            "mana",
+            "ink",
+            "damagePerHit",
+            "radius"
+          ],
           "additionalProperties": false
         },
         "minAccuracy": {
@@ -10930,7 +14450,11 @@
               "minimum": 0
             }
           },
-          "required": ["max", "armTime", "trigger"],
+          "required": [
+            "max",
+            "armTime",
+            "trigger"
+          ],
           "additionalProperties": false
         },
         "chain": {
@@ -10941,7 +14465,9 @@
               "minimum": 0
             }
           },
-          "required": ["radiusMult"],
+          "required": [
+            "radiusMult"
+          ],
           "additionalProperties": false
         },
         "mastery": {
@@ -10960,7 +14486,11 @@
               "minimum": 0
             }
           },
-          "required": ["chainAt", "masterAt", "power"],
+          "required": [
+            "chainAt",
+            "masterAt",
+            "power"
+          ],
           "additionalProperties": false
         },
         "cross_eight": {
@@ -10991,7 +14521,14 @@
               "minimum": 0
             }
           },
-          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
+          "required": [
+            "mana",
+            "ink",
+            "damage",
+            "radius",
+            "stun",
+            "undeadMultiplier"
+          ],
           "additionalProperties": false
         },
         "templates": {
@@ -11019,7 +14556,11 @@
                 }
               }
             },
-            "required": ["el", "name", "strokes"],
+            "required": [
+              "el",
+              "name",
+              "strokes"
+            ],
             "additionalProperties": false
           }
         }
@@ -11038,6 +14579,53 @@
         "mastery",
         "cross_eight",
         "templates"
+      ],
+      "additionalProperties": false
+    },
+    "focus": {
+      "type": "object",
+      "properties": {
+        "damagePerTier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "healPerTier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staffShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "otherChance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "echo": {
+          "type": "object",
+          "properties": {
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "damage",
+            "delay"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "damagePerTier",
+        "healPerTier",
+        "staffShare",
+        "otherChance",
+        "echo"
       ],
       "additionalProperties": false
     },
@@ -11061,7 +14649,175 @@
           "minimum": 0
         }
       },
-      "required": ["mana", "heal", "radius", "undeadDamage"],
+      "required": [
+        "mana",
+        "heal",
+        "radius",
+        "undeadDamage"
+      ],
+      "additionalProperties": false
+    },
+    "bard": {
+      "type": "object",
+      "properties": {
+        "range": {
+          "type": "number",
+          "minimum": 0
+        },
+        "songSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "songLasts": {
+          "type": "number",
+          "minimum": 0
+        },
+        "breakShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xpShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "beat": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noise": {
+          "type": "number",
+          "minimum": 0
+        },
+        "accent": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "push": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beatWindow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "onBeat": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "cooldown",
+            "range",
+            "push",
+            "stun",
+            "beatWindow",
+            "onBeat"
+          ],
+          "additionalProperties": false
+        },
+        "instruments": {
+          "type": "object",
+          "properties": {
+            "lute": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": [
+                "name",
+                "kind",
+                "buff",
+                "amount",
+                "walk",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "snare": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": [
+                "name",
+                "kind",
+                "buff",
+                "amount",
+                "walk",
+                "color"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "lute",
+            "snare"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "range",
+        "songSeconds",
+        "songLasts",
+        "breakShare",
+        "xpShare",
+        "beat",
+        "noise",
+        "accent",
+        "instruments"
+      ],
       "additionalProperties": false
     },
     "enemies": {
@@ -11076,7 +14832,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11179,7 +14935,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11282,7 +15038,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11389,7 +15145,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11492,7 +15248,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11595,7 +15351,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11698,7 +15454,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11801,7 +15557,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -11904,7 +15660,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12007,7 +15763,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12110,7 +15866,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12213,7 +15969,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12316,7 +16072,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12423,7 +16179,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12526,7 +16282,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12629,7 +16385,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12732,7 +16488,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12835,7 +16591,7 @@
             },
             "hp": {
               "type": "number",
-              "minimum": 0
+              "minimum": 1
             },
             "speed": {
               "type": "number",
@@ -12933,6 +16689,113 @@
             "coinsMax"
           ],
           "additionalProperties": false
+        },
+        "mimic": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sturdy": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax",
+            "sturdy"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -12953,7 +16816,8 @@
         "orc_archer",
         "mercenary",
         "mercenary_archer",
-        "bear"
+        "bear",
+        "mimic"
       ],
       "additionalProperties": false
     },
@@ -13076,6 +16940,14 @@
             "turnUndeadRadius": {
               "type": "number",
               "minimum": 0
+            },
+            "crossbowReload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bardRange": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -13091,7 +16963,9 @@
             "mageMana",
             "darkDrain",
             "turnUndeadCooldown",
-            "turnUndeadRadius"
+            "turnUndeadRadius",
+            "crossbowReload",
+            "bardRange"
           ],
           "additionalProperties": false
         },
@@ -13173,7 +17047,17 @@
                   }
                 }
               },
-              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
+              "required": [
+                "hp",
+                "stamina",
+                "mana",
+                "manaRegen",
+                "manaCost",
+                "damage",
+                "armor",
+                "speed",
+                "blockCost"
+              ],
               "additionalProperties": false
             },
             "caps": {
@@ -13216,7 +17100,17 @@
                   "minimum": 0
                 }
               },
-              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
+              "required": [
+                "hp",
+                "stamina",
+                "mana",
+                "manaRegen",
+                "manaCost",
+                "damage",
+                "armor",
+                "speed",
+                "blockCost"
+              ],
               "additionalProperties": false
             },
             "perks": {
@@ -13288,7 +17182,13 @@
               "additionalProperties": false
             }
           },
-          "required": ["pointsPerLevel", "quietRange", "props", "caps", "perks"],
+          "required": [
+            "pointsPerLevel",
+            "quietRange",
+            "props",
+            "caps",
+            "perks"
+          ],
           "additionalProperties": false
         },
         "overchannelHpPerMana": {
@@ -13337,21 +17237,490 @@
         "forestEnemies": {
           "type": "number",
           "minimum": 0
+        }
+      },
+      "required": [
+        "enemyScalingPerFloor",
+        "maxEnemiesPerRoom",
+        "forestEnemies"
+      ],
+      "additionalProperties": false
+    },
+    "dungeon": {
+      "type": "object",
+      "properties": {
+        "xpShare": {
+          "type": "number",
+          "minimum": 0
         },
-        "mix": {
-          "description": "Enemy id x weight, for example \"skeleton x3, brute x1\".",
-          "type": "string"
+        "foesPerRoom": {
+          "type": "number",
+          "minimum": 0
         },
-        "strong": {
-          "description": "These enemy ids only spawn from strongFromFloor down.",
-          "type": "string"
+        "foesPerMember": {
+          "type": "number",
+          "minimum": 0
         },
-        "strongFromFloor": {
+        "bossXpShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bossHealthPerMember": {
+          "type": "number",
+          "minimum": 0
+        },
+        "summonsPerMember": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reviveHealth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "denFoes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "keyBearerHealth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mimicChance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trapsPerFloor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trapDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trapDelay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fountainFoul": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fountainGift": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fountainFoulDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "graveUndead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "graveItemChance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "secretRolls": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mines": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        },
+        "flooded": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        },
+        "crypt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        },
+        "depths": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "xpShare",
+        "foesPerRoom",
+        "foesPerMember",
+        "bossXpShare",
+        "bossHealthPerMember",
+        "summonsPerMember",
+        "reviveHealth",
+        "denFoes",
+        "keyBearerHealth",
+        "mimicChance",
+        "trapsPerFloor",
+        "trapDamage",
+        "trapDelay",
+        "fountainFoul",
+        "fountainGift",
+        "fountainFoulDamage",
+        "graveUndead",
+        "graveItemChance",
+        "secretRolls",
+        "mines",
+        "flooded",
+        "crypt",
+        "depths"
+      ],
+      "additionalProperties": false
+    },
+    "combatIntensity": {
+      "type": "object",
+      "properties": {
+        "killGain": {
+          "type": "number",
+          "minimum": 0
+        },
+        "finisherGain": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "combatRange": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstSta": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "riposteWindow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "riposteWindup": {
+          "type": "number",
+          "minimum": 0
+        },
+        "riposteHitStop": {
+          "type": "number",
+          "minimum": 0
+        },
+        "backExposeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dragReviveSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "breachMarkerSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "breachRepairDanger": {
           "type": "number",
           "minimum": 0
         }
       },
-      "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies", "mix", "strong", "strongFromFloor"],
+      "required": [
+        "killGain",
+        "finisherGain",
+        "decay",
+        "combatRange",
+        "burstSta",
+        "burstSpeed",
+        "burstSeconds",
+        "riposteWindow",
+        "riposteWindup",
+        "riposteHitStop",
+        "backExposeSeconds",
+        "dragReviveSpeed",
+        "breachMarkerSeconds",
+        "breachRepairDanger"
+      ],
       "additionalProperties": false
     },
     "scaling": {
@@ -13582,6 +17951,49 @@
           "type": "number",
           "minimum": 0
         },
+        "surge": {
+          "type": "object",
+          "properties": {
+            "fromWave": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twiceFromWave": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shareMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shareMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "specialBias": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bedMul": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "fromWave",
+            "twiceFromWave",
+            "shareMin",
+            "shareMax",
+            "seconds",
+            "specialBias",
+            "bedMul"
+          ],
+          "additionalProperties": false
+        },
         "flowRebuildSeconds": {
           "type": "number",
           "minimum": 0
@@ -13618,7 +18030,12 @@
               "minimum": 0
             }
           },
-          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed", "minDamage"],
+          "required": [
+            "strikeStunSeconds",
+            "slowSeconds",
+            "slowSpeed",
+            "minDamage"
+          ],
           "additionalProperties": false
         },
         "runner": {
@@ -13644,7 +18061,12 @@
               "minimum": 0
             }
           },
-          "required": ["from", "share", "points", "slowSeconds"],
+          "required": [
+            "from",
+            "share",
+            "points",
+            "slowSeconds"
+          ],
           "additionalProperties": false
         },
         "bomber": {
@@ -13700,6 +18122,14 @@
             "flankAngleMax": {
               "type": "number",
               "minimum": 0
+            },
+            "plantFuseHz": {
+              "type": "number",
+              "minimum": 0
+            },
+            "kegSparkHz": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -13714,7 +18144,9 @@
             "pieceDamage",
             "hordeHealth",
             "flankAngleMin",
-            "flankAngleMax"
+            "flankAngleMax",
+            "plantFuseHz",
+            "kegSparkHz"
           ],
           "additionalProperties": false
         },
@@ -13749,7 +18181,14 @@
               "minimum": 0
             }
           },
-          "required": ["from", "share", "points", "plate", "plateDegrees", "pieceMultiplier"],
+          "required": [
+            "from",
+            "share",
+            "points",
+            "plate",
+            "plateDegrees",
+            "pieceMultiplier"
+          ],
           "additionalProperties": false
         },
         "infection": {
@@ -13972,6 +18411,7 @@
         "unlockTiers",
         "featuredShare",
         "otherShare",
+        "surge",
         "flowRebuildSeconds",
         "flowRebuildMin",
         "chokeOverflowSeconds",
@@ -14083,7 +18523,13 @@
             },
             "crown": {
               "type": "string",
-              "enum": ["broad", "round", "slim", "loose", "cone"]
+              "enum": [
+                "broad",
+                "round",
+                "slim",
+                "loose",
+                "cone"
+              ]
             },
             "leaf": {
               "type": "string",
@@ -14165,7 +18611,13 @@
             },
             "crown": {
               "type": "string",
-              "enum": ["broad", "round", "slim", "loose", "cone"]
+              "enum": [
+                "broad",
+                "round",
+                "slim",
+                "loose",
+                "cone"
+              ]
             },
             "leaf": {
               "type": "string",
@@ -14247,7 +18699,13 @@
             },
             "crown": {
               "type": "string",
-              "enum": ["broad", "round", "slim", "loose", "cone"]
+              "enum": [
+                "broad",
+                "round",
+                "slim",
+                "loose",
+                "cone"
+              ]
             },
             "leaf": {
               "type": "string",
@@ -14329,7 +18787,13 @@
             },
             "crown": {
               "type": "string",
-              "enum": ["broad", "round", "slim", "loose", "cone"]
+              "enum": [
+                "broad",
+                "round",
+                "slim",
+                "loose",
+                "cone"
+              ]
             },
             "leaf": {
               "type": "string",
@@ -14411,7 +18875,13 @@
             },
             "crown": {
               "type": "string",
-              "enum": ["broad", "round", "slim", "loose", "cone"]
+              "enum": [
+                "broad",
+                "round",
+                "slim",
+                "loose",
+                "cone"
+              ]
             },
             "leaf": {
               "type": "string",
@@ -14450,7 +18920,13 @@
           "additionalProperties": false
         }
       },
-      "required": ["oak", "spruce", "birch", "beech", "cherry"],
+      "required": [
+        "oak",
+        "spruce",
+        "birch",
+        "beech",
+        "cherry"
+      ],
       "additionalProperties": false
     },
     "plants": {
@@ -14843,7 +19319,15 @@
           "additionalProperties": false
         }
       },
-      "required": ["short_grass", "tall_grass", "daisy", "poppy", "cornflower", "buttercup", "wheat"],
+      "required": [
+        "short_grass",
+        "tall_grass",
+        "daisy",
+        "poppy",
+        "cornflower",
+        "buttercup",
+        "wheat"
+      ],
       "additionalProperties": false
     },
     "build": {
@@ -15372,7 +19856,17 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "height", "thickness", "top", "woodCost", "hp", "light", "blocksParty", "blocksShots"],
+          "required": [
+            "name",
+            "height",
+            "thickness",
+            "top",
+            "woodCost",
+            "hp",
+            "light",
+            "blocksParty",
+            "blocksShots"
+          ],
           "additionalProperties": false
         }
       },
@@ -15415,10 +19909,14 @@
     "water",
     "spells",
     "glyphs",
+    "focus",
     "clerical",
+    "bard",
     "enemies",
     "levels",
     "floors",
+    "dungeon",
+    "combatIntensity",
     "scaling",
     "waves",
     "resources",

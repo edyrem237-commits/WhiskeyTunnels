@@ -493,7 +493,7 @@ function paintDungeonPalettes() {
 }
 
 // Give every room its own tier and architecture, every hallway a straight full-width stair run.
-function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
+function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos, delved = false) {
   const s = (seed || depth * 7919 + 1337) | 0;
   const srng = mulberry32(s ^ 0x2545f491);
   dungeonRooms = rooms.map(r => ({ ...r }));
@@ -556,6 +556,7 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
     r.z = clamp(Math.round(t * 5) * 0.5, 0, 2.5);
     r.style = r.w >= 12 && r.h >= 11 ? (idx % 2 ? 'pillared_hall' : 'grand_chamber') : styles[(idx + 1) % 4];
     if (r.style === 'alcove_wing') r.style = 'colonnade';
+    if (r.kind === 'shrine' || r.kind === 'graves') r.style = 'pillared_hall'; // a level middle to put things in
   });
   // Pacing roles override the generic style and palette
   for (const r of dungeonRooms) {
@@ -766,6 +767,8 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
       let clear = ay - 2 > 0;
       for (let y = ay - 2; y <= ay && clear; y++)
         for (let x = ax - 1; x <= ax + 3; x++) if (map[y * MW + x] !== 1) clear = false;
+      // where the room's corner is cut away the niche would be sealed off
+      if (![ax, ax + 1, ax + 2].some(x => map[r.y * MW + x] === 3)) clear = false;
       if (clear) {
         for (let y = ay - 1; y <= ay; y++)
           for (let x = ax; x < ax + 3; x++) {
@@ -789,6 +792,7 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos) {
     addDungeonArchway(lx, ly, o);
   }
 
+  if (delved) digSecret(s);
   smoothDungeonElevAndStairs();
   paintDungeonPalettes();
   furnishDungeon(dungeonRooms, s, sx, sy);
@@ -953,7 +957,8 @@ function buildDungeon(customSeed) {
     start = ctrl ? [ctrl.x, ctrl.y] : [MW >> 1, MH >> 1];
     if (Array.isArray(authored.elev)) return;
   } else {
-    seed = customSeed != null ? customSeed | 0 : ((depth || 1) * 7919 + 421) | 0;
+    if (delving()) delveArrive();
+    seed = customSeed != null ? customSeed | 0 : delving() ? delveSeed(depth || 1) : ((depth || 1) * 7919 + 421) | 0;
     rooms = generateRoomDungeon(seed);
     // spawn: top-left room; hatch: the room farthest from spawn
     const order = rooms.map((r, i) => i).sort((a, b) => rooms[a].cx + rooms[a].cy - (rooms[b].cx + rooms[b].cy));
@@ -974,6 +979,7 @@ function buildDungeon(customSeed) {
     const vaultCands = rooms.filter(r => r !== r0 && r !== rl && r.role !== 'central');
     const vault = vaultCands.length ? vaultCands[(seed >>> 3) % vaultCands.length] : null;
     if (vault) vault.role = 'treasure';
+    assignRoomKinds(rooms, r0, seed);
     const kinds = lootPropKinds();
     for (const r of rooms) {
       let n = Math.floor(LT.propsPerRoom) + (rnd() < LT.propsPerRoom % 1 ? 1 : 0) + 1;
@@ -991,27 +997,22 @@ function buildDungeon(customSeed) {
     }
     placeParty(r0.cx, r0.cy);
     start = [r0.cx, r0.cy];
-    maybeFreeplayTrader(r0.cx, r0.cy);
-    for (const r of rooms) {
-      if (r === r0) continue;
-      const n = ri(2, Math.min(Math.max(2, FL.maxEnemiesPerRoom), 2 + Math.floor(depth / 2)));
-      for (let k = 0; k < n; k++) {
-        spawnEnemy(pickEnemy(), ri(r.x + 2, r.x + r.w - 3) + 0.5, ri(r.y + 2, r.y + r.h - 3) + 0.5);
-      }
-    }
+    maybeDungeonTrader(r0.cx, r0.cy);
+    populateDelve(rooms, r0);
   }
-  applyDungeonVerticalityAndArchitecture(rooms, seed, start);
+  applyDungeonVerticalityAndArchitecture(rooms, seed, start, !authored);
+  if (!authored) dressDelve(start[0], start[1]);
 }
 
+/** A foe for this floor, from its area's `mix`; the `strong` ones wait until the area's second floor. */
 function pickEnemy() {
-  const strong = String(FL.strong || '')
-    .split(',')
-    .map(x => x.trim());
+  const { A, at } = areaAt();
+  const strong = A.strong.split(',').map(x => x.trim());
   /** @type {[string, number][]} */
   const mix = [];
-  for (const part of String(FL.mix || 'grunt').split(',')) {
+  for (const part of A.mix.split(',')) {
     const mm = part.trim().match(/^([a-z0-9_]+)(?:\s*x\s*(\d+))?$/i);
-    if (mm && EN[mm[1]] && !(strong.includes(mm[1]) && depth < FL.strongFromFloor)) mix.push([mm[1], +mm[2] || 1]);
+    if (mm && EN[mm[1]] && !(strong.includes(mm[1]) && at < 2)) mix.push([mm[1], +mm[2] || 1]);
   }
   if (!mix.length) return 'grunt';
   let r = rnd() * mix.reduce((a, m) => a + m[1], 0);
@@ -1455,7 +1456,7 @@ function startRun() {
   rnd = seededDice(
     mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : ((Math.random() * 2 ** 32) ^ 0x9e3779b9) & 0xffffffff
   );
-  story = null; // Dungeons Freeplay, zombie waves and dev test are not story runs
+  story = null; // Dungeons, zombie waves and dev test are not story runs
   dialogue = null;
   downed = [];
   resetTally();
@@ -1470,6 +1471,7 @@ function startRun() {
   buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
   resetWaveKit();
+  delve = mode === 'dungeon' ? newDelve() : null;
   coins = mode === 'devtest' ? TR.devtestCoins || 0 : 0;
   enterFloor();
   state = 'play';
@@ -1533,7 +1535,7 @@ function enterFloor() {
     banner('COASTS OF GALVANIA', '#e14b4b');
   } else {
     buildDungeon();
-    banner('FLOOR ' + depth, '#f0ede4');
+    banner(areaAt().at === 1 ? areaAt().A.name.toUpperCase() : 'FLOOR ' + depth, '#f0ede4');
   }
   if (ctrl) {
     camX = ctrl.x;

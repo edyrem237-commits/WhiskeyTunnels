@@ -509,7 +509,9 @@ module.exports = async ({ browser, base, check, failures }) => {
       trader: props.filter(p => p.d.shop).length,
       ...window.__survivors(g),
       fellOut,
-      friendBack: friend ? party.includes(friend) && friend.hp === Math.max(1, Math.round(friend.maxhp * 0.5)) : true,
+      friendBack: friend
+        ? party.includes(friend) && friend.hp === Math.round(friend.maxhp * PATROLS.arriveHealth)
+        : true,
     };
     g.paused = false;
     return res;
@@ -535,7 +537,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       st3.pushed &&
       st3.fellOut &&
       st3.friendBack,
-    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back at half health; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
+    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back with the health everyone has at least on this return; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
       JSON.stringify(st3)
   );
   // the search for the four still hidden, and the church meeting that ends it
@@ -1191,6 +1193,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     const plain = () => openHexes().filter(h => !relicAt(h.id) && !siteAt(h.id));
     // on about 1 map in 150 only story places touch the hexes held so far: hold one more then
     while (!plain().length) story.captured.push(openHexes().find(h => !story.captured.includes(h.id)).id);
+    const held = story.captured.length; // 2, or more on such a map
     openWorldMap();
     const open = plain();
     const legal = open.length > 0 && open.every(h => hexNeighbors(h.id).some(n => story.captured.includes(n.id)));
@@ -1293,6 +1296,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     enterFloor();
     return {
       legal,
+      held,
       savedVisits: saved && saved.story.completed,
       firstCaptured: first,
       hexEvent,
@@ -1327,7 +1331,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       st4.back.state === 'play' &&
       st4.back.depth === 0 &&
       st4.back.visits === 1 &&
-      st4.back.captured === 2 &&
+      st4.back.captured === st4.held &&
       st4.back.coins === 77 &&
       st4.back.party === 2 &&
       st4.back.cid === 'ranger' &&
@@ -1336,7 +1340,10 @@ module.exports = async ({ browser, base, check, failures }) => {
       !st4.back.done,
     'your character dying on a venture, with a companion still standing, goes back to the last save: class, gear, coins, party and burned village'
   );
-  check(st4.block && st4.savedHexes === 3 && st4.pending === null, 'finishing a venture captures the hex and saves');
+  check(
+    st4.block && st4.savedHexes === st4.held + 1 && st4.pending === null,
+    'finishing a venture captures the hex and saves'
+  );
   await sPage.reload({ waitUntil: 'networkidle' });
   await sPage.click('#play');
   await sPage.click('#modes button[data-mode="story"]');
@@ -1371,7 +1378,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       !exported.summary.couldNotRead &&
       before === 1 &&
       after === JSON.stringify(exported.campaignSave) &&
-      /Continue · 3 hexes/.test(await sPage.locator('#resume').textContent()),
+      (await sPage.locator('#resume').textContent()).includes('Continue · ' + (st4.held + 1) + ' hexes'),
     'a save exports to a readable file, a wrong file is refused, and importing asks before replacing and restores it exactly'
   );
   const saveGuard = await sPage.evaluate(() => {
@@ -1447,9 +1454,9 @@ module.exports = async ({ browser, base, check, failures }) => {
     names: party.map(m => m.name).join(),
   }));
   check(
-    /3 hexes/.test(resumeText) &&
+    resumeText.includes(st4.held + 1 + ' hexes') &&
       asks &&
-      st5.hexes === 3 &&
+      st5.hexes === st4.held + 1 &&
       st5.done === 2 &&
       st5.name === 'Smoke' &&
       st5.cid === 'ranger' &&

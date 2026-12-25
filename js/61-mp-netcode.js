@@ -1,4 +1,4 @@
-// Host-authoritative star P2P netcode for co-op (Zombie Waves + Freeplay dungeons).
+// Host-authoritative star P2P netcode for co-op (Zombie Waves + Dungeons).
 /** @typedef {'host'|'guest'|null} MpRole */
 
 const MP = {
@@ -67,11 +67,15 @@ function unpackMember(m, row) {
 }
 
 function packEnemy(e) {
-  return [e.x, e.y, e.z || 0, e.hp, e.b && e.b.id ? e.b.id : 'zombie', e.st || 'idle', e.face || 0];
+  return [e.x, e.y, e.z || 0, e.hp, e.type, e.st || 'idle', e.face || 0, e.maxhp, (e.b && e.b.big) || 0];
 }
 
 function applyGuestSnap(snap) {
   if (!party || !snap) return;
+  if (delving() && Number.isInteger(snap.depth) && snap.depth !== depth) {
+    depth = snap.depth; // the host took the stairs: same run seed, same floor
+    enterFloor();
+  }
   for (let i = 0; i < snap.party.length && i < party.length; i++) {
     const row = snap.party[i];
     const m = party[i];
@@ -84,9 +88,15 @@ function applyGuestSnap(snap) {
     while (ents.length < snap.ents.length) spawnEnemy('zombie', 0, 0);
     while (ents.length > snap.ents.length) ents.pop();
     for (let i = 0; i < snap.ents.length; i++) {
-      const row = snap.ents[i],
-        e = ents[i];
+      const row = snap.ents[i];
+      let e = ents[i];
       if (!e) continue;
+      if (e.type !== row[4] && EN[row[4]]) {
+        spawnEnemy(row[4], row[0], row[1]);
+        e = ents[i] = ents.pop();
+      }
+      if (row[7]) e.maxhp = row[7];
+      if (row[8] && e.b.big !== row[8]) e.b = { ...e.b, big: row[8] };
       e.x = row[0];
       e.y = row[1];
       e.z = row[2];
@@ -99,6 +109,7 @@ function applyGuestSnap(snap) {
   time = snap.time ?? time;
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
+  if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
 }
 
 function buildHostSnap() {
@@ -108,10 +119,12 @@ function buildHostSnap() {
     party: party.map(packMember),
     ents: ents.slice(0, 200).map(packEnemy),
     wave,
+    depth,
     wphase,
     time,
     res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
     waveKit: waveKitSnap(),
+    intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
   };
 }
 
@@ -384,6 +397,7 @@ function startMpHostGame() {
   const startMsg = {
     t: 'start',
     seed,
+    delve: delve ? delve.seed : 0,
     mode: MP.mode,
     partySize,
     slots: partySlots.slice(0, partySize).map(s => ({ ...s })),
@@ -425,6 +439,7 @@ function startMpGuestRun(msg) {
   buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
   resetWaveKit();
+  delve = mode === 'dungeon' ? newDelve(msg.delve || 1) : null;
   coins = 0;
   enterFloor();
   state = 'play';
@@ -485,7 +500,8 @@ function mpHudLabel() {
   if (!MP.role) return '';
   if (MP.role === 'host') {
     const n = 1 + MP.slotOfPeer.size;
-    return 'HOST · ' + n + 'P';
+    return 'Hosting · ' + n + ' player' + (n === 1 ? '' : 's');
   }
-  return 'GUEST · ' + (MP.pingMs || '—') + 'ms';
+  const ms = MP.pingMs;
+  return 'Co-op · ' + (ms ? ms + ' ms to host' : 'connected');
 }

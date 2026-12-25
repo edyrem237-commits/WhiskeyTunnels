@@ -24,6 +24,7 @@ function resetWaveKit() {
   waveFuses = [];
   wavePointsEarned = 0;
   waveBestBefore = bestWave;
+  resetIntensity();
 }
 /** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */
 function startWaveKit(cx, cy, kit) {
@@ -179,6 +180,7 @@ function waveBlast(x, y, z, e, by) {
   emitFireFx(x, y, 10);
   fxImpact('fire', x, y, R);
   if (ctrl && Math.hypot(ctrl.x - x, ctrl.y - y) < 9) joltCamera(1);
+  if (mode === 'waves') noteWaveBreach(x, y, z);
   for (const f of forts.slice()) {
     const deep = fortPen(f, x, y, FR);
     if (deep > 0) fortHit(f, B.pieceDamage * fallFort(FR - deep));
@@ -266,7 +268,7 @@ function drawInfection(m, x, y) {
 /** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
 function waveKill(t) {
   if (mode !== 'waves' || !t.zombie) return;
-  if (t.type === 'zombie_bomber')
+  if (t.type === 'zombie_bomber' && !t.kegBlown)
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
   if (!isMember(t.lastBy)) return;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),
@@ -288,7 +290,7 @@ function payPoints(price) {
 }
 
 // ---------- supply post ----------
-const missingFortHp = () => forts.reduce((n, f) => n + (f.built ? f.maxhp - f.hp : 0), 0);
+const missingFortHp = () => forts.reduce((n, f) => n + (f.built && !f.field ? f.maxhp - f.hp : 0), 0);
 const repairPrice = () => Math.ceil((missingFortHp() / 100) * WV.points.repairPer100Hp - 1e-6);
 /** The shelf: [name, what you get, price]. Repairs cost what is broken, down to as much as you can pay for. */
 function waveShelf() {
@@ -457,9 +459,9 @@ function gamblePays() {
   }
   const jackpot = r > 1 - G.jackpotChance,
     tier = clampTier(1 + wave * G.tierPerWave + (jackpot ? G.jackpotTiers : ri(-1, 1))),
-    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[m.cid]),
+    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[weaponKit(m)]),
     mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
-    id = pickWeapon((mate || ctrl).cid, tier);
+    id = pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
   if (!id) return giveOrDrop('health_potion', ctrl.x, ctrl.y);
   const name = IT[id].name;
   say(at, (jackpot ? 'JACKPOT: ' : '') + name, jackpot ? '#e3c26a' : '#f0ede4', 2.2);
@@ -509,7 +511,7 @@ function drawGamblePointer() {
 // ---------- the end of a run ----------
 /** Remember what last hurt a member, for the end screen. */
 function waveHurtBy(m, src, att) {
-  if (mode !== 'waves') return;
+  if (mode !== 'waves' && !delving()) return;
   if (src && src.infection) m.hurtBy = 'Infection';
   else if (att && att.team === 'enemy') m.hurtBy = att.b.name;
   else if (src === m || m.burn > 0) m.hurtBy = 'Fire';

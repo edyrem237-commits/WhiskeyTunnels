@@ -95,8 +95,10 @@ function costOf(f, ironOnly = false) {
   const d = f.d;
   /** @type {Record<string, number>} */
   const c = ironOnly ? {} : { wood: d.woodCost };
-  if (d.ironCost && (ironOnly || d.hp || f.mat === 'iron')) c.iron = d.ironCost;
-  if (d.manaCost) c.mana = d.manaCost;
+  const engineer = partyHas(isEngineer); // iron walls take less iron, and a ballista needs nobody's mana
+  if (d.ironCost && (ironOnly || d.hp || f.mat === 'iron'))
+    c.iron = d.hp || !engineer ? d.ironCost : Math.ceil(d.ironCost * WORKS.ironCost);
+  if (d.manaCost && !engineer) c.mana = d.manaCost;
   // Carpenter level 5 spike: builds take less wood for the whole party.
   if (c.wood && partyCarpenterSpike()) c.wood = Math.ceil(c.wood * ((LV.spike || {}).carpenterWood || 0.7));
   return c;
@@ -172,7 +174,7 @@ function fortHit(f, dmg) {
 }
 /** Mend a piece by up to `amount` hp, whoever pays for it. Returns what it gained. */
 function repairFort(f, amount) {
-  if (!f.built || f.hp <= 0) return 0;
+  if (!f.built || f.hp <= 0 || f.field) return 0;
   const was = f.hp;
   f.hp = Math.min(f.maxhp, f.hp + amount);
   return f.hp - was;
@@ -300,6 +302,7 @@ function placeForts() {
 }
 /** Remove a piece and give back part of what it cost. */
 function takeDown(f) {
+  if (f.field) return {};
   const back = {};
   for (const [k, v] of Object.entries(costOf(f)))
     if (k !== 'mana') {
@@ -307,8 +310,9 @@ function takeDown(f) {
       res[k] += back[k];
     }
   if (f.up !== null) {
-    back.iron = (back.iron || 0) + f.d.ironCost; // the iron was not on it yet
-    res.iron += f.d.ironCost;
+    const iron = costOf(f, true).iron; // it was not on the piece yet
+    back.iron = (back.iron || 0) + iron;
+    res.iron += iron;
   }
   removeFort(f);
   return back;
@@ -340,6 +344,7 @@ function endLine() {
 // ---------- work: building, adding iron, repairs ----------
 /** What a piece still needs: 'build', 'iron', 'repair' or ''. */
 function fortNeeds(f) {
+  if (f.field) return ''; // a turret or barricade set down with an ability
   if (!f.built) return 'build';
   if (f.up !== null) return 'iron';
   return f.hp < f.maxhp - 0.5 && (res.wood > 0 || f.owed < 0) ? 'repair' : '';
@@ -348,7 +353,7 @@ function fortNeeds(f) {
 function workOn(f, m, dt) {
   const job = fortNeeds(f);
   if (!job) return false;
-  dt *= spikeIs(m, 'carpenter') ? (LV.spike || {}).carpenterBuild || 1.5 : m.cid === 'carpenter' ? 1.25 : 1;
+  dt *= isCarpenter(m) && hasSpike(m) ? SPK().carpenterBuild || 1.5 : m.cid === 'engineer' ? 1.25 : 1;
   f.workT = time + 0.15;
   if (rnd() < dt * 7) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
   if (job === 'repair') {
@@ -372,6 +377,7 @@ function workOn(f, m, dt) {
     f.effort = Math.min(f.effortMax, f.effort + dt);
     if (f.effort < f.effortMax) return true;
     f.built = true;
+    if (!f.d.hp && f.mat === 'wood' && partyHas(isCarpenter)) f.maxhp = Math.round(f.maxhp * WORKS.woodHp);
     f.hp = f.maxhp;
   }
   f.by = m; // what a ballista or spikes kill counts for their builder
@@ -395,6 +401,12 @@ function nearestWork(m, reach = 2.6) {
   }
   return best;
 }
+/** Which pieces each companion found no way to, and until when; another companion may still reach them. */
+const noWay = new WeakMap();
+function setNoWay(m, f, seconds) {
+  if (!noWay.has(m)) noWay.set(m, new WeakMap());
+  noWay.get(m).set(f, time + seconds);
+}
 /** Holding the interact key works on whatever is closest. */
 function tickBuildEffort(m, dt) {
   if (!m || m.hp <= 0 || invOpen || radial || rtsRad || skillsOpen || book || healRad) return false;
@@ -415,11 +427,13 @@ function aiBuild(m, sp, dt) {
       bv = Infinity;
     for (const f of forts) {
       const job = fortNeeds(f);
-      if (!job || f.noWayT > time || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.helpRange) continue;
+      if (!job || (noWay.get(m)?.get(f) || 0) > time || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.helpRange) continue;
+      if (f.breachT > time && breachDangerNear(f)) continue;
       const v =
         Math.hypot(f.x - m.x, f.y - m.y) +
         (job === 'repair' ? 4 : 0) +
-        3 * party.filter(p => p !== m && p.job && p.job.f === f).length;
+        3 * party.filter(p => p !== m && p.job && p.job.f === f).length -
+        fortBreachScore(f);
       if (v < bv) {
         bv = v;
         best = f;
@@ -428,7 +442,7 @@ function aiBuild(m, sp, dt) {
     if (!best) return false;
     const path = findPath(m.x, m.y, best.x, best.y, (x, y) => Math.hypot(x + 0.5 - best.x, y + 0.5 - best.y) <= 2.1);
     if (!path) {
-      best.noWayT = time + 6;
+      setNoWay(m, best, 6);
       return false;
     }
     J = m.job = { f: best, path, at: 0, stuck: 0 };
@@ -449,7 +463,7 @@ function aiBuild(m, sp, dt) {
   moveBody(m, ((p.x - x) / d) * step, ((p.y - y) / d) * step);
   J.stuck = Math.hypot(m.x - x, m.y - y) < step * 0.3 ? J.stuck + dt : 0;
   if (J.stuck > 1) {
-    f.noWayT = time + 3;
+    setNoWay(m, f, 3);
     m.job = null;
   }
   return true;

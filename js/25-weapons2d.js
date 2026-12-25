@@ -6,7 +6,17 @@
 const Weapons2D = (() => {
   const INK = '#241512';
   // canonical length (local units) that maps onto the rigid weapon length, and the extent used for icons
-  const CANON = { sword: 112, dagger: 70, axe: 126, mace: 108, book: 130, bow: 104, musket: 137, staff: 128 };
+  const CANON = {
+    sword: 112,
+    dagger: 70,
+    axe: 126,
+    mace: 108,
+    book: 130,
+    bow: 104,
+    crossbow: 104,
+    musket: 137,
+    staff: 128,
+  };
   const EXT = {
     sword: [-30, 112],
     dagger: [-23, 70],
@@ -14,10 +24,11 @@ const Weapons2D = (() => {
     mace: [-27, 108],
     book: [-11, 50],
     bow: [-54, 54],
+    crossbow: [-46, 112],
     musket: [-48, 137],
     staff: [-68, 138],
   };
-  const HALF = { sword: 23, dagger: 18, axe: 40, mace: 25, book: 23, bow: 20, musket: 23, staff: 22 };
+  const HALF = { sword: 23, dagger: 18, axe: 40, mace: 25, book: 23, bow: 20, crossbow: 45, musket: 23, staff: 22 };
   const WOOD = ['#b87a47', '#8a5430', '#5c3820'];
   const BRASS = ['#f0cf82', '#c9a24a', '#8a6a2a'];
   const IRON = ['#a7b0b8', '#6f7a84', '#454d57'];
@@ -838,7 +849,89 @@ const Weapons2D = (() => {
     );
     ctx.restore();
   }
-  const SHAPES = { sword, dagger, axe, mace, book, bow, musket, staff };
+  /** Seen from above: stock, steel prod across the front, and a string that is drawn back while it is loaded. */
+  function crossbow(look, st) {
+    const t = tonesOf(look.col);
+    solid(
+      [
+        [-46, -7],
+        [-40, -10],
+        [-16, -6],
+        [96, -5],
+        [100, 0],
+        [96, 5],
+        [-16, 6],
+        [-40, 10],
+        [-46, 7],
+      ],
+      WOOD,
+      5,
+      6
+    );
+    // the prod bends back as the string is drawn
+    const back = 10 + 10 * st.draw,
+      tip = 82 - back,
+      nut = tip - 34 * st.draw;
+    for (const s of [-1, 1])
+      solid(
+        [
+          [80, 3 * s],
+          [93, 3 * s],
+          [90, 22 * s],
+          [tip + 4, 45 * s],
+          [tip - 4, 43 * s],
+          [79, 20 * s],
+        ],
+        t,
+        5,
+        s * 18
+      );
+    ctx.beginPath();
+    ctx.moveTo(tip, -43);
+    ctx.lineTo(nut, 0);
+    ctx.lineTo(tip, 43);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#efe7d6';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (st.draw > 0.95) {
+      solid(
+        [
+          [nut, -2.4],
+          [96, -2.4],
+          [96, 2.4],
+          [nut, 2.4],
+        ],
+        PAGE,
+        3.4
+      );
+      solid(
+        [
+          [94, -6],
+          [112, 0],
+          [94, 6],
+        ],
+        IRON,
+        4
+      );
+    }
+    for (const bx of [22, 76])
+      solid(
+        [
+          [bx, -7],
+          [bx + 7, -7],
+          [bx + 7, 7],
+          [bx, 7],
+        ],
+        BRASS,
+        4
+      );
+    grip(-8, 8, 6);
+  }
+  const SHAPES = { sword, dagger, axe, mace, book, bow, crossbow, musket, staff };
   const canonLen = look => (look.shape === 'axe' && !look.twoHanded ? 100 : CANON[look.shape]);
 
   // optional designer PNG (side view, grip 25% in from the left, point to the right)
@@ -853,10 +946,20 @@ const Weapons2D = (() => {
     return img.complete && img.naturalWidth ? img : null;
   }
 
+  /** How far back a crossbow's string is: 1 when it is ready to shoot. */
+  function crossbowDrawn(o) {
+    const id = Object.keys(o.reloads || {}).find(k => IT[k] && IT[k].shape === 'crossbow' && o.reloads[k] > 0);
+    return id ? clamp(1 - o.reloads[id] / crossbowReload(o, IT[id]), 0, 0.9) : 1;
+  }
   function stateOf(o, look) {
     const party = o.team === 'party';
     return {
-      draw: o.bowDrawing ? clamp((o.bowDraw || 0) / BOW_DRAW.fullDraw, 0, 1) : 0,
+      draw:
+        look.shape === 'crossbow'
+          ? crossbowDrawn(o)
+          : o.bowDrawing
+            ? clamp((o.bowDraw || 0) / BOW_DRAW.fullDraw, 0, 1)
+            : 0,
       open: o.atk ? 1 : 0,
       seat: party && look.shape === 'musket' ? bayonetSeat(o) : 0,
       hammer: musketHammer(o),
@@ -912,7 +1015,7 @@ const Weapons2D = (() => {
       const look = { shape: it.shape, col: it.color, glow: it.glow || null, twoHanded: !!it.twoHanded };
       if (it.shape === 'bow') ctx.translate(128, 64);
       else ctx.translate(128 - (lo + hi) / 2, 64);
-      SHAPES[it.shape](look, { draw: 0, open: 0, seat: 0, hammer: 0, icon: true });
+      SHAPES[it.shape](look, { draw: it.shape === 'crossbow' ? 1 : 0, open: 0, seat: 0, hammer: 0, icon: true });
     } finally {
       ctx = saved;
     }
@@ -925,6 +1028,7 @@ const Weapons2D = (() => {
   // distance from the grip to the second hand, in rig lengths (so the glove lands on the right spot)
   function grip2(look, L) {
     if (look.shape === 'musket') return L * 0.38;
+    if (look.shape === 'crossbow') return L * 0.42;
     if (look.shape === 'axe') return L * 0.3;
     if (look.shape === 'staff') return -L * 0.28;
     return Math.min(0.14, L * 0.14);
