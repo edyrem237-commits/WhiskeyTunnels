@@ -58,6 +58,89 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     taken && (await page.evaluate(() => ctrl.inv.some(e => e.id === 'iron_sword') && pickups.length === 1)),
     'F picks the nearest item up'
   );
+  // held instead of tapped: it follows the cursor, and falls where it is let go
+  const carry = () =>
+    page.evaluate(() => {
+      const p = pickups[0];
+      floorSteps(40);
+      const s = toScreenZ(p.x, p.y, p.z);
+      return { n: pickups.length, off: Math.hypot(s.x - mouse.sx, s.y - mouse.sy), z: p.z, x: p.x, y: p.y };
+    });
+  const spot = (dx, dy, z) =>
+    page.evaluate(([dx, dy, z]) => Object.values(toScreenZ(ctrl.x + dx, ctrl.y + dy, z)).slice(0, 2), [dx, dy, z]);
+  await page.evaluate(() => {
+    pickups = [];
+    ctrl.x = 20;
+    ctrl.y = 14;
+    floorSteps(90);
+    addFloorItem('health_potion', 20.8, 14, 0, 0, 0, 0, true);
+  });
+  await page.mouse.move(...(await spot(0.8, 0, 0)));
+  await page.keyboard.down('f');
+  await carry();
+  await page.mouse.move(...(await spot(0, 1.3, 0.7)));
+  const up = await carry();
+  check(up.n === 1 && up.off < 12 && up.z > 0.5, 'holding F lifts an item to the cursor ' + JSON.stringify(up));
+  await page.keyboard.up('f');
+  const down = await carry();
+  check(
+    down.n === 1 && down.z === 0 && Math.hypot(down.x - up.x, down.y - up.y) < 0.6,
+    'letting go puts it down there'
+  );
+  await page.mouse.move(...(await spot(0, 1.3, 0)));
+  await page.keyboard.down('f');
+  await carry();
+  await page.mouse.move(...(await spot(6, 0, 0)));
+  await carry();
+  await page.mouse.down();
+  const thrown = await carry();
+  await page.mouse.up();
+  await page.keyboard.up('f');
+  check(thrown.x > 22.5, 'a click while holding throws it ' + JSON.stringify(thrown));
+  // with the satchel open the mouse button carries it, into the panel too
+  await page.evaluate(() => {
+    Object.assign(pickups[0], { x: 21.2, y: 14, z: 0, vx: 0, vy: 0, vz: 0 });
+    invOpen = true;
+    floorSteps(5);
+  });
+  await page.mouse.move(...(await spot(1.2, 0, 0)));
+  await page.mouse.down();
+  await page.mouse.move(...(await spot(1.2, 1, 0.7)));
+  const lifted = await carry();
+  await page.mouse.move(...(await cell('iron_sword')));
+  await carry();
+  await page.mouse.up();
+  const stowed = await page.evaluate(() => {
+    invOpen = false;
+    return !pickups.length && !held && ctrl.inv.some(e => e.id === 'health_potion');
+  });
+  check(lifted.z > 0.5 && stowed, 'the mouse lifts it too, and letting go over the satchel puts it in');
+  // held by the pommel, a sword swings round to trail behind the cursor; held by the middle it keeps its angle
+  const swing = async end => {
+    const from = await page.evaluate(end => {
+      pickups = [];
+      const p = addFloorItem('iron_sword', 21, 14, 0, 0, 0, 0, true);
+      p.a = 0;
+      floorSteps(5);
+      const s = toScreenZ(p.x, p.y, 0);
+      return [s.x + end, s.y];
+    }, end);
+    await page.mouse.move(...from);
+    await page.keyboard.down('f');
+    await carry();
+    for (let i = 1; i <= 5; i++) {
+      await page.mouse.move(from[0], from[1] - 16 * i);
+      await page.evaluate(() => floorSteps(6));
+    }
+    await carry();
+    const a = await page.evaluate(() => pickups[0].a);
+    await page.keyboard.up('f');
+    await carry();
+    return a;
+  };
+  const byEnd = await swing(-24),
+    byMiddle = await swing(0);
+  check(byEnd > 0.6 && Math.abs(byMiddle) < 0.1, 'it turns on the point it was taken by ' + [byEnd, byMiddle]);
   const kicked = await page.evaluate(() => {
     pickups = [];
     ctrl.x = 20;

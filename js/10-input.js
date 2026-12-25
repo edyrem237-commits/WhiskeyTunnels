@@ -1,6 +1,11 @@
 // Keyboard, mouse and wheel handlers.
 // ---------- input ----------
 let rebinding = null; // action waiting for a key in the settings screen
+const moveStick = { x: 0, y: 0 }; // the touch move stick, each way from -1 to 1 (js/60-touch.js)
+addEventListener('movestick', e => {
+  const { stickX = 0, stickY = 0 } = /** @type {any} */ (e);
+  Object.assign(moveStick, { x: stickX, y: stickY });
+});
 let editOn = false; // edit mode is open (js/35-editmode.js): the world stands still
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
 /** You are holding block and could guard. */
@@ -300,7 +305,7 @@ addEventListener('keydown', e => {
     if (!invOpen && story && storyInteract()) return;
     const lying = !invOpen && nearFloorItem(ctrl);
     if (invOpen && openProp) closeInv();
-    else if (lying) takeFloorItem(ctrl, lying);
+    else if (lying) grabFloorItem(lying, true);
     else {
       const p = nearProp(ctrl);
       if (p) {
@@ -328,6 +333,7 @@ addEventListener('keyup', e => {
     k = was;
   }
   keys[k] = false;
+  if (k === KB.interact && grabbed && grabbed.key) endGrab();
   if (k === KB.healing && healDown !== null && ctrl && state === 'play') {
     if (healRad) {
       updateHealHover();
@@ -365,6 +371,7 @@ function releaseSpell() {
   }
 }
 addEventListener('blur', () => {
+  grabbed = null;
   if (ctrl) {
     ctrl.aimTime = null;
     ctrl.bowDrawing = false;
@@ -413,7 +420,8 @@ cv.addEventListener('mousedown', e => {
     commandDown(e);
     return;
   }
-  if (e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
+  const aimed = !!(/** @type {any} */ (e).aimed); // sent by the touch attack button: the place is an aim, not something on screen
+  if (!aimed && e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (spectating()) return;
   if (skillsOpen) {
     skillClick(e.button);
@@ -429,6 +437,10 @@ cv.addEventListener('mousedown', e => {
   }
   if (radial) {
     radialClick(e.button);
+    return;
+  }
+  if (grabbed) {
+    if (e.button === 0 && grabbed.key) throwGrabbed();
     return;
   }
   if (invOpen && invClick(e.button)) return;
@@ -449,7 +461,7 @@ cv.addEventListener('mousedown', e => {
   }
   if (healRad) return;
   const belt = beltHit(mouse.sx, mouse.sy);
-  if (belt >= 0) {
+  if (belt >= 0 && !aimed) {
     if (e.button === 0 && belt < 4) readyHand(ctrl, beltHands[belt]);
     return;
   }
@@ -507,7 +519,7 @@ cv.addEventListener('mousedown', e => {
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
     return;
   }
-  if (e.button === 0 && !burst) {
+  if (e.button === 0 && !burst && !aimed) {
     const w = pickWorld(mouse.sx, mouse.sy);
     const bp = fortAt(w.x, w.y, f => !f.built) || nearestBlueprint(ctrl, 4.5);
     if (bp && Math.hypot(w.x - bp.x, w.y - bp.y) <= 1.6 && Math.hypot(bp.x - ctrl.x, bp.y - ctrl.y) <= 4.5) {
@@ -541,6 +553,7 @@ addEventListener('mouseup', e => {
     }
   }
   if (e.button === 0) {
+    if (grabbed && !grabbed.key) endGrab();
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
     auxCursor.dragging = false;

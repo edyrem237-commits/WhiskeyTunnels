@@ -714,8 +714,13 @@ const versionNotes = [
     ['Combat', 'Melee looks and feels different.'],
   ],
   [
+    'Playing on a phone',
+    'Phones and tablets get touch controls: a move stick (push it right out to sprint), an attack pad that aims at the nearest enemy or where you drag it, and buttons for guard, jump, crouch, use, spells and glyphs. The satchel, skill tree, maps, building and command mode work with taps, drags and pinches. Settings > Touch changes the button size or swaps the sides. Added to the Home Screen, the game plays without internet.',
+    ['Interface', 'The game can be played on more devices.'],
+  ],
+  [
     'Items on the floor',
-    'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. What you leave behind is lost when you leave the map.',
+    'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. Keep F held (or the mouse button, with the satchel open) to lift it and move it with the cursor; it swings like on a hinge around the spot you took it by. Let go to put it down, or left click while holding F to throw it. What you leave behind is lost when you leave the map.',
     ['Inventory', 'Drop items on the floor, and watch your feet.'],
   ],
 ];
@@ -979,6 +984,9 @@ function buildSettings() {
   inputEl('sAiDetect').checked = !!SET.aiDetect;
   inputEl('sScale').value = SET.renderScale;
   inputEl('sSoftLight').checked = softLight();
+  inputEl('sTouch').value = SET.touch;
+  inputEl('sTouchSize').value = String(SET.touchSize);
+  inputEl('sTouchSwap').checked = !!SET.touchSwap;
   const t = document.getElementById('sKeys');
   t.innerHTML = '';
   for (const a of Object.keys(KB_DEFAULT)) {
@@ -1036,7 +1044,7 @@ document.querySelectorAll('#settings nav button').forEach((btn, i) =>
   btn.addEventListener('click', () => {
     settingsSearch.value = '';
     filterSettings();
-    if (i === 3) settingsGuide.open = true;
+    if (i === 4) settingsGuide.open = true;
     setEl.querySelectorAll('[data-search]')[i].scrollIntoView({ block: 'start' });
   })
 );
@@ -1106,6 +1114,16 @@ inputEl('sSoftLight').onchange = () => {
   setSoftLight(inputEl('sSoftLight').checked);
   saveSettings();
 };
+for (const [id, read] of /** @type {[string, () => void][]} */ ([
+  ['sTouch', () => (SET.touch = inputEl('sTouch').value)],
+  ['sTouchSize', () => (SET.touchSize = +inputEl('sTouchSize').value)],
+  ['sTouchSwap', () => (SET.touchSwap = inputEl('sTouchSwap').checked)],
+]))
+  inputEl(id).onchange = () => {
+    read();
+    saveSettings();
+    touchSetup();
+  };
 const fsLockBtn = document.getElementById('sFsLock');
 if (fsLockBtn) fsLockBtn.onclick = () => toggleFullscreenLock();
 document.getElementById('sReset').onclick = () => {
@@ -1119,6 +1137,8 @@ document.getElementById('sReset').onclick = () => {
   SET.aiDetect = false;
   SET.renderScale = 'auto';
   setSoftLight(true);
+  Object.assign(SET, { touch: 'auto', touchSize: 1, touchSwap: false });
+  touchSetup();
   applyRenderScale();
   SET.vol = { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 };
   Object.assign(WT_SND.user, SET.vol);
@@ -1437,9 +1457,11 @@ function frame(now) {
   const raw = now - last,
     dt = Math.min(0.05, raw / 1000);
   last = now;
-  if (loopPaused) return requestAnimationFrame(frame);
+  const touch = typeof touchFrame === 'function'; // the scripts after this one may still be loading
+  if (loopPaused || (touch && touchTurned())) return requestAnimationFrame(frame);
   try {
     tickRenderScale(raw);
+    if (touch) touchFrame();
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();

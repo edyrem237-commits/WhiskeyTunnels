@@ -421,8 +421,10 @@ function drawCommand() {
   drawUiHint(
     VW / 2,
     82,
-    'Click or drag: select  ·  Right click: move, chop, rebuild  ·  E: all  ·  R: release  ·  WASD: camera  ·  ' +
-      keyName(KB.command) +
-      ': leave'
+    touchOn
+      ? 'Tap someone or drag a box: select  ·  Tap the ground, a tree or a ruin: give the order  ·  Stick: camera'
+      : 'Click or drag: select  ·  Right click: move, chop, rebuild  ·  E: all  ·  R: release  ·  WASD: camera  ·  ' +
+          keyName(KB.command) +
+          ': leave'
   );
 }

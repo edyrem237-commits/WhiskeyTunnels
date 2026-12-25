@@ -15,6 +15,11 @@ const FLOOR_ITEM = {
   settle: 6, // an item wedged somewhere stops moving after this long
   reach: 1.3, // F picks it up from this far
   clickReach: 2.4,
+  carryReach: 1.9, // how far from the body a carried item can be held out
+  carryHeight: 0.7,
+  carrySpeed: 9,
+  throwSpeed: 9,
+  tap: 0.22, // letting go sooner than this, without moving it, puts the item in the satchel
 };
 const FLOOR_PROBE = { x: 0, y: 0, z: 0, r: 0.02, team: 'party' }; // reused, so asking for the floor allocates nothing
 const FLOOR_VIEW = { near: null }; // drawing only: the item with a name tag
@@ -63,8 +68,10 @@ function overInvPanels() {
     (!!P && sx >= P.x && sx < P.x + P.pw && sy >= P.y && sy < P.y + P.ph)
   );
 }
-/** The closest item the member can pick up with F, unless a container is closer. */
+/** The item F picks up: the one under the cursor, else the closest, unless a container is closer. */
 function nearFloorItem(m) {
+  const at = m === ctrl && pickups.length ? floorItemAtMouse() : null;
+  if (at) return at;
   let best = null,
     bd = FLOOR_ITEM.reach;
   for (const p of pickups) {
@@ -82,13 +89,13 @@ function nearFloorItem(m) {
 /** The item under the mouse, close enough to reach (for clicking it with the satchel open). */
 function floorItemAtMouse() {
   let best = null,
-    bd = 22;
+    bd = Infinity;
   for (const p of pickups) {
     if (!p.item || Math.hypot(p.x - ctrl.x, p.y - ctrl.y) > FLOOR_ITEM.clickReach) continue;
     if (Math.abs(p.z - (ctrl.z || 0)) > 1.1) continue;
     const s = toScreenZ(p.x, p.y, p.z),
       d = Math.hypot(s.x - mouse.sx, s.y - mouse.sy);
-    if (d < bd) {
+    if (d < bd && d < floorItemSize(IT[p.item]) / 2 + 6) {
       bd = d;
       best = p;
     }
@@ -107,6 +114,97 @@ function takeFloorItem(m, p) {
   sfx('inv_place', m);
   pickups.splice(at, 1);
   return true;
+}
+
+// ---------- carrying ----------
+/** @type {{ p: any, key: boolean, t: number, sx: number, sy: number, moved: boolean, who: any, arm: number, turn: number } | null} */
+let grabbed = null; // the floor item held up and moved with the cursor; `key`: by holding F, else by the mouse button
+function grabFloorItem(p, key) {
+  // the hinge: where on the item the cursor took it, as a distance and an angle on the item itself
+  const s = toScreenZ(p.x, p.y, p.z),
+    dx = mouse.sx - s.x,
+    dy = (mouse.sy - s.y) / FLOOR_FLAT,
+    d = Math.hypot(dx, dy),
+    half = floorItemSize(IT[p.item]) / 2,
+    arm = d > half * 1.6 ? 0 : Math.min(d, half); // F from beside it holds the middle
+  grabbed = { p, key, t: 0, sx: mouse.sx, sy: mouse.sy, moved: false, who: ctrl, arm, turn: Math.atan2(dy, dx) - p.a };
+}
+/** Let go: a quick tap, or letting go over the satchel, takes the item; else it falls with the speed it had. */
+function endGrab() {
+  const g = grabbed;
+  grabbed = null;
+  if (!g || !pickups.includes(g.p)) return;
+  if ((g.t < FLOOR_ITEM.tap && !g.moved) || (invOpen && overInvPanels())) {
+    if (takeFloorItem(g.who, g.p)) return;
+  }
+}
+/** Throw the carried item at the cursor. */
+function throwGrabbed() {
+  const { p } = grabbed,
+    w = pickWorld(mouse.sx, mouse.sy),
+    dx = w.x - p.x,
+    dy = w.y - p.y,
+    d = Math.hypot(dx, dy) || 1,
+    v = Math.min(FLOOR_ITEM.throwSpeed, 2 + d * 1.6);
+  p.vx = (dx / d) * v;
+  p.vy = (dy / d) * v;
+  p.vz = 3;
+  p.spin = 12;
+  p.t = 0; // clear of the thrower's feet
+  grabbed = null;
+}
+/** Swing the carried item on its hinge: its middle trails behind the point that the cursor drags. */
+function swingGrab(g, dt) {
+  const p = g.p;
+  if (g.arm < 5) {
+    p.spin *= Math.exp(-6 * dt); // held by the middle: nothing to swing
+  } else {
+    const s = toScreenZ(p.x, p.y, p.z),
+      dx = mouse.sx - s.x,
+      dy = (mouse.sy - s.y) / FLOOR_FLAT,
+      off = Math.atan2(dy, dx) - g.turn - p.a,
+      pull = Math.min(1, Math.hypot(dx, dy) / g.arm); // weaker as the cursor crosses the middle, so it can't flip
+    p.spin += Math.atan2(Math.sin(off), Math.cos(off)) * pull * 260 * dt;
+    p.spin = clamp(p.spin * Math.exp(-18 * dt), -16, 16);
+  }
+  p.a += p.spin * dt;
+}
+/** The carried item glides toward the cursor, within arm's reach; walls hold it back. */
+function tickGrab(dt) {
+  const g = grabbed,
+    F = FLOOR_ITEM,
+    p = g.p,
+    m = g.who;
+  if (!pickups.includes(p)) {
+    grabbed = null;
+    return;
+  }
+  g.t += dt;
+  if (Math.hypot(mouse.sx - g.sx, mouse.sy - g.sy) > 8) g.moved = true;
+  if (g.t < F.tap && !g.moved) return; // may still be a tap
+  p.left = true;
+  p.rest = false;
+  p.awake = 0;
+  p.vz = 0;
+  const gone = m !== ctrl || m.hp <= 0 || !!dialogue || (g.key ? invOpen : !invOpen);
+  if (gone || Math.hypot(p.x - m.x, p.y - m.y) > F.carryReach + 1.2) {
+    grabbed = null;
+    return;
+  }
+  swingGrab(g, dt);
+  const at = p.a + g.turn,
+    w = screenToWorldAtZ(mouse.sx - Math.cos(at) * g.arm, mouse.sy - Math.sin(at) * g.arm * FLOOR_FLAT, p.z),
+    dx = w.x - m.x,
+    dy = w.y - m.y,
+    k = Math.min(1, F.carryReach / (Math.hypot(dx, dy) || 1)),
+    ex = m.x + dx * k - p.x,
+    ey = m.y + dy * k - p.y,
+    v = Math.min(12, F.carrySpeed / (Math.hypot(ex, ey) || 1));
+  p.vx = ex * v;
+  p.vy = ey * v;
+  slideFloorItem(p, dt);
+  const up = Math.max(m.z || 0, floorUnder(p.x, p.y, p.z)) + F.carryHeight;
+  p.z += (up - p.z) * Math.min(1, 12 * dt);
 }
 
 // ---------- physics ----------
@@ -164,17 +262,21 @@ function kickFloorItem(p, dt) {
         p.spin = (nx * 5 + ny * 3) * Math.min(1, want / 2);
       }
 }
-/** One frame of an item in motion. */
-function moveFloorItem(p, dt) {
-  const F = FLOOR_ITEM;
-  p.awake += dt;
-  // walls: only the side it is heading for is asked, so it can never catch on the ledge it just left
-  const nx = p.x + p.vx * dt,
+/** Move along the ground, bouncing off walls: only the side it heads for is asked, so it can't catch on a ledge it left. */
+function slideFloorItem(p, dt) {
+  const F = FLOOR_ITEM,
+    nx = p.x + p.vx * dt,
     ny = p.y + p.vy * dt;
   if (p.vx && floorItemStopped(nx + Math.sign(p.vx) * F.r, p.y, p.z)) p.vx *= -F.bounce;
   else p.x = nx;
   if (p.vy && floorItemStopped(p.x, ny + Math.sign(p.vy) * F.r, p.z)) p.vy *= -F.bounce;
   else p.y = ny;
+}
+/** One frame of an item in motion. */
+function moveFloorItem(p, dt) {
+  const F = FLOOR_ITEM;
+  p.awake += dt;
+  slideFloorItem(p, dt);
   const floor = floorUnder(p.x, p.y, p.z);
   if (p.z > floor + 0.01 || p.vz > 0) {
     p.vz -= F.gravity * dt;
@@ -315,8 +417,9 @@ function paintFloorShape(g, id, it) {
 const floorItemSize = it =>
   (it.shape === 'dagger' ? 40 : it.type === 'weapon' ? 58 : it.type === 'armor' ? 50 : it.type === 'light' ? 44 : 30) *
   ZS;
-const FLOOR_TURNS = 24;
-/** The item lying flat with its shadow, turned one of 24 ways, at the size it is drawn: a plain copy each frame. */
+const FLOOR_TURNS = 48;
+const FLOOR_FLAT = 0.55; // how much lying flat squashes the picture
+/** The item lying flat with its shadow, turned one of FLOOR_TURNS ways, at the size it is drawn: a plain copy each frame. */
 function floorLying(id, a) {
   const it = IT[id],
     turn = ((Math.round((a / (Math.PI * 2)) * FLOOR_TURNS) % FLOOR_TURNS) + FLOOR_TURNS) % FLOOR_TURNS,
@@ -334,7 +437,7 @@ function floorLying(id, a) {
   g.beginPath();
   g.ellipse(0, 3, size * 0.3, size * 0.13, 0, 0, Math.PI * 2);
   g.fill();
-  g.scale(1, 0.55);
+  g.scale(1, FLOOR_FLAT);
   g.rotate((turn / FLOOR_TURNS) * Math.PI * 2);
   g.imageSmoothingQuality = 'high';
   g.drawImage(art, -size / 2, -size / 2, size, size);
@@ -359,7 +462,7 @@ function drawFloorItem(p) {
   ctx.fill();
   ctx.save();
   ctx.translate(s.x, y);
-  ctx.scale(1, 0.55 + Math.min(0.35, air * 0.5)); // more upright as it tumbles
+  ctx.scale(1, FLOOR_FLAT + (grabbed && grabbed.p === p ? 0 : Math.min(0.35, air * 0.5))); // more upright as it tumbles
   ctx.rotate(p.a);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(floorArt(p.item), -size / 2, -size / 2, size, size);
@@ -368,7 +471,7 @@ function drawFloorItem(p) {
 /** The name tag over the item you can take, above everything in the world. */
 function drawFloorItemTag() {
   const p = FLOOR_VIEW.near;
-  if (!p || !IT[p.item] || state !== 'play') return;
+  if (!p || grabbed || !IT[p.item] || state !== 'play') return;
   const s = toScreenZ(p.x, p.y, p.z),
     key = invOpen ? 'CLICK' : keyName(KB.interact);
   drawUiTag(s.x, s.y - 28 * ZS, key + ': TAKE ' + IT[p.item].name.toUpperCase(), { edge: UI.paper });

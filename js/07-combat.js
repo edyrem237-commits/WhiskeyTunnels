@@ -1244,12 +1244,12 @@ function drawSkills() {
           ? '[EQUIPPED]'
           : owned
             ? ab && unlockedAbilities(m).length > 1
-              ? 'CLICK: EQUIP'
+              ? touchWords('CLICK: EQUIP')
               : 'LEARNED'
             : placeholder
               ? 'PLACEHOLDER'
               : can
-                ? 'CLICK: LEARN'
+                ? touchWords('CLICK: LEARN')
                 : m.level < (nd.level || 1)
                   ? 'NEEDS LV ' + nd.level
                   : 'LV ' + (nd.level || 1),
@@ -1288,7 +1288,7 @@ function drawSkills() {
           ? fab && unlockedAbilities(m).length > 1
             ? activeAbility(m) === fab
               ? '   [EQUIPPED ON ' + keyName(KB.ability) + ']'
-              : '   [CLICK TO EQUIP ON ' + keyName(KB.ability) + ']'
+              : touchWords('   [CLICK TO EQUIP ON ' + keyName(KB.ability) + ']')
             : '   [LEARNED]'
           : m.level < (nd.level || 1)
             ? '   [NEEDS LEVEL ' + nd.level + ']'
@@ -1366,7 +1366,7 @@ function drawSkills() {
     ctx.textAlign = 'right';
     ctx.font = '11px system-ui';
     ctx.fillText(
-      maxed ? 'MAXED' : gated ? 'NEEDS LV ' + n.sk.level : can ? 'CLICK: +1' : r + ' / ' + n.sk.max,
+      maxed ? 'MAXED' : gated ? 'NEEDS LV ' + n.sk.level : can ? touchWords('CLICK: +1') : r + ' / ' + n.sk.max,
       n.x + n.w - 12,
       n.y + 20
     );
@@ -1375,7 +1375,7 @@ function drawSkills() {
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '11px system-ui';
   ctx.fillText(
-    keyName(KB.skills) + ' or right click: close   ' + keyName(KB.switchChar) + ': next member',
+    touchWords(keyName(KB.skills) + ' or right click: close   ' + keyName(KB.switchChar) + ': next member'),
     L.x + 20,
     L.y + L.h - 14
   );

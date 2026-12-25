@@ -168,6 +168,7 @@ function updatePickups(dt) {
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i];
     p.t += dt;
+    if (grabbed && grabbed.p === p) continue; // in someone's hand
     if (p.item && (p.left || p.full || p.t < 0.35)) tickFloorItem(p, dt);
     if (p.left || p.t < 0.35) continue; // let it land first
     let who = null,
@@ -211,6 +212,7 @@ function updateLoot(dt) {
     gainCoins(openProp.coins, { x: openProp.x + 0.5, y: openProp.y + 0.5 });
     openProp.coins = 0;
   }
+  if (grabbed) tickGrab(dt);
   updatePickups(dt);
 }
 

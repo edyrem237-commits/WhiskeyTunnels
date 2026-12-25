@@ -647,7 +647,7 @@ function drawRunToggle() {
   ctx.font = uiText(13, true);
   ctx.fillStyle = uiTileInk({ on });
   ctx.fillText(
-    villageHeld() ? 'AFTER THE CHURCH MEETING' : d.run ? 'BACK TO MAP  [TAB]' : 'VILLAGE MANAGEMENT  [TAB]',
+    touchWords(villageHeld() ? 'AFTER THE CHURCH MEETING' : d.run ? 'BACK TO MAP  [TAB]' : 'VILLAGE MANAGEMENT  [TAB]'),
     b.x + b.w / 2,
     b.y + 22
   );
@@ -783,7 +783,8 @@ function drawManageUi(V) {
     if (d.sel && SITES.has(d.sel.site)) drawSitePanel(SITES.get(d.sel.site));
   }
   if (T) drawRunToggle();
-  drawUiTag(VW / 2, VH - 24, keyName(KB.manage) + ': BACK DOWN   ·   WHEEL: ZOOM   ·   ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join('') + ': MOVE', { h: 22 }); // prettier-ignore
+  if (touchOn) drawUiTag(VW / 2, VH - 24, 'DRAG: MOVE   ·   PINCH: ZOOM', { h: 22 });
+  else drawUiTag(VW / 2, VH - 24, keyName(KB.manage) + ': BACK DOWN   ·   WHEEL: ZOOM   ·   ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join('') + ': MOVE', { h: 22 }); // prettier-ignore
 }
 /**
  * A rebuild prompt over every ruin. They never pile up: the one you point at goes first, then the named buildings,
