@@ -201,6 +201,7 @@ var WT_SND = {
     if (this.assetCtx) this.reload();
     const unlock = () => this.unlock();
     addEventListener('pointerdown', unlock, true);
+    addEventListener('touchend', unlock, true); // phones only count a finished tap
     addEventListener('keydown', unlock, true);
   },
   /** Make just the live audio graph on the first gesture; asset preparation is independent. */

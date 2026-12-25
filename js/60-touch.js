@@ -1,0 +1,786 @@
+// Phones and tablets: the move stick, the aim-and-attack pad and the action buttons, plus the page's size, the "turn
+// your phone" screen and playing without internet.
+//
+// How it holds together:
+// - Every control ends in the same key and mouse events a keyboard and mouse send, at the bound keys, so the game and
+//   the bug recorder need no second way in. Only the move stick has its own event (`movestick`), because it has angles.
+// - The cursor still exists. touchAim() puts it where the thumb points, on the nearest enemy, or ahead of your steps.
+// - In play a finger on the world is a cursor: hold to look there, tap to attack there. In panels a tap is a click, a
+//   drag moves an item or scrolls, and holding still is a right click.
+// - Names here start with `touch`, which keeps them out of bug files.
+
+const TOUCH_VIEW = 540; // the page is laid out at least this many pixels high, then shrunk to the phone
+const TOUCH_TAP = 14; // pixels a finger may slip and still tap
+const TOUCH_HOLD = 420; // ms of holding still that count as a right click
+
+const touchRoot = el('div', { id: 'touch', hidden: true });
+const touchTurn = el('div', { id: 'touchTurn', role: 'status' }, 'Turn your phone sideways to play');
+document.body.append(touchRoot, touchTurn);
+const touchProbe = el('div', { id: 'touchProbe' }); // its padding is the room the phone's camera takes
+document.body.append(touchProbe);
+
+// ---------- sending input ----------
+const touchHeld = new Map(); // key -> code, for keys a finger holds
+function touchKey(key, down) {
+  if (!key || down === touchHeld.has(key)) return;
+  if (down) touchHeld.set(key, 'Touch-' + key);
+  else touchHeld.delete(key);
+  if (key === 'mouse2') return touchMouse(down ? 'mousedown' : 'mouseup', { button: 2, aimed: true });
+  const init = { key, code: 'Touch-' + key, bubbles: true, cancelable: true };
+  document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', init));
+}
+function touchPress(key) {
+  touchKey(key, true);
+  touchKey(key, false);
+}
+function touchMouse(type, { x = mouse.sx, y = mouse.sy, button = 0, aimed = false } = {}) {
+  const e = new MouseEvent(type, { clientX: x, clientY: y, button, bubbles: true, cancelable: true });
+  cv.dispatchEvent(Object.assign(e, { aimed }));
+}
+function touchPoint(x, y) {
+  if (Math.abs(x - mouse.sx) + Math.abs(y - mouse.sy) >= 1) touchMouse('mousemove', { x, y });
+}
+function touchStick(x, y) {
+  if (x === moveStick.x && y === moveStick.y) return;
+  dispatchEvent(Object.assign(new Event('movestick'), { stickX: x, stickY: y }));
+}
+/** Things to do some frames from now: panels find what is under the cursor while they update and draw. */
+let touchLater = [];
+const touchSoon = (f, frames = 2) => touchLater.push({ f, frames });
+/** A click at a spot, after the panel has seen the cursor there. */
+function touchClick(x, y, button = 0) {
+  touchPoint(x, y);
+  touchSoon(() => {
+    touchPoint(x, y);
+    touchMouse('mousedown', { button });
+    touchMouse('mouseup', { button });
+  });
+}
+
+// ---------- what is on screen ----------
+/** What the fingers are for right now. */
+function touchMode() {
+  if (!touchOn || editOn || devView || !ctrl) return '';
+  if (state === 'dead') return 'dead';
+  if (state !== 'play' || settingsOpen()) return '';
+  if (dialogue) return 'dialogue';
+  if (command) return 'command';
+  if (spectating()) return 'watch';
+  if (skillsOpen || memOpen || rtsRad || radial) return 'panel';
+  if (invOpen) return 'pack';
+  if (book) return 'book';
+  if (burst) return 'burst';
+  return buildOn ? 'build' : 'play';
+}
+/** What the attack pad does with what is in hand. */
+function touchWeapon() {
+  if (ctrl.hand === 'spell') return 'spell';
+  if (ctrl.hand === 'heal') return 'heal';
+  const shape = weapon(ctrl).shape;
+  if (shape === 'bow') return 'bow';
+  if (shape === 'musket' && !ctrl.bayonetFixed && !ctrl.bayonetAction) return 'musket';
+  return 'melee';
+}
+
+// ---------- aiming ----------
+const touchEye = () => {
+  const p = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0);
+  return { x: p.x, y: p.y - 14 * ZS };
+};
+/** The enemy the attack goes for when the thumb gives no direction. */
+function touchFoe(reach) {
+  let best = null,
+    bd = reach;
+  for (const e of ents) {
+    const i = Math.floor(e.y) * MW + Math.floor(e.x);
+    // sense: what the party knows of behind your back, as companions do
+    if (e.hp <= 0 || !(vis[i] || sense[i])) continue;
+    const d = dist(e, ctrl),
+      p = toScreenZ(e.x, e.y, e.z || 0);
+    if (d < bd && p.x > 0 && p.x < VW && p.y > 0 && p.y < VH) {
+      bd = d;
+      best = e;
+    }
+  }
+  return best;
+}
+/** The friend a healing hand goes for: whoever is hurt most, close enough to reach. */
+function touchHurt() {
+  const hurt = party.filter(m => m.hp > 0 && m.hp < m.maxhp && dist(m, ctrl) < 9);
+  return hurt.sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0] || ctrl;
+}
+/** The attack in progress. tap: where a finger tapped the world. steps: what is left to do once the button is up. */
+let touchAttack = /** @type {any} */ (null),
+  touchFaceUntil = 0, // keep facing the last target until then, so walking on does not turn you away at once
+  touchLook = /** @type {any} */ (null); // a finger resting on the world
+function touchAim(now) {
+  const eye = touchEye(),
+    A = touchAttack,
+    drag = A && A.dx !== undefined ? A : touchCast && touchCast.dx !== undefined ? touchCast : null;
+  let x, y;
+  if (A && A.tap) ({ x, y } = A.tap);
+  else if (drag) {
+    // the pad's edge is as far as the eye can see, so a spell lands where the thumb says
+    const k = Math.min(1, Math.hypot(drag.dx, drag.dy)),
+      far = 70 + k * (Math.min(VW, VH) * 0.62 - 70),
+      a = Math.atan2(drag.dy, drag.dx);
+    x = eye.x + Math.cos(a) * far * 1.25;
+    y = eye.y + Math.sin(a) * far;
+  } else if (touchLook) ({ x, y } = touchLook);
+  else {
+    const kind = A ? A.kind : touchWeapon(),
+      wants = A || touchCast || ctrl.blocking || keys[KB.block] || now < touchFaceUntil,
+      melee = kind === 'melee' || kind === 'heal',
+      healing = kind === 'spell' && isClericSimpleHeal(ctrl),
+      at = !wants ? null : healing ? touchHurt() : touchFoe(melee ? 5 : 15);
+    if (at) {
+      const p = toScreenZ(at.x, at.y, at.z || 0);
+      // the feet: shots go toward the ground under the cursor
+      x = p.x;
+      y = p.y - 2;
+    } else if (moveStick.x || moveStick.y) {
+      x = eye.x + moveStick.x * 170;
+      y = eye.y + moveStick.y * 170;
+    } else if (wants) {
+      // nobody there: straight ahead
+      const p = toScreenZ(ctrl.x + Math.cos(ctrl.face) * 4, ctrl.y + Math.sin(ctrl.face) * 4, ctrl.z || 0);
+      ({ x, y } = p);
+    } else return;
+  }
+  touchPoint(clamp(x, 4, VW - 4), clamp(y, 4, VH - 4));
+}
+const touchFacing = () =>
+  Math.hypot(mouse.x - ctrl.x, mouse.y - ctrl.y) < 0.3 ||
+  Math.abs(angDiff(Math.atan2(mouse.y - ctrl.y, mouse.x - ctrl.x), ctrl.face)) < 0.4;
+const touchLmb = down => touchMouse(down ? 'mousedown' : 'mouseup', { aimed: true });
+const touchRmb = down => touchMouse(down ? 'mousedown' : 'mouseup', { button: 2, aimed: true });
+function touchAttackStart(tap = null) {
+  if (touchAttack) touchAttackDrop();
+  touchAttack = { kind: touchWeapon(), tap, up: !!tap, at: performance.now(), pressed: false };
+}
+/** Stop without attacking. */
+function touchAttackDrop() {
+  const A = touchAttack;
+  touchAttack = null;
+  if (!A || !A.pressed || !ctrl) return;
+  if (A.kind === 'spell') touchRmb(true);
+  touchRmb(false);
+  if (A.kind !== 'bow' && A.kind !== 'musket') touchLmb(false);
+}
+function touchAttackStep(now) {
+  const A = touchAttack;
+  if (!A) return;
+  if (A.kind !== touchWeapon()) return touchAttackDrop();
+  const drawn = A.kind === 'bow' || A.kind === 'musket';
+  if (!A.pressed) {
+    // one frame for the cursor to arrive, then a moment to turn: a swing keeps the direction it started in
+    if (now - A.at < 20 || (A.kind !== 'spell' && !touchFacing() && now - A.at < 260)) return;
+    A.pressed = true;
+    A.since = now;
+    if (drawn) touchRmb(true);
+    else touchLmb(true);
+    return;
+  }
+  if (!A.up) return;
+  // a quick tap still draws the bow fully and shoulders the musket
+  if (A.kind === 'bow' && ctrl.bowDrawing && ctrl.bowDraw < BOW_DRAW.fullDraw + 0.05) return;
+  if (A.kind === 'musket' && now - A.since < 350) return;
+  if (A.kind !== 'bow' && A.kind !== 'musket' && now - A.since < 40) return;
+  if (drawn) touchLmb(true);
+  touchLmb(false);
+  if (drawn) touchRmb(false);
+  touchFaceUntil = now + 600;
+  touchAttack = null;
+}
+
+// ---------- the controls ----------
+/** @type {Record<string, { node: HTMLElement, label: HTMLElement }>} */
+const touchButtons = {};
+const touchFingers = new Set(); // { node, up } for every button being pressed
+/** A button. down and up run as the finger lands and lifts; move gets how far it dragged, in button radii. */
+function touchButton(id, parent, { down, up, move, drop } = /** @type {any} */ ({})) {
+  const label = el('span', {}),
+    node = el('div', { id: 't-' + id, class: 'tb', role: 'button' }, label);
+  let finger = null;
+  const end = (e, cancelled) => {
+    if (!finger || (e && e.pointerId !== finger.id)) return;
+    const f = finger;
+    finger = null;
+    touchFingers.delete(f);
+    node.classList.remove('down');
+    if (cancelled && drop) drop();
+    else if (up) up(f);
+  };
+  node.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (finger) return;
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, node, end: () => end(null, true) };
+    touchFingers.add(finger);
+    node.classList.add('down');
+    if (down) down(finger);
+  });
+  node.addEventListener('pointermove', e => {
+    if (!finger || e.pointerId !== finger.id || !move) return;
+    const r = node.offsetWidth / 2;
+    finger.dx = (e.clientX - finger.x) / r;
+    finger.dy = (e.clientY - finger.y) / r;
+    move(finger);
+  });
+  node.addEventListener('pointerup', e => end(e, false));
+  node.addEventListener('pointercancel', e => end(e, true));
+  parent.append(node);
+  touchButtons[id] = { node, label };
+  return node;
+}
+/** Hold the key for as long as the finger stays. */
+const touchHoldKey = action => ({ down: () => touchKey(KB[action], true), up: () => touchKey(KB[action], false) });
+const touchTapKey = action => ({ up: () => touchPress(KB[action]) });
+
+const touchPads = el('div', { id: 'touchPads' });
+const touchStickBase = el('div', { id: 'touchStick' }, el('i', {}));
+const touchBar = el('div', { id: 'touchBar' });
+const touchMenu = el('div', { id: 'touchMenu', hidden: true });
+touchRoot.append(touchPads, touchBar, touchMenu);
+touchPads.append(touchStickBase);
+
+touchButton('attack', touchPads, {
+  down: () => {
+    touchAttackStart();
+  },
+  move: f => {
+    const far = Math.hypot(f.dx, f.dy);
+    if (touchAttack && !touchAttack.up && (far > 0.22 || touchAttack.dx !== undefined))
+      Object.assign(touchAttack, { dx: f.dx, dy: f.dy });
+  },
+  up: () => touchAttack && (touchAttack.up = true),
+  drop: touchAttackDrop,
+});
+/** The ability and glyph buttons aim like the attack pad: the key goes down where the thumb points on letting go. */
+let touchCast = /** @type {any} */ (null);
+const touchCastKey = action => ({
+  down: () => (touchCast = {}),
+  move: f => Math.hypot(f.dx, f.dy) > 0.5 && touchCast && Object.assign(touchCast, { dx: f.dx / 2, dy: f.dy / 2 }),
+  up: () => {
+    const cast = touchCast;
+    touchSoon(() => {
+      if (touchCast === cast) touchCast = null;
+      touchKey(KB[action], true);
+      // the glyph page stays open while its key is held; everything else is a press
+      if (!book) touchKey(KB[action], false);
+    });
+  },
+  drop: () => (touchCast = null),
+});
+touchButton('ability', touchPads, touchCastKey('ability'));
+touchButton('ultimate', touchPads, touchCastKey('ultimate'));
+touchButton('guard', touchPads, touchHoldKey('block'));
+touchButton('jump', touchPads, touchHoldKey('jump'));
+touchButton('crouch', touchPads, touchHoldKey('slide'));
+touchButton('use', touchPads, touchHoldKey('interact'));
+/** The reload key of the next step, so one button loads the musket. */
+function touchLoadKey() {
+  const ld = musketLoad(ctrl);
+  if (!ld) return '';
+  if (ld.foul) return KB.dumpCharge;
+  const step = MUSKET_STEPS[ld.step + (ld.act && ld.act !== 'pan' ? 1 : 0)];
+  return step ? KB[step.key] : '';
+}
+let touchLoading = '';
+touchButton('load', touchPads, {
+  down: () => touchKey((touchLoading = touchLoadKey()), true),
+  up: () => touchKey(touchLoading, false),
+  drop: () => touchKey(touchLoading, false),
+});
+touchButton('cancel', touchPads, { down: touchAttackDrop });
+
+touchButton('pack', touchBar, touchTapKey('inventory'));
+touchButton('menu', touchBar, { up: () => touchMenuOpen(touchMenu.hidden) });
+touchButton('close', touchBar, {
+  up: () => {
+    if (book) {
+      // let go of the glyph key after the page is gone, so nothing is cast
+      closeBook(false);
+      return touchKey(KB.ultimate, false);
+    }
+    touchPress(buildOn && !dialogue && !invOpen ? KB.build : command ? KB.command : KB.settings);
+  },
+});
+touchButton('rotate', touchBar, touchTapKey('rotate'));
+touchButton('take', touchBar, { up: () => touchTake() });
+touchButton('switch', touchBar, touchTapKey('switchChar'));
+touchButton('cast', touchBar, { up: () => touchKey(KB.ultimate, false) });
+touchButton('page', touchBar, { up: () => touchMouse('mousedown', { button: 2 }) });
+touchButton('place', touchBar, { up: () => touchBuild(0) });
+touchButton('remove', touchBar, { up: () => touchBuild(2) });
+touchButton('material', touchBar, touchTapKey('buildMaterial'));
+touchButton('grid', touchBar, touchTapKey('buildGrid'));
+touchButton('all', touchBar, { up: () => touchPress('e') });
+touchButton('release', touchBar, { up: () => touchPress('r') });
+const touchBuild = button => {
+  touchMouse('mousedown', { button });
+  touchMouse('mouseup', { button });
+};
+
+// ---------- the menu: everything that needs no thumb in a fight ----------
+/** @type {[string, () => string | false, () => void][]} */
+const TOUCH_MENU = [
+  ['skills', () => 'Levels' + (ctrl.points || ctrl.treePts ? '  +' + (ctrl.points || ctrl.treePts) : ''), () => touchPress(KB.skills)],
+  ['quests', () => !!story && 'Quests', () => touchPress(KB.quests)],
+  ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
+  ['manage', () => !!story && depth === 0 && 'Village', () => touchPress(KB.manage)],
+  ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
+  ['nextWave', () => wavesMode() && wphase === 'build' && 'Next wave', () => touchPress(KB.nextWave)],
+  ['rts', () => party.length > 1 && 'Party orders', () => touchPress(KB.rts)],
+  ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
+  ['build', () => 'Build', () => touchPress(KB.build)],
+  ['bandage', () => 'Bandage  ×' + ctrl.inv.filter(e => e.id === 'bandage').length, () => touchPress(KB.bandage)],
+  ['plant', () => res.seeds > 0 && 'Plant seed', () => touchPress(KB.plant)],
+  ['bayonet', () => holdingMusket(ctrl) && (ctrl.bayonetFixed ? 'Remove bayonet' : 'Fix bayonet'), () => touchPress(KB.bayonet)],
+  ['dump', () => holdingMusket(ctrl) && !!musketLoad(ctrl) && 'Dump charge', () => touchPress(KB.dumpCharge)],
+  ['full', () => touchCanFill() && (document.fullscreenElement ? 'Leave full screen' : 'Full screen'), () => touchFill(!document.fullscreenElement)],
+  ['settings', () => 'Settings', () => openSettings()],
+]; // prettier-ignore
+function touchMenuOpen(open) {
+  touchMenu.hidden = !open;
+  if (!open) return;
+  touchMenu.replaceChildren();
+  for (const [id, name, act] of TOUCH_MENU) {
+    const text = name();
+    if (!text) continue;
+    touchButton('menu-' + id, touchMenu, {
+      up: () => {
+        touchMenuOpen(false);
+        act();
+      },
+    });
+    touchButtons['menu-' + id].label.textContent = text;
+  }
+}
+
+// ---------- fingers on the picture ----------
+/** @type {Map<number, any>} */
+const touchOnCanvas = new Map();
+const touchZone = e => {
+  const x = SET.touchSwap ? VW - e.clientX : e.clientX;
+  return x < VW * 0.36 && e.clientY > VH * 0.3;
+};
+/** The satchel or container item under a spot, with what doing something with it means. */
+function touchItemAt(x, y) {
+  const L = invLayout();
+  if (openProp) {
+    const P = propLayout(L),
+      h = gridHit(openProp, P.gx, P.gy, x, y);
+    if (h && h !== 'empty') return openProp.d.shop ? { verb: 'BUY', button: 0 } : { verb: 'TAKE', button: 2 };
+  }
+  const hit = invHit(L, x, y);
+  if (!hit) return null;
+  if (hit.entry) {
+    const type = IT[hit.entry.id].type;
+    return { verb: ['weapon', 'light', 'armor', 'body'].includes(type) ? 'EQUIP' : 'USE', button: 2 };
+  }
+  return hit.slot && ctrl.eq[hit.slot] ? { verb: '', button: -1 } : null;
+}
+let touchPicked = /** @type {any} */ (null); // the item last tapped: { x, y, verb, button }
+function touchTake() {
+  const p = touchPicked;
+  touchPicked = null;
+  if (p) touchClick(p.x, p.y, p.button);
+}
+function touchDown(e) {
+  if (!touchOn || e.pointerType === 'mouse') return;
+  const mode = touchMode();
+  if (!mode) return;
+  touchMenuOpen(false);
+  const x = e.clientX,
+    y = e.clientY,
+    f = { mode, x0: x, y0: y, x, y, at: performance.now(), job: '' };
+  touchOnCanvas.set(e.pointerId, f);
+  if (mode === 'play' || mode === 'build' || mode === 'command' || mode === 'book') {
+    const page = mode === 'book' && inBox(touchPageBox(), x, y);
+    if (beltHit(x, y) < 0 && touchZone(e) && !page && ![...touchOnCanvas.values()].some(o => o.job === 'stick')) {
+      f.job = 'stick';
+      return;
+    }
+  }
+  if (mode === 'play') {
+    const belt = beltHit(x, y);
+    if (belt === 3) {
+      f.job = 'heal';
+      touchKey(KB.healing, true);
+      touchPoint(clamp(x, 130, VW - 130), y - 150);
+    } else if (belt >= 0 || (touchDevBar(x, y) && !touchLook)) {
+      f.job = 'hud';
+      touchClick(x, y);
+    } else if (!touchLook) {
+      f.job = 'look';
+      touchLook = f;
+    }
+  } else if (mode === 'book' || mode === 'burst') {
+    f.job = 'pen';
+    touchPoint(x, y);
+    touchMouse('mousedown', { x, y });
+  } else {
+    f.job = 'panel';
+    // an item is picked up by dragging, so what is under the finger must not be clicked yet
+    touchPoint(x, y);
+  }
+}
+const touchDevBar = (x, y) => mode === 'devtest' && y < 58 && x > 200;
+const touchPageBox = () => {
+  const L = bookLayout();
+  return { x: L.x, y: L.y, w: L.w, h: L.h + 30 };
+};
+function touchMove(e) {
+  const f = touchOnCanvas.get(e.pointerId);
+  if (!f) return;
+  const px = f.x,
+    py = f.y;
+  f.x = e.clientX;
+  f.y = e.clientY;
+  if (Math.hypot(f.x - f.x0, f.y - f.y0) > TOUCH_TAP) f.moved = true;
+  if (f.job === 'stick') return touchStickMove(f);
+  if (f.job === 'pen') return touchPoint(f.x, f.y);
+  if (f.job === 'heal') return void (healRad && touchPoint(f.x, f.y));
+  if (f.job !== 'panel' || !f.moved || f.done) return;
+  const others = [...touchOnCanvas.values()].filter(o => o !== f && o.job === 'panel');
+  if (others.length === 1) {
+    // two fingers: zoom what can be zoomed
+    const o = others[0],
+      was = Math.hypot(px - o.x, py - o.y),
+      now = Math.hypot(f.x - o.x, f.y - o.y);
+    f.zoom = o.zoom = (f.zoom || 0) + (was - now);
+    if (Math.abs(f.zoom) > 24) {
+      touchWheel(Math.sign(f.zoom) * 100);
+      f.zoom = o.zoom = 0;
+    }
+    return;
+  }
+  if (treeOpen()) {
+    if (!f.drag) {
+      f.drag = true;
+      mouse.l = true;
+      treeView.drag = { sx: f.x0, sy: f.y0 };
+    }
+    touchPoint(f.x, f.y);
+  } else if (dialogue && dialogue.kind === 'manage') {
+    if (dialogue.closing) return;
+    const k = manageView().k;
+    dialogue.fx -= (f.x - px) / k;
+    dialogue.fy -= (f.y - py) / k;
+    clampManage();
+  } else if (dialogue) {
+    f.scroll = (f.scroll || 0) + f.y - py;
+    if (Math.abs(f.scroll) > 22) {
+      touchWheel(f.scroll > 0 ? -100 : 100);
+      f.scroll = 0;
+    }
+  } else if (invOpen && !memOpen) {
+    if (!f.drag) {
+      f.drag = true;
+      touchPicked = null;
+      // a trader's goods can't be dragged off the shelf: tapping one offers to buy it
+      const it = !held && touchItemAt(f.x0, f.y0);
+      if (it && it.verb !== 'BUY') {
+        touchPoint(f.x0, f.y0);
+        touchMouse('mousedown');
+        touchMouse('mouseup');
+      }
+    }
+    touchPoint(f.x, f.y);
+  } else {
+    if (command && !f.drag) {
+      f.drag = true;
+      touchPoint(f.x0, f.y0);
+      touchMouse('mousedown');
+    }
+    touchPoint(f.x, f.y);
+  }
+}
+const touchWheel = deltaY =>
+  dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: mouse.sx, clientY: mouse.sy, cancelable: true }));
+function touchUp(e) {
+  const f = touchOnCanvas.get(e.pointerId);
+  if (!f) return;
+  touchOnCanvas.delete(e.pointerId);
+  const now = performance.now(),
+    cancelled = e.type === 'pointercancel',
+    quick = !cancelled && !f.moved && now - f.at < 300;
+  if (f.job === 'stick') {
+    touchStickBase.classList.remove('on', 'far');
+    touchStickBase.style.cssText = '';
+    touchKey(KB.sprint, false);
+    touchStick(0, 0);
+  } else if (f.job === 'heal') touchKey(KB.healing, false);
+  else if (f.job === 'look') {
+    touchLook = null;
+    if (quick && touchMode() === 'play') touchAttackStart({ x: f.x, y: f.y });
+    else touchFaceUntil = 0;
+  } else if (f.job === 'pen') touchMouse('mouseup', { x: f.x, y: f.y });
+  else if (f.job === 'panel' && !cancelled && !f.done && touchMode() === f.mode) touchPanelTap(f);
+}
+/** A finger left a panel. */
+function touchPanelTap(f) {
+  if (f.drag) {
+    if (treeOpen() || command) touchMouse('mouseup');
+    else if (held) touchClick(f.x, f.y); // put the item down here
+    return;
+  }
+  if (f.moved && (dialogue || f.zoom !== undefined)) return;
+  if (f.mode === 'dead') return touchPress('r');
+  if (f.mode === 'pack' && !held) {
+    const it = touchItemAt(f.x, f.y);
+    touchPicked = it && it.verb ? { x: f.x, y: f.y, ...it } : null;
+    if (it) return; // shown, and the button offers what to do with it
+    const L = invLayout(),
+      P = openProp && propLayout(L),
+      on = r => r && f.x >= r.x && f.x < r.x + r.pw && f.y >= r.y - 100 && f.y < r.y + r.ph;
+    if (!on(L) && !on(P)) return; // the game behind the satchel
+  }
+  if (f.mode === 'build') {
+    const { bw, bx, by } = buildPanel(),
+      i = Math.floor((f.x - bx) / (bw + 8));
+    if (f.y >= by && f.y < by + 58 && i >= 0 && i < PIECES.length) touchPress(String(i + 1));
+    return;
+  }
+  if (f.mode === 'command') {
+    // on someone: pick them. Anywhere else: that is the order for whoever is picked
+    const near = commandable().some(o => {
+      const s = bodyScreen(o);
+      return Math.hypot(s.x - f.x, s.y - f.y) < 34 * ZS;
+    });
+    return touchClick(f.x, f.y, near || !command.sel.size ? 0 : 2);
+  }
+  if (skillsOpen) {
+    // the first tap shows what a skill does, the second takes it
+    const n = treeOpen()
+        ? treeNodeUnder(f.x, f.y)
+        : skillNodes().findLast(n => f.x >= n.x && f.x < n.x + n.w && f.y >= n.y && f.y < n.y + n.h),
+      id = n && (treeOpen() ? n : n.node || n.sk.id),
+      again = id === touchSkill;
+    touchSkill = id;
+    if (id && !again) return;
+  }
+  touchClick(f.x, f.y);
+}
+let touchSkill = /** @type {any} */ (null);
+function touchStickMove(f) {
+  const R = 62 * SET.touchSize,
+    dx = f.x - f.x0,
+    dy = f.y - f.y0,
+    d = Math.hypot(dx, dy),
+    k = d > R ? R / d : 1,
+    far = d > R * 1.25;
+  touchStickBase.classList.add('on');
+  touchStickBase.classList.toggle('far', far);
+  touchStickBase.style.setProperty('--x', f.x0 + 'px');
+  touchStickBase.style.setProperty('--y', f.y0 + 'px');
+  touchStickBase.style.setProperty('--dx', dx * k + 'px');
+  touchStickBase.style.setProperty('--dy', dy * k + 'px');
+  touchKey(KB.sprint, far && touchMode() === 'play');
+  if (d < R * 0.22) touchStick(0, 0);
+  else touchStick(+(dx / d).toFixed(3), +(dy / d).toFixed(3));
+}
+cv.addEventListener('pointerdown', touchDown);
+cv.addEventListener('pointermove', touchMove);
+cv.addEventListener('pointerup', touchUp);
+cv.addEventListener('pointercancel', touchUp);
+// the browser would send its own mouse events after a touch, and iPhones would show the magnifier
+for (const node of [cv, touchRoot])
+  for (const type of ['touchstart', 'touchend'])
+    node.addEventListener(type, e => touchOn && touchMode() && e.cancelable && e.preventDefault(), { passive: false });
+
+// ---------- every frame ----------
+let touchWas = '';
+/** Let go of everything: a panel opened, the game went to the background, or touch was turned off. */
+function touchLetGo() {
+  touchAttackDrop();
+  touchCast = touchLook = null;
+  for (const f of [...touchFingers]) f.end();
+  for (const key of [...touchHeld.keys()]) touchKey(key, false);
+}
+function touchHide() {
+  touchRoot.hidden = true;
+}
+/** Called by the main loop before each frame, so what the fingers do is recorded and played like keys are. */
+function touchFrame() {
+  if (!touchOn) return;
+  const now = performance.now(),
+    mode = touchMode();
+  if (mode !== touchWas) {
+    touchWas = mode;
+    touchRoot.hidden = !mode;
+    touchRoot.dataset.mode = mode;
+    touchMenuOpen(false);
+    touchPicked = null;
+    // the glyph key stays down while its page is open, and a held button carries on into it
+    if (mode !== 'book' && mode !== 'burst') touchLetGo();
+    if (mode !== 'play' && mode !== 'book' && mode !== 'command' && mode !== 'build') {
+      touchStick(0, 0);
+      touchStickBase.classList.remove('on', 'far');
+      touchStickBase.style.cssText = '';
+    }
+  }
+  for (const f of touchOnCanvas.values()) {
+    if (f.job === 'panel' && !f.moved && !f.done && now - f.at > TOUCH_HOLD && f.mode !== 'dead' && !dialogue && !command) {
+      f.done = true;
+      if (f.mode !== 'pack' || !held) touchClick(f.x, f.y, f.mode === 'pack' && touchPicked?.verb === 'BUY' ? 0 : 2);
+    }
+  } // prettier-ignore
+  if (mode === 'play') {
+    touchAim(now);
+    touchAttackStep(now);
+  }
+  const due = touchLater.filter(t => --t.frames <= 0);
+  touchLater = touchLater.filter(t => t.frames > 0);
+  if (mode) for (const t of due) t.f();
+  if (mode && now - touchDrawn > 90) touchDraw(now);
+}
+let touchDrawn = 0,
+  touchHp = 0;
+/** Which buttons show, and what they say. */
+function touchDraw(now) {
+  touchDrawn = now;
+  const show = (id, on, text) => {
+    const b = touchButtons[id];
+    if (b.node.hidden === !!on) b.node.hidden = !on;
+    if (on && text !== undefined && b.label.textContent !== text) b.label.textContent = text;
+  };
+  const mode = touchWas,
+    play = mode === 'play',
+    kind = play ? touchWeapon() : '',
+    magic = canOpenMagicRadial(ctrl),
+    cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
+    ability = activeAbility(ctrl),
+    wait = ability && cool(ability) > 0 ? ' ' + Math.ceil(cool(ability)) : '';
+  show('attack', play, { bow: 'Shoot', musket: 'Shoot', spell: 'Cast', heal: 'Heal', melee: 'Attack' }[kind]);
+  show('guard', play && canBlock(ctrl), 'Guard');
+  show('jump', play, 'Jump');
+  show('crouch', play, 'Crouch');
+  show('use', play, 'Use');
+  show('ability', play && (magic || !!ability), magic ? 'Spells' : 'Ability' + wait);
+  show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
+  touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
+  const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),
+    step = ld && MUSKET_STEPS[ld.step];
+  show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : 'Load'); // prettier-ignore
+  show(
+    'cancel',
+    !!touchAttack && touchAttack.pressed && !touchAttack.up && kind !== 'melee' && kind !== 'heal',
+    'Cancel'
+  );
+  // the bar
+  const d = dialogue,
+    closable = d && (['manage', 'quests', 'replies'].includes(d.kind) || (d.kind === 'board' && !d.locked) || d.log !== undefined); // prettier-ignore
+  show('pack', play, 'Pack');
+  show('menu', play, 'Menu' + (ctrl.points || ctrl.treePts ? ' +' : ''));
+  show('close', mode === 'panel' || mode === 'pack' || mode === 'build' || mode === 'command' || mode === 'book' || closable, mode === 'build' || mode === 'command' ? 'Done' : mode === 'book' ? 'Cancel' : 'Close'); // prettier-ignore
+  show('rotate', mode === 'build' || (mode === 'pack' && !!held), 'Rotate');
+  show('take', mode === 'pack' && !!touchPicked && !held, touchPicked ? touchPicked.verb : '');
+  show('switch', mode === 'panel' && skillsOpen && party.some(m => m !== ctrl && canControl(m)), 'Next member');
+  show('cast', mode === 'book', 'Cast');
+  show('page', mode === 'book', !book || book.strokes.length || book.banked ? 'New page' : 'Burst glyph');
+  show('place', mode === 'build', 'Place');
+  show('remove', mode === 'build', 'Remove');
+  show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'Iron');
+  show('grid', mode === 'build', buildGrid ? 'On grid' : 'Free');
+  show('all', mode === 'command', 'Select all');
+  show('release', mode === 'command' && command && command.sel.size > 0, 'Release');
+  // a buzz when you are hit
+  if (play && ctrl.hp < touchHp && navigator.vibrate) navigator.vibrate(25);
+  touchHp = play ? ctrl.hp : 0;
+}
+
+// ---------- the page ----------
+const touchViewport = /** @type {HTMLMetaElement} */ (document.querySelector('meta[name=viewport]'));
+/** The game's panels need TOUCH_VIEW pixels of height; a phone has about 390. Lay the page out larger and shrink it. */
+function touchSetup() {
+  touchOn = touchWanted();
+  document.documentElement.classList.toggle('touch', touchOn);
+  const small = Math.min(screen.width, screen.height),
+    wide = innerWidth > innerHeight,
+    want =
+      touchOn && wide && small < TOUCH_VIEW
+        ? 'width=' + Math.round((TOUCH_VIEW * innerWidth) / innerHeight) + ',user-scalable=no,viewport-fit=cover'
+        : 'width=device-width,initial-scale=1,viewport-fit=cover' + (touchOn ? ',user-scalable=no' : '');
+  // measuring again after each change settles in one step; a pixel of rounding must not start another
+  const width = s => +(/width=(\d+)/.exec(s) || [])[1] || 0;
+  if (touchViewport.content !== want && (!width(want) || Math.abs(width(want) - width(touchViewport.content)) > 3))
+    touchViewport.content = want;
+  touchRoot.style.setProperty('--k', String(SET.touchSize));
+  touchRoot.classList.toggle('swap', !!SET.touchSwap);
+  const room = getComputedStyle(touchProbe);
+  touchSafe.l = touchOn ? parseFloat(room.paddingLeft) || 0 : 0;
+  touchSafe.r = touchOn ? parseFloat(room.paddingRight) || 0 : 0;
+  if (!touchOn) {
+    touchLetGo();
+    touchStick(0, 0);
+    touchRoot.hidden = true;
+    touchWas = '';
+  }
+  resize();
+}
+function touchTurned() {
+  return touchOn && innerHeight > innerWidth;
+}
+addEventListener('resize', touchSetup);
+addEventListener('orientationchange', () => setTimeout(touchSetup, 300)); // iPhones report the new size late
+addEventListener('blur', touchLetGo);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) touchLetGo();
+  else touchStayAwake();
+});
+
+const touchInstalled = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || !!(/** @type {any} */ (navigator).standalone); // prettier-ignore
+const touchCanFill = () => !touchInstalled() && !!document.documentElement.requestFullscreen;
+/** Android can hide the browser's bars and hold the page sideways. iPhones do that from the Home Screen only. */
+function touchFill(on) {
+  if (!on) return void document.exitFullscreen().catch(() => {});
+  document.documentElement
+    .requestFullscreen({ navigationUI: 'hide' })
+    .then(() => /** @type {any} */ (screen.orientation).lock('landscape'))
+    .catch(() => {});
+}
+let touchWake = null;
+/** Keep the screen on while playing. */
+function touchStayAwake() {
+  if (!touchOn || !navigator.wakeLock || state === 'menu' || (touchWake && !touchWake.released)) return;
+  navigator.wakeLock.request('screen').then(
+    lock => (touchWake = lock),
+    () => {}
+  );
+}
+for (const id of ['go', 'resume'])
+  document.getElementById(id).addEventListener('click', () => {
+    if (!touchOn || state === 'menu') return;
+    if (touchCanFill() && !document.fullscreenElement) touchFill(true);
+    touchStayAwake();
+  });
+
+// ---------- playing without internet ----------
+/** sw.js keeps a copy of the whole game on the device. It only exists on the live site, where builds have an id. */
+function touchOffline() {
+  const note = document.getElementById('offlineNote'),
+    say = text => {
+      note.hidden = !touchOn || !text;
+      note.textContent = text;
+    },
+    apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), // prettier-ignore
+    how = touchInstalled()
+      ? ''
+      : apple
+        ? 'To play without internet: Share, Add to Home Screen, then open it from there once while online. '
+        : '';
+  if (WT_BUILD.startsWith('__') || !navigator.serviceWorker || !isSecureContext) return;
+  say(how || 'Saving the game on this device…');
+  navigator.serviceWorker
+    .register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      say(how || 'Saved on this device. It plays without internet.');
+      // ask the browser not to clear the game and its saves when space runs low
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    })
+    .catch(() => say(how));
+}
+touchSetup();
+touchOffline();

@@ -292,6 +292,9 @@ let SET = {
   guardCtrlW: true,
   renderScale: 'auto', // 'auto', or a fixed step of RENDER_STEPS (js/15-perf.js)
   softLight: true, // soft light, shading and ambient occlusion (js/12-light.js)
+  touch: 'auto', // on-screen touch controls: 'auto' (phones and tablets), 'on' or 'off' (js/60-touch.js)
+  touchSize: 1, // how large the touch buttons are
+  touchSwap: false, // move stick on the right, attack on the left
   editor: false, // edit mode (js/35-editmode.js): off until the player turns it on
   vol: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's volume sliders (js/16-audio.js)
 };
@@ -405,8 +408,82 @@ const saveSettings = () => {
     );
   } catch (e) {}
 };
+// Touch: on a phone or tablet the page is laid out for fingers and driven by on-screen controls (js/60-touch.js).
+const TOUCH_ASKED = new URLSearchParams(location.search).get('touch'); // ?touch=1 or 0 overrides the setting
+const TOUCH_DEVICE = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+const touchWanted = () =>
+  TOUCH_ASKED ? TOUCH_ASKED !== '0' : SET.touch === 'on' || (SET.touch !== 'off' && TOUCH_DEVICE);
+let touchOn = touchWanted();
+const touchSafe = { l: 0, r: 0 }; // room to leave beside a phone's camera, in pixels
+/** What a finger presses instead of the key k. */
+function touchKeyName(k) {
+  const a = Object.keys(TOUCH_NAMES).find(id => KB[id] === k);
+  if (!a) return '';
+  if ((a === 'reloadA' || a === 'rotate') && (buildOn || invOpen)) return TOUCH_NAMES.rotate;
+  if (a === 'dumpCharge' && buildOn) return TOUCH_NAMES.buildGrid;
+  if (a === 'command' && buildOn) return TOUCH_NAMES.buildMaterial;
+  if (a === 'manage' && wavesMode()) return TOUCH_NAMES.nextWave;
+  if (a === 'ability' && ctrl && canOpenMagicRadial(ctrl)) return 'SPELLS';
+  if (a === 'ultimate' && ctrl && ctrl.c.glyphs) return 'GLYPH';
+  return TOUCH_NAMES[a];
+}
+const TOUCH_NAMES = {
+  interact: 'USE',
+  inventory: 'PACK',
+  settings: 'CLOSE',
+  block: 'GUARD',
+  jump: 'JUMP',
+  slide: 'CROUCH',
+  ability: 'ABILITY',
+  ultimate: 'ULTIMATE',
+  reloadA: 'LOAD',
+  reloadB: 'LOAD',
+  dumpCharge: 'DUMP',
+  bayonet: 'BAYONET',
+  skills: 'LEVELS',
+  quests: 'QUESTS',
+  worldMap: 'MAP',
+  manage: 'VILLAGE',
+  command: 'COMMAND',
+  rts: 'ORDERS',
+  switchChar: 'SWITCH',
+  bandage: 'BANDAGE',
+  build: 'BUILD',
+  plant: 'PLANT',
+  nextWave: 'NEXT WAVE',
+  buildMaterial: 'MATERIAL',
+  buildGrid: 'GRID',
+  rotate: 'ROTATE',
+};
+/** A hint written for a mouse and keys, said for fingers. */
+const touchWords = text => (touchOn ? TOUCH_WORDS.reduce((t, [from, to]) => t.replace(from, to), text) : text);
+/** @type {[RegExp, string][]} */
+const TOUCH_WORDS = [
+  [/ {3}LEVELS or right click: close.*$/, ''],
+  [/LEVELS or right click: close {3}SWITCH: next member/, ''],
+  [/LEVELS or right click: close /, ''],
+  [/(greyed out = locked).*$/, '$1'],
+  [/ {3}(center \/ )?right click.*$/i, ''],
+  [/ {3}ORDERS \/ right click: close/, ''],
+  [/, RIGHT CLICK, /, ', NEW PAGE, '],
+  [/RIGHT CLICK TO REDO/, 'TAP NEW PAGE'],
+  [/ · RIGHT CLICK: BURST GLYPH/, ''],
+  [/wheel: zoom/, 'pinch: zoom'],
+  [/1-\d+ \/ CLICK/, 'TAP'],
+  [/ {2}· {2}ESC: LEAVE/, ''],
+  [/ {2}\[TAB\]/, ''],
+  [/ or LMB 5s/, ''],
+  [/hold left click/, 'hold Cast'],
+  [/HOLD LEFT CLICK AND DRAG/, 'HOLD CAST AND DRAG'],
+  [/HOLD LMB(\/E)?/, 'HOLD CAST'],
+  [/LMB FIRE/, 'LET GO TO FIRE'],
+  [/\bClick\b/g, 'Tap'],
+  [/\bclick\b/g, 'tap'],
+  [/\bCLICK\b/g, 'TAP'],
+];
 const keyName = k =>
-  ({
+  (touchOn && touchKeyName(k)) ||
+  {
     mouse2: 'RIGHT CLICK',
     ' ': 'SPACE',
     escape: 'ESC',
@@ -426,7 +503,8 @@ const keyName = k =>
     pagedown: 'PGDN',
     delete: 'DEL',
     insert: 'INS',
-  })[k] || k.toUpperCase();
+  }[k] ||
+  k.toUpperCase();
 const normKey = e => {
   let k = e.key.toLowerCase();
   if (k === '~') k = '`';
@@ -447,6 +525,7 @@ let VW = 800, // the view in CSS pixels; all drawing uses these, whatever the re
 // full-size canvas above it (uiCtx) and stay sharp. Steps are n/22 so tile and image edges land on whole pixels.
 const RENDER_STEPS = [22, 20, 18, 16, 14, 12];
 let renderScale = 1,
+  uiRes = 1, // canvas pixels per CSS pixel for the HUD canvas: above 1 on phones, whose screens are finer
   uiCtx = null;
 function resize() {
   VW = innerWidth;
@@ -455,16 +534,22 @@ function resize() {
   cv.height = Math.ceil(VH * renderScale);
   cv.style.width = cv.width / renderScale + 'px';
   cv.style.height = cv.height / renderScale + 'px';
-  if (renderScale < 1 && !uiCtx) {
+  uiRes = touchOn
+    ? Math.max(1, Math.min(2, Math.round((2 * devicePixelRatio * Math.min(screen.width, screen.height)) / VH) / 2))
+    : 1;
+  const split = renderScale < 1 || uiRes > 1;
+  if (split && !uiCtx) {
     const c = document.createElement('canvas');
     c.id = 'ui';
     cv.after(c);
     uiCtx = c.getContext('2d');
   }
   if (!uiCtx) return;
-  uiCtx.canvas.hidden = renderScale === 1;
-  uiCtx.canvas.width = renderScale < 1 ? VW : 1;
-  uiCtx.canvas.height = renderScale < 1 ? VH : 1;
+  uiCtx.canvas.hidden = !split;
+  uiCtx.canvas.width = split ? VW * uiRes : 1;
+  uiCtx.canvas.height = split ? VH * uiRes : 1;
+  uiCtx.canvas.style.width = VW + 'px';
+  uiCtx.canvas.style.height = VH + 'px';
 }
 function setRenderScale(k) {
   if (k === renderScale) return;
@@ -483,8 +568,9 @@ function beginWorld() {
 }
 /** Everything after this is HUD: it goes to the sharp canvas on top when the world is scaled down. */
 function beginUi() {
-  if (renderScale === 1) return;
+  if (renderScale === 1 && uiRes === 1) return;
   ctx = uiCtx;
+  ctx.setTransform(uiRes, 0, 0, uiRes, 0, 0);
   ctx.clearRect(0, 0, VW, VH);
 }
 addEventListener('resize', resize);

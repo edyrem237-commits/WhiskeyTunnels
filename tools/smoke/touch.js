@@ -1,0 +1,269 @@
+const path = require('path');
+
+/** A phone held sideways: real fingers on the screen, from the menu to a fight and through every panel. */
+module.exports = async ({ browser, base, check, watch, shots }) => {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  watch(page, 'touch');
+  await page.goto(base + 'index.html?noaudio=1');
+  await page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 });
+  const cdp = await context.newCDPSession(page),
+    wait = ms => page.waitForTimeout(ms),
+    fingers = new Map();
+  /** Put a finger down or move it (at: [x, y] in page pixels), or lift it (null). */
+  const finger = async (id, at) => {
+    const type = !at ? 'touchEnd' : fingers.has(id) ? 'touchMove' : 'touchStart';
+    if (at) fingers.set(id, at);
+    else fingers.delete(id);
+    const touchPoints = [...fingers].map(([id, [x, y]]) => ({ x, y, id }));
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  };
+  const spot = id => page.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id); // prettier-ignore
+  const tapAt = async (x, y, ms = 60) => {
+    await finger(9, [x, y]);
+    await wait(ms);
+    await finger(9, null);
+    await wait(150);
+  };
+  const tap = async (id, ms) => {
+    const at = await spot('t-' + id);
+    await tapAt(at[0], at[1], ms);
+  };
+  const shows = id => page.evaluate(id => { const n = document.getElementById('t-' + id); return !!n && n.offsetWidth > 0; }, id); // prettier-ignore
+  const is = (f, arg) => page.evaluate(f, arg);
+  const load = async (scene, opts) => {
+    await page.evaluate(([s, o]) => void window.WT_DEV.load(s, o), [scene, opts]);
+    await wait(400);
+  };
+  const shot = name => page.screenshot({ path: path.join(shots, 'touch-' + name + '.png') });
+  const until = (f, arg) => page.waitForFunction(f, arg, { timeout: 6000 }).then(() => true, () => false); // prettier-ignore
+
+  // the page
+  check(await is(() => touchOn && innerHeight >= 520 && innerHeight <= 560 && innerWidth > 1100), 'the page is laid out for a phone held sideways'); // prettier-ignore
+  await shot('menu');
+
+  // walking, sprinting, and doing two things at once
+  await load('arena', { cls: 'knight' });
+  const from = await is(() => [ctrl.x, ctrl.y]);
+  await finger(1, [130, 420]);
+  await finger(1, [180, 420]);
+  await wait(300);
+  const at = await is(() => ({ dx: ctrl.x - ctrl.y, sprint: ctrl.sprint, face: mouse.sx > VW / 2 }));
+  check(at.dx > from[0] - from[1] + 0.3 && !at.sprint && at.face, 'the stick walks right on the screen, facing that way'); // prettier-ignore
+  await finger(1, [260, 420]);
+  await wait(150);
+  check(await is(() => ctrl.sprint), 'pushing the stick right out sprints');
+  await finger(2, await spot('t-jump'));
+  check(await until(() => ctrl.z > groundZ(ctrl) + 0.05), 'the other thumb jumps while walking');
+  await finger(2, null);
+  await finger(1, null);
+  await wait(100);
+  check(await is(() => !moveStick.x && !moveStick.y && !keys[KB.sprint]), 'letting go stops');
+
+  // fighting: a tap turns you to the nearest enemy and strikes, also one behind you
+  /** One strong, still enemy at this many tiles, dx and dy in world directions. */
+  const foe = (dx, dy) =>
+    is(
+      ([dx, dy]) => {
+        window.WT_DEV.clear();
+        window.WT_DEV.freeze(true);
+        window.WT_DEV.spawn('grunt', 1);
+        Object.assign(ents[0], { x: ctrl.x + dx, y: ctrl.y + dy, hp: 9e5, maxhp: 9e5 });
+        ctrl.sta = maxSta(ctrl);
+      },
+      [dx, dy]
+    );
+  const wounded = () => until(() => ents[0] && ents[0].hp < ents[0].maxhp);
+  await foe(-1.1, 0);
+  await tap('attack');
+  await tap('attack');
+  check(await wounded(), 'tapping Attack hits the enemy behind you');
+  await finger(1, await spot('t-guard'));
+  await wait(120);
+  check(await is(() => ctrl.blocking), 'holding Guard blocks');
+  await finger(1, null);
+  await wait(120);
+  check(await is(() => !ctrl.blocking), 'letting go of Guard stops blocking');
+  await load('arena', { cls: 'ranger' });
+  await foe(2.5, -1);
+  await tap('attack');
+  check(await wounded(), 'one tap draws the bow, aims and hits');
+  await foe(4, 4);
+  await finger(1, await spot('t-attack'));
+  const pad = await spot('t-attack');
+  await finger(1, [pad[0], pad[1] - 60]);
+  await wait(300);
+  check(await is(() => ctrl.bowDrawing && mouse.sy < VH / 2 - 60), 'dragging the pad aims that way with the bow drawn');
+  await shot('bow');
+  await finger(2, await spot('t-cancel'));
+  await finger(2, null);
+  await finger(1, null);
+  await wait(200);
+  check(await is(() => !ctrl.bowDrawing && !projs.length), 'Cancel puts the arrow back');
+
+  // magic
+  await load('arena', { cls: 'mage' });
+  await is(() => window.WT_DEV.allSpells());
+  await tap('ability');
+  check(await until(() => !!radial && VW / 2 === radial.cx), 'Spells opens the spell radial in the middle');
+  const pick = () => is(() => { const o = radialLayout().find(o => o.unlocked); return o && [o.x, o.y]; }); // prettier-ignore
+  await tapAt(...(await pick()));
+  check(await until(() => radial && radial.stage === 'spell'), 'a tap picks a kind of magic');
+  await shot('spells');
+  const fits = await is(() => radialLayout().every(o => o.x > 50 && o.x < VW - 50 && o.y > 20 && o.y < VH - 20));
+  const apart = await is(() => radialLayout().every((a, i, all) => all.every((b, k) => k <= i || Math.abs(a.x - b.x) > 96 || Math.abs(a.y - b.y) > 38))); // prettier-ignore
+  check(apart, 'and none lies over another');
+  check(fits, 'every spell of the largest radial is on the screen');
+  await is(() => closeRadial(false));
+  await is(() => {
+    ctrl.spell = 'fireball';
+    ctrl.hand = 'spell';
+  });
+  await foe(4, 1);
+  await wait(100);
+  await tap('attack', 200);
+  check(await wounded(), 'the pad casts the readied spell at the enemy');
+  await is(() => (ctrl.hand = 'weapon'));
+  await tap('ultimate');
+  check(await until(() => !!book), 'Glyph opens the page and it stays open');
+  const paper = await is(() => bookLayout());
+  await finger(1, [paper.x + 60, paper.y + 60]);
+  for (let i = 1; i < 8; i++) await finger(1, [paper.x + 60 + i * 15, paper.y + 60 + i * 12]);
+  await finger(1, null);
+  check(await is(() => book && book.strokes.length === 1 && book.strokes[0].length > 4), 'a finger draws on the page');
+  await shot('glyph');
+  await tap('cast');
+  check(await until(() => !book && !keys[KB.ultimate]), 'Cast lets the glyph go');
+
+  // the satchel: look, use, move
+  await is(() => {
+    ctrl.inv = [{ id: 'bandage', x: 0, y: 0, rot: 0 }];
+    ctrl.hp = ctrl.maxhp / 2;
+  });
+  await tap('pack');
+  await wait(100);
+  const cell = (x, y) => is(([x, y]) => { const L = invLayout(); return [L.gx + (x + 0.5) * CELL, L.gy + (y + 0.5) * CELL]; }, [x, y]); // prettier-ignore
+  const a = await cell(0, 0),
+    b = await cell(4, 3);
+  await finger(1, a);
+  await finger(1, [a[0] + 30, a[1] + 20]);
+  await finger(1, b);
+  await wait(100);
+  await finger(1, null);
+  await wait(200);
+  check(await is(() => !held && ctrl.inv[0].x === 4 && ctrl.inv[0].y === 3), 'dragging moves an item in the satchel');
+  await tapAt(...b);
+  check((await is(() => ctrl.inv.length === 1 && !held)) && (await shows('take')), 'a tap only shows the item and offers to use it'); // prettier-ignore
+  await shot('pack');
+  await tap('take');
+  check(await until(() => !ctrl.inv.length), 'the button uses it');
+  await tap('close');
+  check(await until(() => !invOpen), 'Close shuts the satchel');
+
+  // the hotbar: tap to ready, hold healing to choose
+  const slot = i => is(i => [beltLeft() + ((i + 0.5) * beltWidth()) / 4, beltTop() + 75], i);
+  await tapAt(...(await slot(1)));
+  check(await until(() => ctrl.hand === 'secondary'), 'tapping a hotbar slot readies it');
+  await finger(1, await slot(3));
+  check(await until(() => !!healRad), 'holding the healing slot opens its choices');
+  await finger(1, null);
+  await wait(100);
+
+  // building
+  await is(() => {
+    window.WT_DEV.clear();
+    window.WT_DEV.rich();
+  });
+  await tap('menu');
+  await tap('menu-build');
+  check(await is(() => buildOn), 'the menu turns build mode on');
+  await tapAt(660, 200);
+  const count = await is(() => forts.length);
+  const piece = await is(() => { const P = buildPanel(); return [P.bx + (P.bw + 8) * 1.5, P.by + 30]; }); // prettier-ignore
+  await tapAt(...piece);
+  check(await is(() => buildKind === 1), 'tapping a piece picks it');
+  await tapAt(660, 250);
+  await tap('place');
+  check(await is(n => forts.length === n + 1, count), 'Place puts it where the finger pointed');
+  await shot('build');
+  await tap('close');
+
+  // the skill tree: drag to look around, tap a dot
+  await is(() => (skillsOpen = true) && openTree());
+  await wait(100);
+  const was = await is(() => treeView.x);
+  await finger(1, [500, 150]);
+  await finger(1, [530, 150]);
+  await wait(60);
+  await finger(1, [600, 150]);
+  await wait(100);
+  await finger(1, null);
+  check(await is(x => treeView.x > x + 20 && skillsOpen, was), 'a finger drags the skill tree');
+  await shot('tree');
+  await tap('close');
+
+  // the campaign: talking, the world map, the village from above, giving orders
+  await load('village-burned', { talk: false });
+  await is(() => openDialogue([{ speaker: 'venor', text: 'One.' }, { speaker: 'venor', text: 'Two.' }])); // prettier-ignore
+  await tapAt(600, 200);
+  check(await is(() => dialogue && dialogue.i === 1), 'a tap goes on to the next line');
+  await tapAt(600, 200);
+  check(await until(() => !dialogue), 'and closes the last one');
+  await is(() => openWorldMap());
+  await wait(200);
+  await shot('map');
+  const stay = await is(() => { const r = worldMapLayout().back; return [r.x + 20, r.y + 20]; }); // prettier-ignore
+  await tapAt(...stay);
+  check(await until(() => !dialogue), 'the world map closes by its own button');
+  await is(() => openManage());
+  await wait(1800);
+  await finger(1, [500, 250]);
+  await finger(2, [600, 250]);
+  for (let i = 1; i < 6; i++) await finger(2, [600 + i * 30, 250]);
+  await finger(1, null);
+  await finger(2, null);
+  check(await is(() => dialogue && dialogue.zoom > fitZoom() * 1.05), 'two fingers zoom the village map');
+  await shot('village');
+  await tap('close');
+  await until(() => !dialogue);
+  const orders = await is(() => commandHere() && (toggleCommand(), true));
+  if (orders) {
+    await wait(100);
+    await tap('all');
+    check(await is(() => command.sel.size > 0), 'Select all picks the party');
+    const to = await is(() => { const p = toScreen(ctrl.x + 1, ctrl.y - 2); return [p.x, p.y]; }); // prettier-ignore
+    await tapAt(...to);
+    check(await is(() => party.some(m => m.order)), 'tapping the ground gives the order');
+    await tap('close');
+    check(await is(() => !command), 'Done leaves command mode');
+  }
+  check(orders, 'command mode could be tried');
+
+  // held upright the game waits; the other way round and with sides swapped it still fits
+  await page.setViewportSize({ width: 390, height: 844 });
+  await wait(300);
+  check(await is(() => touchTurned() && touchTurn.offsetWidth > 0), 'held upright it asks to be turned');
+  await page.setViewportSize({ width: 667, height: 375 });
+  await wait(400);
+  const size = await is(() => [innerWidth, innerHeight]);
+  check(size[1] > 520 && size[1] < 560, 'turned again, a smaller phone gets the same height: ' + size);
+  await is(() => {
+    SET.touchSize = 1.2;
+    touchSetup();
+  });
+  await load('waves-1', { cls: 'mage' });
+  await wait(200);
+  const over = await is(() => {
+    const L = beltLeft(),
+      R = L + beltWidth();
+    return [...document.querySelectorAll('#touchPads .tb, #touchStick')].filter(n => { const r = n.getBoundingClientRect(); return r.width && r.right > L && r.left < R && r.bottom > beltTop(); }).map(n => n.id); // prettier-ignore
+  });
+  check(!over.length, 'the largest buttons stay clear of the hotbar ' + over);
+  await shot('small');
+  await context.close();
+};

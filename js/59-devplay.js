@@ -715,8 +715,8 @@ function devScreenWords() {
     const t = this.getTransform();
     if (this === ctx || this === worldCtx || this === uiCtx)
       got.push({
-        x: (t.a * x + t.c * y + t.e) / (this === uiCtx ? 1 : renderScale),
-        y: (t.b * x + t.d * y + t.f) / (this === uiCtx ? 1 : renderScale),
+        x: (t.a * x + t.c * y + t.e) / (this === uiCtx ? uiRes : renderScale),
+        y: (t.b * x + t.d * y + t.f) / (this === uiCtx ? uiRes : renderScale),
         text: String(text).trim(),
       });
     return draw.call(this, text, x, y, ...max);

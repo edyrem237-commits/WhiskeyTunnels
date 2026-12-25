@@ -1,6 +1,33 @@
 // Bars, hotbar, prompts and on-screen text.
 
+/** A phone has no room for full cards: your own bars are on the hotbar, and each companion gets one row. */
+function drawTouchRoster() {
+  const x = 12 + touchSafe.l,
+    w = 178;
+  party.forEach((m, i) => {
+    const y = 10 + i * 34;
+    drawSlate(x, y, w, 30, m === ctrl ? '#aaa9a4' : '#555558');
+    ctx.textAlign = 'left';
+    ctx.fillStyle = UI.paper;
+    ctx.font = uiDisplay(17);
+    ctx.fillText((m === ctrl ? '◆ ' : '') + (m.name || m.c.name), x + 8, y + 19, w - 62);
+    ctx.textAlign = 'right';
+    ctx.font = uiText(13, true);
+    ctx.fillText('Lv ' + m.level + (m.points ? ' +' + m.points : ''), x + w - 8, y + 18);
+    const bar = (at, part, color) => {
+      ctx.fillStyle = '#505055';
+      ctx.fillRect(x + 1, at, w - 2, 4);
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 1, at, (w - 2) * clamp(part || 0, 0, 1), 4);
+    };
+    if (m !== ctrl) bar(y + 25, m.hp / m.maxhp, '#d49387');
+    else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
+    else bar(y + 25, m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), UI.paper);
+  });
+  ctx.textAlign = 'left';
+}
 function drawRoster() {
+  if (touchOn) return drawTouchRoster();
   let y = 12;
   const large = VW >= 940 && VH >= 600;
   for (const m of party) {
@@ -64,15 +91,31 @@ function drawRoster() {
 }
 const beltHands = ['weapon', 'secondary', 'offhand', 'heal'];
 const beltKeys = ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'];
+/** Top of the hotbar, and on a phone its middle: between the two thumbs. */
+const beltTop = () => VH - (touchOn ? 112 : 136);
+const TOUCH_THUMBS = { stick: 220, attack: 370 }; // width each thumb needs at button size 1
+function beltLeft() {
+  if (!touchOn) return (VW - beltWidth()) / 2;
+  const k = SET.touchSize,
+    left = touchSafe.l + TOUCH_THUMBS.stick * k,
+    right = VW - touchSafe.r - TOUCH_THUMBS.attack * k,
+    x = Math.round((left + right - beltWidth()) / 2);
+  return SET.touchSwap ? VW - x - beltWidth() : x;
+}
 function beltWidth() {
+  if (touchOn) {
+    const room = VW - touchSafe.l - touchSafe.r - (TOUCH_THUMBS.stick + TOUCH_THUMBS.attack) * SET.touchSize - 16;
+    return Math.floor(clamp(room, 260, 400) / 4) * 4;
+  }
   return Math.floor(Math.min(640, VW - 16, Math.max(360, VW * 0.54)) / 4) * 4;
 }
 function beltHit(x, y) {
   const w = beltWidth(),
-    left = (VW - w) / 2;
-  if (buildOn || invOpen || book || state !== 'play' || x < left || x >= left + w || y < VH - 136 || y >= VH - 32)
+    left = beltLeft(),
+    top = beltTop();
+  if (buildOn || invOpen || book || state !== 'play' || x < left || x >= left + w || y < top || y >= top + 104)
     return -1;
-  return y < VH - 94 ? 4 : Math.floor(((x - left) * 4) / w);
+  return y < top + 42 ? 4 : Math.floor(((x - left) * 4) / w);
 }
 function drawHotbar() {
   if (spectating()) {
@@ -85,8 +128,8 @@ function drawHotbar() {
   }
   if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen || rtsRad) return;
   const w = beltWidth(),
-    left = (VW - w) / 2,
-    y = VH - 136,
+    left = beltLeft(),
+    y = beltTop(),
     mana = ctrl.c.mana ? 68 : 0;
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -144,7 +187,7 @@ function drawHotbar() {
     ctx.stroke();
     ctx.fillStyle = UI.paper;
     ctx.textAlign = 'left';
-    ctx.fillText(keyName(KB[beltKeys[i]]), x + 9, t + 24, b * 0.22);
+    if (!touchOn) ctx.fillText(keyName(KB[beltKeys[i]]), x + 9, t + 24, b * 0.22);
     ctx.save();
     ctx.translate(mid, t);
     ctx.rotate(Math.PI / 4);
@@ -207,17 +250,24 @@ function drawHotbar() {
   ctx.restore();
 }
 
+/** The row of build pieces: how wide each is, and where the row starts. */
+function buildPanel() {
+  const n = PIECES.length,
+    bw = Math.min(150, Math.floor((VW - 24 - touchSafe.l - touchSafe.r) / n) - 8);
+  return { bw, bx: (VW - (bw + 8) * n + 8) / 2, by: touchOn ? 92 : VH - 136 };
+}
 function hud() {
   if (!party) return;
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
-  drawSlate(VW - 292, 10, 280, 72);
+  const right = VW - touchSafe.r; // everything top right hangs off this edge
+  drawSlate(right - 292, 10, 280, 72);
   ctx.font = '19px Cormorant, Georgia';
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f0ede4';
   if (wavesMode()) {
     ctx.fillText(
       'WAVE ' + wave + ' / BEST ' + Math.max(bestWave, wave - (wphase === 'fight' ? 1 : 0)),
-      VW - 24,
+      right - 24,
       30,
       264
     );
@@ -226,19 +276,25 @@ function hud() {
     ctx.fillText(
       wphase === 'fight'
         ? 'ZOMBIES ' + ents.reduce((n, e) => n + (e.zombie ? 1 : 0), 0) + (toSpawn ? ' + ' + toSpawn + ' COMING' : '')
-        : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + keyName(KB.nextWave) + ': NOW)',
-      VW - 16,
-      44
+        : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
+      right - 16,
+      44,
+      268
     );
   } else if (story)
     ctx.fillText(
       (depth === 0 ? 'HOME VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,
-      VW - 24,
+      right - 24,
       30,
       264
     );
   else
-    ctx.fillText((depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth), VW - 24, 30, 264);
+    ctx.fillText(
+      (depth === 0 ? 'SURFACE' : 'FLOOR ' + depth) + ' / BEST ' + Math.max(best, depth),
+      right - 24,
+      30,
+      264
+    );
   {
     // resources
     ctx.font = 'bold 13px system-ui';
@@ -249,7 +305,7 @@ function hud() {
       ['SEEDS', res.seeds, '#6fae4a'],
     ];
     if (mode !== 'waves') items.unshift([TR.currencyName.toUpperCase(), coins, '#c9a24a']);
-    let x = VW - 16;
+    let x = right - 16;
     for (let i = items.length - 1; i >= 0; i--) {
       const [n, v, c] = items[i],
         t = n + ' ' + v,
@@ -267,10 +323,7 @@ function hud() {
   }
   if (buildOn && state === 'play') {
     // build panel
-    const n = PIECES.length,
-      bw = 150,
-      bx = VW / 2 - (bw * n + 8 * (n - 1)) / 2,
-      by = VH - 136;
+    const { bw, bx, by } = buildPanel();
     PIECES.forEach((k, i) => {
       const d = BU[k],
         on = i === buildKind,
@@ -289,23 +342,24 @@ function hud() {
         ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 12, by + 51);
       }
     });
-    drawUiHint(
-      VW / 2,
-      by - 16,
-      'BUILD  ' +
-        keyName(KB.buildMaterial) +
-        ': ' +
-        buildMat.toUpperCase() +
-        '   ' +
-        keyName(KB.buildGrid) +
-        ': ' +
-        (buildGrid && !keys.alt ? 'GRID (ALT=FREE)' : 'FREE') +
-        '   ' +
-        keyName(KB.rotate) +
-        ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' +
-        keyName(KB.build) +
-        ': DONE'
-    );
+    if (!touchOn)
+      drawUiHint(
+        VW / 2,
+        by - 16,
+        'BUILD  ' +
+          keyName(KB.buildMaterial) +
+          ': ' +
+          buildMat.toUpperCase() +
+          '   ' +
+          keyName(KB.buildGrid) +
+          ': ' +
+          (buildGrid && !keys.alt ? 'GRID (ALT=FREE)' : 'FREE') +
+          '   ' +
+          keyName(KB.rotate) +
+          ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' +
+          keyName(KB.build) +
+          ': DONE'
+      );
     ctx.textAlign = 'right';
   }
   if (state === 'play') {
@@ -324,14 +378,21 @@ function hud() {
       if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
     }
     // the dev-test stage has two rows of dev tiles above this tag
-    drawUiTag(VW / 2, (mode === 'devtest' ? 58 : wavesMode() ? 42 : 12) + 11, labelTxt, {
-      color: badgeCol === '#f0ede4' ? UI.paper : badgeCol,
-      accent: badgeCol === '#f0ede4' ? '' : badgeCol,
-      h: 22,
-    });
+    if (!touchOn || wavesMode())
+      drawUiTag(
+        touchOn ? touchSafe.l + 300 : VW / 2,
+        (mode === 'devtest' ? 58 : wavesMode() && !touchOn ? 42 : 12) + 11,
+        labelTxt,
+        {
+          color: badgeCol === '#f0ede4' ? UI.paper : badgeCol,
+          accent: badgeCol === '#f0ede4' ? '' : badgeCol,
+          h: 22,
+        }
+      );
     ctx.textAlign = 'left';
   }
-  if (state === 'play' || state === 'dead') {
+  // on a phone the buttons themselves say all of this
+  if ((state === 'play' || state === 'dead') && !touchOn) {
     ctx.textAlign = 'left';
     ctx.font = 'bold 14px system-ui';
     const K = a => keyName(KB[a]);
@@ -536,8 +597,10 @@ function hud() {
     ctx.font = '17px system-ui';
     ctx.fillText(
       story
-        ? 'Returning to your last save. Press R to go now.'
-        : (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) + '. Press R to pick a new party.',
+        ? 'Returning to your last save. ' + (touchOn ? 'Tap' : 'Press R') + ' to go now.'
+        : (wavesMode() ? 'Best wave ' + bestWave : 'Best depth ' + best) +
+            (touchOn ? '. Tap' : '. Press R') +
+            ' to pick a new party.',
       VW / 2,
       VH / 2 + 26
     );
@@ -579,14 +642,16 @@ function drawBayonetHud() {
     text = '[' + key + '] BAYONET: READY (OFF)  ·  ' + (ctrl.aimTime !== null ? 'AIMING' : 'LOW READY');
     col = ctrl.aimTime !== null ? '#f0ede4' : '#b8b0a0';
   }
-  ctx.font = 'bold 12px system-ui';
-  ctx.textAlign = 'left';
-  const w = Math.ceil(ctx.measureText(text).width) + 18,
-    x = 16,
-    y = VH - 168;
-  drawUiTile(x, y, w, 24, { cur: !!ctrl.bayonetFixed });
-  ctx.fillStyle = col;
-  ctx.fillText(text, x + 9, y + 16);
+  if (!touchOn) {
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'left';
+    const w = Math.ceil(ctx.measureText(text).width) + 18,
+      x = 16,
+      y = VH - 168;
+    drawUiTile(x, y, w, 24, { cur: !!ctrl.bayonetFixed });
+    ctx.fillStyle = col;
+    ctx.fillText(text, x + 9, y + 16);
+  }
   // Cursor reticle: wide box for hip fire, tight cross while aiming, bayonet mark when fixed
   const cx = mouse.sx,
     cy = mouse.sy;

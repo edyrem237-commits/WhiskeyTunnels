@@ -354,7 +354,11 @@ function drawReplies(B) {
   });
   ctx.font = uiText(12);
   ctx.fillStyle = UI.muted;
-  ctx.fillText('1-' + dialogue.options.length + ' / CLICK: ANSWER  ·  ESC: LEAVE', B.x + 26, B.y + B.h - 12);
+  ctx.fillText(
+    touchWords('1-' + dialogue.options.length + ' / CLICK: ANSWER  ·  ESC: LEAVE'),
+    B.x + 26,
+    B.y + B.h - 12
+  );
 }
 function speakerMember(id) {
   return party.find(m => m.storyId === id) || (story ? residentById(id) : null) || previewSpeaker(id);
@@ -596,7 +600,13 @@ function drawDialogue() {
     ctx.font = uiText(12);
     ctx.fillStyle = UI.muted;
     ctx.fillText(
-      dialogue.i + 1 + '/' + dialogue.lines.length + '  ·  ' + keyName(KB.interact) + ' / SPACE / CLICK: NEXT',
+      dialogue.i +
+        1 +
+        '/' +
+        dialogue.lines.length +
+        '  ·  ' +
+        (touchOn ? '' : keyName(KB.interact) + ' / SPACE / ') +
+        touchWords('CLICK: NEXT'),
       B.x + 26,
       B.y + B.h - 16
     );
@@ -615,7 +625,7 @@ function drawDialogue() {
     .slice(0, 3)
     .forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
   const [yes, no] = dialogue.labels || ['YES', 'NO'],
-    labels = [yes + '  [' + keyName(KB.interact) + ']', no + '  [ESC]'];
+    labels = touchOn ? [yes, no] : [yes + '  [' + keyName(KB.interact) + ']', no + '  [ESC]'];
   dialogue.hover = -1;
   choiceButtons().forEach((r, i) => {
     const over = mouse.sx >= r.x && mouse.sx < r.x + r.w && mouse.sy >= r.y && mouse.sy < r.y + r.h;

@@ -98,7 +98,7 @@ function drawBowReticle(m) {
   ctx.strokeRect(bx, by, bw, bh);
   const lbl =
     bm.phase === 'sweet'
-      ? 'FULL DRAW  LMB FIRE'
+      ? touchWords('FULL DRAW  LMB FIRE')
       : bm.phase === 'overhold'
         ? 'OVER-HOLD SWAY (' + Math.round(bm.spreadDeg) + '°)'
         : 'DRAWING...';
@@ -128,11 +128,16 @@ function drawClericalOverlay() {
       ctx.strokeStyle = col;
       ctx.lineWidth = 3;
       ctx.strokeRect(hs.x - 22, hs.y - 54 * ZS, 44, 56 * ZS);
-      drawUiTag(hs.x, hs.y - 54 * ZS - 10, inRange ? (healBeam ? 'HEALING +2/S' : 'HOLD LMB: HEAL') : 'OUT OF RANGE', {
-        font: uiText(10, true),
-        color: col,
-        h: 16,
-      });
+      drawUiTag(
+        hs.x,
+        hs.y - 54 * ZS - 10,
+        inRange ? (healBeam ? 'HEALING +2/S' : touchWords('HOLD LMB: HEAL')) : 'OUT OF RANGE',
+        {
+          font: uiText(10, true),
+          color: col,
+          h: 16,
+        }
+      );
     }
     if (healBeam) {
       const a = toScreenZ(healBeam.from.x, healBeam.from.y, healBeam.from.z || 0);
@@ -181,7 +186,7 @@ function drawClericalOverlay() {
         fatigueZone.inRange
           ? fatigueZone.active
             ? 'FATIGUE AOE +5 STA/S'
-            : 'HOLD LMB/E: AOE +STA'
+            : touchWords('HOLD LMB/E: AOE +STA')
           : 'CURSOR OUT OF RANGE',
         { font: uiText(10, true), color: col, h: 16 }
       );
