@@ -169,6 +169,7 @@ const KB_DEFAULT = {
   jump: ' ',
   skills: 'l',
   quests: 'j',
+  scores: 'o',
   mainWeapon: '1',
   secondaryWeapon: '2',
   torch: '3',
@@ -211,6 +212,7 @@ const KB_LABEL = {
   jump: 'Jump (traverse 1 block up; small speed bonus out of a slide)',
   skills: 'Levels and skill tree',
   quests: 'Campaign: quest list',
+  scores: 'Leaderboard',
   mainWeapon: 'Hotbar: primary weapon',
   secondaryWeapon: 'Hotbar: secondary weapon',
   torch: 'Hotbar: torch',
@@ -281,6 +283,12 @@ function addQuestKey(map, saved) {
     const used = new Set(Object.values(map));
     map[a] = [KB_DEFAULT[a], 'u', 'i', 'o', 'y', 'h', ';', "'", ','].find(k => !used.has(k) && !KB_BLOCKED.has(k));
   }
+}
+/** Keys saved before the leaderboard: O, or the next free key if it is taken. map is changed in place. */
+function addScoresKey(map, saved) {
+  if ('scores' in saved) return;
+  const used = new Set(Object.keys(map).flatMap(a => (a !== 'scores' && kbCtx(a) === 'field' ? [map[a]] : [])));
+  map.scores = ['o', 'u', 'i', 'y', ';', "'", ','].find(k => !used.has(k)) || 'o';
 }
 let SET = {
   captions: false, // show what sound is playing (js/40-captions.js)
@@ -377,6 +385,7 @@ try {
       SET.keys.saveBug = ['f8', 'f9', 'f7', 'f6'].find(k => !taken.has(k)) || 'f8';
     }
     if (o.keys) addQuestKey(SET.keys, o.keys);
+    if (o.keys) addScoresKey(SET.keys, o.keys);
     // The designer set the hotbar order: 1 primary, 2 secondary, 3 torch, 4 healing. Applied once over saved keys.
     if (!o.hotbarOrderMigrated)
       ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'].forEach((a, i) => bindKey(SET.keys, a, String(i + 1)));

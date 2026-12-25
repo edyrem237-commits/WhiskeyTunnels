@@ -718,6 +718,11 @@ const versionNotes = [
     'Phones and tablets get touch controls: a move stick (push it right out to sprint), an attack pad that aims at the nearest enemy or where you drag it, and buttons for guard, jump, crouch, use, spells and glyphs. The satchel, skill tree, maps, building and command mode work with taps, drags and pinches. Settings > Touch changes the button size or swaps the sides. Added to the Home Screen, the game plays without internet.',
     ['Interface', 'The game can be played on more devices.'],
   ],
+  [
+    'Leaderboard',
+    'O opens a leaderboard of the party: damage dealt, kills, deaths, knocks (times knocked down) and revives, most damage first. The game keeps running behind it. It counts in every mode and stays with a campaign save. Damage past what an enemy had left does not count, and neither do training dummies or zombies that rot away.',
+    ['Interface', 'See who did what in a fight.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -894,6 +899,7 @@ function controlsTable() {
       'Campaign, at home: command mode. Click or drag to select party members, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',
     ],
     [K('switchChar'), 'Control the next party member'],
+    [K('scores'), 'Leaderboard: damage, kills, deaths, knocks and revives of each party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
     [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],
