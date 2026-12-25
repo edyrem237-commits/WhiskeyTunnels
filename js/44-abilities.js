@@ -1,12 +1,32 @@
-// The class abilities of Barbarian, Carpenter and Ranger (E), the Barbarian's rage, and companions who hold back.
+// The class abilities of Barbarian, Engineer, Carpenter and Ranger (E), the Barbarian's rage, and companions who hold back.
 // Numbers: ABIL and RAGE.
 
 const ABIL = {
   shoulderCharge: { cooldown: 10, dist: 4.5, time: 0.32, stun: 0.8, knock: 1.5, damage: 0.6 },
   throwingAxe: { cooldown: 8, range: 8, speed: 14, damage: 0.8 },
   markTarget: { cooldown: 12, time: 8, bonus: 0.15 },
+  // damage: share of the Engineer's own blow; idle: seconds it stands without a target; back: cooldown left when picked
+  // up unused
+  fieldTurret: {
+    cooldown: 30,
+    hp: 70,
+    bolts: 10,
+    range: 8,
+    reload: 1.1,
+    damage: 0.6,
+    boltSpeed: 16,
+    pierce: 1,
+    idle: 45,
+    back: 4,
+  },
+  quickBarricade: { cooldown: 16, hp: 60, time: 12, ahead: 1.6, tiles: 3 },
 };
-const CLASS_ABILITY = { barbarian: 'shoulderCharge', carpenter: 'throwingAxe', ranger: 'markTarget' };
+const CLASS_ABILITY = {
+  barbarian: ['shoulderCharge'],
+  engineer: ['fieldTurret'],
+  carpenter: ['quickBarricade', 'throwingAxe'],
+  ranger: ['markTarget'],
+};
 /** Rage: a Barbarian's kills build it, each stack adding swing damage, attack speed and walking speed. */
 const RAGE = { max: 5, time: 6, damage: 0.05, attackSpeed: 0.03, speed: 0.02 };
 const rageOf = m => (m.rageT > 0 ? m.rage || 0 : 0);
@@ -20,8 +40,8 @@ function feedRage(m) {
     fxRing(m.x, m.y, 0.3, 1.6, 3.4, '#e14b4b', 0.4, m.z || 0);
   }
 }
-/** The ability a class has from level 1 (classless story characters have none). */
-const classAbility = m => (!m.classless && CLASS_ABILITY[m.cid]) || null;
+/** The abilities a class has from level 1 (classless story characters have none). A subclass may have its own. */
+const classAbilities = m => (!m.classless && (CLASS_ABILITY[m.subclass] || CLASS_ABILITY[m.cid])) || [];
 
 /** The enemy a Mark Target would take: under the cursor for you, the toughest in sight for a companion. */
 function markPick(m) {
@@ -42,7 +62,7 @@ function markPick(m) {
   for (const e of ents) if (seenNow(e) && e.aggro && dist(e, m) < 10 && (!best || e.maxhp > best.maxhp)) best = e;
   return best;
 }
-/** Use one of the three. Returns true when it went off. */
+/** Use one of them. Returns true when it went off. */
 function useClassAbility(m, id) {
   const A = ABIL[id],
     cd = (m.abilityCd && m.abilityCd[id]) || 0,
@@ -72,6 +92,8 @@ function useClassAbility(m, id) {
       m.hand = 'secondary';
     }
     sfx('swing_axe', m);
+  } else if (id === 'fieldTurret' || id === 'quickBarricade') {
+    if (!(id === 'fieldTurret' ? setTurret(m) : setBarricade(m))) return deny('No room');
   } else {
     const e = markPick(m);
     if (!e) return deny('No target');
@@ -177,12 +199,15 @@ function updateAxe(m, dt) {
 }
 /** Per member, per frame: cooldowns, the dash, the axe, and a companion deciding to use theirs. */
 function updateClassAbility(m, dt) {
-  const id = classAbility(m);
   if (m.abilityCd) for (const k in ABIL) if (m.abilityCd[k] > 0) m.abilityCd[k] = Math.max(0, m.abilityCd[k] - dt);
   if (m.dash) updateDash(m, dt);
   if (m.axe) updateAxe(m, dt);
   if (m.rageT > 0) m.rageT -= dt;
-  if (!id || !m.ai || m.stunT > 0 || (m.abilityCd[id] || 0) > 0) return;
+  if (!m.ai || m.stunT > 0) return;
+  aiFold(m);
+  for (const id of classAbilities(m)) if (!((m.abilityCd[id] || 0) > 0)) aiClassAbility(m, id);
+}
+function aiClassAbility(m, id) {
   if (id === 'shoulderCharge') {
     const a = chargeLane(m);
     if (a !== null) {
@@ -197,13 +222,16 @@ function updateClassAbility(m, dt) {
       m.gazeAt = { x: e.x, y: e.y };
       useClassAbility(m, id);
     }
-  } else useClassAbility(m, id);
+  } else if (id === 'fieldTurret') aiTurret(m);
+  else if (id === 'quickBarricade') aiBarricade(m);
+  else useClassAbility(m, id);
 }
 /** Mark timers, run down once a frame. */
 function tickMarks(dt) {
   for (const e of ents) if (e.markT > 0) e.markT -= dt;
 }
 function drawAbilities() {
+  drawFieldLabels();
   for (const e of ents)
     if (e.hp > 0 && e.markT > 0) {
       // a mark stays visible through the fog

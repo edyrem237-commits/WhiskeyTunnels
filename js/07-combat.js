@@ -859,10 +859,11 @@ const ABILITY_NAME = {
   turnUndead: 'Turn Undead',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
+  fieldTurret: 'Field Turret',
+  quickBarricade: 'Quick Barricade',
   markTarget: 'Mark Target',
 };
-const unlockedAbilities = m =>
-  (classAbility(m) ? [classAbility(m)] : []).concat(m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
+const unlockedAbilities = m => classAbilities(m).concat(m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : []);
 // The V ability in use: the equipped one if still unlocked, else the only unlocked one.
 function activeAbility(m) {
   const list = unlockedAbilities(m);
@@ -871,7 +872,7 @@ function activeAbility(m) {
 }
 // Equip an unlocked V ability. Leaving Dual Wield switches it off.
 function equipAbility(m, id) {
-  if (!m.abilities || !m.abilities[id]) return false;
+  if (!unlockedAbilities(m).includes(id)) return false;
   if (id !== 'dualWield') m.dualWieldOn = false;
   m.activeAbility = id;
   return true;
@@ -1115,6 +1116,7 @@ function skillClick(button) {
     skillsOpen = false;
     return;
   }
+  if (abilitySwitchClick(L.x + L.w - 320, L.y + 8)) return;
   const tab = skillTabs(L).find(
     t => mouse.sx >= t.x && mouse.sx < t.x + t.w && mouse.sy >= t.y && mouse.sy < t.y + t.h
   );
@@ -1187,6 +1189,7 @@ function drawSkills() {
   ctx.fillStyle = '#f0ede4';
   ctx.font = '23px Cormorant, Georgia';
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  drawAbilitySwitch(L.x + L.w - 320, L.y + 8);
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(
@@ -1222,7 +1225,7 @@ function drawSkills() {
     ctx.fillStyle = on ? '#f0ede4' : '#8c8578';
     ctx.font = '11px system-ui';
     ctx.fillText(
-      'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + CL[m.cid].spike,
+      'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + (m.c.spike || CL[m.cid].spike),
       L.x + 20,
       L.y + 91,
       L.w - 40

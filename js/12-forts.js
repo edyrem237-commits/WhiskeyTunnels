@@ -268,6 +268,18 @@ function paintStand(B, worn) {
     if (worn < 3 || x === y) B.beam(B.at(x, y, 4), B.at(0.5, 0.5, 20), 5, TIMBER[2]);
   B.log(0.5, 0.5, 10, 8, 14, FORT_IRON);
 }
+/** The three folding legs of a field turret. */
+function paintTripod(B, worn) {
+  for (const [x, y] of [
+    [0.24, 0.42],
+    [0.72, 0.3],
+    [0.56, 0.78],
+  ]) {
+    B.beam(B.at(x, y), B.at(0.5, 0.5, 21), 4.6, worn > 2 ? TIMBER[2] : TIMBER[1]);
+    B.dot(B.at(x, y), 2.6, FORT_IRON);
+  }
+  B.log(0.5, 0.5, 9, 15, 9, FORT_IRON);
+}
 function paintBrazier(B) {
   for (const [x, y] of [
     [0.32, 0.4],
@@ -320,6 +332,7 @@ function fortPicture(f, kindAt, open) {
     else if (f.kind === 'platform') paintPlatform(B, iron, worn, Z_PX * d.rise, more);
     else if (f.kind === 'steps') paintSteps(B, iron, worn, more);
     else if (f.kind === 'ballista') paintStand(B, worn);
+    else if (f.kind === 'turret') paintTripod(B, worn);
     else paintBrazier(B);
   });
 }
@@ -411,7 +424,7 @@ function drawFort(f, ghost) {
   const pic = fortPicture(f, kindOnTile, open),
     o = toScreen(tx, ty);
   ctx.drawImage(pic, Math.round(o.x - pic.ox), Math.round(o.y - pic.oy - base));
-  if (f.kind === 'ballista') drawBallistaBow(f, base);
+  if (f.kind === 'ballista' || f.kind === 'turret') drawBallistaBow(f, base);
   else if (f.kind === 'brazier' && f.built) drawBrazierFire(f, base);
   ctx.globalAlpha = 1;
   if (preview) {

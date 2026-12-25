@@ -11,9 +11,9 @@ const SPK = () => /** @type {any} */ (LV).spike || {};
 const hasSpike = m => !!m && m.team === 'party' && !m.classless && m.level >= (LV.spikeLevel || 5);
 const spikeIs = (m, ...cids) => hasSpike(m) && cids.includes(m.cid);
 /** Strike classes chain swings: a landed strike skips the next wind-up. */
-const hasFollowThrough = m => spikeIs(m, 'knight', 'barbarian', 'carpenter');
+const hasFollowThrough = m => spikeIs(m, 'knight', 'barbarian') || (hasSpike(m) && isCarpenter(m));
 /** The party has a carpenter past the spike (shared build resources, so it helps everyone). */
-const partyCarpenterSpike = () => party.some(m => m.hp > 0 && spikeIs(m, 'carpenter'));
+const partyCarpenterSpike = () => party.some(m => m.hp > 0 && hasSpike(m) && isCarpenter(m));
 
 /** One-time effects of reaching the spike level. Safe to call repeatedly. */
 function applySpike(m) {

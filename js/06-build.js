@@ -95,8 +95,10 @@ function costOf(f, ironOnly = false) {
   const d = f.d;
   /** @type {Record<string, number>} */
   const c = ironOnly ? {} : { wood: d.woodCost };
-  if (d.ironCost && (ironOnly || d.hp || f.mat === 'iron')) c.iron = d.ironCost;
-  if (d.manaCost) c.mana = d.manaCost;
+  const engineer = partyHas(isEngineer); // iron walls take less iron, and a ballista needs nobody's mana
+  if (d.ironCost && (ironOnly || d.hp || f.mat === 'iron'))
+    c.iron = d.hp || !engineer ? d.ironCost : Math.ceil(d.ironCost * WORKS.ironCost);
+  if (d.manaCost && !engineer) c.mana = d.manaCost;
   // Carpenter level 5 spike: builds take less wood for the whole party.
   if (c.wood && partyCarpenterSpike()) c.wood = Math.ceil(c.wood * ((LV.spike || {}).carpenterWood || 0.7));
   return c;
@@ -172,7 +174,7 @@ function fortHit(f, dmg) {
 }
 /** Mend a piece by up to `amount` hp, whoever pays for it. Returns what it gained. */
 function repairFort(f, amount) {
-  if (!f.built || f.hp <= 0) return 0;
+  if (!f.built || f.hp <= 0 || f.field) return 0;
   const was = f.hp;
   f.hp = Math.min(f.maxhp, f.hp + amount);
   return f.hp - was;
@@ -300,6 +302,7 @@ function placeForts() {
 }
 /** Remove a piece and give back part of what it cost. */
 function takeDown(f) {
+  if (f.field) return {};
   const back = {};
   for (const [k, v] of Object.entries(costOf(f)))
     if (k !== 'mana') {
@@ -307,8 +310,9 @@ function takeDown(f) {
       res[k] += back[k];
     }
   if (f.up !== null) {
-    back.iron = (back.iron || 0) + f.d.ironCost; // the iron was not on it yet
-    res.iron += f.d.ironCost;
+    const iron = costOf(f, true).iron; // it was not on the piece yet
+    back.iron = (back.iron || 0) + iron;
+    res.iron += iron;
   }
   removeFort(f);
   return back;
@@ -340,6 +344,7 @@ function endLine() {
 // ---------- work: building, adding iron, repairs ----------
 /** What a piece still needs: 'build', 'iron', 'repair' or ''. */
 function fortNeeds(f) {
+  if (f.field) return ''; // a turret or barricade set down with an ability
   if (!f.built) return 'build';
   if (f.up !== null) return 'iron';
   return f.hp < f.maxhp - 0.5 && (res.wood > 0 || f.owed < 0) ? 'repair' : '';
@@ -348,7 +353,7 @@ function fortNeeds(f) {
 function workOn(f, m, dt) {
   const job = fortNeeds(f);
   if (!job) return false;
-  dt *= spikeIs(m, 'carpenter') ? (LV.spike || {}).carpenterBuild || 1.5 : m.cid === 'carpenter' ? 1.25 : 1;
+  dt *= isCarpenter(m) && hasSpike(m) ? SPK().carpenterBuild || 1.5 : m.cid === 'engineer' ? 1.25 : 1;
   f.workT = time + 0.15;
   if (rnd() < dt * 7) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
   if (job === 'repair') {
@@ -372,6 +377,7 @@ function workOn(f, m, dt) {
     f.effort = Math.min(f.effortMax, f.effort + dt);
     if (f.effort < f.effortMax) return true;
     f.built = true;
+    if (!f.d.hp && f.mat === 'wood' && partyHas(isCarpenter)) f.maxhp = Math.round(f.maxhp * WORKS.woodHp);
     f.hp = f.maxhp;
   }
   f.by = m; // what a ballista or spikes kill counts for their builder

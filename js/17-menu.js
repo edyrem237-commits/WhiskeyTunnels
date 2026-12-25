@@ -848,6 +848,11 @@ const versionNotes = [
     'The Cleric and the Nun know a new spell, Big Heal: one burst on the most hurt ally near the cursor, up to 5 tiles away. It heals 28 health plus 2 for every level after the first, for 30 mana, every 6 seconds, and costs nothing if nobody there is hurt. Companion healers use it, and two mistakes of theirs are fixed: they no longer stay with a lightly hurt ally while another is dying, and they finish Healing Prayer in 3.2 seconds instead of about 30, with the bonus of the Nun. Dungeon side niches no longer end up sealed behind a cut-off room corner.',
     ['Classes', 'Clerics have a stronger heal, and companion healers choose better.'],
   ],
+  [
+    'The Engineer, with the Carpenter as a subclass',
+    'The Carpenter is now a subclass of the new Engineer. The Engineer carries a hammer (ten to find) and sets down a Field Turret with the ability key, in any mode: it shoots 10 bolts by itself at enemies who are already fighting, its damage follows your weapon, and tapping interact beside it picks it up for a shorter wait. With an Engineer around, ballistas cost no mana and iron walls take less iron, and from level 5 holding interact beside a turret or ballista makes it shoot 50% faster. The Carpenter keeps the axe and gets a Quick Barricade: three tiles the party walks through and shoots over while enemies have to break it, gone after 12 seconds. The skills screen switches the key between it and Throwing Axe. Wooden pieces finished with a Carpenter around are 50% tougher. Existing Carpenters become Engineer (Carpenter) and keep everything, and the Dock carpenter teaches both.',
+    ['Classes', 'A new class, the Engineer, with the Carpenter as a subclass.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1345,8 +1350,11 @@ for (const id of OPEN_CLASS_IDS) {
   };
   classListEl.append(button);
 }
+/** The class as this slot plays it, with what its subclass changes. */
+const slotClass = slot =>
+  Object.assign({}, CL[slot.cid], slot.subclass === CL[slot.cid].alternate ? CL[slot.cid].alternateStats : null);
 function showClassPreview(slot, kit) {
-  const c = CL[slot.cid];
+  const c = slotClass(slot);
   for (const button of classListEl.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.cid === slot.cid));
   }
@@ -1493,7 +1501,7 @@ function partyCard(slot, index) {
         : '';
       weaponPick.onchange = () => (slot.waveWeapon = weaponPick.value);
     }
-    card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : c.blurb;
+    card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : slotClass(slot).blurb;
     drawSlotLook(canvasEl, slot);
     looks.sync();
     const list = card.querySelector('ul');

@@ -285,6 +285,7 @@ function treeClick(button) {
     skillsOpen = false;
     return;
   }
+  if (abilitySwitchClick(b.x - 312, b.y)) return;
   const n = treeNodeUnder(sx, sy);
   if (!n) {
     mouse.l = true; // cleared by the mouseup handler, which ends the drag
@@ -405,6 +406,7 @@ function drawTree() {
   ctx.fillText('LEVEL ' + m.level + '   TREE POINTS ' + (m.treePts || 0), L.x + 20, L.y + 58);
   const b = treeClose(L),
     bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
+  drawAbilitySwitch(b.x - 312, b.y);
   ctx.textAlign = 'center';
   if (!touchOn) {
     drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
