@@ -116,6 +116,16 @@ module.exports = async ({ browser, base, check, watch }) => {
   await page.mouse.down({ button: 'right' });
   await at('right', 1);
   check(await page.evaluate(() => !!ctrl.atk && !ctrl.blocking), 'block pressed during a swing waits for its end');
+  const parry = await page.evaluate(() => {
+    let left = 0;
+    for (let i = 0; i < 90 && !ctrl.blocking; i++) {
+      time += 1 / 60;
+      update(1 / 60);
+      left = ctrl.parryT;
+    }
+    return left;
+  });
+  check(parry > 0.1, 'the parry window opens with the guard, not during the swing ' + parry);
   await at('right', 60);
   check(await page.evaluate(() => !ctrl.atk && ctrl.blocking && guardAmount(ctrl) === 1), 'then the guard goes up');
   await page.mouse.up({ button: 'right' });

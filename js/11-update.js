@@ -15,7 +15,8 @@ function tickStatus(o, dt) {
   o.slowT = Math.max(0, (o.slowT || 0) - dt);
   o.flash = Math.max(0, (o.flash || 0) - dt);
   o.hurtT = Math.max(0, (o.hurtT || 0) - dt);
-  o.parryT = Math.max(0, (o.parryT || 0) - dt);
+  // block pressed during a swing: the parry window waits for the guard to go up
+  if (!(o.atk && o === ctrl && guardHeld(o))) o.parryT = Math.max(0, (o.parryT || 0) - dt);
   if (o.team === 'party') {
     tickGuard(o, dt);
     o.recoilT = Math.max(0, (o.recoilT || 0) - dt);

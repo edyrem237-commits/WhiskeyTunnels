@@ -245,15 +245,18 @@ function swingImpact(a) {
   if (a.fig) a.freeze = a.fig.hitStop;
 }
 
-/** You already clicked again: the next step takes over early in the recovery, so the blade never stops between them. */
+/**
+ * You already clicked again, or hold block: the next step or the guard takes over early in the recovery, so the blade
+ * never stops between them.
+ */
 const linksNow = (m, a) =>
-  !!a.fig && m === ctrl && !m.ai && m.swingQueued && !guardHeld(m) && a.t > a.wind + a.strike + a.rec * m.combo.link;
+  !!a.fig && m === ctrl && !m.ai && (m.swingQueued || guardHeld(m)) && a.t > a.wind + a.strike + a.rec * m.combo.link;
 /** A finished combo step: open the window for the next one, and go straight on if you already clicked again. */
 function chainSwing(m, a) {
   if (!a.move && !a.pose) return;
   if (!m.combo) return;
   m.combo.until = time + m.combo.reset + (m.ai ? m.combo.reset : 0);
-  const again = m === ctrl && !m.ai && m.swingQueued && canBlock(m) && !m.blocking;
+  const again = m === ctrl && !m.ai && m.swingQueued && canBlock(m) && !m.blocking && !guardHeld(m);
   m.swingQueued = false;
   if (!again) return;
   m.swingFrom = { from: comboPose(a, a.t), fromEffort: swingEffort(a), fromCrouch: swingCrouch(a) };
