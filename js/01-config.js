@@ -223,7 +223,7 @@ const KB_LABEL = {
   manage: 'Campaign: local map and village management (at home)',
   command: 'Village: command mode (order party members)',
   buildMaterial: 'Build: wood / iron',
-  rotate: 'Rotate (inventory item or build piece)',
+  rotate: 'Rotate an inventory item',
   rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',

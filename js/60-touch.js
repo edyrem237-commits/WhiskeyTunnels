@@ -491,11 +491,19 @@ function touchMove(e) {
     touchPoint(f.x, f.y);
   } else {
     if (buildOn) {
-      const w = pickWorld(f.drag ? f.x : f.x0, f.drag ? f.y : f.y0);
-      mouse.wx = w.x;
-      mouse.wy = w.y;
-      if (!f.drag) startLine(false);
+      // the line starts where the finger came down and follows it
+      const point = (x, y) => {
+        const w = pickWorld(x, y);
+        touchPoint(x, y);
+        mouse.wx = w.x;
+        mouse.wy = w.y;
+      };
+      if (!f.drag) {
+        point(f.x0, f.y0);
+        startLine(false);
+      }
       f.drag = true;
+      point(f.x, f.y);
     } else if (command && !f.drag) {
       f.drag = true;
       touchPoint(f.x0, f.y0);

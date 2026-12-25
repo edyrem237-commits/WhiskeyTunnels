@@ -286,14 +286,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "name",
-                "mana",
-                "meleeDamage",
-                "clericalPower",
-                "bonusSpells",
-                "aiDist"
-              ],
+              "required": ["name", "mana", "meleeDamage", "clericalPower", "bonusSpells", "aiDist"],
               "additionalProperties": false
             },
             "items": {
@@ -795,15 +788,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "knight",
-        "mage",
-        "cleric",
-        "darkpriest",
-        "barbarian",
-        "carpenter",
-        "ranger"
-      ],
+      "required": ["knight", "mage", "cleric", "darkpriest", "barbarian", "carpenter", "ranger"],
       "additionalProperties": false
     },
     "items": {
@@ -7220,15 +7205,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "light",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "light", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bandage": {
@@ -7261,15 +7238,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "heal",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bread": {
@@ -7302,15 +7271,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "heal",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "health_potion": {
@@ -7343,15 +7304,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "heal",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "knight_gear": {
@@ -7384,15 +7337,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armor",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armor", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "mage_robes": {
@@ -7425,15 +7370,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armor",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armor", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "cleric_robes": {
@@ -7466,15 +7403,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armor",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armor", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "dark_priest_robes": {
@@ -7507,15 +7436,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armor",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armor", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "dagger": {
@@ -7818,14 +7739,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "w", "h", "color", "value"],
           "additionalProperties": false
         }
       },
@@ -7950,15 +7864,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
         "crate": {
@@ -7992,15 +7898,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
         "barrel": {
@@ -8034,15 +7932,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
         "trader": {
@@ -8079,25 +7969,11 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax",
-            "shop"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "shop"],
           "additionalProperties": false
         }
       },
-      "required": [
-        "chest",
-        "crate",
-        "barrel",
-        "trader"
-      ],
+      "required": ["chest", "crate", "barrel", "trader"],
       "additionalProperties": false
     },
     "loot": {
@@ -8275,15 +8151,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "damage",
-        "speed",
-        "reach",
-        "staminaCost",
-        "chopHits",
-        "chopOneHitChance",
-        "chopRadius"
-      ],
+      "required": ["damage", "speed", "reach", "staminaCost", "chopHits", "chopOneHitChance", "chopRadius"],
       "additionalProperties": false
     },
     "inventory": {
@@ -8298,10 +8166,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "width",
-        "height"
-      ],
+      "required": ["width", "height"],
       "additionalProperties": false
     },
     "vision": {
@@ -8384,17 +8249,10 @@
         "altMode": {
           "description": "hold: hold the facing key to turn with the wheel. toggle: press it to switch.",
           "type": "string",
-          "enum": [
-            "hold",
-            "toggle"
-          ]
+          "enum": ["hold", "toggle"]
         }
       },
-      "required": [
-        "wheelDegreesPerNotch",
-        "turnSmoothing",
-        "altMode"
-      ],
+      "required": ["wheelDegreesPerNotch", "turnSmoothing", "altMode"],
       "additionalProperties": false
     },
     "sword": {
@@ -8468,13 +8326,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "share",
-            "push",
-            "lightPush",
-            "time",
-            "shake"
-          ],
+          "required": ["share", "push", "lightPush", "time", "shake"],
           "additionalProperties": false
         },
         "guard": {
@@ -8527,10 +8379,7 @@
                   "minimum": -180
                 }
               },
-              "required": [
-                "a",
-                "tilt"
-              ],
+              "required": ["a", "tilt"],
               "additionalProperties": false
             },
             "stance": {
@@ -8564,14 +8413,7 @@
                   "minimum": 0
                 }
               },
-              "required": [
-                "hand",
-                "a",
-                "tilt",
-                "grip",
-                "twist",
-                "crouch"
-              ],
+              "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
               "additionalProperties": false
             },
             "poses": {
@@ -8608,14 +8450,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 },
                 "right": {
@@ -8649,14 +8484,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 },
                 "over": {
@@ -8690,14 +8518,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 },
                 "thrust": {
@@ -8731,23 +8552,11 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 }
               },
-              "required": [
-                "left",
-                "right",
-                "over",
-                "thrust"
-              ],
+              "required": ["left", "right", "over", "thrust"],
               "additionalProperties": false
             }
           },
@@ -8817,13 +8626,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -8913,15 +8716,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "greatsword": {
@@ -8972,13 +8767,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9068,15 +8857,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "axe": {
@@ -9127,13 +8908,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9223,15 +8998,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "greataxe": {
@@ -9282,13 +9049,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9378,15 +9139,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "mace": {
@@ -9437,13 +9190,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9533,15 +9280,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "hammer": {
@@ -9592,13 +9331,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9688,15 +9421,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "knife": {
@@ -9747,13 +9472,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9843,15 +9562,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "staff": {
@@ -9899,13 +9610,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -9995,14 +9700,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "tome": {
@@ -10053,13 +9751,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -10149,15 +9841,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "fists": {
@@ -10205,13 +9889,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -10305,29 +9983,11 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             }
           },
-          "required": [
-            "blade",
-            "greatsword",
-            "axe",
-            "greataxe",
-            "mace",
-            "hammer",
-            "knife",
-            "staff",
-            "tome",
-            "fists"
-          ],
+          "required": ["blade", "greatsword", "axe", "greataxe", "mace", "hammer", "knife", "staff", "tome", "fists"],
           "additionalProperties": false
         }
       },
@@ -10424,10 +10084,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "speedMultiplier",
-        "staminaPerSecond"
-      ],
+      "required": ["speedMultiplier", "staminaPerSecond"],
       "additionalProperties": false
     },
     "crouch": {
@@ -10497,13 +10154,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "speedMultiplier",
-        "sink",
-        "lightningRangeMult",
-        "lightningExtraJumps",
-        "lightningSplashRadius"
-      ],
+      "required": ["speedMultiplier", "sink", "lightningRangeMult", "lightningExtraJumps", "lightningSplashRadius"],
       "additionalProperties": false
     },
     "spells": {
@@ -10685,16 +10336,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "mana",
-            "damage",
-            "radius",
-            "burnTime",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "mana", "damage", "radius", "burnTime", "speed", "tier"],
           "additionalProperties": false
         },
         "firebolt": {
@@ -10970,17 +10612,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "mana",
-            "heal",
-            "radius",
-            "holdTime",
-            "cooldown",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "mana", "heal", "radius", "holdTime", "cooldown", "speed", "tier"],
           "additionalProperties": false
         },
         "fatigue_sapping": {
@@ -11075,17 +10707,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "arc",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "burnTime", "tier"],
           "additionalProperties": false
         },
         "fire_nova": {
@@ -11180,17 +10802,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "width",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "burnTime", "tier"],
           "additionalProperties": false
         },
         "twin_firebolt": {
@@ -11234,18 +10846,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "count",
-            "spread",
-            "speed",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "burnTime", "tier"],
           "additionalProperties": false
         },
         "scatter_flames": {
@@ -11345,17 +10946,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "range",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "burnTime", "tier"],
           "additionalProperties": false
         },
         "ember_rain": {
@@ -11660,16 +11251,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "burnTime", "tier"],
           "additionalProperties": false
         },
         "flame_step": {
@@ -11709,17 +11291,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "burnTime",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "burnTime", "cooldown", "tier"],
           "additionalProperties": false
         },
         "heat_wave": {
@@ -11763,18 +11335,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "arc",
-            "knockback",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "knockback", "burnTime", "tier"],
           "additionalProperties": false
         },
         "fire_orb": {
@@ -11870,16 +11431,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "stun", "tier"],
           "additionalProperties": false
         },
         "sparks": {
@@ -11915,16 +11467,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "burnTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "burnTime", "tier"],
           "additionalProperties": false
         },
         "inferno": {
@@ -12079,16 +11622,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "slowTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "slowTime", "tier"],
           "additionalProperties": false
         },
         "ice_shards": {
@@ -12132,18 +11666,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "count",
-            "spread",
-            "speed",
-            "slowTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "slowTime", "tier"],
           "additionalProperties": false
         },
         "frost_nova": {
@@ -12187,18 +11710,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "slowTime",
-            "stun",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "slowTime", "stun", "cooldown", "tier"],
           "additionalProperties": false
         },
         "wave": {
@@ -12563,18 +12075,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "stun",
-            "size",
-            "life",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "stun", "size", "life", "tier"],
           "additionalProperties": false
         },
         "frost_lance": {
@@ -12614,17 +12115,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "pierce",
-            "slowTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce", "slowTime", "tier"],
           "additionalProperties": false
         },
         "mist": {
@@ -12721,17 +12212,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "range",
-            "douse",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "douse", "tier"],
           "additionalProperties": false
         },
         "deluge": {
@@ -12850,17 +12331,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "width",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "stun", "tier"],
           "additionalProperties": false
         },
         "healing_water": {
@@ -12903,18 +12374,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "heal",
-            "radius",
-            "range",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "heal", "radius", "range", "cooldown", "tier"],
           "additionalProperties": false
         },
         "frost_armor": {
@@ -12953,17 +12413,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "ward",
-            "duration",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "ward", "duration", "cooldown", "tier"],
           "additionalProperties": false
         },
         "water_slide": {
@@ -13003,17 +12453,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "slowTime",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "slowTime", "cooldown", "tier"],
           "additionalProperties": false
         },
         "freeze": {
@@ -13053,17 +12493,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "stun",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "stun", "cooldown", "tier"],
           "additionalProperties": false
         },
         "gust_cone": {
@@ -13103,17 +12533,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "arc",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "knockback", "tier"],
           "additionalProperties": false
         },
         "wind_blade": {
@@ -13153,17 +12573,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "pierce",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce", "knockback", "tier"],
           "additionalProperties": false
         },
         "wind_blades": {
@@ -13207,18 +12617,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "count",
-            "spread",
-            "speed",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "knockback", "tier"],
           "additionalProperties": false
         },
         "cyclone": {
@@ -13378,17 +12777,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "width",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "stun", "tier"],
           "additionalProperties": false
         },
         "chain_lightning": {
@@ -13497,18 +12886,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "stun",
-            "knockback",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "stun", "knockback", "cooldown", "tier"],
           "additionalProperties": false
         },
         "air_dash": {
@@ -13548,17 +12926,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "knockback",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "knockback", "cooldown", "tier"],
           "additionalProperties": false
         },
         "tailwind": {
@@ -13601,18 +12969,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "haste",
-            "radius",
-            "duration",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "haste", "radius", "duration", "cooldown", "tier"],
           "additionalProperties": false
         },
         "storm": {
@@ -13731,17 +13088,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "range",
-            "pull",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "pull", "tier"],
           "additionalProperties": false
         },
         "repulse": {
@@ -13777,16 +13124,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "knockback", "tier"],
           "additionalProperties": false
         },
         "wind_ward": {
@@ -13825,17 +13163,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "ward",
-            "duration",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "ward", "duration", "cooldown", "tier"],
           "additionalProperties": false
         },
         "static_field": {
@@ -13922,15 +13250,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "tier"],
           "additionalProperties": false
         },
         "downdraft": {
@@ -13970,17 +13290,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "range",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "stun", "tier"],
           "additionalProperties": false
         },
         "wind_lance": {
@@ -14020,17 +13330,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "width",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "knockback", "tier"],
           "additionalProperties": false
         },
         "storm_ball": {
@@ -14070,17 +13370,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "speed",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "speed", "stun", "tier"],
           "additionalProperties": false
         },
         "stone_shards": {
@@ -14120,17 +13410,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "count",
-            "spread",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "count", "spread", "speed", "tier"],
           "additionalProperties": false
         },
         "boulder": {
@@ -14235,17 +13515,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "stun",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "stun", "cooldown", "tier"],
           "additionalProperties": false
         },
         "stone_spikes": {
@@ -14285,17 +13555,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "width",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "stun", "tier"],
           "additionalProperties": false
         },
         "stone_pillar": {
@@ -14335,17 +13595,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "range",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "range", "stun", "tier"],
           "additionalProperties": false
         },
         "rockfall": {
@@ -14515,17 +13765,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "speed",
-            "slowTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "speed", "slowTime", "tier"],
           "additionalProperties": false
         },
         "stone_skin": {
@@ -14568,18 +13808,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "ward",
-            "haste",
-            "duration",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "ward", "haste", "duration", "cooldown", "tier"],
           "additionalProperties": false
         },
         "tremor": {
@@ -14619,17 +13848,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "arc",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "stun", "tier"],
           "additionalProperties": false
         },
         "pebble_shot": {
@@ -14661,15 +13880,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "tier"],
           "additionalProperties": false
         },
         "falling_stone": {
@@ -14784,17 +13995,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "arc",
-            "slowTime",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "arc", "slowTime", "tier"],
           "additionalProperties": false
         },
         "iron_spike": {
@@ -14830,16 +14031,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "pierce",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "pierce", "tier"],
           "additionalProperties": false
         },
         "stone_ball": {
@@ -14879,17 +14071,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "speed",
-            "stun",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "speed", "stun", "tier"],
           "additionalProperties": false
         },
         "ground_wave": {
@@ -14929,17 +14111,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "range",
-            "width",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "range", "width", "knockback", "tier"],
           "additionalProperties": false
         },
         "fissure": {
@@ -14979,17 +14151,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damagePerSecond",
-            "radius",
-            "duration",
-            "range",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damagePerSecond", "radius", "duration", "range", "tier"],
           "additionalProperties": false
         },
         "shockwave": {
@@ -15025,16 +14187,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "radius",
-            "knockback",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "radius", "knockback", "tier"],
           "additionalProperties": false
         },
         "stone_grip": {
@@ -15074,17 +14227,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "speed",
-            "stun",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "speed", "stun", "cooldown", "tier"],
           "additionalProperties": false
         },
         "mend": {
@@ -15123,17 +14266,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "heal",
-            "radius",
-            "range",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "heal", "radius", "range", "tier"],
           "additionalProperties": false
         },
         "heal_circle": {
@@ -15172,17 +14305,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "heal",
-            "radius",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "heal", "radius", "cooldown", "tier"],
           "additionalProperties": false
         },
         "regeneration": {
@@ -15345,17 +14468,7 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "undeadDamage",
-            "speed",
-            "tier",
-            "starter"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "speed", "tier", "starter"],
           "additionalProperties": false
         },
         "holy_bolt": {
@@ -15395,17 +14508,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "undeadDamage",
-            "speed",
-            "pierce",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "speed", "pierce", "tier"],
           "additionalProperties": false
         },
         "turn_undead": {
@@ -15562,18 +14665,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "ward",
-            "radius",
-            "duration",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "ward", "radius", "duration", "cooldown", "tier"],
           "additionalProperties": false
         },
         "vigor": {
@@ -15612,17 +14704,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "stamina",
-            "radius",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "stamina", "radius", "cooldown", "tier"],
           "additionalProperties": false
         },
         "swiftness": {
@@ -15665,18 +14747,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "haste",
-            "radius",
-            "duration",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "haste", "radius", "duration", "cooldown", "tier"],
           "additionalProperties": false
         },
         "purify": {
@@ -15718,18 +14789,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "target",
-            "mana",
-            "heal",
-            "cleanse",
-            "radius",
-            "cooldown",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "target", "mana", "heal", "cleanse", "radius", "cooldown", "tier"],
           "additionalProperties": false
         },
         "holy_light": {
@@ -15769,17 +14829,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "undeadDamage",
-            "range",
-            "width",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "range", "width", "tier"],
           "additionalProperties": false
         },
         "consecrate": {
@@ -16171,14 +15221,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damage",
-            "radius",
-            "stun",
-            "undeadMultiplier"
-          ],
+          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
           "additionalProperties": false
         },
         "dark": {
@@ -16209,14 +15252,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damage",
-            "drain",
-            "drainHits",
-            "radius"
-          ],
+          "required": ["mana", "ink", "damage", "drain", "drainHits", "radius"],
           "additionalProperties": false
         },
         "burst": {
@@ -16239,12 +15275,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damagePerHit",
-            "radius"
-          ],
+          "required": ["mana", "ink", "damagePerHit", "radius"],
           "additionalProperties": false
         },
         "minAccuracy": {
@@ -16279,11 +15310,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "max",
-            "armTime",
-            "trigger"
-          ],
+          "required": ["max", "armTime", "trigger"],
           "additionalProperties": false
         },
         "chain": {
@@ -16294,9 +15321,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "radiusMult"
-          ],
+          "required": ["radiusMult"],
           "additionalProperties": false
         },
         "mastery": {
@@ -16315,11 +15340,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "chainAt",
-            "masterAt",
-            "power"
-          ],
+          "required": ["chainAt", "masterAt", "power"],
           "additionalProperties": false
         },
         "cross_eight": {
@@ -16350,14 +15371,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damage",
-            "radius",
-            "stun",
-            "undeadMultiplier"
-          ],
+          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
           "additionalProperties": false
         },
         "templates": {
@@ -16385,11 +15399,7 @@
                 }
               }
             },
-            "required": [
-              "el",
-              "name",
-              "strokes"
-            ],
+            "required": ["el", "name", "strokes"],
             "additionalProperties": false
           }
         }
@@ -16431,12 +15441,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "mana",
-        "heal",
-        "radius",
-        "undeadDamage"
-      ],
+      "required": ["mana", "heal", "radius", "undeadDamage"],
       "additionalProperties": false
     },
     "enemies": {
@@ -18236,17 +17241,7 @@
                   }
                 }
               },
-              "required": [
-                "hp",
-                "stamina",
-                "mana",
-                "manaRegen",
-                "manaCost",
-                "damage",
-                "armor",
-                "speed",
-                "blockCost"
-              ],
+              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
               "additionalProperties": false
             },
             "caps": {
@@ -18289,17 +17284,7 @@
                   "minimum": 0
                 }
               },
-              "required": [
-                "hp",
-                "stamina",
-                "mana",
-                "manaRegen",
-                "manaCost",
-                "damage",
-                "armor",
-                "speed",
-                "blockCost"
-              ],
+              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
               "additionalProperties": false
             },
             "perks": {
@@ -18371,13 +17356,7 @@
               "additionalProperties": false
             }
           },
-          "required": [
-            "pointsPerLevel",
-            "quietRange",
-            "props",
-            "caps",
-            "perks"
-          ],
+          "required": ["pointsPerLevel", "quietRange", "props", "caps", "perks"],
           "additionalProperties": false
         },
         "overchannelHpPerMana": {
@@ -18440,14 +17419,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "enemyScalingPerFloor",
-        "maxEnemiesPerRoom",
-        "forestEnemies",
-        "mix",
-        "strong",
-        "strongFromFloor"
-      ],
+      "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies", "mix", "strong", "strongFromFloor"],
       "additionalProperties": false
     },
     "scaling": {
@@ -18792,13 +17764,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -18880,13 +17846,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -18968,13 +17928,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -19056,13 +18010,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -19144,13 +18092,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -19189,13 +18131,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "oak",
-        "spruce",
-        "birch",
-        "beech",
-        "cherry"
-      ],
+      "required": ["oak", "spruce", "birch", "beech", "cherry"],
       "additionalProperties": false
     },
     "plants": {
@@ -19588,15 +18524,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "short_grass",
-        "tall_grass",
-        "daisy",
-        "poppy",
-        "cornflower",
-        "buttercup",
-        "wheat"
-      ],
+      "required": ["short_grass", "tall_grass", "daisy", "poppy", "cornflower", "buttercup", "wheat"],
       "additionalProperties": false
     },
     "build": {
@@ -20121,17 +19049,7 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "height",
-            "thickness",
-            "top",
-            "woodCost",
-            "hp",
-            "light",
-            "blocksParty",
-            "blocksShots"
-          ],
+          "required": ["name", "height", "thickness", "top", "woodCost", "hp", "light", "blocksParty", "blocksShots"],
           "additionalProperties": false
         }
       },

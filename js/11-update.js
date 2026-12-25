@@ -447,8 +447,8 @@ function updateMemberMove(m, dt) {
   const ty = ctrl.y - faceY * band.formOffset + faceX * lateral;
   const dtgt = Math.hypot(tx - m.x, ty - m.y);
   const dl = dist(m, ctrl);
-  if (perched(ctrl) && !perched(m) && (weapon(m).range || m.c.spells)) {
-    stepFlow(m, nextP, sp * dt); // shooters and casters come up with you
+  if (perched(ctrl) && (weapon(m).range || m.c.spells)) {
+    if (!perched(m)) stepFlow(m, nextP, sp * dt); // shooters and casters come up with you and stay there
   } else if (forts.length && Math.abs(floorZAt(Math.floor(tx), Math.floor(ty), ctrl.z || 0) - (m.z || 0)) > 0.55) {
     // up or down a platform: by the steps, never over the edge
     if (Math.abs((ctrl.z || 0) - (m.z || 0)) > 0.55) stepFlow(m, nextP, sp * dt);

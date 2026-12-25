@@ -190,7 +190,19 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await tapAt(660, 250);
   await tap('place');
   check(await is(n => forts.length === n + 1, count), 'Place puts it where the finger pointed');
+  await tapAt(...(await is(() => { const P = buildPanel(); return [P.bx + P.bw / 2, P.by + 30]; }))); // prettier-ignore
+  const placed = await is(() => forts.length);
+  await finger(1, [760, 230]);
+  for (const x of [800, 860, 936]) {
+    await finger(1, [x, 230 + (x - 760) / 2]);
+    await wait(40);
+  }
+  await finger(1, null);
+  await wait(100);
+  check(await is(n => forts.length === n && buildLine && buildLine.held && plannedTiles().length === 5, placed), 'a finger draws a line that waits for Place'); // prettier-ignore
   await shot('build');
+  await tap('place');
+  check(await is(n => forts.length === n + 5 && !buildLine, placed), 'Place builds the whole line');
   await tap('close');
 
   // the skill tree: drag to look around, tap a dot
