@@ -241,11 +241,29 @@ function devScenes() {
   });
   for (const n of [1, 10, 25])
     add('Waves', 'waves-' + n, 'Zombie wave ' + n, o => {
+      wavesMapId = null;
       devStartRun('waves', o.seed || 1, o);
       enterFloor();
       wave = n - 1;
       beginWave();
     });
+  for (const id of [
+    'salt-mirror-cistern',
+    'basalt-tideway',
+    'sunken-root-sanctum',
+    'astrolabe-mesa',
+    'ashen-springs',
+  ]) {
+    const wm = MAPS[id];
+    if (!wm) continue;
+    add('Waves', id, wm.name, o => {
+      wavesMapId = id;
+      devStartRun('waves', o.seed || 1, o);
+      enterFloor();
+      wave = 0;
+      beginWave();
+    });
+  }
 
   add('Campaign', 'campaign-start', 'New campaign (classless)', o => devCampaign(o, 0));
   add('Campaign', 'first-forest', 'First venture: forest trail', o => {

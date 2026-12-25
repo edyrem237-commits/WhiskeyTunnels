@@ -1384,6 +1384,25 @@ function buildWaves(customSeed) {
   spawnAcc = 0;
   startWaveKit(cx, cy);
 }
+/** Authored fantasy / custom zombie wave map (kind waves in data/maps.json). */
+function buildAuthoredWaves(m) {
+  buildFromMap(m);
+  computeVis();
+  wave = 0;
+  wphase = 'build';
+  wT = WV.intermission;
+  toSpawn = 0;
+  waveTotal = 0;
+  spawnAcc = 0;
+  let sx = MW >> 1,
+    sy = MH >> 1;
+  if (ctrl) {
+    sx = Math.floor(ctrl.x);
+    sy = Math.floor(ctrl.y);
+  }
+  startWaveKit(sx, sy);
+  banner(m.name || 'ZOMBIE WAVES', '#e14b4b');
+}
 // The dev-test stage: a small fixed map (data/maps.json "devtest") with one of each enemy, containers, trees,
 // room to build, and a short scripted wave list. startRun seeds the random numbers from it, so every run is the same.
 function buildDevtest() {
@@ -1492,8 +1511,12 @@ function enterFloor() {
     buildDevtest();
     banner('DEV TEST STAGE', '#7fe3ff');
   } else if (mode === 'waves') {
-    buildWaves();
-    banner('ZOMBIE WAVES', '#e14b4b');
+    const authored = wavesMapId && MAPS[wavesMapId] && MAPS[wavesMapId].kind === 'waves' ? MAPS[wavesMapId] : null;
+    if (authored) buildAuthoredWaves(authored);
+    else {
+      buildWaves();
+      banner('ZOMBIE WAVES', '#e14b4b');
+    }
   } else if (story) {
     buildStoryFloor();
   } else if (depth === 0) {

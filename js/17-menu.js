@@ -803,6 +803,11 @@ const versionNotes = [
     'Main menu Multiplayer hosts or joins Zombie Waves and Dungeons Freeplay over serverless peer-to-peer links: a short room code (Trystero), a direct PeerJS id, or copy-paste WebRTC codes with optional custom STUN. The host runs the full simulation; guests steer an assigned party slot. Single-player boot is unchanged until you open Multiplayer.',
     ['Multiplayer', 'Play with friends online, without a dedicated server.'],
   ],
+  [
+    'Fantasy wave maps (preview)',
+    'Five authored zombie battlefields — Salt-Mirror Cistern, Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, and Ashen Springs — load as real wave maps via ?stage=map-id or the Dev lab Waves list. Flooded courtyards, wide cloister lanes, multiple tide approaches, asymmetric observatory quadrants, and ashland mineral pools.',
+    ['Zombie Waves', 'New preview battlefields for wave runs.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -930,6 +935,7 @@ for (const b of modeButtons)
     const picked = b.getAttribute('data-mode');
     storyPick = picked === 'story';
     mode = storyPick ? 'dungeon' : picked;
+    if (mode !== 'waves') wavesMapId = null;
     document.getElementById('setupTitle').textContent = b.textContent;
     buildMenu();
     menuScreen('party');
@@ -1569,12 +1575,18 @@ goButton.addEventListener('click', () => {
 buildMenu();
 menuScreen('home');
 state = 'menu';
-// index.html?stage=devtest skips the menu and starts the dev-test stage (also used by the smoke test)
-if (new URLSearchParams(location.search).get('stage') === 'devtest' && MAPS.devtest) {
-  mode = 'devtest';
+// index.html?stage=… skips the menu: devtest or any authored waves map (preview / smoke tests).
+(function bootStageFromUrl() {
+  const stage = new URLSearchParams(location.search).get('stage');
+  if (!stage || !MAPS[stage]) return;
+  if (stage === 'devtest' && MAPS.devtest.kind === 'devtest') mode = 'devtest';
+  else if (MAPS[stage].kind === 'waves') {
+    mode = 'waves';
+    wavesMapId = stage;
+  } else return;
   menu.style.display = 'none';
   startRun();
-}
+})();
 
 let last = performance.now(),
   noted = -1e9,
@@ -1802,6 +1814,15 @@ window.__game = {
   get zombieSeed() {
     return zombieSeed;
   },
+  get wavesMapId() {
+    return wavesMapId;
+  },
+  get zSpawns() {
+    return zSpawns;
+  },
+  spawnEnemy,
+  resetFlow,
+  flowEnemyDist,
   get book() {
     return book;
   },
