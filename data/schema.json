@@ -17615,6 +17615,18 @@
           "type": "number",
           "minimum": 0
         },
+        "stuckSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lonelySeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decaySeconds": {
+          "type": "number",
+          "minimum": 0
+        },
         "unlockEvery": {
           "type": "number",
           "minimum": 0
@@ -17647,6 +17659,9 @@
         "hitsToKill",
         "hitsPerWaveAfter",
         "hitDamage",
+        "stuckSeconds",
+        "lonelySeconds",
+        "decaySeconds",
         "unlockEvery",
         "unlockTiers"
       ],

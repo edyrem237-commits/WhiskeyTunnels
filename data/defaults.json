@@ -4751,6 +4751,9 @@
     "hitsToKill": [2, 6],
     "hitsPerWaveAfter": 0.2,
     "hitDamage": 20,
+    "stuckSeconds": 12,
+    "lonelySeconds": 90,
+    "decaySeconds": 4,
     "unlockEvery": 5,
     "unlockTiers": [3, 5, 7, 9]
   },
