@@ -744,6 +744,11 @@ const versionNotes = [
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],
   ],
   [
+    'Rain ambience',
+    'Rain is a warmer, layered shower loop with soft patter and gentle surges, fading smoothly with intensity and sounding muffled underground and indoors.',
+    ['Sound', 'Weather sounds more natural.'],
+  ],
+  [
     'Quicker opening strike',
     'The first hit of every melee combo winds up about a third quicker than before. Later steps in the string are unchanged, so you can connect before a zombie’s swing comes back when you start a fresh combo.',
     ['Combat', 'The opening melee hit is snappier.'],
