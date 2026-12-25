@@ -582,9 +582,9 @@ function WT_check(D, maps, anims) {
     if ('alternateItems' in c) list('data.classes.' + id + '.alternateItems', c.alternateItems, D.items, 'item');
   }
   if (D.loot) list('data.loot.table', D.loot.table, D.items, 'item');
-  if (D.floors) {
-    list('data.floors.mix', D.floors.mix, D.enemies, 'enemy');
-    list('data.floors.strong', D.floors.strong, D.enemies, 'enemy');
+  for (const [id, A] of Object.entries(D.dungeon || {})) {
+    if (!A || typeof A !== 'object') continue;
+    for (const k of ['mix', 'summon', 'strong', 'boss']) list('data.dungeon.' + id + '.' + k, A[k], D.enemies, 'enemy');
   }
   if (maps) {
     const legend = WT_G.WT_LEGEND || {};

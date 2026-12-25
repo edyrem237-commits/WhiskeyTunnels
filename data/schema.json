@@ -13600,6 +13600,113 @@
             "coinsMax"
           ],
           "additionalProperties": false
+        },
+        "mimic": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sturdy": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax",
+            "sturdy"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -13620,7 +13727,8 @@
         "orc_archer",
         "mercenary",
         "mercenary_archer",
-        "bear"
+        "bear",
+        "mimic"
       ],
       "additionalProperties": false
     },
@@ -14009,21 +14117,408 @@
         "forestEnemies": {
           "type": "number",
           "minimum": 0
-        },
-        "mix": {
-          "description": "Enemy id x weight, for example \"skeleton x3, brute x1\".",
-          "type": "string"
-        },
-        "strong": {
-          "description": "These enemy ids only spawn from strongFromFloor down.",
-          "type": "string"
-        },
-        "strongFromFloor": {
-          "type": "number",
-          "minimum": 0
         }
       },
-      "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies", "mix", "strong", "strongFromFloor"],
+      "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies"],
+      "additionalProperties": false
+    },
+    "dungeon": {
+      "type": "object",
+      "properties": {
+        "xpShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "foesPerRoom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "foesPerMember": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bossXpShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bossHealthPerMember": {
+          "type": "number",
+          "minimum": 0
+        },
+        "summonsPerMember": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reviveHealth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "denFoes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "keyBearerHealth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mimicChance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trapsPerFloor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trapDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trapDelay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fountainFoul": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fountainGift": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fountainFoulDamage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "graveUndead": {
+          "type": "number",
+          "minimum": 0
+        },
+        "graveItemChance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "secretRolls": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mines": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        },
+        "flooded": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        },
+        "crypt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        },
+        "depths": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "floors": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mix": {
+              "type": "string"
+            },
+            "strong": {
+              "type": "string"
+            },
+            "themes": {
+              "type": "string"
+            },
+            "tint": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "wet": {
+              "type": "boolean"
+            },
+            "boss": {
+              "type": "string"
+            },
+            "bossName": {
+              "type": "string"
+            },
+            "bossAi": {
+              "type": "string"
+            },
+            "bossHealth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSize": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossMoves": {
+              "type": "string"
+            },
+            "summon": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "floors",
+            "mix",
+            "strong",
+            "themes",
+            "tint",
+            "wet",
+            "boss",
+            "bossName",
+            "bossAi",
+            "bossHealth",
+            "bossDamage",
+            "bossSize",
+            "bossMoves",
+            "summon"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "xpShare",
+        "foesPerRoom",
+        "foesPerMember",
+        "bossXpShare",
+        "bossHealthPerMember",
+        "summonsPerMember",
+        "reviveHealth",
+        "denFoes",
+        "keyBearerHealth",
+        "mimicChance",
+        "trapsPerFloor",
+        "trapDamage",
+        "trapDelay",
+        "fountainFoul",
+        "fountainGift",
+        "fountainFoulDamage",
+        "graveUndead",
+        "graveItemChance",
+        "secretRolls",
+        "mines",
+        "flooded",
+        "crypt",
+        "depths"
+      ],
       "additionalProperties": false
     },
     "combatIntensity": {
@@ -16215,6 +16710,7 @@
     "enemies",
     "levels",
     "floors",
+    "dungeon",
     "combatIntensity",
     "scaling",
     "waves",

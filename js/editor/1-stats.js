@@ -125,6 +125,7 @@ const TITLES = {
   enemies: 'Enemy',
   levels: 'Levels',
   floors: 'Floors',
+  dungeon: 'Dungeons',
   scaling: 'Number curve',
   waves: 'Zombie waves',
   resources: 'Resources',

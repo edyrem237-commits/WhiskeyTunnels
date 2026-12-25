@@ -133,7 +133,7 @@ function maxSpellTier(m) {
 const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
 // ---------- spell knowledge (campaign) ----------
 // m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell
-// shows greyed out in the radial until it is learned. A member without m.discovered (Freeplay, waves, dev test)
+// shows greyed out in the radial until it is learned. A member without m.discovered (Dungeons, waves, dev test)
 // knows every spell. Learned spells always count as discovered.
 const spellDiscovered = (m, id) => !m || !m.discovered || !!m.discovered[id] || !!(m.known && m.known[id]);
 const catDiscovered = (m, cat) => !!cat && catSpells(m, cat).some(id => SP[id] && spellDiscovered(m, id));

@@ -1,4 +1,4 @@
-// The magic (and perk) dot tree of Dungeons Freeplay, Zombie Waves and the dev test (the campaign learns from
+// The magic (and perk) dot tree of Dungeons, Zombie Waves and the dev test (the campaign learns from
 // scrolls instead). Every level gives `levels.tree.pointsPerLevel` points and every dot costs one. From the class
 // dot, each technique sits behind two property dots: a small stat bump, then a bigger one, then the spell or perk.
 // Numbers and caps: defaults.json `levels.tree`. m.treePts unspent points, m.tree owned dots, m.treeStats what the

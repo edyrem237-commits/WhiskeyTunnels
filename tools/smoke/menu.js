@@ -139,7 +139,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   await page.click('#menuBack');
   check(await page.locator('#play').isVisible(), 'Back restores Play');
   for (const [id, label] of [
-    ['dungeon', 'Dungeons Freeplay'],
+    ['dungeon', 'Dungeons'],
     ['waves', 'Zombie Waves'],
     ['devtest', 'Dev Test'],
   ]) {

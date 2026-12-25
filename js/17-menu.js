@@ -834,6 +834,11 @@ const versionNotes = [
     ['Classes', 'One class is away for now.'],
   ],
   [
+    'Dungeons revamp',
+    'Dungeons Freeplay is now Dungeons: a run of 12 floors in four areas (Mines, Flooded Halls, Crypt, Depths), with new layouts every run. The third floor of each area has a boss that holds the stairs shut, calls help, uses its own moves and gets enraged. Each floor has a den whose leader carries the key to a locked vault chest, and can hide a secret room behind a cracked wall, a fountain, graves, spike traps and mimics. Clearing a floor brings the party to the level of the next one, and everyone shares kill XP. The dead come back on the next floor; when all are down the run is over. There is a floor map in the corner, a boss health bar and an end screen.',
+    ['Dungeons', 'New floors every run, more to find, and bosses.'],
+  ],
+  [
     'Crossbows, rage and the opening shot',
     'The Bowman now starts with a heavy crossbow, the first of five for the Knight. A click looses a bolt that goes through two enemies (three from tier 7) and through zombie armour, then the crossbow reloads by itself, also behind a raised guard. Barbarian kills build rage: up to five stacks of damage, attack speed and move speed that fade 6 seconds after the last kill. Shoulder Charge goes further and runs through a whole crowd, stopped only by brutes, trolls and bosses, and companions use it on packs of zombies. A musket ball does 75% more to the first enemy it meets if that enemy is unhurt. Also fixed: a companion who cannot reach a planned wall no longer keeps the others from building it.',
     ['Classes', 'The Bowman, Barbarian and Musketeer each have something of their own.'],

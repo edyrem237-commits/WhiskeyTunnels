@@ -229,13 +229,14 @@ function devScenes() {
       tpBay(b.id);
     });
 
-  for (const n of [1, 3, 5, 10])
-    add('Freeplay', 'floor-' + n, 'Dungeon floor ' + n, o => {
+  for (let n = 1; n <= DELVE_FLOORS; n++)
+    add('Dungeons', 'floor-' + n, areaAt(n).A.name + ', floor ' + n + (areaAt(n).last ? ' (boss)' : ''), o => {
       devStartRun('dungeon', o.seed || 1, o);
+      setPartyLevel(o.level || floorLevel(n)); // before the floor is filled, so its foes fit
       depth = n;
       enterFloor();
     });
-  add('Freeplay', 'surface', 'Freeplay surface', o => {
+  add('Dungeons', 'surface', 'Dungeons surface', o => {
     devStartRun('dungeon', o.seed || 1, o);
     enterFloor();
   });

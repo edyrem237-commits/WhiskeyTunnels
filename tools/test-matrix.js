@@ -1765,7 +1765,10 @@ async function suiteVerticalDungeon() {
     g.setDepth(d);
     const W = g.MW,
       H = g.MH;
-    const walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (g.map[y * W + x] === 3 || g.map[y * W + x] === 5);
+    // a secret room is meant to be shut (tools/smoke/dungeons.js opens it)
+    const S = delve.floor.secret,
+      hidden = (x, y) => S && x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h;
+    const walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && [3, 5, 11].includes(g.map[y * W + x]) && !hidden(x, y);
     const rooms = g.dungeonRooms;
     const inRoom = (x, y) => rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
     const alcove = new Set();
@@ -1814,7 +1817,8 @@ async function suiteVerticalDungeon() {
     // solid furniture blocks like a column does, so the walk below has to get round it
     const furniture = g.dungeonDecor.filter(q => DUNGEON_PROPS[q.kind]);
     for (const q of furniture)
-      if (DUNGEON_PROPS[q.kind].solid) for (let k = 0; k < q.w; k++) pillars.add(q.y * W + q.x + k);
+      if (DUNGEON_PROPS[q.kind].solid)
+        for (let k = 0; k < q.w * q.d; k++) pillars.add((q.y + ((k / q.w) | 0)) * W + q.x + (k % q.w));
     let cutOff = 0;
     const reach = new Uint8Array(W * H),
       queue = [sy * W + sx];
@@ -3059,7 +3063,7 @@ async function suiteLootTrade() {
     );
   }
   ok('traders are never scattered as loot containers', !lootPropKinds().includes('trader'), lootPropKinds());
-  // tiers follow the Freeplay floor
+  // tiers follow the dungeon floor
   const avgTier = d => {
     depth = d;
     let n = 0,
@@ -3387,7 +3391,7 @@ async function suiteSpellKnowledge() {
   );
   m.discovered = undefined;
   ok(
-    'without spell knowledge (Freeplay, waves, dev test) every spell is listed',
+    'without spell knowledge (Dungeons, waves, dev test) every spell is listed',
     stage(fire).length === fire.spells.length
   );
   Object.assign(m, { discovered: save.discovered, known: save.known, spell: save.spell });

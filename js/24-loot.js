@@ -21,7 +21,7 @@ let pickups = []; // coins and items lying on the floor
 
 // ---------- tiers ----------
 const clampTier = t => Math.max(1, Math.min(LT.maxTier || 10, Math.round(t)));
-/** What loot scales with: the story visit count, else the Freeplay floor (1 at the least). */
+/** What loot scales with: the story visit count, else the dungeon floor (1 at the least). */
 const lootLevel = () => Math.max(1, story ? story.visits : depth);
 function lootBaseTier() {
   const per = story ? (LT.tierPerVisit ?? 1) : (LT.tierPerDepth ?? 0.75);
@@ -236,8 +236,8 @@ function addTrader(tx, ty, stock) {
   p.coins = 0;
   return p;
 }
-/** Freeplay: every Nth floor, a trader waits a few steps from where you arrive. */
-function maybeFreeplayTrader(cx, cy) {
+/** Dungeons: every Nth floor, a trader waits a few steps from where you arrive. */
+function maybeDungeonTrader(cx, cy) {
   const every = TR.freeplayTraderEvery || 0;
   if (!every || depth <= 0 || depth % every) return null;
   for (let r = 3; r < 7; r++)

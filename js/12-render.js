@@ -89,7 +89,7 @@ function tileColorFor(t, x, y) {
   if (t === 0 || t === 10 || t === 12 || t >= T_BUILT) return b.floor[0];
   if (t === 9) return b.road[0];
   if (dungeonPal && isDungeonUnderground() && (t === 3 || t === 5 || t === 1)) {
-    const pal = DUNGEON_PALETTES[dungeonPalAt(x, y)] || DUNGEON_PALETTES[0];
+    const pal = dungeonPaletteAt(x, y);
     if (t === 1) return pal.wallTop;
     // cold bone-limestone trim: stair treads and the lip of raised dais / pit edges read clearly
     if (dungeonStairs && dungeonStairs.has(y * MW + x)) return DUNGEON_BONE.mid;
@@ -528,6 +528,7 @@ function render() {
       ctx.lineWidth = 1;
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
+  drawDelveGround();
   drawGlyphGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) {
@@ -654,16 +655,13 @@ function render() {
     if (o.cliff) {
       const tidx = o.y * MW + o.x;
       const mt = map[tidx];
-      const isStone = mt === 3 || mt === 5 || mt === 1 || isDungeonUnderground();
+      const isStone = mt === 3 || mt === 5 || mt === 1 || (isDungeonUnderground() && mt !== 11);
       const bPal = BIOME_PALETTE[biomeNameAt(o.x, o.y)] || BIOME_PALETTE.forest;
       const occ = checkCliffTranslucency(o.x, o.y, o.cliff);
       if (occ) lastOcclusion.cliffs.set(o.x + ',' + o.y, true);
       ctx.globalAlpha = occ ? 0.32 : fogA(o.v);
       const st = dungeonStairs && dungeonStairs.get(tidx);
-      const dPal =
-        dungeonPal && isDungeonUnderground() && isStone
-          ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0]
-          : null;
+      const dPal = dungeonPal && isDungeonUnderground() && isStone ? dungeonPaletteAt(o.x, o.y) : null;
       const sideL = dPal ? dPal.wallL : isStone ? '#3d3934' : bPal.sideL;
       const sideR = dPal ? dPal.wallR : isStone ? '#504b44' : bPal.sideR;
       if (st) {
@@ -770,6 +768,7 @@ function render() {
           const hz = o.cliff * Z_PX;
           prismAt(o.x + 0.16, o.y + 0.16, o.x + 0.84, o.y + 0.84, hz, 3, '#1f1c18', '#000', '#000');
           prismAt(o.x + 0.24, o.y + 0.24, o.x + 0.76, o.y + 0.76, hz + 3, 2, '#f3c76a', '#8c6e2f', '#a6843b');
+          drawSeal(o.x, o.y, hz);
         }
       }
       ctx.globalAlpha = 1;
@@ -896,8 +895,7 @@ function render() {
       ctx.globalAlpha = alpha;
       if (o.tile === 1) {
         const wez = elevAt(o.x, o.y);
-        const wPal =
-          dungeonPal && isDungeonUnderground() ? DUNGEON_PALETTES[dungeonPalAt(o.x, o.y)] || DUNGEON_PALETTES[0] : null;
+        const wPal = dungeonPal && isDungeonUnderground() ? dungeonPaletteAt(o.x, o.y) : null;
         if (wPal) {
           // dungeon walls take the bleak palette of the room (or hallway) they border, with a bone cap line
           stonePrism(o.x, o.y, 0, 0, 1, 1, wez * Z_PX, WALLH, wPal.wallR, wPal.wallTop);
@@ -912,6 +910,7 @@ function render() {
             wPal.wallL,
             wPal.wallR
           );
+          drawSecretCrack(o.x, o.y);
         } else if (wez > 0) {
           prismAt(o.x, o.y, o.x + 1, o.y + 1, wez * Z_PX, WALLH, '#5e5850', '#3a3631', '#4a453e');
           shadeBlock(o.x, o.y, wez * Z_PX, WALLH);
@@ -1326,6 +1325,7 @@ function render() {
   drawSpellWorld();
   drawSpellPreview();
   drawClericalOverlay();
+  drawDelveTags();
   drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
