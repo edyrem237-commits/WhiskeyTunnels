@@ -83,7 +83,7 @@ async function suiteWeapons() {
   const D = window.WT_DEFAULTS;
   const weapons = Object.entries(D.items).filter(([, it]) => it.type === 'weapon');
   const enemyTypes = Object.keys(D.enemies);
-  ok('weapon list covers 80 class weapons + dagger + starters', weapons.length >= 81, weapons.length);
+  ok('weapon list covers 115 class weapons + dagger + starters', weapons.length >= 116, weapons.length);
   const sword = D.items.iron_sword,
     dagger = D.items.dagger;
   ok(

@@ -4141,6 +4141,491 @@
           ],
           "additionalProperties": false
         },
+        "cleric_mercy_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_iron_mercy_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_silver_mercy_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_steel_mercy_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_mythril_mercy_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
         "tome": {
           "type": "object",
           "properties": {
@@ -5410,6 +5895,976 @@
           "additionalProperties": false
         },
         "mage_mythril_echo_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_split_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_iron_split_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_silver_split_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_steel_split_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_mythril_split_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_storm_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_iron_storm_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_silver_storm_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_steel_storm_staff": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glow": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "twist": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "glow",
+            "twist",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_mythril_storm_staff": {
           "type": "object",
           "properties": {
             "name": {
@@ -10730,6 +12185,11 @@
         "cleric_gilded_maul",
         "cleric_great_warhammer",
         "cleric_mythril_warhammer",
+        "cleric_mercy_staff",
+        "cleric_iron_mercy_staff",
+        "cleric_silver_mercy_staff",
+        "cleric_steel_mercy_staff",
+        "cleric_mythril_mercy_staff",
         "tome",
         "mage_bound_grimoire",
         "mage_copper_tome",
@@ -10745,6 +12205,16 @@
         "mage_silver_echo_staff",
         "mage_steel_echo_staff",
         "mage_mythril_echo_staff",
+        "mage_split_staff",
+        "mage_iron_split_staff",
+        "mage_silver_split_staff",
+        "mage_steel_split_staff",
+        "mage_mythril_split_staff",
+        "mage_storm_staff",
+        "mage_iron_storm_staff",
+        "mage_silver_storm_staff",
+        "mage_steel_storm_staff",
+        "mage_mythril_storm_staff",
         "dp_spiked_mace",
         "dp_barbed_mace",
         "dp_heavy_censer",
@@ -14163,9 +15633,62 @@
           },
           "required": ["damage", "delay"],
           "additionalProperties": false
+        },
+        "split": {
+          "type": "object",
+          "properties": {
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["damage", "angle"],
+          "additionalProperties": false
+        },
+        "storm": {
+          "type": "object",
+          "properties": {
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "targets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "jump": {
+              "type": "number",
+              "minimum": 0
+            },
+            "soak": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["damage", "targets", "jump", "soak"],
+          "additionalProperties": false
+        },
+        "mercy": {
+          "type": "object",
+          "properties": {
+            "share": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["share", "time"],
+          "additionalProperties": false
         }
       },
-      "required": ["damagePerTier", "healPerTier", "staffShare", "otherChance", "echo"],
+      "required": ["damagePerTier", "healPerTier", "staffShare", "otherChance", "echo", "split", "storm", "mercy"],
       "additionalProperties": false
     },
     "clerical": {

@@ -1403,10 +1403,10 @@ function update(dt) {
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
           spellHit(t, p.s || SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy, src: p.src }, p.dmg);
-          if (p.kind === 'fire' && p.burn) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
+          p.hits.add(t); // the others of a split cast pass this one by
+          if (p.kind === 'fire' && p.burn && !p.side) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
-            p.hits.add(t);
             continue;
           }
           p.life = 0;

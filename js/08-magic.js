@@ -138,25 +138,33 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
   else if (el === 'water') emitWaterSplash(cx, cy, 5, true);
   else if (el === 'air') emitAirGust(cx, cy, a, 1.15);
   fxCast(m, el, a);
-  const spellProj = {
-    x: m.x + Math.cos(a) * 0.4,
-    y: m.y + Math.sin(a) * 0.4,
-    vx: Math.cos(a) * s.speed,
-    vy: Math.sin(a) * s.speed,
-    team: 'party',
-    kind: el,
-    spell: id,
-    dmg: s.damage,
-    burn: s.burnTime,
-    aoe: s.radius || 0,
-    life: SPELL_LIFE,
-    r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
-    src: m,
-    echo: !!s.echo,
-  };
-  // Elevation-aware flight: aim at PROJECTILE_TARGET_Z_OFFSET above the floor under the target point.
-  applyAim3D(spellProj, aimProjectile3D(m, tx, ty, s.speed, { floorZ, angle: a }));
-  projs.push(spellProj);
+  const d = Math.hypot(tx - m.x, ty - m.y);
+  for (const part of splitCast(m, s)) {
+    const b = a + part.off;
+    const spellProj = {
+      x: m.x + Math.cos(b) * 0.4,
+      y: m.y + Math.sin(b) * 0.4,
+      vx: Math.cos(b) * s.speed,
+      vy: Math.sin(b) * s.speed,
+      team: 'party',
+      kind: el,
+      spell: id,
+      dmg: part.s.damage,
+      burn: s.burnTime,
+      aoe: s.radius || 0,
+      life: SPELL_LIFE,
+      r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
+      src: m,
+      echo: !!s.echo,
+      volley: part.hits,
+      side: part.side,
+    };
+    // Elevation-aware flight: aim at PROJECTILE_TARGET_Z_OFFSET above the floor under the target point.
+    const ax = part.off ? m.x + Math.cos(b) * d : tx,
+      ay = part.off ? m.y + Math.sin(b) * d : ty;
+    applyAim3D(spellProj, aimProjectile3D(m, ax, ay, s.speed, { floorZ, angle: b }));
+    projs.push(spellProj);
+  }
 }
 // fireball: bursts on whatever it hits, hurting everything around
 function explode(p) {
@@ -200,6 +208,10 @@ function explode(p) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
     if (d > p.aoe + e.r) continue;
+    if (p.volley) {
+      if (p.volley.has(e)) continue;
+      p.volley.add(e);
+    }
     damage(e, p.dmg * (1 - (0.5 * d) / p.aoe), p, {
       col: ELCOL.fire,
       kb: p.echo ? 0 : 4,
@@ -207,7 +219,8 @@ function explode(p) {
     });
     if (!p.echo) e.burn = p.burn || 0;
   }
-  if (p.kind === 'fire' && !p.echo) igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
+  if (p.kind === 'fire' && !p.echo && !p.side)
+    igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
@@ -1264,7 +1277,7 @@ function tickSimpleHealPlain(m, dt) {
     healTextAcc = 0;
     return false;
   }
-  if (healHoverTarget.hp >= healHoverTarget.maxhp || m.mana <= 0) {
+  if (!canMend(m, healHoverTarget) || m.mana <= 0) {
     healTextAcc = 0;
     return false;
   }
@@ -1272,7 +1285,9 @@ function tickSimpleHealPlain(m, dt) {
   const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
   m.mana = Math.max(0, m.mana - manaCost * frac);
   m.lastCast = time;
-  const gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, (sp.healPerSecond || 2) * dt * frac);
+  const give = (sp.healPerSecond || 2) * dt * frac,
+    gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, give);
+  spareHeal(m, healHoverTarget, give - gained);
   healHoverTarget.hp += gained;
   practice(m, 'simple_heal', dt * frac);
   healXp(m, gained, healHoverTarget);
@@ -1380,6 +1395,7 @@ function finishPrayer(m, sp) {
     if (p.hp <= 0 || dist(p, m) > rad) continue;
     const h = Math.min(sp.heal || 50, p.maxhp - p.hp);
     p.hp += h;
+    spareHeal(m, p, (sp.heal || 50) - h);
     healXp(m, h, p);
     spikeCleanse(m, p);
     if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });

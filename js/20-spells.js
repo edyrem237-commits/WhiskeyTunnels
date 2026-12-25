@@ -93,7 +93,10 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
       t.t = s.stun;
     }
   }
-  if (el === 'water') t.burn = 0;
+  if (el === 'water') {
+    t.burn = 0;
+    t.soakedUntil = time + FOCUS.storm.soak;
+  }
   return true;
 }
 
@@ -186,6 +189,7 @@ function supportAllies(list, s, src, scale = 1) {
     if (s.excludeSelf && p === src) continue;
     if (s.heal) {
       const h = Math.min(s.heal * scale, p.maxhp - p.hp);
+      spareHeal(src, p, s.heal * scale - h);
       if (h > 0) {
         p.hp += h;
         healXp(src, h, p);
@@ -216,9 +220,11 @@ const healOf = (m, s) => (s.heal || 0) + (s.healPerLevel || 0) * ((m.level || 1)
 /** The most hurt ally near the aimed point. */
 function healPatient(m, s, tx, ty) {
   const p = clampToRange(m, tx, ty, s.range || 6);
+  // the most hurt; among the unhurt (a mercy staff shields them) the one you point at
+  const need = o => (o.hp < o.maxhp ? o.hp / o.maxhp : 1 + Math.hypot(o.x - p.x, o.y - p.y));
   return alliesNear(p.x, p.y, s.radius || 1.5)
-    .filter(o => o.hp < o.maxhp)
-    .reduce((a, o) => (!a || o.hp / o.maxhp < a.hp / a.maxhp ? o : a), null);
+    .filter(o => canMend(m, o))
+    .reduce((a, o) => (!a || need(o) < need(a) ? o : a), null);
 }
 
 // ---------- casting ----------
@@ -339,31 +345,33 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
   else if (el === 'water') emitWaterSplash(cx, cy, 4, false);
   else if (el === 'air') emitAirGust(cx, cy, a, 0.8);
   fxCast(m, el, a);
-  for (let i = 0; i < n; i++) {
-    const off = n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0,
-      b = a + off;
-    const p = {
-      x: m.x + Math.cos(b) * 0.4,
-      y: m.y + Math.sin(b) * 0.4,
-      vx: Math.cos(b) * speed,
-      vy: Math.sin(b) * speed,
-      team: 'party',
-      kind: el,
-      spell: id,
-      s, // as cast: mastery and clerical power still count when it lands
-      form: true,
-      dmg: s.damage || 0,
-      burn: s.burnTime || 0,
-      aoe: s.form === 'ball' ? s.radius || 1.8 : 0,
-      life: s.life || SPELL_LIFE,
-      r: s.size || (s.form === 'ball' ? 0.26 : 0.16),
-      pierce: s.pierce || 0,
-      hits: new Set(),
-      src: m,
-    };
-    applyAim3D(p, aimProjectile3D(m, m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, speed, { floorZ, angle: b }));
-    projs.push(p);
-  }
+  for (let i = 0; i < n; i++)
+    for (const part of splitCast(m, s)) {
+      const off = (n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0) + part.off,
+        b = a + off;
+      const p = {
+        x: m.x + Math.cos(b) * 0.4,
+        y: m.y + Math.sin(b) * 0.4,
+        vx: Math.cos(b) * speed,
+        vy: Math.sin(b) * speed,
+        team: 'party',
+        kind: el,
+        spell: id,
+        s: part.s, // as cast: mastery and clerical power still count when it lands
+        form: true,
+        dmg: part.s.damage || 0,
+        burn: s.burnTime || 0,
+        aoe: s.form === 'ball' ? s.radius || 1.8 : 0,
+        life: s.life || SPELL_LIFE,
+        r: s.size || (s.form === 'ball' ? 0.26 : 0.16),
+        pierce: s.pierce || 0,
+        hits: part.hits || new Set(),
+        side: part.side,
+        src: m,
+      };
+      applyAim3D(p, aimProjectile3D(m, m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, speed, { floorZ, angle: b }));
+      projs.push(p);
+    }
 }
 
 function castCone(m, s, el, a) {
@@ -544,6 +552,7 @@ function castDash(m, s, el, a) {
 // ---------- per-frame: pending impacts and lingering zones ----------
 function updateSpellWorld(dt) {
   updateEchoes(dt);
+  tickShields(dt);
   if (spellEvents.length) {
     for (const ev of spellEvents) {
       ev.t -= dt;

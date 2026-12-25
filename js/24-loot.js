@@ -58,18 +58,12 @@ function lootClass(bias = LT.classBias ?? 0.75) {
 }
 /**
  * A class with two kinds of weapon (the Ranger's bows and muskets) has a ladder for each: the one its members hold.
- * Tomes and staffs are the exception: a Mage finds both, mostly what they hold, and nobody else is given a staff.
+ * Magic weapons go through `magicPool` instead.
  */
 function ladderShape(cls, list, who = null) {
   const shapes = [...new Set(list.map(id => IT[id].shape))];
   if (shapes.length < 2) return shapes[0];
   const users = (who ? [who] : party).filter(m => weaponKit(m) === cls);
-  if (cls === 'mage') {
-    const mages = users.filter(m => m.cid === 'mage');
-    if (!mages.length) return 'book';
-    const staff = mages.some(m => (focusItem(m) || {}).shape === 'staff');
-    return rnd() < (staff ? 1 - FOCUS.otherChance : FOCUS.otherChance) ? 'staff' : 'book';
-  }
   const held = users
     .flatMap(m => [m.eq.weapon, m.eq.secondary])
     .map(id => IT[id] && IT[id].shape)
@@ -77,9 +71,29 @@ function ladderShape(cls, list, who = null) {
   const pool = held.length ? held : shapes;
   return pool[Math.floor(rnd() * pool.length)];
 }
+/**
+ * The ladder a caster's find comes from: mostly the kind of weapon they hold, sometimes the other. A Mage finds tomes
+ * and the harmful staffs, a Nun tomes and Mercy, a Cleric maces and Mercy. Null for everyone else's weapons.
+ */
+function magicPool(cls, who = null) {
+  if (cls !== 'mage' && cls !== 'cleric') return null;
+  const all = weaponsByClass(),
+    staff = id => IT[id].shape === 'staff',
+    users = (who ? [who] : party).filter(m => weaponKit(m) === cls),
+    plain = all[cls].filter(id => !staff(id));
+  if (!users.length) return plain;
+  const m = users[Math.floor(rnd() * users.length)],
+    held = twistOf(m),
+    other = FOCUS.otherChance;
+  if (rnd() >= (held ? 1 - other : other)) return plain;
+  const staffs = all[m.cid === 'mage' ? 'mage' : 'cleric'].filter(staff),
+    twists = [...new Set(staffs.map(id => IT[id].twist))],
+    twist = twists.includes(held) && rnd() >= other ? held : twists[Math.floor(rnd() * twists.length)];
+  return staffs.filter(id => IT[id].twist === twist);
+}
 /** The class weapon closest to a tier on one ladder (ties broken at random), for `who` or anyone in the party. */
 function pickWeapon(cls, tier, who = null) {
-  const list = weaponsByClass()[cls];
+  const list = magicPool(cls, who) || weaponsByClass()[cls];
   if (!list) return null;
   const shape = ladderShape(cls, list, who);
   let best = null,

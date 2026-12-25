@@ -3,6 +3,9 @@
 // their `twist`. A tier never adds to stun, slow or knockback, so control effects can't grow out of hand.
 // Echo (`twist: 'echo'`): a harmful spell or glyph lands again a moment later, for a share of its damage and nothing
 // else: no stun, slow, push, burn, fire on the ground or drained life. An echo never echoes, and heals don't.
+// Split (`'split'`): Fireball, stones and Smite leave as three, each weaker; one enemy is hit by one of them at most.
+// Storm (`'storm'`): Wind Current sparks between enemies the water has soaked, a few at a time.
+// Mercy (`'mercy'`): healing that finds nothing left to heal becomes a small shield that soon fades.
 const FOCUS = D.focus;
 let echoes = []; // { t, m, kind, ... } echoes still to come
 const ECHO_COL = '#c3b1ff';
@@ -23,7 +26,14 @@ function focusHeal(it) {
   if (it.shape === 'staff') return 1 + FOCUS.healPerTier * FOCUS.staffShare * focusTiers(it);
   return 1;
 }
-const hasEcho = m => (focusItem(m) || {}).twist === 'echo';
+const twistOf = m => (focusItem(m) || {}).twist || '';
+const hasEcho = m => twistOf(m) === 'echo';
+const TWIST_TEXT = {
+  echo: 'Spells echo',
+  split: 'Bolts split in three',
+  storm: 'Wind sparks soaked enemies',
+  mercy: 'Spare healing shields',
+};
 /** What m reads about an item's magic in the satchel. */
 function focusText(it, m) {
   const pct = k => '+' + Math.round((k - 1) * 100) + '%',
@@ -32,7 +42,7 @@ function focusText(it, m) {
   return [
     dmg > 1 && castsSpells(m) ? 'Spells ' + pct(dmg) : '',
     heal > 1 && m.c.clerical ? 'Healing ' + pct(heal) : '',
-    it.twist === 'echo' ? 'Spells echo' : '',
+    TWIST_TEXT[it.twist] || '',
   ].filter(Boolean);
 }
 
@@ -79,4 +89,68 @@ function landEcho(o) {
   else if (o.kind === 'plain') launchPlain(m, o.id, s, o.x, o.y, o.z);
   else if (o.kind === 'whip') crackWhip(m, s, o.a);
   else if (o.kind === 'gust') blowGust(m, s, o.a);
+}
+
+// ---------- split ----------
+/**
+ * The projectiles one cast sends out: just `s`, or three weaker ones side by side. The three share one list of who
+ * they hit, so close up they are worth one weak hit, not three. Only the middle one lights the ground.
+ */
+function splitCast(m, s) {
+  if (twistOf(m) !== 'split') return [{ s, off: 0, hits: null, side: false }];
+  const S = FOCUS.split,
+    hits = new Set(),
+    weak = { ...s };
+  for (const key of ['damage', 'undeadDamage']) if (weak[key]) weak[key] *= S.damage;
+  return [-1, 0, 1].map(k => ({ s: weak, off: k * S.angle * DEG, hits, side: k !== 0 }));
+}
+
+// ---------- storm ----------
+const soaked = e => e.soakedUntil > time || isWetBody(e);
+/** A gust of wind through soaked enemies: a spark runs from one to the next, and stops after a few. */
+function stormSpark(m, s, a) {
+  if (twistOf(m) !== 'storm') return;
+  const S = FOCUS.storm,
+    near = (list, o) => list.reduce((b, e) => (!b || dist(e, o) < dist(b, o) ? e : b), null);
+  let from = m,
+    next = near(inArc(m, a, s.range, s.arc).filter(soaked), m);
+  if (!next) return;
+  sfx('cast_lightning', m);
+  const pool = enemiesNear(next.x, next.y, S.jump * S.targets).filter(soaked);
+  for (let n = 0; next && n < S.targets; n++) {
+    const e = next;
+    fxLightningArc(from, e);
+    pool.splice(pool.indexOf(e), 1);
+    damage(e, s.damage * S.damage, m, { col: '#7fe3ff', kb: 0, by: m, noZombieHit: true });
+    from = e;
+    next = near(
+      pool.filter(q => q.hp > 0 && dist(q, e) <= S.jump),
+      e
+    );
+  }
+}
+
+// ---------- mercy ----------
+const shieldMax = p => p.maxhp * FOCUS.mercy.share;
+const shieldOf = p => (p && p.mercy && p.mercy.t > 0 ? p.mercy.v : 0);
+/** Whether m's healing could still do something for p: they are hurt, or m can shield them. */
+const canMend = (m, p) =>
+  p.hp < p.maxhp || (twistOf(m) === 'mercy' && (shieldOf(p) < shieldMax(p) - 0.01 || p.mercy.t < FOCUS.mercy.time / 2));
+/** Healing p had no use for, given by m. It earns no XP and pushes no infection back. */
+function spareHeal(m, p, spare) {
+  if (!(spare > 0) || twistOf(m) !== 'mercy') return;
+  const was = shieldOf(p);
+  p.mercy = { v: Math.min(shieldMax(p), was + spare), t: FOCUS.mercy.time };
+  if (!was) fx.push({ kind: 'ring', x: p.x, y: p.y, r: 0.6, t: 0.4, c: '#bfeccb' });
+}
+/** What is left of a hit after p's shield took its part. */
+function throughShield(p, dmg) {
+  const v = shieldOf(p);
+  if (!v) return dmg;
+  p.mercy.v = Math.max(0, v - dmg);
+  if (!p.mercy.v) p.mercy = null;
+  return Math.round(Math.max(0, dmg - v));
+}
+function tickShields(dt) {
+  for (const p of party) if (p.mercy && ((p.mercy.t -= dt) <= 0 || p.hp <= 0)) p.mercy = null;
 }

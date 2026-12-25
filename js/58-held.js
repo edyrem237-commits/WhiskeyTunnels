@@ -428,6 +428,7 @@ function blowGust(m, s, a) {
     spellHit(e, s, 'air', m);
     if (e.hp > 0 && !s.echo) loftEnemy(e, s);
   }
+  stormSpark(m, s, a);
 }
 
 /** Throw an enemy off its feet. Heavies and bosses barely leave the ground. */
