@@ -99,6 +99,7 @@
               <button data-mode="waves" aria-pressed="false">Zombie Waves</button>
               <button data-mode="devtest" aria-pressed="false">Dev Test</button>
             </div>
+            <button class="menu-secondary" id="openMultiplayer">Multiplayer</button>
             <button class="menu-secondary" id="openSet">Settings</button>
             <button class="menu-back" id="menuBack" hidden>Back</button>
             <a class="menu-editor btn" href="editor.html">Open editor</a>
@@ -117,6 +118,77 @@
             </header>
             <ol reversed tabindex="0" aria-label="Updates, newest first"></ol>
           </dialog>
+          <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
+            <h2 id="mpTitle">Multiplayer</h2>
+            <div class="mp-grid">
+              <div class="arch">
+                <h3>Connection</h3>
+                <div id="mpAction" class="mp-toggle" role="group" aria-label="Host or join">
+                  <button class="on" data-mp-action="host" type="button">Host</button>
+                  <button data-mp-action="guest" type="button">Join</button>
+                </div>
+                <div id="mpTransport" class="mp-toggle" role="group" aria-label="Transport type">
+                  <button class="on" data-mp-transport="room" type="button">Room code</button>
+                  <button data-mp-transport="peer" type="button">Direct ID</button>
+                  <button data-mp-transport="sdp" type="button">Manual code</button>
+                </div>
+                <label for="mpModePick">Mode</label>
+                <select id="mpModePick">
+                  <option value="waves">Zombie Waves</option>
+                  <option value="dungeon">Dungeons Freeplay</option>
+                </select>
+                <div id="mpRoomRow">
+                  <label for="mpRoomCode">Room code</label>
+                  <input id="mpRoomCode" autocomplete="off" spellcheck="false" />
+                  <label for="mpRoomPass">Password (optional)</label>
+                  <input id="mpRoomPass" type="password" autocomplete="off" />
+                </div>
+                <div id="mpPeerRow" hidden>
+                  <label for="mpPeerId">Host peer ID</label>
+                  <input id="mpPeerId" autocomplete="off" spellcheck="false" />
+                  <label for="mpPeerShare">Your ID (host)</label>
+                  <input id="mpPeerShare" readonly />
+                </div>
+                <details class="mp-advanced">
+                  <summary>Advanced STUN / TURN</summary>
+                  <label for="mpIce">Custom ICE servers</label>
+                  <input id="mpIce" placeholder="stun:host:3478" autocomplete="off" spellcheck="false" />
+                </details>
+                <div id="mpSdpHost" hidden>
+                  <button id="mpGenOffer" type="button">Generate offer code</button>
+                  <textarea id="mpOfferCode" rows="3" readonly></textarea>
+                  <button id="mpCopyOffer" type="button">Select offer</button>
+                  <label for="mpAnswerCode">Guest answer code</label>
+                  <textarea id="mpAnswerCode" rows="3"></textarea>
+                  <button id="mpApplyAnswer" type="button">Apply answer</button>
+                </div>
+                <div id="mpSdpGuest" hidden>
+                  <label for="mpGuestOffer">Host offer code</label>
+                  <textarea id="mpGuestOffer" rows="3"></textarea>
+                  <button id="mpFinishOffer" type="button">Generate answer</button>
+                  <textarea id="mpGuestAnswer" rows="3" readonly></textarea>
+                  <button id="mpCopyAnswer" type="button">Select answer</button>
+                </div>
+                <label for="mpGuestSlot">Your party slot (guest)</label>
+                <select id="mpGuestSlot">
+                  <option value="1">Slot 2</option>
+                  <option value="2">Slot 3</option>
+                  <option value="3">Slot 4</option>
+                  <option value="4">Slot 5</option>
+                  <option value="5">Slot 6</option>
+                </select>
+                <button class="on" id="mpConnect" type="button">Connect</button>
+                <p id="mpStatus" role="status"></p>
+              </div>
+              <div class="arch">
+                <h3>Players</h3>
+                <div id="mpPlayers"></div>
+                <button class="on" id="mpStart" type="button">Start game</button>
+                <button id="mpLeave" type="button">Leave</button>
+                <button class="menu-back" id="mpBack" type="button">Back</button>
+              </div>
+            </div>
+          </section>
           <section class="menu-party" id="partySetup" aria-labelledby="setupTitle" hidden>
             <h2 id="setupTitle">Dungeon</h2>
             <div class="triptych">
@@ -357,6 +429,9 @@
         'js/09-panels.js',
         'js/10-input.js',
         'js/11-update.js',
+        'js/61-mp-transport.js',
+        'js/61-mp-netcode.js',
+        'js/61-mp-ui.js',
         'js/41-foes.js',
         'js/43-downed.js',
         'js/60-tally.js',

@@ -1599,3 +1599,52 @@ input[type='range'] {
   font-size: 13px;
   padding: 4px 0;
 }
+
+#mpLobby.mp-lobby {
+  max-width: 920px;
+}
+#mpLobby .mp-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr 1fr;
+}
+#mpLobby .mp-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#mpLobby label {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 13px;
+  color: #cdc3b4;
+}
+#mpLobby :is(input, select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#mpLobby textarea {
+  font-size: 11px;
+  font-family: system-ui, sans-serif;
+}
+#mpLobby .mp-advanced {
+  margin: 10px 0;
+}
+#mpLobby .mp-roster {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+#mpLobby #mpStatus {
+  min-height: 1.2em;
+  color: #cdc3b4;
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  #mpLobby .mp-grid {
+    grid-template-columns: 1fr;
+  }
+}

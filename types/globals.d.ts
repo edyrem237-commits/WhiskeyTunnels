@@ -123,6 +123,22 @@ declare var WT_PREFABS_DEFAULT: Record<string, WTPrefab>;
 declare var WT_STORY_DEFAULT: any;
 declare var WT_VILLAGE_DEFAULT: any;
 
+declare var MP: any;
+declare var WT_MP: any;
+declare var WT_MP_TRANSPORT: any;
+declare function processNetEdges(m: any): void;
+declare function applyNetInToMember(m: any, dt: number): void;
+declare function netInputDir(m: any): { x: number; y: number } | null;
+declare function netCrouchHeld(m: any): boolean;
+declare function netSprintHeld(m: any): boolean;
+declare function netGuardHeld(m: any): boolean;
+declare function hostNetTick(dt: number): void;
+declare function guestNetSendInput(dt: number): void;
+declare function guestInterpTick(dt: number): void;
+declare function mpLeaveLobby(): void;
+declare function menuScreenMp(screen: string): void;
+declare function drawMpConnHud(): void;
+
 interface Window {
   __game: any;
   WT_DEV: any;

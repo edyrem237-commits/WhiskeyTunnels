@@ -285,6 +285,7 @@ function drawPlanTag() {
 }
 function hud() {
   if (!party) return;
+  if (typeof drawMpConnHud === 'function') drawMpConnHud();
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
   const right = VW - touchSafe.r; // everything top right hangs off this edge
   drawSlate(right - 292, 10, 280, 72);

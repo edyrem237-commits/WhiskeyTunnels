@@ -798,6 +798,11 @@ const versionNotes = [
     'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
     ['Combat', 'Sword attacks feel much snappier.'],
   ],
+  [
+    'Co-op multiplayer',
+    'Main menu Multiplayer hosts or joins Zombie Waves and Dungeons Freeplay over serverless peer-to-peer links: a short room code (Trystero), a direct PeerJS id, or copy-paste WebRTC codes with optional custom STUN. The host runs the full simulation; guests steer an assigned party slot. Single-player boot is unchanged until you open Multiplayer.',
+    ['Multiplayer', 'Play with friends online, without a dedicated server.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -906,6 +911,12 @@ playButton.onclick = () => {
   /** @type {HTMLElement} */ (modeButtons[0]).focus();
 };
 menuBack.onclick = () => {
+  if (menu.dataset.screen === 'multiplayer') {
+    if (typeof mpLeaveLobby === 'function') mpLeaveLobby();
+    if (typeof menuScreenMp === 'function') menuScreenMp('home');
+    playButton.focus();
+    return;
+  }
   if (!partySetup.hidden) {
     menuScreen('modes');
     /** @type {HTMLElement} */ (modeButtons[0]).focus();

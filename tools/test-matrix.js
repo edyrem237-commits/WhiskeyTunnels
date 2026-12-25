@@ -3943,7 +3943,34 @@ const SUITES = [
   ['Audit fixes: saves x keys x drops x enemy stamina', suiteAuditFixes],
   ['Campaign save parse x load x tamper', suiteCampaignSaves],
   ['Water x musket x lightning x crouch synergy', suiteWaterMusketCrouch],
+  ['Multiplayer loopback x remote input x snapshot', suiteMultiplayer],
 ];
+
+async function suiteMultiplayer() {
+  const out = [];
+  const ok = (name, cond, info) => out.push({ name, ok: !!cond, info: info || '' });
+  const hub = 'mx-' + Date.now();
+  MP.role = 'host';
+  partySize = 3;
+  await mpConnectTransport('loopback', { hubId: hub });
+  onTransportMessage('guest-a', { t: 'hello', slot: 2, look: { cid: 'mage', subclass: 'mage', gender: 'f' } });
+  ok('host assigns guest slot', MP.slotOfPeer.get('guest-a') === 2);
+  window.__game.paused = true;
+  window.__game.setMode('waves');
+  window.__game.startRun();
+  const m = party[2];
+  m.ai = false;
+  m.netRemote = true;
+  m.netIn = { mx: 0, my: 1, ax: m.x, ay: m.y + 3, az: 0, flags: 4, edge: 0 };
+  applyNetInToMember(m, 1 / 60);
+  ok('net crouch flag', netCrouchHeld(m));
+  const snap = buildHostSnap();
+  applyGuestSnap(snap);
+  ok('snapshot party rows', snap.party.length === party.length);
+  mpLeaveLobby();
+  ok('cleanup role', MP.role === null);
+  return out;
+}
 
 (async () => {
   const { server, base } = await serve();
