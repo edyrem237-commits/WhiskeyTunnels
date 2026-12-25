@@ -4843,7 +4843,7 @@
     "decaySeconds": 4,
     "unlockEvery": 5,
     "unlockTiers": [3, 5, 7, 9],
-    "featuredShare": 2.2,
+    "featuredShare": 1.7,
     "otherShare": 0.6,
     "runner": { "from": 2, "share": [0.04, 0.12], "points": 2, "slowSeconds": 0.7 },
     "bomber": {

@@ -45,7 +45,10 @@ module.exports = async ({ browser, base, check, watch }) => {
       wave = w;
       pickWaveMix();
       const n = {};
-      for (let i = 0; i < 4000; i++) n[waveKind()] = (n[waveKind()] || 0) + 1;
+      for (let i = 0; i < 4000; i++) {
+        const k = waveKind();
+        n[k] = (n[k] || 0) + 1;
+      }
       return n;
     };
     const out = [share(1), share(2), share(20), waveHp(40) > 2 * waveHp(20), waveHp(120) > 20 * waveHp(20)];
