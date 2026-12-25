@@ -265,7 +265,7 @@ const treeAt = (L, n) => [L.cx + (n.x + treeView.x) * treeView.k, L.cy + (n.y + 
 function treeNodeUnder(sx, sy) {
   const L = treeLayout();
   let best = null,
-    bd = 14 * Math.max(1, treeView.k);
+    bd = touchOn ? 26 : 14 * Math.max(1, treeView.k); // a finger is less exact
   for (const n of skillTreeFor(ctrl.cid).nodes) {
     const [x, y] = treeAt(L, n),
       d = Math.hypot(sx - x, sy - y);
@@ -405,25 +405,29 @@ function drawTree() {
   ctx.fillText('LEVEL ' + m.level + '   TREE POINTS ' + (m.treePts || 0), L.x + 20, L.y + 58);
   const b = treeClose(L),
     bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
-  drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
-  ctx.fillStyle = uiTileInk({ on: bon });
-  ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'center';
-  ctx.fillText('CLOSE', b.x + b.w / 2, b.y + 18);
+  if (!touchOn) {
+    drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
+    ctx.fillStyle = uiTileInk({ on: bon });
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText('CLOSE', b.x + b.w / 2, b.y + 18);
+  }
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '12px system-ui';
   ctx.fillText(
-    'Click a lit dot to take it (1 point)   drag: move   wheel: zoom   ' +
-      keyName(KB.skills) +
-      ' or right click: close' +
-      (party.length > 1 ? '   ' + keyName(KB.switchChar) + ': next member' : ''),
+    touchWords(
+      'Click a lit dot to take it (1 point)   drag: move   wheel: zoom   ' +
+        keyName(KB.skills) +
+        ' or right click: close' +
+        (party.length > 1 ? '   ' + keyName(KB.switchChar) + ': next member' : '')
+    ),
     L.x + L.w / 2,
     L.y + L.h - 12
   );
   if (hover) {
     const [title, lines] = treeInfo(m, hover),
       why = treeBlocked(m, hover),
-      text = lines.filter(Boolean).concat(why === 'Owned' ? 'Taken' : why || 'Click to take (1 point)');
+      text = lines.filter(Boolean).concat(why === 'Owned' ? 'Taken' : why || touchWords('Click to take (1 point)'));
     ctx.font = '12px system-ui';
     const w = Math.max(190, ...text.map(t => ctx.measureText(t).width + 24)),
       h = 36 + text.length * 17,

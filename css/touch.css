@@ -1,0 +1,296 @@
+/* Phones and tablets (js/60-touch.js). Straight edges and charcoal like the rest of the interface. */
+html.touch,
+html.touch body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.touch body {
+  position: fixed;
+  inset: 0;
+}
+html.touch :is(canvas, #touch) {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.touch * {
+  -webkit-tap-highlight-color: transparent;
+}
+#touchProbe {
+  position: fixed;
+  visibility: hidden;
+  pointer-events: none;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+#touch {
+  --k: 1;
+  --l: env(safe-area-inset-left, 0px);
+  --r: env(safe-area-inset-right, 0px);
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+#touch[hidden],
+#touch [hidden] {
+  display: none;
+}
+.tb {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #f0ede4;
+  background: rgba(37, 37, 39, 0.72);
+  border: 2px solid #8a8a8c;
+  font:
+    20px/1 Cormorant,
+    Georgia,
+    serif;
+}
+.tb.down {
+  color: #19191a;
+  background: #f0ede4;
+}
+.tb.wait {
+  color: #9a9a98;
+  border-color: #4d4d50;
+}
+
+/* thumbs. Swapped sides mirror the whole layer and each button back, so its words stay readable. */
+#touchPads {
+  position: absolute;
+  inset: 0 var(--r) 0 var(--l);
+}
+.swap #touchPads {
+  transform: scaleX(-1);
+}
+.swap #touchPads .tb > span {
+  transform: scaleX(-1);
+}
+#touchPads .tb {
+  position: absolute;
+  width: calc(82px * var(--k));
+  height: calc(72px * var(--k));
+  right: calc(var(--x) * var(--k));
+  bottom: calc(var(--y) * var(--k));
+  font-size: calc(21px * var(--k));
+}
+#touchPads #t-attack {
+  --x: 20px;
+  --y: 20px;
+  width: calc(150px * var(--k));
+  height: calc(150px * var(--k));
+  font-size: calc(30px * var(--k));
+  clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%);
+  background: rgba(70, 30, 28, 0.78);
+  border: 0;
+}
+#touchPads #t-attack.down {
+  background: #f0ede4;
+}
+#t-jump {
+  --x: 182px;
+  --y: 20px;
+}
+#t-guard {
+  --x: 182px;
+  --y: 100px;
+}
+#t-crouch {
+  --x: 272px;
+  --y: 20px;
+}
+#t-use {
+  --x: 272px;
+  --y: 100px;
+}
+#t-ability {
+  --x: 110px;
+  --y: 182px;
+}
+#t-ultimate {
+  --x: 20px;
+  --y: 182px;
+}
+#t-load {
+  --x: 200px;
+  --y: 182px;
+}
+#t-cancel {
+  --x: 20px;
+  --y: 264px;
+}
+#touchStick {
+  --x: calc(120px * var(--k));
+  --y: calc(100% - 112px * var(--k));
+  --dx: 0px;
+  --dy: 0px;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(140px * var(--k));
+  height: calc(140px * var(--k));
+  margin: calc(-70px * var(--k));
+  background: rgba(37, 37, 39, 0.42);
+  clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%);
+}
+#touchStick i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(46px * var(--k));
+  height: calc(46px * var(--k));
+  margin: calc(-23px * var(--k));
+  background: rgba(240, 237, 228, 0.6);
+  transform: translate(var(--dx), var(--dy)) rotate(45deg);
+}
+#touchStick.on i {
+  background: #f0ede4;
+}
+/* pushed right out: sprinting */
+#touchStick.far {
+  background: rgba(142, 159, 118, 0.55);
+}
+#touch:not([data-mode='play'], [data-mode='book'], [data-mode='command'], [data-mode='build']) #touchStick {
+  display: none;
+}
+
+/* the row at the top right, left of the resources */
+#touchBar {
+  position: absolute;
+  top: 10px;
+  right: calc(302px + var(--r));
+  display: flex;
+  gap: 8px;
+}
+#touchBar .tb {
+  min-width: 92px;
+  height: 62px;
+  padding: 0 14px;
+  font-size: 22px;
+}
+#touch[data-mode='pack'] #touchBar,
+#touch[data-mode='panel'] #touchBar,
+#touch[data-mode='dialogue'] #touchBar {
+  right: calc(12px + var(--r));
+}
+#touch[data-mode='pack'] #touchBar {
+  top: 92px;
+}
+#touch[data-mode='build'] #touchBar,
+#touch[data-mode='command'] #touchBar,
+#touch[data-mode='book'] #touchBar {
+  top: auto;
+  bottom: 16px;
+  right: calc(16px + var(--r));
+}
+#t-close {
+  order: 9;
+}
+#t-place,
+#t-cast,
+#t-take {
+  order: 8;
+}
+#touchBar :is(#t-place, #t-cast, #t-take):not(.down) {
+  color: #19191a;
+  background: #f0ede4;
+}
+#touchMenu {
+  position: absolute;
+  top: 84px;
+  right: calc(302px + var(--r));
+  width: 440px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  background: #252527;
+  border: 6px solid #343437;
+}
+#touchMenu .tb {
+  height: 58px;
+  font-size: 22px;
+  background: #1e1e20;
+}
+#touchMenu .tb.down {
+  background: #f0ede4;
+}
+
+#touchTurn {
+  display: none;
+}
+@media (orientation: portrait) {
+  html.touch #touchTurn {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+    color: #f0ede4;
+    background: #252527;
+    font:
+      34px/1.3 Cormorant,
+      Georgia,
+      serif;
+  }
+}
+
+/* menus: the page is about 540 pixels high here, whatever the phone */
+#offlineNote {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+  color: #dedbd3;
+}
+html.touch :is(#menu, #settings, #versionHistory) {
+  touch-action: pan-y;
+}
+html.touch :is(#menu, #settings) :is(select, input:not([type='checkbox'], [type='range'])) {
+  min-height: 48px;
+  font-size: 24px; /* smaller makes an iPhone zoom in on the field */
+}
+html.touch :is(#menu, #settings) :is(button, a.btn) {
+  min-height: 48px;
+}
+html.touch input[type='checkbox'] {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+}
+html.touch input[type='range'] {
+  height: 44px;
+  width: 280px;
+}
+#menu[data-screen='party'] #offlineNote {
+  display: none;
+}
+/* a phone has no keys to bind, no cursor to face and no editor */
+html.touch
+  :is([data-search^='keys'], [data-search^='facing'], [data-search^='edit mode'], .controls-guide, .menu-editor),
+html.touch #settings nav button:is(:nth-of-type(1), :nth-of-type(4), :nth-of-type(5), :nth-of-type(6)) {
+  display: none;
+}
+@media (max-height: 620px) {
+  html.touch #menu .menu-title {
+    margin-bottom: 92px;
+  }
+  html.touch #menu[data-screen='modes'] .menu-title h1 {
+    font-size: 34px;
+  }
+  html.touch #menu:not([data-screen='party']) .menu-nav {
+    min-height: 0;
+    padding-bottom: 14px;
+  }
+}
+html.touch #devTab {
+  top: 160px;
+}
