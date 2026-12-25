@@ -55,14 +55,26 @@
       "on": "villageStart",
       "note": "Opening scene. The player asks to come along; Venor brings them on a scouting job and tells them to steal a better weapon while they are at it.",
       "lines": [
-        { "speaker": "player", "text": "Venor. Take me out with you. Just once." },
-        { "speaker": "venor", "text": "You’ve been asking since you could reach my belt." },
-        { "speaker": "player", "text": "Then say yes. I’ve got a kitchen-grade dagger and I want to learn." },
+        {
+          "speaker": "player",
+          "text": "Venor. Take me out with you. Just once."
+        },
+        {
+          "speaker": "venor",
+          "text": "You’ve been asking since you could reach my belt."
+        },
+        {
+          "speaker": "player",
+          "text": "Then say yes. I’ve got a kitchen-grade dagger and I want to learn."
+        },
         {
           "speaker": "venor",
           "text": "All right. Yes. I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count."
         },
-        { "speaker": "player", "text": "And the dagger?" },
+        {
+          "speaker": "player",
+          "text": "And the dagger?"
+        },
         {
           "speaker": "venor",
           "text": "Is why you’re going to steal something better from their armory. North gate. Move, before my better judgment catches up."
@@ -184,9 +196,18 @@
       "note": "Caught on the first venture, where the weapon can't be taken. Venor curses and calls the retreat.",
       "opening": true,
       "lines": [
-        { "speaker": "venor", "text": "Ah, hells. They’ve seen you, kid. Keep your head." },
-        { "speaker": "player", "text": "What do I do?" },
-        { "speaker": "venor", "text": "Get what you came for or get out. Either way, I’ve got them in my sights." }
+        {
+          "speaker": "venor",
+          "text": "Ah, hells. They’ve seen you, kid. Keep your head."
+        },
+        {
+          "speaker": "player",
+          "text": "What do I do?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Get what you came for or get out. Either way, I’ve got them in my sights."
+        }
       ]
     },
     {
@@ -1397,29 +1418,11 @@
     },
     "chestScroll": 0.3,
     "spells": {
-      "fire": ["firebolt", "flash_fire", "fire_cone", "firewall", "fireball", "fire_lance", "burning_ground", "meteor"],
-      "water": ["water", "ice_shard", "wave", "mist", "freeze", "healing_water", "frost_nova", "tidal_wave"],
-      "air": ["air", "air_dash", "wind_blade", "wind_ward", "thunderclap", "lightning", "cyclone", "storm"],
-      "earth": [
-        "earth",
-        "stone_shards",
-        "shockwave",
-        "stone_skin",
-        "stone_spikes",
-        "stone_ball",
-        "quicksand",
-        "earthquake"
-      ],
-      "clerical": [
-        "simple_heal",
-        "smite",
-        "fatigue_sapping",
-        "mend",
-        "turn_undead",
-        "regeneration",
-        "blessing",
-        "holy_nova"
-      ]
+      "fire": ["firebolt", "firewall", "fireball"],
+      "water": ["water"],
+      "air": ["air"],
+      "earth": ["earth"],
+      "clerical": ["simple_heal", "smite", "fatigue_sapping", "healing_prayer"]
     }
   },
   "residents": {
@@ -13379,7 +13382,7 @@
     "nun": {
       "class": "cleric",
       "subclass": "nun",
-      "spells": "simple_heal, mend, smite, fatigue_sapping",
+      "spells": "simple_heal, smite, fatigue_sapping, healing_prayer",
       "after": "beatrice_joins"
     },
     "settler_1": {

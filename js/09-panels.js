@@ -602,7 +602,7 @@ function radialItems() {
     })
     .concat(unknownTile);
 }
-// More than RADIAL_RING spells: the first 8 sit on an inner ring, the rest on an outer ring (up to 20 per category).
+// More than RADIAL_RING spells: the first 8 sit on an inner ring, the rest on an outer ring.
 const RADIAL_RING = 8;
 const RADIAL_R1 = touchOn ? 112 : 150,
   RADIAL_R2 = touchOn ? 205 : 265,
@@ -810,7 +810,7 @@ function drawRadial() {
   );
 }
 // spell memory: every known spell that is not on the radial. Click one, then a slot, to swap them
-// The memory side grows extra columns so a long spell list (up to 100 spells) still fits on screen.
+// The memory side grows extra columns when many spells are known.
 function memLayout() {
   const n = ctrl.slots.length,
     m = Math.max(1, ctrl.mem.length),

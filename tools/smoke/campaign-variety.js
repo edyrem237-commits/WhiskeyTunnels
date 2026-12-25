@@ -240,12 +240,12 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.up &&
       camp.charge &&
       camp.heavy === 'heavy' &&
-      camp.eight === '8,8,8,8,8' &&
+      camp.eight === '3,4,1,1,1' &&
       camp.scroll === 2 &&
       camp.picks === 0 &&
       camp.asked &&
       camp.mastery === 'cheap',
-    'campaign variety: each venture type finishes, a downed player is revived, Shoulder Charge staggers, eight spells per category, scrolls teach and practice masters ' +
+    'campaign variety: each venture type finishes, a downed player is revived, Shoulder Charge staggers, handmade campaign spells, scrolls teach and practice masters ' +
       JSON.stringify(camp)
   );
   // act 1: the other villages, what order they are asked in, their watch and raid, and the gathering ventures

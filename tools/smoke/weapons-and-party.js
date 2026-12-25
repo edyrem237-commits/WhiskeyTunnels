@@ -200,7 +200,7 @@ module.exports = async ({ browser, base, check }) => {
       magRes.mageCats.find(c => c.id === 'water').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'clerical').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'fire').unlocked === false &&
-      magRes.clericSpells.length === 20 &&
+      magRes.clericSpells.length === 4 &&
       magRes.clericSpells
         .slice(0, 3)
         .map(s => s.id)

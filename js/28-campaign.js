@@ -952,7 +952,14 @@ function restoreMember(d) {
   m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (SP[id] ? id : null));
   m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(id => SP[id]);
   if (!SP[m.spell]) m.spell = null;
+  if (m.known && typeof m.known === 'object') for (const id of Object.keys(m.known)) if (!SP[id]) delete m.known[id];
+  if (m.discovered && typeof m.discovered === 'object')
+    for (const id of Object.keys(m.discovered)) if (!SP[id]) delete m.discovered[id];
   if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
+  if (m.casts && typeof m.casts === 'object') for (const id of Object.keys(m.casts)) if (!SP[id]) delete m.casts[id];
+  if (m.mastery && typeof m.mastery === 'object')
+    for (const id of Object.keys(m.mastery)) if (!SP[id]) delete m.mastery[id];
+  if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
   updateSubclass(m);
   return m;
 }

@@ -1,4 +1,4 @@
-// Campaign magic: eight spells per category (`campaign.spells` in data/story.json), found on scrolls and mastered by
+// Campaign magic: the handmade spellbook (`campaign.spells` in data/story.json), found on scrolls and mastered by
 // casting them or by a lesson. A mastered spell gets one of two upgrades; neither is flat damage.
 // m.casts counts practice, m.mastery holds the chosen upgrade, m.ripe the spells waiting for a choice.
 
@@ -9,7 +9,7 @@ const UPGRADES = {
   far: { label: 'Farther', keys: ['range', 'maxRange', 'jumpRange', 'speed'], mul: 1.35 },
   cheap: { label: 'Cheaper', keys: ['mana', 'manaPerTile', 'manaPerSecond'], mul: 0.7 },
 };
-/** The spells of a category a member deals with: the campaign's eight (plus any they already know). */
+/** The spells of a category a member deals with: the campaign list (plus any they already know). */
 function catSpells(m, cat) {
   const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id];
   return list ? cat.spells.filter(id => list.includes(id) || (m.known && m.known[id])) : cat.spells;

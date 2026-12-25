@@ -2539,7 +2539,7 @@ async function suiteElevationProjectiles() {
     return res;
   };
 
-  for (const kind of ['ignite', 'fireball', 'arrow', 'bullet']) {
+  for (const kind of ['fireball', 'arrow', 'bullet']) {
     const up = fire(kind, LOW, HIGH);
     ok(
       kind +
@@ -2680,16 +2680,28 @@ async function suiteElevationProjectiles() {
   return out;
 }
 
-/** Every data-driven spell (one with a `form`): 20 per category, spends its mana, and lands its effect. */
+/** Handmade spellbook: correct category sizes and every remaining form spell (Smite) works. */
 async function suiteFormSpells() {
   const mx = window.__mx,
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
+  const handmadeCounts = { fire: 3, water: 1, air: 1, earth: 1, clerical: 4 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
-    ok(cat.name + ': 20 spells in the Q radial category', cat.spells.length === 20, cat.spells.length);
+    ok(
+      cat.name + ': handmade spells in the Q radial category',
+      cat.spells.length === handmadeCounts[cat.id],
+      cat.spells.length
+    );
+  ok(
+    'every spell id in data/defaults.json is valid in MAGIC_CATEGORIES',
+    Object.keys(SP)
+      .filter(id => SP[id] && typeof SP[id] === 'object')
+      .every(id => MAGIC_CATEGORIES.some(c => c.spells.includes(id))),
+    Object.keys(SP).filter(id => SP[id] && typeof SP[id] === 'object')
+  );
   const mage = mx.member('mage'),
     cleric = mx.member('cleric');
   window.WT_DEV.tpBay('combat');
@@ -2789,10 +2801,40 @@ async function suiteFormSpells() {
     knight.mana = knight.c.mana;
     ok(
       'a class without spells cannot cast a form spell',
-      g.castSpell(knight, 'fire_nova', knight.x + 2, knight.y) === false
+      g.castSpell(knight, 'fireball', knight.x + 2, knight.y) === false
     );
   }
-  ok('the mage cannot cast clerical form spells', g.castSpell(mage, 'mend', mage.x + 1, mage.y) === false);
+  ok('the mage cannot cast clerical form spells', g.castSpell(mage, 'smite', mage.x + 1, mage.y) === false);
+  ok(
+    'removed spell ids are ignored when restoring a member',
+    (() => {
+      const raw = {
+        cid: 'mage',
+        subclass: 'mage',
+        known: { firebolt: true, fire_cone: true },
+        discovered: { firebolt: true, meteor: true },
+        slots: ['firebolt', 'fire_cone'],
+        mem: ['meteor'],
+        spell: 'fire_cone',
+        casts: { fire_cone: 5 },
+        mastery: { meteor: 'cheap' },
+        ripe: ['meteor'],
+      };
+      const m = restoreMember(raw);
+      return (
+        m.known.firebolt &&
+        !m.known.fire_cone &&
+        !m.discovered.meteor &&
+        m.slots[0] === 'firebolt' &&
+        m.slots[1] === null &&
+        !m.mem.length &&
+        m.spell === null &&
+        !m.casts.fire_cone &&
+        !m.mastery.meteor &&
+        !m.ripe.length
+      );
+    })()
+  );
   resetSpellWorld();
   return out;
 }
@@ -3094,53 +3136,6 @@ async function suiteWaterMusketCrouch() {
   );
   ranger.crouch = false;
 
-  // 3. Lightning channels farther and jumps more across wet/water targets
-  const mage = party.find(m => m.c.spells) || party[0];
-  window.__game.setCtrl(party.indexOf(mage));
-  mage.mana = 500;
-  mage.spellCd = {};
-  mage.known.chain_lightning = true;
-  mage.known.lightning = true;
-  puddles = [];
-  ents = [];
-  const x0 = Math.floor(mage.x) + 0.5,
-    y0 = Math.floor(mage.y) + 0.5;
-  const spawnWetGoblin = (x, y) => {
-    spawnEnemy('goblin', x, y);
-    const e = ents[ents.length - 1];
-    e.hp = e.maxhp = 200;
-    e.inWater = true;
-    return e;
-  };
-  // Base chain_lightning jumpRange is 4, jumps is 4 (5 hits). Place 6 wet goblins 5.2 tiles apart (> 4, <= 7).
-  const coords = [
-    [2, 0],
-    [7.2, 0],
-    [7.2, 5.2],
-    [2, 5.2],
-    [-3.2, 5.2],
-    [-3.2, 0],
-  ];
-  const chainTargets = coords.map(([dx, dy]) => spawnWetGoblin(x0 + dx, y0 + dy));
-  castChain(mage, SP.chain_lightning, 'air', chainTargets[0].x, chainTargets[0].y);
-  const hitCount = chainTargets.filter(g => g.hp < 200).length;
-  ok('chain_lightning jumps farther across water and gains bonus jumps', hitCount === 6, {
-    hitCount,
-    hps: chainTargets.map(g => g.hp),
-  });
-
-  // Lightning beam conducts from a wet enemy along the beam to a nearby wet enemy off the beam line
-  ents = [];
-  const beamHit = spawnWetGoblin(mage.x + 3, mage.y);
-  const beamNear = spawnWetGoblin(mage.x + 3, mage.y + 2.8);
-  castBeam(mage, SP.lightning, 'air', 0);
-  ok('lightning beam conducts through water to nearby wet enemies', beamHit.hp < 200 && beamNear.hp < 200, [
-    beamHit.hp,
-    beamNear.hp,
-  ]);
-
-  ents = [];
-  puddles = [];
   mx.reset();
   return out;
 }
@@ -3176,10 +3171,10 @@ async function suiteSpellKnowledge() {
     spells.length === 2 && spells[0].id === 'firebolt' && spells[1].kind === 'unknown',
     spells.map(c => c.name)
   );
-  ok('discoverSpell marks it once', discoverSpell(m, 'fire_cone') === 1 && discoverSpell(m, 'fire_cone') === 0);
+  ok('discoverSpell marks it once', discoverSpell(m, 'firewall') === 1 && discoverSpell(m, 'firewall') === 0);
   spells = stage(fire);
-  const cone = spells.find(c => c.id === 'fire_cone');
-  ok('a known spell that is not learned shows greyed out (not castable)', cone && !cone.unlocked, cone);
+  const wall = spells.find(c => c.id === 'firewall');
+  ok('a known spell that is not learned shows greyed out (not castable)', wall && !wall.unlocked, wall);
   const n = discoverCategory(m, 'water', 1);
   cats = stage(null);
   ok(
@@ -3246,11 +3241,12 @@ function suiteSkillTree() {
   setMemberLevel(lv, 20);
   ok('19 level-ups give 57 points', lv.treePts === 57, lv.treePts);
   const ai = mk('mage', true);
-  setMemberLevel(ai, 2);
-  ok('a companion spends the first level on a tier 1 spell', ai.treePts === 0 && Object.keys(ai.known).length === 5, [
-    ai.treePts,
-    Object.keys(ai.known),
-  ]);
+  setMemberLevel(ai, 5);
+  ok(
+    'a companion learns higher-tier spells from the tree by level 5',
+    !!ai.known.fireball && !!ai.known.firewall,
+    [ai.treePts, Object.keys(ai.known)]
+  );
   setMemberLevel(ai, 1);
   ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 4);
   const b = mk('barbarian'),
@@ -3287,7 +3283,7 @@ function suiteNunCleric() {
   const place = () => {
     Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {} });
     Object.assign(a, { x: 8, y: 6, hp: a.maxhp });
-    Object.assign(b, { x: 9, y: 7, hp: b.maxhp });
+    Object.assign(b, { x: 7.5, y: 6, hp: b.maxhp });
     for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m) });
     party = [a, b, nun];
     ctrl = a;
@@ -3296,25 +3292,25 @@ function suiteNunCleric() {
   const allow = { melee: true, ranged: false, clerical: true, magic: false };
   const act = (foe = null, held = false) => aiCleric(nun, 3, 1 / 60, foe, allow, held);
   ok(
-    'nun: 150 mana, weak melee, Mend from the start, stands far back',
+    'nun: 150 mana, weak melee, Healing Prayer from the start, stands far back',
     nun.c.mana === 150 &&
       nun.c.meleeDamage === 0.35 &&
-      nun.known.mend &&
+      nun.known.healing_prayer &&
       nun.rts.dist === 'far' &&
       nun.c.name === 'Nun',
     [nun.c.mana, nun.c.meleeDamage, nun.rts.dist]
   );
-  ok('plain cleric is unchanged', plain.c.mana === 110 && !plain.known.mend && !plain.c.clericalPower);
+  ok('plain cleric is unchanged', plain.c.mana === 110 && !plain.known.healing_prayer && !plain.c.clericalPower);
   place();
   a.hp = a.maxhp * 0.7;
   b.hp = b.maxhp * 0.4;
   act();
   ok(
-    'heals the lowest share, not the first under 75%, for 1.5x Mend',
-    nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - SP.mend.heal * 1.5) < 0.01 && nun.mana < 150,
+    'heals the lowest share, not the first under 75%, with boosted Simple Heal',
+    nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - SP.simple_heal.healPerSecond * 1.5) < 0.01 && nun.mana < 150,
     [b.hp, a.hp]
   );
-  ok('the boost does not stick to the shared spell', SP.mend.heal === 25, SP.mend.heal);
+  ok('the boost does not stick to the shared spell', SP.simple_heal.healPerSecond === 2, SP.simple_heal.healPerSecond);
   place();
   nun.hp = nun.maxhp * 0.1;
   act(null, true);
@@ -3365,8 +3361,9 @@ function suiteNunCleric() {
       old.c.mana === 162 &&
       old.c.meleeDamage === 0.35 &&
       old.rts.dist === 'far' &&
-      ['simple_heal', 'mend', 'smite', 'fatigue_sapping', 'turn_undead'].every(id => old.known[id]) &&
-      !old.known.purify,
+      ['simple_heal', 'smite', 'fatigue_sapping', 'healing_prayer'].every(id => old.known[id]) &&
+      !old.known.mend &&
+      !old.known.turn_undead,
     [old.c.mana, Object.keys(old.known)]
   );
   ({ party, ctrl } = save);
@@ -3729,7 +3726,7 @@ const SUITES = [
   ['Weapon x Enemy damage & stamina', suiteWeapons],
   ['Spell x Target / effect', suiteSpells],
   ['Skill tree x class x caps', suiteSkillTree],
-  ['Form spells x target (20 per category)', suiteFormSpells],
+  ['Handmade spellbook x cast + save prune', suiteFormSpells],
   ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
   ['First venture x church x apprenticeship x history', suiteOpening],
   ['Quest list x J key x saved hotbar keys', suiteQuests],

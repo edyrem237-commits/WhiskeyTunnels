@@ -351,7 +351,7 @@ const versionNotes = [
   ],
   [
     'Campaign variety and magic',
-    'Enemy types now fight their own way (skirmishers, heavies, casters, archers) and all of them appear in the campaign. Hexes show a venture type (rescue, hold out, escort, hunt) and a mark, and each terrain has its own rule. At 0 HP a member is downed and can be revived with F. Barbarian, Carpenter and Ranger have an E ability, and Venor holds back while ahead of you. Campaign magic has eight spells per category, learned from scrolls and mastered by casting or a lesson.',
+    'Enemy types now fight their own way (skirmishers, heavies, casters, archers) and all of them appear in the campaign. Hexes show a venture type (rescue, hold out, escort, hunt) and a mark, and each terrain has its own rule. At 0 HP a member is downed and can be revived with F. Barbarian, Carpenter and Ranger have an E ability, and Venor holds back while ahead of you. Campaign magic uses the handmade spellbook, learned from scrolls and mastered by casting or a lesson.',
     ['Campaign', 'New things to do, and new ways to fight and learn.'],
   ],
   [
@@ -747,6 +747,11 @@ const versionNotes = [
     'Rain ambience',
     'Rain is a warmer, layered shower loop with soft patter and gentle surges, fading smoothly with intensity and sounding muffled underground and indoors.',
     ['Sound', 'Weather sounds more natural.'],
+  ],
+  [
+    'Handmade spellbook',
+    'Removed the generic data-driven filler spells (about ninety placeholder entries). Magic now keeps only the handmade spells: Flamethrower, Water Whip, Wind Current, Rubble Revolver, Firewall, Fireball, Simple Heal, Smite, Fatigue Sapping and Healing Prayer. The Q glyph system is unchanged. Older saves drop removed spell ids when they load.',
+    ['Magic', 'A smaller, intentional spell list.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
