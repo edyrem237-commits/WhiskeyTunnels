@@ -411,29 +411,9 @@
       "venture": 1,
       "ran": true,
       "family": "Home after the first venture",
-      "version": "Seen and chased",
-      "note": "Home after a venture where the player was seen. Venor is still lecturing when the burnt village stops him.",
+      "version": "Seen by guards",
+      "note": "Home after a venture where the player was seen. Both already saw the smoke when they regrouped, so nobody is surprised by the fire itself. The player adds their own guilt about being spotted.",
       "lines": [
-        {
-          "speaker": "venor",
-          "text": "And another thing. The next time I say low, you get so low the worms complain."
-        },
-        {
-          "speaker": "player",
-          "text": "Venor."
-        },
-        {
-          "speaker": "venor",
-          "text": "I'm not finished. A blown approach is how..."
-        },
-        {
-          "speaker": "player",
-          "text": "Venor. Look at the village."
-        },
-        {
-          "speaker": "venor",
-          "text": "..."
-        },
         {
           "speaker": "venor",
           "text": "Not a roof left standing. Every timber down to the bone."
@@ -441,10 +421,6 @@
         {
           "speaker": "player",
           "text": "It was fine this morning. Who could have done this so fast?"
-        },
-        {
-          "speaker": "venor",
-          "text": "Forget what I was saying. It can wait."
         },
         {
           "speaker": "venor",
@@ -13935,7 +13911,7 @@
     },
     "site": {
       "title": "A village",
-      "text": "Help them repair, raise a watch and hold off a raid."
+      "text": "They were attacked too. Find out what they know, then help them repair, raise a watch and hold off a raid."
     },
     "lair": {
       "title": "The lair",
