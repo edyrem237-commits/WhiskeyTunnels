@@ -13598,6 +13598,29 @@
           "type": "number",
           "minimum": 0
         },
+        "zombieHit": {
+          "type": "object",
+          "properties": {
+            "strikeStunSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minDamage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed", "minDamage"],
+          "additionalProperties": false
+        },
         "runner": {
           "type": "object",
           "properties": {
@@ -13953,6 +13976,7 @@
         "flowRebuildMin",
         "chokeOverflowSeconds",
         "fortAttackCommitSeconds",
+        "zombieHit",
         "runner",
         "bomber",
         "armored",

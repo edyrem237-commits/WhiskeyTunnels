@@ -13,6 +13,7 @@ function inputDir() {
 function tickStatus(o, dt) {
   o.stunT = Math.max(0, (o.stunT || 0) - dt);
   o.slowT = Math.max(0, (o.slowT || 0) - dt);
+  o.strikeStunT = Math.max(0, (o.strikeStunT || 0) - dt);
   o.flash = Math.max(0, (o.flash || 0) - dt);
   o.hurtT = Math.max(0, (o.hurtT || 0) - dt);
   // block pressed during a swing: the parry window waits for the guard to go up
@@ -28,7 +29,7 @@ function tickStatus(o, dt) {
     if (o.burnTick <= 0) {
       o.burnTick = 0.5;
       // burning counts for whoever lit it, so it keeps up with the target
-      damage(o, 3, o, { col: ELCOL.fire, kb: 0, by: o.team === 'enemy' ? o.lastBy : null });
+      damage(o, 3, o, { col: ELCOL.fire, kb: 0, by: o.team === 'enemy' ? o.lastBy : null, noZombieHit: true });
     }
   }
   moveBody(o, o.kx * dt, o.ky * dt);
@@ -520,7 +521,8 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
   tickWater(e, dt);
-  if (e.burn > 0 || e.stunT > 0 || e.loft || e.slowT > 0 || e.flash > 0 || e.hurtT > 0) tickStatus(e, dt);
+  if (e.burn > 0 || e.stunT > 0 || e.strikeStunT > 0 || e.loft || e.slowT > 0 || e.flash > 0 || e.hurtT > 0)
+    tickStatus(e, dt);
   else if (Math.abs(e.kx) + Math.abs(e.ky) > 0.02) {
     moveBody(e, e.kx * dt, e.ky * dt);
     e.kx *= Math.pow(0.02, dt);
@@ -568,6 +570,11 @@ function updateZombie(e, dt) {
     if (e.t > 0) return;
     e.st = 'chase';
   }
+  if (e.strikeStunT > 0 && e.st === 'wind') {
+    e.st = 'chase';
+    e.t = 0;
+    e.anim = null;
+  }
   let tgt = null,
     td = 1e9;
   for (const p of party) {
@@ -580,7 +587,7 @@ function updateZombie(e, dt) {
   if (!tgt) return;
   td = Math.sqrt(td);
   e.target = tgt;
-  const sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+  const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * dt;
   const lineBlocked = forts.some(f => f.built && !f.d.floor && fortOnSegment(f, e.x, e.y, tgt.x, tgt.y));
   const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
   const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
@@ -607,17 +614,19 @@ function updateZombie(e, dt) {
         moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
         return;
       }
-      e.tfCommit = fortCommit;
-      e.st = 'wind';
-      e.t = b.windup;
-      e.dir = DIRS[ri(0, 3)];
-      sfx('zombie_attack', e, { priority: 3 });
+      if (e.strikeStunT <= 0) {
+        e.tfCommit = fortCommit;
+        e.st = 'wind';
+        e.t = b.windup;
+        e.dir = DIRS[ri(0, 3)];
+        sfx('zombie_attack', e, { priority: 3 });
+      }
       return;
     }
   }
   const above = forts.length > 0 && (tgt.z || 0) - (e.z || 0) > 0.7 && perched(tgt); // out of reach up there
   const bomberBreaching = e.type === 'zombie_bomber' && (e.bombGoal?.built || e.bombCommit > 0);
-  if (td - tgt.r < b.reach - 0.1 && clear && !above && !bomberBreaching) {
+  if (td - tgt.r < b.reach - 0.1 && clear && !above && !bomberBreaching && e.strikeStunT <= 0) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.st = 'wind';
     e.t = b.windup;
@@ -665,7 +674,7 @@ function updateZombie(e, dt) {
         }
       if (bf && e.tfCommit > 0 && e.tf && e.tf.built && e.tf.hp > 0 && fortPen(e.tf, e.x, e.y, reach) > bp - 0.35)
         bf = e.tf;
-      if (bf) {
+      if (bf && e.strikeStunT <= 0) {
         e.tf = bf;
         e.tfCommit = fortCommit;
         e.st = 'wind';
@@ -696,7 +705,7 @@ function updateZombie(e, dt) {
       fortPen(wall, e.x, e.y, e.r + b.reach * 0.5) > 0 ||
       Math.hypot(wall.x - e.x, wall.y - e.y) < 2.05 ||
       (e.stuck && e.bombGoal === wall);
-    if (atWall) {
+    if (e.strikeStunT <= 0 && atWall) {
       e.tf = wall;
       e.st = 'wind';
       e.t = b.windup;

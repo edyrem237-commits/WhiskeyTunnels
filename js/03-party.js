@@ -368,6 +368,7 @@ function spawnEnemy(type, x, y, mult) {
     ky: 0,
     stunT: 0,
     slowT: 0,
+    strikeStunT: 0,
     inWater: false,
     sink: 0,
     burn: 0,

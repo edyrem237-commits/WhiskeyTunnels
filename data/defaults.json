@@ -3810,6 +3810,12 @@
     "flowRebuildMin": 0.12,
     "chokeOverflowSeconds": 1,
     "fortAttackCommitSeconds": 0.9,
+    "zombieHit": {
+      "strikeStunSeconds": 0.45,
+      "slowSeconds": 0.55,
+      "slowSpeed": 0.72,
+      "minDamage": 8
+    },
     "runner": {
       "from": 2,
       "share": [0.04, 0.12],

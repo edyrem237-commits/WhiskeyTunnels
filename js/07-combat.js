@@ -643,6 +643,7 @@ function damage(t, dmg, src, o = {}) {
   }
   t.flash = 0.12;
   t.hurtT = 0.2;
+  if (t.hp > 0 && zombieStrikeQualifies(t, dmg, src, o)) zombieStrikeHit(t);
   if (t.hp > 0 && (t.team === 'party' || burstRoom('sound')))
     sfx(t.team === 'party' ? 'hurt' : plated ? 'block' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
   if (t.team === 'enemy') t.aggro = true;

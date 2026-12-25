@@ -950,6 +950,92 @@ async function suiteWater() {
   const eDry = chase(0),
     eWet = chase(11);
   ok('water slows zombies by 65%', Math.abs(eWet / eDry - mult) < 0.03, { eDry, eWet });
+
+  // zombie hit reaction: strike lockout, light slow, recovery (not burn DoT)
+  const ZH = window.WT_DEFAULTS.waves.zombieHit;
+  mx.reset();
+  mx.flat(40, 8, 52, 14);
+  const km = mx.control('knight');
+  mx.park(km);
+  km.x = 43.5;
+  km.y = 11;
+  spawnEnemy('zombie', 44.1, 11);
+  const z = g.ents[g.ents.length - 1];
+  z.hp = z.maxhp = 500;
+  z.st = 'wind';
+  z.t = z.b.windup;
+  z.anim = { t: 0, wind: z.b.windup, strike: 0.12, rec: z.b.recover };
+  const hp0 = z.hp;
+  damage(z, 20, km, { kb: 0 });
+  ok(
+    'a substantial party hit interrupts a zombie wind-up and applies strike stun and slow',
+    z.st !== 'wind' && z.strikeStunT > 0 && z.slowT > 0,
+    { st: z.st, strikeStunT: z.strikeStunT, slowT: z.slowT }
+  );
+  const stunAfterBig = z.strikeStunT;
+  damage(z, 3, km, { kb: 0 });
+  ok('hits below minDamage do not apply zombie strike stun', z.strikeStunT <= stunAfterBig, {
+    stunAfterBig,
+    after: z.strikeStunT,
+    min: ZH.minDamage,
+  });
+  const stepsNoSwing = 20;
+  for (let i = 0; i < stepsNoSwing; i++) g.update(1 / 60);
+  ok('while strike-stunned near the party the zombie does not start a new grab', z.st !== 'wind', z.st);
+  const xBefore = z.x;
+  for (let i = 0; i < 10; i++) g.update(1 / 60);
+  ok(
+    'hit slow is lighter than a full slow (zombie still advances)',
+    Math.hypot(z.x - xBefore, z.y - z.y) > 0.02,
+    Math.hypot(z.x - xBefore, z.y - z.y)
+  );
+  z.burn = 2;
+  z.burnTick = 0.5;
+  const strikeBeforeBurn = z.strikeStunT;
+  for (let i = 0; i < 35; i++) g.update(1 / 60);
+  ok('burn ticks do not refresh zombie strike stun', z.strikeStunT < strikeBeforeBurn || strikeBeforeBurn === 0, {
+    before: strikeBeforeBurn,
+    after: z.strikeStunT,
+    hp: hp0 - z.hp,
+  });
+  for (let i = 0; i < Math.ceil(ZH.strikeStunSeconds * 60) + 5; i++) g.update(1 / 60);
+  ok('strike stun expires after its timer', z.strikeStunT <= 0, z.strikeStunT);
+  z.st = 'chase';
+  for (let i = 0; i < 80; i++) {
+    g.update(1 / 60);
+    if (z.st === 'wind') break;
+  }
+  ok('after strike stun a zombie in reach can wind up again', z.st === 'wind', z.st);
+
+  mx.reset();
+  mx.flat(40, 8, 52, 14);
+  const mage = mx.control('mage');
+  mx.park(mage);
+  km.x = 43.5;
+  km.y = 11.5;
+  mage.x = 43.5;
+  mage.y = 11;
+  mage.mana = mage.c.mana = 200;
+  mage.hand = 'spell';
+  mage.spell = 'firebolt';
+  ents = [];
+  spawnEnemy('zombie', 44.5, 11);
+  const zStream = g.ents[g.ents.length - 1];
+  zStream.hp = zStream.maxhp = 5000;
+  zStream.b = { ...zStream.b, speed: 0, damage: 0 };
+  const flamed = g.castSpell(mage, 'firebolt', zStream.x, zStream.y);
+  for (let i = 0; i < 18; i++) g.update(1 / 60);
+  ok(
+    'flamethrower ticks do not apply zombie strike stun or hit-slow',
+    flamed && zStream.strikeStunT === 0 && zStream.slowT === 0,
+    { strikeStunT: zStream.strikeStunT, slowT: zStream.slowT }
+  );
+  spawnEnemy('zombie', 44.1, 11.5);
+  const zMelee = g.ents[g.ents.length - 1];
+  zMelee.hp = zMelee.maxhp = 500;
+  damage(zMelee, 20, km, { kb: 0 });
+  ok('a substantial melee hit applies zombie strike stun', zMelee.strikeStunT > 0, zMelee.strikeStunT);
+
   ents = [];
   paint(0);
   return out;
