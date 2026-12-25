@@ -237,7 +237,7 @@ function creatorSave() {
 function creatorStart() {
   for (const g of CREATOR_GENDERS) creatorEl('gender').add(new Option(g, g));
   creatorEl('outfit').add(new Option('Plain clothes', CREATOR_PLAIN));
-  for (const id of CLASS_IDS) creatorEl('outfit').add(new Option(CL[id].name, id));
+  for (const id of OPEN_CLASS_IDS) creatorEl('outfit').add(new Option(CL[id].name, id));
   for (let i = 0; i < CREATOR_VIEWS.length; i++) {
     const c = document.createElement('canvas');
     c.width = 90;

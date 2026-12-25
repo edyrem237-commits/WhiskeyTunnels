@@ -803,6 +803,11 @@ const versionNotes = [
     'Main menu Multiplayer hosts or joins Zombie Waves and Dungeons Freeplay over serverless peer-to-peer links: a short room code (Trystero), a direct PeerJS id, or copy-paste WebRTC codes with optional custom STUN. The host runs the full simulation; guests steer an assigned party slot. Single-player boot is unchanged until you open Multiplayer.',
     ['Multiplayer', 'Play with friends online, without a dedicated server.'],
   ],
+  [
+    'The Dark Priest steps away',
+    'The Dark Priest is out of the game for now: not in party select, not taught in the campaign, and no Dark Priest weapons turn up as loot or at traders. A Ranger takes the fifth party slot. Campaigns that already have a Dark Priest keep them.',
+    ['Classes', 'One class is away for now.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1287,7 +1292,7 @@ document.getElementById('openSet').onclick = () => openSettings(true);
 document.getElementById('customize').onclick = () => document.getElementById('partyLabel').scrollIntoView();
 document.getElementById('partyStart').onclick = () => document.getElementById('go').click();
 const classListEl = document.getElementById('classList');
-for (const id of CLASS_IDS) {
+for (const id of OPEN_CLASS_IDS) {
   const button = document.createElement('button');
   button.dataset.cid = id;
   button.textContent = id === 'darkpriest' ? 'Dark Priest' : id[0].toUpperCase() + id.slice(1);
@@ -1411,7 +1416,7 @@ function partyCard(slot, index) {
     nameIn.value = slot.name || '';
     nameIn.oninput = () => (slot.name = nameIn.value);
   }
-  for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
+  for (const id of OPEN_CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;
