@@ -635,10 +635,7 @@ function updateZombie(e, dt) {
   const wall = e.type === 'zombie_bomber' && !e.stuck ? bomberGoal(e) : null;
   if (wall) {
     e.face = Math.atan2(wall.y - e.y, wall.x - e.x);
-    if (
-      fortPen(wall, e.x, e.y, e.r + b.reach * 0.5) > 0 ||
-      Math.hypot(wall.x - e.x, wall.y - e.y) < b.reach + 1
-    ) {
+    if (fortPen(wall, e.x, e.y, e.r + b.reach * 0.5) > 0 || Math.hypot(wall.x - e.x, wall.y - e.y) < b.reach + 1) {
       e.tf = wall;
       e.st = 'wind';
       e.t = b.windup;
