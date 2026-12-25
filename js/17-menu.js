@@ -783,6 +783,11 @@ const versionNotes = [
     'Venor has a new drawn conversation portrait from the designer art.',
     ['Story', 'A portrait was touched up.'],
   ],
+  [
+    'Dialogue portraits',
+    'Anyone with a portrait (party companions except you, and characters with their own outfit art such as Beatrice and Venor) is pictured in a frame inside the dialogue box while they speak; everyone else stays text-only. Portrait files load automatically for every private outfit.',
+    ['Story', 'Conversations were touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
