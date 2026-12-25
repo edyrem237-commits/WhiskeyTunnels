@@ -778,7 +778,7 @@ function updateBallista(f, dt) {
   const a = Math.atan2(best.y - f.y, best.x - f.x),
     sp = f.d.boltSpeed;
   f.aim = a;
-  f.cd = f.d.reload;
+  f.cd = f.d.reload / overdrive(f);
   sfx('ballista', f);
   const bolt = {
     x: f.x + Math.cos(a) * 0.5,
@@ -1081,6 +1081,9 @@ function updateEnemy(e, dt) {
         ebolt.vy = Math.sin(e.face) * (b.boltSpeed || 9);
         applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
         projs.push(ebolt);
+      } else if (e.tf) {
+        fortHit(e.tf, b.damage);
+        e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       if (e.st === 'stun') return; // staggered by the block
       e.st = 'rec';
@@ -1099,6 +1102,7 @@ function updateEnemy(e, dt) {
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
     sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+  if (forts.length && !b.ranged && foeBreaksFort(e, tgt, td)) return;
   if (foeThink(e, tgt, td, a, sp, dt, sees)) return;
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
@@ -1212,6 +1216,7 @@ function update(dt) {
   updateBook();
   if (!spectating()) {
     tickBuildEffort(ctrl, dt);
+    tickOverdrive(ctrl);
     tickSimpleHeal(ctrl, dt);
     tickFatigueSapping(ctrl, dt);
   }
@@ -1263,6 +1268,7 @@ function update(dt) {
   }
   if (forts.length) updateSpikes(dt);
   for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
+  updateFieldForts(dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -1340,7 +1346,7 @@ function update(dt) {
       if (sub === 0) fxTrail(p);
       if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
       if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
-      if (forts.length && p.kind !== 'ballista') {
+      if (forts.length && p.kind !== 'ballista' && !p.over) {
         const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots && !shotOver(p, f));
         if (f) {
           p.life = 0;

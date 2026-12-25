@@ -145,7 +145,7 @@ const AI_DIST = {
 const AI_CLASS_DEFAULTS = {
   barbarian: { rank: 0, dist: 'close', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
   knight: { rank: 0, dist: 'close', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
-  carpenter: { rank: 0, dist: 'close', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
+  engineer: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: false, magic: false } },
   cleric: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: false } },
   darkpriest: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: true } },
   mage: { rank: 2, dist: 'far', allowed: { melee: false, ranged: false, clerical: false, magic: true } },

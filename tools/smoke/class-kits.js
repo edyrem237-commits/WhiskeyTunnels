@@ -126,7 +126,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     m.dash = null;
     for (let i = 0; i < 61 * RAGE.time; i++) updateClassAbility(m, 1 / 60);
     out.after = rageOf(m);
-    const k = window.kitMember('carpenter', 'carpenter');
+    const k = window.kitMember('engineer', 'carpenter');
     damage(window.kitFoe('goblin', 2), 9999, k);
     out.others = rageOf(k);
     return out;

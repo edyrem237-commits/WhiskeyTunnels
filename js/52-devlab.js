@@ -68,9 +68,9 @@ function devWeather(t) {
   return true;
 }
 /** Put a fresh member of class `cid` in place of member m (same spot and level). */
-function devSetClass(m, cid) {
+function devSetClass(m, cid, subclass = cid) {
   if (!m || !CL[cid] || !party.includes(m)) return null;
-  const n = makeMember({ cid, subclass: cid, gender: m.gender, hair: m.hair, hairColor: m.hairColor }, m.ai);
+  const n = makeMember({ cid, subclass, gender: m.gender, hair: m.hair, hairColor: m.hairColor }, m.ai);
   Object.assign(n, { x: m.x, y: m.y, z: m.z, face: m.face, name: m.name, storyId: m.storyId });
   if (story) applyStoryStartKit(n);
   setMemberLevel(n, m.level);
@@ -757,7 +757,7 @@ Object.assign(window.WT_DEV, {
   allSpells: devAllSpells,
   rich: devRich,
   hurt: devHurtParty,
-  setClass: cid => !!devSetClass(ctrl, cid),
+  setClass: (cid, subclass) => !!devSetClass(ctrl, cid, subclass),
   god(on) {
     devGod = !!on;
   },

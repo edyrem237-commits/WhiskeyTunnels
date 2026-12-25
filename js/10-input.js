@@ -397,7 +397,7 @@ addEventListener('keydown', e => {
       else if (p) {
         invOpen = true;
         openProp = p;
-      }
+      } else fieldPress = time; // let go soon to pick up your turret (js/44-engineer.js)
     }
     return;
   }
@@ -421,6 +421,7 @@ addEventListener('keyup', e => {
   }
   keys[k] = false;
   if (k === KB.interact && grabbed && grabbed.key) endGrab();
+  if (k === KB.interact) fieldRelease();
   if (k === KB.healing && healDown !== null && ctrl && state === 'play') {
     if (healRad) {
       updateHealHover();

@@ -437,7 +437,7 @@ const Dolls = (() => {
     const sx = Math.cos(i * step),
       w = 66 - 17 * Math.abs(sx),
       c = o.c.color;
-    const outfit = outfits[o.cid];
+    const outfit = outfits[outfitOf(o)];
     const charOutfit = characterOutfitId(o);
     const charTier = charOutfit ? characterOutfitTier(o) : 0;
     const motion = movementPose(o);
@@ -872,7 +872,7 @@ const Dolls = (() => {
       const charOutfit = characterOutfitId(o);
       const vT = charOutfit === 'venor' ? VENOR_TIERS[characterOutfitTier(o)] || VENOR_TIERS[1] : null;
       const bT = charOutfit === 'beatrice' ? BEATRICE_TIERS[characterOutfitTier(o)] || BEATRICE_TIERS[1] : null;
-      const glove = vT ? vT.glove : bT ? bT.glove : outfits[o.cid]?.glove || '#a8552d';
+      const glove = vT ? vT.glove : bT ? bT.glove : outfits[outfitOf(o)]?.glove || '#a8552d';
       const cuff = vT ? vT.gloveTrim : bT ? bT.gloveCuff : '#34211e';
       ctx.translate(64, 96);
       if (!feminine(o)) ctx.scale(1.13, 1.13);

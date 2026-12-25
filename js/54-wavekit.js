@@ -271,7 +271,7 @@ function payPoints(price) {
 }
 
 // ---------- supply post ----------
-const missingFortHp = () => forts.reduce((n, f) => n + (f.built ? f.maxhp - f.hp : 0), 0);
+const missingFortHp = () => forts.reduce((n, f) => n + (f.built && !f.field ? f.maxhp - f.hp : 0), 0);
 const repairPrice = () => Math.ceil((missingFortHp() / 100) * WV.points.repairPer100Hp - 1e-6);
 /** The shelf: [name, what you get, price]. Repairs cost what is broken, down to as much as you can pay for. */
 function waveShelf() {
