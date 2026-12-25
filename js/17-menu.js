@@ -778,6 +778,11 @@ const versionNotes = [
     'Beatrice’s dialogue portrait is the designer’s new full-body drawing: red hair, habit, halo and guns, shown whenever she speaks in campaign conversations.',
     ['Story', 'Beatrice’s conversation portrait was updated.'],
   ],
+  [
+    'Venor portrait',
+    'Venor has a new drawn conversation portrait from the designer art.',
+    ['Story', 'A portrait was touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
