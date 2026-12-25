@@ -377,6 +377,11 @@ function* devWalk(name, near, how) {
         yield* devTalk();
         if (dialogue) return;
       }
+      // a level-up opens the skill tree by itself, which stops the game: close it as a player would
+      if (treeOpen()) {
+        devHoldOnly([], [...moves, ...extra]);
+        yield* devPress('skills', 0.05);
+      }
       if (map !== here) return; // through a door, down the stairs
       const to = devTarget(name);
       if (!to && how.includes('fight')) return;
