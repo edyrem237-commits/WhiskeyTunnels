@@ -296,7 +296,9 @@ addEventListener('keydown', e => {
   if (k === KB.interact) {
     if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
     if (!invOpen && story && storyInteract()) return;
+    const lying = !invOpen && nearFloorItem(ctrl);
     if (invOpen && openProp) closeInv();
+    else if (lying) takeFloorItem(ctrl, lying);
     else {
       const p = nearProp(ctrl);
       if (p) {
@@ -537,6 +539,7 @@ addEventListener('mouseup', e => {
     }
   }
   if (e.button === 0) {
+    if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
     auxCursor.dragging = false;
     if (fireLay) fireLay.last = null;

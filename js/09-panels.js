@@ -337,7 +337,11 @@ function drawInventory() {
   drawGrid(m, L.gx, L.gy);
   ctx.fillStyle = UI.muted;
   ctx.font = uiText(12);
-  ctx.fillText('Click: pick up / place   ' + keyName(KB.rotate) + ': rotate', L.gx, L.gy + INV.height * CELL + 18);
+  ctx.fillText(
+    held ? 'Click outside: drop on the floor' : 'Click: pick up / place   ' + keyName(KB.rotate) + ': rotate',
+    L.gx,
+    L.gy + INV.height * CELL + 18
+  );
   ctx.fillText('Right click: use or equip   ' + keyName(KB.inventory) + ': close', L.gx, L.gy + INV.height * CELL + 35);
   drawInvDetails(L);
   if (m.c.spells) {
@@ -435,7 +439,13 @@ function invClick(button) {
   const hit = invHit(L, mouse.sx, mouse.sy);
   // the arch cap above the panel counts as the panel; clicks on the visible game to the right fall through
   const inside = !!hit || (mouse.sx >= L.x && mouse.sx < L.x + L.pw && mouse.sy >= L.y - 100 && mouse.sy < L.y + L.ph);
-  if (!inside) return false;
+  if (!inside) {
+    if (button !== 0) return false;
+    if (held) return dropHeld();
+    const lying = floorItemAtMouse();
+    if (lying) takeFloorItem(m, lying);
+    return !!lying;
+  }
   if (!hit) return true;
   if (button === 2) {
     if (!held && hit.entry) useItem(m, hit.entry);
@@ -480,15 +490,7 @@ function closeInv() {
       else {
         // full pack: drop it on the floor behind you instead of destroying it (pick it up again with room)
         const a = ctrl.face + Math.PI;
-        pickups.push({
-          x: ctrl.x + Math.cos(a) * 0.7,
-          y: ctrl.y + Math.sin(a) * 0.7,
-          z: ctrl.z || 0,
-          coins: 0,
-          item: held.id,
-          t: 0,
-          full: true,
-        });
+        addFloorItem(held.id, ctrl.x, ctrl.y, (ctrl.z || 0) + 0.4, Math.cos(a) * 2, Math.sin(a) * 2, 2).full = true;
         say(ctrl, 'No room: ' + IT[held.id].name + ' dropped', '#e14b4b', 1.5);
       }
     }

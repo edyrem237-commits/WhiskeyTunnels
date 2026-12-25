@@ -259,6 +259,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
       );
       const side = await page.evaluate(() => {
         invOpen = true;
+        held = null; // with an item in hand, a click out there drops it (floor-items.js)
         const L = invLayout();
         mouse.sx = VW - 40;
         mouse.sy = VH / 2;

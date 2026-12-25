@@ -703,6 +703,11 @@ const versionNotes = [
     'Every computer-made sound is replaced by one mixed from real recordings: weapons, hits, blocks, bows, reloading, spells, zombies and skeletons, building, menus, weather and the sounds of the forest and the dungeons. Most have several versions, so repeats sound less alike.',
     ['Sound', 'The world sounds far more real.'],
   ],
+  [
+    'Items on the floor',
+    'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. What you leave behind is lost when you leave the map.',
+    ['Inventory', 'Drop items on the floor, and watch your feet.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
