@@ -527,6 +527,8 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   await sim(page, 30);
   await page.mouse.down({ button: 'right' });
   await sim(page, 1);
+  // a swing still under way finishes first
+  for (let i = 0; i < 60 && (await page.evaluate(() => !ctrl.blocking)); i++) await sim(page, 1);
   check(
     await page.evaluate(() => ctrl.blocking && ctrl.parryT > 0),
     'melee right click blocks and opens the parry window'

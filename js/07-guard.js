@@ -22,7 +22,9 @@ function guardCaught(m, dir, hold = SW.guard.hold) {
 }
 function tickGuard(m, dt) {
   const G = SW.guard;
-  m.guardT = clamp((m.guardT || 0) + (m.blocking ? dt / G.raise : -dt / G.lower), 0, 1);
+  // a swing takes the weapon back at once, so its wind-up shows
+  const rate = m.atk ? -2 / G.lower : m.blocking ? 1 / G.raise : -1 / G.lower;
+  m.guardT = clamp((m.guardT || 0) + rate * dt, 0, 1);
   if (!m.guardHit) return;
   m.guardHit.t += dt;
   if (m.guardT <= 0 || m.guardHit.t > G.snap + m.guardHit.hold + G.recover) m.guardHit = null;

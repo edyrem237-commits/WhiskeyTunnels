@@ -176,7 +176,7 @@ async function suiteWeapons() {
       // slash arc for melee, tracer for bows/muskets
       // slash arc for melee (after the wind-up), tracer for bows/muskets (at the shot)
       // weapons with a melee style draw their smear with the blade instead of an effect
-      if (ranged ? !kinds.has('tracer') : !kinds.has('slash') && !meleeStyle(w.shape)) fxMissing.push(id + '/' + type);
+      if (ranged ? !kinds.has('tracer') : !kinds.has('slash') && !meleeStyle(w)) fxMissing.push(id + '/' + type);
     }
   }
   ok(
@@ -208,7 +208,47 @@ async function suiteWeapons() {
     m.vx = m.vy = 0;
     m.face = 0;
   };
+  ok(
+    'every melee weapon and bare hands have a combo',
+    meleeStyle({}) && weapons.every(([, w]) => w.range || meleeStyle(w)),
+    weapons.filter(([, w]) => !w.range && !meleeStyle(w)).map(([id]) => id)
+  );
   ents = [];
+  // chained steps flow: the blade never jumps, and the next step cuts the recovery short
+  const jumps = {};
+  for (const id of [
+    'iron_sword',
+    'knight_claymore',
+    'one_handed_axe',
+    'two_handed_axe',
+    'morning_star',
+    'cleric_great_warhammer',
+    'dagger',
+    'magic_staff',
+    'tome',
+  ]) {
+    m.eq.weapon = id;
+    m.hand = 'weapon';
+    m.atk = m.combo = null;
+    mouse.l = false;
+    park();
+    aim(48, 11.5);
+    m.sta = maxSta(m);
+    startSwing(m, 'left');
+    let last = null,
+      most = 0;
+    for (let i = 0; i < 240 && m.atk; i++) {
+      const p = comboPose(m.atk, m.atk.t);
+      if (last) most = Math.max(most, Math.abs(angDiff(p.a, last.a)), Math.abs(p.z - last.z) / 40);
+      last = p;
+      m.sta = maxSta(m);
+      startSwing(m, 'left');
+      g.update(1 / 60);
+    }
+    if (most > 0.75 || !m.atk) jumps[id] = most;
+  }
+  ok('chained swings flow into each other with every weapon', !Object.keys(jumps).length, jumps);
+  m.atk = null;
   m.eq.weapon = 'iron_sword';
   m.hand = 'weapon';
   m.combo = null;
