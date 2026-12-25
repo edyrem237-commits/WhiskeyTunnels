@@ -185,7 +185,6 @@ function swingBeat(m, a) {
     // dust where the front foot comes down
     if (a.move && a.move.fwd > 0.3)
       fx.push({ kind: 'puff', x: m.x + Math.cos(a.face) * 0.25, y: m.y + Math.sin(a.face) * 0.25, t: 0.22, c: '#8d8672' }); // prettier-ignore
-    if (a.fig.shake && m === ctrl) joltCamera(a.fig.shake);
   }
   return true;
 }

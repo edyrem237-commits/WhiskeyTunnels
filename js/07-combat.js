@@ -269,6 +269,7 @@ function swingWeaponId(m) {
   return weaponId(m);
 }
 function startSwing(m, dir) {
+  if (m === ctrl && guardHeld(m)) return; // no attacking from behind the guard
   if (m.atk) {
     // a click during a combo step asks for the next one
     if (m === ctrl && !m.ai && m.atk.pose) m.swingQueued = true;

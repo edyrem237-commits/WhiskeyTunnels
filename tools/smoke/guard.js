@@ -87,6 +87,37 @@ module.exports = async ({ browser, base, check, watch }) => {
     return [hit(0.1), hit(0.25)];
   });
   check(push[0] <= 1 && push[1] >= 6, 'only a hit over 20% of your health throws you back ' + push);
+  // guarding and attacking exclude each other
+  await page.evaluate(() => {
+    ents.length = 0;
+    ctrl.stunT = 0;
+    ctrl.sta = maxSta(ctrl);
+  });
+  await at('right', 30);
+  await page.mouse.down();
+  await page.mouse.up();
+  await at('right', 2);
+  check(await page.evaluate(() => ctrl.blocking && !ctrl.atk), 'a click does nothing while block is held');
+  await page.mouse.up({ button: 'right' });
+  await page.mouse.down();
+  await page.mouse.up();
+  const swing = await page.evaluate(() => {
+    const started = !!ctrl.atk;
+    while (ctrl.atk && ctrl.atk.t < ctrl.atk.wind) {
+      time += 1 / 60;
+      update(1 / 60);
+    }
+    return [started, !!ctrl.atk, guardAmount(ctrl)];
+  });
+  check(
+    swing[0] && swing[1] && swing[2] === 0,
+    'letting go and clicking swings, with the guard out of its way ' + swing
+  );
+  await page.mouse.down({ button: 'right' });
+  await at('right', 1);
+  check(await page.evaluate(() => !!ctrl.atk && !ctrl.blocking), 'block pressed during a swing waits for its end');
+  await at('right', 60);
+  check(await page.evaluate(() => !ctrl.atk && ctrl.blocking && guardAmount(ctrl) === 1), 'then the guard goes up');
   await page.mouse.up({ button: 'right' });
   check((await at('right', 15)).amount === 0, 'letting go lowers the guard');
   await page.close();

@@ -8670,10 +8670,6 @@
                         "type": "number",
                         "minimum": 0
                       },
-                      "shake": {
-                        "type": "number",
-                        "minimum": 0
-                      },
                       "pose": {
                         "type": "array",
                         "items": {
@@ -8702,7 +8698,6 @@
                       "knockback",
                       "land",
                       "hitStop",
-                      "shake",
                       "pose",
                       "crouch"
                     ],

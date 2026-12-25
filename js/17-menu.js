@@ -693,6 +693,11 @@ const versionNotes = [
     'The last boxes are drawn characters now: the four archers, the skeleton mage, the undead, the brute, the troll, the bear and the wandering trader. Archers pull and loose a bow, the mage lifts and points a staff, and the bear rears up and lunges.',
     ['Looks', 'More old stand-ins have proper drawings.'],
   ],
+  [
+    'Guard and combo fixes',
+    'You can no longer attack while holding block, and block pressed during a swing raises the guard once the swing ends. Swings started right after lowering the guard show from their wind-up. The last hit of the sword combo no longer shakes the screen.',
+    ['Combat', 'Small fighting fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

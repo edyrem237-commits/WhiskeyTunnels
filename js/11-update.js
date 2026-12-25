@@ -112,7 +112,7 @@ function updateMemberMove(m, dt) {
     m.z = groundZ(m);
     return;
   }
-  if (!m.ai) m.blocking = !!keys[KB.block] && canBlock(m) && m.sta > 0;
+  if (!m.ai) m.blocking = guardHeld(m) && !m.atk && !m.flurry; // a swing under way finishes first
   let sp =
     m.c.speed *
     hasteMul(m) *
