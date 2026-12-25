@@ -89,6 +89,8 @@ let sandbox = false,
   devView = null,
   devPlain = false; // the empty arena: the dev-test stage without its bays
 let mode = 'dungeon',
+  /** When set, zombie waves use this authored map id from data/maps.json instead of procedural terrain. */
+  wavesMapId = null,
   res = { wood: 0, iron: 0, seeds: 0 },
   forts = [],
   fortCells = [],

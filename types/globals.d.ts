@@ -52,6 +52,13 @@ interface WTMap {
   seed?: number;
   intermission?: number;
   waves?: number[];
+  palette?: string;
+  fx?: string;
+  supplyAt?: [number, number];
+  weather?: string;
+  dayTime?: number;
+  lights?: { x: number; y: number; c?: string }[];
+  forts?: { kind: string; mat?: string; x: number; y: number; rot?: number; built?: boolean }[];
 }
 interface WTProblem {
   level: 'error' | 'warn';
@@ -139,6 +146,16 @@ declare function mpLeaveLobby(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
 
+declare const WAVE_MAP_OPTIONS: { id: string; label: string; blurb: string }[];
+declare function waveMapsAvailable(): { id: string; label: string; blurb: string }[];
+declare function loadWavesMapChoice(): string;
+declare function saveWavesMapChoice(id: string): void;
+declare function applyWavesMapChoice(id: string): void;
+declare function setWaveMapFx(kind: string): void;
+declare function applyAuthoredWaveScene(m: WTMap): void;
+declare function waveMapTileColor(t: number, x: number, y: number): string;
+declare function tickWaveMapFx(dt: number): void;
+declare function drawWaveMapFx(x0: number, x1: number, y0: number, y1: number): void;
 declare function CI(): any;
 declare var waveSurge: { left: number; edge: number; t: number; bed: number; label: string } | null;
 declare var lastSpawnEdge: number;
