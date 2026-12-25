@@ -199,6 +199,73 @@ module.exports = async ({ browser, base, check, failures }) => {
       JSON.stringify(occRes)
   );
 
+  // 8b. Large assets partially in vision: strips/tiles must not all share one max visibility
+  const partialFogRes = await dtPage.evaluate(() => {
+    const g = window.__game;
+    const litCorner = (tx, ty) => {
+      for (let i = 0; i < g.seen.length; i++) {
+        g.seen[i] = 1;
+        g.vis[i] = 0;
+        g.visFade[i] = 0;
+      }
+      const idx = ty * g.MW + tx;
+      g.vis[idx] = 1;
+      g.visFade[idx] = 1;
+    };
+    window.WT_DEV.tpBay('structures');
+    window.WT_DEV.setTime(2 * 3600);
+    const hall = g.structures.find(s => s.id === 'guild_hall');
+    if (!hall) return { bad: 'no guild_hall' };
+    litCorner(Math.floor(hall.x), Math.floor(hall.y + hall.d - 1));
+    for (const p of g.party) {
+      p.x = hall.x + hall.w * 0.5;
+      p.y = hall.y - 4;
+      p.z = 0;
+    }
+    g.render();
+    const hallImg = structImage(hall);
+    const structVs = g.draws.filter(d => d.struct === hallImg && d.w).map(d => d.v);
+    const structSpread = structVs.length ? Math.max(...structVs) - Math.min(...structVs) : 0;
+
+    const cabin = g.worldPrefabs.find(p => p.id === 'timber_cabin' && p.x === 8);
+    if (!cabin) return { bad: 'no timber_cabin', structSpread, structN: structVs.length };
+    litCorner(Math.floor(cabin.x), Math.floor(cabin.y + cabin.d - 1));
+    for (const p of g.party) {
+      p.x = cabin.x + cabin.w + 2;
+      p.y = cabin.y + cabin.d * 0.5;
+      p.z = 0;
+    }
+    g.render();
+    const prefabVs = g.draws.filter(d => d.pinst === cabin && d.pbox && d.w !== 0).map(d => d.v);
+    const prefabSpread = prefabVs.length ? Math.max(...prefabVs) - Math.min(...prefabVs) : 0;
+    const structAllLit = structVs.length > 0 && structVs.every(v => v > 0.89);
+    const prefabAllLit = prefabVs.length > 0 && prefabVs.every(v => v > 0.89);
+    const structSomeDark = structVs.some(v => v < 0.45);
+    const prefabSomeDark = prefabVs.some(v => v < 0.45);
+    return {
+      structSpread,
+      structN: structVs.length,
+      prefabSpread,
+      prefabN: prefabVs.length,
+      structAllLit,
+      prefabAllLit,
+      structSomeDark,
+      prefabSomeDark,
+    };
+  });
+  check(
+    partialFogRes.structN > 2 &&
+      partialFogRes.prefabN > 2 &&
+      !partialFogRes.structAllLit &&
+      !partialFogRes.prefabAllLit &&
+      partialFogRes.structSomeDark &&
+      partialFogRes.prefabSomeDark &&
+      partialFogRes.structSpread > 0.04 &&
+      partialFogRes.prefabSpread > 0.04,
+    'large assets in fog: only tiles/strips under lit ground reveal, not the whole footprint at once ' +
+      JSON.stringify(partialFogRes)
+  );
+
   // 9. Requirement A (C slide key + Ctrl+S/D/F/R/W blocked in gameplay) & Requirement B (0.25s slide peak -> decay into a crouch; a late jump leaves at sprint speed)
   const apexCtrlRes = await dtPage.evaluate(() => {
     const g = window.__game;
