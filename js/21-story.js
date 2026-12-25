@@ -370,7 +370,7 @@ function speakerMember(id) {
 function dialogueName(id) {
   if (id === 'scream') return 'A scream';
   const m = speakerMember(id);
-  return (m && m.name) || ((STORY.companions || {})[id] || {}).name || id || '';
+  return (m && m.name) || ((STORY.companions || {})[id] || {}).name || venturePerson(id)?.name || id || '';
 }
 // ---------- dialogue portraits ----------
 /** The designer's drawings, keyed by private outfit id (`CHARACTER_OUTFIT_TIERS`). Missing files fall back to the in-game look, drawn large. */

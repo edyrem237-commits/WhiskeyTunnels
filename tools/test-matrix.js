@@ -3827,12 +3827,13 @@ async function suiteQuests() {
     [[], 'player'],
     [[extras[0]], 'player,venor'],
     [[extras[1]], 'player,nun'],
-    [extras, 'venor,nun'],
+    [extras, null], // written conversations: any order, but the player always speaks
   ]) {
     party = [ctrl, ...members];
     for (let i = 0; i < 10; i++) {
       ventureTalk('lead', 'hunt', () => ended++);
-      castsOK &&= dialogue?.lines.map(l => l.speaker).join(',') === speakers;
+      const said = (dialogue?.lines || []).map(l => l.speaker);
+      castsOK &&= speakers ? said.join(',') === speakers : said.includes('player') && said.length > 2;
       for (const line of dialogue?.lines || []) {
         heard.add(line.text);
         lines++;
@@ -3844,7 +3845,7 @@ async function suiteQuests() {
   }
   ok(
     'venture lines are distinct across all four casts and the exhausted pool still allows play',
-    castsOK && lines === 70 && heard.size === 70 && ended === 44,
+    castsOK && lines >= 80 && heard.size === lines && ended === 44,
     { lines, different: heard.size, ended }
   );
   ok(
