@@ -743,6 +743,11 @@ const versionNotes = [
     'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps (R turns them) are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],
   ],
+  [
+    'Fog on big buildings',
+    'Large houses and props no longer pop fully lit the moment one corner of their footprint touches your vision; each strip or tile keeps the fog level of the ground under it, so roofs and far walls stay in the dark until you get closer.',
+    ['Fog of war', 'Big buildings reveal gradually at the edge of sight.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1601,6 +1606,15 @@ window.__game = {
   },
   get vis() {
     return vis;
+  },
+  get visFade() {
+    return visFade;
+  },
+  get draws() {
+    return draws;
+  },
+  get structures() {
+    return structures;
   },
   get MW() {
     return MW;

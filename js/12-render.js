@@ -120,6 +120,27 @@ const fogAround = new Float32Array(9); // fogSoft of a tile and its neighbours, 
 let fogDim = 0.26,
   fogT = 0;
 const fogA = v => fogDim + (1 - fogDim) * v;
+/** Stepped visibility at a tile for drawing (matches floor tiles in render). */
+function fogVisTile(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return 0;
+  const i = ty * MW + tx;
+  if (!seen[i]) return 0;
+  return Math.round(fogSoft[i] * FOG_STEPS) / FOG_STEPS;
+}
+/** Max fog visibility over the tiles under a world rectangle. */
+function fogVisRect(x0, y0, x1, y1) {
+  let lit = 0;
+  const tx0 = Math.max(0, Math.floor(x0)),
+    ty0 = Math.max(0, Math.floor(y0)),
+    tx1 = Math.min(MW - 1, Math.ceil(x1) - 1),
+    ty1 = Math.min(MH - 1, Math.ceil(y1) - 1);
+  for (let ty = ty0; ty <= ty1; ty++)
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const v = fogVisTile(tx, ty);
+      if (v > lit) lit = v;
+    }
+  return lit;
+}
 function setFogAlpha(nf) {
   const V = D.vision;
   fogDim = V.fogDay + ((ctrl && light(ctrl) > 0 ? V.fogTorch : V.fogNight) - V.fogDay) * nf;
@@ -571,14 +592,13 @@ function render() {
     for (let pi = 0; pi < worldPrefabs.length; pi++) {
       const inst = worldPrefabs[pi];
       if (inst.x + inst.w < x0 || inst.x > x1 || inst.y + inst.d < y0 || inst.y > y1) continue;
-      let anySeen = false,
-        lit = 0;
-      for (let ty = Math.max(0, Math.floor(inst.y)); ty <= Math.min(MH - 1, Math.floor(inst.y + inst.d)); ty++)
-        for (let tx = Math.max(0, Math.floor(inst.x)); tx <= Math.min(MW - 1, Math.floor(inst.x + inst.w)); tx++) {
-          const idx = ty * MW + tx;
-          if (seen[idx]) anySeen = true;
-          if (visFade[idx] > lit) lit = visFade[idx];
-        }
+      let anySeen = false;
+      outer: for (let ty = Math.max(0, Math.floor(inst.y)); ty <= Math.min(MH - 1, Math.floor(inst.y + inst.d)); ty++)
+        for (let tx = Math.max(0, Math.floor(inst.x)); tx <= Math.min(MW - 1, Math.floor(inst.x + inst.w)); tx++)
+          if (seen[ty * MW + tx]) {
+            anySeen = true;
+            break outer;
+          }
       if (!anySeen) continue;
       const occ = checkPrefabTranslucency(inst);
       lastOcclusion.prefabs.set(inst.id + '@' + inst.x + ',' + inst.y, occ);
@@ -589,7 +609,7 @@ function render() {
           if (!flatBox(bx)) depthVol(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, key);
           o.pbox = bx;
           o.pinst = inst;
-          o.v = lit;
+          o.v = fogVisRect(bx.x0, bx.y0, bx.x1, bx.y1);
           continue;
         }
         for (const p of boxOnTiles(bx)) {
@@ -598,7 +618,7 @@ function render() {
           depthVol(p.x0, p.y0, p.x1, p.y1, p.z0, p.z1, key);
           o.pbox = p;
           o.pinst = inst;
-          o.v = lit;
+          o.v = fogVisTile(p.tx, p.ty);
         }
       }
     }
