@@ -773,6 +773,11 @@ const versionNotes = [
     'Press Esc (or your settings key) to close or go back one step everywhere: main menu screens, settings and the keyboard map, dialogue and its history, maps, village management, quests, the satchel, skill tree, radials, build mode, shop, leaderboard, and the in-game settings overlay. Keybind capture clears first without leaving settings; focused text fields blur before the parent screen closes.',
     ['Interface', 'Esc and your settings key dismiss UI consistently.'],
   ],
+  [
+    'Beatrice portrait',
+    'Beatrice’s dialogue portrait is the designer’s new full-body drawing: red hair, habit, halo and guns, shown whenever she speaks in campaign conversations.',
+    ['Story', 'Beatrice’s conversation portrait was updated.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
