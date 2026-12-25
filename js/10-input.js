@@ -8,6 +8,88 @@ addEventListener('movestick', e => {
 });
 let editOn = false; // edit mode is open (js/35-editmode.js): the world stands still
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
+/** Escape, or whatever key opens settings — both mean “back / close” when UI is open. */
+const uiDismissKey = k => k === 'escape' || k === KB.settings;
+/** Shut one overlay during play. Returns true when something closed. */
+function uiCloseLayer() {
+  if (state !== 'play') return false;
+  if (dialogue?.log !== undefined) {
+    toggleHistory(false);
+    return true;
+  }
+  if (command) {
+    endCommand();
+    return true;
+  }
+  const godPanel = /** @type {HTMLDetailsElement | null} */ (document.getElementById('godPanel'));
+  if (godmode && godPanel && !godPanel.hidden && godPanel.open) {
+    godPanel.open = false;
+    return true;
+  }
+  if (waveShop) {
+    waveShop = null;
+    return true;
+  }
+  if (scoresOpen) {
+    scoresOpen = false;
+    return true;
+  }
+  if (skillsOpen) {
+    skillsOpen = false;
+    return true;
+  }
+  if (memOpen) {
+    memOpen = false;
+    return true;
+  }
+  if (healRad) {
+    healRad = null;
+    healDown = null;
+    return true;
+  }
+  if (rtsRad) {
+    closeRtsRadial();
+    return true;
+  }
+  if (radial) {
+    closeRadial(false);
+    return true;
+  }
+  if (invOpen) {
+    closeInv();
+    return true;
+  }
+  if (book) {
+    closeBook(false);
+    return true;
+  }
+  if (burst) {
+    burst = null;
+    return true;
+  }
+  if (buildOn) {
+    buildOn = false;
+    buildLine = buildTurn = null;
+    if (ctrl) say(ctrl, 'Build mode off', '#f0ede4');
+    return true;
+  }
+  if (aiming || fireLay || auxCursor.active) {
+    aiming = false;
+    fireLay = null;
+    auxCursor.active = auxCursor.dragging = false;
+    if (ctrl) {
+      ctrl.prayerT = 0;
+      cancelHeld(ctrl);
+    }
+    mouse.l = false;
+    return true;
+  }
+  if (perf.on) {
+    perf.on = perf.sync = false;
+    return true;
+  }
+  return false;
+}
 /** You are holding block and could guard. */
 const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
@@ -134,7 +216,11 @@ addEventListener('keydown', e => {
   keys[k] = true;
   if (e.code) downAs[e.code] = k;
   if (settingsOpen()) {
-    if (k === KB.settings || k === 'escape') closeSettings();
+    if (uiDismissKey(k)) closeSettings();
+    return;
+  }
+  if (state === 'menu') {
+    if (k === 'escape' && menuEscapeKey()) e.preventDefault();
     return;
   }
   if (state === 'dead' && k === 'r') {
@@ -164,18 +250,11 @@ addEventListener('keydown', e => {
     toggleCommand();
     return;
   }
-  // the dot tree freezes the run: only closing it and switching member do anything
-  if (treeOpen() && k !== KB.skills && k !== KB.settings && k !== KB.switchChar) return;
-  if (k === KB.settings) {
-    if (waveShop) waveShop = null;
-    else if (scoresOpen) scoresOpen = false;
-    else if (skillsOpen) skillsOpen = false;
-    else if (memOpen) memOpen = false;
-    else if (rtsRad) closeRtsRadial();
-    else if (radial) closeRadial(false);
-    else if (invOpen) closeInv();
-    else if (book) closeBook(false);
-    else openSettings();
+  // the dot tree freezes the run: only closing it, escaping, and switching member do anything
+  if (treeOpen() && k !== KB.skills && k !== 'escape' && k !== KB.settings && k !== KB.switchChar) return;
+  if (uiDismissKey(k)) {
+    if (uiCloseLayer()) return;
+    openSettings();
     return;
   }
   if (k === KB.scores) {
