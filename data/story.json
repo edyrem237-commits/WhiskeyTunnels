@@ -1,6 +1,6 @@
 {
   "format": "whiskeytunnels-story-v1",
-  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', and on the three weapon ventures 'itemTaken', 'spotted', 'fleeing') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'relic' limits an event to that weapon's venture; 'first' to taking your first weapon (or not); 'ran' to having been seen (or not). 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you. Every dialogue has a 'note' for the designer and agents: events 'note', a person's 'note', 'town.newcomerNote' and 'ventureTalk.about' (keyed phase.kind). Versions of one moment: an event's 'rainLines' plays instead of 'lines' in rain; events sharing 'family' are choices, each named by 'version'; a ventureTalk list holds versions that take turns.",
+  "notes": "Campaign mode. Every dialogue line here, and what residents say in 'talk', is a stand-in written by Claude for the designer to replace. 'persona' fields guide dialogue voice for future writing (also mirrored in HANDOFF.md). A venture is one trip to a hex. Events fire on a trigger ('villageStart', 'ventureStart', 'ventureComplete', 'villageReturn', 'campaignComplete', 'meet', 'patrol' (first sight of orcs in the burned village), and on the three weapon ventures 'itemTaken', 'spotted', 'fleeing') and can be limited by 'venture' (exactly that venture), 'fromVenture' (that venture or later) and 'terrain' (a terrain id from 'campaign': p, f, d, m or L; the first hex of that kind) and 'hex' ('column,row', as shown on the world map, which differs in every campaign). 'effect': 'burnVillage' burns the home village. 'relic' limits an event to that weapon's venture; 'first' to taking your first weapon (or not); 'ran' to having been seen (or not). 'meet' fires when you walk up to the 'group' it names. Speakers: 'player' (the created character), a companion id or a resident id. 'player' is the look character creation starts with. 'residents': groups of people who stand in the village once 'fromVenture' ventures are finished; people and props are placed relative to the group's x and y, 'face' is an angle (0 east, 1.57 south), 'wears' borrows a class's clothes, and 'talk' lines take turns. 'works' is the building a person runs once it stands, 'stays' keeps them where they are, 'hand' lets village management give them a job. An event can wait for another with 'after' (its id) and add a villager to the party with 'join' (an id in 'recruits'). 'ventureTalk' is the talk around a venture: 'lead' when you pick the hex, 'mark' after it, 'meet' when you come on the thing, 'done' and 'failed' when it ends, 'beatrice' her asides once she travels with you. Every dialogue has a 'note' for the designer and agents: events 'note', a person's 'note', 'town.newcomerNote' and 'ventureTalk.about' (keyed phase.kind). Versions of one moment: an event's 'rainLines' plays instead of 'lines' in rain; events sharing 'family' are choices, each named by 'version'; a ventureTalk list holds versions that take turns.",
   "companions": {
     "venor": {
       "name": "Venor",
@@ -441,6 +441,17 @@
       ]
     },
     {
+      "id": "orcs_in_village",
+      "on": "patrol",
+      "note": "First sight of an orc patrol in the burned village after venture 1, wherever that is. Orcs burned it with three demons; some stayed to pick over it. Only plays with Venor on their feet. Nobody has mentioned the demons yet.",
+      "lines": [
+        { "speaker": "venor", "text": "Down. Orcs, in our own street." },
+        { "speaker": "player", "text": "They’re still here?" },
+        { "speaker": "venor", "text": "Picking over what’s left. They think there’s nobody to mind." },
+        { "speaker": "venor", "text": "Stay on my shoulder, and don’t let them get round you." }
+      ]
+    },
+    {
       "id": "survivors_meet",
       "on": "meet",
       "note": "First meeting with the 8 survivors. No rain: they are outside the church. Rain: they are inside and this plays as you come in. Same facts in both: Beatrice keeps the count, the baker lost the oven, the south fields held, the forge comes first.",
@@ -490,7 +501,7 @@
         },
         {
           "speaker": "nun",
-          "text": "Easy, big man. Goblins don’t usually knock the mud off their boots. These two very nearly did."
+          "text": "Easy, big man. Orcs don’t usually knock the mud off their boots. These two very nearly did."
         },
         {
           "speaker": "player",
@@ -544,7 +555,7 @@
         },
         {
           "speaker": "nun",
-          "text": "Ask me and I'll tell you where I last saw them. Listen for knocking."
+          "text": "Ask me and I'll tell you where I last saw them. Listen for knocking, and watch the streets. The orcs left some of their own behind."
         },
         {
           "speaker": "scream",
@@ -637,7 +648,7 @@
         },
         {
           "speaker": "player",
-          "text": "Before anything else. Venor and I weren't here. What did this?"
+          "text": "Before anything else. Venor and I weren't here. Tell us all of it, from the start."
         },
         {
           "speaker": "farmer",
@@ -15286,6 +15297,42 @@
         ["mercenary_archer", -10, -6, 180, false]
       ]
     }
+  },
+  "patrols": {
+    "notes": "Orcs still in the burned home village, from the return after venture 1 until the church meeting (js/56-patrols.js). Each route's 'foes' (enemy ids) walk its 'path' (village tiles) back and forth, starting at the first point, and stand 'pause' seconds at each. 'hearing' is the furthest a noise carries to them, in tiles. 'arriveHealth' is the least health, as a share, the party starts this with, and has again after the meeting. All numbers are placeholders.",
+    "pause": 3,
+    "hearing": 26,
+    "arriveHealth": 0.6,
+    "routes": [
+      {
+        "id": "north",
+        "foes": ["orc", "orc"],
+        "path": [
+          [244, 121],
+          [246, 113],
+          [262, 114]
+        ]
+      },
+      {
+        "id": "market",
+        "foes": ["orc", "orc", "orc_archer"],
+        "path": [
+          [290, 118],
+          [284, 130],
+          [280, 146],
+          [275, 159]
+        ]
+      },
+      {
+        "id": "west",
+        "foes": ["orc", "orc_archer"],
+        "path": [
+          [62, 166],
+          [79, 165],
+          [77, 153]
+        ]
+      }
+    ]
   },
   "stealth": {
     "sight": 10,

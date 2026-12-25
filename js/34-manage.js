@@ -597,6 +597,10 @@ function travelSpots() {
 /** Move the party there, then close the map onto the new place. */
 function travelTo(s) {
   const d = dialogue;
+  if (patrolAlert()) {
+    banner('NOT WITH ORCS ON YOU', '#e14b4b');
+    return sfx('ui_denied');
+  }
   if (d.closing || !teleportHome(s.x, s.y)) return;
   d.snap = softEdges(liveSnapshot());
   closeManage();
