@@ -647,9 +647,9 @@
       "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
     },
     "sound:weather_rain": {
-      "origin": "outside",
-      "source": "https://www.npmjs.com/package/game-sound-effects",
-      "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
+      "origin": "code",
+      "source": "tools/gen-weather-rain.js",
+      "note": "Procedural loop: layered brown and pink noise with bandpassed patter and slow swells (regenerated in-repo)."
     },
     "sound:weather_wind": {
       "origin": "outside",
