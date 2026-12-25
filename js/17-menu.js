@@ -879,6 +879,11 @@ const versionNotes = [
     ['Story', 'The dock and mountain elders have their stories to tell.'],
   ],
   [
+    'Orc patrols in the burned village',
+    'Coming home after the first venture, three small bands of orcs are still walking the village: one on the street between the north gate and the church, one by the market, one on the west shore. They watch and listen like the enemies on a venture, so you can crouch past them, strike first for double damage, or fight. Venor speaks up the first time you see them. Beaten patrols stay beaten, the rest are gone once the church meeting starts, and you can’t travel by the local map while one is after you. You come home with at least 60% health, and a companion who falls in the village gets back up when it is quiet. The survivors know the orcs are still about, and at the church meeting you ask to hear what happened rather than what did it.',
+    ['Campaign', 'The burned village is not as empty as it looks.'],
+  ],
+  [
     'Musketeers fight with shot and blade',
     'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
     ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],

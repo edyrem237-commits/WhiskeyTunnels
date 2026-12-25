@@ -108,7 +108,7 @@ function restAtHome() {
   }
 }
 /** Stamina comes back faster in the village, standing or crouched. */
-const homeRegen = () => (story && depth === 0 ? (STORY.village || {}).staminaRegen || 1 : 1);
+const homeRegen = () => (story && depth === 0 && !patrolAlert() ? (STORY.village || {}).staminaRegen || 1 : 1);
 
 // ---------- where people stand ----------
 /** The free tile centre closest to (x, y), away from the given bodies, or null. */

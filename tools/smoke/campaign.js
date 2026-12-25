@@ -509,7 +509,9 @@ module.exports = async ({ browser, base, check, failures }) => {
       trader: props.filter(p => p.d.shop).length,
       ...window.__survivors(g),
       fellOut,
-      friendBack: friend ? party.includes(friend) && friend.hp === Math.max(1, Math.round(friend.maxhp * 0.5)) : true,
+      friendBack: friend
+        ? party.includes(friend) && friend.hp === Math.round(friend.maxhp * PATROLS.arriveHealth)
+        : true,
     };
     g.paused = false;
     return res;
@@ -535,7 +537,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       st3.pushed &&
       st3.fellOut &&
       st3.friendBack,
-    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back at half health; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
+    'taking from the main chest and closing it spawns the exit block and pays coins; its prompt returns to a burned village (ruins, 3 bridges lost) with the Venor dialogue, no trader yet and the fallen companion back with the health everyone has at least on this return; 8 survivors stand apart by the church, meeting them plays once and is saved, F talks to one, and nobody walks through them ' +
       JSON.stringify(st3)
   );
   // the search for the four still hidden, and the church meeting that ends it

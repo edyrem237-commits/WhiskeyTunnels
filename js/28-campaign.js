@@ -661,6 +661,7 @@ const STORY_SAVED = [
   'rebuilt', // site ids of rebuilt buildings (js/33-rebuild.js)
   'smithed', // finished ventures when the smith last worked for you
   'baked',
+  'patrols', // which orc patrols are beaten (js/56-patrols.js)
   'search', // who has been found, and the church meeting (js/54-search.js)
   'act1', // people ready to help, what the other villages have told you and their repairs (js/55-act1.js)
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
@@ -723,7 +724,15 @@ function saveCampaign() {
   const data = {
     v: 1,
     story: pickKeys(story, STORY_SAVED),
-    party: party.map(m => pickKeys(m, MEMBER_SAVED)),
+    party: party
+      .map(m => pickKeys(m, MEMBER_SAVED))
+      // whoever is down or has fallen in the village is still one of you
+      .concat(
+        [...downed.map(d => d.m), ...(story.fallen || [])].map(m => ({
+          ...pickKeys(m, MEMBER_SAVED),
+          hp: Math.round(m.maxhp / 2),
+        }))
+      ),
     res,
     coins,
   };
