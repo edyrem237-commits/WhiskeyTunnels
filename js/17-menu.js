@@ -873,6 +873,11 @@ const versionNotes = [
     'With both Venor and Beatrice in the party, your character now has a line in all 270 venture scenes, where before only the two of them talked. 119 of those scenes are new conversations, and drivers, captives, refugees, camp folk and the waystation keeper join in on some.',
     ['More to say', 'Your character talks with both companions on ventures.'],
   ],
+  [
+    'What the villages know',
+    'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
+    ['Story', 'The dock and mountain elders have their stories to tell.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
