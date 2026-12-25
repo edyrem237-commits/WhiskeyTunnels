@@ -7,6 +7,7 @@
 //   look <target>                                  put the cursor on it
 //   press <action or key> [seconds]                an action from the controls list (interact, jump...) or a key
 //   click [left|right] [seconds]                   a mouse button where the cursor is
+//   drag <target> <target> [right]                 press a mouse button on one spot and let go on another
 //   talk                                           read on until the conversation ends or asks something
 //   choose <number or words>                       answer a question, or pick a row of a list
 //   loot                                           take everything out of the open container
@@ -20,7 +21,7 @@
 //   upto <moment> <name>                           another playthrough, as far as that moment
 //   mark <name>                                    a moment: `to` stops here
 //   cheat <js>                                     change the game directly. The report lists every cheat used
-// Targets: x,y · quest · exit · stairs · gate · church · door · hidden (people to dig out) · meeting · weapon · chest ·
+// Targets: x,y · me:dx,dy (tiles from you) · quest · exit · stairs · gate · church · door · hidden (people to dig out) · meeting · weapon · chest ·
 // enemy · a party member, person, enemy type or container by id or name. Conditions: quest <words> · said <words> · asks <words> · banner <words> · holds <item id> ·
 // near <target> · enemies <n> · home · away · free · js <expression>. `not` in front turns one round.
 
@@ -146,6 +147,8 @@ function devExit() {
 function devTarget(name) {
   const at = /^(-?[\d.]+),(-?[\d.]+)$/.exec(name);
   if (at) return { x: +at[1], y: +at[2] };
+  const off = /^me:(-?[\d.]+),(-?[\d.]+)$/.exec(name);
+  if (off) return { x: Math.floor(ctrl.x) + 0.5 + +off[1], y: Math.floor(ctrl.y) + 0.5 + +off[2] };
   const n = name.toLowerCase().replace(/[_-]/g, ' ');
   if (n === 'quest') return (trackedQuest() || {}).at || null;
   if (n === 'exit') return (story && story.exitBlock) || devNearest(devTiles(4, 5));
@@ -532,6 +535,19 @@ function* devDoLine(line) {
       devMouse(b, false);
       return yield;
     }
+    case 'drag': {
+      const b = words[2] === 'right' ? 2 : 0,
+        [from, to] = words.slice(0, 2).map(devTarget);
+      if (!from || !to) throw new Error('drag needs two places');
+      for (const t of [from, to]) {
+        const p = toScreenZ(t.x, t.y, surfaceZAt(t.x, t.y));
+        devPoint(p.x, p.y);
+        yield* devFor(0.1);
+        devMouse(b, t === from);
+        yield* devFor(0.1);
+      }
+      return yield;
+    }
     case 'talk':
       return yield* devTalk();
     case 'choose':
@@ -571,7 +587,8 @@ function* devDoLine(line) {
   }
   throw new Error('unknown step: ' + line);
 }
-const DEV_VERBS = 'scene|walk|look|press|click|talk|choose|loot|tap|fight|wait|until|expect|if|play|upto|mark|cheat';
+const DEV_VERBS =
+  'scene|walk|look|press|click|drag|talk|choose|loot|tap|fight|wait|until|expect|if|play|upto|mark|cheat';
 /** `;` splits steps too, where another step follows it (so js keeps its own). */
 const devLines = text =>
   String(text)

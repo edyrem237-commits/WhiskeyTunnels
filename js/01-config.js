@@ -31,7 +31,7 @@ const D = /** @type {WTData} */ (EDIT_FILES.stats),
   TREES = D.trees,
   PLANTS = D.plants,
   BU = D.build;
-const PIECES = ['plank', 'palisade', 'gate', 'door', 'wall', 'barricade', 'ballista'];
+const PIECES = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier'];
 const WEATHER_TYPES = ['sunny', 'rainy', 'thunder', 'windy'];
 const DAY_SECONDS = 300;
 const NIGHT_SECONDS = 300;
@@ -183,7 +183,6 @@ const KB_DEFAULT = {
   manage: 'n',
   command: 't',
   buildMaterial: 't',
-  buildGrid: 'x',
   rotate: 'r',
   rts: 'f1',
   perf: 'f3',
@@ -226,8 +225,7 @@ const KB_LABEL = {
   manage: 'Campaign: local map and village management (at home)',
   command: 'Village: command mode (order party members)',
   buildMaterial: 'Build: wood / iron',
-  buildGrid: 'Build: grid / free',
-  rotate: 'Rotate (inventory item or build piece)',
+  rotate: 'Rotate (inventory item or steps you build)',
   rts: 'RTS teammate orders (F1 radial)',
   perf: 'Performance overlay',
   keyMap: 'Keyboard map (view and edit keys)',
@@ -239,7 +237,6 @@ const KB_BLOCKED = new Set(['h', 'control']);
 // Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, reloads the musket elsewhere).
 const KB_CONTEXT = {
   buildMaterial: 'build',
-  buildGrid: 'build',
   rotate: 'build',
   manage: 'village',
   command: 'village',
@@ -429,7 +426,6 @@ function touchKeyName(k) {
   const a = Object.keys(TOUCH_NAMES).find(id => KB[id] === k);
   if (!a) return '';
   if ((a === 'reloadA' || a === 'rotate') && (buildOn || invOpen)) return TOUCH_NAMES.rotate;
-  if (a === 'dumpCharge' && buildOn) return TOUCH_NAMES.buildGrid;
   if (a === 'command' && buildOn) return TOUCH_NAMES.buildMaterial;
   if (a === 'manage' && wavesMode()) return TOUCH_NAMES.nextWave;
   if (a === 'ability' && ctrl && canOpenMagicRadial(ctrl)) return 'SPELLS';
@@ -461,7 +457,6 @@ const TOUCH_NAMES = {
   plant: 'PLANT',
   nextWave: 'NEXT WAVE',
   buildMaterial: 'MATERIAL',
-  buildGrid: 'GRID',
   rotate: 'ROTATE',
 };
 /** A hint written for a mouse and keys, said for fingers. */
