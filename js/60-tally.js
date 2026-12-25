@@ -84,6 +84,6 @@ function drawScores() {
   ctx.fillStyle = UI.paper;
   ctx.fillText('Leaderboard', VW / 2, y - 13);
   drawTally(VW / 2, y);
-  drawUiHint(VW / 2, y + h + 16, keyName(KB.scores) + ' or Esc: close');
+  drawUiHint(VW / 2, y + h + 16, touchOn ? 'Menu: hide leaderboard' : keyName(KB.scores) + ' or Esc: close');
   ctx.textAlign = 'left';
 }
