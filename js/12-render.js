@@ -1324,6 +1324,7 @@ function render() {
   drawRtsRadial();
   drawHealRadial();
   drawMemory();
+  drawScores();
   drawSkills();
   drawDialogue();
   if (typeof drawOriginLine === 'function') drawOriginLine();

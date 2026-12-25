@@ -719,6 +719,11 @@ const versionNotes = [
     ['Interface', 'The game can be played on more devices.'],
   ],
   [
+    'Leaderboard',
+    'O opens a leaderboard of the party: damage dealt, kills, deaths, knocks (times knocked down) and revives, most damage first. The game keeps running behind it. It counts in every mode and stays with a campaign save. Damage past what an enemy had left does not count, and neither do training dummies or zombies that rot away.',
+    ['Interface', 'See who did what in a fight.'],
+  ],
+  [
     'Items on the floor',
     'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. Keep F held (or the mouse button, with the satchel open) to lift it and move it with the cursor; it swings like on a hinge around the spot you took it by. Let go to put it down, or left click while holding F to throw it. What you leave behind is lost when you leave the map.',
     ['Inventory', 'Drop items on the floor, and watch your feet.'],
@@ -899,6 +904,7 @@ function controlsTable() {
       'Campaign, at home: command mode. Click or drag to select party members, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',
     ],
     [K('switchChar'), 'Control the next party member'],
+    [K('scores'), 'Leaderboard: damage, kills, deaths, knocks and revives of each party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
     [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],
