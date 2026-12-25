@@ -59,6 +59,7 @@ function choreograph(m, a) {
   m.combo = { n, until: 0, reset: style.reset, link: style.link };
   a.dir = S.dir;
   a.wind *= S.wind;
+  if (!n && SW.firstStrikeWind) a.wind *= SW.firstStrikeWind;
   a.strike *= S.strike;
   a.rec *= S.recover;
   a.dmg *= S.damage;

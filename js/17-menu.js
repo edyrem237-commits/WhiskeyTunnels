@@ -749,6 +749,16 @@ const versionNotes = [
     ['Sound', 'Weather sounds more natural.'],
   ],
   [
+    'Quicker opening strike',
+    'The first hit of every melee combo winds up about a third quicker than before. Later steps in the string are unchanged, so you can connect before a zombie’s swing comes back when you start a fresh combo.',
+    ['Combat', 'The opening melee hit is snappier.'],
+  ],
+  [
+    'Fog on big buildings',
+    'Large houses and props no longer pop fully lit the moment one corner of their footprint touches your vision; each strip or tile keeps the fog level of the ground under it, so roofs and far walls stay in the dark until you get closer.',
+    ['Fog of war', 'Big buildings reveal gradually at the edge of sight.'],
+  ],
+  [
     'Handmade spellbook',
     'Removed the generic data-driven filler spells (about ninety placeholder entries). Magic now keeps only the handmade spells: Flamethrower, Water Whip, Wind Current, Rubble Revolver, Firewall, Fireball, Simple Heal, Smite, Fatigue Sapping and Healing Prayer. The Q glyph system is unchanged. Older saves drop removed spell ids when they load.',
     ['Magic', 'A smaller, intentional spell list.'],
@@ -1611,6 +1621,15 @@ window.__game = {
   },
   get vis() {
     return vis;
+  },
+  get visFade() {
+    return visFade;
+  },
+  get draws() {
+    return draws;
+  },
+  get structures() {
+    return structures;
   },
   get MW() {
     return MW;
