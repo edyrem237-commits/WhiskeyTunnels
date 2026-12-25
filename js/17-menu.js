@@ -878,6 +878,11 @@ const versionNotes = [
     'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
     ['Story', 'The dock and mountain elders have their stories to tell.'],
   ],
+  [
+    'Venor and Beatrice find their voices',
+    'The last 151 venture scenes with both companions along are rewritten as real conversations, in place of stock lines such as "We have a minute to take a spare lamp". Drivers, captives, refugees, camp folk and the waystation keeper speak in more of them.',
+    ['More to say', 'Richer talk with both companions on ventures.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
