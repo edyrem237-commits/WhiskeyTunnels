@@ -139,6 +139,14 @@ declare function mpLeaveLobby(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
 
+declare function blastDangerAt(x: number, y: number, who?: any): number;
+declare function aiDodgeBlasts(m: any, sp: number, dt: number): boolean;
+declare function foesAround(m: any, radius: number): number;
+declare function foePriority(m: any, e: any): number;
+declare function armoredFlankOpen(e: any, m: any): boolean;
+declare function smiteWorthy(e: any): boolean;
+declare function aiCleric(m: any, sp: number, dt: number, foe: any, allow: any, held: boolean): boolean;
+
 interface Window {
   __game: any;
   WT_DEV: any;
