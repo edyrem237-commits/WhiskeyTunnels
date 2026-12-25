@@ -253,6 +253,7 @@ function devScenes() {
     'sunken-root-sanctum',
     'astrolabe-mesa',
     'ashen-springs',
+    'mountain-ravine',
   ]) {
     const wm = MAPS[id];
     if (!wm) continue;

@@ -58,6 +58,27 @@ canvas {
 #partyHelp {
   margin-bottom: 12px;
 }
+.waves-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  max-height: min(32vh, 280px);
+  overflow: auto;
+}
+.waves-map-blurb {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ccc9c4;
+  margin: 0 0 8px;
+}
+#menu .waves-map-list button {
+  width: 100%;
+  min-height: 36px;
+  font-size: clamp(13px, 1.6vh, 16px);
+  text-align: left;
+  padding: 6px 10px;
+}
 .controls-guide {
   margin-top: 16px;
 }

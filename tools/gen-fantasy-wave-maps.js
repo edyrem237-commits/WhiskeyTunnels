@@ -382,12 +382,91 @@ function sunkenRootSanctumFixed() {
   };
 }
 
+function mountainRavine() {
+  const g = grid();
+  border(g);
+  const cx = (W / 2) | 0,
+    cy = (H / 2) | 0;
+  rect(g, 2, 2, W - 4, H - 4, ',');
+  // Broad central basin (not a single-file choke)
+  for (let y = cy - 18; y <= cy + 17; y++) for (let x = cx - 22; x <= cx + 21; x++) set(g, x, y, '.');
+  rect(g, cx - 14, cy - 12, 28, 24, ',');
+  // North / south gorge mouths (6–7 tiles wide, opening into the basin)
+  lineH(g, 10, cx - 5, cx + 4, ',');
+  lineH(g, 11, cx - 4, cx + 3, ',');
+  lineH(g, H - 11, cx - 5, cx + 4, ',');
+  lineH(g, H - 12, cx - 4, cx + 3, ',');
+  // Cliff bands east and west
+  for (let y = 8; y < H - 8; y++) {
+    if (y < cy - 10 || y > cy + 12) set(g, 9, y, '#');
+    if (!(y > cy - 6 && y < cy + 5)) set(g, 10, y, '#');
+    set(g, W - 10, y, '#');
+    if (!(y > cy - 14 && y < cy - 6)) set(g, W - 11, y, '#');
+    if (!(y > cy + 8 && y < cy + 16)) set(g, W - 11, y, '#');
+  }
+  // Three east-flank cleft approaches (4 tiles wide)
+  for (const y0 of [cy - 16, cy - 2, cy + 12])
+    for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 4; dx++) set(g, W - 14 + dx, y0 + dy, ',');
+  lineV(g, W - 15, cy - 15, cy - 11, ',');
+  lineV(g, W - 15, cy - 1, cy + 3, ',');
+  lineV(g, W - 15, cy + 11, cy + 16, ',');
+  // West staggered ledge ramps (4 wide, terraced)
+  rect(g, 12, cy - 22, 9, 6, ',');
+  rect(g, 14, cy - 14, 8, 5, ',');
+  rect(g, 16, cy - 6, 7, 14, ',');
+  rect(g, 14, cy + 10, 8, 6, ',');
+  lineV(g, 20, cy - 20, cy + 14, ',');
+  lineH(g, cy - 8, 18, 26, ',');
+  lineH(g, cy + 4, 17, 25, ',');
+  // Broken cliff stubs in the basin for bomber targets
+  rect(g, cx - 20, cy + 8, 5, 2, '#');
+  rect(g, cx + 14, cy - 10, 4, 2, '#');
+  rect(g, cx - 6, cy + 14, 6, 2, '#');
+  // North/south gorge lip walls (angled, not sealing the basin)
+  for (let x = cx - 24; x <= cx + 23; x++) {
+    if (Math.abs(x - cx) > 8) {
+      set(g, x, 9, '#');
+      set(g, x, H - 10, '#');
+    }
+  }
+  set(g, cx, cy, '@');
+  ringSpawns(g, 6, 7);
+  spawnOnStoneRing(g, 7, 6);
+  for (const x of [cx - 20, cx + 18]) {
+    set(g, x, 10, 'Z');
+    set(g, x, H - 11, 'Z');
+  }
+  const elev = elevGrid(g, 0);
+  for (let y = 12; y < cy - 6; y++) for (let x = 12; x <= 22; x++) if (g[y][x] === ',') elev[y][x] = 1;
+  for (let y = cy - 14; y < cy + 4; y++) for (let x = 14; x <= 22; x++) if (g[y][x] === ',') elev[y][x] = 0.5;
+  for (let y = cy + 8; y < cy + 16; y++) for (let x = 14; x <= 21; x++) if (g[y][x] === ',') elev[y][x] = 1;
+  for (let y = 10; y < H - 10; y++) for (let x = 8; x <= 11; x++) if (g[y][x] === '#') elev[y][x] = 1.5;
+  return {
+    name: 'Mountain Ravine',
+    kind: 'waves',
+    palette: 'mountain-ravine',
+    fx: 'mountain-ravine',
+    rows: g,
+    biomes: biomeGrid(g, 'f'),
+    elev,
+    prefabs: [
+      { id: 'ice_boulder', x: cx - 22, y: cy - 6 },
+      { id: 'ice_boulder', x: cx + 18, y: cy + 8 },
+      { id: 'stone_pillar', x: cx - 16, y: cy + 10 },
+      { id: 'stone_pillar', x: cx + 12, y: cy - 12 },
+      { id: 'church_rubble', x: 12, y: cy - 20 },
+      { id: 'watchtower', x: W - 18, y: cy - 18 },
+    ],
+  };
+}
+
 const MAP_SPECS = {
   'salt-mirror-cistern': saltMirrorCistern,
   'basalt-tideway': basaltTideway,
   'sunken-root-sanctum': sunkenRootSanctumFixed,
   'astrolabe-mesa': astrolabeMesa,
   'ashen-springs': ashenSprings,
+  'mountain-ravine': mountainRavine,
 };
 
 const mapsPath = path.join(__dirname, '..', 'data', 'maps.json');

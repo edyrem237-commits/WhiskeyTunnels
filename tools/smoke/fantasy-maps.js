@@ -1,5 +1,12 @@
 // Loads each preview fantasy wave map via ?stage= and checks pathing + console errors.
-const MAPS = ['salt-mirror-cistern', 'basalt-tideway', 'sunken-root-sanctum', 'astrolabe-mesa', 'ashen-springs'];
+const MAPS = [
+  'salt-mirror-cistern',
+  'basalt-tideway',
+  'sunken-root-sanctum',
+  'astrolabe-mesa',
+  'ashen-springs',
+  'mountain-ravine',
+];
 
 module.exports = async ({ browser, base, check, failures }) => {
   for (const id of MAPS) {

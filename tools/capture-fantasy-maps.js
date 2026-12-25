@@ -12,6 +12,7 @@ const MAPS = [
   ['sunken-root-sanctum', 'map-3-sunken-root-sanctum.png'],
   ['astrolabe-mesa', 'map-4-astrolabe-mesa.png'],
   ['ashen-springs', 'map-5-ashen-springs.png'],
+  ['mountain-ravine', 'map-6-mountain-ravine.png'],
 ];
 const TYPES = {
   '.html': 'text/html',
@@ -86,6 +87,29 @@ function serve() {
       window.__game.render();
     });
     const out = path.join(outDir, file);
+    await page.screenshot({ path: out, type: 'png' });
+    console.log('wrote', out);
+    await page.close();
+  }
+
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await page.goto(`http://127.0.0.1:${port}/index.html?noaudio=1`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => typeof buildMenu === 'function' && document.getElementById('wavesMapList'), null, {
+      timeout: 25000,
+    });
+    await page.evaluate(() => {
+      mode = 'waves';
+      storyPick = false;
+      applyWavesMapChoice('mountain-ravine');
+      menu.style.display = 'block';
+      menuScreen('party');
+      document.getElementById('setupTitle').textContent = 'Zombie Waves';
+      buildMenu();
+      state = 'menu';
+    });
+    await page.waitForTimeout(200);
+    const out = path.join(outDir, 'zombies-map-selector.png');
     await page.screenshot({ path: out, type: 'png' });
     console.log('wrote', out);
     await page.close();

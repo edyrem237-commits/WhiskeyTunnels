@@ -1158,6 +1158,7 @@ function updateWeatherAndTime(dt) {
     }
   }
   tickWeatherFx(dt);
+  if (typeof tickWaveMapFx === 'function') tickWaveMapFx(dt);
 }
 function update(dt) {
   audioFrame(dt);

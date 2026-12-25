@@ -52,6 +52,8 @@ interface WTMap {
   seed?: number;
   intermission?: number;
   waves?: number[];
+  palette?: string;
+  fx?: string;
 }
 interface WTProblem {
   level: 'error' | 'warn';
@@ -138,6 +140,15 @@ declare function guestInterpTick(dt: number): void;
 declare function mpLeaveLobby(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
+
+declare const WAVE_MAP_OPTIONS: { id: string; label: string; blurb: string }[];
+declare function waveMapsAvailable(): { id: string; label: string; blurb: string }[];
+declare function loadWavesMapChoice(): string;
+declare function saveWavesMapChoice(id: string): void;
+declare function applyWavesMapChoice(id: string): void;
+declare function setWaveMapFx(kind: string): void;
+declare function tickWaveMapFx(dt: number): void;
+declare function drawWaveMapFx(x0: number, x1: number, y0: number, y1: number): void;
 
 interface Window {
   __game: any;

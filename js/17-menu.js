@@ -808,6 +808,11 @@ const versionNotes = [
     'Five authored zombie battlefields — Salt-Mirror Cistern, Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, and Ashen Springs — load as real wave maps via ?stage=map-id or the Dev lab Waves list. Flooded courtyards, wide cloister lanes, multiple tide approaches, asymmetric observatory quadrants, and ashland mineral pools.',
     ['Zombie Waves', 'New preview battlefields for wave runs.'],
   ],
+  [
+    'Zombie battlefield picker',
+    'Zombie Waves party setup now includes a Battlefield list: Procedural plus six handcrafted maps (including Mountain Ravine with light rune-mist FX). Your choice is remembered for the next run.',
+    ['Zombie Waves', 'Pick your battlefield before the horde arrives.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -936,6 +941,7 @@ for (const b of modeButtons)
     storyPick = picked === 'story';
     mode = storyPick ? 'dungeon' : picked;
     if (mode !== 'waves') wavesMapId = null;
+    else applyWavesMapChoice(loadWavesMapChoice());
     document.getElementById('setupTitle').textContent = b.textContent;
     buildMenu();
     menuScreen('party');
@@ -1376,6 +1382,30 @@ function buildMenu() {
       buildMenu();
     };
     sz.append(b);
+  }
+  const wmp = document.getElementById('wavesMapPick');
+  const wml = document.getElementById('wavesMapList');
+  const wmb = document.getElementById('wavesMapBlurb');
+  const showWaveMaps = mode === 'waves' && !storyPick;
+  if (wmp) wmp.hidden = !showWaveMaps;
+  if (showWaveMaps && wml) {
+    wml.replaceChildren();
+    const cur = wavesMapId || '';
+    for (const opt of waveMapsAvailable()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opt.label;
+      b.className = opt.id === cur ? 'on' : '';
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', String(opt.id === cur));
+      b.onclick = () => {
+        applyWavesMapChoice(opt.id);
+        buildMenu();
+      };
+      wml.append(b);
+    }
+    const picked = WAVE_MAP_OPTIONS.find(o => o.id === cur) || WAVE_MAP_OPTIONS[0];
+    if (wmb) wmb.textContent = picked.blurb;
   }
   const sl = document.getElementById('slots');
   sl.innerHTML = '';

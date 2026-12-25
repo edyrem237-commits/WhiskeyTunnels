@@ -1319,6 +1319,7 @@ function render() {
     ctx.fillStyle = 'rgba(4,6,16,' + ((light(ctrl) > 0 ? 0.2 : 0.34) * nfVis).toFixed(3) + ')';
     ctx.fillRect(0, 0, VW, VH);
   }
+  if (typeof drawWaveMapFx === 'function') drawWaveMapFx(x0, x1, y0, y1);
   drawWeatherOverlay();
   devBayLabels();
   drawFireTiles();

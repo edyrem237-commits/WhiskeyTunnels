@@ -1402,6 +1402,8 @@ function buildAuthoredWaves(m) {
   }
   startWaveKit(sx, sy);
   banner(m.name || 'ZOMBIE WAVES', '#e14b4b');
+  if (typeof setWaveMapFx === 'function')
+    setWaveMapFx(m.fx || (m.palette === 'mountain-ravine' ? 'mountain-ravine' : ''));
 }
 // The dev-test stage: a small fixed map (data/maps.json "devtest") with one of each enemy, containers, trees,
 // room to build, and a short scripted wave list. startRun seeds the random numbers from it, so every run is the same.
@@ -1508,12 +1510,14 @@ function enterFloor() {
   rollWeatherWind();
   snapWeatherFx();
   if (mode === 'devtest' && MAPS.devtest) {
+    if (typeof setWaveMapFx === 'function') setWaveMapFx('');
     buildDevtest();
     banner('DEV TEST STAGE', '#7fe3ff');
   } else if (mode === 'waves') {
     const authored = wavesMapId && MAPS[wavesMapId] && MAPS[wavesMapId].kind === 'waves' ? MAPS[wavesMapId] : null;
     if (authored) buildAuthoredWaves(authored);
     else {
+      if (typeof setWaveMapFx === 'function') setWaveMapFx('');
       buildWaves();
       banner('ZOMBIE WAVES', '#e14b4b');
     }
