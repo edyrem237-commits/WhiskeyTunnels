@@ -368,7 +368,7 @@ function drawProp(p) {
     drawUiTag(s.x, s.y - 92 * ZS + 10, p.d.name.toUpperCase(), { accent: '#c9a24a', edge: UI.paper });
   }
 }
-/** Placeholder trader: a rug of goods, a pack and a standing figure (the designer's sprite replaces it). */
+/** A trader: a rug of goods, a pack and someone behind them (js/59-foeart.js). */
 function drawTraderProp(p, c) {
   const x = p.x,
     y = p.y;
@@ -377,14 +377,7 @@ function drawTraderProp(p, c) {
   prismAt(x + 0.08, y + 0.08, x + 0.3, y + 0.3, 2, 9 * ZS, '#8fa3b8', '#55606e', '#6b7785');
   prismAt(x + 0.75, y + 0.1, x + 0.95, y + 0.3, 2, 7 * ZS, '#c63d3d', '#7a2424', '#9a2e2e');
   if (p.npc) return; // a person stands here already (js/32-residents.js)
-  prism(x + 0.5, y + 0.45, x + 0.78, y + 0.73, 46 * ZS, shade(c, 1.4), shade(c, 0.7), shade(c, 0.95));
-  const s = toScreen(x + 0.64, y + 0.59);
-  ctx.fillStyle = '#d8c4a8';
-  ctx.beginPath();
-  ctx.arc(s.x, s.y - 54 * ZS, 7 * ZS, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = shade(c, 0.6);
-  ctx.fillRect(s.x - 9 * ZS, s.y - 60 * ZS, 18 * ZS, 4 * ZS);
+  FoeArt.stand('trader', c, x + 0.64, y + 0.59);
 }
 /** Coins (a small gold stack) or an item (a little bundle in its colour) lying on the floor. */
 function drawPickup(p) {

@@ -688,6 +688,11 @@ const versionNotes = [
     'A hit worth more than 20% of your health throws you back; lighter hits hardly move you. Blocking a melee attack staggers the attacker for 0.6 s, except brutes, trolls, bears and enemies two or more levels above you.',
     ['Combat', 'Fights feel weightier.'],
   ],
+  [
+    'Drawn archers, heavies and beasts',
+    'The last boxes are drawn characters now: the four archers, the skeleton mage, the undead, the brute, the troll, the bear and the wandering trader. Archers pull and loose a bow, the mage lifts and points a staff, and the bear rears up and lunges.',
+    ['Looks', 'More old stand-ins have proper drawings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
