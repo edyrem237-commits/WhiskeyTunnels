@@ -111,7 +111,7 @@ const DEV_PLAYS = {
     `,
   },
   floor: {
-    label: 'Freeplay floor',
+    label: 'Dungeon floor',
     script: `
       scene floor-1 seed=2
       mark floor-1

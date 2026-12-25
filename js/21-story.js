@@ -1,7 +1,7 @@
 // Campaign mode: character creation, the home village, counted ventures with scripted events, the weapon pedestal,
 // the main chest and exit block, and the dialogue box. Script and numbers: data/story.json.
 // The hex world map, the terrain maps and the save are in js/28-campaign.js.
-// The old generated dungeon run stays as "Dungeons Freeplay" (mode 'dungeon' with story === null).
+// The old generated dungeon run stays as "Dungeons" (mode 'dungeon' with story === null).
 const STORY = WT_STORY_DEFAULT || {};
 /** The active story run, or null in every other mode. */
 let story = null;

@@ -23,7 +23,7 @@ All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send
 - **Guests** send compact input packets (`mx`, `my`, aim world coords, flags, action edges). They do not simulate the world; they apply host snapshots (~18 Hz) and interpolate their own `ctrl` position.
 - **Disconnect**: a guest slot reverts to AI on the host; guests see a host-disconnect banner.
 
-Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons Freeplay** (`dungeon`).
+Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`).
 
 ## Testing locally
 

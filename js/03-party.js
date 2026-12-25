@@ -355,7 +355,7 @@ function spawnEnemy(type, x, y, mult) {
     r: b.size,
     hp: b.hp * m,
     maxhp: b.hp * m,
-    lvl: spawnLevel(),
+    lvl: Math.round(spawnLevel()),
     sta: b.stamina ?? 40, // blocking drains it; at 0 the guard breaks (meleeHit)
     maxSta: b.stamina ?? 40,
     staT: 0,

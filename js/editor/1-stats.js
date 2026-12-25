@@ -21,6 +21,7 @@ const TITLES = {
   clerical: 'Clerical magic',
   enemies: 'Enemy',
   floors: 'Floors',
+  dungeon: 'Dungeons',
   waves: 'Zombie waves',
   resources: 'Resources',
   trees: 'Tree',

@@ -32,6 +32,7 @@ function foeSpecial(e) {
     e.chargeHit = false;
     return;
   }
+  if (e.boss && bossSpecial(e, move)) return;
   if (!T) return;
   if (move === 'slam') {
     fx.push({ kind: 'ring', x: T.x, y: T.y, r: T.r, t: 0.4, c: '#d8c8a0' });

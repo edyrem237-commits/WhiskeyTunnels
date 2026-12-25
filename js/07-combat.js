@@ -673,6 +673,7 @@ function damage(t, dmg, src, o = {}) {
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       onPartyKill(t.lastBy);
       waveKill(t);
+      delveKill(t);
       gainXp(enemyXp(t), t.lastBy);
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
         partyQuip('big_kill', t.lastBy || ctrl);
@@ -724,7 +725,7 @@ function skillLabel(sk) {
 function gainXp(n, killer) {
   // a companion who is holding back hands you the kill
   if (supporting(killer)) killer = storyPlayer() || killer;
-  for (const m of party) addXp(m, m === killer ? n : n * LV.teamXpShare);
+  for (const m of party) addXp(m, m === killer ? n : n * (delving() ? DG.xpShare : LV.teamXpShare));
 }
 /** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
 function healXp(m, hp, patient) {
@@ -1400,14 +1401,10 @@ function memberDied(m) {
     if (!party.length) for (const d of downed) addTally(d.m, 'deaths'); // nobody is left to lift them
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';
-    if (depth > best && !sandbox) {
-      best = depth;
-      try {
-        localStorage.setItem('wt-best', String(best));
-      } catch (e) {}
-    }
+    if (delving()) delveOver(false, m);
     return;
   }
   waveTurn(m);
+  if (delving() && delve) delve.fallen.push(m); // back on the next floor (js/62-delve.js)
   if (ctrl === m) takeControl(party.find(canControl));
 }

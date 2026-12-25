@@ -490,7 +490,7 @@ function drawGamblePointer() {
 // ---------- the end of a run ----------
 /** Remember what last hurt a member, for the end screen. */
 function waveHurtBy(m, src, att) {
-  if (mode !== 'waves') return;
+  if (mode !== 'waves' && !delving()) return;
   if (src && src.infection) m.hurtBy = 'Infection';
   else if (att && att.team === 'enemy') m.hurtBy = att.b.name;
   else if (src === m || m.burn > 0) m.hurtBy = 'Fire';

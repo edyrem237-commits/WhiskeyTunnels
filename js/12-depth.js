@@ -188,7 +188,8 @@ function pieceKey(p) {
 const raisedSolidKey = (x, y, ez) => x + y + 1 + (ez + 0.1) * 0.35;
 const deckKey = dk => dk.x + dk.y + 1 + (dk.z - 0.15) * 0.35;
 const deckRailKey = dk => dk.x + dk.y + 1.94 + dk.z * 0.35;
-const decorKey = da => da.x + da.y + 1.05 + (da.z || 0) * 0.35;
+// a piece two tiles deep on raised floor goes over all the tiles it stands on, not just the first
+const decorKey = da => da.x + da.y + 1.05 + (da.z || 0) * 0.35 + (da.z > 0 && da.d > 1 ? (da.w || 1) + da.d - 2 : 0);
 // The character's screen silhouette in iso units: u = x - y across, w = x + y - 2z down the screen.
 const dsil = { u0: 0, u1: 0, w0: 0, w1: 0, x: 0, y: 0, z0: 0, z1: 0, lo: 0, hi: 0 };
 function silOverlaps(v) {

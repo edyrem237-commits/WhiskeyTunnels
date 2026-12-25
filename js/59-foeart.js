@@ -1213,7 +1213,11 @@ const FoeArt = (() => {
     else if (s.still < 5) [act, n] = ['walk', Math.floor(s.walk * WALK) % WALK];
     return frame(o.type, o.b.color, s.back, act, n, dir, L.variants ? s.seed % L.variants : 0, s.flip);
   }
-  const stampFrame = (f, x, y) => ctx.drawImage(f.image, Math.round(x) - f.ox, Math.round(y) + 3 - f.oy);
+  /** `big` is for a foe larger than its kind, such as a boss (js/62-delve.js). */
+  const stampFrame = (f, x, y, big = 1) =>
+    big === 1
+      ? ctx.drawImage(f.image, Math.round(x) - f.ox, Math.round(y) + 3 - f.oy)
+      : ctx.drawImage(f.image, Math.round(x - f.ox * big), Math.round(y + 3 - f.oy * big), f.image.width * big, f.image.height * big); // prettier-ignore
   return {
     looks: LOOKS,
     frame,
@@ -1232,11 +1236,11 @@ const FoeArt = (() => {
       const s = stateOf(o),
         p = toScreen(o.x, o.y);
       s.frame = pick(o, s);
-      stampFrame(s.frame, p.x, p.y);
+      stampFrame(s.frame, p.x, p.y, o.b.big);
       if (o.flash > 0) {
         // brighten by adding the body to itself, like the party's hurt flash
         ctx.globalCompositeOperation = 'lighter';
-        stampFrame(s.frame, p.x, p.y);
+        stampFrame(s.frame, p.x, p.y, o.b.big);
         ctx.globalCompositeOperation = 'source-over';
       }
       return true;

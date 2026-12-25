@@ -152,7 +152,7 @@ function drawProp(p) {
     drawUiTag(
       s.x,
       s.y - (p.d.shop ? 92 : 58) * ZS + 10,
-      keyName(KB.interact) + (p.d.shop ? ': TRADE' : ': OPEN ' + p.d.name.toUpperCase()),
+      keyName(KB.interact) + (p.d.shop ? ': TRADE' : (p.locked ? ': UNLOCK ' : ': OPEN ') + p.d.name.toUpperCase()),
       { edge: UI.paper }
     );
   } else if (p.d.shop && !invOpen) {
@@ -335,7 +335,7 @@ function drawEnt(o) {
   o.face += swing.twist;
   if (swing.crouch) o.crouchPose = Math.max(crouch || 0, swing.crouch);
   const sheet = entSprite(o), // your sprite sheet, if this action has one
-    art = !sheet && FoeArt.draw(o), // else the sprite drawn in code, if this enemy has one
+    art = !sheet && (FoeArt.draw(o) || drawMimic(o)), // else the sprite drawn in code, if this enemy has one
     spr = sheet || art;
   unclipWater();
   if (!spr) {
@@ -400,7 +400,12 @@ function drawEnt(o) {
   // labels: enemy wind-up direction, guard direction, stun
   ctx.textAlign = 'center';
   ctx.font = uiText(15, true);
-  const ty = s.y - (art ? FoeArt.height(o.type) : h) - (o.team === 'party' ? 16 : 8) - bobOf(o) + sunk; // labels follow the bobbing head
+  const ty =
+    s.y -
+    (art && o.type !== 'mimic' ? FoeArt.height(o.type) * (o.b.big || 1) : h) -
+    (o.team === 'party' ? 16 : 8) -
+    bobOf(o) +
+    sunk; // labels follow the bobbing head
   if (o.st === 'wind' && o.team === 'enemy') {
     const k = 1 - Math.max(0, o.t) / (o.special ? o.windT : o.b.windup);
     if (o.tele) groundRing(o.tele.x, o.tele.y, o.z, o.tele.r, '#e14b4b', k);

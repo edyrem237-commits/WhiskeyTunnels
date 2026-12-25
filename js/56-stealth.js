@@ -1,6 +1,6 @@
 // Stealth and enemy awareness on campaign venture maps. Enemies placed with a `post` (js/28-campaign.js, js/57-relics.js)
 // do not know where you are until they see or hear you. They go to where they last saw or heard you, look around, then
-// walk back. Everyone else (waves, ambush packs, Freeplay, zombies) behaves as before. Numbers: `stealth` in data/story.json.
+// walk back. Everyone else (waves, ambush packs, Dungeons, zombies) behaves as before. Numbers: `stealth` in data/story.json.
 const STEALTH = () => STORY.stealth || {};
 const stealthOn = () => !!(story && depth > 0 && story.overworld && !story.away);
 /** No posted enemy is fighting you. */
