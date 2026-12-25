@@ -1,0 +1,45 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The attackers were one demon prince and two demons",
+  "at": "2026-12-25T21:57Z",
+  "asked": "CrosSHaru, \"a prince and 2 demons\", answering whether the three attacking demons were servants of the princes.",
+  "why": "The old lines had all three demons taking orders from princes who weren't there. In the mountain village, lamps going dim became hearths going cold, because the attack was by day.",
+  "context": "The elders only know what they saw. The one asked first noticed that two demons knelt and felt the ground while the third was different, and that the orcs were afraid of it. Neither elder says \"prince\". Venor works that out right after the second elder. Venor and the player are there, Beatrice may not be. Nobody may mention the rift before act 2, and why the prince wants the energy stays open.",
+  "scenes": {
+    "events/dock_first/lines": {
+      "was": [
+        "dock_elder: Orcs and three demons. You got the same visitors we did.",
+        "venor: We know what came. We want to know why.",
+        "dock_elder: Then start two weeks earlier. Three strangers hired a boat and paid double not to be asked. They weren't fishing. They had a black stone on a line, and they wrote down which way it pulled.",
+        "player: Which way did it pull?",
+        "dock_elder: Inland. Every cast, from every pier, straight at the middle of this village. The day we burned, that's where the demons went. Past the boats, past the stores. They never took so much as a fish.",
+        "player: Has the mountain village heard any of this?",
+        "dock_elder: Ask them. They see things from higher up."
+      ],
+      "now": "ytyobi"
+    },
+    "events/mountain_first/lines": {
+      "was": [
+        "mountain_elder: Orcs, with three demons at their backs. Same as you, by the look of your faces.",
+        "venor: Same. Do you know why?",
+        "mountain_elder: I know what was odd. A week before, our snow melted in one strip, straight as a rope, in from the west gate and out the east. It was widest at our square.",
+        "mountain_elder: The demons walked that strip like a road. They stood in the square with their hands on the ground, and every lamp we had went dim. The orcs burned the rest to keep us busy.",
+        "player: What's under your square?",
+        "mountain_elder: Rock, as far as I know. That strip pointed down at the water. The dock village may have the other half. Go and ask them."
+      ],
+      "now": "1g2m5o0"
+    },
+    "events/act1_why/lines": {
+      "was": [
+        "player: One leyline, three villages. And at home they walked straight past the grain to the middle of the village.",
+        "venor: That's where it gathers. They came to see if they could draw it out, and we were in the way.",
+        "player: Three demons, taking notes and giving orders to orcs. Who gives orders to them?",
+        "venor: Demon princes. Nothing less gets three demons to walk in step.",
+        "player: What would a prince need that much power for?",
+        "venor: I don't know, and I don't like it. But they know where it is now, so they'll be back. Nobody here gets to stay weak. Walls up, hands on them."
+      ],
+      "now": "y8qy0q"
+    }
+  },
+  "pr": 190
+}

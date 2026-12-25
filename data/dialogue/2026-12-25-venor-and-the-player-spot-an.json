@@ -3,7 +3,7 @@
   "title": "Venor and the player spot an orc patrol",
   "at": "2026-12-25T21:35Z",
   "pr": 189,
-  "asked": "CrosSHaru: returning from venture 1, the village should have orcs in it.",
+  "asked": "CrosSHaru: returning from venture 1, the village should have orcs in it. Also \"change consistency breaks\".",
   "why": "Orc bands now walk the burned village, and first sight of one needed words.",
   "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not.",
   "scenes": {
@@ -19,7 +19,9 @@
         "player: We’ll rebuild all of it. One roof at a time, starting with what keeps folks fed and dry.",
         "blacksmith: Start with my forge, kid. You try raising rafters with wet, bent nails and see how far you get."
       ],
-      "now": "c361rl"
+      "now": "c361rl",
+      "why": "Orcs now patrol the burned village before the meeting, so one line no longer fit.",
+      "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not. The player may never have met a patrol, so the line must work either way."
     },
     "events/search_starts/lines": {
       "was": [
@@ -32,7 +34,9 @@
         "venor: Two voices each, two places. Mark them, kid. They won't have the breath to do that twice.",
         "venor: No shouting, no guessing. Stand still and hear it. When you've done all you can, we meet in the church."
       ],
-      "now": "1dadacs"
+      "now": "1dadacs",
+      "why": "Orcs now patrol the burned village before the meeting, so one line no longer fit.",
+      "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not. The player may never have met a patrol, so the line must work either way."
     },
     "events/village_meeting/lines": {
       "was": [
@@ -61,7 +65,9 @@
         "blacksmith: ...Fine. Forge still first.",
         "player: Then here's how we start. Beds before anything. After that, we pick together."
       ],
-      "now": "1fdwsh4"
+      "now": "1fdwsh4",
+      "why": "Orcs now patrol the burned village before the meeting, so one line no longer fit.",
+      "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not. The player may never have met a patrol, so the line must work either way."
     },
     "events/orcs_in_village/lines": {
       "now": "ieatxh"
