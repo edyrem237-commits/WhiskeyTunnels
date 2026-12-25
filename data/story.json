@@ -2283,88 +2283,128 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "If we take the long way, we could look over that whole stretch in one go."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d leave space in the pack. You can tell me if you see a better way, Beatrice."
+                "text": "The long way has more places to be shot from."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll look for somewhere to pause if the trail doubles back."
+                "text": "And more blackberries. I vote with the kid."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "The baker asked for salt, the blacksmith for iron, and three separate people for good news."
+              },
+              {
+                "speaker": "player",
+                "text": "We might manage two of those."
+              },
+              {
+                "speaker": "venor",
+                "text": "Don’t promise anyone the salt."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me study the approach. The two of us can manage it."
+                "text": "Empty packs going out. Nobody brings a keepsake."
+              },
+              {
+                "speaker": "player",
+                "text": "It’s a lucky button."
               },
               {
                 "speaker": "nun",
-                "text": "I can move the cloth into my coat. Leave the pack pocket for what we find."
+                "text": "It’s my button. You may keep it."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "I made a list of what the village is short of. It got long."
+              },
+              {
+                "speaker": "nun",
+                "text": "Read me the top three, dear. Nobody can carry a whole list."
+              },
+              {
+                "speaker": "player",
+                "text": "Nails, rope, bandages."
+              },
+              {
+                "speaker": "venor",
+                "text": "Then we look for nails, rope and bandages. Simple. I like simple."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d watch the first fork. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll listen while we cross the narrow part."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me count the guards from cover."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll wait until the first person has somewhere to stop."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to take a spare lamp. That’s more warning than I usually get."
+                "text": "We have a minute to take a spare lamp."
               },
               {
                 "speaker": "nun",
                 "text": "The spare one’s wrapped. Give me a moment to put it where I can reach."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I’ll carry the lit one. That leaves you both a hand free."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to agree on a quiet signal. A moment here is cheap."
+                "text": "I’d rather spend a moment now to agree on a quiet signal."
               },
               {
                 "speaker": "nun",
                 "text": "Raise a hand when you want us to stop. I’ll keep watching you."
+              },
+              {
+                "speaker": "player",
+                "text": "One hand up, and I stop. I won’t ask why until later."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can leave the heavy scraps behind, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can leave the heavy scraps behind, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Choose something a person can use tomorrow morning."
+              },
+              {
+                "speaker": "player",
+                "text": "Bread, blankets, tools. If it’s none of those, I’ll think twice."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to check the open ground. Holler if I’ve missed something."
+                "text": "I’m going to check the open ground."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep a little space behind whoever crosses first."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I cross first. Tell me where it’s thin."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "I’ve only thought about getting there. What about coming back?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can pick a route back with full hands before anyone decides to hurry."
+                "text": "Beatrice, see if we can pick a route back with full hands."
               },
               {
                 "speaker": "nun",
@@ -2374,11 +2414,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s keep a place to regroup. I can make a start while you look around."
+                "text": "Let’s keep a place to regroup."
               },
               {
                 "speaker": "nun",
                 "text": "A raised hand for stop. A nod when it’s time to move."
+              },
+              {
+                "speaker": "player",
+                "text": "Stop and go. Even I can remember two."
               }
             ]
           ]
@@ -2653,58 +2697,86 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "The farmer drew it for me. Either it’s enormous or he can’t draw hands."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d look for the marked target. You can tell me if you see a better way, Beatrice."
+                "text": "Both, likely."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll watch the ground around it once you have it in sight."
+                "text": "I’ll pack for enormous."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Three people have told me about this thing, and each one made it bigger."
+              },
+              {
+                "speaker": "venor",
+                "text": "Fear adds a foot a day."
+              },
+              {
+                "speaker": "player",
+                "text": "Then let’s go before it’s taller than the church."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me pick ground where we can turn. The two of us can manage it."
+                "text": "One target. We find it, we finish it, we leave."
+              },
+              {
+                "speaker": "player",
+                "text": "What if it has friends?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Then they get to watch."
               },
               {
                 "speaker": "nun",
-                "text": "Leave a little room for the rest of us to follow your turn."
+                "text": "Or run. I do like to leave people a choice."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "I keep thinking about what happens if we don’t go."
+              },
+              {
+                "speaker": "nun",
+                "text": "That’s how you know you should."
+              },
+              {
+                "speaker": "venor",
+                "text": "It’s also how you know you slept badly. Eat something first."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d learn which tracks are fresh. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll keep looking up while you look down."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me save breath on the approach."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can walk more slowly. We’ll arrive with strength left to use."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to stay close if we lose sight of the mark. That’s more warning than I usually get."
+                "text": "We have a minute to stay close if we lose sight of the mark."
               },
               {
                 "speaker": "nun",
                 "text": "Call before the group loses sight of you as well."
+              },
+              {
+                "speaker": "player",
+                "text": "If I lose you, I’ll stay put and call. I won’t go looking alone."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "What if it isn’t alone?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to watch for trouble around the target. A moment here is cheap."
+                "text": "I’d rather spend a moment now to watch for trouble around the target."
               },
               {
                 "speaker": "nun",
@@ -2714,41 +2786,57 @@
             [
               {
                 "speaker": "venor",
-                "text": "I can decide where to regroup during the hunt, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can decide where to regroup during the hunt, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Choose somewhere we can reach from more than one side."
+              },
+              {
+                "speaker": "player",
+                "text": "That flat stretch by the trees, maybe. I’ll check it on the way in."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to leave room to step out of its path. Holler if I’ve missed something."
+                "text": "I’m going to leave room to step out of its path."
               },
               {
                 "speaker": "nun",
                 "text": "Give us enough room to use the same opening."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll go wide. That should leave you both a clear side."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can call its direction when it appears before anyone decides to hurry."
+                "text": "Beatrice, see if we can call its direction when it appears."
               },
               {
                 "speaker": "nun",
                 "text": "Say which side it’s on and we’ll know where to look."
+              },
+              {
+                "speaker": "player",
+                "text": "Left, right or straight at me. I can manage that much shouting."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s wait until everyone can see the mark. I can make a start while you look around."
+                "text": "Let’s wait until everyone can see the mark."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll give you a signal when I have a clear view."
+              },
+              {
+                "speaker": "player",
+                "text": "And I won’t move until I get it. You have my word."
               }
             ]
           ]
@@ -3023,88 +3111,124 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "Someone’s being held out there. I’d want somebody to come for me."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d find where the captive is held. You can tell me if you see a better way, Beatrice."
+                "text": "Somebody would."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll watch for any movement that looks like someone waiting."
+                "text": "He means himself. It’s the nearest he gets to a hug."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "We go in quietly and we come out with one more. That’s the whole prayer today."
+              },
+              {
+                "speaker": "player",
+                "text": "Amen."
+              },
+              {
+                "speaker": "venor",
+                "text": "I’ll do the quietly."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me look at the guards before calling out. The two of us can manage it."
+                "text": "They’ll have a guard on the prisoner and a lazier one on the path. We want the lazy one."
+              },
+              {
+                "speaker": "player",
+                "text": "How do you know there’s a lazy one?"
+              },
+              {
+                "speaker": "venor",
+                "text": "There’s always a lazy one."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "What do I say to them when we get there?"
               },
               {
                 "speaker": "nun",
-                "text": "Give the captive some warning once their guards are away."
+                "text": "Your name, and that it’s over. People remember those two things."
+              },
+              {
+                "speaker": "venor",
+                "text": "And then “run.” In case it isn’t over."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d leave space for an unsteady person on the return path. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Choose a place where we don’t have to hurry on their account."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me keep a hand free for the captive."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll keep mine free as well. We can take a side each if we have to."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to choose a sheltered place for a rest. That’s more warning than I usually get."
+                "text": "We have a minute to choose a sheltered place for a rest."
               },
               {
                 "speaker": "nun",
                 "text": "Stop somewhere they can sit down without losing sight of us."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll carry extra water. They may not have had any."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to decide who will speak when we reach them. A moment here is cheap."
+                "text": "I’d rather spend a moment now to decide who will speak when we reach them."
               },
               {
                 "speaker": "nun",
                 "text": "Whoever reaches them first should say why we came."
+              },
+              {
+                "speaker": "player",
+                "text": "I’d like to be the one who tells them. I’ll keep it short."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can look for watches around the camp, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can look for watches around the camp, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll look at the back of the camp while you watch the front."
+              },
+              {
+                "speaker": "player",
+                "text": "Front and back are covered. I’ll take whatever’s left."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to make room for the person we came to free. Holler if I’ve missed something."
+                "text": "I’m going to make room for the person we came to free."
               },
               {
                 "speaker": "nun",
                 "text": "Someone may want to walk beside us before they’re ready to speak."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I’ll walk quietly and let them pick the moment."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "If they can’t walk well, which way do we bring them?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can check the footing on the return path before anyone decides to hurry."
+                "text": "Beatrice, see if we can check the footing on the return path."
               },
               {
                 "speaker": "nun",
@@ -3114,11 +3238,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s wait to call before the camp is clear. I can make a start while you look around."
+                "text": "Let’s wait to call before the camp is clear."
               },
               {
                 "speaker": "nun",
                 "text": "Once the guards are gone, speak before you reach for them."
+              },
+              {
+                "speaker": "player",
+                "text": "No shouting. I’ll wait, even if I hate it."
               }
             ]
           ]
@@ -3393,88 +3521,128 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "So the plan is to stand in a field and be shouted at."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d choose where to stand in the clearing. You can tell me if you see a better way, Beatrice."
+                "text": "You’ve had worse plans."
               },
               {
                 "speaker": "nun",
-                "text": "I want a clear view of both sides before we stop."
+                "text": "And worse ones this week."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me leave an open route behind the line. The two of us can manage it."
+                "text": "Whoever holds that ground decides who walks past our gate. Today that’s us."
+              },
+              {
+                "speaker": "player",
+                "text": "And tomorrow?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Tomorrow somebody else can stand in the mud."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "I’ve rolled every bandage we own. Try not to be flattered into using them all."
+              },
+              {
+                "speaker": "player",
+                "text": "How many rushes do you think we’ll get?"
+              },
+              {
+                "speaker": "venor",
+                "text": "One more than you’d like."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "If I say fall back, will you two actually do it?"
+              },
+              {
+                "speaker": "venor",
+                "text": "No."
               },
               {
                 "speaker": "nun",
-                "text": "Make sure we know where that gap leads."
+                "text": "Not even slightly."
+              },
+              {
+                "speaker": "player",
+                "text": "Good to know before we leave."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d watch the approach during the first wave. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Call as soon as you see the approach fill."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me space the defenders so each can move."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll leave enough space for whoever has to pass beside me."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to decide who watches the back of the position. That’s more warning than I usually get."
+                "text": "We have a minute to decide who watches the back of the position."
               },
               {
                 "speaker": "nun",
                 "text": "Tell us who’s watching once we’re in place."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll take the back first. We can trade when I get tired."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to pick a place to regroup outside the crush. A moment here is cheap."
+                "text": "I’d rather spend a moment now to pick a place to regroup outside the crush."
               },
               {
                 "speaker": "nun",
                 "text": "Choose a place everyone can describe in a word or two."
+              },
+              {
+                "speaker": "player",
+                "text": "The big rock, if there is one. Nobody forgets a big rock."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can keep strength for the later waves, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can keep strength for the later waves, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Use what you need now. We can pause when the next wave gives us time."
+              },
+              {
+                "speaker": "player",
+                "text": "I always spend it all early. I’ll try to do better."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to use the pauses to check the line. Holler if I’ve missed something."
+                "text": "I’m going to use the pauses to check the line."
               },
               {
                 "speaker": "nun",
                 "text": "Whoever needs help should say so before we spread out again."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll say so if I’m hurt. I won’t hide it this time."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "Do we go in one at a time, or all at once?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can walk into the clearing together before anyone decides to hurry."
+                "text": "Beatrice, see if we can walk into the clearing together."
               },
               {
                 "speaker": "nun",
@@ -3484,11 +3652,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s call which side the first attack comes from. I can make a start while you look around."
+                "text": "Let’s call which side the first attack comes from."
               },
               {
                 "speaker": "nun",
                 "text": "The direction matters more than how many you can see at first."
+              },
+              {
+                "speaker": "player",
+                "text": "Just the side. I’ll save the counting for afterward."
               }
             ]
           ]
@@ -3763,68 +3935,96 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "A cart that’s stopped moving is a gift with wheels. We should get there before someone unwraps it."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d walk within reach of the cart. You can tell me if you see a better way, Beatrice."
+                "text": "Not bad. You’ve started thinking like a bandit."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll keep an eye on the driver as well as the cart."
+                "text": "A considerate one."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Whoever’s driving has been alone with their own nerves all night. Be kind first and quick second."
+              },
+              {
+                "speaker": "venor",
+                "text": "Quick first."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll be kind while Venor’s quick."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me keep someone near the driver at bends. The two of us can manage it."
+                "text": "We walk at the cart’s pace. That’s slower than you think and longer than you’d like."
+              },
+              {
+                "speaker": "player",
+                "text": "I can be patient."
               },
               {
                 "speaker": "nun",
-                "text": "Give the driver a warning before we get to the turn."
+                "text": "Oh, I’m looking forward to this."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "What if the driver doesn’t trust us?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Sensible driver."
+              },
+              {
+                "speaker": "nun",
+                "text": "I’ll stand at the front. Nobody’s ever been robbed by a nun they remembered fondly."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d check the road where the wheels will pass. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll point out anything a wheel might catch on."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me watch the back of the cart."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can take a turn at the rear when you need one."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to tell the driver when the first stretch is clear. That’s more warning than I usually get."
+                "text": "We have a minute to tell the driver when the first stretch is clear."
               },
               {
                 "speaker": "nun",
                 "text": "Let the driver see you when you say to go."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll stand where they can’t miss me and wave them on."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to pull trouble away from the axle. A moment here is cheap."
+                "text": "I’d rather spend a moment now to pull trouble away from the axle."
               },
               {
                 "speaker": "nun",
                 "text": "Call before you draw something across the road."
+              },
+              {
+                "speaker": "player",
+                "text": "If I can get them to follow me, I’ll lead them off the road."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "There’s a narrow part. Who goes through first?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I can agree who goes ahead on narrow ground, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can agree who goes ahead on narrow ground, Beatrice."
               },
               {
                 "speaker": "nun",
@@ -3834,31 +4034,43 @@
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to let the cart set our pace. Holler if I’ve missed something."
+                "text": "I’m going to let the cart set our pace."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep close even if the others are able to walk faster."
+              },
+              {
+                "speaker": "player",
+                "text": "Slow is fine. I’d rather arrive with the cart than ahead of it."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can stay beside the cart when it stops before anyone decides to hurry."
+                "text": "Beatrice, see if we can stay beside the cart when it stops."
               },
               {
                 "speaker": "nun",
                 "text": "Ask the driver what they can see from up there."
+              },
+              {
+                "speaker": "player",
+                "text": "They sit higher than any of us. I should have thought of that."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s give the driver a clear signal to move. I can make a start while you look around."
+                "text": "Let’s give the driver a clear signal to move."
               },
               {
                 "speaker": "nun",
                 "text": "Use a signal they can see while they watch the road."
+              },
+              {
+                "speaker": "player",
+                "text": "Both arms up means come on. I’ll show the driver before we start."
               }
             ]
           ]
@@ -4133,102 +4345,142 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d choose ground the whole group can walk. You can tell me if you see a better way, Beatrice."
+                "speaker": "player",
+                "text": "They’ve been walking since their own homes burned. We can at least walk the last part with them."
               },
               {
                 "speaker": "nun",
-                "text": "Watch for a place where someone can stop without falling behind."
+                "text": "Bring water. It says “you’re safe” better than we can."
+              },
+              {
+                "speaker": "venor",
+                "text": "Bring powder. It says it to everyone else."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Some of them will be angry with us for not coming sooner."
+              },
+              {
+                "speaker": "player",
+                "text": "They’d be right."
+              },
+              {
+                "speaker": "venor",
+                "text": "They’d be alive. Start there."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me look for where the refugees have sheltered. The two of us can manage it."
+                "text": "Slowest walker sets the pace. Nobody strays, nobody’s a hero."
+              },
+              {
+                "speaker": "player",
+                "text": "And if someone can’t walk?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Then I’ve got a back, haven’t I."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "Do we have beds for them?"
               },
               {
                 "speaker": "nun",
-                "text": "Give them a chance to speak before we start moving."
+                "text": "We have floor, and we have blankets."
+              },
+              {
+                "speaker": "venor",
+                "text": "I’ve slept on worse floors with better people. They’ll manage."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "I’ll take the front this time."
+              },
+              {
+                "speaker": "venor",
+                "text": "You’ll take the middle, where they can see you."
+              },
+              {
+                "speaker": "nun",
+                "text": "He’s right, dear. You’ve a face people follow."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d keep a clear path back to the entrance. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "It’s easier to ask people to follow a path we already know."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me remember the narrow parts of the trail."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll remember the places where we can only pass one at a time."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to give the group time to collect what they can carry. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "They may have something they won’t leave behind. Give them a minute to choose."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to tell the refugees where we plan to take them. A moment here is cheap."
+                "text": "I’d rather spend a moment now to tell the refugees where we plan to take them."
               },
               {
                 "speaker": "nun",
                 "text": "I can tell them where they’ll be able to rest."
+              },
+              {
+                "speaker": "player",
+                "text": "Good. I’d hate to ask them to follow and not say where."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can approach where the refugees can see our faces, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can approach where the refugees can see our faces, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep my hands where they can see them."
+              },
+              {
+                "speaker": "player",
+                "text": "My weapon stays down until they know who we are."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to think about who might need a steady arm. Holler if I’ve missed something."
+                "text": "I’m going to think about who might need a steady arm."
               },
               {
                 "speaker": "nun",
                 "text": "We can lend an arm without taking their feet out from under them."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ve got two arms. They can have one each."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can decide who will watch the rear of the group before anyone decides to hurry."
+                "text": "Beatrice, see if we can decide who will watch the rear of the group."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll take the rear if that helps the group stay together."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I’ll lead and look back often. Venor, keep to the middle."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s clear the camp before asking anyone to follow. I can make a start while you look around."
+                "text": "Let’s clear the camp before asking anyone to follow."
               },
               {
                 "speaker": "nun",
                 "text": "We can call once they’re able to come out of cover safely."
+              },
+              {
+                "speaker": "player",
+                "text": "Clear it first, then call. I can do it in that order."
               }
             ]
           ]
@@ -4504,77 +4756,113 @@
             [
               {
                 "speaker": "venor",
-                "text": "I’d look for the camp’s exposed approaches. You can tell me if you see a better way, Beatrice."
+                "text": "They mean to hit that camp soon. I’d like to be rude and arrive first."
+              },
+              {
+                "speaker": "player",
+                "text": "How long have we got?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Less than this conversation."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "They could have run, and they stayed to look after each other."
               },
               {
                 "speaker": "nun",
-                "text": "See where the people can go before we fill that ground."
+                "text": "Then they’ve done the hard part. We’ll bring the loud part."
+              },
+              {
+                "speaker": "venor",
+                "text": "She means me."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "There’ll be children in that camp. I’d like us to be very good at this today."
+              },
+              {
+                "speaker": "player",
+                "text": "We will be."
+              },
+              {
+                "speaker": "venor",
+                "text": "Boots on, then."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me learn where the people at the camp can shelter. The two of us can manage it."
+                "text": "Find the wagons, put your back to them, and don’t let anything past."
+              },
+              {
+                "speaker": "player",
+                "text": "That’s the whole plan?"
+              },
+              {
+                "speaker": "venor",
+                "text": "The rest is swinging."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll make sure they know when to use that route."
+                "text": "And ducking. Do remember the ducking."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "After what happened at home, I can’t sit here and hear about another one."
+              },
+              {
+                "speaker": "venor",
+                "text": "No. Nor can I."
+              },
+              {
+                "speaker": "nun",
+                "text": "Then nobody’s sitting. Come along."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d decide how we’ll warn the camp about a wave. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Pick a call they can hear through the fighting."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me keep the space just behind us open."
-              },
-              {
-                "speaker": "nun",
-                "text": "Someone needs to keep that gap clear for the people moving back."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to find somewhere to regroup near the defenders. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "Show everybody where it is while they can see it."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to meet the attack before it reaches the people. A moment here is cheap."
+                "text": "I’d rather spend a moment now to meet the attack before it reaches the people."
               },
               {
                 "speaker": "nun",
                 "text": "Call if you’re being pushed back. We can come to you."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll go out to meet them. I’ll also come back when you call."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can have someone watch the side away from the trail, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can have someone watch the side away from the trail, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll take the side farther from the approach."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I’ve got the trail. That’s all the sides we have people for."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "They’ve been listening to this all night. Shouldn’t we ask them?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I’m going to pay attention to what the camp has already heard. Holler if I’ve missed something."
+                "text": "I’m going to pay attention to what the camp has already heard."
               },
               {
                 "speaker": "nun",
@@ -4584,21 +4872,29 @@
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can use the gaps between waves to check on people before anyone decides to hurry."
+                "text": "Beatrice, see if we can use the gaps between waves to check on people."
               },
               {
                 "speaker": "nun",
                 "text": "Start with the person closest to the edge."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll make the rounds with you. I want to know their faces."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s leave the camp a path clear of the fighting. I can make a start while you look around."
+                "text": "Let’s leave the camp a path clear of the fighting."
               },
               {
                 "speaker": "nun",
                 "text": "Tell them where to go if they need to leave quickly."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll keep my feet off that path, however bad it gets."
               }
             ]
           ]
@@ -4873,102 +5169,142 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "One safe roof out there and people could cross that stretch in a day."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d find the waystation keeper first. You can tell me if you see a better way, Beatrice."
+                "text": "And whoever wants them to stop crossing will come and tell us so."
               },
               {
                 "speaker": "nun",
-                "text": "Let the keeper tell you what the station needs first."
+                "text": "I’ll bring the hammer and the bandages. One of them will be useful."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Somebody kept that waystation open through all of this. I’d like to shake their hand."
+              },
+              {
+                "speaker": "player",
+                "text": "I’d like to fix their door."
+              },
+              {
+                "speaker": "venor",
+                "text": "I’d like to watch the trees while you two make friends."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me learn which posts need repair. The two of us can manage it."
+                "text": "Three posts, a bit of noise, and every ear for a mile knows we’re there."
+              },
+              {
+                "speaker": "player",
+                "text": "So we work fast."
+              },
+              {
+                "speaker": "venor",
+                "text": "You work fast. I’ll be the reason you can."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "I’ve been practising with a hammer."
+              },
+              {
+                "speaker": "venor",
+                "text": "I heard. So did my thumb."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll take note of where they send us."
+                "text": "I bandaged that thumb. He’s much better now, really."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "Do you think people will really use it?"
+              },
+              {
+                "speaker": "nun",
+                "text": "Leave a light on and somebody always finds it."
+              },
+              {
+                "speaker": "venor",
+                "text": "That’s what worries me. We’ll build it solid."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d choose who watches while someone works. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Say which side you want watched before you kneel."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me go to the nearest post after meeting the keeper."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll look around it once before anybody starts."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to look for approaches around the repair points. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "Watch the places a person could reach in a few steps."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to finish each repair before heading to the next. A moment here is cheap."
+                "text": "I’d rather spend a moment now to finish each repair before heading to the next."
               },
               {
                 "speaker": "nun",
                 "text": "We’ll know each repair is done before we leave it."
+              },
+              {
+                "speaker": "player",
+                "text": "One properly done, then the next. I can live with slow."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can leave room to step away from the post, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can leave room to step away from the post, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Give us a place to move to as well as away from."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll keep my tools on one side so I don’t trip on them."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to check where the party can stand during repairs. Holler if I’ve missed something."
+                "text": "I’m going to check where the party can stand during repairs."
               },
               {
                 "speaker": "nun",
                 "text": "You’ll have an easier time if you know where we’re standing."
+              },
+              {
+                "speaker": "player",
+                "text": "Close enough to hand me things, I hope."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can remember the route between the unfinished posts before anyone decides to hurry."
+                "text": "Beatrice, see if we can remember the route between the unfinished posts."
               },
               {
                 "speaker": "nun",
                 "text": "Call when you’re about to walk the route to the next one."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll draw it in the dirt before we start. That’s how I remember."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s give each post enough time to repair. I can make a start while you look around."
+                "text": "Let’s give each post enough time to repair."
               },
               {
                 "speaker": "nun",
                 "text": "We can afford to do it once properly."
+              },
+              {
+                "speaker": "player",
+                "text": "I want it to last past the first storm. I’ll take the time."
               }
             ]
           ]
@@ -5246,87 +5582,127 @@
             [
               {
                 "speaker": "venor",
-                "text": "I’d get a look at the lid from cover. You can tell me if you see a better way, Beatrice."
+                "text": "Good crate’s in the middle, bad tempers all round it."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll go left."
               },
               {
                 "speaker": "nun",
-                "text": "The lid can wait while we check the ground behind it."
+                "text": "I’ll go wherever the groaning starts."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "That rope’s from our own dock road. They’ve been taking from everyone."
+              },
+              {
+                "speaker": "nun",
+                "text": "Then we’ll take it back for everyone."
+              },
+              {
+                "speaker": "venor",
+                "text": "Quietly, to begin with."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Look at that fire. Nobody’s fed it in an hour."
+              },
+              {
+                "speaker": "venor",
+                "text": "Then they’re asleep, or they’re waiting for us."
+              },
+              {
+                "speaker": "player",
+                "text": "I’d love it to be asleep."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me watch the far side of the chest. The two of us can manage it."
+                "text": "Count them."
+              },
+              {
+                "speaker": "player",
+                "text": "More than us."
+              },
+              {
+                "speaker": "venor",
+                "text": "That’s not a number."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll stand where I can see past both of those sides."
+                "text": "It’s an honest answer, though."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d check the ground before crossing. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I want to know where we can reach cover on the return trip."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me decide who carries the haul."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can carry a little more than I could when we set out."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to mark the turn back. That’s more warning than I usually get."
+                "text": "We have a minute to mark the turn back."
               },
               {
                 "speaker": "nun",
                 "text": "Point out the turn when we pass it. I’ll watch for it on the way back."
+              },
+              {
+                "speaker": "player",
+                "text": "It’s this one, by the split tree. I’ll touch it as we go by."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to rest before the last few steps. A moment here is cheap."
+                "text": "I’d rather spend a moment now to rest before the last few steps."
               },
               {
                 "speaker": "nun",
                 "text": "Take another breath once the first one’s out."
+              },
+              {
+                "speaker": "player",
+                "text": "All right. One breath. Then I’m opening it."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can keep the return path open, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can keep the return path open, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep watch from a place that leaves the trail open."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I can keep my eyes on the lid. Thank you both."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to cross the clearing separately. Holler if I’ve missed something."
+                "text": "I’m going to cross the clearing separately."
               },
               {
                 "speaker": "nun",
                 "text": "Go first if you see somewhere to stand. I’ll be right here."
+              },
+              {
+                "speaker": "player",
+                "text": "I see a spot. I’m going. Watch the trees for me."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "The grass is high on that side. Would it hide us?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can stay low along the edge before anyone decides to hurry."
+                "text": "Beatrice, see if we can stay low along the edge."
               },
               {
                 "speaker": "nun",
@@ -5336,11 +5712,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s reach the chest without crowding. I can make a start while you look around."
+                "text": "Let’s reach the chest without crowding."
               },
               {
                 "speaker": "nun",
                 "text": "Keep the pack open only as long as you need it."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll take what we need and shut it. I won’t rummage."
               }
             ]
           ]
@@ -5615,102 +5995,142 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "The farmer can draw hands after all."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d get a clear look at the prey. You can tell me if you see a better way, Beatrice."
+                "text": "Told you. Both."
               },
               {
                 "speaker": "nun",
-                "text": "Its movement will tell you more than a distant look can."
+                "text": "Oh my. Those are very large hands."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me watch how far it follows. The two of us can manage it."
+                "text": "See how it favours the one side? Work that side."
+              },
+              {
+                "speaker": "player",
+                "text": "You can tell that from here?"
+              },
+              {
+                "speaker": "venor",
+                "text": "I’ve walked home like that. You learn to spot it."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "It hasn’t seen us yet. Last chance for a sensible idea."
+              },
+              {
+                "speaker": "player",
+                "text": "I haven’t got one."
+              },
+              {
+                "speaker": "venor",
+                "text": "Then stay out of its reach and hit it when it’s busy."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "Everything else has gone quiet around it."
+              },
+              {
+                "speaker": "venor",
+                "text": "Smart, everything else."
               },
               {
                 "speaker": "nun",
-                "text": "Give it enough room to show us how far it’ll come."
+                "text": "Stay where I can reach you, both of you."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d move off the line of its rush. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll stay clear of the side you’re stepping toward."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me leave room to reach whoever takes a hit."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can reach the middle from where I’m standing."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to wait for the target to commit. That’s more warning than I usually get."
+                "text": "We have a minute to wait for the target to commit."
               },
               {
                 "speaker": "nun",
                 "text": "I’m watching for what it does once it puts its weight down."
+              },
+              {
+                "speaker": "player",
+                "text": "It’s leaning on its front feet. I’ll wait until it moves."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to keep its escape routes in view. A moment here is cheap."
+                "text": "I’d rather spend a moment now to keep its escape routes in view."
               },
               {
                 "speaker": "nun",
                 "text": "Don’t let it lead us out past everyone else."
+              },
+              {
+                "speaker": "player",
+                "text": "If it runs, I’ll let it come back to us. I won’t chase."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can get around it without losing sight of it, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can get around it without losing sight of it, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep its other side in sight while you move."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll hold still and give it something to look at."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to save enough breath for another pass. Holler if I’ve missed something."
+                "text": "I’m going to save enough breath for another pass."
               },
               {
                 "speaker": "nun",
                 "text": "You don’t have to close every bit of the distance at once."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I’ll go in, get out, and go in again."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can watch the space behind its flank before anyone decides to hurry."
+                "text": "Beatrice, see if we can watch the space behind its flank."
               },
               {
                 "speaker": "nun",
                 "text": "Call out if it turns before I do."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll take the front. Between us we’ve got every side."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s move between cover if it comes closer. I can make a start while you look around."
+                "text": "Let’s move between cover if it comes closer."
               },
               {
                 "speaker": "nun",
                 "text": "Choose cover you can leave quickly if it comes through."
+              },
+              {
+                "speaker": "player",
+                "text": "That boulder, then the one behind it. I’ve got two picked out."
               }
             ]
           ]
@@ -5985,102 +6405,146 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d clear the ground around the captive. You can tell me if you see a better way, Beatrice."
+                "speaker": "captive",
+                "text": "Is it morning?"
               },
               {
                 "speaker": "nun",
-                "text": "Hold there until I can see the edge of the camp."
+                "text": "Near enough. Can you feel your fingers?"
+              },
+              {
+                "speaker": "captive",
+                "text": "Most of them."
+              },
+              {
+                "speaker": "player",
+                "text": "Then let’s get you home before the rest wake up."
+              }
+            ],
+            [
+              {
+                "speaker": "captive",
+                "text": "They said nobody would bother coming for me."
+              },
+              {
+                "speaker": "player",
+                "text": "They were wrong about that."
+              },
+              {
+                "speaker": "venor",
+                "text": "They were wrong about a few things. Up you get."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "Hold still, I’ve nearly got the knot."
+              },
+              {
+                "speaker": "captive",
+                "text": "Take your time. I’ve got nowhere to be."
+              },
+              {
+                "speaker": "nun",
+                "text": "You do now, dear. We’ve soup on."
+              }
+            ],
+            [
+              {
+                "speaker": "captive",
+                "text": "You’re the ones from the burned village."
+              },
+              {
+                "speaker": "player",
+                "text": "We’re from the village. The burning’s over."
+              },
+              {
+                "speaker": "venor",
+                "text": "Tell people that part. Now move."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me tell the captive who we are. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "Speak softly enough that your voice sounds like help."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d check for guards before kneeling beside them. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll look up while you tend to the person on the ground."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me make a gap the captive can walk through."
-              },
-              {
-                "speaker": "nun",
-                "text": "We can stand to either side of the gap until they’re through."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to stand where they can see a friendly face. That’s more warning than I usually get."
+                "text": "We have a minute to stand where they can see a friendly face."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll wait where they can meet my eye."
+              },
+              {
+                "speaker": "player",
+                "text": "Hello. Those two look stern, but they came for you as well."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to keep the direction home in sight. A moment here is cheap."
+                "text": "I’d rather spend a moment now to keep the direction home in sight."
               },
               {
                 "speaker": "nun",
                 "text": "Point out the first turn while we’re still here."
+              },
+              {
+                "speaker": "player",
+                "text": "Home’s that way, past the bent tree. Can you see it from here?"
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can leave room for them to stand, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can leave room for them to stand, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "If they need time to stand, we can give them some."
+              },
+              {
+                "speaker": "player",
+                "text": "Take as long as you want. I’ll be your wall if you need one."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to watch the camp while someone frees them. Holler if I’ve missed something."
+                "text": "I’m going to watch the camp while someone frees them."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll call if the ground changes while you’re reaching for them."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m nearly through this. Don’t let me look up."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can give them time to answer before anyone decides to hurry."
+                "text": "Beatrice, see if we can give them time to answer."
               },
               {
                 "speaker": "nun",
                 "text": "A nod will do if they don’t feel like speaking."
+              },
+              {
+                "speaker": "player",
+                "text": "You don’t have to say anything. Squeeze my hand if you’re ready."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s get them clear of where they were held. I can make a start while you look around."
+                "text": "Let’s get them clear of where they were held."
               },
               {
                 "speaker": "nun",
                 "text": "Tell them where we’re going before you start walking."
+              },
+              {
+                "speaker": "player",
+                "text": "We’re going to those trees first. It’s not far, and then you can rest."
               }
             ]
           ]
@@ -6355,88 +6819,124 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "From here I can see all the way back to the smoke of our own chimneys."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d stand where the wave has to come to us. You can tell me if you see a better way, Beatrice."
+                "text": "Good. Remember which way that is."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll stand where I can see the people doing the holding."
+                "text": "And remember who’s sitting under them."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me keep the side of the clearing in view. The two of us can manage it."
+                "text": "Stones to the left, slope to the right. They’ll come up the middle because it’s easy."
+              },
+              {
+                "speaker": "player",
+                "text": "And we make it not easy."
               },
               {
                 "speaker": "nun",
-                "text": "Keep one person facing that side even when the noise is elsewhere."
+                "text": "I’ll stand behind “not easy,” then."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Drink something now. You’ll forget later."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m not thirsty."
+              },
+              {
+                "speaker": "venor",
+                "text": "Drink. She outranks me on this."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "My hands are shaking."
+              },
+              {
+                "speaker": "venor",
+                "text": "Mine did that for ten years. Hold the grip tighter and let them."
+              },
+              {
+                "speaker": "nun",
+                "text": "And breathe out, dear. You’ve been holding that one since the trail."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d give the person nearest the edge space to move. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Let me know if they need me to step in for a moment."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me watch the ground beyond the first attackers."
-              },
-              {
-                "speaker": "nun",
-                "text": "We can give the first ones room without missing the ones behind them."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to bring anyone pushed away back inside the line. That’s more warning than I usually get."
+                "text": "We have a minute to bring anyone pushed away back inside the line."
               },
               {
                 "speaker": "nun",
                 "text": "Call a direction so people know where to turn back in."
+              },
+              {
+                "speaker": "player",
+                "text": "If I get pushed out, call me in. I’ll come to your voice."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to take a breath when the press eases. A moment here is cheap."
+                "text": "I’d rather spend a moment now to take a breath when the press eases."
               },
               {
                 "speaker": "nun",
                 "text": "Put your shoulders down before you use the next breath."
+              },
+              {
+                "speaker": "player",
+                "text": "My shoulders were up by my ears. That’s better."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can stay close to the position when attackers scatter, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can stay close to the position when attackers scatter, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll remind anyone listening where we agreed to stand."
+              },
+              {
+                "speaker": "player",
+                "text": "Here, by this stump. I’m not leaving the stump."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to leave room for somebody to pass behind us. Holler if I’ve missed something."
+                "text": "I’m going to leave room for somebody to pass behind us."
               },
               {
                 "speaker": "nun",
                 "text": "I want that passage clear if someone needs me."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll stand half a step over. Come through whenever you have to."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "I can hear something, but I can’t see it. Can you?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can listen for trouble on the side we can’t see before anyone decides to hurry."
+                "text": "Beatrice, see if we can listen for trouble on the side we can’t see."
               },
               {
                 "speaker": "nun",
@@ -6446,11 +6946,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s stay near enough to answer a call from the line. I can make a start while you look around."
+                "text": "Let’s stay near enough to answer a call from the line."
               },
               {
                 "speaker": "nun",
                 "text": "Make it one clear call. I’ll come if I can."
+              },
+              {
+                "speaker": "player",
+                "text": "If I call, it’s real. I won’t call for a scratch."
               }
             ]
           ]
@@ -6725,98 +7229,150 @@
           "both": [
             [
               {
+                "speaker": "driver",
+                "text": "If you’re here to rob me, there’s a queue."
+              },
+              {
+                "speaker": "player",
+                "text": "We’re here to walk you in."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d stand where the driver can see us. You can tell me if you see a better way, Beatrice."
+                "text": "Who’s in the queue?"
+              },
+              {
+                "speaker": "driver",
+                "text": "Look behind you."
+              }
+            ],
+            [
+              {
+                "speaker": "driver",
+                "text": "She only pulls left. I’ve been going in circles since noon."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll push on the right, then."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll say whose side I’m on so the driver can look ahead."
+                "text": "And I’ll walk beside you and talk about anything but wheels."
+              }
+            ],
+            [
+              {
+                "speaker": "driver",
+                "text": "I had two guards this morning."
+              },
+              {
+                "speaker": "nun",
+                "text": "What happened to them?"
+              },
+              {
+                "speaker": "driver",
+                "text": "They were faster than me."
+              },
+              {
+                "speaker": "player",
+                "text": "We won’t leave you behind."
+              },
+              {
+                "speaker": "venor",
+                "text": "We couldn’t if we tried. Get on."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "How heavy is the load?"
+              },
+              {
+                "speaker": "driver",
+                "text": "Heavy enough that I should have left it, and I didn’t."
+              },
+              {
+                "speaker": "venor",
+                "text": "Nobody ever does. Roll."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me clear the ground next to the wheels. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "Watch the other wheel while I check this one."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d look around the bend without leaving the driver alone. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Call back before the driver loses sight of you."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me take the approach behind the cart."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll stay where the driver knows to find me."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to move to the side the driver can’t watch. That’s more warning than I usually get."
+                "text": "We have a minute to move to the side the driver can’t watch."
               },
               {
                 "speaker": "nun",
                 "text": "The driver can watch their road if we watch the other side."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll knock on the side if I see something. Two knocks means wait."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to see what stopped the cart before moving on. A moment here is cheap."
+                "text": "I’d rather spend a moment now to see what stopped the cart before moving on."
               },
               {
                 "speaker": "nun",
                 "text": "There’s time to check nearby ground before they move again."
+              },
+              {
+                "speaker": "player",
+                "text": "There’s a stone under it. Give me a moment and I’ll shift it."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can stay close when the cart starts rolling, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can stay close when the cart starts rolling, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Let the cart go first through any part too narrow to pass it."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll squeeze through after it. Go on, I’ll catch up."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to clear the next stretch one part at a time. Holler if I’ve missed something."
+                "text": "I’m going to clear the next stretch one part at a time."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep the driver from having to guess when to follow."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll do this stretch, then come back for you. Every time."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can leave room at the axle for the cart to turn before anyone decides to hurry."
+                "text": "Beatrice, see if we can leave room at the axle for the cart to turn."
               },
               {
                 "speaker": "nun",
                 "text": "Say where the rear wheel is as it swings around."
+              },
+              {
+                "speaker": "player",
+                "text": "It’s swinging toward me. A little more. There, it’s round."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "The trail looks quiet now. Can we move?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Let’s call the driver forward when the trail is safe. I can make a start while you look around."
+                "text": "Let’s call the driver forward when the trail is safe."
               },
               {
                 "speaker": "nun",
@@ -7095,88 +7651,124 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d ask the people at the camp who can walk. You can tell me if you see a better way, Beatrice."
+                "speaker": "refugee_1",
+                "text": "We’ve got nothing left to take."
               },
               {
                 "speaker": "nun",
-                "text": "Give them time to answer before we set off."
+                "text": "Good, because we’ve come to give you something. Water first."
+              },
+              {
+                "speaker": "player",
+                "text": "Then a road home. Ours, if you’ll have it."
+              }
+            ],
+            [
+              {
+                "speaker": "refugee_1",
+                "text": "My mother can’t go fast."
+              },
+              {
+                "speaker": "player",
+                "text": "Then we won’t."
+              },
+              {
+                "speaker": "venor",
+                "text": "I’ll walk at the back with her. I complain at about that speed."
+              }
+            ],
+            [
+              {
+                "speaker": "refugee_1",
+                "text": "There were nine of us."
+              },
+              {
+                "speaker": "nun",
+                "text": "Tell me their names while we walk. All of them."
+              },
+              {
+                "speaker": "player",
+                "text": "We’ll keep you in the middle. Stay close."
+              }
+            ],
+            [
+              {
+                "speaker": "refugee_1",
+                "text": "How far is it?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Far enough to be careful. Near enough to make it."
+              },
+              {
+                "speaker": "player",
+                "text": "Watch me. If I stop, you stop."
+              }
+            ],
+            [
+              {
+                "speaker": "refugee_1",
+                "text": "Orcs did this. Are they behind you?"
+              },
+              {
+                "speaker": "player",
+                "text": "Not any more."
+              },
+              {
+                "speaker": "venor",
+                "text": "Some of them. Walk like all of them."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me tell the rear of the group we’ll wait. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll tell the people at the back where the first turn is."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d look for a place beyond the camp to gather. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Choose somewhere the children can see the rest of the group."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me turn the refugees toward the trail head."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll keep them facing the direction we need to walk."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to make sure the people in front know where to slow down. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can ask those in front to call when they slow down."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to steer the people carrying bundles away from the rough edge. A moment here is cheap."
+                "text": "I’d rather spend a moment now to steer the people carrying bundles away from the rough edge."
               },
               {
                 "speaker": "nun",
                 "text": "Help them shift the load before the ground gets worse."
+              },
+              {
+                "speaker": "player",
+                "text": "Let me take that bundle as far as the good ground."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can check the ground the group will cross first, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can check the ground the group will cross first, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll take the first few steps and show where they can put their feet."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll test the soft patches. Better my boots than theirs."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to give the group space to count their own. Holler if I’ve missed something."
+                "text": "I’m going to give the group space to count their own."
               },
               {
                 "speaker": "nun",
                 "text": "Wait until they’ve had a chance to answer to their names."
+              },
+              {
+                "speaker": "player",
+                "text": "Tell me if a name doesn’t get an answer. I’ll go back and look."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "They’re all watching us. Should I tell them to start walking?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can tell the refugees we’ll set off when they’re ready before anyone decides to hurry."
+                "text": "Beatrice, see if we can tell the refugees we’ll set off when they’re ready."
               },
               {
                 "speaker": "nun",
@@ -7186,11 +7778,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s stay beside whoever falls behind on the trail. I can make a start while you look around."
+                "text": "Let’s stay beside whoever falls behind on the trail."
               },
               {
                 "speaker": "nun",
                 "text": "We can give anyone who stops time to catch up."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll drop back whenever someone does. Nobody walks alone today."
               }
             ]
           ]
@@ -7465,102 +8061,146 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d stand between the camp and the first approach. You can tell me if you see a better way, Beatrice."
+                "speaker": "camp_1",
+                "text": "You came. We’d started digging in with spoons."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll warn the camp before people come through that side."
+                "text": "Then you’ll be glad of the company. Who’s hurt?"
+              },
+              {
+                "speaker": "player",
+                "text": "Show us where they came from last time."
+              }
+            ],
+            [
+              {
+                "speaker": "camp_1",
+                "text": "There’s a gap by the second wagon. We couldn’t move it."
+              },
+              {
+                "speaker": "venor",
+                "text": "Leave it. A gap tells me where they’ll be."
+              },
+              {
+                "speaker": "player",
+                "text": "And I’ll be in it."
+              }
+            ],
+            [
+              {
+                "speaker": "camp_1",
+                "text": "The little ones are under the boards."
+              },
+              {
+                "speaker": "player",
+                "text": "Then nothing gets as far as the boards."
+              },
+              {
+                "speaker": "nun",
+                "text": "Tell them it’ll be loud and then it’ll be finished."
+              },
+              {
+                "speaker": "venor",
+                "text": "I’ll see to the second part."
+              }
+            ],
+            [
+              {
+                "speaker": "camp_1",
+                "text": "We can fight. Some of us. A bit."
+              },
+              {
+                "speaker": "player",
+                "text": "Then hold the wagons and shout if anything gets round us."
+              },
+              {
+                "speaker": "venor",
+                "text": "Shout early. Nobody minds early."
+              }
+            ],
+            [
+              {
+                "speaker": "camp_1",
+                "text": "They took the camp up the road last night."
+              },
+              {
+                "speaker": "player",
+                "text": "They’re not taking this one."
+              },
+              {
+                "speaker": "nun",
+                "text": "Everybody who can’t stand, sit by me. That’s an order, and a kind one."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me ask the camp to clear the ground at the edge. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "Give them somewhere else to stand before you move up."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d watch for movement on the far side of the camp. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can see farther from this corner. I’ll call if it changes."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me give the defenders somewhere to turn."
-              },
-              {
-                "speaker": "nun",
-                "text": "Make enough space for anybody who needs your help."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to keep the attack from slipping into the middle. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll keep watch around the places we can’t see at once."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to call when the direction of the raid changes. A moment here is cheap."
+                "text": "I’d rather spend a moment now to call when the direction of the raid changes."
               },
               {
                 "speaker": "nun",
                 "text": "Say which way they’re coming before you start moving."
+              },
+              {
+                "speaker": "player",
+                "text": "They’re turning. This side, now. Come around with me."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can use the first quiet moment to check on the camp, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can use the first quiet moment to check on the camp, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll look in on the people who’ve gone quiet."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll bring them water when it goes quiet. It gives me a reason to ask."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to leave distance between defenders so they can move. Holler if I’ve missed something."
+                "text": "I’m going to leave distance between defenders so they can move."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll keep anyone moving back from crowding your feet."
+              },
+              {
+                "speaker": "player",
+                "text": "An arm’s length and a bit. That’s how far I’ll stand from you."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can keep the people at the camp within calling distance before anyone decides to hurry."
+                "text": "Beatrice, see if we can keep the people at the camp within calling distance."
               },
               {
                 "speaker": "nun",
                 "text": "Let them know what you’re about to do so they can keep clear."
+              },
+              {
+                "speaker": "player",
+                "text": "Everyone, stay where you can hear me. I’ll tell you before we move."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s watch the place where we’ll fall back. I can make a start while you look around."
+                "text": "Let’s watch the place where we’ll fall back."
               },
               {
                 "speaker": "nun",
                 "text": "We can take a step together when we need one."
+              },
+              {
+                "speaker": "player",
+                "text": "One step back, together, on my word. Then we stop."
               }
             ]
           ]
@@ -7835,88 +8475,132 @@
           "both": [
             [
               {
+                "speaker": "wayward",
+                "text": "I had it standing until the wind and the orcs took turns."
+              },
+              {
+                "speaker": "player",
+                "text": "We’ll put it back up."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d start where the keeper directed us. You can tell me if you see a better way, Beatrice."
+                "text": "I’ll have a word with the orcs. The wind’s your problem."
+              }
+            ],
+            [
+              {
+                "speaker": "wayward",
+                "text": "Tools are in the bucket. The bucket’s got a hole."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll go by the path so I can see the approach."
+                "text": "So has our plan, usually. Which post first?"
+              },
+              {
+                "speaker": "player",
+                "text": "Whichever is leaning at me."
+              }
+            ],
+            [
+              {
+                "speaker": "wayward",
+                "text": "You know hammering brings them."
+              },
+              {
+                "speaker": "venor",
+                "text": "I was counting on it. Saves me the walk."
+              },
+              {
+                "speaker": "player",
+                "text": "He’s joking. Mostly. Show me the first post."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "How long have you been out here by yourself?"
+              },
+              {
+                "speaker": "wayward",
+                "text": "Since the road went quiet. Somebody ought to be in when people knock."
+              },
+              {
+                "speaker": "nun",
+                "text": "Oh, I like you."
+              }
+            ],
+            [
+              {
+                "speaker": "wayward",
+                "text": "Hold the post straight and I’ll owe you supper."
+              },
+              {
+                "speaker": "player",
+                "text": "Deal."
+              },
+              {
+                "speaker": "venor",
+                "text": "What’s supper?"
+              },
+              {
+                "speaker": "wayward",
+                "text": "Turnip."
+              },
+              {
+                "speaker": "venor",
+                "text": "Hold it crooked."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me hold the repair long enough to finish. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "Keep working as long as it’s safe. We’ll tell you when that changes."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d watch the trail while hands are busy at the post. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Stand where you can call to the one doing the work."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me mark which posts are still unfinished."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll wait until I hear that the repair is finished."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to tell the others before moving on from a finished post. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "Tell us once your hands are free to move."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to check both sides of the station before settling to work. A moment here is cheap."
+                "text": "I’d rather spend a moment now to check both sides of the station before settling to work."
               },
               {
                 "speaker": "nun",
                 "text": "Keep that side clear if the people around you have to turn."
+              },
+              {
+                "speaker": "player",
+                "text": "You two take a side each. I’ll get my hands dirty."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can leave open ground behind whoever’s doing the repair, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can leave open ground behind whoever’s doing the repair, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll leave a place where you can get to your feet quickly."
+              },
+              {
+                "speaker": "player",
+                "text": "Good, because my legs have gone to sleep."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to keep the party close until the last post is fixed. Holler if I’ve missed something."
+                "text": "I’m going to keep the party close until the last post is fixed."
               },
               {
                 "speaker": "nun",
                 "text": "We’ll move when the person doing the repair says they’re done."
+              },
+              {
+                "speaker": "player",
+                "text": "Not yet. Not yet. There, now we can move."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "Next one’s over there. Shall I just run for it?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can go straight to the next unfinished post when it’s safe before anyone decides to hurry."
+                "text": "Beatrice, see if we can go straight to the next unfinished post when it’s safe."
               },
               {
                 "speaker": "nun",
@@ -7926,11 +8610,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s check that the repair took before stepping away. I can make a start while you look around."
+                "text": "Let’s check that the repair took before stepping away."
               },
               {
                 "speaker": "nun",
                 "text": "Take your time checking it. Somebody will use this after us."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll lean on it. If it holds me, it’ll hold a lantern."
               }
             ]
           ]
@@ -8207,88 +8895,124 @@
           "both": [
             [
               {
+                "speaker": "nun",
+                "text": "Salt! Actual salt! The baker’s going to kiss somebody."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d tighten the straps on the haul. You can tell me if you see a better way, Beatrice."
+                "text": "Not me."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll carry it, then."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "It’s heavier than I thought."
+              },
+              {
+                "speaker": "venor",
+                "text": "That’s what enough feels like. Get used to it."
               },
               {
                 "speaker": "nun",
-                "text": "Tuck the loose end of the strap in. We have some walking left."
+                "text": "Lift with your legs, both of you. I’m not setting two backs tonight."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me sort the finds at camp. The two of us can manage it."
+                "text": "Anything we can’t carry stays. I mean it."
+              },
+              {
+                "speaker": "player",
+                "text": "What about the little lamp?"
+              },
+              {
+                "speaker": "venor",
+                "text": "…The lamp can come."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "That’s one more roof, if the nails hold out."
               },
               {
                 "speaker": "nun",
-                "text": "We’ll lay everything out where the light’s good."
+                "text": "One more family under it."
+              },
+              {
+                "speaker": "venor",
+                "text": "And one more crate I didn’t have to carry alone. Home."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d keep a hand free on the trail. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll keep the heavier piece. I have a hand free as it is."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me take the route we already walked."
-              },
-              {
-                "speaker": "nun",
-                "text": "I can still see our footprints where we left the clearing."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to let the fullest pack set the pace. That’s more warning than I usually get."
+                "text": "We have a minute to let the fullest pack set the pace."
               },
               {
                 "speaker": "nun",
                 "text": "The straps will tell you when the person behind needs to stop."
+              },
+              {
+                "speaker": "player",
+                "text": "That’s me. I’ll go slow and try not to clank."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to count who is ready to leave the clearing. A moment here is cheap."
+                "text": "I’d rather spend a moment now to count who is ready to leave the clearing."
               },
               {
                 "speaker": "nun",
                 "text": "Wait until the last one says they’re ready."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m ready. I was ready before I got the lid shut."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can check the pack at the next safe stop, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can check the pack at the next safe stop, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "We’ll find somewhere dry to set it down for a moment."
+              },
+              {
+                "speaker": "player",
+                "text": "My shoulder would thank you for that."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to give the chest a wide berth on the way out. Holler if I’ve missed something."
+                "text": "I’m going to give the chest a wide berth on the way out."
               },
               {
                 "speaker": "nun",
                 "text": "There’s nothing in it we need enough to go back."
+              },
+              {
+                "speaker": "player",
+                "text": "I did shut it again. I don’t know why. It felt rude not to."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "There’s the fork. It was noisy here before."
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can listen at the fork before passing it before anyone decides to hurry."
+                "text": "Beatrice, see if we can listen at the fork before passing it."
               },
               {
                 "speaker": "nun",
@@ -8298,11 +9022,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s keep the good pieces together until home. I can make a start while you look around."
+                "text": "Let’s keep the good pieces together until home."
               },
               {
                 "speaker": "nun",
                 "text": "Someone will be pleased when we put that on their table."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll carry those myself. We went a long way for them."
               }
             ]
           ]
@@ -8577,58 +9305,82 @@
           "both": [
             [
               {
+                "speaker": "nun",
+                "text": "Is it finished?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d give the fallen target a little room. You can tell me if you see a better way, Beatrice."
+                "text": "It’s finished."
+              },
+              {
+                "speaker": "player",
+                "text": "Then I’m going to sit down for exactly one minute."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "The farmer won’t believe us."
+              },
+              {
+                "speaker": "venor",
+                "text": "Bring him a tooth."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll come around the side that gives it the most space."
+                "text": "Bring him his appetite back. He’s not eaten since he saw it."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me check the ground where the hunt ended. The two of us can manage it."
+                "text": "You waited for the opening. I saw that."
+              },
+              {
+                "speaker": "player",
+                "text": "You said to."
+              },
+              {
+                "speaker": "venor",
+                "text": "People say a lot of things to you. You listened to that one."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "I thought I’d feel braver afterwards."
               },
               {
                 "speaker": "nun",
-                "text": "Look for the loose stones before anybody starts walking."
+                "text": "You feel tired. That’s what brave turns into."
+              },
+              {
+                "speaker": "venor",
+                "text": "Walk it off. Trail’s this way."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d look over the party before leaving the prey. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Ask the person who’s gone quiet how they’re doing."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me get our breath back on open ground."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll stand with whoever needs the extra moment."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to listen before turning away from the mark. That’s more warning than I usually get."
+                "text": "We have a minute to listen before turning away from the mark."
               },
               {
                 "speaker": "nun",
                 "text": "I want to hear everyone answer before we turn back."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m here. I can hear you both. That’s everyone."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "I don’t want to walk past it. Do we have to?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to keep clear of the target on the way out. A moment here is cheap."
+                "text": "I’d rather spend a moment now to keep clear of the target on the way out."
               },
               {
                 "speaker": "nun",
@@ -8638,41 +9390,57 @@
             [
               {
                 "speaker": "venor",
-                "text": "I can walk the remaining stretch together, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can walk the remaining stretch together, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "We can walk slowly until everyone’s breathing easily."
+              },
+              {
+                "speaker": "player",
+                "text": "I’d like that. I don’t want to hurry anywhere for a while."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to check who took a hit during the hunt. Holler if I’ve missed something."
+                "text": "I’m going to check who took a hit during the hunt."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll check hands and shoulders first."
+              },
+              {
+                "speaker": "player",
+                "text": "It caught my arm. I can move it. I’d still like you to look."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can remember what opened up the last strike before anyone decides to hurry."
+                "text": "Beatrice, see if we can remember what opened up the last strike."
               },
               {
                 "speaker": "nun",
                 "text": "Say it while you remember. Then we can walk."
+              },
+              {
+                "speaker": "player",
+                "text": "It dropped its head when it turned. That’s when I went."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s take the exit before another pack comes through. I can make a start while you look around."
+                "text": "Let’s take the exit before another pack comes through."
               },
               {
                 "speaker": "nun",
                 "text": "I know the way we came. Follow until you see the exit."
+              },
+              {
+                "speaker": "player",
+                "text": "Right behind you. I’ve had enough of this place."
               }
             ]
           ]
@@ -8947,88 +9715,124 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d walk out at the freed person’s pace. You can tell me if you see a better way, Beatrice."
+                "speaker": "player",
+                "text": "Did you see their face when they saw the trail?"
               },
               {
                 "speaker": "nun",
-                "text": "Let them decide if they’d rather walk between us or behind us."
+                "text": "I did. Keep that one, dear. You’ll want it on a bad night."
+              },
+              {
+                "speaker": "venor",
+                "text": "…I’ll have a copy, if you’re keeping them."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me ask whether the freed person can stand. The two of us can manage it."
+                "text": "They’ll reach the gate before dark if they don’t stop to talk."
               },
               {
                 "speaker": "nun",
-                "text": "They can take my arm if they’re unsure of their feet."
+                "text": "They’ll stop to talk."
+              },
+              {
+                "speaker": "player",
+                "text": "Let them. They’ve earned it."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "That’s one chair I set out for nothing last night, and it’s not for nothing now."
+              },
+              {
+                "speaker": "player",
+                "text": "You set out a chair?"
+              },
+              {
+                "speaker": "nun",
+                "text": "I always set one more. Somebody usually needs it."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "How many more do you think there are?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Don’t count the ones you can’t see. You’ll never sleep."
+              },
+              {
+                "speaker": "nun",
+                "text": "Count the one walking home."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d keep the first turn out of camp clear. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll stand at that first turn until everyone passes."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me give the rescued person breathing room."
-              },
-              {
-                "speaker": "nun",
-                "text": "Wait here a moment. They may still be catching their breath."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to take the easiest route out of the camp. That’s more warning than I usually get."
+                "text": "We have a minute to take the easiest route out of the camp."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll walk behind them where I can see if they slow down."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll lead, and I’ll keep away from the steep bit."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to show the person we freed where to go. A moment here is cheap."
+                "text": "I’d rather spend a moment now to show the person we freed where to go."
               },
               {
                 "speaker": "nun",
                 "text": "Show the route with your feet. The first few turns can be confusing."
+              },
+              {
+                "speaker": "player",
+                "text": "Left at the stream, then straight. I’ll be in front the whole way."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can count everyone before leaving the rescue site, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can count everyone before leaving the rescue site, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Count the person we came for as part of us now."
+              },
+              {
+                "speaker": "player",
+                "text": "Then there are four of us. I like that number better."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to stay close in case they stumble. Holler if I’ve missed something."
+                "text": "I’m going to stay close in case they stumble."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll stay just off their shoulder until the footing improves."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ve got their other side. Between us they won’t fall."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "Everyone’s standing. Do we go?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can wait for them to be ready before we turn away before anyone decides to hurry."
+                "text": "Beatrice, see if we can wait for them to be ready before we turn away."
               },
               {
                 "speaker": "nun",
@@ -9038,11 +9842,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s bring the rescued person clear before resting. I can make a start while you look around."
+                "text": "Let’s bring the rescued person clear before resting."
               },
               {
                 "speaker": "nun",
                 "text": "We can leave the questions for somewhere they can sit."
+              },
+              {
+                "speaker": "player",
+                "text": "I want to know everything. It can wait until there’s soup."
               }
             ]
           ]
@@ -9317,88 +10125,124 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "They’re not coming back, are they?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d listen before we leave the position. You can tell me if you see a better way, Beatrice."
+                "text": "Not today."
               },
               {
                 "speaker": "nun",
-                "text": "Keep quiet long enough to hear if someone answers back."
+                "text": "Then for heaven’s sake, sit down, the pair of you."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me count everyone after the last wave. The two of us can manage it."
+                "text": "You moved your feet. I noticed."
+              },
+              {
+                "speaker": "player",
+                "text": "Was that praise?"
+              },
+              {
+                "speaker": "venor",
+                "text": "It was an observation. Don’t spend it all at once."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Hands. Both of you, let me see them."
+              },
+              {
+                "speaker": "player",
+                "text": "It’s only a scratch."
               },
               {
                 "speaker": "nun",
-                "text": "Let’s hear from the person who was at the far edge."
+                "text": "It’s only four scratches. Hold still."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "Somebody could build here one day."
+              },
+              {
+                "speaker": "venor",
+                "text": "Somebody could stop dreaming and pick up a pack."
+              },
+              {
+                "speaker": "nun",
+                "text": "One dream a field is allowed, Venor."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d check the places we had to give ground. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "That’s where someone is likeliest to have slipped out of sight."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me pick an exit that keeps the party together."
-              },
-              {
-                "speaker": "nun",
-                "text": "Pick the place where we can see each other as we move."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to take the first clear moment to pull back. That’s more warning than I usually get."
+                "text": "We have a minute to take the first clear moment to pull back."
               },
               {
                 "speaker": "nun",
                 "text": "Give everyone a warning instead of expecting them to follow."
+              },
+              {
+                "speaker": "player",
+                "text": "We’re going, everyone. Now, while it’s quiet."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to walk out slower than we fought. A moment here is cheap."
+                "text": "I’d rather spend a moment now to walk out slower than we fought."
               },
               {
                 "speaker": "nun",
                 "text": "Check if somebody needs to go even slower than that."
+              },
+              {
+                "speaker": "player",
+                "text": "Good. I’m not sure I could do it any faster."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can make sure nobody stays to watch the clearing, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can make sure nobody stays to watch the clearing, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Tell them we’re leaving before we put our backs to it."
+              },
+              {
+                "speaker": "player",
+                "text": "Come on. It’ll still be a clearing without us."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to let the people who held the front catch their breath. Holler if I’ve missed something."
+                "text": "I’m going to let the people who held the front catch their breath."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll stay near whoever had to work hardest to keep standing."
+              },
+              {
+                "speaker": "player",
+                "text": "I need a moment. I think we all do."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "I don’t want us strung out on the way back. How do we leave?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can leave the position without splitting the party before anyone decides to hurry."
+                "text": "Beatrice, see if we can leave the position without splitting the party."
               },
               {
                 "speaker": "nun",
@@ -9408,11 +10252,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s put the clearing behind us while the trail is open. I can make a start while you look around."
+                "text": "Let’s put the clearing behind us while the trail is open."
               },
               {
                 "speaker": "nun",
                 "text": "We can stop looking for a better way and use the one we have."
+              },
+              {
+                "speaker": "player",
+                "text": "We held it. I’m going to say that a few times on the way home."
               }
             ]
           ]
@@ -9687,102 +10535,146 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d check the driver before turning away. You can tell me if you see a better way, Beatrice."
+                "speaker": "driver",
+                "text": "That’s the gate? That’s a real gate?"
+              },
+              {
+                "speaker": "player",
+                "text": "That’s the road to it. You’re through the worst."
               },
               {
                 "speaker": "nun",
-                "text": "Ask whether they need a moment before we take our leave."
+                "text": "Tell them Beatrice sent you, and they’ll find you a bowl."
+              }
+            ],
+            [
+              {
+                "speaker": "driver",
+                "text": "I never asked your names."
+              },
+              {
+                "speaker": "player",
+                "text": "You were busy."
+              },
+              {
+                "speaker": "venor",
+                "text": "Keep it that way. Mind the ruts."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "We got all of it here."
+              },
+              {
+                "speaker": "venor",
+                "text": "And the driver. In that order, if you ask the driver."
+              },
+              {
+                "speaker": "nun",
+                "text": "He was very brave about his turnips."
+              }
+            ],
+            [
+              {
+                "speaker": "driver",
+                "text": "What do I owe you?"
+              },
+              {
+                "speaker": "player",
+                "text": "Nothing. We were coming this way."
+              },
+              {
+                "speaker": "nun",
+                "text": "Come back with another load."
+              },
+              {
+                "speaker": "venor",
+                "text": "And a quieter axle."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me give the cart room to finish its turn. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll wait until the driver can see where the cart is going next."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d give the driver time to settle the cart. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "A person who’s been watching the road all day may need a quiet minute."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me walk clear of the wheels at the end."
-              },
-              {
-                "speaker": "nun",
-                "text": "Leave the driver somewhere safe to set the brake."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to tell the driver where we’re leaving the trail. That’s more warning than I usually get."
+                "text": "We have a minute to tell the driver where we’re leaving the trail."
               },
               {
                 "speaker": "nun",
                 "text": "Tell the driver before they turn around and find us gone."
+              },
+              {
+                "speaker": "player",
+                "text": "We’re heading off by the big tree. Shout if you need us before then."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to look back to see that the cart is through. A moment here is cheap."
+                "text": "I’d rather spend a moment now to look back to see that the cart is through."
               },
               {
                 "speaker": "nun",
                 "text": "I can see both wheels. We’re through."
+              },
+              {
+                "speaker": "player",
+                "text": "I kept waiting for a wheel to come off. It never did."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can put down anything we picked up to clear the road, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can put down anything we picked up to clear the road, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Make sure there’s nothing left where another wheel could strike it."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll throw the branches well clear. That was half the work today."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to let the party catch up at the cart’s destination. Holler if I’ve missed something."
+                "text": "I’m going to let the party catch up at the cart’s destination."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll wait where anyone behind can still see me."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll sit on the back step until everyone’s here. My feet have earned it."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can set our own pace now the escort is over before anyone decides to hurry."
+                "text": "Beatrice, see if we can set our own pace now the escort is over."
               },
               {
                 "speaker": "nun",
                 "text": "I might still walk at the cart’s pace for a bit."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ve been walking slowly so long I’ve forgotten how to hurry."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s head for the exit together after the handoff. I can make a start while you look around."
+                "text": "Let’s head for the exit together after the handoff."
               },
               {
                 "speaker": "nun",
                 "text": "Keep the driver in view until we’re all clear."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll wave until they can’t see us. Then I’m all yours."
               }
             ]
           ]
@@ -10057,88 +10949,136 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d count the group at the trail head. You can tell me if you see a better way, Beatrice."
+                "speaker": "refugee_2",
+                "text": "You didn’t lose any of us."
+              },
+              {
+                "speaker": "player",
+                "text": "Not one."
+              },
+              {
+                "speaker": "refugee_2",
+                "text": "People usually do."
               },
               {
                 "speaker": "nun",
-                "text": "Wait until we’ve heard the names from the back, too."
+                "text": "Come in and sit down, dear. All of you."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "That’s everyone. I counted twice."
+              },
+              {
+                "speaker": "venor",
+                "text": "I counted three times."
+              },
+              {
+                "speaker": "nun",
+                "text": "Listen to you both. I only counted once, but I did it with a kiss on each head."
+              }
+            ],
+            [
+              {
+                "speaker": "refugee_2",
+                "text": "Is there work? I’d rather have work than pity."
+              },
+              {
+                "speaker": "venor",
+                "text": "There’s a wall wants watching."
+              },
+              {
+                "speaker": "refugee_2",
+                "text": "That’ll do."
+              },
+              {
+                "speaker": "player",
+                "text": "Sleep first. The wall will still be there."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "They’re asking if they can stay."
+              },
+              {
+                "speaker": "player",
+                "text": "Tell them it was never a question."
+              },
+              {
+                "speaker": "venor",
+                "text": "Tell them there’s a draught by the north wall. Honesty’s a kindness too."
+              }
+            ],
+            [
+              {
+                "speaker": "refugee_2",
+                "text": "My mother says your friend carried her the last mile and grumbled the whole way."
+              },
+              {
+                "speaker": "venor",
+                "text": "She’s heavier than she looks."
+              },
+              {
+                "speaker": "player",
+                "text": "You told me you were scouting ahead."
+              },
+              {
+                "speaker": "nun",
+                "text": "He’s softer than he looks. We all have our burdens."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me give the people from the camp a place to rest. The two of us can manage it."
-              },
-              {
-                "speaker": "nun",
-                "text": "I know somewhere out of the way where they can sit awhile."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "If it were my call, we’d make the next stretch easy for the last people through. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll stay where the people still coming through can see me."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me ask what the refugees need once they can breathe."
-              },
-              {
-                "speaker": "nun",
-                "text": "Some will be ready to talk sooner than others."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to keep together until everyone clears the trail. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "There’s time to walk shoulder to shoulder from here."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to let the group know they’ve reached the way out. A moment here is cheap."
+                "text": "I’d rather spend a moment now to let the group know they’ve reached the way out."
               },
               {
                 "speaker": "nun",
                 "text": "We should say it out loud. A long trail still feels long when it ends."
+              },
+              {
+                "speaker": "player",
+                "text": "You made it. You can stop looking behind you now."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can walk at the pace of the most tired person, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can walk at the pace of the most tired person, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "The rest of us can manage that pace."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m in no hurry. I’ll match my steps to theirs."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to help with the loads after reaching the entrance. Holler if I’ve missed something."
+                "text": "I’m going to help with the loads after reaching the entrance."
               },
               {
                 "speaker": "nun",
                 "text": "Ask before you take a bundle from someone’s hands."
+              },
+              {
+                "speaker": "player",
+                "text": "Let me help with that. Only if you want me to."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "They keep asking me what happens next. What do I tell them?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can make sure the people from the camp know where we’re going before anyone decides to hurry."
+                "text": "Beatrice, see if we can make sure the people from the camp know where we’re going."
               },
               {
                 "speaker": "nun",
@@ -10148,11 +11088,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s talk about the next stop once the group is safe. I can make a start while you look around."
+                "text": "Let’s talk about the next stop once the group is safe."
               },
               {
                 "speaker": "nun",
                 "text": "Let them put their things down for a moment first."
+              },
+              {
+                "speaker": "player",
+                "text": "Food first, then the hard questions. I’ll carry the water."
               }
             ]
           ]
@@ -10427,88 +11371,124 @@
           "both": [
             [
               {
+                "speaker": "camp_1",
+                "text": "It’s gone quiet. Is that good?"
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d look for injuries now the raid is over. You can tell me if you see a better way, Beatrice."
+                "text": "That’s the best sound there is."
+              },
+              {
+                "speaker": "player",
+                "text": "Get the little ones out from under the boards."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "They ran. Did you see that? They actually ran."
+              },
+              {
+                "speaker": "venor",
+                "text": "Mm. Remember it. They will."
               },
               {
                 "speaker": "nun",
-                "text": "Check the people at the edge first. They took the worst of it."
+                "text": "So will the children. Wave, dear."
+              }
+            ],
+            [
+              {
+                "speaker": "camp_1",
+                "text": "We’d packed to leave. Now I don’t know what to do with my hands."
+              },
+              {
+                "speaker": "nun",
+                "text": "Unpack. Then come and help us, if you’ve any strength over."
+              },
+              {
+                "speaker": "player",
+                "text": "There’s three villages could use you."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me make sure the camp knows the last wave has passed. The two of us can manage it."
+                "text": "Wagons held."
+              },
+              {
+                "speaker": "player",
+                "text": "We held."
+              },
+              {
+                "speaker": "venor",
+                "text": "…Aye. You held."
+              }
+            ],
+            [
+              {
+                "speaker": "camp_1",
+                "text": "What do we call you?"
+              },
+              {
+                "speaker": "player",
+                "text": "Neighbours."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll tell them when I’ve seen the ground for myself."
+                "text": "Oh, that’s good. I’m keeping that."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d check the edge once before leaving the defenders. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Give anyone who’s afraid to come out time to see you."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me give the camp a quiet minute after the fighting."
-              },
-              {
-                "speaker": "nun",
-                "text": "Take a breath and let the people around you do the same."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to leave a clear route for the people who sheltered. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "Tell them which side is clear before they start moving."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to count the people we defended before taking the exit. A moment here is cheap."
+                "text": "I’d rather spend a moment now to count the people we defended before taking the exit."
               },
               {
                 "speaker": "nun",
                 "text": "Wait until the people in the middle have answered."
+              },
+              {
+                "speaker": "player",
+                "text": "I count the same as I did this morning. I had to check twice."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can tell the camp which way we’ll go home, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can tell the camp which way we’ll go home, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll say which part of the path they can use safely."
+              },
+              {
+                "speaker": "player",
+                "text": "We go out by the trail. If anything comes back, follow us."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to look for anyone who stayed out of sight during the raid. Holler if I’ve missed something."
+                "text": "I’m going to look for anyone who stayed out of sight during the raid."
               },
               {
                 "speaker": "nun",
                 "text": "Ask if there’s anyone they expected to see who isn’t here."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll look under the wagons. That’s where I’d have hidden."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "I keep thinking there’s one more out there. Can we look?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can check the camp’s approach one last time before anyone decides to hurry."
+                "text": "Beatrice, see if we can check the camp’s approach one last time."
               },
               {
                 "speaker": "nun",
@@ -10518,11 +11498,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s ask whether anyone needs help before we leave. I can make a start while you look around."
+                "text": "Let’s ask whether anyone needs help before we leave."
               },
               {
                 "speaker": "nun",
                 "text": "Look around once before you go. Some people only ask with their eyes."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll go round and ask each of them. It’s quick, and it matters."
               }
             ]
           ]
@@ -10797,88 +11781,124 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d tell the keeper every post is ready. You can tell me if you see a better way, Beatrice."
+                "speaker": "wayward",
+                "text": "Look at that. Straight as a sermon."
               },
               {
                 "speaker": "nun",
-                "text": "Tell them which ones needed the most work. They’ll know where to look later."
+                "text": "You’ve not heard many sermons."
+              },
+              {
+                "speaker": "player",
+                "text": "It’ll stand. That’s what counts."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "Leave the lamp lit tonight."
+              },
+              {
+                "speaker": "wayward",
+                "text": "I never put it out."
+              },
+              {
+                "speaker": "venor",
+                "text": "Then put a shutter on the side that faces the trees."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me check the last repair from the trail. The two of us can manage it."
+                "text": "That post’s crooked."
+              },
+              {
+                "speaker": "player",
+                "text": "It’s the hill that’s crooked."
               },
               {
                 "speaker": "nun",
-                "text": "I want a view from the road before we call it finished."
+                "text": "It’s holding up a roof, you two. Admire it and come along."
+              }
+            ],
+            [
+              {
+                "speaker": "wayward",
+                "text": "First traveller through gets told who fixed it."
+              },
+              {
+                "speaker": "player",
+                "text": "Tell them there’s a village at the end of the road, too."
+              },
+              {
+                "speaker": "nun",
+                "text": "And soup. Always mention the soup."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "I only hit my thumb once."
+              },
+              {
+                "speaker": "venor",
+                "text": "I only had to save you twice."
+              },
+              {
+                "speaker": "wayward",
+                "text": "And I only burned the turnip a little. Good day all round."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d leave the station usable for the next traveller. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Leave it clear enough for someone arriving at dusk."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me take the exit after the keeper knows the work is done."
-              },
-              {
-                "speaker": "nun",
-                "text": "Give the keeper a chance to ask what we found."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to give the repaired posts a look on the way out. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "They look steadier from here. I hope they stay that way."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to leave space around the posts for people to pass. A moment here is cheap."
+                "text": "I’d rather spend a moment now to leave space around the posts for people to pass."
               },
               {
                 "speaker": "nun",
                 "text": "The road belongs to people who haven’t seen where we’ve been standing."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll sweep up the splinters. Somebody could be walking barefoot."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can remember the route that joins the repaired spots, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can remember the route that joins the repaired spots, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll remember where the next traveller can find help."
+              },
+              {
+                "speaker": "player",
+                "text": "So will I. I could find these posts blindfolded now."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to finish packing up now that the last post holds. Holler if I’ve missed something."
+                "text": "I’m going to finish packing up now that the last post holds."
               },
               {
                 "speaker": "nun",
                 "text": "Check that we haven’t left anything in somebody’s way."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ve got everything. No, wait. Hammer. Now I’ve got everything."
               }
             ],
             [
               {
+                "speaker": "player",
+                "text": "Is it strange that I don’t want to hand it over?"
+              },
+              {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can let the keeper take over the station again before anyone decides to hurry."
+                "text": "Beatrice, see if we can let the keeper take over the station again."
               },
               {
                 "speaker": "nun",
@@ -10888,11 +11908,15 @@
             [
               {
                 "speaker": "venor",
-                "text": "Let’s walk home on a road with somewhere to stop. I can make a start while you look around."
+                "text": "Let’s walk home on a road with somewhere to stop."
               },
               {
                 "speaker": "nun",
                 "text": "Someone will be glad of the stop long before they know who fixed it."
+              },
+              {
+                "speaker": "player",
+                "text": "I hope it rains on them, and they find it, and it’s dry."
               }
             ]
           ]
@@ -11169,102 +12193,142 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "I looked away for one breath."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d leave the cart where it stopped. You can tell me if you see a better way, Beatrice."
+                "text": "One’s enough. It was enough for me, once."
               },
               {
                 "speaker": "nun",
-                "text": "Let the driver know we have to move if they can hear you."
+                "text": "Come away from it, both of you. The driver needs us more than the wheels do."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Nobody’s to say “if only” until we’ve all had something hot."
+              },
+              {
+                "speaker": "player",
+                "text": "If only I’d…"
+              },
+              {
+                "speaker": "nun",
+                "text": "Hot. First."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me make our way around the wrecked route. The two of us can manage it."
+                "text": "Load’s gone. We’re not. Say it back to me."
+              },
+              {
+                "speaker": "player",
+                "text": "We’re not."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll look for a way around without crossing in front of the wheels."
+                "text": "Good. Now walk."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "They were counting on that cart at home."
+              },
+              {
+                "speaker": "nun",
+                "text": "They’re counting on you at home. Carts can be asked for twice."
+              },
+              {
+                "speaker": "venor",
+                "text": "We’ll find another. There’s always another fool with a wagon."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d pull back from the trail the cart can no longer use. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Call to anyone who’s still near the driver."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me check that nobody is still trying to move the cart."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll see who’s stayed behind. Keep the exit in view."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to look for the exit now the escort is over. That’s more warning than I usually get."
+                "text": "We have a minute to look for the exit now the escort is over."
               },
               {
                 "speaker": "nun",
                 "text": "Remember where the driver stood. We can give an account later."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll tell them what happened. It ought to come from me."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’d rather spend a moment now to stay clear of the road that ended the escort. A moment here is cheap."
+                "text": "I’d rather spend a moment now to stay clear of the road that ended the escort."
               },
               {
                 "speaker": "nun",
                 "text": "Take the wider ground and keep each other in sight."
+              },
+              {
+                "speaker": "player",
+                "text": "I see it. Wide around, and nobody stops."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can call the party away from the disabled cart, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can call the party away from the disabled cart, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Tell them where to go before you walk away."
+              },
+              {
+                "speaker": "player",
+                "text": "Leave the cart. This way, to me."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to keep walking once the cart is out of sight. Holler if I’ve missed something."
+                "text": "I’m going to keep walking once the cart is out of sight."
               },
               {
                 "speaker": "nun",
                 "text": "You can look back once we’re somewhere safe."
+              },
+              {
+                "speaker": "player",
+                "text": "I do want to look back. I’ll wait until we’re safe."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can speak to everyone still within reach of the trail before anyone decides to hurry."
+                "text": "Beatrice, see if we can speak to everyone still within reach of the trail."
               },
               {
                 "speaker": "nun",
                 "text": "Speak clearly enough that anyone close can follow."
+              },
+              {
+                "speaker": "player",
+                "text": "The cart’s gone, but we’re not. Come with us."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s find a safe place to discuss what stopped the cart. I can make a start while you look around."
+                "text": "Let’s find a safe place to discuss what stopped the cart."
               },
               {
                 "speaker": "nun",
                 "text": "We’ll talk when we can all stand still."
+              },
+              {
+                "speaker": "player",
+                "text": "I want to know what I missed. Not to feel worse. To do it better."
               }
             ]
           ]
@@ -11539,102 +12603,142 @@
           "both": [
             [
               {
-                "speaker": "venor",
-                "text": "I’d call to anyone still in reach of the failed rescue. You can tell me if you see a better way, Beatrice."
+                "speaker": "player",
+                "text": "I told them to stay close to me."
               },
               {
                 "speaker": "nun",
-                "text": "Keep calling long enough for someone to answer."
+                "text": "They did. That’s why it hurts."
+              },
+              {
+                "speaker": "venor",
+                "text": "…Get up, kid. Some of them ran. We might find them yet."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me look for anyone who can still walk with us. The two of us can manage it."
+                "text": "I’ve walked home from this before. You put one foot down, then the other."
+              },
+              {
+                "speaker": "player",
+                "text": "Does it stop?"
+              },
+              {
+                "speaker": "venor",
+                "text": "No. You get better at walking."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "Tell me what you remember of them. Anything."
+              },
+              {
+                "speaker": "player",
+                "text": "One of them asked how far it was."
               },
               {
                 "speaker": "nun",
-                "text": "If someone answers, wait where you can see them come."
+                "text": "Then we’ll remember that one asking. Come on, dear. Home."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "We came too few and too slow."
+              },
+              {
+                "speaker": "venor",
+                "text": "Then next time we come faster."
+              },
+              {
+                "speaker": "nun",
+                "text": "And there will be a next time. Someone else is out there tonight."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "I’m going to be angry about this tomorrow. Today I’m going to get you two home."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m angry now."
+              },
+              {
+                "speaker": "venor",
+                "text": "Keep some. You’ll want it for whoever did this."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d guide the people nearby toward the exit. We might even be home before dark."
-              },
-              {
-                "speaker": "nun",
-                "text": "Tell them the direction first. They may only hear a few words."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me count the people who answered as we pulled back."
-              },
-              {
-                "speaker": "nun",
-                "text": "Speak each name once if you know it."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to take the open side of the trail away from the camp. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll watch for anyone coming around the other side."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to leave space for anyone trying to catch up. A moment here is cheap."
+                "text": "I’d rather spend a moment now to leave space for anyone trying to catch up."
               },
               {
                 "speaker": "nun",
                 "text": "Look behind before you reach the next turn."
+              },
+              {
+                "speaker": "player",
+                "text": "I keep looking. I’ll look at every turn until we’re out."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can keep our voices clear over the fighting, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can keep our voices clear over the fighting, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "One clear call carries farther than several at once."
+              },
+              {
+                "speaker": "player",
+                "text": "You call, Beatrice. They knew your voice. I’ll listen."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to look once more along the route the group was taking. Holler if I’ve missed something."
+                "text": "I’m going to look once more along the route the group was taking."
               },
               {
                 "speaker": "nun",
                 "text": "We can look without getting separated."
+              },
+              {
+                "speaker": "player",
+                "text": "Once more. Then I’ll come away. I won’t make you drag me."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can stop at a safe spot before asking who is missing before anyone decides to hurry."
+                "text": "Beatrice, see if we can stop at a safe spot before asking who is missing."
               },
               {
                 "speaker": "nun",
                 "text": "Find the ones in front of us first."
+              },
+              {
+                "speaker": "player",
+                "text": "I want the names of everyone missing. I’m not leaving it at a number."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s get the people beside us out in one group. I can make a start while you look around."
+                "text": "Let’s get the people beside us out in one group."
               },
               {
                 "speaker": "nun",
                 "text": "Follow close enough that we can hear one another breathe."
+              },
+              {
+                "speaker": "player",
+                "text": "Hold on to each other. I’ve got the front, and I’m not letting go."
               }
             ]
           ]
@@ -11909,102 +13013,142 @@
           "both": [
             [
               {
+                "speaker": "player",
+                "text": "They trusted us to hold it."
+              },
+              {
                 "speaker": "venor",
-                "text": "I’d pull away from the camp before the position closes. You can tell me if you see a better way, Beatrice."
+                "text": "They did. Carry that. Don’t let it carry you."
               },
               {
                 "speaker": "nun",
-                "text": "Tell the others where you’re going before you turn away."
+                "text": "The ones who got away will need finding. Eyes up."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, help me look for anyone who can still follow us out of the camp. The two of us can manage it."
+                "text": "Too many, too quick, and I put you in the wrong spot. That’s mine."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m the one who moved."
               },
               {
                 "speaker": "nun",
-                "text": "I’ll call to anyone close enough to hear."
+                "text": "You can share it on the way home. It’s heavy enough for two."
+              }
+            ],
+            [
+              {
+                "speaker": "nun",
+                "text": "I couldn’t get to all of them."
+              },
+              {
+                "speaker": "player",
+                "text": "You got to me."
+              },
+              {
+                "speaker": "venor",
+                "text": "And me. Sister, look at me. And me."
+              }
+            ],
+            [
+              {
+                "speaker": "player",
+                "text": "What do we tell them at home?"
+              },
+              {
+                "speaker": "nun",
+                "text": "The truth, and quickly, before somebody kinder tells them a lie."
+              },
+              {
+                "speaker": "venor",
+                "text": "And then we tell them we’re going back out."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "If it were my call, we’d leave the ground the raiders have taken. We might even be home before dark."
+                "text": "They’ll think they can do this again."
               },
               {
-                "speaker": "nun",
-                "text": "See if someone’s following who has nowhere else to go."
+                "speaker": "player",
+                "text": "Can they?"
+              },
+              {
+                "speaker": "venor",
+                "text": "Not once we’ve learned how they did it. Tell me everything you saw."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Do me a kindness, Beatrice. Help me find a way out that avoids the worst of the fighting."
-              },
-              {
-                "speaker": "nun",
-                "text": "Say their names if you can. It helps them find your voice."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "We have a minute to get people behind the line moving toward the exit. That’s more warning than I usually get."
-              },
-              {
-                "speaker": "nun",
-                "text": "I’ll take anyone who can still reach me behind the line."
-              }
-            ],
-            [
-              {
-                "speaker": "venor",
-                "text": "I’d rather spend a moment now to take the side of the camp with a gap left open. A moment here is cheap."
+                "text": "I’d rather spend a moment now to take the side of the camp with a gap left open."
               },
               {
                 "speaker": "nun",
                 "text": "Keep the person in front in sight as we go."
+              },
+              {
+                "speaker": "player",
+                "text": "There’s the gap. I’ll hold it open. Go, go."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I can check who’s with us beyond the breached edge, Beatrice. I’d appreciate another pair of eyes."
+                "text": "I can check who’s with us beyond the breached edge, Beatrice."
               },
               {
                 "speaker": "nun",
                 "text": "Stop when we can look behind without losing the way ahead."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m counting. Give me one moment to count again."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "I’m going to guide the last person in line away from the camp. Holler if I’ve missed something."
+                "text": "I’m going to guide the last person in line away from the camp."
               },
               {
                 "speaker": "nun",
                 "text": "I’ll walk near enough to help if you lose your feet."
+              },
+              {
+                "speaker": "player",
+                "text": "I’m back here with them. We’re coming. Don’t wait too close."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Beatrice, see if we can watch behind us as we retreat before anyone decides to hurry."
+                "text": "Beatrice, see if we can watch behind us as we retreat."
               },
               {
                 "speaker": "nun",
                 "text": "We can talk about where it broke once we’re clear."
+              },
+              {
+                "speaker": "player",
+                "text": "It broke on my side. I’ll tell you all of it later."
               }
             ],
             [
               {
                 "speaker": "venor",
-                "text": "Let’s give an account of the lost position once we’re clear. I can make a start while you look around."
+                "text": "Let’s give an account of the lost position once we’re clear."
               },
               {
                 "speaker": "nun",
                 "text": "Take one last look for people at the edge before the turn."
+              },
+              {
+                "speaker": "player",
+                "text": "I’ll remember this one. Next time I’ll know where to stand."
               }
             ]
           ]
