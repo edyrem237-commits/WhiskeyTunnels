@@ -1665,6 +1665,122 @@ input[type='range'] {
   margin-top: 0;
   --cap: clamp(88px, 12vh, 120px);
 }
+#mpLobby .mp-hint {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #b8b3a8;
+  text-align: left;
+}
+#mpLobby .mp-hint strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+#mpLobby .mp-intro {
+  max-width: 1110px;
+  margin: 0 auto 12px;
+  text-align: center;
+}
+#mpLobby .mp-section-label {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9a9588;
+  text-align: left;
+}
+#mpLobby .mp-field-hint {
+  margin: -2px 0 6px;
+  font-size: 13px;
+}
+#mpLobby .mp-action-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#mpLobby .mp-action-pick button {
+  min-height: 44px;
+  font-size: clamp(15px, 2.4vw, 18px);
+}
+#mpLobby .mp-transport-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#mpLobby .mp-transport-pick button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: auto;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 16px;
+}
+#mpLobby .mp-pick-title {
+  font: 17px var(--display);
+  color: inherit;
+}
+#mpLobby .mp-pick-desc {
+  font:
+    13px/1.35 system-ui,
+    sans-serif;
+  opacity: 0.88;
+  font-weight: normal;
+}
+#mpLobby .mp-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  font:
+    10px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #3d4a38;
+  color: #c9dcc0;
+  border: 1px solid #5a6b54;
+  vertical-align: middle;
+}
+#mpLobby button.on .mp-badge {
+  background: #2d3428;
+  color: #1a1a1c;
+  border-color: #8a9a82;
+}
+#mpLobby .mp-steps {
+  margin: 0 0 14px;
+  padding: 12px 12px 12px 28px;
+  background: #1a1a1c;
+  border: 1px solid #454548;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d8d3c8;
+  text-align: left;
+}
+#mpLobby .mp-steps li {
+  margin: 6px 0;
+}
+#mpLobby .mp-input-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+#mpLobby .mp-input-copy input {
+  flex: 1 1 160px;
+}
+#mpLobby .mp-copy {
+  flex: 0 0 auto;
+  min-width: 108px;
+  font-size: 15px;
+  min-height: 40px;
+}
+#mpLobby .mp-copy.mp-copied {
+  color: #19191a;
+  background: #c9dcc0;
+}
 #mpLobby .mp-toggle {
   display: flex;
   flex-wrap: wrap;
@@ -1778,6 +1894,9 @@ input[type='range'] {
 }
 #mpLobby #mpStatus.mp-status-ok {
   color: #b8c9b0;
+}
+#mpLobby #mpStatus.mp-status-wait {
+  color: #c9c4b8;
 }
 #mpLobby #mpPeerShare {
   font-family: ui-monospace, monospace;

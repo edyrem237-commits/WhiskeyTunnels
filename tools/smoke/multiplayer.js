@@ -35,8 +35,21 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   await desk.waitForFunction(() => window.__game && window.__game.state === 'menu');
   await openMp(desk);
   check(await mpLayoutOk(desk), 'desktop multiplayer grid fits viewport');
+  check(
+    (await desk.locator('#mpAction button[data-mp-action="host"]').textContent())?.includes('Host'),
+    'host action label is plain language'
+  );
+  const stepCount = await desk.locator('#mpSteps li').count();
+  check(stepCount >= 3, 'numbered steps guide hosts (' + stepCount + ' steps)');
+  check(
+    (await desk.locator('#mpTransport button[data-mp-transport="room"] .mp-badge').textContent())?.includes(
+      'Recommended'
+    ),
+    'quick room code marked recommended'
+  );
   await desk.click('#mpTransport button[data-mp-transport="sdp"]');
-  check(await desk.locator('#mpSdpHost').isVisible(), 'host manual SDP panel visible');
+  check(await desk.locator('#mpSdpHost').isVisible(), 'host copy-paste panel visible');
+  check((await desk.locator('#mpCopyOffer').textContent())?.includes('Copy'), 'invite copy button');
   check(await desk.locator('#mpGuestSlotRow').isHidden(), 'guest slot hidden for host');
   await desk.click('#mpAction button[data-mp-action="guest"]');
   check(await desk.locator('#mpGuestSlotRow').isVisible(), 'guest slot shown for join');
@@ -44,6 +57,10 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   const longSdp = 'v=0\n' + 'a=sdp-line '.repeat(400);
   await desk.fill('#mpGuestOffer', longSdp);
   await desk.focus('#mpGuestOffer');
+  await desk.evaluate(() => {
+    const m = document.getElementById('menu');
+    if (m) m.scrollTop = 0;
+  });
   check(await mpLayoutOk(desk), 'long SDP textarea does not overflow viewport');
   await desk.keyboard.press('Escape');
   check(await desk.locator('#mpLobby').isVisible(), 'Escape blurs SDP field, stays in lobby');
