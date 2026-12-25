@@ -308,11 +308,7 @@ function fortPicture(f, kindAt, open) {
   else if (f.kind === 'platform') {
     const meets = (x, y) => JOINS.has(kindAt(tx + x, ty + y));
     more = (meets(-1, 0) ? 1 : 0) | (meets(0, -1) ? 2 : 0) | (meets(1, 0) ? 4 : 0) | (meets(0, 1) ? 8 : 0);
-  } else if (f.kind === 'steps') {
-    // up to a platform, or else on from other steps
-    const to = k => [0, 1, 2, 3].findIndex(i => kindAt(tx + OX8[i], ty + OY8[i]) === k);
-    more = Math.max(0, to('platform'));
-  }
+  } else if (f.kind === 'steps') more = stepsFace(f);
   if (open) more |= 1024;
   return bake(['fort', f.kind, iron, worn, flash, seed, more].join('|'), 136, 170, 68, 100, () => {
     const B = fortBrush(seed, flash),

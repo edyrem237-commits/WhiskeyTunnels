@@ -700,7 +700,7 @@ function touchDraw(now) {
   show('pack', play, 'Pack');
   show('menu', play, 'Menu' + (ctrl.points || ctrl.treePts ? ' +' : ''));
   show('close', mode === 'panel' || mode === 'pack' || mode === 'build' || mode === 'command' || mode === 'book' || closable, mode === 'build' || mode === 'command' ? 'Done' : mode === 'book' ? 'Cancel' : 'Close'); // prettier-ignore
-  show('rotate', mode === 'pack' && !!held, 'Rotate');
+  show('rotate', (mode === 'pack' && !!held) || (mode === 'build' && PIECES[buildKind] === 'steps'), 'Rotate');
   show('take', mode === 'pack' && !!touchPicked && !held, touchPicked ? touchPicked.verb : '');
   show('switch', mode === 'panel' && skillsOpen && party.some(m => m !== ctrl && canControl(m)), 'Next member');
   show('cast', mode === 'book', 'Cast');

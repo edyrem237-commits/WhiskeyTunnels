@@ -725,7 +725,7 @@ const versionNotes = [
   ],
   [
     'A new way to build',
-    'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
+    'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps (R turns them) are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],
   ],
 ];

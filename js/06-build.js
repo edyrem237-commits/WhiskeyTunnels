@@ -23,6 +23,7 @@ function makeFort(kind, mat, x, y, a = 0, built = true) {
     built: !!built,
     effort: built ? effortMax : 0,
     effortMax,
+    turn: kind === 'steps' ? buildTurn : null, // the way steps were turned by hand
     up: null, // seconds of work done on adding iron, while that is under way
     owed: 0, // wood that repairs have used but not yet paid for
     arms: [],
@@ -181,6 +182,30 @@ function shotOver(p, f) {
   const base = fortBase(f);
   if ((p.z || 0) > base + 1.3) return true;
   return p.z0 >= base + 1.4 && !!p.src && Math.hypot(p.src.x - f.x, p.src.y - f.y) < 2.5;
+}
+
+/** Which way steps rise (index into OX8 and OY8): as turned by hand, or up to the platform they touch. */
+function stepsFace(f) {
+  if (f.turn !== null) return f.turn;
+  const tx = Math.floor(f.x),
+    ty = Math.floor(f.y);
+  return Math.max(
+    0,
+    [0, 1, 2, 3].findIndex(k => kindOnTile(tx + OX8[k], ty + OY8[k]) === 'platform')
+  );
+}
+/** Rotate key: a quarter turn for the steps under the cursor, or else for the ones about to be placed. */
+function turnSteps() {
+  const c = cursorTile(),
+    f = fortOn(c.x, c.y),
+    there = !!f && f.kind === 'steps' && Math.hypot(f.x - ctrl.x, f.y - ctrl.y) <= BU.range;
+  if (!there && PIECES[buildKind] !== 'steps') return;
+  const o = there ? f : makeFort('steps', buildMat, c.x, c.y, 0, false),
+    round = [0, 2, 1, 3], // east, south, west, north
+    next = round[(round.indexOf(stepsFace(o)) + 1) % 4];
+  if (there) f.turn = next;
+  else buildTurn = next;
+  sfx('ui_click');
 }
 
 // ---------- planning: drawing lines of pieces ----------

@@ -239,7 +239,7 @@ addEventListener('keydown', e => {
   if (k === KB.build) {
     if (!buildOn && !canBuild()) return say(ctrl, 'Building is for Zombie Waves', '#8c8578', 1.2);
     buildOn = !buildOn;
-    buildLine = null;
+    buildLine = buildTurn = null;
     closeInv();
     closeBook(false);
     aiming = false;
@@ -256,6 +256,7 @@ addEventListener('keydown', e => {
       buildMat = buildMat === 'wood' ? 'iron' : 'wood';
       return;
     }
+    if (k === KB.rotate) return turnSteps();
   }
   if (k === KB.plant) plant(ctrl);
   if (k === KB.nextWave && wavesMode()) skipWave();

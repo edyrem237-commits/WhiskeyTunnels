@@ -1282,6 +1282,18 @@ async function suiteBuilding() {
     ['steps', 6, 4],
   ])
     addFort(makeFort(k, 'wood', X + x, Y + y));
+  const stairs = fortOn(X + 6, Y + 4);
+  point(6, 4);
+  const faced = [stepsFace(stairs)];
+  for (let k = 0; k < 4; k++) (turnSteps(), faced.push(stepsFace(stairs)));
+  ok('steps face the platform, and the rotate key turns them right round', faced.join() === '1,3,0,2,1', faced);
+  g.setBuild({ on: true, kind: PIECES.indexOf('steps'), mat: 'wood' });
+  point(9, 9);
+  turnSteps();
+  const next = plannedForts().forts[0];
+  ok('it also turns the steps about to be placed', stepsFace(next) === 2, stepsFace(next));
+  buildTurn = null;
+  g.setBuild({ on: false });
   const climber = { x: X + 5.5, y: Y + 6.5, z: 0, r: 0.28, team: 'party' };
   for (let n = 0; n < 60; n++) moveBody(climber, 0, -0.05);
   ok('the side of a platform stops a walker', climber.y > Y + 5 && climber.z === 0, climber);

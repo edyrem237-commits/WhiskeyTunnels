@@ -372,6 +372,7 @@ function hud() {
           keyName(KB.buildMaterial) +
           ': ' +
           (buildMat === 'iron' ? 'WITH IRON' : 'WOOD') +
+          (PIECES[buildKind] === 'steps' ? '   ' + keyName(KB.rotate) + ': TURN' : '') +
           '   DRAG: DRAW A LINE   RIGHT DRAG: REMOVE   ' +
           keyName(KB.interact) +
           ' (HOLD): WORK   ' +
