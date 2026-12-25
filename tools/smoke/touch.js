@@ -84,8 +84,8 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await tap('attack');
   check(await wounded(), 'tapping Attack hits the enemy behind you');
   await finger(1, await spot('t-guard'));
-  await wait(120);
-  check(await is(() => ctrl.blocking), 'holding Guard blocks');
+  // pressed during a swing, the guard comes up when the swing ends
+  check(await until(() => ctrl.blocking), 'holding Guard blocks');
   await finger(1, null);
   await wait(120);
   check(await is(() => !ctrl.blocking), 'letting go of Guard stops blocking');
