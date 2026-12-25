@@ -169,5 +169,24 @@ module.exports = async ({ browser, base, check, watch }) => {
     JSON.stringify(gun.lost) === '[[175,100],[100,100]]',
     'the first ball at an unhurt enemy hits 75% harder, later and pierced ones as before ' + JSON.stringify(gun)
   );
+  // a side niche used to be dug behind a cut-off room corner now and then (depth 4)
+  const niches = await page.evaluate(() => {
+    window.WT_DEV.load('floor-1', { seed: 2 });
+    window.__game.paused = true;
+    let sealed = 0,
+      dug = 0;
+    for (let n = 0; n < 40; n++) {
+      depth = 4;
+      enterFloor();
+      for (const r of dungeonRooms)
+        if (r.alcove) {
+          dug++;
+          const [x, y] = r.alcove;
+          if (![x, x + 1, x + 2].some(cx => map[(y + 2) * MW + cx] === 3)) sealed++;
+        }
+    }
+    return { sealed, dug };
+  });
+  check(niches.dug > 0 && !niches.sealed, 'dungeon niches always open into their room ' + JSON.stringify(niches));
   await page.close();
 };

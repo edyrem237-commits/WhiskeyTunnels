@@ -1350,6 +1350,23 @@ function tickFatigueSappingPlain(m, dt) {
   return true;
 }
 
+/** A finished Healing Prayer (yours or a companion's): heals everyone in its ring. */
+function finishPrayer(m, sp) {
+  m.prayerT = 0;
+  payMana(m, sp.mana || 55);
+  m.prayerCd = sp.cooldown || 45;
+  const rad = sp.radius || 2.5;
+  sfx('clerical', m);
+  fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
+  for (const p of party) {
+    if (p.hp <= 0 || dist(p, m) > rad) continue;
+    const h = Math.min(sp.heal || 50, p.maxhp - p.hp);
+    p.hp += h;
+    healXp(m, h, p);
+    spikeCleanse(m, p);
+    if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
+  }
+}
 // Healing Prayer: holding E channels for 3.5s (letting go spills progress to 0).
 // Finishing heals all party within 2.5 tiles for 50 HP, costs 55 mana, 45s cooldown.
 function tickHealingPrayer(m, dt) {
@@ -1382,22 +1399,7 @@ function tickHealingPrayerPlain(m, dt) {
   m.prayerT = (m.prayerT || 0) + dt;
   const holdTime = sp.holdTime || 3.5;
   if (m.prayerT >= holdTime) {
-    m.prayerT = 0;
-    payMana(m, sp.mana || 55);
-    m.prayerCd = sp.cooldown || 45;
-    const rad = sp.radius || 2.5;
-    const amt = sp.heal || 50;
-    sfx('clerical', m);
-    fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
+    finishPrayer(m, sp);
     say(m, 'Healing Prayer!', '#7ee07e', 1.1);
-    for (const p of party) {
-      if (p.hp > 0 && dist(p, m) <= rad) {
-        const h = Math.min(amt, p.maxhp - p.hp);
-        p.hp += h;
-        healXp(m, h, p);
-        spikeCleanse(m, p);
-        if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
-      }
-    }
   }
 }

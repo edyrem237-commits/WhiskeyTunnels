@@ -838,6 +838,11 @@ const versionNotes = [
     'The Bowman now starts with a heavy crossbow, the first of five for the Knight. A click looses a bolt that goes through two enemies (three from tier 7) and through zombie armour, then the crossbow reloads by itself, also behind a raised guard. Barbarian kills build rage: up to five stacks of damage, attack speed and move speed that fade 6 seconds after the last kill. Shoulder Charge goes further and runs through a whole crowd, stopped only by brutes, trolls and bosses, and companions use it on packs of zombies. A musket ball does 75% more to the first enemy it meets if that enemy is unhurt. Also fixed: a companion who cannot reach a planned wall no longer keeps the others from building it.',
     ['Classes', 'The Bowman, Barbarian and Musketeer each have something of their own.'],
   ],
+  [
+    'Big Heal and better healers',
+    'The Cleric and the Nun know a new spell, Big Heal: one burst on the most hurt ally near the cursor, up to 5 tiles away. It heals 28 health plus 2 for every level after the first, for 30 mana, every 6 seconds, and costs nothing if nobody there is hurt. Companion healers use it, and two mistakes of theirs are fixed: they no longer stay with a lightly hurt ally while another is dying, and they finish Healing Prayer in 3.2 seconds instead of about 30, with the bonus of the Nun. Dungeon side niches no longer end up sealed behind a cut-off room corner.',
+    ['Classes', 'Clerics have a stronger heal, and companion healers choose better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

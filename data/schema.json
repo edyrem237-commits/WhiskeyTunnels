@@ -11248,6 +11248,78 @@
           ],
           "additionalProperties": false
         },
+        "big_heal": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "single": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "target",
+            "single",
+            "mana",
+            "heal",
+            "healPerLevel",
+            "radius",
+            "range",
+            "cooldown",
+            "speed",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
         "healing_prayer": {
           "type": "object",
           "properties": {
@@ -11394,6 +11466,7 @@
         "firewall",
         "earth",
         "simple_heal",
+        "big_heal",
         "healing_prayer",
         "fatigue_sapping",
         "smite"
