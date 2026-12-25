@@ -498,7 +498,8 @@ function mpHudLabel() {
   if (!MP.role) return '';
   if (MP.role === 'host') {
     const n = 1 + MP.slotOfPeer.size;
-    return 'HOST · ' + n + 'P';
+    return 'Hosting · ' + n + ' player' + (n === 1 ? '' : 's');
   }
-  return 'GUEST · ' + (MP.pingMs || '—') + 'ms';
+  const ms = MP.pingMs;
+  return 'Co-op · ' + (ms ? ms + ' ms to host' : 'connected');
 }

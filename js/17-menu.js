@@ -804,6 +804,16 @@ const versionNotes = [
     ['Multiplayer', 'Play with friends online, without a dedicated server.'],
   ],
   [
+    'Multiplayer menu polish',
+    'The Multiplayer lobby now uses the same full-width setup layout as party select, with clearer Trystero / PeerJS / Manual SDP panels, host-only and guest-only fields, scrollable long SDP text areas, roster empty state, and status coloring. Escape backs out one step at a time without kicking you from the lobby while you are typing. In-game connection labels unchanged.',
+    ['Menus', 'Multiplayer screens are easier to read and navigate.'],
+  ],
+  [
+    'Multiplayer player guide',
+    'The friends lobby speaks plain language: Host a game / Join a game, Quick room code (recommended), Direct join link, and Copy-paste codes with numbered steps. Copy buttons show Copied! feedback; room codes, link IDs, and invite codes are explained without SDP or WebRTC jargon. Party slots and connection status use short actionable messages; in-game HUD says Hosting or Co-op instead of HOST/GUEST.',
+    ['Multiplayer', 'Easier to host and join without technical know-how.'],
+  ],
+  [
     'Dungeons revamp',
     'Dungeons Freeplay is now Dungeons: a run of 12 floors in four areas (Mines, Flooded Halls, Crypt, Depths), with new layouts every run. The third floor of each area has a boss that holds the stairs shut, calls help, uses its own moves and gets enraged. Each floor has a den whose leader carries the key to a locked vault chest, and can hide a secret room behind a cracked wall, a fountain, graves, spike traps and mimics. Clearing a floor brings the party to the level of the next one, and everyone shares kill XP. The dead come back on the next floor; when all are down the run is over. There is a floor map in the corner, a boss health bar and an end screen.',
     ['Dungeons', 'New floors every run, more to find, and bosses.'],
@@ -918,7 +928,7 @@ playButton.onclick = () => {
 menuBack.onclick = () => {
   if (menu.dataset.screen === 'multiplayer') {
     if (typeof mpLeaveLobby === 'function') mpLeaveLobby();
-    if (typeof menuScreenMp === 'function') menuScreenMp('home');
+    else if (typeof menuScreenMp === 'function') menuScreenMp('home');
     playButton.focus();
     return;
   }
