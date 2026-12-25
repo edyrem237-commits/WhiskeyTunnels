@@ -884,6 +884,11 @@ const versionNotes = [
     ['Campaign', 'The burned village is not as empty as it looks.'],
   ],
   [
+    'Musketeers fight with shot and blade',
+    'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
+    ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],
+  ],
+  [
     'Venor and Beatrice find their voices',
     'The last 151 venture scenes with both companions along are rewritten as real conversations, in place of stock lines such as "We have a minute to take a spare lamp". Drivers, captives, refugees, camp folk and the waystation keeper speak in more of them.',
     ['More to say', 'Richer talk with both companions on ventures.'],
