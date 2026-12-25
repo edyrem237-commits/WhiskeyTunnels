@@ -48,7 +48,7 @@ function weaponsByClass() {
 /** A class to roll a weapon for: usually one in the party (classBias), else any class. */
 function lootClass(bias = LT.classBias ?? 0.75) {
   const idx = weaponsByClass(),
-    all = Object.keys(idx);
+    all = Object.keys(idx).filter(classOn);
   if (!all.length) return null;
   const mine = party.map(m => m.cid).filter(c => idx[c]);
   if (mine.length && rnd() < bias) return mine[Math.floor(rnd() * mine.length)];

@@ -147,7 +147,11 @@ const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpas
 let dayTime = 60;
 let zombieSeed = 0;
 let partySize = 4;
-const partySlots = ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter', 'ranger'].map(cid => ({
+const partySlots = (
+  classOn('darkpriest')
+    ? ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter', 'ranger']
+    : ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'carpenter', 'knight']
+).map(cid => ({
   cid,
   subclass: cid,
   gender: 'Unspecified',

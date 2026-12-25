@@ -24,6 +24,7 @@ function resetWaveKit() {
   waveFuses = [];
   wavePointsEarned = 0;
   waveBestBefore = bestWave;
+  resetIntensity();
 }
 /** The post by the start and the first gamble chest. */
 function startWaveKit(cx, cy) {
@@ -160,6 +161,7 @@ function waveBlast(x, y, z, e, by) {
   emitFireFx(x, y, 10);
   fxImpact('fire', x, y, R);
   if (ctrl && Math.hypot(ctrl.x - x, ctrl.y - y) < 9) joltCamera(1);
+  if (mode === 'waves') noteWaveBreach(x, y, z);
   for (const f of forts.slice()) {
     const deep = fortPen(f, x, y, FR);
     if (deep > 0) fortHit(f, B.pieceDamage * fallFort(FR - deep));
@@ -247,7 +249,7 @@ function drawInfection(m, x, y) {
 /** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
 function waveKill(t) {
   if (mode !== 'waves' || !t.zombie) return;
-  if (t.type === 'zombie_bomber')
+  if (t.type === 'zombie_bomber' && !t.kegBlown)
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
   if (!isMember(t.lastBy)) return;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),

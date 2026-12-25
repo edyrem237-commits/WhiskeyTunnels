@@ -86,7 +86,7 @@ const TEACHERS = {
 };
 const TRAIL_TEACHERS = ['knight', 'barbarian', 'darkpriest'];
 /** The people you have to have met. Venor and Beatrice come with the story. */
-const MET_ON_THE_ROAD = ['carpenter', 'mage', ...TRAIL_TEACHERS];
+const MET_ON_THE_ROAD = ['carpenter', 'mage', ...TRAIL_TEACHERS].filter(classOn);
 let teacherHexCache = { key: '', byHex: {} };
 
 function apprenticeshipHexes() {
@@ -109,7 +109,7 @@ function apprenticeshipHexes() {
     };
     candidates.sort((a, b) => score(a) - score(b));
     const id = candidates.shift();
-    if (id) byHex[id] = cid;
+    if (id) byHex[id] = classOn(cid) ? cid : ''; // a class that is off leaves its group without a teacher
   });
   // some groups on the road have nobody to learn from, so a refugee group doesn't give a teacher away
   for (const id of candidates.slice(0, 2)) byHex[id] = '';
