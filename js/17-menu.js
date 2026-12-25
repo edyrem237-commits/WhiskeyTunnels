@@ -878,6 +878,11 @@ const versionNotes = [
     'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
     ['Story', 'The dock and mountain elders have their stories to tell.'],
   ],
+  [
+    'Orc patrols in the burned village',
+    'Coming home after the first venture, three small bands of orcs are still walking the village: one on the street between the north gate and the church, one by the market, one on the west shore. They watch and listen like the enemies on a venture, so you can crouch past them, strike first for double damage, or fight. Venor speaks up the first time you see them. Beaten patrols stay beaten, the rest are gone once the church meeting starts, and you can’t travel by the local map while one is after you. You come home with at least 60% health, and a companion who falls in the village gets back up when it is quiet. The survivors know the orcs are still about, and at the church meeting you ask to hear what happened rather than what did it.',
+    ['Campaign', 'The burned village is not as empty as it looks.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
