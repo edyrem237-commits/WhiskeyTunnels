@@ -1,0 +1,14 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor warns you again when you are caught",
+  "at": "2026-12-24T05:32Z",
+  "pr": 130,
+  "asked": "Not written down at the time.",
+  "why": "The reworked first venture skipped the line for being seen.",
+  "context": "First venture. The player has been seen and does not have the weapon yet, so taking it is not mentioned.",
+  "scenes": {
+    "events/venor_spotted_first_venture/lines": {
+      "now": "1k44a4h"
+    }
+  }
+}

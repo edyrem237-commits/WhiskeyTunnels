@@ -158,6 +158,8 @@ for (const phase of ['lead', 'meet', 'done', 'failed']) {
     }
   }
 }
+// every change to a line is written down with its reason (tools/dialogue.js)
+if (!file) out.push(...require('./dialogue').checkDialogue());
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
 const errors = out.filter(p => p.level === 'error').length;
 console.log(errors + ' errors, ' + (out.length - errors) + ' warnings');

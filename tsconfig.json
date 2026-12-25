@@ -102,6 +102,7 @@
     "js/23-keymap.js",
     "js/35-editmode.js",
     "js/36-editlook.js",
+    "js/36-lineversions.js",
     "js/39-origins.js",
     "js/40-captions.js",
     "js/18-godmode.js",

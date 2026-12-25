@@ -1,0 +1,153 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Reasons to set out, and Beatrice joins",
+  "at": "2026-12-23T00:17Z",
+  "pr": 85,
+  "asked": "Not written down at the time.",
+  "why": "Ventures had no reason to go and nothing was said on them. The caravan also explains why everyone stays.",
+  "context": "Any venture after the first. Beatrice joins when the caravan arrives. Lines are drafts for the designer to edit.",
+  "scenes": {
+    "events/caravan_arrives/lines": {
+      "was": [
+        "caravan_leader: Hands where you can see them, friends. Your gate stood wide, and we're not looking for a fight.",
+        "venor: The gate's about the only thing left standing straight. State your business.",
+        "caravan_leader: Settlers tired of the road, plus a merchant who follows coin wherever it rolls. We saw smoke two days back, then saw folks clearing rubble anyway. Figured this town still has spine.",
+        "player: We won't lie to you — most of the village is ash. It'll be hard work before it's comfortable.",
+        "caravan_leader: We've got stout wagons for bunks and plenty of backs ready to haul. We've staked claims on far worse.",
+        "venor: Your town, kid. Call it.",
+        "player: If you're willing to pull your weight, you're welcome here. Park the wagons by the north gate for now.",
+        "trader: Splendid! Nothing lifts a town's spirits quite like fresh inventory — and my prices are practically charitable."
+      ],
+      "now": "13oqthk"
+    },
+    "residents/caravan/people/caravan_leader/talk": {
+      "was": [
+        "A town that burns and starts stacking beams the next morning is a town worth backing.",
+        "My crew sleeps fine in canvas and planks, long as they know what we're building toward. Give us orders.",
+        "Your grey-haired friend watches the treeline like he expects it to walk up and bite him. I like him already."
+      ],
+      "now": "1tf6e6q"
+    },
+    "residents/caravan/people/settler_3/talk": {
+      "was": [
+        "Our rear axle creaked the whole last ten miles. I swear it waited till we passed your gate just to spite me.",
+        "I'll take whichever house is farthest from the woods, farthest from the river, and has the thickest door."
+      ],
+      "now": "1yyk07x"
+    },
+    "events/beatrice_joins/lines": {
+      "now": "1kaenm8"
+    },
+    "ventureTalk/lead/chest/0": {
+      "now": "stpwvv"
+    },
+    "ventureTalk/lead/chest/1": {
+      "now": "1ma8i5k"
+    },
+    "ventureTalk/lead/chest/2": {
+      "now": "dopogq"
+    },
+    "ventureTalk/lead/rescue/0": {
+      "now": "knouf8"
+    },
+    "ventureTalk/lead/rescue/1": {
+      "now": "1ly2rao"
+    },
+    "ventureTalk/lead/hold/0": {
+      "now": "19b6vi9"
+    },
+    "ventureTalk/lead/hold/1": {
+      "now": "1ymo77k"
+    },
+    "ventureTalk/lead/escort/0": {
+      "now": "17r6p95"
+    },
+    "ventureTalk/lead/escort/1": {
+      "now": "p8n821"
+    },
+    "ventureTalk/lead/hunt/0": {
+      "now": "qftzdb"
+    },
+    "ventureTalk/lead/hunt/1": {
+      "now": "1eo5d8f"
+    },
+    "ventureTalk/mark/iron/0": {
+      "now": "1qyq6eq"
+    },
+    "ventureTalk/mark/scroll/0": {
+      "now": "spfjgf"
+    },
+    "ventureTalk/mark/teacher/0": {
+      "now": "1wt1nnx"
+    },
+    "ventureTalk/mark/elite/0": {
+      "now": "17yap0n"
+    },
+    "ventureTalk/mark/survivor/0": {
+      "now": "1k45cz3"
+    },
+    "ventureTalk/meet/chest/0": {
+      "now": "13rnajq"
+    },
+    "ventureTalk/meet/chest/1": {
+      "now": "1os23lw"
+    },
+    "ventureTalk/meet/escort/0": {
+      "now": "kf5jgm"
+    },
+    "ventureTalk/meet/escort/1": {
+      "now": "11245td"
+    },
+    "ventureTalk/meet/rescue/0": {
+      "now": "sf8e0o"
+    },
+    "ventureTalk/meet/rescue/1": {
+      "now": "1bmxfyy"
+    },
+    "ventureTalk/meet/hold/0": {
+      "now": "1alfe4y"
+    },
+    "ventureTalk/meet/hunt/0": {
+      "now": "mqoncx"
+    },
+    "ventureTalk/meet/teacher/0": {
+      "now": "11kxxb1"
+    },
+    "ventureTalk/meet/teacher/1": {
+      "now": "1vke1lm"
+    },
+    "ventureTalk/done/chest/0": {
+      "now": "5jrp5k"
+    },
+    "ventureTalk/done/rescue/0": {
+      "now": "1d13dk3"
+    },
+    "ventureTalk/done/hold/0": {
+      "now": "bq1um8"
+    },
+    "ventureTalk/done/escort/0": {
+      "now": "2ntoti"
+    },
+    "ventureTalk/done/hunt/0": {
+      "now": "679qlg"
+    },
+    "ventureTalk/failed/escort/0": {
+      "now": "j8chs1"
+    },
+    "ventureTalk/beatrice/lead/rescue": {
+      "now": "11r93sf"
+    },
+    "ventureTalk/beatrice/lead/hunt": {
+      "now": "hlqrlv"
+    },
+    "ventureTalk/beatrice/lead/escort": {
+      "now": "iwmmnn"
+    },
+    "ventureTalk/beatrice/meet/rescue": {
+      "now": "zzem4k"
+    },
+    "ventureTalk/beatrice/done/hold": {
+      "now": "16nf8im"
+    }
+  }
+}

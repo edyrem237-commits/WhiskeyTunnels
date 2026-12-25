@@ -1,0 +1,100 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "What the elders know, and the leyline",
+  "at": "2026-12-25T21:26Z",
+  "pr": 188,
+  "asked": "CrosSHaru: the villages were attacked in leyline exploration, to harness energy centred at the village. The final targets are demon princes. The rift is learned about in act 2. Claude writes what the elders know.",
+  "why": "The elders' accounts and the reason for the attack were placeholder text, and a rising devil was blamed.",
+  "context": "Act 1, after the church meeting. Whoever is asked second names the leyline. The rift must not be mentioned before act 2.",
+  "scenes": {
+    "events/village_meeting/lines": {
+      "was": [
+        "nun: Sit, or lean on something that isn't about to fall. If we don't decide things, the weather will.",
+        "player: Before anything else. Venor and I weren't here. What did this?",
+        "farmer: Orcs. Three demons walking with them. I counted twice.",
+        "venor: Demons. And what did they want?",
+        "blacksmith: If anyone knows, they haven't told me.",
+        "baker: We're a middling village in the middle of the nation. Why would anyone bother with us?",
+        "nun: I've asked everyone here. We know what came. Not one of us knows why.",
+        "venor: Then that's a question we go and answer. After there's something here to come back to.",
+        "blacksmith: Forge first. No nails, no roofs.",
+        "baker: No bread, no one to swing your hammer.",
+        "farmer_wife: And who's deciding? Because it isn't going to be whoever shouts loudest, love.",
+        "farmer: Venor's the one who knows how to keep folks alive.",
+        "venor: Keeping them alive, sure. Running them? I've done that. No.",
+        "nun: You're not getting out of this that easily.",
+        "venor: Watch me. Kid talked me into going out that gate. Kid had a plan for this place before the ash was cold. Ask the kid.",
+        "player: Me? Yesterday I was asking for your permission.",
+        "venor: And today you're done asking. I'll be right behind you, telling you when you're being stupid.",
+        "player: How often will that be?",
+        "venor: Pace yourself. Often.",
+        "nun: All in favor of these two? Blacksmith, that's a hand, not a hammer.",
+        "blacksmith: ...Fine. Forge still first.",
+        "player: Then here's how we start. Beds before anything. After that, we pick together."
+      ],
+      "now": "w5aw0b"
+    },
+    "events/dock_first/lines": {
+      "was": [
+        "dock_elder: Orcs and three demons. You got the same visitors we did.",
+        "venor: We know what came. We want to know why.",
+        "dock_elder: [Placeholder: what the dock saw early on, before the attack.]",
+        "player: Has the mountain village heard any of this?",
+        "dock_elder: Ask them. They see things from higher up."
+      ],
+      "now": "1c3fduw"
+    },
+    "events/mountain_second/lines": {
+      "was": [
+        "player: The dock village told us what they saw early on.",
+        "mountain_elder: Did they. Then what we noticed stops being nonsense.",
+        "mountain_elder: [Placeholder: the mountain's own idea, which only makes sense after the dock's account.]",
+        "venor: So it was planned."
+      ],
+      "now": "1ymuvyt"
+    },
+    "events/mountain_first/lines": {
+      "was": [
+        "mountain_elder: Orcs, with three demons at their backs. Same as you, by the look of your faces.",
+        "venor: Same. Do you know why?",
+        "mountain_elder: [Placeholder: what the mountain saw early on, before the attack.]",
+        "mountain_elder: The dock village may have the other half. Go and ask them."
+      ],
+      "now": "3y3khc"
+    },
+    "events/dock_second/lines": {
+      "was": [
+        "player: The mountain village told us what they saw early on.",
+        "dock_elder: Then there is something we had written off.",
+        "dock_elder: [Placeholder: the dock's own idea, which only makes sense after the mountain's account.]",
+        "venor: So it was planned."
+      ],
+      "now": "1lgh3p7"
+    },
+    "events/act1_why/lines": {
+      "was": [
+        "venor: Put the two accounts side by side and it only reads one way.",
+        "player: A devil is rising.",
+        "venor: [Placeholder: what that means for the three villages.]",
+        "venor: Then nobody here gets to stay weak. Walls up, hands on them."
+      ],
+      "now": "1arpzaj"
+    },
+    "events/act1_done/lines": {
+      "was": [
+        "venor: Two villages that can hold a gate. Three, counting ours.",
+        "player: Then we stop waiting for them to come to us.",
+        "venor: [Placeholder: the push into the middle lands, act 2.]"
+      ],
+      "now": "1xl1m17"
+    },
+    "ventureTalk/lead/dock/0": {
+      "was": ["venor: The dock village is south of us. If anyone heard something on the water, it was them."],
+      "now": "10ny995"
+    },
+    "ventureTalk/lead/mountain/0": {
+      "was": ["venor: The mountain village next. They were hit like us. Keep your eyes open on the way up."],
+      "now": "1td4ob3"
+    }
+  }
+}

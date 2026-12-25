@@ -1,0 +1,3251 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "A scene of its own for every kind of venture",
+  "at": "2026-12-24T03:54Z",
+  "pr": 126,
+  "asked": "Not written down at the time.",
+  "why": "Ventures shared a few lines between every party. Each of the four possible parties got ten scenes for each moment.",
+  "context": "Any venture after the first. Each scene plays once per campaign, in order. Only the people in that party may speak.",
+  "scenes": {
+    "ventureTalk/byCast/lead/chest/solo/0": {
+      "now": "i9oivo"
+    },
+    "ventureTalk/byCast/lead/chest/solo/1": {
+      "now": "1a92tcn"
+    },
+    "ventureTalk/byCast/lead/chest/solo/2": {
+      "now": "139knbq"
+    },
+    "ventureTalk/byCast/lead/chest/solo/3": {
+      "now": "dfre6d"
+    },
+    "ventureTalk/byCast/lead/chest/solo/4": {
+      "now": "7cap7i"
+    },
+    "ventureTalk/byCast/lead/chest/solo/5": {
+      "now": "1tdai6v"
+    },
+    "ventureTalk/byCast/lead/chest/solo/6": {
+      "now": "1owxet4"
+    },
+    "ventureTalk/byCast/lead/chest/solo/7": {
+      "now": "1s3ou1o"
+    },
+    "ventureTalk/byCast/lead/chest/solo/8": {
+      "now": "1seyl81"
+    },
+    "ventureTalk/byCast/lead/chest/solo/9": {
+      "now": "1io6sc7"
+    },
+    "ventureTalk/byCast/lead/chest/venor/0": {
+      "now": "jiv0r3"
+    },
+    "ventureTalk/byCast/lead/chest/venor/1": {
+      "now": "1p9h0un"
+    },
+    "ventureTalk/byCast/lead/chest/venor/2": {
+      "now": "3azpmz"
+    },
+    "ventureTalk/byCast/lead/chest/venor/3": {
+      "now": "dztasp"
+    },
+    "ventureTalk/byCast/lead/chest/venor/4": {
+      "now": "f6tszk"
+    },
+    "ventureTalk/byCast/lead/chest/venor/5": {
+      "now": "1038u3v"
+    },
+    "ventureTalk/byCast/lead/chest/venor/6": {
+      "now": "1sun5b1"
+    },
+    "ventureTalk/byCast/lead/chest/venor/7": {
+      "now": "1ffosb2"
+    },
+    "ventureTalk/byCast/lead/chest/venor/8": {
+      "now": "19eyx4c"
+    },
+    "ventureTalk/byCast/lead/chest/venor/9": {
+      "now": "lqyp27"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/0": {
+      "now": "46f7eq"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/1": {
+      "now": "1jn323y"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/2": {
+      "now": "drmtbl"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/3": {
+      "now": "t8rak0"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/4": {
+      "now": "d8o9bu"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/5": {
+      "now": "170tdze"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/6": {
+      "now": "17bdhbj"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/7": {
+      "now": "p8symr"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/8": {
+      "now": "1kj8tuv"
+    },
+    "ventureTalk/byCast/lead/chest/beatrice/9": {
+      "now": "10ggseb"
+    },
+    "ventureTalk/byCast/lead/chest/both/0": {
+      "now": "1j1xgpn"
+    },
+    "ventureTalk/byCast/lead/chest/both/1": {
+      "now": "va3qmb"
+    },
+    "ventureTalk/byCast/lead/chest/both/2": {
+      "now": "uqwjrp"
+    },
+    "ventureTalk/byCast/lead/chest/both/3": {
+      "now": "1k6lbcn"
+    },
+    "ventureTalk/byCast/lead/chest/both/4": {
+      "now": "1vtw52x"
+    },
+    "ventureTalk/byCast/lead/chest/both/5": {
+      "now": "jx82jd"
+    },
+    "ventureTalk/byCast/lead/chest/both/6": {
+      "now": "p4mgd0"
+    },
+    "ventureTalk/byCast/lead/chest/both/7": {
+      "now": "1wjy075"
+    },
+    "ventureTalk/byCast/lead/chest/both/8": {
+      "now": "hvtv4u"
+    },
+    "ventureTalk/byCast/lead/chest/both/9": {
+      "now": "1lwony4"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/0": {
+      "now": "1ckc548"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/1": {
+      "now": "6sj3rm"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/2": {
+      "now": "12s66p6"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/3": {
+      "now": "d740te"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/4": {
+      "now": "1jans4n"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/5": {
+      "now": "1uyfjnt"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/6": {
+      "now": "1y8whdh"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/7": {
+      "now": "1d0qaaq"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/8": {
+      "now": "1ctlxfp"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/9": {
+      "now": "1hx2dcr"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/0": {
+      "now": "1d5x7wr"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/1": {
+      "now": "1nst1h"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/2": {
+      "now": "183pr8m"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/3": {
+      "now": "4ruvht"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/4": {
+      "now": "l7cx3o"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/5": {
+      "now": "3hslkf"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/6": {
+      "now": "1bbzdxc"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/7": {
+      "now": "vusmhy"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/8": {
+      "now": "124lvxk"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/9": {
+      "now": "p00rsh"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/0": {
+      "now": "1pyac2n"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/1": {
+      "now": "pjkf5a"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/2": {
+      "now": "19psmkl"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/3": {
+      "now": "1yscqua"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/4": {
+      "now": "b23hgy"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/5": {
+      "now": "w2hmib"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/6": {
+      "now": "ktgyd1"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/7": {
+      "now": "rw0osi"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/8": {
+      "now": "12aclii"
+    },
+    "ventureTalk/byCast/lead/hunt/beatrice/9": {
+      "now": "pyl4op"
+    },
+    "ventureTalk/byCast/lead/hunt/both/0": {
+      "now": "1s7chqa"
+    },
+    "ventureTalk/byCast/lead/hunt/both/1": {
+      "now": "m7usu6"
+    },
+    "ventureTalk/byCast/lead/hunt/both/2": {
+      "now": "ljfzuv"
+    },
+    "ventureTalk/byCast/lead/hunt/both/3": {
+      "now": "1qsqyu1"
+    },
+    "ventureTalk/byCast/lead/hunt/both/4": {
+      "now": "10bhusk"
+    },
+    "ventureTalk/byCast/lead/hunt/both/5": {
+      "now": "365r3v"
+    },
+    "ventureTalk/byCast/lead/hunt/both/6": {
+      "now": "zympn3"
+    },
+    "ventureTalk/byCast/lead/hunt/both/7": {
+      "now": "1fmoewd"
+    },
+    "ventureTalk/byCast/lead/hunt/both/8": {
+      "now": "fxc95b"
+    },
+    "ventureTalk/byCast/lead/hunt/both/9": {
+      "now": "1s0d08x"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/0": {
+      "now": "saud33"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/1": {
+      "now": "1t2spi9"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/2": {
+      "now": "1brbwzy"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/3": {
+      "now": "vbxnwh"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/4": {
+      "now": "9kwi5h"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/5": {
+      "now": "1d0ewya"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/6": {
+      "now": "333621"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/7": {
+      "now": "1x88tt8"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/8": {
+      "now": "1q1nqbh"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/9": {
+      "now": "1ksryuv"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/0": {
+      "now": "68qmko"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/1": {
+      "now": "e7d3yl"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/2": {
+      "now": "eq0jyi"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/3": {
+      "now": "tkn7au"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/4": {
+      "now": "1ifedk2"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/5": {
+      "now": "78hyhf"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/6": {
+      "now": "1caye1g"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/7": {
+      "now": "1sotfas"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/8": {
+      "now": "x7y2ew"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/9": {
+      "now": "1d3ggd5"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/0": {
+      "now": "rxy09y"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/1": {
+      "now": "1a09704"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/2": {
+      "now": "1rq5hbo"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/3": {
+      "now": "1wfxtp7"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/4": {
+      "now": "1ai5yhf"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/5": {
+      "now": "1nyngwm"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/6": {
+      "now": "1u7wohw"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/7": {
+      "now": "1dfs1v2"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/8": {
+      "now": "bw2xv8"
+    },
+    "ventureTalk/byCast/lead/rescue/beatrice/9": {
+      "now": "1fxxkyz"
+    },
+    "ventureTalk/byCast/lead/rescue/both/0": {
+      "now": "i7lgdu"
+    },
+    "ventureTalk/byCast/lead/rescue/both/1": {
+      "now": "1gktkwj"
+    },
+    "ventureTalk/byCast/lead/rescue/both/2": {
+      "now": "119kxob"
+    },
+    "ventureTalk/byCast/lead/rescue/both/3": {
+      "now": "cfizso"
+    },
+    "ventureTalk/byCast/lead/rescue/both/4": {
+      "now": "135rykf"
+    },
+    "ventureTalk/byCast/lead/rescue/both/5": {
+      "now": "mxq2ne"
+    },
+    "ventureTalk/byCast/lead/rescue/both/6": {
+      "now": "1puff22"
+    },
+    "ventureTalk/byCast/lead/rescue/both/7": {
+      "now": "1e193tw"
+    },
+    "ventureTalk/byCast/lead/rescue/both/8": {
+      "now": "q76lld"
+    },
+    "ventureTalk/byCast/lead/rescue/both/9": {
+      "now": "15a71m8"
+    },
+    "ventureTalk/byCast/lead/hold/solo/0": {
+      "now": "1v9e09s"
+    },
+    "ventureTalk/byCast/lead/hold/solo/1": {
+      "now": "185cmjl"
+    },
+    "ventureTalk/byCast/lead/hold/solo/2": {
+      "now": "j16q4f"
+    },
+    "ventureTalk/byCast/lead/hold/solo/3": {
+      "now": "10nnmxa"
+    },
+    "ventureTalk/byCast/lead/hold/solo/4": {
+      "now": "ekoc71"
+    },
+    "ventureTalk/byCast/lead/hold/solo/5": {
+      "now": "10cgxnn"
+    },
+    "ventureTalk/byCast/lead/hold/solo/6": {
+      "now": "exx4ew"
+    },
+    "ventureTalk/byCast/lead/hold/solo/7": {
+      "now": "1e1famz"
+    },
+    "ventureTalk/byCast/lead/hold/solo/8": {
+      "now": "1d50p4q"
+    },
+    "ventureTalk/byCast/lead/hold/solo/9": {
+      "now": "1vofcqg"
+    },
+    "ventureTalk/byCast/lead/hold/venor/0": {
+      "now": "eif0kk"
+    },
+    "ventureTalk/byCast/lead/hold/venor/1": {
+      "now": "573gic"
+    },
+    "ventureTalk/byCast/lead/hold/venor/2": {
+      "now": "1wpk3f4"
+    },
+    "ventureTalk/byCast/lead/hold/venor/3": {
+      "now": "1n0ltxt"
+    },
+    "ventureTalk/byCast/lead/hold/venor/4": {
+      "now": "1h19hmd"
+    },
+    "ventureTalk/byCast/lead/hold/venor/5": {
+      "now": "9jsho3"
+    },
+    "ventureTalk/byCast/lead/hold/venor/6": {
+      "now": "121ijd4"
+    },
+    "ventureTalk/byCast/lead/hold/venor/7": {
+      "now": "o8qct9"
+    },
+    "ventureTalk/byCast/lead/hold/venor/8": {
+      "now": "qcnfl0"
+    },
+    "ventureTalk/byCast/lead/hold/venor/9": {
+      "now": "hzt1z"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/0": {
+      "now": "1p1o08"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/1": {
+      "now": "6st8uy"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/2": {
+      "now": "2ggbht"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/3": {
+      "now": "1o16v8y"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/4": {
+      "now": "n8i5p"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/5": {
+      "now": "1sts7ah"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/6": {
+      "now": "1lb7r0c"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/7": {
+      "now": "4fcbly"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/8": {
+      "now": "hon44f"
+    },
+    "ventureTalk/byCast/lead/hold/beatrice/9": {
+      "now": "vbeb2u"
+    },
+    "ventureTalk/byCast/lead/hold/both/0": {
+      "now": "6mdrwf"
+    },
+    "ventureTalk/byCast/lead/hold/both/1": {
+      "now": "1g04tc1"
+    },
+    "ventureTalk/byCast/lead/hold/both/2": {
+      "now": "1q40xa6"
+    },
+    "ventureTalk/byCast/lead/hold/both/3": {
+      "now": "4s9hdq"
+    },
+    "ventureTalk/byCast/lead/hold/both/4": {
+      "now": "1p8r4f6"
+    },
+    "ventureTalk/byCast/lead/hold/both/5": {
+      "now": "1hq0brd"
+    },
+    "ventureTalk/byCast/lead/hold/both/6": {
+      "now": "qyqj8y"
+    },
+    "ventureTalk/byCast/lead/hold/both/7": {
+      "now": "1aukzvy"
+    },
+    "ventureTalk/byCast/lead/hold/both/8": {
+      "now": "9srfmu"
+    },
+    "ventureTalk/byCast/lead/hold/both/9": {
+      "now": "1d9br9"
+    },
+    "ventureTalk/byCast/lead/escort/solo/0": {
+      "now": "y0s2cq"
+    },
+    "ventureTalk/byCast/lead/escort/solo/1": {
+      "now": "103ftyl"
+    },
+    "ventureTalk/byCast/lead/escort/solo/2": {
+      "now": "yze345"
+    },
+    "ventureTalk/byCast/lead/escort/solo/3": {
+      "now": "e141du"
+    },
+    "ventureTalk/byCast/lead/escort/solo/4": {
+      "now": "1s45q4x"
+    },
+    "ventureTalk/byCast/lead/escort/solo/5": {
+      "now": "espuym"
+    },
+    "ventureTalk/byCast/lead/escort/solo/6": {
+      "now": "lwnz9f"
+    },
+    "ventureTalk/byCast/lead/escort/solo/7": {
+      "now": "14f2p5e"
+    },
+    "ventureTalk/byCast/lead/escort/solo/8": {
+      "now": "6equ1o"
+    },
+    "ventureTalk/byCast/lead/escort/solo/9": {
+      "now": "1o3tml0"
+    },
+    "ventureTalk/byCast/lead/escort/venor/0": {
+      "now": "1dtv060"
+    },
+    "ventureTalk/byCast/lead/escort/venor/1": {
+      "now": "102x2up"
+    },
+    "ventureTalk/byCast/lead/escort/venor/2": {
+      "now": "1bmakka"
+    },
+    "ventureTalk/byCast/lead/escort/venor/3": {
+      "now": "rslnp8"
+    },
+    "ventureTalk/byCast/lead/escort/venor/4": {
+      "now": "104rsrf"
+    },
+    "ventureTalk/byCast/lead/escort/venor/5": {
+      "now": "1mj50iw"
+    },
+    "ventureTalk/byCast/lead/escort/venor/6": {
+      "now": "q0i95c"
+    },
+    "ventureTalk/byCast/lead/escort/venor/7": {
+      "now": "tlzljk"
+    },
+    "ventureTalk/byCast/lead/escort/venor/8": {
+      "now": "hqfumg"
+    },
+    "ventureTalk/byCast/lead/escort/venor/9": {
+      "now": "1voi4gq"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/0": {
+      "now": "dx3tr6"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/1": {
+      "now": "1lkp21q"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/2": {
+      "now": "iuyle7"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/3": {
+      "now": "7gxzg7"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/4": {
+      "now": "b3zqdo"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/5": {
+      "now": "ny65ll"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/6": {
+      "now": "66wr4t"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/7": {
+      "now": "rrswj"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/8": {
+      "now": "1s9aiz2"
+    },
+    "ventureTalk/byCast/lead/escort/beatrice/9": {
+      "now": "hi268b"
+    },
+    "ventureTalk/byCast/lead/escort/both/0": {
+      "now": "1w3oa1h"
+    },
+    "ventureTalk/byCast/lead/escort/both/1": {
+      "now": "1n7agow"
+    },
+    "ventureTalk/byCast/lead/escort/both/2": {
+      "now": "jw9z65"
+    },
+    "ventureTalk/byCast/lead/escort/both/3": {
+      "now": "3b3o75"
+    },
+    "ventureTalk/byCast/lead/escort/both/4": {
+      "now": "x7rylh"
+    },
+    "ventureTalk/byCast/lead/escort/both/5": {
+      "now": "hm6y99"
+    },
+    "ventureTalk/byCast/lead/escort/both/6": {
+      "now": "hw43c9"
+    },
+    "ventureTalk/byCast/lead/escort/both/7": {
+      "now": "1bkhkt5"
+    },
+    "ventureTalk/byCast/lead/escort/both/8": {
+      "now": "1uxtysc"
+    },
+    "ventureTalk/byCast/lead/escort/both/9": {
+      "now": "1vhg41b"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/0": {
+      "now": "8zgtky"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/1": {
+      "now": "6t22ou"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/2": {
+      "now": "9iuvhv"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/3": {
+      "now": "j4w4i1"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/4": {
+      "now": "15gj0ji"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/5": {
+      "now": "1827p1n"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/6": {
+      "now": "3xd0at"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/7": {
+      "now": "1m33x1d"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/8": {
+      "now": "tij1ef"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/9": {
+      "now": "1pvllbr"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/0": {
+      "now": "grmcb3"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/1": {
+      "now": "1e6e99y"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/2": {
+      "now": "2329nz"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/3": {
+      "now": "1mt6kl8"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/4": {
+      "now": "1jh6ss6"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/5": {
+      "now": "1lf7x0p"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/6": {
+      "now": "pbv7li"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/7": {
+      "now": "x79hxx"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/8": {
+      "now": "1ez9yfw"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/9": {
+      "now": "uzkkb9"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/0": {
+      "now": "1hkotws"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/1": {
+      "now": "izymbn"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/2": {
+      "now": "10az4qg"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/3": {
+      "now": "18rio8s"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/4": {
+      "now": "1et9fcr"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/5": {
+      "now": "fc50jt"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/6": {
+      "now": "1xpy689"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/7": {
+      "now": "fzpcel"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/8": {
+      "now": "1kqb7dn"
+    },
+    "ventureTalk/byCast/lead/refugees/beatrice/9": {
+      "now": "oasd07"
+    },
+    "ventureTalk/byCast/lead/refugees/both/0": {
+      "now": "koge6s"
+    },
+    "ventureTalk/byCast/lead/refugees/both/1": {
+      "now": "w9gxyu"
+    },
+    "ventureTalk/byCast/lead/refugees/both/2": {
+      "now": "184or71"
+    },
+    "ventureTalk/byCast/lead/refugees/both/3": {
+      "now": "1jtaojp"
+    },
+    "ventureTalk/byCast/lead/refugees/both/4": {
+      "now": "312aem"
+    },
+    "ventureTalk/byCast/lead/refugees/both/5": {
+      "now": "yll1aw"
+    },
+    "ventureTalk/byCast/lead/refugees/both/6": {
+      "now": "wp9whk"
+    },
+    "ventureTalk/byCast/lead/refugees/both/7": {
+      "now": "1h6bnhu"
+    },
+    "ventureTalk/byCast/lead/refugees/both/8": {
+      "now": "nja81w"
+    },
+    "ventureTalk/byCast/lead/refugees/both/9": {
+      "now": "shr352"
+    },
+    "ventureTalk/byCast/lead/defend/solo/0": {
+      "now": "vgoy2w"
+    },
+    "ventureTalk/byCast/lead/defend/solo/1": {
+      "now": "xwnxu5"
+    },
+    "ventureTalk/byCast/lead/defend/solo/2": {
+      "now": "1qgcx6i"
+    },
+    "ventureTalk/byCast/lead/defend/solo/3": {
+      "now": "yvflyn"
+    },
+    "ventureTalk/byCast/lead/defend/solo/4": {
+      "now": "1jbnccd"
+    },
+    "ventureTalk/byCast/lead/defend/solo/5": {
+      "now": "16bmes6"
+    },
+    "ventureTalk/byCast/lead/defend/solo/6": {
+      "now": "r2kjj7"
+    },
+    "ventureTalk/byCast/lead/defend/solo/7": {
+      "now": "vl7owo"
+    },
+    "ventureTalk/byCast/lead/defend/solo/8": {
+      "now": "1tb56sk"
+    },
+    "ventureTalk/byCast/lead/defend/solo/9": {
+      "now": "1k3glrc"
+    },
+    "ventureTalk/byCast/lead/defend/venor/0": {
+      "now": "1vspg13"
+    },
+    "ventureTalk/byCast/lead/defend/venor/1": {
+      "now": "d5ehy0"
+    },
+    "ventureTalk/byCast/lead/defend/venor/2": {
+      "now": "kylu5p"
+    },
+    "ventureTalk/byCast/lead/defend/venor/3": {
+      "now": "1wy1lek"
+    },
+    "ventureTalk/byCast/lead/defend/venor/4": {
+      "now": "1bvjtyt"
+    },
+    "ventureTalk/byCast/lead/defend/venor/5": {
+      "now": "16ot0z5"
+    },
+    "ventureTalk/byCast/lead/defend/venor/6": {
+      "now": "1j64p8a"
+    },
+    "ventureTalk/byCast/lead/defend/venor/7": {
+      "now": "y6i98a"
+    },
+    "ventureTalk/byCast/lead/defend/venor/8": {
+      "now": "1q99n10"
+    },
+    "ventureTalk/byCast/lead/defend/venor/9": {
+      "now": "7r12nh"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/0": {
+      "now": "16wznf9"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/1": {
+      "now": "tun1v8"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/2": {
+      "now": "19av8lx"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/3": {
+      "now": "1q35ouh"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/4": {
+      "now": "1rug60m"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/5": {
+      "now": "1br53da"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/6": {
+      "now": "ws5mlx"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/7": {
+      "now": "eabrc8"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/8": {
+      "now": "1y4e3zi"
+    },
+    "ventureTalk/byCast/lead/defend/beatrice/9": {
+      "now": "neh9di"
+    },
+    "ventureTalk/byCast/lead/defend/both/0": {
+      "now": "16e2pt6"
+    },
+    "ventureTalk/byCast/lead/defend/both/1": {
+      "now": "1sue3vt"
+    },
+    "ventureTalk/byCast/lead/defend/both/2": {
+      "now": "u3jm86"
+    },
+    "ventureTalk/byCast/lead/defend/both/3": {
+      "now": "1frh538"
+    },
+    "ventureTalk/byCast/lead/defend/both/4": {
+      "now": "17uqqow"
+    },
+    "ventureTalk/byCast/lead/defend/both/5": {
+      "now": "92yuby"
+    },
+    "ventureTalk/byCast/lead/defend/both/6": {
+      "now": "178tfsu"
+    },
+    "ventureTalk/byCast/lead/defend/both/7": {
+      "now": "1p0hoxc"
+    },
+    "ventureTalk/byCast/lead/defend/both/8": {
+      "now": "1asoq26"
+    },
+    "ventureTalk/byCast/lead/defend/both/9": {
+      "now": "11ke53p"
+    },
+    "ventureTalk/byCast/lead/repair/solo/0": {
+      "now": "xi6bnb"
+    },
+    "ventureTalk/byCast/lead/repair/solo/1": {
+      "now": "1aeplbz"
+    },
+    "ventureTalk/byCast/lead/repair/solo/2": {
+      "now": "137vho5"
+    },
+    "ventureTalk/byCast/lead/repair/solo/3": {
+      "now": "1wtm4qq"
+    },
+    "ventureTalk/byCast/lead/repair/solo/4": {
+      "now": "1ba3ij5"
+    },
+    "ventureTalk/byCast/lead/repair/solo/5": {
+      "now": "1fslu7w"
+    },
+    "ventureTalk/byCast/lead/repair/solo/6": {
+      "now": "sa4qqe"
+    },
+    "ventureTalk/byCast/lead/repair/solo/7": {
+      "now": "vvqgla"
+    },
+    "ventureTalk/byCast/lead/repair/solo/8": {
+      "now": "1jl79y5"
+    },
+    "ventureTalk/byCast/lead/repair/solo/9": {
+      "now": "1ekrlyq"
+    },
+    "ventureTalk/byCast/lead/repair/venor/0": {
+      "now": "1x2w4a3"
+    },
+    "ventureTalk/byCast/lead/repair/venor/1": {
+      "now": "1t7pgyy"
+    },
+    "ventureTalk/byCast/lead/repair/venor/2": {
+      "now": "1s0cqll"
+    },
+    "ventureTalk/byCast/lead/repair/venor/3": {
+      "now": "mpk9b"
+    },
+    "ventureTalk/byCast/lead/repair/venor/4": {
+      "now": "17swbun"
+    },
+    "ventureTalk/byCast/lead/repair/venor/5": {
+      "now": "13thc23"
+    },
+    "ventureTalk/byCast/lead/repair/venor/6": {
+      "now": "3k196q"
+    },
+    "ventureTalk/byCast/lead/repair/venor/7": {
+      "now": "wo4voo"
+    },
+    "ventureTalk/byCast/lead/repair/venor/8": {
+      "now": "dj850z"
+    },
+    "ventureTalk/byCast/lead/repair/venor/9": {
+      "now": "w8cbvj"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/0": {
+      "now": "13hgzxd"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/1": {
+      "now": "xu9fdx"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/2": {
+      "now": "r9y0oa"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/3": {
+      "now": "1bm6wcv"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/4": {
+      "now": "kh4512"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/5": {
+      "now": "1oqjhsh"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/6": {
+      "now": "17k0ahr"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/7": {
+      "now": "24e4ir"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/8": {
+      "now": "yz8icl"
+    },
+    "ventureTalk/byCast/lead/repair/beatrice/9": {
+      "now": "1r8o0i1"
+    },
+    "ventureTalk/byCast/lead/repair/both/0": {
+      "now": "149oix5"
+    },
+    "ventureTalk/byCast/lead/repair/both/1": {
+      "now": "rsr7ig"
+    },
+    "ventureTalk/byCast/lead/repair/both/2": {
+      "now": "19vkefs"
+    },
+    "ventureTalk/byCast/lead/repair/both/3": {
+      "now": "2xv4i7"
+    },
+    "ventureTalk/byCast/lead/repair/both/4": {
+      "now": "709zkg"
+    },
+    "ventureTalk/byCast/lead/repair/both/5": {
+      "now": "c2xwxg"
+    },
+    "ventureTalk/byCast/lead/repair/both/6": {
+      "now": "1imow3c"
+    },
+    "ventureTalk/byCast/lead/repair/both/7": {
+      "now": "16rdhsp"
+    },
+    "ventureTalk/byCast/lead/repair/both/8": {
+      "now": "ipdof1"
+    },
+    "ventureTalk/byCast/lead/repair/both/9": {
+      "now": "1uzbm0r"
+    },
+    "ventureTalk/byCast/meet/chest/solo/0": {
+      "now": "1dbbns9"
+    },
+    "ventureTalk/byCast/meet/chest/solo/1": {
+      "now": "vnn502"
+    },
+    "ventureTalk/byCast/meet/chest/solo/2": {
+      "now": "ndb39f"
+    },
+    "ventureTalk/byCast/meet/chest/solo/3": {
+      "now": "aai2ec"
+    },
+    "ventureTalk/byCast/meet/chest/solo/4": {
+      "now": "12vexx0"
+    },
+    "ventureTalk/byCast/meet/chest/solo/5": {
+      "now": "1rxig8k"
+    },
+    "ventureTalk/byCast/meet/chest/solo/6": {
+      "now": "1cl5ijp"
+    },
+    "ventureTalk/byCast/meet/chest/solo/7": {
+      "now": "1hdaoz5"
+    },
+    "ventureTalk/byCast/meet/chest/solo/8": {
+      "now": "1votx3y"
+    },
+    "ventureTalk/byCast/meet/chest/solo/9": {
+      "now": "a1j3tq"
+    },
+    "ventureTalk/byCast/meet/chest/venor/0": {
+      "now": "3h6wmn"
+    },
+    "ventureTalk/byCast/meet/chest/venor/1": {
+      "now": "ez04ui"
+    },
+    "ventureTalk/byCast/meet/chest/venor/2": {
+      "now": "1t5443p"
+    },
+    "ventureTalk/byCast/meet/chest/venor/3": {
+      "now": "1kp8fbd"
+    },
+    "ventureTalk/byCast/meet/chest/venor/4": {
+      "now": "gzexmm"
+    },
+    "ventureTalk/byCast/meet/chest/venor/5": {
+      "now": "hpfzwx"
+    },
+    "ventureTalk/byCast/meet/chest/venor/6": {
+      "now": "zbfw2d"
+    },
+    "ventureTalk/byCast/meet/chest/venor/7": {
+      "now": "16o3sap"
+    },
+    "ventureTalk/byCast/meet/chest/venor/8": {
+      "now": "an8fxn"
+    },
+    "ventureTalk/byCast/meet/chest/venor/9": {
+      "now": "1vjthux"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/0": {
+      "now": "17beypb"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/1": {
+      "now": "zythh4"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/2": {
+      "now": "1rst0eq"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/3": {
+      "now": "1atfgn0"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/4": {
+      "now": "85nx85"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/5": {
+      "now": "1jow4jj"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/6": {
+      "now": "1c4bxck"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/7": {
+      "now": "n1mb5b"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/8": {
+      "now": "nzar0q"
+    },
+    "ventureTalk/byCast/meet/chest/beatrice/9": {
+      "now": "15xwrve"
+    },
+    "ventureTalk/byCast/meet/chest/both/0": {
+      "now": "1atl3gz"
+    },
+    "ventureTalk/byCast/meet/chest/both/1": {
+      "now": "gjv77r"
+    },
+    "ventureTalk/byCast/meet/chest/both/2": {
+      "now": "htpcss"
+    },
+    "ventureTalk/byCast/meet/chest/both/3": {
+      "now": "btdley"
+    },
+    "ventureTalk/byCast/meet/chest/both/4": {
+      "now": "1e6zj3s"
+    },
+    "ventureTalk/byCast/meet/chest/both/5": {
+      "now": "1n41zp1"
+    },
+    "ventureTalk/byCast/meet/chest/both/6": {
+      "now": "1iit7z5"
+    },
+    "ventureTalk/byCast/meet/chest/both/7": {
+      "now": "zlev4h"
+    },
+    "ventureTalk/byCast/meet/chest/both/8": {
+      "now": "ehgbd1"
+    },
+    "ventureTalk/byCast/meet/chest/both/9": {
+      "now": "z6abe2"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/0": {
+      "now": "kuwaj5"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/1": {
+      "now": "113m15k"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/2": {
+      "now": "jqtg5u"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/3": {
+      "now": "aaeylc"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/4": {
+      "now": "b4hiap"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/5": {
+      "now": "8iwn9r"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/6": {
+      "now": "l7ne6m"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/7": {
+      "now": "keal5c"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/8": {
+      "now": "1u3o1zp"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/9": {
+      "now": "7r9z5r"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/0": {
+      "now": "131gyo2"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/1": {
+      "now": "1h9r4jo"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/2": {
+      "now": "157t4dn"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/3": {
+      "now": "14cfrqc"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/4": {
+      "now": "12dc28q"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/5": {
+      "now": "6iof9p"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/6": {
+      "now": "8eu9kg"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/7": {
+      "now": "vat38y"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/8": {
+      "now": "91rk7"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/9": {
+      "now": "okjxd3"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/0": {
+      "now": "az1txj"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/1": {
+      "now": "17uslno"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/2": {
+      "now": "r1fqjf"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/3": {
+      "now": "1okb5m7"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/4": {
+      "now": "1ppfztn"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/5": {
+      "now": "ryhwdl"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/6": {
+      "now": "1l9gs46"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/7": {
+      "now": "13vigq9"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/8": {
+      "now": "24graa"
+    },
+    "ventureTalk/byCast/meet/hunt/beatrice/9": {
+      "now": "lqz5lp"
+    },
+    "ventureTalk/byCast/meet/hunt/both/0": {
+      "now": "8d9mrj"
+    },
+    "ventureTalk/byCast/meet/hunt/both/1": {
+      "now": "b938fb"
+    },
+    "ventureTalk/byCast/meet/hunt/both/2": {
+      "now": "x21el"
+    },
+    "ventureTalk/byCast/meet/hunt/both/3": {
+      "now": "1kg0c6x"
+    },
+    "ventureTalk/byCast/meet/hunt/both/4": {
+      "now": "64mp1g"
+    },
+    "ventureTalk/byCast/meet/hunt/both/5": {
+      "now": "5403jy"
+    },
+    "ventureTalk/byCast/meet/hunt/both/6": {
+      "now": "q90ac"
+    },
+    "ventureTalk/byCast/meet/hunt/both/7": {
+      "now": "19ahj4o"
+    },
+    "ventureTalk/byCast/meet/hunt/both/8": {
+      "now": "1cnz5a7"
+    },
+    "ventureTalk/byCast/meet/hunt/both/9": {
+      "now": "39r9t8"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/0": {
+      "now": "l085ir"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/1": {
+      "now": "6btk85"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/2": {
+      "now": "psvlcg"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/3": {
+      "now": "1j2nmur"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/4": {
+      "now": "nk5n8a"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/5": {
+      "now": "mnduo1"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/6": {
+      "now": "ornq4g"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/7": {
+      "now": "13ueygc"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/8": {
+      "now": "fe46t5"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/9": {
+      "now": "eklvwf"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/0": {
+      "now": "xe2tv9"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/1": {
+      "now": "1a9cwh8"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/2": {
+      "now": "1n73xnq"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/3": {
+      "now": "93gw6k"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/4": {
+      "now": "ofbs7t"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/5": {
+      "now": "166ddad"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/6": {
+      "now": "hxo6k4"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/7": {
+      "now": "y50tqg"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/8": {
+      "now": "iqvv9z"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/9": {
+      "now": "ra5mg6"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/0": {
+      "now": "kzi6oc"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/1": {
+      "now": "t512za"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/2": {
+      "now": "wkhrol"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/3": {
+      "now": "1b0hweu"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/4": {
+      "now": "2uodhk"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/5": {
+      "now": "4lr58t"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/6": {
+      "now": "1c78xuz"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/7": {
+      "now": "11b5pf9"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/8": {
+      "now": "1y0lywx"
+    },
+    "ventureTalk/byCast/meet/rescue/beatrice/9": {
+      "now": "2gsv5g"
+    },
+    "ventureTalk/byCast/meet/rescue/both/0": {
+      "now": "13b80g3"
+    },
+    "ventureTalk/byCast/meet/rescue/both/1": {
+      "now": "rz490n"
+    },
+    "ventureTalk/byCast/meet/rescue/both/2": {
+      "now": "scplku"
+    },
+    "ventureTalk/byCast/meet/rescue/both/3": {
+      "now": "1yh0pgn"
+    },
+    "ventureTalk/byCast/meet/rescue/both/4": {
+      "now": "19a0r9o"
+    },
+    "ventureTalk/byCast/meet/rescue/both/5": {
+      "now": "1pt9hqd"
+    },
+    "ventureTalk/byCast/meet/rescue/both/6": {
+      "now": "1bwnem6"
+    },
+    "ventureTalk/byCast/meet/rescue/both/7": {
+      "now": "1fugv2e"
+    },
+    "ventureTalk/byCast/meet/rescue/both/8": {
+      "now": "k4xmpa"
+    },
+    "ventureTalk/byCast/meet/rescue/both/9": {
+      "now": "fg5wth"
+    },
+    "ventureTalk/byCast/meet/hold/solo/0": {
+      "now": "2tsl9c"
+    },
+    "ventureTalk/byCast/meet/hold/solo/1": {
+      "now": "1bg20zm"
+    },
+    "ventureTalk/byCast/meet/hold/solo/2": {
+      "now": "1fejkk6"
+    },
+    "ventureTalk/byCast/meet/hold/solo/3": {
+      "now": "ksgkg9"
+    },
+    "ventureTalk/byCast/meet/hold/solo/4": {
+      "now": "1y3dndu"
+    },
+    "ventureTalk/byCast/meet/hold/solo/5": {
+      "now": "19ltcqf"
+    },
+    "ventureTalk/byCast/meet/hold/solo/6": {
+      "now": "1scydde"
+    },
+    "ventureTalk/byCast/meet/hold/solo/7": {
+      "now": "vhf52"
+    },
+    "ventureTalk/byCast/meet/hold/solo/8": {
+      "now": "1opph3h"
+    },
+    "ventureTalk/byCast/meet/hold/solo/9": {
+      "now": "g7xrzs"
+    },
+    "ventureTalk/byCast/meet/hold/venor/0": {
+      "now": "bjzzzo"
+    },
+    "ventureTalk/byCast/meet/hold/venor/1": {
+      "now": "1xju7wx"
+    },
+    "ventureTalk/byCast/meet/hold/venor/2": {
+      "now": "1wsgzyl"
+    },
+    "ventureTalk/byCast/meet/hold/venor/3": {
+      "now": "wpw8nx"
+    },
+    "ventureTalk/byCast/meet/hold/venor/4": {
+      "now": "1t2orvw"
+    },
+    "ventureTalk/byCast/meet/hold/venor/5": {
+      "now": "1enr3ew"
+    },
+    "ventureTalk/byCast/meet/hold/venor/6": {
+      "now": "1xf4opv"
+    },
+    "ventureTalk/byCast/meet/hold/venor/7": {
+      "now": "s975h7"
+    },
+    "ventureTalk/byCast/meet/hold/venor/8": {
+      "now": "62lqou"
+    },
+    "ventureTalk/byCast/meet/hold/venor/9": {
+      "now": "u5f2r3"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/0": {
+      "now": "1b85nnw"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/1": {
+      "now": "1j1wajq"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/2": {
+      "now": "brmho8"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/3": {
+      "now": "1oif697"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/4": {
+      "now": "1mw4p5w"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/5": {
+      "now": "lo9gie"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/6": {
+      "now": "1mbytcr"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/7": {
+      "now": "q30n5j"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/8": {
+      "now": "1mucvgj"
+    },
+    "ventureTalk/byCast/meet/hold/beatrice/9": {
+      "now": "8yoff5"
+    },
+    "ventureTalk/byCast/meet/hold/both/0": {
+      "now": "1xbshgv"
+    },
+    "ventureTalk/byCast/meet/hold/both/1": {
+      "now": "c9fy5"
+    },
+    "ventureTalk/byCast/meet/hold/both/2": {
+      "now": "f651f2"
+    },
+    "ventureTalk/byCast/meet/hold/both/3": {
+      "now": "ml9npc"
+    },
+    "ventureTalk/byCast/meet/hold/both/4": {
+      "now": "1aeh0zp"
+    },
+    "ventureTalk/byCast/meet/hold/both/5": {
+      "now": "1k3grjp"
+    },
+    "ventureTalk/byCast/meet/hold/both/6": {
+      "now": "m7ff30"
+    },
+    "ventureTalk/byCast/meet/hold/both/7": {
+      "now": "h45gpz"
+    },
+    "ventureTalk/byCast/meet/hold/both/8": {
+      "now": "1xz11k0"
+    },
+    "ventureTalk/byCast/meet/hold/both/9": {
+      "now": "odg2rz"
+    },
+    "ventureTalk/byCast/meet/escort/solo/0": {
+      "now": "bzpa8d"
+    },
+    "ventureTalk/byCast/meet/escort/solo/1": {
+      "now": "hqk6f3"
+    },
+    "ventureTalk/byCast/meet/escort/solo/2": {
+      "now": "hg6kea"
+    },
+    "ventureTalk/byCast/meet/escort/solo/3": {
+      "now": "1cl5nun"
+    },
+    "ventureTalk/byCast/meet/escort/solo/4": {
+      "now": "17ko9gf"
+    },
+    "ventureTalk/byCast/meet/escort/solo/5": {
+      "now": "a8jrcb"
+    },
+    "ventureTalk/byCast/meet/escort/solo/6": {
+      "now": "ze6zwq"
+    },
+    "ventureTalk/byCast/meet/escort/solo/7": {
+      "now": "1q9xu2x"
+    },
+    "ventureTalk/byCast/meet/escort/solo/8": {
+      "now": "19qdnro"
+    },
+    "ventureTalk/byCast/meet/escort/solo/9": {
+      "now": "q4wrw0"
+    },
+    "ventureTalk/byCast/meet/escort/venor/0": {
+      "now": "11yqvp"
+    },
+    "ventureTalk/byCast/meet/escort/venor/1": {
+      "now": "1lvkupb"
+    },
+    "ventureTalk/byCast/meet/escort/venor/2": {
+      "now": "13szq2k"
+    },
+    "ventureTalk/byCast/meet/escort/venor/3": {
+      "now": "1qk4g7i"
+    },
+    "ventureTalk/byCast/meet/escort/venor/4": {
+      "now": "4i3jua"
+    },
+    "ventureTalk/byCast/meet/escort/venor/5": {
+      "now": "od89on"
+    },
+    "ventureTalk/byCast/meet/escort/venor/6": {
+      "now": "y9q1v0"
+    },
+    "ventureTalk/byCast/meet/escort/venor/7": {
+      "now": "1iw780"
+    },
+    "ventureTalk/byCast/meet/escort/venor/8": {
+      "now": "x6zkq6"
+    },
+    "ventureTalk/byCast/meet/escort/venor/9": {
+      "now": "1mnp0sg"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/0": {
+      "now": "y0p03l"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/1": {
+      "now": "v85ov5"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/2": {
+      "now": "n3mwo6"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/3": {
+      "now": "l2a3jf"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/4": {
+      "now": "1xsk006"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/5": {
+      "now": "1ey7ba2"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/6": {
+      "now": "182rhgy"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/7": {
+      "now": "1w5ubvi"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/8": {
+      "now": "laqtt2"
+    },
+    "ventureTalk/byCast/meet/escort/beatrice/9": {
+      "now": "16niehm"
+    },
+    "ventureTalk/byCast/meet/escort/both/0": {
+      "now": "ttpuvi"
+    },
+    "ventureTalk/byCast/meet/escort/both/1": {
+      "now": "1pc6uc3"
+    },
+    "ventureTalk/byCast/meet/escort/both/2": {
+      "now": "peetwe"
+    },
+    "ventureTalk/byCast/meet/escort/both/3": {
+      "now": "1mv7nst"
+    },
+    "ventureTalk/byCast/meet/escort/both/4": {
+      "now": "1gh9qx0"
+    },
+    "ventureTalk/byCast/meet/escort/both/5": {
+      "now": "tsb945"
+    },
+    "ventureTalk/byCast/meet/escort/both/6": {
+      "now": "edzrtm"
+    },
+    "ventureTalk/byCast/meet/escort/both/7": {
+      "now": "yu3vlw"
+    },
+    "ventureTalk/byCast/meet/escort/both/8": {
+      "now": "myujkt"
+    },
+    "ventureTalk/byCast/meet/escort/both/9": {
+      "now": "wuo35h"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/0": {
+      "now": "147nl7u"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/1": {
+      "now": "1ytjio8"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/2": {
+      "now": "zlqnyg"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/3": {
+      "now": "1rkaaci"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/4": {
+      "now": "1bfqrzq"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/5": {
+      "now": "ukkxhw"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/6": {
+      "now": "4saw5d"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/7": {
+      "now": "14gjn0f"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/8": {
+      "now": "pizuvd"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/9": {
+      "now": "vurwo7"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/0": {
+      "now": "xv03r4"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/1": {
+      "now": "1ugpjlt"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/2": {
+      "now": "11obiht"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/3": {
+      "now": "sd9r53"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/4": {
+      "now": "1pn7o31"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/5": {
+      "now": "4k65ux"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/6": {
+      "now": "1ffgd8x"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/7": {
+      "now": "xw09va"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/8": {
+      "now": "arhrnz"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/9": {
+      "now": "s0n6tc"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/0": {
+      "now": "nnmd4e"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/1": {
+      "now": "1174b8v"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/2": {
+      "now": "15v53kt"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/3": {
+      "now": "8nxgcy"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/4": {
+      "now": "7w171t"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/5": {
+      "now": "nbljsy"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/6": {
+      "now": "or5n76"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/7": {
+      "now": "ty289j"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/8": {
+      "now": "gp8dr4"
+    },
+    "ventureTalk/byCast/meet/refugees/beatrice/9": {
+      "now": "15qz2sv"
+    },
+    "ventureTalk/byCast/meet/refugees/both/0": {
+      "now": "dxe6ka"
+    },
+    "ventureTalk/byCast/meet/refugees/both/1": {
+      "now": "1u4kof6"
+    },
+    "ventureTalk/byCast/meet/refugees/both/2": {
+      "now": "owu818"
+    },
+    "ventureTalk/byCast/meet/refugees/both/3": {
+      "now": "1fc0j2m"
+    },
+    "ventureTalk/byCast/meet/refugees/both/4": {
+      "now": "1ne7fvt"
+    },
+    "ventureTalk/byCast/meet/refugees/both/5": {
+      "now": "tw23ic"
+    },
+    "ventureTalk/byCast/meet/refugees/both/6": {
+      "now": "10g12rv"
+    },
+    "ventureTalk/byCast/meet/refugees/both/7": {
+      "now": "1w4s4uh"
+    },
+    "ventureTalk/byCast/meet/refugees/both/8": {
+      "now": "vq83cq"
+    },
+    "ventureTalk/byCast/meet/refugees/both/9": {
+      "now": "1yow0se"
+    },
+    "ventureTalk/byCast/meet/defend/solo/0": {
+      "now": "13542dl"
+    },
+    "ventureTalk/byCast/meet/defend/solo/1": {
+      "now": "13wrjdn"
+    },
+    "ventureTalk/byCast/meet/defend/solo/2": {
+      "now": "1y4g435"
+    },
+    "ventureTalk/byCast/meet/defend/solo/3": {
+      "now": "1ra87dw"
+    },
+    "ventureTalk/byCast/meet/defend/solo/4": {
+      "now": "1cn87hg"
+    },
+    "ventureTalk/byCast/meet/defend/solo/5": {
+      "now": "ii641z"
+    },
+    "ventureTalk/byCast/meet/defend/solo/6": {
+      "now": "cz2vp2"
+    },
+    "ventureTalk/byCast/meet/defend/solo/7": {
+      "now": "17xzmff"
+    },
+    "ventureTalk/byCast/meet/defend/solo/8": {
+      "now": "1fadgo5"
+    },
+    "ventureTalk/byCast/meet/defend/solo/9": {
+      "now": "lhtqg9"
+    },
+    "ventureTalk/byCast/meet/defend/venor/0": {
+      "now": "1qpgiqj"
+    },
+    "ventureTalk/byCast/meet/defend/venor/1": {
+      "now": "1dyn5tq"
+    },
+    "ventureTalk/byCast/meet/defend/venor/2": {
+      "now": "36bffw"
+    },
+    "ventureTalk/byCast/meet/defend/venor/3": {
+      "now": "4ilyz3"
+    },
+    "ventureTalk/byCast/meet/defend/venor/4": {
+      "now": "loqpi9"
+    },
+    "ventureTalk/byCast/meet/defend/venor/5": {
+      "now": "7llg9s"
+    },
+    "ventureTalk/byCast/meet/defend/venor/6": {
+      "now": "19wztyc"
+    },
+    "ventureTalk/byCast/meet/defend/venor/7": {
+      "now": "12tkiey"
+    },
+    "ventureTalk/byCast/meet/defend/venor/8": {
+      "now": "10p5k3z"
+    },
+    "ventureTalk/byCast/meet/defend/venor/9": {
+      "now": "ddf2hg"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/0": {
+      "now": "e3rwo9"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/1": {
+      "now": "7ppemy"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/2": {
+      "now": "zexns6"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/3": {
+      "now": "1d6gni0"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/4": {
+      "now": "142esjj"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/5": {
+      "now": "mkf2r"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/6": {
+      "now": "wko0we"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/7": {
+      "now": "1o6660v"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/8": {
+      "now": "8cna40"
+    },
+    "ventureTalk/byCast/meet/defend/beatrice/9": {
+      "now": "7hqca"
+    },
+    "ventureTalk/byCast/meet/defend/both/0": {
+      "now": "13euib"
+    },
+    "ventureTalk/byCast/meet/defend/both/1": {
+      "now": "1d40gvq"
+    },
+    "ventureTalk/byCast/meet/defend/both/2": {
+      "now": "16xixzg"
+    },
+    "ventureTalk/byCast/meet/defend/both/3": {
+      "now": "pwxxhs"
+    },
+    "ventureTalk/byCast/meet/defend/both/4": {
+      "now": "1ubrymz"
+    },
+    "ventureTalk/byCast/meet/defend/both/5": {
+      "now": "c41mg5"
+    },
+    "ventureTalk/byCast/meet/defend/both/6": {
+      "now": "gdty60"
+    },
+    "ventureTalk/byCast/meet/defend/both/7": {
+      "now": "1pdujt4"
+    },
+    "ventureTalk/byCast/meet/defend/both/8": {
+      "now": "ybmoc2"
+    },
+    "ventureTalk/byCast/meet/defend/both/9": {
+      "now": "1ew82xm"
+    },
+    "ventureTalk/byCast/meet/repair/solo/0": {
+      "now": "1b39w8y"
+    },
+    "ventureTalk/byCast/meet/repair/solo/1": {
+      "now": "1v43j8g"
+    },
+    "ventureTalk/byCast/meet/repair/solo/2": {
+      "now": "d620o7"
+    },
+    "ventureTalk/byCast/meet/repair/solo/3": {
+      "now": "11rhopv"
+    },
+    "ventureTalk/byCast/meet/repair/solo/4": {
+      "now": "1jsofsa"
+    },
+    "ventureTalk/byCast/meet/repair/solo/5": {
+      "now": "shnm8p"
+    },
+    "ventureTalk/byCast/meet/repair/solo/6": {
+      "now": "18zmi6o"
+    },
+    "ventureTalk/byCast/meet/repair/solo/7": {
+      "now": "1qv0r0x"
+    },
+    "ventureTalk/byCast/meet/repair/solo/8": {
+      "now": "mupvao"
+    },
+    "ventureTalk/byCast/meet/repair/solo/9": {
+      "now": "63h5wq"
+    },
+    "ventureTalk/byCast/meet/repair/venor/0": {
+      "now": "1lb9w3"
+    },
+    "ventureTalk/byCast/meet/repair/venor/1": {
+      "now": "1esdgsf"
+    },
+    "ventureTalk/byCast/meet/repair/venor/2": {
+      "now": "f8v7rs"
+    },
+    "ventureTalk/byCast/meet/repair/venor/3": {
+      "now": "i93tpr"
+    },
+    "ventureTalk/byCast/meet/repair/venor/4": {
+      "now": "byzmmi"
+    },
+    "ventureTalk/byCast/meet/repair/venor/5": {
+      "now": "199ubu"
+    },
+    "ventureTalk/byCast/meet/repair/venor/6": {
+      "now": "1tjjpmj"
+    },
+    "ventureTalk/byCast/meet/repair/venor/7": {
+      "now": "1deg1ta"
+    },
+    "ventureTalk/byCast/meet/repair/venor/8": {
+      "now": "6827id"
+    },
+    "ventureTalk/byCast/meet/repair/venor/9": {
+      "now": "1n9xa90"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/0": {
+      "now": "13ce2wy"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/1": {
+      "now": "r0ys9c"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/2": {
+      "now": "h85rjo"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/3": {
+      "now": "1uvuhkx"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/4": {
+      "now": "fgur9j"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/5": {
+      "now": "1ir94w1"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/6": {
+      "now": "5oxyku"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/7": {
+      "now": "1b4f8xq"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/8": {
+      "now": "10w8amy"
+    },
+    "ventureTalk/byCast/meet/repair/beatrice/9": {
+      "now": "52vg2x"
+    },
+    "ventureTalk/byCast/meet/repair/both/0": {
+      "now": "1kqjk4o"
+    },
+    "ventureTalk/byCast/meet/repair/both/1": {
+      "now": "k2dd6m"
+    },
+    "ventureTalk/byCast/meet/repair/both/2": {
+      "now": "9mkp7"
+    },
+    "ventureTalk/byCast/meet/repair/both/3": {
+      "now": "15c5ii0"
+    },
+    "ventureTalk/byCast/meet/repair/both/4": {
+      "now": "1s2oeoo"
+    },
+    "ventureTalk/byCast/meet/repair/both/5": {
+      "now": "1j272jz"
+    },
+    "ventureTalk/byCast/meet/repair/both/6": {
+      "now": "i6zko2"
+    },
+    "ventureTalk/byCast/meet/repair/both/7": {
+      "now": "18z88pd"
+    },
+    "ventureTalk/byCast/meet/repair/both/8": {
+      "now": "1ff35ei"
+    },
+    "ventureTalk/byCast/meet/repair/both/9": {
+      "now": "agch7t"
+    },
+    "ventureTalk/byCast/done/chest/solo/0": {
+      "now": "1gphyu7"
+    },
+    "ventureTalk/byCast/done/chest/solo/1": {
+      "now": "1jz1n4e"
+    },
+    "ventureTalk/byCast/done/chest/solo/2": {
+      "now": "1kbqob3"
+    },
+    "ventureTalk/byCast/done/chest/solo/3": {
+      "now": "1s7l9x0"
+    },
+    "ventureTalk/byCast/done/chest/solo/4": {
+      "now": "mzhgs6"
+    },
+    "ventureTalk/byCast/done/chest/solo/5": {
+      "now": "17c7jiy"
+    },
+    "ventureTalk/byCast/done/chest/solo/6": {
+      "now": "90t0mi"
+    },
+    "ventureTalk/byCast/done/chest/solo/7": {
+      "now": "9i8c6d"
+    },
+    "ventureTalk/byCast/done/chest/solo/8": {
+      "now": "181jh7x"
+    },
+    "ventureTalk/byCast/done/chest/solo/9": {
+      "now": "15r5yap"
+    },
+    "ventureTalk/byCast/done/chest/venor/0": {
+      "now": "1705qe0"
+    },
+    "ventureTalk/byCast/done/chest/venor/1": {
+      "now": "16dsffc"
+    },
+    "ventureTalk/byCast/done/chest/venor/2": {
+      "now": "1kw3qi2"
+    },
+    "ventureTalk/byCast/done/chest/venor/3": {
+      "now": "1k53s2o"
+    },
+    "ventureTalk/byCast/done/chest/venor/4": {
+      "now": "y3lesj"
+    },
+    "ventureTalk/byCast/done/chest/venor/5": {
+      "now": "1fef5o9"
+    },
+    "ventureTalk/byCast/done/chest/venor/6": {
+      "now": "7kluai"
+    },
+    "ventureTalk/byCast/done/chest/venor/7": {
+      "now": "1up8q76"
+    },
+    "ventureTalk/byCast/done/chest/venor/8": {
+      "now": "yywhsl"
+    },
+    "ventureTalk/byCast/done/chest/venor/9": {
+      "now": "1kiohuk"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/0": {
+      "now": "1upurm2"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/1": {
+      "now": "1c1r8u"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/2": {
+      "now": "1sseuiv"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/3": {
+      "now": "jdfxv9"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/4": {
+      "now": "19arhdd"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/5": {
+      "now": "ylzlsx"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/6": {
+      "now": "19u8o0n"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/7": {
+      "now": "opx7cw"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/8": {
+      "now": "1syy8fn"
+    },
+    "ventureTalk/byCast/done/chest/beatrice/9": {
+      "now": "41spwn"
+    },
+    "ventureTalk/byCast/done/chest/both/0": {
+      "now": "e8nzy3"
+    },
+    "ventureTalk/byCast/done/chest/both/1": {
+      "now": "1nwlnfe"
+    },
+    "ventureTalk/byCast/done/chest/both/2": {
+      "now": "oc1xkh"
+    },
+    "ventureTalk/byCast/done/chest/both/3": {
+      "now": "zgbyig"
+    },
+    "ventureTalk/byCast/done/chest/both/4": {
+      "now": "18tqc0b"
+    },
+    "ventureTalk/byCast/done/chest/both/5": {
+      "now": "1yztya1"
+    },
+    "ventureTalk/byCast/done/chest/both/6": {
+      "now": "kbm9fa"
+    },
+    "ventureTalk/byCast/done/chest/both/7": {
+      "now": "1uvj9bd"
+    },
+    "ventureTalk/byCast/done/chest/both/8": {
+      "now": "puww9f"
+    },
+    "ventureTalk/byCast/done/chest/both/9": {
+      "now": "1lq2yks"
+    },
+    "ventureTalk/byCast/done/hunt/solo/0": {
+      "now": "xf8pct"
+    },
+    "ventureTalk/byCast/done/hunt/solo/1": {
+      "now": "1bf4vm5"
+    },
+    "ventureTalk/byCast/done/hunt/solo/2": {
+      "now": "1g512pd"
+    },
+    "ventureTalk/byCast/done/hunt/solo/3": {
+      "now": "1ojsr30"
+    },
+    "ventureTalk/byCast/done/hunt/solo/4": {
+      "now": "1ou96o5"
+    },
+    "ventureTalk/byCast/done/hunt/solo/5": {
+      "now": "7nbkqf"
+    },
+    "ventureTalk/byCast/done/hunt/solo/6": {
+      "now": "4e7akb"
+    },
+    "ventureTalk/byCast/done/hunt/solo/7": {
+      "now": "11p1u3d"
+    },
+    "ventureTalk/byCast/done/hunt/solo/8": {
+      "now": "ahvu8i"
+    },
+    "ventureTalk/byCast/done/hunt/solo/9": {
+      "now": "1e46n44"
+    },
+    "ventureTalk/byCast/done/hunt/venor/0": {
+      "now": "1pan0w0"
+    },
+    "ventureTalk/byCast/done/hunt/venor/1": {
+      "now": "1sw5thm"
+    },
+    "ventureTalk/byCast/done/hunt/venor/2": {
+      "now": "14kud71"
+    },
+    "ventureTalk/byCast/done/hunt/venor/3": {
+      "now": "tutsyz"
+    },
+    "ventureTalk/byCast/done/hunt/venor/4": {
+      "now": "15s8vrj"
+    },
+    "ventureTalk/byCast/done/hunt/venor/5": {
+      "now": "ckhw6v"
+    },
+    "ventureTalk/byCast/done/hunt/venor/6": {
+      "now": "iag7ao"
+    },
+    "ventureTalk/byCast/done/hunt/venor/7": {
+      "now": "6gv91k"
+    },
+    "ventureTalk/byCast/done/hunt/venor/8": {
+      "now": "1sef8cy"
+    },
+    "ventureTalk/byCast/done/hunt/venor/9": {
+      "now": "18lnapp"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/0": {
+      "now": "1uaepf6"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/1": {
+      "now": "1o8ifxa"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/2": {
+      "now": "szndwa"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/3": {
+      "now": "1splbjl"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/4": {
+      "now": "15uqfcc"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/5": {
+      "now": "wsvo5g"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/6": {
+      "now": "1us0mn7"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/7": {
+      "now": "1c3oehm"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/8": {
+      "now": "1938ue7"
+    },
+    "ventureTalk/byCast/done/hunt/beatrice/9": {
+      "now": "17bm6w7"
+    },
+    "ventureTalk/byCast/done/hunt/both/0": {
+      "now": "1n1cfi6"
+    },
+    "ventureTalk/byCast/done/hunt/both/1": {
+      "now": "1h3018r"
+    },
+    "ventureTalk/byCast/done/hunt/both/2": {
+      "now": "67bj1p"
+    },
+    "ventureTalk/byCast/done/hunt/both/3": {
+      "now": "1idjvdm"
+    },
+    "ventureTalk/byCast/done/hunt/both/4": {
+      "now": "c6ssza"
+    },
+    "ventureTalk/byCast/done/hunt/both/5": {
+      "now": "g75ruc"
+    },
+    "ventureTalk/byCast/done/hunt/both/6": {
+      "now": "18blti4"
+    },
+    "ventureTalk/byCast/done/hunt/both/7": {
+      "now": "77zw3t"
+    },
+    "ventureTalk/byCast/done/hunt/both/8": {
+      "now": "vhidhr"
+    },
+    "ventureTalk/byCast/done/hunt/both/9": {
+      "now": "3i2mh6"
+    },
+    "ventureTalk/byCast/done/rescue/solo/0": {
+      "now": "bolib7"
+    },
+    "ventureTalk/byCast/done/rescue/solo/1": {
+      "now": "19uklem"
+    },
+    "ventureTalk/byCast/done/rescue/solo/2": {
+      "now": "1knf3pc"
+    },
+    "ventureTalk/byCast/done/rescue/solo/3": {
+      "now": "c02cc4"
+    },
+    "ventureTalk/byCast/done/rescue/solo/4": {
+      "now": "2yptr8"
+    },
+    "ventureTalk/byCast/done/rescue/solo/5": {
+      "now": "f7cneb"
+    },
+    "ventureTalk/byCast/done/rescue/solo/6": {
+      "now": "19ql182"
+    },
+    "ventureTalk/byCast/done/rescue/solo/7": {
+      "now": "o2rdgc"
+    },
+    "ventureTalk/byCast/done/rescue/solo/8": {
+      "now": "1mj1838"
+    },
+    "ventureTalk/byCast/done/rescue/solo/9": {
+      "now": "lzlfhy"
+    },
+    "ventureTalk/byCast/done/rescue/venor/0": {
+      "now": "hgjwei"
+    },
+    "ventureTalk/byCast/done/rescue/venor/1": {
+      "now": "1guiob9"
+    },
+    "ventureTalk/byCast/done/rescue/venor/2": {
+      "now": "y12r8u"
+    },
+    "ventureTalk/byCast/done/rescue/venor/3": {
+      "now": "1pgqp22"
+    },
+    "ventureTalk/byCast/done/rescue/venor/4": {
+      "now": "98cryc"
+    },
+    "ventureTalk/byCast/done/rescue/venor/5": {
+      "now": "fi1ygn"
+    },
+    "ventureTalk/byCast/done/rescue/venor/6": {
+      "now": "1kz9ulm"
+    },
+    "ventureTalk/byCast/done/rescue/venor/7": {
+      "now": "phye2w"
+    },
+    "ventureTalk/byCast/done/rescue/venor/8": {
+      "now": "1k5t8lz"
+    },
+    "ventureTalk/byCast/done/rescue/venor/9": {
+      "now": "os3vzf"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/0": {
+      "now": "14uzssg"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/1": {
+      "now": "1ktkjjd"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/2": {
+      "now": "iiws5p"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/3": {
+      "now": "939zti"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/4": {
+      "now": "xcv6hs"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/5": {
+      "now": "29wp1s"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/6": {
+      "now": "piikzf"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/7": {
+      "now": "1307yxk"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/8": {
+      "now": "13u87f8"
+    },
+    "ventureTalk/byCast/done/rescue/beatrice/9": {
+      "now": "1hgi40i"
+    },
+    "ventureTalk/byCast/done/rescue/both/0": {
+      "now": "1dhwj5q"
+    },
+    "ventureTalk/byCast/done/rescue/both/1": {
+      "now": "1wfep5d"
+    },
+    "ventureTalk/byCast/done/rescue/both/2": {
+      "now": "151wf21"
+    },
+    "ventureTalk/byCast/done/rescue/both/3": {
+      "now": "14n75ut"
+    },
+    "ventureTalk/byCast/done/rescue/both/4": {
+      "now": "1v4f3bd"
+    },
+    "ventureTalk/byCast/done/rescue/both/5": {
+      "now": "itzyzt"
+    },
+    "ventureTalk/byCast/done/rescue/both/6": {
+      "now": "1cpm8wy"
+    },
+    "ventureTalk/byCast/done/rescue/both/7": {
+      "now": "5pvyzx"
+    },
+    "ventureTalk/byCast/done/rescue/both/8": {
+      "now": "1n9w5qn"
+    },
+    "ventureTalk/byCast/done/rescue/both/9": {
+      "now": "16rujdp"
+    },
+    "ventureTalk/byCast/done/hold/solo/0": {
+      "now": "etz6re"
+    },
+    "ventureTalk/byCast/done/hold/solo/1": {
+      "now": "ml054x"
+    },
+    "ventureTalk/byCast/done/hold/solo/2": {
+      "now": "1g3bhin"
+    },
+    "ventureTalk/byCast/done/hold/solo/3": {
+      "now": "19rq02g"
+    },
+    "ventureTalk/byCast/done/hold/solo/4": {
+      "now": "xqy5ha"
+    },
+    "ventureTalk/byCast/done/hold/solo/5": {
+      "now": "o62ciw"
+    },
+    "ventureTalk/byCast/done/hold/solo/6": {
+      "now": "1az77t3"
+    },
+    "ventureTalk/byCast/done/hold/solo/7": {
+      "now": "6pqrlv"
+    },
+    "ventureTalk/byCast/done/hold/solo/8": {
+      "now": "164ddrj"
+    },
+    "ventureTalk/byCast/done/hold/solo/9": {
+      "now": "uqpxuu"
+    },
+    "ventureTalk/byCast/done/hold/venor/0": {
+      "now": "1e0k3be"
+    },
+    "ventureTalk/byCast/done/hold/venor/1": {
+      "now": "10fpm63"
+    },
+    "ventureTalk/byCast/done/hold/venor/2": {
+      "now": "1hjbsec"
+    },
+    "ventureTalk/byCast/done/hold/venor/3": {
+      "now": "1n9elm2"
+    },
+    "ventureTalk/byCast/done/hold/venor/4": {
+      "now": "1o1l5at"
+    },
+    "ventureTalk/byCast/done/hold/venor/5": {
+      "now": "y8m2q"
+    },
+    "ventureTalk/byCast/done/hold/venor/6": {
+      "now": "1eaqzgz"
+    },
+    "ventureTalk/byCast/done/hold/venor/7": {
+      "now": "hxvtfu"
+    },
+    "ventureTalk/byCast/done/hold/venor/8": {
+      "now": "ve88ry"
+    },
+    "ventureTalk/byCast/done/hold/venor/9": {
+      "now": "484mnw"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/0": {
+      "now": "fgv01m"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/1": {
+      "now": "xujwhh"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/2": {
+      "now": "1cdtwxt"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/3": {
+      "now": "fjerx5"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/4": {
+      "now": "1ezwrtu"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/5": {
+      "now": "h69zjm"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/6": {
+      "now": "1qni0it"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/7": {
+      "now": "zp4zgq"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/8": {
+      "now": "bjb0vb"
+    },
+    "ventureTalk/byCast/done/hold/beatrice/9": {
+      "now": "10bu137"
+    },
+    "ventureTalk/byCast/done/hold/both/0": {
+      "now": "1lq2qe2"
+    },
+    "ventureTalk/byCast/done/hold/both/1": {
+      "now": "1j5l600"
+    },
+    "ventureTalk/byCast/done/hold/both/2": {
+      "now": "1evcjc3"
+    },
+    "ventureTalk/byCast/done/hold/both/3": {
+      "now": "1esf38m"
+    },
+    "ventureTalk/byCast/done/hold/both/4": {
+      "now": "23w53m"
+    },
+    "ventureTalk/byCast/done/hold/both/5": {
+      "now": "n855os"
+    },
+    "ventureTalk/byCast/done/hold/both/6": {
+      "now": "1ofasy7"
+    },
+    "ventureTalk/byCast/done/hold/both/7": {
+      "now": "s044vd"
+    },
+    "ventureTalk/byCast/done/hold/both/8": {
+      "now": "16sr33"
+    },
+    "ventureTalk/byCast/done/hold/both/9": {
+      "now": "cequ01"
+    },
+    "ventureTalk/byCast/done/escort/solo/0": {
+      "now": "wht2mi"
+    },
+    "ventureTalk/byCast/done/escort/solo/1": {
+      "now": "rocxws"
+    },
+    "ventureTalk/byCast/done/escort/solo/2": {
+      "now": "13ag1h7"
+    },
+    "ventureTalk/byCast/done/escort/solo/3": {
+      "now": "gv2ihs"
+    },
+    "ventureTalk/byCast/done/escort/solo/4": {
+      "now": "fumiv8"
+    },
+    "ventureTalk/byCast/done/escort/solo/5": {
+      "now": "1sb67hn"
+    },
+    "ventureTalk/byCast/done/escort/solo/6": {
+      "now": "17bah97"
+    },
+    "ventureTalk/byCast/done/escort/solo/7": {
+      "now": "1vrymdp"
+    },
+    "ventureTalk/byCast/done/escort/solo/8": {
+      "now": "1y0a1rp"
+    },
+    "ventureTalk/byCast/done/escort/solo/9": {
+      "now": "9q4tf6"
+    },
+    "ventureTalk/byCast/done/escort/venor/0": {
+      "now": "x83a3y"
+    },
+    "ventureTalk/byCast/done/escort/venor/1": {
+      "now": "uto9yy"
+    },
+    "ventureTalk/byCast/done/escort/venor/2": {
+      "now": "wp313v"
+    },
+    "ventureTalk/byCast/done/escort/venor/3": {
+      "now": "rzueks"
+    },
+    "ventureTalk/byCast/done/escort/venor/4": {
+      "now": "37u5nf"
+    },
+    "ventureTalk/byCast/done/escort/venor/5": {
+      "now": "mt9dyk"
+    },
+    "ventureTalk/byCast/done/escort/venor/6": {
+      "now": "1cfs0x3"
+    },
+    "ventureTalk/byCast/done/escort/venor/7": {
+      "now": "1c6f8mo"
+    },
+    "ventureTalk/byCast/done/escort/venor/8": {
+      "now": "yl65h7"
+    },
+    "ventureTalk/byCast/done/escort/venor/9": {
+      "now": "c7hoh1"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/0": {
+      "now": "qbxikn"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/1": {
+      "now": "8jdok7"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/2": {
+      "now": "e4zebl"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/3": {
+      "now": "1bnkzxc"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/4": {
+      "now": "ob1jia"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/5": {
+      "now": "ftihp6"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/6": {
+      "now": "bwcx6u"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/7": {
+      "now": "1hifpl5"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/8": {
+      "now": "100xzx6"
+    },
+    "ventureTalk/byCast/done/escort/beatrice/9": {
+      "now": "ge59ry"
+    },
+    "ventureTalk/byCast/done/escort/both/0": {
+      "now": "v4792x"
+    },
+    "ventureTalk/byCast/done/escort/both/1": {
+      "now": "ptpln4"
+    },
+    "ventureTalk/byCast/done/escort/both/2": {
+      "now": "re21dp"
+    },
+    "ventureTalk/byCast/done/escort/both/3": {
+      "now": "hhswbv"
+    },
+    "ventureTalk/byCast/done/escort/both/4": {
+      "now": "oabqw1"
+    },
+    "ventureTalk/byCast/done/escort/both/5": {
+      "now": "ohrxxz"
+    },
+    "ventureTalk/byCast/done/escort/both/6": {
+      "now": "1ojpd4h"
+    },
+    "ventureTalk/byCast/done/escort/both/7": {
+      "now": "1m94e1k"
+    },
+    "ventureTalk/byCast/done/escort/both/8": {
+      "now": "1vbr3ph"
+    },
+    "ventureTalk/byCast/done/escort/both/9": {
+      "now": "18uj7l8"
+    },
+    "ventureTalk/byCast/done/refugees/solo/0": {
+      "now": "173z9k7"
+    },
+    "ventureTalk/byCast/done/refugees/solo/1": {
+      "now": "ulyx48"
+    },
+    "ventureTalk/byCast/done/refugees/solo/2": {
+      "now": "1qa70ix"
+    },
+    "ventureTalk/byCast/done/refugees/solo/3": {
+      "now": "ugpgao"
+    },
+    "ventureTalk/byCast/done/refugees/solo/4": {
+      "now": "17qw1nt"
+    },
+    "ventureTalk/byCast/done/refugees/solo/5": {
+      "now": "psqxk1"
+    },
+    "ventureTalk/byCast/done/refugees/solo/6": {
+      "now": "16ye464"
+    },
+    "ventureTalk/byCast/done/refugees/solo/7": {
+      "now": "12x5563"
+    },
+    "ventureTalk/byCast/done/refugees/solo/8": {
+      "now": "sjpvjg"
+    },
+    "ventureTalk/byCast/done/refugees/solo/9": {
+      "now": "13elezv"
+    },
+    "ventureTalk/byCast/done/refugees/venor/0": {
+      "now": "cjst7h"
+    },
+    "ventureTalk/byCast/done/refugees/venor/1": {
+      "now": "115b26h"
+    },
+    "ventureTalk/byCast/done/refugees/venor/2": {
+      "now": "1ovk0gv"
+    },
+    "ventureTalk/byCast/done/refugees/venor/3": {
+      "now": "hkf5a2"
+    },
+    "ventureTalk/byCast/done/refugees/venor/4": {
+      "now": "8k9ylf"
+    },
+    "ventureTalk/byCast/done/refugees/venor/5": {
+      "now": "bq8kb1"
+    },
+    "ventureTalk/byCast/done/refugees/venor/6": {
+      "now": "1whu6ua"
+    },
+    "ventureTalk/byCast/done/refugees/venor/7": {
+      "now": "jmsezx"
+    },
+    "ventureTalk/byCast/done/refugees/venor/8": {
+      "now": "1aio78y"
+    },
+    "ventureTalk/byCast/done/refugees/venor/9": {
+      "now": "n1ujlo"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/0": {
+      "now": "1twqhus"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/1": {
+      "now": "1k8st3l"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/2": {
+      "now": "1if6nk4"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/3": {
+      "now": "12cx9n8"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/4": {
+      "now": "1e6umpx"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/5": {
+      "now": "8lojdo"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/6": {
+      "now": "6bigsz"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/7": {
+      "now": "1gzdmn0"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/8": {
+      "now": "g6pw8r"
+    },
+    "ventureTalk/byCast/done/refugees/beatrice/9": {
+      "now": "x28cg1"
+    },
+    "ventureTalk/byCast/done/refugees/both/0": {
+      "now": "sll3pr"
+    },
+    "ventureTalk/byCast/done/refugees/both/1": {
+      "now": "18qofzb"
+    },
+    "ventureTalk/byCast/done/refugees/both/2": {
+      "now": "1ms7jtw"
+    },
+    "ventureTalk/byCast/done/refugees/both/3": {
+      "now": "34g1jg"
+    },
+    "ventureTalk/byCast/done/refugees/both/4": {
+      "now": "3ashn4"
+    },
+    "ventureTalk/byCast/done/refugees/both/5": {
+      "now": "1lluq10"
+    },
+    "ventureTalk/byCast/done/refugees/both/6": {
+      "now": "1llehu7"
+    },
+    "ventureTalk/byCast/done/refugees/both/7": {
+      "now": "w4klmt"
+    },
+    "ventureTalk/byCast/done/refugees/both/8": {
+      "now": "p1rabu"
+    },
+    "ventureTalk/byCast/done/refugees/both/9": {
+      "now": "1i8sm83"
+    },
+    "ventureTalk/byCast/done/defend/solo/0": {
+      "now": "1cu6ct4"
+    },
+    "ventureTalk/byCast/done/defend/solo/1": {
+      "now": "143hgnr"
+    },
+    "ventureTalk/byCast/done/defend/solo/2": {
+      "now": "obp9ei"
+    },
+    "ventureTalk/byCast/done/defend/solo/3": {
+      "now": "nkdqrx"
+    },
+    "ventureTalk/byCast/done/defend/solo/4": {
+      "now": "hh59rs"
+    },
+    "ventureTalk/byCast/done/defend/solo/5": {
+      "now": "1ooki5g"
+    },
+    "ventureTalk/byCast/done/defend/solo/6": {
+      "now": "11mnrpy"
+    },
+    "ventureTalk/byCast/done/defend/solo/7": {
+      "now": "qx7efx"
+    },
+    "ventureTalk/byCast/done/defend/solo/8": {
+      "now": "zw2qkf"
+    },
+    "ventureTalk/byCast/done/defend/solo/9": {
+      "now": "14w4bnn"
+    },
+    "ventureTalk/byCast/done/defend/venor/0": {
+      "now": "1bycvd2"
+    },
+    "ventureTalk/byCast/done/defend/venor/1": {
+      "now": "1v73ab0"
+    },
+    "ventureTalk/byCast/done/defend/venor/2": {
+      "now": "1jbviwi"
+    },
+    "ventureTalk/byCast/done/defend/venor/3": {
+      "now": "1i3t9ou"
+    },
+    "ventureTalk/byCast/done/defend/venor/4": {
+      "now": "za72jn"
+    },
+    "ventureTalk/byCast/done/defend/venor/5": {
+      "now": "bkmlce"
+    },
+    "ventureTalk/byCast/done/defend/venor/6": {
+      "now": "186x4xt"
+    },
+    "ventureTalk/byCast/done/defend/venor/7": {
+      "now": "167kg9v"
+    },
+    "ventureTalk/byCast/done/defend/venor/8": {
+      "now": "l77d1f"
+    },
+    "ventureTalk/byCast/done/defend/venor/9": {
+      "now": "am7wtr"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/0": {
+      "now": "1cse3n9"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/1": {
+      "now": "12hx63b"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/2": {
+      "now": "raerp3"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/3": {
+      "now": "1pda7my"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/4": {
+      "now": "1uanpsk"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/5": {
+      "now": "1vk1m9r"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/6": {
+      "now": "1n2eloa"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/7": {
+      "now": "ml35ls"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/8": {
+      "now": "1vo5x15"
+    },
+    "ventureTalk/byCast/done/defend/beatrice/9": {
+      "now": "ii73o2"
+    },
+    "ventureTalk/byCast/done/defend/both/0": {
+      "now": "kroz8"
+    },
+    "ventureTalk/byCast/done/defend/both/1": {
+      "now": "127tfmn"
+    },
+    "ventureTalk/byCast/done/defend/both/2": {
+      "now": "fz6ct0"
+    },
+    "ventureTalk/byCast/done/defend/both/3": {
+      "now": "1yxtgps"
+    },
+    "ventureTalk/byCast/done/defend/both/4": {
+      "now": "1oarv4f"
+    },
+    "ventureTalk/byCast/done/defend/both/5": {
+      "now": "sw31el"
+    },
+    "ventureTalk/byCast/done/defend/both/6": {
+      "now": "j8r1n8"
+    },
+    "ventureTalk/byCast/done/defend/both/7": {
+      "now": "1sn6s58"
+    },
+    "ventureTalk/byCast/done/defend/both/8": {
+      "now": "13di62h"
+    },
+    "ventureTalk/byCast/done/defend/both/9": {
+      "now": "1qko560"
+    },
+    "ventureTalk/byCast/done/repair/solo/0": {
+      "now": "13u1xbl"
+    },
+    "ventureTalk/byCast/done/repair/solo/1": {
+      "now": "1i8mp9b"
+    },
+    "ventureTalk/byCast/done/repair/solo/2": {
+      "now": "1elpzx7"
+    },
+    "ventureTalk/byCast/done/repair/solo/3": {
+      "now": "8edmq3"
+    },
+    "ventureTalk/byCast/done/repair/solo/4": {
+      "now": "5lrrwv"
+    },
+    "ventureTalk/byCast/done/repair/solo/5": {
+      "now": "mfitjw"
+    },
+    "ventureTalk/byCast/done/repair/solo/6": {
+      "now": "otxtze"
+    },
+    "ventureTalk/byCast/done/repair/solo/7": {
+      "now": "dwy7gi"
+    },
+    "ventureTalk/byCast/done/repair/solo/8": {
+      "now": "oc64d8"
+    },
+    "ventureTalk/byCast/done/repair/solo/9": {
+      "now": "1z3i7h"
+    },
+    "ventureTalk/byCast/done/repair/venor/0": {
+      "now": "11xzvvs"
+    },
+    "ventureTalk/byCast/done/repair/venor/1": {
+      "now": "7bt3vy"
+    },
+    "ventureTalk/byCast/done/repair/venor/2": {
+      "now": "1rstk6v"
+    },
+    "ventureTalk/byCast/done/repair/venor/3": {
+      "now": "kvf9zq"
+    },
+    "ventureTalk/byCast/done/repair/venor/4": {
+      "now": "fnc403"
+    },
+    "ventureTalk/byCast/done/repair/venor/5": {
+      "now": "4fr0r4"
+    },
+    "ventureTalk/byCast/done/repair/venor/6": {
+      "now": "1dh3tdg"
+    },
+    "ventureTalk/byCast/done/repair/venor/7": {
+      "now": "1afhlt2"
+    },
+    "ventureTalk/byCast/done/repair/venor/8": {
+      "now": "1t5q1co"
+    },
+    "ventureTalk/byCast/done/repair/venor/9": {
+      "now": "qyvgd3"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/0": {
+      "now": "tdxb09"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/1": {
+      "now": "16lkgxy"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/2": {
+      "now": "1uuppwd"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/3": {
+      "now": "1vkaykw"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/4": {
+      "now": "gx2zb4"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/5": {
+      "now": "ajijxa"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/6": {
+      "now": "7c5tha"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/7": {
+      "now": "h28wna"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/8": {
+      "now": "16j21xp"
+    },
+    "ventureTalk/byCast/done/repair/beatrice/9": {
+      "now": "1tfkahe"
+    },
+    "ventureTalk/byCast/done/repair/both/0": {
+      "now": "1a48wdc"
+    },
+    "ventureTalk/byCast/done/repair/both/1": {
+      "now": "1q8kbzh"
+    },
+    "ventureTalk/byCast/done/repair/both/2": {
+      "now": "28a2po"
+    },
+    "ventureTalk/byCast/done/repair/both/3": {
+      "now": "ryj88v"
+    },
+    "ventureTalk/byCast/done/repair/both/4": {
+      "now": "150x2xp"
+    },
+    "ventureTalk/byCast/done/repair/both/5": {
+      "now": "5xodau"
+    },
+    "ventureTalk/byCast/done/repair/both/6": {
+      "now": "ffq73o"
+    },
+    "ventureTalk/byCast/done/repair/both/7": {
+      "now": "1y5569d"
+    },
+    "ventureTalk/byCast/done/repair/both/8": {
+      "now": "12af942"
+    },
+    "ventureTalk/byCast/done/repair/both/9": {
+      "now": "f9v1fj"
+    },
+    "ventureTalk/byCast/failed/escort/solo/0": {
+      "now": "obi0qh"
+    },
+    "ventureTalk/byCast/failed/escort/solo/1": {
+      "now": "cxk5k1"
+    },
+    "ventureTalk/byCast/failed/escort/solo/2": {
+      "now": "pxbd86"
+    },
+    "ventureTalk/byCast/failed/escort/solo/3": {
+      "now": "uxcdsy"
+    },
+    "ventureTalk/byCast/failed/escort/solo/4": {
+      "now": "5qvfi6"
+    },
+    "ventureTalk/byCast/failed/escort/solo/5": {
+      "now": "1kex8dq"
+    },
+    "ventureTalk/byCast/failed/escort/solo/6": {
+      "now": "fh6wur"
+    },
+    "ventureTalk/byCast/failed/escort/solo/7": {
+      "now": "11tz40z"
+    },
+    "ventureTalk/byCast/failed/escort/solo/8": {
+      "now": "1654uiz"
+    },
+    "ventureTalk/byCast/failed/escort/solo/9": {
+      "now": "11m36fp"
+    },
+    "ventureTalk/byCast/failed/escort/venor/0": {
+      "now": "u4my08"
+    },
+    "ventureTalk/byCast/failed/escort/venor/1": {
+      "now": "jwxtiq"
+    },
+    "ventureTalk/byCast/failed/escort/venor/2": {
+      "now": "8d2iua"
+    },
+    "ventureTalk/byCast/failed/escort/venor/3": {
+      "now": "10ryln"
+    },
+    "ventureTalk/byCast/failed/escort/venor/4": {
+      "now": "5vey7h"
+    },
+    "ventureTalk/byCast/failed/escort/venor/5": {
+      "now": "1jzxvs6"
+    },
+    "ventureTalk/byCast/failed/escort/venor/6": {
+      "now": "43qugd"
+    },
+    "ventureTalk/byCast/failed/escort/venor/7": {
+      "now": "15m1ych"
+    },
+    "ventureTalk/byCast/failed/escort/venor/8": {
+      "now": "19n2d05"
+    },
+    "ventureTalk/byCast/failed/escort/venor/9": {
+      "now": "w25p0s"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/0": {
+      "now": "lx2a7g"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/1": {
+      "now": "xi71j1"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/2": {
+      "now": "1tg52cq"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/3": {
+      "now": "w6olul"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/4": {
+      "now": "292kdh"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/5": {
+      "now": "ne5oub"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/6": {
+      "now": "jqunji"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/7": {
+      "now": "13erekl"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/8": {
+      "now": "k6jdz"
+    },
+    "ventureTalk/byCast/failed/escort/beatrice/9": {
+      "now": "1f9ijyg"
+    },
+    "ventureTalk/byCast/failed/escort/both/0": {
+      "now": "1rca372"
+    },
+    "ventureTalk/byCast/failed/escort/both/1": {
+      "now": "1npc81g"
+    },
+    "ventureTalk/byCast/failed/escort/both/2": {
+      "now": "1r62bet"
+    },
+    "ventureTalk/byCast/failed/escort/both/3": {
+      "now": "1u71aaq"
+    },
+    "ventureTalk/byCast/failed/escort/both/4": {
+      "now": "agwtle"
+    },
+    "ventureTalk/byCast/failed/escort/both/5": {
+      "now": "z2o4of"
+    },
+    "ventureTalk/byCast/failed/escort/both/6": {
+      "now": "rdezeu"
+    },
+    "ventureTalk/byCast/failed/escort/both/7": {
+      "now": "ti9yv7"
+    },
+    "ventureTalk/byCast/failed/escort/both/8": {
+      "now": "smhpyy"
+    },
+    "ventureTalk/byCast/failed/escort/both/9": {
+      "now": "1o2f86o"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/0": {
+      "now": "8jp45z"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/1": {
+      "now": "jdcf12"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/2": {
+      "now": "18tfpp8"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/3": {
+      "now": "t2jeds"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/4": {
+      "now": "e3dptf"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/5": {
+      "now": "t0hryt"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/6": {
+      "now": "evlw7h"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/7": {
+      "now": "10f3h08"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/8": {
+      "now": "1tkiqwf"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/9": {
+      "now": "1y73bh2"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/0": {
+      "now": "1xnlwl4"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/1": {
+      "now": "16jtgvm"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/2": {
+      "now": "1qc774y"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/3": {
+      "now": "1c2gndj"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/4": {
+      "now": "120euns"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/5": {
+      "now": "jckrkd"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/6": {
+      "now": "1dxmfjx"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/7": {
+      "now": "179xz5f"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/8": {
+      "now": "lxisim"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/9": {
+      "now": "4agszz"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/0": {
+      "now": "1qtixlg"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/1": {
+      "now": "tkwut4"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/2": {
+      "now": "614zvn"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/3": {
+      "now": "1oj5qks"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/4": {
+      "now": "1qhqd7w"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/5": {
+      "now": "hic34g"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/6": {
+      "now": "1x50365"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/7": {
+      "now": "sxsbg0"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/8": {
+      "now": "izbal8"
+    },
+    "ventureTalk/byCast/failed/refugees/beatrice/9": {
+      "now": "xjq12w"
+    },
+    "ventureTalk/byCast/failed/refugees/both/0": {
+      "now": "1ae8cxg"
+    },
+    "ventureTalk/byCast/failed/refugees/both/1": {
+      "now": "4k2yrp"
+    },
+    "ventureTalk/byCast/failed/refugees/both/2": {
+      "now": "1dh399d"
+    },
+    "ventureTalk/byCast/failed/refugees/both/3": {
+      "now": "1qdq9sb"
+    },
+    "ventureTalk/byCast/failed/refugees/both/4": {
+      "now": "14u82bo"
+    },
+    "ventureTalk/byCast/failed/refugees/both/5": {
+      "now": "1mv3pwj"
+    },
+    "ventureTalk/byCast/failed/refugees/both/6": {
+      "now": "5hhbd3"
+    },
+    "ventureTalk/byCast/failed/refugees/both/7": {
+      "now": "1ob1wva"
+    },
+    "ventureTalk/byCast/failed/refugees/both/8": {
+      "now": "1bskq0b"
+    },
+    "ventureTalk/byCast/failed/refugees/both/9": {
+      "now": "16bo483"
+    },
+    "ventureTalk/byCast/failed/defend/solo/0": {
+      "now": "1yb7k7o"
+    },
+    "ventureTalk/byCast/failed/defend/solo/1": {
+      "now": "1brn0yu"
+    },
+    "ventureTalk/byCast/failed/defend/solo/2": {
+      "now": "17mgego"
+    },
+    "ventureTalk/byCast/failed/defend/solo/3": {
+      "now": "mcmk7d"
+    },
+    "ventureTalk/byCast/failed/defend/solo/4": {
+      "now": "z745l0"
+    },
+    "ventureTalk/byCast/failed/defend/solo/5": {
+      "now": "xs0oox"
+    },
+    "ventureTalk/byCast/failed/defend/solo/6": {
+      "now": "16ogdh4"
+    },
+    "ventureTalk/byCast/failed/defend/solo/7": {
+      "now": "h0g45m"
+    },
+    "ventureTalk/byCast/failed/defend/solo/8": {
+      "now": "on8ez9"
+    },
+    "ventureTalk/byCast/failed/defend/solo/9": {
+      "now": "ff48s1"
+    },
+    "ventureTalk/byCast/failed/defend/venor/0": {
+      "now": "116m834"
+    },
+    "ventureTalk/byCast/failed/defend/venor/1": {
+      "now": "1a8vqd8"
+    },
+    "ventureTalk/byCast/failed/defend/venor/2": {
+      "now": "1sjtu9z"
+    },
+    "ventureTalk/byCast/failed/defend/venor/3": {
+      "now": "5brijz"
+    },
+    "ventureTalk/byCast/failed/defend/venor/4": {
+      "now": "195kjhy"
+    },
+    "ventureTalk/byCast/failed/defend/venor/5": {
+      "now": "1iz2q68"
+    },
+    "ventureTalk/byCast/failed/defend/venor/6": {
+      "now": "iqxsoz"
+    },
+    "ventureTalk/byCast/failed/defend/venor/7": {
+      "now": "1ickgmv"
+    },
+    "ventureTalk/byCast/failed/defend/venor/8": {
+      "now": "eawtf5"
+    },
+    "ventureTalk/byCast/failed/defend/venor/9": {
+      "now": "1rx1oob"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/0": {
+      "now": "14mmv9m"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/1": {
+      "now": "1tiyeul"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/2": {
+      "now": "1ayij1s"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/3": {
+      "now": "1m6rncw"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/4": {
+      "now": "1r61cet"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/5": {
+      "now": "1p1g92m"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/6": {
+      "now": "l9scku"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/7": {
+      "now": "1uzaoe0"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/8": {
+      "now": "918zh6"
+    },
+    "ventureTalk/byCast/failed/defend/beatrice/9": {
+      "now": "oaxl9t"
+    },
+    "ventureTalk/byCast/failed/defend/both/0": {
+      "now": "6vr3u7"
+    },
+    "ventureTalk/byCast/failed/defend/both/1": {
+      "now": "znsu2w"
+    },
+    "ventureTalk/byCast/failed/defend/both/2": {
+      "now": "d126ee"
+    },
+    "ventureTalk/byCast/failed/defend/both/3": {
+      "now": "u0q975"
+    },
+    "ventureTalk/byCast/failed/defend/both/4": {
+      "now": "1sdd5l8"
+    },
+    "ventureTalk/byCast/failed/defend/both/5": {
+      "now": "1n2wr3z"
+    },
+    "ventureTalk/byCast/failed/defend/both/6": {
+      "now": "puu8x3"
+    },
+    "ventureTalk/byCast/failed/defend/both/7": {
+      "now": "158uvn5"
+    },
+    "ventureTalk/byCast/failed/defend/both/8": {
+      "now": "1q408ay"
+    },
+    "ventureTalk/byCast/failed/defend/both/9": {
+      "now": "62lyjv"
+    }
+  }
+}
