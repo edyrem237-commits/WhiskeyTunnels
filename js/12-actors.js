@@ -147,7 +147,7 @@ function drawProp(p) {
     drawTraderProp(p, c);
   } else drawContainer(p, open);
   if (p.d.waveProp) return drawWavePropTag(p);
-  if (ctrl && !invOpen && nearProp(ctrl) === p && !FLOOR_VIEW.near) {
+  if (ctrl && !invOpen && nearProp(ctrl) === p && !FLOOR_VIEW.near && !delveThing(ctrl)) {
     const s = toScreen(x + 0.5, y + 0.5);
     drawUiTag(
       s.x,

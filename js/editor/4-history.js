@@ -129,6 +129,8 @@ const statsHist = makeSnapHist(
   next => {
     data = next;
     build();
+    if (isMelee(anSel)) animUI();
+    changesUI();
     setDirty(true);
   }
 );
@@ -149,9 +151,10 @@ const anHist = makeHist(
     if (A && A.keys) anKey = Math.min(anKey, A.keys.length - 1);
     anStatus(true);
     animUI();
+    changesUI();
   }
 );
-registerTabHist(['stats', 'assets', 'json'], statsHist);
+registerTabHist(['stats', 'gallery', 'changes'], statsHist);
 registerTabHist('maps', mapHist);
 registerTabHist('anims', anHist);
 
@@ -180,7 +183,8 @@ registerTabHist('anims', anHist);
 function activeTabHist() {
   for (const id of Object.keys(tabHists)) {
     const el = $(id);
-    if (el && !el.hidden) return tabHists[id];
+    // combos and guard poses are part of the stats
+    if (el && !el.hidden) return id === 'anims' && isMelee(anSel) ? statsHist : tabHists[id];
   }
   return null;
 }
@@ -188,6 +192,11 @@ function activeTabHist() {
 addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
+  if (k === 's') {
+    e.preventDefault();
+    $('save').click();
+    return;
+  }
   if (k !== 'z' && k !== 'y') return;
   const t = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (e.target);
   const isTextInput =
@@ -203,13 +212,3 @@ addEventListener('keydown', e => {
 
 if ($('undoBtn')) $('undoBtn').onclick = () => activeTabHist()?.step(true);
 if ($('redoBtn')) $('redoBtn').onclick = () => activeTabHist()?.step(false);
-
-$('anResetAll').onclick = () => {
-  if (!confirm('Put every animation back to the defaults?')) return;
-  localStorage.removeItem(WT_ANIMS_KEY);
-  anims = JSON.parse(JSON.stringify(anDef));
-  anStatus(false);
-  animUI();
-};
-$('save').addEventListener('click', () => $('anSave').click());
-anStatus(false);

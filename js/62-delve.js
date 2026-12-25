@@ -276,6 +276,12 @@ function digSecret(seed) {
 // ---------- things to use ----------
 /** What F does here: { x, y, z, text, use }, or null. */
 function delveThing(m) {
+  const T = delveNear(m),
+    p = T && nearProp(m);
+  // a container only gets the key when it is the nearer of the two
+  return p && Math.hypot(p.x + 0.5 - m.x, p.y + 0.5 - m.y) < Math.hypot(T.x - m.x, T.y - m.y) - 0.01 ? null : T;
+}
+function delveNear(m) {
   if (!delving() || !delve || !delve.floor || depth < 1 || !m) return null;
   const near = (x, y, r = 1.7) => Math.hypot(x - m.x, y - m.y) < r,
     S = delve.floor.secret;

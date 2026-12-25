@@ -60,7 +60,7 @@
         y1: a.y + '%',
         x2: b.x + (a.x - b.x) * gap + '%',
         y2: b.y + (a.y - b.y) * gap + '%',
-        stroke: '#f3c76a',
+        stroke: '#e59a6b',
         'stroke-width': '2',
         'marker-end': 'url(#draftArrow)',
       }))
@@ -163,21 +163,23 @@
     save(true);
   };
   name.oninput = () => {
+    if (!selected) return;
     selected.name = name.value;
     canvas.querySelector('[aria-pressed=true] span').textContent = name.value;
     save();
   };
   entry.oninput = () => {
+    if (!selected) return;
     selected.entry = entry.value;
     save();
   };
   level.oninput = () => {
-    if (!level.value || !level.validity.valid) return;
+    if (!selected || !level.value || !level.validity.valid) return;
     selected.level = level.valueAsNumber;
     save();
   };
   level.onchange = () => {
-    level.value = selected.level;
+    level.value = selected?.level ?? 1;
   };
   function load() {
     graph = skillDrafts.read(role.value, board.value);
@@ -201,6 +203,14 @@
     load();
   };
   $('draftExport').onclick = () => skillDrafts.download(data.classes);
+  $('draftReset').onclick = () => {
+    if (!confirm('Put this board back to the game’s own? Ctrl+Z brings yours back.')) return;
+    graph = skillDrafts.base(role.value, board.value);
+    select(graph.nodes[0]);
+    save(true);
+    localStorage.removeItem(skillDrafts.key(role.value, board.value));
+  };
+  TAB_UI.skills = load;
   new ResizeObserver(drawLines).observe(canvas);
   load();
 })();

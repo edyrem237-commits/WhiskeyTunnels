@@ -814,6 +814,11 @@ const versionNotes = [
     ['Multiplayer', 'Easier to host and join without technical know-how.'],
   ],
   [
+    'New editor',
+    'The editor has a new look and one Save, Export and Import for everything. Its Animations tab plays every melee combo and guard pose on the real character, with a timeline to change them. Damaged saves and files no longer break the editor or the game.',
+    ['Tools', 'Shape every weapon combo yourself.'],
+  ],
+  [
     'Dungeons revamp',
     'Dungeons Freeplay is now Dungeons: a run of 12 floors in four areas (Mines, Flooded Halls, Crypt, Depths), with new layouts every run. The third floor of each area has a boss that holds the stairs shut, calls help, uses its own moves and gets enraged. Each floor has a den whose leader carries the key to a locked vault chest, and can hide a secret room behind a cracked wall, a fountain, graves, spike traps and mimics. Clearing a floor brings the party to the level of the next one, and everyone shares kill XP. The dead come back on the next floor; when all are down the run is over. There is a floor map in the corner, a boss health bar and an end screen.',
     ['Dungeons', 'New floors every run, more to find, and bosses.'],

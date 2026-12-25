@@ -8,35 +8,47 @@
   </head>
   <body>
     <header>
-      <h1>Editor</h1>
-      <button class="go" id="save">Save</button>
-      <a class="btn go" href="index.html" id="play">Play</a>
-      <button id="export">Export JSON</button>
-      <label class="btn">Import<input type="file" id="import" accept=".json,application/json" hidden /></label>
-      <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
-      <button id="redoBtn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">Redo</button>
-      <button id="check">Check</button>
-      <button class="warn" id="reset">Reset all</button>
-      <span id="status">Saved</span>
+      <h1>WhiskeyTunnels <em>editor</em></h1>
+      <span id="status" role="status">All changes saved</span>
+      <div class="tools">
+        <button id="undoBtn" class="quiet" title="Ctrl+Z">Undo</button>
+        <button id="redoBtn" class="quiet" title="Ctrl+Y or Ctrl+Shift+Z">Redo</button>
+        <button id="check" class="quiet" title="Look for mistakes in everything you are editing">Check</button>
+        <label class="btn quiet" title="Any file this editor made"
+          >Import<input type="file" id="import" accept=".json,application/json" hidden
+        /></label>
+        <button id="export" class="quiet" title="One file with everything you changed">Export</button>
+        <a class="btn" href="index.html" id="play">Play</a>
+        <button class="go" id="save" title="Ctrl+S">Save</button>
+      </div>
     </header>
-    <div id="problems" hidden></div>
-    <nav>
-      <button data-tab="stats" class="on">Stats</button><button data-tab="assets">Assets</button
-      ><button data-tab="skills">Skills</button><button data-tab="maps">Maps</button
-      ><button data-tab="prefabs">Prefabs</button><button data-tab="characters">Character Designer</button
-      ><button data-tab="anims">Animations</button><button data-tab="sounds">Sounds</button
-      ><button data-tab="json">Raw data</button>
+    <nav aria-label="Editor tabs">
+      <h2>Motion and looks</h2>
+      <button data-tab="anims">Animations</button>
+      <button data-tab="characters">Character Designer</button>
+      <button data-tab="gallery">Gallery</button>
+      <h2>Rules</h2>
+      <button data-tab="stats">Stats</button>
+      <button data-tab="skills">Skills</button>
+      <h2>World</h2>
+      <button data-tab="maps">Maps</button>
+      <button data-tab="prefabs">Prefabs</button>
+      <button data-tab="sounds">Sounds</button>
+      <h2>Your work</h2>
+      <button data-tab="changes">Changes</button>
     </nav>
     <main>
-      <div id="stats">
-        <p class="note">
-          Edits save in this browser only. Press Save, then Play to try them. Export the JSON to keep or share a set of
-          values. Changed values are marked *. Class names and descriptions come from your Game Notes; every number and
-          kit toggle is a placeholder for you to set.
-        </p>
+      <div id="problems" hidden></div>
+      <div id="stats" hidden>
+        <div class="tabHead">
+          <h1>Stats</h1>
+          <input id="statFind" type="search" placeholder="Find a stat, weapon or enemy" aria-label="Find a stat" />
+          <button class="quiet" id="reset">Reset all stats</button>
+        </div>
         <div id="forms"></div>
       </div>
       <div id="skills" hidden>
+        <div class="tabHead"><h1>Skills</h1></div>
         <div class="draftTools">
           <label
             >Class
@@ -50,11 +62,12 @@
             </select></label
           >
           <a class="btn" id="draftRun" target="_blank" rel="noopener">Open Godmode ↗</a>
-          <button id="draftExport" class="go">Export all drafts</button>
+          <button id="draftExport" class="quiet">Export all drafts</button>
+          <button id="draftReset" class="quiet">Reset this board</button>
         </div>
         <p class="note">
-          Click empty space to place a dot. Drag dots to move them. Select a dot, choose Connect, then select a second
-          dot. Repeat to remove the arrow. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.
+          Click empty space to place a dot and drag it to move it. To link two dots, select one, press Connect, then
+          select the other. Do it again to remove the arrow.
         </p>
         <div class="draftLayout">
           <div id="draftCanvas" aria-label="Skill board">
@@ -69,7 +82,7 @@
                   markerHeight="6"
                   orient="auto"
                 >
-                  <path d="M0 0 L10 5 L0 10 Z" fill="#f3c76a" />
+                  <path d="M0 0 L10 5 L0 10 Z" fill="#e59a6b" />
                 </marker>
               </defs>
               <g id="draftLines"></g>
@@ -98,43 +111,20 @@
         </div>
         <p id="draftStatus" role="status"></p>
         <p class="note">
-          Drafts save separately in this browser. Godmode lets you test existing skills and write level and floor notes.
-          Export all drafts and send the JSON for integration. Drafts do not change live abilities.
+          Drafts save by themselves and don’t change the game until they are built in. Godmode lets you test the skills
+          that exist and write notes for levels and floors.
         </p>
       </div>
-      <div id="assets" hidden>
-        <section>
-          <h2>Classes (placeholder shapes)</h2>
-          <div class="assets" id="classCards"></div>
-        </section>
-        <section>
-          <h2>Containers (grid size)</h2>
-          <div class="assets" id="propCards"></div>
-        </section>
-        <section>
-          <h2>Items (grid size)</h2>
-          <div class="assets" id="itemCards"></div>
-        </section>
-        <section>
-          <h2>Enemies</h2>
-          <div class="assets" id="enemyCards"></div>
-        </section>
-        <section>
-          <h2>Fortifications (wood / iron)</h2>
-          <div class="assets" id="buildCards"></div>
-        </section>
-        <section>
-          <h2>Glyphs</h2>
-          <div class="assets" id="glyphCards"></div>
-        </section>
+      <div id="gallery" hidden>
+        <div class="tabHead"><h1>Gallery</h1></div>
+        <p class="note">Everyone and everything as the game draws it. Click one to open its stats.</p>
+        <div id="galleryCards"></div>
       </div>
       <div id="maps" hidden>
+        <div class="tabHead"><h1>Maps</h1></div>
         <p class="note">
-          Lay out the zombie waves map and the dungeon floors here. The game builds them from these maps; they are no
-          longer random. Ctrl+Z undoes, Ctrl+Y redoes. Paint with the left mouse button, erase with the right. Paint
-          <b>? Claude finishes</b> over any part you want me to fill in, then press <b>Export map</b> and upload the
-          file in the project chat (or press Copy and paste it). floorN is dungeon floor N; deeper floors reuse the
-          deepest one. Containers get random loot from the loot table.
+          Paint with the left mouse button, erase with the right. Paint <b>? Claude finishes</b> over any part you want
+          filled in for you. Floors deeper than the last one here reuse it.
         </p>
         <div class="mbar">
           <select id="mapSel"></select>
@@ -152,16 +142,10 @@
           >
         </div>
         <div class="mbar">
-          <button class="go" id="mapSave">Save maps</button>
-          <button id="mapExport">Export map</button>
-          <button id="mapCopy">Copy</button>
-          <label class="btn"
-            >Import map<input type="file" id="mapImport" accept=".json,application/json" hidden
-          /></label>
-          <button class="warn" id="mapReset">Reset maps</button>
-          <span id="mapStatus"></span>
+          <button id="mapCopy" class="quiet">Copy this map</button>
+          <button class="quiet" id="mapReset">Reset all maps</button>
         </div>
-        <div class="mbar" id="mapLayerBar">
+        <div class="mbar chips" id="mapLayerBar">
           <span>Layer:</span>
           <button type="button" data-mlayer="tiles" class="on">Tiles</button>
           <button type="button" data-mlayer="biome">Biome</button>
@@ -174,10 +158,10 @@
         <div id="mapWrap"><canvas id="mapCv"></canvas></div>
       </div>
       <div id="prefabs" hidden>
+        <div class="tabHead"><h1>Prefabs</h1></div>
         <p class="note">
-          Build and edit flat-shaded voxel-prism buildings and props (data/prefabs.json). Stack 3D boxes, click a box in
-          the preview or list to edit its position, size, color, part (base / wall / roof / prop), and collision. Ctrl+Z
-          undoes, Ctrl+Y redoes.
+          Buildings and props made of boxes. Click a box in the picture or the list to edit it. The picture shows plain
+          boxes; in the game, buildings also get their roof shapes and patterns.
         </p>
         <div class="mbar">
           <select id="pfSel"></select>
@@ -186,11 +170,7 @@
           <button class="warn" id="pfDel">Delete</button>
           <button id="pfRot">Rotate 90°</button>
           <button id="pfFade">Preview roof fade</button>
-          <button class="go" id="pfSave">Save prefabs</button>
-          <button id="pfExport">Export prefabs</button>
-          <label class="btn">Import<input type="file" id="pfImport" accept=".json,application/json" hidden /></label>
-          <button class="warn" id="pfReset">Reset defaults</button>
-          <span id="pfStatus"></span>
+          <button class="quiet" id="pfReset">Reset all prefabs</button>
         </div>
         <div class="pfLayout">
           <div class="pfLeft">
@@ -224,8 +204,8 @@
                     <option value="ash">ash</option>
                   </select></label
                 >
-                <label>Footprint W <input id="pfW" type="number" min="1" max="16" step="1" /></label>
-                <label>Footprint D <input id="pfD" type="number" min="1" max="16" step="1" /></label>
+                <label>Footprint W <input id="pfW" type="number" min="1" max="40" step="1" /></label>
+                <label>Footprint D <input id="pfD" type="number" min="1" max="40" step="1" /></label>
                 <label><input id="pfEnter" type="checkbox" /> Enterable</label>
               </div>
             </section>
@@ -246,18 +226,63 @@
                     <option value="wall">wall</option>
                     <option value="roof">roof</option>
                     <option value="prop">prop</option>
+                    <option value="chimney">chimney</option>
                   </select></label
                 >
                 <label><input id="pfBsolid" type="checkbox" /> Solid</label>
               </fieldset>
+              <div id="pfLooks" class="pfGrid">
+                <label
+                  >Shape
+                  <select id="pfBshape">
+                    <option value="">box</option>
+                    <option>wedge</option>
+                    <option>hip</option>
+                    <option>halfwedge</option>
+                    <option>pyramid</option>
+                    <option>spire</option>
+                    <option>cylinder</option>
+                    <option>stairs</option>
+                  </select></label
+                >
+                <label
+                  >Side pattern
+                  <select id="pfBpattern">
+                    <option value="">none</option>
+                    <option>plaster</option>
+                    <option>fachwerk</option>
+                    <option>stone</option>
+                    <option>ashlar</option>
+                    <option>shingle</option>
+                    <option>tile</option>
+                    <option>planks</option>
+                    <option>flag</option>
+                  </select></label
+                >
+                <label
+                  >Top pattern
+                  <select id="pfBtop">
+                    <option value="">none</option>
+                    <option>plaster</option>
+                    <option>fachwerk</option>
+                    <option>stone</option>
+                    <option>ashlar</option>
+                    <option>shingle</option>
+                    <option>tile</option>
+                    <option>planks</option>
+                    <option>flag</option>
+                  </select></label
+                >
+              </div>
             </section>
           </div>
         </div>
       </div>
       <div id="characters" hidden>
+        <div class="tabHead"><h1>Character Designer</h1></div>
         <div class="charBar">
-          <button id="charSave" class="go">Save character</button><button id="charExport">Export character JSON</button
-          ><label class="btn">Import JSON<input id="charImport" type="file" accept=".json" hidden /></label
+          <button id="charSave">Save character</button><button id="charExport" class="quiet">Export character</button
+          ><label class="btn quiet">Import character<input id="charImport" type="file" accept=".json" hidden /></label
           ><output id="charStatus" role="status">Loading preview…</output>
         </div>
         <div class="charLayout">
@@ -266,7 +291,7 @@
             <div id="charPreview"></div>
           </section>
           <section>
-            <h2>Character Designer</h2>
+            <h2>Grips</h2>
             <canvas id="charCanvas" width="800" height="760"></canvas>
             <div id="charDirs"></div>
             <p>
@@ -323,60 +348,40 @@
         </p>
       </div>
       <div id="anims" hidden>
-        <p class="note">
-          Every animation in the game, labelled and grouped. <b>Pose</b> actions are keyframes for a held weapon: drag
-          the markers on the timeline, pick one and set its angle, height and reach. <b>Sprite</b> actions take your own
-          sprite sheet; once one has a sheet, the game draws it instead of the placeholder block. <b>Weapons</b> take
-          your own 3D model (.glb) per weapon, drawn in the hand through every pose. Press <b>Save animations</b> to try
-          them in the game, then <b>Export animations</b> and send the file to have it built in for good. Ctrl+Z undoes,
-          Ctrl+Y (or Ctrl+Shift+Z) redoes.
-        </p>
-        <div class="mbar">
-          <button class="go" id="anSave">Save animations</button>
-          <button id="anExport">Export animations</button>
-          <label class="btn">Import<input type="file" id="anImport" accept=".json,application/json" hidden /></label>
-          <button class="warn" id="anResetOne">Reset this one</button>
-          <button class="warn" id="anResetAll">Reset all animations</button>
-          <span id="anStatus"></span>
-        </div>
+        <div class="tabHead"><h1>Animations</h1></div>
         <div class="anwrap">
           <div id="anList">
-            <input id="anFilter" placeholder="filter" />
+            <input id="anFilter" type="search" placeholder="Find" aria-label="Find an animation" />
             <div id="anItems"></div>
           </div>
           <div id="anEdit"></div>
         </div>
       </div>
       <div id="sounds" hidden>
+        <div class="tabHead"><h1>Sounds</h1></div>
         <p class="note">
-          Every sound in the game, grouped. Each one starts as a placeholder I made; press <b>Use my file</b> to swap in
-          your own <b>wav, mp3 or ogg</b>. Add more than one file to a sound and the game picks one at random each time,
-          so it repeats less. Your files are kept in this browser as soon as you add them and the game uses them
-          straight away. Press <b>Save sounds</b> to keep the volume and other settings, then <b>Export sounds</b> and
-          send me the file to build your sounds in for good. Zombie waves use the crowd rules: a cap on sounds at once,
-          priority for close and dangerous sounds, cooldowns, random idle groans, distance and direction, and two
-          looping horde layers (near and far) that swell with the number of zombies. <b>Crowd test</b> lets you hear
-          them.
+          Press <b>Use my file</b> to swap in your own wav, mp3 or ogg. With several files on one sound, the game picks
+          one at random each time. Files are kept straight away; Save keeps the settings.
         </p>
         <div class="mbar">
-          <button class="go" id="sndSave">Save sounds</button>
-          <button id="sndExport">Export sounds</button>
-          <label class="btn">Import<input type="file" id="sndImport" accept=".json,application/json" hidden /></label>
-          <button id="sndCrowd">Crowd test</button>
-          <button class="warn" id="sndReset">Reset settings</button>
+          <button id="sndCrowd" title="Hear how a horde of zombies is mixed">Crowd test</button>
+          <button class="quiet" id="sndReset">Reset settings</button>
           <button class="warn" id="sndClearFiles">Remove all my files</button>
-          <input id="sndFilter" placeholder="filter" />
+          <input id="sndFilter" type="search" placeholder="Find a sound" aria-label="Find a sound" />
         </div>
         <div id="sndStatus" class="note"></div>
         <div id="sndList"></div>
       </div>
-      <div id="json" hidden>
-        <section>
-          <h2>Current data</h2>
-          <pre id="raw"></pre>
-        </section>
+      <div id="changes" hidden>
+        <div class="tabHead"><h1>Changes</h1></div>
+        <p class="note">
+          Everything that differs from the game, except skill boards and the character. Saving keeps it in this browser.
+          To have it built into the game, press Export and send the file in the project chat.
+        </p>
+        <div id="changeList"></div>
       </div>
     </main>
+    <div id="toasts"></div>
     <script src="js/boot.js?v=__BUILD__"></script>
     <script>
       WT_boot([
@@ -393,6 +398,9 @@
         'js/editor/7-skills.js',
         'js/editor/8-prefabs.js',
         'js/editor/9-characters.js',
+        'js/editor/10-stage.js',
+        'js/editor/11-melee.js',
+        'js/editor/12-files.js',
       ]);
     </script>
   </body>

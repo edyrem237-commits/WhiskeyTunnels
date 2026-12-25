@@ -194,9 +194,12 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     out.hoard = pickups.filter(p => p.item).length >= had;
     const S = delve.floor.secret;
     go(S.door[0] + 0.5 + (S.north ? 0 : 1), S.door[1] + 0.5 + (S.north ? 1 : 0));
+    // a barrel further along the wall does not take the key
+    props.push({ ...props.find(p => !p.secret), type: 'barrel', d: PR.barrel, x: S.door[0] + (S.north ? 1 : 2), y: S.door[1] + (S.north ? 2 : 1) }); // prettier-ignore
     out.text = (delveThing(ctrl) || {}).text;
     press();
     out.broke = S.open && map[S.door[1] * MW + S.door[0]] === 3;
+    props = props.filter(p => p.secret); // a nearer container would rightly take the key
     for (const kind of ['fountain', 'grave']) {
       const o = dungeonDecor.find(o => o.kind === kind);
       if (!o) continue;
@@ -215,7 +218,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   });
   check(use.locked && use.unlocked, 'the vault chest opens with the key only ' + JSON.stringify(use));
   check(use.mimic && use.hoard, 'a mimic bites, and gives up its loot');
-  check(/CRACKED/.test(use.text) && use.broke, 'the cracked wall breaks');
+  check(/CRACKED/.test(use.text) && use.broke, 'the cracked wall breaks ' + JSON.stringify(use));
   check(use.fountain && use.grave && use.spikes, 'fountain, grave and spikes work ' + JSON.stringify(use));
 
   // ---- how a run ends ----

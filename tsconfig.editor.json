@@ -17,6 +17,9 @@
     "js/editor/6-sounds.js",
     "js/editor/7-skills.js",
     "js/editor/8-prefabs.js",
-    "js/editor/9-characters.js"
+    "js/editor/9-characters.js",
+    "js/editor/10-stage.js",
+    "js/editor/11-melee.js",
+    "js/editor/12-files.js"
   ]
 }
