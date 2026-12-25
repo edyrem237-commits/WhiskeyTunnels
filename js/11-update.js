@@ -635,6 +635,17 @@ function updateZombie(e, dt) {
   const wall = e.type === 'zombie_bomber' && !e.stuck ? bomberGoal(e) : null;
   if (wall) {
     e.face = Math.atan2(wall.y - e.y, wall.x - e.x);
+    if (
+      fortPen(wall, e.x, e.y, e.r + b.reach * 0.5) > 0 ||
+      Math.hypot(wall.x - e.x, wall.y - e.y) < b.reach + 1
+    ) {
+      e.tf = wall;
+      e.st = 'wind';
+      e.t = b.windup;
+      e.dir = DIRS[ri(0, 3)];
+      sfx('zombie_attack', e, { priority: 3 });
+      return;
+    }
     moveBody(e, Math.cos(e.face) * sp, Math.sin(e.face) * sp);
   } else if (td < 2 && clear && !above) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
