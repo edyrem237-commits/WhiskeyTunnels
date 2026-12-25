@@ -744,6 +744,11 @@ const versionNotes = [
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],
   ],
   [
+    'Rain ambience',
+    'Rain is a warmer, layered shower loop with soft patter and gentle surges, fading smoothly with intensity and sounding muffled underground and indoors.',
+    ['Sound', 'Weather sounds more natural.'],
+  ],
+  [
     'Fog on big buildings',
     'Large houses and props no longer pop fully lit the moment one corner of their footprint touches your vision; each strip or tile keeps the fog level of the ground under it, so roofs and far walls stay in the dark until you get closer.',
     ['Fog of war', 'Big buildings reveal gradually at the edge of sight.'],

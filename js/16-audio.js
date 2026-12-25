@@ -157,17 +157,26 @@ function weatherLoop(id) {
 }
 function updateWeatherAudio() {
   const wt = weather ? weather.type : 'sunny';
-  const muffled = isDungeonUnderground();
+  const rainAmt = weather && weather.rain > 0 ? weather.rain : 0;
+  const underground = isDungeonUnderground();
+  const sheltered = !!(typeof interior !== 'undefined' && interior);
+  const muffled = underground || sheltered;
   const active = state === 'play' && (wt === 'rainy' || wt === 'thunder' || wt === 'windy');
   let lowpassHz = wt === 'windy' ? 950 : wt === 'thunder' ? 12000 : 9000;
-  let targetGain = wt === 'thunder' ? 0.16 : wt === 'rainy' ? 0.11 : 0;
+  const rainPeak = wt === 'thunder' ? 0.17 : wt === 'rainy' ? 0.12 : 0;
+  let targetGain = rainPeak ? rainPeak * (0.42 + 0.58 * rainAmt) : 0;
   let windTarget = wt === 'windy' ? 0.085 : wt === 'thunder' ? 0.045 : wt === 'rainy' ? 0.015 : 0;
   let windHz = wt === 'windy' ? 2200 : 1400;
-  if (muffled) {
+  if (underground) {
     lowpassHz = 360;
     targetGain *= 0.38;
     windTarget *= 0.25;
     windHz = 190;
+  } else if (sheltered) {
+    lowpassHz = Math.min(lowpassHz, 1200);
+    targetGain *= 0.5;
+    windTarget *= 0.35;
+    windHz = Math.min(windHz, 800);
   }
   if (!active) {
     targetGain = 0;
