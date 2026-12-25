@@ -216,7 +216,7 @@ function offerApprenticeship(cid) {
     : [
         openingLine(
           def.id,
-          'I’ve seen how you work. If you want to spend some time learning my trade, I can make time to teach you.'
+          'You asked good questions, and you waited for the answers. If you want to spend some time learning my trade, I can make time to teach you.'
         ),
       ];
   openDialogue(opening, () =>
