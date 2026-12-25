@@ -273,13 +273,14 @@ function audioFrame(dt) {
       mem: memOpen,
       book: !!book,
       build: buildOn,
+      scores: scoresOpen,
       rh: radial ? radial.hover : -1,
       hh: healRad ? healRad.hover : -1,
       rtsh: rtsRad ? rtsRad.hover : -1,
     };
   if (now.prop && !P.prop) sfx('container_open');
   else if (now.inv !== P.inv) sfx(now.inv ? 'ui_open' : 'ui_close');
-  for (const k of ['skills', 'radial', 'rts', 'mem', 'book', 'build'])
+  for (const k of ['skills', 'radial', 'rts', 'mem', 'book', 'build', 'scores'])
     if (now[k] !== P[k] && !(k === 'radial' && now.mem)) sfx(now[k] ? 'ui_open' : 'ui_close');
   if (now.held !== P.held && invOpen) sfx(now.held ? 'inv_pick' : 'inv_place');
   if ((now.rh !== P.rh && now.rh >= 0) || (now.hh !== P.hh && now.hh >= 0) || (now.rtsh !== P.rtsh && now.rtsh >= 0))

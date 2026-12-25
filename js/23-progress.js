@@ -205,8 +205,9 @@ function manaRegenMul(m) {
   if (m.mul && m.mul.manaIdle && time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)) k += m.mul.manaIdle;
   return k;
 }
-/** Mana per kill skill, and the tree's health and stamina per kill perks. */
+/** Every kill the party makes comes through here once: the leaderboard, the mana per kill skill, and the tree's health and stamina per kill perks. */
 function onPartyKill(killer) {
+  addTally(killer, 'kills');
   if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
   const n = killer.add.manaOnKill || 0;
   if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);

@@ -627,6 +627,7 @@ function damage(t, dmg, src, o = {}) {
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
+  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
   t.hp -= dmg;
   if (unaware && t.hp > 0) alarm(t, (src && src.team === 'party' ? src : src && src.src) || ctrl);
   if (t.dummy) devHit(t, Math.max(1, Math.round(shown(dmg, t))));
@@ -1379,12 +1380,14 @@ function drawSkills() {
   );
 }
 function memberDied(m) {
+  addTally(m, 'deaths');
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
   party = party.filter(p => p.hp > 0);
   if (story && !story.fallen?.includes(m)) (story.fallen = story.fallen || []).push(m); // revived back home (21-story.js)
   // a campaign ends with the created character, whoever else still stands
   const lost = !!story && m.storyId === 'player';
   if (!party.length || lost) {
+    if (!party.length) for (const d of downed) addTally(d.m, 'deaths'); // nobody is left to lift them
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';
     if (depth > best && !sandbox) {
