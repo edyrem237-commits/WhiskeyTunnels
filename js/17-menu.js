@@ -913,6 +913,11 @@ const versionNotes = [
     'Zombie Waves adds six handcrafted maps—Salt-Mirror Cistern, Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs, and Mountain Ravine—with distinct terrain, lighting and per-map FX. Party setup’s Battlefield list offers Procedural plus those six; your pick is saved for the next run. Maps also load via ?stage=map-id and the Dev lab Waves scenes.',
     ['Zombie Waves', 'Six fantasy battlefields and a Battlefield picker (Procedural + six maps).'],
   ],
+  [
+    'Melee opens at max reach',
+    'Every melee combo now opens on that weapon’s longest natural strike: one-handed swords on a crisp forward thrust at 2/3 speed with DPS unchanged; greatswords, axes, hammers, maces and tomes on a lunging overhead reach; daggers and staves on an extended thrust; bare hands on a long jab — then each string chains into varied follow-ups. Stamina and damage tuning stay balanced.',
+    ['Combat', 'The first swing of every melee weapon reaches out first.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

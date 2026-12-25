@@ -272,6 +272,21 @@ async function suiteWeapons() {
   const want = style.steps.map(s => s.dir).concat(style.steps[0].dir);
   ok('sword combo runs its steps in order and starts over', dirs.join() === want.join(), dirs);
   ok(
+    'sword blade opens on a thrust and finishes on a cleave, not a second thrust',
+    style.steps[0].dir === 'thrust' &&
+      style.steps[4].dir !== 'thrust' &&
+      style.steps.filter(S => S.dir === 'thrust').length === 1,
+    style.steps.map(S => S.dir)
+  );
+  const reachEngage = S => S.forward + (S.reach || 1) * (S.dir === 'thrust' ? 1.2 : 1);
+  const openerWeak = {};
+  for (const [id, st] of Object.entries(D.sword.styles)) {
+    const scores = st.steps.map(reachEngage);
+    const max = Math.max(...scores);
+    if (scores[0] + 1e-6 < max) openerWeak[id] = { hit1: +scores[0].toFixed(3), max: +max.toFixed(3) };
+  }
+  ok('every melee style opens on its longest reach in the string', !Object.keys(openerWeak).length, openerWeak);
+  ok(
     'every combo step carries the swordsman forward',
     moved.every((d, i) => {
       const S = style.steps[i % style.steps.length];
@@ -352,7 +367,7 @@ async function suiteWeapons() {
       Math.abs(openWind / chainWind - (style.steps[0].wind * fsMul) / style.steps[1].wind) < 0.02,
     { openWind, chainWind, fsMul }
   );
-  // Keqing-speed blade: chained beats land quickly; sustained DPS stays near the old blade string for this character.
+  // One-handed blade: deliberate 2/3-speed chain; sustained DPS stays near the old blade string for this character.
   const bladeChainStats = (steps, link) => {
     const SW = D.sword,
       w = D.items.iron_sword,
@@ -386,8 +401,8 @@ async function suiteWeapons() {
   const bladeBaseline = bladeChainStats(bladeOldSteps, 0.12);
   const bladeNew = bladeChainStats(style.steps, style.link);
   ok(
-    'sword blade combo chains rapid beats (steps 0–3 under ~0.32s each)',
-    bladeNew.steps.slice(0, 4).every(s => s.stepTime > 0.14 && s.stepTime < 0.32),
+    'sword blade combo chains deliberate beats (steps 0–3 about 0.28–0.34s each at 2/3 speed)',
+    bladeNew.steps.slice(0, 4).every(s => s.stepTime > 0.26 && s.stepTime < 0.36),
     bladeNew.steps
   );
   ok(
