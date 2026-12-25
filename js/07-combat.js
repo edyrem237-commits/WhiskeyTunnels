@@ -2,7 +2,8 @@
 // ---------- combat ----------
 function say(o, s, c, t = 0.8) {
   if (o.team === 'party') o[s === 'Winded' ? 'windedUntil' : 'talkUntil'] = time + t;
-  texts.push({ x: o.x, y: o.y, gz: o.z, z: 1.6, s, c, t });
+  // clear of a weapon held overhead (js/07-guard.js)
+  texts.push({ x: o.x, y: o.y, gz: o.z, z: o.team === 'party' && o.guardT ? 3 : 1.6, s, c, t });
 }
 function useSta(m, n) {
   if (!n) return true; // free actions (musket shots) don't interrupt regen either
@@ -522,6 +523,19 @@ function updateSwing(m, dt, foes) {
     chainSwing(m, a);
   }
 }
+/** Stop an attacker in its tracks for `secs`. */
+function stagger(att, secs) {
+  att.stunT = Math.max(att.stunT || 0, secs);
+  if (att.atk) att.atk = null;
+  if (att.st) {
+    att.st = 'stun';
+    att.t = att.stunT;
+    att.anim = null;
+  }
+}
+/** A plain block staggers lesser enemies: not the big ones, nor those well above the blocker's level. */
+const blockStuns = (att, def) =>
+  att.team === 'enemy' && !att.b.sturdy && combatLevel(att) - combatLevel(def) < SW.blockStunLead;
 // resolve a melee hit, including directional block and parry
 function meleeHit(att, def, dmg, dir, kb = 3) {
   if (def.blocking && def.stunT <= 0) {
@@ -559,15 +573,10 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     // a heavy only staggers to a parry made on nearly full stamina
     const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
     if (right && def.parryT > 0 && !braced) {
-      const stun = SW.parryStun + ((def.add && def.add.parryStun) || 0);
-      att.stunT = stun;
-      if (att.atk) att.atk = null;
-      if (att.st) {
-        att.st = 'stun';
-        att.t = stun;
-      }
+      stagger(att, SW.parryStun + ((def.add && def.add.parryStun) || 0));
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
+      guardCaught(def, dir, SW.guard.parryHold);
       if (def === ctrl) partyQuip('parry', def);
       {
         const mx = (att.x + def.x) / 2,
@@ -582,6 +591,8 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     if (right) {
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
+      guardCaught(def, dir);
+      if (def.team === 'party' && blockStuns(att, def)) stagger(att, SW.blockStun);
       fxHitSparks(
         (att.x + def.x) / 2,
         (att.y + def.y) / 2,
@@ -629,8 +640,17 @@ function damage(t, dmg, src, o = {}) {
   if (t.hp > 0 && (t.team === 'party' || burstRoom('sound')))
     sfx(t.team === 'party' ? 'hurt' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
   if (t.team === 'enemy') t.aggro = true;
-  const a = Math.atan2(t.y - src.y, t.x - src.x),
-    kb = o.kb ?? 2;
+  const a = Math.atan2(t.y - src.y, t.x - src.x);
+  let kb = o.kb ?? 2;
+  if (t.team === 'party' && kb > 0 && src !== t) {
+    // a hit worth a good share of your health throws you back; a light one hardly moves you
+    const R = SW.recoil;
+    if (dmg > t.maxhp * R.share) {
+      kb = Math.max(kb, R.push);
+      t.recoilT = R.time;
+      if (t === ctrl) joltCamera(R.shake);
+    } else if (kb <= 3) kb = Math.min(kb, R.lightPush);
+  }
   const heft = t.b && t.b.ai === 'heavy' ? 0.4 : 1;
   t.kx += Math.cos(a) * kb * heft;
   t.ky += Math.sin(a) * kb * heft;

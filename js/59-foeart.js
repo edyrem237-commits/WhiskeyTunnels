@@ -66,8 +66,8 @@ const FoeArt = (() => {
   const REACH = 44,
     HAND = 1.18;
   /** Hand position `b`, pulled in when it is further from shoulder `a` than an arm would go. */
-  function reach(a, b) {
-    const k = Math.min(1, REACH / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1));
+  function reach(a, b, far = 1) {
+    const k = Math.min(1, (REACH * far) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1));
     return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   }
 
@@ -214,6 +214,21 @@ const FoeArt = (() => {
       fill([[34, -6], [40, -6], [38, -1]], INK); // prettier-ignore
       fill([[24, 1], [36, 2], [30, 5]], '#9a5c38'); // prettier-ignore
       fill([[44, 0], [53, 1], [48, 4]], '#9a5c38'); // prettier-ignore
+    },
+    greatsword: () => straightBlade(96, 8, '#7f868c'),
+    mace() {
+      part([[-20, -3.5], [52, -3.5], [52, 3.5], [-20, 3.5]], '#4f3a2a', 4); // prettier-ignore
+      for (const p of [[[46, -14], [54, -28], [60, -14]], [[46, 14], [54, 28], [60, 14]], [[70, -7], [84, 0], [70, 7]]]) part(p, '#c9ccd0', 3.5); // prettier-ignore
+      part([[42, -10], [50, -17], [64, -16], [73, -7], [73, 7], [64, 16], [50, 17], [42, 10]], '#6f757c'); // prettier-ignore
+      fill([[45, 0], [72, 0], [71, 6], [63, 14], [51, 15], [44, 9]], '#4a4f55'); // prettier-ignore
+      fill([[47, -9], [52, -14], [61, -13], [55, -6]], '#aeb4ba'); // prettier-ignore
+    },
+    club() {
+      part([[-16, -5], [20, -6], [48, -13], [70, -13], [79, -4], [77, 9], [64, 15], [44, 11], [18, 6], [-16, 5]], '#6b4d31'); // prettier-ignore
+      fill([[18, 1], [48, 1], [77, 1], [76, 8], [64, 13], [45, 9], [18, 5]], '#46301d'); // prettier-ignore
+      fill([[24, -5], [48, -11], [64, -11], [46, -6]], '#8d6a45'); // prettier-ignore
+      fill([[56, -4], [63, -6], [66, 0], [60, 3]], '#3a2717'); // prettier-ignore
+      part([[36, -9], [41, -10], [42, 10], [37, 9]], '#8b8d8f', 3); // prettier-ignore
     },
     staff() {
       part([[-44, -3], [46, -3.5], [46, 3.5], [-44, 3]], '#5b4334', 4); // prettier-ignore
@@ -629,6 +644,168 @@ const FoeArt = (() => {
     },
   });
 
+  Object.assign(LOOKS, {
+    undead: {
+      size: 0.52,
+      weapon: 'greatsword',
+      colors: () => ({ cuff: '#6d757c', hand: '#4c5258', leg: '#4c5258' }),
+      body(c, back, sway) {
+        const plateC = '#6d757c',
+          cloak = '#4a2c33';
+        if (!back) part([[-30, -92], [30, -92], [36, -36], [26, -26], [18, -34], [-18, -34], [-27, -25], [-36, -36]], tone(cloak, 0.75)); // prettier-ignore
+        skirt('#39343c', sway, -17);
+        torso(plateC, back, true);
+        fill([[-3, -99], [3, -99], [4, -56], [-2, -56]], tone(plateC, 0.5)); // prettier-ignore
+        fill([[8, -84], [18, -80], [12, -72], [20, -66], [10, -68]], INK); // prettier-ignore
+        fill([[-22, -70], [-12, -74], [-14, -66]], '#8a5a3c'); // prettier-ignore
+        belt(back, '#33251c', '#9a8f78');
+        if (back) {
+          part([[-28, -96], [28, -96], [35, -40], [27, -24], [18, -35], [8 + sway, -20], [-4, -34], [-15 + sway, -22], [-24, -34], [-35, -38]], cloak); // prettier-ignore
+          fill([[4, -95], [27, -95], [34, -40], [27, -27], [18, -38], [10, -30]], tone(cloak, 0.65)); // prettier-ignore
+        } else collar(tone(cloak, 1.1));
+      },
+      shoulder: q => plate(q, '#6d757c'),
+      head(c, back, open) {
+        const steel = '#7b838a';
+        if (back) {
+          skull(steel, true);
+          part([[-24, -14], [23, -14], [20, 0], [-20, 0]], tone(steel, 0.7), 4); // prettier-ignore
+        } else {
+          skull(c, false, 0.92);
+          const m = open ? 4 : 0;
+          fill([[-9, -7], [16, -8], [15, m], [-7, m]], INK); // prettier-ignore
+          for (let x = -7; x < 15; x += 5) fill([[x, -8], [x + 3.6, -8], [x + 3.4, -4], [x + 0.4, -4]], tone(c, 1.3)); // prettier-ignore
+          part([[-25, -12], [-24, -34], [-13, -49], [11, -50], [23, -38], [26, -14], [20, -9], [18, -17], [8, -20], [6, -8], [2, -8], [0, -20], [-13, -17], [-15, -5]], steel); // prettier-ignore
+          fill([[8, -48], [22, -37], [25, -15], [20, -11], [19, -22], [12, -30]], tone(steel, 0.62)); // prettier-ignore
+          fill([[-20, -32], [-11, -46], [2, -47], [-6, -32]], tone(steel, 1.35)); // prettier-ignore
+          fill([[-14, -25], [0, -23], [-1, -17], [-12, -18]], INK); // prettier-ignore
+          fill([[8, -23], [21, -25], [19, -18], [9, -17]], INK); // prettier-ignore
+          fill([[-7, -22.5], [-2, -22], [-3, -18.5], [-7, -19]], '#9fd8e8'); // prettier-ignore
+          fill([[11, -22], [16, -22.5], [15, -18.5], [11, -18.5]], '#9fd8e8'); // prettier-ignore
+        }
+        // what is left of a crown of spikes
+        for (const [x, y, h] of [[-15, -44, 10], [-1, -49, 15], [12, -46, 7]]) part([[x - 5, y], [x, y - h], [x + 5, y - 1]], tone(steel, 0.85), 3.5); // prettier-ignore
+      },
+    },
+    brute: {
+      size: 0.62,
+      thin: 1.22,
+      wide: 1.24,
+      headSize: 0.84,
+      weapon: 'mace',
+      colors: c => ({ cuff: tone(c, 0.62), hand: '#4a3527', leg: '#4a4038' }),
+      body(c, back, sway) {
+        skirt('#4f3b34', sway, -18);
+        torso('#b98a68', back);
+        part([[-29, -76], [27, -76], [23, -50], [-23, -50]], tone(c, 0.78), 4); // prettier-ignore
+        fill([[4, -75], [26, -75], [22, -51], [4, -51]], tone(c, 0.5)); // prettier-ignore
+        fill([[-26, -66], [25, -66], [24, -63], [-25, -63]], tone(c, 0.42)); // prettier-ignore
+        strap(back, '#4a3022', '#a5a29a');
+        belt(back, '#33251c', '#b08a4a');
+      },
+      shoulder(q, back) {
+        plate(q, '#8fa3b8', back ? 1 : -1);
+      },
+      head(c, back) {
+        const iron = tone(c, 0.86);
+        part([[-23, -40], [-10, -49], [12, -50], [23, -41], [25, -6], [14, 5], [-8, 5], [-22, -5]], iron); // prettier-ignore
+        fill([[8, -48], [22, -40], [24, -7], [14, 3], [5, 3], [11, -20]], tone(iron, 0.62)); // prettier-ignore
+        fill([[-20, -38], [-9, -46], [2, -47], [-6, -34], [-19, -28]], tone(iron, 1.35)); // prettier-ignore
+        if (back) return part([[-24, -18], [25, -19], [25, -12], [-23, -11]], tone(iron, 0.7), 3); // prettier-ignore
+        part([[-22, -28], [24, -29], [24, -13], [-21, -12]], tone(iron, 0.75), 3); // prettier-ignore
+        fill([[-15, -23], [1, -23], [1, -17], [-14, -17]], INK); // prettier-ignore
+        fill([[8, -23], [21, -24], [21, -18], [8, -17]], INK); // prettier-ignore
+        fill([[-6, -21.5], [-2, -21.5], [-2, -18.5], [-6, -18.5]], '#f3ead6'); // prettier-ignore
+        fill([[12, -21.5], [16, -21.5], [16, -18.5], [12, -18.5]], '#f3ead6'); // prettier-ignore
+        for (const x of [-9, -2, 6, 13]) fill([[x, -8], [x + 3, -8], [x + 3, 0], [x, 0]], INK); // prettier-ignore
+      },
+    },
+    troll: {
+      size: 0.84,
+      thin: 1.25,
+      wide: 1.22,
+      headSize: 0.86,
+      weapon: 'club',
+      colors: c => ({ cuff: vivid(c, 1.1), hand: vivid(c, 1.1), leg: vivid(c, 0.95), boot: tone(c, 0.8) }),
+      body(c, back, sway) {
+        const skin = vivid(c, 1.1);
+        skirt('#5a4430', sway, -16);
+        torso(skin, back);
+        if (!back) {
+          part([[-17, -78], [12, -80], [20, -62], [12, -50], [-12, -50], [-20, -62]], tone(skin, 1.16), 3); // prettier-ignore
+          fill([[2, -78], [12, -79], [19, -62], [11, -51], [2, -51]], tone(skin, 0.92)); // prettier-ignore
+          fill([[-2, -62], [2, -62], [2, -58], [-2, -58]], tone(skin, 0.5)); // prettier-ignore
+        } else for (const [x, y] of [[-12, -84], [8, -76], [-4, -66]]) fill([[x, y], [x + 7, y - 3], [x + 10, y + 4], [x + 3, y + 7]], '#4f6a3a'); // prettier-ignore
+        belt(back, '#4a3527', '#cfc6ae');
+        collar('#4c5f38');
+      },
+      head(c, back, open) {
+        const skin = vivid(c, 1.1),
+          moss = '#4c5f38';
+        const ear = (m, k) => part([[m * 20, -26], [m * 34, -31], [m * 38, -20], [m * 31, -10], [m * 21, -13]], tone(skin, k), 4); // prettier-ignore
+        ear(-1, 0.93);
+        ear(1, 0.74);
+        skull(skin, back, 1.04);
+        if (back) {
+          part([[-22, -34], [-12, -52], [0, -47], [11, -54], [23, -36], [20, -14], [12, -20], [5, -4], [-3, -18], [-11, -6], [-19, -18]], moss, 4); // prettier-ignore
+          fill([[-17, -34], [-10, -48], [0, -44], [-7, -28]], tone(moss, 1.2)); // prettier-ignore
+          return;
+        }
+        part([[-23, -32], [-20, -50], [-9, -46], [-2, -58], [6, -47], [17, -52], [23, -34], [12, -40], [3, -36], [-9, -41]], moss, 4); // prettier-ignore
+        fill([[-12, -24], [0, -22], [-1, -16], [-11, -17]], INK); // prettier-ignore
+        fill([[10, -22], [21, -24], [19, -17], [11, -16]], INK); // prettier-ignore
+        fill([[-6, -21.5], [-2, -21], [-3, -17.5], [-6, -18]], '#f0a63c'); // prettier-ignore
+        fill([[13, -21], [17, -21.5], [16, -17.5], [13, -17.5]], '#f0a63c'); // prettier-ignore
+        part([[-17, -30], [4, -26], [9, -26], [23, -31], [23, -24], [9, -20], [3, -20], [-16, -23]], tone(skin, 0.82), 2.5); // prettier-ignore
+        const m = open ? 6 : 0;
+        fill([[-11, -5], [6, -3], [21, -6], [18, 1 + m], [5, 3 + m], [-8, 1 + m]], '#2c0f10'); // prettier-ignore
+        for (const [x, y] of [[-7, -4], [1, -3], [13, -4]]) fill([[x, y], [x + 5, y], [x + 2.5, y + 5]], '#e4d9b8'); // prettier-ignore
+        part([[3, -23], [10, -23], [18, -8], [15, 0], [6, 1], [1, -7]], tone(skin, 1.14), 3.5); // prettier-ignore
+        fill([[10, -21], [17, -8], [14, -1], [9, -1], [11, -9]], tone(skin, 0.85)); // prettier-ignore
+        part([[-10, -1], [-4, 0], [-9, -13]], '#e4d9b8', 2.5); // prettier-ignore
+      },
+    },
+    bear: { size: 0.66, tall: 118, beast: true },
+    // not an enemy: the figure behind a trader's goods (js/12-actors.js)
+    trader: {
+      size: 0.5,
+      person: true,
+      colors: c => ({ cuff: tone(c, 0.8), hand: '#c99a76', leg: '#4a4038' }),
+      body(c, back, sway) {
+        part([[-37, -104], [-20, -114], [20, -114], [37, -104], [38, -56], [-38, -56]], '#7b5a38'); // prettier-ignore
+        part([[-34, -122], [34, -122], [38, -113], [34, -105], [-34, -105], [-38, -113]], '#8f4038', 4); // prettier-ignore
+        skirt(tone(c, 1.1), sway, -15);
+        torso(tone(c, 1.1), back, true);
+        if (!back) {
+          part([[-9, -99], [10, -99], [12, -52], [-10, -52]], '#d8c9a4', 4); // prettier-ignore
+          part([[-27, -92], [-20, -97], [-16, -54], [-23, -54]], '#4a3022', 3); // prettier-ignore
+          part([[20, -97], [27, -92], [23, -54], [16, -54]], '#4a3022', 3); // prettier-ignore
+          part([[8, -52], [22, -52], [24, -36], [15, -31], [7, -37]], '#8a6a3a', 4); // prettier-ignore
+        }
+        belt(back, '#33251c', '#c9a24a');
+        part([[-25, -96], [-14, -106], [14, -106], [25, -96], [14, -88], [-12, -88]], '#3f6a63', 4); // prettier-ignore
+      },
+      head(c, back) {
+        const hat = '#4a3b2c',
+          beard = '#8d8375';
+        skull(back ? beard : '#c99a76', back, 0.92);
+        if (!back) {
+          eye([[-10, -21], [0, -21], [-1, -16], [-8, -16]], '#f3ead6', [[-5, -21], [-2, -21], [-2, -16], [-5, -16]]); // prettier-ignore
+          eye([[9, -21], [18, -21], [16, -16], [9, -16]], '#f3ead6', [[11, -21], [14, -21], [14, -16], [11, -16]]); // prettier-ignore
+          part([[-19, -12], [-8, -10], [3, -11], [13, -10], [22, -13], [20, 2], [6, 12], [-9, 6], [-18, -2]], beard, 3.5); // prettier-ignore
+          fill([[-15, -9], [-3, -8], [-2, 4], [-10, 3]], tone(beard, 1.25)); // prettier-ignore
+          fill([[-1, -5], [10, -5], [8, -2], [1, -2]], '#5a2a24'); // prettier-ignore
+          part([[3, -20], [8, -20], [12, -10], [3, -9]], '#d8ab86', 2.5); // prettier-ignore
+        }
+        part([[-19, -30], [-14, -52], [-2, -58], [12, -54], [19, -32]], hat); // prettier-ignore
+        fill([[4, -56], [11, -53], [18, -33], [6, -33]], tone(hat, 0.66)); // prettier-ignore
+        part([[-19, -38], [19, -39], [19, -32], [-19, -31]], '#8f4038', 3); // prettier-ignore
+        part([[-37, -29], [-18, -35], [20, -36], [38, -30], [24, -24], [-20, -23]], hat); // prettier-ignore
+        fill([[-32, -29], [-17, -33], [4, -34], [-6, -28]], tone(hat, 1.25)); // prettier-ignore
+      },
+    },
+  });
+
   // ---------- one figure ----------
   function foot(p, back, c) {
     if (back) return part(at(p, [[-9, -13], [9, -13], [12, -3], [9, 0], [-10, 0], [-11, -5]]), c); // prettier-ignore
@@ -648,11 +825,101 @@ const FoeArt = (() => {
   const SQUAT = 9,
     BODY = 0.82,
     HEAD = 1.28;
+  /** The bear walks on four paws; it rears up to strike and comes down on what is in front of it. */
+  function paintBear(c, back, act, n) {
+    const coat = vivid(c, 1.25),
+      walking = act === 'walk',
+      phase = (n / WALK) * 2 * Math.PI,
+      k = act === 'wind' ? ease((n + 1) / WIND) : act === 'strike' ? 1 - ((n + 1) / STRIKE) ** 1.5 : 0,
+      hit = act === 'strike' ? (n + 1) / STRIKE : act === 'rec' ? 1 - (n + 0.5) / REC : 0,
+      open = act === 'wind' || act === 'strike',
+      way = back ? -1 : 1, // down the screen in the front view, up it in the back view
+      breath = act === 'idle' ? Math.sin((n / IDLE) * 2 * Math.PI) * 1.2 : walking ? Math.abs(Math.cos(phase)) * 3 : 0;
+    const paw = (x, y, beat, dark, up = 0) => {
+      const s = walking ? Math.sin(phase + beat) : 0,
+        lift = up + (walking ? Math.max(0, Math.cos(phase + beat)) * 9 : 0),
+        p = [x + s * 12, y + s * 6 * way - lift];
+      limb([p[0] - 2, p[1] - 28], [p[0], p[1] - 10], 13, 12, tone(coat, dark * 0.86));
+      part(at(p, [[-13, -13], [12, -13], [20, -4], [17, 4], [-12, 4], [-15, -4]]), tone(coat, dark * 0.7)); // prettier-ignore
+      if (!back) for (const q of [6, 12, 17]) fill(at(p, [[q, -1], [q + 3.5, -1], [q + 4, 5]]), '#e4d9b8'); // prettier-ignore
+    };
+    const rear = back ? [-28, 9] : [-30, -10],
+      fore = back ? [28, -14] : [30, 12];
+    const head = () => {
+      g.save();
+      g.translate(back ? 44 : 48, (back ? -70 : -52) + breath * 0.6);
+      g.rotate(k * 0.12 * way);
+      const ear = (x, y, s) => {
+        part(at([x, y], [[-9, 3], [-8, -8], [0, -13], [8, -8], [9, 3]]), tone(coat, s), 4); // prettier-ignore
+        if (!back) fill(at([x, y], [[-4, 2], [-3, -5], [1, -8], [4, -4], [4, 2]]), '#8a5f45'); // prettier-ignore
+      };
+      ear(-20, -24, 1);
+      ear(18, -26, 0.75);
+      part([[-29, -10], [-22, -27], [-4, -35], [15, -31], [28, -15], [29, 4], [18, 19], [-10, 20], [-26, 8]], coat); // prettier-ignore
+      fill([[8, -32], [15, -30], [27, -14], [28, 4], [17, 17], [6, 18], [15, -4]], tone(coat, 0.68)); // prettier-ignore
+      fill([[-25, -10], [-19, -25], [-3, -32], [-6, -20], [-18, -6]], tone(coat, 1.18)); // prettier-ignore
+      if (!back) {
+        const m = open ? 9 : 0;
+        if (m) part([[-6, 10], [22, 9], [18, 17 + m], [0, 18 + m]], '#4a1614', 4); // prettier-ignore
+        part([[-9, -2], [2, -9], [17, -9], [27, 0], [25, 12], [8, 17], [-7, 11]], '#a87c55', 4); // prettier-ignore
+        fill([[14, -8], [26, 0], [24, 11], [10, 15], [17, 4]], '#7d573a'); // prettier-ignore
+        part([[7, -9], [21, -9], [22, -2], [15, 3], [8, -2]], '#1f1916', 3); // prettier-ignore
+        fill([[9, -7.5], [14, -7.5], [12, -5], [9, -5]], '#6a5f58'); // prettier-ignore
+        if (m) for (const x of [-1, 16]) fill([[x, 13], [x + 5, 13], [x + 2.5, 22]], '#efe6cc'); // prettier-ignore
+        for (const x of [-9, 19]) {
+          fill([[x - 4, -15], [x + 4, -15], [x + 4, -9], [x - 3, -9]], INK); // prettier-ignore
+          fill([[x, -14], [x + 2.5, -14], [x + 2.5, -11.5], [x, -11.5]], '#f0dca0'); // prettier-ignore
+        }
+        fill([[-17, -21], [-4, -17], [-4, -14], [-16, -17]], tone(coat, 0.5)); // prettier-ignore
+        fill([[14, -17], [25, -20], [25, -16], [14, -14]], tone(coat, 0.45)); // prettier-ignore
+      }
+      g.restore();
+    };
+    const trunk = () => {
+      const p = back
+        ? [[-54, -34], [-46, -62], [-20, -80], [12, -92], [40, -86], [50, -62], [40, -40], [8, -20], [-24, -10], [-48, -16]] // prettier-ignore
+        : [[-54, -46], [-44, -72], [-16, -84], [14, -86], [42, -72], [54, -46], [46, -20], [20, -10], [-18, -18], [-46, -26]]; // prettier-ignore
+      part(p, coat);
+      if (back) {
+        fill([[4, -88], [38, -84], [48, -62], [39, -42], [8, -22], [-20, -13], [-2, -40]], tone(coat, 0.68)); // prettier-ignore
+        fill([[-50, -36], [-43, -60], [-20, -76], [2, -84], [-14, -58], [-34, -36]], tone(coat, 1.16)); // prettier-ignore
+        part([[-40, -44], [-31, -50], [-23, -43], [-27, -34], [-37, -34]], tone(coat, 0.9), 4); // prettier-ignore
+      } else {
+        fill([[-50, -44], [-18, -40], [18, -34], [50, -44], [45, -21], [20, -12], [-18, -20], [-45, -28]], tone(coat, 0.66)); // prettier-ignore
+        fill([[-41, -68], [-15, -81], [13, -83], [30, -76], [4, -68], [-26, -60]], tone(coat, 1.16)); // prettier-ignore
+      }
+    };
+    g.save();
+    if (act === 'hurt') g.translate(-8, 0);
+    paw(rear[0] + 14 * (back ? -1 : 1), rear[1] - 8 * way, Math.PI, back ? 1 : 0.8);
+    g.save();
+    // the forequarters turn on the hips: up for the wind-up, down and forward for the blow
+    g.translate(hit * 10, hit * 5 * way);
+    g.translate(rear[0], -34);
+    g.rotate(-k * 0.42 + hit * 0.08 + (act === 'hurt' ? -0.14 : 0));
+    g.translate(-rear[0], 34 - breath);
+    if (back) {
+      head();
+      paw(fore[0] - 16, fore[1] - 2, 0, 0.85, k * 10);
+      paw(fore[0] + 14, fore[1] + 8, Math.PI, 0.85, k * 16);
+      trunk();
+    } else {
+      paw(fore[0] + 16, fore[1] - 8, 0, 0.8, k * 10);
+      trunk();
+      paw(fore[0] - 14 + hit * 16, fore[1] + 6, Math.PI, 1, k * 20);
+      head();
+    }
+    g.restore();
+    paw(rear[0] + (back ? 16 : -10), rear[1] + 6, 0, back ? 0.85 : 1);
+    g.restore();
+  }
   function paint(L, c, back, act, n, dir, v) {
+    if (L.beast) return paintBear(c, back, act, n);
     const set = (L.claws ? CLAWS : L.bow ? ARCHER : L.caster ? CASTER : ARMED)[back ? 'back' : 'front'],
       P = poseFor(set, act, n, dir),
       col = L.colors(c, v),
       thin = L.thin || 1,
+      wide = L.wide || 1,
       walking = act === 'walk',
       phase = walking ? (n / WALK) * 2 * Math.PI : 0,
       s = Math.sin(phase),
@@ -662,8 +929,8 @@ const FoeArt = (() => {
     // no legs beyond a short stub in the boot, like the party: the far foot first
     const slope = back ? -0.45 : 0.45;
     for (const [x, side, step, dark] of [
-      [back ? -15 : 15, -1, P[4], 0.72],
-      [back ? 15 : -14, 1, -P[4] * 0.45, 1],
+      [(back ? -15 : 15) * wide, -1, P[4], 0.72],
+      [(back ? 15 : -14) * wide, 1, -P[4] * 0.45, 1],
     ]) {
       const dx = s * side * 13 + step,
         lift = walking ? Math.max(0, Math.cos(phase) * side) * 10 : 0,
@@ -673,7 +940,7 @@ const FoeArt = (() => {
         part(at(ankle, back ? [[-7, 1], [8, 1], [9, 11], [-8, 11]] : [[-8, 1], [6, 1], [20, 10], [18, 15], [-9, 13]]), tone(col.leg, dark), 4); // prettier-ignore
       } else {
         limb([ankle[0] * 0.85, ankle[1] - 15], ankle, 10 * thin, 9 * thin, tone(col.leg, dark));
-        foot([ankle[0] + 1, ankle[1] + 11], back, tone('#4a2f20', dark < 1 ? 0.78 : 1));
+        foot([ankle[0] + 1, ankle[1] + 11], back, tone(col.boot || '#4a2f20', dark < 1 ? 0.78 : 1));
       }
     }
     // everything above the hips leans together
@@ -694,7 +961,7 @@ const FoeArt = (() => {
       hand = (from, p, k, dark) => {
         g.save();
         g.translate(p[0], p[1]);
-        g.scale(HAND, HAND);
+        g.scale(HAND * Math.sqrt(wide), HAND * Math.sqrt(wide));
         if (!L.bones) {
           g.save();
           g.rotate(Math.atan2(p[1] - from[1], p[0] - from[0]));
@@ -707,9 +974,10 @@ const FoeArt = (() => {
     // seen from behind, a drawn bow is held out past the shoulder so the shot can be read
     const farHand = reach(
       L.bow && back && act !== 'hurt' && P[6] > 0 ? near : far,
-      local(P[6] + swing, P[7] - Math.abs(swing) * 0.3)
+      local(P[6] * wide + swing, P[7] - Math.abs(swing) * 0.3),
+      wide
     );
-    const h = reach(near, local(P[0] - swing * 0.6, P[1]));
+    const h = reach(near, local(P[0] * wide - swing * 0.6, P[1]), wide);
     const otherHand = () => {
       if (L.bow) {
         const shot = Math.atan2(back ? -0.5 : 0.5, 1),
@@ -730,7 +998,7 @@ const FoeArt = (() => {
     if (!over) otherHand();
     g.save();
     g.translate(0, -47);
-    g.scale(BODY, BODY);
+    g.scale(BODY * wide, BODY);
     g.translate(0, 47);
     L.body(c, back, walking ? -s * 4 : 0, v);
     g.restore();
@@ -755,8 +1023,8 @@ const FoeArt = (() => {
 
   // ---------- frames ----------
   const frames = new Map();
-  const LEFT = 122,
-    TOP = 212,
+  const LEFT = 176,
+    TOP = 240,
     BOTTOM = 34; // room around the feet, in art units
   const scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   /** One painted frame, cut to its visible pixels (a horde pays for every empty one); ox, oy is where the feet are. */
@@ -856,9 +1124,14 @@ const FoeArt = (() => {
   return {
     looks: LOOKS,
     frame,
-    has: type => Object.hasOwn(LOOKS, type),
+    has: type => Object.hasOwn(LOOKS, type) && !LOOKS[type].person,
     /** How tall the figure stands on screen, for the marks above its head. */
-    height: type => LOOKS[type].size * 156,
+    height: type => LOOKS[type].size * (LOOKS[type].tall || 156),
+    /** Someone who only stands there, facing the viewer: a trader. */
+    stand(type, c, x, y) {
+      const p = toScreen(x, y);
+      stampFrame(frame(type, c, false, 'idle', Math.floor(time * 2) % IDLE, '', 0, false), p.x, p.y);
+    },
     /** Draws an enemy at its feet; false when its type has no look yet. */
     draw(o) {
       const L = Object.hasOwn(LOOKS, o.type) && LOOKS[o.type];

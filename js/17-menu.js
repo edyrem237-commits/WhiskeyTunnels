@@ -679,8 +679,18 @@ const versionNotes = [
     ['Visuals', 'The world looks softer.'],
   ],
   [
-    'Drawn archers and mage',
-    'The archer, orc archer, skeleton archer, mercenary archer and skeleton mage are drawn characters too: the archers pull and loose a bow, and the mage lifts and points a staff.',
+    'Guard stance',
+    'Holding block raises the weapon overhead with the free hand held out toward the enemy, whichever way the guard points. Catching a blow or a shot sweeps the weapon into a pose for its direction (left, right, overhead, thrust) and flows back. What a guard stops and costs is unchanged.',
+    ['Combat', 'Blocking looks different.'],
+  ],
+  [
+    'Heavy hits and block stuns',
+    'A hit worth more than 20% of your health throws you back; lighter hits hardly move you. Blocking a melee attack staggers the attacker for 0.6 s, except brutes, trolls, bears and enemies two or more levels above you.',
+    ['Combat', 'Fights feel weightier.'],
+  ],
+  [
+    'Drawn archers, heavies and beasts',
+    'The last boxes are drawn characters now: the four archers, the skeleton mage, the undead, the brute, the troll, the bear and the wandering trader. Archers pull and loose a bow, the mage lifts and points a staff, and the bear rears up and lunges.',
     ['Looks', 'More old stand-ins have proper drawings.'],
   ],
 ];

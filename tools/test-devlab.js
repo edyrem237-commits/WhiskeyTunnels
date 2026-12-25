@@ -106,11 +106,14 @@ async function lists(page, check) {
   });
   for (const [what, list] of Object.entries(all)) check(!list.length, 'every one of the ' + what + ' works ' + list);
 
-  // enemies with a drawn sprite (js/59-foeart.js): every pose paints something, and a killed one falls over
+  // every enemy has a drawn sprite (js/59-foeart.js): each pose paints something, and a killed one falls over
   const art = await page.evaluate(() => {
     const bad = [];
-    for (const type of Object.keys(FoeArt.looks)) {
-      if (!EN[type]) bad.push(type + ' is not an enemy');
+    for (const type of Object.keys(EN)) {
+      if (!FoeArt.has(type)) {
+        bad.push(type + ' has no look');
+        continue;
+      }
       for (const act of ['idle', 'walk', 'wind', 'strike', 'rec', 'block', 'hurt'])
         for (const dir of ['left', 'right', 'over', 'thrust'])
           for (const back of [false, true]) {

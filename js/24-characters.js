@@ -349,7 +349,8 @@ const Dolls = (() => {
         thrust * 0.21 -
         kick * 0.2 -
         draw * 0.06 -
-        (o.blocking ? 0.06 : 0) +
+        (o.blocking ? 0.06 : 0) -
+        (o.recoilT > 0 ? 0.4 * Math.sin((Math.PI * o.recoilT) / SW.recoil.time) : 0) +
         (o.sliding ? 0.24 : 0) +
         crouchOf(o) * 0.14);
     const bodyState = states.get(o);
@@ -460,7 +461,7 @@ const Dolls = (() => {
     const crouch = crouchOf(o);
     for (const sign of [-1, 1]) {
       const swing = motion.step * sign;
-      const x = 64 + sign * w * (0.26 + crouch * 0.1) + swing * (7 + Math.abs(sx) * 5);
+      const x = 64 + sign * w * (0.26 + crouch * 0.1 + (o.guardT || 0) * 0.2) + swing * (7 + Math.abs(sx) * 5);
       const y = -Math.max(0, swing * 12);
       ctx.save();
       rotateFrom(x, 148 + y, swing * 0.2);
@@ -1094,6 +1095,7 @@ if (new URLSearchParams(location.search).has('characterPreview')) {
           expression: expression === 'auto' ? null : expression,
           hp: expression === 'death' ? 0 : 100,
           blocking: action === 'block',
+          guardT: action === 'block' ? 1 : 0,
           aimBlend: demo?.aim ?? (action === 'aim' ? 1 : 0),
           bowDrawing: bow && action === 'aim',
           bowDraw: phase * BOW_DRAW.fullDraw,
