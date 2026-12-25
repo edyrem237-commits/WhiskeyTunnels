@@ -548,7 +548,8 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const spent = points5 - mage.treePts;
     mage.treePts = 99;
     const clericSpellBlocked =
-      !skillTreeFor('mage').byId.get('healing_prayer') && castSpell(mage, 'healing_prayer', mage.x + 1, mage.y) === false;
+      !skillTreeFor('mage').byId.get('healing_prayer') &&
+      castSpell(mage, 'healing_prayer', mage.x + 1, mage.y) === false;
     // mana skills: cost reduction and Overchannel
     mage.mul.manaCost = 0.15;
     mage.mana = 100;

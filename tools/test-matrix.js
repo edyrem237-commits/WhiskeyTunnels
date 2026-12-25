@@ -3298,11 +3298,10 @@ function suiteSkillTree() {
   ok('19 level-ups give 57 points', lv.treePts === 57, lv.treePts);
   const ai = mk('mage', true);
   setMemberLevel(ai, 5);
-  ok(
-    'a companion learns higher-tier spells from the tree by level 5',
-    !!ai.known.fireball && !!ai.known.firewall,
-    [ai.treePts, Object.keys(ai.known)]
-  );
+  ok('a companion learns higher-tier spells from the tree by level 5', !!ai.known.fireball && !!ai.known.firewall, [
+    ai.treePts,
+    Object.keys(ai.known),
+  ]);
   setMemberLevel(ai, 1);
   ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 4);
   const b = mk('barbarian'),
