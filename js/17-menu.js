@@ -804,6 +804,16 @@ const versionNotes = [
     ['Multiplayer', 'Play with friends online, without a dedicated server.'],
   ],
   [
+    'Multiplayer menu polish',
+    'The Multiplayer lobby now uses the same full-width setup layout as party select, with clearer Trystero / PeerJS / Manual SDP panels, host-only and guest-only fields, scrollable long SDP text areas, roster empty state, and status coloring. Escape backs out one step at a time without kicking you from the lobby while you are typing. In-game connection labels unchanged.',
+    ['Menus', 'Multiplayer screens are easier to read and navigate.'],
+  ],
+  [
+    'Multiplayer player guide',
+    'The friends lobby speaks plain language: Host a game / Join a game, Quick room code (recommended), Direct join link, and Copy-paste codes with numbered steps. Copy buttons show Copied! feedback; room codes, link IDs, and invite codes are explained without SDP or WebRTC jargon. Party slots and connection status use short actionable messages; in-game HUD says Hosting or Co-op instead of HOST/GUEST.',
+    ['Multiplayer', 'Easier to host and join without technical know-how.'],
+  ],
+  [
     'The Dark Priest steps away',
     'The Dark Priest is out of the game for now: not in party select, not taught in the campaign, and no Dark Priest weapons turn up as loot or at traders. A Ranger takes the fifth party slot. Campaigns that already have a Dark Priest keep them.',
     ['Classes', 'One class is away for now.'],
@@ -918,7 +928,7 @@ playButton.onclick = () => {
 menuBack.onclick = () => {
   if (menu.dataset.screen === 'multiplayer') {
     if (typeof mpLeaveLobby === 'function') mpLeaveLobby();
-    if (typeof menuScreenMp === 'function') menuScreenMp('home');
+    else if (typeof menuScreenMp === 'function') menuScreenMp('home');
     playButton.focus();
     return;
   }
