@@ -863,6 +863,11 @@ const versionNotes = [
     'A new class for Zombie Waves and Dungeons. E takes out an instrument and changes to the next; hold left click to play. The lute is a song: play for 3 seconds and everyone within 8 tiles takes 15% less damage for 30 seconds, unless a hard hit breaks it off. The snare drum is a rhythm: everyone in range attacks, reloads and recovers spells 15% faster for as long as you play, and right click is an accent that shoves enemies back, harder on the beat. Each member has at most one song and one rhythm. A bard earns 30% of the XP for kills by those they are helping. Companion bards play by themselves, with a MUSIC order to stop them. The instruments are silent until they get tunes.',
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
   ],
+  [
+    'Orc patrols in the burned village',
+    'Coming home after the first venture, three small bands of orcs are still walking the village: one on the street between the north gate and the church, one by the market, one on the west shore. They watch and listen like the enemies on a venture, so you can crouch past them, strike first for double damage, or fight. Venor speaks up the first time you see them. Beaten patrols stay beaten, the rest are gone once the church meeting starts, and you can’t travel by the local map while one is after you. You come home with at least 60% health, and a companion who falls in the village gets back up when it is quiet.',
+    ['Campaign', 'The burned village is not as empty as it looks.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
