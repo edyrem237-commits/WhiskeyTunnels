@@ -728,6 +728,11 @@ const versionNotes = [
     'Zombie Waves now mixes in runners (from wave 2), bombers that go for your walls (from wave 3) and armored zombies whose plate turns blows from the front (from wave 5); many waves lean on one of them. Kills pay points. The supply post by the start sells repairs, bandages, potions, wood and iron, and a gamble chest away from your fort rolls weapons and moves after three pulls. Zombie wounds infect: the meter grows, drains health from half full, and whoever dies fully infected rises as a runner. Clerics push it back, and strong ones stop it. Waves top out at 3,000 zombies with 500 at once while their health keeps rising. The end screen shows what killed you, how close your best was and the leaderboard.',
     ['Zombie Waves', 'New dangers, new rewards and a better end screen.'],
   ],
+  [
+    'Items on the floor',
+    'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. Keep F held (or the mouse button, with the satchel open) to lift it and move it with the cursor; it swings like on a hinge around the spot you took it by. Let go to put it down, or left click while holding F to throw it. What you leave behind is lost when you leave the map.',
+    ['Inventory', 'Drop items on the floor, and watch your feet.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
