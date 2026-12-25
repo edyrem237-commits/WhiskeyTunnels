@@ -22,6 +22,7 @@
 2026-12-24-venor-warns-you-again-when-you.json
 2026-12-25-dialogue-that-follows-what-happened.json
 2026-12-25-one-demon-prince-and-two-demons.json
+2026-12-25-remaining-stock-lines-rewritten.json
 2026-12-25-the-dock-teacher-also-teaches-the.json
 2026-12-25-the-player-speaks-on-ventures-with.json
 2026-12-25-venor-and-the-player-spot-an.json

@@ -903,6 +903,11 @@ const versionNotes = [
     'The elders now describe the three demons more closely, and Venor works out what the third one was: a demon prince, with two demons working for it.',
     ['Story', 'The elders remember more about the attack.'],
   ],
+  [
+    'Venor and Beatrice find their voices',
+    'The last 151 venture scenes with both companions along are rewritten as real conversations, in place of stock lines such as "We have a minute to take a spare lamp". Drivers, captives, refugees, camp folk and the waystation keeper speak in more of them.',
+    ['More to say', 'Richer talk with both companions on ventures.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
