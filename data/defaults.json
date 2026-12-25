@@ -1823,7 +1823,13 @@
     "guardBreakStun": 0.8,
     "blockStun": 0.6,
     "blockStunLead": 2,
-    "recoil": { "share": 0.2, "push": 7, "lightPush": 1, "time": 0.4, "shake": 1 },
+    "recoil": {
+      "share": 0.2,
+      "push": 7,
+      "lightPush": 1,
+      "time": 0.4,
+      "shake": 1
+    },
     "guard": {
       "raise": 0.14,
       "lower": 0.12,
@@ -1833,13 +1839,51 @@
       "recover": 0.3,
       "give": 0.08,
       "offHand": [0.6, -0.16, 0.95],
-      "second": { "a": 8, "tilt": 35 },
-      "stance": { "hand": [-0.3, 0.26, 1.55], "a": -18, "tilt": 16, "grip": 0, "twist": 0.55, "crouch": 0.3 },
+      "second": {
+        "a": 8,
+        "tilt": 35
+      },
+      "stance": {
+        "hand": [-0.3, 0.26, 1.55],
+        "a": -18,
+        "tilt": 16,
+        "grip": 0,
+        "twist": 0.55,
+        "crouch": 0.3
+      },
       "poses": {
-        "left": { "hand": [0.26, -0.4, 1.45], "a": -50, "tilt": -74, "grip": 1, "twist": 0.35, "crouch": 0.4 },
-        "right": { "hand": [0.26, 0.4, 1.45], "a": 50, "tilt": -74, "grip": 1, "twist": -0.35, "crouch": 0.4 },
-        "over": { "hand": [0.2, 0.45, 1.75], "a": -82, "tilt": -8, "grip": 1, "twist": 0.2, "crouch": 0.6 },
-        "thrust": { "hand": [0.3, 0.38, 0.9], "a": -62, "tilt": -38, "grip": 1, "twist": 0.3, "crouch": 0.5 }
+        "left": {
+          "hand": [0.26, -0.4, 1.45],
+          "a": -50,
+          "tilt": -74,
+          "grip": 1,
+          "twist": 0.35,
+          "crouch": 0.4
+        },
+        "right": {
+          "hand": [0.26, 0.4, 1.45],
+          "a": 50,
+          "tilt": -74,
+          "grip": 1,
+          "twist": -0.35,
+          "crouch": 0.4
+        },
+        "over": {
+          "hand": [0.2, 0.45, 1.75],
+          "a": -82,
+          "tilt": -8,
+          "grip": 1,
+          "twist": 0.2,
+          "crouch": 0.6
+        },
+        "thrust": {
+          "hand": [0.3, 0.38, 0.9],
+          "a": -62,
+          "tilt": -38,
+          "grip": 1,
+          "twist": 0.3,
+          "crouch": 0.5
+        }
       }
     },
     "styles": {
@@ -5088,55 +5132,98 @@
     }
   },
   "build": {
-    "range": 7,
+    "range": 14,
+    "lineLength": 24,
+    "effortSeconds": 2,
+    "repairSeconds": 4,
+    "repairCost": 0.5,
+    "helpRange": 14,
     "refund": 0.5,
-    "maxOverlap": 0.2,
     "pathCostPerHp": 0.08,
-    "rotateStepFree": 15,
-    "barricade": {
-      "name": "Barricade",
-      "length": 1,
-      "thickness": 0.45,
-      "height": 14,
-      "woodCost": 3,
-      "woodHp": 60,
-      "ironCost": 2,
-      "ironHp": 160,
-      "blocksParty": true,
-      "blocksShots": false
-    },
-    "door": {
-      "name": "Door",
-      "length": 2,
-      "thickness": 0.3,
-      "height": 34,
-      "woodCost": 5,
-      "woodHp": 100,
-      "ironCost": 3,
-      "ironHp": 280,
-      "blocksParty": false,
-      "blocksShots": true,
-      "isDoor": true,
-      "connectsTo": "wall",
-      "autoConnect": 1.1
-    },
     "wall": {
       "name": "Wall",
-      "length": 1,
-      "thickness": 0.5,
-      "height": 34,
-      "woodCost": 6,
-      "woodHp": 140,
-      "ironCost": 4,
-      "ironHp": 380,
+      "height": 42,
+      "thickness": 0.36,
+      "woodCost": 2,
+      "woodHp": 130,
+      "ironCost": 2,
+      "ironHp": 340,
+      "top": 2,
       "blocksParty": true,
       "blocksShots": true
     },
+    "gate": {
+      "name": "Gate",
+      "height": 42,
+      "thickness": 0.3,
+      "woodCost": 4,
+      "woodHp": 120,
+      "ironCost": 3,
+      "ironHp": 320,
+      "top": 2,
+      "blocksParty": false,
+      "blocksShots": true
+    },
+    "barricade": {
+      "name": "Barricade",
+      "height": 15,
+      "thickness": 0.4,
+      "woodCost": 1,
+      "woodHp": 60,
+      "ironCost": 1,
+      "ironHp": 160,
+      "top": 1,
+      "blocksParty": true,
+      "blocksShots": false
+    },
+    "spikes": {
+      "name": "Spikes",
+      "height": 14,
+      "thickness": 1,
+      "woodCost": 2,
+      "woodHp": 60,
+      "ironCost": 1,
+      "ironHp": 160,
+      "floor": true,
+      "woodDamage": 8,
+      "ironDamage": 16,
+      "every": 0.6,
+      "wear": 2,
+      "blocksParty": false,
+      "blocksShots": false
+    },
+    "platform": {
+      "name": "Platform",
+      "height": 32,
+      "thickness": 1,
+      "woodCost": 2,
+      "woodHp": 100,
+      "ironCost": 2,
+      "ironHp": 260,
+      "floor": true,
+      "rise": 1,
+      "blocksParty": false,
+      "blocksShots": false
+    },
+    "steps": {
+      "name": "Steps",
+      "height": 16,
+      "thickness": 1,
+      "woodCost": 1,
+      "woodHp": 60,
+      "ironCost": 1,
+      "ironHp": 160,
+      "floor": true,
+      "rise": 0.5,
+      "blocksParty": false,
+      "blocksShots": false
+    },
     "ballista": {
       "name": "Ballista",
-      "length": 0.9,
-      "thickness": 0.9,
       "height": 20,
+      "thickness": 0.9,
+      "top": 1,
+      "buildSeconds": 5,
       "woodCost": 8,
       "ironCost": 4,
       "manaCost": 30,
@@ -5150,48 +5237,16 @@
       "blocksShots": false,
       "color": "#7fe3ff"
     },
-    "effortSeconds": 5,
-    "connectRadius": 1.1,
-    "plank": {
-      "name": "Plank",
-      "length": 1,
-      "thickness": 1,
-      "height": 3,
-      "woodCost": 1,
-      "woodHp": 45,
-      "ironCost": 1,
-      "ironHp": 130,
-      "blocksParty": false,
-      "blocksShots": false,
-      "isFloor": true
-    },
-    "palisade": {
-      "name": "Palisade",
-      "length": 2,
-      "thickness": 0.28,
-      "height": 42,
-      "woodCost": 4,
-      "woodHp": 130,
-      "ironCost": 3,
-      "ironHp": 340,
+    "brazier": {
+      "name": "Brazier",
+      "height": 22,
+      "thickness": 0.4,
+      "top": 1,
+      "woodCost": 3,
+      "hp": 80,
+      "light": 7,
       "blocksParty": true,
-      "blocksShots": true,
-      "autoConnect": 1.1
-    },
-    "gate": {
-      "name": "Gate",
-      "length": 2,
-      "thickness": 0.28,
-      "height": 42,
-      "woodCost": 6,
-      "woodHp": 120,
-      "ironCost": 4,
-      "ironHp": 320,
-      "blocksParty": false,
-      "blocksShots": true,
-      "isGate": true,
-      "connectsTo": "palisade",
-      "autoConnect": 1.1
+      "blocksShots": false
     }
   }
 }

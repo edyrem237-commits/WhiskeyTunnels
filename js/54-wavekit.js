@@ -27,7 +27,7 @@ function resetWaveKit() {
 }
 /** The post by the start and the first gamble chest. */
 function startWaveKit(cx, cy) {
-  addProp('supply_post', cx, cy - 3);
+  addProp('supply_post', cx + 6, cy);
   moveGamble();
 }
 
@@ -63,7 +63,7 @@ function bomberGoal(e) {
   let best = null,
     bd = WV.bomber.seekTiles;
   for (const f of forts) {
-    if (!f.built || f.d.isFloor) continue;
+    if (!f.built || f.d.floor) continue;
     const d = Math.hypot(f.x - e.x, f.y - e.y);
     if (d < bd) {
       bd = d;

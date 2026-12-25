@@ -477,79 +477,45 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
   );
 
-  // E. Building Overhaul: 1x1 wooden plank (1 wood), 5s retained build effort, 1x2 palisades (grid/free + 1.1 auto-connect), 1x2 gate & door, iron variants
-  const buildRes = await zPage.evaluate(() => {
+  // E. Building with the mouse: drag a wall, put a gate on it, hold F to build
+  await zPage.evaluate(() => {
     const g = window.__game;
-    g.setCtrl(0); // Knight
-    const c = g.ctrl;
-    c.x = 72.5;
-    c.y = 72.5;
-    g.res.wood = 80;
-    g.res.iron = 80;
-    // Place 1x1 wooden plank via placeFort() -> costs 1 wood & starts as unbuilt blueprint (effort=0)
-    g.setBuild({ on: true, kind: 0, mat: 'wood', grid: true, rot: 0 });
-    const woodBefore = g.res.wood;
-    const scPlank = g.toScreen(c.x + 2, c.y);
-    g.setMouse(scPlank.x, scPlank.y, false);
+    g.setCtrl(0);
+    Object.assign(g.ctrl, { x: 72.5, y: 72.5 });
+    Object.assign(g.res, { wood: 80, iron: 80 });
     g.update(0.016);
-    const placedPlank = g.placeFort();
-    const woodSpentPlank = woodBefore - g.res.wood;
-    const plankBp = g.forts[g.forts.length - 1];
-    const bpStartsUnbuilt = !plankBp.built && plankBp.effort === 0 && plankBp.effortMax === 5;
-    // Hold interact (F) for 2.0s -> effort ~ 2.0s
+    g.render();
+  });
+  const spot = (dx, dy) =>
+    zPage.evaluate(([x, y]) => toScreenZ(72.5 + x, 72.5 + y, surfaceZAt(72.5 + x, 72.5 + y)), [dx, dy]);
+  const drag = async (from, to) => {
+    const a = await spot(...from),
+      b = await spot(...to);
+    await zPage.mouse.move(a.x, a.y);
+    await zPage.mouse.down();
+    await zPage.mouse.move(b.x, b.y);
+    await zPage.evaluate(() => window.__game.update(0.016));
+    await zPage.mouse.up();
+  };
+  await zPage.evaluate(() => window.__game.setBuild({ on: true, kind: 0, mat: 'wood' }));
+  await drag([-2, 2], [2, 2]);
+  await zPage.evaluate(() => window.__game.setBuild({ kind: 1 }));
+  await drag([0, 2], [0, 2]);
+  const buildRes = await zPage.evaluate(() => {
+    const g = window.__game,
+      drawn = forts.map(f => f.kind).join(' '),
+      spent = 80 - g.res.wood;
     g.setBuild({ on: false });
     g.setKey(KB.interact, true);
-    for (let i = 0; i < 40; i++) g.update(0.05);
-    const effortMid = plankBp.effort;
-    // Interrupt (release F) for 0.5s -> effort is retained!
+    for (let i = 0; i < 260; i++) g.update(0.05);
     g.setKey(KB.interact, false);
-    for (let i = 0; i < 10; i++) g.update(0.05);
-    const effortRetained = plankBp.effort;
-    // Resume holding F for 3.2s -> completes blueprint!
-    g.setKey(KB.interact, true);
-    for (let i = 0; i < 64; i++) g.update(0.05);
-    g.setKey(KB.interact, false);
-    const plankCompleted = plankBp.built;
-
-    // 1x2 palisades auto-connect within 1.1 tiles + gate connects to palisade + door connects to wall + iron variants
-    const pal1 = g.addFort('palisade', 'wood', c.x - 2.0, c.y - 2.0, 0, true);
-    const pal2 = g.addFort('palisade', 'iron', c.x + 0.6, c.y - 2.0, 0, true); // endpoint gap = 0.6 <= 1.1!
-    const gateIron = g.addFort('gate', 'iron', c.x + 3.2, c.y - 2.0, 0, true); // endpoint gap = 0.6 <= 1.1!
-    g.addFort('wall', 'wood', c.x - 2.0, c.y + 2.0, 0, true);
-    const doorIron = g.addFort('door', 'iron', c.x - 0.1, c.y + 2.0, 0, true); // connects to wall!
-    // Also place one active blueprint mid-progress (2.5/5.0s) for screenshot 4
-    const bpShow = g.addFort('palisade', 'wood', c.x + 2.0, c.y + 2.0, 0, false);
-    bpShow.effort = 2.5;
     g.render();
-    return {
-      placedPlank,
-      woodSpentPlank,
-      bpStartsUnbuilt,
-      effortMid: Number(effortMid.toFixed(2)),
-      effortRetained: Number(effortRetained.toFixed(2)),
-      plankCompleted,
-      pal1Len: pal1.len,
-      pal1Links: pal1.links.length,
-      gateLinks: gateIron.links.length,
-      doorLinks: doorIron.links.length,
-      ironStronger: pal2.maxhp > pal1.maxhp && gateIron.mat === 'iron' && doorIron.mat === 'iron',
-    };
+    return { drawn, spent, built: forts.filter(f => f.built).length };
   });
   await zPage.screenshot({ path: path.join(shotDir, '4-building-overhaul.png') });
   check(
-    buildRes.placedPlank &&
-      buildRes.woodSpentPlank === 1 &&
-      buildRes.bpStartsUnbuilt &&
-      buildRes.effortMid >= 1.9 &&
-      buildRes.effortRetained >= 1.9 &&
-      buildRes.plankCompleted &&
-      buildRes.pal1Len === 2 &&
-      buildRes.pal1Links >= 1 &&
-      buildRes.gateLinks >= 1 &&
-      buildRes.doorLinks >= 1 &&
-      buildRes.ironStronger,
-    'building overhaul: 1x1 plank (1 wood), 5s retained effort, 1x2 palisades/gate/door auto-connect within 1.1 tiles & iron variants ' +
-      JSON.stringify(buildRes)
+    buildRes.drawn === 'wall wall wall wall gate' && buildRes.spent === 12 && buildRes.built === 5,
+    'a wall is drawn with the mouse, a gate goes onto it, and the party builds it ' + JSON.stringify(buildRes)
   );
 
   // Progression: cap 20, per-enemy XP, spell tiers + learning, level 5 power spikes, mana skills

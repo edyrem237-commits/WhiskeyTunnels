@@ -265,6 +265,7 @@ function resolveEntDepth(o, e, r = e.r, hgt = r > 0.5 ? 1.9 : 1.4) {
         depthTile(tx, ty, 0, ez, cliffKey(tx, ty, ez));
         if (solidT(t)) depthTile(tx, ty, ez, ez + WALLH / Z_PX, raisedSolidKey(tx, ty, ez));
       } else if (t === 1 || t === 7) depthTile(tx, ty, 0, ((t === 7 ? 1.6 : 1) * WALLH) / Z_PX, tx + ty + 1);
+      if (forts.length && fortCells[i]) depthFort(fortCells[i][0]);
       // Bridge decks: a body on a deck draws over it, one walking under it draws before it.
       const dk = decks && decks.size ? deckAt(tx, ty) : null;
       if (dk) {
