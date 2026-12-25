@@ -332,5 +332,21 @@ module.exports = async ({ browser, base, check, failures }) => {
     'act 1: the dock and mountain villages are on the map, the second one tells you something else, each is repaired, manned and defended, and raiders can reach a camp ' +
       JSON.stringify(act)
   );
+  // what the two villages know: written for both orders, and the rift stays unknown until act 2
+  const lore = await vPage.evaluate(() => {
+    const ids = ['dock_first', 'mountain_second', 'mountain_first', 'dock_second', 'act1_why', 'act1_done'],
+      text = id => (STORY.events.find(e => e.id === id) || { lines: [] }).lines.map(l => l.text).join(' ');
+    return {
+      unwritten: ids.filter(id => !text(id) || /placeholder/i.test(text(id))),
+      rift: ids.filter(id => /\brift\b/i.test(text(id))),
+      named: ['mountain_second', 'dock_second', 'act1_why'].filter(id => /leyline/i.test(text(id))).length,
+      early: ['dock_first', 'mountain_first'].filter(id => /leyline/i.test(text(id))),
+    };
+  });
+  check(
+    !lore.unwritten.length && !lore.rift.length && lore.named === 3 && !lore.early.length,
+    'act 1: both elders have their account in either order, only the second names the leyline, and nobody mentions the rift ' +
+      JSON.stringify(lore)
+  );
   await vPage.close();
 };

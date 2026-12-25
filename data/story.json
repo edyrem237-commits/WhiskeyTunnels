@@ -640,7 +640,7 @@
     {
       "id": "village_meeting",
       "on": "meeting",
-      "note": "The meeting in the church. First what attacked comes out (orcs with 3 demons; nobody knows why: the designer's lore, the wording is a stand-in). Then the player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. The leadership script was approved by the designer.",
+      "note": "The meeting in the church. First what attacked comes out (orcs with 3 demons; nobody knows why: the designer's lore, the wording is a stand-in; the farmer's lines set up the leyline in `act1_why` and point to the dock and mountain villages). Then the player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. The leadership script was approved by the designer.",
       "lines": [
         {
           "speaker": "nun",
@@ -655,6 +655,10 @@
           "text": "Orcs. Three demons walking with them. I counted twice."
         },
         {
+          "speaker": "farmer",
+          "text": "Went right past my grain, too. Straight to the middle of the village, and stood there."
+        },
+        {
           "speaker": "venor",
           "text": "Demons. And what did they want?"
         },
@@ -665,6 +669,10 @@
         {
           "speaker": "baker",
           "text": "We're a middling village in the middle of the nation. Why would anyone bother with us?"
+        },
+        {
+          "speaker": "farmer",
+          "text": "Wasn't only us. There was smoke south over the docks that day, and more up by the mountain village."
         },
         {
           "speaker": "nun",
@@ -1034,7 +1042,7 @@
       "group": "dock_first",
       "family": "What the other villages know",
       "version": "Dock first",
-      "note": "PLACEHOLDER. The dock village is visited before the mountain village. Gives information specific to the early events.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The dock is asked before the mountain: only what they saw, with no idea what it means. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "dock_elder",
@@ -1046,7 +1054,15 @@
         },
         {
           "speaker": "dock_elder",
-          "text": "[Placeholder: what the dock saw early on, before the attack.]"
+          "text": "Then start two weeks earlier. Three strangers hired a boat and paid double not to be asked. They weren't fishing. They had a black stone on a line, and they wrote down which way it pulled."
+        },
+        {
+          "speaker": "player",
+          "text": "Which way did it pull?"
+        },
+        {
+          "speaker": "dock_elder",
+          "text": "Inland. Every cast, from every pier, straight at the middle of this village. The night we burned, that's where the demons went. Past the boats, past the stores. They never took so much as a fish."
         },
         {
           "speaker": "player",
@@ -1064,23 +1080,27 @@
       "group": "mountain_second",
       "family": "What the other villages know",
       "version": "Mountain second (after the dock)",
-      "note": "PLACEHOLDER. The mountain village after the dock village. Their idea only exists because you bring the dock account first.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The mountain after the dock: the dock's stone gives their melted strip a meaning, and the word leyline is said for the first time. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "player",
-          "text": "The dock village told us what they saw early on."
+          "text": "The dock had strangers in a boat, before the attack. They had a stone on a line, and it pulled at the middle of the village."
         },
         {
           "speaker": "mountain_elder",
-          "text": "Did they. Then what we noticed stops being nonsense."
+          "text": "Did it. Then what we noticed stops being nonsense."
         },
         {
           "speaker": "mountain_elder",
-          "text": "[Placeholder: the mountain's own idea, which only makes sense after the dock's account.]"
+          "text": "Our snow melted. One strip, straight as a rope, in from the west gate and out the east. It was widest at our square. I blamed a warm spring."
+        },
+        {
+          "speaker": "mountain_elder",
+          "text": "My grandfather dug here. He swore there was a leyline under us, a vein with power in it instead of ore. We let him talk. He was old."
         },
         {
           "speaker": "venor",
-          "text": "So it was planned."
+          "text": "So they followed it from the water up to here. That's not a raid. That's a survey."
         }
       ]
     },
@@ -1090,7 +1110,7 @@
       "group": "mountain_first",
       "family": "What the other villages know",
       "version": "Mountain first",
-      "note": "PLACEHOLDER. The mountain village is visited before the dock village. Gives information specific to the early events.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The mountain is asked before the dock: only what they saw, with no idea what it means. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "mountain_elder",
@@ -1102,11 +1122,19 @@
         },
         {
           "speaker": "mountain_elder",
-          "text": "[Placeholder: what the mountain saw early on, before the attack.]"
+          "text": "I know what was odd. A week before, our snow melted in one strip, straight as a rope, in from the west gate and out the east. It was widest at our square."
         },
         {
           "speaker": "mountain_elder",
-          "text": "The dock village may have the other half. Go and ask them."
+          "text": "The demons walked that strip like a road. They stood in the square with their hands on the ground, and every lamp we had went dim. The orcs burned the rest to keep us busy."
+        },
+        {
+          "speaker": "player",
+          "text": "What's under your square?"
+        },
+        {
+          "speaker": "mountain_elder",
+          "text": "Rock, as far as I know. That strip pointed down at the water. The dock village may have the other half. Go and ask them."
         }
       ]
     },
@@ -1116,11 +1144,11 @@
       "group": "dock_second",
       "family": "What the other villages know",
       "version": "Dock second (after the mountain)",
-      "note": "PLACEHOLDER. The dock village after the mountain village. Their idea only exists because you bring the mountain account first.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The dock after the mountain: the mountain's melted strip gives their strangers a meaning, and the word leyline is said for the first time. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "player",
-          "text": "The mountain village told us what they saw early on."
+          "text": "The mountain village had a strip of snow melt, before the attack. It ran straight through their square, and it pointed down here."
         },
         {
           "speaker": "dock_elder",
@@ -1128,45 +1156,57 @@
         },
         {
           "speaker": "dock_elder",
-          "text": "[Placeholder: the dock's own idea, which only makes sense after the mountain's account.]"
+          "text": "Three strangers hired a boat, two weeks before the fire. They had a black stone on a line, and it pulled inland on every cast. Straight at the middle of this village."
+        },
+        {
+          "speaker": "dock_elder",
+          "text": "The old sailors steered by a pull like that. They called it the leyline, and said it carried power the way a river carries water. I thought it was a story for selling charts."
         },
         {
           "speaker": "venor",
-          "text": "So it was planned."
+          "text": "So they followed it from the water up to the mountain. That's not a raid. That's a survey."
         }
       ]
     },
     {
       "id": "act1_why",
       "on": "act1Why",
-      "note": "PLACEHOLDER. Plays once, right after the second village. Both accounts together: the attack came from a rising devil.",
+      "note": "Plays once, right after the second village. The designer's lore: the villages were attacked to explore the leyline and harness the energy centered at each one, and the ones behind it are demon princes (the final targets). What the energy is for stays an open question: it leads to the rift, which is first learned about in act 2.",
       "lines": [
         {
+          "speaker": "player",
+          "text": "One leyline, three villages. And at home they walked straight past the grain to the middle of the village."
+        },
+        {
           "speaker": "venor",
-          "text": "Put the two accounts side by side and it only reads one way."
+          "text": "That's where it gathers. They came to see if they could draw it out, and we were in the way."
         },
         {
           "speaker": "player",
-          "text": "A devil is rising."
+          "text": "Three demons, taking notes and giving orders to orcs. Who gives orders to them?"
         },
         {
           "speaker": "venor",
-          "text": "[Placeholder: what that means for the three villages.]"
+          "text": "Demon princes. Nothing less gets three demons to walk in step."
+        },
+        {
+          "speaker": "player",
+          "text": "What would a prince need that much power for?"
         },
         {
           "speaker": "venor",
-          "text": "Then nobody here gets to stay weak. Walls up, hands on them."
+          "text": "I don't know, and I don't like it. But they know where it is now, so they'll be back. Nobody here gets to stay weak. Walls up, hands on them."
         }
       ]
     },
     {
       "id": "act1_done",
       "on": "act1Done",
-      "note": "PLACEHOLDER. Both villages are secured and the reason is known: act 1 ends.",
+      "note": "Both villages are secured and the reason is known: act 1 ends. Following the leyline inland leads into act 2 (demon bases in the middle lands).",
       "lines": [
         {
           "speaker": "venor",
-          "text": "Two villages that can hold a gate. Three, counting ours."
+          "text": "Two villages that can hold a gate, and ours learning how."
         },
         {
           "speaker": "player",
@@ -1174,7 +1214,15 @@
         },
         {
           "speaker": "venor",
-          "text": "[Placeholder: the push into the middle lands, act 2.]"
+          "text": "The leyline doesn't end at the mountain. It runs on inland, and so did they. Wherever it gathers next, somebody's already digging."
+        },
+        {
+          "speaker": "player",
+          "text": "Then we follow it."
+        },
+        {
+          "speaker": "venor",
+          "text": "I was afraid you'd say that. Pack for a long walk."
         }
       ]
     }
@@ -13197,7 +13245,7 @@
       {
         "id": "dock_elder",
         "name": "Dock elder",
-        "persona": "Placeholder persona.",
+        "persona": "Blunt and exact. Counts boats, strangers and debts, and trusts numbers over stories.",
         "color": "#3f5a6b",
         "gender": "Female",
         "hair": "f_braid",
@@ -13242,7 +13290,7 @@
       {
         "id": "mountain_elder",
         "name": "Mountain elder",
-        "persona": "Placeholder persona.",
+        "persona": "Slow-spoken and wry. Notices small changes, and hates admitting the old tales were right.",
         "color": "#5b4a3f",
         "gender": "Male",
         "hair": "m_curtain",
@@ -13649,7 +13697,7 @@
         [
           {
             "speaker": "venor",
-            "text": "The dock village is south of us. If anyone heard something on the water, it was them."
+            "text": "The dock village is south of us. The farmer saw their smoke. If anyone saw what came before it, it was them."
           }
         ]
       ],
@@ -13657,7 +13705,7 @@
         [
           {
             "speaker": "venor",
-            "text": "The mountain village next. They were hit like us. Keep your eyes open on the way up."
+            "text": "The mountain village. They burned the same day we did. Keep your eyes open on the way up."
           }
         ]
       ],
