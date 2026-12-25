@@ -77,10 +77,15 @@ function commandLight() {
 // ---------- paths ----------
 const standZ = (tx, ty) => {
   const dk = deckAt(tx, ty);
-  return dk ? dk.z : elevAt(tx, ty);
+  return dk ? dk.z : elevAt(tx, ty) + (forts.length ? fortRise(ty * MW + tx) : 0);
 };
 const canStand = (tx, ty) =>
-  tx > 0 && ty > 0 && tx < MW - 1 && ty < MH - 1 && !collides(tx + 0.5, ty + 0.5, 0.3, standZ(tx, ty));
+  tx > 0 &&
+  ty > 0 &&
+  tx < MW - 1 &&
+  ty < MH - 1 &&
+  !(forts.length && fortOn(tx, ty) && fortStands(fortOn(tx, ty)) && fortOn(tx, ty).d.blocksParty) &&
+  !collides(tx + 0.5, ty + 0.5, 0.3, standZ(tx, ty));
 /**
  * A* over tiles from (x, y) to the first tile `done` accepts, heading for (gx, gy). Returns the tile centres to walk
  * through (empty when already there), or null when there is no way.
@@ -131,6 +136,7 @@ function findPath(x, y, gx, gy, done) {
       const nx = cx + OX8[k],
         ny = cy + OY8[k];
       if (!canStand(nx, ny) || !flowEdgeOk(cx, cy, nx, ny)) continue;
+      if (forts.length && Math.abs(fortRise(ny * MW + nx) - fortRise(i)) > 0.55) continue;
       // no cutting corners
       if (k > 3 && !(canStand(nx, cy) && canStand(cx, ny))) continue;
       const j = ny * MW + nx,

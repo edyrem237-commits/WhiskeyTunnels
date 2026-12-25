@@ -321,17 +321,17 @@ function refresh() {
   );
   cards(
     $('buildCards'),
-    ['barricade', 'door', 'wall']
+    ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps']
       .flatMap(k => {
         const d = data.build[k];
         return ['wood', 'iron'].map(m => [
           d.name + ' (' + m + ')',
-          `id ${k} · ${d.length}x${d.thickness} tiles · cost ${d[m + 'Cost']} ${m} · hp ${d[m + 'Hp']}` +
-            (d.blocksParty ? '' : ' · party walks through') +
+          `id ${k} · cost ${d.woodCost} wood${m === 'iron' ? ', ' + d.ironCost + ' iron' : ''} · hp ${d[m + 'Hp']}` +
+            (d.blocksParty ? '' : ' · party passes') +
             (d.blocksShots ? ' · stops shots' : ''),
           cv => {
             const [c, w, h] = prep(cv);
-            block(c, w / 2, h - 30, 18 + d.length * 26, d.height * 1.4, m === 'iron' ? '#8fa3b8' : '#8a6a3a');
+            block(c, w / 2, h - 30, 18 + d.thickness * 52, d.height * 1.4, m === 'iron' ? '#8fa3b8' : '#8a6a3a');
           },
         ]);
       })

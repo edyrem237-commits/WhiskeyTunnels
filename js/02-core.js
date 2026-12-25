@@ -119,9 +119,10 @@ let wave = 0,
 let buildOn = false,
   buildKind = 0,
   buildMat = 'wood',
-  buildGrid = true,
-  buildRot = 0,
-  buildChannelFort = null;
+  /** Which way steps are placed facing (index into OX8), or null to face the platform. @type {number | null} */
+  buildTurn = null,
+  /** The line of pieces being drawn (js/06-build.js). @type {{x0: number, y0: number, x1: number, y1: number, remove: boolean, held: boolean} | null} */
+  buildLine = null;
 const auxCursor = { active: false, x: 0, y: 0, z: 0, dragging: false };
 // rain, wind, gust*, wet and ripT drive the visuals in js/22-weather.js; boltId counts lightning strikes
 const weather = {

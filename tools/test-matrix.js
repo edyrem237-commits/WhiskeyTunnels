@@ -1159,131 +1159,168 @@ async function suiteBuilding() {
   const m = mx.control('knight');
   window.WT_DEV.tpBay('building');
   const BU = window.WT_DEFAULTS.build;
-  const pieces = ['plank', 'palisade', 'gate', 'door', 'wall', 'barricade', 'ballista'];
-  const bayForts = g.forts.slice();
-  ok('building bay starts with pre-built and blueprint forts', bayForts.length === 20, bayForts.length);
-  for (const k of pieces) {
-    const d = BU[k];
-    if (d.manaCost) {
-      ok(k + ': has wood, iron and mana costs and HP', d.woodCost > 0 && d.ironCost > 0 && d.hp > 0, d);
-      continue;
-    }
-    ok(
-      k + ': wood/iron costs positive and iron HP > wood HP',
-      d.woodCost > 0 && d.ironCost > 0 && d.ironHp > d.woodHp,
-      { woodCost: d.woodCost, ironCost: d.ironCost, woodHp: d.woodHp, ironHp: d.ironHp }
-    );
+  ok(
+    'building bay starts with built and planned pieces',
+    forts.length === 29 && forts.some(f => !f.built),
+    forts.length
+  );
+  ok('every piece has numbers', PIECES.length === 8 && PIECES.every(k => BU[k]), PIECES);
+  for (const k of PIECES)
     for (const mat of ['wood', 'iron']) {
-      const f = makeFort(k, mat, 0, 0, 0, true);
-      const cost = costOf(f);
-      if (f.maxhp !== d[mat + 'Hp'] || cost[mat] !== d[mat + 'Cost'])
-        ok(k + '/' + mat + ': makeFort HP and cost match data', false, { hp: f.maxhp, cost });
+      const d = BU[k],
+        f = makeFort(k, mat, 0, 0),
+        cost = costOf(f),
+        want = d.hp ? d.hp : d[mat + 'Hp'],
+        iron = d.hp ? d.ironCost : mat === 'iron' ? d.ironCost : undefined;
+      if (f.maxhp !== want || cost.wood !== d.woodCost || cost.iron !== iron || cost.mana !== d.manaCost)
+        ok(k + '/' + mat + ': hp and cost match the data', false, { hp: f.maxhp, cost });
     }
-  }
-  ok('plank costs 1 wood', BU.plank.woodCost === 1, BU.plank.woodCost);
-  ok('effort time is 5.0 s', BU.effortSeconds === 5, BU.effortSeconds);
-  ok('auto-connect radius is 1.1 tiles', BU.connectRadius === 1.1, BU.connectRadius);
-  for (const k of ['palisade', 'gate', 'door'])
-    ok(k + ' is 1x2 (length 2) with autoConnect 1.1', BU[k].length === 2 && BU[k].autoConnect === 1.1, {
-      length: BU[k].length,
-      autoConnect: BU[k].autoConnect,
-    });
 
-  // pre-built links in the building bay
-  refreshFortLinks();
-  const linksOf = (kind, mat, y) =>
-    g.forts.filter(f => f.kind === kind && f.mat === mat && Math.abs(f.y - y) < 0.01 && f.built);
-  const palWood = linksOf('palisade', 'wood', 31.5);
-  const gateWood = linksOf('gate', 'wood', 31.5);
-  const palIron = linksOf('palisade', 'iron', 35.5);
-  const doorWood = linksOf('door', 'wood', 31.5);
-  const doorIron = linksOf('door', 'iron', 35.5);
-  ok(
-    'pre-built wood palisades + gate auto-connect (palisade<->palisade, gate<->palisade)',
-    palWood.length === 3 && palWood.every(f => f.links.length >= 1) && gateWood[0] && gateWood[0].links.length === 2,
-    { pal: palWood.map(f => f.links.length), gate: gateWood.map(f => f.links.length) }
-  );
-  ok(
-    'pre-built iron palisades + gate auto-connect',
-    palIron.length === 2 && palIron.every(f => f.links.length >= 1),
-    palIron.map(f => f.links.length)
-  );
-  ok(
-    'pre-built doors connect to walls (wood and iron)',
-    doorWood[0] && doorWood[0].links.length === 2 && doorIron[0] && doorIron[0].links.length === 2,
-    { wood: doorWood.map(f => f.links.length), iron: doorIron.map(f => f.links.length) }
-  );
-
-  // connection rules on fresh pairs
-  const link = (k1, k2, gap) => {
-    const a = makeFort(k1, 'wood', 60, 45, 0, true);
-    // endpoints: len/2 each side; place b to the right with endpoint gap
-    const b = makeFort(k2, 'wood', 60 + a.len / 2 + gap + BU[k2].length / 2, 45, 0, true);
-    return computeFortLinks(a, [a, b]).length;
+  // a clean field to build on
+  const X = 55,
+    Y = 24;
+  const clear = () => {
+    for (const f of forts.slice()) removeFort(f);
+    mx.flat(X - 2, Y - 1, X + 14, Y + 14);
+    Object.assign(res, { wood: 100, iron: 100 });
+    ents = [];
+    Object.assign(m, { x: X + 5.5, y: Y + 5.5, z: 0, vx: 0, vy: 0 });
+    mx.park(m);
   };
-  const pairs = [
-    ['palisade', 'palisade', 1.0, 1],
-    ['palisade', 'palisade', 1.2, 0],
-    ['gate', 'palisade', 1.0, 1],
-    ['gate', 'palisade', 1.2, 0],
-    ['door', 'wall', 1.0, 1],
-    ['door', 'wall', 1.2, 0],
-    ['door', 'palisade', 0.5, 0],
-    ['gate', 'wall', 0.5, 0],
-    ['wall', 'wall', 0.5, 0],
-    ['plank', 'plank', 0.2, 0],
-  ];
-  for (const [a, b, gap, want] of pairs) {
-    const n = link(a, b, gap);
-    ok(a + '<->' + b + ' gap ' + gap + ' -> ' + (want ? 'connects' : 'no link'), n > 0 === !!want, n);
-  }
+  const point = (x, y) => Object.assign(mouse, { wx: X + x + 0.5, wy: Y + y + 0.5 });
+  const draw = (kind, mat, x0, y0, x1, y1, remove = false) => {
+    g.setBuild({ on: true, kind: PIECES.indexOf(kind), mat });
+    point(x0, y0);
+    startLine(remove);
+    point(x1, y1);
+    endLine();
+  };
+  const kinds = () => forts.map(f => [f.kind, Math.floor(f.x) - X, Math.floor(f.y) - Y].join(' ')).join(', ');
+  const finish = () => {
+    for (const f of forts) while (fortNeeds(f) === 'build' || fortNeeds(f) === 'iron') workOn(f, m, 0.5);
+  };
 
-  // effort: 5 s hold, retained on interrupt, completes at 5 s
-  const bp = g.forts.find(f => !f.built && f.kind === 'palisade');
-  ok('building bay has an unbuilt palisade blueprint', !!bp && bp.effort === 0, bp && bp.effort);
-  m.x = bp.x;
-  m.y = bp.y + 1.5;
-  const woodBefore = res.wood;
-  keys[KB.interact] = true;
-  for (let t = 0; t < 2; t += 0.05) g.update(0.05);
-  keys[KB.interact] = false;
-  const mid = bp.effort;
-  for (let t = 0; t < 1; t += 0.05) g.update(0.05);
-  const retained = bp.effort;
-  keys[KB.interact] = true;
-  for (let t = 0; t < 2.8; t += 0.05) g.update(0.05);
-  const beforeDone = bp.built;
-  for (let t = 0; t < 0.4; t += 0.05) g.update(0.05);
-  keys[KB.interact] = false;
+  clear();
+  draw('wall', 'wood', 1, 1, 6, 1);
+  ok('dragging draws a line of plans and pays for each', forts.length === 6 && res.wood === 100 - 12, kinds());
+  ok('plans block nobody and take no damage', !blocked(m, X + 2.5, Y + 1.5) && (fortHit(forts[0], 50), forts[0].hp === forts[0].maxhp)); // prettier-ignore
+  draw('wall', 'wood', 6, 1, 6, 4);
+  ok('a second line starts on the first and skips what is there', forts.length === 9, kinds());
+  const corner = fortOn(X + 6, Y + 1);
+  ok('the corner joins both lines', corner.arms.length === 2, corner.arms);
+  draw('wall', 'wood', 6, 4, 9, 7);
+  ok('a line can run at exactly 45 degrees', !!fortOn(X + 9, Y + 7) && forts.length === 12, kinds());
+  draw('wall', 'wood', 1, 1, 9, 3);
+  ok('anything between is pulled straight', !fortOn(X + 9, Y + 3) && !fortOn(X + 3, Y + 2), kinds());
+  finish();
+  // nothing slips through the 45 degree stretch
+  let leaks = 0;
+  for (let k = 0; k < 30; k++) {
+    const o = { x: X + 6.3 + k * 0.08, y: Y + 6.6 + k * 0.02, z: 0, r: 0.28, team: 'enemy' };
+    for (let n = 0; n < 60; n++) moveBody(o, 0.05, -0.05);
+    if (o.x - X - (o.y - Y) > 3.2 && o.y < Y + 7) leaks++;
+  }
+  ok('no gap where pieces meet at a corner', leaks === 0, leaks);
+
+  draw('gate', 'wood', 3, 1, 3, 1);
+  const gate = fortOn(X + 3, Y + 1);
+  ok('a gate goes onto a wall in its place', gate.kind === 'gate' && !gate.built, kinds());
+  finish();
+  const through = team => {
+    const o = { x: X + 3.5, y: Y + 2.6, z: 0, r: 0.28, team };
+    for (let n = 0; n < 60; n++) moveBody(o, 0, -0.05);
+    return o.y < Y + 1;
+  };
+  ok('the gate lets the party through and nothing else', through('party') && !through('enemy'));
+
+  const w = fortOn(X + 5, Y + 1);
+  const iron0 = res.iron;
+  fortHit(w, 60);
+  draw('wall', 'iron', 5, 1, 5, 1);
+  ok('drawing with iron over a wooden wall adds iron to it', w.up === 0 && res.iron === iron0 - BU.wall.ironCost, w.up);
+  finish();
   ok(
-    'blueprint effort: ~2 s held, retained while interrupted, completes after 5.0 s total',
-    mid > 1.8 && mid < 2.2 && Math.abs(retained - mid) < 1e-6 && !beforeDone && bp.built,
-    { mid, retained, beforeDone, built: bp.built, effort: bp.effort, woodBefore }
+    'the iron makes it stronger without mending it',
+    w.mat === 'iron' && w.maxhp === BU.wall.ironHp && w.hp === w.maxhp - 60,
+    w.hp
+  );
+  const wood0 = res.wood;
+  for (let k = 0; k < 200 && fortNeeds(w); k++) workOn(w, m, 0.05);
+  ok('work repairs it for wood', w.hp > w.maxhp - 1 && res.wood === wood0 - 1, { hp: w.hp, spent: wood0 - res.wood });
+  fortHit(w, 40);
+  ok('repairFort mends without charging', repairFort(w, 30) === 30 && res.wood === wood0 - 1);
+
+  res.wood = 3;
+  const before = forts.length;
+  draw('wall', 'wood', 0, 8, 6, 8);
+  ok('a line stops where the wood runs out', forts.length === before + 1 && res.wood === 1, res.wood);
+  draw('wall', 'wood', 0, 8, 6, 8, true);
+  ok('dragging with the right button takes pieces down', forts.length === before && res.wood === 3, res.wood);
+
+  // by hand and by companions
+  clear();
+  draw('wall', 'wood', 4, 4, 4, 4);
+  const plan = forts[0];
+  g.setBuild({ on: false });
+  keys[KB.interact] = true;
+  for (let t = 0; t < 1; t += 0.05) g.update(0.05);
+  keys[KB.interact] = false;
+  ok('holding the interact key works on it', plan.effort > 0.8 && !plan.built, plan.effort);
+  const helper = g.party.find(p => p !== m && p.ai);
+  Object.assign(helper, { x: X + 8.5, y: Y + 8.5, z: 0 });
+  for (let t = 0; t < 10; t += 0.05) g.update(0.05);
+  ok('a companion walks up and finishes it', plan.built && plan.by === helper, {
+    built: plan.built,
+    effort: plan.effort,
+  });
+
+  // platform, steps and shooting over the wall
+  clear();
+  for (const [k, x, y] of [
+    ['wall', 5, 3],
+    ['platform', 5, 4],
+    ['steps', 6, 4],
+  ])
+    addFort(makeFort(k, 'wood', X + x, Y + y));
+  const stairs = fortOn(X + 6, Y + 4);
+  point(6, 4);
+  const faced = [stepsFace(stairs)];
+  for (let k = 0; k < 4; k++) (turnSteps(), faced.push(stepsFace(stairs)));
+  ok('steps face the platform, and the rotate key turns them right round', faced.join() === '1,3,0,2,1', faced);
+  g.setBuild({ on: true, kind: PIECES.indexOf('steps'), mat: 'wood' });
+  point(9, 9);
+  turnSteps();
+  const next = plannedForts().forts[0];
+  ok('it also turns the steps about to be placed', stepsFace(next) === 2, stepsFace(next));
+  buildTurn = null;
+  g.setBuild({ on: false });
+  const climber = { x: X + 5.5, y: Y + 6.5, z: 0, r: 0.28, team: 'party' };
+  for (let n = 0; n < 60; n++) moveBody(climber, 0, -0.05);
+  ok('the side of a platform stops a walker', climber.y > Y + 5 && climber.z === 0, climber);
+  Object.assign(climber, { x: X + 7.5, y: Y + 4.5 });
+  for (let n = 0; n < 40; n++) moveBody(climber, -0.05, 0);
+  ok('the steps lead up onto it', climber.z === 1 && climber.x < X + 6, climber);
+  const wall = fortOn(X + 5, Y + 3);
+  ok(
+    'shots pass the wall from the platform, and stop at it from the ground',
+    shotOver({ z: 1.2, z0: 1.55, src: climber }, wall) &&
+      !shotOver({ z: 0.5, z0: 0.55, src: { x: X + 5.5, y: Y + 6 } }, wall)
   );
 
-  // placement costs through the real placement path
-  for (const [k, mat] of [
-    ['plank', 'wood'],
-    ['palisade', 'iron'],
-  ]) {
-    res.wood = 50;
-    res.iron = 50;
-    g.setBuild({ on: true, kind: PIECES.indexOf(k), mat, grid: true, rot: 0 });
-    m.x = 63.5;
-    m.y = 44.5;
-    const w = { x: 66.5, y: 44.5 };
-    mouse.x = w.x;
-    mouse.y = w.y;
-    const r0 = { wood: res.wood, iron: res.iron };
-    const placed = placeFort();
-    const spent = { wood: r0.wood - res.wood, iron: r0.iron - res.iron };
-    const last = g.forts[g.forts.length - 1];
-    ok(
-      'placing a ' + mat + ' ' + k + ' blueprint spends its cost and starts unbuilt',
-      placed && spent[mat] === BU[k][mat + 'Cost'] && last.kind === k && !last.built,
-      { placed, spent, kind: last.kind, built: last.built }
-    );
-  }
+  // spikes
+  clear();
+  addFort(makeFort('spikes', 'wood', X + 3, Y + 3));
+  const foe = mx.dummy('zombie', X + 3.5, Y + 3.5),
+    hp = foe.hp;
+  for (let t = 0; t < 1.3; t += 0.05) g.update(0.05);
+  ok('spikes hurt and slow what stands on them, and wear', foe.hp < hp && foe.slowT > 0 && forts[0].hp < forts[0].maxhp, foe.hp - hp); // prettier-ignore
+
+  // only in zombie waves
+  g.setBuild({ on: false });
+  mode = 'story';
+  ok('there is no build mode outside zombie waves', !canBuild());
+  mode = 'devtest';
+  clear();
   g.setBuild({ on: false });
   return out;
 }

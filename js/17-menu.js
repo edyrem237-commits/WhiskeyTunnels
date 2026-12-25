@@ -738,6 +738,11 @@ const versionNotes = [
     'Footsteps on sand are loose, dry grains giving way instead of a dull thud. Bow shots, for you and for enemy archers, are recordings of real shots with the snap of the string, and the ballista is a heavier one.',
     ['Sound', 'Sand and bows sound more like themselves.'],
   ],
+  [
+    'A new way to build',
+    'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps (R turns them) are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
+    ['Zombie Waves', 'Building is rebuilt from the ground up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -893,13 +898,13 @@ function controlsTable() {
     [K('bandage'), 'Use a bandage'],
     [
       K('build'),
-      'Build: 1 plank, 2 palisade, 3 gate, 4 door, 5 wall, 6 barricade, 7 ballista (hold F or LMB 5s to finish blueprint). ' +
+      'Zombie Waves: build mode. 1 wall, 2 gate, 3 barricade, 4 spikes, 5 platform, 6 steps, 7 ballista, 8 brazier. ' +
+        'Drag to draw a line, right drag to remove one. A gate goes onto a wall. ' +
         K('buildMaterial') +
-        ' wood or iron, ' +
-        K('buildGrid') +
-        ' grid or free, ' +
-        K('rotate') +
-        ' rotate. Click to place, right click to take down',
+        ' switches to pieces with iron, and drawing those over wooden ones adds the iron. ' +
+        'Companions build and repair when nothing attacks; hold ' +
+        K('interact') +
+        ' to do it yourself',
     ],
     [
       'Swing at a tree',
@@ -1689,9 +1694,6 @@ window.__game = {
   get fatigueZone() {
     return fatigueZone;
   },
-  get buildChannelFort() {
-    return buildChannelFort;
-  },
   buildWaves,
   setWeather(t) {
     if (WEATHER_TYPES.includes(t)) {
@@ -1733,9 +1735,10 @@ window.__game = {
   emitFireFx,
   emitWaterSplash,
   emitAirGust,
-  placeFort,
-  ghostFort,
-  refreshFortLinks,
+  placeForts,
+  plannedForts,
+  startLine,
+  endLine,
   tickBuildEffort,
   makeFort,
   startSwing,
@@ -1744,10 +1747,8 @@ window.__game = {
   },
   setBuild(o) {
     if ('on' in o) buildOn = o.on;
-    if ('grid' in o) buildGrid = o.grid;
     if ('kind' in o) buildKind = o.kind;
     if ('mat' in o) buildMat = o.mat;
-    if ('rot' in o) buildRot = o.rot;
   },
 };
 // Dev-test gym API (only meaningful on the dev-test stage): jump between bays, set time, weather and torch.
