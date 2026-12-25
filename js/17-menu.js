@@ -865,7 +865,7 @@ const versionNotes = [
   ],
   [
     'Deliberate sword combo',
-    'One-handed swords now play their five-hit string at about two-thirds of the previous speed: wind-up, strike and recovery are 1.5× longer, but per-hit damage and swing stamina are scaled up so chained DPS and stamina per second stay balanced. Greatswords and other weapons are unchanged.',
+    'One-handed swords now play their five-hit string at about two-thirds of the previous speed: wind-up, strike and recovery are 1.5× longer, but per-hit damage and swing stamina are scaled up so chained DPS and stamina per second stay balanced. The string opens on a crisp forward thrust, then cuts through to a heavy finishing cleave instead of a second lunge. Greatswords and other weapons are unchanged.',
     ['Combat', 'Sword attacks read more clearly without losing damage.'],
   ],
 ];

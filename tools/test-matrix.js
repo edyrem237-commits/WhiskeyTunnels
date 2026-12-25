@@ -272,6 +272,13 @@ async function suiteWeapons() {
   const want = style.steps.map(s => s.dir).concat(style.steps[0].dir);
   ok('sword combo runs its steps in order and starts over', dirs.join() === want.join(), dirs);
   ok(
+    'sword blade opens on a thrust and finishes on a cleave, not a second thrust',
+    style.steps[0].dir === 'thrust' &&
+      style.steps[4].dir !== 'thrust' &&
+      style.steps.filter(S => S.dir === 'thrust').length === 1,
+    style.steps.map(S => S.dir)
+  );
+  ok(
     'every combo step carries the swordsman forward',
     moved.every((d, i) => {
       const S = style.steps[i % style.steps.length];
