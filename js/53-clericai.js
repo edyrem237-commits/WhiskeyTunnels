@@ -89,6 +89,7 @@ function aiSimpleHeal(m, p) {
     m.lastCast = time;
     const h = Math.min(s.healPerSecond, p.maxhp - p.hp);
     const low = p.hp / p.maxhp < 0.7;
+    spareHeal(m, p, s.healPerSecond - h);
     if (h > 0) {
       p.hp += h;
       healXp(m, h, p);

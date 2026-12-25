@@ -923,6 +923,11 @@ const versionNotes = [
     'You could walk across the world map straight into the demons’ lair and win without visiting either village. The lair now stays closed, with a red outline, until the elders of the dock and mountain villages have both told you what they know. Pointing at it says who you still have to ask, and so does its quest. A campaign that had already explored up to the lair can still go in.',
     ['Campaign', 'The lair stays closed until you have heard both elders.'],
   ],
+  [
+    'Splitting, Storm and Mercy staffs',
+    'Three more staffs, each on five tiers. The Splitting staff sends Fireball, Rubble stones and Smite out as three, each for 45% of the damage; an enemy is only ever hit by one of them. With the Storm staff, Wind Current runs a spark through up to four enemies soaked by water, for twice the damage of the gust. With the Mercy staff, healing someone at full health gives them a shield of up to 15% of their health that fades in 6 seconds, shown as the pale part of their health bar. Mages find Splitting and Storm, Clerics and Nuns find Mercy.',
+    ['Magic', 'Three new staffs: one splits spells, one sparks, one shields.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -75,7 +75,7 @@ module.exports = async ({ browser, base, check }) => {
     'Fog of War tracks unexplored, visible, and explored-dimmed states ' + JSON.stringify([aiFow.s0, aiFow.s1])
   );
 
-  // 2. 100 class weapons (10 per class, 5 crossbows more for the Knight, 5 staffs for the Mage, 10 axes for the Engineer's Carpenter) in data & devkit editor
+  // 2. 115 class weapons (10 per class, 5 crossbows more for the Knight, 15 staffs for the Mage, 5 for the Cleric, 10 axes for the Engineer's Carpenter) in data & devkit editor
   const wData = await rwPage.evaluate(() => {
     const items = window.WT_DEFAULTS.items;
     const byClass = {};
@@ -91,12 +91,12 @@ module.exports = async ({ browser, base, check }) => {
     };
   });
   check(
-    wData.total === 100 &&
+    wData.total === 115 &&
       wData.hasZwei &&
       ['knight', 'barbarian', 'cleric', 'mage', 'darkpriest', 'engineer', 'ranger', 'bard'].every(
-        c => wData.byClass[c] === ({ knight: 15, mage: 15, engineer: 20 }[c] || 10)
+        c => wData.byClass[c] === ({ knight: 15, mage: 25, cleric: 15, engineer: 20 }[c] || 10)
       ),
-    '100 upgrade weapons (10 per class, the Knight 5 crossbows, the Mage 5 staffs and the Engineer 10 axes more) exist in data/defaults.json ' +
+    '115 upgrade weapons (10 per class, the Knight 5 crossbows, the Mage 15 staffs, the Cleric 5 and the Engineer 10 axes more) exist in data/defaults.json ' +
       JSON.stringify(wData.byClass)
   );
 

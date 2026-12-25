@@ -667,6 +667,11 @@ function damage(t, dmg, src, o = {}) {
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
   if (t.team === 'party') waveHurtBy(t, src, att);
+  if (t.team === 'party' && shieldOf(t)) {
+    dmg = throughShield(t, dmg);
+    fx.push({ kind: 'ring', x: t.x, y: t.y, r: 0.6, t: 0.25, c: '#bfeccb' });
+    if (dmg <= 0) return;
+  }
   if (t.playing) breakSong(t, dmg);
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();

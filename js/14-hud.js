@@ -23,8 +23,10 @@ function drawTouchRoster() {
       ctx.fillStyle = color;
       ctx.fillRect(x + 1, at, (w - 2) * clamp(part || 0, 0, 1), 4);
     };
-    if (m !== ctrl) bar(y + 25, m.hp / m.maxhp, '#d49387');
-    else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
+    if (m !== ctrl) {
+      bar(y + 25, m.hp / m.maxhp, '#d49387');
+      drawShieldPart(m, x + 1, y + 25, w - 2, 4);
+    } else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
     else bar(y + 25, m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), UI.paper);
   });
   ctx.textAlign = 'left';
@@ -83,6 +85,7 @@ function drawRoster() {
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 0);
     } else {
       meter(expanded ? 'Health' : 'HP', shown(m.hp, m), shown(m.maxhp, m), '#d49387', 0);
+      drawShieldPart(m, expanded ? 92 : 43, y + (expanded ? 66 : 32), expanded ? 152 : 42, 5);
       meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
       meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
@@ -93,6 +96,16 @@ function drawRoster() {
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
   }
+}
+/** A mercy shield over a health bar at (x, y): it eats into the bar from the right, and thins out as it fades. */
+function drawShieldPart(m, x, y, w, h) {
+  const part = clamp(shieldOf(m) / m.maxhp, 0, 1);
+  if (!part) return;
+  const at = Math.min(m.hp / m.maxhp, 1 - part);
+  ctx.globalAlpha = clamp(m.mercy.t / 2, 0.25, 1);
+  ctx.fillStyle = '#bfeccb';
+  ctx.fillRect(x + w * at, y, w * part, h);
+  ctx.globalAlpha = 1;
 }
 const beltHands = ['weapon', 'secondary', 'offhand', 'heal'];
 const beltKeys = ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'];
@@ -171,6 +184,7 @@ function drawHotbar() {
   }
   row('Stamina', y, ctrl.sta, maxSta(ctrl), '#8e9f76');
   row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), '#ac5854');
+  drawShieldPart(ctrl, left + mana + 66, y + 26, w - mana - 146, 11);
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
     const b = w / 4,

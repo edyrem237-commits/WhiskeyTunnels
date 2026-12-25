@@ -117,7 +117,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     // loot
     const roll = n => Array.from({ length: n }, () => IT[pickWeapon('mage', 6)].shape);
     member('cleric', 'tome', 'nun');
-    r.nunLoot = [...new Set(roll(60))].join() + ' ' + weaponKit(m);
+    r.nunLoot = [...new Set(roll(200))].sort().join() + ' ' + weaponKit(m);
     member('mage', 'tome');
     r.mageLoot = [...new Set(roll(200))].sort().join();
     r.smith = [betterWeapon('mage_echo_staff'), betterWeapon('tome')].join();
@@ -153,7 +153,10 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(near(out.heal.best, out.heal.mace * 1.45, 0.1), 'healing grows with the mace');
   check(near(out.heal.nunBest, out.heal.nun * 1.45, 0.1), 'and with the tome of a Nun');
   check(near(out.nested, 9 * 1.9, 0.01) && out.clean === 9, 'the tome counts once and the data stays as it was');
-  check(out.nunLoot === 'book mage' && out.mageLoot === 'book,staff', 'a Nun finds tomes, a Mage tomes and staffs');
+  check(
+    out.nunLoot === 'book,staff mage' && out.mageLoot === 'book,staff',
+    'a Nun finds tomes and staffs, a Mage tomes and staffs'
+  );
   check(out.smith === 'mage_iron_echo_staff,mage_bound_grimoire', 'the smith stays on the ladder');
   check(out.text === 'Spells +15%, Spells echo', 'the satchel says what a staff does');
   check(out.crowd === 1 && out.reset === 0, 'a burned crowd is one echo, and a new map clears them');
