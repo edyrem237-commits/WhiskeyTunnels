@@ -30,7 +30,10 @@ const mpSection = document.getElementById('mpLobby');
 const mpStatus = document.getElementById('mpStatus');
 const mpPlayerList = document.getElementById('mpPlayers');
 const mpRoomRow = document.getElementById('mpRoomRow');
-const mpPeerRow = document.getElementById('mpPeerRow');
+const mpPeerGuestRow = document.getElementById('mpPeerGuestRow');
+const mpPeerHostRow = document.getElementById('mpPeerHostRow');
+const mpGuestSlotRow = document.getElementById('mpGuestSlotRow');
+const mpStartBtn = document.getElementById('mpStart');
 const mpSdpHost = document.getElementById('mpSdpHost');
 const mpSdpGuest = document.getElementById('mpSdpGuest');
 const mpOfferOut = document.getElementById('mpOfferCode');
@@ -38,19 +41,35 @@ const mpAnswerIn = document.getElementById('mpAnswerCode');
 const mpOfferIn = document.getElementById('mpGuestOffer');
 const mpAnswerOut = document.getElementById('mpGuestAnswer');
 
-function mpSetStatus(t) {
-  if (mpStatus) mpStatus.textContent = t || '';
+function mpSetStatus(t, kind) {
+  if (!mpStatus) return;
+  const s = t || '';
+  mpStatus.textContent = s;
+  mpStatus.classList.remove('mp-status-error', 'mp-status-ok');
+  if (!s) return;
+  if (kind === 'error' || /fail|error|not found|denied|timeout/i.test(s)) mpStatus.classList.add('mp-status-error');
+  else if (kind === 'ok' || /^connected|linked|ready/i.test(s)) mpStatus.classList.add('mp-status-ok');
 }
 
 function mpRefreshPlayers() {
   if (!mpPlayerList) return;
   mpPlayerList.replaceChildren();
   const roster = MP.role === 'host' ? lobbyRoster() : MP.lobby;
+  const rows = roster || [];
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.className = 'mp-roster-empty';
+    p.textContent = 'Connect to see party slots. Guests appear here once linked.';
+    mpPlayerList.append(p);
+    return;
+  }
   const ul = document.createElement('ul');
   ul.className = 'mp-roster';
-  for (const r of roster || []) {
+  for (const r of rows) {
     const li = document.createElement('li');
-    li.textContent = 'Slot ' + (r.slot + 1) + ' · ' + (r.cid || 'open') + (r.taken ? ' · connected' : '');
+    const who = r.cid || 'open';
+    const state = r.taken ? 'connected' : 'waiting';
+    li.textContent = 'Slot ' + (r.slot + 1) + ' · ' + who + ' · ' + state;
     ul.append(li);
   }
   mpPlayerList.append(ul);
@@ -69,14 +88,24 @@ function mpTransportOpts() {
 
 function mpShowTransportPanels() {
   const t = mpUi.transport;
+  const guest = mpUi.action === 'guest';
+  const host = mpUi.action === 'host';
   if (mpRoomRow) mpRoomRow.hidden = t !== 'room';
-  if (mpPeerRow) mpPeerRow.hidden = t !== 'peer';
-  if (mpSdpHost) mpSdpHost.hidden = t !== 'sdp' || mpUi.action !== 'host';
-  if (mpSdpGuest) mpSdpGuest.hidden = t !== 'sdp' || mpUi.action !== 'guest';
+  if (mpPeerGuestRow) mpPeerGuestRow.hidden = t !== 'peer' || !guest;
+  if (mpPeerHostRow) mpPeerHostRow.hidden = t !== 'peer' || !host;
+  if (mpSdpHost) mpSdpHost.hidden = t !== 'sdp' || !host;
+  if (mpSdpGuest) mpSdpGuest.hidden = t !== 'sdp' || !guest;
+  if (mpGuestSlotRow) mpGuestSlotRow.hidden = !guest;
+  if (mpStartBtn) mpStartBtn.hidden = guest;
+  if (mpSection) {
+    mpSection.dataset.mpAction = mpUi.action;
+    mpSection.dataset.mpTransport = t;
+  }
 }
 
 function menuScreenMp(screen) {
   menu.dataset.screen = screen;
+  menu.scrollTop = 0;
   menu.querySelector('.screen-label').textContent =
     screen === 'multiplayer' ? 'Multiplayer' : screen === 'home' ? 'Main menu' : 'Game mode';
   playButton.hidden = versionButton.hidden = screen !== 'home';
@@ -84,7 +113,10 @@ function menuScreenMp(screen) {
   menuBack.hidden = screen === 'home';
   partySetup.hidden = screen !== 'party';
   if (mpSection) mpSection.hidden = screen !== 'multiplayer';
-  if (screen === 'multiplayer') mpShowTransportPanels();
+  if (screen === 'multiplayer') {
+    mpShowTransportPanels();
+    mpRefreshPlayers();
+  }
 }
 
 document.getElementById('openMultiplayer')?.addEventListener('click', () => {
@@ -143,9 +175,9 @@ document.getElementById('mpConnect')?.addEventListener('click', async () => {
     if (MP.role === 'guest')
       MP.transport.send('host', { t: 'hello', name: 'guest', look: mpUiGuestLook(), slot: mpGuestSlotPick() });
     mpRefreshPlayers();
-    mpSetStatus('Connected');
+    mpSetStatus('Connected', 'ok');
   } catch (err) {
-    mpSetStatus(String(err.message || err));
+    mpSetStatus(String(err.message || err), 'error');
     MP.role = null;
   }
 });
@@ -203,18 +235,7 @@ document.getElementById('mpLeave')?.addEventListener('click', () => {
 
 const mpBack = document.getElementById('mpBack');
 mpBack?.addEventListener('click', () => {
-  if (MP.transport) mpLeaveLobby();
-  menuScreenMp('home');
-  playButton.focus();
-});
-
-addEventListener('keydown', e => {
-  if (e.key === 'Escape' && menu.dataset.screen === 'multiplayer' && menu.style.display !== 'none') {
-    if (MP.transport) mpLeaveLobby();
-    menuScreenMp('home');
-    playButton.focus();
-    e.preventDefault();
-  }
+  menuBack.click();
 });
 
 function drawMpConnHud() {

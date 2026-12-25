@@ -434,7 +434,7 @@ input[type='range'] {
   padding: 0 7%;
   isolation: isolate;
 }
-#menu:not([data-screen='party']) .menu-shell:before {
+#menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
   content: '';
   position: absolute;
   inset: 0 5% 0 50%;
@@ -487,7 +487,7 @@ input[type='range'] {
   background: center bottom/100% 100% no-repeat;
   pointer-events: none;
 }
-#menu:not([data-screen='party']) .menu-shell:after {
+#menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:after {
   content: '';
   position: absolute;
   inset: 0 5% 0 50%;
@@ -499,13 +499,13 @@ input[type='range'] {
   border: 1px solid #4b4b4e;
   box-shadow: 0 8px 16px #0006;
 }
-#menu:not([data-screen='party']) .menu-shell {
+#menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell {
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding-block: 2vh;
 }
-#menu:not([data-screen='party']) .menu-nav {
+#menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
   --cap: clamp(100px, 16vh, 190px);
   padding: 0 min(3.5vw, 52px) 30px;
   min-height: 49vh;
@@ -646,7 +646,7 @@ input[type='range'] {
     font-size: 16px;
   }
 }
-#menu:not([data-screen='party']) .menu-nav {
+#menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
   padding-top: 8px;
 }
 #menu[data-screen='modes'] .menu-title {
@@ -690,6 +690,50 @@ input[type='range'] {
   width: auto;
   font-size: 17px;
   min-height: 32px;
+}
+#menu[data-screen='multiplayer'] .menu-title {
+  display: none;
+}
+#menu[data-screen='multiplayer'] .menu-shell {
+  padding: 16px 4% 48px;
+  max-width: 1340px;
+}
+#menu[data-screen='multiplayer'] .menu-nav {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 0 12px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1px solid #ffffff50;
+  min-height: 0;
+}
+#menu[data-screen='multiplayer'] .menu-nav:before {
+  content: 'Whiskey Tunnels';
+  text-transform: uppercase;
+  position: static;
+  width: auto;
+  height: auto;
+  background: none;
+  font: 21px var(--display);
+  margin-right: auto;
+  letter-spacing: 0.06em;
+}
+#menu[data-screen='multiplayer'] :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton) {
+  display: none;
+}
+#menu[data-screen='multiplayer'] .menu-nav .screen-label {
+  display: none;
+}
+#menu[data-screen='multiplayer'] .menu-nav button {
+  width: auto;
+  font-size: 17px;
+  min-height: 32px;
+}
+#menu[data-screen='multiplayer'] #ventureSceneCount,
+#menu[data-screen='multiplayer'] #offlineNote {
+  display: none;
 }
 #menu .menu-party h2 {
   text-align: center;
@@ -974,7 +1018,7 @@ input[type='range'] {
     width: min(420px, 94%);
     margin-inline: auto;
   }
-  #menu:not([data-screen='party']) .menu-shell:is(:before, :after) {
+  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:is(:before, :after) {
     display: none;
   }
   .menu-title h1 {
@@ -1601,12 +1645,25 @@ input[type='range'] {
 }
 
 #mpLobby.mp-lobby {
-  max-width: 920px;
+  width: 100%;
+  max-width: 1110px;
+  margin: 0 auto;
+  padding-top: clamp(12px, 2vh, 28px);
+}
+#mpLobby > h2 {
+  position: relative;
+  z-index: 1;
+  margin-bottom: clamp(8px, 1.5vh, 18px);
 }
 #mpLobby .mp-grid {
   display: grid;
-  gap: 16px;
+  gap: clamp(14px, 2.5vw, 24px);
   grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+#mpLobby .arch:not(.character) {
+  margin-top: 0;
+  --cap: clamp(88px, 12vh, 120px);
 }
 #mpLobby .mp-toggle {
   display: flex;
@@ -1614,9 +1671,19 @@ input[type='range'] {
   gap: 6px;
   margin-bottom: 10px;
 }
+#mpLobby .mp-toggle button {
+  flex: 1 1 auto;
+  min-width: min(140px, 46%);
+  font-size: clamp(14px, 2.2vw, 17px);
+  min-height: 36px;
+  padding: 6px 8px;
+}
+#mpLobby .mp-field-row {
+  margin-bottom: 4px;
+}
 #mpLobby label {
   display: block;
-  margin: 8px 0 4px;
+  margin: 10px 0 4px;
   font-size: 13px;
   color: #cdc3b4;
 }
@@ -1624,27 +1691,107 @@ input[type='range'] {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  background: #1a1a1c;
+  border: 1px solid #565658;
+  color: var(--paper);
+  padding: 8px 10px;
+  font:
+    14px system-ui,
+    sans-serif;
 }
 #mpLobby textarea {
-  font-size: 11px;
-  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  resize: vertical;
+  min-height: 4.5em;
+  max-height: min(28vh, 220px);
+  overflow: auto;
+  word-break: break-all;
+}
+#mpLobby .mp-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+#mpLobby .mp-code-actions button {
+  flex: 1 1 auto;
+  min-width: 120px;
+  font-size: 16px;
+}
+#mpLobby .mp-sdp-block {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #454548;
 }
 #mpLobby .mp-advanced {
-  margin: 10px 0;
+  margin: 12px 0;
+  color: #cdc3b4;
+  font-size: 14px;
+}
+#mpLobby .mp-advanced summary {
+  cursor: pointer;
+  color: var(--paper);
+  font: 16px var(--display);
 }
 #mpLobby .mp-roster {
   list-style: none;
   padding: 0;
   margin: 0 0 12px;
   font-size: 14px;
+  text-align: left;
+}
+#mpLobby .mp-roster li {
+  padding: 6px 0;
+  border-bottom: 1px solid #454548;
+}
+#mpLobby .mp-roster li:last-child {
+  border-bottom: none;
+}
+#mpLobby .mp-roster-empty {
+  margin: 0 0 14px;
+  color: #9a9588;
+  font-size: 14px;
+  text-align: left;
+}
+#mpLobby .mp-players-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+#mpLobby .mp-players-actions button {
+  flex: 1 1 120px;
+  font-size: 17px;
+  min-height: 40px;
 }
 #mpLobby #mpStatus {
-  min-height: 1.2em;
+  min-height: 1.4em;
+  margin-top: 10px;
   color: #cdc3b4;
   font-size: 13px;
+  text-align: center;
+}
+#mpLobby #mpStatus.mp-status-error {
+  color: #e3b3ad;
+}
+#mpLobby #mpStatus.mp-status-ok {
+  color: #b8c9b0;
+}
+#mpLobby #mpPeerShare {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+#mpLobby #mpBack {
+  display: none;
 }
 @media (max-width: 720px) {
   #mpLobby .mp-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 100px;
+  }
+  #mpLobby .arch {
+    --cap: 100px;
   }
 }

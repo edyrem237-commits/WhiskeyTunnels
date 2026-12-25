@@ -803,6 +803,11 @@ const versionNotes = [
     'Main menu Multiplayer hosts or joins Zombie Waves and Dungeons Freeplay over serverless peer-to-peer links: a short room code (Trystero), a direct PeerJS id, or copy-paste WebRTC codes with optional custom STUN. The host runs the full simulation; guests steer an assigned party slot. Single-player boot is unchanged until you open Multiplayer.',
     ['Multiplayer', 'Play with friends online, without a dedicated server.'],
   ],
+  [
+    'Multiplayer menu polish',
+    'The Multiplayer lobby now uses the same full-width setup layout as party select, with clearer Trystero / PeerJS / Manual SDP panels, host-only and guest-only fields, scrollable long SDP text areas, roster empty state, and status coloring. Escape backs out one step at a time without kicking you from the lobby while you are typing. In-game connection labels unchanged.',
+    ['Menus', 'Multiplayer screens are easier to read and navigate.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

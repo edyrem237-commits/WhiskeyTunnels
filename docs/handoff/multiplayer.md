@@ -10,9 +10,9 @@ All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send
 
 | Mode            | UI label            | How it works                                                                                                                                                                                                                       |
 | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Room code**   | Room code (default) | Lazy-loads [Trystero](https://github.com/dmotz/trystero) (Nostr) from ESM CDN when you connect. Host gets a short code; guests enter the same code and optional password.                                                          |
-| **Direct ID**   | Direct ID           | Lazy-loads PeerJS from unpkg when you connect. Host shares a Peer ID; guests paste it.                                                                                                                                             |
-| **Manual code** | Manual code         | Pure `RTCPeerConnection` + `RTCDataChannel`, STUN `stun.cloudflare.com:3478` and `stun:stun.l.google.com:19302`, plus optional custom STUN/TURN in Advanced. Host generates an offer code per guest; guest returns an answer code. |
+| **Room code**   | Trystero (default)  | Lazy-loads [Trystero](https://github.com/dmotz/trystero) (Nostr) from ESM CDN when you connect. Host gets a short code; guests enter the same code and optional password.                                                          |
+| **Direct ID**   | PeerJS              | Lazy-loads PeerJS from unpkg when you connect. Host shares a Peer ID; guests paste it.                                                                                                                                             |
+| **Manual code** | Manual SDP          | Pure `RTCPeerConnection` + `RTCDataChannel`, STUN `stun.cloudflare.com:3478` and `stun:stun.l.google.com:19302`, plus optional custom STUN/TURN in Advanced. Host generates an offer code per guest; guest returns an answer code. |
 | **Loopback**    | (tests only)        | In-memory star hub via `WT_MP_TRANSPORT.createLoopback(hubId)`; used by `tools/smoke/multiplayer.js` and matrix suites.                                                                                                            |
 
 ## Netcode
