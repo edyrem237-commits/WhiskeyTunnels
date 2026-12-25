@@ -54,6 +54,11 @@ interface WTMap {
   waves?: number[];
   palette?: string;
   fx?: string;
+  supplyAt?: [number, number];
+  weather?: string;
+  dayTime?: number;
+  lights?: { x: number; y: number; c?: string }[];
+  forts?: { kind: string; mat?: string; x: number; y: number; rot?: number; built?: boolean }[];
 }
 interface WTProblem {
   level: 'error' | 'warn';
@@ -147,6 +152,8 @@ declare function loadWavesMapChoice(): string;
 declare function saveWavesMapChoice(id: string): void;
 declare function applyWavesMapChoice(id: string): void;
 declare function setWaveMapFx(kind: string): void;
+declare function applyAuthoredWaveScene(m: WTMap): void;
+declare function waveMapTileColor(t: number, x: number, y: number): string;
 declare function tickWaveMapFx(dt: number): void;
 declare function drawWaveMapFx(x0: number, x1: number, y0: number, y1: number): void;
 

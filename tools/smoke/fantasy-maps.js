@@ -16,10 +16,16 @@ module.exports = async ({ browser, base, check, failures }) => {
       if (m.type() === 'error') failures.push(id + ' console: ' + m.text());
     });
     await page.goto(base + 'index.html?stage=' + id + '&noaudio=1', { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 25000 });
     const res = await page.evaluate(mapId => {
       const g = window.__game;
       if (!g || g.state !== 'play') return { bad: 'not in play', mapId };
       g.paused = true;
+      for (const m of g.party) {
+        m.vx = 0;
+        m.vy = 0;
+        m.vz = 0;
+      }
       const okMap = g.wavesMapId === mapId && g.MW > 40 && g.MH > 40;
       const water = [];
       let stone = 0;
@@ -31,6 +37,7 @@ module.exports = async ({ browser, base, check, failures }) => {
         }
       g.resetFlow();
       if (typeof refreshEnemyFlowNow === 'function') refreshEnemyFlowNow();
+      const fin = g.flowEnemyDist(g.ctrl.x, g.ctrl.y);
       let zx = g.ctrl.x + 8,
         zy = g.ctrl.y,
         spawnFlow = 1e9;
@@ -52,7 +59,6 @@ module.exports = async ({ browser, base, check, failures }) => {
       for (let i = 0; i < 120; i++) g.update(0.05);
       const moved = Math.hypot(z.x - x0, z.y - y0) > 0.35;
       const dist = g.flowEnemyDist(z.x, z.y);
-      const fin = g.flowEnemyDist(g.ctrl.x, g.ctrl.y);
       return {
         okMap,
         zSpawns: g.zSpawns.length,

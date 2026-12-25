@@ -1091,6 +1091,12 @@ function buildFromMap(m) {
   if (Array.isArray(m.prefabs)) {
     for (const inst of m.prefabs) addPrefabInstance(inst.id, inst.x, inst.y, inst.rot || 0);
   }
+  if (Array.isArray(m.forts)) {
+    for (const b of m.forts) {
+      if (!BU[b.kind]) continue;
+      addFort(makeFort(b.kind, b.mat || 'wood', b.x, b.y, b.rot || 0, b.built !== false));
+    }
+  }
   if (!start) start = [W >> 1, H >> 1];
   placeParty(start[0], start[1]);
   for (const [t, x, y] of foes) {
@@ -1400,10 +1406,9 @@ function buildAuthoredWaves(m) {
     sx = Math.floor(ctrl.x);
     sy = Math.floor(ctrl.y);
   }
-  startWaveKit(sx, sy);
+  startWaveKit(sx, sy, m.supplyAt ? { supply: m.supplyAt } : null);
   banner(m.name || 'ZOMBIE WAVES', '#e14b4b');
-  if (typeof setWaveMapFx === 'function')
-    setWaveMapFx(m.fx || (m.palette === 'mountain-ravine' ? 'mountain-ravine' : ''));
+  if (typeof applyAuthoredWaveScene === 'function') applyAuthoredWaveScene(m);
 }
 // The dev-test stage: a small fixed map (data/maps.json "devtest") with one of each enemy, containers, trees,
 // room to build, and a short scripted wave list. startRun seeds the random numbers from it, so every run is the same.

@@ -6,13 +6,18 @@ const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
 const outDir = process.env.FANTASY_SHOTS_DIR || '/opt/cursor/artifacts';
+const CAM_BIAS = {
+  'salt-mirror-cistern': [1, 0],
+  'basalt-tideway': [7, 0],
+  'mountain-ravine': [1, 1],
+};
 const MAPS = [
-  ['salt-mirror-cistern', 'map-1-salt-mirror-cistern.png'],
-  ['basalt-tideway', 'map-2-basalt-tideway.png'],
-  ['sunken-root-sanctum', 'map-3-sunken-root-sanctum.png'],
-  ['astrolabe-mesa', 'map-4-astrolabe-mesa.png'],
-  ['ashen-springs', 'map-5-ashen-springs.png'],
-  ['mountain-ravine', 'map-6-mountain-ravine.png'],
+  ['salt-mirror-cistern', 'map-1-salt-mirror-cistern.png', 420],
+  ['basalt-tideway', 'map-2-basalt-tideway.png', 380],
+  ['sunken-root-sanctum', 'map-3-sunken-root-sanctum.png', 520],
+  ['astrolabe-mesa', 'map-4-astrolabe-mesa.png', 1200],
+  ['ashen-springs', 'map-5-ashen-springs.png', 440],
+  ['mountain-ravine', 'map-6-mountain-ravine.png', 300],
 ];
 const TYPES = {
   '.html': 'text/html',
@@ -47,7 +52,7 @@ function serve() {
   const port = server.address().port;
   const errors = [];
 
-  for (const [stage, file] of MAPS) {
+  for (const [stage, file, dayT] of MAPS) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.on('pageerror', e => errors.push(stage + ': ' + e.message));
     page.on('console', m => {
@@ -55,11 +60,14 @@ function serve() {
     });
     await page.goto(`http://127.0.0.1:${port}/index.html?stage=${stage}&noaudio=1`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 25000 });
-    await page.evaluate(() => {
+    await page.evaluate(dayTimeSet => {
       const g = window.__game;
       g.paused = false;
       time = 14;
-      dayTime = 60;
+      dayTime = dayTimeSet;
+      weather.type = 'sunny';
+      weather.timer = 1e9;
+      weather.wet = 0;
       if (typeof snapWeatherFx === 'function') snapWeatherFx();
       wave = 1;
       wphase = 'fight';
@@ -73,10 +81,14 @@ function serve() {
         m.bob = 0;
       }
       faceTarget = g.party[0].face;
-      camX = g.ctrl.x + 2;
-      camY = g.ctrl.y + 1;
+    }, dayT);
+    const bias = CAM_BIAS[stage] || [2, 1];
+    await page.evaluate(b => {
+      const g = window.__game;
+      camX = g.ctrl.x + b[0];
+      camY = g.ctrl.y + b[1];
       computeVis();
-    });
+    }, bias);
     await page.waitForTimeout(400);
     for (let i = 0; i < 8; i++) {
       await page.evaluate(() => window.__game.update(0.05));
