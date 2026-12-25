@@ -152,20 +152,27 @@ const writeList = () =>
       .sort()
       .join('\n') + '\n'
   );
-/** The lines as they were on main when this branch left it (then as last committed). */
-function linesBefore() {
-  for (const args of [
-    ['merge-base', 'HEAD', 'origin/main'],
-    ['rev-parse', 'HEAD'],
-  ])
-    try {
-      return scenesAt(
-        execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-      );
-    } catch (e) {
-      // no such branch here: try the next
-    }
-  return {};
+/** The last recorded lines of these scenes, found in the newest commits that touched the story: { key: lines }. */
+function linesBefore(keys, all) {
+  const out = {},
+    want = keys.filter(k => all[k]?.at(-1).now);
+  let commits = [];
+  try {
+    const args = ['rev-list', '-40', 'HEAD', '--', 'data/story.json', 'js'];
+    commits = execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\n')
+      .filter(Boolean);
+  } catch (e) {
+    // not a git copy: the old words are left out
+  }
+  for (const commit of commits) {
+    const left = want.filter(k => !out[k]);
+    if (!left.length) break;
+    const then = scenesAt(commit);
+    for (const k of left) if (then[k] && hash(then[k]) === all[k].at(-1).now) out[k] = then[k];
+  }
+  for (const k of want) if (!out[k]) console.log('the old words of ' + k + ' were not found');
+  return out;
 }
 /**
  * Write every unrecorded scene into one change file. Returns its name, or null when there was nothing to write.
@@ -185,7 +192,7 @@ function record(slug, fields = {}, before = null) {
   delete c.file;
   for (const f of FIELDS) if (fields[f]) c[f] = fields[f];
   if (keys.length) c.at = at; // the newest words win
-  before ||= keys.length ? linesBefore() : {};
+  before ||= linesBefore(keys, versions(list));
   for (const key of keys) {
     const s = c.scenes[key] || (before[key] ? { was: before[key] } : {});
     c.scenes[key] = { ...s, now: now[key] ? hash(now[key]) : null };
