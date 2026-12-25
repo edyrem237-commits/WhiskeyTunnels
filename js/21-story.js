@@ -798,7 +798,7 @@ function buildStoryFloor() {
     placeGroupProps();
     placeResidents();
     placeStoryTrader();
-    banner(story.burned ? 'THE VILLAGE · BURNED' : 'HOME VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
+    banner('VILLAGE', story.burned ? '#e14b4b' : '#f0ede4');
   } else {
     const relic = !siteAt(story.hex) && relicAt(story.hex);
     if (relic) buildRelicHex(story.hex, relic);
