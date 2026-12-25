@@ -119,73 +119,130 @@
             <ol reversed tabindex="0" aria-label="Updates, newest first"></ol>
           </dialog>
           <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
-            <h2 id="mpTitle">Multiplayer</h2>
+            <h2 id="mpTitle">Play with friends</h2>
+            <p class="mp-hint mp-intro">
+              Cooperate online in <strong>Zombie Waves</strong> or <strong>Dungeons Freeplay</strong>. One player hosts
+              the session; everyone else joins as an extra party member.
+            </p>
             <div class="mp-grid">
               <div class="arch">
-                <h3>Connection</h3>
-                <div id="mpAction" class="mp-toggle" role="group" aria-label="Host or join">
-                  <button class="on" data-mp-action="host" type="button">Host</button>
-                  <button data-mp-action="guest" type="button">Join</button>
+                <h3>Get connected</h3>
+                <p class="mp-section-label">Are you hosting or joining?</p>
+                <div id="mpAction" class="mp-action-pick" role="group" aria-label="Host or join">
+                  <button class="on" data-mp-action="host" type="button">Host a game</button>
+                  <button data-mp-action="guest" type="button">Join a game</button>
                 </div>
-                <div id="mpTransport" class="mp-toggle" role="group" aria-label="Transport type">
-                  <button class="on" data-mp-transport="room" type="button">Room code</button>
-                  <button data-mp-transport="peer" type="button">Direct ID</button>
-                  <button data-mp-transport="sdp" type="button">Manual code</button>
+                <p class="mp-hint" id="mpActionHint">
+                  You run the world; friends play as extra party members. No separate server needed.
+                </p>
+                <p class="mp-section-label">How should friends find you?</p>
+                <div id="mpTransport" class="mp-transport-pick" role="group" aria-label="How to connect">
+                  <button class="on" data-mp-transport="room" type="button" aria-pressed="true">
+                    <span class="mp-pick-title">Quick room code <span class="mp-badge">Recommended</span></span>
+                    <span class="mp-pick-desc">Share a short code in chat. Easiest for most people.</span>
+                  </button>
+                  <button data-mp-transport="peer" type="button" aria-pressed="false">
+                    <span class="mp-pick-title">Direct join link</span>
+                    <span class="mp-pick-desc">Copy a longer ID when room codes do not work.</span>
+                  </button>
+                  <button data-mp-transport="sdp" type="button" aria-pressed="false">
+                    <span class="mp-pick-title">Copy-paste codes</span>
+                    <span class="mp-pick-desc">Backup when chat apps block links. Works on strict networks.</span>
+                  </button>
                 </div>
-                <label for="mpModePick">Mode</label>
+                <ol class="mp-steps" id="mpSteps" aria-label="What to do next"></ol>
+                <label for="mpModePick">Game mode</label>
                 <select id="mpModePick">
                   <option value="waves">Zombie Waves</option>
                   <option value="dungeon">Dungeons Freeplay</option>
                 </select>
-                <div id="mpRoomRow">
-                  <label for="mpRoomCode">Room code</label>
-                  <input id="mpRoomCode" autocomplete="off" spellcheck="false" />
-                  <label for="mpRoomPass">Password (optional)</label>
-                  <input id="mpRoomPass" type="password" autocomplete="off" />
+                <div id="mpRoomRow" class="mp-field-row">
+                  <label for="mpRoomCode" id="mpRoomCodeLabel">Room code</label>
+                  <p class="mp-hint mp-field-hint" id="mpRoomCodeHint">
+                    Host: leave blank for a random code, or type a name friends will enter.
+                  </p>
+                  <div class="mp-input-copy">
+                    <input id="mpRoomCode" autocomplete="off" spellcheck="false" placeholder="Example: cellar-run" />
+                    <button type="button" id="mpCopyRoom" class="mp-copy">Copy code</button>
+                  </div>
+                  <label for="mpRoomPass">Secret password (optional)</label>
+                  <input
+                    id="mpRoomPass"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="Only people who know this can join"
+                  />
                 </div>
-                <div id="mpPeerRow" hidden>
-                  <label for="mpPeerId">Host peer ID</label>
+                <div id="mpPeerGuestRow" class="mp-field-row" hidden>
+                  <label for="mpPeerId">Host’s join link ID</label>
+                  <p class="mp-hint mp-field-hint">Paste the ID the host copied for you.</p>
                   <input id="mpPeerId" autocomplete="off" spellcheck="false" />
-                  <label for="mpPeerShare">Your ID (host)</label>
-                  <input id="mpPeerShare" readonly />
+                </div>
+                <div id="mpPeerHostRow" class="mp-field-row" hidden>
+                  <label for="mpPeerShare">Your join link ID (send to friends)</label>
+                  <p class="mp-hint mp-field-hint">Appears after you connect. Friends paste this to join.</p>
+                  <div class="mp-input-copy">
+                    <input id="mpPeerShare" readonly />
+                    <button type="button" id="mpCopyPeer" class="mp-copy">Copy ID</button>
+                  </div>
                 </div>
                 <details class="mp-advanced">
-                  <summary>Advanced STUN / TURN</summary>
-                  <label for="mpIce">Custom ICE servers</label>
-                  <input id="mpIce" placeholder="stun:host:3478" autocomplete="off" spellcheck="false" />
+                  <summary>Expert: relay servers (optional)</summary>
+                  <p class="mp-hint mp-field-hint">Leave blank unless you know you need custom STUN/TURN.</p>
+                  <label for="mpIce">Relay address</label>
+                  <input id="mpIce" placeholder="stun:example.com:3478" autocomplete="off" spellcheck="false" />
                 </details>
-                <div id="mpSdpHost" hidden>
-                  <button id="mpGenOffer" type="button">Generate offer code</button>
-                  <textarea id="mpOfferCode" rows="3" readonly></textarea>
-                  <button id="mpCopyOffer" type="button">Select offer</button>
-                  <label for="mpAnswerCode">Guest answer code</label>
-                  <textarea id="mpAnswerCode" rows="3"></textarea>
-                  <button id="mpApplyAnswer" type="button">Apply answer</button>
+                <div id="mpSdpHost" class="mp-sdp-block" hidden>
+                  <p class="mp-hint">Copy-paste mode — no WebRTC knowledge needed. Do these steps in order.</p>
+                  <p class="mp-section-label">Step 2 — invite code for your friend</p>
+                  <button id="mpGenOffer" type="button">Create invite code</button>
+                  <textarea id="mpOfferCode" rows="4" readonly aria-label="Invite code to copy"></textarea>
+                  <div class="mp-code-actions">
+                    <button id="mpCopyOffer" type="button" class="mp-copy">Copy invite code</button>
+                  </div>
+                  <p class="mp-section-label">Step 3 — friend’s reply code</p>
+                  <label for="mpAnswerCode">Paste your friend’s reply code here</label>
+                  <textarea id="mpAnswerCode" rows="4" aria-label="Paste friend reply code"></textarea>
+                  <div class="mp-code-actions">
+                    <button id="mpApplyAnswer" type="button" class="on">Link friend</button>
+                  </div>
                 </div>
-                <div id="mpSdpGuest" hidden>
-                  <label for="mpGuestOffer">Host offer code</label>
-                  <textarea id="mpGuestOffer" rows="3"></textarea>
-                  <button id="mpFinishOffer" type="button">Generate answer</button>
-                  <textarea id="mpGuestAnswer" rows="3" readonly></textarea>
-                  <button id="mpCopyAnswer" type="button">Select answer</button>
+                <div id="mpSdpGuest" class="mp-sdp-block" hidden>
+                  <p class="mp-hint">Copy-paste mode — follow the numbered steps below.</p>
+                  <p class="mp-section-label">Step 1 — host’s invite code</p>
+                  <label for="mpGuestOffer">Paste the host’s invite code</label>
+                  <textarea id="mpGuestOffer" rows="4" aria-label="Paste host invite code"></textarea>
+                  <p class="mp-section-label">Step 2 — your reply code for the host</p>
+                  <button id="mpFinishOffer" type="button">Create your reply code</button>
+                  <textarea id="mpGuestAnswer" rows="4" readonly aria-label="Reply code to copy"></textarea>
+                  <div class="mp-code-actions">
+                    <button id="mpCopyAnswer" type="button" class="mp-copy">Copy reply code</button>
+                  </div>
+                  <p class="mp-hint">Send the reply code back to the host. They paste it to finish linking you.</p>
                 </div>
-                <label for="mpGuestSlot">Your party slot (guest)</label>
-                <select id="mpGuestSlot">
-                  <option value="1">Slot 2</option>
-                  <option value="2">Slot 3</option>
-                  <option value="3">Slot 4</option>
-                  <option value="4">Slot 5</option>
-                  <option value="5">Slot 6</option>
-                </select>
-                <button class="on" id="mpConnect" type="button">Connect</button>
-                <p id="mpStatus" role="status"></p>
+                <div id="mpGuestSlotRow" class="mp-field-row" hidden>
+                  <label for="mpGuestSlot">Which party member do you play?</label>
+                  <p class="mp-hint mp-field-hint">Pick an open slot the host is not using.</p>
+                  <select id="mpGuestSlot">
+                    <option value="1">Player 2</option>
+                    <option value="2">Player 3</option>
+                    <option value="3">Player 4</option>
+                    <option value="4">Player 5</option>
+                    <option value="5">Player 6</option>
+                  </select>
+                </div>
+                <button class="on" id="mpConnect" type="button">Create room</button>
+                <p id="mpStatus" role="status" aria-live="polite"></p>
               </div>
               <div class="arch">
-                <h3>Players</h3>
+                <h3>Party</h3>
+                <p class="mp-hint" id="mpPartyHint">Connect first — players appear here when linked.</p>
                 <div id="mpPlayers"></div>
-                <button class="on" id="mpStart" type="button">Start game</button>
-                <button id="mpLeave" type="button">Leave</button>
-                <button class="menu-back" id="mpBack" type="button">Back</button>
+                <div class="mp-players-actions">
+                  <button class="on" id="mpStart" type="button">Start game for everyone</button>
+                  <button id="mpLeave" type="button">Leave lobby</button>
+                  <button class="menu-back" id="mpBack" type="button">Back</button>
+                </div>
               </div>
             </div>
           </section>
