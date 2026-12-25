@@ -164,7 +164,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
           [-1, 0],
         ])
           // prettier-ignore
-          if (map[(p.y + dy) * MW + p.x + dx] === 3) return go(p.x + dx + 0.5, p.y + dy + 0.5);
+          if (map[(p.y + dy) * MW + p.x + dx] === 3) {
+            go(p.x + dx + 0.5, p.y + dy + 0.5);
+            if (nearProp(ctrl) === p) return; // the floor is dealt afresh: another container may stand by this side
+          }
       };
     // the vault can stand by the cracked wall, or by a fountain or grave: those wait for their turn
     const S = delve.floor.secret,
