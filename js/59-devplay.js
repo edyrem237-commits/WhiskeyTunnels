@@ -349,7 +349,9 @@ function devRoute(to, near, sneak) {
           j = ny * MW + nx;
         if (closed.has(j) || !canStand(nx, ny) || !flowEdgeOk(cx, cy, nx, ny)) continue;
         if (k > 3 && !(canStand(nx, cy) && canStand(cx, ny))) continue;
-        const c = cost.get(i) + (k > 3 ? 1.414 : 1) * (1 + (sneak ? risk(nx + 0.5, ny + 0.5) : 0));
+        // the way down ends the floor, so it is walked round unless it is where the walk goes
+        const stairs = map[j] === 5 && Math.hypot(nx + 0.5 - to.x, ny + 0.5 - to.y) > 1.5 ? 60 : 0;
+        const c = cost.get(i) + stairs + (k > 3 ? 1.414 : 1) * (1 + (sneak ? risk(nx + 0.5, ny + 0.5) : 0));
         if (c >= (cost.get(j) ?? Infinity)) continue;
         cost.set(j, c);
         from.set(j, i);
