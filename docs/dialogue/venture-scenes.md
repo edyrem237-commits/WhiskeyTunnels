@@ -1,6 +1,6 @@
 # Recurring venture dialogue
 
-This is the original dialogue draft. The playable catalog is `ventureTalk.byCast` in `data/story.json`. It replaces the draft’s shared companion lines with 10 scenes per cast in each of 27 pools. The menu counts 1,080 scenes, and the catalog contains 2,211 distinct spoken lines. With both Venor and Beatrice along, every scene is a written conversation, sometimes with the driver, captive, refugees, camp or keeper, and the player speaks in every one.
+This is the original dialogue draft. The playable catalog is `ventureTalk.byCast` in `data/story.json`. It replaces the draft’s shared companion lines with 10 scenes per cast in each of 27 pools. The menu counts 1,080 scenes, and the catalog contains 1,671 distinct spoken lines. With both Venor and Beatrice along, every scene is a written conversation, sometimes with the driver, captive, refugees, camp or keeper, and the player speaks in every one.
 
 The game records each scene when it starts and saves the record into the current campaign checkpoint. An exhausted pool stays silent. Quest objectives still tell the player what to do.
 
