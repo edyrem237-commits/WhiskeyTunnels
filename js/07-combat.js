@@ -53,8 +53,11 @@ const BAYONET = {
   reachBonus: 0.6, // extra reach from the blade past the muzzle
   staCost: 8,
   aimRaise: 0.16, // seconds for the ready -> aimed pose blend to cover most of the way
-  closeIn: 3.0, // AI: an enemy this close (tiles) counts as close
-  closeOut: 4.5, // AI: ...and stays close until every enemy is beyond this (hysteresis)
+  closeIn: 3.0, // AI ordered to stay far: uses the bayonet on enemies this close (tiles)
+  chargeIn: 6.0, // AI at other distances: charges an enemy this close while the musket reloads
+  chargeSlack: 1.5, // AI: ...and keeps at it until the enemy is this much further away
+  leash: 9, // AI: only charges enemies within this many tiles of the leader
+  minBout: 2.6, // AI: seconds of reload left that make fixing the bayonet worth it
 };
 const holdingMusket = m => !!m && m.team === 'party' && weapon(m).shape === 'musket';
 /** 0..1 progress through the current fix/remove animation. */
@@ -214,8 +217,9 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
-  // Bayonet melee animation time and wading in water stop the musket reload.
-  const reloadPaused = musket && (bayonetMeleeActive(m) || !!m.inWater);
+  // Wading in water stops the musket reload, and so do your own bayonet thrusts. Companions reload through theirs,
+  // so they are back to shooting soon.
+  const reloadPaused = musket && ((bayonetMeleeActive(m) && !m.ai) || !!m.inWater);
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     if (reloadPaused && IT[id] && IT[id].shape === 'musket') continue;

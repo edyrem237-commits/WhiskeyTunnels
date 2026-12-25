@@ -169,6 +169,62 @@ module.exports = async ({ browser, base, check, watch }) => {
     JSON.stringify(gun.lost) === '[[175,100],[100,100]]',
     'the first ball at an unhurt enemy hits 75% harder, later and pierced ones as before ' + JSON.stringify(gun)
   );
+  const swaps = await page.evaluate(() => {
+    const fight = (type, dx, orders = {}) => {
+      const lead = window.kitMember('knight');
+      const m = makeMember({ cid: 'ranger', subclass: 'musketeer', gender: 'Female' }, true);
+      Object.assign(m, { x: lead.x, y: lead.y + 1, z: lead.z, ai: true });
+      Object.assign(m.rts.allowed, orders);
+      party.push(m);
+      const e = window.kitFoe(type, dx, 1);
+      e.hp = e.maxhp = 1e6;
+      const log = [];
+      let shots = 0,
+        stabs = 0,
+        fired = m.firedAt,
+        atk = null;
+      window.kitStep(24, () => {
+        lead.hp = lead.maxhp;
+        m.hp = m.maxhp;
+        if (m.firedAt !== fired) {
+          fired = m.firedAt;
+          shots++;
+          log.push('shot');
+        }
+        if (m.atk && m.atk !== atk && m.atk.bayonet) {
+          stabs++;
+          if (log[log.length - 1] !== 'blade') log.push('blade');
+        }
+        atk = m.atk;
+      });
+      return { log: log.join(' '), shots, stabs };
+    };
+    return {
+      near: fight('troll', 2.5),
+      away: fight('troll', 5.5),
+      noBlade: fight('troll', 2.5, { melee: false }),
+      noShot: fight('troll', 2.5, { ranged: false }),
+    };
+  });
+  const rounds = /^shot blade shot blade shot blade/;
+  check(
+    rounds.test(swaps.near.log) && rounds.test(swaps.away.log),
+    'a companion musketeer goes back and forth between shot and bayonet ' + JSON.stringify(swaps)
+  );
+  check(!swaps.noBlade.stabs && swaps.noBlade.shots > 2, 'with melee off it only shoots');
+  check(!swaps.noShot.shots && swaps.noShot.stabs > 5, 'with ranged off it only uses the bayonet');
+  const orders = await page.evaluate(() => {
+    const saved = (dist, melee) => {
+      const d = JSON.parse(
+        JSON.stringify(pickKeys(makeMember({ cid: 'ranger', subclass: 'musketeer' }, true), MEMBER_SAVED))
+      );
+      d.rts.dist = dist;
+      d.rts.allowed.melee = melee;
+      return restoreMember(d).rts;
+    };
+    return [saved('far', false), saved('mid', false)].map(r => r.dist + r.allowed.melee);
+  });
+  check(orders.join() === 'midtrue,midfalse', 'old musketeer saves get the new orders, chosen ones stay ' + orders);
   // a side niche used to be dug behind a cut-off room corner now and then (depth 4)
   const niches = await page.evaluate(() => {
     window.WT_DEV.load('floor-1', { seed: 2 });
