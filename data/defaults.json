@@ -1815,6 +1815,7 @@
     "minVelocity": 0.65,
     "staminaRegen": 14.3,
     "windup": 0.16,
+    "firstStrikeWind": 0.65,
     "recover": 0.22,
     "blockCostPerDamage": 0.8,
     "wrongGuardDamage": 0.5,

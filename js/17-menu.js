@@ -749,8 +749,18 @@ const versionNotes = [
     ['Sound', 'Weather sounds more natural.'],
   ],
   [
+    'Quicker opening strike',
+    'The first hit of every melee combo winds up about a third quicker than before. Later steps in the string are unchanged, so you can connect before a zombie’s swing comes back when you start a fresh combo.',
+    ['Combat', 'The opening melee hit is snappier.'],
+  ],
+  [
+    'Fog on big buildings',
+    'Large houses and props no longer pop fully lit the moment one corner of their footprint touches your vision; each strip or tile keeps the fog level of the ground under it, so roofs and far walls stay in the dark until you get closer.',
+    ['Fog of war', 'Big buildings reveal gradually at the edge of sight.'],
+  ],
+  [
     'Zombie hit reaction',
-    'A blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Burning ticks do not re-stun them every half second.',
+    'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
 ];
@@ -1611,6 +1621,15 @@ window.__game = {
   },
   get vis() {
     return vis;
+  },
+  get visFade() {
+    return visFade;
+  },
+  get draws() {
+    return draws;
+  },
+  get structures() {
+    return structures;
   },
   get MW() {
     return MW;

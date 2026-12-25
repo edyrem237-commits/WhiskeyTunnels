@@ -1235,14 +1235,13 @@ function queueStructures(x0, x1, y0, y1) {
       // rough cull before the image exists
       if (sxOf(S.bx1, S.by0) < -60 || sxOf(S.bx0, S.by1) > VW + 60) continue;
       if (syOf(S.bx1, S.by1) < -60 || syOf(S.bx0, S.by0) - (S.imgH + 1) * Z_PX > VH) continue;
-      let lit = 0,
-        known = false;
-      for (let ty = Math.max(0, Math.floor(S.by0)); ty <= Math.min(MH - 1, Math.floor(S.by1)); ty++)
-        for (let tx = Math.max(0, Math.floor(S.bx0)); tx <= Math.min(MW - 1, Math.floor(S.bx1)); tx++) {
-          const i = ty * MW + tx;
-          if (seen[i]) known = true;
-          if (visFade[i] > lit) lit = visFade[i];
-        }
+      let known = false;
+      outer: for (let ty = Math.max(0, Math.floor(S.by0)); ty <= Math.min(MH - 1, Math.floor(S.by1)); ty++)
+        for (let tx = Math.max(0, Math.floor(S.bx0)); tx <= Math.min(MW - 1, Math.floor(S.bx1)); tx++)
+          if (seen[ty * MW + tx]) {
+            known = true;
+            break outer;
+          }
       if (!known) continue;
       const B = structImage(S),
         hide = structHides(S) ? 1 : 0;
@@ -1251,6 +1250,7 @@ function queueStructures(x0, x1, y0, y1) {
       if (S.fade > 0 && !B.low) B.low = B.make(true);
       if (!S.keys) structKeys(S, B);
       S.kx = B.u0 + S.x - S.y; // u of the first strip
+      const stripVis = structStripFog(S, B, S.keys.length);
       drawnStructs.push(S);
       // the low stub has its own outline, so a building that is fading is copied by its footprint alone
       const rows = S.fade ? null : stripRows(B);
@@ -1266,7 +1266,7 @@ function queueStructures(x0, x1, y0, y1) {
         o.w = HW;
         o.x = px;
         o.y = sy - B.oy;
-        o.v = lit;
+        o.v = stripVis[k];
         o.fade = S.fade;
         o.top = top;
         o.hgt = end - top;
@@ -1317,6 +1317,22 @@ function structKeys(S, B) {
  * The image as it looks under full fog. The fog level creeps at dusk and dawn, so only a few images are redone per
  * frame and the rest stay a shade behind; redoing every building on screen at once was a visible hitch.
  */
+let structStripVis = new Float32Array(0); // per-strip fog, reused by queueStructures
+/** Max fog visibility on each vertical strip from the tiles under that strip only. */
+function structStripFog(S, B, n) {
+  if (structStripVis.length < n) structStripVis = new Float32Array(Math.max(n, structStripVis.length * 2 || 32));
+  structStripVis.fill(0, 0, n);
+  const baseU = B.u0 + S.x - S.y,
+    E = polyEdges(S.poly);
+  for (let ty = Math.max(0, Math.floor(S.by0)); ty <= Math.min(MH - 1, Math.floor(S.by1)); ty++)
+    for (let tx = Math.max(0, Math.floor(S.bx0)); tx <= Math.min(MW - 1, Math.floor(S.bx1)); tx++) {
+      if (!insideEdges(E, tx + 0.5, ty + 0.5)) continue;
+      const k = clamp(Math.floor(tx - ty - baseU), 0, n - 1),
+        v = fogVisTile(tx, ty);
+      if (v > structStripVis[k]) structStripVis[k] = v;
+    }
+  return structStripVis;
+}
 let dimPaints = 0; // left this frame, set by queueStructures
 function dimImage(img, dim) {
   if (img.dimAt !== dim && (!img.dim || dimPaints > 0)) {
