@@ -864,9 +864,44 @@ const versionNotes = [
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
   ],
   [
-    'Deliberate sword combo',
-    'One-handed swords now play their five-hit string at about two-thirds of the previous speed: wind-up, strike and recovery are 1.5× longer, but per-hit damage and swing stamina are scaled up so chained DPS and stamina per second stay balanced. The string opens on a crisp forward thrust, then cuts through to a heavy finishing cleave instead of a second lunge. Greatswords and other weapons are unchanged.',
-    ['Combat', 'Sword attacks read more clearly without losing damage.'],
+    'Village quests that stay until they are done',
+    'The dock and mountain village quests now start with asking the elder, point to them, and stay listed until you have. Before, a village that was repaired, manned and defended dropped off the list even when its elder had not been asked, and act 1 could not end. The quest also says that the raid comes after you have been away. Coming home from the first venture after being seen, Venor no longer lectures you as if neither of you had noticed the smoke.',
+    ['Campaign', 'Clearer quests for the other villages, and a fix to the first return home.'],
+  ],
+  [
+    'You speak up on ventures',
+    'With both Venor and Beatrice in the party, your character now has a line in all 270 venture scenes, where before only the two of them talked. 119 of those scenes are new conversations, and drivers, captives, refugees, camp folk and the waystation keeper join in on some.',
+    ['More to say', 'Your character talks with both companions on ventures.'],
+  ],
+  [
+    'What the villages know',
+    'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
+    ['Story', 'The dock and mountain elders have their stories to tell.'],
+  ],
+  [
+    'Orc patrols in the burned village',
+    'Coming home after the first venture, three small bands of orcs are still walking the village: one on the street between the north gate and the church, one by the market, one on the west shore. They watch and listen like the enemies on a venture, so you can crouch past them, strike first for double damage, or fight. Venor speaks up the first time you see them. Beaten patrols stay beaten, the rest are gone once the church meeting starts, and you can’t travel by the local map while one is after you. You come home with at least 60% health, and a companion who falls in the village gets back up when it is quiet. The survivors know the orcs are still about, and at the church meeting you ask to hear what happened rather than what did it.',
+    ['Campaign', 'The burned village is not as empty as it looks.'],
+  ],
+  [
+    'Musketeers fight with shot and blade',
+    'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
+    ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],
+  ],
+  [
+    'Dialogue that follows what happened',
+    'With one companion along, Venor and Beatrice now answer what you actually said in 540 venture scenes; many replies had been written for a different line. In the story, you no longer promise beds first and then pick the forge, Beatrice counts eight here instead of eight who made it out, she asks to join without quoting a talk you may have missed, and the ending no longer makes the campaign sound a few days long. Villagers stop saying things that are no longer true once their building stands, the dock and mountain watches warn you that the raid comes after you leave, and you notice the smoke yourself when Venor is down.',
+    ['Campaign', 'People answer what you said and remember what happened.'],
+  ],
+  [
+    'Who led the attack',
+    'The elders now describe the three demons more closely, and Venor works out what the third one was: a demon prince, with two demons working for it.',
+    ['Story', 'The elders remember more about the attack.'],
+  ],
+  [
+    'Melee opens at max reach',
+    'Every melee combo now opens on that weapon’s longest natural strike: one-handed swords on a crisp forward thrust at 2/3 speed with DPS unchanged; greatswords, axes, hammers, maces and tomes on a lunging overhead reach; daggers and staves on an extended thrust; bare hands on a long jab — then each string chains into varied follow-ups. Stamina and damage tuning stay balanced.',
+    ['Combat', 'The first swing of every melee weapon reaches out first.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');

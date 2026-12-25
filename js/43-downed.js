@@ -138,7 +138,9 @@ function aiRetreat(m, sp, dt) {
   const foe = nearestFoe(m, 9);
   if (foe && weapon(m).range && los(m.x, m.y, foe.x, foe.y)) {
     m.face = Math.atan2(foe.y - m.y, foe.x - m.x);
-    if (!m.atk && m.sta >= actionCost(m, weapon(m).staminaCost)) startSwing(m, 'thrust');
+    // a bayonet is no use while backing off: take it off to shoot
+    if (m.bayonetFixed && dist(foe, m) > (weapon(m).reach || 1.65) + BAYONET.reachBonus) startBayonetRemove(m);
+    else if (!m.atk && m.sta >= actionCost(m, weapon(m).staminaCost)) startSwing(m, 'thrust');
   }
   return true;
 }

@@ -278,6 +278,14 @@ async function suiteWeapons() {
       style.steps.filter(S => S.dir === 'thrust').length === 1,
     style.steps.map(S => S.dir)
   );
+  const reachEngage = S => S.forward + (S.reach || 1) * (S.dir === 'thrust' ? 1.2 : 1);
+  const openerWeak = {};
+  for (const [id, st] of Object.entries(D.sword.styles)) {
+    const scores = st.steps.map(reachEngage);
+    const max = Math.max(...scores);
+    if (scores[0] + 1e-6 < max) openerWeak[id] = { hit1: +scores[0].toFixed(3), max: +max.toFixed(3) };
+  }
+  ok('every melee style opens on its longest reach in the string', !Object.keys(openerWeak).length, openerWeak);
   ok(
     'every combo step carries the swordsman forward',
     moved.every((d, i) => {
@@ -2338,7 +2346,6 @@ async function suiteMusketeerBayonet() {
     m.bayonetMeleeT = 0;
     m.bayonetCd = 0;
     m.bayonetClose = false;
-    m.bayonetShotDone = false;
     m.stunT = 0;
     mx.park(m);
     mx.flat(Math.floor(m.x) - 8, Math.floor(m.y) - 8, Math.floor(m.x) + 8, Math.floor(m.y) + 8);
@@ -2522,7 +2529,6 @@ async function suiteMusketeerBayonet() {
     ai.bayonetMeleeT = 0;
     ai.bayonetCd = 0;
     ai.bayonetClose = false;
-    ai.bayonetShotDone = false;
     ai.rts = { rank: 2, dist: 'far', allowed: { melee: true, ranged: true, clerical: false, magic: false } };
     mx.flat(Math.floor(player.x) - 10, Math.floor(player.y) - 10, Math.floor(player.x) + 10, Math.floor(player.y) + 10);
     ai.x = player.x + 6;
@@ -3834,12 +3840,13 @@ async function suiteQuests() {
     [[], 'player'],
     [[extras[0]], 'player,venor'],
     [[extras[1]], 'player,nun'],
-    [extras, 'venor,nun'],
+    [extras, null], // written conversations: any order, but the player always speaks
   ]) {
     party = [ctrl, ...members];
     for (let i = 0; i < 10; i++) {
       ventureTalk('lead', 'hunt', () => ended++);
-      castsOK &&= dialogue?.lines.map(l => l.speaker).join(',') === speakers;
+      const said = (dialogue?.lines || []).map(l => l.speaker);
+      castsOK &&= speakers ? said.join(',') === speakers : said.includes('player') && said.length > 2;
       for (const line of dialogue?.lines || []) {
         heard.add(line.text);
         lines++;
@@ -3850,8 +3857,8 @@ async function suiteQuests() {
     castsOK &&= !dialogue;
   }
   ok(
-    'venture lines are distinct across all four casts and the exhausted pool still allows play',
-    castsOK && lines === 70 && heard.size === 70 && ended === 44,
+    'venture lines are distinct, apart from the one you say alone or to a single companion, and the exhausted pool still allows play',
+    castsOK && lines >= 80 && heard.size === lines - 20 && ended === 44,
     { lines, different: heard.size, ended }
   );
   ok(

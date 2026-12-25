@@ -104,13 +104,15 @@ for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
   for (const key of Object.keys(T.beatrice[phase] || {}))
     noNote('ventureTalk.beatrice.' + phase + '.' + key, T.about['beatrice.' + phase + '.' + key]);
 }
-// Cast-specific venture dialogue must keep its scene count and never reuse a spoken line.
+// Cast-specific venture dialogue must keep its scene count and never reuse a spoken line. With one companion along, the
+// player says the same line as alone (`solo`, same number): the companion's reply was written to answer that one.
 const ventureLines = new Set();
+const ventureVoices = new Set(['player', 'venor', 'nun', ...T.people.map(p => p.id)]);
 const castSpeakers = {
   solo: ['player'],
   venor: ['player', 'venor'],
   beatrice: ['player', 'nun'],
-  both: ['venor', 'nun'],
+  both: null, // anyone in the scene may speak, in any order, but the player always has a line
 };
 for (const phase of ['lead', 'meet', 'done', 'failed']) {
   const types =
@@ -128,13 +130,19 @@ for (const phase of ['lead', 'meet', 'done', 'failed']) {
       for (const [index, scene] of scenes.entries()) {
         if (
           !Array.isArray(scene) ||
-          scene.length !== speakers.length ||
-          scene.some((l, i) => l?.speaker !== speakers[i])
+          (speakers
+            ? scene.length !== speakers.length || scene.some((l, i) => l?.speaker !== speakers[i])
+            : !scene.some(l => l?.speaker === 'player') ||
+              !scene.some(l => l?.speaker === 'venor' || l?.speaker === 'nun') ||
+              scene.some(l => !ventureVoices.has(l?.speaker)))
         ) {
           issue('incorrect speakers in scene ' + (index + 1));
           continue;
         }
-        for (const { text } of scene) {
+        const paired = cast === 'venor' || cast === 'beatrice';
+        if (paired && scene[0].text !== T.byCast[phase][type].solo?.[index]?.[0]?.text)
+          issue('scene ' + (index + 1) + ' must open with the same line as solo, which the reply answers');
+        for (const { text } of paired ? scene.slice(1) : scene) {
           const normalized =
             typeof text === 'string'
               ? text
