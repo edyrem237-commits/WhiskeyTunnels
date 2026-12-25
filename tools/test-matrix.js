@@ -245,7 +245,10 @@ async function suiteWeapons() {
       startSwing(m, 'left');
       g.update(1 / 60);
     }
-    if (most > 0.75 || !m.atk) jumps[id] = most;
+    const st = meleeStyle(IT[id] || UN);
+    // Fast blade strikes finish in fewer frames, so the same choreography can move the tip farther per tick.
+    const jumpLimit = st && Math.min(...st.steps.map(S => S.strike)) < 1.2 ? 0.95 : 0.75;
+    if (most > jumpLimit || !m.atk) jumps[id] = most;
   }
   ok('chained swings flow into each other with every weapon', !Object.keys(jumps).length, jumps);
   m.atk = null;
@@ -345,6 +348,59 @@ async function suiteWeapons() {
       openWind < chainWind &&
       Math.abs(openWind / chainWind - (style.steps[0].wind * fsMul) / style.steps[1].wind) < 0.02,
     { openWind, chainWind, fsMul }
+  );
+  // Keqing-speed blade: chained beats land quickly; sustained DPS stays near the old blade string for this character.
+  const bladeChainStats = (steps, link) => {
+    const SW = D.sword,
+      w = D.items.iron_sword,
+      fsMul = SW.firstStrikeWind || 1,
+      sp = (m.c.meleeSpeed || 1) * w.speed * attackSpeedOf(m) * (0.6 + 0.4 * 1),
+      baseWind = (SW.windup / sp) * (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)),
+      baseStrike = 0.13 / Math.sqrt(sp),
+      baseRec = SW.recover / sp,
+      baseDmg = w.damage * (m.c.meleeDamage || 1) * (1 + (m.mul ? m.mul.damage : 0)),
+      out = { dps: 0, time: 0, dmg: 0, steps: [] };
+    steps.forEach((S, n) => {
+      let wind = baseWind * S.wind;
+      if (!n) wind *= fsMul;
+      const strike = baseStrike * S.strike,
+        rec = baseRec * S.recover * link,
+        stepTime = wind + strike + rec;
+      out.time += stepTime;
+      out.dmg += baseDmg * S.damage;
+      out.steps.push({ stepTime, damage: Math.round(baseDmg * S.damage), mult: S.damage });
+    });
+    out.dps = out.dmg / out.time;
+    return out;
+  };
+  const bladeOldSteps = [
+    { wind: 0.8, strike: 2.52, recover: 1.2, damage: 0.9 },
+    { wind: 0.63, strike: 2.52, recover: 1.2, damage: 0.9 },
+    { wind: 0.77, strike: 4.2, recover: 1.1, damage: 1.03 },
+    { wind: 0.77, strike: 3.78, recover: 1.3, damage: 1.08 },
+    { wind: 1.82, strike: 3.36, recover: 1.8, damage: 1.53 },
+  ];
+  const bladeBaseline = bladeChainStats(bladeOldSteps, 0.12);
+  const bladeNew = bladeChainStats(style.steps, style.link);
+  ok(
+    'sword blade combo chains rapid beats (steps 0–3 under ~0.32s each)',
+    bladeNew.steps.slice(0, 4).every(s => s.stepTime > 0.14 && s.stepTime < 0.32),
+    bladeNew.steps
+  );
+  ok(
+    'sword blade sustained chain DPS matches baseline within 5%',
+    Math.abs(bladeNew.dps / bladeBaseline.dps - 1) < 0.05,
+    {
+      dps: +bladeNew.dps.toFixed(2),
+      baseline: +bladeBaseline.dps.toFixed(2),
+      time: +bladeNew.time.toFixed(3),
+      oldTime: +bladeBaseline.time.toFixed(3),
+    }
+  );
+  ok(
+    'every iron sword blade step clears substantial-hit floor on item damage (8)',
+    style.steps.every(S => sword.damage * S.damage >= 8),
+    style.steps.map(S => +(sword.damage * S.damage).toFixed(2))
   );
   park();
   m.combo = null;

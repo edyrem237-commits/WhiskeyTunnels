@@ -793,6 +793,11 @@ const versionNotes = [
     'In Zombie Waves the horde now pathfinds by weighted flow: they funnel into open killbox entrances when that is shortest, chew walls when your maze costs more than about fifteen tiles of detour, and overflow choke queues into adjacent fort. Breaching bombers ignore lone decoy stubs, punch tight 1–2 tile breaches with a smaller fort blast, arrive more often, and do far less friendly-fire damage to the horde.',
     ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
   ],
+  [
+    'Keqing-speed sword combo',
+    'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
+    ['Combat', 'Sword attacks feel much snappier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
