@@ -13582,6 +13582,22 @@
           "type": "number",
           "minimum": 0
         },
+        "flowRebuildSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "flowRebuildMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "chokeOverflowSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fortAttackCommitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
         "zombieHit": {
           "type": "object",
           "properties": {
@@ -13653,11 +13669,19 @@
               "type": "number",
               "minimum": 0
             },
+            "goalCommitSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
             "deathFuse": {
               "type": "number",
               "minimum": 0
             },
             "blastRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fortBlastRadius": {
               "type": "number",
               "minimum": 0
             },
@@ -13668,6 +13692,14 @@
             "hordeHealth": {
               "type": "number",
               "minimum": 0
+            },
+            "flankAngleMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flankAngleMax": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -13675,10 +13707,14 @@
             "share",
             "points",
             "seekTiles",
+            "goalCommitSeconds",
             "deathFuse",
             "blastRadius",
+            "fortBlastRadius",
             "pieceDamage",
-            "hordeHealth"
+            "hordeHealth",
+            "flankAngleMin",
+            "flankAngleMax"
           ],
           "additionalProperties": false
         },
@@ -13936,6 +13972,10 @@
         "unlockTiers",
         "featuredShare",
         "otherShare",
+        "flowRebuildSeconds",
+        "flowRebuildMin",
+        "chokeOverflowSeconds",
+        "fortAttackCommitSeconds",
         "zombieHit",
         "runner",
         "bomber",
@@ -14843,6 +14883,10 @@
           "type": "number",
           "minimum": 0
         },
+        "pathCostMin": {
+          "type": "number",
+          "minimum": 0
+        },
         "wall": {
           "type": "object",
           "properties": {
@@ -15341,6 +15385,7 @@
         "helpRange",
         "refund",
         "pathCostPerHp",
+        "pathCostMin",
         "wall",
         "gate",
         "barricade",

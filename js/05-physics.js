@@ -543,32 +543,44 @@ function flowPop(F) {
   H[k] = d;
   return top;
 }
+function fortPathCost(f, enemy) {
+  if (!enemy) return f.d.blocksParty ? 30 : 0;
+  return Math.max(BU.pathCostMin || 0, f.hp * BU.pathCostPerHp);
+}
+function fortStandsAt(i) {
+  const L = fortCells[i];
+  if (!L) return null;
+  return L.find(fortStands) || null;
+}
 function flowCost(i, enemy) {
   // wading is slow, so paths prefer a bridge or the bank when that is quicker
   let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? 1 / D.water.speedMultiplier : 1;
   const L = fortCells[i];
-  if (L)
+  if (L && !enemy)
     for (const f of L) {
       if (!fortStands(f)) continue;
-      if (enemy) c += f.hp * BU.pathCostPerHp;
-      else if (f.d.blocksParty) c += 30;
+      if (f.d.blocksParty) c += 30;
     }
   return c;
 }
 /** Extra cost of the step from tile a to its neighbour b (k: the way from b to a) because of what is built there. */
 function flowFortCost(a, b, k, enemy) {
   let c = 0;
-  const B = fortCells[b],
+  const onA = fortStandsAt(a),
+    onB = fortStandsAt(b),
+    B = fortCells[b],
     up = fortRise(b) - fortRise(a);
+  // Breaching is paid once when stepping onto blocking fort from open ground, not on every tile along a wall.
+  if (enemy && onB && !onA) c += fortPathCost(onB, true);
   // nobody climbs the side of a platform. Enemies break it, companions go round by the steps
-  if (up > 0.55) c += enemy ? B[0].hp * BU.pathCostPerHp : Infinity;
+  if (up > 0.55 && B) c += enemy ? fortPathCost(B[0], true) : Infinity;
   if (k > 3) {
     // between two pieces that meet at this corner, or round the end of one
     const p = fortCells[b + OX8[k]],
       q = fortCells[b + OY8[k] * MW],
-      cp = p && fortStands(p[0]) ? (enemy ? p[0].hp * BU.pathCostPerHp : 30) : 0,
-      cq = q && fortStands(q[0]) ? (enemy ? q[0].hp * BU.pathCostPerHp : 30) : 0;
-    c += cp && cq ? Math.min(cp, cq) : cp || cq ? 1 : 0;
+      cp = p && fortStands(p[0]) ? (enemy ? (!onA && !onB ? fortPathCost(p[0], true) : 0) : 30) : 0,
+      cq = q && fortStands(q[0]) ? (enemy ? (!onA && !onB ? fortPathCost(q[0], true) : 0) : 30) : 0;
+    c += cp && cq ? Math.min(cp, cq) : cp || cq ? (enemy ? 0 : 1) : 0;
   }
   return c;
 }
@@ -644,12 +656,52 @@ function flowRun(F, steps) {
 function resetFlow() {
   for (const F of [FLOW_E, FLOW_P]) Object.assign(F, makeFlow());
 }
+/** Ask for a field refresh soon without restarting every tile mid-frame (gates, one-tile barricades). */
+function queueFlowRebuild() {
+  const min = wavesMode() && WV.flowRebuildMin != null ? WV.flowRebuildMin : 0;
+  flowT = Math.min(flowT, min);
+}
+function flowEnemyDist(x, y) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH || !FLOW_E.dist) return 1e9;
+  return FLOW_E.dist[ty * MW + tx];
+}
+/** Fort pieces on the enemy flow path from (x, y), up to maxSteps tiles. */
+function flowFortsOnPath(x, y, maxSteps = 28) {
+  const out = [],
+    seen = new Set();
+  let tx = Math.floor(x),
+    ty = Math.floor(y);
+  for (let s = 0; s < maxSteps; s++) {
+    const i = ty * MW + tx;
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH || i < 0) break;
+    const L = fortCells[i];
+    if (L)
+      for (const f of L)
+        if (f.built && !f.d.floor && !seen.has(f)) {
+          seen.add(f);
+          out.push(f);
+        }
+    const n = nextE[i];
+    if (n < 0 || seen.has('t' + n)) break;
+    seen.add('t' + i);
+    tx = n % MW;
+    ty = (n / MW) | 0;
+  }
+  return out;
+}
+function refreshEnemyFlowNow() {
+  flowStart(FLOW_E, party, true, wavesMode() ? 1e9 : 60);
+  while (FLOW_E.at >= 0) flowRun(FLOW_E, 5000);
+  if (FLOW_E.live?.next?.length) nextE = FLOW_E.live.next;
+}
 /** Keep both fields fresh. Without enemies nobody reads theirs, and a lone player has no companion to lead. */
 function updateFlow(dt) {
   const W = wavesMode();
   flowT -= dt;
   const due = flowT <= 0;
-  if (due) flowT = W ? 0.35 : 0.25;
+  if (due) flowT = W && WV.flowRebuildSeconds != null ? WV.flowRebuildSeconds : W ? 0.35 : 0.25;
   if (!ents.length) FLOW_E.live = null;
   else if (!FLOW_E.live || FLOW_E.at >= 0 || due) {
     if (FLOW_E.at < 0) flowStart(FLOW_E, party, true, W ? 1e9 : 60);

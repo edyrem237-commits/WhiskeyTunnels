@@ -3806,6 +3806,10 @@
     "unlockTiers": [3, 5, 7, 9],
     "featuredShare": 1.7,
     "otherShare": 0.6,
+    "flowRebuildSeconds": 0.35,
+    "flowRebuildMin": 0.12,
+    "chokeOverflowSeconds": 1,
+    "fortAttackCommitSeconds": 0.9,
     "zombieHit": {
       "strikeStunSeconds": 0.45,
       "slowSeconds": 0.55,
@@ -3820,13 +3824,17 @@
     },
     "bomber": {
       "from": 3,
-      "share": [0.015, 0.025],
+      "share": [0.04, 0.08],
       "points": 6,
-      "seekTiles": 6,
+      "seekTiles": 14,
+      "goalCommitSeconds": 1.4,
       "deathFuse": 0.3,
-      "blastRadius": 2.3,
-      "pieceDamage": 260,
-      "hordeHealth": 2.5
+      "blastRadius": 2.2,
+      "fortBlastRadius": 1.25,
+      "pieceDamage": 280,
+      "hordeHealth": 1.05,
+      "flankAngleMin": 35,
+      "flankAngleMax": 145
     },
     "armored": {
       "from": 5,
@@ -4067,7 +4075,8 @@
     "repairCost": 0.5,
     "helpRange": 14,
     "refund": 0.5,
-    "pathCostPerHp": 0.08,
+    "pathCostPerHp": 0.115,
+    "pathCostMin": 6,
     "wall": {
       "name": "Wall",
       "height": 42,

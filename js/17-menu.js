@@ -788,6 +788,11 @@ const versionNotes = [
     'Anyone with a portrait (party companions except you, and characters with their own outfit art such as Beatrice and Venor) is pictured in a frame inside the dialogue box while they speak; everyone else stays text-only. Portrait files load automatically for every private outfit.',
     ['Story', 'Conversations were touched up.'],
   ],
+  [
+    'Killbox zombies and breacher bombers',
+    'In Zombie Waves the horde now pathfinds by weighted flow: they funnel into open killbox entrances when that is shortest, chew walls when your maze costs more than about fifteen tiles of detour, and overflow choke queues into adjacent fort. Breaching bombers ignore lone decoy stubs, punch tight 1–2 tile breaches with a smaller fort blast, arrive more often, and do far less friendly-fire damage to the horde.',
+    ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
