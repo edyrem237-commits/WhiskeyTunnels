@@ -106,11 +106,12 @@ for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
 }
 // Cast-specific venture dialogue must keep its scene count and never reuse a spoken line.
 const ventureLines = new Set();
+const ventureVoices = new Set(['player', 'venor', 'nun', ...T.people.map(p => p.id)]);
 const castSpeakers = {
   solo: ['player'],
   venor: ['player', 'venor'],
   beatrice: ['player', 'nun'],
-  both: ['venor', 'nun'],
+  both: null, // anyone in the scene may speak, in any order, but the player always has a line
 };
 for (const phase of ['lead', 'meet', 'done', 'failed']) {
   const types =
@@ -128,8 +129,11 @@ for (const phase of ['lead', 'meet', 'done', 'failed']) {
       for (const [index, scene] of scenes.entries()) {
         if (
           !Array.isArray(scene) ||
-          scene.length !== speakers.length ||
-          scene.some((l, i) => l?.speaker !== speakers[i])
+          (speakers
+            ? scene.length !== speakers.length || scene.some((l, i) => l?.speaker !== speakers[i])
+            : !scene.some(l => l?.speaker === 'player') ||
+              !scene.some(l => l?.speaker === 'venor' || l?.speaker === 'nun') ||
+              scene.some(l => !ventureVoices.has(l?.speaker)))
         ) {
           issue('incorrect speakers in scene ' + (index + 1));
           continue;
