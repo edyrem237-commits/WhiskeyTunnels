@@ -738,6 +738,11 @@ const versionNotes = [
     'Footsteps on sand are loose, dry grains giving way instead of a dull thud. Bow shots, for you and for enemy archers, are recordings of real shots with the snap of the string, and the ballista is a heavier one.',
     ['Sound', 'Sand and bows sound more like themselves.'],
   ],
+  [
+    'Rain ambience',
+    'Rain is a warmer, layered shower loop with soft patter and gentle surges, fading smoothly with intensity and sounding muffled underground and indoors.',
+    ['Sound', 'Weather sounds more natural.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
