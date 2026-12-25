@@ -105,14 +105,21 @@ function questList() {
   }
   if (sitesKnown()) {
     for (const kind of SITE_IDS) {
-      if (secured(kind)) continue;
       const V = villageState(kind),
-        C = ACT1.villages[kind];
-      const goal =
-        story.away === kind
-          ? 'Repairs ' + V.repaired.length + '/' + ACT1.repairs.length + ', watch ' + V.guard + '/' + C.guard + (V.defended ? '' : ', fight off a raid') // prettier-ignore
-          : 'Travel there on the world map';
-      L.push(quest('site:' + kind, 'main', goal, gateSpot, C.name));
+        C = ACT1.villages[kind],
+        heard = act1State().learned.includes(kind);
+      // a safe village still has something to tell: act 1 can't end until both elders have been asked
+      if (secured(kind) && heard) continue;
+      const here = story.away === kind,
+        elder = here && !heard ? residents.find(o => o.id === C.elder) : null,
+        // raiders only come once you have been away (buildSite)
+        raid = V.defended ? '' : story.raid ? ', fight off the raid' : here ? ', then come back later to fight off a raid' : ', return and fight off a raid'; // prettier-ignore
+      const goal = !heard
+        ? here
+          ? 'Ask the elder what they know'
+          : 'Travel there on the world map and ask the elder what they know'
+        : 'Repairs ' + V.repaired.length + '/' + ACT1.repairs.length + ', watch ' + V.guard + '/' + C.guard + raid;
+      L.push(quest('site:' + kind, 'main', goal, elder ? spot(elder) : gateSpot, C.name));
     }
     if (!story.won) L.push(quest('lair', 'main', 'Explore toward the lair on the far side of the world map', gateSpot));
   }

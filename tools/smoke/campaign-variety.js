@@ -292,6 +292,26 @@ module.exports = async ({ browser, base, check, failures }) => {
       talk();
     }
     out.done = !!act1State().done;
+    // a safe village whose elder was never asked keeps its quest, which says so and leads to them; asking ends it
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    dialogue = null;
+    story.hex = siteHexes().dock;
+    enterStoryDungeon();
+    talk();
+    const dock = villageState('dock'),
+      siteQuest = () => questList().find(q => q.id === 'site:dock');
+    dock.repaired = ACT1.repairs.map(r => r.id);
+    dock.guard = ACT1.villages.dock.guard;
+    dock.defended = true;
+    const asked = siteQuest(),
+      elder = residents.find(o => o.id === 'dock_elder');
+    out.elderQuest = !!asked && /elder/.test(asked.goal) && asked.at.x === elder.x && asked.at.y === elder.y;
+    learn('dock');
+    talk();
+    out.elderQuestEnds = !siteQuest();
+    // both of you saw the smoke at the camp, so nobody is told to look at the village back home
+    const seen = STORY.events.find(e => e.id === 'venor_burned_village_ran');
+    out.noLecture = !seen.lines.some(l => /Look at the village|not finished/.test(l.text));
     // a wave finds its way to a camp with nobody near it
     window.WT_DEV.load('venture-defend', { level: 8, god: true });
     const v = story.venture;
@@ -305,6 +325,9 @@ module.exports = async ({ browser, base, check, failures }) => {
       act.scenes.join() === 'mountain_first,dock_second,act1_why' &&
       act.raids === 2 &&
       act.done &&
+      act.elderQuest &&
+      act.elderQuestEnds &&
+      act.noLecture &&
       act.marchers > 0,
     'act 1: the dock and mountain villages are on the map, the second one tells you something else, each is repaired, manned and defended, and raiders can reach a camp ' +
       JSON.stringify(act)

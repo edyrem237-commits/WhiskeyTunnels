@@ -864,6 +864,11 @@ const versionNotes = [
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
   ],
   [
+    'Village quests that stay until they are done',
+    'The dock and mountain village quests now start with asking the elder, point to them, and stay listed until you have. Before, a village that was repaired, manned and defended dropped off the list even when its elder had not been asked, and act 1 could not end. The quest also says that the raid comes after you have been away. Coming home from the first venture after being seen, Venor no longer lectures you as if neither of you had noticed the smoke.',
+    ['Campaign', 'Clearer quests for the other villages, and a fix to the first return home.'],
+  ],
+  [
     'What the villages know',
     'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
     ['Story', 'The dock and mountain elders have their stories to tell.'],
