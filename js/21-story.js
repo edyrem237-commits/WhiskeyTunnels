@@ -333,18 +333,21 @@ function choiceButtons() {
 }
 /** The reply list's box grows with what was said and how many answers there are. */
 function replyBox() {
-  const w = Math.min(980, VW - 40);
+  const w = Math.min(980, VW - 40),
+    x = Math.round((VW - w) / 2);
   ctx.font = uiText(17);
-  const said = wrapText(dialogue.lines[0].text, w - 52),
+  const estH = 62 + dialogue.options.length * 32 + 80,
+    inset = dialoguePortraitLayout({ x, y: 0, w, h: estH }, dialogue.lines[0].speaker).inset,
+    said = wrapText(dialogue.lines[0].text, w - 52 - inset),
     h = 62 + said.length * 24 + dialogue.options.length * 32;
-  return { x: Math.round((VW - w) / 2), y: Math.round(VH - h - 22), w, h, said };
+  return { x, y: Math.round(VH - h - 22), w, h, said, inset };
 }
 const replyRows = B =>
   dialogue.options.map((_, i) => ({ x: B.x + 18, y: B.y + 36 + B.said.length * 24 + i * 32, w: B.w - 36, h: 30 }));
-function drawReplies(B) {
+function drawReplies(B, textX = B.x + 26, textW = B.w - 52) {
   ctx.font = uiText(17);
   ctx.fillStyle = '#e9e4d4';
-  B.said.forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 44 + i * 24));
+  B.said.forEach((t, i) => ctx.fillText(t, textX, B.y + 44 + i * 24));
   replyRows(B).forEach((r, i) => {
     if (overRect(r)) dialogue.sel = i;
     const on = dialogue.sel === i;
@@ -370,12 +373,24 @@ function dialogueName(id) {
   return (m && m.name) || ((STORY.companions || {})[id] || {}).name || id || '';
 }
 // ---------- dialogue portraits ----------
-// JRPG style: everyone in the conversation stands on the right behind the box; listeners are shaded, the speaker lights up and pops up.
-/** The designer's drawings, by private outfit id. Anyone without one gets their in-game look, drawn large. */
-const PORTRAIT_ART = {};
-for (const id of ['beatrice', 'venor']) {
-  PORTRAIT_ART[id] = new Image();
-  PORTRAIT_ART[id].src = 'art/portraits/' + id + '.webp?v=' + WT_V;
+/** The designer's drawings, keyed by private outfit id (`CHARACTER_OUTFIT_TIERS`). Missing files fall back to the in-game look, drawn large. */
+const PORTRAIT_ART = /** @type {Record<string, HTMLImageElement> & { _ready?: boolean }} */ ({});
+function ensurePortraitArt() {
+  if (PORTRAIT_ART._ready) return;
+  PORTRAIT_ART._ready = true;
+  for (const id of Object.keys(CHARACTER_OUTFIT_TIERS)) {
+    const im = new Image();
+    im.src = 'art/portraits/' + id + '.webp?v=' + WT_V;
+    PORTRAIT_ART[id] = im;
+  }
+}
+/** Speakers who should appear in the dialogue box: party members (never the player) and anyone with a private outfit portrait. */
+function dialoguePortraitSpeaker(id) {
+  if (!id || id === 'player' || id === 'scream') return null;
+  const m = speakerMember(id);
+  if (!m) return null;
+  if (characterOutfitId(m)) return m;
+  return party.some(p => p.storyId === id) ? m : null;
 }
 const portraitCache = new Map();
 /** The canvas cut down to what is painted on it, so every figure stands on its own feet. */
@@ -401,9 +416,10 @@ function trimCanvas(src) {
   out.getContext('2d').drawImage(src, -x0, -y0);
   return out;
 }
-/** A full-body picture of a speaker: an image or a canvas, or null for a voice with nobody behind it. */
+/** A full-body picture of a speaker: an image or a canvas, or null when this person is not pictured in dialogue. */
 function speakerPortrait(m) {
-  if (!m) return null;
+  if (!m || !dialoguePortraitSpeaker(m.storyId)) return null;
+  ensurePortraitArt();
   const outfit = characterOutfitId(m);
   const art = outfit && PORTRAIT_ART[outfit];
   if (art && art.complete && art.naturalWidth) return art;
@@ -461,71 +477,61 @@ function speakerPortrait(m) {
   }
   return cv2;
 }
-const shadeCache = new WeakMap();
-function shadedPortrait(pic) {
-  let c = shadeCache.get(pic);
-  if (!c) {
-    c = document.createElement('canvas');
-    c.width = pic.width;
-    c.height = pic.height;
-    const g = c.getContext('2d');
-    g.drawImage(pic, 0, 0);
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = 'rgba(10,10,14,.58)';
-    g.fillRect(0, 0, c.width, c.height);
-    shadeCache.set(pic, c);
-  }
-  return c;
+/** Layout for the speaking character's portrait inside the dialogue box; `{ inset: 0 }` when nobody is pictured. */
+function dialoguePortraitLayout(B, speaking) {
+  const pic = speakerPortrait(dialoguePortraitSpeaker(speaking));
+  if (!pic) return { inset: 0 };
+  const compact = VW < 720;
+  const frameH = Math.min(B.h - 18, compact ? 88 : Math.max(96, Math.min(124, B.h * 0.82)));
+  const frameW = Math.round(frameH * (compact ? 0.68 : 0.74));
+  return { inset: frameW + 20, pic, frameW, frameH };
 }
-/** How far each speaker has stepped forward (0 shaded, 1 lit). Real time, because the world is frozen while people talk. */
-const talkPose = { of: null, at: 0, lit: new Map() };
+/** How far the current speaker has popped forward (0–1). Real time, because the world is frozen while people talk. */
+const talkPose = { of: null, speaking: null, at: 0, pop: 0, lit: new Map() };
+/** Draw the speaking character's portrait in the dialogue box and reserve `inset` pixels for the text. */
 function drawTalkPortraits(B, speaking) {
+  const lay = dialoguePortraitLayout(B, speaking);
+  if (dialogue && dialogue.lines) {
+    for (const id of new Set(dialogue.lines.map(l => l.speaker))) {
+      if (dialoguePortraitSpeaker(id)) talkPose.lit.set(id, id === speaking ? talkPose.pop : 0);
+      else talkPose.lit.delete(id);
+    }
+  }
+  if (!lay.pic) return 0;
   const now = performance.now();
-  if (talkPose.of !== dialogue) {
+  if (talkPose.of !== dialogue || talkPose.speaking !== speaking) {
     talkPose.of = dialogue;
+    talkPose.speaking = speaking;
     talkPose.at = now;
-    talkPose.lit.clear();
+    talkPose.pop = 0;
   }
   const step = 1 - Math.exp(-(now - talkPose.at) / 70);
   talkPose.at = now;
-  /** @type {{ id: string, pic: any, lit: number, w?: number, h?: number, cx?: number }[]} */
-  const cast = [];
-  for (const id of new Set(dialogue.lines.map(l => l.speaker))) {
-    // only party members are pictured, never the player character; others speak and the party stays shaded
-    const m = id === 'player' ? null : party.find(p => p.storyId === id),
-      pic = speakerPortrait(m);
-    if (!pic) continue;
-    const was = talkPose.lit.get(id) || 0,
-      lit = was + ((id === speaking ? 1 : 0) - was) * step;
-    talkPose.lit.set(id, lit);
-    cast.push({ id, pic, lit });
-  }
-  if (!cast.length) return;
-  // a full figure is taller than the room above the box, which hides the legs
-  const tall = Math.max(200, Math.min(640, (B.y - 36) / 0.64));
-  for (const c of cast) {
-    // the sprite looks have big heads, so they stand a little shorter than the drawings
-    c.h = c.pic instanceof HTMLImageElement ? tall : tall * 0.76;
-    c.w = (c.h * c.pic.width) / c.pic.height;
-  }
-  // first speaker at the right edge; a crowd closes up so the last one still fits
-  const gap = cast.length > 1 ? Math.min(tall * 0.34, (B.w - tall * 0.5) / (cast.length - 1)) : 0;
-  cast.forEach((c, i) => (c.cx = B.x + B.w - tall * 0.26 - i * gap));
+  talkPose.pop += (1 - talkPose.pop) * step;
+  if (dialoguePortraitSpeaker(speaking)) talkPose.lit.set(speaking, talkPose.pop);
+  const pop = talkPose.pop,
+    k = 1 + 0.04 * pop,
+    fw = lay.frameW * k,
+    fh = lay.frameH * k,
+    x = Math.round(B.x + 14 + (lay.frameW - fw) / 2),
+    y = Math.round(B.y + (B.h - fh) / 2 - 6 * pop);
   ctx.save();
+  drawSlate(x - 3, y - 3, fw + 6, fh + 6, '#3d3d40');
+  ctx.fillStyle = '#343437';
+  ctx.fillRect(x - 3, y - 3, 5, fh + 6);
+  ctx.fillRect(x + fw - 2, y - 3, 5, fh + 6);
+  ctx.strokeStyle = '#7fe3ff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 0.5, y + 0.5, fw - 1, fh - 1);
+  ctx.lineWidth = 1;
   ctx.imageSmoothingEnabled = true;
-  // the one speaking is drawn last, in front
-  for (const c of cast.sort((a, b) => Number(a.id === speaking) - Number(b.id === speaking))) {
-    const k = 1 + 0.05 * c.lit,
-      w = c.w * k,
-      h = c.h * k,
-      x = Math.round(c.cx - w / 2),
-      y = Math.round(B.y - tall * 0.64 + (tall - c.h) * 0.45 + 14 - 30 * c.lit);
-    ctx.drawImage(shadedPortrait(c.pic), x, y, w, h);
-    ctx.globalAlpha = c.lit;
-    ctx.drawImage(c.pic, x, y, w, h);
-    ctx.globalAlpha = 1;
-  }
+  const pad = 4,
+    iw = fw - pad * 2,
+    ih = (iw * lay.pic.height) / lay.pic.width,
+    drawH = Math.min(ih, fh - pad * 2);
+  ctx.drawImage(lay.pic, x + pad, y + fh - pad - drawH, iw, drawH);
   ctx.restore();
+  return lay.inset;
 }
 function wrapText(text, maxW) {
   const out = [];
@@ -557,13 +563,12 @@ function drawDialogue() {
     return drawHistoryButton();
   }
   const B = dialogue.kind === 'replies' ? replyBox() : dialogueBox();
+  const speaking = dialogue.kind === 'replies' ? dialogue.lines[0].speaker : (dialogue.lines[dialogue.i] || {}).speaker;
   // a line with an `area` cuts to the village map (js/54-search.js)
   if (dialogue.kind === 'talk' && (dialogue.lines[dialogue.i] || {}).area) drawScreamMap();
   else {
     ctx.fillStyle = 'rgba(0,0,0,.35)';
     ctx.fillRect(0, 0, VW, VH);
-    if (dialogue.kind === 'talk') drawTalkPortraits(B, (dialogue.lines[dialogue.i] || {}).speaker);
-    if (dialogue.kind === 'replies') drawTalkPortraits(B, dialogue.lines[0].speaker);
   }
   // charcoal card like Settings: thick slate border, side bars and a hard drop shadow
   ctx.fillStyle = '#000';
@@ -574,13 +579,16 @@ function drawDialogue() {
   ctx.strokeRect(B.x + 3.5, B.y + 3.5, B.w - 7, B.h - 7);
   ctx.lineWidth = 1;
   ctx.textAlign = 'left';
+  const textInset = dialogue.kind === 'talk' || dialogue.kind === 'replies' ? drawTalkPortraits(B, speaking) : 0;
+  const textX = B.x + 26 + textInset,
+    textW = B.w - 52 - textInset;
   if (dialogue.kind === 'replies') {
     const name = dialogueName(dialogue.lines[0].speaker).toUpperCase();
     ctx.font = uiDisplay(24);
     drawUiTile(B.x + 14, B.y - 16, ctx.measureText(name).width + 30, 32, { accent: '#7fe3ff' });
     ctx.fillStyle = uiTileInk({});
     ctx.fillText(name, B.x + 29, B.y + 8);
-    return drawReplies(B);
+    return drawReplies(B, textX, textW);
   }
   if (dialogue.kind === 'talk') {
     const line = dialogue.lines[dialogue.i] || { speaker: '', text: '' };
@@ -596,8 +604,8 @@ function drawDialogue() {
     // text
     ctx.font = uiText(17);
     ctx.fillStyle = '#e9e4d4';
-    const lines = wrapText(line.text || '', B.w - 52);
-    lines.slice(0, 5).forEach((t, i) => ctx.fillText(t, B.x + 26, B.y + 48 + i * 24));
+    const lines = wrapText(line.text || '', textW);
+    lines.slice(0, 5).forEach((t, i) => ctx.fillText(t, textX, B.y + 48 + i * 24));
     ctx.font = uiText(12);
     ctx.fillStyle = UI.muted;
     ctx.fillText(

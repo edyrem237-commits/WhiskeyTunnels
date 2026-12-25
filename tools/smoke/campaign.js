@@ -701,7 +701,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       talkers.second[1] > 0.95 &&
       talkers.third.every(v => v < 0.05) &&
       talkers.noOutsider,
-    'only party members other than the player have a portrait, and only the one speaking is lit ' +
+    'party members and private-outfit speakers (Venor, Beatrice) have portraits; the player, narrator and unnamed villagers do not, and only the current line lights its portrait ' +
       JSON.stringify(talkers)
   );
   // the caravan: it comes home with the third finished venture (and to older saves that are already past it)
@@ -715,7 +715,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       enterFloor();
       arriveHome(['villageReturn']);
       const lines = dialogue ? dialogue.lines.map(l => l.speaker) : [];
-      const faces = lines.every(id => !!speakerPortrait(speakerMember(id)));
+      const faces = lines.every(id => !dialoguePortraitSpeaker(id) || !!speakerPortrait(speakerMember(id)));
       if (dialogue) g.render();
       while (dialogue) dialogueKey(' ');
       g.update(1 / 60);

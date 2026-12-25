@@ -106,7 +106,7 @@ function updateMemberMove(m, dt) {
     return;
   }
   // under orders (js/52-command.js). Your own walking keys take you back.
-  if (m.order && !m.ai && !command && inputDir()) release(m);
+  if (m.order && !m.ai && !m.netRemote && !command && inputDir()) release(m);
   if (m.order || (command && m === ctrl)) {
     m.blocking = m.sprint = m.crouch = m.sliding = false;
     m.vx = m.vy = 0;
@@ -114,7 +114,8 @@ function updateMemberMove(m, dt) {
     m.z = groundZ(m);
     return;
   }
-  if (!m.ai) m.blocking = guardHeld(m) && !m.atk && !m.flurry; // a swing under way finishes first
+  if (!m.ai && m.netRemote) processNetEdges(m);
+  if (!m.ai) m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry; // a swing under way finishes first
   let sp =
     m.c.speed *
     hasteMul(m) *
@@ -124,14 +125,17 @@ function updateMemberMove(m, dt) {
     (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1);
   if (book && m === ctrl) sp *= GL.castSlow;
   if (!m.ai) {
+    if (m.netRemote) applyNetInToMember(m, dt);
     const scoped = m.aimTime !== null;
     if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing))
       steerFacing(m, dt, musketFacing(m));
-    else steerFacing(m, dt);
+    else if (!m.netRemote) steerFacing(m, dt);
     if (scoped) sp *= 0.5;
-    m.blockDir = mouse.dir;
-    m.dir = mouse.dir;
-    const d = inputDir();
+    if (!m.netRemote) {
+      m.blockDir = mouse.dir;
+      m.dir = mouse.dir;
+    }
+    const d = m.netRemote ? netInputDir(m) : inputDir();
     const maxSp = m.c.speed * MOVE.maxMult; // strict 5x base speed velocity cap
     const gZ = groundZ(m);
     const grounded = (m.z || 0) <= gZ + 0.002 && (m.vz || 0) <= 0;
@@ -146,8 +150,15 @@ function updateMemberMove(m, dt) {
       crouchSp = walkSp * D.crouch.speedMultiplier * (1 + (m.add.crouchSpeed || 0));
     // Crouch: hold the key (C by default; Ctrl works too).
     // Pressed while sprinting at speed it starts a slide, which settles into a crouch.
-    const wantCrouch = crouchHeld();
-    const canSprint = !!(d && keys[KB.sprint] && !scoped && !m.blocking && !m.atk && m.sta > 0);
+    const wantCrouch = m.netRemote ? netCrouchHeld(m) : crouchHeld();
+    const canSprint = !!(
+      d &&
+      (m.netRemote ? netSprintHeld(m) : keys[KB.sprint]) &&
+      !scoped &&
+      !m.blocking &&
+      !m.atk &&
+      m.sta > 0
+    );
     const startingSlide =
       !m.sliding &&
       !m.inWater &&
@@ -545,7 +556,8 @@ function updateZombie(e, dt) {
     if (e.t <= 0) {
       if (e.type === 'zombie_bomber') {
         e.hp = 0;
-        waveBlast(e.x, e.y, e.z || 0, e, null);
+        const g = e.bombGoal || e.tf;
+        waveBlast(g ? g.x : e.x, g ? g.y : e.y, e.z || 0, e, null);
         return;
       }
       if (e.tf) {
@@ -587,9 +599,45 @@ function updateZombie(e, dt) {
   td = Math.sqrt(td);
   e.target = tgt;
   const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * dt;
-  const clear = !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands);
+  const lineBlocked = forts.some(f => f.built && !f.d.floor && fortOnSegment(f, e.x, e.y, tgt.x, tgt.y));
+  const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
+  const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
+  if (e.tfCommit > 0) e.tfCommit -= dt;
+  const reach = e.r + b.reach * 0.5;
+  if (lineBlocked && td > b.reach + 0.3 && e.type !== 'zombie_bomber') {
+    let bf = null,
+      bd = 1e9;
+    for (const f of forts) {
+      if (!f.built || f.d.floor) continue;
+      if (!fortOnSegment(f, e.x, e.y, tgt.x, tgt.y)) continue;
+      const d = Math.hypot(f.x - e.x, f.y - e.y);
+      if (d < bd) {
+        bd = d;
+        bf = f;
+      }
+    }
+    if (bf) {
+      if (e.tfCommit > 0 && e.tf && e.tf.built && e.tf.hp > 0 && fortOnSegment(e.tf, e.x, e.y, tgt.x, tgt.y)) bf = e.tf;
+      e.tf = bf;
+      const a = Math.atan2(bf.y - e.y, bf.x - e.x);
+      e.face = a;
+      if (fortPen(bf, e.x, e.y, reach) <= 0 && Math.hypot(bf.x - e.x, bf.y - e.y) > b.reach + 0.4) {
+        moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
+        return;
+      }
+      if (e.strikeStunT <= 0) {
+        e.tfCommit = fortCommit;
+        e.st = 'wind';
+        e.t = b.windup;
+        e.dir = DIRS[ri(0, 3)];
+        sfx('zombie_attack', e, { priority: 3 });
+      }
+      return;
+    }
+  }
   const above = forts.length > 0 && (tgt.z || 0) - (e.z || 0) > 0.7 && perched(tgt); // out of reach up there
-  if (td - tgt.r < b.reach - 0.1 && clear && !above && e.strikeStunT <= 0) {
+  const bomberBreaching = e.type === 'zombie_bomber' && (e.bombGoal?.built || e.bombCommit > 0);
+  if (td - tgt.r < b.reach - 0.1 && clear && !above && !bomberBreaching && e.strikeStunT <= 0) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.st = 'wind';
     e.t = b.windup;
@@ -606,30 +654,40 @@ function updateZombie(e, dt) {
     e.sy = e.y;
     e.stuckT = 0.6;
   }
+  if (e.stuck) e.chokeT = (e.chokeT || 0) + dt;
+  else e.chokeT = 0;
+  const chokeOverflow = e.chokeT >= (WV.chokeOverflowSeconds ?? 1);
   if (forts.length) {
     const tx = Math.floor(e.x),
       ty = Math.floor(e.y),
       n = nextE[ty * MW + tx];
-    if ((n >= 0 && fortCells[n]) || e.stuck || fortCells[ty * MW + tx]) {
+    if ((n >= 0 && fortCells[n]) || e.stuck || fortCells[ty * MW + tx] || chokeOverflow) {
       let bf = null,
         bp = -0.25;
-      for (let yy = ty - 1; yy <= ty + 1; yy++)
-        for (let xx = tx - 1; xx <= tx + 1; xx++) {
+      const y0 = chokeOverflow ? ty - 2 : ty - 1,
+        y1 = chokeOverflow ? ty + 2 : ty + 1,
+        x0 = chokeOverflow ? tx - 2 : tx - 1,
+        x1 = chokeOverflow ? tx + 2 : tx + 1;
+      for (let yy = y0; yy <= y1; yy++)
+        for (let xx = x0; xx <= x1; xx++) {
           if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
           const L = fortCells[yy * MW + xx];
           if (L)
             for (const f of L) {
               // what stands in the way, and platforms they would have to climb
               if (!f.built || (f.d.floor && fortBase(f) + (f.d.rise || 0) <= (e.z || 0) + 0.55)) continue;
-              const pn = fortPen(f, e.x, e.y, e.r + b.reach * 0.5);
+              const pn = fortPen(f, e.x, e.y, reach);
               if (pn > bp) {
                 bp = pn;
                 bf = f;
               }
             }
         }
+      if (bf && e.tfCommit > 0 && e.tf && e.tf.built && e.tf.hp > 0 && fortPen(e.tf, e.x, e.y, reach) > bp - 0.35)
+        bf = e.tf;
       if (bf && e.strikeStunT <= 0) {
         e.tf = bf;
+        e.tfCommit = fortCommit;
         e.st = 'wind';
         e.t = b.windup;
         e.face = Math.atan2(bf.y - e.y, bf.x - e.x);
@@ -639,13 +697,26 @@ function updateZombie(e, dt) {
       }
     }
   }
-  const wall = e.type === 'zombie_bomber' && !e.stuck ? bomberGoal(e) : null;
+  let wall = null;
+  if (e.type === 'zombie_bomber' && !e.stuck) {
+    if (e.bombCommit > 0 && e.bombGoal && e.bombGoal.built && e.bombGoal.hp > 0) {
+      e.bombCommit -= dt;
+      wall = e.bombGoal;
+    } else {
+      wall = bomberGoal(e);
+      if (wall) {
+        e.bombGoal = wall;
+        e.bombCommit = WV.bomber.goalCommitSeconds ?? 1.4;
+      }
+    }
+  }
   if (wall) {
     e.face = Math.atan2(wall.y - e.y, wall.x - e.x);
-    if (
-      e.strikeStunT <= 0 &&
-      (fortPen(wall, e.x, e.y, e.r + b.reach * 0.5) > 0 || Math.hypot(wall.x - e.x, wall.y - e.y) < b.reach + 1)
-    ) {
+    const atWall =
+      fortPen(wall, e.x, e.y, e.r + b.reach * 0.5) > 0 ||
+      Math.hypot(wall.x - e.x, wall.y - e.y) < 2.05 ||
+      (e.stuck && e.bombGoal === wall);
+    if (e.strikeStunT <= 0 && atWall) {
       e.tf = wall;
       e.st = 'wind';
       e.t = b.windup;
@@ -1095,6 +1166,14 @@ function update(dt) {
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;
+  if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
+    guestNetSendInput(dt);
+    guestInterpTick(dt);
+    updateAimView(dt);
+    bannerT -= dt;
+    return;
+  }
+  if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running) hostNetTick(dt);
   bannerT -= dt;
   updateAimView(dt);
   const w = screenToWorld(mouse.sx, mouse.sy);
