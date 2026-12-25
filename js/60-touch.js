@@ -78,6 +78,7 @@ function touchWeapon() {
   if (ctrl.hand === 'heal') return 'heal';
   const shape = weapon(ctrl).shape;
   if (shape === 'bow') return 'bow';
+  if (shape === 'crossbow') return 'crossbow';
   if (shape === 'musket' && !ctrl.bayonetFixed && !ctrl.bayonetAction) return 'musket';
   return 'melee';
 }
@@ -678,7 +679,11 @@ function touchDraw(now) {
     cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
     ability = activeAbility(ctrl),
     wait = ability && cool(ability) > 0 ? ' ' + Math.ceil(cool(ability)) : '';
-  show('attack', play, { bow: 'Shoot', musket: 'Shoot', spell: 'Cast', heal: 'Heal', melee: 'Attack' }[kind]);
+  show(
+    'attack',
+    play,
+    { bow: 'Shoot', crossbow: 'Shoot', musket: 'Shoot', spell: 'Cast', heal: 'Heal', melee: 'Attack' }[kind]
+  );
   show('guard', play && canBlock(ctrl), 'Guard');
   show('jump', play, 'Jump');
   show('crouch', play, 'Crouch');

@@ -823,6 +823,11 @@ const versionNotes = [
     'Party setup now goes up to seven members. Companion AI sidesteps bomber blasts, kites when crowded, prioritizes threats on the party over distant stragglers, and avoids wasting melee on armored fronts when a flank is open. Clerics dodge first, heal critical and infected allies before Smite, channel Healing Prayer when several are hurt and the fight is stable, with tuned Simple Heal, Prayer, Fatigue Sapping and Smite numbers.',
     ['Combat', 'Bots and Clerics fight and heal more intelligently.'],
   ],
+  [
+    'Crossbows, rage and the opening shot',
+    'The Bowman now starts with a heavy crossbow, the first of five for the Knight. A click looses a bolt that goes through two enemies (three from tier 7) and through zombie armour, then the crossbow reloads by itself, also behind a raised guard. Barbarian kills build rage: up to five stacks of damage, attack speed and move speed that fade 6 seconds after the last kill. Shoulder Charge goes further and runs through a whole crowd, stopped only by brutes, trolls and bosses, and companions use it on packs of zombies. A musket ball does 75% more to the first enemy it meets if that enemy is unhurt. Also fixed: a companion who cannot reach a planned wall no longer keeps the others from building it.',
+    ['Classes', 'The Bowman, Barbarian and Musketeer each have something of their own.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

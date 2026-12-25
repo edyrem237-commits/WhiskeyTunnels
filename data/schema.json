@@ -75,6 +75,19 @@
             "alternateItems": {
               "type": "string"
             },
+            "alternateStats": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "aiDist": {
+                  "type": "string"
+                }
+              },
+              "required": ["name", "aiDist"],
+              "additionalProperties": false
+            },
             "hpPerLevel": {
               "type": "number",
               "minimum": 0
@@ -111,6 +124,7 @@
             "skills",
             "alternate",
             "alternateItems",
+            "alternateStats",
             "hpPerLevel",
             "staminaPerLevel",
             "manaPerLevel",
@@ -1671,6 +1685,546 @@
             "chopHits",
             "chopOneHitChance",
             "chopRadius",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "crossbow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_steel_crossbow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_siege_crossbow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_arbalest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "knight_mythril_arbalest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "weaponClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twoHanded": {
+              "type": "boolean"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "chopHits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopOneHitChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "chopRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projectileSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
+              "type": "number",
+              "minimum": 0
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "shape",
+            "weaponClass",
+            "tier",
+            "damage",
+            "speed",
+            "reach",
+            "staminaCost",
+            "twoHanded",
+            "w",
+            "h",
+            "color",
+            "chopHits",
+            "chopOneHitChance",
+            "chopRadius",
+            "range",
+            "projectileSpeed",
+            "reload",
+            "maxTargets",
             "value"
           ],
           "additionalProperties": false
@@ -7754,6 +8308,11 @@
         "knight_flamberge",
         "knight_silver_greatsword",
         "knight_mythril_zweihander",
+        "crossbow",
+        "knight_steel_crossbow",
+        "knight_siege_crossbow",
+        "knight_arbalest",
+        "knight_mythril_arbalest",
         "two_handed_axe",
         "barb_cleaver_axe",
         "barb_bearded_axe",
@@ -10165,6 +10724,10 @@
         "stepStamina": {
           "type": "number",
           "minimum": 0
+        },
+        "openingShot": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -10178,7 +10741,8 @@
         "transition",
         "dumpTime",
         "burstDelay",
-        "stepStamina"
+        "stepStamina",
+        "openingShot"
       ],
       "additionalProperties": false
     },
@@ -13106,6 +13670,10 @@
             "turnUndeadRadius": {
               "type": "number",
               "minimum": 0
+            },
+            "crossbowReload": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -13121,7 +13689,8 @@
             "mageMana",
             "darkDrain",
             "turnUndeadCooldown",
-            "turnUndeadRadius"
+            "turnUndeadRadius",
+            "crossbowReload"
           ],
           "additionalProperties": false
         },

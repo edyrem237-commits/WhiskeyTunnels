@@ -213,6 +213,7 @@ function manaRegenMul(m) {
 function onPartyKill(killer) {
   addTally(killer, 'kills');
   if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
+  feedRage(killer);
   const n = killer.add.manaOnKill || 0;
   if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);
   if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);

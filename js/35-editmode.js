@@ -1036,7 +1036,7 @@ const HIT_LIST = ['goblin', 'skeleton', 'zombie', 'brute', 'troll'].filter(id =>
 /** Hits at full stamina without bonuses, for the class the weapon belongs to. */
 function hitsToKill(it, enemy) {
   const c = CL[it.weaponClass] || ctrl.c,
-    ranged = it.shape === 'bow' || it.shape === 'musket',
+    ranged = !!it.range,
     dmg = it.damage * (ranged ? 1 : c.meleeDamage || 1);
   return dmg > 0 ? String(Math.ceil(EN[enemy].hp / dmg - 1e-9)) : 'never';
 }

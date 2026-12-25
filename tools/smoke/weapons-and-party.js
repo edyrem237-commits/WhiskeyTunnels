@@ -75,7 +75,7 @@ module.exports = async ({ browser, base, check }) => {
     'Fog of War tracks unexplored, visible, and explored-dimmed states ' + JSON.stringify([aiFow.s0, aiFow.s1])
   );
 
-  // 2. 70 class weapons (10 per class) in data & devkit editor
+  // 2. 75 class weapons (10 per class, 5 crossbows more for the Knight) in data & devkit editor
   const wData = await rwPage.evaluate(() => {
     const items = window.WT_DEFAULTS.items;
     const byClass = {};
@@ -91,12 +91,13 @@ module.exports = async ({ browser, base, check }) => {
     };
   });
   check(
-    wData.total === 70 &&
+    wData.total === 75 &&
       wData.hasZwei &&
       ['knight', 'barbarian', 'cleric', 'mage', 'darkpriest', 'carpenter', 'ranger'].every(
-        c => wData.byClass[c] === 10
+        c => wData.byClass[c] === (c === 'knight' ? 15 : 10)
       ),
-    '70 upgrade weapons (10 per class) exist in data/defaults.json ' + JSON.stringify(wData.byClass)
+    '75 upgrade weapons (10 per class, the Knight 5 crossbows more) exist in data/defaults.json ' +
+      JSON.stringify(wData.byClass)
   );
 
   // 3. 2-tier Q magic radial + Clerical Simple Heal & Healing Prayer

@@ -83,7 +83,7 @@ async function suiteWeapons() {
   const D = window.WT_DEFAULTS;
   const weapons = Object.entries(D.items).filter(([, it]) => it.type === 'weapon');
   const enemyTypes = Object.keys(D.enemies);
-  ok('weapon list covers 70 class weapons + dagger + starters', weapons.length >= 71, weapons.length);
+  ok('weapon list covers 75 class weapons + dagger + starters', weapons.length >= 76, weapons.length);
   const sword = D.items.iron_sword,
     dagger = D.items.dagger;
   ok(
@@ -169,8 +169,11 @@ async function suiteWeapons() {
       }
       const dealt = hp0 - e.hp;
       let expected;
-      if (ranged) expected = Math.round(w.damage * (1 + (m.mul.damage || 0)));
-      else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
+      if (ranged) {
+        // the enemy is unhurt, so a musket ball gets its opening shot
+        const opening = w.shape === 'musket' ? 1 + D.musketLoad.openingShot : 1;
+        expected = Math.round(w.damage * (1 + (m.mul.damage || 0)) * opening);
+      } else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
       hits++;
       if (dealt !== expected) mismatches.push(id + '/' + type + ':' + dealt + '!=' + expected);
       // slash arc for melee, tracer for bows/muskets

@@ -214,7 +214,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
           party.length === 2 &&
           ctrl.cid === 'mage' &&
           ctrl.eq.weapon === 'tome' &&
-          party[1].eq.weapon === (id === 'waves' ? 'musket' : 'shortbow') &&
+          party[1].eq.weapon === (id === 'waves' ? 'musket' : id === 'dungeon' ? 'crossbow' : 'shortbow') &&
           party[1].gender === 'Female',
         id
       ),
@@ -315,7 +315,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
         for (let i = 0; i < 48; i++) update(1 / 60);
         return ents.map(e => e.maxhp - e.hp);
       });
-      check(result.join(',') === '100,100,100,100,100,0', 'musket damage through six targets: ' + result);
+      check(result.join(',') === '175,100,100,100,100,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
       await page.keyboard.press('r');
       for (const [key, hand] of [

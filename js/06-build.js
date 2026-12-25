@@ -395,6 +395,12 @@ function nearestWork(m, reach = 2.6) {
   }
   return best;
 }
+/** Which pieces each companion found no way to, and until when; another companion may still reach them. */
+const noWay = new WeakMap();
+function setNoWay(m, f, seconds) {
+  if (!noWay.has(m)) noWay.set(m, new WeakMap());
+  noWay.get(m).set(f, time + seconds);
+}
 /** Holding the interact key works on whatever is closest. */
 function tickBuildEffort(m, dt) {
   if (!m || m.hp <= 0 || invOpen || radial || rtsRad || skillsOpen || book || healRad) return false;
@@ -415,7 +421,7 @@ function aiBuild(m, sp, dt) {
       bv = Infinity;
     for (const f of forts) {
       const job = fortNeeds(f);
-      if (!job || f.noWayT > time || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.helpRange) continue;
+      if (!job || (noWay.get(m)?.get(f) || 0) > time || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.helpRange) continue;
       const v =
         Math.hypot(f.x - m.x, f.y - m.y) +
         (job === 'repair' ? 4 : 0) +
@@ -428,7 +434,7 @@ function aiBuild(m, sp, dt) {
     if (!best) return false;
     const path = findPath(m.x, m.y, best.x, best.y, (x, y) => Math.hypot(x + 0.5 - best.x, y + 0.5 - best.y) <= 2.1);
     if (!path) {
-      best.noWayT = time + 6;
+      setNoWay(m, best, 6);
       return false;
     }
     J = m.job = { f: best, path, at: 0, stuck: 0 };
@@ -449,7 +455,7 @@ function aiBuild(m, sp, dt) {
   moveBody(m, ((p.x - x) / d) * step, ((p.y - y) / d) * step);
   J.stuck = Math.hypot(m.x - x, m.y - y) < step * 0.3 ? J.stuck + dt : 0;
   if (J.stuck > 1) {
-    f.noWayT = time + 3;
+    setNoWay(m, f, 3);
     m.job = null;
   }
   return true;
