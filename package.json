@@ -17,6 +17,7 @@
     "dialogue": "node tools/dialogue.js",
     "vendor": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --legal-comments=none --outfile=js/vendor/three-gltf.min.js",
     "capture:bays": "node tools/capture-bays.js",
+    "capture:fantasy-maps": "node tools/capture-fantasy-maps.js",
     "bench": "node tools/bench.js"
   },
   "devDependencies": {

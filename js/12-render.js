@@ -84,6 +84,10 @@ function dpush(d) {
 // Rule 2: Cursor hover -> translucent ONLY IF at least one underlying/behind tile is currently visible in Fog of War (vis > 0).
 const lastOcclusion = { prefabs: new Map(), bridges: new Map(), cliffs: new Map() };
 function tileColorFor(t, x, y) {
+  if (typeof waveMapTileColor === 'function') {
+    const custom = waveMapTileColor(t, x, y);
+    if (custom) return custom;
+  }
   const b = BIOME_PALETTE[biomeNameAt(x, y)] || BIOME_PALETTE.forest;
   // one flat colour to a kind of ground: the Wang textures (js/47-textures.js) give it its variation
   if (t === 0 || t === 10 || t === 12 || t >= T_BUILT) return b.floor[0];
@@ -1319,6 +1323,7 @@ function render() {
     ctx.fillStyle = 'rgba(4,6,16,' + ((light(ctrl) > 0 ? 0.2 : 0.34) * nfVis).toFixed(3) + ')';
     ctx.fillRect(0, 0, VW, VH);
   }
+  if (typeof drawWaveMapFx === 'function') drawWaveMapFx(x0, x1, y0, y1);
   drawWeatherOverlay();
   devBayLabels();
   drawFireTiles();

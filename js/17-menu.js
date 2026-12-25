@@ -908,6 +908,11 @@ const versionNotes = [
     'The last 151 venture scenes with both companions along are rewritten as real conversations, in place of stock lines such as "We have a minute to take a spare lamp". Drivers, captives, refugees, camp folk and the waystation keeper speak in more of them.',
     ['More to say', 'Richer talk with both companions on ventures.'],
   ],
+  [
+    'Fantasy zombie battlefields',
+    'Zombie Waves adds six handcrafted maps—Salt-Mirror Cistern, Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs, and Mountain Ravine—with distinct terrain, lighting and per-map FX. Party setup’s Battlefield list offers Procedural plus those six; your pick is saved for the next run. Maps also load via ?stage=map-id and the Dev lab Waves scenes.',
+    ['Zombie Waves', 'Six fantasy battlefields and a Battlefield picker (Procedural + six maps).'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1035,6 +1040,8 @@ for (const b of modeButtons)
     const picked = b.getAttribute('data-mode');
     storyPick = picked === 'story';
     mode = storyPick ? 'dungeon' : picked;
+    if (mode !== 'waves') wavesMapId = null;
+    else applyWavesMapChoice(loadWavesMapChoice());
     document.getElementById('setupTitle').textContent = b.textContent;
     buildMenu();
     menuScreen('party');
@@ -1479,6 +1486,30 @@ function buildMenu() {
     };
     sz.append(b);
   }
+  const wmp = document.getElementById('wavesMapPick');
+  const wml = document.getElementById('wavesMapList');
+  const wmb = document.getElementById('wavesMapBlurb');
+  const showWaveMaps = mode === 'waves' && !storyPick;
+  if (wmp) wmp.hidden = !showWaveMaps;
+  if (showWaveMaps && wml) {
+    wml.replaceChildren();
+    const cur = wavesMapId || '';
+    for (const opt of waveMapsAvailable()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opt.label;
+      b.className = opt.id === cur ? 'on' : '';
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', String(opt.id === cur));
+      b.onclick = () => {
+        applyWavesMapChoice(opt.id);
+        buildMenu();
+      };
+      wml.append(b);
+    }
+    const picked = WAVE_MAP_OPTIONS.find(o => o.id === cur) || WAVE_MAP_OPTIONS[0];
+    if (wmb) wmb.textContent = picked.blurb;
+  }
   const sl = document.getElementById('slots');
   sl.innerHTML = '';
   if (storyPick) sl.append(partyCard(storyPlayerSlot, 0));
@@ -1677,12 +1708,18 @@ goButton.addEventListener('click', () => {
 buildMenu();
 menuScreen('home');
 state = 'menu';
-// index.html?stage=devtest skips the menu and starts the dev-test stage (also used by the smoke test)
-if (new URLSearchParams(location.search).get('stage') === 'devtest' && MAPS.devtest) {
-  mode = 'devtest';
+// index.html?stage=… skips the menu: devtest or any authored waves map (preview / smoke tests).
+(function bootStageFromUrl() {
+  const stage = new URLSearchParams(location.search).get('stage');
+  if (!stage || !MAPS[stage]) return;
+  if (stage === 'devtest' && MAPS.devtest.kind === 'devtest') mode = 'devtest';
+  else if (MAPS[stage].kind === 'waves') {
+    mode = 'waves';
+    wavesMapId = stage;
+  } else return;
   menu.style.display = 'none';
   startRun();
-}
+})();
 
 let last = performance.now(),
   noted = -1e9,
@@ -1910,6 +1947,15 @@ window.__game = {
   get zombieSeed() {
     return zombieSeed;
   },
+  get wavesMapId() {
+    return wavesMapId;
+  },
+  get zSpawns() {
+    return zSpawns;
+  },
+  spawnEnemy,
+  resetFlow,
+  flowEnemyDist,
   get book() {
     return book;
   },

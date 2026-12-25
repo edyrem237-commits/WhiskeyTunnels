@@ -26,9 +26,28 @@ function resetWaveKit() {
   waveBestBefore = bestWave;
   resetIntensity();
 }
-/** The post by the start and the first gamble chest. */
-function startWaveKit(cx, cy) {
-  addProp('supply_post', cx + 6, cy);
+/** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */
+function startWaveKit(cx, cy, kit) {
+  let px = kit && kit.supply ? kit.supply[0] : cx + 6;
+  let py = kit && kit.supply ? kit.supply[1] : cy;
+  if (map && map.length) {
+    const dry = t => t !== 11 && !(solidT(t) && (elev ? elev[py * MW + px] : 0) >= 1.5);
+    if (px < 0 || py < 0 || px >= MW || py >= MH || !dry(map[py * MW + px])) {
+      let ok = false;
+      for (let r = 1; r < 10 && !ok; r++)
+        for (let dy = -r; dy <= r && !ok; dy++)
+          for (let dx = -r; dx <= r && !ok; dx++) {
+            const tx = px + dx,
+              ty = py + dy;
+            if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+            if (!dry(map[ty * MW + tx])) continue;
+            px = tx;
+            py = ty;
+            ok = true;
+          }
+    }
+  }
+  addProp('supply_post', px, py);
   moveGamble();
 }
 
