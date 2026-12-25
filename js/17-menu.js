@@ -813,6 +813,11 @@ const versionNotes = [
     'The friends lobby speaks plain language: Host a game / Join a game, Quick room code (recommended), Direct join link, and Copy-paste codes with numbered steps. Copy buttons show Copied! feedback; room codes, link IDs, and invite codes are explained without SDP or WebRTC jargon. Party slots and connection status use short actionable messages; in-game HUD says Hosting or Co-op instead of HOST/GUEST.',
     ['Multiplayer', 'Easier to host and join without technical know-how.'],
   ],
+  [
+    'New editor',
+    'The editor has a new look and one Save, Export and Import for everything. Its Animations tab plays every melee combo and guard pose on the real character, with a timeline to change them. Damaged saves and files no longer break the editor or the game.',
+    ['Tools', 'Shape every weapon combo yourself.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

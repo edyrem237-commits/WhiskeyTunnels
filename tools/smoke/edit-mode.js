@@ -426,6 +426,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     localStorage.setItem(WT_EDITS_KEY, JSON.stringify(s));
     SET.guardCtrlW = false;
   }, belt);
+  // the page reads its own scripts in the background; a reload in the middle of that counts as a failed request
+  await ePage.waitForFunction(() => recRun.names, null, { timeout: 60000 });
   await ePage.reload();
   await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
   const edKept = await ePage.evaluate(

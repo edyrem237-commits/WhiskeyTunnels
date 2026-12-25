@@ -7,7 +7,6 @@ let maps = WT_loadMaps(),
   paintBiome = 'f',
   bridgeZ = 1.5,
   paintPrefab = 'timber_cabin',
-  mapDirty = false,
   painting = 0;
 const BIOMECOL = { f: '#2f4526', s: '#cfd8df', d: '#c9a86a', a: '#3a3532' };
 const BIOMELABEL = { f: 'Forest', s: 'Snow', d: 'Desert', a: 'Ash' };
@@ -18,9 +17,9 @@ const TILECOL = {
   ',': '#2b2825',
   '=': '#5a554d',
   K: '#8a8378',
-  '>': '#f3c76a',
+  '>': '#e59a6b',
   '?': '#4a4128',
-  '@': '#f3c76a',
+  '@': '#e59a6b',
   C: '#7a5530',
   c: '#8a6a3a',
   b: '#5b4128',
@@ -40,10 +39,9 @@ const enemyCol = ch => {
 const outdoor = m => m.kind === 'waves' || m.kind === 'devtest'; // grass base, zombie spawns allowed
 const baseCh = m => (outdoor(m) ? '.' : '#');
 function mapStatus(d) {
-  mapDirty = d;
-  $('mapStatus').textContent = d ? 'Unsaved map changes' : 'Maps saved';
-  $('mapStatus').style.color = d ? '#f3c76a' : '#8c8578';
+  setTabDirty('maps', d);
 }
+registerSaver('maps', () => keep(WT_MAPS_KEY, WT_setDiff(WT_MAPS_DEFAULT, maps, 'maps')));
 function mapList() {
   const sel = $('mapSel');
   sel.innerHTML = '';
@@ -138,7 +136,7 @@ function palette() {
 }
 function cellSize(m) {
   const W = Math.max(...m.rows.map(r => r.length));
-  return Math.max(9, Math.min(22, Math.floor(1060 / W)));
+  return Math.max(9, Math.min(26, Math.floor(($('mapWrap').clientWidth - 4) / W)));
 }
 function drawMap() {
   if ($('maps').hidden) return;
@@ -152,7 +150,7 @@ function drawMap() {
     W = Math.max(...m.rows.map(r => r.length));
   cv.width = W * S;
   cv.height = H * S;
-  c.font = 'bold ' + Math.floor(S * 0.75) + 'px "Courier New",monospace';
+  c.font = 'bold ' + Math.floor(S * 0.75) + 'px system-ui';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   for (let y = 0; y < H; y++)
@@ -171,7 +169,7 @@ function drawMap() {
       c.fillRect(x * S, y * S, S, S);
       const ez = m.elev && m.elev[y] ? Number(m.elev[y][x]) || 0 : 0;
       if (ez > 0) {
-        c.fillStyle = 'rgba(243,199,106,' + Math.min(0.45, ez * 0.16) + ')';
+        c.fillStyle = 'rgba(229,154,107,' + Math.min(0.45, ez * 0.16) + ')';
         c.fillRect(x * S, y * S, S, S);
         if (mapLayer === 'elev' || S >= 14) {
           c.fillStyle = '#000';
@@ -179,7 +177,7 @@ function drawMap() {
         }
       }
       if (ch === '?') {
-        c.strokeStyle = '#f3c76a';
+        c.strokeStyle = '#e59a6b';
         c.beginPath();
         c.moveTo(x * S, y * S + S);
         c.lineTo(x * S + S, y * S);
@@ -213,10 +211,10 @@ function drawMap() {
       const pf = pfMap[inst.id];
       const pw = (pf && pf.w) || 1,
         pd = (pf && pf.d) || 1;
-      c.strokeStyle = '#f3c76a';
+      c.strokeStyle = '#e59a6b';
       c.lineWidth = 2;
       c.strokeRect(inst.x * S + 1, inst.y * S + 1, pw * S - 2, pd * S - 2);
-      c.fillStyle = 'rgba(243,199,106,0.18)';
+      c.fillStyle = 'rgba(229,154,107,0.18)';
       c.fillRect(inst.x * S + 1, inst.y * S + 1, pw * S - 2, pd * S - 2);
     }
     c.lineWidth = 1;
@@ -303,6 +301,7 @@ $('mapCv').addEventListener('mousemove', e => {
   if (painting) paintAt(e);
 });
 addEventListener('mouseup', () => (painting = 0));
+addEventListener('blur', () => (painting = 0));
 $('mapCv').addEventListener('contextmenu', e => e.preventDefault());
 $('mapSel').onchange = () => {
   curMap = $('mapSel').value;
@@ -311,6 +310,7 @@ $('mapSel').onchange = () => {
 $('mapNew').onclick = () => {
   let n = 1;
   while (maps['floor' + n]) n++;
+  if (n > 999) return;
   const W = 40,
     H = 32,
     rows = [];
@@ -323,7 +323,7 @@ $('mapNew').onclick = () => {
   drawMap();
 };
 $('mapDel').onclick = () => {
-  if (curMap === 'waves' || curMap === 'devtest' || !confirm('Delete ' + curMap + '?')) return;
+  if (curMap === 'waves' || curMap === 'devtest' || !confirm('Delete ' + curMap + '? Ctrl+Z brings it back.')) return;
   delete maps[curMap];
   curMap = 'waves';
   mapStatus(true);
@@ -335,60 +335,30 @@ $('mapSize').onclick = () => {
     H = clampN(+$('mapH').value),
     b = baseCh(m);
   m.rows = Array.from({ length: H }, (_, y) => (m.rows[y] || '').padEnd(W, b).slice(0, W));
+  // the other layers follow, or they would point outside the map
+  if (m.biomes) m.biomes = m.rows.map((_, y) => (m.biomes[y] || '').padEnd(W, 'f').slice(0, W));
+  if (m.elev) m.elev = m.rows.map((_, y) => Array.from({ length: W }, (_, x) => m.elev[y]?.[x] || 0));
+  for (const k of ['bridges', 'prefabs']) if (m[k]) m[k] = m[k].filter(p => p.x < W && p.y < H);
   mapStatus(true);
   drawMap();
 };
 const clampN = v => Math.max(8, Math.min(200, Math.round(v) || 8));
-$('mapSave').onclick = () => {
-  localStorage.setItem(WT_MAPS_KEY, JSON.stringify(maps));
-  mapStatus(false);
-};
 const mapJSON = () => JSON.stringify(Object.assign({ id: curMap }, maps[curMap]), null, 1);
-$('mapExport').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([mapJSON()], { type: 'application/json' }));
-  a.download = 'whiskeytunnels-map-' + curMap + '.json';
-  a.click();
-};
 $('mapCopy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(mapJSON());
-    $('mapStatus').textContent = 'Copied ' + curMap;
+    toast('Copied ' + curMap + '. Paste it in the chat.');
   } catch (e) {
-    alert('Copy failed. Use Export map instead.');
+    toast('The browser did not allow copying. Use Export instead.', true);
   }
-};
-$('mapImport').onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  try {
-    const m = JSON.parse(await f.text());
-    if (!Array.isArray(m.rows)) throw 0;
-    const id = m.id || curMap;
-    delete m.id;
-    m.kind = m.kind || (id === 'waves' ? 'waves' : 'dungeon');
-    maps[id] = m;
-    curMap = id;
-    mapStatus(true);
-    drawMap();
-  } catch (err) {
-    alert('That file is not a map.');
-  }
-  e.target.value = '';
 };
 $('mapReset').onclick = () => {
-  if (!confirm('Put every map back to the defaults?')) return;
-  localStorage.removeItem(WT_MAPS_KEY);
-  maps = WT_loadMaps();
+  if (!confirm('Put every map back to the game’s own? Ctrl+Z brings yours back.')) return;
+  maps = WT_copy(WT_MAPS_DEFAULT);
   curMap = 'waves';
-  mapStatus(false);
+  mapStatus(true);
   drawMap();
 };
-$('save').addEventListener('click', () => {
-  localStorage.setItem(WT_MAPS_KEY, JSON.stringify(maps));
-  mapStatus(false);
-});
-mapStatus(false);
 
 if ($('mapLayerBar')) {
   /** @type {NodeListOf<HTMLButtonElement>} */ ($('mapLayerBar').querySelectorAll('button[data-mlayer]')).forEach(

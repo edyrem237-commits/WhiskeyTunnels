@@ -7,7 +7,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   watch(ed, 'editor');
   await ed.goto(base + 'editor.html');
   await ed.waitForSelector('#forms *', { timeout: 15000 });
-  for (const tab of ['assets', 'maps', 'anims', 'sounds', 'json', 'stats']) {
+  for (const tab of ['gallery', 'maps', 'anims', 'sounds', 'changes', 'stats']) {
     await ed.click('nav button[data-tab="' + tab + '"]');
     await ed.waitForTimeout(150);
   }
