@@ -285,7 +285,7 @@ function learn(kind) {
   const A = act1State(),
     nth = A.learned.length ? 'second' : 'first';
   if (A.learned.includes(kind)) {
-    openDialogue([{ speaker: ACT1.villages[kind].elder, text: 'You have what we know. Help us hold what we have left.' }], null); // prettier-ignore
+    openDialogue([{ speaker: ACT1.villages[kind].elder, text: secured(kind) ? 'You have what we know, and we have a gate that shuts.' : 'You have what we know. Help us hold what we have left.' }], null); // prettier-ignore
     return;
   }
   A.learned.push(kind);

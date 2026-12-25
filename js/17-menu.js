@@ -863,6 +863,11 @@ const versionNotes = [
     'A new class for Zombie Waves and Dungeons. E takes out an instrument and changes to the next; hold left click to play. The lute is a song: play for 3 seconds and everyone within 8 tiles takes 15% less damage for 30 seconds, unless a hard hit breaks it off. The snare drum is a rhythm: everyone in range attacks, reloads and recovers spells 15% faster for as long as you play, and right click is an accent that shoves enemies back, harder on the beat. Each member has at most one song and one rhythm. A bard earns 30% of the XP for kills by those they are helping. Companion bards play by themselves, with a MUSIC order to stop them. The instruments are silent until they get tunes.',
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
   ],
+  [
+    'Village quests that stay until they are done',
+    'The dock and mountain village quests now start with asking the elder, point to them, and stay listed until you have. Before, a village that was repaired, manned and defended dropped off the list even when its elder had not been asked, and act 1 could not end. The quest also says that the raid comes after you have been away. Coming home from the first venture after being seen, Venor no longer lectures you as if neither of you had noticed the smoke.',
+    ['Campaign', 'Clearer quests for the other villages, and a fix to the first return home.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
