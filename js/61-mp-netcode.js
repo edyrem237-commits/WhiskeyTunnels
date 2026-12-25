@@ -99,6 +99,7 @@ function applyGuestSnap(snap) {
   time = snap.time ?? time;
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
+  if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
 }
 
 function buildHostSnap() {
@@ -112,6 +113,7 @@ function buildHostSnap() {
     time,
     res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
     waveKit: waveKitSnap(),
+    intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
   };
 }
 

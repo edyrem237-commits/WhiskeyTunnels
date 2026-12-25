@@ -418,17 +418,23 @@ function startSwing(m, dir) {
   const sp = (m.c.meleeSpeed || 1) * w.speed * atkSpeed * (0.6 + 0.4 * v);
   if (m.team === 'party' && dualWielding(m) && dualOffId(m))
     m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
-  // Level 5 Follow-through: right after a strike lands, the next swing skips most of its wind-up.
-  const follow = m.followT > 0 && hasFollowThrough(m);
+  const rip = !!(m.riposteT > 0 && m.riposteId && m.riposteId.hp > 0 && m.riposteId.stunT > 0);
+  if (rip) consumeRiposte(m);
+  // Level 5 Follow-through: right after a strike lands, the next swing skips most of its wind-up (not stacked with riposte).
+  const follow = !rip && m.followT > 0 && hasFollowThrough(m);
   m.followT = 0;
   if (follow && m === ctrl) say(m, 'Follow-through', '#f3c76a', 0.45);
-  const windMul = (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) * (follow ? SPK().followWindup || 0.1 : 1);
+  const C = CI();
+  const windMul =
+    (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) *
+    (rip ? C.riposteWindup || 0.12 : follow ? SPK().followWindup || 0.1 : 1);
   // Level 5 Cleave (Barbarian): two-handed swings cover a wider arc with more reach.
   const cleave = spikeIs(m, 'barbarian') && w.twoHanded;
   m.atk = {
     dir,
     t: 0,
     follow,
+    riposte: rip,
     cleave,
     cost: swingCost,
     refunded: 0,
@@ -577,6 +583,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
     if (right && def.parryT > 0 && !braced) {
       stagger(att, SW.parryStun + ((def.add && def.add.parryStun) || 0));
+      markRiposte(def, att);
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
       guardCaught(def, dir, SW.guard.parryHold);
@@ -595,7 +602,10 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
       guardCaught(def, dir);
-      if (def.team === 'party' && blockStuns(att, def)) stagger(att, SW.blockStun);
+      if (def.team === 'party' && blockStuns(att, def)) {
+        stagger(att, SW.blockStun);
+        markRiposte(def, att);
+      }
       fxHitSparks(
         (att.x + def.x) / 2,
         (att.y + def.y) / 2,
@@ -616,6 +626,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
   if (t.hp <= 0) return;
+  if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
     if (t.markT > 0) dmg *= 1 + ABIL.markTarget.bonus;
@@ -635,6 +646,14 @@ function damage(t, dmg, src, o = {}) {
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
   if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
   t.hp -= dmg;
+  if (
+    t.hp > 0 &&
+    t.type === 'zombie_armored' &&
+    att &&
+    att.team === 'party' &&
+    ((att.atk && (att.atk.riposte || att.atk.finisher)) || o.exposeBack)
+  )
+    exposeArmoredBack(t, att);
   if (unaware && t.hp > 0) alarm(t, (src && src.team === 'party' ? src : src && src.src) || ctrl);
   if (t.dummy) devHit(t, Math.max(1, Math.round(shown(dmg, t))));
   if (t.team === 'enemy') {
@@ -671,6 +690,7 @@ function damage(t, dmg, src, o = {}) {
     else {
       FoeArt.fall(t);
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
+      if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
       onPartyKill(t.lastBy);
       waveKill(t);
       gainXp(enemyXp(t), t.lastBy);

@@ -794,6 +794,11 @@ const versionNotes = [
     ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
   ],
   [
+    'High-intensity combat',
+    "Shoot bomber kegs with arrows, musket fire or Fireball to detonate them early for crowd clears. From wave 4, The Push surges a share of the wave from one map edge with a horn swell and edge banner while the horde bed rises. Bomber breaches crack the wall, show a short breach marker and pull safe companions to patch when the horde is not on top of the hole. A riposte or block stagger enables a fast reply swing; combo finishers, ripostes and Wind Current expose armored zombies' backs. Melee kills and finishers fill a compact aggression meter that pays out stamina and a brief speed burst. Hold F to revive and drag a downed ally at reduced speed, with revive taking priority over floor items; co-op snapshots sync downed positions and aggression.",
+    ['Combat', 'Zombie Waves fights hit harder and move faster.'],
+  ],
+  [
     'Keqing-speed sword combo',
     'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
     ['Combat', 'Sword attacks feel much snappier.'],

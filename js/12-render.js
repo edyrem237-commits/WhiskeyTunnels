@@ -1342,6 +1342,8 @@ function render() {
   drawQuestHud(); // first: the pointers keep out from under it
   drawGatePointer();
   drawGamblePointer();
+  drawSurgeBanner();
+  drawWaveBreaches();
   drawResidentPointers();
   drawQuestPointer();
   drawBook();
