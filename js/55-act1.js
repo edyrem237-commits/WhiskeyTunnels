@@ -304,7 +304,13 @@ function organize(kind) {
     want = C.guard - V.guard,
     give = Math.min(want, A.manpower),
     say1 = text => openDialogue([{ speaker: C.captain, text }], null);
-  if (!want) return say1('The watch is full. Nobody sleeps through a bell now.');
+  // a full watch still has its raid to come, and that only starts once you have been away (buildSite)
+  if (!want)
+    return say1(
+      V.defended
+        ? 'The watch is full. Nobody sleeps through a bell now.'
+        : 'The watch is full. They won’t try the gate while you’re standing in it. They’ll come once you’ve gone, so don’t stay away long.'
+    );
   if (!give) return say1('I need ' + want + ' more people. Find refugees, camps and waystations out there.');
   openChoice(C.name, 'Send ' + give + ' of your ' + A.manpower + ' people to the watch?', () => {
     A.manpower -= give;

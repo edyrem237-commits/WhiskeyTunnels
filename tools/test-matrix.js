@@ -2331,7 +2331,6 @@ async function suiteMusketeerBayonet() {
     m.bayonetMeleeT = 0;
     m.bayonetCd = 0;
     m.bayonetClose = false;
-    m.bayonetShotDone = false;
     m.stunT = 0;
     mx.park(m);
     mx.flat(Math.floor(m.x) - 8, Math.floor(m.y) - 8, Math.floor(m.x) + 8, Math.floor(m.y) + 8);
@@ -2515,7 +2514,6 @@ async function suiteMusketeerBayonet() {
     ai.bayonetMeleeT = 0;
     ai.bayonetCd = 0;
     ai.bayonetClose = false;
-    ai.bayonetShotDone = false;
     ai.rts = { rank: 2, dist: 'far', allowed: { melee: true, ranged: true, clerical: false, magic: false } };
     mx.flat(Math.floor(player.x) - 10, Math.floor(player.y) - 10, Math.floor(player.x) + 10, Math.floor(player.y) + 10);
     ai.x = player.x + 6;
@@ -3844,8 +3842,8 @@ async function suiteQuests() {
     castsOK &&= !dialogue;
   }
   ok(
-    'venture lines are distinct across all four casts and the exhausted pool still allows play',
-    castsOK && lines >= 80 && heard.size === lines && ended === 44,
+    'venture lines are distinct, apart from the one you say alone or to a single companion, and the exhausted pool still allows play',
+    castsOK && lines >= 80 && heard.size === lines - 20 && ended === 44,
     { lines, different: heard.size, ended }
   );
   ok(

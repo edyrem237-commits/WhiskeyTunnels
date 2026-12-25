@@ -150,6 +150,8 @@ const AI_CLASS_DEFAULTS = {
   darkpriest: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: true } },
   mage: { rank: 2, dist: 'far', allowed: { melee: false, ranged: false, clerical: false, magic: true } },
   ranger: { rank: 2, dist: 'far', allowed: { melee: false, ranged: true, clerical: false, magic: false } },
+  // a subclass that fights another way than its class
+  musketeer: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
   bard: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: false, magic: false, music: true } },
 };
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
