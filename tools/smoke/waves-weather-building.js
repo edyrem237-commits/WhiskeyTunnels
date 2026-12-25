@@ -547,7 +547,9 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const learned = buyPath(mage, 'fireball') && !!mage.known.fireball;
     const spent = points5 - mage.treePts;
     mage.treePts = 99;
-    const meteorLearnable = buyPath(mage, 'meteor');
+    const clericSpellBlocked =
+      !skillTreeFor('mage').byId.get('healing_prayer') &&
+      castSpell(mage, 'healing_prayer', mage.x + 1, mage.y) === false;
     // mana skills: cost reduction and Overchannel
     mage.mul.manaCost = 0.15;
     mage.mana = 100;
@@ -599,7 +601,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       tier5,
       manaSpike: mana5 > (manaAt1 + 4 * CL.mage.manaPerLevel) * 1.3,
       learned,
-      meteorLearnable,
+      clericSpellBlocked,
       paid,
       noOver,
       over,
@@ -624,7 +626,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.tier5 === 3 &&
       progRes.manaSpike &&
       progRes.learned &&
-      !progRes.meteorLearnable &&
+      progRes.clericSpellBlocked &&
       Math.abs(progRes.paid - 17) < 1e-6 &&
       !progRes.noOver &&
       progRes.over &&
@@ -634,7 +636,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.turnUndead === 'turnUndead' &&
       Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
       progRes.goblinXp === 15,
-    'progression: cap 20, starter spells, 3 tree points per level, tiers (fireball at 5, meteor later), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+    'progression: cap 20, starter spells, 3 tree points per level, tiers (fireball at 5), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
       JSON.stringify(progRes)
   );
   await zPage.close();

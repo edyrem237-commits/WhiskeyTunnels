@@ -40,6 +40,12 @@ function noteSwingEnd(m, a) {
 function castTurnUndeadAbility(m) {
   return withMastery(m, 'turn_undead', () => castTurnUndeadPlain(m));
 }
+const TURN_UNDEAD = {
+  undeadDamage: 30,
+  radius: 4,
+  knockback: 6,
+  undeadOnly: true,
+};
 function castTurnUndeadPlain(m) {
   const cd = (m.abilityCd && m.abilityCd.turnUndead) || 0;
   if (cd > 0) {
@@ -49,12 +55,10 @@ function castTurnUndeadPlain(m) {
     }
     return false;
   }
-  const s = SP.turn_undead;
-  if (!s) return false;
   const S = SPK();
   m.abilityCd.turnUndead = S.turnUndeadCooldown || 20;
   sfx('clerical', m);
-  spellArea(m.x, m.y, (s.radius || 4) * (S.turnUndeadRadius || 1.5), s, 'clerical', m, { from: m });
+  spellArea(m.x, m.y, TURN_UNDEAD.radius * (S.turnUndeadRadius || 1.5), TURN_UNDEAD, 'clerical', m, { from: m });
   if (m === ctrl) say(m, 'Turn Undead!', ELCOL.clerical || '#7ee07e', 0.9);
   return true;
 }
