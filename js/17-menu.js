@@ -864,6 +864,11 @@ const versionNotes = [
     ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
   ],
   [
+    'Village quests that stay until they are done',
+    'The dock and mountain village quests now start with asking the elder, point to them, and stay listed until you have. Before, a village that was repaired, manned and defended dropped off the list even when its elder had not been asked, and act 1 could not end. The quest also says that the raid comes after you have been away. Coming home from the first venture after being seen, Venor no longer lectures you as if neither of you had noticed the smoke.',
+    ['Campaign', 'Clearer quests for the other villages, and a fix to the first return home.'],
+  ],
+  [
     'You speak up on ventures',
     'With both Venor and Beatrice in the party, your character now has a line in all 270 venture scenes, where before only the two of them talked. 119 of those scenes are new conversations, and drivers, captives, refugees, camp folk and the waystation keeper join in on some.',
     ['More to say', 'Your character talks with both companions on ventures.'],
