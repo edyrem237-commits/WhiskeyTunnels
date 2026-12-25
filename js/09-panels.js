@@ -144,6 +144,7 @@ function drawInvDetails(L) {
       it.range ? 'Range ' + it.range : '',
       it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
       it.shape === 'crossbow' ? 'Reload ' + it.reload.toFixed(1) + ' s' : '',
+      ...(it.type === 'weapon' ? focusText(it, ctrl) : []),
     ]
       .filter(Boolean)
       .join('   '),

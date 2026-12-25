@@ -41,28 +41,37 @@ function stunBy(e, secs) {
   e.st = 'stun';
   e.t = secs;
 }
-function castLight(m, x, y, scale, R) {
+function castLight(m, x, y, scale, R, echo = false) {
   const g = GL.light;
   fx.push({ kind: 'ring', x, y, r: R, t: 0.45, c: ELCOL.light });
   for (const e of glyphHits(x, y, R)) {
-    damage(e, g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1), { x, y }, { col: ELCOL.light, kb: 3, by: m });
-    stunBy(e, g.stun);
+    damage(
+      e,
+      g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
+      { x, y },
+      { col: ELCOL.light, kb: echo ? 0 : 3, by: m, noZombieHit: echo }
+    );
+    if (!echo) stunBy(e, g.stun);
   }
 }
-/** Dark Burst: damage on the spot; the caster drains life from up to `drainHits` of the enemies caught. */
-function castDark(m, x, y, scale, R) {
+/**
+ * Dark Burst: damage on the spot; the caster drains life from up to `drainHits` of the enemies caught. `drain` is the
+ * scale of that life, which a tome raises less than the damage; an echo drains none.
+ */
+function castDark(m, x, y, scale, R, drain = scale, echo = false) {
   const g = GL.dark,
     hit = glyphHits(x, y, R);
   fx.push({ kind: 'ring', x, y, r: R, t: 0.45, c: ELCOL.dark });
   fx.push({ kind: 'puff', x, y, t: 0.45, c: ELCOL.dark });
-  for (const e of hit) damage(e, g.damage * scale, { x, y }, { col: ELCOL.dark, kb: 1.5, by: m });
-  if (hit.length && m.hp > 0) {
+  for (const e of hit)
+    damage(e, g.damage * scale, { x, y }, { col: ELCOL.dark, kb: echo ? 0 : 1.5, by: m, noZombieHit: echo });
+  if (drain && hit.length && m.hp > 0) {
     // Dark Priest level 5 spike: dark glyphs heal for double.
-    const each = g.damage * scale * g.drain * (spikeIs(m, 'darkpriest') ? SPK().darkDrain || 2 : 1);
+    const each = g.damage * drain * g.drain * (spikeIs(m, 'darkpriest') ? SPK().darkDrain || 2 : 1);
     m.hp = Math.min(m.maxhp, m.hp + Math.round(each * Math.min(hit.length, g.drainHits)));
   }
 }
-function castCrossEight(m, x, y, scale, R) {
+function castCrossEight(m, x, y, scale, R, echo = false) {
   const g = GL.cross_eight;
   fx.push({ kind: 'ring', x, y, r: R, t: 0.55, c: ELCOL.cross_eight });
   fx.push({ kind: 'ring', x, y, r: R * 0.55, t: 0.42, c: '#f3c76a' });
@@ -72,23 +81,31 @@ function castCrossEight(m, x, y, scale, R) {
       e,
       g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
       { x, y },
-      { col: ELCOL.cross_eight, kb: 4.2, by: m }
+      { col: ELCOL.cross_eight, kb: echo ? 0 : 4.2, by: m, noZombieHit: echo }
     );
-    stunBy(e, g.stun);
+    if (!echo) stunBy(e, g.stun);
   }
 }
-/** Land a paid-for glyph on a spot. `s`: { el, chain, x, y, scale, scale2 } (scale2 is the Dark half of a chain). */
+/**
+ * Land a paid-for glyph on a spot. `s`: { el, chain, x, y, scale, scale2, drain, echoes, echo } (scale2 is the Dark half
+ * of a chain, drain the scale of the life it drains, echoes an echo still to come, echo the echo itself).
+ */
 function slamGlyph(m, s) {
   const R = glyphRadius(s.el, s.chain),
     z = targetFloorZAt(s.x, s.y);
   fx.push({ kind: 'glyphstamp', x: s.x, y: s.y, z, el: s.el, chain: s.chain, t: 0.6 });
   sfx(s.el === 'dark' ? 'glyph_dark' : 'glyph_light', s);
   if (s.chain) {
-    castLight(m, s.x, s.y, s.scale, R);
-    castDark(m, s.x, s.y, s.scale2, R);
-  } else if (s.el === 'light') castLight(m, s.x, s.y, s.scale, R);
-  else if (s.el === 'dark') castDark(m, s.x, s.y, s.scale, R);
-  else castCrossEight(m, s.x, s.y, s.scale, R);
+    castLight(m, s.x, s.y, s.scale, R, s.echo);
+    castDark(m, s.x, s.y, s.scale2, R, s.drain, s.echo);
+  } else if (s.el === 'light') castLight(m, s.x, s.y, s.scale, R, s.echo);
+  else if (s.el === 'dark') castDark(m, s.x, s.y, s.scale, R, s.drain, s.echo);
+  else castCrossEight(m, s.x, s.y, s.scale, R, s.echo);
+  if (!s.echoes) return;
+  // the staff it was drawn with decides, also for a trap that goes off much later
+  const k = FOCUS.echo.damage,
+    glyph = { ...s, scale: s.scale * k, scale2: s.scale2 * k, drain: 0, echoes: false, echo: true };
+  echoes.push({ t: FOCUS.echo.delay, m, kind: 'glyph', glyph });
 }
 /**
  * Pay for a recognized glyph and either slam it at (cx, cy) or, with `shape.trap`, leave it there to wait. A chain
@@ -116,13 +133,19 @@ function castGlyph(m, shape) {
   payMana(m, cost.mana);
   m.ink -= cost.ink;
   const power = el => (glyphMastered(m, el) ? 1 + GL.mastery.power : 1);
+  const book = focusDamage(focusItem(m)),
+    first = (shape.scale ?? 1) * power(shape.el),
+    second = chain ? shape.second.scale * power('dark') : 0;
   const s = {
     el: shape.el,
     chain,
     x: shape.cx,
     y: shape.cy,
-    scale: (shape.scale ?? 1) * power(shape.el),
-    scale2: chain ? shape.second.scale * power('dark') : 0,
+    scale: first * book,
+    scale2: second * book,
+    drain: (chain ? second : first) * focusHeal(focusItem(m)),
+    echoes: hasEcho(m),
+    echo: false,
   };
   const label = chain ? 'Eclipse Chain' : GLYPH_NAMES[s.el] || GLYPH_NAMES.light;
   const acc = chain ? Math.round((accPct + shape.second.accPct) / 2) : accPct;

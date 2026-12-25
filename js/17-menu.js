@@ -848,6 +848,11 @@ const versionNotes = [
     'The Cleric and the Nun know a new spell, Big Heal: one burst on the most hurt ally near the cursor, up to 5 tiles away. It heals 28 health plus 2 for every level after the first, for 30 mana, every 6 seconds, and costs nothing if nobody there is hurt. Companion healers use it, and two mistakes of theirs are fixed: they no longer stay with a lightly hurt ally while another is dying, and they finish Healing Prayer in 3.2 seconds instead of about 30, with the bonus of the Nun. Dungeon side niches no longer end up sealed behind a cut-off room corner.',
     ['Classes', 'Clerics have a stronger heal, and companion healers choose better.'],
   ],
+  [
+    'Better tomes, stronger magic',
+    'Each tier of tome after the first adds 10% to the damage of spells and glyphs, up to 90%, and 5% to healing, up to 45%. The maces of a Cleric add the same to healing. Stuns, slows and knockback do not grow. New for the Mage: the Echo staff, on five tiers. Its harmful spells and glyphs land a second time a moment later for 40% of the damage, but it raises damage only half as much as a tome. Mages find staffs as well as tomes, and a Nun now finds tomes instead of maces. The satchel shows what a tome, staff or mace does for your magic.',
+    ['Magic', 'Better tomes make stronger spells, and a new staff repeats them.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
