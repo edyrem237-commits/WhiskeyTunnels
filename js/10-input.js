@@ -310,7 +310,9 @@ addEventListener('keydown', e => {
   if (k === KB.interact) {
     if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
     if (!invOpen && story && storyInteract()) return;
+    const lying = !invOpen && nearFloorItem(ctrl);
     if (invOpen && openProp) closeInv();
+    else if (lying) grabFloorItem(lying, true);
     else {
       const p = nearProp(ctrl);
       if (p && p.d.waveProp) useWaveProp(p);
@@ -339,6 +341,7 @@ addEventListener('keyup', e => {
     k = was;
   }
   keys[k] = false;
+  if (k === KB.interact && grabbed && grabbed.key) endGrab();
   if (k === KB.healing && healDown !== null && ctrl && state === 'play') {
     if (healRad) {
       updateHealHover();
@@ -376,6 +379,7 @@ function releaseSpell() {
   }
 }
 addEventListener('blur', () => {
+  grabbed = null;
   if (ctrl) {
     ctrl.aimTime = null;
     ctrl.bowDrawing = false;
@@ -442,6 +446,10 @@ cv.addEventListener('mousedown', e => {
   }
   if (radial) {
     radialClick(e.button);
+    return;
+  }
+  if (grabbed) {
+    if (e.button === 0 && grabbed.key) throwGrabbed();
     return;
   }
   if (invOpen && invClick(e.button)) return;
@@ -554,6 +562,8 @@ addEventListener('mouseup', e => {
     }
   }
   if (e.button === 0) {
+    if (grabbed && !grabbed.key) endGrab();
+    if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
     auxCursor.dragging = false;
     if (fireLay) fireLay.last = null;

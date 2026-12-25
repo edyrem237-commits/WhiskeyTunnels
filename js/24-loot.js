@@ -16,7 +16,7 @@ const TR = Object.assign(
   D.trade || {}
 );
 let coins = 0; // the party's shared purse
-/** @type {{x: number, y: number, z: number, coins: number, item: string | null, t: number, full?: boolean}[]} */
+/** @type {{x: number, y: number, z: number, coins: number, item: string | null, t: number, full?: boolean, left?: boolean, vx?: number, vy?: number, vz?: number, a?: number, spin?: number, rest?: boolean, awake?: number}[]} */
 let pickups = []; // coins and items lying on the floor
 
 // ---------- tiers ----------
@@ -158,16 +158,21 @@ function enemyDrops(e) {
   }
   if (rnd() < (LT.enemyItemChance ?? 0)) {
     const id = rnd() < 0.5 ? rollWeapon() : tableItem();
-    if (id) pickups.push({ x: e.x + 0.3, y: e.y + 0.2, z, coins: 0, item: id, t: 0 });
+    if (id) addFloorItem(id, e.x + 0.1, e.y + 0.1, z + 0.4, 1.2, 0.8, 2.4);
   }
 }
-/** Pickups drift to a nearby party member and are collected on touch. Items only go to the member you control. */
+/**
+ * Pickups drift to a nearby party member and are collected on touch. Items only go to the member you control, and one
+ * you dropped yourself waits for F or a click. An item nobody is drawing in moves by js/24-flooritems.js.
+ */
 function updatePickups(dt) {
   const R = LT.pickupRadius ?? 1.6;
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i];
     p.t += dt;
-    if (p.t < 0.35) continue; // let it land first
+    if (grabbed && grabbed.p === p) continue; // in someone's hand
+    if (p.item && (p.left || p.full || p.t < 0.35)) tickFloorItem(p, dt);
+    if (p.left || p.t < 0.35) continue; // let it land first
     let who = null,
       bd = R;
     for (const m of party) {
@@ -178,8 +183,11 @@ function updatePickups(dt) {
         who = m;
       }
     }
-    if (!who) continue;
-    if (bd < 0.4) {
+    if (!who) {
+      if (p.item && !p.full) tickFloorItem(p, dt);
+      continue;
+    }
+    if (bd < (p.full ? 0.75 : 0.4)) {
       if (p.item) {
         if (!autoPlace(who, p.item)) {
           if (!p.full) say(who, 'No room for ' + IT[p.item].name, '#b8b6b0', 0.9);
@@ -197,6 +205,7 @@ function updatePickups(dt) {
     p.x += (who.x - p.x) * k;
     p.y += (who.y - p.y) * k;
     p.z += ((who.z || 0) - p.z) * k;
+    p.rest = false;
   }
 }
 /** Opening a container for the first time pays out its coins. */
@@ -205,6 +214,7 @@ function updateLoot(dt) {
     gainCoins(openProp.coins, { x: openProp.x + 0.5, y: openProp.y + 0.5 });
     openProp.coins = 0;
   }
+  if (grabbed) tickGrab(dt);
   updatePickups(dt);
 }
 
