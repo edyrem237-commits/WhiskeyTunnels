@@ -349,12 +349,13 @@ function drawProp(p) {
   const x = p.x,
     y = p.y,
     c = p.d.color,
-    open = invOpen && openProp === p;
+    open = (invOpen && openProp === p) || (gamble && gamble.prop === p && gamble.t > 0);
   if (drawSprite('object.' + p.type, x + 0.5, y + 0.5, 0, false)) {
     /* your sprite */
   } else if (p.d.shop) {
     drawTraderProp(p, c);
   } else drawContainer(p, open);
+  if (p.d.waveProp) return drawWavePropTag(p);
   if (ctrl && nearProp(ctrl) === p && !invOpen) {
     const s = toScreen(x + 0.5, y + 0.5);
     drawUiTag(
@@ -447,7 +448,7 @@ function drawEdgePointer(x, y, name) {
     a = Math.atan2(s.y - cy, s.x - cx);
   const k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
   const px = cx + Math.cos(a) * k,
-    py = cy + Math.sin(a) * k;
+    py = Math.min(cy + Math.sin(a) * k, Math.abs(px - cx) < 340 ? VH - 180 : VH); // above the belt, not behind it
   ctx.save();
   ctx.translate(px, Math.max(py, (px > VW - 362 ? questHudBottom : 0) + 16));
   ctx.rotate(a);

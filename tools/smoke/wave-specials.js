@@ -1,0 +1,232 @@
+/** Zombie Waves: special zombies, points, the supply post, the gamble chest and the end screen. */
+module.exports = async ({ browser, base, check, watch }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, 'wave specials');
+  await page.goto(base + 'index.html?noaudio=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.evaluate(() => {
+    window.__game.paused = true;
+    window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 3 });
+    window.__game.paused = true;
+    window.step = (n, each) => {
+      for (let i = 0; i < n; i++) {
+        if (each) each();
+        update(1 / 60);
+      }
+    };
+    /** An empty field in the middle of a wave that never ends by itself, with only you on it. */
+    window.fresh = () => {
+      ents = [];
+      waveFuses = [];
+      for (const f of forts.slice()) removeFort(f);
+      party = [ctrl];
+      ctrl.x = (MW >> 1) + 0.5;
+      ctrl.y = (MH >> 1) + 0.5;
+      ctrl.hp = ctrl.maxhp;
+      ctrl.kx = ctrl.ky = ctrl.slowT = 0;
+      toSpawn = 0;
+      wphase = 'build';
+      wT = 999;
+    };
+    window.foe = (type, dx, dy) => {
+      spawnEnemy(type, ctrl.x + dx, ctrl.y + dy, waveHp(1));
+      ents[ents.length - 1].aggro = true;
+      return ents[ents.length - 1];
+    };
+    window.wallAt = (dx, dy) => {
+      const f = makeFort('wall', 'wood', ctrl.x + dx, ctrl.y + dy, 0);
+      addFort(f);
+      return f;
+    };
+  });
+
+  let s = await page.evaluate(() => {
+    const share = w => {
+      wave = w;
+      pickWaveMix();
+      const n = {};
+      for (let i = 0; i < 4000; i++) {
+        const k = waveKind();
+        n[k] = (n[k] || 0) + 1;
+      }
+      return n;
+    };
+    const out = [share(1), share(2), share(20), waveHp(40) > 2 * waveHp(20), waveHp(120) > 20 * waveHp(20)];
+    wave = 1;
+    return out;
+  });
+  check(Object.keys(s[0]).join() === 'zombie', 'wave 1 is ordinary zombies only');
+  check(s[1].zombie_runner > 0 && !s[1].zombie_bomber && !s[1].zombie_armored, 'runners come first');
+  check(
+    Object.keys(s[2]).length === 4 && s[2].zombie > 2400,
+    'late waves mix all, mostly ordinary ' + JSON.stringify(s[2])
+  );
+  check(s[3] && s[4], 'zombie health keeps growing past wave 20');
+
+  s = await page.evaluate(() => {
+    fresh();
+    const near = foe('zombie_armored', 2, 0);
+    near.face = Math.PI; // looks at you
+    damage(near, 100, ctrl);
+    const front = near.maxhp - near.hp;
+    near.hp = near.maxhp;
+    near.face = 0;
+    damage(near, 100, ctrl);
+    const back = near.maxhp - near.hp;
+    near.hp = near.maxhp;
+    near.face = Math.PI;
+    damage(near, 100, { x: near.x, y: near.y, vx: 40, vy: 0, src: ctrl });
+    const shot = near.maxhp - near.hp;
+    return { front, back, shot };
+  });
+  check(
+    s.front < s.back * 0.4 && s.shot < s.back * 0.4,
+    'armor stops blows and shots from the front only ' + JSON.stringify(s)
+  );
+
+  s = await page.evaluate(() => {
+    fresh();
+    foe('zombie_runner', 3, 0);
+    let slowed = false;
+    step(240, () => (slowed = slowed || ctrl.slowT > 0.3));
+    return { slowed, hurt: ctrl.hp < ctrl.maxhp };
+  });
+  check(s.slowed && s.hurt, 'a runner that hits you slows you ' + JSON.stringify(s));
+
+  s = await page.evaluate(() => {
+    fresh();
+    const wall = wallAt(5, 0),
+      far = wallAt(-9, 0);
+    const b = foe('zombie_bomber', 8, 0);
+    step(480);
+    return { gone: !forts.includes(wall), far: far.hp === far.maxhp, dead: b.hp <= 0 };
+  });
+  check(s.gone && s.far && s.dead, 'a bomber walks to a wall and blows it up ' + JSON.stringify(s));
+
+  s = await page.evaluate(() => {
+    fresh();
+    coins = 0;
+    const b = foe('zombie_bomber', 6, 0),
+      z = foe('zombie', 7, 0);
+    damage(b, 9999, ctrl);
+    const now = z.hp > 0;
+    step(30);
+    return { now, later: z.hp <= 0, coins, hurt: ctrl.hp < ctrl.maxhp };
+  });
+  check(s.now && s.later && !s.hurt, 'a shot bomber takes its neighbours with it ' + JSON.stringify(s));
+  check(s.coins > 6 && s.coins < 12, 'both kills pay you points ' + s.coins);
+
+  s = await page.evaluate(() => {
+    fresh();
+    coins = 0;
+    crumble(foe('zombie_armored', 4, 0));
+    const rotted = coins;
+    const wall = wallAt(3, 3);
+    wall.hp = 40;
+    const post = props.find(p => p.type === 'supply_post');
+    useWaveProp(post);
+    const open = waveShop === post;
+    buyAtPost(1);
+    const broke = coins;
+    coins = 2;
+    buyAtPost(0);
+    const part = wall.hp;
+    coins = 100;
+    buyAtPost(0);
+    const full = wall.hp === wall.maxhp,
+      left = coins,
+      wood = res.wood;
+    buyAtPost(3);
+    ctrl.x += 9;
+    step(1);
+    return { rotted, open, broke, part, full, left, wood: res.wood - wood, coins, closed: !waveShop };
+  });
+  check(s.rotted === 0 && s.open && s.broke === 0, 'no points for rot, nothing on credit ' + JSON.stringify(s));
+  check(
+    s.part > 40 && s.part < 140 && s.full && s.left === 99,
+    'repairs go as far as the points do ' + JSON.stringify(s)
+  );
+  check(s.wood === 20 && s.coins === s.left - 40 && s.closed, 'wood is sold, walking off closes the post');
+
+  s = await page.evaluate(() => {
+    fresh();
+    const spots = [],
+      got = [];
+    for (let i = 0; i < 6; i++) {
+      const g = gamble;
+      spots.push([g.prop.x, g.prop.y].join());
+      const near = Math.hypot(g.prop.x - (MW >> 1), g.prop.y - (MH >> 1));
+      ctrl.inv = [];
+      pickups = [];
+      coins = 100;
+      useWaveProp(g.prop);
+      const paid = coins === 0,
+        waits = !ctrl.inv.length;
+      coins = 100;
+      useWaveProp(g.prop); // busy: takes nothing
+      step(140);
+      got.push(paid && waits && coins === 100 && near >= 13 && near <= 20.5 && ctrl.inv.length === 1);
+    }
+    const [x, y] = spots[0].split(',').map(Number);
+    return { spots, got, oldOpen: !solid(x, y), chests: props.filter(p => p.type === 'gamble_chest').length };
+  });
+  check(s.got.every(Boolean), 'every pull pays out one thing ' + JSON.stringify(s.got));
+  check(
+    s.spots[0] === s.spots[2] && s.spots[3] !== s.spots[0] && s.oldOpen && s.chests === 1,
+    'the chest moves after three pulls ' + JSON.stringify(s.spots)
+  );
+
+  s = await page.evaluate(() => {
+    const nurse = makeMember({ cid: 'cleric' }, true);
+    nurse.x = 0;
+    const with_ = level => {
+      fresh();
+      nurse.level = level;
+      nurse.hp = nurse.maxhp;
+      nurse.x = ctrl.x + 3;
+      nurse.y = ctrl.y;
+      if (level) party = [ctrl, nurse];
+      ctrl.infection = 0.4;
+      infect(ctrl, foe('zombie_runner', 50, 0));
+      const bite = ctrl.infection - 0.4;
+      for (let i = 0; i < 100; i++) tickInfection(0.1);
+      return [bite, ctrl.infection - 0.4 - bite].map(v => +v.toFixed(4));
+    };
+    const out = { alone: with_(0), weak: with_(3), strong: with_(12) };
+    ctrl.infection = 0.8;
+    pushInfection(ctrl, nurse, ctrl.maxhp * 0.2);
+    out.healed = ctrl.infection;
+    fresh();
+    ctrl.infection = 1;
+    for (let i = 0; i < 100; i++) tickInfection(0.1);
+    out.sick = ctrl.hp / ctrl.maxhp;
+    nurse.infection = 1;
+    waveTurn(nurse);
+    out.turned = ents.map(e => e.type).join();
+    ctrl.infection = 0;
+    return out;
+  });
+  check(
+    s.alone[0] > s.weak[0] && s.alone[1] > s.weak[1] && s.weak[1] > 0 && s.strong[0] === 0 && s.strong[1] < 0,
+    'a weak Cleric slows infection, a strong one stops it and drives it out ' + JSON.stringify(s)
+  );
+  check(s.healed < 0.6 && s.sick < 0.95 && s.sick > 0.5, 'heals push it back, a full one drains health');
+  check(s.turned === 'zombie_runner', 'whoever dies fully infected turns');
+
+  s = await page.evaluate(() => {
+    fresh();
+    bestWave = 9;
+    wave = 7;
+    wphase = 'fight';
+    const z = foe('zombie_runner', 1, 0);
+    foe('zombie', 2, 0);
+    damage(ctrl, 99999, z);
+    render();
+    return { state, end: waveEnd };
+  });
+  check(
+    s.state === 'dead' && s.end.cause === 'Runner' && s.end.crowd === 2 && s.end.wave === 7 && s.end.best === 9,
+    'the end screen knows what killed you ' + JSON.stringify(s)
+  );
+  await page.close();
+};

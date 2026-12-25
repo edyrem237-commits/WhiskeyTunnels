@@ -167,7 +167,8 @@ addEventListener('keydown', e => {
   // the dot tree freezes the run: only closing it and switching member do anything
   if (treeOpen() && k !== KB.skills && k !== KB.settings && k !== KB.switchChar) return;
   if (k === KB.settings) {
-    if (scoresOpen) scoresOpen = false;
+    if (waveShop) waveShop = null;
+    else if (scoresOpen) scoresOpen = false;
     else if (skillsOpen) skillsOpen = false;
     else if (memOpen) memOpen = false;
     else if (rtsRad) closeRtsRadial();
@@ -182,6 +183,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
+  if (waveShopKey(k)) return;
   // reaching for another tool puts the glyph page away, unpaid
   if (book && [KB.ability, KB.inventory, KB.skills, KB.rts].includes(k)) closeBook(false);
   if (k === KB.facingMode) {
@@ -311,7 +313,8 @@ addEventListener('keydown', e => {
     if (invOpen && openProp) closeInv();
     else {
       const p = nearProp(ctrl);
-      if (p) {
+      if (p && p.d.waveProp) useWaveProp(p);
+      else if (p) {
         invOpen = true;
         openProp = p;
       }
@@ -424,6 +427,7 @@ cv.addEventListener('mousedown', e => {
   const aimed = !!(/** @type {any} */ (e).aimed); // sent by the touch attack button: the place is an aim, not something on screen
   if (!aimed && e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (spectating()) return;
+  if (e.button === 0 && waveShopClick(mouse.sx, mouse.sy)) return;
   if (skillsOpen) {
     skillClick(e.button);
     return;

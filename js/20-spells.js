@@ -48,7 +48,7 @@ function tickBuffs(m, dt) {
   if (r && m.hp > 0) {
     const h = Math.min(r * dt, m.maxhp - m.hp);
     m.hp += h;
-    healXp(m.buffs.regen.by, h);
+    healXp(m.buffs.regen.by, h, m);
   }
 }
 
@@ -182,7 +182,7 @@ function supportAllies(list, s, src, scale = 1) {
       const h = Math.min(s.heal * scale, p.maxhp - p.hp);
       if (h > 0) {
         p.hp += h;
-        healXp(src, h);
+        healXp(src, h, p);
         texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.8 });
       }
     }
@@ -557,7 +557,7 @@ function updateSpellWorld(dt) {
         const h = Math.min(s.healPerSecond * 0.5, p.maxhp - p.hp);
         if (h > 0) {
           p.hp += h;
-          healXp(z.src, h);
+          healXp(z.src, h, p);
         }
       }
     if (z.el === 'fire' && s.damagePerSecond) igniteArea(z.x, z.y, z.r * 0.8, z.src, 0.8);

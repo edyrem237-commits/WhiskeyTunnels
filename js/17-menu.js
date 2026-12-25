@@ -724,6 +724,11 @@ const versionNotes = [
     ['Interface', 'See who did what in a fight.'],
   ],
   [
+    'Special zombies, points and infection',
+    'Zombie Waves now mixes in runners (from wave 2), bombers that go for your walls (from wave 3) and armored zombies whose plate turns blows from the front (from wave 5); many waves lean on one of them. Kills pay points. The supply post by the start sells repairs, bandages, potions, wood and iron, and a gamble chest away from your fort rolls weapons and moves after three pulls. Zombie wounds infect: the meter grows, drains health from half full, and whoever dies fully infected rises as a runner. Clerics push it back, and strong ones stop it. Waves top out at 3,000 zombies with 500 at once while their health keeps rising. The end screen shows what killed you, how close your best was and the leaderboard.',
+    ['Zombie Waves', 'New dangers, new rewards and a better end screen.'],
+  ],
+  [
     'Sand steps and bows',
     'Footsteps on sand are loose, dry grains giving way instead of a dull thud. Bow shots, for you and for enemy archers, are recordings of real shots with the snap of the string, and the ballista is a heavier one.',
     ['Sound', 'Sand and bows sound more like themselves.'],
