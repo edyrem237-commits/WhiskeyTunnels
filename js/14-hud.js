@@ -384,7 +384,7 @@ function hud() {
     // the dev-test stage has two rows of dev tiles above this tag
     if (!touchOn || wavesMode())
       drawUiTag(
-        touchOn ? touchSafe.l + 300 : VW / 2,
+        touchOn ? touchSafe.l + (wavesMode() ? 385 : 300) : VW / 2, // waves: past the infection meters
         (mode === 'devtest' ? 58 : wavesMode() && !touchOn ? 42 : 12) + 11,
         labelTxt,
         {
