@@ -20,6 +20,7 @@ const CLERIC_AI = {
   prayerMin: 2,
   manaReserve: 18,
 };
+const clericCrowded = (p, r) => ents.some(e => e.hp > 0 && e.team === 'enemy' && Math.hypot(e.x - p.x, e.y - p.y) < r);
 
 const hpShare = p => p.hp / p.maxhp;
 const infectShare = p => p.infection || 0;
@@ -216,6 +217,7 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   if (healFocus) {
     const range = (SP.simple_heal || {}).maxRange || 2,
       sees = p === m || los(m.x, m.y, p.x, p.y);
+    if (clericCrowded(p, 2.6) && p !== m && clericCrowded(m, CLERIC_AI.danger)) return moved;
     if (sees && dist(p, m) <= range) {
       if (m.castT <= 0 && aiSimpleHeal(m, p)) {
         m.castT = CLERIC_AI.healEvery;

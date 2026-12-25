@@ -13953,6 +13953,84 @@
       "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies", "mix", "strong", "strongFromFloor"],
       "additionalProperties": false
     },
+    "combatIntensity": {
+      "type": "object",
+      "properties": {
+        "killGain": {
+          "type": "number",
+          "minimum": 0
+        },
+        "finisherGain": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "combatRange": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstSta": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burstSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "riposteWindow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "riposteWindup": {
+          "type": "number",
+          "minimum": 0
+        },
+        "riposteHitStop": {
+          "type": "number",
+          "minimum": 0
+        },
+        "backExposeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dragReviveSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "breachMarkerSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "breachRepairDanger": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "killGain",
+        "finisherGain",
+        "decay",
+        "combatRange",
+        "burstSta",
+        "burstSpeed",
+        "burstSeconds",
+        "riposteWindow",
+        "riposteWindup",
+        "riposteHitStop",
+        "backExposeSeconds",
+        "dragReviveSpeed",
+        "breachMarkerSeconds",
+        "breachRepairDanger"
+      ],
+      "additionalProperties": false
+    },
     "scaling": {
       "type": "object",
       "properties": {
@@ -14181,6 +14259,41 @@
           "type": "number",
           "minimum": 0
         },
+        "surge": {
+          "type": "object",
+          "properties": {
+            "fromWave": {
+              "type": "number",
+              "minimum": 0
+            },
+            "twiceFromWave": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shareMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shareMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "specialBias": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bedMul": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["fromWave", "twiceFromWave", "shareMin", "shareMax", "seconds", "specialBias", "bedMul"],
+          "additionalProperties": false
+        },
         "flowRebuildSeconds": {
           "type": "number",
           "minimum": 0
@@ -14299,6 +14412,14 @@
             "flankAngleMax": {
               "type": "number",
               "minimum": 0
+            },
+            "plantFuseHz": {
+              "type": "number",
+              "minimum": 0
+            },
+            "kegSparkHz": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -14313,7 +14434,9 @@
             "pieceDamage",
             "hordeHealth",
             "flankAngleMin",
-            "flankAngleMax"
+            "flankAngleMax",
+            "plantFuseHz",
+            "kegSparkHz"
           ],
           "additionalProperties": false
         },
@@ -14571,6 +14694,7 @@
         "unlockTiers",
         "featuredShare",
         "otherShare",
+        "surge",
         "flowRebuildSeconds",
         "flowRebuildMin",
         "chokeOverflowSeconds",
@@ -16018,6 +16142,7 @@
     "enemies",
     "levels",
     "floors",
+    "combatIntensity",
     "scaling",
     "waves",
     "resources",

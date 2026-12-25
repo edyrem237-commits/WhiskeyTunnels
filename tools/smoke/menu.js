@@ -148,7 +148,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     check(await page.locator('#partySetup').isVisible(), label + ' reveals party setup');
     check((await page.locator('#setupTitle').textContent()) === label, label + ' is the selected mode');
     if (id === 'dungeon') {
-      for (const cid of await page.evaluate(() => CLASS_IDS)) {
+      for (const cid of await page.evaluate(() => OPEN_CLASS_IDS)) {
         await page.click('#classList [data-cid="' + cid + '"]');
         check(
           await page.evaluate(async id => {

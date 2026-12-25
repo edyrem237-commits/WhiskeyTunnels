@@ -255,8 +255,9 @@ function audioFrame(dt) {
     aud.far = Math.min(1, Math.sqrt(f / AUD.farFull));
     aud.farPan = f ? px / f : 0;
   }
-  S.setLoop('horde_near', aud.near);
-  S.setLoop('horde_far', aud.far, aud.farPan);
+  const surgeBed = typeof waveSurge !== 'undefined' && waveSurge ? waveSurge.bed : 1;
+  S.setLoop('horde_near', Math.min(1, aud.near * surgeBed));
+  S.setLoop('horde_far', Math.min(1, aud.far * surgeBed), aud.farPan);
   // firewall: louder with more fire close by
   let fire = 0,
     fpan = 0;

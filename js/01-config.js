@@ -101,6 +101,10 @@ const BIOME_PALETTE = {
 };
 let zSpawns = [];
 const CLASS_IDS = Object.keys(CL);
+/** Classes out of the game for now: not picked, taught or dropped as loot. Saves that have one still work. Empty the list to bring them back. */
+const CLASSES_OFF = ['darkpriest'];
+const classOn = cid => !CLASSES_OFF.includes(cid);
+const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
 const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // all spells in data/defaults.json
 // Modular magic categories for the 2-tier Q radial. Only integrated categories/spells can be picked;

@@ -794,6 +794,11 @@ const versionNotes = [
     ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
   ],
   [
+    'High-intensity combat',
+    "Shoot bomber kegs with arrows, musket fire or Fireball to detonate them early for crowd clears. From wave 4, The Push surges a share of the wave from one map edge with a horn swell and edge banner while the horde bed rises. Bomber breaches crack the wall, show a short breach marker and pull safe companions to patch when the horde is not on top of the hole. A riposte or block stagger enables a fast reply swing; combo finishers, ripostes and Wind Current expose armored zombies' backs. Melee kills and finishers fill a compact aggression meter that pays out stamina and a brief speed burst. Hold F to revive and drag a downed ally at reduced speed, with revive taking priority over floor items; co-op snapshots sync downed positions and aggression.",
+    ['Combat', 'Zombie Waves fights hit harder and move faster.'],
+  ],
+  [
     'Keqing-speed sword combo',
     'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
     ['Combat', 'Sword attacks feel much snappier.'],
@@ -822,6 +827,11 @@ const versionNotes = [
     'Smarter companions and Cleric triage',
     'Party setup now goes up to seven members. Companion AI sidesteps bomber blasts, kites when crowded, prioritizes threats on the party over distant stragglers, and avoids wasting melee on armored fronts when a flank is open. Clerics dodge first, heal critical and infected allies before Smite, channel Healing Prayer when several are hurt and the fight is stable, with tuned Simple Heal, Prayer, Fatigue Sapping and Smite numbers.',
     ['Combat', 'Bots and Clerics fight and heal more intelligently.'],
+  ],
+  [
+    'The Dark Priest steps away',
+    'The Dark Priest is out of the game for now: not in party select, not taught in the campaign, and no Dark Priest weapons turn up as loot or at traders. A Ranger takes the fifth party slot. Campaigns that already have a Dark Priest keep them.',
+    ['Classes', 'One class is away for now.'],
   ],
   [
     'Crossbows, rage and the opening shot',
@@ -1312,7 +1322,7 @@ document.getElementById('openSet').onclick = () => openSettings(true);
 document.getElementById('customize').onclick = () => document.getElementById('partyLabel').scrollIntoView();
 document.getElementById('partyStart').onclick = () => document.getElementById('go').click();
 const classListEl = document.getElementById('classList');
-for (const id of CLASS_IDS) {
+for (const id of OPEN_CLASS_IDS) {
   const button = document.createElement('button');
   button.dataset.cid = id;
   button.textContent = id === 'darkpriest' ? 'Dark Priest' : id[0].toUpperCase() + id.slice(1);
@@ -1436,7 +1446,7 @@ function partyCard(slot, index) {
     nameIn.value = slot.name || '';
     nameIn.oninput = () => (slot.name = nameIn.value);
   }
-  for (const id of CLASS_IDS) role.add(new Option(CL[id].name, id));
+  for (const id of OPEN_CLASS_IDS) role.add(new Option(CL[id].name, id));
   for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
   role.value = slot.cid;
   gender.value = slot.gender;

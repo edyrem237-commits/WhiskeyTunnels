@@ -70,6 +70,7 @@ function overInvPanels() {
 }
 /** The item F picks up: the one under the cursor, else the closest, unless a container is closer. */
 function nearFloorItem(m) {
+  if (nearDowned(m)) return null;
   const at = m === ctrl && pickups.length ? floorItemAtMouse() : null;
   if (at) return at;
   let best = null,
