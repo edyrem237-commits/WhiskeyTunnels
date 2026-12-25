@@ -440,9 +440,9 @@ function gamblePays() {
   }
   const jackpot = r > 1 - G.jackpotChance,
     tier = clampTier(1 + wave * G.tierPerWave + (jackpot ? G.jackpotTiers : ri(-1, 1))),
-    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[m.cid]),
+    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[weaponKit(m)]),
     mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
-    id = pickWeapon((mate || ctrl).cid, tier);
+    id = pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
   if (!id) return giveOrDrop('health_potion', ctrl.x, ctrl.y);
   const name = IT[id].name;
   say(at, (jackpot ? 'JACKPOT: ' : '') + name, jackpot ? '#e3c26a' : '#f0ede4', 2.2);

@@ -77,7 +77,7 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
     damage(t, dmg, from, {
       col: ELCOL[el] || '#fff',
       kb: kb * scale,
-      noZombieHit: opt.noZombieHit || opt.tick,
+      noZombieHit: opt.noZombieHit || opt.tick || !!s.echo,
     });
   else if (kb) {
     const a = Math.atan2(t.y - from.y, t.x - from.x);
@@ -162,7 +162,8 @@ function spellArea(x, y, r, s, el, src, o = {}) {
       e.ky += ((y - e.y) / d) * s.pull * (o.scale || 1);
     }
   if (s.heal && !o.noSupport) supportAllies(alliesNear(x, y, r), s, src, 1);
-  if (el === 'fire' && (s.damage || o.base)) igniteArea(x, y, Math.max(0.9, r * 0.7), src, r >= 2 ? 1.5 : 0.6);
+  if (el === 'fire' && (s.damage || o.base) && !s.echo)
+    igniteArea(x, y, Math.max(0.9, r * 0.7), src, r >= 2 ? 1.5 : 0.6);
   if (el === 'water' && (s.douse || o.splash)) douseFire(x, y, r, 14);
   if (!o.quiet) spellImpactFx(x, y, r, el);
   return n;
@@ -252,8 +253,10 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   const a = Math.atan2(ty - m.y, tx - m.x);
   m.face = a;
   const f = s.form;
-  if (f === 'bolt' || f === 'ball') castFormBolts(m, id, s, el, tx, ty, floorZ, a);
-  else if (f === 'nova') spellArea(m.x, m.y, s.radius || 2.5, s, el, m, { from: m });
+  if (f === 'bolt' || f === 'ball') {
+    castFormBolts(m, id, s, el, tx, ty, floorZ, a);
+    queueEcho(m, 'bolts', s, { id, x: tx, y: ty, z: floorZ });
+  } else if (f === 'nova') spellArea(m.x, m.y, s.radius || 2.5, s, el, m, { from: m });
   else if (f === 'burst') {
     const p = clampToRange(m, tx, ty, s.range || 8);
     spellArea(p.x, p.y, s.radius || 1.5, s, el, m);
@@ -540,6 +543,7 @@ function castDash(m, s, el, a) {
 
 // ---------- per-frame: pending impacts and lingering zones ----------
 function updateSpellWorld(dt) {
+  updateEchoes(dt);
   if (spellEvents.length) {
     for (const ev of spellEvents) {
       ev.t -= dt;
@@ -593,6 +597,7 @@ function updateSpellWorld(dt) {
 function resetSpellWorld() {
   spellZones = [];
   spellEvents = [];
+  echoes = [];
   resetHeld();
 }
 
