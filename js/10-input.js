@@ -256,7 +256,7 @@ addEventListener('keydown', e => {
     }
   }
   if (k === KB.plant) plant(ctrl);
-  if (k === KB.nextWave && wavesMode() && wphase === 'build') wT = 0;
+  if (k === KB.nextWave && wavesMode()) skipWave();
   if (k === KB.worldMap && story && !invOpen) {
     toggleWorldMap();
     return;

@@ -693,6 +693,16 @@ const versionNotes = [
     'The last boxes are drawn characters now: the four archers, the skeleton mage, the undead, the brute, the troll, the bear and the wandering trader. Archers pull and loose a bow, the mage lifts and points a staff, and the bear rears up and lunges.',
     ['Looks', 'More old stand-ins have proper drawings.'],
   ],
+  [
+    'Stray zombies and skipping waves',
+    'In Zombie Waves a zombie stuck on one spot for 12 seconds rots away, and so does one left alone far from the party for 90 seconds once the whole wave has arrived. N now also skips the wave you are fighting: the zombies left fall apart for no XP, and the wood, iron and healing match the share you killed. A skipped wave counts for your best wave only if nine in ten were dead. The screen now names the wave without counting its zombies, and home is always just called Village.',
+    ['Zombie Waves', 'Waves no longer hang on a lost zombie, and can be skipped.'],
+  ],
+  [
+    'Playing on a phone',
+    'Phones and tablets get touch controls: a move stick (push it right out to sprint), an attack pad that aims at the nearest enemy or where you drag it, and buttons for guard, jump, crouch, use, spells and glyphs. The satchel, skill tree, maps, building and command mode work with taps, drags and pinches. Settings > Touch changes the button size or swaps the sides. Added to the Home Screen, the game plays without internet.',
+    ['Interface', 'The game can be played on more devices.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -861,7 +871,7 @@ function controlsTable() {
       'Cut it for wood and seeds. Axes cut fastest; a morning star hits several trees. Cut trees never grow back',
     ],
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
-    [K('nextWave'), 'Zombie Waves: start the next wave now'],
+    [K('nextWave'), 'Zombie Waves: skip the current wave, or start the next one now'],
     [K('worldMap'), 'Campaign: the world map'],
     [K('manage'), 'Campaign: local map (travel) and village management, at home'],
     [

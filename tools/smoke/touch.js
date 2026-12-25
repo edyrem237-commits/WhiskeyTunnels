@@ -194,7 +194,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await tap('close');
 
   // the skill tree: drag to look around, tap a dot
-  await is(() => (skillsOpen = true) && openTree());
+  await is(() => openTree());
   await wait(100);
   const was = await is(() => treeView.x);
   await finger(1, [500, 150]);

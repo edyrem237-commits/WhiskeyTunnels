@@ -114,7 +114,7 @@ function tryWorldMap(rng, G) {
 const terrainOf = id => (CAMPAIGN.terrain || {})[(HEXES.get(id) || { t: '' }).t] || {};
 const hexName = id =>
   id === HOME_HEX
-    ? 'Home village'
+    ? 'Village'
     : story && relicAt(id)
       ? relicPlace(relicAt(id))
       : story && siteAt(id)

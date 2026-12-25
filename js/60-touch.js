@@ -329,7 +329,7 @@ const TOUCH_MENU = [
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
   ['manage', () => !!story && depth === 0 && 'Village', () => touchPress(KB.manage)],
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
-  ['nextWave', () => wavesMode() && wphase === 'build' && 'Next wave', () => touchPress(KB.nextWave)],
+  ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
   ['rts', () => party.length > 1 && 'Party orders', () => touchPress(KB.rts)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
   ['build', () => 'Build', () => touchPress(KB.build)],

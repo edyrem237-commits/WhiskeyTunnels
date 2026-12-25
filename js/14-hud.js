@@ -275,7 +275,7 @@ function hud() {
     ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
     ctx.fillText(
       wphase === 'fight'
-        ? 'ZOMBIES ' + ents.reduce((n, e) => n + (e.zombie ? 1 : 0), 0) + (toSpawn ? ' + ' + toSpawn + ' COMING' : '')
+        ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
         : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
       right - 16,
       44,
@@ -283,7 +283,7 @@ function hud() {
     );
   } else if (story)
     ctx.fillText(
-      (depth === 0 ? 'HOME VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,
+      (depth === 0 ? 'VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,
       right - 24,
       30,
       264
