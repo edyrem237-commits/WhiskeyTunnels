@@ -33,9 +33,9 @@ const animKeys = id => (AN[id] && AN[id].kind === 'pose' ? [...AN[id].keys].sort
 const restPose = o => keysAt(animKeys((o.team === 'party' ? 'player' : 'enemy') + '.rest'), 0);
 const blockPose = () => keysAt(animKeys('player.block'), 0) || { a: 0.2, z: 26, ext: 0.7 };
 function poseAt(an, t) {
+  if (an.fig) return comboPose(an, t); // a combo step brings its own choreography
   const keys = animKeys((an.set || 'player') + '.swing_' + an.dir);
   if (keys) return keysAt(keys, clamp(t / (an.wind + an.strike + an.rec), 0, 1));
-  if (an.fig) return comboPose(an, t);
   const P = POSES[an.dir] || POSES.right;
   if (t < an.wind) return lerpP(REST, P.start, ease(t / an.wind));
   if (t < an.wind + an.strike) return lerpP(P.start, P.end, ease((t - an.wind) / an.strike));
@@ -370,7 +370,8 @@ function drawWeapon(o, h, pass) {
       }
     }
     if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
-      for (const side of look ? [-1] : [1, -1]) {
+      const punching = look?.shape === 'fist' && o.atk?.fig?.offHand;
+      for (const side of look ? [punching ? 1 : -1] : [1, -1]) {
         const ang = o.face + side * 1.35,
           guarding = side === -1 && guardAmount(o) > 0.5,
           [ahead, right] = SW.guard.offHand;
@@ -395,7 +396,8 @@ function drawWeapon(o, h, pass) {
     handZ = h * GRIP_Z;
   const otherId = partyMember ? dualOffId(o) : null;
   const swingingOff = !!otherId && an?.wid === otherId;
-  const side = swingingOff ? -1 : 1;
+  const leftFist = !!(partyMember && look?.shape === 'fist' && an?.fig?.offHand); // a punch with the other hand
+  const side = swingingOff || leftFist ? -1 : 1;
   if (look?.shape === 'musket') {
     const mp = musketPose(o);
     const gripZ = mp.handZ + (o.previewMotion ? o.aimBlend * 8 : 0);
@@ -408,7 +410,7 @@ function drawWeapon(o, h, pass) {
             ? blockPose()
             : restPose(o)
           : poseAt(an, an.t),
-      face0 = an ? an.face : o.face;
+      face0 = an ? swingFace(an) : o.face;
     const back = guardAmount(o) > 0.5 ? guardWeaponBehind(o, look) : behind(o, face0 + pose0.a, 1);
     if ((pass === 'back') === back) {
       if (!an) {
@@ -423,7 +425,7 @@ function drawWeapon(o, h, pass) {
             const tt = an.t - k * 0.025;
             if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, 0.12 * (5 - k), side);
           }
-        drawBlade(o, look, pose0, an.face, handZ, 1, side);
+        drawBlade(o, look, pose0, face0, handZ, 1, side);
       }
     }
   }

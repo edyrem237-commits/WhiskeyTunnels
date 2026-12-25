@@ -342,7 +342,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       for (const f of g.fx) early.add(f.kind);
     }
     g.castSpell(mage, 'air', mage.x + 3, mage.y + 3);
-    // Melee dagger slash + Knight/Bow tracer
+    // Melee dagger combo smear (drawn with the blade, not an effect) + Knight/Bow tracer
     mage.hand = 'secondary';
     mage.sta = 100;
     g.startSwing(mage, 'right');
@@ -357,7 +357,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       if (g.fx.some(f => f.kind === 'blaze')) hasBlaze = true;
       if (g.fx.some(f => f.kind === 'splash')) hasSplash = true;
       if (g.fx.some(f => f.kind === 'gust')) hasGust = true;
-      if (g.fx.some(f => f.kind === 'slash')) hasSlash = true;
+      if (mage.atk && mage.atk.fig && mage.atk.smear > 0 && mage.atk.t > mage.atk.wind) hasSlash = true;
     }
     const puddleCount = g.puddles.length;
     // Also test bow tracer

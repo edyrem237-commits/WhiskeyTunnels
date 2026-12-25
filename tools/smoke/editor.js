@@ -376,7 +376,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     ctrl.face = 0;
     ctrl.sta = maxSta(ctrl);
     startSwing(ctrl, 'thrust');
-    const normalDmg = ctrl.atk ? ctrl.atk.dmg : 0;
+    // the first step of the sword combo has its own share of a plain swing's damage
+    const normalDmg = ctrl.atk ? ctrl.atk.dmg / ctrl.atk.fig.damage : 0;
     ctrl.atk = null;
     const triggered = triggerAbility(ctrl);
     const firstDmg = ctrl.atk ? ctrl.atk.dmg : 0;

@@ -3,6 +3,8 @@
 let rebinding = null; // action waiting for a key in the settings screen
 let editOn = false; // edit mode is open (js/35-editmode.js): the world stands still
 const settingsOpen = () => document.getElementById('settings').style.display === 'flex';
+/** You are holding block and could guard. */
+const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
   return (
     (m.hand === 'weapon' || m.hand === 'secondary') &&

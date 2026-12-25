@@ -321,7 +321,8 @@ const Dolls = (() => {
     const weight = o.cid === 'knight' || o.cid === 'barbarian' ? 0.8 : 1;
     const attack = o.atk;
     let effort = 0;
-    if (attack) {
+    if (attack && attack.fig) effort = swingEffort(attack);
+    else if (attack) {
       const age = attack.t;
       if (age < attack.wind) effort = -0.65 * clamp(age / Math.max(0.01, attack.wind), 0, 1);
       else if (age < attack.wind + attack.strike)
