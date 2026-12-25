@@ -763,6 +763,11 @@ const versionNotes = [
     'Removed the generic data-driven filler spells (about ninety placeholder entries). Magic now keeps only the handmade spells: Flamethrower, Water Whip, Wind Current, Rubble Revolver, Firewall, Fireball, Simple Heal, Smite, Fatigue Sapping and Healing Prayer. The Q glyph system is unchanged. Older saves drop removed spell ids when they load.',
     ['Magic', 'A smaller, intentional spell list.'],
   ],
+  [
+    'Killbox zombies and breacher bombers',
+    'In Zombie Waves the horde now pathfinds by weighted flow: they funnel into open killbox entrances when that is shortest, chew walls when your maze costs more than about fifteen tiles of detour, and overflow choke queues into adjacent fort. Breaching bombers ignore lone decoy stubs, punch tight 1–2 tile breaches with a smaller fort blast, arrive more often, and do far less friendly-fire damage to the horde.',
+    ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

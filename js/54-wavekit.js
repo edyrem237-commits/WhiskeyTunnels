@@ -58,15 +58,63 @@ function plateStops(t, src) {
   const off = Math.atan2(y - t.y, x - t.x) - t.face;
   return Math.cos(off) > Math.cos((WV.armored.plateDegrees * Math.PI) / 360);
 }
-/** The nearest piece a bomber goes for instead of the party. */
+function fortJoins(f) {
+  for (const [dx, dy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ]) {
+    const g = fortOn(Math.floor(f.x) + dx, Math.floor(f.y) + dy);
+    if (g && g.built && !g.d.floor && g !== f) return true;
+  }
+  return false;
+}
+function fortOnSegment(f, x0, y0, x1, y1) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  if (len < 0.1) return false;
+  const steps = Math.ceil(len * 3);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps,
+      px = x0 + (x1 - x0) * t,
+      py = y0 + (y1 - y0) * t;
+    if (fortPen(f, px, py, 0.35) > 0) return true;
+  }
+  return false;
+}
+/** A breaching target that actually shields the party, not a lone decoy stub. */
 function bomberGoal(e) {
+  const B = WV.bomber,
+    tgt = e.target;
+  if (!tgt) return null;
+  const pathForts = new Set(flowFortsOnPath(e.x, e.y, 22)),
+    aim = Math.atan2(tgt.y - e.y, tgt.x - e.x),
+    amin = (B.flankAngleMin * Math.PI) / 180,
+    amax = (B.flankAngleMax * Math.PI) / 180;
   let best = null,
-    bd = WV.bomber.seekTiles;
+    bs = -1e9;
   for (const f of forts) {
     if (!f.built || f.d.floor) continue;
     const d = Math.hypot(f.x - e.x, f.y - e.y);
-    if (d < bd) {
-      bd = d;
+    if (d > B.seekTiles) continue;
+    const onPath = pathForts.has(f),
+      onLine = fortOnSegment(f, e.x, e.y, tgt.x, tgt.y),
+      linked = fortJoins(f);
+    if (!onPath && !onLine && !linked) continue;
+    const off = Math.abs(Math.atan2(f.y - e.y, f.x - e.x) - aim);
+    const flank = off >= amin && off <= amax;
+    let sc = -d;
+    if (onLine) sc += 14;
+    if (onPath) sc += 11;
+    if (linked) sc += 4;
+    if (flank) sc += 7;
+    sc += Math.max(0, 26 - flowEnemyDist(f.x, f.y));
+    if (sc > bs) {
+      bs = sc;
       best = f;
     }
   }
@@ -76,15 +124,18 @@ function bomberGoal(e) {
 function waveBlast(x, y, z, e, by) {
   const B = WV.bomber,
     R = B.blastRadius,
-    fall = d => 1 - (0.5 * Math.max(0, d)) / R;
+    FR = B.fortBlastRadius ?? B.blastRadius * 0.55,
+    fall = d => 1 - (0.5 * Math.max(0, d)) / R,
+    fallFort = d => 1 - (0.5 * Math.max(0, d)) / FR;
   sfx('fireball_boom', { x, y });
   fx.push({ kind: 'ring', x, y, z, r: R, t: 0.5, c: '#ff8a3d' });
+  fx.push({ kind: 'ring', x, y, z, r: FR, t: 0.35, c: '#ffb04a' });
   emitFireFx(x, y, 10);
   fxImpact('fire', x, y, R);
   if (ctrl && Math.hypot(ctrl.x - x, ctrl.y - y) < 9) joltCamera(1);
   for (const f of forts.slice()) {
-    const deep = fortPen(f, x, y, R);
-    if (deep > 0) fortHit(f, B.pieceDamage * fall(R - deep));
+    const deep = fortPen(f, x, y, FR);
+    if (deep > 0) fortHit(f, B.pieceDamage * fallFort(FR - deep));
   }
   for (const m of party.slice()) {
     const d = Math.hypot(m.x - x, m.y - y) - m.r;
