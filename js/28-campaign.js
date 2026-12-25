@@ -765,11 +765,26 @@ function saveResOk(bag) {
   if (!isSaveObj(bag)) return false;
   return ['wood', 'iron', 'seeds'].every(k => bag[k] === undefined || nonNegSaveNum(bag[k]));
 }
+/** Older saves have the Carpenter as a class of its own. It is the Engineer's subclass now, and nobody loses anything. */
+function carpentersToEngineers(s) {
+  const st = isSaveObj(s.story) ? s.story : {},
+    op = isSaveObj(st.opening) ? st.opening : {};
+  for (const list of [s.party, Object.values(st.bench || {}), st.fallen])
+    if (Array.isArray(list))
+      for (const m of list)
+        if (isSaveObj(m) && m.cid === 'carpenter') Object.assign(m, { cid: 'engineer', subclass: 'carpenter' });
+  if (isSaveObj(op.teachers) && 'carpenter' in op.teachers) {
+    op.teachers.engineer = op.teachers.carpenter;
+    delete op.teachers.carpenter;
+  }
+  if (Array.isArray(op.seen)) op.seen = op.seen.map(x => (x === 'deferred/carpenter' ? 'deferred/engineer' : x));
+}
 /** Read a save from text (this browser's slot or an imported file). Null when it isn't a usable campaign save. */
 function parseCampaign(text) {
   const strings = a => Array.isArray(a) && a.every(x => typeof x === 'string');
   try {
     const s = JSON.parse(text || 'null');
+    if (isSaveObj(s)) carpentersToEngineers(s);
     const good =
       isSaveObj(s) &&
       s.v === 1 &&

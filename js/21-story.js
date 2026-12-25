@@ -451,7 +451,7 @@ function speakerPortrait(m) {
     const slotIdx = party.indexOf(m);
     drawPortrait(
       cv2,
-      m.npc ? m.c.color : CL[m.cid].color,
+      m.npc ? m.c.color : m.c.color || CL[m.cid].color,
       m.hair || defaultHair(m.gender, Math.max(0, slotIdx)),
       m.hairColor || defaultHairColor(Math.max(0, slotIdx)),
       m.cid,

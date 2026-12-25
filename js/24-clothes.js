@@ -75,6 +75,15 @@ const outfits = {
     hem: 147,
     kit: null,
   },
+  engineer: {
+    cloth: '#5f6f78',
+    mantle: '#3f3a36',
+    trim: '#c98f4f',
+    boots: '#4b3a30',
+    glove: '#7d5a3c',
+    hem: 150,
+    kit: null,
+  },
   carpenter: {
     cloth: '#967444',
     mantle: '#505b43',
@@ -86,9 +95,13 @@ const outfits = {
   },
 };
 
+/** Whose clothes a body wears: its class's, or its subclass's where that has its own. */
+const outfitOf = o => (o.subclass === 'carpenter' ? 'carpenter' : o.cid);
+
 function classClothes(o, i, width, side, part = null) {
   const knight = o.cid === 'knight';
-  const outfit = outfits[o.cid];
+  const wears = outfitOf(o),
+    outfit = outfits[wears];
   const shoulder = width * (feminine(o) ? 0.51 : 0.64) * (o.cid === 'barbarian' ? 1.13 : 1);
   const hemY = outfit.hem;
   const waist = width * (feminine(o) ? 0.23 : 0.31);
@@ -296,7 +309,7 @@ function classClothes(o, i, width, side, part = null) {
         1
       );
     }
-    if (o.cid === 'carpenter') {
+    if (wears === 'carpenter' || wears === 'engineer') {
       facet(
         [
           [x - 11, 100],
@@ -340,7 +353,7 @@ function classClothes(o, i, width, side, part = null) {
     [x - waist - 3, 128],
   ];
   if (front) {
-    if (o.cid === 'barbarian' || o.cid === 'carpenter') {
+    if (['barbarian', 'carpenter', 'engineer'].includes(wears)) {
       facet(
         mantle.slice(0, 6).concat([
           [x + 11, 103],

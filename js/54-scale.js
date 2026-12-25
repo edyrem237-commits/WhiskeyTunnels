@@ -167,7 +167,7 @@ function waveWeapons(cid, subclass) {
         w.weaponClass === cid &&
         w.tier === tier &&
         !!w.range === !!base.range &&
-        (!base.range || w.shape === base.shape)
+        (!(base.range || cid === 'engineer') || w.shape === base.shape)
       );
     });
     const round = (i + 1) * WV.unlockEvery;

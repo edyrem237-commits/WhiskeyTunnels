@@ -13395,7 +13395,8 @@
       "class": "ranger"
     },
     "settler_4": {
-      "class": "carpenter"
+      "class": "engineer",
+      "subclass": "carpenter"
     }
   },
   "quips": {

@@ -252,8 +252,9 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await until(() => !dialogue);
   const orders = await is(() => commandHere() && (toggleCommand(), true));
   if (orders) {
-    await wait(100);
+    await until(() => document.getElementById('t-all').offsetWidth > 0); // a slow machine draws the buttons later
     await tap('all');
+    await until(() => command.sel.size > 0);
     check(await is(() => command.sel.size > 0), 'Select all picks the party');
     const to = await is(() => { const p = toScreen(ctrl.x + 1, ctrl.y - 2); return [p.x, p.y]; }); // prettier-ignore
     await tapAt(...to);

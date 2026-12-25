@@ -3606,7 +3606,7 @@ function suiteNunCleric() {
   const d = { m: b, t: 30, p: 0, held: false };
   party = [a, nun];
   a.ai = false; // the player
-  const other = mk('carpenter');
+  const other = mk('engineer');
   Object.assign(other, { x: 12, y: 6, z: 0 });
   party.push(other);
   downed = [d];
@@ -3733,7 +3733,7 @@ async function suiteOpening() {
   dialogue = null;
   story.search = { found: searchPeople(), over: true, priority: 'none' };
   ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
-  story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true };
+  story.opening.teachers = { engineer: true, mage: true, knight: true, barbarian: true };
   ok(
     'with everyone met the apprenticeship shows',
     questList().some(q => q.id === 'apprentice')
