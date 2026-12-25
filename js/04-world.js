@@ -767,6 +767,8 @@ function applyDungeonVerticalityAndArchitecture(rooms, seed, spawnPos, delved = 
       let clear = ay - 2 > 0;
       for (let y = ay - 2; y <= ay && clear; y++)
         for (let x = ax - 1; x <= ax + 3; x++) if (map[y * MW + x] !== 1) clear = false;
+      // where the room's corner is cut away the niche would be sealed off
+      if (![ax, ax + 1, ax + 2].some(x => map[r.y * MW + x] === 3)) clear = false;
       if (clear) {
         for (let y = ay - 1; y <= ay; y++)
           for (let x = ax; x < ax + 3; x++) {

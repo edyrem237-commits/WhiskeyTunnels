@@ -219,7 +219,10 @@ function updateWeapons(m, dt) {
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     if (reloadPaused && IT[id] && IT[id].shape === 'musket') continue;
-    m.reloads[id] -= dt;
+    // a crossbow is spanned by hand: only while held (guarding is fine), and quicker crouched with a foot in the stirrup
+    const spanning = IT[id] && IT[id].shape === 'crossbow';
+    if (spanning && (weaponId(m) !== id || m.stunT > 0 || m.sprint)) continue;
+    m.reloads[id] -= spanning && m.crouch ? dt / D.crouch.musketReload : dt;
     if (m.reloads[id] < 1e-8) delete m.reloads[id];
   }
   const blocked =
@@ -260,7 +263,10 @@ const DUAL_WIELD_SPEED = 0.35;
 const DUAL_WIELD_DAMAGE = 0.75;
 // Skill bonuses and Dual Wield stack additively on attack speed.
 const attackSpeedOf = m =>
-  1 + (m.mul ? m.mul.attackSpeed || 0 : 0) + (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_SPEED : 0);
+  1 +
+  (m.mul ? m.mul.attackSpeed || 0 : 0) +
+  (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_SPEED : 0) +
+  rageOf(m) * RAGE.attackSpeed;
 const dualDamageOf = m => (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_DAMAGE : 1);
 // While dual wielding, swings alternate between the ready hand and the other hand.
 function swingWeaponId(m) {
@@ -268,6 +274,10 @@ function swingWeaponId(m) {
     return m.eq[m.dualHand];
   return weaponId(m);
 }
+const CROSSBOW_SPREAD = (2.5 * Math.PI) / 180;
+/** Seconds to span a crossbow, with attack speed and the Knight's level 5 spike. */
+const crossbowReload = (m, w) =>
+  (w.reload / attackSpeedOf(m)) * (spikeIs(m, 'knight') ? SPK().crossbowReload || 0.7 : 1);
 function startSwing(m, dir) {
   if (m === ctrl && guardHeld(m)) return; // no attacking from behind the guard
   if (m.atk) {
@@ -303,11 +313,13 @@ function startSwing(m, dir) {
     return;
   }
   if (w.range) {
+    const crossbow = w.shape === 'crossbow';
     const musketSpike = w.shape === 'musket' && spikeIs(m, 'ranger');
     // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at full draw with no draw or reload.
     const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
     m.quickNockT = 0;
-    if (w.shape !== 'musket') m.reloads[wid] = quickNock ? 0 : w.reload / attackSpeedOf(m);
+    if (w.shape !== 'musket')
+      m.reloads[wid] = quickNock ? 0 : crossbow ? crossbowReload(m, w) : w.reload / attackSpeedOf(m);
     else if (m.ai) m.reloads[wid] = musketAutoReload(m, w);
     else m.loads[wid] = newMusketLoad();
     if (m.team === 'party' && dualWielding(m) && dualOffId(m))
@@ -325,6 +337,8 @@ function startSwing(m, dir) {
     let angle = m.face;
     if (musket && !m.ai) {
       angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m));
+    } else if (crossbow && !m.ai) {
+      angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * CROSSBOW_SPREAD * steadiness(m));
     } else if (bowMetrics) {
       angle = worldBearing(screenBearing(m.face) + bowMetrics.swayRad + (rnd() * 2 - 1) * bowMetrics.spreadRad);
       m.bowDrawing = false;
@@ -367,7 +381,7 @@ function startSwing(m, dir) {
       m.kx += rx * 5.2 * recMul;
       m.ky += ry * 5.2 * recMul;
     }
-    const tl = Math.min(w.range * 0.45, bow ? 3.2 : 4.5);
+    const tl = Math.min(w.range * 0.45, bow || crossbow ? 3.2 : 4.5);
     fx.push({
       kind: 'tracer',
       x0: m.x,
@@ -376,7 +390,7 @@ function startSwing(m, dir) {
       y1: m.y + Math.sin(angle) * tl,
       z0: (m.z || 0) + PROJECTILE_LAUNCH_Z,
       z1: (m.z || 0) + PROJECTILE_LAUNCH_Z,
-      c: bow ? '#e9e4d4' : '#fff0a8',
+      c: bow || crossbow ? '#e9e4d4' : '#fff0a8',
       t: bow ? 0.16 : 0.12,
       dur: bow ? 0.16 : 0.12,
       w: bow ? 2 : 3,
@@ -392,7 +406,8 @@ function startSwing(m, dir) {
       y: m.y,
       px: m.x,
       py: m.y,
-      kind: bow ? 'arrow' : 'bullet',
+      kind: bow || crossbow ? 'arrow' : 'bullet',
+      heavy: crossbow, // punches through zombie plate and shoves what it hits
       vx: Math.cos(angle) * shotSpeed,
       vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
@@ -441,7 +456,12 @@ function startSwing(m, dir) {
     wind: (SW.windup / sp) * windMul,
     strike: 0.13 / Math.sqrt(sp),
     rec: SW.recover / sp,
-    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * dualDamageOf(m),
+    dmg:
+      w.damage *
+      (m.c.meleeDamage || 1) *
+      v *
+      (1 + (m.mul ? m.mul.damage : 0) + swordBonus + rageOf(m) * RAGE.damage) *
+      dualDamageOf(m),
     reach: w.reach * (cleave ? SPK().cleaveReach || 1.2 : 1),
     face: m.face,
     hit: new Set(),
@@ -636,7 +656,7 @@ function damage(t, dmg, src, o = {}) {
   const att = attackerOf(src, o);
   dmg *= gap(att, t);
   if (t.team === 'party') dmg *= 1 - armor(t);
-  const plated = t.zombie && dmg > 0 && plateStops(t, src);
+  const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;

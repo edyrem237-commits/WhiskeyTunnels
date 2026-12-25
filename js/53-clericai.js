@@ -51,7 +51,8 @@ function healTarget(m) {
     cur &&
     near.includes(cur) &&
     (hpShare(cur) < CLERIC_AI.keep || infectShare(cur) >= CLERIC_AI.infectWatch) &&
-    triageBurden(cur) - triageBurden(worst) < CLERIC_AI.swap;
+    triageBurden(worst) - triageBurden(cur) < CLERIC_AI.swap &&
+    (needsHealNow(cur) || !needsHealNow(worst));
   m.healT = stay ? cur : worst;
   return m.healT;
 }
@@ -101,47 +102,35 @@ function aiSimpleHeal(m, p) {
   });
 }
 
-/** Channel and finish Healing Prayer when the party can afford to group-heal. */
-function aiHealingPrayer(m, dt, reserve) {
-  const sp = SP.healing_prayer;
-  if (!sp || !spellKnown(m, 'healing_prayer') || (m.prayerCd || 0) > 0) return false;
-  if (!partyStable(m) || hpShare(m) < CLERIC_AI.critical) {
-    m.prayerT = 0;
-    return false;
-  }
-  const hurt = party.filter(
-    p =>
-      p.hp > 0 &&
-      dist(p, m) <= (sp.radius || 2.5) + 0.5 &&
-      (hpShare(p) < CLERIC_AI.prayerHurt || infectShare(p) >= CLERIC_AI.infectWatch)
-  );
-  if (hurt.length < CLERIC_AI.prayerMin) {
-    m.prayerT = 0;
-    return false;
-  }
-  if (!aiCanCast(m, 'healing_prayer', reserve)) return false;
-  m.prayerT = (m.prayerT || 0) + dt;
-  m.castT = Math.max(m.castT, 0.15);
-  const hold = sp.holdTime || 3.5;
-  if (m.prayerT < hold) return true;
-  m.prayerT = 0;
-  payMana(m, sp.mana || 55);
-  m.prayerCd = sp.cooldown || 45;
-  const rad = sp.radius || 2.5;
-  const amt = sp.heal || 50;
-  sfx('clerical', m);
-  fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
-  for (const p of party) {
-    if (p.hp > 0 && dist(p, m) <= rad) {
-      const h = Math.min(amt, p.maxhp - p.hp);
-      p.hp += h;
-      healXp(m, h, p);
-      spikeCleanse(m, p);
-      if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
+/** One burst of Big Heal on p, once they are hurt enough to use all of it. */
+function aiBigHeal(m, p) {
+  if (!aiCanCast(m, 'big_heal') || dist(p, m) > (SP.big_heal.range || 5)) return false;
+  if (p.maxhp - p.hp < withMastery(m, 'big_heal', () => healOf(m, SP.big_heal))) return false;
+  return castSpell(m, 'big_heal', p.x, p.y, p.z || 0);
+}
+
+/** Channel and finish Healing Prayer when it would reach two or more hurt allies. */
+function aiHealingPrayer(m, dt) {
+  return withMastery(m, 'healing_prayer', () => {
+    const sp = SP.healing_prayer;
+    const near = sp ? party.filter(p => p.hp > 0 && dist(p, m) <= sp.radius) : [];
+    if (
+      !sp ||
+      !spellKnown(m, 'healing_prayer') ||
+      m.prayerCd > 0 ||
+      !canPayMana(m, sp.mana) ||
+      near.filter(p => hpShare(p) < CLERIC_AI.prayerHurt).length < CLERIC_AI.prayerMin
+    ) {
+      m.prayerT = 0;
+      return false;
     }
-  }
-  m.castT = CLERIC_AI.attackEvery;
-  return true;
+    m.prayerT = (m.prayerT || 0) + dt;
+    if (m.prayerT >= sp.holdTime) {
+      finishPrayer(m, sp);
+      m.castT = CLERIC_AI.attackEvery;
+    }
+    return true;
+  });
 }
 
 /** One second of Fatigue Sapping around the most drained ally. */
@@ -214,6 +203,14 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   const p = healTarget(m);
   const healFocus = p && needsHealNow(p);
 
+  // a prayer once begun is finished; otherwise the one worst off gets a Big Heal first
+  if (!m.prayerT && healFocus && m.castT <= 0 && los(m.x, m.y, p.x, p.y) && aiBigHeal(m, p)) {
+    m.castT = CLERIC_AI.healEvery;
+    if (p !== m) partyQuip('heal_ally', p, m.storyId);
+    return moved;
+  }
+  if (aiHealingPrayer(m, dt)) return moved;
+
   if (healFocus) {
     const range = (SP.simple_heal || {}).maxRange || 2,
       sees = p === m || los(m.x, m.y, p.x, p.y);
@@ -231,7 +228,6 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   }
 
   if (m.castT > 0 && !partyCrisis(m)) return moved;
-  if (aiHealingPrayer(m, dt, reserve)) return moved;
 
   if (!partyCrisis(m) && aiStamina(m, reserve)) return moved;
 

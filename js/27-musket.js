@@ -29,6 +29,20 @@ const musketPanTolerance = m => ML.panTolerance * (m && m.crouch ? D.crouch.panT
 const musketLoadTime = w =>
   ML.panTime +
   ((ML.cockTime + ML.barrelTime + ML.ramTime + ML.fullCockTime + ML.transition * 3) * w.reload) / ML.baseReload;
+/**
+ * Opening Shot: a musket ball hits harder when the first enemy it meets is still unhurt. Only that first one: what
+ * the ball goes on to pierce takes the plain damage.
+ */
+function openingShot(p, t) {
+  if (p.kind !== 'bullet' || t.team !== 'enemy' || p.hits.size || t.hp < t.maxhp || t.openedBy) return false;
+  // a test dummy never loses health, so remember it was shot
+  if (t.dummy) t.openedBy = p.src;
+  // above the damage number
+  texts.push({ x: t.x, y: t.y, gz: t.z, z: 2.2, s: 'Opening shot', c: '#f0ede4', t: 0.9 });
+  fxRing(t.x, t.y, 0.2, 1.2, 3.2, '#f0ede4', 0.35, t.z || 0);
+  fxHitSparks(t.x, t.y, 24, Math.atan2(p.vy, p.vx), 26, t.z || 0);
+  return true;
+}
 /** Hands are busy or wet: every reload step waits. */
 const musketLoadPaused = m => m.stunT > 0 || bayonetMeleeActive(m) || !!m.bayonetAction || !!m.inWater;
 

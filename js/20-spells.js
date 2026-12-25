@@ -210,6 +210,16 @@ function supportAllies(list, s, src, scale = 1) {
   }
 }
 
+/** What a heal restores when m casts it: some grow with the caster's level. */
+const healOf = (m, s) => (s.heal || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
+/** The most hurt ally near the aimed point. */
+function healPatient(m, s, tx, ty) {
+  const p = clampToRange(m, tx, ty, s.range || 6);
+  return alliesNear(p.x, p.y, s.radius || 1.5)
+    .filter(o => o.hp < o.maxhp)
+    .reduce((a, o) => (!a || o.hp / o.maxhp < a.hp / a.maxhp ? o : a), null);
+}
+
 // ---------- casting ----------
 function castFormSpell(m, id, tx, ty, floorZ) {
   const s = SP[id],
@@ -222,6 +232,12 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   const cd = spellCdLeft(m, id);
   if (cd > 0) {
     if (m === ctrl) say(m, s.name + ' ' + Math.ceil(cd) + 's', '#8c8578', 0.6);
+    return false;
+  }
+  // a heal for one ally looks for them first, so it never spends mana on nobody
+  const patient = s.single ? healPatient(m, s, tx, ty) : null;
+  if (s.single && !patient) {
+    if (m === ctrl) say(m, 'Nobody hurt there', '#8c8578', 0.8);
     return false;
   }
   if (!payMana(m, s.mana || 0)) {
@@ -283,7 +299,11 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   else if (f === 'buff' || f === 'heal') {
     const tg = s.target || (f === 'heal' ? 'point' : 'self');
     let list, cx, cy;
-    if (tg === 'self') {
+    if (patient) {
+      list = [patient];
+      cx = patient.x;
+      cy = patient.y;
+    } else if (tg === 'self') {
       list = s.radius ? alliesNear(m.x, m.y, s.radius) : [m];
       cx = m.x;
       cy = m.y;
@@ -297,7 +317,7 @@ function castFormSpell(m, id, tx, ty, floorZ) {
       cx = p.x;
       cy = p.y;
     }
-    supportAllies(list, s, m);
+    supportAllies(list, s.healPerLevel ? { ...s, heal: healOf(m, s) } : s, m);
     fx.push({ kind: 'ring', x: cx, y: cy, r: s.radius || 0.8, t: 0.5, c: ELCOL[el] || '#e9e4d4' });
     if (el === 'clerical') fxImpact(el, cx, cy, s.radius || 0.8);
     if (s.undeadDamage || s.damage) spellArea(cx, cy, s.radius || 1.5, s, el, m, { noSupport: true, quiet: true });

@@ -143,6 +143,7 @@ function drawInvDetails(L) {
       it.damage ? 'Damage ' + fmtNum(shown(it.damage * (it.range ? 1 : ctrl.c.meleeDamage || 1), ctrl)) : '',
       it.range ? 'Range ' + it.range : '',
       it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
+      it.shape === 'crossbow' ? 'Reload ' + it.reload.toFixed(1) + ' s' : '',
     ]
       .filter(Boolean)
       .join('   '),

@@ -83,7 +83,7 @@ async function suiteWeapons() {
   const D = window.WT_DEFAULTS;
   const weapons = Object.entries(D.items).filter(([, it]) => it.type === 'weapon');
   const enemyTypes = Object.keys(D.enemies);
-  ok('weapon list covers 70 class weapons + dagger + starters', weapons.length >= 71, weapons.length);
+  ok('weapon list covers 75 class weapons + dagger + starters', weapons.length >= 76, weapons.length);
   const sword = D.items.iron_sword,
     dagger = D.items.dagger;
   ok(
@@ -169,8 +169,11 @@ async function suiteWeapons() {
       }
       const dealt = hp0 - e.hp;
       let expected;
-      if (ranged) expected = Math.round(w.damage * (1 + (m.mul.damage || 0)));
-      else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
+      if (ranged) {
+        // the enemy is unhurt, so a musket ball gets its opening shot
+        const opening = w.shape === 'musket' ? 1 + D.musketLoad.openingShot : 1;
+        expected = Math.round(w.damage * (1 + (m.mul.damage || 0)) * opening);
+      } else expected = Math.round(swingDmg); // the swing's own damage, fixed when the swing starts
       hits++;
       if (dealt !== expected) mismatches.push(id + '/' + type + ':' + dealt + '!=' + expected);
       // slash arc for melee, tracer for bows/muskets
@@ -2888,7 +2891,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 3, water: 1, air: 1, earth: 1, clerical: 4 };
+  const handmadeCounts = { fire: 3, water: 1, air: 1, earth: 1, clerical: 5 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3482,7 +3485,7 @@ function suiteNunCleric() {
     b = mk('barbarian');
   const save = { party, ctrl };
   const place = () => {
-    Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {} });
+    Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {}, prayerT: 0 });
     Object.assign(a, { x: 8, y: 6, hp: a.maxhp });
     Object.assign(b, { x: 7.5, y: 6, hp: b.maxhp });
     for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m), infection: 0 });
@@ -3505,6 +3508,7 @@ function suiteNunCleric() {
   place();
   a.hp = a.maxhp * 0.7;
   b.hp = b.maxhp * 0.4;
+  nun.spellCd = { big_heal: 9 };
   act();
   ok(
     'heals the lowest share, not the first mildly hurt, with boosted Simple Heal',
@@ -3515,6 +3519,50 @@ function suiteNunCleric() {
     'the boost does not stick to the shared spell',
     SP.simple_heal.healPerSecond === 2.5,
     SP.simple_heal.healPerSecond
+  );
+  // two allies: one at 60% must not hold her attention while the other is dying
+  place();
+  a.hp = a.maxhp * 0.6;
+  act();
+  b.hp = b.maxhp * 0.1;
+  act();
+  ok('leaves a mildly hurt patient for a dying one', nun.healT === b, [a.hp, b.hp]);
+  place();
+  nun.level = 1;
+  b.hp = b.maxhp * 0.2;
+  const low = b.hp;
+  act();
+  const first = b.hp - low;
+  place();
+  nun.level = 11;
+  b.hp = low;
+  act();
+  ok(
+    'Big Heal: one burst that grows with level, with the nun at half again as much',
+    Math.abs(first - 42) < 0.01 && Math.abs(b.hp - low - Math.min(72, b.maxhp - low)) < 0.01 && nun.mana === 120,
+    [first, b.hp - low, nun.mana]
+  );
+  place();
+  nun.level = 1;
+  ok(
+    'Big Heal costs nothing when nobody there is hurt',
+    !castSpell(nun, 'big_heal', b.x, b.y) && nun.mana === nun.c.mana && !spellCdLeft(nun, 'big_heal')
+  );
+  place();
+  nun.prayerCd = 0;
+  a.hp = a.maxhp * 0.5;
+  b.hp = b.maxhp * 0.5;
+  nun.spellCd = { big_heal: 9 };
+  let praying = 0;
+  while (!(nun.prayerCd > 0) && praying < 400) {
+    praying++;
+    nun.castT -= 1 / 60;
+    act();
+  }
+  ok(
+    'two hurt allies: she finishes Healing Prayer in its own hold time, with her bonus',
+    Math.abs(praying / 60 - SP.healing_prayer.holdTime) < 0.05 && a.hp === Math.min(a.maxhp, a.maxhp * 0.5 + 82.5),
+    [praying / 60, a.hp, a.maxhp]
   );
   place();
   nun.hp = nun.maxhp * 0.1;

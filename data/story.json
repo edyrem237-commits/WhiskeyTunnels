@@ -1422,7 +1422,7 @@
       "water": ["water"],
       "air": ["air"],
       "earth": ["earth"],
-      "clerical": ["simple_heal", "smite", "fatigue_sapping", "healing_prayer"]
+      "clerical": ["simple_heal", "big_heal", "smite", "fatigue_sapping", "healing_prayer"]
     }
   },
   "residents": {
@@ -13382,7 +13382,7 @@
     "nun": {
       "class": "cleric",
       "subclass": "nun",
-      "spells": "simple_heal, smite, fatigue_sapping, healing_prayer",
+      "spells": "simple_heal, big_heal, smite, fatigue_sapping, healing_prayer",
       "after": "beatrice_joins"
     },
     "settler_1": {

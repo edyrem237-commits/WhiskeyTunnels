@@ -95,7 +95,7 @@ const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
   return (
     (m.hand === 'weapon' || m.hand === 'secondary') &&
-    !weapon(m).range &&
+    (!weapon(m).range || weapon(m).shape === 'crossbow') && // a crossbow is stout enough to guard with
     !buildOn &&
     !invOpen &&
     !skillsOpen &&

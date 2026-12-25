@@ -106,6 +106,20 @@ function drawBowReticle(m) {
   ctx.restore();
 }
 
+/** Over your head while a crossbow is being spanned. */
+function drawCrossbowReload(m) {
+  const w = weapon(m),
+    left = w.shape === 'crossbow' ? m.reloads[weaponId(m)] || 0 : 0;
+  if (!(left > 0)) return;
+  const s = toScreenZ(m.x, m.y, m.z || 0),
+    bw = 70,
+    bx = s.x - bw / 2,
+    by = s.y - 74 * ZS;
+  drawSlate(bx - 1, by - 1, bw + 2, 9, UI.paper);
+  ctx.fillStyle = m.crouch ? '#7ee07e' : UI.paper;
+  ctx.fillRect(bx, by, bw * clamp(1 - left / crossbowReload(m, w), 0, 1), 7);
+}
+
 function drawClericalOverlay() {
   if (!ctrl || state !== 'play' || !ctrl.c.clerical) return;
   // Simple Heal hover highlight & 2-tile range ring + active heal beam

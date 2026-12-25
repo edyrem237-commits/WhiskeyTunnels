@@ -1,11 +1,25 @@
-// The class abilities of Barbarian, Carpenter and Ranger (E), and companions who hold back. Numbers: ABIL.
+// The class abilities of Barbarian, Carpenter and Ranger (E), the Barbarian's rage, and companions who hold back.
+// Numbers: ABIL and RAGE.
 
 const ABIL = {
-  shoulderCharge: { cooldown: 10, dist: 3, time: 0.22, stun: 0.8, knock: 1.5, damage: 0.5 },
+  shoulderCharge: { cooldown: 10, dist: 4.5, time: 0.32, stun: 0.8, knock: 1.5, damage: 0.6 },
   throwingAxe: { cooldown: 8, range: 8, speed: 14, damage: 0.8 },
   markTarget: { cooldown: 12, time: 8, bonus: 0.15 },
 };
 const CLASS_ABILITY = { barbarian: 'shoulderCharge', carpenter: 'throwingAxe', ranger: 'markTarget' };
+/** Rage: a Barbarian's kills build it, each stack adding swing damage, attack speed and walking speed. */
+const RAGE = { max: 5, time: 6, damage: 0.05, attackSpeed: 0.03, speed: 0.02 };
+const rageOf = m => (m.rageT > 0 ? m.rage || 0 : 0);
+function feedRage(m) {
+  if (m.cid !== 'barbarian' || m.classless) return;
+  const had = rageOf(m);
+  m.rage = Math.min(RAGE.max, had + 1);
+  m.rageT = RAGE.time;
+  if (m.rage === RAGE.max && had < RAGE.max) {
+    say(m, 'RAGE!', '#e14b4b', 1);
+    fxRing(m.x, m.y, 0.3, 1.6, 3.4, '#e14b4b', 0.4, m.z || 0);
+  }
+}
 /** The ability a class has from level 1 (classless story characters have none). */
 const classAbility = m => (!m.classless && CLASS_ABILITY[m.cid]) || null;
 
@@ -41,7 +55,7 @@ function useClassAbility(m, id) {
     };
   if (cd > 0) return deny(ABILITY_NAME[id] + ': ' + Math.ceil(cd) + 's');
   if (id === 'shoulderCharge') {
-    m.dash = { t: A.time, x: Math.cos(m.face), y: Math.sin(m.face), sp: A.dist / A.time };
+    m.dash = { t: A.time, x: Math.cos(m.face), y: Math.sin(m.face), sp: A.dist / A.time, hit: new Set() };
     m.atk = null;
     m.blocking = false;
     sfx('slide', m);
@@ -71,26 +85,58 @@ function useClassAbility(m, id) {
   if (m === ctrl) say(m, ABILITY_NAME[id] + '!', '#f0ede4', 0.9);
   return true;
 }
+/** The charge knocks lesser enemies aside and runs on; only a heavy (brute, troll, bear) stops it. */
 function updateDash(m, dt) {
   const d = m.dash,
     A = ABIL.shoulderCharge;
   d.t -= dt;
   moveBody(m, d.x * d.sp * dt, d.y * d.sp * dt);
-  const e = ents.find(o => o.hp > 0 && dist(o, m) < o.r + m.r + 0.3);
-  if (e) {
-    m.dash = null;
+  for (const e of enemiesNear(m.x, m.y, m.r + 0.35)) {
+    if (d.hit.has(e)) continue;
+    d.hit.add(e);
+    const heavy = !!(e.b.sturdy || e.boss),
+      // to whichever side of the charge they stand
+      side = d.x * (e.y - m.y) - d.y * (e.x - m.x) >= 0 ? 1 : -1,
+      kx = heavy ? d.x : d.x * 0.5 - d.y * side,
+      ky = heavy ? d.y : d.y * 0.5 + d.x * side;
     e.blocking = false;
     e.guarding = false;
     e.stunT = Math.max(e.stunT || 0, A.stun);
     e.st = 'stun';
     e.t = A.stun;
     e.anim = null;
-    moveBody(e, d.x * A.knock, d.y * A.knock);
-    damage(e, weapon(m).damage * A.damage, m, { kb: 3 });
-    sfx('block', e);
-    return;
+    moveBody(e, kx * A.knock * 0.6, ky * A.knock * 0.6);
+    const dmg = weapon(m).damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage + rageOf(m) * RAGE.damage);
+    damage(e, dmg, { x: e.x - kx, y: e.y - ky, src: m }, { kb: 3, by: m });
+    if (burstRoom('sound')) sfx('block', e);
+    if (heavy) {
+      m.dash = null;
+      return;
+    }
   }
   if (d.t <= 0) m.dash = null;
+}
+/** Where a companion's charge would do most: an enemy whose guard it breaks, or a lane through three or more. */
+function chargeLane(m) {
+  const A = ABIL.shoulderCharge,
+    near = enemiesNear(m.x, m.y, A.dist).filter(e => (e.aggro || e.zombie) && los(m.x, m.y, e.x, e.y)),
+    guard = near.find(e => e.blocking && dist(e, m) < 3);
+  if (guard) return Math.atan2(guard.y - m.y, guard.x - m.x);
+  let best = null,
+    most = 2;
+  for (const e of near.slice(0, 12)) {
+    const a = Math.atan2(e.y - m.y, e.x - m.x),
+      c = Math.cos(a),
+      s = Math.sin(a);
+    const n = near.filter(
+      o => (o.x - m.x) * c + (o.y - m.y) * s > 0 && Math.abs((o.y - m.y) * c - (o.x - m.x) * s) < 0.6
+    ).length;
+    if (n > most) {
+      most = n;
+      best = a;
+    }
+  }
+  return best;
 }
 /** The thrown axe flies out, then homes back, hitting what it passes both ways. */
 function updateAxe(m, dt) {
@@ -135,11 +181,12 @@ function updateClassAbility(m, dt) {
   if (m.abilityCd) for (const k in ABIL) if (m.abilityCd[k] > 0) m.abilityCd[k] = Math.max(0, m.abilityCd[k] - dt);
   if (m.dash) updateDash(m, dt);
   if (m.axe) updateAxe(m, dt);
+  if (m.rageT > 0) m.rageT -= dt;
   if (!id || !m.ai || m.stunT > 0 || (m.abilityCd[id] || 0) > 0) return;
   if (id === 'shoulderCharge') {
-    const e = ents.find(o => o.hp > 0 && o.blocking && dist(o, m) < 3 && los(m.x, m.y, o.x, o.y));
-    if (e) {
-      m.face = Math.atan2(e.y - m.y, e.x - m.x);
+    const a = chargeLane(m);
+    if (a !== null) {
+      m.face = a;
       useClassAbility(m, id);
     }
   } else if (id === 'throwingAxe') {
@@ -164,6 +211,18 @@ function drawAbilities() {
       label(e.x, e.y, 70 * ZS, 'MARKED', '#e3c26a');
     }
   for (const m of party) {
+    const rage = m.hp > 0 ? rageOf(m) : 0;
+    if (rage) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * (4 + rage * 2));
+      groundRing(m.x, m.y, m.z || 0, m.r + 0.12 + 0.03 * rage, '#e14b4b', 0.1 + 0.05 * rage * pulse, 1 + rage * 0.5);
+      const s = toScreenZ(m.x, m.y, m.z || 0);
+      for (let i = 0; i < RAGE.max; i++) {
+        ctx.fillStyle = '#241512';
+        ctx.fillRect(s.x - 21 + i * 9, s.y - 66 * ZS, 7, 7);
+        ctx.fillStyle = i < rage ? '#e14b4b' : '#49494b';
+        ctx.fillRect(s.x - 20 + i * 9, s.y - 66 * ZS + 1, 5, 5);
+      }
+    }
     const x = m.axe;
     if (!x) continue;
     const s = toScreenZ(x.x, x.y, x.z + 0.7),

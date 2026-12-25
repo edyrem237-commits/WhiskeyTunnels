@@ -1329,6 +1329,7 @@ function render() {
   drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
+  if (state === 'play') drawCrossbowReload(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
   if (typeof drawOrigins === 'function') drawOrigins();
   if (worldOnly) return;

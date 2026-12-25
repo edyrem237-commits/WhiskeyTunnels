@@ -121,6 +121,7 @@ function updateMemberMove(m, dt) {
   let sp =
     m.c.speed *
     hasteMul(m) *
+    (1 + rageOf(m) * RAGE.speed) *
     (m.slowT > 0 ? 0.5 : 1) *
     waterMul(m) *
     (m.blocking ? 0.5 : 1) *
@@ -129,7 +130,8 @@ function updateMemberMove(m, dt) {
   if (!m.ai) {
     if (m.netRemote) applyNetInToMember(m, dt);
     const scoped = m.aimTime !== null;
-    if (weapon(m).shape === 'musket' || (weapon(m).shape === 'bow' && m.bowDrawing))
+    const shoots = weapon(m).shape;
+    if (shoots === 'musket' || shoots === 'crossbow' || (shoots === 'bow' && m.bowDrawing))
       steerFacing(m, dt, musketFacing(m));
     else if (!m.netRemote) steerFacing(m, dt);
     if (scoped) sp *= 0.5;
@@ -1375,7 +1377,7 @@ function update(dt) {
         if (p.team === 'party' && p.src && p.src.team === 'party') {
           t.lastBy = p.src; // kill credit (mana per kill)
           // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
-          if (p.kind === 'arrow' && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
+          if (p.kind === 'arrow' && !p.heavy && spikeIs(p.src, 'ranger')) p.src.quickNockT = SPK().quickNockTime || 1.5;
         }
         if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
@@ -1403,13 +1405,15 @@ function update(dt) {
           p.life = 0;
           break;
         }
+        const opening = openingShot(p, t);
         damage(
           t,
-          p.dmg,
+          p.dmg * (opening ? 1 + ML.openingShot : 1),
           { x: p.x - p.vx, y: p.y - p.vy, vx: p.vx, vy: p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
           {
             col: ELCOL[p.kind] || '#fff',
-            kb: p.kind === 'air' ? SP.air.knockback : 1.5,
+            kb: p.kind === 'air' ? SP.air.knockback : p.heavy ? 6 : 1.5,
+            heavy: p.heavy,
             proj: p.kind,
             spell: p.spell,
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',

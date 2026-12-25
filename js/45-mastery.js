@@ -20,7 +20,15 @@ function upgradesFor(id) {
     has = k => UPGRADES[k].keys.some(key => key !== 'speed' && s[key]);
   return [has('wide') ? 'wide' : has('long') ? 'long' : 'far', 'cheap'];
 }
-const CLERIC_POWER_KEYS = ['heal', 'healPerSecond', 'undeadDamage', 'stamina', 'staminaPerSecond', 'regen'];
+const CLERIC_POWER_KEYS = [
+  'heal',
+  'healPerLevel',
+  'healPerSecond',
+  'undeadDamage',
+  'stamina',
+  'staminaPerSecond',
+  'regen',
+];
 /** Run something that casts `id` with the caster's upgrade and clerical power in place. */
 function withMastery(m, id, fn) {
   const up = m && m.mastery && UPGRADES[m.mastery[id]];

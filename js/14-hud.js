@@ -551,7 +551,9 @@ function hud() {
         ')   ' +
         K('interact') +
         ' interact   ' +
-        (weapon(ctrl).shape === 'bow' ? 'RMB draw  LMB fire   ' : K('block') + ' block   ') +
+        (weapon(ctrl).shape === 'bow'
+          ? 'RMB draw  LMB fire   '
+          : (weapon(ctrl).shape === 'crossbow' ? 'LMB fire   ' : '') + K('block') + ' block   ') +
         K('inventory') +
         ' pack   ' +
         K('bandage') +
