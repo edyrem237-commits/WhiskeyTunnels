@@ -1,0 +1,119 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Party quips",
+  "at": "2026-12-23T03:08Z",
+  "pr": 97,
+  "asked": "Not written down at the time.",
+  "why": "Companions said nothing about what happens in a fight.",
+  "context": "Said in the middle of play, so short. Never by the member the remark is about.",
+  "scenes": {
+    "quips/speakers/venor/musket_fumble": {
+      "now": "121038r"
+    },
+    "quips/speakers/venor/musket_misfire": {
+      "now": "1i2ce29"
+    },
+    "quips/speakers/venor/musket_burst": {
+      "now": "1bzylj5"
+    },
+    "quips/speakers/venor/down": {
+      "now": "mhov1m"
+    },
+    "quips/speakers/venor/low_health": {
+      "now": "18h555c"
+    },
+    "quips/speakers/venor/lifted": {
+      "now": "kobjf9"
+    },
+    "quips/speakers/venor/level_up": {
+      "now": "1k7gxg4"
+    },
+    "quips/speakers/nun/musket_fumble": {
+      "now": "rmkur0"
+    },
+    "quips/speakers/nun/musket_misfire": {
+      "now": "1si73se"
+    },
+    "quips/speakers/nun/musket_burst": {
+      "now": "1itviyu"
+    },
+    "quips/speakers/nun/down": {
+      "now": "a1ed46"
+    },
+    "quips/speakers/nun/low_health": {
+      "now": "1hh2ao5"
+    },
+    "quips/speakers/nun/lifted": {
+      "now": "auhz1h"
+    },
+    "quips/speakers/nun/level_up": {
+      "now": "1weeb06"
+    },
+    "quips/speakers/settler_1/musket_fumble": {
+      "now": "1rl95cd"
+    },
+    "quips/speakers/settler_1/musket_burst": {
+      "now": "wmva7f"
+    },
+    "quips/speakers/settler_1/down": {
+      "now": "47lihz"
+    },
+    "quips/speakers/settler_1/lifted": {
+      "now": "z1f71k"
+    },
+    "quips/speakers/settler_1/level_up": {
+      "now": "5vr3w6"
+    },
+    "quips/speakers/settler_2/musket_fumble": {
+      "now": "1cw3ikg"
+    },
+    "quips/speakers/settler_2/musket_burst": {
+      "now": "1h4mjfb"
+    },
+    "quips/speakers/settler_2/down": {
+      "now": "1qcoewe"
+    },
+    "quips/speakers/settler_2/lifted": {
+      "now": "20kkx4"
+    },
+    "quips/speakers/settler_2/level_up": {
+      "now": "f8eppy"
+    },
+    "quips/speakers/settler_3/musket_fumble": {
+      "now": "qo5r49"
+    },
+    "quips/speakers/settler_3/musket_misfire": {
+      "now": "a19z0m"
+    },
+    "quips/speakers/settler_3/musket_burst": {
+      "now": "1uif38g"
+    },
+    "quips/speakers/settler_3/down": {
+      "now": "1ij2od7"
+    },
+    "quips/speakers/settler_3/low_health": {
+      "now": "1ajys74"
+    },
+    "quips/speakers/settler_3/lifted": {
+      "now": "t3ixa4"
+    },
+    "quips/speakers/settler_4/musket_fumble": {
+      "now": "knso2f"
+    },
+    "quips/speakers/settler_4/musket_burst": {
+      "now": "1m1f4hd"
+    },
+    "quips/speakers/settler_4/down": {
+      "now": "26hr2r"
+    },
+    "quips/speakers/settler_4/low_health": {
+      "now": "1fl1vm4"
+    },
+    "quips/speakers/settler_4/lifted": {
+      "now": "1iwr0sp"
+    },
+    "quips/speakers/settler_4/level_up": {
+      "now": "14k0qen"
+    }
+  }
+}

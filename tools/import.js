@@ -26,6 +26,10 @@ const raw = fs.readFileSync(file, 'utf8'),
 const j = JSON.parse(block ? block[1] : raw);
 const write = (f, v, indent) => fs.writeFileSync(path.join(root, f), JSON.stringify(v, null, indent) + '\n');
 
+// what every scene says now, for the record of the lines this changes
+const dialogue = j.format === W.WT_EDITS_FORMAT ? require('./dialogue') : null;
+const linesBefore = dialogue && dialogue.scenesAt();
+
 /** `v`, or stop before anything of this kind is written. */
 function need(v, what) {
   if (!v) throw new Error('the ' + what + ' in this file is not usable, so it was not merged');
@@ -219,5 +223,19 @@ try {
   );
 } catch (e) {
   console.log('could not run Prettier (npm ci first?); run npm run fix before committing');
+}
+// lines typed in edit mode are a new version of their scene, with the reason given in the scene's note
+if (dialogue) {
+  const notes = (j.notes || []).filter(n => String(n.id).startsWith('lines:'));
+  const said = notes.map(n => n.about + ': ' + [n.why, n.text].filter(Boolean).join(' ')).join(' ');
+  const fields = {
+    title: 'Lines changed in edit mode',
+    asked: 'The designer, typed in edit mode.',
+    why: said || 'The designer gave no reason.',
+    context: 'Not given. Read the note of each scene.',
+  };
+  const slug = 'edit-mode-' + new Date().toISOString().slice(11, 19).replace(/:/g, '');
+  const made = dialogue.record(slug, fields, linesBefore);
+  if (made) console.log('wrote down the changed lines in data/dialogue/' + made);
 }
 require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'check-data.js')], { stdio: 'inherit' });

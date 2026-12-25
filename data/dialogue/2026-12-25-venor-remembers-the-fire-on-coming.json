@@ -1,0 +1,32 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor remembers the fire on coming home",
+  "at": "2026-12-25T21:10Z",
+  "pr": 186,
+  "asked": "CrosSHaru: fix the worst of act 1, \"Venor forgets the fire\".",
+  "why": "Venor came home lecturing about being seen until told to look at the village, although both had just watched the smoke.",
+  "context": "Home after the first venture, after being seen. Both already saw the smoke when they regrouped.",
+  "scenes": {
+    "events/venor_burned_village_ran/lines": {
+      "was": [
+        "venor: And another thing. The next time I say low, you get so low the worms complain.",
+        "player: Venor.",
+        "venor: I'm not finished. A blown approach is how...",
+        "player: Venor. Look at the village.",
+        "venor: ...",
+        "venor: Not a roof left standing. Every timber down to the bone.",
+        "player: It was fine this morning. Who could have done this so fast?",
+        "venor: Forget what I was saying. It can wait.",
+        "venor: ...I took you out that gate this morning and left it wide behind us.",
+        "player: You didn't light the match. And I'm the one who got us seen.",
+        "venor: Don't. You tripped a camp. This is something else, and it was done on purpose.",
+        "venor: Church stone doesn't burn like thatch. If anyone's breathing, we start there. Walk behind me."
+      ],
+      "now": "9s6n84"
+    },
+    "code/learn": {
+      "was": ["You have what we know. Help us hold what we have left."],
+      "now": "4eoyzj"
+    }
+  }
+}

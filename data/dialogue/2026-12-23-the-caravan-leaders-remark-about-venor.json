@@ -1,0 +1,20 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The caravan leader's remark about Venor matches Venor's new look",
+  "at": "2026-12-23T05:57Z",
+  "pr": 104,
+  "asked": "Not written down at the time.",
+  "why": "Venor was drawn with auburn hair, so \"grey-haired\" was wrong.",
+  "context": "Venor has auburn hair, a goatee, an eye scar and round glasses.",
+  "scenes": {
+    "residents/caravan/people/caravan_leader/talk": {
+      "was": [
+        "A town that burns and starts stacking beams the next morning is a town worth backing.",
+        "My crew sleeps fine in canvas and planks, long as they know what we're building toward. Give us orders.",
+        "Your grey-haired friend watches the treeline like he expects it to walk up and bite him. I like him already.",
+        "Magic keeps us here. Don't ask me how. I've stopped pretending I know."
+      ],
+      "now": "onkxz0"
+    }
+  }
+}

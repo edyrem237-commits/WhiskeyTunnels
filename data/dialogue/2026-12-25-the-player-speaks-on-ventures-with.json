@@ -1,0 +1,1901 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The player speaks on ventures with both companions",
+  "at": "2026-12-25T21:20Z",
+  "pr": 187,
+  "asked": "CrosSHaru, \"write some dialogue\", about the player having no lines in any venture scene with Venor and Beatrice both along.",
+  "why": "The player had no line in any of these 270 scenes. Scenes 1-4 of each pool (1-5 for refugees, defend and repair) were replaced with written conversations. The rest kept their lines, lost Venor's repeated stock endings and gained one player line.",
+  "context": "Any venture after the first, with Venor and Beatrice both in the party. The home village has burned and Beatrice knows the player well. Each scene plays once per campaign, in order. `lead` is in the village before leaving, `meet` on reaching the thing, `done` or `failed` as it ends. The driver, captive, refugees, camp elder or keeper may speak only in the meet and done scenes of their own venture. The terrain can be any, so no line may depend on a stream, snow or a forest. Never state the player's gender. Nobody may mention the rift, and nobody knows who is behind the raids.",
+  "scenes": {
+    "ventureTalk/byCast/lead/chest/both/0": {
+      "was": [
+        "venor: I’d leave space in the pack. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll look for somewhere to pause if the trail doubles back."
+      ],
+      "now": "1sbestd"
+    },
+    "ventureTalk/byCast/lead/chest/both/1": {
+      "was": [
+        "venor: Beatrice, help me study the approach. The two of us can manage it.",
+        "nun: I can move the cloth into my coat. Leave the pack pocket for what we find."
+      ],
+      "now": "170vxnm"
+    },
+    "ventureTalk/byCast/lead/chest/both/2": {
+      "was": [
+        "venor: If it were my call, we’d watch the first fork. We might even be home before dark.",
+        "nun: I’ll listen while we cross the narrow part."
+      ],
+      "now": "gjvnhl"
+    },
+    "ventureTalk/byCast/lead/chest/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me count the guards from cover.",
+        "nun: I’ll wait until the first person has somewhere to stop."
+      ],
+      "now": "1evzomb"
+    },
+    "ventureTalk/byCast/lead/chest/both/4": {
+      "was": [
+        "venor: We have a minute to take a spare lamp. That’s more warning than I usually get.",
+        "nun: The spare one’s wrapped. Give me a moment to put it where I can reach."
+      ],
+      "now": "1vcks3q"
+    },
+    "ventureTalk/byCast/lead/chest/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to agree on a quiet signal. A moment here is cheap.",
+        "nun: Raise a hand when you want us to stop. I’ll keep watching you."
+      ],
+      "now": "rgw7ux"
+    },
+    "ventureTalk/byCast/lead/chest/both/6": {
+      "was": [
+        "venor: I can leave the heavy scraps behind, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Choose something a person can use tomorrow morning."
+      ],
+      "now": "rhspt6"
+    },
+    "ventureTalk/byCast/lead/chest/both/7": {
+      "was": [
+        "venor: I’m going to check the open ground. Holler if I’ve missed something.",
+        "nun: I’ll keep a little space behind whoever crosses first."
+      ],
+      "now": "1mwrzih"
+    },
+    "ventureTalk/byCast/lead/chest/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can pick a route back with full hands before anyone decides to hurry.",
+        "nun: I’ll mark the fork by what I see looking back."
+      ],
+      "now": "iyt7bn"
+    },
+    "ventureTalk/byCast/lead/chest/both/9": {
+      "was": [
+        "venor: Let’s keep a place to regroup. I can make a start while you look around.",
+        "nun: A raised hand for stop. A nod when it’s time to move."
+      ],
+      "now": "pn45ue"
+    },
+    "ventureTalk/byCast/lead/hunt/both/0": {
+      "was": [
+        "venor: I’d look for the marked target. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll watch the ground around it once you have it in sight."
+      ],
+      "now": "179vi6f"
+    },
+    "ventureTalk/byCast/lead/hunt/both/1": {
+      "was": [
+        "venor: Beatrice, help me pick ground where we can turn. The two of us can manage it.",
+        "nun: Leave a little room for the rest of us to follow your turn."
+      ],
+      "now": "qfrkkt"
+    },
+    "ventureTalk/byCast/lead/hunt/both/2": {
+      "was": [
+        "venor: If it were my call, we’d learn which tracks are fresh. We might even be home before dark.",
+        "nun: I’ll keep looking up while you look down."
+      ],
+      "now": "4aulwo"
+    },
+    "ventureTalk/byCast/lead/hunt/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me save breath on the approach.",
+        "nun: I can walk more slowly. We’ll arrive with strength left to use."
+      ],
+      "now": "njyyp0"
+    },
+    "ventureTalk/byCast/lead/hunt/both/4": {
+      "was": [
+        "venor: We have a minute to stay close if we lose sight of the mark. That’s more warning than I usually get.",
+        "nun: Call before the group loses sight of you as well."
+      ],
+      "now": "1u0jct"
+    },
+    "ventureTalk/byCast/lead/hunt/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to watch for trouble around the target. A moment here is cheap.",
+        "nun: It may have company. I’ll keep looking after we find it."
+      ],
+      "now": "15jgrcp"
+    },
+    "ventureTalk/byCast/lead/hunt/both/6": {
+      "was": [
+        "venor: I can decide where to regroup during the hunt, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Choose somewhere we can reach from more than one side."
+      ],
+      "now": "tqtx1n"
+    },
+    "ventureTalk/byCast/lead/hunt/both/7": {
+      "was": [
+        "venor: I’m going to leave room to step out of its path. Holler if I’ve missed something.",
+        "nun: Give us enough room to use the same opening."
+      ],
+      "now": "vogpra"
+    },
+    "ventureTalk/byCast/lead/hunt/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can call its direction when it appears before anyone decides to hurry.",
+        "nun: Say which side it’s on and we’ll know where to look."
+      ],
+      "now": "19h0ivx"
+    },
+    "ventureTalk/byCast/lead/hunt/both/9": {
+      "was": [
+        "venor: Let’s wait until everyone can see the mark. I can make a start while you look around.",
+        "nun: I’ll give you a signal when I have a clear view."
+      ],
+      "now": "mi71k7"
+    },
+    "ventureTalk/byCast/lead/rescue/both/0": {
+      "was": [
+        "venor: I’d find where the captive is held. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll watch for any movement that looks like someone waiting."
+      ],
+      "now": "1dkbjhv"
+    },
+    "ventureTalk/byCast/lead/rescue/both/1": {
+      "was": [
+        "venor: Beatrice, help me look at the guards before calling out. The two of us can manage it.",
+        "nun: Give the captive some warning once their guards are away."
+      ],
+      "now": "14h68to"
+    },
+    "ventureTalk/byCast/lead/rescue/both/2": {
+      "was": [
+        "venor: If it were my call, we’d leave space for an unsteady person on the return path. We might even be home before dark.",
+        "nun: Choose a place where we don’t have to hurry on their account."
+      ],
+      "now": "1p9npgb"
+    },
+    "ventureTalk/byCast/lead/rescue/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me keep a hand free for the captive.",
+        "nun: I’ll keep mine free as well. We can take a side each if we have to."
+      ],
+      "now": "tgctfi"
+    },
+    "ventureTalk/byCast/lead/rescue/both/4": {
+      "was": [
+        "venor: We have a minute to choose a sheltered place for a rest. That’s more warning than I usually get.",
+        "nun: Stop somewhere they can sit down without losing sight of us."
+      ],
+      "now": "8qgq6s"
+    },
+    "ventureTalk/byCast/lead/rescue/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to decide who will speak when we reach them. A moment here is cheap.",
+        "nun: Whoever reaches them first should say why we came."
+      ],
+      "now": "p0gj9d"
+    },
+    "ventureTalk/byCast/lead/rescue/both/6": {
+      "was": [
+        "venor: I can look for watches around the camp, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll look at the back of the camp while you watch the front."
+      ],
+      "now": "1pd5vy0"
+    },
+    "ventureTalk/byCast/lead/rescue/both/7": {
+      "was": [
+        "venor: I’m going to make room for the person we came to free. Holler if I’ve missed something.",
+        "nun: Someone may want to walk beside us before they’re ready to speak."
+      ],
+      "now": "2ij7rp"
+    },
+    "ventureTalk/byCast/lead/rescue/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can check the footing on the return path before anyone decides to hurry.",
+        "nun: Find a path they can follow with their eyes on their feet."
+      ],
+      "now": "1yr1hxm"
+    },
+    "ventureTalk/byCast/lead/rescue/both/9": {
+      "was": [
+        "venor: Let’s wait to call before the camp is clear. I can make a start while you look around.",
+        "nun: Once the guards are gone, speak before you reach for them."
+      ],
+      "now": "1t0qxd"
+    },
+    "ventureTalk/byCast/lead/hold/both/0": {
+      "was": [
+        "venor: I’d choose where to stand in the clearing. You can tell me if you see a better way, Beatrice.",
+        "nun: I want a clear view of both sides before we stop."
+      ],
+      "now": "12ssfsf"
+    },
+    "ventureTalk/byCast/lead/hold/both/1": {
+      "was": [
+        "venor: Beatrice, help me leave an open route behind the line. The two of us can manage it.",
+        "nun: Make sure we know where that gap leads."
+      ],
+      "now": "fhhf6z"
+    },
+    "ventureTalk/byCast/lead/hold/both/2": {
+      "was": [
+        "venor: If it were my call, we’d watch the approach during the first wave. We might even be home before dark.",
+        "nun: Call as soon as you see the approach fill."
+      ],
+      "now": "1qm1gt5"
+    },
+    "ventureTalk/byCast/lead/hold/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me space the defenders so each can move.",
+        "nun: I’ll leave enough space for whoever has to pass beside me."
+      ],
+      "now": "4hwz"
+    },
+    "ventureTalk/byCast/lead/hold/both/4": {
+      "was": [
+        "venor: We have a minute to decide who watches the back of the position. That’s more warning than I usually get.",
+        "nun: Tell us who’s watching once we’re in place."
+      ],
+      "now": "xdvtuk"
+    },
+    "ventureTalk/byCast/lead/hold/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to pick a place to regroup outside the crush. A moment here is cheap.",
+        "nun: Choose a place everyone can describe in a word or two."
+      ],
+      "now": "lf9ds6"
+    },
+    "ventureTalk/byCast/lead/hold/both/6": {
+      "was": [
+        "venor: I can keep strength for the later waves, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Use what you need now. We can pause when the next wave gives us time."
+      ],
+      "now": "14l77rb"
+    },
+    "ventureTalk/byCast/lead/hold/both/7": {
+      "was": [
+        "venor: I’m going to use the pauses to check the line. Holler if I’ve missed something.",
+        "nun: Whoever needs help should say so before we spread out again."
+      ],
+      "now": "1uv30c0"
+    },
+    "ventureTalk/byCast/lead/hold/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can walk into the clearing together before anyone decides to hurry.",
+        "nun: Wait for the last footsteps before you take your place."
+      ],
+      "now": "a7ggde"
+    },
+    "ventureTalk/byCast/lead/hold/both/9": {
+      "was": [
+        "venor: Let’s call which side the first attack comes from. I can make a start while you look around.",
+        "nun: The direction matters more than how many you can see at first."
+      ],
+      "now": "17y91fi"
+    },
+    "ventureTalk/byCast/lead/escort/both/0": {
+      "was": [
+        "venor: I’d walk within reach of the cart. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll keep an eye on the driver as well as the cart."
+      ],
+      "now": "vjyriq"
+    },
+    "ventureTalk/byCast/lead/escort/both/1": {
+      "was": [
+        "venor: Beatrice, help me keep someone near the driver at bends. The two of us can manage it.",
+        "nun: Give the driver a warning before we get to the turn."
+      ],
+      "now": "fhzv62"
+    },
+    "ventureTalk/byCast/lead/escort/both/2": {
+      "was": [
+        "venor: If it were my call, we’d check the road where the wheels will pass. We might even be home before dark.",
+        "nun: I’ll point out anything a wheel might catch on."
+      ],
+      "now": "18s4qma"
+    },
+    "ventureTalk/byCast/lead/escort/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me watch the back of the cart.",
+        "nun: I can take a turn at the rear when you need one."
+      ],
+      "now": "1sfef5o"
+    },
+    "ventureTalk/byCast/lead/escort/both/4": {
+      "was": [
+        "venor: We have a minute to tell the driver when the first stretch is clear. That’s more warning than I usually get.",
+        "nun: Let the driver see you when you say to go."
+      ],
+      "now": "4tnto"
+    },
+    "ventureTalk/byCast/lead/escort/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to pull trouble away from the axle. A moment here is cheap.",
+        "nun: Call before you draw something across the road."
+      ],
+      "now": "mmpnoo"
+    },
+    "ventureTalk/byCast/lead/escort/both/6": {
+      "was": [
+        "venor: I can agree who goes ahead on narrow ground, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Tell the driver where each of us is going."
+      ],
+      "now": "15ah1z9"
+    },
+    "ventureTalk/byCast/lead/escort/both/7": {
+      "was": [
+        "venor: I’m going to let the cart set our pace. Holler if I’ve missed something.",
+        "nun: I’ll keep close even if the others are able to walk faster."
+      ],
+      "now": "se8tnm"
+    },
+    "ventureTalk/byCast/lead/escort/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can stay beside the cart when it stops before anyone decides to hurry.",
+        "nun: Ask the driver what they can see from up there."
+      ],
+      "now": "11thpbe"
+    },
+    "ventureTalk/byCast/lead/escort/both/9": {
+      "was": [
+        "venor: Let’s give the driver a clear signal to move. I can make a start while you look around.",
+        "nun: Use a signal they can see while they watch the road."
+      ],
+      "now": "1guprt3"
+    },
+    "ventureTalk/byCast/lead/refugees/both/0": {
+      "was": [
+        "venor: I’d choose ground the whole group can walk. You can tell me if you see a better way, Beatrice.",
+        "nun: Watch for a place where someone can stop without falling behind."
+      ],
+      "now": "1tz0ihj"
+    },
+    "ventureTalk/byCast/lead/refugees/both/1": {
+      "was": [
+        "venor: Beatrice, help me look for where the refugees have sheltered. The two of us can manage it.",
+        "nun: Give them a chance to speak before we start moving."
+      ],
+      "now": "1cprik0"
+    },
+    "ventureTalk/byCast/lead/refugees/both/2": {
+      "was": [
+        "venor: If it were my call, we’d keep a clear path back to the entrance. We might even be home before dark.",
+        "nun: It’s easier to ask people to follow a path we already know."
+      ],
+      "now": "q4hoxw"
+    },
+    "ventureTalk/byCast/lead/refugees/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me remember the narrow parts of the trail.",
+        "nun: I’ll remember the places where we can only pass one at a time."
+      ],
+      "now": "h8fupl"
+    },
+    "ventureTalk/byCast/lead/refugees/both/4": {
+      "was": [
+        "venor: We have a minute to give the group time to collect what they can carry. That’s more warning than I usually get.",
+        "nun: They may have something they won’t leave behind. Give them a minute to choose."
+      ],
+      "now": "5tdpbr"
+    },
+    "ventureTalk/byCast/lead/refugees/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to tell the refugees where we plan to take them. A moment here is cheap.",
+        "nun: I can tell them where they’ll be able to rest."
+      ],
+      "now": "12u7oqg"
+    },
+    "ventureTalk/byCast/lead/refugees/both/6": {
+      "was": [
+        "venor: I can approach where the refugees can see our faces, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll keep my hands where they can see them."
+      ],
+      "now": "15zwz8e"
+    },
+    "ventureTalk/byCast/lead/refugees/both/7": {
+      "was": [
+        "venor: I’m going to think about who might need a steady arm. Holler if I’ve missed something.",
+        "nun: We can lend an arm without taking their feet out from under them."
+      ],
+      "now": "e6sqx9"
+    },
+    "ventureTalk/byCast/lead/refugees/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can decide who will watch the rear of the group before anyone decides to hurry.",
+        "nun: I’ll take the rear if that helps the group stay together."
+      ],
+      "now": "c3ehri"
+    },
+    "ventureTalk/byCast/lead/refugees/both/9": {
+      "was": [
+        "venor: Let’s clear the camp before asking anyone to follow. I can make a start while you look around.",
+        "nun: We can call once they’re able to come out of cover safely."
+      ],
+      "now": "17nuo8r"
+    },
+    "ventureTalk/byCast/lead/defend/both/0": {
+      "was": [
+        "venor: I’d look for the camp’s exposed approaches. You can tell me if you see a better way, Beatrice.",
+        "nun: See where the people can go before we fill that ground."
+      ],
+      "now": "mt296j"
+    },
+    "ventureTalk/byCast/lead/defend/both/1": {
+      "was": [
+        "venor: Beatrice, help me learn where the people at the camp can shelter. The two of us can manage it.",
+        "nun: I’ll make sure they know when to use that route."
+      ],
+      "now": "1w35r2m"
+    },
+    "ventureTalk/byCast/lead/defend/both/2": {
+      "was": [
+        "venor: If it were my call, we’d decide how we’ll warn the camp about a wave. We might even be home before dark.",
+        "nun: Pick a call they can hear through the fighting."
+      ],
+      "now": "p1tge3"
+    },
+    "ventureTalk/byCast/lead/defend/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me keep the space just behind us open.",
+        "nun: Someone needs to keep that gap clear for the people moving back."
+      ],
+      "now": "7jdf42"
+    },
+    "ventureTalk/byCast/lead/defend/both/4": {
+      "was": [
+        "venor: We have a minute to find somewhere to regroup near the defenders. That’s more warning than I usually get.",
+        "nun: Show everybody where it is while they can see it."
+      ],
+      "now": "1rifu3l"
+    },
+    "ventureTalk/byCast/lead/defend/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to meet the attack before it reaches the people. A moment here is cheap.",
+        "nun: Call if you’re being pushed back. We can come to you."
+      ],
+      "now": "61uah6"
+    },
+    "ventureTalk/byCast/lead/defend/both/6": {
+      "was": [
+        "venor: I can have someone watch the side away from the trail, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll take the side farther from the approach."
+      ],
+      "now": "12achhp"
+    },
+    "ventureTalk/byCast/lead/defend/both/7": {
+      "was": [
+        "venor: I’m going to pay attention to what the camp has already heard. Holler if I’ve missed something.",
+        "nun: Give them time to say where the attacks have been coming from."
+      ],
+      "now": "qyqrq1"
+    },
+    "ventureTalk/byCast/lead/defend/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can use the gaps between waves to check on people before anyone decides to hurry.",
+        "nun: Start with the person closest to the edge."
+      ],
+      "now": "njs200"
+    },
+    "ventureTalk/byCast/lead/defend/both/9": {
+      "was": [
+        "venor: Let’s leave the camp a path clear of the fighting. I can make a start while you look around.",
+        "nun: Tell them where to go if they need to leave quickly."
+      ],
+      "now": "efxbcv"
+    },
+    "ventureTalk/byCast/lead/repair/both/0": {
+      "was": [
+        "venor: I’d find the waystation keeper first. You can tell me if you see a better way, Beatrice.",
+        "nun: Let the keeper tell you what the station needs first."
+      ],
+      "now": "176iqfe"
+    },
+    "ventureTalk/byCast/lead/repair/both/1": {
+      "was": [
+        "venor: Beatrice, help me learn which posts need repair. The two of us can manage it.",
+        "nun: I’ll take note of where they send us."
+      ],
+      "now": "8sxhbm"
+    },
+    "ventureTalk/byCast/lead/repair/both/2": {
+      "was": [
+        "venor: If it were my call, we’d choose who watches while someone works. We might even be home before dark.",
+        "nun: Say which side you want watched before you kneel."
+      ],
+      "now": "1qxcfft"
+    },
+    "ventureTalk/byCast/lead/repair/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me go to the nearest post after meeting the keeper.",
+        "nun: I’ll look around it once before anybody starts."
+      ],
+      "now": "1vtutm8"
+    },
+    "ventureTalk/byCast/lead/repair/both/4": {
+      "was": [
+        "venor: We have a minute to look for approaches around the repair points. That’s more warning than I usually get.",
+        "nun: Watch the places a person could reach in a few steps."
+      ],
+      "now": "1hg0f73"
+    },
+    "ventureTalk/byCast/lead/repair/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to finish each repair before heading to the next. A moment here is cheap.",
+        "nun: We’ll know each repair is done before we leave it."
+      ],
+      "now": "1b8h57d"
+    },
+    "ventureTalk/byCast/lead/repair/both/6": {
+      "was": [
+        "venor: I can leave room to step away from the post, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Give us a place to move to as well as away from."
+      ],
+      "now": "eta39m"
+    },
+    "ventureTalk/byCast/lead/repair/both/7": {
+      "was": [
+        "venor: I’m going to check where the party can stand during repairs. Holler if I’ve missed something.",
+        "nun: You’ll have an easier time if you know where we’re standing."
+      ],
+      "now": "v3l0ar"
+    },
+    "ventureTalk/byCast/lead/repair/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can remember the route between the unfinished posts before anyone decides to hurry.",
+        "nun: Call when you’re about to walk the route to the next one."
+      ],
+      "now": "r1e2wt"
+    },
+    "ventureTalk/byCast/lead/repair/both/9": {
+      "was": [
+        "venor: Let’s give each post enough time to repair. I can make a start while you look around.",
+        "nun: We can afford to do it once properly."
+      ],
+      "now": "10kvlg0"
+    },
+    "ventureTalk/byCast/meet/chest/both/0": {
+      "was": [
+        "venor: I’d get a look at the lid from cover. You can tell me if you see a better way, Beatrice.",
+        "nun: The lid can wait while we check the ground behind it."
+      ],
+      "now": "1e5zhg5"
+    },
+    "ventureTalk/byCast/meet/chest/both/1": {
+      "was": [
+        "venor: Beatrice, help me watch the far side of the chest. The two of us can manage it.",
+        "nun: I’ll stand where I can see past both of those sides."
+      ],
+      "now": "pv6cxg"
+    },
+    "ventureTalk/byCast/meet/chest/both/2": {
+      "was": [
+        "venor: If it were my call, we’d check the ground before crossing. We might even be home before dark.",
+        "nun: I want to know where we can reach cover on the return trip."
+      ],
+      "now": "1aaf60u"
+    },
+    "ventureTalk/byCast/meet/chest/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me decide who carries the haul.",
+        "nun: I can carry a little more than I could when we set out."
+      ],
+      "now": "m8izgk"
+    },
+    "ventureTalk/byCast/meet/chest/both/4": {
+      "was": [
+        "venor: We have a minute to mark the turn back. That’s more warning than I usually get.",
+        "nun: Point out the turn when we pass it. I’ll watch for it on the way back."
+      ],
+      "now": "k3nv28"
+    },
+    "ventureTalk/byCast/meet/chest/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to rest before the last few steps. A moment here is cheap.",
+        "nun: Take another breath once the first one’s out."
+      ],
+      "now": "d66e94"
+    },
+    "ventureTalk/byCast/meet/chest/both/6": {
+      "was": [
+        "venor: I can keep the return path open, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll keep watch from a place that leaves the trail open."
+      ],
+      "now": "7reen8"
+    },
+    "ventureTalk/byCast/meet/chest/both/7": {
+      "was": [
+        "venor: I’m going to cross the clearing separately. Holler if I’ve missed something.",
+        "nun: Go first if you see somewhere to stand. I’ll be right here."
+      ],
+      "now": "1kw4yon"
+    },
+    "ventureTalk/byCast/meet/chest/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can stay low along the edge before anyone decides to hurry.",
+        "nun: The grass will hide more of us if we slow down."
+      ],
+      "now": "1x2p2kc"
+    },
+    "ventureTalk/byCast/meet/chest/both/9": {
+      "was": [
+        "venor: Let’s reach the chest without crowding. I can make a start while you look around.",
+        "nun: Keep the pack open only as long as you need it."
+      ],
+      "now": "91wziu"
+    },
+    "ventureTalk/byCast/meet/hunt/both/0": {
+      "was": [
+        "venor: I’d get a clear look at the prey. You can tell me if you see a better way, Beatrice.",
+        "nun: Its movement will tell you more than a distant look can."
+      ],
+      "now": "12c2g46"
+    },
+    "ventureTalk/byCast/meet/hunt/both/1": {
+      "was": [
+        "venor: Beatrice, help me watch how far it follows. The two of us can manage it.",
+        "nun: Give it enough room to show us how far it’ll come."
+      ],
+      "now": "17fupnl"
+    },
+    "ventureTalk/byCast/meet/hunt/both/2": {
+      "was": [
+        "venor: If it were my call, we’d move off the line of its rush. We might even be home before dark.",
+        "nun: I’ll stay clear of the side you’re stepping toward."
+      ],
+      "now": "1hn9aep"
+    },
+    "ventureTalk/byCast/meet/hunt/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me leave room to reach whoever takes a hit.",
+        "nun: I can reach the middle from where I’m standing."
+      ],
+      "now": "jpdwpj"
+    },
+    "ventureTalk/byCast/meet/hunt/both/4": {
+      "was": [
+        "venor: We have a minute to wait for the target to commit. That’s more warning than I usually get.",
+        "nun: I’m watching for what it does once it puts its weight down."
+      ],
+      "now": "q10u1f"
+    },
+    "ventureTalk/byCast/meet/hunt/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to keep its escape routes in view. A moment here is cheap.",
+        "nun: Don’t let it lead us out past everyone else."
+      ],
+      "now": "g0yc6h"
+    },
+    "ventureTalk/byCast/meet/hunt/both/6": {
+      "was": [
+        "venor: I can get around it without losing sight of it, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll keep its other side in sight while you move."
+      ],
+      "now": "1f1s10m"
+    },
+    "ventureTalk/byCast/meet/hunt/both/7": {
+      "was": [
+        "venor: I’m going to save enough breath for another pass. Holler if I’ve missed something.",
+        "nun: You don’t have to close every bit of the distance at once."
+      ],
+      "now": "6kpnyc"
+    },
+    "ventureTalk/byCast/meet/hunt/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can watch the space behind its flank before anyone decides to hurry.",
+        "nun: Call out if it turns before I do."
+      ],
+      "now": "59qi5e"
+    },
+    "ventureTalk/byCast/meet/hunt/both/9": {
+      "was": [
+        "venor: Let’s move between cover if it comes closer. I can make a start while you look around.",
+        "nun: Choose cover you can leave quickly if it comes through."
+      ],
+      "now": "1fk13el"
+    },
+    "ventureTalk/byCast/meet/rescue/both/0": {
+      "was": [
+        "venor: I’d clear the ground around the captive. You can tell me if you see a better way, Beatrice.",
+        "nun: Hold there until I can see the edge of the camp."
+      ],
+      "now": "u7ws1h"
+    },
+    "ventureTalk/byCast/meet/rescue/both/1": {
+      "was": [
+        "venor: Beatrice, help me tell the captive who we are. The two of us can manage it.",
+        "nun: Speak softly enough that your voice sounds like help."
+      ],
+      "now": "7x0vbc"
+    },
+    "ventureTalk/byCast/meet/rescue/both/2": {
+      "was": [
+        "venor: If it were my call, we’d check for guards before kneeling beside them. We might even be home before dark.",
+        "nun: I’ll look up while you tend to the person on the ground."
+      ],
+      "now": "1vik7ip"
+    },
+    "ventureTalk/byCast/meet/rescue/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me make a gap the captive can walk through.",
+        "nun: We can stand to either side of the gap until they’re through."
+      ],
+      "now": "ka34bk"
+    },
+    "ventureTalk/byCast/meet/rescue/both/4": {
+      "was": [
+        "venor: We have a minute to stand where they can see a friendly face. That’s more warning than I usually get.",
+        "nun: I’ll wait where they can meet my eye."
+      ],
+      "now": "1irmzvn"
+    },
+    "ventureTalk/byCast/meet/rescue/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to keep the direction home in sight. A moment here is cheap.",
+        "nun: Point out the first turn while we’re still here."
+      ],
+      "now": "1rkze3n"
+    },
+    "ventureTalk/byCast/meet/rescue/both/6": {
+      "was": [
+        "venor: I can leave room for them to stand, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: If they need time to stand, we can give them some."
+      ],
+      "now": "lu2ckf"
+    },
+    "ventureTalk/byCast/meet/rescue/both/7": {
+      "was": [
+        "venor: I’m going to watch the camp while someone frees them. Holler if I’ve missed something.",
+        "nun: I’ll call if the ground changes while you’re reaching for them."
+      ],
+      "now": "1sm47e"
+    },
+    "ventureTalk/byCast/meet/rescue/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can give them time to answer before anyone decides to hurry.",
+        "nun: A nod will do if they don’t feel like speaking."
+      ],
+      "now": "5dxyb7"
+    },
+    "ventureTalk/byCast/meet/rescue/both/9": {
+      "was": [
+        "venor: Let’s get them clear of where they were held. I can make a start while you look around.",
+        "nun: Tell them where we’re going before you start walking."
+      ],
+      "now": "1olh2y9"
+    },
+    "ventureTalk/byCast/meet/hold/both/0": {
+      "was": [
+        "venor: I’d stand where the wave has to come to us. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll stand where I can see the people doing the holding."
+      ],
+      "now": "1ljsdm6"
+    },
+    "ventureTalk/byCast/meet/hold/both/1": {
+      "was": [
+        "venor: Beatrice, help me keep the side of the clearing in view. The two of us can manage it.",
+        "nun: Keep one person facing that side even when the noise is elsewhere."
+      ],
+      "now": "o2s1gs"
+    },
+    "ventureTalk/byCast/meet/hold/both/2": {
+      "was": [
+        "venor: If it were my call, we’d give the person nearest the edge space to move. We might even be home before dark.",
+        "nun: Let me know if they need me to step in for a moment."
+      ],
+      "now": "1tpvqh7"
+    },
+    "ventureTalk/byCast/meet/hold/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me watch the ground beyond the first attackers.",
+        "nun: We can give the first ones room without missing the ones behind them."
+      ],
+      "now": "rfaalg"
+    },
+    "ventureTalk/byCast/meet/hold/both/4": {
+      "was": [
+        "venor: We have a minute to bring anyone pushed away back inside the line. That’s more warning than I usually get.",
+        "nun: Call a direction so people know where to turn back in."
+      ],
+      "now": "l8ws4l"
+    },
+    "ventureTalk/byCast/meet/hold/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to take a breath when the press eases. A moment here is cheap.",
+        "nun: Put your shoulders down before you use the next breath."
+      ],
+      "now": "4ylfxa"
+    },
+    "ventureTalk/byCast/meet/hold/both/6": {
+      "was": [
+        "venor: I can stay close to the position when attackers scatter, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll remind anyone listening where we agreed to stand."
+      ],
+      "now": "kff47h"
+    },
+    "ventureTalk/byCast/meet/hold/both/7": {
+      "was": [
+        "venor: I’m going to leave room for somebody to pass behind us. Holler if I’ve missed something.",
+        "nun: I want that passage clear if someone needs me."
+      ],
+      "now": "1wv2pv4"
+    },
+    "ventureTalk/byCast/meet/hold/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can listen for trouble on the side we can’t see before anyone decides to hurry.",
+        "nun: Say which side if you hear more movement than you can see."
+      ],
+      "now": "twdgi"
+    },
+    "ventureTalk/byCast/meet/hold/both/9": {
+      "was": [
+        "venor: Let’s stay near enough to answer a call from the line. I can make a start while you look around.",
+        "nun: Make it one clear call. I’ll come if I can."
+      ],
+      "now": "k61fsr"
+    },
+    "ventureTalk/byCast/meet/escort/both/0": {
+      "was": [
+        "venor: I’d stand where the driver can see us. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll say whose side I’m on so the driver can look ahead."
+      ],
+      "now": "1ob5392"
+    },
+    "ventureTalk/byCast/meet/escort/both/1": {
+      "was": [
+        "venor: Beatrice, help me clear the ground next to the wheels. The two of us can manage it.",
+        "nun: Watch the other wheel while I check this one."
+      ],
+      "now": "zm4yqo"
+    },
+    "ventureTalk/byCast/meet/escort/both/2": {
+      "was": [
+        "venor: If it were my call, we’d look around the bend without leaving the driver alone. We might even be home before dark.",
+        "nun: Call back before the driver loses sight of you."
+      ],
+      "now": "1pnn9pk"
+    },
+    "ventureTalk/byCast/meet/escort/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me take the approach behind the cart.",
+        "nun: I’ll stay where the driver knows to find me."
+      ],
+      "now": "10dsfo2"
+    },
+    "ventureTalk/byCast/meet/escort/both/4": {
+      "was": [
+        "venor: We have a minute to move to the side the driver can’t watch. That’s more warning than I usually get.",
+        "nun: The driver can watch their road if we watch the other side."
+      ],
+      "now": "qkqp1i"
+    },
+    "ventureTalk/byCast/meet/escort/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to see what stopped the cart before moving on. A moment here is cheap.",
+        "nun: There’s time to check nearby ground before they move again."
+      ],
+      "now": "3j72op"
+    },
+    "ventureTalk/byCast/meet/escort/both/6": {
+      "was": [
+        "venor: I can stay close when the cart starts rolling, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Let the cart go first through any part too narrow to pass it."
+      ],
+      "now": "w67e78"
+    },
+    "ventureTalk/byCast/meet/escort/both/7": {
+      "was": [
+        "venor: I’m going to clear the next stretch one part at a time. Holler if I’ve missed something.",
+        "nun: I’ll keep the driver from having to guess when to follow."
+      ],
+      "now": "8r752a"
+    },
+    "ventureTalk/byCast/meet/escort/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can leave room at the axle for the cart to turn before anyone decides to hurry.",
+        "nun: Say where the rear wheel is as it swings around."
+      ],
+      "now": "1l06qbw"
+    },
+    "ventureTalk/byCast/meet/escort/both/9": {
+      "was": [
+        "venor: Let’s call the driver forward when the trail is safe. I can make a start while you look around.",
+        "nun: We can start walking as soon as the driver answers."
+      ],
+      "now": "1moksbp"
+    },
+    "ventureTalk/byCast/meet/refugees/both/0": {
+      "was": [
+        "venor: I’d ask the people at the camp who can walk. You can tell me if you see a better way, Beatrice.",
+        "nun: Give them time to answer before we set off."
+      ],
+      "now": "1t0uyr1"
+    },
+    "ventureTalk/byCast/meet/refugees/both/1": {
+      "was": [
+        "venor: Beatrice, help me tell the rear of the group we’ll wait. The two of us can manage it.",
+        "nun: I’ll tell the people at the back where the first turn is."
+      ],
+      "now": "1jus8j8"
+    },
+    "ventureTalk/byCast/meet/refugees/both/2": {
+      "was": [
+        "venor: If it were my call, we’d look for a place beyond the camp to gather. We might even be home before dark.",
+        "nun: Choose somewhere the children can see the rest of the group."
+      ],
+      "now": "hdkh72"
+    },
+    "ventureTalk/byCast/meet/refugees/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me turn the refugees toward the trail head.",
+        "nun: I’ll keep them facing the direction we need to walk."
+      ],
+      "now": "1w34kvd"
+    },
+    "ventureTalk/byCast/meet/refugees/both/4": {
+      "was": [
+        "venor: We have a minute to make sure the people in front know where to slow down. That’s more warning than I usually get.",
+        "nun: I can ask those in front to call when they slow down."
+      ],
+      "now": "1foa9yc"
+    },
+    "ventureTalk/byCast/meet/refugees/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to steer the people carrying bundles away from the rough edge. A moment here is cheap.",
+        "nun: Help them shift the load before the ground gets worse."
+      ],
+      "now": "flfwco"
+    },
+    "ventureTalk/byCast/meet/refugees/both/6": {
+      "was": [
+        "venor: I can check the ground the group will cross first, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll take the first few steps and show where they can put their feet."
+      ],
+      "now": "13yc4ga"
+    },
+    "ventureTalk/byCast/meet/refugees/both/7": {
+      "was": [
+        "venor: I’m going to give the group space to count their own. Holler if I’ve missed something.",
+        "nun: Wait until they’ve had a chance to answer to their names."
+      ],
+      "now": "1h1h19p"
+    },
+    "ventureTalk/byCast/meet/refugees/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can tell the refugees we’ll set off when they’re ready before anyone decides to hurry.",
+        "nun: Let the slowest person pick the first pace."
+      ],
+      "now": "dgbrkg"
+    },
+    "ventureTalk/byCast/meet/refugees/both/9": {
+      "was": [
+        "venor: Let’s stay beside whoever falls behind on the trail. I can make a start while you look around.",
+        "nun: We can give anyone who stops time to catch up."
+      ],
+      "now": "1m50887"
+    },
+    "ventureTalk/byCast/meet/defend/both/0": {
+      "was": [
+        "venor: I’d stand between the camp and the first approach. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll warn the camp before people come through that side."
+      ],
+      "now": "d7gbgz"
+    },
+    "ventureTalk/byCast/meet/defend/both/1": {
+      "was": [
+        "venor: Beatrice, help me ask the camp to clear the ground at the edge. The two of us can manage it.",
+        "nun: Give them somewhere else to stand before you move up."
+      ],
+      "now": "prcb12"
+    },
+    "ventureTalk/byCast/meet/defend/both/2": {
+      "was": [
+        "venor: If it were my call, we’d watch for movement on the far side of the camp. We might even be home before dark.",
+        "nun: I can see farther from this corner. I’ll call if it changes."
+      ],
+      "now": "c8rbyl"
+    },
+    "ventureTalk/byCast/meet/defend/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me give the defenders somewhere to turn.",
+        "nun: Make enough space for anybody who needs your help."
+      ],
+      "now": "ed4igr"
+    },
+    "ventureTalk/byCast/meet/defend/both/4": {
+      "was": [
+        "venor: We have a minute to keep the attack from slipping into the middle. That’s more warning than I usually get.",
+        "nun: I’ll keep watch around the places we can’t see at once."
+      ],
+      "now": "mlmeg7"
+    },
+    "ventureTalk/byCast/meet/defend/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to call when the direction of the raid changes. A moment here is cheap.",
+        "nun: Say which way they’re coming before you start moving."
+      ],
+      "now": "r4gt8n"
+    },
+    "ventureTalk/byCast/meet/defend/both/6": {
+      "was": [
+        "venor: I can use the first quiet moment to check on the camp, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll look in on the people who’ve gone quiet."
+      ],
+      "now": "1yrvhpl"
+    },
+    "ventureTalk/byCast/meet/defend/both/7": {
+      "was": [
+        "venor: I’m going to leave distance between defenders so they can move. Holler if I’ve missed something.",
+        "nun: I’ll keep anyone moving back from crowding your feet."
+      ],
+      "now": "1f8u8lz"
+    },
+    "ventureTalk/byCast/meet/defend/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can keep the people at the camp within calling distance before anyone decides to hurry.",
+        "nun: Let them know what you’re about to do so they can keep clear."
+      ],
+      "now": "bbp6ng"
+    },
+    "ventureTalk/byCast/meet/defend/both/9": {
+      "was": [
+        "venor: Let’s watch the place where we’ll fall back. I can make a start while you look around.",
+        "nun: We can take a step together when we need one."
+      ],
+      "now": "gd658c"
+    },
+    "ventureTalk/byCast/meet/repair/both/0": {
+      "was": [
+        "venor: I’d start where the keeper directed us. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll go by the path so I can see the approach."
+      ],
+      "now": "14emwfa"
+    },
+    "ventureTalk/byCast/meet/repair/both/1": {
+      "was": [
+        "venor: Beatrice, help me hold the repair long enough to finish. The two of us can manage it.",
+        "nun: Keep working as long as it’s safe. We’ll tell you when that changes."
+      ],
+      "now": "15aivqv"
+    },
+    "ventureTalk/byCast/meet/repair/both/2": {
+      "was": [
+        "venor: If it were my call, we’d watch the trail while hands are busy at the post. We might even be home before dark.",
+        "nun: Stand where you can call to the one doing the work."
+      ],
+      "now": "1xb9zfy"
+    },
+    "ventureTalk/byCast/meet/repair/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me mark which posts are still unfinished.",
+        "nun: I’ll wait until I hear that the repair is finished."
+      ],
+      "now": "a4lbmy"
+    },
+    "ventureTalk/byCast/meet/repair/both/4": {
+      "was": [
+        "venor: We have a minute to tell the others before moving on from a finished post. That’s more warning than I usually get.",
+        "nun: Tell us once your hands are free to move."
+      ],
+      "now": "atc6t1"
+    },
+    "ventureTalk/byCast/meet/repair/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to check both sides of the station before settling to work. A moment here is cheap.",
+        "nun: Keep that side clear if the people around you have to turn."
+      ],
+      "now": "1laxfwn"
+    },
+    "ventureTalk/byCast/meet/repair/both/6": {
+      "was": [
+        "venor: I can leave open ground behind whoever’s doing the repair, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll leave a place where you can get to your feet quickly."
+      ],
+      "now": "1jp05v2"
+    },
+    "ventureTalk/byCast/meet/repair/both/7": {
+      "was": [
+        "venor: I’m going to keep the party close until the last post is fixed. Holler if I’ve missed something.",
+        "nun: We’ll move when the person doing the repair says they’re done."
+      ],
+      "now": "1isbf6w"
+    },
+    "ventureTalk/byCast/meet/repair/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can go straight to the next unfinished post when it’s safe before anyone decides to hurry.",
+        "nun: Look at the footing first. You might have to stand there awhile."
+      ],
+      "now": "1geq3tc"
+    },
+    "ventureTalk/byCast/meet/repair/both/9": {
+      "was": [
+        "venor: Let’s check that the repair took before stepping away. I can make a start while you look around.",
+        "nun: Take your time checking it. Somebody will use this after us."
+      ],
+      "now": "1566i0q"
+    },
+    "ventureTalk/byCast/done/chest/both/0": {
+      "was": [
+        "venor: I’d tighten the straps on the haul. You can tell me if you see a better way, Beatrice.",
+        "nun: Tuck the loose end of the strap in. We have some walking left."
+      ],
+      "now": "1laq1gc"
+    },
+    "ventureTalk/byCast/done/chest/both/1": {
+      "was": [
+        "venor: Beatrice, help me sort the finds at camp. The two of us can manage it.",
+        "nun: We’ll lay everything out where the light’s good."
+      ],
+      "now": "1uwpqja"
+    },
+    "ventureTalk/byCast/done/chest/both/2": {
+      "was": [
+        "venor: If it were my call, we’d keep a hand free on the trail. We might even be home before dark.",
+        "nun: I’ll keep the heavier piece. I have a hand free as it is."
+      ],
+      "now": "1wp1uzp"
+    },
+    "ventureTalk/byCast/done/chest/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me take the route we already walked.",
+        "nun: I can still see our footprints where we left the clearing."
+      ],
+      "now": "bx30qv"
+    },
+    "ventureTalk/byCast/done/chest/both/4": {
+      "was": [
+        "venor: We have a minute to let the fullest pack set the pace. That’s more warning than I usually get.",
+        "nun: The straps will tell you when the person behind needs to stop."
+      ],
+      "now": "9vw74e"
+    },
+    "ventureTalk/byCast/done/chest/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to count who is ready to leave the clearing. A moment here is cheap.",
+        "nun: Wait until the last one says they’re ready."
+      ],
+      "now": "1y2u3w3"
+    },
+    "ventureTalk/byCast/done/chest/both/6": {
+      "was": [
+        "venor: I can check the pack at the next safe stop, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: We’ll find somewhere dry to set it down for a moment."
+      ],
+      "now": "g143k3"
+    },
+    "ventureTalk/byCast/done/chest/both/7": {
+      "was": [
+        "venor: I’m going to give the chest a wide berth on the way out. Holler if I’ve missed something.",
+        "nun: There’s nothing in it we need enough to go back."
+      ],
+      "now": "i02h5i"
+    },
+    "ventureTalk/byCast/done/chest/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can listen at the fork before passing it before anyone decides to hurry.",
+        "nun: That’s where the sound carried earlier. Go quietly."
+      ],
+      "now": "1xs15jx"
+    },
+    "ventureTalk/byCast/done/chest/both/9": {
+      "was": [
+        "venor: Let’s keep the good pieces together until home. I can make a start while you look around.",
+        "nun: Someone will be pleased when we put that on their table."
+      ],
+      "now": "uoaeuy"
+    },
+    "ventureTalk/byCast/done/hunt/both/0": {
+      "was": [
+        "venor: I’d give the fallen target a little room. You can tell me if you see a better way, Beatrice.",
+        "nun: I’ll come around the side that gives it the most space."
+      ],
+      "now": "r24ec2"
+    },
+    "ventureTalk/byCast/done/hunt/both/1": {
+      "was": [
+        "venor: Beatrice, help me check the ground where the hunt ended. The two of us can manage it.",
+        "nun: Look for the loose stones before anybody starts walking."
+      ],
+      "now": "9e4mc6"
+    },
+    "ventureTalk/byCast/done/hunt/both/2": {
+      "was": [
+        "venor: If it were my call, we’d look over the party before leaving the prey. We might even be home before dark.",
+        "nun: Ask the person who’s gone quiet how they’re doing."
+      ],
+      "now": "59bgpk"
+    },
+    "ventureTalk/byCast/done/hunt/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me get our breath back on open ground.",
+        "nun: I’ll stand with whoever needs the extra moment."
+      ],
+      "now": "15fd5he"
+    },
+    "ventureTalk/byCast/done/hunt/both/4": {
+      "was": [
+        "venor: We have a minute to listen before turning away from the mark. That’s more warning than I usually get.",
+        "nun: I want to hear everyone answer before we turn back."
+      ],
+      "now": "1phyh4g"
+    },
+    "ventureTalk/byCast/done/hunt/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to keep clear of the target on the way out. A moment here is cheap.",
+        "nun: Keep your footsteps wide of where it fell."
+      ],
+      "now": "4mmngy"
+    },
+    "ventureTalk/byCast/done/hunt/both/6": {
+      "was": [
+        "venor: I can walk the remaining stretch together, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: We can walk slowly until everyone’s breathing easily."
+      ],
+      "now": "1p1e0q3"
+    },
+    "ventureTalk/byCast/done/hunt/both/7": {
+      "was": [
+        "venor: I’m going to check who took a hit during the hunt. Holler if I’ve missed something.",
+        "nun: I’ll check hands and shoulders first."
+      ],
+      "now": "149bpsr"
+    },
+    "ventureTalk/byCast/done/hunt/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can remember what opened up the last strike before anyone decides to hurry.",
+        "nun: Say it while you remember. Then we can walk."
+      ],
+      "now": "1z8qwj"
+    },
+    "ventureTalk/byCast/done/hunt/both/9": {
+      "was": [
+        "venor: Let’s take the exit before another pack comes through. I can make a start while you look around.",
+        "nun: I know the way we came. Follow until you see the exit."
+      ],
+      "now": "iwt97q"
+    },
+    "ventureTalk/byCast/done/rescue/both/0": {
+      "was": [
+        "venor: I’d walk out at the freed person’s pace. You can tell me if you see a better way, Beatrice.",
+        "nun: Let them decide if they’d rather walk between us or behind us."
+      ],
+      "now": "6tvmfh"
+    },
+    "ventureTalk/byCast/done/rescue/both/1": {
+      "was": [
+        "venor: Beatrice, help me ask whether the freed person can stand. The two of us can manage it.",
+        "nun: They can take my arm if they’re unsure of their feet."
+      ],
+      "now": "xugvgf"
+    },
+    "ventureTalk/byCast/done/rescue/both/2": {
+      "was": [
+        "venor: If it were my call, we’d keep the first turn out of camp clear. We might even be home before dark.",
+        "nun: I’ll stand at that first turn until everyone passes."
+      ],
+      "now": "1nei0fe"
+    },
+    "ventureTalk/byCast/done/rescue/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me give the rescued person breathing room.",
+        "nun: Wait here a moment. They may still be catching their breath."
+      ],
+      "now": "qqo06t"
+    },
+    "ventureTalk/byCast/done/rescue/both/4": {
+      "was": [
+        "venor: We have a minute to take the easiest route out of the camp. That’s more warning than I usually get.",
+        "nun: I’ll walk behind them where I can see if they slow down."
+      ],
+      "now": "16lw7g6"
+    },
+    "ventureTalk/byCast/done/rescue/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to show the person we freed where to go. A moment here is cheap.",
+        "nun: Show the route with your feet. The first few turns can be confusing."
+      ],
+      "now": "146uljc"
+    },
+    "ventureTalk/byCast/done/rescue/both/6": {
+      "was": [
+        "venor: I can count everyone before leaving the rescue site, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Count the person we came for as part of us now."
+      ],
+      "now": "1rerp69"
+    },
+    "ventureTalk/byCast/done/rescue/both/7": {
+      "was": [
+        "venor: I’m going to stay close in case they stumble. Holler if I’ve missed something.",
+        "nun: I’ll stay just off their shoulder until the footing improves."
+      ],
+      "now": "1yz7du7"
+    },
+    "ventureTalk/byCast/done/rescue/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can wait for them to be ready before we turn away before anyone decides to hurry.",
+        "nun: Ask them if they are ready before setting out."
+      ],
+      "now": "1dnn6ua"
+    },
+    "ventureTalk/byCast/done/rescue/both/9": {
+      "was": [
+        "venor: Let’s bring the rescued person clear before resting. I can make a start while you look around.",
+        "nun: We can leave the questions for somewhere they can sit."
+      ],
+      "now": "1h9ionn"
+    },
+    "ventureTalk/byCast/done/hold/both/0": {
+      "was": [
+        "venor: I’d listen before we leave the position. You can tell me if you see a better way, Beatrice.",
+        "nun: Keep quiet long enough to hear if someone answers back."
+      ],
+      "now": "ircwzl"
+    },
+    "ventureTalk/byCast/done/hold/both/1": {
+      "was": [
+        "venor: Beatrice, help me count everyone after the last wave. The two of us can manage it.",
+        "nun: Let’s hear from the person who was at the far edge."
+      ],
+      "now": "162i1jg"
+    },
+    "ventureTalk/byCast/done/hold/both/2": {
+      "was": [
+        "venor: If it were my call, we’d check the places we had to give ground. We might even be home before dark.",
+        "nun: That’s where someone is likeliest to have slipped out of sight."
+      ],
+      "now": "1gyf2pl"
+    },
+    "ventureTalk/byCast/done/hold/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me pick an exit that keeps the party together.",
+        "nun: Pick the place where we can see each other as we move."
+      ],
+      "now": "xmsd27"
+    },
+    "ventureTalk/byCast/done/hold/both/4": {
+      "was": [
+        "venor: We have a minute to take the first clear moment to pull back. That’s more warning than I usually get.",
+        "nun: Give everyone a warning instead of expecting them to follow."
+      ],
+      "now": "15iwae5"
+    },
+    "ventureTalk/byCast/done/hold/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to walk out slower than we fought. A moment here is cheap.",
+        "nun: Check if somebody needs to go even slower than that."
+      ],
+      "now": "13gfmna"
+    },
+    "ventureTalk/byCast/done/hold/both/6": {
+      "was": [
+        "venor: I can make sure nobody stays to watch the clearing, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Tell them we’re leaving before we put our backs to it."
+      ],
+      "now": "1mlco7g"
+    },
+    "ventureTalk/byCast/done/hold/both/7": {
+      "was": [
+        "venor: I’m going to let the people who held the front catch their breath. Holler if I’ve missed something.",
+        "nun: I’ll stay near whoever had to work hardest to keep standing."
+      ],
+      "now": "13by75o"
+    },
+    "ventureTalk/byCast/done/hold/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can leave the position without splitting the party before anyone decides to hurry.",
+        "nun: Tell me what you can see ahead as we leave."
+      ],
+      "now": "iojazu"
+    },
+    "ventureTalk/byCast/done/hold/both/9": {
+      "was": [
+        "venor: Let’s put the clearing behind us while the trail is open. I can make a start while you look around.",
+        "nun: We can stop looking for a better way and use the one we have."
+      ],
+      "now": "3nwbb1"
+    },
+    "ventureTalk/byCast/done/escort/both/0": {
+      "was": [
+        "venor: I’d check the driver before turning away. You can tell me if you see a better way, Beatrice.",
+        "nun: Ask whether they need a moment before we take our leave."
+      ],
+      "now": "1wdfyax"
+    },
+    "ventureTalk/byCast/done/escort/both/1": {
+      "was": [
+        "venor: Beatrice, help me give the cart room to finish its turn. The two of us can manage it.",
+        "nun: I’ll wait until the driver can see where the cart is going next."
+      ],
+      "now": "matcuk"
+    },
+    "ventureTalk/byCast/done/escort/both/2": {
+      "was": [
+        "venor: If it were my call, we’d give the driver time to settle the cart. We might even be home before dark.",
+        "nun: A person who’s been watching the road all day may need a quiet minute."
+      ],
+      "now": "1pwtqjy"
+    },
+    "ventureTalk/byCast/done/escort/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me walk clear of the wheels at the end.",
+        "nun: Leave the driver somewhere safe to set the brake."
+      ],
+      "now": "1h45quh"
+    },
+    "ventureTalk/byCast/done/escort/both/4": {
+      "was": [
+        "venor: We have a minute to tell the driver where we’re leaving the trail. That’s more warning than I usually get.",
+        "nun: Tell the driver before they turn around and find us gone."
+      ],
+      "now": "f6zwe5"
+    },
+    "ventureTalk/byCast/done/escort/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to look back to see that the cart is through. A moment here is cheap.",
+        "nun: I can see both wheels. We’re through."
+      ],
+      "now": "1ttw4ud"
+    },
+    "ventureTalk/byCast/done/escort/both/6": {
+      "was": [
+        "venor: I can put down anything we picked up to clear the road, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Make sure there’s nothing left where another wheel could strike it."
+      ],
+      "now": "li2wmy"
+    },
+    "ventureTalk/byCast/done/escort/both/7": {
+      "was": [
+        "venor: I’m going to let the party catch up at the cart’s destination. Holler if I’ve missed something.",
+        "nun: I’ll wait where anyone behind can still see me."
+      ],
+      "now": "184fbdg"
+    },
+    "ventureTalk/byCast/done/escort/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can set our own pace now the escort is over before anyone decides to hurry.",
+        "nun: I might still walk at the cart’s pace for a bit."
+      ],
+      "now": "2243wn"
+    },
+    "ventureTalk/byCast/done/escort/both/9": {
+      "was": [
+        "venor: Let’s head for the exit together after the handoff. I can make a start while you look around.",
+        "nun: Keep the driver in view until we’re all clear."
+      ],
+      "now": "1qmfxzj"
+    },
+    "ventureTalk/byCast/done/refugees/both/0": {
+      "was": [
+        "venor: I’d count the group at the trail head. You can tell me if you see a better way, Beatrice.",
+        "nun: Wait until we’ve heard the names from the back, too."
+      ],
+      "now": "1uc2cnv"
+    },
+    "ventureTalk/byCast/done/refugees/both/1": {
+      "was": [
+        "venor: Beatrice, help me give the people from the camp a place to rest. The two of us can manage it.",
+        "nun: I know somewhere out of the way where they can sit awhile."
+      ],
+      "now": "66yekq"
+    },
+    "ventureTalk/byCast/done/refugees/both/2": {
+      "was": [
+        "venor: If it were my call, we’d make the next stretch easy for the last people through. We might even be home before dark.",
+        "nun: I’ll stay where the people still coming through can see me."
+      ],
+      "now": "1kz99ch"
+    },
+    "ventureTalk/byCast/done/refugees/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me ask what the refugees need once they can breathe.",
+        "nun: Some will be ready to talk sooner than others."
+      ],
+      "now": "1uwmi7q"
+    },
+    "ventureTalk/byCast/done/refugees/both/4": {
+      "was": [
+        "venor: We have a minute to keep together until everyone clears the trail. That’s more warning than I usually get.",
+        "nun: There’s time to walk shoulder to shoulder from here."
+      ],
+      "now": "1a87pbs"
+    },
+    "ventureTalk/byCast/done/refugees/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to let the group know they’ve reached the way out. A moment here is cheap.",
+        "nun: We should say it out loud. A long trail still feels long when it ends."
+      ],
+      "now": "1rh8l3r"
+    },
+    "ventureTalk/byCast/done/refugees/both/6": {
+      "was": [
+        "venor: I can walk at the pace of the most tired person, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: The rest of us can manage that pace."
+      ],
+      "now": "8d7x6j"
+    },
+    "ventureTalk/byCast/done/refugees/both/7": {
+      "was": [
+        "venor: I’m going to help with the loads after reaching the entrance. Holler if I’ve missed something.",
+        "nun: Ask before you take a bundle from someone’s hands."
+      ],
+      "now": "huimhr"
+    },
+    "ventureTalk/byCast/done/refugees/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can make sure the people from the camp know where we’re going before anyone decides to hurry.",
+        "nun: I’ll tell them where they can ask for help once we arrive."
+      ],
+      "now": "1ocv9z6"
+    },
+    "ventureTalk/byCast/done/refugees/both/9": {
+      "was": [
+        "venor: Let’s talk about the next stop once the group is safe. I can make a start while you look around.",
+        "nun: Let them put their things down for a moment first."
+      ],
+      "now": "150738n"
+    },
+    "ventureTalk/byCast/done/defend/both/0": {
+      "was": [
+        "venor: I’d look for injuries now the raid is over. You can tell me if you see a better way, Beatrice.",
+        "nun: Check the people at the edge first. They took the worst of it."
+      ],
+      "now": "1ne82qh"
+    },
+    "ventureTalk/byCast/done/defend/both/1": {
+      "was": [
+        "venor: Beatrice, help me make sure the camp knows the last wave has passed. The two of us can manage it.",
+        "nun: I’ll tell them when I’ve seen the ground for myself."
+      ],
+      "now": "g30qj8"
+    },
+    "ventureTalk/byCast/done/defend/both/2": {
+      "was": [
+        "venor: If it were my call, we’d check the edge once before leaving the defenders. We might even be home before dark.",
+        "nun: Give anyone who’s afraid to come out time to see you."
+      ],
+      "now": "1e5guol"
+    },
+    "ventureTalk/byCast/done/defend/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me give the camp a quiet minute after the fighting.",
+        "nun: Take a breath and let the people around you do the same."
+      ],
+      "now": "jh0z9q"
+    },
+    "ventureTalk/byCast/done/defend/both/4": {
+      "was": [
+        "venor: We have a minute to leave a clear route for the people who sheltered. That’s more warning than I usually get.",
+        "nun: Tell them which side is clear before they start moving."
+      ],
+      "now": "1okkdl7"
+    },
+    "ventureTalk/byCast/done/defend/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to count the people we defended before taking the exit. A moment here is cheap.",
+        "nun: Wait until the people in the middle have answered."
+      ],
+      "now": "9vrhgy"
+    },
+    "ventureTalk/byCast/done/defend/both/6": {
+      "was": [
+        "venor: I can tell the camp which way we’ll go home, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll say which part of the path they can use safely."
+      ],
+      "now": "cn0san"
+    },
+    "ventureTalk/byCast/done/defend/both/7": {
+      "was": [
+        "venor: I’m going to look for anyone who stayed out of sight during the raid. Holler if I’ve missed something.",
+        "nun: Ask if there’s anyone they expected to see who isn’t here."
+      ],
+      "now": "mmykad"
+    },
+    "ventureTalk/byCast/done/defend/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can check the camp’s approach one last time before anyone decides to hurry.",
+        "nun: I’ll come with you as far as the first turn."
+      ],
+      "now": "128er9i"
+    },
+    "ventureTalk/byCast/done/defend/both/9": {
+      "was": [
+        "venor: Let’s ask whether anyone needs help before we leave. I can make a start while you look around.",
+        "nun: Look around once before you go. Some people only ask with their eyes."
+      ],
+      "now": "1atx3t7"
+    },
+    "ventureTalk/byCast/done/repair/both/0": {
+      "was": [
+        "venor: I’d tell the keeper every post is ready. You can tell me if you see a better way, Beatrice.",
+        "nun: Tell them which ones needed the most work. They’ll know where to look later."
+      ],
+      "now": "pzyqav"
+    },
+    "ventureTalk/byCast/done/repair/both/1": {
+      "was": [
+        "venor: Beatrice, help me check the last repair from the trail. The two of us can manage it.",
+        "nun: I want a view from the road before we call it finished."
+      ],
+      "now": "1afvy8k"
+    },
+    "ventureTalk/byCast/done/repair/both/2": {
+      "was": [
+        "venor: If it were my call, we’d leave the station usable for the next traveller. We might even be home before dark.",
+        "nun: Leave it clear enough for someone arriving at dusk."
+      ],
+      "now": "yk5g9m"
+    },
+    "ventureTalk/byCast/done/repair/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me take the exit after the keeper knows the work is done.",
+        "nun: Give the keeper a chance to ask what we found."
+      ],
+      "now": "1920mjr"
+    },
+    "ventureTalk/byCast/done/repair/both/4": {
+      "was": [
+        "venor: We have a minute to give the repaired posts a look on the way out. That’s more warning than I usually get.",
+        "nun: They look steadier from here. I hope they stay that way."
+      ],
+      "now": "1h4menj"
+    },
+    "ventureTalk/byCast/done/repair/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to leave space around the posts for people to pass. A moment here is cheap.",
+        "nun: The road belongs to people who haven’t seen where we’ve been standing."
+      ],
+      "now": "1v58ive"
+    },
+    "ventureTalk/byCast/done/repair/both/6": {
+      "was": [
+        "venor: I can remember the route that joins the repaired spots, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: I’ll remember where the next traveller can find help."
+      ],
+      "now": "4sok1g"
+    },
+    "ventureTalk/byCast/done/repair/both/7": {
+      "was": [
+        "venor: I’m going to finish packing up now that the last post holds. Holler if I’ve missed something.",
+        "nun: Check that we haven’t left anything in somebody’s way."
+      ],
+      "now": "17t4ixn"
+    },
+    "ventureTalk/byCast/done/repair/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can let the keeper take over the station again before anyone decides to hurry.",
+        "nun: I’ll tell the keeper we’re heading out."
+      ],
+      "now": "lxc3zz"
+    },
+    "ventureTalk/byCast/done/repair/both/9": {
+      "was": [
+        "venor: Let’s walk home on a road with somewhere to stop. I can make a start while you look around.",
+        "nun: Someone will be glad of the stop long before they know who fixed it."
+      ],
+      "now": "55r7fg"
+    },
+    "ventureTalk/byCast/failed/escort/both/0": {
+      "was": [
+        "venor: I’d leave the cart where it stopped. You can tell me if you see a better way, Beatrice.",
+        "nun: Let the driver know we have to move if they can hear you."
+      ],
+      "now": "1uxts23"
+    },
+    "ventureTalk/byCast/failed/escort/both/1": {
+      "was": [
+        "venor: Beatrice, help me make our way around the wrecked route. The two of us can manage it.",
+        "nun: I’ll look for a way around without crossing in front of the wheels."
+      ],
+      "now": "1xzqfk2"
+    },
+    "ventureTalk/byCast/failed/escort/both/2": {
+      "was": [
+        "venor: If it were my call, we’d pull back from the trail the cart can no longer use. We might even be home before dark.",
+        "nun: Call to anyone who’s still near the driver."
+      ],
+      "now": "1mund6m"
+    },
+    "ventureTalk/byCast/failed/escort/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me check that nobody is still trying to move the cart.",
+        "nun: I’ll see who’s stayed behind. Keep the exit in view."
+      ],
+      "now": "1wc4wel"
+    },
+    "ventureTalk/byCast/failed/escort/both/4": {
+      "was": [
+        "venor: We have a minute to look for the exit now the escort is over. That’s more warning than I usually get.",
+        "nun: Remember where the driver stood. We can give an account later."
+      ],
+      "now": "1bdfhf3"
+    },
+    "ventureTalk/byCast/failed/escort/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to stay clear of the road that ended the escort. A moment here is cheap.",
+        "nun: Take the wider ground and keep each other in sight."
+      ],
+      "now": "yd83g"
+    },
+    "ventureTalk/byCast/failed/escort/both/6": {
+      "was": [
+        "venor: I can call the party away from the disabled cart, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Tell them where to go before you walk away."
+      ],
+      "now": "k1lsxt"
+    },
+    "ventureTalk/byCast/failed/escort/both/7": {
+      "was": [
+        "venor: I’m going to keep walking once the cart is out of sight. Holler if I’ve missed something.",
+        "nun: You can look back once we’re somewhere safe."
+      ],
+      "now": "998ufe"
+    },
+    "ventureTalk/byCast/failed/escort/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can speak to everyone still within reach of the trail before anyone decides to hurry.",
+        "nun: Speak clearly enough that anyone close can follow."
+      ],
+      "now": "4vlgb8"
+    },
+    "ventureTalk/byCast/failed/escort/both/9": {
+      "was": [
+        "venor: Let’s find a safe place to discuss what stopped the cart. I can make a start while you look around.",
+        "nun: We’ll talk when we can all stand still."
+      ],
+      "now": "iiyhvz"
+    },
+    "ventureTalk/byCast/failed/refugees/both/0": {
+      "was": [
+        "venor: I’d call to anyone still in reach of the failed rescue. You can tell me if you see a better way, Beatrice.",
+        "nun: Keep calling long enough for someone to answer."
+      ],
+      "now": "6bxxci"
+    },
+    "ventureTalk/byCast/failed/refugees/both/1": {
+      "was": [
+        "venor: Beatrice, help me look for anyone who can still walk with us. The two of us can manage it.",
+        "nun: If someone answers, wait where you can see them come."
+      ],
+      "now": "ox2zfi"
+    },
+    "ventureTalk/byCast/failed/refugees/both/2": {
+      "was": [
+        "venor: If it were my call, we’d guide the people nearby toward the exit. We might even be home before dark.",
+        "nun: Tell them the direction first. They may only hear a few words."
+      ],
+      "now": "gft7nd"
+    },
+    "ventureTalk/byCast/failed/refugees/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me count the people who answered as we pulled back.",
+        "nun: Speak each name once if you know it."
+      ],
+      "now": "1879wsm"
+    },
+    "ventureTalk/byCast/failed/refugees/both/4": {
+      "was": [
+        "venor: We have a minute to take the open side of the trail away from the camp. That’s more warning than I usually get.",
+        "nun: I’ll watch for anyone coming around the other side."
+      ],
+      "now": "14zywns"
+    },
+    "ventureTalk/byCast/failed/refugees/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to leave space for anyone trying to catch up. A moment here is cheap.",
+        "nun: Look behind before you reach the next turn."
+      ],
+      "now": "bf7x6l"
+    },
+    "ventureTalk/byCast/failed/refugees/both/6": {
+      "was": [
+        "venor: I can keep our voices clear over the fighting, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: One clear call carries farther than several at once."
+      ],
+      "now": "1k5mc7p"
+    },
+    "ventureTalk/byCast/failed/refugees/both/7": {
+      "was": [
+        "venor: I’m going to look once more along the route the group was taking. Holler if I’ve missed something.",
+        "nun: We can look without getting separated."
+      ],
+      "now": "zchp56"
+    },
+    "ventureTalk/byCast/failed/refugees/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can stop at a safe spot before asking who is missing before anyone decides to hurry.",
+        "nun: Find the ones in front of us first."
+      ],
+      "now": "zrikev"
+    },
+    "ventureTalk/byCast/failed/refugees/both/9": {
+      "was": [
+        "venor: Let’s get the people beside us out in one group. I can make a start while you look around.",
+        "nun: Follow close enough that we can hear one another breathe."
+      ],
+      "now": "ws1vgd"
+    },
+    "ventureTalk/byCast/failed/defend/both/0": {
+      "was": [
+        "venor: I’d pull away from the camp before the position closes. You can tell me if you see a better way, Beatrice.",
+        "nun: Tell the others where you’re going before you turn away."
+      ],
+      "now": "17g32ie"
+    },
+    "ventureTalk/byCast/failed/defend/both/1": {
+      "was": [
+        "venor: Beatrice, help me look for anyone who can still follow us out of the camp. The two of us can manage it.",
+        "nun: I’ll call to anyone close enough to hear."
+      ],
+      "now": "z8tqof"
+    },
+    "ventureTalk/byCast/failed/defend/both/2": {
+      "was": [
+        "venor: If it were my call, we’d leave the ground the raiders have taken. We might even be home before dark.",
+        "nun: See if someone’s following who has nowhere else to go."
+      ],
+      "now": "1san50j"
+    },
+    "ventureTalk/byCast/failed/defend/both/3": {
+      "was": [
+        "venor: Do me a kindness, Beatrice. Help me find a way out that avoids the worst of the fighting.",
+        "nun: Say their names if you can. It helps them find your voice."
+      ],
+      "now": "1lxglsi"
+    },
+    "ventureTalk/byCast/failed/defend/both/4": {
+      "was": [
+        "venor: We have a minute to get people behind the line moving toward the exit. That’s more warning than I usually get.",
+        "nun: I’ll take anyone who can still reach me behind the line."
+      ],
+      "now": "aetws4"
+    },
+    "ventureTalk/byCast/failed/defend/both/5": {
+      "was": [
+        "venor: I’d rather spend a moment now to take the side of the camp with a gap left open. A moment here is cheap.",
+        "nun: Keep the person in front in sight as we go."
+      ],
+      "now": "118of3d"
+    },
+    "ventureTalk/byCast/failed/defend/both/6": {
+      "was": [
+        "venor: I can check who’s with us beyond the breached edge, Beatrice. I’d appreciate another pair of eyes.",
+        "nun: Stop when we can look behind without losing the way ahead."
+      ],
+      "now": "1hodgt"
+    },
+    "ventureTalk/byCast/failed/defend/both/7": {
+      "was": [
+        "venor: I’m going to guide the last person in line away from the camp. Holler if I’ve missed something.",
+        "nun: I’ll walk near enough to help if you lose your feet."
+      ],
+      "now": "1q0pryd"
+    },
+    "ventureTalk/byCast/failed/defend/both/8": {
+      "was": [
+        "venor: Beatrice, see if we can watch behind us as we retreat before anyone decides to hurry.",
+        "nun: We can talk about where it broke once we’re clear."
+      ],
+      "now": "kc7bh5"
+    },
+    "ventureTalk/byCast/failed/defend/both/9": {
+      "was": [
+        "venor: Let’s give an account of the lost position once we’re clear. I can make a start while you look around.",
+        "nun: Take one last look for people at the edge before the turn."
+      ],
+      "now": "1leb32g"
+    }
+  }
+}

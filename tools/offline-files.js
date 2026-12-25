@@ -6,7 +6,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const PAGES = ['index.html', 'export.html', 'manifest.webmanifest'];
 const FOLDERS = ['art', 'css', 'data', 'js', 'models', 'sounds', 'ui'];
-const SKIP = /^js\/editor\/|^js\/52-creator\.js$|^css\/(editor|creator)\.css$|\.(txt|md)$/;
+const SKIP = /^data\/dialogue\/|^js\/editor\/|^js\/52-creator\.js$|^css\/(editor|creator)\.css$|\.(txt|md)$/;
 
 function offlineFiles() {
   const out = PAGES.slice();

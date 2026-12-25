@@ -884,6 +884,11 @@ const versionNotes = [
     ['Campaign', 'The burned village is not as empty as it looks.'],
   ],
   [
+    'Dialogue versions',
+    'In edit mode, every scene now lists its versions under its lines: what it said before, why it was changed, who asked for it and what is true in the story when it plays.',
+    ['Behind the scenes', 'Dialogue now keeps a record of its changes.'],
+  ],
+  [
     'Musketeers fight with shot and blade',
     'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
     ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],
@@ -892,6 +897,11 @@ const versionNotes = [
     'Dialogue that follows what happened',
     'With one companion along, Venor and Beatrice now answer what you actually said in 540 venture scenes; many replies had been written for a different line. In the story, you no longer promise beds first and then pick the forge, Beatrice counts eight here instead of eight who made it out, she asks to join without quoting a talk you may have missed, and the ending no longer makes the campaign sound a few days long. Villagers stop saying things that are no longer true once their building stands, the dock and mountain watches warn you that the raid comes after you leave, and you notice the smoke yourself when Venor is down.',
     ['Campaign', 'People answer what you said and remember what happened.'],
+  ],
+  [
+    'Who led the attack',
+    'The elders now describe the three demons more closely, and Venor works out what the third one was: a demon prince, with two demons working for it.',
+    ['Story', 'The elders remember more about the attack.'],
   ],
   [
     'Venor and Beatrice find their voices',

@@ -1,0 +1,76 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor and the player spot an orc patrol",
+  "at": "2026-12-25T21:35Z",
+  "pr": 189,
+  "asked": "CrosSHaru: returning from venture 1, the village should have orcs in it. Also \"change consistency breaks\".",
+  "why": "Orc bands now walk the burned village, and first sight of one needed words.",
+  "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not.",
+  "scenes": {
+    "events/survivors_meet/rainLines": {
+      "was": [
+        "blacksmith: Shut that door, you’re letting the weather in! And hold it right there, or this hammer finds your skull!",
+        "nun: Easy, big man. Goblins don’t usually knock the mud off their boots. These two very nearly did.",
+        "player: Beatrice! You’re all right. How many made it in here?",
+        "nun: Eight of us, singed first and soaked second. We came back to the stone once the blaze died, and I’ve been keeping a very careful list of who owes this town an apology.",
+        "baker: Rain on my oven! Not that there’s much oven left. Brick soup, and all that starter dough gone.",
+        "farmer: South fields held. This rain will drown whatever’s still smouldering, and the wheat can take it.",
+        "venor: Good stone and what’s left of a roof. Stay under it. A fever will finish what the fire didn’t.",
+        "player: We’ll rebuild all of it. One roof at a time, starting with what keeps folks fed and dry.",
+        "blacksmith: Start with my forge, kid. You try raising rafters with wet, bent nails and see how far you get."
+      ],
+      "now": "c361rl",
+      "why": "Orcs now patrol the burned village before the meeting, so one line no longer fit.",
+      "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not. The player may never have met a patrol, so the line must work either way."
+    },
+    "events/search_starts/lines": {
+      "was": [
+        "nun: Before anyone sits down. I counted twelve getting out. I have eight.",
+        "venor: Then four are still under something. The church can't sleep all of us. The manor still has a roof, mostly.",
+        "player: We move everyone to the manor, then we look. Where would they be?",
+        "nun: Ask me and I'll tell you where I last saw them. Listen for knocking.",
+        "scream: HELP! The wall's come down on us! Somebody!",
+        "scream: Down here! We can't shift the boards! Please!",
+        "venor: Two voices each, two places. Mark them, kid. They won't have the breath to do that twice.",
+        "venor: No shouting, no guessing. Stand still and hear it. When you've done all you can, we meet in the church."
+      ],
+      "now": "1dadacs",
+      "why": "Orcs now patrol the burned village before the meeting, so one line no longer fit.",
+      "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not. The player may never have met a patrol, so the line must work either way."
+    },
+    "events/village_meeting/lines": {
+      "was": [
+        "nun: Sit, or lean on something that isn't about to fall. If we don't decide things, the weather will.",
+        "player: Before anything else. Venor and I weren't here. What did this?",
+        "farmer: Orcs. Three demons walking with them. I counted twice.",
+        "farmer: Went right past my grain, too. Straight to the middle of the village, and stood there.",
+        "venor: Demons. And what did they want?",
+        "blacksmith: If anyone knows, they haven't told me.",
+        "baker: We're a middling village in the middle of the nation. Why would anyone bother with us?",
+        "farmer: Wasn't only us. There was smoke south over the docks that day, and more up by the mountain village.",
+        "nun: I've asked everyone here. We know what came. Not one of us knows why.",
+        "venor: Then that's a question we go and answer. After there's something here to come back to.",
+        "blacksmith: Forge first. No nails, no roofs.",
+        "baker: No bread, no one to swing your hammer.",
+        "farmer_wife: And who's deciding? Because it isn't going to be whoever shouts loudest, love.",
+        "farmer: Venor's the one who knows how to keep folks alive.",
+        "venor: Keeping them alive, sure. Running them? I've done that. No.",
+        "nun: You're not getting out of this that easily.",
+        "venor: Watch me. Kid talked me into going out that gate. Kid had a plan for this place before the ash was cold. Ask the kid.",
+        "player: Me? Yesterday I was asking for your permission.",
+        "venor: And today you're done asking. I'll be right behind you, telling you when you're being stupid.",
+        "player: How often will that be?",
+        "venor: Pace yourself. Often.",
+        "nun: All in favor of these two? Blacksmith, that's a hand, not a hammer.",
+        "blacksmith: ...Fine. Forge still first.",
+        "player: Then here's how we start. Beds before anything. After that, we pick together."
+      ],
+      "now": "1fdwsh4",
+      "why": "Orcs now patrol the burned village before the meeting, so one line no longer fit.",
+      "context": "After venture 1 and before the church meeting. The fire is known. Who sent the orcs is not. The player may never have met a patrol, so the line must work either way."
+    },
+    "events/orcs_in_village/lines": {
+      "now": "ieatxh"
+    }
+  }
+}

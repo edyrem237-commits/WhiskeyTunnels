@@ -1,0 +1,45 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The first venture becomes a stealth job",
+  "at": "2026-12-23T23:51Z",
+  "pr": 120,
+  "asked": "Not written down at the time.",
+  "why": "Three guarded weapon sites replaced the three locked doors, so the old lines about locks no longer fit.",
+  "context": "First venture. Being seen starts a run for the trail head, and the return home differs when that happened.",
+  "scenes": {
+    "events/venor_agrees/lines": {
+      "was": [
+        "player: Venor. I'm asking one more time.",
+        "venor: Funny. You said 'one more time' on Tuesday, too. I'm starting to think you don't know how numbers work.",
+        "player: I've got a kitchen-grade dagger and good intentions. Good intentions don't stop a goblin.",
+        "venor: Finally, something sensible out of you. No, they don't. They mostly just get you buried faster.",
+        "player: People out there need help, and I can't do any of it stuck behind this fence. Take me out once — just long enough to earn real gear.",
+        "venor: ...Gods help my knees. Fine. Once. You stay behind my shoulder, you keep your mouth shut when I raise a hand, and you don't try to be a hero.",
+        "player: Deal. Wait — really?",
+        "venor: North gate. Move, before my better judgment catches up with me."
+      ],
+      "now": "y29jv2"
+    },
+    "events/arrive_bow/lines": {
+      "now": "1x5g9xu"
+    },
+    "events/arrive_tome/lines": {
+      "now": "1olbkz7"
+    },
+    "events/arrive_sword/lines": {
+      "now": "445w1i"
+    },
+    "events/venor_spotted/lines": {
+      "now": "1egf5um"
+    },
+    "events/venor_fleeing/lines": {
+      "now": "15dsslp"
+    },
+    "events/take_later/lines": {
+      "now": "1kr42ei"
+    },
+    "events/venor_burned_village_ran/lines": {
+      "now": "2lc92v"
+    }
+  }
+}
