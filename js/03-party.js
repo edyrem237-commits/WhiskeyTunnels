@@ -270,7 +270,9 @@ function dualOffId(m) {
 }
 // The torch stays in its slot but is stowed while both hands are busy.
 const light = m =>
-  m.eq.offhand && !weapon(m).twoHanded && !(dualWielding(m) && dualOffId(m)) ? IT[m.eq.offhand].light || 0 : 0;
+  m.eq.offhand && m.hand !== 'instrument' && !weapon(m).twoHanded && !(dualWielding(m) && dualOffId(m))
+    ? IT[m.eq.offhand].light || 0
+    : 0;
 function useItem(m, entry) {
   const it = IT[entry.id];
   if (it.type === 'consumable') {

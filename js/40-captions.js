@@ -28,6 +28,8 @@ const CAPTION_NAMES = {
   step_dirt: 'Footsteps on earth',
   step_ash: 'Footsteps in ash',
   step_rubble: 'Footsteps on rubble',
+  bard_lute: 'Lute plays',
+  bard_snare: 'Snare drum plays',
   rustle_grass: 'Grass rustling',
   rustle_grass_crouch: 'Grass rustling',
   rustle_tall: 'Tall grass rustling',

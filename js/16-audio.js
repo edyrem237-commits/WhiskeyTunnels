@@ -219,7 +219,8 @@ function audioFrame(dt) {
   S.setLoop('amb_surface', surface ? 1 : 0);
   S.setLoop('amb_dungeon', surface ? 0 : 1);
   // Ready an item or weapon.
-  if (aud.ctrl === ctrl && ctrl.hand !== aud.hand) sfx(ctrl.hand === 'heal' ? 'ready_item' : 'draw_weapon');
+  if (aud.ctrl === ctrl && ctrl.hand !== aud.hand)
+    sfx(ctrl.hand === 'heal' || ctrl.hand === 'instrument' ? 'ready_item' : 'draw_weapon');
   aud.ctrl = ctrl;
   aud.hand = ctrl.hand;
   // random environment sounds from somewhere around you: animals in the forest, drips and rumbles below
@@ -271,6 +272,7 @@ function audioFrame(dt) {
       }
     }
   S.setLoop('firewall', Math.min(1, fire / 12), fire ? fpan / fire : 0);
+  bardAudio();
   // UI: panels opening and closing, hovering radial slots, picking up and putting down items
   const P = aud.prev,
     now = {

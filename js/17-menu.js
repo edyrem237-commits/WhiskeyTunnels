@@ -858,6 +858,11 @@ const versionNotes = [
     'The Carpenter is now a subclass of the new Engineer. The Engineer carries a hammer (ten to find) and sets down a Field Turret with the ability key, in any mode: it shoots 10 bolts by itself at enemies who are already fighting, its damage follows your weapon, and tapping interact beside it picks it up for a shorter wait. With an Engineer around, ballistas cost no mana and iron walls take less iron, and from level 5 holding interact beside a turret or ballista makes it shoot 50% faster. The Carpenter keeps the axe and gets a Quick Barricade: three tiles the party walks through and shoots over while enemies have to break it, gone after 12 seconds. The skills screen switches the key between it and Throwing Axe. Wooden pieces finished with a Carpenter around are 50% tougher. Existing Carpenters become Engineer (Carpenter) and keep everything, and the Dock carpenter teaches both.',
     ['Classes', 'A new class, the Engineer, with the Carpenter as a subclass.'],
   ],
+  [
+    'The Bard',
+    'A new class for Zombie Waves and Dungeons. E takes out an instrument and changes to the next; hold left click to play. The lute is a song: play for 3 seconds and everyone within 8 tiles takes 15% less damage for 30 seconds, unless a hard hit breaks it off. The snare drum is a rhythm: everyone in range attacks, reloads and recovers spells 15% faster for as long as you play, and right click is an accent that shoves enemies back, harder on the beat. Each member has at most one song and one rhythm. A bard earns 30% of the XP for kills by those they are helping. Companion bards play by themselves, with a MUSIC order to stop them. The instruments are silent until they get tunes.',
+    ['Classes', 'The Bard plays instruments that make everyone nearby fight better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

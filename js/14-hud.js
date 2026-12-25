@@ -12,6 +12,7 @@ function drawTouchRoster() {
     ctx.font = uiDisplay(17);
     ctx.fillText((m === ctrl ? '◆ ' : '') + (m.name || m.c.name), x + 8, y + 19, w - 62);
     drawInfection(m, x + w + 6, y + 3);
+    drawTuneChips(m, x + w + 6, y + 3);
     ctx.textAlign = 'right';
     ctx.fillStyle = UI.paper;
     ctx.font = uiText(13, true);
@@ -87,6 +88,7 @@ function drawRoster() {
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
     }
     drawInfection(m, 12 + w + 6, y);
+    drawTuneChips(m, 12 + w + 6, y);
     ctx.fillStyle = '#f0ede4';
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
@@ -437,6 +439,7 @@ function hud() {
                   : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
             : 'pick a spell to cast')
         : null,
+      isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
       party.length > 1 ? K('rts') + ' RTS' : null,
     ]
@@ -450,9 +453,11 @@ function hud() {
           ? SP[curSpell()].name || 'Spell'
           : ctrl.hand === 'offhand'
             ? 'Torch'
-            : weaponId(ctrl)
-              ? weaponLabel(ctrl, weaponId(ctrl))
-              : 'Unarmed'
+            : ctrl.hand === 'instrument'
+              ? instrumentOf(ctrl).name
+              : weaponId(ctrl)
+                ? weaponLabel(ctrl, weaponId(ctrl))
+                : 'Unarmed'
       ).toUpperCase() +
         '   ' +
         kit,

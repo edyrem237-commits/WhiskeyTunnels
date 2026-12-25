@@ -83,6 +83,7 @@ function updateMemberMove(m, dt) {
   if (m.hp <= 0) return;
   updateWeapons(m, dt);
   updateClassAbility(m, dt);
+  updateBard(m, dt);
   const ms = maxSta(m);
   m.staT -= dt;
   if (m.staT <= 0 && !m.blocking)
@@ -124,6 +125,7 @@ function updateMemberMove(m, dt) {
     (1 + rageOf(m) * RAGE.speed) *
     (m.slowT > 0 ? 0.5 : 1) *
     waterMul(m) *
+    playingWalk(m) *
     (m.blocking ? 0.5 : 1) *
     (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1);
   if (book && m === ctrl) sp *= GL.castSlow;
@@ -162,6 +164,7 @@ function updateMemberMove(m, dt) {
       !scoped &&
       !m.blocking &&
       !m.atk &&
+      !m.playing &&
       m.sta > 0
     );
     const startingSlide =
@@ -360,6 +363,7 @@ function updateMemberMove(m, dt) {
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
+  if (isBard(m) && aiBard(m, sp, dt)) return;
   const rts = m.rts || AI_CLASS_DEFAULTS[m.cid] || AI_CLASS_DEFAULTS.knight;
   const allow = rts.allowed || { melee: true, ranged: true, clerical: true, magic: true };
   const band = AI_DIST[rts.dist] || AI_DIST.mid;

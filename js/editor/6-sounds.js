@@ -144,7 +144,7 @@ function sndRow(id) {
     ? 'YOUR FILE' + (mine > 1 ? 'S x' + mine : '') + ': ' + myFiles[id].map(f => f.name).join(', ')
     : d.files.length
       ? 'BUILT IN: ' + d.files.join(', ')
-      : isMusic
+      : isMusic || !d.synth
         ? 'EMPTY SLOT: add your track (several tracks = picked at random)'
         : 'PLACEHOLDER';
   const play = document.createElement('button');
@@ -160,6 +160,7 @@ function sndRow(id) {
       : 'Play';
   play.onclick = async () => {
     await audioOn();
+    if (!isMusic && !(WT_SND.buffers[id] || []).length) return sStatus('That slot is empty. Add a track first.');
     if (isMusic) {
       if (!WT_SND.hasMusic(id)) return sStatus('That music slot is empty. Add a track first.');
       WT_SND.setMusic(WT_SND.music.id === id ? null : id);

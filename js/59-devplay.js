@@ -12,7 +12,7 @@
 //   choose <number or words>                       answer a question, or pick a row of a list
 //   loot                                           take everything out of the open container
 //   tap <words>                                    click those words on the screen
-//   fight [type]                                   walk up to enemies and swing until none are left
+//   fight [type]                                   walk up to enemies and swing until none are left on this map
 //   wait <seconds>                                 let time pass
 //   until <condition> [max=60]                     let time pass (reading what is said) until it is true
 //   expect <condition>                             fail unless it is true now
@@ -478,7 +478,9 @@ function* devTap(words) {
   yield;
 }
 function* devFight(type) {
+  const here = map;
   for (let t = 0; t < 240;) {
+    if (map !== here) return; // the chase led onto the stairs
     const foe = devTarget(type || 'enemy');
     if (!foe || dialogue) return;
     const reach = weapon(ctrl).range ? 6 : 1.3;

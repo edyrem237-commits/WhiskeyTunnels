@@ -120,7 +120,7 @@ function weaponLook(o) {
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick])
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color, twoHanded: false };
   if (o.team === 'party') {
-    if (o.hand === 'offhand' || o.hand === 'spell') return null;
+    if (o.hand === 'offhand' || o.hand === 'spell' || o.hand === 'instrument') return null;
     // a dual wield swing draws the weapon that is actually swinging
     const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];
@@ -374,6 +374,7 @@ function drawWeapon(o, h, pass) {
         unclipWater();
       }
     }
+    if (o.hand === 'instrument') return drawInstrument(o, h, pass);
     if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
       const punching = look?.shape === 'fist' && o.atk?.fig?.offHand;
       for (const side of look ? [punching ? 1 : -1] : [1, -1]) {

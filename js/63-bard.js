@@ -1,0 +1,384 @@
+// The bard: instruments that make everyone nearby fight better. Numbers: `bard` in data/defaults.json.
+//   song    hold to play for `songSeconds`; then everyone in range has its buff for `songLasts` seconds
+//   rhythm  the buff lasts only while it is played, and right click is an accent that shoves enemies back
+// A member carries at most one song and one rhythm (m.tunes.song, m.tunes.rhythm), so nothing stacks.
+// m.playing is a performance under way. The player's lasts while the button is held; a companion's (auto) while aiBard
+// asks for it again every frame. An instrument is an entry in `bard.instruments`, a drawing in INSTRUMENT_ART and a
+// sound slot 'bard_<id>' in data/sounds.json, silent until the designer gives it a file.
+
+/** @type {string[]} */
+const INSTRUMENTS = Object.keys(D.bard.instruments);
+const BARD_FIGHT = 2.5; // seconds a companion bard keeps to the blade once enemies are on them
+const BUFF_TEXT = {
+  guard: v => Math.round(v * 100) + '% less damage taken',
+  quick: v => Math.round(v * 100) + '% faster attacks',
+};
+
+const isBard = m => !!m && m.cid === 'bard' && !m.classless;
+/** @returns {any} */
+const instrumentOf = m => D.bard.instruments[m.instrument] || D.bard.instruments[INSTRUMENTS[0]];
+const tuneRange = m => D.bard.range + (hasSpike(m) ? SPK().bardRange || 0 : 0);
+/** How much of a buff m has from music right now, 0 for none. */
+function tuneOf(m, buff) {
+  let v = 0;
+  if (m && m.tunes)
+    for (const k in m.tunes) {
+      const t = m.tunes[k];
+      if (t.t > 0 && D.bard.instruments[t.id].buff === buff) v += D.bard.instruments[t.id].amount;
+    }
+  return v;
+}
+/** Is m under music that `bard` played? */
+const helpedBy = (m, bard) =>
+  !!m && m !== bard && !!m.tunes && isBard(bard) && Object.values(m.tunes).some(t => t.t > 0 && t.by === bard);
+const playingWalk = m => (m.playing ? D.bard.instruments[m.playing.id].walk : 1);
+const hearers = m => party.filter(p => p.hp > 0 && dist(p, m) <= tuneRange(m));
+
+/** A song takes the place of the old one. A rhythm waits until the one before it stops, so two bards don't fight over it. */
+function giveTune(m, kind, id, seconds, by) {
+  const had = (m.tunes ||= {})[kind];
+  if (kind === 'rhythm' && had && had.t > 0 && had.by !== by) return;
+  m.tunes[kind] = { id, t: seconds, by };
+}
+
+/** E: take out an instrument, or change to the next one. */
+function nextInstrument(m) {
+  if (m.hp <= 0 || m.stunT > 0 || m.atk || buildOn || invOpen) return;
+  stopPlaying(m);
+  const at = INSTRUMENTS.indexOf(m.instrument);
+  const id = m.hand === 'instrument' ? INSTRUMENTS[(at + 1) % INSTRUMENTS.length] : INSTRUMENTS[Math.max(0, at)];
+  readyHand(m, 'instrument');
+  m.instrument = id;
+  say(m, instrumentOf(m).name, '#e9e4d4', 0.7);
+}
+function startPlaying(m, auto = false) {
+  if (m.playing || m.hp <= 0 || m.stunT > 0 || m.atk) return;
+  if (!m.instrument) m.instrument = INSTRUMENTS[0];
+  m.hand = 'instrument';
+  m.blocking = false;
+  m.playing = { id: m.instrument, t: 0, heard: 0, auto, keep: true };
+  if (instrumentOf(m).kind === 'song' && hasTune(m.instrument)) sfx('bard_' + m.instrument, m);
+}
+function stopPlaying(m) {
+  if (!m.playing) return;
+  const auto = m.playing.auto;
+  m.playing = null;
+  if (auto && m.hand === 'instrument') m.hand = 'weapon';
+}
+/** A hard hit breaks a song off. A rhythm goes on. */
+function breakSong(m, dmg) {
+  if (D.bard.instruments[m.playing.id].kind !== 'song' || dmg <= m.maxhp * D.bard.breakShare) return;
+  stopPlaying(m);
+  say(m, 'Song broken', '#ff6b6b', 0.8);
+}
+/** The player's playing ends with the button, and with anything that takes the hands or the eyes away. */
+const playingOver = (m, p) =>
+  m.hp <= 0 ||
+  m.stunT > 0 ||
+  m.hand !== 'instrument' ||
+  (p.auto ? !m.ai || !p.keep : m !== ctrl || !mouse.l || buildOn || invOpen || !!dialogue);
+
+function updateBard(m, dt) {
+  if (m.tunes) for (const k in m.tunes) if ((m.tunes[k].t -= dt) <= 0) delete m.tunes[k];
+  if (!isBard(m)) return;
+  if (m.accentCd > 0) m.accentCd -= dt;
+  if (m.bladeT > 0) m.bladeT -= dt;
+  const p = m.playing;
+  if (!p) {
+    if (m.ai && m.hand === 'instrument') m.hand = 'weapon'; // the AI took over a bard who was holding one
+    return;
+  }
+  if (playingOver(m, p)) return stopPlaying(m);
+  p.keep = false;
+  p.t += dt;
+  if ((p.heard -= dt) <= 0) {
+    p.heard = 0.5;
+    stealthNoise(m, D.bard.noise);
+  }
+  const I = D.bard.instruments[p.id];
+  if (I.kind === 'rhythm') for (const o of hearers(m)) giveTune(o, 'rhythm', p.id, 0.3, m);
+  else if (p.t >= D.bard.songSeconds) {
+    for (const o of hearers(m)) {
+      giveTune(o, 'song', p.id, D.bard.songLasts, m);
+      texts.push({ x: o.x, y: o.y, z: 1.5, s: I.name, c: I.color, t: 1 });
+    }
+    fx.push({ kind: 'ring', x: m.x, y: m.y, r: tuneRange(m), t: 0.5, c: I.color });
+    if (m === ctrl) say(m, BUFF_TEXT[I.buff](I.amount) + ', ' + D.bard.songLasts + 's', '#f0ede4', 1.6);
+    stopPlaying(m);
+  }
+}
+
+/** Seconds from the nearest beat of a rhythm. */
+function offBeat(p) {
+  const b = D.bard.beat,
+    k = p.t % b;
+  return Math.min(k, b - k);
+}
+/** Right click in a rhythm: shove back whoever is close, harder on the beat. Returns true when it went off. */
+function bardAccent(m) {
+  const p = m.playing,
+    A = D.bard.accent;
+  if (!p || D.bard.instruments[p.id].kind !== 'rhythm') return false;
+  if (m.accentCd > 0) {
+    if (m === ctrl) say(m, 'Accent: ' + Math.ceil(m.accentCd) + 's', '#8c8578', 0.6);
+    return false;
+  }
+  const good = offBeat(p) <= A.beatWindow,
+    k = good ? A.onBeat : 1;
+  m.accentCd = A.cooldown;
+  for (const e of enemiesNear(m.x, m.y, A.range)) {
+    if (!los(m.x, m.y, e.x, e.y)) continue;
+    const a = Math.atan2(e.y - m.y, e.x - m.x),
+      heft = e.boss ? 0 : e.b.ai === 'heavy' || e.type === 'zombie_armored' ? 0.4 : 1;
+    e.kx += Math.cos(a) * A.push * k * heft;
+    e.ky += Math.sin(a) * A.push * k * heft;
+    if (heft === 1) e.stunT = Math.max(e.stunT || 0, A.stun * k);
+    e.aggro = true;
+  }
+  fx.push({ kind: 'ring', x: m.x, y: m.y, r: A.range * (good ? 1.2 : 1), t: 0.35, c: '#f0ede4' });
+  if (m === ctrl) {
+    say(m, good ? 'On the beat!' : 'Accent', '#f0ede4', 0.7);
+    joltCamera(good ? 3 : 1.5);
+  }
+  sfx('block', m);
+  return true;
+}
+const accentWait = m => (m.accentCd > 0 ? ' ' + Math.ceil(m.accentCd) : '');
+
+// ---------- companions ----------
+/**
+ * A companion bard renews the song before enemies arrive, plays a rhythm while two or more others are fighting in range,
+ * shoves off whoever gets close, and otherwise fights with the blade. True when the music took this frame.
+ */
+function aiBard(m, sp, dt) {
+  if (!m.rts || m.rts.allowed.music === false || m.bladeT > 0) return false;
+  if (stealthOn() && stealthQuiet()) return false; // not a note until the fighting starts
+  const foe = nearestFoe(m, 14);
+  if (!foe || m.atk) return false;
+  const near = dist(foe, m),
+    others = hearers(m).filter(p => p !== m),
+    song = INSTRUMENTS.find(id => D.bard.instruments[id].kind === 'song'),
+    rhythm = INSTRUMENTS.find(id => D.bard.instruments[id].kind === 'rhythm'),
+    old = p => !(p.tunes && p.tunes.song && p.tunes.song.t > 4);
+  let want = null;
+  if (m.playing && D.bard.instruments[m.playing.id].kind === 'song')
+    want = m.playing.id; // finish it
+  else if (near > 2.5 && (old(m) || others.some(old))) want = song;
+  else if (others.length >= 2) want = rhythm;
+  if (!want) return false;
+  if (
+    near < 1.8 &&
+    !(m.playing && m.playing.id === rhythm && (bardAccent(m) || m.accentCd > D.bard.accent.cooldown - 1))
+  ) {
+    m.bladeT = BARD_FIGHT; // too close to play: the blade for a while
+    return false;
+  }
+  if (m.playing && m.playing.id !== want) stopPlaying(m);
+  if (!m.playing) {
+    m.instrument = want;
+    startPlaying(m, true);
+    if (!m.playing) return false;
+  }
+  m.playing.keep = true;
+  m.blocking = false;
+  const a = Math.atan2(foe.y - m.y, foe.x - m.x);
+  m.face = a;
+  if (dist(m, ctrl) > tuneRange(m) * 0.6) stepFlow(m, nextP, sp * dt);
+  else if (near < 3.5) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+  return true;
+}
+
+// ---------- sound ----------
+/** Has the designer given this instrument a tune? */
+const hasTune = id => !!(WT_SND.buffers['bard_' + id] || []).length;
+/** Rhythms are loops, as loud as the closest bard playing one. */
+function bardAudio() {
+  for (const id of INSTRUMENTS) {
+    if (D.bard.instruments[id].kind !== 'rhythm') continue;
+    let best = 0,
+      pan = 0;
+    for (const m of party) {
+      if (!m.playing || m.playing.id !== id) continue;
+      const v = m === ctrl ? 1 : WT_SND.atten(m.x, m.y);
+      if (v > best) {
+        best = v;
+        pan = m === ctrl ? 0 : WT_SND.panOf(m.x, m.y);
+      }
+    }
+    if (best && hasTune(id) && !WT_SND.loops['bard_' + id]) captionCue('bard_' + id);
+    WT_SND.setLoop('bard_' + id, best, pan);
+  }
+}
+
+// ---------- looks ----------
+// Drawn round the middle of the instrument, about 40 units to a body's height; `t` is seconds of playing (0 at rest).
+// Each returns where the two hands go: [right, left].
+const INSTRUMENT_ART = {
+  lute(t) {
+    const strum = t ? Math.sin(t * 13) * 3 : 0;
+    ctx.save();
+    ctx.rotate(-0.42);
+    facet([[2, -1.7], [19, -1.3], [19, 1.3], [2, 1.7]], '#6b4527', 1); // prettier-ignore
+    facet([[18, -1.8], [24, -5], [25.5, -2.6], [19.5, 1.6]], '#4b2f1c', 1); // prettier-ignore
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.bezierCurveTo(2, -8, -13, -10, -14.5, 0);
+    ctx.bezierCurveTo(-13, 10, 2, 8, 6, 0);
+    ctx.fillStyle = '#b9763a';
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(5, -0.6);
+    ctx.bezierCurveTo(1, -6.8, -12, -8.4, -13.3, -0.6);
+    ctx.closePath();
+    ctx.fillStyle = '#dba463';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-3.5, 0, 2.3, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a2316';
+    ctx.fill();
+    ctx.fillRect(-11.5, -3, 1.4, 6);
+    ctx.strokeStyle = '#f0e6cf';
+    ctx.lineWidth = 0.4;
+    ctx.beginPath();
+    for (const y of [-0.9, 0, 0.9]) {
+      ctx.moveTo(-11, y * 1.4);
+      ctx.lineTo(19, y * 0.8);
+    }
+    ctx.stroke();
+    ctx.restore();
+    return [[-7, 5.5 + strum], [13, -4]]; // prettier-ignore
+  },
+  snare(t) {
+    const hit = k => (t ? Math.max(0, Math.cos(((t / D.bard.beat) * 2 + k) * Math.PI)) : 0.6);
+    facet([[-9, -2], [9, -2], [9, 6], [-9, 6]], '#a8453b', 1.1); // prettier-ignore
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 9, 3, 0, 0, Math.PI);
+    ctx.fillStyle = '#a8453b';
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.strokeStyle = '#ecdcb6';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) ctx.lineTo(-9 + i * 3, i % 2 ? 7.6 : 0.4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 9.4, 3.3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#efe6d2';
+    ctx.fill();
+    ctx.strokeStyle = '#8c6a3a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    const hands = [];
+    for (const [side, k] of [
+      [-1, 0],
+      [1, 1],
+    ]) {
+      // prettier-ignore
+      const up = hit(k) * 6,
+        hx = side * 11,
+        hy = -6 - up * 0.5;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(side * 1.5, -2.5 - up);
+      ctx.stroke();
+      ctx.strokeStyle = '#d8b27a';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      hands.push([hx, hy]);
+    }
+    return hands;
+  },
+};
+/** The instrument in the hands of a member who holds one. pass: behind or in front of the body. */
+function drawInstrument(o, h, pass) {
+  if ((pass === 'back') !== behind(o, o.face, 1)) return;
+  const id = o.instrument || INSTRUMENTS[0],
+    p = toScreen(o.x, o.y),
+    [dx, dy] = Dolls.offset(o, 1, h * 0.4),
+    side = Math.cos(o.face) < Math.sin(o.face) ? -1 : 1, // which way they face on screen
+    k = h / 40,
+    x = p.x + dx + side * 2 * k,
+    y = p.y + dy - h * 0.4;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(side * k, k);
+  const hands = INSTRUMENT_ART[id](o.playing ? o.playing.t : 0);
+  ctx.restore();
+  hands.forEach(([hx, hy], i) => Dolls.hand(o, { x: x + hx * side * k, y: y + hy * k }, i ? -1 : 1));
+}
+/** On the ground: how far the music reaches and its beat. Over the head: how far along a song is. */
+function drawTunes() {
+  for (const m of party) {
+    const p = m.playing;
+    if (!p || m.hp <= 0) continue;
+    const I = D.bard.instruments[p.id],
+      z = m.z || 0;
+    if (m === ctrl) groundRing(m.x, m.y, z, tuneRange(m), I.color, 0, 1.5);
+    const s = toScreenZ(m.x, m.y, z),
+      top = s.y - 62 * ZS;
+    if (I.kind === 'rhythm') {
+      const k = (p.t % D.bard.beat) / D.bard.beat; // closes in on the beat
+      if (m === ctrl) groundRing(m.x, m.y, z, 0.6 + (1 - k) * 0.9, m.accentCd > 0 ? '#77736a' : '#f0ede4', 0, 2);
+    } else {
+      ctx.fillStyle = '#202023';
+      ctx.fillRect(s.x - 23, top - 1, 46, 7);
+      ctx.fillStyle = I.color;
+      ctx.fillRect(s.x - 22, top, 44 * clamp(p.t / D.bard.songSeconds, 0, 1), 5);
+    }
+    // two notes drifting up, a beat apart
+    ctx.save();
+    ctx.font = 'bold ' + Math.round(15 * ZS) + 'px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = I.color;
+    for (const lag of [0, 0.5]) {
+      const k = (p.t / (D.bard.beat * 2) + lag) % 1;
+      ctx.globalAlpha = Math.sin(k * Math.PI);
+      ctx.fillText('♪', s.x + (lag ? 16 : -16) * ZS + Math.sin(k * 5) * 4, s.y - (30 + k * 30) * ZS);
+    }
+    ctx.restore();
+  }
+}
+/** Beside a member's card: the song and the rhythm they are under. */
+function drawTuneChips(m, x, y) {
+  if (!m.tunes) return;
+  if (mode === 'waves' && m.infection > 0) x += 118;
+  for (const kind of ['song', 'rhythm']) {
+    const t = m.tunes[kind];
+    if (!t) continue;
+    const I = D.bard.instruments[t.id],
+      w = kind === 'song' ? 54 : 30;
+    drawSlate(x, y, w, 24, I.color);
+    ctx.save();
+    ctx.translate(x + 15, y + 12);
+    ctx.scale(0.72, 0.72);
+    INSTRUMENT_ART[t.id](0);
+    ctx.restore();
+    if (kind === 'song') {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = UI.paper;
+      ctx.font = uiText(12, true);
+      ctx.fillText(Math.ceil(t.t) + 's', x + 29, y + 16);
+    }
+    x += w + 4;
+  }
+}
+/** The key line above the hotbar. */
+function bardHint(m) {
+  const K = a => keyName(KB[a]);
+  if (m.hand !== 'instrument') return K('ability') + ' take out an instrument';
+  const I = instrumentOf(m);
+  return (
+    (I.kind === 'song' ? 'hold LMB ' + D.bard.songSeconds + 's' : 'hold LMB   ' + K('block') + ' accent') +
+    '   ' +
+    K('ability') +
+    ' next   ' +
+    K('mainWeapon') +
+    ' blade'
+  );
+}

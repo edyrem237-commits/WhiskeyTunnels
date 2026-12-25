@@ -454,6 +454,12 @@ var WT_SND = {
     } catch (err) {
       console.warn('sound ' + id + ': ' + err.message + ', using the placeholder');
     }
+    if (d.synth === null) {
+      // an empty slot for the designer's audio (the bard's tunes): silent until it has a file
+      this.buffers[id] = [];
+      this.source[id] = 'empty';
+      return;
+    }
     return this.synthOne(id, ctx);
   },
   _decodeAll(id, arrayBuffers, src, ctx) {
@@ -809,7 +815,7 @@ function WT_checkSounds(S) {
             path: p + '.files',
             msg: JSON.stringify(f) + ' should be sounds/<name>.wav, .mp3 or .ogg',
           });
-    if (d.bus !== 'music' && (!d.synth || !Array.isArray(d.synth.layers)))
+    if (d.bus !== 'music' && d.synth !== null && (!d.synth || !Array.isArray(d.synth.layers)))
       out.push({ level: 'warn', path: p + '.synth', msg: 'has no placeholder recipe' });
   }
   return out;

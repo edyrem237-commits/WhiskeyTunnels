@@ -1018,6 +1018,7 @@ function render() {
   drawFloorItemTag();
   drawDowned();
   drawAbilities();
+  drawTunes();
   drawStoryWorld();
   // fx
   for (const f of fx) {

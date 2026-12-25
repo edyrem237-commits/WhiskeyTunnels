@@ -41,7 +41,7 @@ function addBuff(m, k, v, t, by = null) {
   else b.t = Math.max(b.t, t);
 }
 function tickBuffs(m, dt) {
-  if (m.spellCd) for (const id in m.spellCd) m.spellCd[id] = Math.max(0, m.spellCd[id] - dt);
+  if (m.spellCd) for (const id in m.spellCd) m.spellCd[id] = Math.max(0, m.spellCd[id] - dt * (1 + tuneOf(m, 'quick')));
   if (!m.buffs) return;
   for (const k in m.buffs) m.buffs[k].t -= dt;
   const r = buffVal(m, 'regen');
