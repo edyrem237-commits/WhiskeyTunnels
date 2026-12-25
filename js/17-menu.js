@@ -769,6 +769,11 @@ const versionNotes = [
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
   [
+    'Escape goes back',
+    'Press Esc (or your settings key) to close or go back one step everywhere: main menu screens, settings and the keyboard map, dialogue and its history, maps, village management, quests, the satchel, skill tree, radials, build mode, shop, leaderboard, and the in-game settings overlay. Keybind capture clears first without leaving settings; focused text fields blur before the parent screen closes.',
+    ['Interface', 'Esc and your settings key dismiss UI consistently.'],
+  ],
+  [
     'Keqing-speed sword combo',
     'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
     ['Combat', 'Sword attacks feel much snappier.'],
@@ -811,6 +816,45 @@ versionButton.onclick = () => {
   versionHistory.showModal();
   versionList.scrollTop = 0;
 };
+versionHistory.addEventListener('close', () => versionButton.focus());
+/** Escape in the main menu: same as Back / Close, one step at a time. */
+function menuEscapeKey() {
+  if (menu.style.display === 'none') return false;
+  if (typeof km !== 'undefined' && km.open) return false;
+  if (rebinding) return false;
+  if (settingsOpen()) return false;
+  if (versionHistory.open) {
+    versionHistory.close();
+    return true;
+  }
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement ||
+    active instanceof HTMLSelectElement
+  ) {
+    if (menu.contains(active) || active.closest('#settings')) {
+      active.blur();
+      return true;
+    }
+  }
+  if (goButton.dataset.sure === '1') {
+    delete goButton.dataset.sure;
+    goButton.textContent = goLabel();
+    return true;
+  }
+  if (importedSave) {
+    importedSave = null;
+    importButton.textContent = 'Import save';
+    saveNote('');
+    return true;
+  }
+  if (!menuBack.hidden) {
+    menuBack.click();
+    return true;
+  }
+  return false;
+}
 showVersionNotes(false);
 const resumeButton = document.getElementById('resume');
 const importButton = document.getElementById('saveImport');
