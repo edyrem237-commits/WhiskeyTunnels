@@ -27,7 +27,7 @@ function resetWaveKit() {
 }
 /** The post by the start and the first gamble chest. */
 function startWaveKit(cx, cy) {
-  addProp('supply_post', cx, cy - 3);
+  addProp('supply_post', cx + 6, cy);
   moveGamble();
 }
 
