@@ -704,6 +704,16 @@ const versionNotes = [
     ['Sound', 'The world sounds far more real.'],
   ],
   [
+    'Guard and combo fixes',
+    'You can no longer attack while holding block, and block pressed during a swing raises the guard once the swing ends. Swings started right after lowering the guard show from their wind-up. The last hit of the sword combo no longer shakes the screen.',
+    ['Combat', 'Small fighting fixes.'],
+  ],
+  [
+    'Flowing combos for every melee weapon',
+    'Swords, greatswords, axes, great axes, maces, hammers, daggers, staves, tomes and bare hands each have their own combo. Chained swings flow into each other: the next click takes over from the follow-through, the blade moves on smooth curves, and turning to a target is part of the wind-up. The sword combo now shows its real choreography, which an older animation was hiding.',
+    ['Combat', 'Melee looks and feels different.'],
+  ],
+  [
     'Items on the floor',
     'You can drop things: with the satchel open, drag an item out of the panel, or pick it up and click the ground, and it is thrown that way. Items on the floor now show their own picture, get kicked about by anyone who walks into them, and tip over an edge they are left hanging on. Press F beside one, or click it with the satchel open, to take it back. What you leave behind is lost when you leave the map.',
     ['Inventory', 'Drop items on the floor, and watch your feet.'],

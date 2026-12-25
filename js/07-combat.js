@@ -269,6 +269,7 @@ function swingWeaponId(m) {
   return weaponId(m);
 }
 function startSwing(m, dir) {
+  if (m === ctrl && guardHeld(m)) return; // no attacking from behind the guard
   if (m.atk) {
     // a click during a combo step asks for the next one
     if (m === ctrl && !m.ai && m.atk.pose) m.swingQueued = true;
@@ -456,10 +457,11 @@ function updateSwing(m, dt, foes) {
     a.hold = false;
   }
   if (a.freeze > 0) {
+    // a combo cut drags through what it hits, others stop dead
     a.freeze -= dt;
-    return;
-  }
-  a.t += dt;
+    if (!a.fig) return;
+    a.t += dt * 0.2;
+  } else a.t += dt;
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
     a.face = m.face;
@@ -517,7 +519,7 @@ function updateSwing(m, dt, foes) {
       }
     }
   }
-  if (a.t > a.wind + a.strike + a.rec) {
+  if (a.t > a.wind + a.strike + a.rec || linksNow(m, a)) {
     if (!a.flurry) noteSwingEnd(m, a);
     m.atk = null;
     chainSwing(m, a);
