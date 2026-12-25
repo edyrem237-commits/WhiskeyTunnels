@@ -351,7 +351,8 @@ addEventListener('keydown', e => {
   }
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
   // E: magic users open the spell radial (below); everyone else fires their class ability at once (no tap delay)
-  if (k === KB.ability && !canOpenMagicRadial(ctrl)) triggerAbility(ctrl);
+  if (k === KB.ability && isBard(ctrl)) nextInstrument(ctrl);
+  else if (k === KB.ability && !canOpenMagicRadial(ctrl)) triggerAbility(ctrl);
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
     if (ctrl.c.glyphs) openBook();
@@ -376,7 +377,7 @@ addEventListener('keydown', e => {
     aiming = false;
     ctrl.aimTime = null;
     keys.mouse2 = false;
-    if (ctrl.hand === 'heal' || ctrl.hand === 'offhand' || ctrl.hand === 'spell') ctrl.hand = 'weapon';
+    if (['heal', 'offhand', 'spell', 'instrument'].includes(ctrl.hand)) ctrl.hand = 'weapon';
     ctrl.blocking = false;
     takeControl(next);
     say(ctrl, 'You: ' + ctrl.c.name, '#f0ede4', 1.2);
@@ -401,6 +402,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (buildOn || invOpen) return;
+  if (k === KB.block && ctrl.hand === 'instrument') return bardAccent(ctrl);
   if (k === KB.block && canBlock(ctrl)) {
     ctrl.parryT = SW.parryWindow + (ctrl.add ? ctrl.add.parryWindow || 0 : 0);
   }
@@ -548,6 +550,14 @@ cv.addEventListener('mousedown', e => {
   const belt = beltHit(mouse.sx, mouse.sy);
   if (belt >= 0 && !aimed) {
     if (e.button === 0 && belt < 4) readyHand(ctrl, beltHands[belt]);
+    return;
+  }
+  // an instrument in hand: hold left click to play, right click for the accent (js/63-bard.js)
+  if (ctrl.hand === 'instrument' && !burst) {
+    if (e.button === 2 && KB.block === 'mouse2') bardAccent(ctrl);
+    if (e.button !== 0) return;
+    mouse.l = true;
+    startPlaying(ctrl);
     return;
   }
   // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall, or pray), let go to cast; right click cancels

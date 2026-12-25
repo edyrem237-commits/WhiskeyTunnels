@@ -29,7 +29,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       ids = Object.keys(S).filter(id => S[id].bus !== 'music');
     return {
       total: ids.length,
-      synth: ids.filter(id => WT_SND.source[id] !== 'repo'),
+      synth: ids.filter(id => WT_SND.source[id] !== 'repo' && WT_SND.defs.sounds[id].synth !== null),
       short: ids.filter(id => (WT_SND.buffers[id] || []).length !== S[id].files.length),
       silent: ids.filter(id => WT_SND.buffers[id].some(b => !b.getChannelData(0).some(v => Math.abs(v) > 0.02))),
     };

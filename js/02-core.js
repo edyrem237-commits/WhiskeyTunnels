@@ -149,8 +149,8 @@ let zombieSeed = 0;
 let partySize = 4;
 const partySlots = (
   classOn('darkpriest')
-    ? ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter', 'ranger']
-    : ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'carpenter', 'knight']
+    ? ['knight', 'mage', 'cleric', 'barbarian', 'darkpriest', 'carpenter', 'ranger', 'bard']
+    : ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'carpenter', 'bard']
 ).map(cid => ({
   cid,
   subclass: cid,

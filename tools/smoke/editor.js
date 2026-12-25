@@ -108,7 +108,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const afterRefresh = await reference();
   const [sheetPNG] = await Promise.all([ed.waitForEvent('download'), ed.click('#charSheetPNG')]);
   check(
-    lineup === '14 views' &&
+    lineup === '16 views' &&
       hairCount === '150 views' &&
       turnCount === '6 views' &&
       beforeRefresh !== afterRefresh &&

@@ -150,6 +150,7 @@ const AI_CLASS_DEFAULTS = {
   darkpriest: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: true, magic: true } },
   mage: { rank: 2, dist: 'far', allowed: { melee: false, ranged: false, clerical: false, magic: true } },
   ranger: { rank: 2, dist: 'far', allowed: { melee: false, ranged: true, clerical: false, magic: false } },
+  bard: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: false, magic: false, music: true } },
 };
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
 const KB_DEFAULT = {
@@ -434,6 +435,7 @@ function touchKeyName(k) {
   if (a === 'manage' && wavesMode()) return TOUCH_NAMES.nextWave;
   if (a === 'ability' && ctrl && canOpenMagicRadial(ctrl)) return 'SPELLS';
   if (a === 'ultimate' && ctrl && ctrl.c.glyphs) return 'GLYPH';
+  if (a === 'ability' && isBard(ctrl)) return 'INSTRUMENT';
   return TOUCH_NAMES[a];
 }
 const TOUCH_NAMES = {

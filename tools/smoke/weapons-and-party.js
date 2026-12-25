@@ -91,12 +91,12 @@ module.exports = async ({ browser, base, check }) => {
     };
   });
   check(
-    wData.total === 75 &&
+    wData.total === 85 &&
       wData.hasZwei &&
-      ['knight', 'barbarian', 'cleric', 'mage', 'darkpriest', 'carpenter', 'ranger'].every(
+      ['knight', 'barbarian', 'cleric', 'mage', 'darkpriest', 'carpenter', 'ranger', 'bard'].every(
         c => wData.byClass[c] === (c === 'knight' ? 15 : 10)
       ),
-    '75 upgrade weapons (10 per class, the Knight 5 crossbows more) exist in data/defaults.json ' +
+    '85 upgrade weapons (10 per class, the Knight 5 crossbows more) exist in data/defaults.json ' +
       JSON.stringify(wData.byClass)
   );
 

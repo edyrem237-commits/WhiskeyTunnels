@@ -184,8 +184,9 @@ function foeThink(e, tgt, td, a, sp, dt, sees) {
 function groundRing(x, y, z, r, color, fill = 0, width = 2) {
   const path = rad => {
     ctx.beginPath();
-    for (let i = 0; i <= 20; i++) {
-      const a = (i / 20) * Math.PI * 2,
+    const n = rad > 4 ? 60 : 20;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2,
         s = toScreenZ(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z);
       if (i) ctx.lineTo(s.x, s.y);
       else ctx.moveTo(s.x, s.y);

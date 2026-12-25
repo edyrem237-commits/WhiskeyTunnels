@@ -266,7 +266,8 @@ const attackSpeedOf = m =>
   1 +
   (m.mul ? m.mul.attackSpeed || 0 : 0) +
   (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_SPEED : 0) +
-  rageOf(m) * RAGE.attackSpeed;
+  rageOf(m) * RAGE.attackSpeed +
+  tuneOf(m, 'quick');
 const dualDamageOf = m => (m.team === 'party' && dualWielding(m) ? DUAL_WIELD_DAMAGE : 1);
 // While dual wielding, swings alternate between the ready hand and the other hand.
 function swingWeaponId(m) {
@@ -279,6 +280,7 @@ const CROSSBOW_SPREAD = (2.5 * Math.PI) / 180;
 const crossbowReload = (m, w) =>
   (w.reload / attackSpeedOf(m)) * (spikeIs(m, 'knight') ? SPK().crossbowReload || 0.7 : 1);
 function startSwing(m, dir) {
+  if (m.playing || m.hand === 'instrument') return; // both hands are on the instrument (js/63-bard.js)
   if (m === ctrl && guardHeld(m)) return; // no attacking from behind the guard
   if (m.atk) {
     // a click during a combo step asks for the next one
@@ -655,12 +657,13 @@ function damage(t, dmg, src, o = {}) {
   }
   const att = attackerOf(src, o);
   dmg *= gap(att, t);
-  if (t.team === 'party') dmg *= 1 - armor(t);
+  if (t.team === 'party') dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
   const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
   if (t.team === 'party') waveHurtBy(t, src, att);
+  if (t.playing) breakSong(t, dmg);
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
@@ -761,11 +764,13 @@ function skillLabel(sk) {
   if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
   return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
 }
-/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive. */
+/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. */
 function gainXp(n, killer) {
   // a companion who is holding back hands you the kill
   if (supporting(killer)) killer = storyPlayer() || killer;
-  for (const m of party) addXp(m, m === killer ? n : n * (delving() ? DG.xpShare : LV.teamXpShare));
+  const share = delving() ? DG.xpShare : LV.teamXpShare;
+  for (const m of party)
+    addXp(m, m === killer ? n : n * (helpedBy(killer, m) ? Math.max(share, D.bard.xpShare) : share));
 }
 /** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
 function healXp(m, hp, patient) {

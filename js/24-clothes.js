@@ -84,6 +84,15 @@ const outfits = {
     hem: 150,
     kit: null,
   },
+  bard: {
+    cloth: '#8a5fa3',
+    mantle: '#472f5c',
+    trim: '#e0c088',
+    boots: '#5a3a35',
+    glove: '#7a4a3c',
+    hem: 152,
+    kit: null,
+  },
 };
 
 function classClothes(o, i, width, side, part = null) {
@@ -293,6 +302,29 @@ function classClothes(o, i, width, side, part = null) {
           [x - 8, 109],
         ],
         trim,
+        1
+      );
+    }
+    if (front && o.cid === 'bard') {
+      // a sash from the shoulder, and a buckle on it
+      facet(
+        [
+          [x + 17, 93],
+          [x + 24, 97],
+          [x - 13, 134],
+          [x - 21, 128],
+        ],
+        trim,
+        1.6
+      );
+      facet(
+        [
+          [x + 1, 110],
+          [x + 7, 114],
+          [x + 2, 120],
+          [x - 4, 116],
+        ],
+        '#5a3a35',
         1
       );
     }
