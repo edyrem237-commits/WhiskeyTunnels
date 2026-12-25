@@ -364,8 +364,8 @@ function drawWorldMap() {
     );
   }
   for (const [r, text] of /** @type {[typeof L.go, string][]} */ ([
-    [L.back, 'STAY  [ESC]'],
-    [L.go, 'VENTURE  [' + keyName(KB.interact) + ']'],
+    [L.back, touchOn ? 'STAY' : 'STAY  [ESC]'],
+    [L.go, touchOn ? 'VENTURE' : 'VENTURE  [' + keyName(KB.interact) + ']'],
   ])) {
     const locked = r === L.go && !sel,
       on = !locked && overRect(r);

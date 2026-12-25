@@ -41,6 +41,20 @@ During play, `Ctrl+W` and other interceptable browser shortcuts are blocked so m
 
 The four clickable Gothic hotbar slots use the same ready-hand actions as the weapon, torch and healing keys. Mana capacity reserves a vertical gauge beside the combined stamina and health rows.
 
+## Touch (`js/60-touch.js`, `css/touch.css`)
+
+On when the main pointer is a finger, or by Settings > Touch; `?touch=1` or `0` in the address overrides both. `touchOn` is the one flag the rest of the game reads.
+
+**The page.** Landscape only (held upright the game waits and asks to be turned). The viewport tag lays the page out 540 pixels high and the browser shrinks it to the phone, so every panel must fit 960×540. `touchSafe` is the room beside the camera; anything drawn at the left or right edge adds it. The HUD canvas has up to `uiRes` 2 pixels per CSS pixel so text stays sharp.
+
+**In play.** Left thumb: the move stick appears where it lands; pushed right out it sprints. Right thumb: the attack pad. A tap turns to the nearest enemy and attacks (a bow is drawn fully first), a drag aims, letting go looses or casts, **Cancel** stops. **Guard** faces the nearest enemy. **Spells**, **Ability** and **Glyph** can be dragged to aim too; the glyph page stays open until **Cast** or **Cancel**. The reload is one button that always does the next step (hold it for the pan). A finger on the world looks there, a tap attacks there. Hotbar slots are tapped; holding the healing slot opens its choices. Everything else is under **Menu** (`TOUCH_MENU`).
+
+**In panels.** A tap is a click, a drag moves an item, scrolls or pans, two fingers zoom, holding still is a right click. Things that a mouse shows by hovering (items, skills) are shown by the first tap and done by the button or the second tap.
+
+**Rules.** Controls send the bound keys and mouse events, so new actions work once something presses their key: give a new key a button or a `TOUCH_MENU` row and a word in `TOUCH_NAMES`. Hints written for the mouse go through `touchWords`. Test with `npm test -- touch`.
+
+**Without internet (`sw.js`).** The live site keeps the whole game on the device after one visit; the menu says when. On an iPhone it has to be opened from the Home Screen once while online, because Home Screen apps have their own storage: that also means their own saves (Export save and Import save move one across). Updates show at once when online. Files are listed by `tools/offline-files.js` from the folders, so new ones are included by themselves. Test with `npm test -- offline`.
+
 ## Screens
 
 **Character creator.** `creator.html` (main menu: **Character creator**; `js/52-creator.js`, `css/creator.css`) is a separate page for sending the designer's character ideas to an agent. It uses the game's picker and renderer (`js/49-looks.js`, `js/24-characters.js` and the hair, face and outfit files it uses) with name, gender, clothes (any class, or plain clothes in any colour), any hair colour, a turnaround of the six in-game directions, a comment box and up to six reference pictures. **Save file for Claude** downloads one `.json` with the comment, the look, a six-view picture and the references; **Copy as text** leaves the pictures out; **Open a saved file** loads one again. The draft stays in localStorage `wt-creator-v1`. When the designer sends a file, run `node tools/read-character.js <file>`, look at the pictures, and treat the comment as a request for new or changed looks (the file does not change the game by itself).

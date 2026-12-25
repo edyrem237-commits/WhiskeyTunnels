@@ -18,7 +18,8 @@ function practiceGlyph(m, el) {
   if (m.ai) return;
   const had = chainLearned(m);
   m.glyphCasts = Object.assign({}, m.glyphCasts, { [el]: glyphCasts(m, el) + 1 });
-  if (!had && chainLearned(m)) banner('ECLIPSE CHAIN LEARNED · DRAW LIGHT, RIGHT CLICK, DRAW DARK', '#f0ede4');
+  if (!had && chainLearned(m))
+    banner(touchWords('ECLIPSE CHAIN LEARNED · DRAW LIGHT, RIGHT CLICK, DRAW DARK'), '#f0ede4');
   else if (glyphCasts(m, el) === GL.mastery.masterAt) banner(GLYPH_NAMES[el].toUpperCase() + ' MASTERED', '#f0ede4');
 }
 
@@ -336,8 +337,8 @@ function drawGlyphGround() {
 }
 function glyphStatus(shape) {
   if (book.banked && !(shape && shape.chain)) return ['LIGHT HELD · DRAW DARK', UI.paper];
-  if (!shape) return ['DRAW · RIGHT CLICK: BURST GLYPH', UI.paper];
-  if (shape.fizzle) return [shape.accPct + '% · TOO ROUGH, RIGHT CLICK TO REDO', '#e14b4b'];
+  if (!shape) return [touchWords('DRAW · RIGHT CLICK: BURST GLYPH'), UI.paper];
+  if (shape.fizzle) return [touchWords(shape.accPct + '% · TOO ROUGH, RIGHT CLICK TO REDO'), '#e14b4b'];
   const name = shape.chain ? 'ECLIPSE CHAIN' : GLYPH_NAMES[shape.el].toUpperCase(),
     acc = shape.chain ? Math.round((shape.accPct + shape.second.accPct) / 2) : shape.accPct,
     scale = shape.chain ? (shape.scale + shape.second.scale) / 2 : shape.scale;

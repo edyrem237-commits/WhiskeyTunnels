@@ -80,7 +80,7 @@ function drawUiTag(
 }
 /** Hint line under a radial or panel, on a charcoal strip so it reads over the world. */
 function drawUiHint(cx, cy, text) {
-  drawUiTag(cx, cy, text, { font: uiText(12), color: '#dedbd3', edge: '#3c3c3e', h: 22 });
+  drawUiTag(cx, cy, touchWords(text), { font: uiText(12), color: '#dedbd3', edge: '#3c3c3e', h: 22 });
 }
 // Inventory side panel, magic radial, spell memory, heal radial.
 // ---------- inventory: one arch panel on the left side; the game stays visible on the right ----------
@@ -94,8 +94,9 @@ function invLayout() {
   const gw = INV.width * CELL,
     gh = INV.height * CELL,
     pw = Math.max(300, gw + 48),
-    ph = 44 + 140 + 22 + gh + 44 + 92,
-    x = 16,
+    // a phone is too low for the details under the grid: they go beside the satchel
+    ph = 44 + 140 + 22 + gh + (touchOn ? 14 : 44 + 92),
+    x = 16 + touchSafe.l,
     y = Math.max(16, Math.min(118, VH - ph - 16));
   const sw = Math.floor((pw - 56) / 2),
     gy = y + 44 + 140 + 22;
@@ -104,7 +105,17 @@ function invLayout() {
   INV_SLOTS.forEach((k, i) => {
     slots[k] = { x: x + 24 + (i % 2) * (sw + 8), y: y + 62 + Math.floor(i / 2) * 70, w: sw, h: 44 };
   });
-  return { x, y, pw, ph, gx: x + Math.floor((pw - gw) / 2), gy, slots, detailY: gy + gh + 48 };
+  return {
+    x,
+    y,
+    pw,
+    ph,
+    gx: x + Math.floor((pw - gw) / 2),
+    gy,
+    slots,
+    detailX: touchOn ? x + pw + 40 : x + 24,
+    detailY: touchOn ? VH - 100 : gy + gh + 48,
+  };
 }
 /** Hovered or held item details at the bottom of the satchel panel. */
 function drawInvDetails(L) {
@@ -112,14 +123,15 @@ function drawInvDetails(L) {
     shopEntry = !held && !hit ? shopHover(L) : null;
   const id = held?.id || shopEntry?.id || (hit?.slot ? ctrl.eq[hit.slot] : hit?.entry?.id);
   const it = IT[id],
-    x = L.x + 24,
+    x = L.detailX,
     y = L.detailY;
+  if (touchOn) drawSlate(x - 16, y - 12, L.pw - 16, 104);
   ctx.fillStyle = '#49494b';
   ctx.fillRect(x, y - 4, L.pw - 48, 1);
   ctx.textAlign = 'left';
   ctx.fillStyle = UI.paper;
   ctx.font = uiDisplay(21);
-  ctx.fillText(it ? it.name : 'Hover over an item', x, y + 20, L.pw - 48);
+  ctx.fillText(it ? it.name : touchOn ? 'Tap an item' : 'Hover over an item', x, y + 20, L.pw - 48);
   if (!it) return;
   const [w, h] = dims(id, held?.rot || hit?.entry?.rot || 0);
   ctx.font = uiText(13);
@@ -304,13 +316,16 @@ function drawInventory() {
       ctx.fillStyle = UI.muted;
       ctx.font = uiText(12);
       ctx.fillText(
-        'Click an item: buy   Drop an item here: sell (' + Math.round((TR.sellRate ?? 0.4) * 100) + '%)',
+        touchWords('Click an item: buy') +
+          '   Drop an item here: sell (' +
+          Math.round((TR.sellRate ?? 0.4) * 100) +
+          '%)',
         P.gx,
         P.gy + p.gh * CELL + 20,
         P.pw - 48
       );
     } else ctx.fillText(p.inv.length ? 'Drag items to your satchel' : 'Empty', P.gx, P.gy + p.gh * CELL + 20);
-    ctx.fillText(keyName(KB.interact) + ': close', P.gx, P.gy + p.gh * CELL + 37);
+    if (!touchOn) ctx.fillText(keyName(KB.interact) + ': close', P.gx, P.gy + p.gh * CELL + 37);
     if (held) drawHeldTarget(p, P.gx, P.gy);
   }
   drawArchPanel(L.x, L.y, L.pw, L.ph);
@@ -337,8 +352,14 @@ function drawInventory() {
   drawGrid(m, L.gx, L.gy);
   ctx.fillStyle = UI.muted;
   ctx.font = uiText(12);
-  ctx.fillText('Click: pick up / place   ' + keyName(KB.rotate) + ': rotate', L.gx, L.gy + INV.height * CELL + 18);
-  ctx.fillText('Right click: use or equip   ' + keyName(KB.inventory) + ': close', L.gx, L.gy + INV.height * CELL + 35);
+  if (!touchOn) {
+    ctx.fillText('Click: pick up / place   ' + keyName(KB.rotate) + ': rotate', L.gx, L.gy + INV.height * CELL + 18);
+    ctx.fillText(
+      'Right click: use or equip   ' + keyName(KB.inventory) + ': close',
+      L.gx,
+      L.gy + INV.height * CELL + 35
+    );
+  }
   drawInvDetails(L);
   if (m.c.spells) {
     const b = invMemBtn(L),
@@ -509,8 +530,8 @@ function openRadial() {
   radial = {
     stage: 'category', // 'category' -> 'spell'
     cat: null,
-    cx: clamp(mouse.sx, 210, VW - 280),
-    cy: clamp(mouse.sy, 195, VH - 195),
+    cx: touchOn ? VW / 2 : clamp(mouse.sx, 210, VW - 280),
+    cy: touchOn ? VH / 2 : clamp(mouse.sy, 195, VH - 195),
     hover: -1,
     moved: false,
   };
@@ -580,9 +601,10 @@ function radialItems() {
     .concat(unknownTile);
 }
 // More than RADIAL_RING spells: the first 8 sit on an inner ring, the rest on an outer ring (up to 20 per category).
-const RADIAL_RING = 8,
-  RADIAL_R1 = 150,
-  RADIAL_R2 = 265;
+const RADIAL_RING = 8;
+const RADIAL_R1 = touchOn ? 112 : 150,
+  RADIAL_R2 = touchOn ? 205 : 265,
+  RADIAL_WIDE = touchOn ? 1.75 : 1; // a phone is low and wide, so the rings are too
 const radialDense = () => !!radial && radial.stage === 'spell' && radialItems().length > RADIAL_RING;
 function radialLayout() {
   const items = radialItems(),
@@ -595,7 +617,12 @@ function radialLayout() {
         m = inner ? RADIAL_RING : nOut,
         R = inner ? RADIAL_R1 : RADIAL_R2,
         a = -Math.PI / 2 + (k / m) * Math.PI * 2;
-      return Object.assign({}, item, { i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a });
+      return Object.assign({}, item, {
+        i,
+        x: radial.cx + Math.cos(a) * R * RADIAL_WIDE,
+        y: radial.cy + Math.sin(a) * R,
+        a,
+      });
     });
   }
   const R = 132;
@@ -604,10 +631,15 @@ function radialLayout() {
     return Object.assign({}, item, { i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a });
   });
 }
-const memBtn = () => ({ x: radial.cx + (radialDense() ? 330 : 190), y: radial.cy - 20, w: 96, h: 40 });
+const memBtn = () => ({
+  x: radial.cx + (radialDense() ? (touchOn ? 440 : 330) : 190),
+  y: radial.cy - 20,
+  w: 96,
+  h: 40,
+});
 function updateRadialHover() {
   if (!radial) return;
-  const dx = mouse.sx - radial.cx,
+  const dx = (mouse.sx - radial.cx) / (radialDense() ? RADIAL_WIDE : 1),
     dy = mouse.sy - radial.cy;
   if (Math.hypot(dx, dy) < 42) {
     radial.hover = -1;
@@ -658,7 +690,7 @@ function closeRadial(pick) {
       if (it.kind === 'spell') {
         ctrl.spell = it.id;
         readyHand(ctrl, 'spell');
-        say(ctrl, it.name + ': hold left click to cast', it.color, 0.9);
+        say(ctrl, touchWords(it.name + ': hold left click to cast'), it.color, 0.9);
       }
     }
   }
@@ -761,6 +793,7 @@ function drawRadial() {
     ctx.font = uiText(10);
     ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 32);
   }
+  if (touchOn && radialDense()) return; // the lowest spell is there
   drawUiHint(
     radial.cx,
     radialDense() ? Math.min(VH - 14, radial.cy + RADIAL_R2 + 40) : radial.cy + 191,
@@ -854,7 +887,7 @@ function drawMemory() {
   ctx.fillText('RADIAL SLOTS', L.x + 20, L.y + 62);
   ctx.fillText('MEMORY', L.x + 274, L.y + 62);
   ctx.font = uiText(12);
-  ctx.fillText('Click one, then another, to swap   right click: close', L.x + 20, L.y + L.h - 14);
+  ctx.fillText(touchWords('Click one, then another, to swap   right click: close'), L.x + 20, L.y + L.h - 14);
   for (const c of memCells()) {
     const sel = memSel && memSel.where === c.where && memSel.i === c.i,
       hov = mouse.sx >= c.x && mouse.sx < c.x + c.w && mouse.sy >= c.y && mouse.sy < c.y + c.h,
@@ -1122,7 +1155,7 @@ function drawRtsRadial() {
     116,
     44,
     rtsRad.stage === 'member' ? 'Team orders' : rtsRad.target ? rtsRad.target.c.name : 'Back',
-    rtsRad.stage === 'member' ? 'SELECT ALLY' : 'CLICK: BACK'
+    rtsRad.stage === 'member' ? 'SELECT ALLY' : touchWords('CLICK: BACK')
   );
   drawUiHint(
     rtsRad.cx,
