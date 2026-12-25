@@ -1310,6 +1310,7 @@ function render() {
   drawDevBar();
   drawQuestHud(); // first: the pointers keep out from under it
   drawGatePointer();
+  drawGamblePointer();
   drawResidentPointers();
   drawQuestPointer();
   drawBook();

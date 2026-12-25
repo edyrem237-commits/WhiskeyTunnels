@@ -134,7 +134,7 @@ function weaponLook(o) {
   if (o.type === 'archer' || o.type === 'skeleton_archer')
     return { shape: 'bow', len: 0.95, col: '#bf9259', twoHanded: true };
   if (o.type === 'skeleton_mage') return { shape: 'book', len: 0.72, col: '#7a5530', twoHanded: false };
-  if (o.type === 'zombie') return { shape: 'fist', len: 0.5, col: '#6b7d5e', twoHanded: false };
+  if (o.zombie) return { shape: 'fist', len: 0.5, col: '#6b7d5e', twoHanded: false };
   return {
     shape: o.type === 'brute' ? 'mace' : o.type === 'grunt' ? 'axe' : 'sword',
     len: Math.min(1.4, o.b.reach),

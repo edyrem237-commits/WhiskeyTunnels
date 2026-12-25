@@ -1,0 +1,437 @@
+// Zombie Waves: the special zombies (runner, bomber, armored), the points kills pay into the purse (`coins`), what they
+// buy at the supply post, the gamble chest that moves around, and the screen a run ends on. Numbers: `waves.runner`,
+// `bomber`, `armored`, `points` and `gamble` in data/defaults.json; health, speed and blows are under `enemies`.
+const WAVE_KINDS = /** @type {const} */ ([
+  ['zombie_bomber', 'bomber'],
+  ['zombie_armored', 'armored'],
+  ['zombie_runner', 'runner'],
+]);
+/** @type {string | null} the special this wave brings more of */
+let waveFeature = null;
+/** @type {{ x: number, y: number, z: number, t: number, by: any, e: any }[]} dead bombers about to go up */
+let waveFuses = [];
+/** @type {any} the supply post that is open */
+let waveShop = null;
+/** @type {{ prop: any, under: number, uses: number, t: number } | null} */
+let gamble = null;
+let wavePointsEarned = 0;
+let waveBestBefore = 0; // your best when this run began
+/** @type {{ wave: number, best: number, cause: string, crowd: number, points: number, seconds: number } | null} */
+let waveEnd = null;
+
+function resetWaveKit() {
+  waveFeature = waveShop = gamble = waveEnd = null;
+  waveFuses = [];
+  wavePointsEarned = 0;
+  waveBestBefore = bestWave;
+}
+/** The post by the start and the first gamble chest. */
+function startWaveKit(cx, cy) {
+  addProp('supply_post', cx, cy - 3);
+  moveGamble();
+}
+
+// ---------- special zombies ----------
+/** Some waves lean on one special, so two runs don't meet the same mix. */
+function pickWaveMix() {
+  const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => wave >= WV[k].from) : [];
+  waveFeature = open.length > 1 ? open[ri(0, open.length - 1)][0] : null;
+}
+/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
+function waveKind() {
+  if (mode !== 'waves') return 'zombie'; // the dev-test stage keeps its script
+  let r = rnd();
+  for (const [type, k] of WAVE_KINDS) {
+    if (wave < WV[k].from) continue;
+    r -= waveRamp(wave, WV[k].share) * (!waveFeature ? 1 : waveFeature === type ? WV.featuredShare : WV.otherShare);
+    if (r < 0) return type;
+  }
+  return 'zombie';
+}
+/** An armored zombie's plate turns blows from the front. Fire, a staggered zombie and its back are open. */
+function plateStops(t, src) {
+  if (t.type !== 'zombie_armored' || t.stunT > 0 || !src || src === t) return false;
+  // a shot is judged by where it came from, since by now it is on top of the target
+  const x = src.vx || src.vy ? t.x - src.vx : src.x,
+    y = src.vx || src.vy ? t.y - src.vy : src.y;
+  if (Math.hypot(x - t.x, y - t.y) < 0.05) return false;
+  const off = Math.atan2(y - t.y, x - t.x) - t.face;
+  return Math.cos(off) > Math.cos((WV.armored.plateDegrees * Math.PI) / 360);
+}
+/** The nearest piece a bomber goes for instead of the party. */
+function bomberGoal(e) {
+  let best = null,
+    bd = WV.bomber.seekTiles;
+  for (const f of forts) {
+    if (!f.built || f.d.isFloor) continue;
+    const d = Math.hypot(f.x - e.x, f.y - e.y);
+    if (d < bd) {
+      bd = d;
+      best = f;
+    }
+  }
+  return best;
+}
+/** A bomber's keg goes up. `by` gets the kills when somebody set it off. */
+function waveBlast(x, y, z, e, by) {
+  const B = WV.bomber,
+    R = B.blastRadius,
+    fall = d => 1 - (0.5 * Math.max(0, d)) / R;
+  sfx('fireball_boom', { x, y });
+  fx.push({ kind: 'ring', x, y, z, r: R, t: 0.5, c: '#ff8a3d' });
+  emitFireFx(x, y, 10);
+  fxImpact('fire', x, y, R);
+  if (ctrl && Math.hypot(ctrl.x - x, ctrl.y - y) < 9) joltCamera(1);
+  for (const f of forts.slice()) {
+    const deep = fortPen(f, x, y, R);
+    if (deep > 0) fortHit(f, B.pieceDamage * fall(R - deep));
+  }
+  for (const m of party.slice()) {
+    const d = Math.hypot(m.x - x, m.y - y) - m.r;
+    if (d < R) damage(m, e.b.damage * fall(d), e, { kb: 6 });
+  }
+  const hit = waveHp(Math.max(1, wave)) * EN.zombie.hp * B.hordeHealth;
+  for (const o of ents) {
+    const d = Math.hypot(o.x - x, o.y - y) - o.r;
+    if (o.hp <= 0 || d >= R) continue;
+    if (by) o.lastBy = by;
+    damage(o, hit * fall(d), { x, y }, { kb: 5, col: '#ff8a3d' });
+  }
+}
+
+// ---------- points ----------
+/** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
+function waveKill(t) {
+  if (mode !== 'waves' || !t.zombie) return;
+  if (t.type === 'zombie_bomber')
+    waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
+  if (!isMember(t.lastBy)) return;
+  const kind = WAVE_KINDS.find(([type]) => type === t.type),
+    extra = kind ? WV[kind[1]].points : 0,
+    n = waveRamp(Math.max(1, wave), WV.points.perWave) / Math.max(100, waveTotal) + extra;
+  coins += n;
+  wavePointsEarned += n;
+  if (extra) texts.push({ x: t.x, y: t.y, z: 1.8, s: '+' + extra + ' ' + currency(), c: '#e3c26a', t: 1 });
+}
+function payPoints(price) {
+  if (coins < price) {
+    say(ctrl, 'Not enough ' + currency().toLowerCase() + ' (' + price + ')', '#b8b6b0');
+    sfx('ui_denied');
+    return false;
+  }
+  coins -= price;
+  sfx('coin', ctrl);
+  return true;
+}
+
+// ---------- supply post ----------
+const missingFortHp = () => forts.reduce((n, f) => n + (f.built ? f.maxhp - f.hp : 0), 0);
+const repairPrice = () => Math.ceil((missingFortHp() / 100) * WV.points.repairPer100Hp - 1e-6);
+/** The shelf: [name, what you get, price]. Repairs cost what is broken, down to as much as you can pay for. */
+function waveShelf() {
+  const P = WV.points,
+    all = repairPrice(),
+    pay = coins >= 1 ? Math.min(all, Math.floor(coins)) : all;
+  return /** @type {[string, string, number][]} */ ([
+    ['Repairs', !all ? 'Nothing is damaged' : pay < all ? 'Worst pieces first' : 'Every piece', pay],
+    ['Bandages', 'x' + P.bandages, P.bandagePrice],
+    [IT.health_potion.name, 'x1', P.potionPrice],
+    ['Wood', '+' + P.wood, P.woodPrice],
+    ['Iron', '+' + P.iron, P.ironPrice],
+  ]);
+}
+function buyAtPost(i) {
+  const row = waveShelf()[i],
+    P = WV.points;
+  if (!row) return;
+  if (i === 0) {
+    if (!row[2]) return void say(ctrl, 'Nothing to repair', '#b8b6b0');
+    let left = row[2] >= repairPrice() ? Infinity : (row[2] / P.repairPer100Hp) * 100;
+    if (!payPoints(row[2])) return;
+    for (const f of forts.slice().sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)) {
+      if (left <= 0) break;
+      const n = repairFort(f, left);
+      left -= n;
+      if (n) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.3 });
+    }
+    sfx('build_place', ctrl);
+    return;
+  }
+  if (!payPoints(row[2])) return;
+  if (i === 3) res.wood += P.wood;
+  else if (i === 4) res.iron += P.iron;
+  else {
+    const id = i === 1 ? 'bandage' : 'health_potion';
+    for (let k = 0; k < (i === 1 ? P.bandages : 1); k++) giveOrDrop(id, ctrl.x, ctrl.y);
+  }
+  say(ctrl, row[0] + ' ' + row[1], '#f0ede4');
+}
+/** Into your satchel, or at your feet when it is full. */
+function giveOrDrop(id, x, y) {
+  if (!autoPlace(ctrl, id)) pickups.push({ x, y, z: ctrl.z || 0, coins: 0, item: id, t: 0 });
+}
+function useWaveProp(p) {
+  if (p.type === 'supply_post') waveShop = waveShop ? null : p;
+  else rollGamble();
+}
+/** Number keys buy while the post is open. */
+function waveShopKey(k) {
+  if (!waveShop) return false;
+  const i = '12345'.indexOf(k);
+  if (k.length !== 1 || i < 0) return false;
+  buyAtPost(i);
+  return true;
+}
+const SHOP_W = 168,
+  SHOP_H = 58,
+  shopTile = i => ({ x: VW / 2 - (SHOP_W * 5 + 32) / 2 + i * (SHOP_W + 8), y: VH - 206 });
+const shopAt = (sx, sy) =>
+  [0, 1, 2, 3, 4].findIndex(i => {
+    const t = shopTile(i);
+    return sx >= t.x && sx < t.x + SHOP_W && sy >= t.y && sy < t.y + SHOP_H;
+  });
+function waveShopClick(sx, sy) {
+  const i = waveShop ? shopAt(sx, sy) : -1;
+  if (i >= 0) buyAtPost(i);
+  return i >= 0;
+}
+function drawWaveShop() {
+  if (!waveShop || state !== 'play') return;
+  const over = shopAt(mouse.sx, mouse.sy);
+  waveShelf().forEach(([name, what, price], i) => {
+    const t = shopTile(i),
+      look = { on: over === i, locked: coins < price || (i === 0 && !price), accent: '#c9a24a' };
+    drawUiTile(t.x, t.y, SHOP_W, SHOP_H, look);
+    ctx.fillStyle = uiTileInk(look);
+    ctx.textAlign = 'left';
+    ctx.font = uiDisplay(18);
+    ctx.fillText(i + 1 + '  ' + name, t.x + 12, t.y + 21, SHOP_W - 20);
+    ctx.font = uiText(12);
+    ctx.fillText(what, t.x + 12, t.y + 43, SHOP_W - 80);
+    ctx.textAlign = 'right';
+    ctx.font = uiText(13, true);
+    ctx.fillText(price ? String(price) : '-', t.x + SHOP_W - 10, t.y + 43);
+  });
+  drawUiHint(VW / 2, shopTile(0).y - 16, 'SUPPLY POST   1-5: BUY   ' + keyName(KB.interact) + ': CLOSE');
+}
+
+// ---------- gamble chest ----------
+/** Tiles you can walk to from (x, y), out to `far` tiles. */
+function walkableFrom(x, y, far) {
+  const at = y * MW + x,
+    found = new Set([at]),
+    todo = [at];
+  for (let k = 0; k < todo.length; k++) {
+    const cx = todo[k] % MW,
+      cy = Math.floor(todo[k] / MW);
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const nx = cx + dx,
+        ny = cy + dy,
+        i = ny * MW + nx;
+      if (found.has(i) || Math.hypot(nx - x, ny - y) > far || !flowEdgeOk(cx, cy, nx, ny)) continue;
+      found.add(i);
+      todo.push(i);
+    }
+  }
+  return todo;
+}
+/** Put the chest on an open dry spot away from the middle of the map, and not where it just was. */
+function moveGamble() {
+  const G = WV.gamble,
+    cx = MW >> 1,
+    cy = MH >> 1,
+    old = gamble && gamble.prop;
+  const open = i => {
+    const x = i % MW,
+      y = Math.floor(i / MW);
+    if (Math.hypot(x - cx, y - cy) < G.minTiles || (old && Math.hypot(x - old.x, y - old.y) < G.minTiles)) return false;
+    if (party.some(m => Math.hypot(m.x - x - 0.5, m.y - y - 0.5) < 2)) return false;
+    for (let yy = y - 1; yy <= y + 1; yy++)
+      for (let xx = x - 1; xx <= x + 1; xx++) {
+        const j = yy * MW + xx;
+        if (solid(xx, yy) || map[j] === 11 || fortCells[j] || Math.abs(elevAt(xx, yy) - elevAt(x, y)) > 0.05)
+          return false;
+      }
+    return !zSpawns.some(([sx, sy]) => Math.abs(sx - x) + Math.abs(sy - y) < 4) && !deckAt(x, y);
+  };
+  const spots = walkableFrom(cx, cy, G.maxTiles).filter(open);
+  if (!spots.length) return;
+  const i = spots[ri(0, spots.length - 1)];
+  if (old) {
+    map[old.y * MW + old.x] = gamble.under;
+    props = props.filter(p => p !== old);
+    fx.push({ kind: 'puff', x: old.x + 0.5, y: old.y + 0.5, t: 0.5, c: old.d.color });
+  }
+  const under = map[i],
+    prop = addProp('gamble_chest', i % MW, Math.floor(i / MW));
+  gamble = prop && { prop, under, uses: 0, t: 0 };
+  flowT = 0;
+}
+function rollGamble() {
+  if (!gamble || gamble.t > 0 || !payPoints(WV.gamble.price)) return;
+  gamble.t = WV.gamble.rollSeconds;
+  gamble.uses++;
+  sfx('container_open', ctrl);
+}
+/** The lid settles: usually a weapon for you, sometimes for a companion, now and then scraps or something far better. */
+function gamblePays() {
+  const G = WV.gamble,
+    p = gamble.prop,
+    r = rnd(),
+    at = { x: p.x + 0.5, y: p.y + 0.5 };
+  if (r < G.dudChance) {
+    say(at, 'Only bandages', '#b8b6b0', 1.8);
+    return giveOrDrop('bandage', ctrl.x, ctrl.y);
+  }
+  const jackpot = r > 1 - G.jackpotChance,
+    tier = clampTier(1 + wave * G.tierPerWave + (jackpot ? G.jackpotTiers : ri(-1, 1))),
+    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[m.cid]),
+    mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
+    id = pickWeapon((mate || ctrl).cid, tier);
+  if (!id) return giveOrDrop('health_potion', ctrl.x, ctrl.y);
+  const name = IT[id].name;
+  say(at, (jackpot ? 'JACKPOT: ' : '') + name, jackpot ? '#e3c26a' : '#f0ede4', 2.2);
+  if (jackpot) sfx('level_up');
+  const now = mate && IT[mate.eq.weapon];
+  if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
+    mate.eq.weapon = id; // a companion takes a better weapon up at once
+    say(mate, 'Takes the ' + name, '#f0ede4', 1.6);
+  } else giveOrDrop(id, ctrl.x, ctrl.y);
+}
+function tickWaveKit(dt) {
+  if (waveFuses.length) {
+    for (const f of waveFuses) f.t -= dt;
+    const now = waveFuses.filter(f => f.t <= 0);
+    waveFuses = waveFuses.filter(f => f.t > 0);
+    for (const f of now) waveBlast(f.x, f.y, f.z, f.e, f.by);
+  }
+  if (waveShop && (!ctrl || Math.hypot(waveShop.x + 0.5 - ctrl.x, waveShop.y + 0.5 - ctrl.y) > WV.points.shopTiles))
+    waveShop = null;
+  if (gamble && gamble.t > 0) {
+    gamble.t -= dt;
+    if (gamble.t <= 0) {
+      gamblePays();
+      if (gamble.uses >= WV.gamble.uses) moveGamble();
+    }
+  }
+}
+function drawWavePropTag(p) {
+  const s = toScreen(p.x + 0.5, p.y + 0.5),
+    z = elevAt(p.x, p.y) * Z_PX,
+    near = ctrl && nearProp(ctrl) === p && !invOpen,
+    post = p.type === 'supply_post',
+    name = p.d.name.toUpperCase(),
+    text =
+      !post && gamble && gamble.t > 0
+        ? '. . .'
+        : near && !waveShop
+          ? keyName(KB.interact) + ': ' + (post ? name : 'GAMBLE ' + WV.gamble.price)
+          : name;
+  drawUiTag(s.x, s.y - z - (post ? 70 : 46) * ZS, text, { accent: '#c9a24a', edge: UI.paper });
+}
+function drawGamblePointer() {
+  if (mode === 'waves' && gamble) drawEdgePointer(gamble.prop.x + 0.5, gamble.prop.y + 0.5, 'GAMBLE CHEST');
+}
+
+// ---------- the end of a run ----------
+/** Remember what last hurt a member, for the end screen. */
+function waveHurtBy(m, src, att) {
+  if (mode !== 'waves') return;
+  if (att && att.team === 'enemy') m.hurtBy = att.b.name;
+  else if (src === m || m.burn > 0) m.hurtBy = 'Fire';
+  else m.hurtBy = '';
+}
+function waveOver(m) {
+  let crowd = 0;
+  for (const e of ents) if (e.hp > 0 && Math.hypot(e.x - m.x, e.y - m.y) < 4) crowd++;
+  waveEnd = { wave, best: bestWave, cause: m.hurtBy || '', crowd, points: wavePointsEarned, seconds: time };
+}
+const waveCount = n => n + (n === 1 ? ' wave' : ' waves');
+/** What killed you, how far you got against your best, and what everyone did. */
+function drawWaveDeath() {
+  ctx.fillStyle = 'rgba(0,0,0,.8)';
+  ctx.fillRect(0, 0, VW, VH);
+  const E = waveEnd;
+  if (!E) return;
+  const rows = combatStats(),
+    w = Math.min(660, VW - 32),
+    h = 262 + rows.length * 26,
+    x = VW / 2 - w / 2,
+    y = Math.max(16, VH / 2 - h / 2),
+    cleared = E.wave - (wphase === 'fight' ? 1 : 0),
+    short = E.best - cleared,
+    kills = rows.reduce((n, r) => n + r.kills, 0),
+    mins = Math.floor(E.seconds / 60),
+    line = (s, yy, font, color) => {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.fillText(s, VW / 2, yy, w - 40);
+    };
+  drawArchPanel(x, y, w, h);
+  ctx.textAlign = 'center';
+  line('Party lost on wave ' + E.wave, y + 46, uiDisplay(38), '#e3b3ad');
+  const by = E.cause
+    ? 'Killed by ' + (E.cause === 'Fire' ? 'fire' : (/^[AEIOU]/.test(E.cause) ? 'an ' : 'a ') + E.cause)
+    : 'Overrun';
+  line(by + (E.crowd > 1 ? ', with ' + E.crowd + ' zombies around you' : ''), y + 74, uiText(16), UI.paper);
+  // the bar runs to your best wave, or fills when this run set or matched it
+  const bw = w - 120,
+    share = E.best > 0 ? clamp(cleared / E.best, 0, 1) : 0;
+  ctx.fillStyle = '#1a1a1c';
+  ctx.fillRect(x + 60, y + 96, bw, 10);
+  ctx.fillStyle = short > 0 ? '#e14b4b' : '#7ee07e';
+  ctx.fillRect(x + 60, y + 96, bw * share, 10);
+  line(
+    cleared <= 0
+      ? 'No wave cleared this time' + (E.best > 0 ? '. Your best is ' + waveCount(E.best) : '')
+      : short > 0
+        ? 'Cleared ' + waveCount(cleared) + ', ' + short + ' short of your best'
+        : cleared > waveBestBefore
+          ? 'New best: ' + waveCount(cleared) + ' cleared'
+          : 'Cleared ' + waveCount(cleared) + ', level with your best',
+    y + 128,
+    uiText(15, true),
+    UI.paper
+  );
+  line(
+    kills.toLocaleString('en-US') +
+      ' kills   ·   ' +
+      Math.floor(E.points).toLocaleString('en-US') +
+      ' ' +
+      currency().toLowerCase() +
+      ' earned   ·   ' +
+      mins +
+      ' min ' +
+      Math.floor(E.seconds % 60) +
+      ' s',
+    y + 154,
+    uiText(14),
+    '#dedbd3'
+  );
+  const cols = [0.44, 0.58, 0.7, 0.83, 0.96].map(k => x + w * k),
+    row = (yy, name, cells, font, color) => {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.fillText(name, x + 28, yy, w * 0.28);
+      ctx.textAlign = 'right';
+      cells.forEach((c, i) => ctx.fillText(c, cols[i], yy, w * 0.13));
+    };
+  row(y + 188, '', ['DAMAGE', 'KILLS', 'DEATHS', 'KNOCKS', 'REVIVES'], uiText(11, true), '#a9a69e');
+  rows.forEach((r, i) => {
+    const yy = y + 212 + i * 26;
+    if (i % 2 === 0) {
+      ctx.fillStyle = '#2f2f32';
+      ctx.fillRect(x + 16, yy - 17, w - 32, 25);
+    }
+    const cells = [shortNum(r.damage), r.kills.toLocaleString('en-US'), r.deaths, r.knocks, r.revives].map(String);
+    row(yy, r.name, cells, uiText(14), UI.paper);
+  });
+  ctx.textAlign = 'center';
+  line('Press R to pick a new party', y + h - 18, uiText(14), '#dedbd3');
+}

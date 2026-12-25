@@ -642,10 +642,10 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   check(
     s.sizes.join() === '100,225,130,293,2250' &&
       s.total === Math.round(100 * (1 + 0.3 * (s.party - 1))) &&
-      s.late === 15040 &&
+      s.late === 3000 &&
       s.seconds.join() === '60,240' &&
       s.hp.join() === '0.42,0.47,0.86',
-    'zombie rounds follow the 20 round table, grow with the party and have no cap ' + JSON.stringify(s)
+    'zombie rounds follow the 20 round table, grow with the party and stop at 3,000 ' + JSON.stringify(s)
   );
   check(s.saves.join() === '500,800', 'old editor saves pick up the new wave numbers, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');

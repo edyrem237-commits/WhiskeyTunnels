@@ -530,12 +530,23 @@ function updateZombie(e, dt) {
     return;
   }
   if (e.st === 'wind') {
+    if (e.type === 'zombie_bomber' && (e.t * 8) % 1 < 0.5) e.flash = 0.05; // the fuse
     if (e.t <= 0) {
+      if (e.type === 'zombie_bomber') {
+        e.hp = 0;
+        waveBlast(e.x, e.y, e.z || 0, e, null);
+        return;
+      }
       if (e.tf) {
-        if (e.tf.hp > 0) fortHit(e.tf, b.damage);
+        if (e.tf.hp > 0) fortHit(e.tf, b.damage * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
         e.tf = null;
-      } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2)
+      } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2) {
+        const had = e.target.hp;
         meleeHit(e, e.target, b.damage, e.dir);
+        // a runner that gets through hangs on
+        if (e.type === 'zombie_runner' && e.target.hp > 0 && e.target.hp < had)
+          e.target.slowT = Math.max(e.target.slowT || 0, WV.runner.slowSeconds);
+      }
       if (e.st === 'stun') return; // staggered by the block
       e.st = 'rec';
       e.t = b.recover;
@@ -609,7 +620,11 @@ function updateZombie(e, dt) {
       }
     }
   }
-  if (td < 2 && clear) {
+  const wall = e.type === 'zombie_bomber' && !e.stuck ? bomberGoal(e) : null;
+  if (wall) {
+    e.face = Math.atan2(wall.y - e.y, wall.x - e.x);
+    moveBody(e, Math.cos(e.face) * sp, Math.sin(e.face) * sp);
+  } else if (td < 2 && clear) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.face = a;
     moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
@@ -674,7 +689,7 @@ function spawnZombieEdge() {
     mult = waveHp(wave);
   if (zSpawns.length) {
     const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
-    spawnInTile('zombie', x, y, mult);
+    spawnInTile(waveKind(), x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
     return true;
@@ -685,13 +700,13 @@ function spawnZombieEdge() {
       x = side === 0 ? 0 : side === 1 ? S - 1 : k,
       y = side === 2 ? 0 : side === 3 ? S - 1 : k;
     if (solid(x, y) || fortCells[y * MW + x]) continue;
-    spawnInTile('zombie', x, y, mult);
+    spawnInTile(waveKind(), x, y, mult);
     ents[ents.length - 1].aggro = true;
     return true;
   }
   return false;
 }
-/** `waves.counts` is [round, zombies] pairs; between them it grows evenly, past the last by `countPerWaveAfter`. */
+/** `waves.counts` is [round, zombies] pairs; between them it grows evenly, past the last by `countPerWaveAfter`, never over `maxPerWave`. */
 function waveSize(w, n) {
   const c = WV.counts,
     last = c[c.length - 1];
@@ -701,12 +716,12 @@ function waveSize(w, n) {
       k = c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * (w - c[i - 1][0])) / (c[i][0] - c[i - 1][0]);
       break;
     }
-  return Math.round(k * (1 + WV.partyStep * Math.max(0, n - 1)));
+  return Math.min(WV.maxPerWave, Math.round(k * (1 + WV.partyStep * Math.max(0, n - 1))));
 }
 /** How far round w is from round 1 to the last (`waves.rounds`), for the numbers given as [first, last]. */
 const waveRamp = (w, r) => r[0] + (r[1] - r[0]) * clamp((w - 1) / Math.max(1, WV.rounds - 1), 0, 1);
-/** Hits a zombie of round w takes from an ordinary swing at its level; play past the last round keeps adding. */
-const waveHits = w => waveRamp(w, WV.hitsToKill) + Math.max(0, w - WV.rounds) * WV.hitsPerWaveAfter;
+/** Hits a zombie of round w takes from an ordinary swing at its level; past the last round it grows by a share every round, for ever. */
+const waveHits = w => waveRamp(w, WV.hitsToKill) * (1 + WV.healthGrowthAfter) ** Math.max(0, w - WV.rounds);
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
 function beginWave() {
   wave++;
@@ -714,6 +729,7 @@ function beginWave() {
   waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
   spawnAcc = 0;
+  pickWaveMix();
   banner('WAVE ' + wave, '#e14b4b');
   sfx('wave_start');
 }
@@ -1073,8 +1089,10 @@ function update(dt) {
   const W = wavesMode();
   updateFlow(dt);
   computeVis();
-  if (W) updateWaves(dt);
-  else growSaplings(s => time >= s.at);
+  if (W) {
+    updateWaves(dt);
+    tickWaveKit(dt);
+  } else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
   updateStealthNoise(dt);
   if (state !== 'play') return;

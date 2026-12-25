@@ -125,17 +125,19 @@ function fillMainChest(chest, rolls) {
   if (!chest.inv.length && IT.health_potion) autoPlace(chest, 'health_potion');
   chest.coins = scaledCoins(LT.mainChestCoinsMin ?? 30, LT.mainChestCoinsMax ?? 60);
 }
-/** Kinds of container the level generators may scatter (never traders). */
-const lootPropKinds = () => Object.keys(PR).filter(k => !PR[k].shop);
+/** Kinds of container the level generators may scatter (never traders or the waves' own). */
+const lootPropKinds = () => Object.keys(PR).filter(k => !PR[k].shop && !PR[k].waveProp);
 
 // ---------- coins and values ----------
+/** What the purse is called: zombie waves pay points for kills into the same purse. */
+const currency = () => (mode === 'waves' ? WV.points.name : TR.currencyName);
 const itemValue = id => Math.max(0, Math.round((IT[id] && IT[id].value) || 0));
 const buyPrice = id => Math.max(1, Math.round(itemValue(id) * (TR.buyMarkup ?? 1)));
 const sellPrice = id => Math.floor(itemValue(id) * (TR.sellRate ?? 0.4));
 function gainCoins(n, at, who) {
   if (!(n > 0)) return;
   coins += n;
-  if (at) texts.push({ x: at.x, y: at.y, z: 1.5, s: '+' + n + ' ' + TR.currencyName, c: '#e3c26a', t: 1.1 });
+  if (at) texts.push({ x: at.x, y: at.y, z: 1.5, s: '+' + n + ' ' + currency(), c: '#e3c26a', t: 1.1 });
   if (!who || who === ctrl) sfx('coin', at || ctrl);
 }
 
@@ -249,7 +251,7 @@ function buyFromTrader(p, entry) {
     price = buyPrice(entry.id);
   if (p.inv.indexOf(entry) < 0) return false; // stale click: never splice(-1), which takes the last item
   if (coins < price) {
-    say(m, 'Not enough ' + TR.currencyName.toLowerCase() + ' (' + price + ')', '#b8b6b0');
+    say(m, 'Not enough ' + currency().toLowerCase() + ' (' + price + ')', '#b8b6b0');
     sfx('ui_denied');
     return false;
   }
@@ -261,7 +263,7 @@ function buyFromTrader(p, entry) {
     return false;
   }
   coins -= price;
-  texts.push({ x: m.x, y: m.y, z: 1.5, s: '-' + price + ' ' + TR.currencyName, c: '#e3c26a', t: 1.1 });
+  texts.push({ x: m.x, y: m.y, z: 1.5, s: '-' + price + ' ' + currency(), c: '#e3c26a', t: 1.1 });
   sfx('coin', m);
   return true;
 }
@@ -270,7 +272,7 @@ function sellToTrader(p, id) {
   const price = sellPrice(id);
   autoPlace(p, id);
   coins += price;
-  texts.push({ x: ctrl.x, y: ctrl.y, z: 1.5, s: '+' + price + ' ' + TR.currencyName, c: '#e3c26a', t: 1.1 });
+  texts.push({ x: ctrl.x, y: ctrl.y, z: 1.5, s: '+' + price + ' ' + currency(), c: '#e3c26a', t: 1.1 });
   sfx('coin', ctrl);
   return price;
 }

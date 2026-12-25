@@ -374,7 +374,7 @@ function spawnEnemy(type, x, y, mult) {
     blocking: false,
     blockDir: 'left',
     flash: 0,
-    zombie: type === 'zombie',
+    zombie: type.startsWith('zombie'),
     look: Math.abs(Math.round((x * 7.3 + y * 13.7) * 10)), // which outfit and how its idle is timed (js/59-foeart.js)
     sx: x,
     sy: y,

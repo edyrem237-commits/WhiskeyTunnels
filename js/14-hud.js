@@ -248,7 +248,7 @@ function hud() {
       ['IRON', res.iron, '#8fa3b8'],
       ['SEEDS', res.seeds, '#6fae4a'],
     ];
-    if (mode !== 'waves') items.unshift([TR.currencyName.toUpperCase(), coins, '#c9a24a']);
+    items.unshift([currency().toUpperCase(), Math.floor(coins), '#c9a24a']);
     let x = VW - 16;
     for (let i = items.length - 1; i >= 0; i--) {
       const [n, v, c] = items[i],
@@ -265,6 +265,7 @@ function hud() {
     }
     ctx.textAlign = 'right';
   }
+  drawWaveShop();
   if (buildOn && state === 'play') {
     // build panel
     const n = PIECES.length,
@@ -512,7 +513,8 @@ function hud() {
     ctx.fillText(bannerS, VW / 2, by + 38);
     ctx.globalAlpha = 1;
   }
-  if (state === 'dead') {
+  if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
     ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center';
