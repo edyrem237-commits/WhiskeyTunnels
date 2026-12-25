@@ -3680,7 +3680,7 @@ async function suiteOpening() {
   dialogue = null;
   story.search = { found: searchPeople(), over: true, priority: 'none' };
   ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
-  story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true, darkpriest: true };
+  story.opening.teachers = { carpenter: true, mage: true, knight: true, barbarian: true };
   ok(
     'with everyone met the apprenticeship shows',
     questList().some(q => q.id === 'apprentice')
@@ -3692,6 +3692,26 @@ async function suiteOpening() {
   dialogueKey('escape');
   ok('backing out returns to the list', dialogue?.kind === 'replies' && dialogue.options.length === 5);
   dialogueKey('escape');
+  const roadTeachers = Object.values(apprenticeshipHexes());
+  ok(
+    'a class that is off has no teacher on the road, and its group stays',
+    CLASSES_OFF.length && roadTeachers.every(c => !CLASSES_OFF.includes(c)) && roadTeachers.length === 5,
+    roadTeachers
+  );
+  const offWeapons = new Set(CLASSES_OFF.flatMap(c => weaponsByClass()[c] || []));
+  let offRolled = 0;
+  for (let i = 0; i < 400; i++) if (offWeapons.has(rollWeapon(0, 0))) offRolled++;
+  ok('its weapons are never loot', offWeapons.size && !offRolled, offRolled);
+  ok('nor is it in the default party', !partySlots.some(s => CLASSES_OFF.includes(s.cid)));
+  const saveBefore = localStorage.getItem(CAMPAIGN_KEY);
+  party.push(Object.assign(makeMember({ cid: CLASSES_OFF[0], subclass: CLASSES_OFF[0] }, true), { x: me.x, y: me.y }));
+  saveCampaign();
+  const loaded = loadCampaign();
+  const kept = party.find(m => m.cid === CLASSES_OFF[0]);
+  ok('a save that has the class still loads with it', kept?.eq.weapon && kept.c.glyphs, { loaded, kept: !!kept });
+  party.splice(party.indexOf(kept), 1);
+  if (saveBefore) localStorage.setItem(CAMPAIGN_KEY, saveBefore);
+  else localStorage.removeItem(CAMPAIGN_KEY);
   const far = routeDistances(siteHexes().dock, new Set()).get(siteHexes().mountain);
   ok('more than five hexes lie between the two villages', far > 6, far);
   openDialogue([{ speaker: 'venor', text: 'History check.' }]);
