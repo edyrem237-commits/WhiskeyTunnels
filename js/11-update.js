@@ -714,17 +714,19 @@ function beginWave() {
   waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
   spawnAcc = 0;
-  banner('WAVE ' + wave + ': ' + waveTotal, '#e14b4b');
+  banner('WAVE ' + wave, '#e14b4b');
   sfx('wave_start');
 }
-function clearWave() {
-  const w = WV.rewardWood + WV.rewardWoodPerWave * wave,
-    ir = WV.rewardIron + WV.rewardIronPerWave * wave;
+/** Ends the round. A skipped one pays for the `share` of its zombies that died, and is a best wave only from SKIP_COUNTS up. */
+function clearWave(share = 1, skipped = false) {
+  const w = Math.floor((WV.rewardWood + WV.rewardWoodPerWave * wave) * share),
+    ir = Math.floor((WV.rewardIron + WV.rewardIronPerWave * wave) * share),
+    counts = share >= SKIP_COUNTS;
   res.wood += w;
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
-  for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves);
-  if (mode === 'waves' && wave > bestWave && !sandbox) {
+  for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
+  if (counts && mode === 'waves' && wave > bestWave && !sandbox) {
     bestWave = wave;
     try {
       localStorage.setItem('wt-best-wave', String(bestWave));
@@ -733,11 +735,92 @@ function clearWave() {
   wphase = 'build';
   sfx('wave_clear');
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
-  const opened = mode === 'waves' && wave % WV.unlockEvery === 0 && wave <= WV.unlockEvery * WV.unlockTiers.length;
+  const opened =
+    counts && mode === 'waves' && wave % WV.unlockEvery === 0 && wave <= WV.unlockEvery * WV.unlockTiers.length;
   banner(
-    'WAVE ' + wave + ' CLEARED  +' + w + ' WOOD  +' + ir + ' IRON' + (opened ? '  · NEW STARTING WEAPONS' : ''),
+    'WAVE ' +
+      wave +
+      (skipped ? ' SKIPPED  +' : ' CLEARED  +') +
+      w +
+      ' WOOD  +' +
+      ir +
+      ' IRON' +
+      (opened ? '  · NEW STARTING WEAPONS' : ''),
     '#f0ede4'
   );
+}
+/** The next-wave key: cuts the break short, or ends the round now. What is left of it falls apart, for no XP. */
+function skipWave() {
+  if (wphase === 'build') {
+    wT = 0;
+    return;
+  }
+  const left = toSpawn + ents.reduce((n, e) => n + (e.zombie && e.hp > 0 ? 1 : 0), 0);
+  for (const e of ents) if (e.zombie && e.hp > 0) crumble(e);
+  toSpawn = 0;
+  clearWave(waveTotal ? clamp(1 - left / waveTotal, 0, 1) : 0, true);
+}
+/** A zombie dies of nobody's doing: no XP, no kill credit. */
+function crumble(e) {
+  e.hp = 0;
+  if (burstRoom('sound')) sfx('zombie_death', e);
+  fx.push({ kind: 'puff', x: e.x, y: e.y, t: 0.4, c: e.b.color });
+  FoeArt.fall(e);
+}
+// Strays: zombies that would hold up a round rot away over `decaySeconds`. One is stuck after `stuckSeconds` on the
+// same spot with no zombie attacking nearby (a crowd queueing at a wall or around the party is not stuck). Once the
+// whole round has arrived, one is also lost after `lonelySeconds` far from the party with hardly any others around.
+const SKIP_COUNTS = 0.9, // share of a round that must be dead for a skip to count as clearing it
+  STRAY_TICK = 0.5, // seconds between checks
+  STRAY_MOVE = 1.5, // tiles from its spot that count as having moved
+  STRAY_CELL = 8, // tiles; "nearby" is the cell it stands in and the eight around it
+  STRAY_CROWD = 3, // this many others nearby is company
+  STRAY_PARTY = 16, // tiles to the nearest member that count as company
+  STRAY_FIGHT = 4; // seconds an attack keeps its surroundings from counting as stuck
+let strayT = 0;
+/** @type {Map<number, number>} when a zombie last attacked in each cell */
+const strayFights = new Map();
+/** @type {Map<number, number>} zombies in each cell */
+const strayCrowd = new Map();
+const strayCell = e => Math.floor(e.y / STRAY_CELL) * 1000 + Math.floor(e.x / STRAY_CELL);
+function tickStrays(dt) {
+  strayT += dt;
+  if (strayT < STRAY_TICK || devFreeze) return;
+  const step = strayT;
+  strayT = 0;
+  strayCrowd.clear();
+  for (const e of ents) {
+    if (!e.zombie || e.hp <= 0) continue;
+    const c = strayCell(e);
+    strayCrowd.set(c, (strayCrowd.get(c) || 0) + 1);
+    if (e.st === 'wind' || e.st === 'rec') strayFights.set(c, time);
+  }
+  for (const e of ents) {
+    if (!e.zombie || e.hp <= 0 || e.dummy || e.stunT > 0) continue;
+    const c = strayCell(e);
+    let fight = false,
+      others = -1;
+    for (let y = -1000; y <= 1000; y += 1000)
+      for (let x = -1; x <= 1; x++) {
+        others += strayCrowd.get(c + y + x) || 0;
+        const at = strayFights.get(c + y + x);
+        if (at <= time && time - at < STRAY_FIGHT) fight = true;
+      }
+    if (fight || e.strayX === undefined || Math.hypot(e.x - e.strayX, e.y - e.strayY) > STRAY_MOVE) {
+      e.strayX = e.x;
+      e.strayY = e.y;
+      e.stillT = 0;
+    } else e.stillT += step;
+    const lonely =
+      toSpawn === 0 &&
+      others < STRAY_CROWD &&
+      !party.some(p => p.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < STRAY_PARTY);
+    e.lonelyT = lonely ? (e.lonelyT || 0) + step : 0;
+    if (e.stillT < WV.stuckSeconds && e.lonelyT < WV.lonelySeconds) continue;
+    e.hp -= (e.maxhp * step) / WV.decaySeconds;
+    if (e.hp <= 0) crumble(e);
+    else fx.push({ kind: 'puff', x: e.x, y: e.y, t: 0.4, c: e.b.color });
+  }
 }
 function updateWaves(dt) {
   if (wphase === 'build') {
@@ -745,6 +828,7 @@ function updateWaves(dt) {
     if (wT <= 0) beginWave();
     return;
   }
+  tickStrays(dt);
   if (toSpawn > 0) {
     // zombies keep arriving for most of the round's target length
     spawnAcc += (waveTotal / (waveRamp(wave, WV.roundSeconds) * WV.spawnPortion)) * dt;

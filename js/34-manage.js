@@ -819,7 +819,7 @@ function drawStores(R, T, F) {
   drawSlate(R.x, R.y, R.w, R.h);
   ctx.fillStyle = UI.paper;
   ctx.font = uiDisplay(28);
-  ctx.fillText('THE VILLAGE', R.x + 16, R.y + 36);
+  ctx.fillText('VILLAGE', R.x + 16, R.y + 36);
   ctx.font = uiText(13);
   const beds = F.beds + ' house beds',
     line = (y, a, b, colour = UI.paper) => {
