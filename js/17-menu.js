@@ -769,15 +769,14 @@ const versionNotes = [
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
   [
-<<<<<<< HEAD
-    'Venor portrait',
-    'Venor has a new drawn conversation portrait from the designer art.',
-    ['Story', 'A portrait was touched up.'],
-=======
     'Escape goes back',
     'Press Esc (or your settings key) to close or go back one step everywhere: main menu screens, settings and the keyboard map, dialogue and its history, maps, village management, quests, the satchel, skill tree, radials, build mode, shop, leaderboard, and the in-game settings overlay. Keybind capture clears first without leaving settings; focused text fields blur before the parent screen closes.',
     ['Interface', 'Esc and your settings key dismiss UI consistently.'],
->>>>>>> origin/main
+  ],
+  [
+    'Venor portrait',
+    'Venor has a new drawn conversation portrait from the designer art.',
+    ['Story', 'A portrait was touched up.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
