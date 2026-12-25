@@ -144,6 +144,7 @@ function startStory() {
   me.name = (slot.name || '').trim() || 'You';
   me.storyId = 'player';
   downed = [];
+  resetTally();
   party = [me];
   for (const id of Object.keys(STORY.companions || {})) {
     const c = makeCompanion(id);

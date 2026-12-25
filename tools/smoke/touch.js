@@ -180,6 +180,13 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     window.WT_DEV.rich();
   });
   await tap('menu');
+  await tap('menu-scores');
+  check(await is(() => scoresOpen), 'the menu opens the leaderboard');
+  await shot('leaderboard');
+  await tap('menu');
+  await tap('menu-scores');
+  check(await is(() => !scoresOpen), 'and closes it');
+  await tap('menu');
   await tap('menu-build');
   check(await is(() => buildOn), 'the menu turns build mode on');
   await tapAt(660, 200);

@@ -705,6 +705,7 @@ const MEMBER_SAVED = [
   'rts',
   'healPick',
   'level',
+  'tally',
   'xp',
   'points',
   'ranks',
@@ -969,6 +970,7 @@ function loadCampaign() {
   setWorldMap(s.story.map);
   mode = 'dungeon';
   downed = [];
+  resetTally();
   party = s.party.map(restoreMember);
   ctrl = party.find(m => m.storyId === 'player') || party[0];
   ctrl.ai = false;

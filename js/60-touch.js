@@ -333,6 +333,7 @@ const TOUCH_MENU = [
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
   ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
   ['rts', () => party.length > 1 && 'Party orders', () => touchPress(KB.rts)],
+  ['scores', () => (scoresOpen ? 'Hide leaderboard' : 'Leaderboard'), () => touchPress(KB.scores)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
   ['build', () => canBuild() && 'Build', () => touchPress(KB.build)],
   ['bandage', () => 'Bandage  ×' + ctrl.inv.filter(e => e.id === 'bandage').length, () => touchPress(KB.bandage)],

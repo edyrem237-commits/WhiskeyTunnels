@@ -719,6 +719,11 @@ const versionNotes = [
     ['Interface', 'The game can be played on more devices.'],
   ],
   [
+    'Leaderboard',
+    'O opens a leaderboard of the party: damage dealt, kills, deaths, knocks (times knocked down) and revives, most damage first. The game keeps running behind it. It counts in every mode and stays with a campaign save. Damage past what an enemy had left does not count, and neither do training dummies or zombies that rot away.',
+    ['Interface', 'See who did what in a fight.'],
+  ],
+  [
     'A new way to build',
     'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],
@@ -899,6 +904,7 @@ function controlsTable() {
       'Campaign, at home: command mode. Click or drag to select party members, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',
     ],
     [K('switchChar'), 'Control the next party member'],
+    [K('scores'), 'Leaderboard: damage, kills, deaths, knocks and revives of each party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
     [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],
