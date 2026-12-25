@@ -1,5 +1,6 @@
 // Edit mode (F2 in a run, once turned on in Settings): the world freezes and dialogue, weapons and how people look can be
-// changed on the spot. Looks and pictures in notes are in js/36-editlook.js.
+// changed on the spot. Looks and pictures in notes are in js/36-editlook.js,
+// and the versions of a scene in js/36-lineversions.js.
 // Edits apply to the live data at once and are kept as a list of changes in this browser (EDITS, WT_EDITS_KEY), so they can
 // be undone one by one and handed over with "Copy for Claude" (npm run import applies them to data/*.json).
 // Reading and writing a change by path: WT_editGet / WT_editSet in js/data.js.
@@ -964,6 +965,7 @@ function viewScene() {
       play,
       back
     ),
+    versionsField(),
     noteField('lines:' + pathKey(ed.path), 'Dialogue, ' + info.title),
   ];
 }

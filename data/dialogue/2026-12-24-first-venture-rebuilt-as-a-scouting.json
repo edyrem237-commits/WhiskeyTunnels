@@ -1,0 +1,172 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "First venture rebuilt as a scouting job",
+  "at": "2026-12-24T08:47Z",
+  "pr": 134,
+  "asked": "CrosSHaru: one map, steal a sword from the mercenary armory, with Venor staying back.",
+  "why": "The venture became one place, so the lines for three sites no longer fit.",
+  "context": "Venor waits on a hill and counts on the player's report: seven mercenaries. The smoke over home is noticed only once they regroup. Nobody mentions it earlier.",
+  "scenes": {
+    "events/venor_agrees/lines": {
+      "was": [
+        "player: Venor. I'm asking one more time.",
+        "venor: Funny. You said 'one more time' on Tuesday, too. I'm starting to think you don't know how numbers work.",
+        "player: I've got a kitchen-grade dagger and good intentions. Good intentions don't stop a goblin.",
+        "venor: Finally, something sensible out of you. No, they don't. They mostly just get you buried faster.",
+        "player: People out there need help, and I can't do any of it stuck behind this fence. Take me out once — just long enough to earn real gear.",
+        "venor: ...Gods help my knees. Fine. But you've been asking so long, it'd be an insult to hand you something easy.",
+        "player: You've already got somewhere in mind.",
+        "venor: Three somewheres, all a short walk out. A bow, a tome, and a sword. Real pieces, with something still left in them.",
+        "venor: The tome's in a hut beside the old wizard tower, and there are orcs camped all round it. A band of sellswords has the sword. The bow is at the back of a cave, and the bears were there first.",
+        "player: You picked the three worst places within walking distance.",
+        "venor: I picked three places where charging in gets you killed. Show me you can walk quietly before I watch you carry something loud.",
+        "player: Deal. Which one do we go for?",
+        "venor: Your weapon, your choice. North gate. Move, before my better judgment catches up with me."
+      ],
+      "now": "beey4o"
+    },
+    "events/venor_spotted_first_venture/lines": {
+      "was": [
+        "venor: Ah, hells. Damn it all. They've seen you.",
+        "player: What do we do?",
+        "venor: We leave. Back down the trail, the way we came.",
+        "venor: Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
+      ],
+      "now": "1wnutfw"
+    },
+    "code/OPENING_SITES": {
+      "was": [
+        "You said there was a bow in the cave. I’d like to see if I can get near enough to tell.",
+        "Then mind what lives in the cave. It has as much right to be there as the bow.",
+        "Watch the way out as you go in. Every step you remember will be one less to guess at later.",
+        "There’s smoke above the cave now.",
+        "I see it. Keep walking. We don’t know who’s still up there.",
+        "Let’s get word to the village before anyone else goes that way.",
+        "People came from the tower road and the camp. Both burned. The paths up to them are closed.",
+        "Then we tell anyone asking for the tome or the sword to stay clear.",
+        "This was where we saw the bow. I can barely make out the entrance.",
+        "The ground’s loose where it burned. Look from here.",
+        "We can come away knowing why we left.",
+        "I want to see the tome in that hut. A dagger can only take me so far.",
+        "It’s a book. It won’t hurry. Go quietly enough to have time to read the cover.",
+        "You can learn a great deal before you open a book. Pay attention to what’s around it first.",
+        "Smoke. Right where the tower was.",
+        "The hut’s below that. Leave it. We’re still a long way from home.",
+        "Whatever started it, people on the trail will need to be warned.",
+        "Someone saw smoke over the cave. Then people came in from the camp road. Both places burned, and neither path is passable.",
+        "We’ll have to leave the bow and the sword where they are.",
+        "That’s the threshold. I remember where the tome was.",
+        "I remember the sound that sent us back. Come away from that wall.",
+        "We can leave it here. Someone may still need us at home.",
+        "I’d put the sword to use straightaway. Let’s try the camp.",
+        "They may have put it there because they use it, too. Watch the people before you watch the rack.",
+        "The way you go in will decide how hard it is to get back out.",
+        "The smoke behind us is coming from the camp.",
+        "It is. We’re going to find out where the smoke ahead is coming from.",
+        "Remember where you saw it. We can tell the others when we get back.",
+        "The cave road and the track to the tower are closed. Both sites burned. Nobody here saw how it started.",
+        "So there’s no going after the bow or the tome. I’ll pass the word.",
+        "That was the way into the room with the sword.",
+        "It’s easier to see the opening now. Harder to trust anything over it.",
+        "Stay on the clear ground. We’ve seen enough."
+      ],
+      "now": "i7rgbm"
+    },
+    "code/OPENING_OUTCOMES": {
+      "was": [
+        "They never saw us. I wish I had something to show for it.",
+        "You got to the door unseen on your first try. The empty hands are a nuisance. What you learned will serve you.",
+        "You paid attention. You can do that again, wherever we go next.",
+        "Nobody raised an alarm. I checked the approach twice.",
+        "You cleared it and kept it quiet. I’ll be disappointed about the weapon on my own time.",
+        "You kept your head through it. Remember how that felt when we get home.",
+        "I let them see me. There were still people between us and the weapon room.",
+        "They saw you before you’d picked your way back. Remember where you stood when that happened. We’ll go over it once we’re clear.",
+        "Watch the return trail. We can make the rest of the walk more carefully.",
+        "They saw me, but I got through the whole camp.",
+        "I heard the alarm and thought I’d be hauling you out. By the time I got there, you’d cleared it. I didn’t see that coming.",
+        "You held your ground. Save enough of that strength for the walk home.",
+        "I couldn’t see a good way in. I turned us back.",
+        "You made a choice while you could still make it. We can look again.",
+        "We have the trail back. Take that much with you.",
+        "They saw me before I could reach the weapon.",
+        "Then remember where they first turned toward you. We got out early enough to do something with that.",
+        "Take a breath when we’re clear. We can decide about going back from somewhere quiet.",
+        "The way I came back was clear by then.",
+        "I saw the camp when you were done. I hadn’t expected you to clear it.",
+        "Then we have a little room to walk more slowly."
+      ],
+      "now": "f3rzcr"
+    },
+    "code/OPENING_HEALTH": {
+      "was": [
+        "I’m steady. Let’s keep going.",
+        "Good. Watch the next turn.",
+        "Keep a pace the rest of us can follow.",
+        "I can walk. Give me a moment.",
+        "Show me your side when we get clear. We can talk about the approach after that.",
+        "Take shorter steps. I’ll keep the same pace.",
+        "I lost my feet back there. I’m up now.",
+        "I saw you go down. Look at the ground in front of you for the next few steps. The rest can wait.",
+        "Tell me straightaway if your legs start to go again.",
+        "I can hear you.",
+        "Good. Keep listening. I’ve got you. Whatever I was going to say about that approach can wait until you’re on your own feet.",
+        "I’ll take the lead. Call if you need to stop.",
+        "Sorry. I thought I could make it.",
+        "Save your breath. I’ll look ahead.",
+        "You can save that breath for walking later. Right now I’ve got you.",
+        "I’m still here.",
+        "Keep still a moment. They’ve got you. I’ll look where they’re walking.",
+        "Tell us if the movement makes it worse. We can slow down.",
+        "Venor, let me take the lead.",
+        "All right. Call before you turn.",
+        "We’ll set a pace you can keep.",
+        "Beatrice, can you keep walking?",
+        "We’ll slow down. Tell me when you need a stop.",
+        "I can walk. Stay close enough that I can ask for help if that changes.",
+        "You went down. Can you stand?",
+        "I can stand. Give me a second before you ask me to prove it.",
+        "Take my arm if you need it.",
+        "Can you hear me, Beatrice?",
+        "Leave her room to get her feet under her.",
+        "I can hear you. Give me a hand up.",
+        "I’ve got Venor. Keep the way clear.",
+        "I’ll walk ahead and warn you before the path narrows.",
+        "I’ve got Beatrice. Keep the way clear.",
+        "I’ll go ahead. Tell me the moment you need a stop.",
+        "We can’t all carry someone and watch the trail. Who can still walk?",
+        "Everyone who can walk answers. Then we go together.",
+        "Start with the person closest to you. Call if you need another pair of hands."
+      ],
+      "now": "v3oy7i"
+    },
+    "code/openingExitText": {
+      "was": [
+        "Return to the village?",
+        "Follow the trail home and warn the village?",
+        "Return without reaching the weapon room? You can try again."
+      ],
+      "now": "e19ghw"
+    },
+    "code/strikeLines": {
+      "was": [
+        "That came from over the trees. The whole room’s gone.",
+        "Smoke. That’s the direction of home.",
+        "Catapult, and a long way off. Don’t stare at the hole. Look behind us.",
+        "I make it the same. It’s dark and still climbing, so something’s feeding it.",
+        "Then there may be people hurt. We should be on that road now.",
+        "It’s under rubble that’s still burning. It stays there. We go back the way we came, quickly.",
+        "I see it. There may be people hurt. We should be on that road now.",
+        "You can’t reach it through that fire. Come. We’re needed.",
+        "The whole room’s gone, and that smoke is toward home. I have to get back."
+      ],
+      "now": "142vvfd"
+    },
+    "code/reunionLines": {
+      "now": "1p6wxp4"
+    },
+    "code/openingSword": {
+      "now": "1ba7guv"
+    }
+  }
+}

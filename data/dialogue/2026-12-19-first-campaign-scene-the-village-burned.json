@@ -1,0 +1,14 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "First campaign scene: the village burned",
+  "at": "2026-12-19T22:31Z",
+  "pr": 28,
+  "asked": "Not written down at the time.",
+  "why": "Campaign mode was new and needed something said on coming home to a burned village.",
+  "context": "Home after the first venture. The village has just been found burned.",
+  "scenes": {
+    "events/venor_burned_village/lines": {
+      "now": "1y7w0dc"
+    }
+  }
+}

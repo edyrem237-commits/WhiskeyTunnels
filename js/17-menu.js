@@ -884,6 +884,11 @@ const versionNotes = [
     ['Campaign', 'The burned village is not as empty as it looks.'],
   ],
   [
+    'Dialogue versions',
+    'In edit mode, every scene now lists its versions under its lines: what it said before, why it was changed, who asked for it and what is true in the story when it plays.',
+    ['Behind the scenes', 'Dialogue now keeps a record of its changes.'],
+  ],
+  [
     'Musketeers fight with shot and blade',
     'Musketeer companions now go back and forth between musket and bayonet. They fire, fix the bayonet and charge while the musket reloads, step back as the reload ends, and fire again. Before, they never used the bayonet unless you had allowed melee in their orders. They now start at MID distance with melee and ranged both on; turn either off, or order them FAR, to hold them back.',
     ['Musketeer', 'Musketeer companions switch between shooting and the bayonet all through a fight.'],

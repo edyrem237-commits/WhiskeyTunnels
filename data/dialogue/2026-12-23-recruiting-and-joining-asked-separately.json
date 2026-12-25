@@ -1,0 +1,17 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Recruiting and joining asked separately",
+  "at": "2026-12-23T02:18Z",
+  "pr": 90,
+  "asked": "Not written down at the time.",
+  "why": "Recruiting someone and asking them into the party became two steps.",
+  "context": "Prompts, not speech. Venor always comes along.",
+  "scenes": {
+    "code/recruitOffer": {
+      "now": "y8bmbt"
+    },
+    "code/openCompany": {
+      "now": "18xj5ec"
+    }
+  }
+}

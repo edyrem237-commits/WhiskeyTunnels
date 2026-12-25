@@ -33,6 +33,7 @@ The rulebook. Read this page before changing anything, then only the topic files
 - **Verify before pushing.** Look at what you changed with `npm run dev` (below), in the normal view and with the fog off (`--both`). Then run `npm run check` and `npm test`, once, after the last edit. Wait for green GitHub Actions CI before merging.
 - **Everything new gets a test.** A new mechanic: `tools/smoke/*.js`, `tools/test-matrix.js` or a playthrough in `js/59-devplays.js`. A new kind of place or mode: a scene in `js/52-devlab.js`. Never hardcode machine-specific paths like `/workspace/...` in repo scripts (use `os.tmpdir()`).
 - **Editor exports.** Import via `npm run import -- path/to/export.json`; don't hand-edit what an export covers.
+- **Dialogue has versions.** Before changing a line, read why it says what it says: `npm run dialogue -- show <words>`. After changing or adding any, write down the reason with `npm run dialogue -- record <slug> --title … --asked … --why … --context …`. `npm run check` fails until you do. How: Dialogue versions in `docs/handoff/campaign.md`.
 - **Version notes.** Every update to the game adds an entry at the end of `versionNotes` in `js/17-menu.js`: a title, what changed, and a general spoiler-free line.
 - **Keep the handoff canonical.** When a feature changes, update its paragraph in its topic file; never append "Recent updates" blocks. This page stays short: details go to the topic files.
 

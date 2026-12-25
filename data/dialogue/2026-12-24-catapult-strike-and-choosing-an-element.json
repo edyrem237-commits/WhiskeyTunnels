@@ -1,0 +1,28 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Catapult strike, and choosing an element",
+  "at": "2026-12-24T06:33Z",
+  "pr": 131,
+  "asked": "Not written down at the time.",
+  "why": "A catapult now strikes the weapon room, and the element is picked from a list and confirmed.",
+  "context": "The choice of element is permanent.",
+  "scenes": {
+    "code/chooseChurchElement": {
+      "was": ["I’d like a little time to think.", "Take it. Ask me again when you’re ready."],
+      "now": "1gx4onq"
+    },
+    "code/askChurchLesson": {
+      "was": [
+        "Beatrice, could you show me how to use mana?",
+        "I can show you how to begin. Most people can call on one element. Which would you like to try?"
+      ],
+      "now": "1bscbte"
+    },
+    "code/strikeLines": {
+      "now": "1f7g5o1"
+    },
+    "code/confirmElement": {
+      "now": "189r5o3"
+    }
+  }
+}

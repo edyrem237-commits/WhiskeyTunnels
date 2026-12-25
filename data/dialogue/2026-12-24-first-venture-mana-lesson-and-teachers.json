@@ -1,0 +1,47 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "First venture, mana lesson and teachers",
+  "at": "2026-12-24T05:08Z",
+  "pr": 128,
+  "asked": "Not written down at the time.",
+  "why": "The first venture was reworked to be interrupted, and Beatrice's lesson and the seven teachers were new.",
+  "context": "What is said on the way home follows what happened on the run. Meeting every teacher unlocks apprenticeship.",
+  "scenes": {
+    "code/TEACHERS": {
+      "now": "199g9xo"
+    },
+    "code/apprenticeshipInteract": {
+      "now": "4y30ia"
+    },
+    "code/offerApprenticeship": {
+      "now": "1ihlg2o"
+    },
+    "code/OPENING_SITES": {
+      "now": "273ylq"
+    },
+    "code/OPENING_OUTCOMES": {
+      "now": "1yqm7t3"
+    },
+    "code/OPENING_HEALTH": {
+      "now": "10p9ok"
+    },
+    "code/openingExitText": {
+      "now": "8u7nle"
+    },
+    "code/CHURCH_LESSONS": {
+      "now": "3411th"
+    },
+    "code/practiceMana": {
+      "now": "12qbo2c"
+    },
+    "code/chooseChurchElement": {
+      "now": "1tap7ps"
+    },
+    "code/openingInteract": {
+      "now": "f9kzaj"
+    },
+    "code/askChurchLesson": {
+      "now": "1ql4ep4"
+    }
+  }
+}
