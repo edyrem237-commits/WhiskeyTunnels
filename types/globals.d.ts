@@ -110,6 +110,8 @@ interface WTSound {
   cooldown: number;
   priority: number;
   loop: boolean;
+  /** Looping repo files only: length of one round, see WT_SND.loopSource() */
+  loopSeconds?: number;
   positional: boolean;
   synth: any;
 }

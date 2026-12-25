@@ -661,6 +661,26 @@ var WT_SND = {
     const i = this.voices.indexOf(v);
     if (i >= 0) this.voices.splice(i, 1);
   },
+  /**
+   * A started, looping source for sound id (its buffer must be loaded), from a random point. MP3 adds a little silence
+   * at the ends, which would be heard on every round, so a repo file that loops carries spare sound on both sides and
+   * `loopSeconds` says how long one round is.
+   */
+  loopSource(id) {
+    const d = this.defs.sounds[id],
+      src = this.ctx.createBufferSource(),
+      buf = this.buffers[id][0],
+      round = this.source[id] === 'repo' && d.loopSeconds;
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.value = d.pitch || 1;
+    if (round && round < buf.duration) {
+      src.loopStart = (buf.duration - round) / 2;
+      src.loopEnd = src.loopStart + round;
+    }
+    src.start(0, src.loopStart + WT_noise() * (round || buf.duration));
+    return src;
+  },
   /** A looping sound at volume vol (0 fades it out and stops it) and pan -1..1. Call it every frame or so. */
   setLoop(id, vol, pan) {
     const d = this.defs && this.defs.sounds[id];
@@ -686,18 +706,14 @@ var WT_SND = {
     if (!L) {
       const bufs = this.buffers[id];
       if (!bufs || !bufs.length) return;
-      const src = ctx.createBufferSource();
-      src.buffer = bufs[0];
-      src.loop = true;
-      src.playbackRate.value = d.pitch || 1;
-      const p = ctx.createStereoPanner(),
+      const src = this.loopSource(id),
+        p = ctx.createStereoPanner(),
         g = ctx.createGain();
       g.gain.value = 0;
       this._fx(d, src, 0).connect(p);
       p.connect(g);
       g.connect(this.buses[d.bus] || this.buses.ambience);
       this._send(d, g);
-      src.start(0, WT_noise() * bufs[0].duration);
       L = this.loops[id] = { src, gain: g, pan: p, dying: false };
     }
     L.gain.gain.setTargetAtTime(vol * (d.volume ?? 1), ctx.currentTime, 0.3);

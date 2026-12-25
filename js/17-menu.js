@@ -699,6 +699,11 @@ const versionNotes = [
     ['Zombie Waves', 'Waves no longer hang on a lost zombie, and can be skipped.'],
   ],
   [
+    'Recorded sound effects',
+    'Every computer-made sound is replaced by one mixed from real recordings: weapons, hits, blocks, bows, reloading, spells, zombies and skeletons, building, menus, weather and the sounds of the forest and the dungeons. Most have several versions, so repeats sound less alike.',
+    ['Sound', 'The world sounds far more real.'],
+  ],
+  [
     'Playing on a phone',
     'Phones and tablets get touch controls: a move stick (push it right out to sprint), an attack pad that aims at the nearest enemy or where you drag it, and buttons for guard, jump, crouch, use, spells and glyphs. The satchel, skill tree, maps, building and command mode work with taps, drags and pinches. Settings > Touch changes the button size or swaps the sides. Added to the Home Screen, the game plays without internet.',
     ['Interface', 'The game can be played on more devices.'],

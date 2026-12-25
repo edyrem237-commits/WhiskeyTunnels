@@ -100,7 +100,7 @@ const CAPTION_NAMES = {
   horde_near: 'Horde close by',
   horde_far: 'Horde in the distance',
   firewall: 'Fire burns',
-  // made in js/16-audio.js, not in data/sounds.json
+  // cued by name in loopCaptions() and js/16-audio.js
   rain: 'Rain',
   wind: 'Wind',
   thunder: 'Thunder',
