@@ -757,8 +757,8 @@ async function suiteSpells() {
   const healed = ally.hp - hp0,
     manaDelta = c.mana - mana0;
   ok(
-    'simple_heal: restores ally HP (~2 HP/s) and drains mana (~3 mana/s) while held',
-    Math.abs(healed - 2) < 0.2 && Math.abs(regenOnly - manaDelta - 3) < 0.3,
+    'simple_heal: restores ally HP (~2.5 HP/s) and drains mana (~2.5 mana/s) while held',
+    Math.abs(healed - 2.5) < 0.25 && Math.abs(regenOnly - manaDelta - 2.5) < 0.35,
     { healed: +healed.toFixed(2), manaNet: +manaDelta.toFixed(2), regenOnly: +regenOnly.toFixed(2) }
   );
 
@@ -3485,7 +3485,7 @@ function suiteNunCleric() {
     Object.assign(nun, { x: 6, y: 6, hp: nun.maxhp, mana: nun.c.mana, castT: 0, healT: null, spellCd: {} });
     Object.assign(a, { x: 8, y: 6, hp: a.maxhp });
     Object.assign(b, { x: 7.5, y: 6, hp: b.maxhp });
-    for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m) });
+    for (const m of [nun, a, b]) Object.assign(m, { z: 0, sta: maxSta(m), infection: 0 });
     party = [a, b, nun];
     ctrl = a;
     ents = [];
@@ -3507,11 +3507,15 @@ function suiteNunCleric() {
   b.hp = b.maxhp * 0.4;
   act();
   ok(
-    'heals the lowest share, not the first under 75%, with boosted Simple Heal',
+    'heals the lowest share, not the first mildly hurt, with boosted Simple Heal',
     nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - SP.simple_heal.healPerSecond * 1.5) < 0.01 && nun.mana < 150,
     [b.hp, a.hp]
   );
-  ok('the boost does not stick to the shared spell', SP.simple_heal.healPerSecond === 2, SP.simple_heal.healPerSecond);
+  ok(
+    'the boost does not stick to the shared spell',
+    SP.simple_heal.healPerSecond === 2.5,
+    SP.simple_heal.healPerSecond
+  );
   place();
   nun.hp = nun.maxhp * 0.1;
   act(null, true);
@@ -3526,10 +3530,22 @@ function suiteNunCleric() {
   act();
   ok('nobody hurt: restores the most drained ally', b.sta > 1, b.sta);
   place();
+  a.hp = a.maxhp * 0.82;
+  b.infection = 0.56;
+  act();
+  ok('infection near sickAt steers triage toward the infected ally', nun.healT === b, [b.infection, a.hp]);
+  place();
   const foe = mx.dummy('goblin', 11, 6);
+  foe.hp = Math.max(foe.hp, 40);
   const before = projs.length;
   act(foe);
   ok('nothing else to do: a weak holy bolt', projs.length === before + 1 && projs[projs.length - 1].spell === 'smite');
+  place();
+  a.hp = a.maxhp * 0.2;
+  const crisis = mx.dummy('goblin', 11, 6);
+  const smiteBefore = projs.length;
+  for (let i = 0; i < 30; i++) act(crisis);
+  ok('critical ally blocks Smite for heals', a.hp > a.maxhp * 0.2 && projs.length === smiteBefore, a.hp);
   place();
   a.hp = 1;
   allow.clerical = false;

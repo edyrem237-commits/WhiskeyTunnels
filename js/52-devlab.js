@@ -167,7 +167,7 @@ function devStartRun(kind, seed, o) {
     .split(',')
     .filter(c => CL[c]);
   if (want.length) {
-    partySize = o.party ? Math.min(6, want.length) : partySize;
+    partySize = o.party ? Math.min(7, want.length) : partySize;
     want.forEach((cid, i) => (partySlots[i] = { cid, subclass: cid, gender: 'Unspecified' }));
   }
   startRun();

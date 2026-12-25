@@ -166,6 +166,11 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
           // prettier-ignore
           if (map[(p.y + dy) * MW + p.x + dx] === 3) return go(p.x + dx + 0.5, p.y + dy + 0.5);
       };
+    // the vault can stand by the cracked wall, or by a fountain or grave: those wait for their turn
+    const S = delve.floor.secret,
+      extras = dungeonDecor.filter(o => o.kind === 'fountain' || o.kind === 'grave');
+    S.open = true;
+    for (const o of extras) o.used = true;
     const lock = props.find(p => p.locked),
       key = ents.find(e => e.bearer);
     beside(lock);
@@ -192,13 +197,14 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     pickups = [];
     damage(m, 1e7, ctrl);
     out.hoard = pickups.filter(p => p.item).length >= had;
-    const S = delve.floor.secret;
+    S.open = false;
     go(S.door[0] + 0.5 + (S.north ? 0 : 1), S.door[1] + 0.5 + (S.north ? 1 : 0));
     // a barrel further along the wall does not take the key
     props.push({ ...props.find(p => !p.secret), type: 'barrel', d: PR.barrel, x: S.door[0] + (S.north ? 1 : 2), y: S.door[1] + (S.north ? 2 : 1) }); // prettier-ignore
     out.text = (delveThing(ctrl) || {}).text;
     press();
     out.broke = S.open && map[S.door[1] * MW + S.door[0]] === 3;
+    for (const o of extras) o.used = false;
     props = props.filter(p => p.secret); // a nearer container would rightly take the key
     for (const kind of ['fountain', 'grave']) {
       const o = dungeonDecor.find(o => o.kind === kind);

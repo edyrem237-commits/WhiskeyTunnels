@@ -819,6 +819,11 @@ const versionNotes = [
     ['Tools', 'Shape every weapon combo yourself.'],
   ],
   [
+    'Smarter companions and Cleric triage',
+    'Party setup now goes up to seven members. Companion AI sidesteps bomber blasts, kites when crowded, prioritizes threats on the party over distant stragglers, and avoids wasting melee on armored fronts when a flank is open. Clerics dodge first, heal critical and infected allies before Smite, channel Healing Prayer when several are hurt and the fight is stable, with tuned Simple Heal, Prayer, Fatigue Sapping and Smite numbers.',
+    ['Combat', 'Bots and Clerics fight and heal more intelligently.'],
+  ],
+  [
     'Dungeons revamp',
     'Dungeons Freeplay is now Dungeons: a run of 12 floors in four areas (Mines, Flooded Halls, Crypt, Depths), with new layouts every run. The third floor of each area has a boss that holds the stairs shut, calls help, uses its own moves and gets enraged. Each floor has a den whose leader carries the key to a locked vault chest, and can hide a secret room behind a cracked wall, a fountain, graves, spike traps and mimics. Clearing a floor brings the party to the level of the next one, and everyone shares kill XP. The dead come back on the next floor; when all are down the run is over. There is a floor map in the corner, a boss health bar and an end screen.',
     ['Dungeons', 'New floors every run, more to find, and bosses.'],
@@ -1381,7 +1386,7 @@ function buildMenu() {
       ' goes with you.'
     : 'Subclass sets starting gear.';
   document.getElementById('partyLabel').textContent = storyPick ? 'Your character' : 'Party';
-  for (let n = 1; n <= 6; n++) {
+  for (let n = 1; n <= 7; n++) {
     const b = document.createElement('button');
     b.textContent = String(n);
     b.className = n === partySize ? 'on' : '';

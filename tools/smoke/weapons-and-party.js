@@ -119,7 +119,7 @@ module.exports = async ({ browser, base, check }) => {
     const clericSpells = g.radialItems().map(s => ({ id: s.id, unlocked: s.unlocked }));
     g.closeRadial(false);
 
-    // Test Simple Heal: max 2 tiles, 2 HP/s, 3 mana/s
+    // Test Simple Heal: max 2 tiles, 2.5 HP/s, 2.5 mana/s
     const cleric = g.ctrl;
     const ally = g.party[0];
     cleric.spell = 'simple_heal';
@@ -135,7 +135,7 @@ module.exports = async ({ browser, base, check }) => {
     for (let i = 0; i < 60; i++) g.update(1 / 60);
     const hpOutOfRange = ally.hp;
 
-    // Place ally 1.5 tiles away (within 2-tile range) -> hold LMB 1s -> +2 HP, -3 mana (plus mana regen)
+    // Place ally 1.5 tiles away (within 2-tile range) -> hold LMB 1s -> +2.5 HP, -2.5 mana (plus mana regen)
     ally.x = cleric.x + 1.5;
     ally.y = cleric.y;
     g.render();
@@ -148,7 +148,7 @@ module.exports = async ({ browser, base, check }) => {
     const healGain = ally.hp - hpBefore;
     const hovered = g.healHoverTarget === ally;
 
-    // Test Healing Prayer: hold left click (spell hand) -> release early resets progress to 0 -> hold full 3.5s heals within 2.5 tiles for +50 HP, costs 55 mana, 45s cd
+    // Test Healing Prayer: hold left click (spell hand) -> release early resets progress to 0 -> hold full holdTime heals within 2.5 tiles for +55 HP, costs 50 mana, 38s cd
     cleric.spell = 'healing_prayer';
     cleric.hand = 'spell';
     cleric.known.healing_prayer = true; // tier 3: learned at level 5, granted here for the prayer check
@@ -208,18 +208,18 @@ module.exports = async ({ browser, base, check }) => {
     '2-tier modular Q radial separates categories -> spells and keeps locked types visible & greyed out'
   );
   check(
-    magRes.hpOutOfRange === 50 && magRes.hovered && Math.abs(magRes.healGain - 2) < 0.2,
-    'Simple Heal highlights hovered ally, enforces 2-tile max range, and heals 2 HP/s ' +
+    magRes.hpOutOfRange === 50 && magRes.hovered && Math.abs(magRes.healGain - 2.5) < 0.25,
+    'Simple Heal highlights hovered ally, enforces 2-tile max range, and heals 2.5 HP/s ' +
       JSON.stringify({ out: magRes.hpOutOfRange, gain: magRes.healGain, hovered: magRes.hovered })
   );
   check(
     magRes.midPrayerT > 0.9 &&
       magRes.resetPrayerT === 0 &&
-      Math.abs(magRes.allyHpAfterPrayer - 115) < 0.5 &&
+      Math.abs(magRes.allyHpAfterPrayer - 120) < 0.5 &&
       magRes.farAllyHpAfterPrayer === 80 &&
-      magRes.prayerCd > 44 &&
-      magRes.manaSpent > 35,
-    'Healing Prayer resets on early release and at 3.5s heals within 2.5 tiles for +50 HP (55 mana, 45s CD) ' +
+      magRes.prayerCd > 37 &&
+      magRes.manaSpent > 40,
+    'Healing Prayer resets on early release and finishes a full channel within 2.5 tiles for +55 HP (50 mana, 38s CD) ' +
       JSON.stringify({
         mid: magRes.midPrayerT,
         rst: magRes.resetPrayerT,
