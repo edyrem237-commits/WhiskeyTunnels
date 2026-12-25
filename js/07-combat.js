@@ -457,10 +457,11 @@ function updateSwing(m, dt, foes) {
     a.hold = false;
   }
   if (a.freeze > 0) {
+    // a combo cut drags through what it hits, others stop dead
     a.freeze -= dt;
-    return;
-  }
-  a.t += dt;
+    if (!a.fig) return;
+    a.t += dt * 0.2;
+  } else a.t += dt;
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
     a.face = m.face;
@@ -518,7 +519,7 @@ function updateSwing(m, dt, foes) {
       }
     }
   }
-  if (a.t > a.wind + a.strike + a.rec) {
+  if (a.t > a.wind + a.strike + a.rec || linksNow(m, a)) {
     if (!a.flurry) noteSwingEnd(m, a);
     m.atk = null;
     chainSwing(m, a);

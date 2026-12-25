@@ -698,6 +698,11 @@ const versionNotes = [
     'You can no longer attack while holding block, and block pressed during a swing raises the guard once the swing ends. Swings started right after lowering the guard show from their wind-up. The last hit of the sword combo no longer shakes the screen.',
     ['Combat', 'Small fighting fixes.'],
   ],
+  [
+    'Flowing combos for every melee weapon',
+    'Swords, greatswords, axes, great axes, maces, hammers, daggers, staves, tomes and bare hands each have their own combo. Chained swings flow into each other: the next click takes over from the follow-through, the blade moves on smooth curves, and turning to a target is part of the wind-up. The sword combo now shows its real choreography, which an older animation was hiding.',
+    ['Combat', 'Melee looks and feels different.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

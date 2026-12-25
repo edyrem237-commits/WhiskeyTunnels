@@ -1,10 +1,12 @@
 // Choreographed melee styles (data: sword.styles in data/defaults.json). A weapon whose shape a style lists fights
 // as a combo: each swing is the next step of the string, carries the body forward, and leans toward the enemy
-// under the cursor. Weapons with no style keep the plain held swing of js/07-combat.js.
+// under the cursor. Bayonets keep their own thrust.
 
-/** The style that fights with a weapon of this shape, or null. */
-function meleeStyle(shape) {
-  return Object.values(SW.styles || {}).find(s => s.shapes.includes(shape)) || null;
+/** The style that fights with this weapon (the unarmed one for bare hands), or null. */
+function meleeStyle(w) {
+  const shape = w.shape || 'fist',
+    fits = s => s.shapes.includes(shape) && (s.twoHanded === undefined || s.twoHanded === !!w.twoHanded);
+  return Object.values(SW.styles || {}).find(fits) || null;
 }
 /** True while a swing is holding its wind-up for the button. */
 const meleeHeld = a => !!(a && a.hold && a.t >= a.wind);
@@ -49,12 +51,12 @@ function assistTarget(m, A) {
 
 /** Turn the swing just started into the next step of its weapon's style. */
 function choreograph(m, a) {
-  const style = meleeStyle(a.shape);
+  const style = meleeStyle(IT[a.wid || weaponId(m)] || UN);
   if (!style) return;
   const c = m.combo,
     n = c && time <= c.until ? (c.n + 1) % style.steps.length : 0,
     S = style.steps[n];
-  m.combo = { n, until: 0, reset: style.reset };
+  m.combo = { n, until: 0, reset: style.reset, link: style.link };
   a.dir = S.dir;
   a.wind *= S.wind;
   a.strike *= S.strike;
@@ -65,6 +67,10 @@ function choreograph(m, a) {
   a.kb = S.knockback;
   a.pose = S.pose;
   a.fig = S;
+  a.smear = style.smear;
+  // go on from where the last step's blade, weight and knees are
+  Object.assign(a, m.swingFrom);
+  m.swingFrom = null;
   a.comboStep = { A: style.assist, S, foot: n % 2 ? -1 : 1 };
   aimSwing(m, a);
 }
@@ -75,6 +81,7 @@ function aimSwing(m, a) {
   let face = m.face;
   if (foe) face = Math.atan2(foe.y - m.y, foe.x - m.x);
   else if (m === ctrl && !m.ai && !wheelMode) face = cursorAimAngle(m);
+  a.turn = a.t ? 0 : angDiff(m.face, face);
   m.face = a.face = face;
   m.turnV = 0;
   // How far the step carries you. With a target it goes straight at them, a little further if needed, and stops
@@ -98,7 +105,8 @@ function stepSwing(m, a) {
   const from = a.wind,
     to = a.wind + a.strike * Math.min(1, a.fig.land + 0.5),
     u = clamp((a.t - from) / (to - from), 0, 1),
-    k = 1 - (1 - u) * (1 - u),
+    // gliding into the step and out of it
+    k = u ** 1.4 * (2.4 - 1.4 * u),
     part = k - mv.done;
   if (part <= 0) return;
   mv.done = k;
@@ -120,37 +128,81 @@ function stepSwing(m, a) {
 const strikeAt = (a, t = a.t) => clamp((t - a.wind) / a.strike, 0, 1);
 /**
  * The blade's pose for a combo step at time t. A step's `pose` is its choreography: keyframes over the strike of
- * [when (0 to 1), angle from facing in degrees, height, reach]. The wind-up leads into the first.
+ * [when (0 to 1), angle from facing in degrees, height, reach]. The blade runs through them on one smooth curve that
+ * starts wherever the last swing left it, coasts past the end, and only then comes back to rest.
  */
 function comboPose(an, t) {
-  const at = k => ({ a: (k[1] * Math.PI) / 180, z: k[2], ext: k[3] }),
-    keys = an.pose,
-    end = keys[keys.length - 1];
-  if (t < an.wind) return lerpP(REST, at(keys[0]), ease(t / an.wind));
-  // hold the finish for a beat before coming back to guard: that is what makes a cut read
-  if (t >= an.wind + an.strike)
-    return lerpP(at(end), REST, ease(clamp(((t - an.wind - an.strike) / an.rec - 0.55) / 0.45, 0, 1)));
-  const u = strikeAt(an, t);
-  let i = 0;
-  while (i < keys.length - 2 && keys[i + 1][0] <= u) i++;
-  return lerpP(at(keys[i]), at(keys[i + 1]), clamp((u - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1));
+  const keys = an.pose,
+    n = keys.length - 1,
+    end = an.wind + an.strike,
+    // the start of the curve, on the turn nearest the first keyframe so the blade never unwinds a circle
+    from = an.from || REST,
+    first = (keys[0][1] * Math.PI) / 180,
+    start = [first + angDiff(from.a, first), from.z, from.ext],
+    at = i => (i < 0 ? start : [(keys[i][1] * Math.PI) / 180, keys[i][2], keys[i][3]]),
+    when = i => (i < 0 ? 0 : an.wind + keys[i][0] * an.strike),
+    // speed through a keyframe: the average of the two sides. It starts still and leaves the last one coasting.
+    speed = (i, c) => {
+      if (i < 0) return 0;
+      const before = (at(i)[c] - at(i - 1)[c]) / Math.max(1e-3, when(i) - when(i - 1));
+      if (i === n) return before * 0.6;
+      const after = (at(i + 1)[c] - at(i)[c]) / Math.max(1e-3, when(i + 1) - when(i));
+      // a turning point stops there instead of swinging past it
+      return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+    };
+  let v;
+  if (t >= end) {
+    const s = t - end,
+      coast = 0.05 * (1 - Math.exp(-s / 0.05)),
+      rest = [at(n)[0] + angDiff(REST.a, at(n)[0]), REST.z, REST.ext],
+      k = ease(clamp((s / an.rec - 0.4) / 0.6, 0, 1));
+    v = at(n).map((x, c) => mixN(x + speed(n, c) * coast, rest[c], k));
+  } else {
+    let i = -1;
+    while (i < n - 1 && when(i + 1) <= t) i++;
+    const h = Math.max(1e-3, when(i + 1) - when(i)),
+      u = clamp((t - when(i)) / h, 0, 1),
+      u2 = u * u,
+      u3 = u2 * u;
+    v = at(i).map(
+      (x, c) =>
+        (2 * u3 - 3 * u2 + 1) * x +
+        (u3 - 2 * u2 + u) * h * speed(i, c) +
+        (3 * u2 - 2 * u3) * at(i + 1)[c] +
+        (u3 - u2) * h * speed(i + 1, c)
+    );
+  }
+  return { a: v[0], z: v[1], ext: v[2] };
+}
+/** The facing a swing is drawn with: a step that turns to a new target comes round during its wind-up. */
+const swingFace = (an, t = an.t) =>
+  an.fig && an.turn ? an.face + an.turn * (1 - ease(clamp(t / an.wind, 0, 1))) : an.face;
+/** How far the weight is thrown into a combo step, -1 (drawn back) to 1, going on from the last step. */
+function swingEffort(an) {
+  const back = clamp(an.t / an.wind, 0, 1),
+    rec = clamp((an.t - an.wind - an.strike) / an.rec, 0, 1);
+  if (back < 1) return mixN(an.fromEffort || 0, -0.5, ease(back));
+  return rec > 0 ? 1 - ease(rec) : -0.5 + 1.5 * ease(strikeAt(an));
+}
+/** How deep the knees are bent in a combo step. */
+function swingCrouch(an) {
+  if (an.t < an.wind) return (an.fromCrouch || 0) * (1 - ease(an.t / an.wind));
+  const rec = clamp((an.t - an.wind - an.strike) / an.rec, 0, 1);
+  return an.fig.crouch * ease(clamp(strikeAt(an) / 0.6, 0, 1)) * (1 - ease(rec));
 }
 /** The body a combo step draws: hips turned with the blade, and how deep the knees are bent. Drawing only. */
 function swingBody(o) {
   const a = o.team === 'party' && o.atk;
   if (!a || !a.fig) return guardBody(o);
-  const ang = comboPose(a, a.t).a,
-    // down into the cut, held with the finish, up again in recovery
-    down = clamp(strikeAt(a) / 0.6, 0, 1) * (1 - clamp(((a.t - a.wind - a.strike) / a.rec - 0.55) / 0.45, 0, 1));
-  return { twist: clamp(Math.atan2(Math.sin(ang), Math.cos(ang)) * 0.45, -0.85, 0.85), crouch: down * a.fig.crouch };
+  return { twist: 0.6 * Math.sin(comboPose(a, a.t).a) + swingFace(a) - a.face, crouch: swingCrouch(a) };
 }
 /** The steel smear behind a combo cut: the path the outer part of the blade really took in the last instant. */
 function drawBladeSmear(o, look, an, handZ, side) {
-  if (!an.fig || an.t <= an.wind || an.t > an.wind + an.strike + 0.1) return;
+  if (!an.fig || an.t <= an.wind || an.t > an.wind + an.strike + 0.16) return;
   const from = Math.min(an.t, an.wind + an.strike);
   drawSmear(
     i => weaponRigidPose(o, look, comboPose(an, Math.max(an.wind, from - i * 0.009)), an.face, handZ, side),
-    an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.1 : 1
+    an.smear * (an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.16 : 1)
   );
 }
 /** A smear through the weapon's last 18 places, `rigBack(0)` being the newest. */
@@ -193,6 +245,9 @@ function swingImpact(a) {
   if (a.fig) a.freeze = a.fig.hitStop;
 }
 
+/** You already clicked again: the next step takes over early in the recovery, so the blade never stops between them. */
+const linksNow = (m, a) =>
+  !!a.fig && m === ctrl && !m.ai && m.swingQueued && !guardHeld(m) && a.t > a.wind + a.strike + a.rec * m.combo.link;
 /** A finished combo step: open the window for the next one, and go straight on if you already clicked again. */
 function chainSwing(m, a) {
   if (!a.move && !a.pose) return;
@@ -200,5 +255,8 @@ function chainSwing(m, a) {
   m.combo.until = time + m.combo.reset + (m.ai ? m.combo.reset : 0);
   const again = m === ctrl && !m.ai && m.swingQueued && canBlock(m) && !m.blocking;
   m.swingQueued = false;
-  if (again) startSwing(m, mouse.dir);
+  if (!again) return;
+  m.swingFrom = { from: comboPose(a, a.t), fromEffort: swingEffort(a), fromCrouch: swingCrouch(a) };
+  startSwing(m, mouse.dir);
+  m.swingFrom = null;
 }
