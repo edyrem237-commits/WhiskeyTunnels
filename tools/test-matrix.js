@@ -322,6 +322,62 @@ async function suiteWeapons() {
     to,
   });
   ok('the step stops at striking distance', gapLeft > 0 && gapLeft < style.assist.gap + 0.1, gapLeft);
+  // only the first step of a combo string gets the quicker opening wind-up (sword.firstStrikeWind)
+  const swingWind = stepN => {
+    m.atk = null;
+    m.combo = null;
+    mouse.l = false;
+    park();
+    aim(48, 11.5);
+    m.sta = maxSta(m);
+    if (stepN > 0) m.combo = { n: stepN - 1, until: time + 99, reset: style.reset, link: style.link };
+    startSwing(m, 'thrust');
+    const w = m.atk.wind;
+    m.atk = null;
+    return w;
+  };
+  const openWind = swingWind(0),
+    chainWind = swingWind(1),
+    fsMul = D.sword.firstStrikeWind || 1;
+  ok(
+    'first combo step wind-up is shortened by firstStrikeWind',
+    fsMul < 1 &&
+      openWind < chainWind &&
+      Math.abs(openWind / chainWind - (style.steps[0].wind * fsMul) / style.steps[1].wind) < 0.02,
+    { openWind, chainWind, fsMul }
+  );
+  park();
+  m.combo = null;
+  m.x = 43.5;
+  m.y = 11.5;
+  m.face = 0;
+  m.sta = maxSta(m);
+  m.hp = m.maxhp;
+  spawnEnemy('zombie', 44.02, 11.5);
+  const z = ents[ents.length - 1];
+  z.hp = z.maxhp = 1;
+  z.st = 'wind';
+  z.t = D.enemies.zombie.windup * 0.9;
+  z.target = m;
+  z.face = 0;
+  z.aggro = true;
+  const hp0 = m.hp,
+    zhp0 = z.hp;
+  mouse.l = false;
+  startSwing(m, 'right');
+  if (m.atk) m.atk.hold = false;
+  let playerHit = false,
+    hurt = false;
+  for (let i = 0; i < 90 && !hurt; i++) {
+    g.update(1 / 60);
+    if (z.hp < zhp0) playerHit = true;
+    if (m.hp < hp0) hurt = true;
+  }
+  ok('first strike reaches a winding zombie before its swing lands', playerHit && !hurt, {
+    playerHit,
+    hurt,
+    openWind: +openWind.toFixed(3),
+  });
   ents = [];
 
   // Not enough stamina: a swing is refused and nothing is spent
