@@ -774,6 +774,36 @@ const versionNotes = [
     ['Interface', 'Esc and your settings key dismiss UI consistently.'],
   ],
   [
+    'Beatrice portrait',
+    'Beatrice’s dialogue portrait is the designer’s new full-body drawing: red hair, habit, halo and guns, shown whenever she speaks in campaign conversations.',
+    ['Story', 'Beatrice’s conversation portrait was updated.'],
+  ],
+  [
+    'Venor portrait',
+    'Venor has a new drawn conversation portrait from the designer art.',
+    ['Story', 'A portrait was touched up.'],
+  ],
+  [
+    'Dialogue portraits',
+    'Anyone with a portrait (party companions except you, and characters with their own outfit art such as Beatrice and Venor) is pictured in a frame inside the dialogue box while they speak; everyone else stays text-only. Portrait files load automatically for every private outfit.',
+    ['Story', 'Conversations were touched up.'],
+  ],
+  [
+    'Killbox zombies and breacher bombers',
+    'In Zombie Waves the horde now pathfinds by weighted flow: they funnel into open killbox entrances when that is shortest, chew walls when your maze costs more than about fifteen tiles of detour, and overflow choke queues into adjacent fort. Breaching bombers ignore lone decoy stubs, punch tight 1–2 tile breaches with a smaller fort blast, arrive more often, and do far less friendly-fire damage to the horde.',
+    ['Zombie Waves', 'Smarter routing, choke overflow, and tighter bomber breaches.'],
+  ],
+  [
+    'Keqing-speed sword combo',
+    'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
+    ['Combat', 'Sword attacks feel much snappier.'],
+  ],
+  [
+    'Co-op multiplayer',
+    'Main menu Multiplayer hosts or joins Zombie Waves and Dungeons Freeplay over serverless peer-to-peer links: a short room code (Trystero), a direct PeerJS id, or copy-paste WebRTC codes with optional custom STUN. The host runs the full simulation; guests steer an assigned party slot. Single-player boot is unchanged until you open Multiplayer.',
+    ['Multiplayer', 'Play with friends online, without a dedicated server.'],
+  ],
+  [
     'New editor',
     'The editor has a new look and one Save, Export and Import for everything. Its Animations tab plays every melee combo and guard pose on the real character, with a timeline to change them. Damaged saves and files no longer break the editor or the game.',
     ['Tools', 'Shape every weapon combo yourself.'],
@@ -886,6 +916,12 @@ playButton.onclick = () => {
   /** @type {HTMLElement} */ (modeButtons[0]).focus();
 };
 menuBack.onclick = () => {
+  if (menu.dataset.screen === 'multiplayer') {
+    if (typeof mpLeaveLobby === 'function') mpLeaveLobby();
+    if (typeof menuScreenMp === 'function') menuScreenMp('home');
+    playButton.focus();
+    return;
+  }
   if (!partySetup.hidden) {
     menuScreen('modes');
     /** @type {HTMLElement} */ (modeButtons[0]).focus();

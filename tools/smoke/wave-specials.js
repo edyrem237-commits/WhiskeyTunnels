@@ -97,9 +97,11 @@ module.exports = async ({ browser, base, check, watch }) => {
     fresh();
     const wall = wallAt(5, 0),
       far = wallAt(-9, 0);
+    syncFlow = () => refreshEnemyFlowNow();
+    syncFlow();
     const b = foe('zombie_bomber', 8, 0);
-    step(480);
-    return { gone: !forts.includes(wall), far: far.hp === far.maxhp, dead: b.hp <= 0 };
+    step(600);
+    return { gone: !forts.includes(wall), far: far.hp === far.maxhp, dead: b.hp <= 0, wallHp: wall.hp };
   });
   check(s.gone && s.far && s.dead, 'a bomber walks to a wall and blows it up ' + JSON.stringify(s));
 
@@ -108,12 +110,16 @@ module.exports = async ({ browser, base, check, watch }) => {
     coins = 0;
     const b = foe('zombie_bomber', 6, 0),
       z = foe('zombie', 7, 0);
+    const full = z.hp;
     damage(b, 9999, ctrl);
     const now = z.hp > 0;
     step(30);
-    return { now, later: z.hp <= 0, coins, hurt: ctrl.hp < ctrl.maxhp };
+    return { now, chip: z.hp < full * 0.85, full, left: z.hp, coins, hurt: ctrl.hp < ctrl.maxhp };
   });
-  check(s.now && s.later && !s.hurt, 'a shot bomber takes its neighbours with it ' + JSON.stringify(s));
+  check(
+    s.now && s.chip && !s.hurt,
+    'a shot bomber still chips neighbours without wiping the horde ' + JSON.stringify(s)
+  );
   check(s.coins > 6 && s.coins < 12, 'both kills pay you points ' + s.coins);
 
   s = await page.evaluate(() => {

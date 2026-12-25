@@ -141,7 +141,7 @@ function addFort(f) {
   (fortCells[i] || (fortCells[i] = [])).push(f);
   forts.push(f);
   refreshFortArms(f);
-  flowT = 0;
+  queueFlowRebuild();
 }
 function removeFort(f) {
   const i = fortTile(f),
@@ -153,7 +153,7 @@ function removeFort(f) {
   }
   forts = forts.filter(o => o !== f);
   refreshFortArms(f);
-  flowT = 0;
+  queueFlowRebuild();
 }
 function fortAt(px, py, pred) {
   const f = fortOn(Math.floor(px), Math.floor(py));
@@ -375,7 +375,7 @@ function workOn(f, m, dt) {
     f.hp = f.maxhp;
   }
   f.by = m; // what a ballista or spikes kill counts for their builder
-  flowT = 0;
+  queueFlowRebuild();
   sfx('build_place', f);
   fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.4, c: f.mat === 'iron' ? '#8fa3b8' : '#d8b878' });
   return true;
@@ -509,7 +509,7 @@ function chopTree(m, tx, ty, dmg) {
   const sd = ri(T.seedsMin, T.seedsMax);
   res.wood += T.wood;
   res.seeds += sd;
-  flowT = 0;
+  queueFlowRebuild();
   say({ x: tx + 0.5, y: ty + 0.5 }, '+' + T.wood + ' wood' + (sd ? ' +' + sd + ' seed' : ''), '#f0ede4', 1.2);
 }
 function plant(m) {
@@ -549,6 +549,6 @@ function growSaplings(test) {
     if (party.some(p => Math.floor(p.x) === tx && Math.floor(p.y) === ty)) continue; // wait until nobody stands on it
     map[i] = 2;
     saplings.delete(i);
-    flowT = 0;
+    queueFlowRebuild();
   }
 }

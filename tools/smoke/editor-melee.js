@@ -24,11 +24,14 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     'the ten melee combos are on the Animations tab'
   );
   const before = await look();
-  // drag the middle keyframe, then type an angle
+  // drag a middle keyframe, then type an angle
   const box = await ed.locator('#anTl').boundingBox();
-  const key = await ed.evaluate(() => {
+  // the third keyframe, wherever the shipped combo has it
+  const [key, was, hits] = await ed.evaluate(() => {
     const [s] = studioNow.combo('iron_sword', data.sword.styles.blade, 'knight');
-    return (16 + ((s.a.wind + 0.45 * s.a.strike) / s.end) * (1040 - 32)) / 1040;
+    const { steps } = data.sword.styles.blade;
+    const at = steps[0].pose[2][0];
+    return [(16 + ((s.a.wind + at * s.a.strike) / s.end) * (1040 - 32)) / 1040, at, steps.length];
   });
   const y = box.y + (box.height * 42) / 96;
   await ed.mouse.move(box.x + box.width * key, y);
@@ -36,8 +39,8 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await ed.mouse.move(box.x + box.width * key + 60, y, { steps: 4 });
   await ed.mouse.up();
   await ed.locator('.knobs input[type=number]').nth(1).fill('77');
-  const pose = await ed.evaluate(() => data.sword.styles.blade.steps[0].pose[1]);
-  check(pose[0] > 0.5 && pose[0] < 1 && pose[1] === 77, 'a keyframe moves by dragging and by typing ' + pose);
+  const pose = await ed.evaluate(() => data.sword.styles.blade.steps[0].pose[2]);
+  check(pose[0] > was && pose[0] < 1 && pose[1] === 77, 'a keyframe moves by dragging and by typing ' + pose);
   check((await look()) !== before, 'the character in the preview follows the edit');
   await ed.screenshot({ path: path.join(shots, 'editor-combo.png') });
   // hits can be copied, moved and deleted; Ctrl+Z brings them back
@@ -46,7 +49,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await ed.click('text=Delete hit');
   await ed.waitForTimeout(400);
   await ed.keyboard.press('Control+z');
-  check(await ed.evaluate(() => data.sword.styles.blade.steps.length === 6), 'Ctrl+Z on a combo undoes a deleted hit');
+  check(
+    await ed.evaluate(n => data.sword.styles.blade.steps.length === n + 1, hits),
+    'Ctrl+Z on a combo undoes a deleted hit'
+  );
   await ed.keyboard.press('Control+z');
   await ed.click('#anItems >> text=Caught on the left');
   await ed.click('#anHold');
@@ -83,18 +89,18 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await dl.saveAs(file);
   const out = JSON.parse(fs.readFileSync(file, 'utf8'));
   check(
-    out.stats.sword.styles.blade.steps[0].pose[1][1] === 77 && out.stats.sword.guard.poses.left.a === -20 && !out.maps,
+    out.stats.sword.styles.blade.steps[0].pose[2][1] === 77 && out.stats.sword.guard.poses.left.a === -20 && !out.maps,
     'Export writes one file with only the changes'
   );
   // the game takes them, and another browser gets them by importing the file
   const game = await ctx.newPage();
   watch(game, 'game with an edited combo');
   await game.goto(base + 'index.html?dev=arena&class=knight');
-  await game.waitForFunction(() => typeof ctrl !== 'undefined' && ctrl && ctrl.c);
+  await game.waitForFunction(() => typeof ctrl !== 'undefined' && ctrl && ctrl.c && time > 0); // the very first frame can step time slightly backwards, which counts as a stun
   check(
     await game.evaluate(() => {
       startSwing(ctrl, 'left');
-      return ctrl.atk.pose[1][1] === 77 && SW.guard.poses.left.a === -20;
+      return ctrl.atk.pose[2][1] === 77 && SW.guard.poses.left.a === -20;
     }),
     'the game swings the edited combo'
   );
@@ -106,7 +112,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await other.setInputFiles('#import', file);
   await other.waitForSelector('.toast');
   check(
-    await other.evaluate(() => data.sword.styles.blade.steps[0].pose[1][1] === 77 && unsaved().join() === 'stats'),
+    await other.evaluate(() => data.sword.styles.blade.steps[0].pose[2][1] === 77 && unsaved().join() === 'stats'),
     'Import takes the exported file back'
   );
   await other.close({ runBeforeUnload: false });
