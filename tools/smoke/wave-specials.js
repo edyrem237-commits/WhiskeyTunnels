@@ -174,6 +174,43 @@ module.exports = async ({ browser, base, check, watch }) => {
   );
 
   s = await page.evaluate(() => {
+    const nurse = makeMember({ cid: 'cleric' }, true);
+    nurse.x = 0;
+    const with_ = level => {
+      fresh();
+      nurse.level = level;
+      nurse.hp = nurse.maxhp;
+      nurse.x = ctrl.x + 3;
+      nurse.y = ctrl.y;
+      if (level) party = [ctrl, nurse];
+      ctrl.infection = 0.4;
+      infect(ctrl, foe('zombie_runner', 50, 0));
+      const bite = ctrl.infection - 0.4;
+      for (let i = 0; i < 100; i++) tickInfection(0.1);
+      return [bite, ctrl.infection - 0.4 - bite].map(v => +v.toFixed(4));
+    };
+    const out = { alone: with_(0), weak: with_(3), strong: with_(12) };
+    ctrl.infection = 0.8;
+    pushInfection(ctrl, nurse, ctrl.maxhp * 0.2);
+    out.healed = ctrl.infection;
+    fresh();
+    ctrl.infection = 1;
+    for (let i = 0; i < 100; i++) tickInfection(0.1);
+    out.sick = ctrl.hp / ctrl.maxhp;
+    nurse.infection = 1;
+    waveTurn(nurse);
+    out.turned = ents.map(e => e.type).join();
+    ctrl.infection = 0;
+    return out;
+  });
+  check(
+    s.alone[0] > s.weak[0] && s.alone[1] > s.weak[1] && s.weak[1] > 0 && s.strong[0] === 0 && s.strong[1] < 0,
+    'a weak Cleric slows infection, a strong one stops it and drives it out ' + JSON.stringify(s)
+  );
+  check(s.healed < 0.6 && s.sick < 0.95 && s.sick > 0.5, 'heals push it back, a full one drains health');
+  check(s.turned === 'zombie_runner', 'whoever dies fully infected turns');
+
+  s = await page.evaluate(() => {
     fresh();
     bestWave = 9;
     wave = 7;

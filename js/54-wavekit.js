@@ -99,6 +99,72 @@ function waveBlast(x, y, z, e, by) {
   }
 }
 
+// ---------- infection ----------
+// `m.infection` runs 0 to 1 and is shown beside the member. Zombie wounds raise it and it grows by itself; from
+// `sickAt` it drains health, fastest when full. A Cleric nearby slows all of that by level, up to stopping it.
+/** How much of an infection's growth the Clerics near m hold back: 0 to 1, where 1 stops it. */
+function clericWard(m) {
+  const I = WV.infection;
+  let best = 0;
+  for (const c of party)
+    if (c.cid === 'cleric' && c.hp > 0 && dist(c, m) <= I.clericTiles)
+      best = Math.max(best, (c.level / I.fullWardLevel) * (c.c.clericalPower || 1));
+  return Math.min(1, best);
+}
+/** A zombie's blow got through to m. */
+function infect(m, e) {
+  if (mode !== 'waves' || !(m.hp > 0) || m.team !== 'party') return;
+  const I = WV.infection,
+    had = m.infection || 0;
+  m.infection = Math.min(1, had + (e.type === 'zombie_runner' ? I.runnerWound : I.wound) * (1 - clericWard(m)));
+  if (!had && m.infection) say(m, 'Infected', '#a8d65c', 1.2);
+}
+/** Healing from `by` pushes it back: a Cleric's by more the stronger they are. */
+function pushInfection(m, by, hp) {
+  if (!(m.infection > 0) || !by || by.cid !== 'cleric') return;
+  m.infection = Math.max(0, m.infection - (hp / m.maxhp) * WV.infection.healPush * (1 + clericWard(m)));
+}
+function tickInfection(dt) {
+  if (mode !== 'waves') return;
+  const I = WV.infection;
+  for (const m of party.slice()) {
+    if (!(m.infection > 0) || m.hp <= 0) continue;
+    const ward = clericWard(m);
+    m.infection = clamp(m.infection + (ward < 1 ? I.growthPerSecond * (1 - ward) : -I.wardRecovery) * dt, 0, 1);
+    if (m.infection < I.sickAt) {
+      m.sickT = 0;
+      continue;
+    }
+    m.sickT = (m.sickT || 0) + dt;
+    if (m.sickT < 1) continue;
+    m.sickT -= 1;
+    const worst = (m.infection - I.sickAt) / (1 - I.sickAt);
+    damage(m, m.maxhp * I.drainPerSecond * worst, { x: m.x, y: m.y, infection: true }, { kb: 0, col: '#a8d65c' });
+  }
+}
+/** Someone who bleeds out fully infected gets up again on the other side. */
+function waveTurn(m) {
+  if (mode !== 'waves' || !(m.infection >= 1)) return;
+  spawnEnemy('zombie_runner', m.x, m.y, waveHp(Math.max(1, wave)));
+  ents[ents.length - 1].aggro = true;
+  ents[ents.length - 1].z = m.z || 0;
+  say(m, m.c.name + ' has turned', '#a8d65c', 2);
+}
+/** The meter beside a member's card. */
+function drawInfection(m, x, y) {
+  if (mode !== 'waves' || !(m.infection > 0)) return;
+  const w = 112,
+    full = m.infection >= 1,
+    sick = m.infection >= WV.infection.sickAt;
+  drawSlate(x, y, w, 24, sick ? '#a8d65c' : '#555558');
+  ctx.fillStyle = full && Math.sin(time * 8) > 0 ? '#8a2f2a' : '#47602a';
+  ctx.fillRect(x + 1, y + 1, (w - 2) * m.infection, 22);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiText(12, true);
+  ctx.fillText('Infected ' + Math.ceil(m.infection * 100) + '%', x + 9, y + 16, w - 16);
+}
+
 // ---------- points ----------
 /** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
 function waveKill(t) {
@@ -304,6 +370,7 @@ function gamblePays() {
   } else giveOrDrop(id, ctrl.x, ctrl.y);
 }
 function tickWaveKit(dt) {
+  tickInfection(dt);
   if (waveFuses.length) {
     for (const f of waveFuses) f.t -= dt;
     const now = waveFuses.filter(f => f.t <= 0);
@@ -342,7 +409,8 @@ function drawGamblePointer() {
 /** Remember what last hurt a member, for the end screen. */
 function waveHurtBy(m, src, att) {
   if (mode !== 'waves') return;
-  if (att && att.team === 'enemy') m.hurtBy = att.b.name;
+  if (src && src.infection) m.hurtBy = 'Infection';
+  else if (att && att.team === 'enemy') m.hurtBy = att.b.name;
   else if (src === m || m.burn > 0) m.hurtBy = 'Fire';
   else m.hurtBy = '';
 }
@@ -359,8 +427,9 @@ function drawWaveDeath() {
   const E = waveEnd;
   if (!E) return;
   const rows = combatStats(),
+    table = tallyHeight(),
     w = Math.min(660, VW - 32),
-    h = 262 + rows.length * 26,
+    h = 214 + table,
     x = VW / 2 - w / 2,
     y = Math.max(16, VH / 2 - h / 2),
     cleared = E.wave - (wphase === 'fight' ? 1 : 0),
@@ -376,7 +445,10 @@ function drawWaveDeath() {
   ctx.textAlign = 'center';
   line('Party lost on wave ' + E.wave, y + 46, uiDisplay(38), '#e3b3ad');
   const by = E.cause
-    ? 'Killed by ' + (E.cause === 'Fire' ? 'fire' : (/^[AEIOU]/.test(E.cause) ? 'an ' : 'a ') + E.cause)
+    ? 'Killed by ' +
+      (E.cause === 'Fire' || E.cause === 'Infection'
+        ? E.cause.toLowerCase()
+        : (/^[AEIOU]/.test(E.cause) ? 'an ' : 'a ') + E.cause)
     : 'Overrun';
   line(by + (E.crowd > 1 ? ', with ' + E.crowd + ' zombies around you' : ''), y + 74, uiText(16), UI.paper);
   // the bar runs to your best wave, or fills when this run set or matched it
@@ -413,25 +485,7 @@ function drawWaveDeath() {
     uiText(14),
     '#dedbd3'
   );
-  const cols = [0.44, 0.58, 0.7, 0.83, 0.96].map(k => x + w * k),
-    row = (yy, name, cells, font, color) => {
-      ctx.font = font;
-      ctx.fillStyle = color;
-      ctx.textAlign = 'left';
-      ctx.fillText(name, x + 28, yy, w * 0.28);
-      ctx.textAlign = 'right';
-      cells.forEach((c, i) => ctx.fillText(c, cols[i], yy, w * 0.13));
-    };
-  row(y + 188, '', ['DAMAGE', 'KILLS', 'DEATHS', 'KNOCKS', 'REVIVES'], uiText(11, true), '#a9a69e');
-  rows.forEach((r, i) => {
-    const yy = y + 212 + i * 26;
-    if (i % 2 === 0) {
-      ctx.fillStyle = '#2f2f32';
-      ctx.fillRect(x + 16, yy - 17, w - 32, 25);
-    }
-    const cells = [shortNum(r.damage), r.kills.toLocaleString('en-US'), r.deaths, r.knocks, r.revives].map(String);
-    row(yy, r.name, cells, uiText(14), UI.paper);
-  });
+  drawTally(VW / 2, y + 170);
   ctx.textAlign = 'center';
-  line('Press R to pick a new party', y + h - 18, uiText(14), '#dedbd3');
+  line('Press R to pick a new party', y + h - 16, uiText(14), '#dedbd3');
 }

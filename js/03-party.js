@@ -274,7 +274,7 @@ const light = m =>
 function useItem(m, entry) {
   const it = IT[entry.id];
   if (it.type === 'consumable') {
-    if (m.hp >= m.maxhp) {
+    if (m.hp >= m.maxhp && !(m.infection > 0)) {
       if (m === ctrl) {
         say(m, 'Already at full health', '#8c8578');
         sfx('ui_denied');
@@ -284,6 +284,7 @@ function useItem(m, entry) {
     if (m === ctrl) sfx('heal_item');
     const h = Math.min(it.heal, m.maxhp - m.hp);
     m.hp += h;
+    if (m.infection > 0) m.infection = Math.max(0, m.infection - WV.infection.itemPush);
     texts.push({ x: m.x, y: m.y, z: 1.3, s: '+' + fmtNum(shown(h, m)) + ' ' + it.name, c: '#7ee07e', t: 1 });
     m.inv.splice(m.inv.indexOf(entry), 1);
     return true;

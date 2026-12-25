@@ -713,6 +713,11 @@ const versionNotes = [
     'Swords, greatswords, axes, great axes, maces, hammers, daggers, staves, tomes and bare hands each have their own combo. Chained swings flow into each other: the next click takes over from the follow-through, the blade moves on smooth curves, and turning to a target is part of the wind-up. The sword combo now shows its real choreography, which an older animation was hiding.',
     ['Combat', 'Melee looks and feels different.'],
   ],
+  [
+    'Leaderboard',
+    'O opens a leaderboard of the party: damage dealt, kills, deaths, knocks (times knocked down) and revives, most damage first. The game keeps running behind it. It counts in every mode and stays with a campaign save. Damage past what an enemy had left does not count, and neither do training dummies or zombies that rot away.',
+    ['Interface', 'See who did what in a fight.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -889,6 +894,7 @@ function controlsTable() {
       'Campaign, at home: command mode. Click or drag to select party members, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',
     ],
     [K('switchChar'), 'Control the next party member'],
+    [K('scores'), 'Leaderboard: damage, kills, deaths, knocks and revives of each party member'],
     [K('settings'), 'Settings (Exit to main menu is in here)'],
     [K('perf'), 'Performance overlay: frame times and what is alive'],
     [K('saveBug'), 'Something went wrong? Saves the last half minute as a file to send'],

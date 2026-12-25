@@ -1719,16 +1719,6 @@
       "coinsMin": 0,
       "coinsMax": 4
     },
-    "trader": {
-      "name": "Trader",
-      "w": 10,
-      "h": 7,
-      "color": "#6f5a3c",
-      "lootRolls": 0,
-      "coinsMin": 0,
-      "coinsMax": 0,
-      "shop": true
-    },
     "supply_post": {
       "name": "Supply Post",
       "w": 1,
@@ -1748,6 +1738,16 @@
       "coinsMin": 0,
       "coinsMax": 0,
       "waveProp": true
+    },
+    "trader": {
+      "name": "Trader",
+      "w": 10,
+      "h": 7,
+      "color": "#6f5a3c",
+      "lootRolls": 0,
+      "coinsMin": 0,
+      "coinsMax": 0,
+      "shop": true
     }
   },
   "loot": {
@@ -1823,13 +1823,7 @@
     "guardBreakStun": 0.8,
     "blockStun": 0.6,
     "blockStunLead": 2,
-    "recoil": {
-      "share": 0.2,
-      "push": 7,
-      "lightPush": 1,
-      "time": 0.4,
-      "shake": 1
-    },
+    "recoil": { "share": 0.2, "push": 7, "lightPush": 1, "time": 0.4, "shake": 1 },
     "guard": {
       "raise": 0.14,
       "lower": 0.12,
@@ -1839,51 +1833,13 @@
       "recover": 0.3,
       "give": 0.08,
       "offHand": [0.6, -0.16, 0.95],
-      "second": {
-        "a": 8,
-        "tilt": 35
-      },
-      "stance": {
-        "hand": [-0.3, 0.26, 1.55],
-        "a": -18,
-        "tilt": 16,
-        "grip": 0,
-        "twist": 0.55,
-        "crouch": 0.3
-      },
+      "second": { "a": 8, "tilt": 35 },
+      "stance": { "hand": [-0.3, 0.26, 1.55], "a": -18, "tilt": 16, "grip": 0, "twist": 0.55, "crouch": 0.3 },
       "poses": {
-        "left": {
-          "hand": [0.26, -0.4, 1.45],
-          "a": -50,
-          "tilt": -74,
-          "grip": 1,
-          "twist": 0.35,
-          "crouch": 0.4
-        },
-        "right": {
-          "hand": [0.26, 0.4, 1.45],
-          "a": 50,
-          "tilt": -74,
-          "grip": 1,
-          "twist": -0.35,
-          "crouch": 0.4
-        },
-        "over": {
-          "hand": [0.2, 0.45, 1.75],
-          "a": -82,
-          "tilt": -8,
-          "grip": 1,
-          "twist": 0.2,
-          "crouch": 0.6
-        },
-        "thrust": {
-          "hand": [0.3, 0.38, 0.9],
-          "a": -62,
-          "tilt": -38,
-          "grip": 1,
-          "twist": 0.3,
-          "crouch": 0.5
-        }
+        "left": { "hand": [0.26, -0.4, 1.45], "a": -50, "tilt": -74, "grip": 1, "twist": 0.35, "crouch": 0.4 },
+        "right": { "hand": [0.26, 0.4, 1.45], "a": 50, "tilt": -74, "grip": 1, "twist": -0.35, "crouch": 0.4 },
+        "over": { "hand": [0.2, 0.45, 1.75], "a": -82, "tilt": -8, "grip": 1, "twist": 0.2, "crouch": 0.6 },
+        "thrust": { "hand": [0.3, 0.38, 0.9], "a": -62, "tilt": -38, "grip": 1, "twist": 0.3, "crouch": 0.5 }
       }
     },
     "styles": {
@@ -4889,12 +4845,7 @@
     "unlockTiers": [3, 5, 7, 9],
     "featuredShare": 2.2,
     "otherShare": 0.6,
-    "runner": {
-      "from": 2,
-      "share": [0.04, 0.12],
-      "points": 2,
-      "slowSeconds": 0.7
-    },
+    "runner": { "from": 2, "share": [0.04, 0.12], "points": 2, "slowSeconds": 0.7 },
     "bomber": {
       "from": 3,
       "share": [0.015, 0.025],
@@ -4912,6 +4863,20 @@
       "plate": 0.3,
       "plateDegrees": 150,
       "pieceMultiplier": 4
+    },
+    "infection": {
+      "wound": 0.02,
+      "runnerWound": 0.05,
+      "growthPerSecond": 0.001,
+      "sickAt": 0.5,
+      "drainPerSecond": 0.02,
+      "clericTiles": 9,
+      "fullWardLevel": 12,
+      "wardRecovery": 0.004,
+      "healPush": 0.7,
+      "itemPush": 0.1,
+      "breakPush": 0.35,
+      "afterRevive": 0.75
     },
     "points": {
       "name": "Points",

@@ -7935,43 +7935,6 @@
           "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
-        "trader": {
-          "type": "object",
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "w": {
-              "type": "number",
-              "minimum": 0
-            },
-            "h": {
-              "type": "number",
-              "minimum": 0
-            },
-            "color": {
-              "type": "string",
-              "pattern": "^#[0-9a-fA-F]{3,8}$"
-            },
-            "lootRolls": {
-              "type": "number",
-              "minimum": 0
-            },
-            "coinsMin": {
-              "type": "number",
-              "minimum": 0
-            },
-            "coinsMax": {
-              "type": "number",
-              "minimum": 0
-            },
-            "shop": {
-              "type": "boolean"
-            }
-          },
-          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "shop"],
-          "additionalProperties": false
-        },
         "supply_post": {
           "type": "object",
           "properties": {
@@ -8045,9 +8008,46 @@
           },
           "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
           "additionalProperties": false
+        },
+        "trader": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "lootRolls": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shop": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "shop"],
+          "additionalProperties": false
         }
       },
-      "required": ["chest", "crate", "barrel", "trader", "supply_post", "gamble_chest"],
+      "required": ["chest", "crate", "barrel", "supply_post", "gamble_chest", "trader"],
       "additionalProperties": false
     },
     "loot": {
@@ -18147,6 +18147,74 @@
           "required": ["from", "share", "points", "plate", "plateDegrees", "pieceMultiplier"],
           "additionalProperties": false
         },
+        "infection": {
+          "type": "object",
+          "properties": {
+            "wound": {
+              "type": "number",
+              "minimum": 0
+            },
+            "runnerWound": {
+              "type": "number",
+              "minimum": 0
+            },
+            "growthPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sickAt": {
+              "type": "number",
+              "minimum": 0
+            },
+            "drainPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "clericTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fullWardLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wardRecovery": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "itemPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "breakPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "afterRevive": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "wound",
+            "runnerWound",
+            "growthPerSecond",
+            "sickAt",
+            "drainPerSecond",
+            "clericTiles",
+            "fullWardLevel",
+            "wardRecovery",
+            "healPush",
+            "itemPush",
+            "breakPush",
+            "afterRevive"
+          ],
+          "additionalProperties": false
+        },
         "points": {
           "type": "object",
           "properties": {
@@ -18302,6 +18370,7 @@
         "runner",
         "bomber",
         "armored",
+        "infection",
         "points",
         "gamble"
       ],

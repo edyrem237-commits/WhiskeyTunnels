@@ -544,6 +544,7 @@ function updateZombie(e, dt) {
       } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2) {
         const had = e.target.hp;
         meleeHit(e, e.target, b.damage, e.dir);
+        if (e.target.hp < had) infect(e.target, e);
         // a runner that gets through hangs on
         if (e.type === 'zombie_runner' && e.target.hp > 0 && e.target.hp < had)
           e.target.slowT = Math.max(e.target.slowT || 0, WV.runner.slowSeconds);
@@ -743,6 +744,7 @@ function clearWave(share = 1, skipped = false) {
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
+  for (const m of party) m.infection = Math.max(0, (m.infection || 0) - WV.infection.breakPush * share);
   if (counts && mode === 'waves' && wave > bestWave && !sandbox) {
     bestWave = wave;
     try {

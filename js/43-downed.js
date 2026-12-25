@@ -32,6 +32,7 @@ function dropActions() {
 function memberDown(m) {
   if (!party.some(p => p !== m && p.hp > 0)) return memberDied(m);
   m.hp = 0;
+  addTally(m, 'knocks');
   m.atk = m.flurry = null;
   m.blocking = m.sliding = m.sprint = m.crouch = false;
   m.stunT = m.burn = m.slowT = 0;
@@ -46,6 +47,7 @@ function getUp(d, frac) {
   const m = d.m;
   downed.splice(downed.indexOf(d), 1);
   m.hp = Math.max(1, Math.round(m.maxhp * frac));
+  if (m.infection > 0) m.infection = Math.min(m.infection, WV.infection.afterRevive);
   party.push(m);
   if (d.wasCtrl || m.storyId === 'player' || spectating()) takeControl(m);
   m.ai = m !== ctrl;
@@ -66,9 +68,11 @@ const reviving = (r, d) =>
   (r === ctrl ? !!keys[KB.interact] : r.reviving === d);
 function updateDowned(dt) {
   for (const d of downed.slice()) {
-    d.held = party.some(r => reviving(r, d));
+    const by = ctrl && reviving(ctrl, d) ? ctrl : party.find(r => reviving(r, d));
+    d.held = !!by;
     d.p = d.held ? d.p + dt : Math.max(0, d.p - dt * 0.5);
     if (d.p >= DOWN.hold) {
+      addTally(by, 'revives');
       getUp(d, DOWN.hp);
       sfx('level_up');
       continue;

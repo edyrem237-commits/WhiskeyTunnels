@@ -57,6 +57,7 @@ function drawRoster() {
       meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
     }
+    drawInfection(m, 12 + w + 6, y);
     ctx.fillStyle = '#f0ede4';
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
@@ -543,6 +544,7 @@ function hud() {
       VW / 2,
       VH / 2 + 26
     );
+    if (!story && VH / 2 + 64 + tallyHeight() < VH) drawTally(VW / 2, VH / 2 + 52);
   }
 }
 

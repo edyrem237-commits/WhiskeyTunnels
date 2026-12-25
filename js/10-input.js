@@ -163,6 +163,7 @@ addEventListener('keydown', e => {
   if (treeOpen() && k !== KB.skills && k !== KB.settings && k !== KB.switchChar) return;
   if (k === KB.settings) {
     if (waveShop) waveShop = null;
+    else if (scoresOpen) scoresOpen = false;
     else if (skillsOpen) skillsOpen = false;
     else if (memOpen) memOpen = false;
     else if (rtsRad) closeRtsRadial();
@@ -170,6 +171,10 @@ addEventListener('keydown', e => {
     else if (invOpen) closeInv();
     else if (book) closeBook(false);
     else openSettings();
+    return;
+  }
+  if (k === KB.scores) {
+    scoresOpen = !scoresOpen;
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
