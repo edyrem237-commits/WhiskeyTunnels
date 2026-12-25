@@ -653,7 +653,7 @@
     {
       "id": "village_meeting",
       "on": "meeting",
-      "note": "The meeting in the church. First what attacked comes out (orcs with 3 demons; nobody knows why: the designer's lore, the wording is a stand-in; the farmer's line about the middle of the village sets up the leyline in `act1_why`). Then the player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. The leadership script was approved by the designer.",
+      "note": "The meeting in the church. First what attacked comes out (orcs with 3 demons; nobody knows why: the designer's lore, the wording is a stand-in; the farmer's lines set up the leyline in `act1_why` and point to the dock and mountain villages). Then the player and Venor become the village's leaders in all but name; Venor hands the job to the player and stays to watch over them. The leadership script was approved by the designer.",
       "lines": [
         {
           "speaker": "nun",
@@ -682,6 +682,10 @@
         {
           "speaker": "baker",
           "text": "We're a middling village in the middle of the nation. Why would anyone bother with us?"
+        },
+        {
+          "speaker": "farmer",
+          "text": "Wasn't only us. There was smoke south over the docks that day, and more up by the mountain village."
         },
         {
           "speaker": "nun",
@@ -1215,7 +1219,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Two villages that can hold a gate. Three, counting ours."
+          "text": "Two villages that can hold a gate, and ours learning how."
         },
         {
           "speaker": "player",
@@ -12562,7 +12566,7 @@
         [
           {
             "speaker": "venor",
-            "text": "The dock village is south of us. If anyone heard something on the water, it was them."
+            "text": "The dock village is south of us. The farmer saw their smoke. If anyone saw what came before it, it was them."
           }
         ]
       ],
@@ -12570,7 +12574,7 @@
         [
           {
             "speaker": "venor",
-            "text": "The mountain village next. They were hit like us. Keep your eyes open on the way up."
+            "text": "The mountain village. They burned the same day we did. Keep your eyes open on the way up."
           }
         ]
       ],
