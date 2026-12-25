@@ -446,6 +446,7 @@ function startSwing(m, dir) {
   };
   m.swingQueued = false;
   choreograph(m, m.atk);
+  if (m.team === 'party') m.guardT = 0;
 }
 function updateSwing(m, dt, foes) {
   const a = m.atk;

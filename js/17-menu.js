@@ -768,6 +768,11 @@ const versionNotes = [
     'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
+  [
+    'Keqing-speed sword combo',
+    'One-handed swords now chain five fast, stylish cuts — a sharp diagonal snap, fluid reverse slash, rising slice, a grounded behind-the-shoulder two-beat flurry, then a dramatic lunging thrust — with tight transitions between clicks. The motion leans Keqing-cool (crisp smears, hip and knee follow-through) but stays on real blade lines with no teleporting or spell FX. Hits land much sooner; damage per swing is tuned so a full string still deals about the same sustained DPS as before, and sword stamina costs are lower so you are not punished for the faster cadence. Greatswords and other weapons are unchanged.',
+    ['Combat', 'Sword attacks feel much snappier.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
