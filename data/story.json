@@ -1031,7 +1031,7 @@
       "group": "dock_first",
       "family": "What the other villages know",
       "version": "Dock first",
-      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The dock is asked before the mountain: only what they saw, with no idea what it means. Nobody may know about the rift before act 2.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. The three attackers were one demon prince and two demons; the elder only noticed that the third was different. What this elder saw is Claude's, at the designer's request. The dock is asked before the mountain: only what they saw, with no idea what it means. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "dock_elder",
@@ -1051,7 +1051,7 @@
         },
         {
           "speaker": "dock_elder",
-          "text": "Inland. Every cast, from every pier, straight at the middle of this village. The night we burned, that's where the demons went. Past the boats, past the stores. They never took so much as a fish."
+          "text": "Inland. Every cast, from every pier, straight at the middle of this village. The night we burned, that's where the demons went. Two of them knelt and felt along the ground. The third only watched, and even the orcs kept clear of it."
         },
         {
           "speaker": "player",
@@ -1069,7 +1069,7 @@
       "group": "mountain_second",
       "family": "What the other villages know",
       "version": "Mountain second (after the dock)",
-      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The mountain after the dock: the dock's stone gives their melted strip a meaning, and the word leyline is said for the first time. Nobody may know about the rift before act 2.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. The three attackers were one demon prince and two demons; the elder only noticed that the third was different. What this elder saw is Claude's, at the designer's request. The mountain after the dock: the dock's stone gives their melted strip a meaning, and the word leyline is said for the first time. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "player",
@@ -1099,7 +1099,7 @@
       "group": "mountain_first",
       "family": "What the other villages know",
       "version": "Mountain first",
-      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The mountain is asked before the dock: only what they saw, with no idea what it means. Nobody may know about the rift before act 2.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. The three attackers were one demon prince and two demons; the elder only noticed that the third was different. What this elder saw is Claude's, at the designer's request. The mountain is asked before the dock: only what they saw, with no idea what it means. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "mountain_elder",
@@ -1115,7 +1115,7 @@
         },
         {
           "speaker": "mountain_elder",
-          "text": "The demons walked that strip like a road. They stood in the square with their hands on the ground, and every lamp we had went dim. The orcs burned the rest to keep us busy."
+          "text": "The demons walked that strip like a road. Two knelt in the square with their hands on the ground, and every lamp we had went dim. The third gave the orders, and even the orcs wouldn't look at it."
         },
         {
           "speaker": "player",
@@ -1133,7 +1133,7 @@
       "group": "dock_second",
       "family": "What the other villages know",
       "version": "Dock second (after the mountain)",
-      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. What this elder saw is Claude's, at the designer's request. The dock after the mountain: the mountain's melted strip gives their strangers a meaning, and the word leyline is said for the first time. Nobody may know about the rift before act 2.",
+      "note": "Lore from the designer: the villages were attacked to explore the leyline and harness the energy centered at each one. The three attackers were one demon prince and two demons; the elder only noticed that the third was different. What this elder saw is Claude's, at the designer's request. The dock after the mountain: the mountain's melted strip gives their strangers a meaning, and the word leyline is said for the first time. Nobody may know about the rift before act 2.",
       "lines": [
         {
           "speaker": "player",
@@ -1160,7 +1160,7 @@
     {
       "id": "act1_why",
       "on": "act1Why",
-      "note": "Plays once, right after the second village. The designer's lore: the villages were attacked to explore the leyline and harness the energy centered at each one, and the ones behind it are demon princes (the final targets). What the energy is for stays an open question: it leads to the rift, which is first learned about in act 2.",
+      "note": "Plays once, right after the second village. The designer's lore: the villages were attacked to explore the leyline and harness the energy centered at each one, and the three attackers were one demon prince and two demons. The demon princes are the final targets. What the energy is for stays an open question: it leads to the rift, which is first learned about in act 2.",
       "lines": [
         {
           "speaker": "player",
@@ -1172,11 +1172,11 @@
         },
         {
           "speaker": "player",
-          "text": "Three demons, taking notes and giving orders to orcs. Who gives orders to them?"
+          "text": "Three demons. Two did the work, and the third only had to stand there. What was it?"
         },
         {
           "speaker": "venor",
-          "text": "Demon princes. Nothing less gets three demons to walk in step."
+          "text": "A demon prince. They send others to burn villages. This one came to see for itself, and if one of them wants it, the rest will too."
         },
         {
           "speaker": "player",

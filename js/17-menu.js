@@ -878,6 +878,11 @@ const versionNotes = [
     'The dock and mountain elders now tell you what they saw before the attack, in different words depending on which you ask first. Together their accounts explain why the villages were burned, and the end of act 1 points the way on.',
     ['Story', 'The dock and mountain elders have their stories to tell.'],
   ],
+  [
+    'Who led the attack',
+    'The elders now describe the three demons more closely, and Venor works out what the third one was: a demon prince, with two demons working for it.',
+    ['Story', 'The elders remember more about the attack.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
