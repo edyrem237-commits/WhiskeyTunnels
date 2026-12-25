@@ -768,6 +768,11 @@ const versionNotes = [
     'A substantial blow from the party cuts short a zombie wind-up and holds its grab back for a moment while it shuffles a little slower. Flamethrower streams, burn ticks and light chip hits do not re-stun them.',
     ['Zombie Waves', 'Striking zombies now staggers their swing.'],
   ],
+  [
+    'Dialogue portraits',
+    'Anyone with a portrait (party companions except you, and characters with their own outfit art such as Beatrice and Venor) is pictured in a frame inside the dialogue box while they speak; everyone else stays text-only. Portrait files load automatically for every private outfit.',
+    ['Story', 'Conversations were touched up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
