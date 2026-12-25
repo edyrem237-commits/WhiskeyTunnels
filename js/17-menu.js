@@ -873,13 +873,13 @@ function controlsTable() {
     [K('bandage'), 'Use a bandage'],
     [
       K('build'),
-      'Build: 1 plank, 2 palisade, 3 gate, 4 door, 5 wall, 6 barricade, 7 ballista (hold F or LMB 5s to finish blueprint). ' +
+      'Zombie Waves: build mode. 1 wall, 2 gate, 3 barricade, 4 spikes, 5 platform, 6 steps, 7 ballista, 8 brazier. ' +
+        'Drag to draw a line, right drag to remove one. A gate goes onto a wall. ' +
         K('buildMaterial') +
-        ' wood or iron, ' +
-        K('buildGrid') +
-        ' grid or free, ' +
-        K('rotate') +
-        ' rotate. Click to place, right click to take down',
+        ' switches to pieces with iron, and drawing those over wooden ones adds the iron. ' +
+        'Companions build and repair when nothing attacks; hold ' +
+        K('interact') +
+        ' to do it yourself',
     ],
     [
       'Swing at a tree',
@@ -1668,9 +1668,6 @@ window.__game = {
   get fatigueZone() {
     return fatigueZone;
   },
-  get buildChannelFort() {
-    return buildChannelFort;
-  },
   buildWaves,
   setWeather(t) {
     if (WEATHER_TYPES.includes(t)) {
@@ -1712,9 +1709,10 @@ window.__game = {
   emitFireFx,
   emitWaterSplash,
   emitAirGust,
-  placeFort,
-  ghostFort,
-  refreshFortLinks,
+  placeForts,
+  plannedForts,
+  startLine,
+  endLine,
   tickBuildEffort,
   makeFort,
   startSwing,
@@ -1723,10 +1721,8 @@ window.__game = {
   },
   setBuild(o) {
     if ('on' in o) buildOn = o.on;
-    if ('grid' in o) buildGrid = o.grid;
     if ('kind' in o) buildKind = o.kind;
     if ('mat' in o) buildMat = o.mat;
-    if ('rot' in o) buildRot = o.rot;
   },
 };
 // Dev-test gym API (only meaningful on the dev-test stage): jump between bays, set time, weather and torch.

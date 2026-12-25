@@ -381,7 +381,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     'dev-test stage has a chest, a crate, a barrel and a trader (' + orig.props.join(',') + ')'
   );
   check(
-    orig.bays.join(',') === 'combat,night,biomes,elevation,building,plants,structures' && orig.bayForts === 20,
+    orig.bays.join(',') === 'combat,night,biomes,elevation,building,plants,structures' && orig.bayForts === 29,
     'dev-test gym has seven bays and the building bay forts ' + JSON.stringify(orig)
   );
   check(s.wave === 0 && s.wphase === 'build', 'starts in the build phase before wave 1');

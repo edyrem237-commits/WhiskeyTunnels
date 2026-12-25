@@ -134,4 +134,39 @@ const DEV_PLAYS = {
       mark wave-1-done
     `,
   },
+  fort: {
+    label: 'Building a fort',
+    script: `
+      scene waves-1 class=knight level=5
+      cheat ((ents = []), (toSpawn = 0), (wphase = 'build'), (wT = 900), (res.wood = 200), (res.iron = 20))
+      press build
+      drag me:-4,-4 me:4,-4
+      drag me:4,-3 me:4,4
+      drag me:-4,4 me:3,4
+      drag me:-4,-3 me:-4,3
+      expect js forts.length === 31
+      press 2
+      drag me:0,4 me:0,4
+      expect js fortOn(Math.floor(ctrl.x), Math.floor(ctrl.y) + 4).kind === 'gate'
+      press 5
+      drag me:-3,-3 me:0,-3
+      press 6
+      drag me:1,-3 me:1,-3
+      press buildMaterial
+      press 1
+      drag me:-3,-4 me:-2,-4
+      expect js forts.filter(f => f.up !== null).length === 2
+      press build
+      mark fort-planned
+      until js forts.every(f => !fortNeeds(f)) max=120
+      expect js forts.filter(f => f.mat === 'iron').length === 2
+      mark fort-built
+      walk 72.5,71.5
+      walk 72.5,69.5 near=0.3
+      walk 71.5,69.5 near=0.3
+      expect js ctrl.z === 1
+      mark on-the-platform
+      expect js perched(ctrl)
+    `,
+  },
 };

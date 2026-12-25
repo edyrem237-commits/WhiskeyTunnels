@@ -59,6 +59,7 @@ function dpush(d) {
   o.deco = 0;
   o.ent = null;
   o.fort = null;
+  o.unbuild = null;
   o.ghost = undefined; // Only previews carry a placement result (null or an error message).
   o.proj = null;
   o.held = null;
@@ -606,10 +607,14 @@ function render() {
   for (const f of forts)
     if (seen[Math.floor(f.y) * MW + Math.floor(f.x)] && onScreen(f.x, f.y, 90)) dpush(f.x + f.y + 0.3).fort = f;
   if (buildOn && state === 'play') {
-    const g = ghostFort(),
-      o = dpush(g.x + g.y + 0.3);
-    o.fort = g;
-    o.ghost = canPlace(g);
+    const removing = buildLine && buildLine.remove;
+    if (removing) for (const t of plannedTiles()) dpush(t.x + t.y + 1.31).unbuild = t;
+    else
+      for (const g of plannedForts().forts) {
+        const o = dpush(g.x + g.y + 0.31);
+        o.fort = g;
+        o.ghost = g.why;
+      }
   }
   for (const p of projs)
     if (p.team === 'party' || vis[Math.floor(p.y) * MW + Math.floor(p.x)]) dpush(p.x + p.y).proj = p;
@@ -978,6 +983,7 @@ function render() {
       ctx.globalAlpha = 1;
     } else if (o.deco) drawDeco(o.deco, o.x, o.y);
     else if (o.fort) drawFort(o.fort, o.ghost);
+    else if (o.unbuild) drawUnbuild(o.unbuild);
     else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : o.ent.npc ? drawResident(o.ent) : drawEnt(o.ent);
     else if (o.lintel) drawLintel();
     else if (o.hide) drawHiding(o.hide);

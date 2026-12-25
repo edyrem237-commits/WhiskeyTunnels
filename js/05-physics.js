@@ -32,7 +32,7 @@ function floorZAt(tx, ty, curZ) {
   const ez = elevAt(tx, ty);
   const dk = deckAt(tx, ty);
   if (dk && curZ >= dk.z - 0.5) return dk.z;
-  return ez;
+  return forts.length ? ez + fortRise(ty * MW + tx) : ez; // built platforms and steps (js/06-build.js)
 }
 
 // One-block-high obstacles that a jumping player (z >= ez + MOVE.stepClearZ) can traverse/stand atop.
@@ -140,7 +140,10 @@ function groundZ(o) {
         if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
         const L = fortCells[ty * MW + tx];
         if (!L) continue;
-        for (const f of L) if (fortPen(f, o.x, o.y, r) > 0) best = Math.max(best, elevAt(tx, ty) + 1);
+        for (const f of L) {
+          const top = fortBase(f) + (f.d.top || 0);
+          if (fortStands(f) && z >= top - 0.55 && fortPen(f, o.x, o.y, r) > 0) best = Math.max(best, top);
+        }
       }
   }
   return best;
@@ -237,9 +240,9 @@ function blocked(o, x, y, gZ = groundZ(o)) {
       const L = fortCells[ty * MW + tx];
       if (!L) continue;
       for (const f of L) {
-        if (!f.built || f.d.isFloor) continue;
+        if (!fortStands(f)) continue;
         if (!enemy && !f.d.blocksParty) continue;
-        if (!enemy && z >= elevAt(tx, ty) + MOVE.stepClearZ) continue; // player can vault 1-block forts
+        if (!enemy && z >= fortBase(f) + f.d.top - 0.55) continue; // the player can jump onto low pieces
         const pn = fortPen(f, x, y, o.r);
         if (pn <= 0) continue;
         if (pn >= fortPen(f, o.x, o.y, o.r) - 1e-6) return true; // already inside (pushed in): only allow moves that get out
@@ -342,6 +345,7 @@ function fireLights() {
   };
   for (const f of fireFlashes) if (f.until > time && f.until - time <= 1.5) add(f.x, f.y, f.r);
   for (const f of flames) add(f.x, f.y, 3);
+  for (const f of forts) if (f.built && f.d.light) add(f.x, f.y, f.d.light);
   for (const p of projs) if (p.kind === 'fire' && p.life > 0) add(p.x, p.y, 4);
   for (const z of zones) if (z.kind === 'fire') for (const p of z.pts) add(p.x, p.y, 3);
   for (const z of spellZones) if (z.el === 'fire') add(z.x, z.y, z.r + 2);
@@ -545,9 +549,27 @@ function flowCost(i, enemy) {
   const L = fortCells[i];
   if (L)
     for (const f of L) {
+      if (!fortStands(f)) continue;
       if (enemy) c += f.hp * BU.pathCostPerHp;
       else if (f.d.blocksParty) c += 30;
     }
+  return c;
+}
+/** Extra cost of the step from tile a to its neighbour b (k: the way from b to a) because of what is built there. */
+function flowFortCost(a, b, k, enemy) {
+  let c = 0;
+  const B = fortCells[b],
+    up = fortRise(b) - fortRise(a);
+  // nobody climbs the side of a platform. Enemies break it, companions go round by the steps
+  if (up > 0.55) c += enemy ? B[0].hp * BU.pathCostPerHp : Infinity;
+  if (k > 3) {
+    // between two pieces that meet at this corner, or round the end of one
+    const p = fortCells[b + OX8[k]],
+      q = fortCells[b + OY8[k] * MW],
+      cp = p && fortStands(p[0]) ? (enemy ? p[0].hp * BU.pathCostPerHp : 30) : 0,
+      cq = q && fortStands(q[0]) ? (enemy ? q[0].hp * BU.pathCostPerHp : 30) : 0;
+    c += cp && cq ? Math.min(cp, cq) : cp || cq ? 1 : 0;
+  }
   return c;
 }
 /** Which of the 8 neighbours tile (cx, cy) can step to, as a bit mask (no corner cutting). */
@@ -578,7 +600,8 @@ function flowRun(F, steps) {
       for (let k = 0; k < 8; k++) {
         if (!(ex & (1 << k))) continue;
         const ni = c + OY8[k] * MW + OX8[k],
-          nd = Math.fround(d0 + flowCost(ni, F.enemy) * (k > 3 ? 1.414 : 1));
+          extra = forts.length ? flowFortCost(ni, c, k, F.enemy) : 0,
+          nd = Math.fround(d0 + extra + flowCost(ni, F.enemy) * (k > 3 ? 1.414 : 1));
         if (nd < dist[ni]) {
           if (dist[ni] >= 1e9) list[F.n++] = ni;
           dist[ni] = nd;
@@ -601,8 +624,10 @@ function flowRun(F, steps) {
     for (let k = 0; k < 8; k++) {
       if (!(ex & (1 << k))) continue;
       const ni = i + OY8[k] * MW + OX8[k];
-      if (dist[ni] < bv) {
-        bv = dist[ni];
+      if (dist[ni] >= bv) continue;
+      const v = dist[ni] + (forts.length ? flowFortCost(i, ni, OPP8[k], F.enemy) : 0);
+      if (v < bv) {
+        bv = v;
         best = ni;
       }
     }
@@ -639,7 +664,8 @@ function updateFlow(dt) {
   }
 }
 const OX8 = [1, -1, 0, 0, 1, 1, -1, -1],
-  OY8 = [0, 0, 1, -1, 1, -1, 1, -1];
+  OY8 = [0, 0, 1, -1, 1, -1, 1, -1],
+  OPP8 = [1, 0, 3, 2, 7, 6, 5, 4]; // the way back
 function stepFlow(o, next, sp) {
   const tx = Math.floor(o.x),
     ty = Math.floor(o.y);

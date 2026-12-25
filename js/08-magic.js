@@ -863,10 +863,10 @@ function updateFireTiles(dt) {
       }
     }
     for (const f of forts.slice()) {
-      if (f.mat !== 'wood') continue;
-      const hitIdx = f.cells.find(ci => fireTiles.has(ci) && !fireTiles.get(ci).light);
-      if (hitIdx !== undefined) {
-        const spec = FIRE_LEVELS[fireIntensityOf(fireTiles.get(hitIdx))] || FIRE_LEVELS.med;
+      if (f.mat !== 'wood') continue; // iron cladding doesn't burn
+      const fire = fireTiles.get(fortTile(f));
+      if (fire && !fire.light) {
+        const spec = FIRE_LEVELS[fireIntensityOf(fire)] || FIRE_LEVELS.med;
         fortHit(f, Math.round(8 * spec.dmgMul));
       }
     }

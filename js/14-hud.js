@@ -256,6 +256,30 @@ function buildPanel() {
     bw = Math.min(150, Math.floor((VW - 24 - touchSafe.l - touchSafe.r) / n) - 8);
   return { bw, bx: (VW - (bw + 8) * n + 8) / 2, by: touchOn ? 92 : VH - 136 };
 }
+const BUILD_USE = {
+  wall: 'keeps them out',
+  gate: 'only lets you pass',
+  barricade: 'low, shoot over it',
+  spikes: 'hurt and slow',
+  platform: 'stand behind a wall',
+  steps: 'up to a platform',
+  ballista: 'shoots by itself',
+  brazier: 'light at night',
+};
+/** What the pieces under the cursor would cost, or why they can't go there. */
+function drawPlanTag() {
+  if (buildLine && buildLine.remove) return;
+  const P = plannedForts(),
+    good = P.forts.filter(f => !f.why),
+    at = P.forts[P.forts.length - 1],
+    p = toScreenZ(at.x, at.y, fortBase(at)),
+    n = P.forts.length > 1 ? good.length + ' of ' + P.forts.length + '  ·  ' : '',
+    iron = good.length && good.every(f => f.iron) ? 'add iron  ·  ' : '';
+  drawUiTag(p.x, p.y + 38, good.length ? n + iron + costText(P.cost) : at.why, {
+    color: good.length ? UI.paper : '#e3b3ad',
+    edge: good.length ? UI.edge : '#e14b4b',
+  });
+}
 function hud() {
   if (!party) return;
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
@@ -328,19 +352,17 @@ function hud() {
       const d = BU[k],
         on = i === buildKind,
         x = bx + i * (bw + 8);
-      drawUiTile(x, by, bw, 58, { on, accent: d.manaCost ? '#7fe3ff' : '#a0723c' });
+      const cost = costOf(makeFort(k, buildMat, 0, 0, 0, false)),
+        short = Object.entries(cost).some(([r, v]) => (r === 'mana' ? partyMana() : res[r]) < v);
+      drawUiTile(x, by, bw, 58, { on, accent: d.manaCost ? '#7fe3ff' : buildMat === 'iron' ? '#8fa3b8' : '#a0723c' });
       ctx.fillStyle = uiTileInk({ on });
       ctx.textAlign = 'left';
       ctx.font = uiDisplay(18);
       ctx.fillText(i + 1 + '  ' + d.name, x + 12, by + 19, bw - 18);
       ctx.font = uiText(12);
-      if (d.manaCost) {
-        ctx.fillText('wood ' + d.woodCost + ' iron ' + d.ironCost, x + 12, by + 36);
-        ctx.fillText('mana ' + d.manaCost + ' / hp ' + d.hp, x + 12, by + 51);
-      } else {
-        ctx.fillText('wood ' + d.woodCost + ' / hp ' + d.woodHp, x + 12, by + 36);
-        ctx.fillText('iron ' + d.ironCost + ' / hp ' + d.ironHp, x + 12, by + 51);
-      }
+      ctx.fillText(BUILD_USE[k], x + 12, by + 36, bw - 18);
+      if (short) ctx.fillStyle = on ? '#a3322c' : '#e3938a';
+      ctx.fillText(costText(cost), x + 12, by + 51, bw - 18);
     });
     if (!touchOn)
       drawUiHint(
@@ -349,17 +371,14 @@ function hud() {
         'BUILD  ' +
           keyName(KB.buildMaterial) +
           ': ' +
-          buildMat.toUpperCase() +
-          '   ' +
-          keyName(KB.buildGrid) +
-          ': ' +
-          (buildGrid && !keys.alt ? 'GRID (ALT=FREE)' : 'FREE') +
-          '   ' +
-          keyName(KB.rotate) +
-          ': ROTATE   CLICK: PLACE   RIGHT CLICK: REMOVE   ' +
+          (buildMat === 'iron' ? 'WITH IRON' : 'WOOD') +
+          '   DRAG: DRAW A LINE   RIGHT DRAG: REMOVE   ' +
+          keyName(KB.interact) +
+          ' (HOLD): WORK   ' +
           keyName(KB.build) +
           ': DONE'
       );
+    drawPlanTag();
     ctx.textAlign = 'right';
   }
   if (state === 'play') {
@@ -536,8 +555,7 @@ function hud() {
             ? ''
             : K('ultimate') + ' ability   '
           : K('ability') + ' ability   ' + K('ultimate') + ' ultimate   ') +
-        K('build') +
-        ' build   ' +
+        (canBuild() ? K('build') + ' build   ' : '') +
         K('plant') +
         ' plant   ' +
         (party.some(m => m !== ctrl && canControl(m)) ? K('switchChar') + ' switch   ' : '') +

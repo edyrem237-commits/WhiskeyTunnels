@@ -1476,7 +1476,7 @@ function enterFloor() {
   flowT = 0;
   auxCursor.active = false;
   auxCursor.dragging = false;
-  buildChannelFort = null;
+  buildLine = null;
   dayTime = 60;
   weather.type = mode === 'devtest' ? 'sunny' : WEATHER_TYPES[Math.floor(rnd() * WEATHER_TYPES.length)];
   weather.timer = 75 + rnd() * 60;
@@ -1527,9 +1527,8 @@ function placeDevBayForts() {
   const list = MAPS.devtest && Array.isArray(MAPS.devtest.bayForts) ? MAPS.devtest.bayForts : [];
   for (const b of list) {
     if (!BU[b.kind]) continue;
-    addFort(makeFort(b.kind, b.mat || 'wood', b.x, b.y, b.a || 0, b.built !== false));
+    addFort(makeFort(b.kind, b.mat || 'wood', b.x, b.y, 0, b.built !== false));
   }
-  refreshFortLinks();
 }
 /** Teleport the whole party to a bay centre. Returns the bay, or null if unknown. */
 function tpBay(name) {

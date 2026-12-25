@@ -403,14 +403,16 @@ function updateMemberMove(m, dt) {
   if (foe && !m.blocking) {
     const d = dist(foe, m),
       a = Math.atan2(foe.y - m.y, foe.x - m.x);
+    const high = perched(m); // shooters hold their place on a platform
     if (!m.atk) m.face = a;
     // Musketeer AI: close enemies -> shoot if loaded, then fix the bayonet and thrust; remove it when clear
     if (w.shape === 'musket' && musketeerAI(m, foe, d, a, sp, dt, allow, band)) return;
     // Ranged weapon attack if allowed
     if (w.range && allow.ranged && los(m.x, m.y, foe.x, foe.y)) {
       const keepMin = Math.max(2.5, band.min);
-      if (d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-      else if (d > Math.min(w.range * 0.9, band.max + 2)) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+      if (!high && d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+      else if (!high && d > Math.min(w.range * 0.9, band.max + 2))
+        moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
       if (m.sta >= actionCost(m, w.staminaCost)) startSwing(m, 'thrust');
       return;
     }
@@ -418,8 +420,8 @@ function updateMemberMove(m, dt) {
     if (rts.dist === 'close' && allow.melee && !w.range) {
       if (d > w.reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     } else {
-      if (d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-      else if (d > band.max) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
+      if (!high && d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
+      else if (!high && d > band.max) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     }
     if (allow.melee && !w.range && d < w.reach + foe.r && m.aiT <= 0 && m.sta > actionCost(m, w.staminaCost + 5)) {
       startSwing(m, DIRS[ri(0, 3)]);
@@ -433,6 +435,7 @@ function updateMemberMove(m, dt) {
     m.bayonetShotDone = false;
     if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
   }
+  if (aiBuild(m, sp, dt)) return;
   // Out-of-combat class formation: Barbarian/frontline up front, Cleric 2nd rank, Mage/ranged in back
   const mates = party.filter(p => p !== ctrl && p.hp > 0);
   const slotIdx = Math.max(0, mates.indexOf(m));
@@ -444,7 +447,12 @@ function updateMemberMove(m, dt) {
   const ty = ctrl.y - faceY * band.formOffset + faceX * lateral;
   const dtgt = Math.hypot(tx - m.x, ty - m.y);
   const dl = dist(m, ctrl);
-  if (dl > 7) stepFlow(m, nextP, sp * dt);
+  if (perched(ctrl) && !perched(m) && (weapon(m).range || m.c.spells)) {
+    stepFlow(m, nextP, sp * dt); // shooters and casters come up with you
+  } else if (forts.length && Math.abs(floorZAt(Math.floor(tx), Math.floor(ty), ctrl.z || 0) - (m.z || 0)) > 0.55) {
+    // up or down a platform: by the steps, never over the edge
+    if (Math.abs((ctrl.z || 0) - (m.z || 0)) > 0.55) stepFlow(m, nextP, sp * dt);
+  } else if (dl > 7) stepFlow(m, nextP, sp * dt);
   else if (dtgt > 0.55) {
     if (los(m.x, m.y, tx, ty)) {
       const a = Math.atan2(ty - m.y, tx - m.x);
@@ -560,9 +568,9 @@ function updateZombie(e, dt) {
   td = Math.sqrt(td);
   e.target = tgt;
   const sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
-  const clear =
-    !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, f => f.d.blocksShots || f.kind === 'barricade');
-  if (td - tgt.r < b.reach - 0.1 && clear) {
+  const clear = !forts.length || !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands);
+  const above = forts.length > 0 && (tgt.z || 0) - (e.z || 0) > 0.7 && perched(tgt); // out of reach up there
+  if (td - tgt.r < b.reach - 0.1 && clear && !above) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.st = 'wind';
     e.t = b.windup;
@@ -592,6 +600,8 @@ function updateZombie(e, dt) {
           const L = fortCells[yy * MW + xx];
           if (L)
             for (const f of L) {
+              // what stands in the way, and platforms they would have to climb
+              if (!f.built || (f.d.floor && fortBase(f) + (f.d.rise || 0) <= (e.z || 0) + 0.55)) continue;
               const pn = fortPen(f, e.x, e.y, e.r + b.reach * 0.5);
               if (pn > bp) {
                 bp = pn;
@@ -610,7 +620,7 @@ function updateZombie(e, dt) {
       }
     }
   }
-  if (td < 2 && clear) {
+  if (td < 2 && clear && !above) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.face = a;
     moveBody(e, Math.cos(a) * sp, Math.sin(a) * sp);
@@ -1110,7 +1120,8 @@ function update(dt) {
     }
     updateEnemy(e, dt);
   }
-  for (const f of forts) if (f.built && f.d.manaCost) updateBallista(f, dt);
+  if (forts.length) updateSpikes(dt);
+  for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -1189,7 +1200,7 @@ function update(dt) {
       if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
       if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
       if (forts.length && p.kind !== 'ballista') {
-        const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots);
+        const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots && !shotOver(p, f));
         if (f) {
           p.life = 0;
           if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);

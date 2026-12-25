@@ -313,12 +313,14 @@ touchButton('page', touchBar, { up: () => touchMouse('mousedown', { button: 2 })
 touchButton('place', touchBar, { up: () => touchBuild(0) });
 touchButton('remove', touchBar, { up: () => touchBuild(2) });
 touchButton('material', touchBar, touchTapKey('buildMaterial'));
-touchButton('grid', touchBar, touchTapKey('buildGrid'));
 touchButton('all', touchBar, { up: () => touchPress('e') });
 touchButton('release', touchBar, { up: () => touchPress('r') });
+/** Place or remove the line a finger has drawn, or the tile it last touched. */
 const touchBuild = button => {
-  touchMouse('mousedown', { button });
-  touchMouse('mouseup', { button });
+  if (button === 2) {
+    if (buildLine) buildLine.remove = true;
+    removeForts();
+  } else placeForts();
 };
 
 // ---------- the menu: everything that needs no thumb in a fight ----------
@@ -332,7 +334,7 @@ const TOUCH_MENU = [
   ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
   ['rts', () => party.length > 1 && 'Party orders', () => touchPress(KB.rts)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
-  ['build', () => 'Build', () => touchPress(KB.build)],
+  ['build', () => canBuild() && 'Build', () => touchPress(KB.build)],
   ['bandage', () => 'Bandage  ×' + ctrl.inv.filter(e => e.id === 'bandage').length, () => touchPress(KB.bandage)],
   ['plant', () => res.seeds > 0 && 'Plant seed', () => touchPress(KB.plant)],
   ['bayonet', () => holdingMusket(ctrl) && (ctrl.bayonetFixed ? 'Remove bayonet' : 'Fix bayonet'), () => touchPress(KB.bayonet)],
@@ -488,7 +490,13 @@ function touchMove(e) {
     }
     touchPoint(f.x, f.y);
   } else {
-    if (command && !f.drag) {
+    if (buildOn) {
+      const w = pickWorld(f.drag ? f.x : f.x0, f.drag ? f.y : f.y0);
+      mouse.wx = w.x;
+      mouse.wy = w.y;
+      if (!f.drag) startLine(false);
+      f.drag = true;
+    } else if (command && !f.drag) {
       f.drag = true;
       touchPoint(f.x0, f.y0);
       touchMouse('mousedown');
@@ -520,6 +528,14 @@ function touchUp(e) {
 }
 /** A finger left a panel. */
 function touchPanelTap(f) {
+  if (f.mode === 'build' && f.drag) {
+    // leave the line there for the Place button
+    if (buildLine) {
+      plannedTiles();
+      buildLine.held = true;
+    }
+    return;
+  }
   if (f.drag) {
     if (treeOpen() || command) touchMouse('mouseup');
     else if (held) touchClick(f.x, f.y); // put the item down here
@@ -540,6 +556,7 @@ function touchPanelTap(f) {
     const { bw, bx, by } = buildPanel(),
       i = Math.floor((f.x - bx) / (bw + 8));
     if (f.y >= by && f.y < by + 58 && i >= 0 && i < PIECES.length) touchPress(String(i + 1));
+    else buildLine = null;
     return;
   }
   if (f.mode === 'command') {
@@ -674,15 +691,14 @@ function touchDraw(now) {
   show('pack', play, 'Pack');
   show('menu', play, 'Menu' + (ctrl.points || ctrl.treePts ? ' +' : ''));
   show('close', mode === 'panel' || mode === 'pack' || mode === 'build' || mode === 'command' || mode === 'book' || closable, mode === 'build' || mode === 'command' ? 'Done' : mode === 'book' ? 'Cancel' : 'Close'); // prettier-ignore
-  show('rotate', mode === 'build' || (mode === 'pack' && !!held), 'Rotate');
+  show('rotate', mode === 'pack' && !!held, 'Rotate');
   show('take', mode === 'pack' && !!touchPicked && !held, touchPicked ? touchPicked.verb : '');
   show('switch', mode === 'panel' && skillsOpen && party.some(m => m !== ctrl && canControl(m)), 'Next member');
   show('cast', mode === 'book', 'Cast');
   show('page', mode === 'book', !book || book.strokes.length || book.banked ? 'New page' : 'Burst glyph');
   show('place', mode === 'build', 'Place');
   show('remove', mode === 'build', 'Remove');
-  show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'Iron');
-  show('grid', mode === 'build', buildGrid ? 'On grid' : 'Free');
+  show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'With iron');
   show('all', mode === 'command', 'Select all');
   show('release', mode === 'command' && command && command.sel.size > 0, 'Release');
   // a buzz when you are hit

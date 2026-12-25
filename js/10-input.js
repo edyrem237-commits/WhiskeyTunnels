@@ -232,7 +232,9 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.build) {
+    if (!buildOn && !canBuild()) return say(ctrl, 'Building is for Zombie Waves', '#8c8578', 1.2);
     buildOn = !buildOn;
+    buildLine = null;
     closeInv();
     closeBook(false);
     aiming = false;
@@ -242,18 +244,11 @@ addEventListener('keydown', e => {
   if (buildOn) {
     if (k >= '1' && k <= String(PIECES.length)) {
       buildKind = +k - 1;
+      buildLine = null;
       return;
     }
     if (k === KB.buildMaterial) {
       buildMat = buildMat === 'wood' ? 'iron' : 'wood';
-      return;
-    }
-    if (k === KB.buildGrid) {
-      buildGrid = !buildGrid;
-      return;
-    }
-    if (k === KB.rotate) {
-      buildRot = buildGrid ? (buildRot + 1) % 4 : (buildRot + 1) % Math.round(360 / BU.rotateStepFree);
       return;
     }
   }
@@ -444,11 +439,10 @@ cv.addEventListener('mousedown', e => {
   }
   if (buildOn) {
     const w = pickWorld(mouse.sx, mouse.sy);
-    mouse.x = w.x;
-    mouse.y = w.y;
-    mouse.z = w.z;
-    if (e.button === 0) placeFort();
-    else if (e.button === 2) removeFortAtCursor();
+    mouse.wx = w.x;
+    mouse.wy = w.y;
+    // drag to draw a line of pieces; it is placed (or removed) when the button comes up
+    if (e.button === 0 || e.button === 2) startLine(e.button === 2);
     return;
   }
   if (healRad) return;
@@ -511,16 +505,6 @@ cv.addEventListener('mousedown', e => {
     if (ctrl.healPick) quickUse(ctrl, ctrl.healPick);
     return;
   }
-  if (e.button === 0 && !burst && !aimed) {
-    const w = pickWorld(mouse.sx, mouse.sy);
-    const bp = fortAt(w.x, w.y, f => !f.built) || nearestBlueprint(ctrl, 4.5);
-    if (bp && Math.hypot(w.x - bp.x, w.y - bp.y) <= 1.6 && Math.hypot(bp.x - ctrl.x, bp.y - ctrl.y) <= 4.5) {
-      mouse.x = w.x;
-      mouse.y = w.y;
-      mouse.l = true;
-      return;
-    }
-  }
   if (e.button === 0) {
     mouse.l = true;
     if (burst) burstClick();
@@ -536,6 +520,7 @@ addEventListener('mouseup', e => {
     if (!dialogue) commandUp(e);
     return;
   }
+  if (buildOn && buildLine && e.button === (buildLine.remove ? 2 : 0)) endLine();
   if (e.button === 2) {
     keys.mouse2 = false;
     if (ctrl) {
