@@ -210,7 +210,9 @@ function tickStream(m, c, s, a, dt) {
       y = m.y + Math.sin(a) * d;
     if (los(m.x, m.y, x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0, true);
   }
-  for (const e of inArc(m, a, s.range, s.arc)) {
+  const hosed = inArc(m, a, s.range, s.arc);
+  queueAfterburn(m, hosed, s.damagePerSecond * 0.2);
+  for (const e of hosed) {
     e.lastBy = m;
     e.hosedAt = time;
     spellHit(e, s, 'fire', m, s.damagePerSecond * 0.2, 1, { tick: true });
@@ -273,12 +275,8 @@ function tickWhip(m, c, s, a, dt) {
     l.t += dt;
     if (!l.hit && l.t >= WHIP_SWING * WHIP_CRACK) {
       l.hit = true;
-      whipStrike(m, s, l.a);
-      const x = m.x + Math.cos(l.a) * s.range,
-        y = m.y + Math.sin(l.a) * s.range;
-      whipCracks.push({ x, y, z: groundZ(m) + airZ(m), t: 0.14 });
-      emitWaterSplash(x, y, 7, false);
-      sfx('whip_crack', m);
+      crackWhip(m, s, l.a);
+      queueEcho(m, 'whip', s, { a: l.a });
     }
     if (l.t >= WHIP_SWING) c.lash = null;
   }
@@ -295,6 +293,15 @@ function tickWhip(m, c, s, a, dt) {
   }
 }
 
+/** The tip cracks: the hit, the splash and the sound (the lash itself, or its echo). */
+function crackWhip(m, s, a) {
+  whipStrike(m, s, a);
+  const x = m.x + Math.cos(a) * s.range,
+    y = m.y + Math.sin(a) * s.range;
+  whipCracks.push({ x, y, z: groundZ(m) + airZ(m), t: 0.14 });
+  emitWaterSplash(x, y, 7, false);
+  sfx('whip_crack', m);
+}
 function whipStrike(m, s, a) {
   for (const e of inArc(m, a, s.range, s.arc)) {
     e.lastBy = m;
@@ -410,11 +417,16 @@ function tickGust(m, c, s, a) {
   practice(m, c.id);
   sfx('cast_air', m);
   fxCast(m, 'air', a);
+  blowGust(m, s, a);
+  queueEcho(m, 'gust', s, { a });
+}
+/** The gust itself, or its echo, which only hurts. */
+function blowGust(m, s, a) {
   for (const off of [-0.3, 0, 0.3]) emitAirGust(m.x, m.y, a + off, s.range / 4.2);
   for (const e of inArc(m, a, s.range, s.arc)) {
     e.lastBy = m;
     spellHit(e, s, 'air', m);
-    if (e.hp > 0) loftEnemy(e, s);
+    if (e.hp > 0 && !s.echo) loftEnemy(e, s);
   }
 }
 
@@ -481,7 +493,9 @@ function shootRock(m, id, tx, ty, floorZ) {
   m.face = a;
   withMastery(m, id, () => {
     sfx('cast_earth', m);
-    castFormBolts(m, id, { ...SP[id], count: 1 }, 'earth', tx, ty, floorZ, a);
+    const s = { ...SP[id], count: 1 };
+    castFormBolts(m, id, s, 'earth', tx, ty, floorZ, a);
+    queueEcho(m, 'bolts', s, { id, x: tx, y: ty, z: floorZ });
   });
   practice(m, id);
 }

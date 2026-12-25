@@ -45,32 +45,43 @@ function weaponsByClass() {
       (weaponIndex[it.weaponClass] = weaponIndex[it.weaponClass] || []).push(id);
   return weaponIndex;
 }
+/** Whose weapons a member uses: their class's, but a Nun carries tomes, not maces. */
+const weaponKit = m => (m.subclass === 'nun' ? 'mage' : m.cid);
 /** A class to roll a weapon for: usually one in the party (classBias), else any class. */
 function lootClass(bias = LT.classBias ?? 0.75) {
   const idx = weaponsByClass(),
     all = Object.keys(idx).filter(classOn);
   if (!all.length) return null;
-  const mine = party.map(m => m.cid).filter(c => idx[c]);
+  const mine = party.map(weaponKit).filter(c => idx[c]);
   if (mine.length && rnd() < bias) return mine[Math.floor(rnd() * mine.length)];
   return all[Math.floor(rnd() * all.length)];
 }
-/** A class with two kinds of weapon (the Ranger's bows and muskets) has a ladder for each: the one its members hold. */
-function ladderShape(cls, list) {
+/**
+ * A class with two kinds of weapon (the Ranger's bows and muskets) has a ladder for each: the one its members hold.
+ * Tomes and staffs are the exception: a Mage finds both, mostly what they hold, and nobody else is given a staff.
+ */
+function ladderShape(cls, list, who = null) {
   const shapes = [...new Set(list.map(id => IT[id].shape))];
   if (shapes.length < 2) return shapes[0];
-  const held = party
-    .filter(m => m.cid === cls)
+  const users = (who ? [who] : party).filter(m => weaponKit(m) === cls);
+  if (cls === 'mage') {
+    const mages = users.filter(m => m.cid === 'mage');
+    if (!mages.length) return 'book';
+    const staff = mages.some(m => (focusItem(m) || {}).shape === 'staff');
+    return rnd() < (staff ? 1 - FOCUS.otherChance : FOCUS.otherChance) ? 'staff' : 'book';
+  }
+  const held = users
     .flatMap(m => [m.eq.weapon, m.eq.secondary])
     .map(id => IT[id] && IT[id].shape)
     .filter(s => shapes.includes(s));
   const pool = held.length ? held : shapes;
   return pool[Math.floor(rnd() * pool.length)];
 }
-/** The class weapon closest to a tier on one ladder (ties broken at random). */
-function pickWeapon(cls, tier) {
+/** The class weapon closest to a tier on one ladder (ties broken at random), for `who` or anyone in the party. */
+function pickWeapon(cls, tier, who = null) {
   const list = weaponsByClass()[cls];
   if (!list) return null;
-  const shape = ladderShape(cls, list);
+  const shape = ladderShape(cls, list, who);
   let best = null,
     bd = Infinity;
   for (const id of list) {

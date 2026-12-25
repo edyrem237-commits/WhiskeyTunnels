@@ -83,7 +83,7 @@ async function suiteWeapons() {
   const D = window.WT_DEFAULTS;
   const weapons = Object.entries(D.items).filter(([, it]) => it.type === 'weapon');
   const enemyTypes = Object.keys(D.enemies);
-  ok('weapon list covers 75 class weapons + dagger + starters', weapons.length >= 76, weapons.length);
+  ok('weapon list covers 80 class weapons + dagger + starters', weapons.length >= 81, weapons.length);
   const sword = D.items.iron_sword,
     dagger = D.items.dagger;
   ok(
@@ -1890,7 +1890,8 @@ async function suiteVerticalDungeon() {
   );
   ok(
     'rooms come in more than one outline',
-    layouts.every(l => l.shapes >= 2),
+    // each room rolls its own, so a single floor can come out all alike
+    layouts.filter(l => l.shapes >= 2).length >= 2,
     layouts.map(l => l.shapes)
   );
   ok(
