@@ -1257,7 +1257,7 @@ function tickSimpleHealPlain(m, dt) {
   const gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, (sp.healPerSecond || 2) * dt * frac);
   healHoverTarget.hp += gained;
   practice(m, 'simple_heal', dt * frac);
-  healXp(m, gained);
+  healXp(m, gained, healHoverTarget);
   spikeCleanse(m, healHoverTarget);
   healBeam = { from: m, to: healHoverTarget };
   healTextAcc += gained;
@@ -1394,7 +1394,7 @@ function tickHealingPrayerPlain(m, dt) {
       if (p.hp > 0 && dist(p, m) <= rad) {
         const h = Math.min(amt, p.maxhp - p.hp);
         p.hp += h;
-        healXp(m, h);
+        healXp(m, h, p);
         spikeCleanse(m, p);
         if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
       }

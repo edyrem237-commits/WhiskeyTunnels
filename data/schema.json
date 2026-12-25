@@ -7935,6 +7935,80 @@
           "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
+        "supply_post": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "lootRolls": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "waveProp": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
+          "additionalProperties": false
+        },
+        "gamble_chest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "lootRolls": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "waveProp": {
+              "type": "boolean"
+            }
+          },
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
+          "additionalProperties": false
+        },
         "trader": {
           "type": "object",
           "properties": {
@@ -7973,7 +8047,7 @@
           "additionalProperties": false
         }
       },
-      "required": ["chest", "crate", "barrel", "trader"],
+      "required": ["chest", "crate", "barrel", "supply_post", "gamble_chest", "trader"],
       "additionalProperties": false
     },
     "loot": {
@@ -16276,6 +16350,315 @@
           ],
           "additionalProperties": false
         },
+        "zombie_runner": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "zombie_bomber": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "zombie_armored": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
         "goblin": {
           "type": "object",
           "properties": {
@@ -17015,6 +17398,9 @@
         "skeleton_archer",
         "skeleton_mage",
         "zombie",
+        "zombie_runner",
+        "zombie_bomber",
+        "zombie_armored",
         "goblin",
         "troll",
         "orc",
@@ -17581,6 +17967,10 @@
           "type": "number",
           "minimum": 0
         },
+        "maxPerWave": {
+          "type": "number",
+          "minimum": 0
+        },
         "partyStep": {
           "type": "number",
           "minimum": 0
@@ -17607,7 +17997,7 @@
             "minimum": 0
           }
         },
-        "hitsPerWaveAfter": {
+        "healthGrowthAfter": {
           "type": "number",
           "minimum": 0
         },
@@ -17637,6 +18027,316 @@
             "type": "number",
             "minimum": 0
           }
+        },
+        "featuredShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "otherShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "runner": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0
+            },
+            "share": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "points": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["from", "share", "points", "slowSeconds"],
+          "additionalProperties": false
+        },
+        "bomber": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0
+            },
+            "share": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "points": {
+              "type": "number",
+              "minimum": 0
+            },
+            "seekTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "deathFuse": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blastRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pieceDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hordeHealth": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "from",
+            "share",
+            "points",
+            "seekTiles",
+            "deathFuse",
+            "blastRadius",
+            "pieceDamage",
+            "hordeHealth"
+          ],
+          "additionalProperties": false
+        },
+        "armored": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0
+            },
+            "share": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "points": {
+              "type": "number",
+              "minimum": 0
+            },
+            "plate": {
+              "type": "number",
+              "minimum": 0
+            },
+            "plateDegrees": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pieceMultiplier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["from", "share", "points", "plate", "plateDegrees", "pieceMultiplier"],
+          "additionalProperties": false
+        },
+        "infection": {
+          "type": "object",
+          "properties": {
+            "wound": {
+              "type": "number",
+              "minimum": 0
+            },
+            "runnerWound": {
+              "type": "number",
+              "minimum": 0
+            },
+            "growthPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sickAt": {
+              "type": "number",
+              "minimum": 0
+            },
+            "drainPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "clericTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fullWardLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wardRecovery": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "itemPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "breakPush": {
+              "type": "number",
+              "minimum": 0
+            },
+            "afterRevive": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "wound",
+            "runnerWound",
+            "growthPerSecond",
+            "sickAt",
+            "drainPerSecond",
+            "clericTiles",
+            "fullWardLevel",
+            "wardRecovery",
+            "healPush",
+            "itemPush",
+            "breakPush",
+            "afterRevive"
+          ],
+          "additionalProperties": false
+        },
+        "points": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "perWave": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "repairPer100Hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "potionPrice": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bandagePrice": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bandages": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodPrice": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wood": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironPrice": {
+              "type": "number",
+              "minimum": 0
+            },
+            "iron": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shopTiles": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "perWave",
+            "repairPer100Hp",
+            "potionPrice",
+            "bandagePrice",
+            "bandages",
+            "woodPrice",
+            "wood",
+            "ironPrice",
+            "iron",
+            "shopTiles"
+          ],
+          "additionalProperties": false
+        },
+        "gamble": {
+          "type": "object",
+          "properties": {
+            "price": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rollSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "uses": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dudChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "jackpotChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "jackpotTiers": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tierPerWave": {
+              "type": "number",
+              "minimum": 0
+            },
+            "companionChance": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "price",
+            "rollSeconds",
+            "uses",
+            "minTiles",
+            "maxTiles",
+            "dudChance",
+            "jackpotChance",
+            "jackpotTiers",
+            "tierPerWave",
+            "companionChance"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -17652,18 +18352,27 @@
         "rewardIronPerWave",
         "counts",
         "countPerWaveAfter",
+        "maxPerWave",
         "partyStep",
         "rounds",
         "roundSeconds",
         "spawnPortion",
         "hitsToKill",
-        "hitsPerWaveAfter",
+        "healthGrowthAfter",
         "hitDamage",
         "stuckSeconds",
         "lonelySeconds",
         "decaySeconds",
         "unlockEvery",
-        "unlockTiers"
+        "unlockTiers",
+        "featuredShare",
+        "otherShare",
+        "runner",
+        "bomber",
+        "armored",
+        "infection",
+        "points",
+        "gamble"
       ],
       "additionalProperties": false
     },

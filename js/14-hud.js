@@ -11,7 +11,9 @@ function drawTouchRoster() {
     ctx.fillStyle = UI.paper;
     ctx.font = uiDisplay(17);
     ctx.fillText((m === ctrl ? '◆ ' : '') + (m.name || m.c.name), x + 8, y + 19, w - 62);
+    drawInfection(m, x + w + 6, y + 3);
     ctx.textAlign = 'right';
+    ctx.fillStyle = UI.paper;
     ctx.font = uiText(13, true);
     ctx.fillText('Lv ' + m.level + (m.points ? ' +' + m.points : ''), x + w - 8, y + 18);
     const bar = (at, part, color) => {
@@ -84,6 +86,7 @@ function drawRoster() {
       meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
       if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
     }
+    drawInfection(m, 12 + w + 6, y);
     ctx.fillStyle = '#f0ede4';
     ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
@@ -328,7 +331,7 @@ function hud() {
       ['IRON', res.iron, '#8fa3b8'],
       ['SEEDS', res.seeds, '#6fae4a'],
     ];
-    if (mode !== 'waves') items.unshift([TR.currencyName.toUpperCase(), coins, '#c9a24a']);
+    items.unshift([currency().toUpperCase(), Math.floor(coins), '#c9a24a']);
     let x = right - 16;
     for (let i = items.length - 1; i >= 0; i--) {
       const [n, v, c] = items[i],
@@ -345,6 +348,7 @@ function hud() {
     }
     ctx.textAlign = 'right';
   }
+  drawWaveShop();
   if (buildOn && state === 'play') {
     // build panel
     const { bw, bx, by } = buildPanel();
@@ -400,7 +404,7 @@ function hud() {
     // the dev-test stage has two rows of dev tiles above this tag
     if (!touchOn || wavesMode())
       drawUiTag(
-        touchOn ? touchSafe.l + 300 : VW / 2,
+        touchOn ? touchSafe.l + (wavesMode() ? 385 : 300) : VW / 2, // waves: past the infection meters
         (mode === 'devtest' ? 58 : wavesMode() && !touchOn ? 42 : 12) + 11,
         labelTxt,
         {
@@ -592,7 +596,8 @@ function hud() {
     ctx.fillText(bannerS, VW / 2, by + 38);
     ctx.globalAlpha = 1;
   }
-  if (state === 'dead') {
+  if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
     ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center';
@@ -623,6 +628,7 @@ function hud() {
       VW / 2,
       VH / 2 + 26
     );
+    if (!story && VH / 2 + 64 + tallyHeight() < VH) drawTally(VW / 2, VH / 2 + 52);
   }
 }
 

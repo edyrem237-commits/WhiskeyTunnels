@@ -149,11 +149,11 @@ function drawInvDetails(L) {
     [
       it.tier ? 'Tier ' + it.tier + (it.weaponClass && CL[it.weaponClass] ? ' · ' + CL[it.weaponClass].name : '') : '',
       shopEntry
-        ? 'Price ' + buyPrice(id) + ' ' + TR.currencyName
+        ? 'Price ' + buyPrice(id) + ' ' + currency()
         : openProp && openProp.d.shop
-          ? 'Sells for ' + sellPrice(id) + ' ' + TR.currencyName
+          ? 'Sells for ' + sellPrice(id) + ' ' + currency()
           : itemValue(id)
-            ? 'Worth ' + itemValue(id) + ' ' + TR.currencyName
+            ? 'Worth ' + itemValue(id) + ' ' + currency()
             : '',
     ]
       .filter(Boolean)
@@ -305,7 +305,7 @@ function drawInventory() {
     if (p.d.shop) {
       ctx.font = uiText(14, true);
       ctx.fillStyle = '#e3c26a';
-      ctx.fillText(coins + ' ' + TR.currencyName.toUpperCase(), P.x + P.pw - 24, P.y + 32);
+      ctx.fillText(coins + ' ' + currency().toUpperCase(), P.x + P.pw - 24, P.y + 32);
     } else ctx.fillText(p.gw + ' × ' + p.gh, P.x + P.pw - 24, P.y + 32);
     ctx.textAlign = 'left';
     ctx.font = uiText(12);

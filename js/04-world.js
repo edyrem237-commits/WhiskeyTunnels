@@ -1382,6 +1382,7 @@ function buildWaves(customSeed) {
   toSpawn = 0;
   waveTotal = 0;
   spawnAcc = 0;
+  startWaveKit(cx, cy);
 }
 // The dev-test stage: a small fixed map (data/maps.json "devtest") with one of each enemy, containers, trees,
 // room to build, and a short scripted wave list. startRun seeds the random numbers from it, so every run is the same.
@@ -1442,6 +1443,7 @@ function startRun() {
   time = 0;
   buildOn = false;
   res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
+  resetWaveKit();
   coins = mode === 'devtest' ? TR.devtestCoins || 0 : 0;
   enterFloor();
   state = 'play';

@@ -724,6 +724,11 @@ const versionNotes = [
     ['Interface', 'See who did what in a fight.'],
   ],
   [
+    'Special zombies, points and infection',
+    'Zombie Waves now mixes in runners (from wave 2), bombers that go for your walls (from wave 3) and armored zombies whose plate turns blows from the front (from wave 5); many waves lean on one of them. Kills pay points. The supply post by the start sells repairs, bandages, potions, wood and iron, and a gamble chest away from your fort rolls weapons and moves after three pulls. Zombie wounds infect: the meter grows, drains health from half full, and whoever dies fully infected rises as a runner. Clerics push it back, and strong ones stop it. Waves top out at 3,000 zombies with 500 at once while their health keeps rising. The end screen shows what killed you, how close your best was and the leaderboard.',
+    ['Zombie Waves', 'New dangers, new rewards and a better end screen.'],
+  ],
+  [
     'A new way to build',
     'Building in Zombie Waves is redone. Drag to draw a whole line of walls, straight or at 45 degrees; corners join by themselves and a gate drops onto a wall. Your companions build and repair between fights, damage shows, and iron can be added to wooden pieces. Spikes, braziers, and platforms with steps (R turns them) are new: from a platform you shoot over the wall. Every piece is drawn in timber and iron. Build mode is now only in Zombie Waves.',
     ['Zombie Waves', 'Building is rebuilt from the ground up.'],

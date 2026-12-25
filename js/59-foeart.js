@@ -583,6 +583,99 @@ const FoeArt = (() => {
     },
   };
 
+  // The special zombies of the waves: the same dead, told apart by shape first and colour second.
+  const Z = LOOKS.zombie;
+  Object.assign(LOOKS, {
+    // lean and stripped to the waist, with burning eyes
+    zombie_runner: {
+      ...Z,
+      size: 0.43,
+      thin: 0.72,
+      colors: c => ({ cuff: '#7a2a26', hand: c, leg: '#3a3436' }),
+      body(c, back, sway) {
+        g.save();
+        g.translate(0, -8);
+        g.scale(0.84, 0.88);
+        skirt('#3a3436', sway * 1.6, -26);
+        torso(c, back);
+        if (!back) for (const y of [-84, -76, -68]) fill([[-20, y], [-3, y + 3], [-3, y + 5], [-19, y + 2]], tone(c, 0.55)); // prettier-ignore
+        part([[-31, -92], [-20, -100], [24, -60], [17, -52]], '#7a2a26', 3); // prettier-ignore
+        g.restore();
+      },
+      head(c, back, open) {
+        g.rotate(0.16);
+        skull(c, back, 0.86);
+        if (back) return part([[-8, -47], [6, -47], [8, -30], [0, -16], [-9, -30]], '#2f2722', 4); // prettier-ignore
+        part([[-18, -36], [-10, -50], [8, -50], [16, -40], [4, -42], [-4, -36]], '#2f2722', 4); // prettier-ignore
+        fill([[-15, -27], [0, -25], [1, -14], [-12, -13]], INK); // prettier-ignore
+        fill([[7, -25], [20, -28], [18, -13], [8, -13]], INK); // prettier-ignore
+        eye([[-10, -23], [-2, -21], [-2, -16], [-9, -16]], '#ff4a2e', [[-7, -20.5], [-5, -20], [-5, -17.5], [-7, -17.5]]); // prettier-ignore
+        eye([[9, -21], [16, -23], [15, -16], [9, -16]], '#ff4a2e', [[11, -20], [13, -20.5], [13, -17.5], [11, -17.5]]); // prettier-ignore
+        const m = open ? 8 : 4;
+        fill([[-9, -9], [5, -10], [17, -8], [14, m], [3, m + 2], [-6, m - 1]], '#33110f'); // prettier-ignore
+        for (const x of [-5, 1, 7, 12]) fill([[x, -9], [x + 4, -9], [x + 2, -4]], '#e6dcb4'); // prettier-ignore
+      },
+    },
+    // hugs a powder keg with a lit fuse
+    zombie_bomber: {
+      ...Z,
+      size: 0.47,
+      wide: 1.1,
+      colors: c => ({ cuff: '#5a2a24', hand: c, leg: '#40352e' }),
+      body(c, back, sway) {
+        skirt('#5a2a24', sway, -22);
+        torso('#7a3a30', back, true);
+        const top = back ? -96 : -92,
+          x = back ? 0 : 6;
+        part([[x - 25, top], [x + 25, top], [x + 30, top + 26], [x + 25, top + 52], [x - 25, top + 52], [x - 30, top + 26]], '#8a5c34'); // prettier-ignore
+        fill([[x + 6, top + 1], [x + 24, top + 1], [x + 29, top + 26], [x + 24, top + 51], [x + 6, top + 51], [x + 11, top + 26]], '#5b3a22'); // prettier-ignore
+        fill([[x - 22, top + 2], [x - 12, top + 2], [x - 15, top + 26], [x - 26, top + 26]], '#b98550'); // prettier-ignore
+        for (const y of [top + 9, top + 39]) part([[x - 28, y], [x + 28, y], [x + 28, y + 6], [x - 28, y + 6]], '#55585c', 3); // prettier-ignore
+        part([[x + 12, top], [x + 16, top], [x + 24, top - 16], [x + 20, top - 18]], '#d8cfb8', 3); // prettier-ignore
+        part([[x + 14, top - 20], [x + 20, top - 34], [x + 25, top - 26], [x + 33, top - 26], [x + 27, top - 14], [x + 19, top - 12]], '#ff8a2a', 3); // prettier-ignore
+        fill([[x + 19, top - 19], [x + 22, top - 27], [x + 26, top - 20], [x + 22, top - 15]], '#ffe08a'); // prettier-ignore
+      },
+    },
+    // a dead man-at-arms: breastplate and a closed helm in front, bare back
+    zombie_armored: {
+      ...Z,
+      size: 0.54,
+      thin: 1.05,
+      wide: 1.16,
+      colors: c => ({ cuff: '#7c8086', hand: c, leg: '#565b62' }),
+      body(c, back, sway, v) {
+        skirt('#4a3f3a', sway, -18);
+        if (back) {
+          Z.body(c, true, sway, v);
+          strap(true, '#4a3527');
+          return belt(true, '#4a3527');
+        }
+        torso('#8b9097', false, true);
+        part([[-24, -90], [0, -96], [24, -90], [22, -66], [2, -54], [-20, -66]], '#9aa0a7', 4); // prettier-ignore
+        fill([[2, -95], [23, -89], [21, -66], [2, -56]], '#646a72'); // prettier-ignore
+        fill([[-20, -87], [-6, -91], [-8, -76], [-18, -72]], '#cfd4d9'); // prettier-ignore
+        fill([[8, -84], [17, -80], [12, -72]], '#7a4a30'); // prettier-ignore
+        belt(false, '#4a3527', '#7d7466');
+      },
+      shoulder: q => plate(q, '#8b9097'),
+      head(c, back) {
+        const steel = '#8b9097';
+        if (back) {
+          skull(c, true, 0.96);
+          part([[-24, -30], [-14, -50], [10, -51], [24, -34], [24, -26], [0, -30], [-23, -24]], steel, 4); // prettier-ignore
+          return;
+        }
+        part([[-25, -30], [-14, -51], [11, -52], [25, -36], [27, -10], [14, 7], [-6, 7], [-24, -6]], steel); // prettier-ignore
+        fill([[8, -51], [24, -35], [26, -11], [13, 6], [5, 6], [9, -20]], tone(steel, 0.62)); // prettier-ignore
+        fill([[-21, -31], [-13, -48], [2, -49], [-6, -32]], tone(steel, 1.35)); // prettier-ignore
+        fill([[-19, -26], [3, -22], [23, -27], [22, -19], [3, -14], [-18, -18]], INK); // prettier-ignore
+        fill([[-10, -21], [-4, -20], [-4, -17], [-10, -18]], '#d9e07a'); // prettier-ignore
+        fill([[10, -20], [16, -21], [16, -18], [10, -17]], '#d9e07a'); // prettier-ignore
+        for (const x of [-9, -2, 5, 12]) fill([[x, -8], [x + 2.5, -8], [x + 2.5, 1], [x, 1]], INK); // prettier-ignore
+      },
+    },
+  });
+
   // The ranged ones share a head with the kind they fight beside.
   /** @param {any} base @param {any} own */
   const archerOf = (base, own = {}) => ({

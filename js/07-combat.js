@@ -624,8 +624,11 @@ function damage(t, dmg, src, o = {}) {
   const att = attackerOf(src, o);
   dmg *= gap(att, t);
   if (t.team === 'party') dmg *= 1 - armor(t);
+  const plated = t.zombie && dmg > 0 && plateStops(t, src);
+  if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
+  if (t.team === 'party') waveHurtBy(t, src, att);
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
@@ -641,7 +644,7 @@ function damage(t, dmg, src, o = {}) {
   t.flash = 0.12;
   t.hurtT = 0.2;
   if (t.hp > 0 && (t.team === 'party' || burstRoom('sound')))
-    sfx(t.team === 'party' ? 'hurt' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
+    sfx(t.team === 'party' ? 'hurt' : plated ? 'block' : t.b.undead && !t.zombie ? 'hit_bone' : 'hit_flesh', t);
   if (t.team === 'enemy') t.aggro = true;
   const a = Math.atan2(t.y - src.y, t.x - src.x);
   let kb = o.kb ?? 2;
@@ -654,10 +657,10 @@ function damage(t, dmg, src, o = {}) {
       if (t === ctrl) joltCamera(R.shake);
     } else if (kb <= 3) kb = Math.min(kb, R.lightPush);
   }
-  const heft = t.b && t.b.ai === 'heavy' ? 0.4 : 1;
+  const heft = t.b && (t.b.ai === 'heavy' || t.type === 'zombie_armored') ? 0.4 : 1;
   t.kx += Math.cos(a) * kb * heft;
   t.ky += Math.sin(a) * kb * heft;
-  damageText(t, shown(dmg, t), att, o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'));
+  damageText(t, shown(dmg, t), att, plated ? '#8fa3b8' : o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'));
   if (t.hp <= 0) {
     const room = t.team === 'party' || burstRoom('sound');
     fx.push({ kind: 'puff', x: t.x, y: t.y, t: 0.4, c: t.team === 'party' ? t.c.color : t.b.color });
@@ -667,6 +670,7 @@ function damage(t, dmg, src, o = {}) {
       FoeArt.fall(t);
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       onPartyKill(t.lastBy);
+      waveKill(t);
       gainXp(enemyXp(t), t.lastBy);
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
         partyQuip('big_kill', t.lastBy || ctrl);
@@ -720,8 +724,9 @@ function gainXp(n, killer) {
   if (supporting(killer)) killer = storyPlayer() || killer;
   for (const m of party) addXp(m, m === killer ? n : n * LV.teamXpShare);
 }
-/** XP for a Cleric whose spell gave back hp health (nobody else earns it, and overhealing counts for nothing). */
-function healXp(m, hp) {
+/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
+function healXp(m, hp, patient) {
+  if (patient) pushInfection(patient, m, hp);
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {
@@ -1389,6 +1394,7 @@ function memberDied(m) {
   // a campaign ends with the created character, whoever else still stands
   const lost = !!story && m.storyId === 'player';
   if (!party.length || lost) {
+    if (mode === 'waves' && state !== 'dead') waveOver(m);
     if (!party.length) for (const d of downed) addTally(d.m, 'deaths'); // nobody is left to lift them
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';
@@ -1400,5 +1406,6 @@ function memberDied(m) {
     }
     return;
   }
+  waveTurn(m);
   if (ctrl === m) takeControl(party.find(canControl));
 }
