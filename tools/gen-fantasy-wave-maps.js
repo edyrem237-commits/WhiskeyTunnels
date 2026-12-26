@@ -85,6 +85,123 @@ function bySide(dx, dy) {
   return dy >= 0 ? [dy, -dx, 1] : [-dy, dx, 3];
 }
 
+// How the Islands are furnished (js/67-islandlook.js), in map tiles. pieces: [prefab, x, y, turn, tint]. Pieces on the
+// boardwalk and the piers never block, so hordes and fights flow as on bare boards; those on the sand do and stand clear
+// of the ways between the bridges. paths: [x0, y0, x1, y1], trodden sand. grass: tiles with dune grass.
+const ISLANDS_LOOK = {
+  pieces: [
+    // the main island: three huts, the middle one the doctor's
+    ['shore_hut', 79, 26, 0, 1],
+    ['shore_hut', 88, 26, 0, 2],
+    ['shore_hut', 97, 26],
+    ['quarantine_flag', 93, 29],
+    ['sick_cots', 84, 24],
+    ['dock_stores', 103, 25],
+    ['fuel_drums', 104, 27],
+    ['shore_rocks', 110, 28],
+    ['driftwood', 108, 24, 1],
+    ['mooring_mast', 76, 53],
+    ['covered_bodies', 82, 55],
+    ['sick_tent', 81, 46],
+    ['net_rack', 90, 46],
+    ['boat', 103, 45],
+    ['driftwood', 68, 49, 1],
+    // the walks: arrival at the docks, then the register and the gates that newcomers passed
+    ['mooring_post', 120, 35],
+    ['mooring_post', 124, 35],
+    ['mooring_post', 124, 41],
+    ['mooring_post', 92, 68],
+    ['mooring_post', 101, 68],
+    ['rope_coil', 122, 35],
+    ['dock_crane', 120, 42],
+    ['dock_stores', 122, 37],
+    ['dock_stores', 98, 69],
+    ['dock_lamp', 119, 38],
+    ['dock_lamp', 113, 41],
+    ['dock_lamp', 98, 63],
+    ['dock_lamp', 95, 51],
+    ['check_gate', 107, 38],
+    ['check_gate', 107, 41],
+    ['registry_desk', 104, 38],
+    ['registry_desk', 95, 56],
+    ['quarantine_flag', 109, 34],
+    ['wash_trough', 87, 35],
+    ['dock_lamp', 73, 35],
+    ['dock_lamp', 86, 43],
+    ['dock_lamp', 97, 35],
+    ['winch', 71, 46],
+    ['fuel_drums', 71, 52],
+    ['barricade', 78, 35],
+    ['barricade', 78, 43],
+    ['luggage', 81, 43],
+    ['luggage', 99, 35],
+    ['luggage', 87, 49],
+    ['cut_rope', 71, 57],
+    // west: the camp that burned
+    ['sick_tent', 54, 82, 0, 0, 'burnt'],
+    ['sick_cots', 61, 85],
+    ['covered_bodies', 64, 82],
+    ['quarantine_flag', 59, 80],
+    ['net_rack', 60, 68],
+    ['dock_stores', 65, 74],
+    ['shore_rocks', 50, 79],
+    ['driftwood', 66, 87],
+    // middle: the lighthouse, a tent and a wreck
+    ['lighthouse', 79, 82],
+    ['steam_wreck', 82, 92],
+    ['quarantine_flag', 86, 80],
+    ['sick_tent', 89, 81],
+    ['dock_stores', 85, 82],
+    ['fuel_drums', 83, 79],
+    ['net_rack', 94, 85],
+    ['shore_rocks', 77, 88],
+    ['shore_rocks', 96, 87],
+    ['driftwood', 94, 92],
+    // south: the airship that came down
+    ['fallen_airship', 105, 82],
+    ['luggage', 113, 79],
+    ['dock_stores', 106, 74],
+    ['shore_rocks', 105, 78],
+    ['driftwood', 112, 70, 1],
+    // far: the signal tower
+    ['signal_tower', 103, 111],
+    ['fuel_drums', 100, 113],
+    ['net_rack', 106, 126],
+    ['boat', 99, 128],
+    ['shore_rocks', 109, 122],
+    ['driftwood', 97, 109],
+    ['dock_stores', 104, 118],
+    // the palisade: where the sick were kept
+    ['sick_tent', 142, 28],
+    ['sick_cots', 138, 27],
+    ['sick_cots', 136, 34],
+    ['covered_bodies', 144, 34],
+    ['wash_trough', 138, 36],
+  ],
+  paths: [
+    [77, 80, 84, 80.5],
+    [84, 80.5, 98, 80.5],
+    [84, 80.5, 87.5, 88],
+    [87.5, 88, 94, 87],
+    [81.5, 88, 87.5, 88],
+    [86, 91, 91, 97],
+    [104, 30, 101, 31.5],
+    [48, 71, 60, 73],
+    [60, 73, 72, 68],
+    [60, 73, 71, 80],
+    [103, 81, 110, 76],
+    [110, 76, 111, 68],
+    [92, 109, 101, 117],
+    [101, 117, 106, 120],
+    [134, 32, 141, 32],
+    [141, 32, 142, 38],
+  ],
+  // [tile, how many round it]
+  grass: [
+    [105, 25], [110, 29], [95, 28], [107, 43], [78, 87], [94, 83], [93, 90], [86, 91], [76, 24], [70, 42], [83, 51], [100, 52], [53, 80], [67, 85], [58, 67], [69, 76], [115, 70], [106, 72], [108, 87], [107, 113], [98, 123], [109, 118], [101, 131], [136, 36], [145, 34],
+  ], // prettier-ignore
+};
+
 // From the designer's drawing, which is what the map looks like on the screen: a big island with a boardwalk, huts and
 // docks, four beaches and a palisade island, all joined by rope bridges, a pirate ship and two airships. Water is shallow
 // along the beaches and deep beyond.
@@ -122,10 +239,13 @@ function islands() {
     [-7, -21, -5, -10],
     [-17, -21, -15, -12],
   ].map(([a, b, c, d]) => [sc(a), sc(b), sc(c + 1) - 1, sc(d + 1) - 1]); // walks that met still meet
+  // short walks on to where the angled bridges come ashore on the big island
+  boards.push([-25, -16, -22, -14], [3, -22, 5, -20], [23, -45, 26, -41]);
   const docks = (x, y) => boards.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
   // Rope bridges run straight from one island's middle to the next, each at its own angle, and hang from shore to shore.
   const ends = {
     ship: [sc(-39.5), sc(-3)],
+    east: [sc(16), sc(-29)],
     ...Object.fromEntries(Object.entries(isles).map(([k, v]) => [k, [v[0], v[1]]])),
   };
   const ropes = [
@@ -136,7 +256,7 @@ function islands() {
     ['mid', 'south'],
     ['south', 'main'],
     ['mid', 'far'],
-    ['fort', 'main'],
+    ['fort', 'east'], // passes north of the east dock
   ].map(([from, to]) => {
     const [ax, ay] = ends[from].map(v => v + 0.5),
       [bx, by] = ends[to].map(v => v + 0.5),
@@ -159,19 +279,12 @@ function islands() {
       py = y + 0.5 - r.ay;
     return [px * r.ux + py * r.uy, Math.abs(px * r.uy - py * r.ux)];
   };
-  // on the big island a plank walk carries each bridge's line in to the boardwalk
-  const landing = (x, y) =>
-    ropes.some(r => {
-      if (r.to !== 'main') return false;
-      const [t, off] = onRope(r, x, y);
-      return off <= 1.2 && t > r.t1 - 1 && t < r.len;
-    });
   const at = (dx, dy) => {
     const x = dx - sc(8),
       y = dy;
-    if (ship(x, y)) return ['=', LEDGE];
-    if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['#', STEP]; // huts
-    if (land(x, y)) return docks(x, y) || landing(x, y) ? ['=', LEDGE] : ['.', STEP];
+    if (ship(x, y)) return ['=', STEP];
+    if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['.', 0]; // huts, set there by `look`
+    if (land(x, y)) return docks(x, y) ? ['=', STEP] : ['.', 0]; // the walks stand a step above the sand
     for (const r of ropes) {
       const [t, off] = onRope(r, x, y);
       if (off > 1.7 || t < r.t0 - 0.8 || t > r.t1 + 0.8) continue;
@@ -182,7 +295,7 @@ function islands() {
       return ['~', 0, { z: STEP, color: '#9a7448', rail: 'rope', rope: { x0, y0, x1, y1 } }];
     }
     if (docks(x, y))
-      return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
+      return ['~', 0, { z: STEP, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
     return ['~', 0];
   };
   const lanes = [
@@ -230,50 +343,7 @@ function islands() {
       { kind: 'large', x: sc(36), y: sc(15), z: 10 },
     ],
     forts: palisade,
-    // the quarantine station: [kind, x, y] in map tiles, along the walks' edges so the middle stays clear
-    dressing: [
-      // arrival: the docks, then the register and the gate that newcomers passed
-      ...[
-        [120.4, 35.4],
-        [124.6, 35.4],
-        [124.6, 41.6],
-        [91.4, 69.6],
-        [100.6, 69.6],
-      ].map(p => ['post', ...p]),
-      ['crane', 121.4, 36.6],
-      ['crates', 123.4, 40.6],
-      ['crates', 98.6, 69],
-      ['gate', 107.4, 39.2],
-      ['gate', 107.4, 42.8],
-      ['desk', 104.5, 38],
-      ['desk', 94.6, 56],
-      // the doctor's post
-      ['flag', 88.4, 32.4],
-      ['flag', 108, 38.6],
-      ['flag', 93.8, 57.4],
-      ['wash', 95.5, 35.5],
-      ...[
-        [74, 35.3],
-        [86, 43.7],
-        [97, 35.3],
-        [101, 43.7],
-        [89.3, 52],
-      ].map(p => ['lantern', ...p]),
-      // what is left of the airship waystation
-      ['mast', 68, 49],
-      ['winch', 69.5, 46],
-      ['casks', 68.4, 53.5],
-      // signs that it went wrong
-      ['barricade', 79, 35.7],
-      ['barricade', 79, 43.3],
-      ['luggage', 81, 43.4],
-      ['luggage', 99.4, 35.4],
-      ['luggage', 89.4, 49],
-      ['cutRope', 69.4, 58.4],
-      ['body', 78, 51.5],
-      ['body', 78.4, 52.9],
-      ['body', 80.2, 52.2],
-    ],
+    look: ISLANDS_LOOK,
     braziers: [
       [-3, -21],
       [11, -20],

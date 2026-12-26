@@ -134,6 +134,8 @@ function ownsPiece(dk, S, t, s) {
 }
 /** Stroke the current path as a thick rope or timber: a dark outline, the colour, then a light line along it. */
 function inked(width, color, lit) {
+  color = islandTone(color);
+  lit = lit && islandTone(lit);
   ctx.strokeStyle = '#2a1c10';
   ctx.lineWidth = width + 2.5;
   ctx.stroke();
@@ -172,7 +174,7 @@ function drawRopeRail(dk, near) {
       e = p(t, 1.3);
     ctx.lineCap = 'butt';
     stroke([s, e], 8, '#7a5230');
-    ctx.fillStyle = '#b0844f';
+    ctx.fillStyle = islandTone('#b0844f');
     ctx.strokeStyle = '#2a1c10';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -183,7 +185,7 @@ function drawRopeRail(dk, near) {
   };
   ctx.lineCap = 'round';
   for (let k = first; k <= last; k++) {
-    if (!ownsPiece(dk, S, mid(k), side)) continue;
+    if (!ownsPiece(dk, S, mid(k), side * 0.6)) continue; // a tile just inside the rope is always a deck
     const a = k * PLANK,
       b = Math.min(a + PLANK, S.len),
       m = (a + b) / 2;
@@ -209,7 +211,7 @@ function drawRopeDeck(dk) {
     const a = k * PLANK + 0.04,
       b = Math.min((k + 1) * PLANK, S.len) - 0.04,
       z = dk.z + ropeSway((a + b) / 2 / S.len),
-      c = tones[(k * 7) % tones.length];
+      c = islandTone(tones[(k * 7) % tones.length]);
     for (let j = 0; j < across; j++) {
       const lo = -ROPE_HALF + j * wide,
         hi = lo + wide;
