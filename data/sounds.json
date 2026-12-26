@@ -2067,7 +2067,7 @@
       "label": "Tree falls",
       "cat": "world",
       "bus": "sfx",
-      "files": ["sounds/tree_fall-1.mp3"],
+      "files": ["sounds/tree_fall-1.mp3", "sounds/tree_fall-2.mp3", "sounds/tree_fall-3.mp3"],
       "volume": 0.8,
       "pitchVar": 0.08,
       "volVar": 0.12,
@@ -3474,7 +3474,12 @@
       "label": "Musket shot (heavy black-powder blast)",
       "cat": "combat",
       "bus": "sfx",
-      "files": ["sounds/musket_shot-1.mp3"],
+      "files": [
+        "sounds/musket_shot-1.mp3",
+        "sounds/musket_shot-2.mp3",
+        "sounds/musket_shot-3.mp3",
+        "sounds/musket_shot-4.mp3"
+      ],
       "volume": 1,
       "pitchVar": 0.11,
       "volVar": 0.04,

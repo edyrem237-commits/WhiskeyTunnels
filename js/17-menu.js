@@ -1128,6 +1128,11 @@ const versionNotes = [
     'On a phone each rune now has its own button, with its colour, how many are on the barrel and how far the one being inscribed is. The three places on the barrel show under your character, with whether your shot will be steady. Crouch stays on until you tap it again, so you can crouch and shoot with one thumb. Every musket has a Bayonet button, and the reload steps show their names.',
     ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
   ],
+  [
+    'New musket, falling tree and menu click',
+    'The musket shot, the falling tree and the menu click are new, mixed from free recordings with a known source. The musket has four versions and the falling tree three.',
+    ['Sound', 'A few familiar sounds have changed.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

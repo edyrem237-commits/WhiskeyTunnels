@@ -56,15 +56,18 @@
     },
     "sound:musket_shot": {
       "origin": "outside",
-      "note": "Audio file. Where it was found is not recorded yet."
+      "source": "https://www.npmjs.com/package/game-sound-effects",
+      "note": "Cut and mixed by AI from free CC0 recordings: gunshot-1 to 4 and ground_slam-1 to 4 (OpenGameArt)."
     },
     "sound:tree_fall": {
       "origin": "outside",
-      "note": "Audio file. Where it was found is not recorded yet."
+      "source": "https://www.npmjs.com/package/game-sound-effects",
+      "note": "Cut and mixed by AI from free CC0 recordings: creak1 to 3, impactPlank, impactWood (Kenney RPG Audio and Impact Sounds); wood_chop, twig_snap, leaves-2, leaves-4, ground_slam (OpenGameArt)."
     },
     "sound:ui_click": {
       "origin": "outside",
-      "note": "Audio file. Where it was found is not recorded yet."
+      "source": "https://www.npmjs.com/package/game-sound-effects",
+      "note": "Cut and mixed by AI from free CC0 recordings: impactWood_light_002 and impactGeneric_light_001 (Kenney Impact Sounds)."
     },
     "file:ui/arch.webp": {
       "origin": "outside",
