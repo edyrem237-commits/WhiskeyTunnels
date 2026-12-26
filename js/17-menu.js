@@ -1004,6 +1004,11 @@ const versionNotes = [
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
   [
+    'Menus keep their shape at every size',
+    'Zooming the browser out, a large screen or a low window no longer stretches the arches above the menus: they keep their own shape on the main menu, party select, character creation, multiplayer, settings, the keyboard map, the satchel, traders, skills and the end screens, and the wood behind them does too. On windows larger than 1920 by 945 the menus grow evenly, so 75% zoom looks the same as 100%. The window with the knight is back on the main menu, and the arches no longer cover the text above them in the multiplayer lobby.',
+    ['Menus', 'Menus keep their shape at every zoom and screen size.'],
+  ],
+  [
     'Zombie Waves in three tiers',
     'Zombie Waves now grow like the campaign. The power tiers start at waves 1, 11 and 18: each opens with a smaller crowd of tougher zombies and ends with a huge one you cut down in a hit or two, and from wave 25 that repeats every 7 waves without end. Experience alone makes you stronger: levels no longer stop at 20 here, and each gives damage, health and stamina you can really spend. Attacks and spells look stronger in each tier, and so do your buildings, which gain strength with every level: timber, then timber on stone, then cut stone set with steel. The gamble chest gives weapons of the tier you are in and costs 100, 300 or 600 points. Zombies bite harder as the waves go on. Dungeons are unchanged.',
     ['Zombie Waves', 'Waves rise in tiers, and your experience carries you and your buildings.'],
