@@ -1010,7 +1010,7 @@ const versionNotes = [
   ],
   [
     'Zombie Waves maps rebuilt',
-    'All six authored Zombie Waves maps are laid out again from the ground up, as plain blockouts: islands and causeways in the Cistern, three tide roads up two terraces in the Tideway, a sunken court inside root corridors in the Sanctum, three ringed tiers in four quadrants on the Mesa, staggered pools and crust shelves in the Springs, and a two-mouthed gorge with ledges and clefts in the Ravine. Zombies now come down named lanes: each round leans on one of them, a Push comes down a single lane and says which, and the gamble chest moves between fixed spots away from your safe ground. The Mesa stays in daylight. Procedural is unchanged.',
+    'All six authored Zombie Waves maps are laid out again from the ground up, as plain blockouts: islands and causeways in the Cistern, three tide roads up two terraces in the Tideway, a sunken court inside root corridors in the Sanctum, three ringed tiers in four quadrants on the Mesa, staggered pools and crust shelves in the Springs, and a two-mouthed gorge with ledges and clefts in the Ravine. Zombies now come down named lanes: each round leans on one of them, a Push comes down a single lane and says which, and the gamble chest moves between fixed spots away from your safe ground. The Mesa stays in daylight. Zombies also no longer freeze against trees or rock on their way to something you built behind them.',
     ['Zombie Waves', 'All six battlefields have new layouts, with lanes to hold and ways to escape.'],
   ],
 ];

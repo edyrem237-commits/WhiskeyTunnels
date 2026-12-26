@@ -64,7 +64,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       for (let k = 0; k < 60; k++) lastSpawnEdge = (spawnZombieEdge(k % lanes.length), lastSpawnEdge);
       const horde = ents.slice(),
         near = new Set();
-      for (let t = 0; t < 90 && near.size < 57; t += 0.05) {
+      for (let t = 0; t < 90 && near.size < 60; t += 0.05) {
         g.update(0.05);
         for (const e of horde) if (Math.hypot(e.x - ctrl.x, e.y - ctrl.y) < 5) near.add(e);
         out.seconds = Math.round(t);
@@ -82,7 +82,7 @@ module.exports = async ({ browser, base, check, failures }) => {
         !res.chests &&
         !res.cutOff &&
         res.push &&
-        res.arrived >= 54,
+        res.arrived >= 59,
       id + ': every lane has its own way in and the horde arrives ' + JSON.stringify(res)
     );
   };

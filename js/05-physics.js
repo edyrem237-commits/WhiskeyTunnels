@@ -454,6 +454,24 @@ function flowEdgeOk(cx, cy, nx, ny) {
   if (cd && nd && Math.abs(nd.z - cd.z) <= 0.55) return true;
   return false;
 }
+/** Can a body walk the straight line from (x0, y0) to (x1, y1)? The last tile may hold what it is walking to. */
+function straightWay(x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2),
+    ex = Math.floor(x1),
+    ey = Math.floor(y1);
+  let tx = Math.floor(x0),
+    ty = Math.floor(y0);
+  for (let k = 1; k <= n; k++) {
+    const nx = Math.floor(x0 + ((x1 - x0) * k) / n),
+      ny = Math.floor(y0 + ((y1 - y0) * k) / n);
+    if (nx === tx && ny === ty) continue;
+    if (nx === ex && ny === ey) return true;
+    if (!flowEdgeOk(tx, ty, nx, ny)) return false;
+    tx = nx;
+    ty = ny;
+  }
+  return true;
+}
 // The search is split over frames: a full one takes several ms, and doing two of them in one frame four times a second
 // was a steady stutter. It runs a fixed number of steps per frame (never a time budget, so seeded runs replay exactly)
 // into back buffers, which replace the live field only when it is complete. Only tiles the last search wrote are reset,
