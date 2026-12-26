@@ -1158,6 +1158,11 @@ const versionNotes = [
     'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
     ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
   ],
+  [
+    'Themes',
+    'Settings > Theme changes the look of the menus, panels, bars and titles: Mahogany (the look so far), Gothic, Brass and steam, Runestone and Embers. Each has its own frames, walls, window and lettering, on computers and phones.',
+    ['Interface', 'Pick the look of the menus and bars in Settings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1504,6 +1509,7 @@ setEl.addEventListener('contextmenu', e => {
   buildSettings();
 });
 function buildSettings() {
+  buildThemes();
   inputEl('sAlt').value = SET.altMode;
   inputEl('sStep').value = String(SET.wheelStep);
   document.getElementById('sStepV').textContent = String(SET.wheelStep);
@@ -1576,7 +1582,7 @@ document.querySelectorAll('#settings nav button').forEach((btn, i) =>
   btn.addEventListener('click', () => {
     settingsSearch.value = '';
     filterSettings();
-    if (i === 4) settingsGuide.open = true;
+    if (i === 5) settingsGuide.open = true;
     setEl.querySelectorAll('[data-search]')[i].scrollIntoView({ block: 'start' });
   })
 );
@@ -1668,6 +1674,7 @@ document.getElementById('sReset').onclick = () => {
   SET.captions = false;
   SET.aiDetect = false;
   SET.renderScale = 'auto';
+  applyTheme('classic');
   setSoftLight(true);
   Object.assign(SET, { touch: 'auto', touchSize: 1, touchSwap: false });
   touchSetup();

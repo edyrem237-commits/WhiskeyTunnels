@@ -21,6 +21,13 @@
     <link rel="stylesheet" href="css/origins.css?v=__BUILD__" />
     <link rel="stylesheet" href="css/dev.css?v=__BUILD__" />
     <link rel="stylesheet" href="css/touch.css?v=__BUILD__" />
+    <link rel="stylesheet" href="css/themes.css?v=__BUILD__" />
+    <script>
+      // the chosen theme from the first frame on (js/09-themes.js)
+      try {
+        document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('wt-settings-v1')).theme || 'classic';
+      } catch (e) {}
+    </script>
     <style>
       @font-face {
         font-family: Cormorant;
@@ -39,18 +46,72 @@
         font-display: swap;
       }
 
+      /* theme titles (css/themes.css) */
+      @font-face {
+        font-family: 'New Rocker';
+        src: url('ui/new-rocker.woff2?v=__BUILD__');
+        font-display: swap;
+        size-adjust: 92%;
+        unicode-range: U+0-2F, U+3A-10FFFF; /* its 8 reads as a 0: the numbers stay Cormorant */
+      }
+      @font-face {
+        font-family: 'Smythe';
+        src: url('ui/smythe.woff2?v=__BUILD__');
+        font-display: swap;
+        size-adjust: 112%;
+      }
+      @font-face {
+        font-family: 'Metamorphous';
+        src: url('ui/metamorphous.woff2?v=__BUILD__');
+        font-display: swap;
+        size-adjust: 80%;
+      }
+      @font-face {
+        font-family: 'IM Fell DW Pica';
+        src: url('ui/im-fell-dw-pica.woff2?v=__BUILD__');
+        font-display: swap;
+      }
+
       /* Asset URLs live here so the Pages build stamps each one. */
       #menu,
       #settings {
-        background-image: url('ui/wood.webp?v=__BUILD__');
+        background-image: var(--art-back, url('ui/wood.webp?v=__BUILD__'));
       }
       #menu:not([data-screen='party']) .menu-shell:before {
-        background-image: url('ui/window.webp?v=__BUILD__');
+        background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
       .arch:before,
       .menu-nav:before,
       .story .slot > :is(.portrait, .slot-fields, .looks):before {
-        background-image: url('ui/arch.webp?v=__BUILD__');
+        background-image: var(--art-arch, url('ui/arch.webp?v=__BUILD__'));
+      }
+      .themes i {
+        background-image: var(--art-arch), var(--art-back);
+      }
+      [data-theme='classic'] {
+        --art-back: url('ui/wood.webp?v=__BUILD__');
+        --art-window: url('ui/window.webp?v=__BUILD__');
+        --art-arch: url('ui/arch.webp?v=__BUILD__');
+      }
+      [data-theme='gothic'] {
+        --art-back: url('ui/themes/gothic-back.webp?v=__BUILD__');
+        --art-window: url('ui/themes/gothic-window.webp?v=__BUILD__');
+        --art-arch: url('ui/themes/gothic-arch.webp?v=__BUILD__');
+      }
+      [data-theme='brass'] {
+        --art-back: url('ui/themes/brass-back.webp?v=__BUILD__');
+        --art-window: url('ui/themes/brass-window.webp?v=__BUILD__');
+        --art-arch: url('ui/themes/brass-arch.webp?v=__BUILD__');
+      }
+      [data-theme='runes'] {
+        --art-back: url('ui/themes/runes-back.webp?v=__BUILD__');
+        --art-window: url('ui/themes/runes-window.webp?v=__BUILD__');
+        --art-arch: url('ui/themes/runes-arch.webp?v=__BUILD__');
+      }
+      [data-theme='embers'] {
+        --art-back: url('ui/themes/embers-back.webp?v=__BUILD__');
+        --art-window: url('ui/themes/embers-window.webp?v=__BUILD__');
+        --art-arch: url('ui/themes/embers-arch.webp?v=__BUILD__');
       }
     </style>
   </head>
@@ -288,8 +349,9 @@
     <div id="settings">
       <nav class="arch" aria-label="Settings sections">
         <h1>Settings</h1>
-        <button>Facing</button><button>Sound and music</button><button>Touch</button><button>Keyboard</button
-        ><button>Controls guide</button><button>Edit mode</button><button>Graphics</button><button>AI detection</button>
+        <button>Theme</button><button>Facing</button><button>Sound and music</button><button>Touch</button
+        ><button>Keyboard</button><button>Controls guide</button><button>Edit mode</button><button>Graphics</button
+        ><button>AI detection</button>
       </nav>
       <div class="card">
         <h1>Settings</h1>
@@ -305,6 +367,17 @@
           <button class="warn" id="sMenu">Exit to main menu</button><button id="sExport">Export save</button>
         </div>
         <p id="sEmpty" role="status" hidden>No matching settings. Try another term or clear your search.</p>
+        <section
+          data-search="theme look style colors colours gothic brass steampunk runes norse embers burnt interface"
+        >
+          <h2>Theme</h2>
+          <p>How the menus, panels and bars look. It changes right away, also in the middle of a run.</p>
+          <table>
+            <tr>
+              <td><div id="sTheme" class="themes" role="radiogroup" aria-label="Theme"></div></td>
+            </tr>
+          </table>
+        </section>
         <section data-search="facing rotation mouse">
           <h2>Facing</h2>
           <p>
@@ -487,6 +560,7 @@
         'js/28-worldart.js',
         'js/42-ventures.js',
         'js/09-panels.js',
+        'js/09-themes.js',
         'js/10-input.js',
         'js/11-update.js',
         'js/61-mp-transport.js',

@@ -8,7 +8,7 @@ function drawTouchRoster() {
   party.forEach((m, i) => {
     const y = 10 + i * 34;
     rosterCards.push({ m, x, y, w, h: 30 });
-    drawSlate(x, y, w, 30, m === ctrl ? '#aaa9a4' : '#555558');
+    drawSlate(x, y, w, 30, m === ctrl ? UI.bright : UI.edge);
     ctx.textAlign = 'left';
     ctx.fillStyle = UI.paper;
     ctx.font = uiDisplay(17);
@@ -20,7 +20,7 @@ function drawTouchRoster() {
     ctx.font = uiText(13, true);
     ctx.fillText('Lv ' + m.level + (m.points ? ' +' + m.points : ''), x + w - 8, y + 18);
     const bar = (at, part, color) => {
-      ctx.fillStyle = '#505055';
+      ctx.fillStyle = UI.line;
       ctx.fillRect(x + 1, at, w - 2, 4);
       ctx.fillStyle = color;
       ctx.fillRect(x + 1, at, (w - 2) * clamp(part || 0, 0, 1), 4);
@@ -51,13 +51,13 @@ function drawRoster() {
               : 144
             : 66;
     rosterCards.push({ m, x: 12, y, w, h });
-    drawSlate(12, y, w, h, me ? '#aaa9a4' : '#555558');
+    drawSlate(12, y, w, h, me ? UI.bright : UI.edge);
     const icon = m.classless ? null : gameArt[m.cid];
     const size = m.classless ? 0 : expanded ? 54 : 28;
     if (icon?.naturalWidth) ctx.drawImage(icon, 20, y + 5, size, size);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f0ede4';
-    ctx.font = expanded ? '24px Cormorant, Georgia' : '16px Cormorant, Georgia';
+    ctx.font = expanded ? uiDisplay(24) : uiDisplay(16);
     const level = 'Lv ' + m.level + (m.points ? '  +' + m.points : '') + (m.ai ? '   AI' : '');
     ctx.fillText(
       (me && !expanded ? '◆ ' : '') + (m.name || m.c.name) + (expanded ? '' : '   ' + level),
@@ -85,7 +85,7 @@ function drawRoster() {
         top
       );
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#505055';
+      ctx.fillStyle = UI.line;
       ctx.fillRect(track, top - 7, width, 5);
       ctx.fillStyle = color;
       ctx.fillRect(track, top - 7, width * clamp(limit ? value / limit : 0, 0, 1), 5);
@@ -169,15 +169,15 @@ function drawHotbar() {
   ctx.textBaseline = 'middle';
   ctx.font = uiDisplay(15);
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#303033';
+  ctx.fillStyle = UI.raised;
   ctx.fillRect(left, y, w, 104);
   function frame(x, t, width, h) {
-    ctx.strokeStyle = '#68686a';
+    ctx.strokeStyle = UI.edge;
     ctx.strokeRect(x + 0.5, t + 0.5, width - 1, h - 1);
   }
   if (mana) {
     const height = 40 * clamp(ctrl.mana / ctrl.c.mana, 0, 1);
-    ctx.fillStyle = '#375e82';
+    ctx.fillStyle = UI.mana;
     ctx.fillRect(left + 1, y + 41 - height, mana - 2, height);
     frame(left, y, mana, 42);
     ctx.textAlign = 'center';
@@ -188,7 +188,7 @@ function drawHotbar() {
     const x = left + mana,
       b = w - mana;
     frame(x, t, b, 21);
-    ctx.fillStyle = '#202023';
+    ctx.fillStyle = UI.face;
     ctx.fillRect(x + 66, t + 5, b - 146, 11);
     ctx.fillStyle = color;
     ctx.fillRect(x + 66, t + 5, (b - 146) * clamp(value / max, 0, 1), 11);
@@ -198,9 +198,10 @@ function drawHotbar() {
     ctx.textAlign = 'right';
     ctx.fillText(fmtNum(Math.ceil(value)) + ' / ' + fmtNum(Math.ceil(max)), left + w - 8, t + 11, 66);
   }
-  row('Stamina', y, ctrl.sta, maxSta(ctrl), '#8e9f76');
-  row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), '#ac5854');
+  row('Stamina', y, ctrl.sta, maxSta(ctrl), UI.sta);
+  row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), UI.hp);
   drawShieldPart(ctrl, left + mana + 66, y + 26, w - mana - 146, 11);
+  if (themeOf() !== 'brass') drawTrim(left, y, w, 104); // its rivets would sit on the numbers
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
     const b = w / 4,
@@ -208,26 +209,22 @@ function drawHotbar() {
       mid = x + b / 2,
       t = y + 47,
       active = ctrl.hand === beltHands[i];
-    ctx.strokeStyle = active ? UI.paper : hover === i ? '#bdbbb4' : '#666669';
+    ctx.strokeStyle = active ? UI.paper : hover === i ? UI.bright : UI.edge;
     ctx.lineWidth = active ? 2 : 1;
-    ctx.beginPath();
-    ctx.moveTo(x + 3, t + 54);
-    ctx.lineTo(x + 3, t + 13);
-    ctx.quadraticCurveTo(x + b * 0.23, t + 3, mid, t);
-    ctx.quadraticCurveTo(x + b * 0.77, t + 3, x + b - 3, t + 13);
-    ctx.lineTo(x + b - 3, t + 54);
-    ctx.closePath();
-    ctx.fillStyle = hover === i ? '#424245' : '#27272a';
+    slotPath(x, t, b);
+    ctx.fillStyle = hover === i ? UI.lift : UI.slate;
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = UI.paper;
     ctx.textAlign = 'left';
     if (!touchOn) ctx.fillText(keyName(KB[beltKeys[i]]), x + 9, t + 24, b * 0.22);
+    ctx.fillStyle = UI.accent;
     ctx.save();
     ctx.translate(mid, t);
     ctx.rotate(Math.PI / 4);
     ctx.fillRect(-2, -2, 4, 4);
     ctx.restore();
+    ctx.fillStyle = UI.paper;
     const id =
       i === 3
         ? ctrl.healPick
@@ -323,7 +320,7 @@ function hud() {
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
   const right = VW - touchSafe.r; // everything top right hangs off this edge
   drawSlate(right - 292, 10, 280, 72);
-  ctx.font = '19px Cormorant, Georgia';
+  ctx.font = uiDisplay(19);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f0ede4';
   if (wavesMode()) {
@@ -373,7 +370,7 @@ function hud() {
         t = n + ' ' + v,
         w = ctx.measureText(t).width + 14;
       x -= w;
-      ctx.fillStyle = '#212124';
+      ctx.fillStyle = UI.face;
       ctx.fillRect(x, 54, w - 4, 20);
       ctx.fillStyle = c;
       ctx.fillRect(x, 54, 4, 20);
@@ -547,7 +544,7 @@ function hud() {
         by = VH - (VW < 990 ? 168 : 72);
       drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
       if (cd > 0) {
-        ctx.fillStyle = '#3a3a3d';
+        ctx.fillStyle = UI.lift;
         ctx.fillRect(bx + 1, by + 1, Math.round((bw - 2) * (1 - cd / ABIL[vAbility].cooldown)), bh - 2);
       }
       ctx.textAlign = 'left';
@@ -566,7 +563,7 @@ function hud() {
         by = VH - (VW < 990 ? 168 : 72);
       drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
       if (cd > 0) {
-        ctx.fillStyle = '#3a3a3d';
+        ctx.fillStyle = UI.lift;
         ctx.fillRect(bx + 1, by + 1, Math.round(((bw - 2) * (17 - cd)) / 17), bh - 2);
       }
       ctx.textAlign = 'left';
@@ -631,8 +628,8 @@ function hud() {
     ctx.font = uiDisplay(38);
     const w = ctx.measureText(bannerS).width + 56,
       by = mode === 'devtest' ? 86 : 70; // below the dev tiles and the day tag
-    drawSlate(VW / 2 - w / 2, by, w, 52, '#49494b');
-    ctx.fillStyle = '#343437';
+    drawSlate(VW / 2 - w / 2, by, w, 52, UI.line);
+    ctx.fillStyle = UI.frame;
     for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, by, 6, 52);
     ctx.fillStyle = bannerC;
     ctx.fillRect(VW / 2 - w / 2 + 6, by + 49, w - 12, 3);
