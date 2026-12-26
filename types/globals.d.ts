@@ -198,3 +198,6 @@ interface Performance {
   /** Chrome only */
   memory?: { usedJSHeapSize: number };
 }
+declare function waveMapNow(): any;
+declare function waveLanes(): { name: string; spots: [number, number][] }[];
+declare function pickWaveLane(n: number): number;

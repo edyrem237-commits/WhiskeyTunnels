@@ -423,7 +423,9 @@ function hud() {
       const mm = Math.floor(rem / 60);
       const ss = String(rem % 60).padStart(2, '0');
       const torchWarn = nightNow && ctrl && light(ctrl) <= 0 ? '  [NO TORCH!]' : '';
-      labelTxt = (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
+      labelTxt = waveMapNow()?.endlessDay
+        ? 'DAY  ·  ' + wt
+        : (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
       if (nightNow) badgeCol = torchWarn ? '#e14b4b' : '#f0ede4';
     }
     // the dev-test stage has two rows of dev tiles above this tag
