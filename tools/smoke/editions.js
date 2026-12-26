@@ -27,6 +27,12 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     context = await browser.newContext({ viewport: { width: 1280, height: 800 } }),
     page = await context.newPage();
   watch(page, 'editions');
+  // this test leaves pages while their last files still load, which cancels those requests: only other failures count
+  page.removeAllListeners('requestfailed');
+  page.on('requestfailed', r => {
+    const why = r.failure().errorText;
+    if (why !== 'net::ERR_ABORTED') check(false, `request failed: ${r.url()} ${why}`);
+  });
   const ready = () => page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 }); // prettier-ignore
 
   await page.goto(base + '?dev=gym&join=ABC123');
