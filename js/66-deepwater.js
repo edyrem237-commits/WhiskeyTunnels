@@ -36,6 +36,8 @@ const deepTile = i => {
   const m = shoreDist && waveMapNow();
   return !!m && !!m.deepFrom && shoreDist[i] >= m.deepFrom;
 };
+/** Is tile x, y deep with no bridge over it? */
+const openDeep = (x, y) => deepTile(y * MW + x) && !deckAt(x, y);
 /** Is this body in deep water, not on a bridge over it? */
 const inDeep = o => !!o.inWater && deepTile(Math.floor(o.y) * MW + Math.floor(o.x));
 /** Nobody but the player walks from the shallows, the shore or a bridge into deep water. */
@@ -165,7 +167,7 @@ function drawAirships() {
   if (!m || !m.ships) return;
   for (const a of m.ships) {
     const g = toScreenZ(a.x, a.y, 0),
-      s = toScreenZ(a.x, a.y, a.z + 0.15 * Math.sin(time * 0.7 + a.x)),
+      s = toScreenZ(a.x, a.y, a.z),
       w = a.size * HW;
     if (s.x < -w * 2 || s.x > VW + w * 2 || s.y < -w * 2 || g.y > VH + w * 2) continue;
     const oval = (x, y, rx, ry, c) => {

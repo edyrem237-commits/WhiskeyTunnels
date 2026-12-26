@@ -209,6 +209,7 @@ declare function waveLanes(): { name: string; spots: [number, number][]; drop?: 
 declare function pickWaveLane(n: number): number;
 declare function buildDeepWater(m: any): void;
 declare function deepTile(i: number): boolean;
+declare function openDeep(x: number, y: number): boolean;
 declare function inDeep(o: any): boolean;
 declare function shunsDeep(o: any, x: number, y: number): boolean;
 declare function tickDeepWater(m: any, dt: number): void;

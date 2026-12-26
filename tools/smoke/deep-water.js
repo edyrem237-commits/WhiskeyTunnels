@@ -67,6 +67,13 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.still = e.x === x && e.z > 2;
     run(3);
     out.landed = e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
+    // knocked off the pirate ship's gangway into the shallows, with a brazier straight across the sea
+    ents = [];
+    spawnZombieEdge(0);
+    const z = Object.assign(ents[0], { x: 27.5, y: 44.5, z: 0 });
+    out.waded = map[44 * MW + 27] === 11 && !deepTile(44 * MW + 27);
+    run(5);
+    out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) && z.z > 0.4;
     return out;
   });
   await page.close();
@@ -79,4 +86,5 @@ module.exports = async ({ browser, base, check, failures }) => {
   );
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
+  check(r.waded && r.climbed, 'a zombie knocked off a bridge climbs back onto it ' + s);
 };
