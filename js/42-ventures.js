@@ -100,7 +100,8 @@ function setupVenture(V) {
   }
   // the main chest of a plain run sometimes holds a scroll
   if (chest && I.type === 'chest' && rnd() < (CAMPAIGN.chestScroll || 0)) autoPlace(chest, 'spell_scroll');
-  if (I.type !== 'chest') {
+  if (V.prince) v.prince = V.prince;
+  if (I.type !== 'chest' || V.prince) {
     // the chest is a bonus here, not the objective
     if (chest) chest.main = false;
     story.mainChest = null;
@@ -175,6 +176,7 @@ function updateVenture(dt) {
   if (v.done) return;
   meetVenture(v);
   if (dialogue) return;
+  if (v.prince) return updatePrince(v, dt);
   if (v.type === 'hunt') {
     if (!v.prey || v.prey.hp <= 0) ventureDone();
   } else if (v.type === 'hold') {
@@ -270,6 +272,7 @@ const ventureGoalText = () => {
   const v = story && story.venture;
   if (!v || depth === 0 || !story.overworld) return '';
   if (v.done) return (v.failed ? 'Lost.' : 'Done.') + ' Leave through the block.';
+  if (v.prince) return princeGoalText(v.prince);
   if (v.type === 'relic') return relicGoalText();
   if (GATHER.includes(v.type)) return gatherGoal(v);
   if (v.type === 'hunt') return 'Hunt: bring down the marked enemy';

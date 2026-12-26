@@ -665,6 +665,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
   if (t.hp <= 0) return;
+  if (t.warded) return void (time - (t.wardAt || 0) > 0.8 && ((t.wardAt = time), say(t, 'Warded', '#b98cff', 0.8)));
   if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
@@ -725,7 +726,7 @@ function damage(t, dmg, src, o = {}) {
       if (t === ctrl) joltCamera(R.shake);
     } else if (kb <= 3) kb = Math.min(kb, R.lightPush);
   }
-  const heft = t.b && (t.b.ai === 'heavy' || t.type === 'zombie_armored') ? 0.4 : 1;
+  const heft = t.b && (t.b.ai === 'heavy' || t.b.ai === 'prince' || t.type === 'zombie_armored') ? 0.4 : 1;
   t.kx += Math.cos(a) * kb * heft;
   t.ky += Math.sin(a) * kb * heft;
   damageText(t, shown(dmg, t), att, plated ? '#8fa3b8' : o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'));
