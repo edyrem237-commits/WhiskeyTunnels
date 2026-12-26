@@ -345,7 +345,7 @@ addEventListener('keydown', e => {
     toggleWorldMap();
     return;
   }
-  if (k === KB.manage && story && depth === 0 && !invOpen) {
+  if (k === KB.manage && localMapHere() && !invOpen) {
     openManage();
     return;
   }

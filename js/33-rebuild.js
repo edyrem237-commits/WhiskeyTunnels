@@ -233,7 +233,7 @@ function teleportHome(x, y) {
   sfx('ui_click');
   return true;
 }
-/** M: the world map. At home you can set out from it; on a venture it only shows where you are. */
+/** N: the world map. At home you can set out from it; on a venture it only shows where you are. */
 function toggleWorldMap() {
   if (!story || dialogue || state !== 'play') return;
   openWorldMap(depth !== 0);

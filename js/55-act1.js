@@ -122,93 +122,146 @@ function siteStatus(kind) {
 }
 
 // ---------- the village maps ----------
+/** Points on a circle round (x, y), from angle a to b in degrees (0 is east, 90 is south). */
+const arcPath = (x, y, r, a, b, step = 15) => {
+  const n = Math.max(1, Math.round(Math.abs(b - a) / step));
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const t = ((a + ((b - a) * k) / n) * Math.PI) / 180;
+    return [Math.round(x + Math.cos(t) * r), Math.round(y + Math.sin(t) * r)];
+  });
+};
+/** Whether a w x d plot at (x, y) comes within `room` tiles of a road's edge. */
+function plotOnRoad(roads, x, y, w, d, room = 1) {
+  return roads.some(R =>
+    R.path.some(([ax, ay], k) => {
+      const [bx, by] = R.path[k + 1] || [ax, ay],
+        n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))),
+        r = R.width / 2 + room;
+      for (let j = 0; j <= n; j++) {
+        const px = ax + ((bx - ax) * j) / n,
+          py = ay + ((by - ay) * j) / n;
+        if (px > x - r && px < x + w + r && py > y - r && py < y + d + r) return true;
+      }
+      return false;
+    })
+  );
+}
 /**
- * A layout in the shape of data/village.json, made from the campaign seed: a walled town with a street grid, houses
- * burnt and ruined like home, and either a harbour with piers (dock) or rock and snow around it (mountain).
+ * A layout in the shape of data/village.json. Both villages stand round their church, and little else is alike. The dock is
+ * a half circle of streets open to the water, its main pier running straight up to the church door, with a town wall on
+ * the land side. The mountain village is a ring of cottages in a bowl of rock, with one street from the west gate past the
+ * church door to the east gate. The campaign seed picks the houses and how badly each one burned.
  */
 function siteLayout(kind) {
   const C = ACT1.villages[kind].layout,
     [W, H] = C.size,
-    [x0, y0, x1, y1] = C.walls,
+    [cx, cy] = C.church, // the middle of the church
     seed = (story.seed ^ (kind === 'dock' ? 0x1d0c : 0x40c7)) | 0,
     rng = mulberry32(seed),
-    mx = Math.round((x0 + x1) / 2),
-    my = Math.round((y0 + y1) / 2),
-    cut = 10,
-    gap = 5;
-  const roads = [
-    { width: 5, path: [[mx, H - 1], [mx, y0 - 1]] }, // prettier-ignore
-    { width: 4, path: [[C.piers ? C.beach - 4 : x0 - 20, my], [W - 1, my]] }, // prettier-ignore
-  ];
-  const across = [y0 + 30, y1 - 30],
-    down = [x0 + 34, x1 - 34];
-  for (const y of across) roads.push({ width: 3, path: [[x0 + 6, y], [x1 - 6, y]] }); // prettier-ignore
-  for (const x of down) roads.push({ width: 3, path: [[x, y0 + 6], [x, y1 - 6]] }); // prettier-ignore
-  const square = [
-    [mx - 11, my - 8],
-    [mx + 11, my - 8],
-    [mx + 11, my + 8],
-    [mx - 11, my + 8],
-  ];
-  // houses: a jittered grid inside the walls, then keep a seeded share of the free plots
-  const onRoad = (x, y, w, d) =>
-    roads.some(R => {
-      const [[ax, ay], [bx, by]] = R.path,
-        r = R.width / 2 + 1;
-      return x < Math.max(ax, bx) + r && x + w > Math.min(ax, bx) - r && y < Math.max(ay, by) + r && y + d > Math.min(ay, by) - r; // prettier-ignore
-    }) ||
-    (x < mx + 13 && x + w > mx - 13 && y < my + 10 && y + d > my - 10);
-  const kinds = ['townhouse_b', 'cottage', 'townhouse_a', 'townhouse_b', 'cottage', 'townhouse_a', 'barn'];
-  const plots = [];
-  for (let gy = y0 + 4; gy < y1 - 8; gy += 9)
-    for (let gx = x0 + 4; gx < x1 - 9; gx += 8) {
+    dock = kind === 'dock',
+    CH = PREFABS.church,
+    church = {
+      id: 'church',
+      x: cx - CH.w / 2,
+      y: cy - CH.d / 2,
+      name: 'Church',
+      after: 'burnt',
+      burn: dock ? 0.6 : 0.35,
+    },
+    door = church.y + CH.d,
+    street = door + 5, // the street or quayside square in front of the door
+    south = cy + C.wall, // the gate you arrive at
+    gap = 4,
+    start = [cx, south + 6];
+  const roads = [{ width: 4, path: [[cx, H - 1], [cx, street]] }]; // prettier-ignore
+  const runs = [],
+    towers = [],
+    arches = [],
+    bridges = [],
+    buildings = /** @type {any[]} */ ([church]),
+    props = [];
+  let paved, river, rings, kinds, exits;
+  if (dock) {
+    const quay = C.beach + 4;
+    roads.push(
+      { width: 5, path: [[C.beach - 3, street], [W - 1, street]] }, // prettier-ignore
+      { width: 4, path: [[quay, cy - C.wall + 6], [quay, cy + C.wall - 4]] }, // prettier-ignore
+      { width: 3, path: arcPath(cx, cy, C.ring, -120, 120) }
+    );
+    paved = [[[cx - 12, door], [cx + 12, door], [cx + 12, door + 11], [cx - 12, door + 11]]]; // prettier-ignore
+    // the wall: a half circle on the land side, from the beach round to the beach, with a gate south and one east
+    const side = Math.round((Math.acos((C.beach - cx) / C.wall) * 180) / Math.PI),
+      east = Math.round((Math.asin((street - cy) / C.wall) * 180) / Math.PI),
+      g = Math.round((gap / C.wall) * 57.3);
+    runs.push(
+      arcPath(cx, cy, C.wall, -side, east - g),
+      arcPath(cx, cy, C.wall, east + g, 90 - g),
+      arcPath(cx, cy, C.wall, 90 + g, side)
+    );
+    river = { width: 6, path: [[W - 1, 8], [W - 30, 14], [cx, 7], [C.beach, 12], [C.sea - 4, 10]] }; // prettier-ignore
+    // the piers: the longest is the one that leads to the church
+    const pierAt = [cy - 22, cy - 8, street, cy + 30];
+    pierAt.slice(0, C.piers).forEach((y, k) => {
+      const main = y === street;
+      bridges.push({ id: 'pier' + k, name: main ? 'Main pier' : 'Pier', from: [C.sea - (main ? 24 : 13 + (k % 2) * 4), y], to: [C.beach, y], width: main ? 5 : 3, mat: 'wood' }); // prettier-ignore
+      if (!main) buildings.push({ id: 'boathouse', x: C.beach - 3, y: y + 3, after: 'burnt', burn: 0.6 });
+    });
+    rings = [C.ring + 8, C.ring - 8];
+    kinds = ['townhouse_b', 'townhouse_a', 'townhouse_b', 'cottage'];
+    exits = [{ id: 'pier', name: 'Main pier', x: C.beach, y: street }];
+    props.push(
+      { id: 'market_stall', x: cx - 11, y: door + 7, burns: true },
+      { id: 'market_stall', x: cx + 7, y: door + 7, burns: true },
+      { id: 'crate_stack', x: quay + 3, y: street - 5 },
+      { id: 'crate_stack', x: quay + 3, y: street + 4 }
+    );
+  } else {
+    roads.push(
+      { width: 5, path: [[0, street], [W - 1, street]] }, // prettier-ignore
+      { width: 3, path: arcPath(cx, cy, C.ring, 0, 360) }
+    );
+    paved = [[[cx - 8, door], [cx + 8, door], [cx + 8, door + 9], [cx - 8, door + 9]]]; // prettier-ignore
+    // the rock is the wall (addCrags); masonry only closes the three ways in
+    const reach = C.wall - 1;
+    for (const [a, b] of [[cx - 13, cx - gap], [cx + gap, cx + 13]]) runs.push([[a, south], [b, south]]); // prettier-ignore
+    for (const x of [cx - reach, cx + reach])
+      for (const [a, b] of [[street - 9, street - gap], [street + gap, street + 9]]) runs.push([[x, a], [x, b]]); // prettier-ignore
+    river = { width: 3, path: [[W - 20, 0], [W - 12, 14], [W - 1, 22]] }; // prettier-ignore
+    rings = [C.ring + 6, C.ring - 7];
+    kinds = ['cottage', 'cottage', 'cottage', 'townhouse_b', 'barn'];
+    exits = [
+      { id: 'west', name: 'West gate', x: cx - reach + 3, y: street },
+      { id: 'east', name: 'East gate', x: cx + reach - 3, y: street },
+    ];
+    props.push({ id: 'crate_stack', x: cx + 6, y: door + 7 });
+  }
+  arches.push([[cx - gap, south], [cx + gap, south]]); // prettier-ignore
+  for (const run of runs) towers.push(run[0], run[run.length - 1]);
+  props.push({ id: 'well', x: cx - 7, y: door + 2 });
+  // houses in rings round the church, wherever a plot is free
+  const free = (x, y, w, d) => {
+    if (x < 3 || y < 14 || x + w > W - 3 || y + d > H - 3 || (dock && x < C.beach + 8)) return false;
+    if (Math.max(...[x, x + w].flatMap(a => [y, y + d].map(b => Math.hypot(a - cx, b - cy)))) > C.wall - 2.5)
+      return false;
+    if (x < cx + 14 && x + w > cx - 14 && y < door + 12 && y + d > door - 2) return false; // the square stays open
+    return (
+      !plotOnRoad(roads, x, y, w, d) &&
+      !buildings.some(b => x < b.x + PREFABS[b.id].w + 1 && x + w + 1 > b.x && y < b.y + PREFABS[b.id].d + 1 && y + d + 1 > b.y) // prettier-ignore
+    );
+  };
+  const burns = [0.5, 0.7, 0.8, 0.9, 0.9];
+  for (const r of rings)
+    for (let deg = rng() * 10; deg < 360; deg += 6) {
       const id = kinds[Math.floor(rng() * kinds.length)],
         P = PREFABS[id],
-        x = gx + Math.floor(rng() * 2),
-        y = gy + Math.floor(rng() * 2);
-      // the corners are cut at 45 degrees
-      const corner = Math.min(x - x0, x1 - x - P.w) + Math.min(y - y0, y1 - y - P.d) < cut + 2;
-      if (!corner && x + P.w < x1 - 2 && y + P.d < y1 - 2 && !onRoad(x, y, P.w, P.d)) plots.push({ id, x, y });
+        t = (deg * Math.PI) / 180,
+        off = rng() * 3 - 1.5,
+        x = Math.round(cx + Math.cos(t) * (r + off) - P.w / 2),
+        y = Math.round(cy + Math.sin(t) * (r + off) - P.d / 2);
+      if (!free(x, y, P.w, P.d)) continue;
+      const ruin = rng() < 0.55;
+      buildings.push(ruin ? { id, x, y, after: 'ruin' } : { id, x, y, after: 'burnt', burn: burns[Math.floor(rng() * burns.length)] }); // prettier-ignore
     }
-  while (plots.length > C.houses) plots.splice(Math.floor(rng() * plots.length), 1);
-  const burns = [0.5, 0.7, 0.8, 0.9, 0.9];
-  const buildings = plots.map(b =>
-    rng() < 0.66 ? { ...b, after: 'ruin' } : { ...b, after: 'burnt', burn: burns[Math.floor(rng() * burns.length)] }
-  );
-  if (C.piers)
-    for (let k = 0; k < C.piers; k++)
-      buildings.push({ id: 'boathouse', x: C.beach - 2, y: y0 + 8 + k * 24 + (k > 2 ? 14 : 0), after: 'burnt', burn: 0.6 }); // prettier-ignore
-  const bridges = [];
-  for (let k = 0; k < C.piers; k++) {
-    const y = y0 + 16 + k * 24 + (k > 2 ? 14 : 0);
-    bridges.push({ id: 'pier' + k, from: [C.sea - 24 - (k % 2) * 8, y], to: [C.beach, y], width: 4, mat: 'wood' });
-  }
-  const runs = [
-    [[mx + gap, y0], [x1 - cut, y0], [x1, y0 + cut], [x1, my - gap]], // prettier-ignore
-    [[x1, my + gap], [x1, y1 - cut], [x1 - cut, y1], [mx + gap, y1]], // prettier-ignore
-    [[mx - gap, y1], [x0 + cut, y1], [x0, y1 - cut], [x0, my + gap]], // prettier-ignore
-    [[x0, my - gap], [x0, y0 + cut], [x0 + cut, y0], [mx - gap, y0]], // prettier-ignore
-  ];
-  const arches = [
-    [[mx - gap, y1], [mx + gap, y1]], // prettier-ignore
-    [[mx - gap, y0], [mx + gap, y0]], // prettier-ignore
-  ];
-  const towers = [
-    [mx - gap, y1],
-    [mx + gap, y1],
-    [mx - gap, y0],
-    [mx + gap, y0], // prettier-ignore
-    [x0, y0 + cut],
-    [x0 + cut, y0],
-    [x1, y0 + cut],
-    [x1 - cut, y0], // prettier-ignore
-    [x0, y1 - cut],
-    [x0 + cut, y1],
-    [x1, y1 - cut],
-    [x1 - cut, y1], // prettier-ignore
-  ];
-  const H0 = VILLAGE.walls;
-  const start = [mx, Math.min(H - 8, y1 + 14)];
   return {
     away: kind,
     seed,
@@ -216,40 +269,54 @@ function siteLayout(kind) {
     sea: C.sea,
     beach: C.beach,
     start,
-    gate: { x: mx + 0.5, y: y1 + 0.5, label: 'GATE' },
-    trader: { x: mx, y: my },
-    river: C.piers
-      ? { width: 8, path: [[W - 1, 24], [W - 90, 40], [mx, 36], [x0 - 10, 46], [30, 40]] } // prettier-ignore
-      : { width: 4, path: [[W - 40, 0], [W - 56, y0], [W - 48, my + 20], [W - 62, H - 1]] }, // prettier-ignore
+    gate: { x: cx + 0.5, y: south + 0.5, label: 'GATE' },
+    door: { x: cx, y: door + 1.5 },
+    trader: { x: cx, y: door + 5 }, // wreckage keeps clear of the middle of the square
+    street,
+    woods: C.woods,
+    river,
     roads,
     bridges,
-    paved: [square],
+    paved,
     fallen: [],
-    walls: { ...H0, runs, towers, arches, standing: [[0, 0], [0, 0]] }, // prettier-ignore
+    walls: { ...VILLAGE.walls, runs, towers, arches, standing: [[0, 0], [0, 0]] }, // prettier-ignore
     buildings,
-    props: [
-      { id: 'well', x: mx - 6, y: my - 6 },
-      { id: 'market_stall', x: mx + 4, y: my - 6, burns: true },
-      { id: 'market_stall', x: mx + 4, y: my + 3, burns: true },
-    ],
-    fields: [0, 1, 2].map(k => ({ x: x1 + 8, y: y0 + 12 + k * 18, w: 20, d: 13, burns: true })),
+    props,
+    fields: dock ? [0, 1].map(k => ({ x: W - 22, y: cy - 24 + k * 16, w: 16, d: 11, burns: true })) : [],
     containers: [],
+    places: [
+      { id: 'church', name: 'Church', x: cx, y: door + 3 },
+      { id: 'gate', name: 'Gate', x: cx, y: south - 3 },
+      ...exits,
+    ],
   };
 }
-/** Rock and snow around the mountain village, clear of the walls, roads and water. */
+/**
+ * The mountain village's ground: a bowl of rock with three ways in, snow over everything, and the strip the elder talks
+ * about, west gate to east gate past the church door, where the snow has melted and will not lie.
+ */
 function addCrags(L) {
-  const [x0, y0, x1, y1] = ACT1.villages[L.away].layout.walls,
+  const C = ACT1.villages[L.away].layout,
+    [cx, cy] = C.church,
     snow = BIOME_IDS.indexOf('snow');
-  for (let y = 1; y < MH - 1; y++)
-    for (let x = 1; x < MW - 1; x++) {
+  for (let y = 0; y < MH; y++)
+    for (let x = 0; x < MW; x++) {
       const i = y * MW + x,
-        out = Math.max(x0 - x, x - x1, y0 - y, y - y1);
-      if (out < 6 || map[i] === 9 || map[i] === 11 || decks.get(i)) continue;
-      if (villageNoise(x, y, 22, 61) > 0.5) biome[i] = snow;
-      if (map[i] === 0 && out > 14 && Math.abs(x - L.start[0]) > 8 && villageNoise(x, y, 7, 62) > 0.73) {
-        map[i] = 1;
-        flora[i] = 0;
+        out = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - C.wall,
+        melt = Math.abs(y + 0.5 - L.street) - 3.6 - 2.6 * Math.exp(-(((x - cx) / 9) ** 2)); // widest at the church
+      if (map[i] === 11) continue;
+      if (melt > (villageNoise(x, y, 4, 63) - 0.5) * 1.6) {
+        biome[i] = snow;
+        if (map[i] === 0 || map[i] === 9) flora[i] = 0;
+        // trodden snow: only the odd paving stone still shows through on the lanes
+        if (map[i] === 9 && Math.abs(x - cx) > 3 && villageNoise(x, y, 5, 64) > 0.42) map[i] = 0;
       }
+      if (map[i] !== 0 && map[i] !== 2 && map[i] !== 14) continue;
+      const way = Math.min(Math.abs(y - L.street), y > cy ? Math.abs(x - cx) : 99);
+      if (way < (out > 4 ? 6 : 8)) continue;
+      // the rim is a cliff, too high to climb; behind it the slope goes on up in steps
+      const rough = Math.max(-1, (villageNoise(x, y, 6, 62) - 0.5) * 6);
+      if (out > rough) elev[i] = clamp(1.5 + Math.floor((out - rough) / 5) * 0.5, 1.5, 3.5);
     }
 }
 /** Build a village hex: the same drawing as home, after its own fire and as far cleaned up as home is. */
@@ -268,17 +335,24 @@ function buildSite(kind) {
   story.away = kind;
   story.rules = null;
   V.visits++;
-  const [mx, my] = L.trader.x !== undefined ? [L.trader.x, L.trader.y] : L.start;
   const stand = (id, x, y) => {
-    const t = freeNear(x, y, 6) || { x, y };
+    const t = freeNear(x, y, 6, residents) || { x, y };
     return placePerson(id, t.x, t.y);
   };
-  stand(C.elder, mx, my - 2);
-  stand(C.captain, mx + 3, L.gate.y - 6);
-  C.folk.forEach((id, k) => stand(id, mx - 7 + k * 7, my + 4 + (k % 2) * 3));
-  const [x0, y0] = C.layout.walls;
-  const spots = { gate: [mx - 4, L.gate.y - 3], wall: [x0 + 12, y0 + 12], well: [mx - 5, my - 3] };
+  // the elder at the church door, the watch in the gate you come in by, everyone else round the square
+  const { x: dx, y: dy } = L.door;
+  stand(C.elder, dx + 1.5, dy);
+  stand(C.captain, L.gate.x + 1.5, L.gate.y - 1.5);
+  [[-9, 4], [5, 3], [-3, 8]].forEach(([x, y], k) => C.folk[k] && stand(C.folk[k], dx + x, dy + y)); // prettier-ignore
+  const wallEnd = L.walls.runs[L.walls.runs.length - 1][0],
+    well = L.props.find(p => p.id === 'well'),
+    spots = {
+      gate: [L.gate.x - 2.5, L.gate.y - 2],
+      wall: [wallEnd[0], wallEnd[1] - 3],
+      well: [well.x + 2.5, well.y + 2.5],
+    };
   V.spots = ACT1.repairs.map(r => ({ ...r, ...(freeNear(spots[r.id][0], spots[r.id][1], 8) || L.gate) }));
+  V.places = L.places;
   // the way home waits just behind where you come in
   const back = freeNear(L.start[0], L.start[1] + 4, 6);
   story.exitBlock = back && { x: back.x, y: back.y, z: elevAt(Math.floor(back.x), Math.floor(back.y)), t: 0 };
@@ -292,6 +366,22 @@ const personNear = id => {
   const o = residents.find(p => p.id === id);
   return o && Math.hypot(o.x - ctrl.x, o.y - ctrl.y) < 1.9 ? o : null;
 };
+/** The nearest of the villagers with something to say. */
+const folkNear = () => {
+  const kind = siteAway(),
+    near = kind ? ACT1.villages[kind].folk.map(personNear).filter(o => o && o.talk.length) : [];
+  return near.sort((a, b) => dist(a, ctrl) - dist(b, ctrl))[0] || null;
+};
+const ARRIVE_RANGE = 5.5;
+/** The first time you walk up to the gate, the watch stops you: who you are, and who to talk to. */
+function arriveAtSite() {
+  const kind = siteAway();
+  if (!kind || story.raid || villageState(kind).visits > 1 || act1State().learned.includes(kind)) return;
+  const o = residents.find(p => p.id === ACT1.villages[kind].captain);
+  if (!o || dist(o, ctrl) > ARRIVE_RANGE) return;
+  o.face = Math.atan2(ctrl.y - o.y, ctrl.x - o.x);
+  storyTrigger('siteArrive', null, kind);
+}
 const openSpot = () => {
   const kind = siteAway();
   if (!kind) return null;
@@ -374,9 +464,11 @@ function siteInteract() {
   if (personNear(C.elder)) learn(kind);
   else if (personNear(C.captain)) organize(kind);
   else {
-    const spot = openSpot();
-    if (!spot) return false;
-    repairSpot(spot);
+    const spot = openSpot(),
+      who = spot ? null : folkNear();
+    if (!spot && !who) return false;
+    if (spot) repairSpot(spot);
+    else talkTo(who);
   }
   return true;
 }
@@ -652,12 +744,15 @@ function drawAct1() {
   }
   if (!dialogue)
     for (const [id, tag] of [
-      [C.elder, A.learned.includes(kind) ? 'ELDER' : F + 'ASK THE ELDER'],
-      [C.captain, V.guard < C.guard ? F + 'THE WATCH' : 'THE WATCH'],
+      [C.elder, A.learned.includes(kind) ? 'ELDER' : 'ASK THE ELDER'],
+      [C.captain, 'THE WATCH'],
     ]) {
       const o = residents.find(p => p.id === id);
-      if (o) label(o.x, o.y, 66 * ZS + 10, tag, '#7fe3ff');
+      // the key only shows once it would do something
+      if (o) label(o.x, o.y, 66 * ZS + 10, (personNear(id) ? F : '') + tag, '#7fe3ff');
     }
+  const who = dialogue || story.raid || openSpot() ? null : folkNear();
+  if (who) label(who.x, who.y, 66 * ZS + 10, F + who.name.toUpperCase(), '#7fe3ff');
   const text = story.raid
     ? C.name + ': beat off the raiders at the gate'
     : secured(kind)

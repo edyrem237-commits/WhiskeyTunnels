@@ -222,7 +222,7 @@ function buildVillage(burned) {
       taken[y * W + x] = 2;
     }
   // woods and meadows: chosen per tile, so the same trees stand there before and after the fire
-  const kinds = ['oak', 'spruce', 'birch', 'beech', 'cherry'].filter(id => TREES[id]);
+  const kinds = (V.woods || ['oak', 'spruce', 'birch', 'beech', 'cherry']).filter(id => TREES[id]);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;

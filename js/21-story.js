@@ -845,6 +845,7 @@ function updateStory(dt) {
   updateVenture(dt);
   if (dialogue) return;
   updateRaid(dt);
+  arriveAtSite();
   if (dialogue) return;
   updateMastery();
   if (dialogue) return;
