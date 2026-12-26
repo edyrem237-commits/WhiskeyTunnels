@@ -5,16 +5,25 @@ const ABIL = {
   shoulderCharge: { cooldown: 10, dist: 4.5, time: 0.32, stun: 0.8, knock: 1.5, damage: 0.6 },
   throwingAxe: { cooldown: 8, range: 8, speed: 14, damage: 0.8 },
   markTarget: { cooldown: 12, time: 8, bonus: 0.15 },
-  // damage: share of the Engineer's own blow; idle: seconds it stands without a target; back: cooldown left when picked
-  // up unused
-  fieldTurret: {
-    cooldown: 30,
-    hp: 70,
+  swivelGun: {
+    cooldown: 32,
+    hp: 85,
+    shots: 12,
+    range: 10,
+    reload: 0.9,
+    damage: 0.95,
+    boltSpeed: 18,
+    pierce: 2,
+    back: 5,
+  },
+  glyphTurret: {
+    cooldown: 28,
+    hp: 65,
     bolts: 10,
-    range: 8,
-    reload: 1.1,
-    damage: 0.6,
-    boltSpeed: 16,
+    range: 7.5,
+    reload: 1.15,
+    damage: 0.55,
+    boltSpeed: 15,
     pierce: 1,
     idle: 45,
     back: 4,
@@ -23,7 +32,8 @@ const ABIL = {
 };
 const CLASS_ABILITY = {
   barbarian: ['shoulderCharge'],
-  engineer: ['fieldTurret'],
+  engineer: ['swivelGun'],
+  glyph_engineer: ['glyphTurret'],
   carpenter: ['quickBarricade', 'throwingAxe'],
   ranger: ['markTarget'],
 };
@@ -92,8 +102,9 @@ function useClassAbility(m, id) {
       m.hand = 'secondary';
     }
     sfx('swing_axe', m);
-  } else if (id === 'fieldTurret' || id === 'quickBarricade') {
-    if (!(id === 'fieldTurret' ? setTurret(m) : setBarricade(m))) return deny('No room');
+  } else if (id === 'swivelGun' || id === 'glyphTurret' || id === 'quickBarricade') {
+    const ok = id === 'quickBarricade' ? setBarricade(m) : id === 'swivelGun' ? setSwivelGun(m) : setGlyphTurret(m);
+    if (!ok) return deny('No room');
   } else {
     const e = markPick(m);
     if (!e) return deny('No target');
@@ -222,7 +233,8 @@ function aiClassAbility(m, id) {
       m.gazeAt = { x: e.x, y: e.y };
       useClassAbility(m, id);
     }
-  } else if (id === 'fieldTurret') aiTurret(m);
+  } else if (id === 'glyphTurret') aiGlyphTurret(m);
+  else if (id === 'swivelGun') aiSwivelGun(m);
   else if (id === 'quickBarricade') aiBarricade(m);
   else useClassAbility(m, id);
 }
