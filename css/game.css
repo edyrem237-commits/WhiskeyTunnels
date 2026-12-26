@@ -564,7 +564,7 @@ input[type='range'] {
 .menu-nav:before {
   flex: none;
 }
-#menu .menu-nav #versionButton {
+#menu .menu-nav :is(#versionButton, #creditsButton) {
   font:
     12px/1.5 system-ui,
     sans-serif;
@@ -577,10 +577,10 @@ input[type='range'] {
   border-top: 1px solid #555558;
   padding: 12px 0 4px;
 }
-#menu .menu-nav #versionButton:hover {
+#menu .menu-nav :is(#versionButton, #creditsButton):hover {
   background: #353537;
 }
-#versionHistory {
+:is(#versionHistory, #credits) {
   width: min(590px, 94 * var(--vw));
   padding: 0;
   color: var(--paper);
@@ -588,15 +588,15 @@ input[type='range'] {
   border: 6px double #555558;
   box-shadow: 0 12px 42px #0009;
 }
-#versionHistory::backdrop {
+:is(#versionHistory, #credits)::backdrop {
   background: #0b0808cf;
 }
-#versionHistory header {
+:is(#versionHistory, #credits) header {
   position: relative;
   padding: 20px 24px 12px;
   border-bottom: 1px solid #575759;
 }
-#versionHistory h2 {
+:is(#versionHistory, #credits) h2 {
   font: clamp(22px, 4 * var(--vw), 32px) var(--display);
   text-transform: none;
   margin: 6px 0 0;
@@ -604,7 +604,7 @@ input[type='range'] {
   color: inherit;
   border: none;
 }
-#versionHistory form {
+:is(#versionHistory, #credits) form {
   position: absolute;
   right: 18px;
   bottom: 14px;
@@ -638,7 +638,7 @@ input[type='range'] {
   letter-spacing: 0.1em;
   color: #d1cdc4;
 }
-#versionHistory ol {
+:is(#versionHistory ol, #credits ul) {
   max-height: min(56 * var(--vh), 470px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -675,15 +675,46 @@ input[type='range'] {
     display: block;
     margin-top: 4px;
   }
-  #versionHistory header {
+  :is(#versionHistory, #credits) header {
     padding-inline: 14px;
   }
-  #versionHistory form {
+  :is(#versionHistory, #credits) form {
     right: 9px;
   }
-  #menu #versionHistory button {
+  #menu :is(#versionHistory, #credits) button {
     font-size: 16px;
   }
+}
+#menu .menu-nav #creditsButton {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 4px;
+}
+#credits li {
+  padding: 14px 0;
+  border-bottom: 1px solid #454548;
+}
+#credits li:last-child {
+  border-bottom: 0;
+}
+#credits strong {
+  font: 23px var(--display);
+}
+#credits p {
+  margin: 4px 0;
+  color: #ccc9c4;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#credits header p {
+  max-width: 75%;
+}
+#credits a {
+  display: inline-block;
+  padding: 4px 0;
+  margin-right: 16px;
+  color: var(--paper);
+  font-size: 14px;
 }
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
   padding-top: 8px;
@@ -756,7 +787,8 @@ input[type='range'] {
   margin-right: auto;
   letter-spacing: 0.06em;
 }
-#menu[data-screen='multiplayer'] :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton) {
+#menu[data-screen='multiplayer']
+  :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton, #creditsButton) {
   display: none;
 }
 #menu[data-screen='multiplayer'] .menu-nav .screen-label {
@@ -1127,7 +1159,7 @@ input[type='range'] {
   #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
     padding-bottom: 10px;
   }
-  #menu .menu-nav #versionButton {
+  #menu .menu-nav :is(#versionButton, #creditsButton) {
     font-size: 11px;
     letter-spacing: 0.02em;
     padding: 6px 0 2px;
