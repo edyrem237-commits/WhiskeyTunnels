@@ -954,6 +954,11 @@ const versionNotes = [
     ['Magic', 'Soak them with Stream, then freeze the pool.'],
   ],
   [
+    'Warmup waves',
+    'Zombie Waves opens with three brisk warmup rounds: 100, then 150, then 200 easy shamblers (and a few runners from wave 2) tuned to drop in about a second against starter weapons. Wave 4 picks up where the old wave 1 left off—same counts, health curve, specials, “The Push” surges and weapon unlocks, just three waves later.',
+    ['Zombie Waves', 'Three easy opening hordes, then the climb you remember.'],
+  ],
+  [
     'Engineer paths',
     'The Engineer class now splits three ways in party setup. The Engineer mans a swivel volley gun that only shoots while you hold interact beside it, and keeps the iron-and-ballista bonuses. The Glyph Engineer sets rune turrets that track and shoot on their own, below the Engineer’s top firepower. The Carpenter still throws up quick spiked barricades, repairs faster, and finishes wood tougher.',
     ['Classes', 'Engineer, Glyph Engineer and Carpenter each build differently.'],
