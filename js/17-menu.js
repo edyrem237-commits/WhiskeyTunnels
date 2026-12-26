@@ -1158,6 +1158,11 @@ const versionNotes = [
     'The rope bridges of The Islands can no longer be walked off the side of (a jump still clears the rope), and benches, carts, desks, rails and the other big pieces there now block the way. Bridge posts that sometimes went missing are always drawn.',
     ['World', 'Ropes and furniture are solid.'],
   ],
+  [
+    'Bigger damage numbers',
+    'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
+    ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

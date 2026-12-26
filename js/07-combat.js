@@ -730,7 +730,8 @@ function damage(t, dmg, src, o = {}) {
   const heft = t.b && (t.b.ai === 'heavy' || t.b.ai === 'prince' || t.type === 'zombie_armored') ? 0.4 : 1;
   t.kx += Math.cos(a) * kb * heft;
   t.ky += Math.sin(a) * kb * heft;
-  damageText(t, shown(dmg, t), att, plated ? '#8fa3b8' : o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'));
+  const strike = src !== t && !o.noZombieHit && attackerOf(src) === att; // not burning, spikes or aftershocks
+  damageText(t, shown(dmg, t), att, plated ? NUMBER_DULL : o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'), strike);
   if (t.hp <= 0) {
     const room = t.team === 'party' || burstRoom('sound');
     fx.push({ kind: 'puff', x: t.x, y: t.y, t: 0.4, c: t.team === 'party' ? t.c.color : t.b.color });
