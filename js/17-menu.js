@@ -1004,6 +1004,11 @@ const versionNotes = [
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
   [
+    'Menus keep their shape at every size',
+    'Zooming the browser out, a large screen or a low window no longer stretches the arches above the menus: they keep their own shape on the main menu, party select, character creation, multiplayer, settings, the keyboard map, the satchel, traders, skills and the end screens, and the wood behind them does too. On windows larger than 1920 by 945 the menus grow evenly, so 75% zoom looks the same as 100%. The window with the knight is back on the main menu, and the arches no longer cover the text above them in the multiplayer lobby.',
+    ['Menus', 'Menus keep their shape at every zoom and screen size.'],
+  ],
+  [
     'Act 1 tidied up',
     'The raids on the dock and mountain villages are orcs now, like the attack that burned them, and about as hard as before. Going back to a village and straight home no longer pays wood and iron each time; the first visit and beating the raid still do. If hearing the second elder finishes act 1, that scene waits until you are home. If you call the church meeting too early, Beatrice names the people who were left behind. Venor and Beatrice offer to teach you in their own words, and the village quests say how many people are ready to join the watch, or where to find some.',
     ['Campaign', 'Orc raids on the villages, and act 1 scenes that fit better.'],
