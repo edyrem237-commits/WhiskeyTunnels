@@ -1014,6 +1014,11 @@ const versionNotes = [
     ['Campaign', 'The dock and mountain villages are new places to walk into, and M and N have swapped.'],
   ],
   [
+    'Zombie Waves in three tiers',
+    'Zombie Waves now grow like the campaign. The power tiers start at waves 1, 11 and 18: each opens with a smaller crowd of tougher zombies and ends with a huge one you cut down in a hit or two, and from wave 25 that repeats every 7 waves without end. Experience alone makes you stronger: levels no longer stop at 20 here, and each gives damage, health and stamina you can really spend. Attacks and spells look stronger in each tier, and so do your buildings, which gain strength with every level: timber, then timber on stone, then cut stone set with steel. The gamble chest gives weapons of the tier you are in and costs 100, 300 or 600 points. Zombies bite harder as the waves go on. Dungeons are unchanged.',
+    ['Zombie Waves', 'Waves rise in tiers, and your experience carries you and your buildings.'],
+  ],
+  [
     'Act 1 tidied up',
     'The raids on the dock and mountain villages are orcs now, like the attack that burned them, and about as hard as before. Going back to a village and straight home no longer pays wood and iron each time; the first visit and beating the raid still do. If hearing the second elder finishes act 1, that scene waits until you are home. If you call the church meeting too early, Beatrice names the people who were left behind. Venor and Beatrice offer to teach you in their own words, and the village quests say how many people are ready to join the watch, or where to find some.',
     ['Campaign', 'Orc raids on the villages, and act 1 scenes that fit better.'],

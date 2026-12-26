@@ -546,7 +546,7 @@ function flowPop(F) {
 }
 function fortPathCost(f, enemy) {
   if (!enemy) return f.d.blocksParty ? 30 : 0;
-  return Math.max(BU.pathCostMin || 0, f.hp * BU.pathCostPerHp);
+  return Math.max(BU.pathCostMin || 0, (f.hp / (f.grade || 1)) * BU.pathCostPerHp);
 }
 function fortStandsAt(i) {
   const L = fortCells[i];

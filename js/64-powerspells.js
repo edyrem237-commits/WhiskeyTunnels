@@ -1,5 +1,5 @@
 // How the spells of tier 2 and up look in the campaign's power tiers. The rules are those of js/64-power.js: drawing
-// only, and 1 is the plain look, which Dungeons and Zombie Waves keep. In the campaign a spell never looks weaker than
+// only, and 1 is the plain look, which Dungeons keep. In the campaign and Zombie Waves a spell never looks weaker than
 // its own tier (the designer's rule of 2026-12-26): Flamethrower, Firewall and Big Heal have a tier 2 and a tier 3
 // look; Lightning, Healing Prayer and Fireball only a tier 3 one. In the same power tier a spell of a higher tier is
 // the more impressive: Fireball beats Lightning, Lightning beats Flamethrower, Flamethrower beats Firebolt.
