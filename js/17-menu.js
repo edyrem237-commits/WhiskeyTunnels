@@ -973,6 +973,11 @@ const versionNotes = [
     'Puddles are no longer circles. Water that touches runs together into one uneven pool with damp soil round it, a bank, drifting reflections and slow ripples, and it shrinks from the edges as it dries. Rain puddles are uneven too, and frozen pools turn pale and crack. Freeze itself looks plainer: rime round the feet of slowed enemies and ice up to the waist of frozen ones.',
     ['Visuals', 'Puddles and pools look more natural.'],
   ],
+  [
+    'Three power tiers',
+    'The campaign now has three power tiers, one for each third of the world map. They start at levels 1, 8 and 15, and numbers run in one and two digits, then three and four, then five and six. In each tier ordinary enemies take a good while at first and fall in one or two swings by the end; then the next tier makes them dangerous again, in health and in damage. Lands of a finished tier stay weak and teach you little. Weapons you find follow your level inside the land’s tier instead of the number of ventures. Firebolt and every melee swing look stronger in tier 2 and superhuman in tier 3, and hits throw enemies further. Dungeons and Zombie Waves are unchanged.',
+    ['Campaign', 'Grow from ordinary to superhuman, in three steps you can see.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

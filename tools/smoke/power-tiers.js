@@ -1,0 +1,114 @@
+/** The campaign's three power tiers: how many swings an ordinary enemy takes, its blows, loot, XP and the looks. */
+module.exports = async ({ browser, base, check, watch }) => {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  watch(page, 'power tiers');
+  await page.goto(base + 'index.html?noaudio=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.evaluate(() => {
+    window.__game.paused = true;
+    window.WT_DEV.load('venture-chest', {});
+    window.__game.paused = true;
+    /** You at level `lv` with the sword found by then, on land `third` (1 to 3) of the way to the lair. */
+    window.tierTest = (lv, third) => {
+      const me = storyPlayer(),
+        home = HEXES.get(HOME_HEX).c,
+        lair = [...HEXES.values()].find(h => h.t === 'L').c,
+        c = home + ((third - 0.5) / 3) * (lair - home);
+      story.visits = 5;
+      story.hex = [...HEXES.values()].filter(h => h.t !== '~').sort((a, b) => Math.abs(a.c - c) - Math.abs(b.c - c))[0].id; // prettier-ignore
+      const add = lv - me.level;
+      me.level = lv;
+      applyLevelGrowth(me, Math.max(0, add));
+      const tier = lootBaseTier();
+      ents = [];
+      spawnEnemy('orc', me.x + 1, me.y);
+      const e = ents[0],
+        sword = Object.values(IT).find(w => w.weaponClass === 'knight' && w.tier === tier && !w.range),
+        cuts = SW.styles.blade.steps,
+        swing = (sword.damage * CL.knight.meleeDamage * cuts.reduce((n, s) => n + s.damage, 0)) / cuts.length;
+      const hp = CL.knight.hp + CL.knight.hpPerLevel * (lv - 1);
+      return {
+        lv,
+        tier,
+        level: e.lvl,
+        swings: e.maxhp / (swing * gap(me, e)),
+        number: shown(swing * gap(me, e), e),
+        health: shown(e.maxhp, e),
+        blows: hp / (e.b.damage * gap(e, me)),
+        xp: enemyXp(e) / xpNeed(lv),
+        look: Math.floor(powerLook(me)),
+      };
+    };
+  });
+  const at = (lv, third) => page.evaluate(([l, t]) => window.tierTest(l, t), [lv, third]);
+  const tiers = [
+    [1, 7, 1, 2],
+    [8, 14, 3, 4],
+    [15, 20, 5, 6],
+  ];
+  const digits = v => String(Math.round(v)).length;
+  for (const [i, [from, to, few, many]] of tiers.entries()) {
+    const a = await at(from, i + 1),
+      b = await at(to, i + 1),
+      say = JSON.stringify([a, b]);
+    check(
+      a.swings > 6 && a.swings < 10,
+      `tier ${i + 1} starts with an orc taking a good while (six to ten quick cuts) ${say}`
+    );
+    check(b.swings > 1 && b.swings < 2.5, `and ends with one or two ${say}`);
+    check(b.blows > a.blows * 1.4, 'its blows matter less at the end than at the start');
+    check([a.number, b.number, a.health].every(v => digits(v) >= few && digits(v) <= many), `a swing and an orc’s health have ${few} or ${many} digits`); // prettier-ignore
+    check(a.look === i + 1 && b.look === i + 1, 'and swings look like that tier');
+  }
+  const end = await at(7, 1),
+    next = await at(8, 2),
+    old = await at(8, 1),
+    early = await at(7, 2);
+  check(next.swings > end.swings * 2 && next.blows < end.blows / 1.3, 'a new tier is a fight again');
+  check(old.swings < 1.2, 'the land of a finished tier falls in one swing');
+  check(old.xp < next.xp / 5, 'and teaches next to nothing');
+  check(old.tier < next.tier || old.tier <= 4, 'its chests stay at its own tier');
+  check(early.swings < next.swings && early.level <= 7, 'land ahead of you waits: its jump comes with your level');
+
+  // companions reach a new tier with you, and nothing changes outside the campaign
+  const mates = await page.evaluate(() => {
+    const me = storyPlayer(),
+      mate = party.find(m => m !== me);
+    me.level = 8;
+    if (mate) mate.level = 4;
+    const level = mate ? combatLevel(mate) : 8;
+    window.WT_DEV.load('floor-1', { level: 12 });
+    return { level, look: powerLook(ctrl), step: levelPower(9) / levelPower(8) };
+  });
+  check(mates.level === 8, 'a companion fights at the new tier with you');
+  check(mates.look === 1 && Math.abs(mates.step - 1.44) < 0.001, 'Dungeons keeps its own curve and plain looks');
+
+  // the look never changes who is hit
+  const bolts = await page.evaluate(() => {
+    const out = [];
+    for (const level of [1, 12, 17]) {
+      window.WT_DEV.load('arena', { cls: 'mage', level });
+      window.__game.paused = true;
+      window.WT_DEV.freeze(true);
+      Object.assign(ctrl, { x: 20, y: 15, face: 0, mana: 99 });
+      ents = [];
+      for (const x of [24, 25]) spawnEnemy('orc', x, 15);
+      for (const e of ents) e.hp = e.maxhp = 500;
+      castFormBolts(ctrl, 'fire_bolt', SP.fire_bolt, 'fire', 24, 15, undefined, 0);
+      const look = Math.floor(projs[0].look);
+      let fires = 0;
+      for (let i = 0; i < 20; i++) {
+        window.WT_DEV.step(1 / 60);
+        render();
+        fires = Math.max(fires, fx.filter(f => f.kind === 'pw_fire').length);
+      }
+      for (let i = 0; i < 20; i++) window.WT_DEV.step(1 / 60);
+      out.push({ look, first: ents[0].hp < 500 - 20, second: ents[1].hp, fires });
+    }
+    return out;
+  });
+  check(bolts.map(b => b.look).join() === '1,2,3', 'a Firebolt wears the look of its tier');
+  check(bolts.every(b => b.first && b.second === 500), 'its bigger blast hurts only what the bolt hit ' + JSON.stringify(bolts)); // prettier-ignore
+  check(bolts[2].fires > 0 && !bolts[1].fires, 'only the third tier ends in a fireball');
+  await page.close();
+};

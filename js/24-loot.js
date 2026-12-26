@@ -21,11 +21,12 @@ let pickups = []; // coins and items lying on the floor
 
 // ---------- tiers ----------
 const clampTier = t => Math.max(1, Math.min(LT.maxTier || 10, Math.round(t)));
-/** What loot scales with: the story visit count, else the dungeon floor (1 at the least). */
+/** What coins scale with: the story visit count, else the dungeon floor (1 at the least). */
 const lootLevel = () => Math.max(1, story ? story.visits : depth);
+/** The weapon tier found here. In the campaign it follows your level within the land's power tier (js/54-scale.js). */
 function lootBaseTier() {
-  const per = story ? (LT.tierPerVisit ?? 1) : (LT.tierPerDepth ?? 0.75);
-  return clampTier(1 + Math.floor((lootLevel() - 1) * per));
+  if (story) return clampTier(1 + ((depth > 0 ? landLevel() : leadLevel()) - 1) * PT.lootPerLevel);
+  return clampTier(1 + Math.floor((lootLevel() - 1) * (LT.tierPerDepth ?? 0.75)));
 }
 /** A weapon tier around the base: sometimes one up, sometimes one down. */
 function rollTier(bonus = 0) {

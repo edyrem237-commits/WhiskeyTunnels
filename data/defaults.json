@@ -2712,7 +2712,6 @@
     "weaponChance": 0.25,
     "classBias": 0.75,
     "tierPerDepth": 0.75,
-    "tierPerVisit": 1,
     "tierUpChance": 0.3,
     "tierDownChance": 0.3,
     "maxTier": 10,
@@ -5001,8 +5000,24 @@
   "scaling": {
     "base": 0.25,
     "perLevel": 1.44,
-    "tierLevels": [1, 4, 7, 10, 14, 17],
-    "storyTiers": 4,
+    "powerTiers": {
+      "from": [1, 8, 15],
+      "curve": [
+        [1, 1],
+        [7, 5],
+        [8, 32],
+        [14, 330],
+        [15, 2200],
+        [20, 14000]
+      ],
+      "health": [1, 1.55, 2.3],
+      "damage": [1, 1.5, 2.1],
+      "outgrow": [3.2, 2.4, 2.4],
+      "lootPerLevel": 0.47,
+      "xpPerLevel": 1.23,
+      "xpPastTier": 0.15,
+      "knockback": [1, 1.4, 2]
+    },
     "levelsPerFloor": 1.7,
     "maxTierLead": 3,
     "weakHitFloor": 0.1,

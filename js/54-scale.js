@@ -2,7 +2,13 @@
 // Health, damage, stamina and heals are stored in one level-free unit. A level difference between attacker and
 // target multiplies the damage (`gap`); the numbers on screen are the stored ones times the target's level
 // multiplier (`shown`). Equal levels therefore fight the same at level 1 and level 20, with bigger numbers.
-const SC = D.scaling;
+//
+// The campaign has its own curve, in three power tiers (`scaling.powerTiers`, the designer's plan of 2026-12-26): one
+// and two digits, three and four, five and six. A tier starts at levels 1, 8 and 15, and each third of the world map
+// belongs to one. In a tier the enemies follow your level but fall behind as you near its end (`outgrow`), so an
+// ordinary one takes about seven quick sword cuts at its start and two at its end; then the next tier starts over.
+const SC = D.scaling,
+  PT = SC.powerTiers;
 
 /** The level everyone else is measured against: your character in the campaign, else the party's highest. */
 function leadLevel() {
@@ -19,7 +25,8 @@ const isMember = u => !!(u && u.team === 'party' && u.c);
 function combatLevel(u) {
   if (isMember(u)) {
     const lead = leadLevel(),
-      least = lead - SC.companionLag;
+      // on the day you reach a new power tier, your companions reach it with you
+      least = Math.max(lead - SC.companionLag, tiered() ? PT.from[powerTier(lead) - 1] : 1);
     // campaign companions never fight above you, and nobody trails the leader far enough to be useless
     if (story && u.storyId && u.storyId !== 'player') return clamp(u.level || 1, Math.max(1, least), lead);
     return Math.max(u.level || 1, least);
@@ -27,11 +34,37 @@ function combatLevel(u) {
   if (u && u.team === 'enemy') return u.lvl || leadLevel();
   return leadLevel();
 }
-const levelPower = level => Math.pow(SC.perLevel, level - 1);
+/** Whether the three power tiers are in force: the campaign, and the dev test to try them in. */
+const tiered = () => !!story || mode === 'devtest';
+/** The power tier of a level: 1, 2 or 3. */
+const powerTier = level => PT.from.filter(l => level >= l).length || 1;
+/** The highest level of a power tier. */
+const tierEnd = tier => (PT.from[tier] || LV.maxLevel + 1) - 1;
+/**
+ * How strong the basic attacks of a member look (js/64-power.js): 1, 2 or 3 for the power tier, plus how far through the
+ * tier they are (2.5 is halfway through the second). Outside the campaign everyone keeps the plain look, 1.
+ */
+function powerLook(m) {
+  if (!tiered() || !isMember(m)) return 1;
+  const lv = combatLevel(m),
+    tier = powerTier(lv),
+    from = PT.from[tier - 1];
+  return tier + (lv - from) / (tierEnd(tier) - from + 1);
+}
+/** What a level multiplies the numbers by. The campaign's curve runs evenly (in digits) between the points of `curve`. */
+function levelPower(level) {
+  if (!tiered()) return Math.pow(SC.perLevel, level - 1);
+  const c = PT.curve;
+  let i = 1;
+  while (i < c.length - 1 && level > c[i][0]) i++;
+  const [l0, p0] = c[i - 1],
+    [l1, p1] = c[i];
+  return p0 * Math.pow(p1 / p0, (level - l0) / (l1 - l0));
+}
 /** Damage multiplier of attacker on target. No attacker (weather, spreading fire) counts as an equal. */
 function gap(att, def) {
   if (!att) return 1;
-  const g = levelPower(combatLevel(att)) / levelPower(combatLevel(def));
+  const g = ((att.might || 1) * levelPower(combatLevel(att))) / levelPower(combatLevel(def));
   // enemies you have left far behind can still scratch you, so a crowd of them is not harmless
   return isMember(def) && att.team === 'enemy' ? Math.max(SC.weakHitFloor, g) : g;
 }
@@ -43,13 +76,14 @@ function attackerOf(src, o) {
 }
 /** A stored number as the player reads it: v for someone at u's level. */
 const shown = (v, u) => v * SC.base * levelPower(combatLevel(u));
-/** 7, 340, 12,400. Anything above zero shows at least 1. */
+/** 7, 340, 12,400, 1.2M. Anything above zero shows at least 1. */
 function fmtNum(v) {
   const n = v > 0 ? Math.max(1, Math.round(v)) : 0;
-  return n.toLocaleString('en-US');
+  return n < 999950 ? n.toLocaleString('en-US') : (n / 1e6).toFixed(1) + 'M';
 }
-/** 7, 340, 4.8k, 124k: for totals. */
+/** 7, 340, 4.8k, 124k, 1.2M: for totals. */
 function shortNum(v) {
+  if (v >= 999500) return (v / 1e6).toFixed(1) + 'M';
   if (v < 1000) return fmtNum(v);
   return (v < 99950 ? (v / 1000).toFixed(1) : String(Math.round(v / 1000))) + 'k';
 }
@@ -71,27 +105,49 @@ function refundSwing(m) {
 }
 
 // ---------- enemy levels and kill XP ----------
-/** Campaign tier 1 to `scaling.storyTiers`, by how far the hex is from home towards the lair. */
-function storyTier() {
+/** The power tier of the land you are on: each third of the way from home to the lair is one. */
+function landTier() {
   if (story.visits <= 1) return 1;
   const h = HEXES.get(story.hex),
     home = HEXES.get(HOME_HEX),
     lair = [...HEXES.values()].find(x => x.t === 'L');
   if (!h || !home || !lair) return 1;
   const far = (h.c - home.c) / Math.max(1, lair.c - home.c);
-  return clamp(1 + Math.floor(far * SC.storyTiers), 1, SC.storyTiers);
+  return clamp(1 + Math.floor(far * PT.from.length), 1, PT.from.length);
+}
+/** The level the land goes by: yours, but never past its power tier. */
+const landLevel = () => Math.min(leadLevel(), tierEnd(landTier()));
+/**
+ * The level of a campaign enemy: your own when a power tier begins, `outgrow` levels less when you reach its end. Land
+ * of a tier you haven't reached holds enemies a level above you, still of your tier: the jump waits until you are in it.
+ */
+function storyEnemyLevel() {
+  const lv = landLevel(),
+    tier = powerTier(lv),
+    from = PT.from[tier - 1],
+    end = tierEnd(tier);
+  if (tier < landTier()) return Math.min(lv + 1, end);
+  return lv - (PT.outgrow[tier - 1] * (lv - from)) / Math.max(1, end - from);
 }
 /** The level an enemy spawns at. */
 function spawnLevel() {
   if (mode === 'waves') return clamp(isPrelimWave(wave) ? 1 : waveScale(wave), 1, LV.maxLevel);
   if (mode === 'devtest') return leadLevel();
-  const lv = story ? SC.tierLevels[storyTier() - 1] : 1 + Math.max(0, depth - 1) * SC.levelsPerFloor;
-  // never more than one tier ahead of you
-  return Math.min(lv, LV.maxLevel, leadLevel() + SC.maxTierLead);
+  if (story) return storyEnemyLevel();
+  const lv = 1 + Math.max(0, depth - 1) * SC.levelsPerFloor;
+  return Math.round(Math.min(lv, LV.maxLevel, leadLevel() + SC.maxTierLead));
+}
+/**
+ * What a power tier adds to a campaign enemy on top of its level, to make up for the weapons and health you have by
+ * then: `health` for its life, `might` for its blows.
+ */
+function tierGear(level) {
+  const k = story ? powerTier(level) - 1 : 0;
+  return { health: PT.health[k], might: PT.damage[k] };
 }
 /**
  * XP for a kill. Waves: clearing round n is worth about one level n for each member, whatever the count.
- * Elsewhere the enemy type's `xp`, raised by its tier and lowered once you have left that tier behind.
+ * Elsewhere the enemy type's `xp`, raised by its level and lowered once you have left it behind.
  */
 function enemyXp(t) {
   const b = t.b || {};
@@ -104,8 +160,13 @@ function enemyXp(t) {
   }
   const base =
     typeof b.xp === 'number'
-      ? b.xp * (b.hp > 0 ? t.maxhp / b.hp : 1)
+      ? b.xp * (b.hp > 0 ? t.maxhp / (b.hp * (t.gear || 1)) : 1)
       : t.maxhp * LV.xpPerEnemyHp * (t.zombie ? LV.zombieXp : 1);
+  if (story) {
+    // worth the same share of a level all the way, and next to nothing on land of a tier you have finished
+    const past = leadLevel() > tierEnd(landTier()) ? PT.xpPastTier : 1;
+    return base * Math.pow(PT.xpPerLevel, landLevel() - 1) * past;
+  }
   const lv = t.lvl || 1,
     over = Math.max(0, leadLevel() - lv - SC.xpOutlevelFrom);
   const falloff = Math.max(SC.xpOutlevelMin, 1 - SC.xpOutlevelStep * over);

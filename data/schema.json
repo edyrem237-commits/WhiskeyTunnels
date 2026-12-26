@@ -12527,10 +12527,6 @@
           "type": "number",
           "minimum": 0
         },
-        "tierPerVisit": {
-          "type": "number",
-          "minimum": 0
-        },
         "tierUpChance": {
           "type": "number",
           "minimum": 0
@@ -12583,7 +12579,6 @@
         "weaponChance",
         "classBias",
         "tierPerDepth",
-        "tierPerVisit",
         "tierUpChance",
         "tierDownChance",
         "maxTier",
@@ -19028,16 +19023,80 @@
           "type": "number",
           "minimum": 0
         },
-        "tierLevels": {
-          "type": "array",
-          "items": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "storyTiers": {
-          "type": "number",
-          "minimum": 0
+        "powerTiers": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "curve": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "health": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "damage": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "outgrow": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minimum": 0
+            },
+            "lootPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "xpPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "xpPastTier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "required": [
+            "from",
+            "curve",
+            "health",
+            "damage",
+            "outgrow",
+            "lootPerLevel",
+            "xpPerLevel",
+            "xpPastTier",
+            "knockback"
+          ],
+          "additionalProperties": false
         },
         "levelsPerFloor": {
           "type": "number",
@@ -19099,8 +19158,7 @@
       "required": [
         "base",
         "perLevel",
-        "tierLevels",
-        "storyTiers",
+        "powerTiers",
         "levelsPerFloor",
         "maxTierLead",
         "weakHitFloor",
@@ -19125,16 +19183,55 @@
         "prelim": {
           "type": "object",
           "properties": {
-            "waves": { "type": "number", "minimum": 0 },
-            "counts": { "type": "array", "items": { "type": "number", "minimum": 0 } },
-            "hitsToKill": { "type": "number", "minimum": 0 },
-            "runnerFrom": { "type": "number", "minimum": 0 },
-            "runnerShare": { "type": "array", "items": { "type": "number", "minimum": 0 } },
-            "maxAlive": { "type": "number", "minimum": 0 },
-            "spawnPortion": { "type": "number", "minimum": 0 },
-            "roundSeconds": { "type": "array", "items": { "type": "number", "minimum": 0 } },
-            "xpScale": { "type": "number", "minimum": 0 },
-            "pointsScale": { "type": "number", "minimum": 0 }
+            "waves": {
+              "type": "number",
+              "minimum": 0
+            },
+            "counts": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "hitsToKill": {
+              "type": "number",
+              "minimum": 0
+            },
+            "runnerFrom": {
+              "type": "number",
+              "minimum": 0
+            },
+            "runnerShare": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "maxAlive": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spawnPortion": {
+              "type": "number",
+              "minimum": 0
+            },
+            "roundSeconds": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "xpScale": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pointsScale": {
+              "type": "number",
+              "minimum": 0
+            }
           },
           "required": [
             "waves",
