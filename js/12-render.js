@@ -802,6 +802,12 @@ function render() {
       const c = dk.color || '#8a6a3a';
       const th = (dk.thick || 0.22) * Z_PX;
       const topZ = dk.z * Z_PX;
+      if (dk.rope) {
+        if (o.brail) drawRopeRail(dk, true);
+        else drawRopeDeck(dk);
+        ctx.globalAlpha = 1;
+        continue;
+      }
       if (o.brail) {
         if (dk.rail === 'y')
           prismAt(
@@ -1302,6 +1308,7 @@ function render() {
     ctx.fillRect(0, 0, VW, VH);
   }
   if (typeof drawWaveMapFx === 'function') drawWaveMapFx(x0, x1, y0, y1);
+  drawAirships();
   drawWeatherOverlay();
   devBayLabels();
   drawFireTiles();

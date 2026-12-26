@@ -205,5 +205,16 @@ interface Performance {
   memory?: { usedJSHeapSize: number };
 }
 declare function waveMapNow(): any;
-declare function waveLanes(): { name: string; spots: [number, number][] }[];
+declare function waveLanes(): { name: string; spots: [number, number][]; drop?: number }[];
 declare function pickWaveLane(n: number): number;
+declare function buildDeepWater(m: any): void;
+declare function deepTile(i: number): boolean;
+declare function openDeep(x: number, y: number): boolean;
+declare function inDeep(o: any): boolean;
+declare function shunsDeep(o: any, x: number, y: number): boolean;
+declare function tickDeepWater(m: any, dt: number): void;
+declare function driftDowned(m: any, dt: number): void;
+declare function fallFromShip(e: any, dt: number): boolean;
+declare function drawRopeRail(dk: any, near: boolean): void;
+declare function drawRopeDeck(dk: any): void;
+declare function drawAirships(): void;
