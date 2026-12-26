@@ -161,9 +161,9 @@ const ISLANDS_LOOK = {
     ['fuel_drums', 77, 28],
     ['quarantine_flag', 93, 29],
     // The sick go from the doctor's by cart to the ward beside the deck, away from those who wait.
-    ['sick_cart', 81, 43],
-    ['sick_ward', 77, 45],
-    ['covered_bodies', 78, 52],
+    ['sick_cart', 80, 43],
+    ['sick_ward', 75, 45],
+    ['covered_bodies', 81, 53],
     // 4. The mast: ships tied up here, until the walk was shut and the last one cut its rope.
     ['barricade', 71, 44],
     ['barricade', 73, 44],
