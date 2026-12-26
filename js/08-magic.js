@@ -40,8 +40,10 @@ function emitFireFx(x, y, count = 6) {
 }
 function addPuddle(x, y, r = 0.75, dur = 16) {
   if (!puddles) return;
-  puddles.push({ x, y, r, t: dur, maxT: dur });
-  if (puddles.length > 90) puddles.shift();
+  puddles.push({ x, y, r, t: dur, maxT: dur, at: time });
+  // too many: the oldest start to fade early
+  for (let i = puddles.length - PUDDLES_MOST - 1; i >= 0; i--) puddles[i].t = Math.min(puddles[i].t, POOL_FADE);
+  if (puddles.length > PUDDLES_MOST * 1.5) puddles.shift();
 }
 function emitWaterSplash(x, y, count = 8, leavePuddle = true) {
   const cols = ['#4ba8e1', '#7cc6ee', '#d8f0ff'];

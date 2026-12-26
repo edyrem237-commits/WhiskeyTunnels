@@ -1103,6 +1103,11 @@ const versionNotes = [
     'Each of The Islands has its own coastline now, with coves, points and sandbars. The boardwalk shows what it was for: boats unload at the east pier, people queue at the gate, wash and give their names, wait on benches by the huts, and board at the mooring mast, which has been shut off. The sick lie in long tents instead of out in the open, with graves beside the burned camp and beyond the palisade. Every rope bridge now stands on sand or planks at both ends.',
     ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
   ],
+  [
+    'Stream lands where you point',
+    'The water from Stream now comes down at your cursor instead of always flying its full length, and it reaches 12 tiles instead of 9. It floods a wider patch where it lands and leaves a broader trail. Puddles from water magic fade out smoothly over their last five seconds, with motes of mana rising from them.',
+    ['Magic', 'Stream lands where you point, leaves more water, and the puddles fade out smoothly.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

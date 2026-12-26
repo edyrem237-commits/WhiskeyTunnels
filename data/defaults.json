@@ -4003,7 +4003,7 @@
       "mana": 0,
       "manaPerSecond": 8,
       "damagePerSecond": 8,
-      "range": 9,
+      "range": 12,
       "speed": 18,
       "shots": 20,
       "pierce": 3,
