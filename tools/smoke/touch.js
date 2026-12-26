@@ -316,6 +316,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await load('arena', { cls: 'ranger' });
   await page.evaluate(() => {
     const { x, y, z } = ctrl;
+    RUNES.time = 1.5; // the buttons are what is tested here, not the wait
     party[0] = ctrl = Object.assign(makeMember({ cid: 'ranger', subclass: 'mage_musketeer', gender: 'Female' }, false), { x, y, z }); // prettier-ignore
   });
   await page.waitForTimeout(250);
