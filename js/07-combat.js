@@ -309,7 +309,9 @@ function startSwing(m, dir) {
     return;
   }
   if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
-  if (m.reloads[wid] > 0) return;
+  // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
+  const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
+  if (m.reloads[wid] > 0 && !quickNock) return;
   const swingCost = actionCost(m, w.staminaCost);
   if (!useSta(m, swingCost)) {
     if (m === ctrl) {
@@ -321,8 +323,6 @@ function startSwing(m, dir) {
   if (w.range) {
     const crossbow = w.shape === 'crossbow';
     const musketSpike = w.shape === 'musket' && spikeIs(m, 'ranger');
-    // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at full draw with no draw or reload.
-    const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
     m.quickNockT = 0;
     if (w.shape !== 'musket')
       m.reloads[wid] = quickNock ? 0 : crossbow ? crossbowReload(m, w) : w.reload / attackSpeedOf(m);

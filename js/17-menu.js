@@ -928,6 +928,11 @@ const versionNotes = [
     'Three more staffs, each on five tiers. The Splitting staff sends Fireball, Rubble stones and Smite out as three, each for 45% of the damage; an enemy is only ever hit by one of them. With the Storm staff, Wind Current runs a spark through up to four enemies soaked by water, for twice the damage of the gust. With the Mercy staff, healing someone at full health gives them a shield of up to 15% of their health that fades in 6 seconds, shown as the pale part of their health bar. Mages find Splitting and Storm, Clerics and Nuns find Mercy.',
     ['Magic', 'Three new staffs: one splits spells, one sparks, one shields.'],
   ],
+  [
+    'Quick Nock without the wait',
+    'From level 5, the free instant arrow a Ranger earns with a hit is ready the moment the arrow lands. Before, the first one had to wait about a second for the bow to reload.',
+    ['Classes', 'A Ranger can follow up a hit at once.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
