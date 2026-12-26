@@ -1751,64 +1751,68 @@ input[type='range'] {
   min-height: 44px;
   font-size: clamp(15px, 2.4 * var(--vw), 18px);
 }
-#mpLobby .mp-transport-pick {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-#mpLobby .mp-transport-pick button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: auto;
-  padding: 10px 12px;
-  text-align: left;
-  font-size: 16px;
-}
-#mpLobby .mp-pick-title {
-  font: 17px var(--display);
-  color: inherit;
-}
-#mpLobby .mp-pick-desc {
-  font:
-    13px/1.35 system-ui,
-    sans-serif;
-  opacity: 0.88;
-  font-weight: normal;
-}
-#mpLobby .mp-badge {
+#mpLobby .mp-status-pill {
   display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
-  font:
-    10px/1.4 system-ui,
-    sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: #3d4a38;
-  color: #c9dcc0;
-  border: 1px solid #5a6b54;
-  vertical-align: middle;
-}
-#mpLobby button.on .mp-badge {
-  background: #2d3428;
-  color: #1a1a1c;
-  border-color: #8a9a82;
-}
-#mpLobby .mp-steps {
   margin: 0 0 14px;
-  padding: 12px 12px 12px 28px;
+  padding: 8px 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
   background: #1a1a1c;
   border: 1px solid #454548;
-  font-size: 14px;
-  line-height: 1.45;
-  color: #d8d3c8;
-  text-align: left;
+  border-radius: 2px;
+  min-height: 0;
 }
-#mpLobby .mp-steps li {
-  margin: 6px 0;
+#mpLobby .mp-status-pill[hidden] {
+  display: none;
+}
+#mpLobby .mp-room-live {
+  margin: 8px 0 14px;
+  padding: 14px 12px;
+  background: #1a1a1c;
+  border: 1px solid #454548;
+  text-align: center;
+}
+#mpLobby .mp-room-code {
+  font: clamp(28px, 6 * var(--vw), 42px) var(--display);
+  letter-spacing: 0.08em;
+  color: var(--paper);
+  margin: 6px 0 12px;
+  user-select: all;
+}
+#mpLobby .mp-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+#mpLobby .mp-share-row .mp-copy {
+  flex: 1 1 140px;
+  max-width: 220px;
+}
+#mpLobby .mp-fallback {
+  margin: 16px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #454548;
+  color: #9a9588;
+  font-size: 14px;
+}
+#mpLobby .mp-fallback summary {
+  cursor: pointer;
+  color: #cdc3b4;
+  font-size: 14px;
+}
+#mpLobby .mp-manual-entry {
+  margin: 10px 0;
+  width: 100%;
+  font-size: 15px;
+}
+#mpLobby #mpHostCreate,
+#mpLobby #mpConnect {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 17px;
+  min-height: 44px;
 }
 #mpLobby .mp-input-copy {
   display: flex;
@@ -1930,25 +1934,16 @@ input[type='range'] {
   font-size: 17px;
   min-height: 40px;
 }
-#mpLobby #mpStatus {
-  min-height: 1.4em;
-  margin-top: 10px;
-  color: #cdc3b4;
-  font-size: 13px;
-  text-align: center;
-}
 #mpLobby #mpStatus.mp-status-error {
   color: #e3b3ad;
+  border-color: #6b4545;
 }
 #mpLobby #mpStatus.mp-status-ok {
   color: #b8c9b0;
+  border-color: #4a5a44;
 }
 #mpLobby #mpStatus.mp-status-wait {
   color: #c9c4b8;
-}
-#mpLobby #mpPeerShare {
-  font-family: ui-monospace, monospace;
-  font-size: 13px;
 }
 #mpLobby #mpBack {
   display: none;

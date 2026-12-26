@@ -1,4 +1,4 @@
-// Serverless P2P transports: unified adapter for room code (Trystero), direct ID (PeerJS), manual SDP WebRTC, and loopback (tests).
+// Serverless P2P transports: room code + invite link (PeerJS), manual SDP WebRTC, loopback (tests). Trystero helpers remain for unit checks.
 // Loaded only with the game page; nothing here runs until Multiplayer is opened (Trystero/PeerJS load on demand).
 
 /** @typedef {'room'|'peer'|'sdp'|'loopback'} MpTransportKind */
@@ -292,7 +292,54 @@ function waitGathering(pc) {
   });
 }
 
-// ---------- Trystero (lazy ESM) ----------
+/** Room codes → stable PeerJS ids (primary co-op path; guests always talk to alias "host"). */
+function normalizeRoomCode(raw) {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+WT_MP_TRANSPORT.normalizeRoomCode = normalizeRoomCode;
+
+function formatRoomDisplay(code) {
+  const n = normalizeRoomCode(code);
+  if (!n) return '';
+  if (n.length >= 6) return n.slice(0, 3) + '-' + n.slice(3, 6) + (n.length > 6 ? n.slice(6) : '');
+  if (n.length > 3) return n.slice(0, 3) + '-' + n.slice(3);
+  return n;
+}
+
+WT_MP_TRANSPORT.formatRoomDisplay = formatRoomDisplay;
+
+function roomPeerId(code) {
+  const n = normalizeRoomCode(code);
+  if (!n) throw new Error('room code required');
+  return 'wt-' + n.slice(0, 40);
+}
+
+WT_MP_TRANSPORT.roomPeerId = roomPeerId;
+
+/** Accept a bare code or a full invite URL with ?join=. */
+function parseJoinFromInput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    if (/^https?:\/\//i.test(s) || s.includes('?')) {
+      const url = s.includes('://') ? s : 'https://invite.local/' + s.replace(/^\?/, '');
+      const u = new URL(url);
+      const j = u.searchParams.get('join');
+      if (j) return normalizeRoomCode(j);
+    }
+  } catch {}
+  const m = s.match(/[?&]join=([^&#]+)/i);
+  if (m) return normalizeRoomCode(decodeURIComponent(m[1]));
+  return normalizeRoomCode(s);
+}
+
+WT_MP_TRANSPORT.parseJoinFromInput = parseJoinFromInput;
+
+// ---------- Trystero (lazy ESM — unit tests only; room code uses PeerJS) ----------
 let trysteroLoad = null;
 /** @param {any} m */
 function resolveTrysteroJoin(m) {
@@ -319,89 +366,16 @@ function loadTrystero() {
 }
 WT_MP_TRANSPORT.resolveTrysteroJoin = resolveTrysteroJoin;
 
-WT_MP_TRANSPORT.createRoom = () => {
-  const t = makeBase('room');
-  /** @type {any} */
-  let room = null;
-  let selfActions = null;
-  const peerMap = new Map();
-  const status = s => t.onStatus(s);
-
-  t.host = async opts => {
-    const joinRoom = await loadTrystero();
-    const code = (opts && opts.room) || randomRoomCode();
-    room = joinRoom({ appId: 'whiskeytunnels', password: (opts && opts.password) || undefined }, code);
-    selfActions = room.makeAction('wt');
-    room.onPeerJoin((peerId, meta) => {
-      peerMap.set(peerId, true);
-      t.onPeerJoin(peerId, meta || {});
-    });
-    room.onPeerLeave(peerId => {
-      peerMap.delete(peerId);
-      t.onPeerLeave(peerId);
-    });
-    selfActions.on((data, peerId) => {
-      let msg = data;
-      if (typeof data === 'string')
-        try {
-          msg = JSON.parse(data);
-        } catch {
-          return;
-        }
-      t.onMessage(peerId, msg);
-    });
-    t._roomCode = code;
-    status('Room ' + code);
-    return code;
-  };
-  t.join = async opts => {
-    if (!opts || !opts.room) throw new Error('room code required');
-    const joinRoom = await loadTrystero();
-    room = joinRoom({ appId: 'whiskeytunnels', password: opts.password || undefined }, opts.room);
-    selfActions = room.makeAction('wt');
-    room.onPeerJoin((peerId, meta) => {
-      peerMap.set(peerId, true);
-      t.onPeerJoin(peerId, meta || {});
-    });
-    room.onPeerLeave(peerId => {
-      peerMap.delete(peerId);
-      t.onPeerLeave(peerId);
-    });
-    selfActions.on((data, peerId) => {
-      let msg = data;
-      if (typeof data === 'string')
-        try {
-          msg = JSON.parse(data);
-        } catch {
-          return;
-        }
-      t.onMessage(peerId, msg);
-    });
-    status('Joined room ' + opts.room);
-  };
-  t.send = (id, msg) => {
-    if (selfActions) selfActions.send(JSON.stringify(msg), id);
-  };
-  t.broadcast = msg => {
-    if (selfActions) selfActions.send(JSON.stringify(msg));
-  };
-  t.close = () => {
-    if (room && room.leave) room.leave();
-    room = null;
-    selfActions = null;
-    peerMap.clear();
-    status('Disconnected');
-  };
-  t.getRoomCode = () => t._roomCode;
-  return t;
-};
-
-function randomRoomCode() {
+function randomRoomCode(len = 6) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let s = '';
-  for (let i = 0; i < 5; i++) s += chars[(Math.random() * chars.length) | 0];
+  for (let i = 0; i < len; i++) s += chars[(Math.random() * chars.length) | 0];
   return s;
 }
+
+WT_MP_TRANSPORT.randomRoomCode = randomRoomCode;
+
+WT_MP_TRANSPORT.createRoom = () => WT_MP_TRANSPORT._createPeerLink('room');
 
 // ---------- PeerJS (lazy script) ----------
 let peerJsLoad = null;
@@ -419,8 +393,12 @@ function loadPeerJS() {
   return peerJsLoad;
 }
 
-WT_MP_TRANSPORT.createPeer = () => {
-  const t = makeBase('peer');
+/**
+ * PeerJS link: room codes use a deterministic wt-… id; legacy peer mode uses a random broker id.
+ * @param {'room'|'peer'} kind
+ */
+WT_MP_TRANSPORT._createPeerLink = kind => {
+  const t = makeBase(kind);
   /** @type {import('peerjs').default|null} */
   let peer = null;
   const conns = new Map();
@@ -444,33 +422,97 @@ WT_MP_TRANSPORT.createPeer = () => {
     conn.on('open', () => t.onPeerJoin(id, {}));
   }
 
-  t.host = async () => {
-    const Peer = await loadPeerJS();
-    peer = new Peer({ debug: 0 });
-    await new Promise((res, rej) => {
-      peer.on('open', res);
-      peer.on('error', rej);
+  function openPeerBroker(Peer, id) {
+    return new Promise((res, rej) => {
+      const inst = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
+      const timer = setTimeout(() => {
+        try {
+          inst.destroy();
+        } catch {}
+        rej(new Error('connection timed out'));
+      }, 32000);
+      inst.on('open', () => {
+        clearTimeout(timer);
+        res(inst);
+      });
+      inst.on('error', e => {
+        clearTimeout(timer);
+        try {
+          inst.destroy();
+        } catch {}
+        rej(e);
+      });
     });
+  }
+
+  function waitConnOpen(conn) {
+    if (conn.open) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const timer = setTimeout(() => rej(new Error('connection timed out')), 32000);
+      conn.on('open', () => {
+        clearTimeout(timer);
+        res();
+      });
+      conn.on('error', e => {
+        clearTimeout(timer);
+        rej(e);
+      });
+    });
+  }
+
+  t.host = async opts => {
+    const Peer = await loadPeerJS();
+    const wantCustom = opts && normalizeRoomCode(opts.room);
+    let code = wantCustom || randomRoomCode(6);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const peerId = kind === 'room' || wantCustom ? roomPeerId(code) : undefined;
+      try {
+        peer = await openPeerBroker(Peer, peerId);
+        break;
+      } catch (e) {
+        lastErr = e;
+        const msg = String((e && e.message) || e || '');
+        if ((kind === 'room' || wantCustom) && /taken|unavailable|exists/i.test(msg)) {
+          code = randomRoomCode(6);
+          continue;
+        }
+        throw e;
+      }
+    }
+    if (!peer) throw lastErr || new Error('Could not open room');
     t._peerId = peer.id;
+    if (kind === 'room') t._roomCode = formatRoomDisplay(code);
     peer.on('connection', conn => {
       bindConn(conn.peer, conn);
       conns.set(conn.peer, conn);
     });
+    if (kind === 'room') {
+      status('Room ' + t._roomCode);
+      return t._roomCode;
+    }
     status('Peer ID ' + peer.id);
     return peer.id;
   };
   t.join = async opts => {
-    if (!opts || !opts.peerId) throw new Error('peer id required');
     const Peer = await loadPeerJS();
-    peer = new Peer({ debug: 0 });
-    await new Promise((res, rej) => {
-      peer.on('open', res);
-      peer.on('error', rej);
-    });
-    const conn = peer.connect(opts.peerId, { reliable: false });
+    let target = '';
+    if (kind === 'room') {
+      const code = parseJoinFromInput((opts && opts.room) || (opts && opts.peerId) || '');
+      if (!code) throw new Error('room code required');
+      target = roomPeerId(code);
+      t._roomCode = formatRoomDisplay(code);
+    } else {
+      target = (opts && opts.peerId) || '';
+      if (!target) throw new Error('peer id required');
+    }
+    peer = await openPeerBroker(Peer, undefined);
+    const conn = peer.connect(target, { reliable: false });
     bindConn('host', conn);
     conns.set('host', conn);
-    status('Connecting to ' + opts.peerId);
+    status('Connecting…');
+    await waitConnOpen(conn);
+    status(kind === 'room' ? 'Joined room ' + t._roomCode : 'Connected');
   };
   t.send = (id, msg) => {
     const c = conns.get(id);
@@ -487,8 +529,11 @@ WT_MP_TRANSPORT.createPeer = () => {
     status('Disconnected');
   };
   t.getPeerId = () => (peer ? peer.id : t._peerId);
+  t.getRoomCode = () => t._roomCode;
   return t;
 };
+
+WT_MP_TRANSPORT.createPeer = () => WT_MP_TRANSPORT._createPeerLink('peer');
 
 /**
  * @param {MpTransportKind} kind

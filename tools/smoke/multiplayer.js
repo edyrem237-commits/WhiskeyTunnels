@@ -37,23 +37,18 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   check(await mpLayoutOk(desk), 'desktop multiplayer grid fits viewport');
   check(
     (await desk.locator('#mpAction button[data-mp-action="host"]').textContent())?.includes('Host'),
-    'host action label is plain language'
+    'host tab plain language'
   );
-  const stepCount = await desk.locator('#mpSteps li').count();
-  check(stepCount >= 3, 'numbered steps guide hosts (' + stepCount + ' steps)');
-  check(
-    (await desk.locator('#mpTransport button[data-mp-transport="room"] .mp-badge').textContent())?.includes(
-      'Recommended'
-    ),
-    'quick room code marked recommended'
-  );
-  await desk.click('#mpTransport button[data-mp-transport="sdp"]');
-  check(await desk.locator('#mpSdpHost').isVisible(), 'host copy-paste panel visible');
-  check((await desk.locator('#mpCopyOffer').textContent())?.includes('Copy'), 'invite copy button');
-  check(await desk.locator('#mpGuestSlotRow').isHidden(), 'guest slot hidden for host');
+  check(await desk.locator('#mpHostPanel').isVisible(), 'host panel visible by default');
+  check(await desk.locator('#mpJoinPanel').isHidden(), 'join panel hidden on host tab');
+  check(!(await desk.locator('#mpTransport').count()), 'no technical transport picker');
   await desk.click('#mpAction button[data-mp-action="guest"]');
-  check(await desk.locator('#mpGuestSlotRow').isVisible(), 'guest slot shown for join');
+  check(await desk.locator('#mpJoinPanel').isVisible(), 'join panel visible');
+  check(await desk.locator('#mpGuestSlotRow').isVisible(), 'guest slot on join tab');
   check(await desk.locator('#mpStart').isHidden(), 'start hidden for guest');
+  await desk.click('#mpFallback summary');
+  await desk.click('#mpUseManual');
+  check(await desk.locator('#mpSdpGuest').isVisible(), 'manual guest SDP panel after fallback');
   const longSdp = 'v=0\n' + 'a=sdp-line '.repeat(400);
   await desk.fill('#mpGuestOffer', longSdp);
   await desk.focus('#mpGuestOffer');
@@ -76,12 +71,11 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   await mobile.waitForFunction(() => window.__game && window.__game.state === 'menu');
   await openMp(mobile);
   check(await mpLayoutOk(mobile), 'mobile multiplayer grid fits viewport');
-  for (const transport of ['room', 'peer', 'sdp']) {
-    await mobile.click(`#mpTransport button[data-mp-transport="${transport}"]`);
-    check(await mpLayoutOk(mobile), 'mobile layout ok: ' + transport);
-  }
+  await mobile.click('#mpAction button[data-mp-action="guest"]');
+  check(await mpLayoutOk(mobile), 'mobile join layout ok');
   await mobile.evaluate(() => {
-    document.getElementById('mpStatus').textContent = 'Connection failed: room not found';
+    document.getElementById('mpStatus').textContent = 'Could not connect. Double-check the code.';
+    document.getElementById('mpStatus').hidden = false;
     document.getElementById('mpStatus').classList.add('mp-status-error');
   });
   await mobile.screenshot({ path: path.join(shots, 'multiplayer-mobile-lobby.png') });
@@ -114,6 +108,12 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
       const jr = WT_MP_TRANSPORT.resolveTrysteroJoin;
       out.push('trysteroFn', typeof jr({ default: x => x }) === 'function');
       out.push('trysteroNamed', typeof jr({ joinRoom: () => {} }) === 'function');
+      out.push(
+        'parseJoin',
+        WT_MP_TRANSPORT.parseJoinFromInput('https://x.test/?join=ab-12') === 'AB12' &&
+          WT_MP_TRANSPORT.roomPeerId('XY7') === 'wt-XY7'
+      );
+      out.push('formatCode', WT_MP_TRANSPORT.formatRoomDisplay('ABC123') === 'ABC-123');
       MP.role = 'guest';
       MP.running = true;
       state = 'play';
@@ -305,5 +305,87 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     return synced;
   });
   check(webrtc, 'manual SDP WebRTC adapter sync');
+
+  const compact = await page.evaluate(() => {
+    const code = WT_MP_TRANSPORT.randomRoomCode(6);
+    return WT_MP_TRANSPORT.roomPeerId(code).startsWith('wt-') && code.length === 6;
+  });
+  check(compact, 'room codes map to peer ids');
+
+  const hostPage = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const guestPage = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  watch(hostPage, 'game-host');
+  watch(guestPage, 'game-guest');
+  const roomTag = 'Z' + String(Date.now()).slice(-5);
+  await hostPage.goto(base + '?stage=devtest&noaudio=1');
+  await guestPage.goto(base + '?stage=devtest&noaudio=1');
+  await hostPage.waitForFunction(() => window.WT_MP);
+  await guestPage.waitForFunction(() => window.WT_MP);
+
+  const peerTabsOk = await (async () => {
+    const hostResult = await hostPage.evaluate(async room => {
+      MP.role = 'host';
+      MP.mode = 'waves';
+      partySize = 2;
+      MP.guestSlot = -1;
+      MP.peers.clear();
+      MP.slotOfPeer.clear();
+      MP.peerOfSlot.clear();
+      const t = WT_MP_TRANSPORT.createRoom();
+      MP.transport = t;
+      t.onMessage = (id, msg) => onTransportMessage(id, msg);
+      t.onPeerJoin = id => {
+        MP.peers.set(id, {});
+      };
+      await t.host({ room });
+      return t.getRoomCode();
+    }, roomTag);
+
+    const joined = await guestPage.evaluate(
+      async ({ room, code }) => {
+        MP.role = 'guest';
+        MP.guestSlot = -1;
+        MP.transport = null;
+        const t = WT_MP_TRANSPORT.createRoom();
+        let assigned = false;
+        t.onMessage = (id, msg) => {
+          if (msg.t === 'assign') {
+            MP.guestSlot = msg.slot;
+            assigned = true;
+          }
+        };
+        MP.transport = t;
+        MP._guestHello = { t: 'hello', name: 'guest', look: null, slot: 1 };
+        await t.join({ room });
+        const sendHello = () => {
+          try {
+            t.send('host', MP._guestHello);
+          } catch {}
+        };
+        sendHello();
+        const t0 = performance.now();
+        while (!assigned && performance.now() - t0 < 35000) {
+          sendHello();
+          await new Promise(r => setTimeout(r, 400));
+        }
+        return { assigned, slot: MP.guestSlot, code };
+      },
+      { room: roomTag, code: hostResult }
+    );
+
+    await hostPage.evaluate(async () => {
+      if (MP.transport) MP.transport.close();
+    });
+    await guestPage.evaluate(async () => {
+      if (MP.transport) MP.transport.close();
+    });
+    return joined.assigned && joined.slot === 1;
+  })().catch(e => {
+    check(false, 'peer room tabs: ' + (e && e.message));
+    return false;
+  });
+  check(peerTabsOk, 'PeerJS room code links host and guest (2 tabs)');
+  await hostPage.close();
+  await guestPage.close();
   await page.close();
 };

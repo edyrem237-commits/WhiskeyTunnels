@@ -1043,6 +1043,11 @@ const versionNotes = [
     'New settlers are survivors from farms and camps already inside the area nobody can leave, and the first to walk in on their own says so. The lines later settlers have when you talk to them match.',
     ['Campaign', 'Settlers tell you where they came from.'],
   ],
+  [
+    'Multiplayer made simple',
+    'The friends lobby is just Host game or Join game. Room codes and invite links now share one reliable connection path, with a big readable code plus one-click copy for the code and the link. Manual copy-paste linking stays under “Having trouble connecting?” for strict networks. Status and party slots use plain language.',
+    ['Multiplayer', 'Host or join with a room code or invite link — no technical setup.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
