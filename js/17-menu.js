@@ -1129,6 +1129,9 @@ const versionNotes = [
     ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
   ],
   [
+    'Slower runes',
+    'Each rune of the Mage Musketeer now takes 5 seconds to inscribe instead of 1.3 (4 while crouched), so a full barrel has to be prepared before the fight. Companions inscribe fewer runes while enemies are around, so they still fire.',
+    ['Classes', 'Mage Musketeer runes take longer to inscribe.'],
     'Credits page',
     'The main menu has a Credits page for everything made by someone else: the sound recordings, the title font, and the code that reads 3D models and connects players online, each with its source and license. The menu pictures and class emblems are now marked as AI made in AI detection.',
     ['Main menu', 'A Credits page.'],

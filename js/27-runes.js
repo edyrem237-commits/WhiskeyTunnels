@@ -2,7 +2,7 @@
 // together by the next shot. The reload keys inscribe them once the musket is loaded. m.runes holds them.
 const RUNES = {
   max: 3, // circles the barrel holds; the same rune may be taken more than once
-  time: 1.3, // seconds to inscribe one
+  time: 5, // seconds to inscribe one
   queue: 0.25, // a press this late in one rune counts for the next
   // the ball bursts on everyone it hits and where it ends. `share` of the ball's damage, per rune
   explode: { share: 0.75, radius: 2, more: 0.5, knock: 9, airTime: 0.5 },
@@ -14,7 +14,7 @@ const RUNES = {
   // standing: hold the trigger this long, a much wider cone, and a kick that throws you back; crouched none of that
   stand: { hold: 0.7, spread: 2.5, kick: 4, perRune: 2.5 },
   aiClose: 3, // a companion with an enemy this near fires with what it has
-  aiFull: 5.5, // and takes the time for all of its circles only beyond this
+  aiFull: 5.5, // and takes the time for a second circle only beyond this
 };
 const RUNE_LIST = [
   { id: 'explode', name: 'Explosive', key: 'reloadA', col: '#ff8a3d' },
@@ -285,7 +285,7 @@ function aiRune(m, foe) {
 function aiInscribe(m, foe, d) {
   if (!isMageMusketeer(m) || !allows(m, 'runes') || !musketReady(m) || runesPaused(m)) return false;
   const have = runesOf(m) ? runesOf(m).list.length : 0,
-    want = !foe || d > RUNES.aiFull ? RUNES.max : d > RUNES.aiClose ? 2 : 0;
+    want = !foe ? RUNES.max : d > RUNES.aiFull ? 2 : d > RUNES.aiClose ? 1 : 0;
   if (have >= want) return false;
   if (!runesOf(m) || !runesOf(m).act) startRune(m, aiRune(m, foe));
   return true;
