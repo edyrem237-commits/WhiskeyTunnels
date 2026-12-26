@@ -11,7 +11,8 @@ let frosts = []; // ice still spreading
 /** A shard has come down, or hit someone. */
 function iceLands(p) {
   const s = p.s;
-  for (let i = 0; i < 5; i++)
+  for (const e of p.hits) if (s.slowTime) e.chillUntil = time + s.slowTime;
+  for (let i = 0; i < 2; i++)
     fxAdd({
       kind: 'splash',
       x: p.x,
@@ -47,7 +48,6 @@ function tickFrost(dt) {
       if (!(pd.iceUntil > time) && reached(pd)) {
         pd.iceUntil = time + f.s.freeze;
         pd.t = pd.maxT = Math.max(pd.t, f.s.freeze + 3);
-        fxRing(pd.x, pd.y, 0.1, pd.r, 2, '#ffffff', 0.25);
       }
     f.done = f.front > last;
   }
@@ -84,49 +84,26 @@ function holdFrozen(e, dt) {
 }
 
 // ---------- drawing ----------
+// Freeze is a first spell and looks like one: rime round the feet of whoever is slowed, ice up to the waist of
+// whoever is frozen.
 function queueIce() {
   for (const e of ents)
-    if (e.frozenT > 0 && e.hp > 0 && vis[Math.floor(e.y) * MW + Math.floor(e.x)])
+    if ((e.frozenT > 0 || e.chillUntil > time) && e.hp > 0 && vis[Math.floor(e.y) * MW + Math.floor(e.x)])
       dpush(e.x + e.y + 0.06).held = { ice: e };
 }
-/** The block of ice round a frozen enemy. It shrinks and cracks as it thaws. */
 function drawIceBlock(e) {
   const q = toScreenZ(e.x, e.y, e.z || 0),
-    left = e.frozenT / e.frozenFor,
-    k = ZS * (0.82 + 0.18 * left) * Math.max(1, (e.r || 0.3) / 0.3),
-    seed = Math.sin((e.id || 1) * 12.9) * 4,
-    P = (x, y) => ({ x: q.x + x * k, y: q.y + y * k });
-  const outline = [
-      P(-23, 4),
-      P(-27, -26),
-      P(-19 + seed, -58),
-      P(-5, -72),
-      P(9 + seed, -66),
-      P(24, -44),
-      P(27, -14),
-      P(21, 6),
-      P(2, 13),
-    ],
-    ridge = [P(-6, -30), P(4 + seed, -44), P(3, 13)];
+    frozen = e.frozenT > 0,
+    left = frozen ? e.frozenT / e.frozenFor : 0,
+    k = ZS * Math.max(1, (e.r || 0.3) / 0.3),
+    up = frozen ? 0.65 + 0.35 * left : 0.2, // how high it reaches; it melts down
+    P = (x, y) => ({ x: q.x + x * k, y: q.y + y * k * (y < 0 ? up : 1) });
   ctx.save();
-  ctx.globalAlpha = 0.5 + 0.2 * left;
-  poly(outline, '#9fd8f5', '#e9f8ff');
-  ctx.globalAlpha = 0.45;
-  poly([outline[0], outline[1], outline[2], outline[3], ridge[0]], '#ffffff');
-  poly([outline[5], outline[6], outline[7], outline[8], ridge[1]], '#5fa8d3');
-  ctx.globalAlpha = 0.9;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
-  // cracks grow as it lets go
-  ctx.beginPath();
-  for (let i = 0; i < Math.ceil((1 - left) * 5); i++) {
-    const a = P(-14 + i * 8, -50 + ((i * 23) % 40)),
-      b = P(-8 + i * 7 + seed, -38 + ((i * 23) % 40)),
-      c = P(-13 + i * 9, -26 + ((i * 23) % 40));
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.lineTo(c.x, c.y);
-  }
-  ctx.stroke();
+  ctx.globalAlpha = 0.72;
+  poly(
+    [P(-17, 3), P(-16, -20), P(-10, -14), P(-5, -32), P(2, -19), P(8, -29), P(12, -13), P(17, -19), P(17, 3), P(1, 9)],
+    '#8fc3de',
+    '#d9eef8'
+  );
   ctx.restore();
 }

@@ -464,6 +464,13 @@ function drawWeatherOverlay() {
 // Reused every frame by drawWeatherGround (no per-frame array).
 const wxPuddleBuf = [];
 
+/** @type {[string, number, number][]} */
+const RAIN_PUDDLE = [
+  ['#0c1410', 1.22, 0.35],
+  ['#3a566e', 1, 0.6],
+  ['#263c50', 0.62, 0.5],
+];
+
 // Hash for per-tile puddle placement (stable per tile, no stored state).
 const puddleHash = (x, y, k) => {
   let h = (x * 374761393 + y * 668265263 + k * 2147483647) | 0;
@@ -501,14 +508,14 @@ function drawWeatherGround(x0, x1, y0, y1) {
       P.push(sx, sy, HW * (0.3 + puddleHash(x, y, 4) * 0.45) * grow, puddleHash(x, y, 5));
     }
   if (P.length) {
-    ctx.globalAlpha = 0.5 * Math.min(1, wet * 1.5);
-    ctx.fillStyle = '#34485c';
-    ctx.beginPath();
-    for (let k = 0; k < P.length; k += 4) {
-      ctx.moveTo(P[k] + P[k + 2], P[k + 1]);
-      ctx.ellipse(P[k], P[k + 1], P[k + 2], P[k + 2] * 0.5, 0, 0, Math.PI * 2);
+    // damp soil, water, and the deeper middle (js/63-puddles.js draws the pools of water magic)
+    for (const [col, size, alpha] of RAIN_PUDDLE) {
+      ctx.globalAlpha = alpha * Math.min(1, wet * 1.5);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      for (let k = 0; k < P.length; k += 4) ragged(P[k], P[k + 1], P[k + 2] * size, P[k + 3]);
+      ctx.fill();
     }
-    ctx.fill();
     // sky glint on the far rim
     ctx.globalAlpha = 0.35 * Math.min(1, wet * 1.5) * (1 - 0.7 * nf);
     ctx.strokeStyle = '#a9c4dc';

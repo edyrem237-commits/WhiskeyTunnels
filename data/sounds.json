@@ -740,7 +740,7 @@
       "cat": "magic",
       "bus": "sfx",
       "files": ["sounds/ice_freeze-1.mp3", "sounds/ice_freeze-2.mp3", "sounds/ice_freeze-3.mp3"],
-      "volume": 0.7,
+      "volume": 0.45,
       "pitchVar": 0.04,
       "volVar": 0.06,
       "pitch": 1,
