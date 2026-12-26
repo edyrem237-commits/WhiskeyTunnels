@@ -2,6 +2,9 @@
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
   watch(page, 'themes');
+  const loading = new Set();
+  page.on('request', r => loading.add(r));
+  for (const done of ['requestfinished', 'requestfailed']) page.on(done, r => loading.delete(r));
   const ready = () =>
     page.waitForFunction(() => window.__game && window.__game.state === 'menu' && gameArt.arch && recRun.names);
   await page.goto(base);
@@ -17,6 +20,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     await page.click(`#sTheme [data-theme=${id}]`);
     const s = await page.evaluate(async () => {
       await Promise.all([gameArt.arch.decode(), gameArt.wood.decode()]);
+      await new Promise(requestAnimationFrame);
       const root = getComputedStyle(document.documentElement),
         family = UI.display.split(',')[0].replace(/['"]/g, ''),
         urls = ['arch', 'back', 'window'].map(k => root.getPropertyValue('--art-' + k).match(/url\(["']?([^"')]+)/)[1]),
@@ -44,10 +48,12 @@ module.exports = async ({ browser, base, check, watch }) => {
     );
   }
   check(seen.size === 5, 'every theme looks different');
+  while (loading.size) await page.waitForTimeout(50); // leaving the page cuts off pictures still on their way
   await page.reload();
   await ready();
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'embers', 'the choice is kept');
   // a run draws in each theme; a change in the middle of it changes nothing else
+  while (loading.size) await page.waitForTimeout(50);
   await page.goto(base + '?dev=waves-1');
   await page.waitForFunction(() => window.__game && window.__game.state === 'play' && recRun.names);
   check(
