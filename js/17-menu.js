@@ -999,6 +999,11 @@ const versionNotes = [
     ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
   ],
   [
+    'A musician on the road',
+    'The Bard can now be learned in the campaign. A wandering musician travels with one of the refugee groups between the Dock and the Mountain Village that had no teacher before. The other teachers stay where they were. In new campaigns the musician is one of the people you have to have met before anyone offers an apprenticeship; campaigns already begun don’t need it, but can still find the musician.',
+    ['Campaign', 'Someone new travels with the refugees.'],
+  ],
+  [
     'Zombie Waves in three tiers',
     'Zombie Waves now grow like the campaign. The power tiers start at waves 1, 11 and 18: each opens with a smaller crowd of tougher zombies and ends with a huge one you cut down in a hit or two, and from wave 25 that repeats every 7 waves without end. Experience alone makes you stronger: levels no longer stop at 20 here, and each gives damage, health and stamina you can really spend. Attacks and spells look stronger in each tier, and so do your buildings, which gain strength with every level: timber, then timber on stone, then cut stone set with steel. The gamble chest gives weapons of the tier you are in and costs 100, 300 or 600 points. Zombies bite harder as the waves go on. Dungeons are unchanged.',
     ['Zombie Waves', 'Waves rise in tiers, and your experience carries you and your buildings.'],

@@ -354,7 +354,9 @@ function drawResident(o) {
   const flat = toScreen(o.x, o.y);
   ctx.translate(-flat.x, -flat.y);
   Dolls.prepare(o);
+  if (o.instrument) drawInstrument(o, 30 * ZS, 'back');
   Dolls.body(o, 30 * ZS);
+  if (o.instrument) drawInstrument(o, 30 * ZS, 'front');
   ctx.restore();
   if (o.routine?.chat?.routine.chat === o && !dialogue && Math.hypot(o.x - ctrl.x, o.y - ctrl.y) > TALK_RANGE)
     label(o.x, o.y, 66 * ZS * o.size, '…', '#f0ede4');
