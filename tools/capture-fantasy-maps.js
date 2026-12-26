@@ -7,12 +7,12 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const outDir = process.env.FANTASY_SHOTS_DIR || '/opt/cursor/artifacts';
 const CAM_BIAS = {
-  'salt-mirror-cistern': [1, 0],
+  islands: [1, 0],
   'basalt-tideway': [7, 0],
   'mountain-ravine': [1, 1],
 };
 const MAPS = [
-  ['salt-mirror-cistern', 'map-1-salt-mirror-cistern.png', 420],
+  ['islands', 'map-1-islands.png', 420],
   ['basalt-tideway', 'map-2-basalt-tideway.png', 380],
   ['sunken-root-sanctum', 'map-3-sunken-root-sanctum.png', 520],
   ['astrolabe-mesa', 'map-4-astrolabe-mesa.png', 1200],

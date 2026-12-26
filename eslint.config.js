@@ -20,4 +20,5 @@ module.exports = [
     files: ['eslint.config.js', 'tools/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
+  { files: ['tools/airships/*.mjs'], languageOptions: { globals: { ...globals.browser } } },
 ];

@@ -29,6 +29,7 @@ function newMap(w, h, fill) {
   wetTiles = new Map();
   waterfalls = [];
   puddles = [];
+  airships = [];
   dungeonStairs = new Map();
   dungeonDecor = [];
   dungeonRooms = [];
@@ -1086,6 +1087,9 @@ function buildFromMap(m) {
         thick: Number(br.thick) || 0.22,
         color: br.color || '#8a6a3a',
         mat: br.mat || 'wood',
+        rail: br.rail,
+        rope: br.rope,
+        boards: br.boards,
       });
     }
   }
@@ -1394,6 +1398,7 @@ function buildWaves(customSeed) {
 /** Authored fantasy / custom zombie wave map (kind waves in data/maps.json). */
 function buildAuthoredWaves(m) {
   buildFromMap(m);
+  buildDeepWater(m);
   computeVis();
   wave = 0;
   wphase = 'build';

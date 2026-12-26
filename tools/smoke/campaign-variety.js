@@ -542,6 +542,28 @@ module.exports = async ({ browser, base, check, failures }) => {
         residents.forEach(r => reach(r.id, r));
         V.spots.forEach(s => reach(s.id, s));
         V.places.forEach(s => reach(s.id, freeNear(s.x, s.y, 12, residents)));
+        if (kind === 'dock') {
+          // the boardwalk: one stretch of planks holds all the piers and reaches the boathouses and the quay road
+          const [first] = decks.keys(),
+            joined = new Set([first]);
+          for (const i of joined) for (const j of [i - 1, i + 1, i - MW, i + MW]) if (decks.has(j)) joined.add(j);
+          const near = (ok, i) => [i - 1, i + 1, i - MW, i + MW].some(ok);
+          o.walkway =
+            joined.size === decks.size &&
+            [...joined].some(i => near(j => map[j] === 9 && !decks.has(j), i)) &&
+            structures
+              .filter(s => s.id === 'boathouse')
+              .every(s =>
+                [...joined].some(i =>
+                  near(j => {
+                    const x = j % MW,
+                      y = (j / MW) | 0;
+                    return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.d;
+                  }, i)
+                )
+              ) && // prettier-ignore
+            [...joined].filter(i => !prefabSolidCells[i]).every(i => way[i] >= 0);
+        }
         o.walk = Math.max(o.walk, steps(residents.find(r => r.id === C.elder)));
         const B = structures.filter(s => s.id === 'church')[0],
           houses = structures.filter(s => /house|cottage|barn/.test(s.id));
@@ -587,9 +609,10 @@ module.exports = async ({ browser, base, check, failures }) => {
     places.keys === 'nm,nm,un' &&
       ['dock', 'mountain'].every(k => {
         const o = places[k];
+        if (k === 'dock' && !o.walkway) return false;
         return !o.lost.length && o.walk > 0 && o.walk < 45 && o.houses >= 8 && o.round && o.hello === k + '_captain' && o.once && o.folk && o.map && o.travel && o.world; // prettier-ignore
       }),
-    'the dock and mountain villages stand round a church a short walk from the gate, everything in them can be reached, the watch greets you once, and N and M open the maps ' +
+    'the dock and mountain villages stand round a church a short walk from the gate, everything in them can be reached, a boardwalk joins the dock’s piers, boathouses and road, the watch greets you once, and N and M open the maps ' +
       JSON.stringify(places)
   );
   // what the two villages know: written for both orders, and the rift stays unknown until act 2

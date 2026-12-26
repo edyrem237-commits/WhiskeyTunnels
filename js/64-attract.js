@@ -2,7 +2,7 @@
 
 const ATTRACT_MAP_IDS = [
   'mountain-ravine',
-  'salt-mirror-cistern',
+  'islands',
   'basalt-tideway',
   'sunken-root-sanctum',
   'astrolabe-mesa',

@@ -14702,6 +14702,22 @@
           "type": "number",
           "minimum": 0
         },
+        "deepSink": {
+          "type": "number",
+          "minimum": 0
+        },
+        "deepStaminaShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "drownSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "driftSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
         "lightningRangeMult": {
           "type": "number",
           "minimum": 0
@@ -14715,7 +14731,17 @@
           "minimum": 0
         }
       },
-      "required": ["speedMultiplier", "sink", "lightningRangeMult", "lightningExtraJumps", "lightningSplashRadius"],
+      "required": [
+        "speedMultiplier",
+        "sink",
+        "deepSink",
+        "deepStaminaShare",
+        "drownSeconds",
+        "driftSpeed",
+        "lightningRangeMult",
+        "lightningExtraJumps",
+        "lightningSplashRadius"
+      ],
       "additionalProperties": false
     },
     "spells": {

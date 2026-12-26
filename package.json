@@ -15,6 +15,7 @@
     "schema": "node tools/make-schema.js",
     "import": "node tools/import.js",
     "dialogue": "node tools/dialogue.js",
+    "airships": "node tools/airships/bake.js",
     "vendor": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --legal-comments=none --outfile=js/vendor/three-gltf.min.js",
     "capture:bays": "node tools/capture-bays.js",
     "gen:wave-maps": "node tools/gen-fantasy-wave-maps.js",

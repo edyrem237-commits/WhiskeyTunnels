@@ -1,12 +1,5 @@
 // Plays a round on each authored Zombie Waves map: every lane reaches the party, by its own way in, and the horde arrives.
-const MAPS = [
-  'salt-mirror-cistern',
-  'basalt-tideway',
-  'sunken-root-sanctum',
-  'astrolabe-mesa',
-  'ashen-springs',
-  'mountain-ravine',
-];
+const MAPS = ['islands', 'basalt-tideway', 'sunken-root-sanctum', 'astrolabe-mesa', 'ashen-springs', 'mountain-ravine'];
 
 module.exports = async ({ browser, base, check, failures }) => {
   const play = async id => {
@@ -26,10 +19,11 @@ module.exports = async ({ browser, base, check, failures }) => {
         way = (x, y) => flowEnemyDist(x + 0.5, y + 0.5);
       g.resetFlow();
       refreshEnemyFlowNow();
-      // the tile where a lane's quickest way comes within 9 tiles of the start
+      const near0 = wavesMapId === 'islands' ? 14 : 9;
+      // the tile where a lane's quickest way comes within 9 tiles of the start (14 on the Islands, which is larger)
       const entry = ([x, y]) => {
         let i = y * MW + x;
-        for (let n = 0; n < 500 && Math.hypot((i % MW) - hx, Math.floor(i / MW) - hy) > 9; n++) i = nextE[i];
+        for (let n = 0; n < 500 && Math.hypot((i % MW) - hx, Math.floor(i / MW) - hy) > near0; n++) i = nextE[i];
         return Math.round((Math.atan2(Math.floor(i / MW) - hy, (i % MW) - hx) * 180) / Math.PI);
       };
       let cutOff = 0;
@@ -64,7 +58,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       for (let k = 0; k < 60; k++) lastSpawnEdge = (spawnZombieEdge(k % lanes.length), lastSpawnEdge);
       const horde = ents.slice(),
         near = new Set();
-      for (let t = 0; t < 90 && near.size < 60; t += 0.05) {
+      for (let t = 0; t < 130 && near.size < 60; t += 0.05) {
         g.update(0.05);
         for (const e of horde) if (Math.hypot(e.x - ctrl.x, e.y - ctrl.y) < 5) near.add(e);
         out.seconds = Math.round(t);

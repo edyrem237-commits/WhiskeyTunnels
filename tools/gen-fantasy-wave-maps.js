@@ -17,17 +17,19 @@ function build(w, h, at, lanes, extra) {
     cy = h >> 1,
     rows = [],
     elev = [],
-    laneOut = lanes.map(l => ({ name: l.name, spots: [] }));
+    bridges = [],
+    laneOut = lanes.map(l => ({ name: l.name, drop: l.drop, spots: [] }));
   for (let y = 0; y < h; y++) {
     let row = '';
     const heights = [];
     for (let x = 0; x < w; x++) {
       const edge = x < 1 || y < 1 || x >= w - 1 || y >= h - 1;
-      let [ch, z] = edge ? WALL : at(x - cx, y - cy);
+      let [ch, z, deck] = edge ? extra.edge || WALL : at(x - cx, y - cy);
+      if (deck) bridges.push({ x, y, ...deck });
       const lane = '#~TRI'.includes(ch) ? -1 : lanes.findIndex(l => l.at(x - cx, y - cy));
       if (lane >= 0) {
         laneOut[lane].spots.push([x, y]);
-        ch = 'Z';
+        if (!lanes[lane].planks) ch = 'Z'; // a Z is drawn as bare ground
       }
       row += ch;
       heights.push(z);
@@ -35,7 +37,18 @@ function build(w, h, at, lanes, extra) {
     rows.push(row);
     elev.push(heights);
   }
-  const { start = [0, 0], supply, chests, braziers = [], lights = [], biome, ...rest } = extra;
+  const {
+    start = [0, 0],
+    supply,
+    chests,
+    braziers = [],
+    lights = [],
+    biome,
+    forts = [],
+    ships,
+    edge: _,
+    ...rest
+  } = extra;
   const put = ([x, y]) => [x + cx, y + cy];
   const [sx, sy] = put(start);
   rows[sy] = rows[sy].slice(0, sx) + '@' + rows[sy].slice(sx + 1);
@@ -46,7 +59,12 @@ function build(w, h, at, lanes, extra) {
     supplyAt: put(supply),
     chestAt: chests.map(put),
     lanes: laneOut,
-    forts: braziers.map(p => ({ kind: 'brazier', mat: 'iron', x: put(p)[0], y: put(p)[1], built: true })),
+    ...(bridges.length && { bridges }),
+    ...(ships && { ships: ships.map(s => ({ ...s, x: s.x + cx, y: s.y + cy })) }),
+    forts: [
+      ...braziers.map(p => ({ kind: 'brazier', mat: 'iron', x: put(p)[0], y: put(p)[1], built: true })),
+      ...forts.map(f => ({ ...f, x: f.x + cx, y: f.y + cy })),
+    ],
     lights: [...braziers.map(p => [...p, '#ffb060']), ...lights].map(([x, y, c]) => ({ x: x + cx, y: y + cy, c })),
     biomes: rows.map(() => biome.repeat(w)),
     rows,
@@ -67,48 +85,133 @@ function bySide(dx, dy) {
   return dy >= 0 ? [dy, -dx, 1] : [-dy, dx, 3];
 }
 
-// Dry middle island, four outer islands, causeways out and around. Wading works everywhere but is three times slower.
-function saltMirrorCistern() {
-  const island = (dx, dy, x, y, r) =>
-    Math.max(Math.abs(dx - x), Math.abs(dy - y)) <= r && Math.abs(dx - x) + Math.abs(dy - y) <= r * 1.6;
+// From the designer's drawing, which is what the map looks like on the screen: a big island with a boardwalk, huts and
+// docks, four beaches and a palisade island, all joined by rope bridges, a pirate ship and two airships. Water is shallow
+// along the beaches and deep beyond.
+function islands() {
+  // The layout below is drawn at the first size; S grows the islands and the sea between them. Bridges stay 3 wide.
+  const S = 1.5,
+    sc = v => Math.round(v * S);
+  // [x, y, half width and half height on the screen]
+  const isles = Object.fromEntries(
+    Object.entries({
+      main: [-5, -24, 25, 17],
+      west: [-24, 2, 13, 11],
+      mid: [-6, 8, 10, 10],
+      south: [12, 1, 12, 10],
+      far: [2, 30, 16, 12],
+      fort: [30, -29, 10, 10],
+    }).map(([k, v]) => [k, v.map(sc)])
+  );
+  const reach = (x, y, [ix, iy, a, b]) => Math.hypot((x - ix - (y - iy)) / a, (x - ix + (y - iy)) / b);
+  const land = (x, y) => Object.values(isles).some(i => reach(x, y, i) <= 1);
+  // [direction it runs in, from x, from y, to x, to y], three planks wide. Only what lies over water hangs.
+  const ropes = [
+    ['x', -20, 2, -8, 4],
+    ['y', -18, -18, -16, 4],
+    ['y', -7, -14, -5, 4],
+    ['x', -2, 3, 8, 5],
+    ['y', 6, -18, 8, -4],
+    ['y', -4, 13, -2, 24],
+    ['x', 6, -30, 28, -28],
+    ['x', -38, -4, -28, -2], // the pirate ship's gangway
+  ].map(([dir, x0, y0, x1, y1]) => {
+    // scale the ends, keep the width
+    if (dir === 'x') return [dir, sc(x0), sc((y0 + y1) / 2) - 1, sc(x1), sc((y0 + y1) / 2) + 1];
+    return [dir, sc((x0 + x1) / 2) - 1, sc(y0), sc((x0 + x1) / 2) + 1, sc(y1)];
+  });
+  // the jetty the pirates come ashore on; their ship floats just west of it (`ships`)
+  const ship = (x, y) => x >= sc(-40) && x <= sc(-39) && y >= sc(-10) && y <= sc(6);
+  // The boardwalk [x0, y0, x1, y1] and the plank walks off it: to the two docks, each hut door and the rope bridges.
+  // The docks are the same walks going on over the water, each ending in a wider head.
+  const boards = [
+    [-17, -27, 4, -22],
+    [-1, -21, 1, -4],
+    [-3, -5, 3, -3],
+    [5, -25, 17, -23],
+    [16, -27, 18, -21],
+    [-10, -30, -9, -28],
+    [-4, -30, -3, -28],
+    [2, -30, 3, -28],
+    [4, -30, 9, -28],
+    [-7, -21, -5, -10],
+    [-17, -21, -15, -12],
+  ].map(([a, b, c, d]) => [sc(a), sc(b), sc(c + 1) - 1, sc(d + 1) - 1]); // walks that met still meet
+  const docks = (x, y) => boards.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
   const at = (dx, dy) => {
-    const ax = Math.abs(dx),
-      ay = Math.abs(dy),
-      out = Math.max(ax, ay),
-      side = Math.min(ax, ay);
-    if (out > 40 || ax + ay > 62) return WALL;
-    if (ax === 6 && ay === 6) return ['#', STEP]; // four pillars to anchor walls to
-    if (island(dx, dy, 0, 0, 9)) return [',', STEP];
-    if (four(22, 0).some(([x, y]) => island(dx, dy, x, y, 7))) return [',', STEP];
-    if (side <= 2) return ['=', STEP]; // causeways to the four gates
-    if (Math.abs(ax + ay - 22) <= 3) return ['=', STEP]; // and around, from one outer island to the next
-    if (Math.max(Math.abs(ax - 28), Math.abs(ay - 28)) <= 1) return [',', STEP]; // drains in the corners
+    const x = dx - sc(8),
+      y = dy;
+    if (ship(x, y)) return ['=', LEDGE];
+    if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['#', STEP]; // huts
+    if (land(x, y)) return docks(x, y) ? ['=', LEDGE] : ['.', STEP];
+    for (const [dir, x0, y0, x1, y1] of ropes)
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
+        const wet = (a, b) => !land(a, b) && !ship(a, b);
+        let at = 0,
+          len = 1;
+        const step = dir === 'x' ? [1, 0] : [0, 1];
+        while (at < 40 && wet(x - step[0] * (at + 1), y - step[1] * (at + 1))) at++;
+        while (len < 40 && wet(x + step[0] * len, y + step[1] * len)) len++;
+        return ['~', 0, { z: STEP, color: '#9a7448', rail: dir, rope: { dir, at, len: at + len, from: x0 } }];
+      }
+    if (docks(x, y))
+      return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
     return ['~', 0];
   };
-  const gates = SIDES.map((s, i) => ({
-    name: s + ' GATE',
-    at: (dx, dy) => {
-      const [out, along, side] = bySide(dx, dy);
-      return side === i && out >= 37 && Math.abs(along) <= 2;
+  const lanes = [
+    { name: 'PIRATE SHIP', planks: true, at: (dx, dy) => ship(dx - sc(8), dy) },
+    { name: 'AIRSHIP', drop: 7, at: (dx, dy) => dx - sc(8) <= 0 && reach(dx - sc(8), dy, isles.far) < 0.8 },
+    {
+      name: 'GREAT AIRSHIP',
+      drop: 9,
+      at: (dx, dy) =>
+        (dx - sc(8) >= sc(14) && reach(dx - sc(8), dy, isles.south) < 0.9) ||
+        (dx - sc(8) < sc(28) && Math.abs(reach(dx - sc(8), dy, isles.fort) - 0.88) < 0.07), // between the palisade's gate and the bridge,
     },
-  }));
-  const drains = { name: 'THE DRAINS', at: (dx, dy) => Math.abs(dx) >= 27 && Math.abs(dy) >= 27 };
-  return build(96, 96, at, [...gates, drains], {
-    name: 'The Salt-Mirror Cistern',
-    palette: 'salt-mirror',
-    fx: 'salt-mirror',
+  ];
+  // the fort island's palisade: walls all round, a gate where the bridge comes in and low barricades beside it
+  const palisade = [];
+  for (let y = sc(-40); y <= sc(-18); y++)
+    for (let x = sc(18); x <= sc(42); x++) {
+      const inside = (a, b) => reach(a, b, isles.fort) <= 0.68;
+      if (!inside(x, y) || (inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1))) continue;
+      const west = x < sc(30),
+        off = Math.abs(y - isles.fort[1]);
+      const kind = west && off <= 1 ? 'gate' : west && off <= 3 ? 'barricade' : 'wall';
+      palisade.push({ kind, mat: 'wood', x: x + sc(8), y });
+    }
+  return build(sc(112), sc(100), at, lanes, {
+    name: 'The Islands',
+    palette: 'islands',
+    fx: 'islands',
     dayTime: 60,
-    biome: 's',
-    supply: [4, -4],
-    chests: four(22, 0),
-    braziers: [
-      [-4, -4],
-      [4, 4],
-      [22, -4],
-      [-22, 4],
-      [4, 22],
-      [-4, -22],
+    biome: 'd',
+    edge: ['~', 0],
+    deepFrom: 3,
+    start: [sc(1), sc(-24)],
+    supply: [sc(5), sc(-27)],
+    chests: [
+      [-18, 1],
+      [2, 9],
+      [18, 0],
+      [16, 30],
+      [37, -29],
+    ].map(p => p.map(sc)),
+    ships: [
+      { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2 },
+      { kind: 'small', x: sc(-9), y: sc(20), z: 8 },
+      { kind: 'large', x: sc(36), y: sc(15), z: 10 },
     ],
+    forts: palisade,
+    braziers: [
+      [-3, -21],
+      [11, -20],
+      [-18, -3],
+      [2, 6],
+      [18, 3],
+      [10, 27],
+      [38, -26],
+    ].map(p => p.map(sc)),
   });
 }
 
@@ -371,7 +474,7 @@ function mountainRavine() {
 }
 
 const MAP_SPECS = {
-  'salt-mirror-cistern': saltMirrorCistern,
+  islands,
   'basalt-tideway': basaltTideway,
   'sunken-root-sanctum': sunkenRootSanctum,
   'astrolabe-mesa': astrolabeMesa,
@@ -382,6 +485,7 @@ const MAP_SPECS = {
 const root = path.join(__dirname, '..');
 const mapsPath = path.join(root, 'data', 'maps.json');
 const data = JSON.parse(fs.readFileSync(mapsPath, 'utf8'));
+delete data.maps['salt-mirror-cistern']; // replaced by the Islands
 for (const [id, make] of Object.entries(MAP_SPECS)) {
   const m = (data.maps[id] = make());
   console.log(id, m.rows[0].length + 'x' + m.rows.length, m.lanes.map(l => l.name + ' ' + l.spots.length).join(', '));

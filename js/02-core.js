@@ -104,6 +104,7 @@ let mode = 'dungeon',
   wetTiles = new Map(),
   waterfalls = [],
   puddles = [],
+  airships = [], // pictures of ships over or on this map, see js/66-airships.js
   dungeonStairs = new Map(),
   dungeonDecor = [],
   dungeonRooms = [],

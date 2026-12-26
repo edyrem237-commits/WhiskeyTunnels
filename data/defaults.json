@@ -3893,6 +3893,10 @@
   "water": {
     "speedMultiplier": 0.35,
     "sink": 0.58,
+    "deepSink": 1.3,
+    "deepStaminaShare": 0.18,
+    "drownSeconds": 1.5,
+    "driftSpeed": 2.2,
     "lightningRangeMult": 1.75,
     "lightningExtraJumps": 2,
     "lightningSplashRadius": 2.6

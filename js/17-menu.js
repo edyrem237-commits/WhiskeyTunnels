@@ -1069,6 +1069,26 @@ const versionNotes = [
     ['Classes', 'The Mage Musketeer’s volley is wilder.'],
   ],
   [
+    'The Islands',
+    'A new Zombie Waves map takes the place of Salt-Mirror Cistern: a big island with a boardwalk, huts and docks, four beaches and a palisade island, joined by hanging rope bridges. Zombies walk off a pirate ship and drop out of two airships. Water is shallow along the beaches and deep a few tiles out. Only you can swim there, it takes a lot of stamina, and with none left you drown. The current then carries you to the shallows, where the others can lift you.',
+    ['Zombie Waves', 'A new map of islands and rope bridges. Stay out of the deep water.'],
+  ],
+  [
+    'Airships',
+    'Three steampunk ships, drawn in the game’s own style from 16 sides: a small airship, a pirate steamship that flies or floats on the water, and a large airship. They stand still, as decoration: the funnels smoke and each ship throws its shadow on the ground below. One that passes in front of you turns see-through. They are ready for maps to use; none has them yet.',
+    ['World', 'Something with propellers is being built.'],
+  ],
+  [
+    'A boardwalk at the dock',
+    'The dock village’s four piers no longer end in bare sand. A plank boardwalk runs along the water’s edge and joins them all, with planks up the beach to the quay road and a landing at every boathouse. The piers have proper boards too.',
+    ['Campaign', 'The dock village has a boardwalk.'],
+  ],
+  [
+    'Bigger islands',
+    'The Islands map is half again as large, with longer crossings. Its rope bridges are redrawn with thick ropes, knotted hangers, capped posts and uneven planks, and the steampunk ships now stand off the islands.',
+    ['Zombie Waves', 'The island map is bigger and its bridges look better.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],

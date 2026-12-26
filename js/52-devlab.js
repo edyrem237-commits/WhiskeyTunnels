@@ -249,7 +249,7 @@ function devScenes() {
       beginWave();
     });
   for (const id of [
-    'salt-mirror-cistern',
+    'islands',
     'basalt-tideway',
     'sunken-root-sanctum',
     'astrolabe-mesa',
@@ -295,6 +295,16 @@ function devScenes() {
       story.hex = siteHexes()[kind];
       enterStoryDungeon();
     });
+  add('Campaign', 'airships', 'The airships over the dock', o => {
+    devCampaign(o, 2);
+    devSkipTalk();
+    story.hex = siteHexes().dock;
+    enterStoryDungeon();
+    seen.fill(1);
+    addAirship('large', 17, 52);
+    addAirship('small', 10, 25);
+    addAirship('afloat', 26, 24);
+  });
   add('Campaign', 'village-burned', 'Village after the fire', o => devCampaign(o, 2));
   for (const n of [1, 2, 3, 4])
     add('Campaign', 'village-stage-' + n, 'Burned village, clean-up stage ' + n, o => devCampaign(o, n));
