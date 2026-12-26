@@ -15332,6 +15332,22 @@
               "type": "number",
               "minimum": 0
             },
+            "brandTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "brandHeal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "brandGap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "brandPool": {
+              "type": "number",
+              "minimum": 0
+            },
             "speed": {
               "type": "number",
               "minimum": 0
@@ -15344,7 +15360,21 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "element", "form", "mana", "damage", "undeadDamage", "speed", "tier", "starter"],
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "undeadDamage",
+            "brandTime",
+            "brandHeal",
+            "brandGap",
+            "brandPool",
+            "speed",
+            "tier",
+            "starter"
+          ],
           "additionalProperties": false
         }
       },

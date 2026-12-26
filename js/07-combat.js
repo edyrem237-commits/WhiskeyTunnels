@@ -693,6 +693,7 @@ function damage(t, dmg, src, o = {}) {
     const by = o.by || (src && (src.team === 'party' && src.c ? src : src.src));
     if (by) t.lastBy = by;
   }
+  if (t.brand && src !== t) brandPay(t, att); // not from burning
   t.flash = 0.12;
   t.hurtT = 0.2;
   if (t.hp > 0 && zombieStrikeQualifies(t, dmg, src, o)) zombieStrikeHit(t);

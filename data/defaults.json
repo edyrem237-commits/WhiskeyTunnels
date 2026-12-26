@@ -4037,6 +4037,10 @@
       "mana": 11,
       "damage": 7,
       "undeadDamage": 26,
+      "brandTime": 5,
+      "brandHeal": 1.5,
+      "brandGap": 0.6,
+      "brandPool": 18,
       "speed": 14,
       "tier": 1,
       "starter": true
