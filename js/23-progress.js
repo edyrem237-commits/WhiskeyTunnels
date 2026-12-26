@@ -100,7 +100,7 @@ const LEVEL_KEYS =
  * spike. Going down rebuilds the member, which refunds every skill rank, tree dot and learned spell. Returns the level.
  */
 function setMemberLevel(m, n) {
-  const to = clamp(Math.round(n) || 1, 1, LV.maxLevel);
+  const to = clamp(Math.round(n) || 1, 1, levelCap());
   if (to === m.level) return to;
   if (to < m.level) {
     const base = makeMember({ cid: m.cid, subclass: m.subclass, gender: m.gender }, m.ai);
@@ -119,6 +119,7 @@ function setMemberLevel(m, n) {
 /** Dev-test level buttons: the whole standing party goes to level n and keeps leveling from kills after that. */
 function setPartyLevel(n) {
   for (const m of party) if (m.hp > 0) setMemberLevel(m, n);
+  gradeForts();
   return ctrl ? ctrl.level : 0;
 }
 

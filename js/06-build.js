@@ -8,7 +8,8 @@
 const canBuild = () => wavesMode();
 function makeFort(kind, mat, x, y, a = 0, built = true) {
   const d = BU[kind];
-  const hp = d.hp || d[mat + 'Hp'];
+  const grade = fortGrade(), // stronger with the party's experience (js/54-wavetiers.js)
+    hp = (d.hp || d[mat + 'Hp']) * grade;
   const effortMax = d.buildSeconds || BU.effortSeconds;
   return {
     kind,
@@ -19,6 +20,8 @@ function makeFort(kind, mat, x, y, a = 0, built = true) {
     aim: a,
     hp,
     maxhp: hp,
+    grade,
+    look: fortLook(),
     cd: 0,
     built: !!built,
     effort: built ? effortMax : 0,
@@ -383,8 +386,8 @@ function workOn(f, m, dt) {
     if (f.up < f.effortMax) return true;
     f.up = null;
     f.mat = 'iron';
-    f.hp += f.d.ironHp - f.maxhp;
-    f.maxhp = f.d.ironHp;
+    f.hp += f.d.ironHp * f.grade - f.maxhp;
+    f.maxhp = f.d.ironHp * f.grade;
   } else {
     f.effort = Math.min(f.effortMax, f.effort + dt);
     if (f.effort < f.effortMax) return true;
@@ -492,8 +495,8 @@ function updateSpikes(dt) {
     if (!f || !f.built || f.kind !== 'spikes') continue;
     e.slowT = Math.max(e.slowT || 0, S.every + 0.2);
     if (f.by) e.lastBy = f.by;
-    damage(e, S[f.mat + 'Damage'], { x: f.x, y: f.y }, { by: f.by, kb: 0 });
-    fortHit(f, S.wear);
+    damage(e, S[f.mat + 'Damage'] * fortSkill(), { x: f.x, y: f.y }, { by: f.by, kb: 0 });
+    fortHit(f, S.wear * f.grade);
   }
 }
 

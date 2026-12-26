@@ -633,11 +633,11 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     await sim(page, 60);
     check((await page.evaluate(() => window.__game.state)) !== 'menu', label + ' starts and runs');
   }
-  // wave size follows the 20 round table, grows with the party and has no cap; the floating numbers stay capped
+  // wave size follows the power tiers (all of it: wave-tiers.js), grows with the party up to the cap; the floating numbers stay capped
   s = await page.evaluate(() => {
     const g = window.__game;
     g.setWave(1);
-    const sizes = [waveSize(1, 1), waveSize(3, 1), waveSize(4, 1), waveSize(1, 2), waveSize(3, 2), waveSize(13, 6)];
+    const sizes = [waveSize(1, 1), waveSize(3, 1), waveSize(4, 1), waveSize(1, 2), waveSize(3, 2), waveSize(12, 2)];
     const old = localStorage.getItem(WT_KEY);
     localStorage.setItem(WT_KEY, JSON.stringify({ waves: { firstWave: 10, maxAlive: 3000, hpPerWave: 0.04 } }));
     const kept = WT_load().waves;
@@ -657,9 +657,9 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
       sizes,
       total: waveTotal,
       party: g.party.length,
-      late: waveSize(99, 1),
+      late: waveSize(101, 1),
       seconds: [1, 23].map(w => waveRamp(w, WV.roundSeconds)),
-      hp: [1, 2, 14].map(w => +waveHp(w).toFixed(2)),
+      hp: [1, 2, 4].map(w => +waveHp(w).toFixed(2)),
       prelim: WV.prelim.counts.slice(),
       saves: [kept.maxAlive, edited.maxAlive],
       words,
@@ -667,13 +667,13 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     };
   });
   check(
-    s.sizes.join() === '100,200,100,130,260,2250' &&
+    s.sizes.join() === '100,200,150,130,260,975' &&
       s.prelim.join() === '100,150,200' &&
       s.total === Math.round(100 * (1 + 0.3 * (s.party - 1))) &&
       s.late === 3000 &&
       s.seconds.join() === '60,240' &&
-      s.hp.join() === '0.21,0.21,0.86',
-    'zombie rounds: three prelims then the 20-round table, party growth and 3,000 cap ' + JSON.stringify(s)
+      s.hp.join() === '0.21,0.21,0.48',
+    'zombie rounds: three prelims then the power tiers, party growth and 3,000 cap ' + JSON.stringify(s)
   );
   check(s.saves.join() === '500,800', 'old editor saves pick up the new wave numbers, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
@@ -790,14 +790,14 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     s.low[0] === 20 &&
       s.high[0] === 20 &&
       s.low[1] === '5' &&
-      s.high[1] === '5,103' &&
-      s.over[0] === 60 &&
+      s.high[1] === '70,000' &&
+      s.over[0] === 45 &&
       s.merged.length === 1 &&
       s.merged[0] === 'x12 · 60' &&
       s.drain[1] > s.drain[0] * 2 &&
       s.cost === 0.07 &&
       s.weapons.join() === '8,13,18,23',
-    'the number curve: 5 at level 1, thousands at 20, one number per swing ' + JSON.stringify(s)
+    'the number curve: 5 at level 1, five digits at 20, one number per swing ' + JSON.stringify(s)
   );
   // strays rot away, queueing and walking zombies don't, and N skips a round for the share that died
   s = await page.evaluate(() => {

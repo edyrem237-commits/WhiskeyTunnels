@@ -795,21 +795,22 @@ function healXp(m, hp, patient) {
 }
 function addXp(m, n) {
   if (godmode) return; // Manual level selection stays fixed while testing.
-  if (m.level >= LV.maxLevel) return;
+  if (m.level >= levelCap()) return;
   m.xp += n;
-  while (m.level < LV.maxLevel && m.xp >= xpNeed(m.level)) {
+  while (m.level < levelCap() && m.xp >= xpNeed(m.level)) {
     m.xp -= xpNeed(m.level);
     m.level++;
     m.points += LV.pointsPerLevel;
     applyLevelGrowth(m, 1);
     const newTier = tiered() && PT.from.includes(m.level);
     if (newTier) powerTierUp(m);
+    gradeForts();
     gainLevelPerks(m, m.level - 1, m.level);
     if (m === ctrl) {
       // the tree pops up on its own once nothing is close (js/50-skilltree.js)
       if (usesTree() && !m.classless) m.treeNew = true;
       banner(
-        (newTier ? 'YOUR ATTACKS GROW STRONGER · ' : '') +
+        (!newTier ? '' : canBuild() ? 'YOUR ATTACKS AND BUILDINGS GROW STRONGER · ' : 'YOUR ATTACKS GROW STRONGER · ') +
           'LEVEL ' +
           m.level +
           ' · +' +
@@ -1244,7 +1245,7 @@ function drawSkills() {
     ctx.fillText(t.id.toUpperCase(), t.x + t.w / 2, t.y + 15);
     ctx.textAlign = 'left';
   }
-  const full = m.level >= LV.maxLevel;
+  const full = m.level >= levelCap();
   bar(
     L.x + 20,
     L.y + 64,

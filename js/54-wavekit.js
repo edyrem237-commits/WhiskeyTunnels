@@ -192,7 +192,7 @@ function waveBlast(x, y, z, e, by) {
   if (mode === 'waves') noteWaveBreach(x, y, z);
   for (const f of forts.slice()) {
     const deep = fortPen(f, x, y, FR);
-    if (deep > 0) fortHit(f, B.pieceDamage * fallFort(FR - deep));
+    if (deep > 0) fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep));
   }
   for (const m of party.slice()) {
     const d = Math.hypot(m.x - x, m.y - y) - m.r;
@@ -301,7 +301,9 @@ function payPoints(price) {
 }
 
 // ---------- supply post ----------
-const missingFortHp = () => forts.reduce((n, f) => n + (f.built && !f.field ? f.maxhp - f.hp : 0), 0);
+// what experience added to a piece costs nothing extra to repair
+const missingFortHp = () =>
+  forts.reduce((n, f) => n + (f.built && !f.field ? (f.maxhp - f.hp) / (f.grade || 1) : 0), 0);
 const repairPrice = () => Math.ceil((missingFortHp() / 100) * WV.points.repairPer100Hp - 1e-6);
 /** The shelf: [name, what you get, price]. Repairs cost what is broken, down to as much as you can pay for. */
 function waveShelf() {
@@ -326,7 +328,7 @@ function buyAtPost(i) {
     if (!payPoints(row[2])) return;
     for (const f of forts.slice().sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)) {
       if (left <= 0) break;
-      const n = repairFort(f, left);
+      const n = repairFort(f, left * (f.grade || 1)) / (f.grade || 1);
       left -= n;
       if (n) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.3 });
     }
@@ -457,7 +459,7 @@ function moveGamble() {
   flowT = 0;
 }
 function rollGamble() {
-  if (!gamble || gamble.t > 0 || !payPoints(WV.gamble.price)) return;
+  if (!gamble || gamble.t > 0 || !payPoints(chestPrice())) return;
   gamble.t = WV.gamble.rollSeconds;
   gamble.uses++;
   sfx('container_open', ctrl);
@@ -473,7 +475,7 @@ function gamblePays() {
     return giveOrDrop('bandage', ctrl.x, ctrl.y);
   }
   const jackpot = r > 1 - G.jackpotChance,
-    tier = clampTier(1 + waveScale(wave) * G.tierPerWave + (jackpot ? G.jackpotTiers : ri(-1, 1))),
+    tier = chestTier(jackpot ? G.jackpotTiers : ri(-1, 1)),
     mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[weaponKit(m)]),
     mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
     id = pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
@@ -515,7 +517,7 @@ function drawWavePropTag(p) {
       !post && gamble && gamble.t > 0
         ? '. . .'
         : near && !waveShop
-          ? keyName(KB.interact) + ': ' + (post ? name : 'GAMBLE ' + WV.gamble.price)
+          ? keyName(KB.interact) + ': ' + (post ? name : 'GAMBLE ' + chestPrice())
           : name;
   drawUiTag(s.x, s.y - z - (post ? 70 : 46) * ZS, text, { accent: '#c9a24a', edge: UI.paper });
 }

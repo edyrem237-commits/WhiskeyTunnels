@@ -5102,22 +5102,38 @@
     "rewardWoodPerWave": 2,
     "rewardIron": 2,
     "rewardIronPerWave": 1,
-    "counts": [
-      [1, 100],
-      [5, 350],
-      [10, 900],
-      [15, 1600],
-      [20, 2400]
-    ],
-    "countPerWaveAfter": 160,
     "maxPerWave": 3000,
     "partyStep": 0.3,
     "rounds": 20,
     "roundSeconds": [60, 240],
     "spawnPortion": 0.8,
-    "hitsToKill": [2, 6],
-    "healthGrowthAfter": 0.05,
     "hitDamage": 20,
+    "tiers": {
+      "rounds": 7,
+      "counts": [
+        [150, 900],
+        [500, 2000],
+        [900, 3000]
+      ],
+      "hits": [
+        [2.3, 1.3],
+        [4.5, 2],
+        [7.5, 2.8]
+      ],
+      "bite": [1, 1.5, 2.1],
+      "fortPerLevel": 0.09,
+      "endless": {
+        "counts": [1500, 3000],
+        "hits": 9,
+        "hitsGrowth": 3,
+        "bite": 4.1,
+        "biteGrowth": 2.8,
+        "maxLevel": 99,
+        "perLevel": 1.2,
+        "xp": 1.35,
+        "xpGrowth": 1.05
+      }
+    },
     "stuckSeconds": 12,
     "lonelySeconds": 90,
     "decaySeconds": 4,
@@ -5202,7 +5218,7 @@
       "shopTiles": 2.4
     },
     "gamble": {
-      "price": 100,
+      "price": [100, 300, 600],
       "rollSeconds": 2.2,
       "uses": 3,
       "minTiles": 13,
@@ -5210,7 +5226,6 @@
       "dudChance": 0.15,
       "jackpotChance": 0.12,
       "jackpotTiers": 3,
-      "tierPerWave": 0.4,
       "companionChance": 0.3
     }
   },
