@@ -225,6 +225,40 @@ module.exports = async ({ browser, base, check, watch }) => {
     return [saved('far', false), saved('mid', false)].map(r => r.dist + r.allowed.melee);
   });
   check(orders.join() === 'midtrue,midfalse', 'old musketeer saves get the new orders, chosen ones stay ' + orders);
+  // Quick Nock: any arrow that hits readies the next one at once, whatever the bow's reload
+  const nock = await page.evaluate(() => {
+    const m = window.kitMember('ranger', 'ranger'),
+      out = {};
+    window.WT_DEV.setLevel(5);
+    m.face = 0;
+    const arrow = (draw, hits) => {
+      ents = [];
+      projs.length = 0;
+      const e = window.kitFoe('troll', hits ? 3 : -3);
+      Object.assign(m, { reloads: {}, quickNockT: draw === null ? 1 : 0, bowDraw: draw, sta: maxSta(m), face: 0 });
+      startSwing(m, 'thrust');
+      for (let i = 0; i < 12; i++) {
+        Object.assign(e, { x: m.x + (hits ? 3 : -3), y: m.y });
+        m.face = 0;
+        window.__game.update(1 / 60);
+      }
+      const fired = projs.length;
+      startSwing(m, 'thrust');
+      return projs.length - fired;
+    };
+    const dice = rnd;
+    rnd = () => 0.5;
+    out.tap = arrow(0.05, true);
+    out.full = arrow(1.2, true);
+    out.instant = arrow(null, true);
+    out.miss = arrow(1.2, false);
+    rnd = dice;
+    return out;
+  });
+  check(
+    nock.tap === 1 && nock.full === 1 && nock.instant === 1 && nock.miss === 0,
+    'Quick Nock: every arrow that hits readies the next at once, a miss does not ' + JSON.stringify(nock)
+  );
   // a side niche used to be dug behind a cut-off room corner now and then (depth 4)
   const niches = await page.evaluate(() => {
     window.WT_DEV.load('floor-1', { seed: 2 });
