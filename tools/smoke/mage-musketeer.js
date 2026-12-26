@@ -1,5 +1,5 @@
 /** The Mage Musketeer: runes inscribed on a loaded musket, what each does to the shot, and companions using them. */
-const RUNE_SECONDS = 1.3;
+const RUNE_SECONDS = 5;
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'mage musketeer');
@@ -205,8 +205,8 @@ module.exports = async ({ browser, base, check, watch }) => {
     return { far: run(5), near: run(2), off: run(5, false) };
   });
   check(
-    ai.far.most === 2 &&
-      ai.far.fired > 2 * RUNE_SECONDS - 0.2 &&
+    ai.far.most === 1 &&
+      ai.far.fired > RUNE_SECONDS - 0.2 &&
       ai.near.fired >= 0 &&
       ai.near.fired < 1 &&
       ai.near.most === 0,
