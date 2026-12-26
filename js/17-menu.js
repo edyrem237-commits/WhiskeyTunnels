@@ -958,6 +958,11 @@ const versionNotes = [
     'Zombie Waves opens with three brisk warmup rounds: 100, then 150, then 200 easy shamblers (and a few runners from wave 2) tuned to drop in about a second against starter weapons. Wave 4 picks up where the old wave 1 left off—same counts, health curve, specials, “The Push” surges and weapon unlocks, just three waves later.',
     ['Zombie Waves', 'Three easy opening hordes, then the climb you remember.'],
   ],
+  [
+    'Engineer paths',
+    'The Engineer class now splits three ways in party setup. The Engineer mans a swivel volley gun that only shoots while you hold interact beside it, and keeps the iron-and-ballista bonuses. The Glyph Engineer sets rune turrets that track and shoot on their own, below the Engineer’s top firepower. The Carpenter still throws up quick spiked barricades, repairs faster, and finishes wood tougher.',
+    ['Classes', 'Engineer, Glyph Engineer and Carpenter each build differently.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1458,8 +1463,11 @@ for (const id of OPEN_CLASS_IDS) {
   classListEl.append(button);
 }
 /** The class as this slot plays it, with what its subclass changes. */
-const slotClass = slot =>
-  Object.assign({}, CL[slot.cid], slot.subclass === CL[slot.cid].alternate ? CL[slot.cid].alternateStats : null);
+const slotClass = slot => {
+  const base = Object.assign({}, CL[slot.cid]),
+    prof = subclassProfile(slot.cid, slot.subclass);
+  return prof ? Object.assign(base, prof) : base;
+};
 function showClassPreview(slot, kit) {
   const c = slotClass(slot);
   for (const button of classListEl.querySelectorAll('button')) {
@@ -1616,9 +1624,10 @@ function partyCard(slot, index) {
   const looks = looksPicker(slot, canvasEl, () => refresh());
   card.querySelector('small').before(looks.el);
   function refresh() {
-    const c = CL[slot.cid];
-    sub.replaceChildren(new Option(c.alternate ? slot.cid[0].toUpperCase() + slot.cid.slice(1) : c.name, slot.cid));
-    if (c.alternate) sub.add(new Option(c.alternate[0].toUpperCase() + c.alternate.slice(1), c.alternate));
+    const opts = subclassOptions(slot.cid);
+    sub.replaceChildren();
+    for (const o of opts) sub.add(new Option(o.name, o.id));
+    if (!opts.some(o => o.id === slot.subclass)) slot.subclass = slot.cid;
     sub.value = slot.subclass;
     if (weaponPick) {
       weaponPick.replaceChildren(new Option('Usual', ''));

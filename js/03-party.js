@@ -1,8 +1,48 @@
 // Party members, enemies and the grid inventory data.
 // ---------- party / entities ----------
-function startingItems(cid, subclass) {
+/** Extra subclasses beyond each class's single `alternate` (Engineer: Glyph Engineer). */
+const CLASS_EXTRA_SUBCLASSES = {
+  engineer: {
+    glyph_engineer: {
+      items: 'eng_hammer',
+      name: 'Glyph Engineer',
+      blurb:
+        'Sets rune turrets and wards that shoot on their own. Cannot build the heaviest iron machines the Engineer mans by hand.',
+      color: '#8a7ab8',
+      hp: 75,
+      meleeDamage: 0.65,
+      meleeSpeed: 0.88,
+      blockCost: 1.05,
+      aiDist: 'far',
+      spike: 'Automated glyph turrets reload 20% faster when two or more are active.',
+    },
+  },
+};
+function subclassProfile(cid, subclass) {
   const c = CL[cid];
-  return subclass === c.alternate ? c.alternateItems : c.items;
+  if (!c || !subclass || subclass === cid) return null;
+  if (subclass === c.alternate) return Object.assign({ items: c.alternateItems }, c.alternateStats);
+  const extra = CLASS_EXTRA_SUBCLASSES[cid] && CLASS_EXTRA_SUBCLASSES[cid][subclass];
+  return extra ? Object.assign({}, extra) : null;
+}
+/** Subclass ids offered in party setup (base class first). */
+if (typeof WT_G !== 'undefined') WT_G.CLASS_EXTRA_SUBCLASSES = CLASS_EXTRA_SUBCLASSES;
+function subclassOptions(cid) {
+  const c = CL[cid];
+  const out = [{ id: cid, name: c.name }];
+  if (c.alternate) out.push({ id: c.alternate, name: (c.alternateStats || {}).name || c.alternate });
+  const more = CLASS_EXTRA_SUBCLASSES[cid];
+  if (more)
+    for (const [id, def] of Object.entries(more)) if (!out.some(o => o.id === id)) out.push({ id, name: def.name });
+  return out;
+}
+function subclassDisplayName(cid, subclass) {
+  const prof = subclassProfile(cid, subclass);
+  return (prof && prof.name) || CL[cid].name;
+}
+function startingItems(cid, subclass) {
+  const prof = subclassProfile(cid, subclass);
+  return prof ? prof.items : CL[cid].items;
 }
 function makeMember(
   {
@@ -24,8 +64,8 @@ function makeMember(
 ) {
   const c = Object.assign({}, CL[cid]); // each member has its own copy of the class stats, so skills can raise them
   c.items = startingItems(cid, subclass);
-  // a subclass may change stats as well as the kit (data: classes.<id>.alternateStats)
-  if (subclass === c.alternate) Object.assign(c, c.alternateStats);
+  const prof = subclassProfile(cid, subclass);
+  if (prof) Object.assign(c, prof);
   const m = {
     team: 'party',
     cid,

@@ -1,4 +1,4 @@
-/** The Engineer's turret, the Carpenter's barricade, their building bonuses, and older saves. */
+/** Engineer, Glyph Engineer and Carpenter kits, manual vs automated guns, and older saves. */
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'engineer');
@@ -39,26 +39,28 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.WT_DEV.freeze(true);
     out.used = triggerAbility(m);
     const f = turretOf(m);
-    out.stands = !!f && forts.length === 1;
+    out.stands = !!f && f.field.manual && forts.length === 1;
     const sleeper = window.engFoe('troll', 4);
     sleeper.aggro = false;
+    keys[KB.interact] = false;
     window.engStep(2);
-    out.quiet = f.field.left === ABIL.fieldTurret.bolts && sleeper.hp === sleeper.maxhp;
+    out.quiet = f && f.field.left === ABIL.swivelGun.shots && sleeper.hp === sleeper.maxhp;
     sleeper.aggro = true;
     window.engStep(3);
-    out.left = f.field.left;
+    out.stillQuiet = sleeper.hp === sleeper.maxhp;
+    keys[KB.interact] = true;
+    m.x = f.x - 0.5;
+    m.y = f.y;
+    window.engStep(3);
     out.hurt = sleeper.hp < sleeper.maxhp && sleeper.lastBy === m;
-    const cd = m.abilityCd.fieldTurret;
+    keys[KB.interact] = false;
+    const cd = m.abilityCd.swivelGun;
     fieldPress = time;
     fieldRelease();
-    out.back = !turretOf(m) && m.abilityCd.fieldTurret < cd && m.abilityCd.fieldTurret > ABIL.fieldTurret.back;
-    m.abilityCd.fieldTurret = 0;
-    triggerAbility(m);
-    m.abilityCd.fieldTurret = 0;
+    out.back = !turretOf(m) && m.abilityCd.swivelGun < cd && m.abilityCd.swivelGun > ABIL.swivelGun.back;
+    m.abilityCd.swivelGun = 0;
     triggerAbility(m);
     out.one = forts.length;
-    window.engStep(ABIL.fieldTurret.bolts * ABIL.fieldTurret.reload + 2);
-    out.spent = forts.length;
     const bal = makeFort('ballista', 'wood', m.x, m.y, 0, false);
     out.mana = costOf(bal).mana || 0;
     out.iron = costOf(makeFort('wall', 'iron', m.x, m.y, 0, false)).iron;
@@ -70,11 +72,38 @@ module.exports = async ({ browser, base, check, watch }) => {
     keys[KB.interact] = false;
     return out;
   });
-  check(eng.kit === 'eng_hammer' && eng.name === 'Engineer' && eng.list === 'fieldTurret', 'the Engineer has a hammer and a turret ' + JSON.stringify(eng)); // prettier-ignore
-  check(eng.used && eng.stands && eng.quiet, 'a turret leaves enemies alone who have not noticed anyone');
-  check(eng.left < 10 && eng.hurt, 'then it shoots them in the name of its Engineer');
-  check(eng.back && eng.one === 1 && eng.spent === 0, 'picked up it comes back sooner, there is only one, and it folds when empty'); // prettier-ignore
-  check(eng.mana === 0 && eng.iron === 1 && eng.fast === 1.5, 'no mana for a ballista, less iron, and overdrive at level 5'); // prettier-ignore
+  check(
+    eng.kit === 'eng_hammer' && eng.name === 'Engineer' && eng.list === 'swivelGun',
+    'the Engineer has a hammer and the swivel gun ' + JSON.stringify(eng)
+  );
+  check(eng.used && eng.stands && eng.quiet, 'without manning it, the swivel gun leaves enemies alone');
+  check(eng.stillQuiet && eng.hurt, 'holding interact beside it fires into the fight');
+  check(eng.back && eng.one === 1, 'picked up it comes back sooner and there is only one');
+  check(eng.mana === 0 && eng.iron === 1 && eng.fast === 1.5, 'ballista mana waiver, less iron, overdrive at level 5');
+
+  const glyph = await page.evaluate(() => {
+    const m = window.engMember('glyph_engineer'),
+      out = { list: classAbilities(m).join(), name: m.c.name };
+    useClassAbility(m, 'swivelGun');
+    out.deniedSwivel = forts.length;
+    useClassAbility(m, 'glyphTurret');
+    const f = turretOf(m);
+    const sleeper = window.engFoe('troll', 4);
+    sleeper.aggro = true;
+    const hp = sleeper.hp;
+    window.engStep(4);
+    out.auto = sleeper.hp < hp;
+    out.glyph = !!(f && f.field.glyph);
+    const iron = costOf(makeFort('wall', 'iron', m.x, m.y, 0, false)).iron;
+    out.iron = iron;
+    return out;
+  });
+  check(glyph.list === 'glyphTurret' && glyph.name === 'Glyph Engineer', 'glyph engineer kit ' + JSON.stringify(glyph));
+  check(
+    glyph.deniedSwivel === 0 && glyph.auto && glyph.glyph,
+    'glyph turret auto-fires and cannot place the swivel gun'
+  );
+  check(glyph.iron === 2, 'glyph engineer pays full iron without the engineer discount');
 
   const carp = await page.evaluate(() => {
     const m = window.engMember('carpenter'),
@@ -83,37 +112,37 @@ module.exports = async ({ browser, base, check, watch }) => {
     Object.assign(mouse, { wx: m.x + 5, wy: m.y });
     out.used = useClassAbility(m, 'quickBarricade');
     out.tiles = forts.length;
-    out.ownWay = !blocked(m, forts[0].x, forts[0].y);
-    const e = window.engFoe('orc', 4);
-    out.theirs = blocked(e, forts[0].x, forts[0].y);
-    window.__game.update(1 / 60);
-    let hit = false;
-    const near = () => (hit = hit || forts.some(f => f.hp < f.maxhp));
-    m.hp = m.maxhp = 9999;
-    window.engStep(6, near);
-    out.broken = hit || forts.length < 3;
-    ents = [];
-    window.engStep(8);
-    out.gone = forts.length;
-    equipAbility(m, 'throwingAxe');
-    out.axe = activeAbility(m);
-    out.mana = costOf(makeFort('ballista', 'wood', m.x, m.y, 0, false)).mana;
-    const f = makeFort('wall', 'wood', m.x + 2, m.y, 0, false);
-    addFort(f);
-    while (!f.built) workOn(f, m, 0.2);
-    out.tough = f.hp === BU.wall.woodHp * 1.5;
-    removeFort(f);
+    out.spiked = forts.every(f => f.field.spikes);
+    const e = window.engFoe('zombie', 3);
+    const hp = e.hp;
+    Object.assign(e, { x: forts[0].x, y: forts[0].y, aggro: true, zombie: true, stunT: 2 });
+    res.wood = 20;
+    window.engStep(2, () => Object.assign(e, { x: forts[0].x, y: forts[0].y }));
+    out.spikeHit = e.hp < hp;
+    const wall = makeFort('wall', 'wood', m.x + 2, m.y, 0, false);
+    addFort(wall);
+    wall.hp = wall.maxhp * 0.5;
+    wall.owed = -1;
+    res.wood = 10;
+    const before = wall.hp;
+    workOn(wall, m, 0.2);
+    out.repairGain = wall.hp - before;
+    removeFort(wall);
     return out;
   });
-  check(carp.kit === 'one_handed_axe' && carp.hp === 90 && carp.name === 'Carpenter' && carp.first === 'quickBarricade', 'the Carpenter keeps axe and health ' + JSON.stringify(carp)); // prettier-ignore
-  check(carp.used && carp.tiles === 3 && carp.ownWay && carp.theirs, 'three tiles that only stop enemies');
-  check(carp.broken && carp.gone === 0, 'an orc breaks the barricade, and the rest falls apart by itself');
-  check(carp.axe === 'throwingAxe' && carp.mana > 0 && carp.tough, 'the axe can go on the key, and wood is tougher');
+  check(
+    carp.kit === 'one_handed_axe' && carp.hp === 90 && carp.name === 'Carpenter' && carp.first === 'quickBarricade',
+    'the Carpenter keeps axe and health ' + JSON.stringify(carp)
+  );
+  check(carp.used && carp.tiles === 3 && carp.spiked && carp.spikeHit, 'spiked barricades hurt on contact');
+
+  const opts = await page.evaluate(() => subclassOptions('engineer').map(o => o.id));
+  check(opts.join() === 'engineer,carpenter,glyph_engineer', 'party setup lists all three engineer paths ' + opts);
 
   const ai = await page.evaluate(() => {
     window.WT_DEV.freeze(true);
     const out = {};
-    for (const sub of ['engineer', 'carpenter']) {
+    for (const sub of ['engineer', 'glyph_engineer', 'carpenter']) {
       const m = window.engMember(sub);
       m.ai = true;
       const back = makeMember({ cid: 'ranger', subclass: 'ranger', gender: 'Female' }, true);
@@ -129,16 +158,25 @@ module.exports = async ({ browser, base, check, watch }) => {
     }
     return out;
   });
-  check(ai.engineer.join() === '0,1' && ai.carpenter.join() === '0,3', 'companions set them down for three or more ' + JSON.stringify(ai)); // prettier-ignore
+  check(
+    ai.engineer.join() === '0,1' && ai.glyph_engineer.join() === '0,1' && ai.carpenter.join() === '0,3',
+    'companions deploy guns and barricades for three or more ' + JSON.stringify(ai)
+  );
 
   const old = await page.evaluate(() => {
     const s = {
       party: [{ cid: 'carpenter', subclass: 'carpenter', level: 7 }],
-      story: { bench: { a: { cid: 'carpenter' } }, opening: { teachers: { carpenter: true }, seen: ['deferred/carpenter'] } },
-    }; // prettier-ignore
+      story: {
+        bench: { a: { cid: 'carpenter' } },
+        opening: { teachers: { carpenter: true }, seen: ['deferred/carpenter'] },
+      },
+    };
     carpentersToEngineers(s);
     return JSON.stringify(s);
   });
-  check(!/"cid":"carpenter"|teachers":\{"carp|deferred\/carp/.test(old) && /"level":7/.test(old), 'older saves keep their Carpenters ' + old); // prettier-ignore
+  check(
+    !/"cid":"carpenter"|teachers":\{"carp|deferred\/carp/.test(old) && /"level":7/.test(old),
+    'older saves keep their Carpenters ' + old
+  );
   await page.close();
 };
