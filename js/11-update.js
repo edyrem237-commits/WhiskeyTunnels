@@ -525,6 +525,7 @@ function bayonetChargeRange(m, band) {
 // One round: fire, fix the bayonet and charge while the musket reloads, step back taking it off just as the
 // reload ends, fire again. With an order against one of the two, it stays with the other.
 function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
+  if (volleyLeft(m)) return true; // stands and empties the barrel (tickVolley)
   const left = m.reloads[weaponId(m)] || 0;
   const sees = los(m.x, m.y, foe.x, foe.y);
   const canShoot = allow.ranged && !m.inWater;

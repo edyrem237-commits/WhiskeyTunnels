@@ -36,18 +36,21 @@ module.exports = async ({ browser, base, check, watch }) => {
       const m = window.mmMember(),
         es = foes.map(([x, y]) => window.mmFoe(x, y)),
         had = es.map(e => (e.openedBy = m) && e.hp);
-      m.runes = { ...newRunes(weaponId(m)), list };
-      const shot = { team: 'party', kind: 'bullet', src: m, x: m.x, y: m.y, px: m.x, py: m.y, vx: 20, vy: 0, r: 0.15, life: 0.6, dmg: 40, pierce: 0, hits: new Set(), look: 1 }; // prettier-ignore
-      const balls = runeShots(m, shot, takeRunes(m));
-      projs.push(...balls);
+      const balls = runeCount(list, 'volley') ? 5 : 1,
+        shots = [];
+      for (let i = 0; i < balls; i++) {
+        const shot = { team: 'party', kind: 'bullet', src: m, x: m.x, y: m.y, px: m.x, py: m.y, vx: 20, vy: 0, r: 0.15, life: 0.6, dmg: 40, pierce: 0, hits: new Set(), look: 1 }; // prettier-ignore
+        if (list.length) putRunes(m, shot, list);
+        shots.push(shot);
+      }
+      projs.push(...shots);
       let thrown = 0;
       window.mmStep(1, () => (thrown = Math.max(thrown, es.filter(e => e.loft).length)));
       return {
         thrown,
-        balls: balls.length,
-        each: balls[0].dmg,
+        balls,
+        each: shots[0].dmg,
         lost: es.map((e, i) => Math.round(had[i] - e.hp)),
-        left: m.runes,
       };
     };
   });
@@ -74,6 +77,9 @@ module.exports = async ({ browser, base, check, watch }) => {
     startSwing(m, 'thrust');
     m.crouch = false;
     out.balls = projs.length;
+    mouse.l = true;
+    window.mmStep(1.5);
+    mouse.l = false;
     out.spent = m.runes;
     press('reloadA'); // empty now, so this cocks it
     out.reload = m.loads[weaponId(m)].act;
@@ -92,7 +98,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     'the reload keys inscribe up to three runes, one after another ' + JSON.stringify(keysOn)
   );
   check(
-    keysOn.balls === 5 && !keysOn.spent && keysOn.reload === 'cock' && !keysOn.noRune && !keysOn.plain,
+    keysOn.balls === 1 && !keysOn.spent && keysOn.reload === 'cock' && !keysOn.noRune && !keysOn.plain,
     'one shot spends them, and only a loaded Mage Musketeer has runes ' + JSON.stringify(keysOn)
   );
 
@@ -103,6 +109,31 @@ module.exports = async ({ browser, base, check, watch }) => {
       pierce: window.mmShot(['pierce'], line),
       explode: window.mmShot(['explode'], [[3, 0], [3.4, 1.1], [3, 4]]), // prettier-ignore
       volley: window.mmShot(['volley'], line),
+      // the trigger held, let go after the first balls, then held again
+      held: (() => {
+        const m = window.mmMember(),
+          fired = new Set(),
+          look = () => projs.forEach(p => fired.add(p));
+        keys[KB.slide] = true;
+        window.mmStep(0.3);
+        m.runes = { ...newRunes(weaponId(m)), list: ['volley'] };
+        mouse.l = true;
+        startSwing(m, 'thrust');
+        look();
+        const out = { first: fired.size };
+        window.mmStep(0.2, look);
+        mouse.l = false;
+        const some = fired.size;
+        window.mmStep(0.6, look);
+        out.paused = fired.size === some && some < 5 && !musketLoad(m);
+        mouse.l = true;
+        window.mmStep(1.5, look);
+        mouse.l = keys[KB.slide] = false;
+        out.all = fired.size;
+        out.reload = !!musketLoad(m) && !m.runes;
+        out.ways = new Set([...fired].map(p => Math.atan2(p.vy, p.vx).toFixed(3))).size;
+        return out;
+      })(),
     };
   });
   const hit = s => s.lost.filter(n => n > 0).length;
@@ -116,8 +147,12 @@ module.exports = async ({ browser, base, check, watch }) => {
     'explosive hurts those around the one it hits ' + JSON.stringify(shots.explode)
   );
   check(
-    shots.volley.balls === 5 && hit(shots.volley) >= 3 && shots.volley.each < shots.plain.each,
-    'a volley is five weaker balls that go through enemies ' + JSON.stringify(shots.volley)
+    shots.held.first === 1 && shots.held.paused && shots.held.all === 5 && shots.held.reload && shots.held.ways === 5,
+    'a volley pours out at random while the trigger is held, then needs a reload ' + JSON.stringify(shots.held)
+  );
+  check(
+    shots.volley.balls === 5 && shots.volley.lost[0] > 0 && shots.volley.each < shots.plain.each,
+    'a volley is five weaker balls ' + JSON.stringify(shots.volley)
   );
 
   const stance = await page.evaluate(() => {
