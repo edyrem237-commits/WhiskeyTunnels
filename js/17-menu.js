@@ -1109,6 +1109,11 @@ const versionNotes = [
     ['Zombie Waves', 'Some maps are being reworked.'],
   ],
   [
+    'Steadier phone screen',
+    'On iPhones the page is told its exact zoom, notices late size changes after a turn or when Safari’s bars come and go, and no longer zooms by accident or shrinks for the keyboard. The mode list fits without scrolling, and slow phones draw a lighter HUD. Zombies near many walls cost a quarter of what they did.',
+    ['Interface', 'Phone fixes.'],
+  ],
+  [
     'Stream lands where you point',
     'The water from Stream now comes down at your cursor instead of always flying its full length, and it reaches 12 tiles instead of 9. It floods a wider patch where it lands and leaves a broader trail. Puddles from water magic fade out smoothly over their last five seconds, with motes of mana rising from them.',
     ['Magic', 'Stream lands where you point, leaves more water, and the puddles fade out smoothly.'],

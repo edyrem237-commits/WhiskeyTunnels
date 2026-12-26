@@ -15,7 +15,11 @@ html.touch :is(canvas, #touch) {
   user-select: none;
   -webkit-touch-callout: none;
 }
+html.touch :is(#menu, #settings) {
+  --vh: calc(1dvh / var(--ui)); /* the height that shows, not the height without Safari's bars */
+}
 html.touch * {
+  touch-action: manipulation; /* no zooming by a double tap */
   -webkit-tap-highlight-color: transparent;
 }
 #touchProbe {
@@ -290,6 +294,10 @@ html.touch #settings nav button:is(:nth-of-type(1), :nth-of-type(4), :nth-of-typ
     min-height: 0;
     padding-bottom: 14px;
   }
+}
+/* the modes and Back fit without scrolling; these two are on the screen before and after */
+html.touch #menu[data-screen='modes'] .menu-secondary {
+  display: none;
 }
 html.touch #devTab {
   top: 160px;
