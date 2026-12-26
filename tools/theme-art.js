@@ -645,8 +645,8 @@ async function draw({ theme, view, up }) {
     const view = v
       ? await lab.page.evaluate(v => {
           // nothing written in the picture
-          drawUiTag = () => ({ x: 0, y: 0, w: 0, h: 0 });  
-          drawStoryWorld = () => {};  
+          drawUiTag = () => ({ x: 0, y: 0, w: 0, h: 0 });
+          drawStoryWorld = () => {};
           window.WT_DEV.load(v.scene, {});
           window.WT_DEV.step(0.2);
           return window.WT_DEV.shot({ clear: true, bare: true, zoom: v.zoom }).toDataURL('image/png');
