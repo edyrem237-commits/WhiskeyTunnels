@@ -1118,6 +1118,16 @@ const versionNotes = [
     'The water from Stream now comes down at your cursor instead of always flying its full length, and it reaches 12 tiles instead of 9. It floods a wider patch where it lands and leaves a broader trail. Puddles from water magic fade out smoothly over their last five seconds, with motes of mana rising from them.',
     ['Magic', 'Stream lands where you point, leaves more water, and the puddles fade out smoothly.'],
   ],
+  [
+    'Sprint button on phones',
+    'On touch screens the stick only walks now. A Sprint button turns running on and off, and it turns itself off when stamina runs out.',
+    ['Interface', 'Phone controls improved.'],
+  ],
+  [
+    'The Mage Musketeer on phones',
+    'On a phone each rune now has its own button, with its colour, how many are on the barrel and how far the one being inscribed is. The three places on the barrel show under your character, with whether your shot will be steady. Crouch stays on until you tap it again, so you can crouch and shoot with one thumb. Every musket has a Bayonet button, and the reload steps show their names.',
+    ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -57,7 +57,22 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(at.dx > from[0] - from[1] + 0.3 && !at.sprint && at.face, 'the stick walks right on the screen, facing that way'); // prettier-ignore
   await finger(1, [260, 420]);
   await wait(150);
-  check(await is(() => ctrl.sprint), 'pushing the stick right out sprints');
+  check(
+    await is(() => !ctrl.sprint && ctrl.sta === maxSta(ctrl)),
+    'pushing the stick right out still walks and costs no stamina'
+  );
+  // straight to the button: Chromium's fake fingers can't lift the second one and leave the first down
+  const tapRun = () => is(() => { for (const type of ['pointerdown', 'pointerup']) document.getElementById('t-sprint').dispatchEvent(new PointerEvent(type, { pointerId: 77, bubbles: true })); }); // prettier-ignore
+  await tapRun();
+  check(await until(() => ctrl.sprint), 'the Sprint button makes the stick run');
+  await shot('sprint');
+  await tapRun();
+  check(await until(() => !ctrl.sprint), 'and pressed again it walks');
+  await tapRun();
+  check(await until(() => ctrl.sprint), 'and once more it runs');
+  await is(() => void (ctrl.sta = 0.5));
+  check(await until(() => !touchRun && !ctrl.sprint), 'out of stamina it goes back to walking by itself');
+  await is(() => void (ctrl.sta = maxSta(ctrl)));
   await finger(2, await spot('t-jump'));
   check(await until(() => ctrl.z > groundZ(ctrl) + 0.05), 'the other thumb jumps while walking');
   await finger(2, null);
@@ -295,6 +310,39 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   });
   check(!over.length, 'the largest buttons stay clear of the hotbar ' + over);
   await shot('small');
+
+  // the Mage Musketeer: runes, crouch and bayonet all by thumb, on this small screen with the largest buttons
+  await load('arena', { cls: 'ranger' });
+  await page.evaluate(() => {
+    const { x, y, z } = ctrl;
+    party[0] = ctrl = Object.assign(makeMember({ cid: 'ranger', subclass: 'mage_musketeer', gender: 'Female' }, false), { x, y, z }); // prettier-ignore
+  });
+  await page.waitForTimeout(250);
+  await page.evaluate(() =>
+    document.querySelectorAll('[id^=dev]').forEach(n => /** @type {HTMLElement} */ (n.style.display = 'none'))
+  ); // the dev lab covers the thumb's side
+  check((await shows('rune-explode')) && (await shows('rune-pierce')) && (await shows('rune-volley')) && (await shows('bayonet')), 'every rune and the bayonet have a button'); // prettier-ignore
+  const clash = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll('#touchPads .tb, #touchBar .tb')].filter(n => n.getBoundingClientRect().width);
+    const hit = (n, o) => { const a = n.getBoundingClientRect(), b = o.getBoundingClientRect(); return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
+    return seen.flatMap((n, i) => seen.slice(i + 1).filter(o => hit(n, o)).map(o => n.id + '/' + o.id));
+  }); // prettier-ignore
+  check(!clash.length, 'no button lies on another ' + clash);
+  await tap('crouch');
+  check(await until(() => ctrl.crouch), 'a tap on Crouch keeps a Mage Musketeer down');
+  await tap('rune-explode');
+  check(await until(() => ctrl.runes && ctrl.runes.list.join() === 'explode'), 'tapping a rune inscribes it');
+  await tap('rune-volley');
+  await page.waitForTimeout(500);
+  await shot('mage-musketeer');
+  check(await until(() => ctrl.runes.list.join() === 'explode,volley'), 'and another');
+  await tap('attack');
+  check(await until(() => !!musketLoad(ctrl) && !volleyLeft(ctrl)), 'one tap on Shoot fires the whole volley');
+  check(await page.evaluate(() => ctrl.crouch), 'still crouched after the shot');
+  await page.waitForTimeout(200);
+  check((await shows('load')) && !(await shows('rune-explode')), 'then the reload button is back');
+  await tap('crouch');
+  check(await until(() => !ctrl.crouch), 'a second tap stands up');
   await context.close();
 
   // an iPhone: Safari's bars, and sizes that arrive late with no event
