@@ -2,7 +2,7 @@
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
   watch(page, 'wave tiers');
-  await page.goto(base + 'index.html?noaudio=1');
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
   await page.waitForFunction(() => window.WT_DEV && window.WT_DEFAULTS, null, { timeout: 30000 });
   // a Knight alone, who kills everything and takes up the chest's weapon of each wave
   const rows = await page.evaluate(() => {

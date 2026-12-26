@@ -2,7 +2,7 @@
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'companion ai');
-  await page.goto(base + 'index.html?noaudio=1');
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
   await page.waitForFunction(() => window.WT_DEV && typeof blastDangerAt === 'function', null, {
     timeout: 30000,
   });

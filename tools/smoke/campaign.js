@@ -7,7 +7,8 @@ module.exports = async ({ browser, base, check, failures }) => {
   // a terrain venture, hex events, dying back to the save, continuing after a reload
   const sPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sPage.on('pageerror', e => failures.push('story pageerror: ' + e.message));
-  await sPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
+  await sPage.goto(base + '/index.html?noaudio=1&noattract=1');
+  await sPage.waitForFunction(() => window.__game && recRun && recRun.names, null, { timeout: 90000 });
   await sPage.click('#play');
   await sPage.click('#modes button[data-mode="story"]');
   check(
@@ -1346,7 +1347,8 @@ module.exports = async ({ browser, base, check, failures }) => {
     st4.block && st4.savedHexes === st4.held + 1 && st4.pending === null,
     'finishing a venture captures the hex and saves'
   );
-  await sPage.reload({ waitUntil: 'networkidle' });
+  await sPage.reload({ waitUntil: 'domcontentloaded' });
+  await sPage.waitForFunction(() => window.__game && recRun && recRun.names, null, { timeout: 90000 });
   await sPage.click('#play');
   await sPage.click('#modes button[data-mode="story"]');
   const resumeText = await sPage.locator('#resume').textContent();

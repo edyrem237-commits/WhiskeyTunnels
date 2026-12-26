@@ -10,7 +10,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   });
   const page = await context.newPage();
   watch(page, 'touch');
-  await page.goto(base + 'index.html?noaudio=1');
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
   await page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 });
   const cdp = await context.newCDPSession(page),
     wait = ms => page.waitForTimeout(ms),
@@ -359,7 +359,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   });
   const p = await iphone.newPage();
   watch(p, 'touch iphone');
-  await p.goto(base + 'index.html?noaudio=1');
+  await p.goto(base + 'index.html?noaudio=1&noattract=1');
   await p.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 });
   const settled = () => p.waitForFunction(() => { const c = cv.getBoundingClientRect(), b = document.body.getBoundingClientRect(), a = document.getElementById('touchBar').parentElement; return VH === 540 && Math.abs(b.width - innerWidth) < 1 && Math.abs(b.height - innerHeight) < 1 && c.width >= innerWidth - 1 && c.width < innerWidth + 3 && Math.abs(a.offsetWidth - (a.hidden ? 0 : VW)) < 2; }, null, { timeout: 4000 }).then(() => true, () => false); // prettier-ignore
   check(await settled(), 'an iPhone page fills the window');

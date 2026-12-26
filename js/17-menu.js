@@ -1153,6 +1153,11 @@ const versionNotes = [
     'Walking off a beach now takes you into the water a little at a time: ankles, then knees, then wading depth two tiles out. Narrow streams only come partway up.',
     ['World', 'Water has a shallow edge.'],
   ],
+  [
+    'Live zombie combat on the title screen',
+    'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
+    ['Menus', 'The home screen shows live combat behind the menus.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1286,6 +1291,7 @@ let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeo
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
+  if (typeof tickAttractMenu === 'function') tickAttractMenu();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
@@ -1949,6 +1955,7 @@ function showMenu() {
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
+  if (typeof startAttract === 'function') startAttract();
   playButton.focus();
 }
 function goLabel() {
@@ -1985,8 +1992,10 @@ importInput.onchange = async () => {
   saveNote('The file has ' + hexCount(s) + '. It replaces the save in this browser.');
 };
 resumeButton.onclick = () => {
-  if (loadCampaign()) menu.style.display = 'none';
-  else buildMenu();
+  if (loadCampaign()) {
+    if (typeof stopAttract === 'function') stopAttract();
+    menu.style.display = 'none';
+  } else buildMenu();
 };
 goButton.addEventListener('click', () => {
   if (storyPick && campaignSave() && goButton.dataset.sure !== '1') {
@@ -1994,6 +2003,7 @@ goButton.addEventListener('click', () => {
     goButton.textContent = 'Replace your save?';
     return;
   }
+  if (typeof stopAttract === 'function') stopAttract();
   menu.style.display = 'none';
   if (storyPick) startStory();
   else startRun();
@@ -2029,7 +2039,17 @@ function frame(now) {
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
-    if (devSpeed === 1) update(dt);
+    if (typeof attractOn === 'function' && attractOn()) {
+      if (typeof tickAttractMenu === 'function') tickAttractMenu();
+      const scale = typeof attractDtScale === 'function' ? attractDtScale() : 0;
+      if (scale > 0) {
+        const sdt = dt * scale;
+        if (typeof attractSyncCamera === 'function') attractSyncCamera(sdt);
+        if (devSpeed === 1) update(sdt);
+        else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((sdt * devSpeed) / n);
+        if (typeof attractAfterUpdate === 'function') attractAfterUpdate(sdt);
+      } else if (typeof attractSyncCamera === 'function') attractSyncCamera(0);
+    } else if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
@@ -2079,6 +2099,9 @@ window.__game = {
   },
   get state() {
     return state;
+  },
+  get attract() {
+    return typeof attractOn === 'function' && attractOn();
   },
   update,
   render,

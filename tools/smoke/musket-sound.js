@@ -4,7 +4,7 @@ const path = require('path');
 module.exports = async ({ browser, base, check, watch, sim, root }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'musket');
-  await page.goto(base + 'index.html');
+  await page.goto(base + 'index.html?noattract=1');
   await page.waitForFunction(() => !!window.__game && !document.getElementById('dataLoading'), null, {
     timeout: 30000,
   });

@@ -11,8 +11,10 @@ module.exports = async ({ browser, base, check, watch }) => {
     await clickGate;
     await route.continue();
   });
-  await cold.goto(base, { waitUntil: 'domcontentloaded' });
-  await cold.waitForFunction(() => window.__game && window.__game.state === 'menu');
+  await cold.goto(base + '?noattract=1', { waitUntil: 'domcontentloaded' });
+  await cold.waitForFunction(
+    () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract')
+  );
   for (let i = 0; i < 50 && !clickRequested; i++) await cold.waitForTimeout(20);
   check(clickRequested, 'UI click sound starts preloading before any user input');
   check(await cold.evaluate(() => !WT_SND.ctx), 'audio preloading does not open the output device');

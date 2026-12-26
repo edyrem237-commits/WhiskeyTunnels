@@ -5,8 +5,13 @@ const path = require('path');
 module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const ePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(ePage, 'edit mode');
-  await ePage.goto(base + 'index.html');
-  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
+  await ePage.goto(base + 'index.html?noattract=1');
+  await ePage.waitForFunction(
+    () =>
+      window.__game &&
+      (window.__game.state === 'menu' || window.__game.state === 'attract') &&
+      typeof allPics === 'function'
+  );
   await ePage.click('#play');
   await ePage.click('#modes button[data-mode="story"]');
   await ePage.click('#go');
@@ -444,7 +449,12 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   // the page reads its own scripts in the background; a reload in the middle of that counts as a failed request
   await ePage.waitForFunction(() => recRun.names, null, { timeout: 60000 });
   await ePage.reload();
-  await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
+  await ePage.waitForFunction(
+    () =>
+      window.__game &&
+      (window.__game.state === 'menu' || window.__game.state === 'attract') &&
+      typeof allPics === 'function'
+  );
   const edKept = await ePage.evaluate(
     b => ({
       dmg: IT[b.id].damage,

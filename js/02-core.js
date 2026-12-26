@@ -197,6 +197,7 @@ function joltCamera(power = 1) {
 }
 /** Centre the view on the member you control, plus the aiming push. */
 function syncCamera() {
+  if (typeof attractOn === 'function' && attractOn()) return;
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
   const free = command || (devView && devView.cam);

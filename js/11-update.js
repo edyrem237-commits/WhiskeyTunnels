@@ -1049,7 +1049,7 @@ function updateWaves(dt) {
       if (spawnZombieEdge()) toSpawn--;
       else break;
     }
-  } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
+  } else if (!ents.some(e => e.zombie) && !(typeof attractOn === 'function' && attractOn())) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
 }
 const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
@@ -1265,7 +1265,7 @@ function updateWeatherAndTime(dt) {
 }
 function update(dt) {
   audioFrame(dt);
-  if (state !== 'play' || settingsOpen() || editOn) return;
+  if ((state !== 'play' && state !== 'attract') || settingsOpen() || editOn) return;
   syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
@@ -1318,9 +1318,9 @@ function update(dt) {
   } else growSaplings(s => time >= s.at);
   for (const m of party.slice()) updateMember(m, dt);
   updateStealthNoise(dt);
-  if (state !== 'play') return;
+  if (state !== 'play' && state !== 'attract') return;
   updateDowned(dt);
-  if (state !== 'play') return;
+  if (state !== 'play' && state !== 'attract') return;
   tickIntensity(dt);
   tickQuips();
   updateTreePopup();
@@ -1582,9 +1582,11 @@ function update(dt) {
   if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
-  updateVoid(dt);
-  if (story) updateStory(dt);
-  else updateDelve(dt);
+  if (state !== 'attract') {
+    updateVoid(dt);
+    if (story) updateStory(dt);
+    else updateDelve(dt);
+  }
   if (state !== 'play') return;
   updateLoot(dt);
   const tt = tileAt(Math.floor(ctrl.x), Math.floor(ctrl.y));

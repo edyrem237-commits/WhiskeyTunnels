@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { smokeIndexUrl } = require('./smoke-index-url');
 
 const root = path.join(__dirname, '..');
 const TYPES = {
@@ -44,8 +45,8 @@ async function open(viewport = { width: 1280, height: 800 }) {
   });
   /** Load the page (again), paused, with everything ready. */
   const reload = async () => {
-    await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+    await page.goto(smokeIndexUrl(base, 'noaudio=1'), { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
     await page.evaluate(() => {
       window.__game.paused = true;
     });

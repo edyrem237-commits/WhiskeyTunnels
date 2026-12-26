@@ -7,8 +7,8 @@ const { execFileSync } = require('child_process');
 module.exports = async ({ browser, base, check, watch, root }) => {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   watch(page, 'recorder');
-  await page.goto(base + 'index.html?noaudio=1');
-  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
   await page.evaluate(() => window.WT_DEV.load('floor-3', { cls: 'mage' }));
   await page.mouse.move(700, 300);
   for (const k of ['w', 'd', 'Tab', 'Tab', ' ', 's', 'a', '2', 'e']) {

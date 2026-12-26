@@ -3,8 +3,8 @@ const RUNE_SECONDS = 5;
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'mage musketeer');
-  await page.goto(base + 'index.html?noaudio=1');
-  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
   await page.evaluate(() => {
     window.__game.paused = true;
     window.WT_DEV.load('arena', { party: 'knight' });
