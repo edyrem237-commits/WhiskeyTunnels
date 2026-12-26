@@ -942,6 +942,10 @@ function arriveHome(triggers) {
     else done();
   };
   const done = () => {
+    if (settlersHere()) storyTrigger('settlers', finish);
+    else finish();
+  };
+  const finish = () => {
     if (sitesKnown()) checkAct1();
     saveCampaign();
   };

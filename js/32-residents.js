@@ -99,6 +99,7 @@ function placeResidents() {
 }
 /** The person a dialogue line names, whether or not they are in the village yet. */
 function residentById(id) {
+  if (id === 'newcomer') id = 'newcomer_' + (story?.town?.newcomers || 1); // whoever came last
   const here = residents.find(o => o.id === id);
   if (here) return here;
   const late = newcomers().find(d => d.id === id);

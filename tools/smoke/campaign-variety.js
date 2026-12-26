@@ -446,6 +446,18 @@ module.exports = async ({ browser, base, check, failures }) => {
     delete story.done.venor_teachers_hint;
     const hint = () => (arriveHome([]), talk().includes('venor_teachers_hint'));
     out.hint = [hint(), hint()].join();
+    // a settler who walked in says where they come from, once; a survivor you brought in doesn't
+    delete story.done.settlers_arrive;
+    story.done.caravan_arrives = true;
+    Object.assign(story.town, { newcomers: 1, walkedIn: 0 });
+    const settlers = () => {
+      arriveHome([]);
+      const who = dialogue && residentById(dialogue.lines[0].speaker)?.id;
+      return talk().includes('settlers_arrive') ? who : '-';
+    };
+    const brought = settlers();
+    Object.assign(story.town, { newcomers: 2, walkedIn: 2 });
+    out.settlers = [brought, settlers(), settlers()].join();
     // a safe village whose elder was never asked keeps its quest, which says so and leads to them; asking ends it
     window.WT_DEV.load('world-map', { level: 8, god: true });
     dialogue = null;
@@ -495,6 +507,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       act.quick === 'home,dock,mountain,home,mountain,mountain' &&
       act.oldSave === 'west,far6' &&
       act.hint === 'true,false' &&
+      act.settlers === '-,newcomer_2,-' &&
       act.done &&
       act.lair &&
       act.villagesReached &&
