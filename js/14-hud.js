@@ -27,7 +27,7 @@ function drawTouchRoster() {
       bar(y + 25, m.hp / m.maxhp, '#d49387');
       drawShieldPart(m, x + 1, y + 25, w - 2, 4);
     } else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
-    else bar(y + 25, m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), UI.paper);
+    else bar(y + 25, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), UI.paper);
   });
   ctx.textAlign = 'left';
 }
@@ -98,7 +98,7 @@ function drawRoster() {
     drawInfection(m, 12 + w + 6, y);
     drawTuneChips(m, 12 + w + 6, y);
     ctx.fillStyle = '#f0ede4';
-    ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= LV.maxLevel ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
+    ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
     y += h + 6;
   }
 }

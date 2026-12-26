@@ -240,7 +240,7 @@ function devScenes() {
     devStartRun('dungeon', o.seed || 1, o);
     enterFloor();
   });
-  for (const n of [1, 10, 25])
+  for (const n of [1, 10, 11, 18, 25, 32])
     add('Waves', 'waves-' + n, 'Zombie wave ' + n, o => {
       wavesMapId = null;
       devStartRun('waves', o.seed || 1, o);
@@ -360,7 +360,7 @@ function devLoad(id, opts = {}) {
   devScene = { id, opts };
   state = 'play';
   if (!opts.talk && id !== 'world-map') devSkipTalk();
-  if (opts.level) setPartyLevel(clamp(opts.level, 1, LV.maxLevel));
+  if (opts.level) setPartyLevel(clamp(opts.level, 1, levelCap()));
   devTime(opts.time);
   // every load starts the same way: clear sky, normal speed, nothing held over from the last scene
   devWeather(opts.weather || 'sunny');

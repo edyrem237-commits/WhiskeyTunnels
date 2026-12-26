@@ -34,27 +34,32 @@ function combatLevel(u) {
   if (u && u.team === 'enemy') return u.lvl || leadLevel();
   return leadLevel();
 }
-/** Whether the three power tiers are in force: the campaign, and the dev test to try them in. */
-const tiered = () => !!story || mode === 'devtest';
+/** Whether the three power tiers are in force: the campaign, Zombie Waves, and the dev test to try them in. */
+const tiered = () => !!story || wavesMode();
 /** The power tier of a level: 1, 2 or 3. */
 const powerTier = level => PT.from.filter(l => level >= l).length || 1;
 /** The highest level of a power tier. */
 const tierEnd = tier => (PT.from[tier] || LV.maxLevel + 1) - 1;
 /**
  * How strong the basic attacks of a member look (js/64-power.js): 1, 2 or 3 for the power tier, plus how far through the
- * tier they are (2.5 is halfway through the second). Outside the campaign everyone keeps the plain look, 1.
+ * tier they are (2.5 is halfway through the second). In Dungeons everyone keeps the plain look, 1.
  */
 function powerLook(m) {
   if (!tiered() || !isMember(m)) return 1;
   const lv = combatLevel(m),
     tier = powerTier(lv),
     from = PT.from[tier - 1];
-  return tier + (lv - from) / (tierEnd(tier) - from + 1);
+  return tier + Math.min(0.99, (lv - from) / (tierEnd(tier) - from + 1));
 }
-/** What a level multiplies the numbers by. The campaign's curve runs evenly (in digits) between the points of `curve`. */
+/**
+ * What a level multiplies the numbers by. The tiers' curve runs evenly (in digits) between the points of `curve`, and
+ * by a fixed step for each level past its end (only Zombie Waves has those).
+ */
 function levelPower(level) {
   if (!tiered()) return Math.pow(SC.perLevel, level - 1);
   const c = PT.curve;
+  const [top, most] = c[c.length - 1];
+  if (level > top) return most * WTI.endless.perLevel ** (level - top);
   let i = 1;
   while (i < c.length - 1 && level > c[i][0]) i++;
   const [l0, p0] = c[i - 1],
@@ -94,8 +99,18 @@ function shortNum(v) {
  * the same share of their own maximum, so a bigger pool makes a stronger guard, not free swings and sprints.
  */
 const staShare = (m, points) => (points * maxSta(m)) / SC.staminaReference;
-/** The same, less what the protosax takes off (js/63-bard.js). */
-const actionCost = (m, points) => staShare(m, points) * (1 - tuneOf(m, 'thrift'));
+/**
+ * The stamina levels gave m that actions don't charge for. In Zombie Waves experience is all that makes you stronger,
+ * so there it does buy more swings and a longer sprint.
+ */
+function staGrown(m) {
+  if (mode !== 'waves' || !isMember(m)) return 0;
+  const own = (CL[m.cid] || {}).staminaPerLevel;
+  return (typeof own === 'number' ? own : LV.staminaPerLevel || 0) * (m.level - 1);
+}
+/** The share an action takes, less what the protosax takes off (js/63-bard.js). */
+const actionCost = (m, points) =>
+  staShare(m, points) * (1 - staGrown(m) / Math.max(1, maxSta(m))) * (1 - tuneOf(m, 'thrift'));
 /** A melee kill gives back part of the swing that made it, never more than that swing cost. */
 function refundSwing(m) {
   const a = m.atk;
@@ -133,7 +148,7 @@ function storyEnemyLevel() {
 }
 /** The level an enemy spawns at. */
 function spawnLevel() {
-  if (mode === 'waves') return clamp(isPrelimWave(wave) ? 1 : waveScale(wave), 1, LV.maxLevel);
+  if (mode === 'waves') return waveLevel(wave);
   if (mode === 'devtest') return leadLevel();
   if (story) return storyEnemyLevel();
   const lv = 1 + Math.max(0, depth - 1) * SC.levelsPerFloor;
@@ -141,9 +156,10 @@ function spawnLevel() {
 }
 /**
  * What a power tier adds to a campaign enemy on top of its level, to make up for the weapons and health you have by
- * then: `health` for its life, `might` for its blows.
+ * then: `health` for its life, `might` for its blows. In Zombie Waves the wave decides (js/54-wavetiers.js).
  */
 function tierGear(level) {
+  if (mode === 'waves') return { health: 1, might: waveBite(Math.max(1, wave)) };
   const k = story ? powerTier(level) - 1 : 0;
   return { health: PT.health[k], might: PT.damage[k] };
 }
@@ -156,9 +172,7 @@ function enemyXp(t) {
   if (delving() && t.xpPart !== undefined) return delve.floor.pool * t.xpPart; // a share of the floor's (js/62-delve.js)
   if (mode === 'waves' && t.zombie && waveTotal > 0) {
     const n = Math.max(1, party.length);
-    const lv = clamp(isPrelimWave(wave) ? 1 : waveScale(wave), 1, LV.maxLevel - 1);
-    const scale = isPrelimWave(wave) ? WV.prelim.xpScale : 1;
-    return (((xpNeed(lv) / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1))) * scale;
+    return ((waveXp() / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1));
   }
   const base =
     typeof b.xp === 'number'

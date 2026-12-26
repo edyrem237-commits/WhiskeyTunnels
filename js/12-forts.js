@@ -1,10 +1,13 @@
 // How fortifications look: timber stakes and planks, with iron bands and tips once iron is added (rules: js/06-build.js).
+// `tier` is the party's power tier (js/54-wavetiers.js): in the second the timber stands on a stone course, in the third
+// walls, gateposts and barricades are cut stone set with steel.
 // Every look is drawn once with bake() and stamped, so a long wall costs one image per piece.
 const TIMBER = ['#8a6238', '#7c5630', '#946c40', '#6f4c2a'],
   TIMBER_LINE = '#20150c',
   TIMBER_CUT = '#c79d62',
   FORT_STEEL = '#9aa6b2',
-  FORT_IRON = '#4b525b';
+  FORT_IRON = '#4b525b',
+  FORT_STONE = ['#8d8f8c', '#7d807f', '#989a94', '#737775'];
 /** Drawing inside a baked piece: the tile runs from (0, 0) to (1, 1), z in px. A hit lights it up. */
 function fortBrush(seed, flash) {
   const at = (x, y, z = 0) => up(toScreen(x, y), z),
@@ -85,16 +88,102 @@ function armPoints(arms, gap) {
   }
   return out.sort((a, b) => a.x + a.y - b.x - b.y);
 }
+/** Courses of cut stone along the arms, h px high. Worn ones have lost blocks off the top. */
+function paintStones(B, arms, h, worn, thick = 0.17) {
+  const rows = Math.max(1, Math.round(h / 9)),
+    tall = h / rows,
+    runs = arms.length ? arms : [[0, 0]];
+  // the arms behind the middle first, then the middle's own block, then those in front
+  const order = runs.slice().sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+  const block = (x, y, dx, dy, half, k, r) => {
+    const len = Math.hypot(dx, dy) || 1,
+      ux = dx / len,
+      uy = dy / len,
+      col = FORT_STONE[Math.floor(B.rand(k * 7 + r * 13) * 4)],
+      P = (u, v, z) => B.at(x + ux * u - uy * v, y + uy * u + ux * v, z),
+      z0 = r * tall,
+      z1 = z0 + tall - 0.6;
+    const corners = [
+      [-half, -thick],
+      [half, -thick],
+      [half, thick],
+      [-half, thick],
+    ];
+    // the two sides that face the camera, then the top
+    corners.forEach(([u, v], i) => {
+      const [p, q] = corners[(i + 1) % 4],
+        nx = ux * (q - v) + uy * (p - u),
+        ny = uy * (q - v) - ux * (p - u);
+      if (nx + ny > 0.001)
+        B.face([P(u, v, z0), P(p, q, z0), P(p, q, z1), P(u, v, z1)], shade(col, nx > ny ? 0.92 : 0.7), '#2b2d2c');
+    });
+    B.face(
+      corners.map(([u, v]) => P(u, v, z1)),
+      shade(col, 1.2),
+      '#2b2d2c'
+    );
+  };
+  for (let r = 0; r < rows; r++) {
+    const gone = k => worn > 0 && r >= rows - worn && B.rand(k * 5 + r + 70) < 0.3 + worn * 0.15;
+    const arm = ([dx, dy], a) => {
+      const len = Math.hypot(dx, dy) / 2;
+      if (!len) return;
+      const n = 2,
+        far = dx + dy > 0 || (dx + dy === 0 && dx > 0);
+      for (let i = 0; i < n; i++) {
+        const j = far ? i : n - 1 - i,
+          t = (j + 0.5) / n / 2;
+        if (!gone(a * 3 + j)) block(0.5 + dx * t, 0.5 + dy * t, dx, dy, len / n / 2, a * 3 + j, r);
+      }
+    };
+    order.forEach((d, a) => d[0] + d[1] < 0 && arm(d, a));
+    if (arms.length !== 2 || arms[0][0] + arms[1][0] || arms[0][1] + arms[1][1])
+      if (!gone(20)) block(0.5, 0.5, 1, 0, thick * 1.15, 20, r);
+    order.forEach((d, a) => d[0] + d[1] >= 0 && arm(d, a));
+  }
+}
+/** Steel spikes along the top of a stone piece. */
+function paintSpearheads(B, arms, z, worn, size) {
+  armPoints(arms, 0.25).forEach((p, k) => {
+    if (worn && B.rand(k + 40) < worn * 0.28) return;
+    const q = B.at(p.x, p.y, z);
+    B.beam({ x: q.x, y: q.y + 2 }, { x: q.x, y: q.y - size * 0.5 }, 2.6, FORT_IRON);
+    B.face(
+      [
+        { x: q.x - 3.6, y: q.y - size * 0.45 },
+        { x: q.x, y: q.y - size * 1.25 },
+        { x: q.x + 3.6, y: q.y - size * 0.45 },
+        { x: q.x, y: q.y - size * 0.2 },
+      ],
+      '#d3dbe3'
+    );
+  });
+}
 /** worn: 0 whole, 1 cracked, 2 broken stakes, 3 nearly gone. */
-function paintWall(B, arms, iron, worn, h) {
-  const pts = armPoints(arms, 0.125);
+function paintWall(B, arms, iron, worn, h, tier) {
+  if (tier > 2) {
+    paintStones(B, arms, h * 0.86, worn);
+    if (iron)
+      for (const [dx, dy] of arms) {
+        // a steel strap down the side that faces the camera
+        const s = (dx > dy ? 0.18 : -0.18) / Math.hypot(dx, dy),
+          x = 0.5 + dx * 0.25 - dy * s,
+          y = 0.5 + dy * 0.25 + dx * s;
+        B.beam(B.at(x, y, h * 0.1), B.at(x, y, h * 0.76), 4, FORT_STEEL);
+        for (const z of [0.2, 0.43, 0.66]) B.dot(B.at(x, y, h * z), 1.2, FORT_IRON);
+      }
+    return paintSpearheads(B, arms, h * 0.86, worn, iron ? 17 : 13);
+  }
+  const foot = tier > 1 ? h * 0.36 : 0,
+    pts = armPoints(arms, 0.125);
+  if (foot) paintStones(B, arms, foot, 0, 0.19);
   pts.forEach((p, k) => {
     const hurt = worn > 0 && B.rand(k + 40) < worn * 0.24,
       cut = hurt && worn > 1 ? 0.35 + 0.4 * B.rand(k + 60) : 1,
-      tall = (h - 9 + 5 * B.rand(k)) * cut;
-    B.log(p.x, p.y, 11.5, 0, tall, TIMBER[Math.floor(B.rand(k + 9) * 4)], cut < 1 ? 4 : 9, iron && cut === 1);
+      tall = (h - 9 - foot * 0.8 + 5 * B.rand(k)) * cut;
+    B.log(p.x, p.y, 11.5, foot, tall, TIMBER[Math.floor(B.rand(k + 9) * 4)], cut < 1 ? 4 : 9, iron && cut === 1);
     if (hurt) {
-      const q = B.at(p.x, p.y, tall * 0.75);
+      const q = B.at(p.x, p.y, foot + tall * 0.75);
       ctx.strokeStyle = TIMBER_LINE;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -107,7 +196,7 @@ function paintWall(B, arms, iron, worn, h) {
   });
   // two rails tie the stakes together; iron bands take their place
   for (const [dx, dy] of arms)
-    for (const z of [h * 0.26, h * 0.68]) {
+    for (const z of foot ? [h * 0.58, h * 0.84] : [h * 0.26, h * 0.68]) {
       if (worn > 2 && z > h / 2) continue;
       const a = B.at(0.54, 0.54, z),
         b = B.at(0.54 + dx / 2, 0.54 + dy / 2, z);
@@ -125,7 +214,7 @@ function gateEnds(arms) {
     { x: 0.5 - back[0] * 0.44, y: 0.5 - back[1] * 0.44 },
   ];
 }
-function paintGate(B, arms, iron, worn, h, open) {
+function paintGate(B, arms, iron, worn, h, open, tier) {
   const [a, b] = gateEnds(arms),
     dx = b.x - a.x,
     dy = b.y - a.y,
@@ -141,7 +230,17 @@ function paintGate(B, arms, iron, worn, h, open) {
     for (const z of [h * 0.2, h * 0.62]) B.beam(B.at(p.x, p.y, z), B.at(q.x, q.y, z), 4, iron ? FORT_IRON : '#a77b48');
     if (!iron) B.beam(B.at(p.x, p.y, h * 0.2), B.at(q.x, q.y, h * 0.62), 3, '#a77b48');
   };
-  B.log(a.x, a.y, 14, 0, h * 1.02, TIMBER[3], 0);
+  const post = p => {
+    if (tier < 2) return B.log(p.x, p.y, 14, 0, h * 1.02, TIMBER[3], 0);
+    // a pillar of cut stone, with a steel point on it in the third tier
+    B.log(p.x, p.y, 17, 0, h * 1.08, FORT_STONE[1], 0);
+    for (const z of [0.27, 0.54, 0.81]) {
+      const q = B.at(p.x, p.y, h * z);
+      B.beam({ x: q.x - 7, y: q.y + 1 }, { x: q.x + 7, y: q.y + 1 }, 0.8, '#565a58', '#565a58');
+    }
+    if (tier > 2) B.log(p.x, p.y, 9, h * 1.08, 5, FORT_STEEL, 15, true);
+  };
+  post(a);
   if (open) {
     // both leaves swung inwards
     for (const p of [a, b]) leaf(p, { x: p.x + dy * 0.45, y: p.y - dx * 0.45 });
@@ -149,9 +248,14 @@ function paintGate(B, arms, iron, worn, h, open) {
     leaf(a, b);
     B.dot(B.at(0.56, 0.56, h * 0.4), 3.2, iron ? FORT_STEEL : FORT_IRON);
   }
-  B.log(b.x, b.y, 14, 0, h * 1.02, TIMBER[3], 0);
+  post(b);
 }
-function paintBarricade(B, arms, iron, worn, h) {
+function paintBarricade(B, arms, iron, worn, h, tier) {
+  if (tier > 2) {
+    paintStones(B, arms, h * 0.9, worn, 0.2);
+    return paintSpearheads(B, arms, h * 0.9, worn, iron ? 14 : 11);
+  }
+  if (tier > 1) paintStones(B, arms, h * 0.55, 0, 0.22);
   const pts = armPoints(arms, 0.25);
   pts.forEach((p, k) => {
     if (worn > 1 && B.rand(k + 3) < (worn - 1) * 0.35) return;
@@ -165,7 +269,8 @@ function paintBarricade(B, arms, iron, worn, h) {
   for (const [dx, dy] of arms)
     B.beam(B.at(0.52, 0.52, h * 0.72), B.at(0.52 + dx / 2, 0.52 + dy / 2, h * 0.72), 7, iron ? FORT_IRON : TIMBER[2]);
 }
-function paintSpikes(B, iron, worn, h) {
+function paintSpikes(B, iron, worn, h, tier) {
+  h *= 1 + 0.25 * (tier - 1);
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 3; i++) {
       const k = j * 3 + i,
@@ -185,7 +290,7 @@ function paintSpikes(B, iron, worn, h) {
           { x: p.x + lean, y: p.y - t },
           { x: p.x + 4, y: p.y + 1 },
         ],
-        TIMBER[k % 4]
+        tier > 2 ? '#7d8894' : TIMBER[k % 4]
       );
       if (!broken)
         B.face(
@@ -194,7 +299,7 @@ function paintSpikes(B, iron, worn, h) {
             { x: p.x + lean, y: p.y - t },
             { x: p.x + 1.8 + lean * 0.55, y: p.y - t * 0.55 },
           ],
-          iron ? '#d3dbe3' : TIMBER_CUT
+          iron || tier > 1 ? '#d3dbe3' : TIMBER_CUT
         );
     }
 }
@@ -357,7 +462,8 @@ function fortPicture(f, kindAt, open) {
     left = f.built ? f.hp / f.maxhp : 1,
     worn = left > 0.75 ? 0 : left > 0.5 ? 1 : left > 0.25 ? 2 : 3,
     flash = f.flash > 0,
-    seed = Math.floor(hash2D(tx, ty, 97) * 3);
+    seed = Math.floor(hash2D(tx, ty, 97) * 3),
+    tier = f.look || 1;
   let more = 0;
   if (JOINS.has(f.kind)) for (const [dx, dy] of f.arms) more |= 1 << ((dy + 1) * 3 + dx + 1);
   else if (f.kind === 'platform') {
@@ -366,13 +472,13 @@ function fortPicture(f, kindAt, open) {
   } else if (f.kind === 'steps') more = stepsFace(f);
   else if (f.kind === 'piano') more = f.turn ? 0 : 1;
   if (open) more |= 1024;
-  return bake(['fort', f.kind, iron, worn, flash, seed, more].join('|'), 136, 170, 68, 100, () => {
+  return bake(['fort', f.kind, iron, worn, flash, seed, more, tier].join('|'), 136, 170, 68, 100, () => {
     const B = fortBrush(seed, flash),
       h = d.height * ZS;
-    if (f.kind === 'wall') paintWall(B, f.arms, iron, worn, h);
-    else if (f.kind === 'gate') paintGate(B, f.arms, iron, worn, h, open);
-    else if (f.kind === 'barricade') paintBarricade(B, f.arms, iron, worn, h);
-    else if (f.kind === 'spikes') paintSpikes(B, iron, worn, h);
+    if (f.kind === 'wall') paintWall(B, f.arms, iron, worn, h, tier);
+    else if (f.kind === 'gate') paintGate(B, f.arms, iron, worn, h, open, tier);
+    else if (f.kind === 'barricade') paintBarricade(B, f.arms, iron, worn, h, tier);
+    else if (f.kind === 'spikes') paintSpikes(B, iron, worn, h, tier);
     else if (f.kind === 'platform') paintPlatform(B, iron, worn, Z_PX * d.rise, more);
     else if (f.kind === 'steps') paintSteps(B, iron, worn, more);
     else if (f.kind === 'ballista') paintStand(B, worn);
