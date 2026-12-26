@@ -159,7 +159,7 @@ function startStory() {
   coins = 0;
   const seed = (rnd() * 0x7fffffff) | 0;
   story = {
-    opening: { seen: [], teachers: {} },
+    opening: { seen: [], teachers: {}, musician: true }, // musician: see musicianMet
     visits: 0, // ventures started so far
     completed: 0, // ventures finished through the exit block
     done: {}, // event ids that already ran

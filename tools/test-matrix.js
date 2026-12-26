@@ -3815,6 +3815,11 @@ async function suiteOpening() {
   story.search = { found: searchPeople(), over: true, priority: 'none' };
   ok('teachers stay hidden until all are met', !questList().some(q => q.id === 'apprentice'));
   story.opening.teachers = { engineer: true, mage: true, knight: true, barbarian: true };
+  ok('the musician is one of the people to meet', !allApprenticeshipTeachersMet());
+  story.opening.musician = undefined;
+  ok('but not in a campaign begun before there was one', allApprenticeshipTeachersMet());
+  story.opening.musician = true;
+  story.opening.teachers.bard = true;
   ok(
     'with everyone met the apprenticeship shows',
     questList().some(q => q.id === 'apprentice')
@@ -3832,6 +3837,53 @@ async function suiteOpening() {
     CLASSES_OFF.length && roadTeachers.every(c => !CLASSES_OFF.includes(c)) && roadTeachers.length === 5,
     roadTeachers
   );
+  const [bardHex] = Object.entries(apprenticeshipHexes()).find(([, c]) => c === 'bard') || [];
+  ok(
+    'one refugee group has the musician, and some have no teacher',
+    bardHex && roadTeachers.includes(''),
+    roadTeachers
+  );
+  // on the road: meet them, take the offer, and be a bard with what you carried
+  {
+    const was = { hex: story.hex, depth, residents, party, away: story.away, dialogue };
+    Object.assign(story, { hex: bardHex, away: null });
+    story.opening.sword = true;
+    delete story.opening.teachers.bard;
+    depth = 1;
+    residents = [];
+    placeApprenticeshipTeachers();
+    const player = party.find(m => m.storyId === 'player'),
+      musician = residents.find(o => o.id === 'wandering_musician');
+    ok(
+      'the musician stands with the refugees, lute in hand',
+      musician?.instrument === 'lute' && residents.length === 3
+    );
+    party = [player];
+    takeControl(player);
+    dialogue = null;
+    Object.assign(player, { x: musician.x + 0.8, y: musician.y });
+    const { level, name } = player,
+      sword = player.eq.weapon;
+    apprenticeshipInteract();
+    drain();
+    ok('talking to them counts, and with everyone met they offer', story.opening.teachers.bard && !!dialogue);
+    dialogue = null;
+    apprentice('bard');
+    ok(
+      'their apprentice is a bard who keeps level, name and gear, and can play',
+      isBard(ctrl) && ctrl.level === level && ctrl.name === name && ctrl.eq.weapon === sword,
+      { cid: ctrl.cid, level: ctrl.level }
+    );
+    nextInstrument(ctrl);
+    ok('with an instrument on the ability key', ctrl.hand === 'instrument' && instrumentOf(ctrl).name === 'Lute');
+    story.hex = was.hex;
+    story.away = was.away;
+    depth = was.depth;
+    residents = was.residents;
+    party = was.party;
+    dialogue = was.dialogue;
+    takeControl(me);
+  }
   const offWeapons = new Set(CLASSES_OFF.flatMap(c => weaponsByClass()[c] || []));
   let offRolled = 0;
   for (let i = 0; i < 400; i++) if (offWeapons.has(rollWeapon(0, 0))) offRolled++;

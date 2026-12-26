@@ -69,6 +69,19 @@ const TEACHERS = {
       'Sit with me a while. Listen to what people say when they know you’ll stay to hear it.',
     ],
   },
+  bard: {
+    name: 'Wandering musician',
+    id: 'wandering_musician',
+    intro: [
+      'Everyone’s feet hurt. When we set off again I’ll play, and they’ll walk in time.',
+      'Does that help?',
+      'A little. And when somebody stops, I hear it before I see it. Then we all wait.',
+    ],
+    offer: [
+      'I want to learn to play so the people beside me can keep going.',
+      'Good. You’ll play while I walk. If I stumble, you’re going too fast.',
+    ],
+  },
   mage: {
     name: 'Traveling mapmaker',
     id: 'mountain_mapmaker',
@@ -84,6 +97,7 @@ const TEACHERS = {
     ],
   },
 };
+// Adding a class here moves the others in saved campaigns. The bard has one of the groups without a teacher instead.
 const TRAIL_TEACHERS = ['knight', 'barbarian', 'darkpriest'];
 /** The people you have to have met. Venor and Beatrice come with the story. */
 const MET_ON_THE_ROAD = ['engineer', 'mage', ...TRAIL_TEACHERS].filter(classOn);
@@ -112,7 +126,7 @@ function apprenticeshipHexes() {
     if (id) byHex[id] = classOn(cid) ? cid : ''; // a class that is off leaves its group without a teacher
   });
   // some groups on the road have nobody to learn from, so a refugee group doesn't give a teacher away
-  for (const id of candidates.slice(0, 2)) byHex[id] = '';
+  candidates.slice(0, 2).forEach((id, i) => (byHex[id] = i === 0 && classOn('bard') ? 'bard' : ''));
   teacherHexCache = { key, byHex };
   return byHex;
 }
@@ -126,7 +140,12 @@ function revisitableTeacherHex(id) {
   );
 }
 function allApprenticeshipTeachersMet() {
-  return !!(story.opening?.teachers && MET_ON_THE_ROAD.every(cid => story.opening.teachers[cid]));
+  return !!(story.opening?.teachers && MET_ON_THE_ROAD.every(cid => story.opening.teachers[cid]) && musicianMet());
+}
+/** Campaigns begun before the musician was on the road (no `musician` mark) don't have to have met them. */
+function musicianMet() {
+  const { musician, teachers } = story.opening;
+  return !musician || !!teachers.bard || !Object.values(apprenticeshipHexes()).includes('bard');
 }
 function placeApprenticeshipTeachers() {
   if (!story.opening?.sword || !sitesKnown() || !storyPlayer()?.classless || depth === 0) return;
@@ -150,15 +169,11 @@ function placeApprenticeshipTeachers() {
   };
   const stop = place(home.x + 4, home.y, 7);
   if (!stop) return;
-  if (def)
-    residents.push(
-      makeResident(
-        { id: def.id, name: def.name, wears: cid === 'engineer' ? 'carpenter' : cid },
-        'apprenticeship',
-        stop.x,
-        stop.y
-      )
-    );
+  if (def) {
+    const wears = cid === 'engineer' ? 'carpenter' : cid,
+      teacher = makeResident({ id: def.id, name: def.name, wears }, 'apprenticeship', stop.x, stop.y);
+    residents.push(cid === 'bard' ? Object.assign(teacher, { instrument: 'lute' }) : teacher);
+  }
   if (!story.away) {
     for (let i = 1; i <= 2; i++) {
       const s = place(stop.x + i, stop.y, 4);
