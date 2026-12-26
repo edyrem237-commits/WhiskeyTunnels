@@ -184,14 +184,15 @@ function drawHotbar() {
     ctx.fillStyle = UI.paper;
     ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + ctrl.c.mana, left + 34, y + 21, 60);
   }
+  const [barY, barH] = themeOf() === 'plain' ? [8, 5] : [5, 11];
   function row(label, t, value, max, color) {
     const x = left + mana,
       b = w - mana;
     frame(x, t, b, 21);
     ctx.fillStyle = UI.face;
-    ctx.fillRect(x + 66, t + 5, b - 146, 11);
+    ctx.fillRect(x + 66, t + barY, b - 146, barH);
     ctx.fillStyle = color;
-    ctx.fillRect(x + 66, t + 5, (b - 146) * clamp(value / max, 0, 1), 11);
+    ctx.fillRect(x + 66, t + barY, (b - 146) * clamp(value / max, 0, 1), barH);
     ctx.fillStyle = UI.paper;
     ctx.textAlign = 'left';
     ctx.fillText(label, x + 8, t + 11, 54);
@@ -200,7 +201,7 @@ function drawHotbar() {
   }
   row('Stamina', y, ctrl.sta, maxSta(ctrl), UI.sta);
   row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), UI.hp);
-  drawShieldPart(ctrl, left + mana + 66, y + 26, w - mana - 146, 11);
+  drawShieldPart(ctrl, left + mana + 66, y + 21 + barY, w - mana - 146, barH);
   if (themeOf() !== 'brass') drawTrim(left, y, w, 104); // its rivets would sit on the numbers
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
@@ -222,7 +223,7 @@ function drawHotbar() {
     ctx.save();
     ctx.translate(mid, t);
     ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-2, -2, 4, 4);
+    if (themeOf() !== 'plain') ctx.fillRect(-2, -2, 4, 4);
     ctx.restore();
     ctx.fillStyle = UI.paper;
     const id =

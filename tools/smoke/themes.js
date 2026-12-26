@@ -19,11 +19,14 @@ module.exports = async ({ browser, base, check, watch }) => {
   for (const id of await page.evaluate(() => Object.keys(THEMES))) {
     await page.click(`#sTheme [data-theme=${id}]`);
     const s = await page.evaluate(async () => {
-      await Promise.all([gameArt.arch.decode(), gameArt.wood.decode()]);
+      const bare = themeOf() === 'plain';
+      if (!bare) await Promise.all([gameArt.arch.decode(), gameArt.wood.decode()]);
       await new Promise(requestAnimationFrame);
       const root = getComputedStyle(document.documentElement),
         family = UI.display.split(',')[0].replace(/['"]/g, ''),
-        urls = ['arch', 'back', 'window'].map(k => root.getPropertyValue('--art-' + k).match(/url\(["']?([^"')]+)/)[1]),
+        urls = (bare ? [] : ['arch', 'back', 'window']).map(
+          k => root.getPropertyValue('--art-' + k).match(/url\(["']?([^"')]+)/)[1]
+        ),
         files = await Promise.all(urls.map(u => fetch(u).then(r => r.ok)));
       await document.fonts.load(uiDisplay(20));
       const light = c => [1, 3, 5].reduce((n, i) => n + parseInt(c.slice(i, i + 2), 16), 0) / 3;
@@ -32,9 +35,11 @@ module.exports = async ({ browser, base, check, watch }) => {
         same: Object.keys(UI).every(k => ['muted', 'dim'].includes(k) || UI[k] === root.getPropertyValue('--' + k).trim()), // prettier-ignore
         dark: ['face', 'slate', 'raised', 'ink'].every(k => light(UI[k]) < 70),
         light: ['paper', 'text', 'on'].every(k => light(UI[k]) > 150),
-        font: [...document.fonts].some(f => f.family.replace(/['"]/g, '') === family && f.status === 'loaded'),
+        font: bare || [...document.fonts].some(f => f.family.replace(/['"]/g, '') === family && f.status === 'loaded'),
         files: files.every(Boolean),
-        shape: Math.abs(gameArt.arch.naturalWidth / gameArt.arch.naturalHeight - 490 / 197) < 0.01,
+        shape: bare
+          ? !gameArt.arch.naturalWidth && root.getPropertyValue('--art-arch').trim() === 'none'
+          : Math.abs(gameArt.arch.naturalWidth / gameArt.arch.naturalHeight - 490 / 197) < 0.01,
         checked: document.querySelectorAll('#sTheme [aria-checked=true]').length,
         saved: JSON.parse(localStorage.getItem('wt-settings-v1')).theme,
         look: UI.slate + UI.display,
@@ -47,11 +52,11 @@ module.exports = async ({ browser, base, check, watch }) => {
       `${id} is complete ${JSON.stringify(s)}`
     );
   }
-  check(seen.size === 5, 'every theme looks different');
+  check(seen.size === 6, 'every theme looks different');
   while (loading.size) await page.waitForTimeout(50); // leaving the page cuts off pictures still on their way
   await page.reload();
   await ready();
-  check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'embers', 'the choice is kept');
+  check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'plain', 'the choice is kept');
   // a run draws in each theme; a change in the middle of it changes nothing else
   while (loading.size) await page.waitForTimeout(50);
   await page.goto(base + (base.includes('?') ? '&' : '?') + 'noattract=1&dev=waves-1');

@@ -1179,6 +1179,11 @@ const versionNotes = [
     ['Interface', 'Pick the look of the menus and bars in Settings.'],
   ],
   [
+    'Barebones theme',
+    'Settings > Theme has a sixth choice, Barebones: flat panels, plain type and thin bars, with no ornaments, wall art or window. Everything on the screen stays where it was.',
+    ['Interface', 'A plain look for the menus and bars.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],
