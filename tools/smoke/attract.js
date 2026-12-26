@@ -98,7 +98,10 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
 
   const calm = await open({ reducedMotion: 'reduce' });
   await calm.waitForTimeout(500);
-  check(await calm.evaluate(() => !attractOn && !/fight-/.test(menu.className)), 'reduced motion shows the still window');
+  check(
+    await calm.evaluate(() => !attractOn && !/fight-/.test(menu.className)),
+    'reduced motion shows the still window'
+  );
   await calm.close();
   const phone = await open({ viewport: { width: 390, height: 844 } });
   await phone.waitForTimeout(500);

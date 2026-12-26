@@ -126,8 +126,9 @@ const attractSeen = (x, y) => {
   return s.x > -60 && s.x < VW + 60 && s.y > -40 && s.y < VH + 100;
 };
 /** A dry tile between `near` and `far` tiles from the party, out of sight if `hidden`. Null when the dice miss. */
-function attractSpot([near, far], hidden) {
-  const at = attractMiddle(),
+function attractSpot(range, hidden) {
+  const [near, far] = range,
+    at = attractMiddle(),
     a = rnd() * Math.PI * 2,
     r = near + rnd() * (far - near),
     x = Math.floor(at.x + Math.cos(a) * r),

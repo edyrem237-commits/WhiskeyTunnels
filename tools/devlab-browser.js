@@ -33,16 +33,16 @@ async function serve() {
   await new Promise(ok => server.listen(0, '127.0.0.1', () => ok(null)));
   return { server, base: 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/' };
 }
-/** Every new page and context of this browser shows the still main menu: the live fight there is not what is tested. */
+/** Pages of this browser show the still main menu: the live fight there is not what is tested. Returns a way to open one with it. */
 function stillMenu(browser) {
-  for (const make of ['newPage', 'newContext']) {
-    const plain = browser[make].bind(browser);
-    browser[make] = async o => {
-      const made = await plain(o);
-      await made.addInitScript(() => (window['WT_STILL_MENU'] = true));
-      return made;
-    };
-  }
+  const plain = browser.newContext.bind(browser);
+  browser.newContext = async o => {
+    const context = await plain(o);
+    await context.addInitScript(() => (window['WT_STILL_MENU'] = true));
+    return context;
+  };
+  browser.newPage = async o => (await browser.newContext(o)).newPage();
+  return async o => (await plain(o)).newPage();
 }
 async function open(viewport = { width: 1280, height: 800 }) {
   const { server, base } = await serve();

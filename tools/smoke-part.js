@@ -41,8 +41,7 @@ const sim = (page, n) =>
   fs.mkdirSync(shots, { recursive: true });
   const { server, base } = await serve(),
     browser = await chromium.launch(),
-    liveMenu = browser.newPage.bind(browser); // a page whose main menu has its fight (js/64-attract.js)
-  stillMenu(browser);
+    liveMenu = stillMenu(browser); // opens a page whose main menu has its fight (js/64-attract.js)
   try {
     await require('./smoke/' + process.argv[2])({ browser, liveMenu, base, check, watch, sim, failures, shots, root });
   } finally {

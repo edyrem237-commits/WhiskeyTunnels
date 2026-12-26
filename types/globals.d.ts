@@ -207,6 +207,8 @@ interface Performance {
 declare function waveMapNow(): any;
 declare function waveLanes(): { name: string; spots: [number, number][]; drop?: number }[];
 declare function pickWaveLane(n: number): number;
+declare function attractCamera(): void;
+declare function attractFrame(dt: number): void;
 declare function buildDeepWater(m: any): void;
 declare function deepTile(i: number): boolean;
 declare let ropePosts: any[];
