@@ -943,6 +943,11 @@ const versionNotes = [
     'The flamethrower still breaks on every body it hits, and what is left now flows round it and through the gaps in a crowd. Each lick of flame gets through at most three enemies; anyone behind the third in line is safe from it. Before, it burned everyone in reach.',
     ['Magic', 'Fire moves through a crowd more believably.'],
   ],
+  [
+    'Warmup waves',
+    'Zombie Waves opens with three brisk warmup rounds: 100, then 150, then 200 easy shamblers (and a few runners from wave 2) tuned to drop in about a second against starter weapons. Wave 4 picks up where the old wave 1 left off—same counts, health curve, specials, “The Push” surges and weapon unlocks, just three waves later.',
+    ['Zombie Waves', 'Three easy opening hordes, then the climb you remember.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

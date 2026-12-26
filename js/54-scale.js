@@ -83,7 +83,7 @@ function storyTier() {
 }
 /** The level an enemy spawns at. */
 function spawnLevel() {
-  if (mode === 'waves') return clamp(wave, 1, LV.maxLevel);
+  if (mode === 'waves') return clamp(isPrelimWave(wave) ? 1 : waveScale(wave), 1, LV.maxLevel);
   if (mode === 'devtest') return leadLevel();
   const lv = story ? SC.tierLevels[storyTier() - 1] : 1 + Math.max(0, depth - 1) * SC.levelsPerFloor;
   // never more than one tier ahead of you
@@ -98,7 +98,9 @@ function enemyXp(t) {
   if (delving() && t.xpPart !== undefined) return delve.floor.pool * t.xpPart; // a share of the floor's (js/62-delve.js)
   if (mode === 'waves' && t.zombie && waveTotal > 0) {
     const n = Math.max(1, party.length);
-    return ((xpNeed(clamp(wave, 1, LV.maxLevel - 1)) / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1));
+    const lv = clamp(isPrelimWave(wave) ? 1 : waveScale(wave), 1, LV.maxLevel - 1);
+    const scale = isPrelimWave(wave) ? WV.prelim.xpScale : 1;
+    return (((xpNeed(lv) / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1))) * scale;
   }
   const base =
     typeof b.xp === 'number'
@@ -170,7 +172,7 @@ function waveWeapons(cid, subclass) {
         (!(base.range || cid === 'engineer') || w.shape === base.shape)
       );
     });
-    const round = (i + 1) * WV.unlockEvery;
+    const round = (i + 1) * WV.unlockEvery + wavePrelimN();
     if (id) out.push({ id, round, open: bestWave >= round });
   });
   return out;

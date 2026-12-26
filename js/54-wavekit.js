@@ -54,15 +54,24 @@ function startWaveKit(cx, cy, kit) {
 // ---------- special zombies ----------
 /** Some waves lean on one special, so two runs don't meet the same mix. */
 function pickWaveMix() {
-  const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => wave >= WV[k].from) : [];
+  if (isPrelimWave(wave)) {
+    waveFeature = null;
+    return;
+  }
+  const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => waveScale(wave) >= WV[k].from) : [];
   waveFeature = open.length > 1 ? open[ri(0, open.length - 1)][0] : null;
 }
 /** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
 function waveKind() {
   if (mode !== 'waves') return 'zombie'; // the dev-test stage keeps its script
+  if (isPrelimWave(wave)) {
+    const P = WV.prelim;
+    if (wave >= P.runnerFrom && rnd() < waveRampPrelim(wave, P.runnerShare)) return 'zombie_runner';
+    return 'zombie';
+  }
   let r = rnd();
   for (const [type, k] of WAVE_KINDS) {
-    if (wave < WV[k].from) continue;
+    if (waveScale(wave) < WV[k].from) continue;
     r -= waveRamp(wave, WV[k].share) * (!waveFeature ? 1 : waveFeature === type ? WV.featuredShare : WV.otherShare);
     if (r < 0) return type;
   }
@@ -273,7 +282,9 @@ function waveKill(t) {
   if (!isMember(t.lastBy)) return;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),
     extra = kind ? WV[kind[1]].points : 0,
-    n = waveRamp(Math.max(1, wave), WV.points.perWave) / Math.max(100, waveTotal) + extra;
+    n =
+      (waveRamp(Math.max(1, wave), WV.points.perWave) / Math.max(100, waveTotal) + extra) *
+      (isPrelimWave(wave) ? WV.prelim.pointsScale : 1);
   coins += n;
   wavePointsEarned += n;
   if (extra) texts.push({ x: t.x, y: t.y, z: 1.8, s: '+' + extra + ' ' + currency(), c: '#e3c26a', t: 1 });
@@ -458,7 +469,7 @@ function gamblePays() {
     return giveOrDrop('bandage', ctrl.x, ctrl.y);
   }
   const jackpot = r > 1 - G.jackpotChance,
-    tier = clampTier(1 + wave * G.tierPerWave + (jackpot ? G.jackpotTiers : ri(-1, 1))),
+    tier = clampTier(1 + waveScale(wave) * G.tierPerWave + (jackpot ? G.jackpotTiers : ri(-1, 1))),
     mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[weaponKit(m)]),
     mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
     id = pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);

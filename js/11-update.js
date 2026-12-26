@@ -824,22 +824,58 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
   }
   return false;
 }
+/** How many opening warmup rounds sit ahead of the main `waves.counts` curve. */
+function wavePrelimN() {
+  return (WV.prelim && WV.prelim.waves) || 0;
+}
+function isPrelimWave(w) {
+  const n = wavePrelimN();
+  return n > 0 && w <= n;
+}
+/** Main-curve index for display wave w (wave 4 after 3 prelims = 1). */
+function waveScale(w) {
+  const n = wavePrelimN();
+  return n > 0 && w > n ? w - n : Math.max(1, w);
+}
+/** Zombies on the map at once this wave (lower during prelims). */
+function waveMaxAlive() {
+  return isPrelimWave(wave) && WV.prelim.maxAlive ? WV.prelim.maxAlive : WV.maxAlive;
+}
+function wavePartyMul(n) {
+  return 1 + WV.partyStep * Math.max(0, n - 1);
+}
 /** `waves.counts` is [round, zombies] pairs; between them it grows evenly, past the last by `countPerWaveAfter`, never over `maxPerWave`. */
 function waveSize(w, n) {
-  const c = WV.counts,
+  if (isPrelimWave(w)) {
+    const counts = WV.prelim.counts;
+    return Math.round(counts[w - 1] * wavePartyMul(n));
+  }
+  const s = waveScale(w),
+    c = WV.counts,
     last = c[c.length - 1];
-  let k = last[1] + (w - last[0]) * WV.countPerWaveAfter;
-  for (let i = 1; i < c.length && w <= last[0]; i++)
-    if (w <= c[i][0]) {
-      k = c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * (w - c[i - 1][0])) / (c[i][0] - c[i - 1][0]);
+  let k = last[1] + (s - last[0]) * WV.countPerWaveAfter;
+  for (let i = 1; i < c.length && s <= last[0]; i++)
+    if (s <= c[i][0]) {
+      k = c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * (s - c[i - 1][0])) / (c[i][0] - c[i - 1][0]);
       break;
     }
-  return Math.min(WV.maxPerWave, Math.round(k * (1 + WV.partyStep * Math.max(0, n - 1))));
+  return Math.min(WV.maxPerWave, Math.round(k * wavePartyMul(n)));
 }
-/** How far round w is from round 1 to the last (`waves.rounds`), for the numbers given as [first, last]. */
-const waveRamp = (w, r) => r[0] + (r[1] - r[0]) * clamp((w - 1) / Math.max(1, WV.rounds - 1), 0, 1);
+/** How far a curve index is from 1 to the last (`waves.rounds`), for [first, last] pairs. */
+const waveRampIdx = (i, r) => r[0] + (r[1] - r[0]) * clamp((i - 1) / Math.max(1, WV.rounds - 1), 0, 1);
+/** Ramp across prelim waves 1..n only (runner mix, spawn pacing). */
+const waveRampPrelim = (w, r) => {
+  const n = wavePrelimN();
+  return r[0] + (r[1] - r[0]) * clamp((w - 1) / Math.max(1, n - 1), 0, 1);
+};
+/** How far display wave w is on the main curve (prelims read as wave 1 for ramps). */
+const waveRamp = (w, r) => waveRampIdx(waveScale(w), r);
 /** Hits a zombie of round w takes from an ordinary swing at its level; past the last round it grows by a share every round, for ever. */
-const waveHits = w => waveRamp(w, WV.hitsToKill) * (1 + WV.healthGrowthAfter) ** Math.max(0, w - WV.rounds);
+function waveHits(w) {
+  if (isPrelimWave(w)) return WV.prelim.hitsToKill;
+  const s = waveScale(w);
+  return waveRampIdx(s, WV.hitsToKill) * (1 + WV.healthGrowthAfter) ** Math.max(0, s - WV.rounds);
+}
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
 function beginWave() {
   wave++;
@@ -871,8 +907,13 @@ function clearWave(share = 1, skipped = false) {
   wphase = 'build';
   sfx('wave_clear');
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
+  const pn = wavePrelimN();
   const opened =
-    counts && mode === 'waves' && wave % WV.unlockEvery === 0 && wave <= WV.unlockEvery * WV.unlockTiers.length;
+    counts &&
+    mode === 'waves' &&
+    wave > pn &&
+    (wave - pn) % WV.unlockEvery === 0 &&
+    wave - pn <= WV.unlockEvery * WV.unlockTiers.length;
   banner(
     'WAVE ' +
       wave +
@@ -968,8 +1009,12 @@ function updateWaves(dt) {
   tickHordeSurge(dt);
   if (toSpawn > 0 && !waveSurge) {
     // zombies keep arriving for most of the round's target length
-    spawnAcc += (waveTotal / (waveRamp(wave, WV.roundSeconds) * WV.spawnPortion)) * dt;
-    while (spawnAcc >= 1 && toSpawn > 0 && ents.length < WV.maxAlive) {
+    const spawnPortion = isPrelimWave(wave) ? WV.prelim.spawnPortion : WV.spawnPortion;
+    const roundLen = isPrelimWave(wave)
+      ? waveRampPrelim(wave, WV.prelim.roundSeconds)
+      : waveRamp(wave, WV.roundSeconds);
+    spawnAcc += (waveTotal / (roundLen * spawnPortion)) * dt;
+    while (spawnAcc >= 1 && toSpawn > 0 && ents.length < waveMaxAlive()) {
       spawnAcc--;
       if (spawnZombieEdge()) toSpawn--;
       else break;

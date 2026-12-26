@@ -24,8 +24,8 @@ function resetIntensity() {
 function intensityOnBeginWave() {
   surgePlan = [];
   const S = WV_SURGE();
-  if (wave < (S.fromWave || 4)) return;
-  const n = wave >= (S.twiceFromWave || 10) ? 2 : 1;
+  if (waveScale(wave) < (S.fromWave || 4)) return;
+  const n = waveScale(wave) >= (S.twiceFromWave || 10) ? 2 : 1;
   for (let i = 0; i < n; i++) surgePlan.push(0.28 + rnd() * 0.38 + i * 0.12);
   surgePlan.sort((a, b) => a - b);
 }
@@ -87,7 +87,7 @@ function waveKindSurge() {
   const bias = WV_SURGE().specialBias || 2.6;
   let r = rnd();
   for (const [type, k] of WAVE_KINDS) {
-    if (wave < WV[k].from) continue;
+    if (waveScale(wave) < WV[k].from) continue;
     r -= waveRamp(wave, WV[k].share) * bias;
     if (r < 0) return type;
   }
@@ -124,7 +124,7 @@ function tickHordeSurge(dt) {
   S.t -= dt;
   const rate = S.left / Math.max(0.35, S.t + dt);
   let spawned = 0;
-  while (S.left > 0 && ents.length < WV.maxAlive && spawned < Math.ceil(rate * dt * 3)) {
+  while (S.left > 0 && ents.length < waveMaxAlive() && spawned < Math.ceil(rate * dt * 3)) {
     if (!spawnZombieEdge(S.edge >= 0 ? S.edge : null, true)) break;
     S.left--;
     spawned++;
