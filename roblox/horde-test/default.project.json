@@ -1,0 +1,14 @@
+{
+  "name": "Horde test",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Horde": { "$className": "UnreliableRemoteEvent" },
+      "SetCount": { "$className": "RemoteEvent" }
+    },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Client": { "$path": "src/client" } } },
+    "Workspace": { "$properties": { "StreamingEnabled": false } }
+  }
+}
