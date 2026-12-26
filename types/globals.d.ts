@@ -217,4 +217,3 @@ declare function driftDowned(m: any, dt: number): void;
 declare function fallFromShip(e: any, dt: number): boolean;
 declare function drawRopeRail(dk: any, near: boolean): void;
 declare function drawRopeDeck(dk: any): void;
-declare function drawAirships(): void;

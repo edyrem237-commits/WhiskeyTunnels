@@ -1083,6 +1083,11 @@ const versionNotes = [
     'The dock village’s four piers no longer end in bare sand. A plank boardwalk runs along the water’s edge and joins them all, with planks up the beach to the quay road and a landing at every boathouse. The piers have proper boards too.',
     ['Campaign', 'The dock village has a boardwalk.'],
   ],
+  [
+    'Bigger islands',
+    'The Islands map is half again as large, with longer crossings. Its rope bridges are redrawn with thick ropes, knotted hangers, capped posts and uneven planks, and the steampunk ships now stand off the islands.',
+    ['Zombie Waves', 'The island map is bigger and its bridges look better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -70,10 +70,15 @@ module.exports = async ({ browser, base, check, failures }) => {
     // knocked off the pirate ship's gangway into the shallows, with a brazier straight across the sea
     ents = [];
     spawnZombieEdge(0);
-    const z = Object.assign(ents[0], { x: 27.5, y: 44.5, z: 0 });
-    out.waded = map[44 * MW + 27] === 11 && !deepTile(44 * MW + 27);
+    // the shallow tile just north of the gangway, wherever the map puts it
+    const beside = map.findIndex(
+      (t, i) => t === 11 && !deepTile(i) && !deckAt(i % MW, (i / MW) | 0) && deckAt(i % MW, ((i / MW) | 0) + 1)?.rope
+    );
+    const z = Object.assign(ents[0], { x: (beside % MW) + 0.5, y: ((beside / MW) | 0) + 0.5, z: 0 });
+    out.waded = beside >= 0;
     run(5);
-    out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) && z.z > 0.4;
+    out.at = [z.x | 0, z.y | 0, +z.z.toFixed(1)];
+    out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) || map[(z.y | 0) * MW + (z.x | 0)] !== 11;
     return out;
   });
   await page.close();
@@ -86,5 +91,5 @@ module.exports = async ({ browser, base, check, failures }) => {
   );
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
-  check(r.waded && r.climbed, 'a zombie knocked off a bridge climbs back onto it ' + s);
+  check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
 };

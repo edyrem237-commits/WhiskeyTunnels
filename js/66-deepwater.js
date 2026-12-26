@@ -1,4 +1,4 @@
-// Deep water, rope bridges and airships: what the Islands map in Zombie Waves is made of (data/maps.json `deepFrom`,
+// Deep water, rope bridges and the ships' places: what the Islands map in Zombie Waves is made of (data/maps.json `deepFrom`,
 // `bridges[].rope`, `ships`). Numbers: `water` in data/defaults.json.
 //
 // On a map with `deepFrom`, water that many tiles or more from land is deep. Only the player can swim there. It eats
@@ -9,6 +9,7 @@ let shoreDist = null;
 
 function buildDeepWater(m) {
   shoreDist = null;
+  for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z });
   if (!m.deepFrom) return;
   shoreDist = new Uint8Array(MW * MH).fill(255);
   const todo = [];
@@ -107,95 +108,127 @@ function fallFromShip(e, dt) {
 
 // ---------- looks ----------
 const ropeSway = (dk, f) => Math.sin(Math.PI * f) * (0.05 * Math.sin(time * 1.6 + dk.rope.from + f * 5) - 0.1);
+/** Stroke the current path as a thick rope or timber: a dark outline, the colour, then a light line along it. */
+function inked(width, color, lit) {
+  ctx.strokeStyle = '#2a1c10';
+  ctx.lineWidth = width + 2.5;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  if (!lit) return;
+  ctx.strokeStyle = lit;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 4]); // the twist of the rope
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
 /** The rope along one edge of a bridge tile: near is the south or east edge. */
 function drawRopeRail(dk, near) {
-  const { dir, at, len } = dk.rope,
+  // no rope where the bank is already beside the planks
+  const along = dk.rope.dir,
+    bx = dk.x + (along === 'x' ? 0 : near ? 1 : -1),
+    by = dk.y + (along === 'x' ? (near ? 1 : -1) : 0);
+  if (map[by * MW + bx] !== 11) return;
+  const { at, len } = dk.rope,
     p = (a, h) => {
       const f = (at + a) / len,
-        z = dk.z + ropeSway(dk, f) + h - (h ? 0.22 * Math.sin(Math.PI * f) : 0);
-      return dir === 'x'
+        // the hand rope hangs in a deeper curve than the planks under it
+        z = dk.z + ropeSway(dk, f) + h - (h ? 0.34 * Math.sin(Math.PI * f) : 0);
+      return along === 'x'
         ? toScreenZ(dk.x + a, dk.y + (near ? 1 : 0), z)
         : toScreenZ(dk.x + (near ? 1 : 0), dk.y + a, z);
-    };
-  ctx.strokeStyle = '#c9ab74';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (const h of [0.75, 0.38]) {
-    const a = p(0, h),
-      b = p(1, h);
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-  }
-  for (const a of [0, 0.5]) {
-    const s = p(a, 0),
-      e = p(a, 0.75);
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(e.x, e.y);
-  }
-  ctx.stroke();
-  // posts where it is tied to the bank
-  ctx.strokeStyle = '#6b4a2a';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  for (const a of [at === 0 ? 0 : -1, at === len - 1 ? 1 : -1]) {
-    if (a < 0) continue;
-    const s = p(a, 0),
-      e = p(a, 1);
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(e.x, e.y);
-  }
-  ctx.stroke();
-  ctx.lineWidth = 1;
-}
-/** One tile of a hanging bridge: loose planks with gaps between them, a little lower in the middle of the span. */
-function drawRopeDeck(dk) {
-  const { dir, at, len } = dk.rope;
-  const far = dir === 'x' ? !deckAt(dk.x, dk.y - 1) : !deckAt(dk.x - 1, dk.y);
-  if (far) drawRopeRail(dk, false);
-  for (let k = 0; k < 3; k++) {
-    const a = k / 3 + 0.04,
-      b = (k + 1) / 3 - 0.04,
-      z = (dk.z + ropeSway(dk, (at + a) / len)) * Z_PX - 3,
-      c = shade(dk.color, 0.9 + (((at * 3 + k) * 7) % 5) * 0.06);
-    if (dir === 'x') prismAt(dk.x + a, dk.y, dk.x + b, dk.y + 1, z, 3, c, shade(c, 0.55), shade(c, 0.75));
-    else prismAt(dk.x, dk.y + a, dk.x + 1, dk.y + b, z, 3, c, shade(c, 0.55), shade(c, 0.75));
-  }
-}
-/** Airships as placeholder shapes: a balloon, a hull under it and a shadow on the water. */
-function drawAirships() {
-  const m = waveMapNow();
-  if (!m || !m.ships) return;
-  for (const a of m.ships) {
-    const g = toScreenZ(a.x, a.y, 0),
-      s = toScreenZ(a.x, a.y, a.z),
-      w = a.size * HW;
-    if (s.x < -w * 2 || s.x > VW + w * 2 || s.y < -w * 2 || g.y > VH + w * 2) continue;
-    const oval = (x, y, rx, ry, c) => {
-      ctx.fillStyle = c;
+    },
+    line = (h, width, color, lit) => {
       ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, 0, 6.29);
-      ctx.fill();
+      for (let k = 0; k <= 2; k++) {
+        const q = p(k / 2, h);
+        if (k) ctx.lineTo(q.x, q.y);
+        else ctx.moveTo(q.x, q.y);
+      }
+      inked(width, color, lit);
     };
-    ctx.globalAlpha = 0.25;
-    oval(g.x, g.y, w, w * 0.4, '#04121c');
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#3a2f26';
+  ctx.lineCap = 'round';
+  // the hangers tying the deck to the hand rope, knotted at the top
+  ctx.beginPath();
+  for (const a of [0.25, 0.75]) {
+    const s = p(a, 0),
+      e = p(a, 0.95);
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(e.x, e.y);
+  }
+  inked(1.5, '#a8844f');
+  line(0, 3, '#8a6636', '#c29a5e');
+  line(0.95, 3.5, '#c89c55', '#f0d091');
+  ctx.fillStyle = '#e0ba76';
+  for (const a of [0.25, 0.75]) {
+    const e = p(a, 0.95);
+    ctx.fillRect(e.x - 2, e.y - 2, 4, 4);
+  }
+  // fat posts where it is tied to the bank, capped and wrapped in rope
+  const step = along === 'x' ? 1 : MW,
+    side = by * MW + bx,
+    starts = at === 0 || map[side - step] !== 11,
+    ends = at === len - 1 || map[side + step] !== 11;
+  for (const a of [starts ? 0 : -1, ends ? 1 : -1]) {
+    if (a < 0) continue;
+    const s = p(a, -0.1),
+      e = p(a, 1.3);
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(e.x, e.y);
+    inked(8, '#7a5230');
+    ctx.fillStyle = '#b0844f';
+    ctx.strokeStyle = '#2a1c10';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(e.x, e.y, 5.5, 3, 0, 0, 6.29);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#e0ba76';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (const k of [-0.4, 0, 0.4]) {
-      ctx.moveTo(s.x + w * k, s.y);
-      ctx.lineTo(s.x + w * k * 0.8, s.y + w * 0.62);
+    for (const h of [1.02, 0.92, 0.82]) {
+      const w = p(a, h);
+      ctx.moveTo(w.x - 4.5, w.y - 1);
+      ctx.lineTo(w.x + 4.5, w.y + 1);
     }
     ctx.stroke();
-    ctx.fillStyle = '#6b4a2a';
-    ctx.beginPath();
-    ctx.moveTo(s.x - w * 0.5, s.y + w * 0.5);
-    ctx.lineTo(s.x + w * 0.5, s.y + w * 0.5);
-    ctx.lineTo(s.x + w * 0.36, s.y + w * 0.7);
-    ctx.lineTo(s.x - w * 0.36, s.y + w * 0.7);
-    ctx.fill();
-    oval(s.x, s.y, w, w * 0.36, '#8d7f6c');
-    oval(s.x, s.y - w * 0.07, w * 0.9, w * 0.25, '#a99a84');
-    ctx.lineWidth = 1;
   }
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+}
+/** One tile of a hanging bridge: loose outlined planks, gaps between them, a little lower in the middle of the span. */
+function drawRopeDeck(dk) {
+  const { dir, at, len } = dk.rope,
+    tones = ['#a97c48', '#8f6437', '#b98d55', '#9c7040', '#7f5830'];
+  const far = dir === 'x' ? !deckAt(dk.x, dk.y - 1) : !deckAt(dk.x - 1, dk.y);
+  if (far) drawRopeRail(dk, false);
+  ctx.strokeStyle = '#2a1c10';
+  ctx.lineWidth = 1.2;
+  for (let k = 0; k < 2; k++) {
+    const n = (at * 2 + k) * 7 + (dir === 'x' ? dk.y : dk.x),
+      a = k / 2 + 0.05,
+      b = (k + 1) / 2 - 0.05,
+      z = dk.z + ropeSway(dk, (at + a) / len),
+      // planks that don't quite line up
+      lo = (n % 3) * 0.04 - 0.04,
+      hi = 1 + (((n >> 1) % 3) * 0.04 - 0.04),
+      c = tones[n % tones.length];
+    const corner = (u, v, drop) =>
+      dir === 'x' ? toScreenZ(dk.x + u, dk.y + v, z - drop) : toScreenZ(dk.x + v, dk.y + u, z - drop);
+    const face = (pts, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      pts.forEach((q, m) => (m ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    face([corner(a, hi, 0), corner(b, hi, 0), corner(b, hi, 0.14), corner(a, hi, 0.14)], shade(c, 0.6));
+    face([corner(b, lo, 0), corner(b, hi, 0), corner(b, hi, 0.14), corner(b, lo, 0.14)], shade(c, 0.75));
+    face([corner(a, lo, 0), corner(b, lo, 0), corner(b, hi, 0), corner(a, hi, 0)], c);
+  }
+  ctx.lineWidth = 1;
 }

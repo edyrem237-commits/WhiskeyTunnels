@@ -1308,7 +1308,6 @@ function render() {
     ctx.fillRect(0, 0, VW, VH);
   }
   if (typeof drawWaveMapFx === 'function') drawWaveMapFx(x0, x1, y0, y1);
-  drawAirships();
   drawWeatherOverlay();
   devBayLabels();
   drawFireTiles();

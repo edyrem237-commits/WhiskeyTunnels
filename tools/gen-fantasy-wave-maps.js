@@ -89,15 +89,20 @@ function bySide(dx, dy) {
 // docks, four beaches and a palisade island, all joined by rope bridges, a pirate ship and two airships. Water is shallow
 // along the beaches and deep beyond.
 function islands() {
+  // The layout below is drawn at the first size; S grows the islands and the sea between them. Bridges stay 3 wide.
+  const S = 1.5,
+    sc = v => Math.round(v * S);
   // [x, y, half width and half height on the screen]
-  const isles = {
-    main: [-5, -24, 25, 17],
-    west: [-24, 2, 13, 11],
-    mid: [-6, 8, 10, 10],
-    south: [12, 1, 12, 10],
-    far: [2, 30, 16, 12],
-    fort: [30, -29, 10, 10],
-  };
+  const isles = Object.fromEntries(
+    Object.entries({
+      main: [-5, -24, 25, 17],
+      west: [-24, 2, 13, 11],
+      mid: [-6, 8, 10, 10],
+      south: [12, 1, 12, 10],
+      far: [2, 30, 16, 12],
+      fort: [30, -29, 10, 10],
+    }).map(([k, v]) => [k, v.map(sc)])
+  );
   const reach = (x, y, [ix, iy, a, b]) => Math.hypot((x - ix - (y - iy)) / a, (x - ix + (y - iy)) / b);
   const land = (x, y) => Object.values(isles).some(i => reach(x, y, i) <= 1);
   // [direction it runs in, from x, from y, to x, to y], three planks wide. Only what lies over water hangs.
@@ -110,9 +115,13 @@ function islands() {
     ['y', -4, 13, -2, 24],
     ['x', 6, -30, 28, -28],
     ['x', -38, -4, -28, -2], // the pirate ship's gangway
-  ];
-  const ship = (x, y) =>
-    x >= -45 && x <= -39 && y >= -13 && y <= 9 && Math.abs(x + 42) <= Math.min(3, 1 + y + 13, 1 + 9 - y);
+  ].map(([dir, x0, y0, x1, y1]) => {
+    // scale the ends, keep the width
+    if (dir === 'x') return [dir, sc(x0), sc((y0 + y1) / 2) - 1, sc(x1), sc((y0 + y1) / 2) + 1];
+    return [dir, sc((x0 + x1) / 2) - 1, sc(y0), sc((x0 + x1) / 2) + 1, sc(y1)];
+  });
+  // the jetty the pirates come ashore on; their ship floats just west of it (`ships`)
+  const ship = (x, y) => x >= sc(-40) && x <= sc(-39) && y >= sc(-10) && y <= sc(6);
   // The boardwalk [x0, y0, x1, y1] and the plank walks off it: to the two docks, each hut door and the rope bridges.
   // The docks are the same walks going on over the water, each ending in a wider head.
   const boards = [
@@ -127,13 +136,13 @@ function islands() {
     [4, -30, 9, -28],
     [-7, -21, -5, -10],
     [-17, -21, -15, -12],
-  ];
+  ].map(([a, b, c, d]) => [sc(a), sc(b), sc(c + 1) - 1, sc(d + 1) - 1]); // walks that met still meet
   const docks = (x, y) => boards.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
   const at = (dx, dy) => {
-    const x = dx - 8,
+    const x = dx - sc(8),
       y = dy;
-    if (ship(x, y)) return x === -42 && (y === -7 || y === 3) ? ['#', LEDGE] : ['=', LEDGE]; // two masts
-    if (y >= -33 && y <= -31 && [-10, -4, 2].some(h => Math.abs(x - h) <= 1)) return ['#', STEP]; // huts
+    if (ship(x, y)) return ['=', LEDGE];
+    if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['#', STEP]; // huts
     if (land(x, y)) return docks(x, y) ? ['=', LEDGE] : ['.', STEP];
     for (const [dir, x0, y0, x1, y1] of ropes)
       if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
@@ -145,30 +154,33 @@ function islands() {
         while (len < 40 && wet(x + step[0] * len, y + step[1] * len)) len++;
         return ['~', 0, { z: STEP, color: '#9a7448', rail: dir, rope: { dir, at, len: at + len, from: x0 } }];
       }
-    if (docks(x, y)) return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > 4 ? 'x' : 'y' }];
+    if (docks(x, y))
+      return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
     return ['~', 0];
   };
   const lanes = [
-    { name: 'PIRATE SHIP', planks: true, at: (dx, dy) => ship(dx - 8, dy) },
-    { name: 'AIRSHIP', drop: 7, at: (dx, dy) => dx - 8 <= 0 && reach(dx - 8, dy, isles.far) < 0.8 },
+    { name: 'PIRATE SHIP', planks: true, at: (dx, dy) => ship(dx - sc(8), dy) },
+    { name: 'AIRSHIP', drop: 7, at: (dx, dy) => dx - sc(8) <= 0 && reach(dx - sc(8), dy, isles.far) < 0.8 },
     {
       name: 'GREAT AIRSHIP',
       drop: 9,
       at: (dx, dy) =>
-        (dx - 8 >= 14 && reach(dx - 8, dy, isles.south) < 0.9) ||
-        (dx - 8 < 28 && Math.abs(reach(dx - 8, dy, isles.fort) - 0.88) < 0.1), // between the palisade's gate and the bridge,
+        (dx - sc(8) >= sc(14) && reach(dx - sc(8), dy, isles.south) < 0.9) ||
+        (dx - sc(8) < sc(28) && Math.abs(reach(dx - sc(8), dy, isles.fort) - 0.88) < 0.07), // between the palisade's gate and the bridge,
     },
   ];
   // the fort island's palisade: walls all round, a gate where the bridge comes in and low barricades beside it
   const palisade = [];
-  for (let y = -40; y <= -18; y++)
-    for (let x = 18; x <= 42; x++) {
+  for (let y = sc(-40); y <= sc(-18); y++)
+    for (let x = sc(18); x <= sc(42); x++) {
       const inside = (a, b) => reach(a, b, isles.fort) <= 0.68;
       if (!inside(x, y) || (inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1))) continue;
-      const kind = x < 30 && Math.abs(y + 29) <= 1 ? 'gate' : x < 30 && Math.abs(y + 29) <= 3 ? 'barricade' : 'wall';
-      palisade.push({ kind, mat: 'wood', x: x + 8, y });
+      const west = x < sc(30),
+        off = Math.abs(y - isles.fort[1]);
+      const kind = west && off <= 1 ? 'gate' : west && off <= 3 ? 'barricade' : 'wall';
+      palisade.push({ kind, mat: 'wood', x: x + sc(8), y });
     }
-  return build(112, 100, at, lanes, {
+  return build(sc(112), sc(100), at, lanes, {
     name: 'The Islands',
     palette: 'islands',
     fx: 'islands',
@@ -176,18 +188,19 @@ function islands() {
     biome: 'd',
     edge: ['~', 0],
     deepFrom: 3,
-    start: [1, -24],
-    supply: [5, -27],
+    start: [sc(1), sc(-24)],
+    supply: [sc(5), sc(-27)],
     chests: [
       [-18, 1],
       [2, 9],
       [18, 0],
       [16, 30],
       [37, -29],
-    ],
+    ].map(p => p.map(sc)),
     ships: [
-      { x: -9, y: 20, z: 8, size: 5 },
-      { x: 36, y: 15, z: 10, size: 9 },
+      { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2 },
+      { kind: 'small', x: sc(-9), y: sc(20), z: 8 },
+      { kind: 'large', x: sc(36), y: sc(15), z: 10 },
     ],
     forts: palisade,
     braziers: [
@@ -198,7 +211,7 @@ function islands() {
       [18, 3],
       [10, 27],
       [38, -26],
-    ],
+    ].map(p => p.map(sc)),
   });
 }
 
