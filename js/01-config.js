@@ -559,6 +559,8 @@ function resize() {
   cv.height = Math.ceil(VH * renderScale);
   cv.style.width = cv.width / renderScale + 'px';
   cv.style.height = cv.height / renderScale + 'px';
+  // the menus grow evenly with windows larger than 1920x945 (css/game.css)
+  document.documentElement.style.setProperty('--ui', String(Math.max(1, Math.min(VW / 1920, VH / 945))));
   uiRes = touchOn
     ? Math.max(1, Math.min(2, Math.round((2 * devicePixelRatio * Math.min(screen.width, screen.height)) / VH) / 2))
     : 1;
