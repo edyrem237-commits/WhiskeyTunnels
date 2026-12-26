@@ -668,7 +668,7 @@
         },
         {
           "speaker": "baker",
-          "text": "We're a middling village in the middle of the nation. Why would anyone bother with us?"
+          "text": "We're a middling village at the quiet end of the coast. Why would anyone bother with us?"
         },
         {
           "speaker": "farmer",
@@ -856,6 +856,37 @@
         {
           "speaker": "trader",
           "text": "Splendid! Nothing lifts a town's spirits quite like fresh inventory — and my prices are practically charitable."
+        }
+      ]
+    },
+    {
+      "id": "settlers_arrive",
+      "on": "settlers",
+      "note": "Once, on coming home when a settler has just walked in and the caravan is already here (not for a survivor you brought in yourself). The speaker `newcomer` is whoever came last. Settles where new people come from when nobody can leave: farms and camps already inside the same area (the designer's decision). What keeps them in is not explained in act 1.",
+      "lines": [
+        {
+          "speaker": "newcomer",
+          "text": "You're the ones putting roofs back on. Is there room under one?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Depends. How did you get in? The caravan says nobody can get out."
+        },
+        {
+          "speaker": "newcomer",
+          "text": "I didn't get in. I was here already. I've a farm out past the woods, or I had. I walked two days for the next town and came up on my own gate."
+        },
+        {
+          "speaker": "player",
+          "text": "So you're stuck inside it with us. Are there more of you?"
+        },
+        {
+          "speaker": "newcomer",
+          "text": "Farms, mostly. A few camps. Whoever the orcs missed. They can see your smoke from out there, and now it's the cooking kind."
+        },
+        {
+          "speaker": "player",
+          "text": "Then they'll know where to come. Put your things down. We'll find you a bed."
         }
       ]
     },
@@ -2173,10 +2204,10 @@
         "hairColor": "auburn"
       }
     ],
-    "newcomerNote": "Shared by every settler who moves in later, so no names and nothing personal.",
+    "newcomerNote": "Shared by every settler who moves in later, so no names and nothing personal. They are survivors from farms and camps already inside the area nobody can leave, never travellers from outside (the designer's decision).",
     "newcomerTalk": [
-      "Heard there was honest work here and neighbors who don't bolt their doors at dusk.",
-      "Fresh timber going up every week—beats the dead-end road I walked off of.",
+      "My farm's half a day off, what's left of it. I couldn't get any farther than that, so I came here.",
+      "We had a camp in the trees. Every road we tried brought us back to it. Then we heard hammering.",
       "Long as the roof holds rain and the stew's warm, you've got my hands."
     ]
   },
