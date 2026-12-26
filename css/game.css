@@ -466,6 +466,17 @@ input[type='range'] {
   padding: 0 7%;
   isolation: isolate;
 }
+#menu.attract-live[data-screen='home'] .menu-shell:before,
+#menu.attract-live[data-screen='home'] .menu-shell:after {
+  content: none;
+  display: none;
+}
+#menu.attract-live[data-screen='home'] .menu-nav {
+  background: rgba(30, 29, 32, 0.88);
+  box-shadow:
+    0 8px 24px #0009,
+    inset 0 0 0 2px #303033;
+}
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
   content: '';
   position: absolute;

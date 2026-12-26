@@ -1469,6 +1469,7 @@ function drawSkills() {
   );
 }
 function memberDied(m) {
+  if (typeof attractMemberDied === 'function' && attractMemberDied(m)) return;
   addTally(m, 'deaths');
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
   party = party.filter(p => p.hp > 0);
@@ -1476,7 +1477,7 @@ function memberDied(m) {
   // a campaign ends with the created character, whoever else still stands
   const lost = !!story && m.storyId === 'player';
   if (!party.length || lost) {
-    if (mode === 'waves' && state !== 'dead') waveOver(m);
+    if (mode === 'waves' && state !== 'dead' && !(typeof attractOn === 'function' && attractOn())) waveOver(m);
     if (!party.length) for (const d of downed) addTally(d.m, 'deaths'); // nobody is left to lift them
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';

@@ -207,3 +207,15 @@ interface Performance {
 declare function waveMapNow(): any;
 declare function waveLanes(): { name: string; spots: [number, number][] }[];
 declare function pickWaveLane(n: number): number;
+declare function attractOn(): boolean;
+declare function attractMutesSfx(): boolean;
+declare function attractHomeScreen(): boolean;
+declare function attractShouldSimulate(): boolean;
+declare function attractDtScale(): number;
+declare function attractMemberDied(m: any): boolean;
+declare function startAttract(): void;
+declare function stopAttract(): void;
+declare function attractSyncCamera(dt: number): void;
+declare function attractAfterUpdate(dt: number): void;
+declare function tickAttractMenu(): void;
+declare function drawAttractVignette(): void;

@@ -28,8 +28,11 @@ module.exports = async ({ browser, base, check, watch }) => {
     await page.setViewportSize({ width: 1920, height: 945 });
     await page.goto(base);
     // the bug recorder reads the scripts again after the start; leaving the page before that is done cuts it off
-    await page.waitForFunction(() => window.__game && window.__game.state === 'menu' && recRun.names);
+    await page.waitForFunction(
+      () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract') && recRun.names
+    );
     for (const c of clicks) await page.click(c);
+    const attractHome = name === 'home' && (await page.evaluate(() => window.__game?.attract));
     const seen = {};
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
@@ -38,7 +41,10 @@ module.exports = async ({ browser, base, check, watch }) => {
       const bad = all.filter(a => Math.abs(a.ratio / (a.art === 'arch' ? 490 / 197 : 608 / 843) - 1) > 0.01 || a.wide);
       check((all.length > 0 || width < 881) && !bad.length, `${name} art keeps its shape at ${width}x${height} ${JSON.stringify(bad)}`); // prettier-ignore
       if (name === 'home')
-        check(all.some(a => a.art === 'window') === width > 880, `the home window shows when there is room, ${width}`);
+        check(
+          attractHome ? !all.some(a => a.art === 'window') : all.some(a => a.art === 'window') === width > 880,
+          `the home window shows when there is room (live combat replaces it on attract), ${width}`
+        );
     }
     check(
       seen[1920].length === seen[2560].length &&
