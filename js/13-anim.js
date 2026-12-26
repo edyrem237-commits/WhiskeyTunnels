@@ -636,7 +636,7 @@ function drawProj(p) {
     return;
   }
   if (p.spell === 'earth') return drawStone(s.x, s.y, 7 * ZS, time * 9);
-  if (p.aoe && !p.aim3d && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
+  if (p.aoe && !p.aim3d && !(p.look >= 2) && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
   const k = p.form
     ? Math.max(3, Math.round(p.r * 28))
     : p.kind === 'earth'

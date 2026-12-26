@@ -375,6 +375,8 @@ function castFormSpell(m, id, tx, ty, floorZ) {
     supportAllies(list, s.healPerLevel ? { ...s, heal: healOf(m, s) } : s, m);
     fx.push({ kind: 'ring', x: cx, y: cy, r: s.radius || 0.8, t: 0.5, c: ELCOL[el] || '#e9e4d4' });
     if (el === 'clerical') fxImpact(el, cx, cy, s.radius || 0.8);
+    const look = f === 'heal' ? spellLook(m, id) : 1;
+    if (look >= 2) powerBlessing(cx, cy, look);
     if (s.undeadDamage || s.damage) spellArea(cx, cy, s.radius || 1.5, s, el, m, { noSupport: true, quiet: true });
   }
   return true;

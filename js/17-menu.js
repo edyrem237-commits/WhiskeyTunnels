@@ -983,6 +983,11 @@ const versionNotes = [
     'Bows, crossbows, muskets and every tier 1 spell now look stronger in the campaign’s second power tier and superhuman in the third, as Firebolt and melee swings already did. Arrows leave a streak and rings in the air, muskets fire like cannons, Water Whip and Stream swell, Rubble Revolver’s stones glow in their cracks, Freeze raises ice out of the ground, Wind Current sends walls of air, Smite calls down a pillar of light, and Simple Heal and Fatigue Sapping shine. Who gets hit, reach and damage are unchanged.',
     ['Visuals', 'Ranged weapons and first spells look stronger as you grow.'],
   ],
+  [
+    'The great spells look great',
+    'In the campaign, every other spell now has power tier looks too, and never looks weaker than its own tier. Flamethrower, Firewall and Big Heal look tier 2 when you learn them and superhuman in the third power tier. Lightning, Healing Prayer and Fireball look superhuman from the start: Lightning calls more bolts out of the sky, a prayer draws a turning seal and ends in a pillar of light, and Fireball is a small sun that bursts into a column of fire. Damage, healing and reach are unchanged, and so are Dungeons and Zombie Waves.',
+    ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -94,7 +94,7 @@ function powerShot(m, a, look, at = null) {
 }
 /** Anything that flies, on its way: the streak it leaves in the air and what it sheds. */
 function powerTrail(p) {
-  if (p.kind === 'fire') return powerBoltTrail(p);
+  if (p.kind === 'fire') return p.aoe ? powerBallTrail(p) : powerBoltTrail(p);
   const top = p.look >= 3,
     gz = p.z != null ? p.z : undefined,
     z = gz != null ? 0 : 18,
@@ -206,6 +206,7 @@ function drawPowerShot(s, p) {
 }
 /** Where a shot or a tier 1 spell bolt ends. Freeze has its own, `powerIceLands`. */
 function powerImpact(p) {
+  if (p.aoe) return; // a ball bursts by itself: powerBlast (js/64-powerspells.js)
   if (p.kind === 'fire') return powerBoltImpact(p);
   powerTrail(p); // the streak reaches what it hit
   if (p.kind === 'ice') return;
@@ -559,9 +560,10 @@ function powerShotFxDraw(f, s, k) {
     ctx.fill();
   };
   const w = f.r * (0.25 + 0.75 * Math.min(1, k * 1.3));
-  bar(w, '#d99a2b', 0.45);
-  bar(w * 0.6, '#ffe07a', 0.6);
-  bar(w * 0.25, '#fffdf0', 0.95);
+  const [edge, body, core] = f.cols || STREAK_GOLD;
+  bar(w, edge, 0.45);
+  bar(w * 0.6, body, 0.6);
+  bar(w * 0.25, core, 0.95);
   ctx.restore();
   return true;
 }

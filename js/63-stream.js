@@ -151,12 +151,15 @@ function castStrike(m, s, tx, ty) {
   const at = hit || end,
     hits = new Set();
   fxCast(m, 'lightning', a);
-  const z = groundZ(m) + airZ(m);
+  const z = groundZ(m) + airZ(m),
+    look = spellLook(m, 'lightning');
   strikes.push({
     a: { x: m.x + ux * 0.4, y: m.y + uy * 0.4, z, h: HAND_Z },
     b: { x: at.x, y: at.y, z: hit ? groundZ(hit) : surfaceZAt(at.x, at.y), h: hit ? 22 : 2 },
     t: STRIKE_TIME,
+    look,
   });
+  if (look >= 2) powerStrike(m, at, hit);
   fxRing(at.x, at.y, 0.1, 1.5, 5, '#7fe3ff', 0.35);
   fxRing(at.x, at.y, 0.1, 0.9, 3, '#ffffff', 0.25);
   for (let i = 0; i < 14; i++)
@@ -167,7 +170,8 @@ function castStrike(m, s, tx, ty) {
     shock(m, s, hit, m);
   }
   const water = waterFrom(at.x, at.y, s.waterRange);
-  if (water.size) surges.push({ m, s, hits, water, order: [...water.values()], next: 0, front: 0, t: SURGE_LINGER });
+  if (water.size)
+    surges.push({ m, s, hits, water, order: [...water.values()], next: 0, front: 0, t: SURGE_LINGER, look });
   else stormLeap(m, s, hits);
 }
 
@@ -221,10 +225,10 @@ function tickSurges(dt) {
     u.front += SURGE_SPEED * dt;
     while (u.next < u.order.length && u.order[u.next].d <= u.front) {
       const c = u.order[u.next++];
-      if (Math.random() < 0.3) crackle(c);
+      if (Math.random() < 0.3) crackle(c, u.look);
     }
     // the water behind the front keeps spitting
-    for (let i = 0; i < 1 + u.next / 60; i++) crackle(u.order[Math.floor(Math.random() * u.next)]);
+    for (let i = 0; i < 1 + u.next / 60; i++) crackle(u.order[Math.floor(Math.random() * u.next)], u.look);
     for (const e of enemiesNear(u.order[0].x, u.order[0].y, Math.min(u.front, last) + 0.5)) {
       if (u.hits.has(e)) continue;
       const c = u.water.get(waterKey(e.x, e.y));
@@ -241,16 +245,27 @@ function tickSurges(dt) {
 }
 
 /** A jagged line along the water, from a square back towards where the current came from. */
-function crackle(c) {
+function crackle(c, look) {
   if (!c) return;
-  const pts = [];
+  const c0 = c,
+    pts = [];
   for (let i = 0; i < 5 && c; i++, c = c.up)
     pts.push({ x: c.x + (Math.random() - 0.5) * 0.25, y: c.y + (Math.random() - 0.5) * 0.25, z: 2 });
+  if (look >= 2 && Math.random() < 0.3) powerGlow(c0.x, c0.y, undefined, 4, 70, 0.6, 0.2, GLOW_BOLT);
   // now and then an arc jumps clear of the water
   const leap = Math.random() < 0.25;
   if (leap)
     pts.forEach((p, i) => (p.z = 2 + Math.sin((i / (pts.length - 1 || 1)) * Math.PI) * (16 + Math.random() * 18)));
-  if (pts.length > 1) fxAdd({ kind: 'bolt', x: pts[0].x, y: pts[0].y, pts, w: leap ? 0.8 : 1.1, t: 0.18, dur: 0.18 });
+  if (pts.length > 1)
+    fxAdd({
+      kind: 'bolt',
+      x: pts[0].x,
+      y: pts[0].y,
+      pts,
+      w: (leap ? 0.8 : 1.1) * (look >= 2 ? 1.6 : 1),
+      t: 0.18,
+      dur: 0.18,
+    });
 }
 
 // ---------- drawing ----------
@@ -331,7 +346,8 @@ function jagged(x0, y0, x1, y1, n, sway) {
 const strikeLooks = new WeakMap(); // the shape each bolt has right now; only for drawing
 /** The bolt: a thick white-hot line that jumps to a new shape every moment, with arcs forking off it. */
 function drawStrikeBolt(b) {
-  const shape = Math.ceil(b.t * 22);
+  const shape = Math.ceil(b.t * 22),
+    strong = b.look >= 2;
   let look = strikeLooks.get(b);
   if (!look || look.shape !== shape) {
     strikeLooks.set(b, (look = { shape, lines: [] }));
@@ -346,7 +362,9 @@ function drawStrikeBolt(b) {
         Math.min(13 * ZS, Math.hypot(q.x - p.x, q.y - p.y) * 0.07)
       ),
       dir = Math.atan2(q.y - p.y, q.x - p.x);
-    look.lines.push({ pts: main, w: 1 });
+    look.lines.push({ pts: main, w: strong ? 1.5 : 1 });
+    // in the campaign's third power tier a second bolt winds round the first (js/64-powerspells.js)
+    if (strong) look.lines.push({ pts: main.map((o, i) => (i % 9 ? { x: o.x + (Math.random() - 0.5) * 46 * ZS, y: o.y + (Math.random() - 0.5) * 46 * ZS } : o)), w: 0.6 }); // prettier-ignore
     const fork = (at, a, len, w) => {
       const pts = jagged(at.x, at.y, at.x + Math.cos(a) * len, at.y + Math.sin(a) * len, 5, 7 * ZS);
       look.lines.push({ pts, w });
@@ -357,7 +375,7 @@ function drawStrikeBolt(b) {
       if (Math.random() < 0.2) continue;
       const side = Math.random() < 0.5 ? -1 : 1,
         a = dir + side * (0.5 + Math.random() * 0.8),
-        arc = fork(main[i], a, (28 + Math.random() * 45) * ZS, 0.36);
+        arc = fork(main[i], a, (28 + Math.random() * 45) * (strong ? 1.6 : 1) * ZS, 0.36);
       if (Math.random() < 0.5) fork(arc[3], a + side * 0.7, (14 + Math.random() * 20) * ZS, 0.2);
     }
     // and a burst of them where it lands
@@ -367,6 +385,7 @@ function drawStrikeBolt(b) {
     k = Math.min(1, (b.t / STRIKE_TIME) * 1.6);
   ctx.save();
   ctx.translate(p.x, p.y - b.a.h * ZS);
+  if (strong) drawStrikeLight(look.lines[0].pts, k);
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const [col, width, alpha] of STRIKE_COLS) {
     ctx.strokeStyle = col;
