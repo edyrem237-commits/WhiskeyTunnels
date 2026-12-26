@@ -1164,6 +1164,11 @@ const versionNotes = [
     ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
   ],
   [
+    'Clearer view behind damage numbers',
+    'Damage numbers now stand above the enemy’s head, or above the whole group on a swing into a crowd. They land at full size, then quickly shrink and fade, and any that would still cover an enemy are see-through. They are a little smaller on phones.',
+    ['Combat', 'Damage numbers no longer cover enemies.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],
