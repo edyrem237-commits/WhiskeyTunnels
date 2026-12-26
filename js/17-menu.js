@@ -1073,6 +1073,16 @@ const versionNotes = [
     'A new Zombie Waves map takes the place of Salt-Mirror Cistern: a big island with a boardwalk, huts and docks, four beaches and a palisade island, joined by hanging rope bridges. Zombies walk off a pirate ship and drop out of two airships. Water is shallow along the beaches and deep a few tiles out. Only you can swim there, it takes a lot of stamina, and with none left you drown. The current then carries you to the shallows, where the others can lift you.',
     ['Zombie Waves', 'A new map of islands and rope bridges. Stay out of the deep water.'],
   ],
+  [
+    'Airships',
+    'Three steampunk ships, drawn in the game’s own style from 16 sides: a small airship, a pirate steamship that flies or floats on the water, and a large airship. They stand still, as decoration: the funnels smoke and each ship throws its shadow on the ground below. One that passes in front of you turns see-through. They are ready for maps to use; none has them yet.',
+    ['World', 'Something with propellers is being built.'],
+  ],
+  [
+    'A boardwalk at the dock',
+    'The dock village’s four piers no longer end in bare sand. A plank boardwalk runs along the water’s edge and joins them all, with planks up the beach to the quay road and a landing at every boathouse. The piers have proper boards too.',
+    ['Campaign', 'The dock village has a boardwalk.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

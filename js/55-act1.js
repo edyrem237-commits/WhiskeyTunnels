@@ -210,11 +210,28 @@ function siteLayout(kind) {
     );
     river = { width: 6, path: [[W - 1, 8], [W - 30, 14], [cx, 7], [C.beach, 12], [C.sea - 4, 10]] }; // prettier-ignore
     // the piers: the longest is the one that leads to the church
-    const pierAt = [cy - 22, cy - 8, street, cy + 30];
+    const walk = C.sea + 2, // the middle of the boardwalk
+      pierAt = [cy - 22, cy - 8, street, cy + 30];
     pierAt.slice(0, C.piers).forEach((y, k) => {
       const main = y === street;
-      bridges.push({ id: 'pier' + k, name: main ? 'Main pier' : 'Pier', from: [C.sea - (main ? 24 : 13 + (k % 2) * 4), y], to: [C.beach, y], width: main ? 5 : 3, mat: 'wood' }); // prettier-ignore
+      bridges.push({ id: 'pier' + k, name: main ? 'Main pier' : 'Pier', from: [C.sea - (main ? 24 : 13 + (k % 2) * 4), y], to: [walk, y], width: main ? 5 : 3, mat: 'wood', land: true }); // prettier-ignore
       if (!main) buildings.push({ id: 'boathouse', x: C.beach - 3, y: y + 3, after: 'burnt', burn: 0.6 });
+    });
+    // the boardwalk joins them along the water's edge, with planks up the sand from every pier to the quay road and a
+    // branch to each boathouse's wall (`land`: these decks also lie on the sand)
+    const plank = (id, from, to, width) =>
+      bridges.push({ id, name: 'Boardwalk', from, to, width, mat: 'wood', land: true });
+    plank('boardwalk', [walk, pierAt[0] - 1], [walk, pierAt[C.piers - 1] + 4 + PREFABS.boathouse.d / 2], 4);
+    pierAt.slice(0, C.piers).forEach((y, k) => {
+      const main = y === street;
+      plank('planks' + k, [walk, y], [main ? C.beach - 3 : quay - 2, y], main ? 5 : 3);
+      if (!main)
+        plank(
+          'landing' + k,
+          [walk, y + 3 + PREFABS.boathouse.d / 2],
+          [C.beach - 3, y + 3 + PREFABS.boathouse.d / 2],
+          2
+        );
     });
     rings = [C.ring + 8, C.ring - 8];
     kinds = ['townhouse_b', 'townhouse_a', 'townhouse_b', 'cottage'];

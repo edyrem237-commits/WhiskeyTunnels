@@ -29,6 +29,7 @@ function newMap(w, h, fill) {
   wetTiles = new Map();
   waterfalls = [];
   puddles = [];
+  airships = [];
   dungeonStairs = new Map();
   dungeonDecor = [];
   dungeonRooms = [];

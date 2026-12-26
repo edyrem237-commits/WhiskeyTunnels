@@ -103,8 +103,20 @@ function buildVillage(burned) {
   for (const b of V.bridges) {
     const stone = b.mat === 'stone',
       alongY = Math.abs(b.to[1] - b.from[1]) > Math.abs(b.to[0] - b.from[0]);
-    strokeTiles([b.from, b.to], b.width / 2, (x, y, i) => {
-      if (map[i] !== 11) return;
+    /** @type {(f: (x: number, y: number, i: number) => void) => void} */
+    const tiles = f => {
+      if (!b.land) return strokeTiles([b.from, b.to], b.width / 2, f);
+      // a boardwalk has square ends
+      const r = b.width / 2,
+        [ax, bx] = [Math.min(b.from[0], b.to[0]), Math.max(b.from[0], b.to[0])],
+        [ay, by] = [Math.min(b.from[1], b.to[1]), Math.max(b.from[1], b.to[1])],
+        [rx, ry] = alongY ? [r, 0] : [0, r];
+      for (let y = Math.round(ay - ry); y < Math.round(by + ry); y++)
+        for (let x = Math.round(ax - rx); x < Math.round(bx + rx); x++) if (tileAt(x, y) !== 1) f(x, y, y * MW + x);
+    };
+    tiles((x, y, i) => {
+      if (map[i] !== 11 && !b.land) return;
+      if (map[i] !== 11) taken[i] = 2;
       const near = Math.min(
         Math.hypot(x + 0.5 - b.from[0], y + 0.5 - b.from[1]),
         Math.hypot(x + 0.5 - b.to[0], y + 0.5 - b.to[1])
@@ -117,7 +129,8 @@ function buildVillage(burned) {
         thick: stone ? 0.45 : 0.24,
         color: burned && lost(b) ? (stone ? '#4a453e' : '#33261b') : stone ? '#8a8376' : '#8a6a3a',
         mat: b.mat,
-        rail: alongY ? 'y' : 'x',
+        rail: b.land && map[i] !== 11 ? '' : alongY ? 'y' : 'x', // a boardwalk (`land`) is open to the sand
+        boards: b.land ? (alongY ? 'y' : 'x') : '', // which way it runs: its boards lie across
       });
     });
   }
