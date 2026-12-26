@@ -1013,6 +1013,11 @@ const versionNotes = [
     'The dock and the mountain village no longer look alike. Both now stand around a church: the dock is a half circle of streets with its main pier running up to the church door, and the mountain village is a ring of cottages in a bowl of snowy cliffs with one bare street through it. The walk from the gate to the elder is about a third of what it was. The watch stops you at the gate the first time and tells you who to see, the villagers have something to say, and the F key only shows on people you are close enough to talk to. The local map now works in both villages, so you can go straight to the church, a gate or the pier. The map keys have traded places: M is the local map, N is the world map (keys you had changed yourself stay as they are).',
     ['Campaign', 'The dock and mountain villages are new places to walk into, and M and N have swapped.'],
   ],
+  [
+    'Zombie Waves in three tiers',
+    'Zombie Waves now grow like the campaign. The power tiers start at waves 1, 11 and 18: each opens with a smaller crowd of tougher zombies and ends with a huge one you cut down in a hit or two, and from wave 25 that repeats every 7 waves without end. Experience alone makes you stronger: levels no longer stop at 20 here, and each gives damage, health and stamina you can really spend. Attacks and spells look stronger in each tier, and so do your buildings, which gain strength with every level: timber, then timber on stone, then cut stone set with steel. The gamble chest gives weapons of the tier you are in and costs 100, 300 or 600 points. Zombies bite harder as the waves go on. Dungeons are unchanged.',
+    ['Zombie Waves', 'Waves rise in tiers, and your experience carries you and your buildings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
