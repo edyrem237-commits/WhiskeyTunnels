@@ -4,8 +4,10 @@
 function drawTouchRoster() {
   const x = 12 + touchSafe.l,
     w = 178;
+  rosterCards = [];
   party.forEach((m, i) => {
     const y = 10 + i * 34;
+    rosterCards.push({ m, x, y, w, h: 30 });
     drawSlate(x, y, w, 30, m === ctrl ? '#aaa9a4' : '#555558');
     ctx.textAlign = 'left';
     ctx.fillStyle = UI.paper;
@@ -34,6 +36,7 @@ function drawTouchRoster() {
 function drawRoster() {
   if (touchOn) return drawTouchRoster();
   let y = 12;
+  rosterCards = [];
   const large = VW >= 940 && VH >= 600;
   for (const m of party) {
     const me = m === ctrl,
@@ -47,6 +50,7 @@ function drawRoster() {
               ? 164
               : 144
             : 66;
+    rosterCards.push({ m, x: 12, y, w, h });
     drawSlate(12, y, w, h, me ? '#aaa9a4' : '#555558');
     const icon = m.classless ? null : gameArt[m.cid];
     const size = m.classless ? 0 : expanded ? 54 : 28;
@@ -149,7 +153,7 @@ function drawHotbar() {
     ctx.textAlign = 'left';
     return;
   }
-  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen || rtsRad) return;
+  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen) return;
   const w = beltWidth(),
     left = beltLeft(),
     y = beltTop(),
@@ -464,7 +468,7 @@ function hud() {
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
-      party.length > 1 ? K('rts') + ' RTS' : null,
+      party.length > 1 ? 'right click a teammate: orders' : null,
     ]
       .filter(Boolean)
       .join('   ');

@@ -1266,7 +1266,7 @@ function tickSimpleHealPlain(m, dt) {
     m.hand !== 'spell' ||
     invOpen ||
     radial ||
-    rtsRad ||
+    orderMenu ||
     skillsOpen ||
     book ||
     buildOn ||
@@ -1327,7 +1327,7 @@ function tickFatigueSappingPlain(m, dt) {
     m.hand !== 'spell' ||
     invOpen ||
     radial ||
-    rtsRad ||
+    orderMenu ||
     skillsOpen ||
     book ||
     buildOn ||
@@ -1433,7 +1433,7 @@ function tickHealingPrayerPlain(m, dt) {
     mouse.l &&
     !invOpen &&
     !radial &&
-    !rtsRad &&
+    !orderMenu &&
     !skillsOpen &&
     !book &&
     !buildOn &&

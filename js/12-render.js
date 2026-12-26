@@ -1292,6 +1292,7 @@ function render() {
   if (typeof drawOrigins === 'function') drawOrigins();
   if (worldOnly) return;
   if (!dialogue) idleOverview();
+  drawOrderMarks();
   drawQuips(); // over the night and weather tint, under the HUD
   beginUi();
   hud();
@@ -1309,7 +1310,7 @@ function render() {
   drawInventory();
   if (!buildOn) drawHotbar();
   drawRadial();
-  drawRtsRadial();
+  drawOrders();
   drawHealRadial();
   drawMemory();
   drawScores();

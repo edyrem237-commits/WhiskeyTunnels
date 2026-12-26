@@ -2656,7 +2656,7 @@ async function suiteMusketeerBayonet() {
       mx.steps(1, 1 / 60);
       if (s.ai.bayonetFixed || s.ai.bayonetAction) fixedEver = true;
     }
-    ok('AI: F1 RTS melee disabled -> musketeer does not switch to the bayonet', !fixedEver, { fixedEver });
+    ok('AI: melee turned off in their orders -> musketeer does not switch to the bayonet', !fixedEver, { fixedEver });
   }
   mx.reset();
   return out;

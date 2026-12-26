@@ -1049,6 +1049,11 @@ const versionNotes = [
     ['Multiplayer', 'Host or join with a room code or invite link — no technical setup.'],
   ],
   [
+    'Right click a teammate to give orders',
+    'The F1 orders wheel is gone. A short right click on a teammate, or on their card at the top left, opens a list of what they can do; holding right click still guards, aims and draws. Everyone can follow you, take point, stay at your side, hold a spot or attack a target you pick, and you choose whom they fight and how close. Each class adds its own: a Cleric heals you until you are whole, prays beside you or restores your stamina, a Barbarian charges, a Ranger marks, Engineers set up and pick up turrets, a Bard plays the song you ask for. Switches decide what they do on their own, such as healing, shooting, building or using potions. Shift and click gives everyone the order. On a phone, hold a finger on a teammate.',
+    ['Party', 'Right click a teammate for a list of orders, with something for every class.'],
+  ],
+  [
     'The demon prince',
     'The lair at the far end of the world map now belongs to the demon prince who burned the villages. He watches while his two demons fight you together: the red one rushes in with quick cuts you can parry, the blue one keeps away, slows you with void bolts and opens pools of void under your feet. When one falls, the other is enraged. Then the prince steps in, with orcs. No guard stops his wide, slow swings, so get out of the ring; stay far away and he steps through the void to you. At a third of his health he draws on the leyline, cracks of void burst out of the ground, which you can also jump, and his orcs run. Killing him, not opening the chest, now wins the campaign.',
     ['Campaign', 'Someone is waiting for you in the lair.'],
@@ -2014,8 +2019,8 @@ window.__game = {
   get radial() {
     return radial;
   },
-  get rtsRad() {
-    return rtsRad;
+  get orderMenu() {
+    return orderMenu;
   },
   get healHoverTarget() {
     return healHoverTarget;
@@ -2035,10 +2040,9 @@ window.__game = {
   closeRadial,
   radialItems,
   radialClick,
-  openRtsRadial,
-  closeRtsRadial,
-  rtsItems,
-  rtsClick,
+  openOrders,
+  closeOrders,
+  orderRows,
   setCtrl(i) {
     if (party && party[i]) takeControl(party[i]);
   },

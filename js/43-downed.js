@@ -16,6 +16,7 @@ function takeControl(m) {
   if (ctrl) ctrl.ai = true;
   ctrl = m;
   ctrl.ai = false;
+  clearOrders(ctrl);
   faceTarget = ctrl.face;
   return true;
 }
@@ -24,7 +25,7 @@ function dropActions() {
   freezeInput();
   book = null;
   burst = null;
-  radial = rtsRad = healRad = null;
+  radial = orderMenu = healRad = null;
   healDown = null;
   memOpen = skillsOpen = buildOn = false;
 }
@@ -36,6 +37,7 @@ function memberDown(m) {
   m.atk = m.flurry = null;
   m.blocking = m.sliding = m.sprint = m.crouch = false;
   m.stunT = m.burn = m.slowT = 0;
+  clearOrders(m);
   party = party.filter(p => p !== m);
   downed.push({ m, t: DOWN.time, p: 0, held: false, wasCtrl: ctrl === m });
   if (story?.venture?.opening) (story.venture.wentDown ||= new Set()).add(m.storyId);

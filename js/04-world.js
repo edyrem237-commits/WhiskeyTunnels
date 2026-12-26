@@ -1448,6 +1448,7 @@ function placeParty(tx, ty) {
     m.slideT = 0;
     m.bhopChain = 0;
     m.atk = null;
+    clearOrders(m);
     m.order = null; // command mode orders belong to the map they were given on
   });
 }
@@ -1491,7 +1492,7 @@ function enterFloor() {
   healRad = null;
   healDown = null;
   radial = null;
-  rtsRad = null;
+  orderMenu = null;
   memOpen = false;
   skillsOpen = false;
   texts = [];

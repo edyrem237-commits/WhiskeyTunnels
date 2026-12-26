@@ -13,7 +13,7 @@ const KM_CATS = [
   ['magic', 'Class', '#5f9d92', ['ability', 'ultimate']],
   ['items', 'Items', '#c29a4f', ['torch', 'healing', 'bandage', 'interact', 'inventory']],
   ['build', 'Build and waves', '#879a5a', ['build', 'buildMaterial', 'rotate', 'plant', 'nextWave']],
-  ['party', 'Party', '#b8794a', ['switchChar', 'rts', 'skills', 'quests', 'scores', 'worldMap', 'manage', 'command']],
+  ['party', 'Party', '#b8794a', ['switchChar', 'skills', 'quests', 'scores', 'worldMap', 'manage', 'command']],
   ['interface', 'Interface', '#cfc8b8', ['settings', 'perf', 'keyMap', 'editMode', 'saveBug']],
 ];
 const KM_SHORT = {
@@ -52,7 +52,6 @@ const KM_SHORT = {
   command: 'Order',
   buildMaterial: 'Mat',
   rotate: 'Rot',
-  rts: 'RTS',
   perf: 'Perf',
   keyMap: 'Map',
   editMode: 'Edit',
@@ -61,6 +60,7 @@ const KM_SHORT = {
 /** Built-in uses that can't be rebound, shown as context on their keys. */
 const KM_FIXED = {
   mouse0: ['Attack, shoot, wind up, draw firewall'],
+  mouse2: ['On a teammate, a short click: their orders'],
   wheel: ['Turn while the facing key is active'],
   1: ['Build mode: piece 1'],
   2: ['Build mode: piece 2'],

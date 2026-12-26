@@ -66,7 +66,7 @@ function touchMode() {
   if (dialogue) return 'dialogue';
   if (command) return 'command';
   if (spectating()) return 'watch';
-  if (skillsOpen || memOpen || rtsRad || radial || waveShop) return 'panel';
+  if (skillsOpen || memOpen || orderMenu || radial || waveShop) return 'panel';
   if (invOpen) return 'pack';
   if (book) return 'book';
   if (burst) return 'burst';
@@ -334,7 +334,7 @@ const TOUCH_MENU = [
   ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
   ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
-  ['rts', () => party.length > 1 && 'Party orders', () => touchPress(KB.rts)],
+  ['orders', () => party.some(orderable) && 'Party orders', () => touchOrders()],
   ['scores', () => (scoresOpen ? 'Hide leaderboard' : 'Leaderboard'), () => touchPress(KB.scores)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
   ['build', () => canBuild() && 'Build', () => touchPress(KB.build)],
@@ -418,6 +418,7 @@ function touchDown(e) {
       touchClick(x, y);
     } else if (!touchLook) {
       f.job = 'look';
+      f.who = orderTargetAt(x, y); // looking there turns you, and they walk on
       touchLook = f;
     }
   } else if (mode === 'book' || mode === 'burst') {
@@ -537,6 +538,10 @@ function touchUp(e) {
   } else if (f.job === 'pen') touchMouse('mouseup', { x: f.x, y: f.y });
   else if (f.job === 'panel' && !cancelled && !f.done && touchMode() === f.mode) touchPanelTap(f);
 }
+/** The orders of the nearest companion; a tap on the name at the top goes on to the next. */
+function touchOrders() {
+  openOrders(party.filter(orderable).sort((a, b) => dist(a, ctrl) - dist(b, ctrl))[0], VW / 2 - 260, 80);
+}
 /** A finger left a panel. */
 function touchPanelTap(f) {
   if (f.mode === 'build' && f.drag) {
@@ -649,6 +654,14 @@ function touchFrame() {
     }
   }
   for (const f of touchOnCanvas.values()) {
+    // a finger resting on a companion lists their orders
+    if (f.job === 'look' && !f.moved && !f.done && now - f.at > TOUCH_HOLD) {
+      f.done = true;
+      if (f.who) {
+        touchLook = null;
+        openOrders(f.who, f.x, f.y);
+      }
+    }
     if (f.job === 'panel' && !f.moved && !f.done && now - f.at > TOUCH_HOLD && f.mode !== 'dead' && !dialogue && !command) {
       f.done = true;
       if (f.mode !== 'pack' || !held) touchClick(f.x, f.y, f.mode === 'pack' && touchPicked?.verb === 'BUY' ? 0 : 2);

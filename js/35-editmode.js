@@ -456,7 +456,7 @@ function openEdit() {
     freezeInput();
     [invOpen, openProp] = keep;
   }
-  if (rtsRad) closeRtsRadial();
+  if (orderMenu) closeOrders();
   if (book) closeBook(false);
   skillsOpen = memOpen = false;
   healRad = healDown = null;
