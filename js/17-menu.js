@@ -1058,6 +1058,11 @@ const versionNotes = [
     'The lair at the far end of the world map now belongs to the demon prince who burned the villages. He watches while his two demons fight you together: the red one rushes in with quick cuts you can parry, the blue one keeps away, slows you with void bolts and opens pools of void under your feet. When one falls, the other is enraged. Then the prince steps in, with orcs. No guard stops his wide, slow swings, so get out of the ring; stay far away and he steps through the void to you. At a third of his health he draws on the leyline, cracks of void burst out of the ground, which you can also jump, and his orcs run. Killing him, not opening the chest, now wins the campaign.',
     ['Campaign', 'Someone is waiting for you in the lair.'],
   ],
+  [
+    'The Mage Musketeer, a Ranger subclass',
+    'Pick it under Ranger in party setup. Load the musket as usual, then the same keys inscribe runes on it: R explosive, G piercing, X volley. Each takes a moment and appears as a magic circle around the barrel, and one shot spends up to three, in any mix. Explosive balls burst on everyone they hit and throw those around off their feet. Piercing balls go through three more enemies and through zombie armour. A volley fires five weaker balls in a fan that each go through two more. More of the same rune makes it stronger. Crouch to shoot well: one click, a tight cone and little kick. On your feet you have to hold left click, the shot goes much wider and it throws you back, further with every rune. Companions inscribe two or three runes when enemies are far enough away, and an order switches that off.',
+    ['Classes', 'A new Ranger subclass that puts runes on its musket.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1222,6 +1227,10 @@ function controlsTable() {
           K('reloadA') + ' full cock',
         ].join(', ') +
         '. Too little powder misfires and too much bursts when you fire. A wrong key fouls the load',
+    ],
+    [
+      K('reloadA') + ' / ' + K('reloadB') + ' / ' + K('dumpCharge'),
+      'Mage Musketeer, once the musket is loaded: inscribe an explosive, piercing or volley rune, up to three for one shot. Crouch to shoot: one click, steady, little kick. Standing you hold left click, the shot goes wide and it throws you back',
     ],
     [K('dumpCharge'), 'Musket: dump the powder and ball and start the reload again'],
     [

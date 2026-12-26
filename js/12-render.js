@@ -1298,6 +1298,7 @@ function render() {
   hud();
   drawBayonetHud();
   drawMusketLoadHud();
+  drawRuneHud();
   drawDevBar();
   drawQuestHud(); // first: the pointers keep out from under it
   drawGatePointer();

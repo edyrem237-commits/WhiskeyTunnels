@@ -293,7 +293,7 @@ function orderRows(m) {
   /** A switch for something they do on their own. */
   const own = (flag, label) =>
     add('own', flag, label, v => (A[flag] = v), { value: allows(m, flag), next: !allows(m, flag) });
-  const musket = weapon(m).shape === 'musket' || m.subclass === 'musketeer',
+  const musket = weapon(m).shape === 'musket' || m.subclass === 'musketeer' || isMageMusketeer(m),
     shoots = [m.eq.weapon, m.eq.secondary].some(id => id && IT[id].range);
   if (m.c.clerical) {
     // an older save's single order against all of it becomes one switch each
@@ -305,6 +305,7 @@ function orderRows(m) {
   if (isBard(m)) own('music', 'Play music');
   if (m.c.spells || m.c.glyphs) own('magic', m.c.spells ? 'Cast attack spells' : 'Cast glyphs');
   if (shoots) own('ranged', 'Shoot');
+  if (isMageMusketeer(m)) own('runes', 'Inscribe runes');
   own('melee', musket ? 'Bayonet charges' : 'Fight hand to hand');
   for (const id of classAbilities(m)) own(id, 'Use ' + ABILITY_NAME[id]);
   if (canBuild()) own('build', 'Build and repair');
