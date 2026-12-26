@@ -56,7 +56,7 @@ function drawTally(cx, y) {
   rows.forEach((r, n) => {
     const ry = y + 34 + n * TALLY_ROW;
     if (r.m === ctrl) {
-      ctx.fillStyle = '#39393c';
+      ctx.fillStyle = UI.lift;
       ctx.fillRect(x + 1, ry, w - 2, TALLY_ROW);
     }
     ctx.fillStyle = r.m.c.color;

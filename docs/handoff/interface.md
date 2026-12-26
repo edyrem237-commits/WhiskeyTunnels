@@ -77,3 +77,13 @@ On when the main pointer is a finger, or by Settings > Touch; `?touch=1` or `0` 
 **Quest list (`js/56-quests.js`).** `J` in the campaign freezes time and lists what there is to do, grouped as Venture, Story and Village, with details on the right. `F`/Enter or the button tracks a quest or stops tracking it. The tracked quest sits under the venture panel with its current step, the distance in tiles, and a diamond over the spot (an edge arrow while it is off screen). Until you pick one, the first in the list is tracked. Quests are read from the run's state, so only the tracked id (`story.tracked`) is saved; titles and descriptions are `quests` in `data/story.json` (stand-ins). A survivor is only marked once you have heard them knock. Saved key settings from before get `J` for quests and the hotbar order `1` primary, `2` secondary, `3` torch, `4` healing, applied once.
 
 **Captions (`js/40-captions.js`).** Settings > Sound and music. Every `sfx` call and the weather, horde and fire loops get a short name (`CAPTION_NAMES`; a missing id uses the sound's label) with an arrow toward the sound, bottom right; interface sounds have none. With AI detection on each caption carries its label. A new sound source that bypasses `sfx` must call `captionCue`.
+
+## Themes
+
+**Settings > Theme (`js/09-themes.js`, `css/themes.css`).** The player picks the look of the menus, panels, bars and titles: Mahogany (`classic`, the default), Gothic, Brass and steam, Runestone or Embers. Saved as `SET.theme`; it changes at once, also in a run, and never touches the run itself.
+
+- **Colours have names**, written once: the usual look in `:root` of `css/game.css`, each theme's differences in `css/themes.css`. `applyTheme` copies them to `UI`, so canvas code uses `UI.slate`, `UI.edge`, `UI.on` and so on. Use plain `#rrggbb`: canvas code adds an alpha to them. Panels stay dark and `--on` (chosen or hovered) stays light in every theme, because warnings are drawn on both.
+- **Fonts:** `--display`, with the `@font-face` rules in `index.html`; `size-adjust` there evens out their sizes.
+- **Pictures:** `ui/themes/<theme>-arch|back|window.webp`, drawn by `node tools/theme-art.js [theme]` at the sizes of `ui/arch.webp`, `ui/wood.webp` and `ui/window.webp`, and named in `index.html`.
+- **Canvas trim:** `drawTrim` (every `drawSlate` panel) and `slotPath` (the hotbar slots).
+- **A new theme:** a name in `THEMES`, a block in `css/themes.css`, its art in `tools/theme-art.js` and `index.html`, and its trim. `tools/smoke/themes.js` checks them all. The editor and the character creator have no themes.

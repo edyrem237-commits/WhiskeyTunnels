@@ -1173,6 +1173,11 @@ const versionNotes = [
     'The main link is now the public edition, which changes only with a release. The designer’s home edition has its own link, asks for a word before it loads, starts with a copy of the saves from the main link and keeps its own after that.',
     ['Releases', 'The game now has set releases.'],
   ],
+  [
+    'Themes',
+    'Settings > Theme changes the look of the menus, panels, bars and titles: Mahogany (the look so far), Gothic, Brass and steam, Runestone and Embers. Each has its own frames, walls, window and lettering, on computers and phones.',
+    ['Interface', 'Pick the look of the menus and bars in Settings.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1518,6 +1523,7 @@ setEl.addEventListener('contextmenu', e => {
   buildSettings();
 });
 function buildSettings() {
+  buildThemes();
   inputEl('sAlt').value = SET.altMode;
   inputEl('sStep').value = String(SET.wheelStep);
   document.getElementById('sStepV').textContent = String(SET.wheelStep);
@@ -1590,7 +1596,7 @@ document.querySelectorAll('#settings nav button').forEach((btn, i) =>
   btn.addEventListener('click', () => {
     settingsSearch.value = '';
     filterSettings();
-    if (i === 4) settingsGuide.open = true;
+    if (i === 5) settingsGuide.open = true;
     setEl.querySelectorAll('[data-search]')[i].scrollIntoView({ block: 'start' });
   })
 );
@@ -1682,6 +1688,7 @@ document.getElementById('sReset').onclick = () => {
   SET.captions = false;
   SET.aiDetect = false;
   SET.renderScale = 'auto';
+  applyTheme('classic');
   setSoftLight(true);
   Object.assign(SET, { touch: 'auto', touchSize: 1, touchSwap: false });
   touchSetup();

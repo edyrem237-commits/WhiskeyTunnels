@@ -87,7 +87,10 @@ function gainLevelPerks(m, from, to) {
   }
   const spike = LV.spikeLevel || 5;
   if (from < spike && to >= spike && !m.classless)
-    banner('LEVEL ' + spike + ' POWER SPIKE · SEE ' + keyName(KB.skills), '#f0ede4');
+    banner(
+      'LEVEL ' + spike + ' POWER SPIKE · ' + (touchOn ? 'SEE LEVELS' : 'PRESS ' + keyName(KB.skills) + ' FOR LEVELS'),
+      '#f0ede4'
+    );
 }
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.

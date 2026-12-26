@@ -1,0 +1,181 @@
+/* Themes for the interface. The usual look is in css/game.css (:root); each theme here only says what differs. The
+   canvas reads the same names (js/09-themes.js), so a colour is written once. Panels stay dark and chosen controls
+   stay light in every theme: code that draws a warning colour on them counts on it. Plain #rrggbb only.
+   The pictures are made by tools/theme-art.js and named in index.html. */
+[data-theme='gothic'] {
+  --paper: #efe6da;
+  --text: #dccfc4;
+  --on: #e8dcc6;
+  --ink: #1d0b10;
+  --face: #150f15;
+  --slate: #1e161e;
+  --raised: #2c202a;
+  --lift: #432834;
+  --frame: #3a2f3b;
+  --line: #57404d;
+  --edge: #75596a;
+  --bright: #d8b7a4;
+  --accent: #c4283e;
+  --hp: #b3182f;
+  --sta: #a88d52;
+  --mana: #5a3b8c;
+  --backdrop: #130c12;
+  --display: 'New Rocker', Cormorant, Georgia, serif;
+}
+[data-theme='brass'] {
+  --paper: #f5e8cd;
+  --text: #e0d0b0;
+  --on: #e3b765;
+  --ink: #20140a;
+  --face: #14201f;
+  --slate: #1b2a29;
+  --raised: #263937;
+  --lift: #35504c;
+  --frame: #7a5427;
+  --line: #5d5636;
+  --edge: #9a7238;
+  --bright: #ecc67c;
+  --accent: #dba24a;
+  --hp: #bb4a2c;
+  --sta: #c79a3f;
+  --mana: #2f8784;
+  --backdrop: #152220;
+  --display: Smythe, Cormorant, Georgia, serif;
+}
+[data-theme='runes'] {
+  --paper: #e8f0f2;
+  --text: #ccd9de;
+  --on: #cfe3ea;
+  --ink: #0f1c26;
+  --face: #14202b;
+  --slate: #1c2a36;
+  --raised: #273846;
+  --lift: #34505f;
+  --frame: #4b5c68;
+  --line: #40596a;
+  --edge: #64808f;
+  --bright: #b5d6e2;
+  --accent: #74d3ea;
+  --hp: #a9484c;
+  --sta: #7d9c86;
+  --mana: #2f78a8;
+  --backdrop: #17232e;
+  --display: Metamorphous, Cormorant, Georgia, serif;
+}
+[data-theme='embers'] {
+  --paper: #f6e7d6;
+  --text: #dfccb9;
+  --on: #f2b877;
+  --ink: #241009;
+  --face: #15100e;
+  --slate: #1f1815;
+  --raised: #2e221d;
+  --lift: #4a3024;
+  --frame: #382a23;
+  --line: #573b2c;
+  --edge: #7c553d;
+  --bright: #f0b27a;
+  --accent: #ff7a2e;
+  --hp: #c8431f;
+  --sta: #b98f45;
+  --mana: #4f6f8a;
+  --backdrop: #140d0a;
+  --display: 'IM Fell DW Pica', Cormorant, Georgia, serif;
+}
+
+/* what the controls are made of */
+:root[data-theme='gothic']
+  :is(#menu, #settings)
+  :is(button, a.btn):not(#versionButton, #creditsButton, #customize, [role='radio'], .looks *) {
+  box-shadow:
+    inset 0 0 0 3px var(--face),
+    inset 0 0 0 4px var(--line);
+}
+:root[data-theme='gothic']
+  :is(#menu, #settings)
+  :is(button.on, button:hover, a.btn:hover, [aria-pressed='true']):not([role='radio']) {
+  box-shadow:
+    inset 0 0 0 3px var(--on),
+    inset 0 0 0 4px var(--accent);
+}
+:root[data-theme='brass']
+  :is(#menu, #settings)
+  :is(button, a.btn):not(#versionButton, #creditsButton, #customize, [role='radio'], .looks *) {
+  --stud: radial-gradient(circle, #ffe7ad 0 1px, var(--accent) 1.5px 2.5px, #0000 3px);
+  background-image: var(--stud), var(--stud), var(--stud), var(--stud);
+  background-position:
+    2px 2px,
+    calc(100% - 2px) 2px,
+    2px calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px);
+  background-size: 7px 7px;
+  background-repeat: no-repeat;
+}
+:root[data-theme='brass']
+  :is(#menu, #settings)
+  :is(button.on, button:hover, a.btn:hover, [aria-pressed='true']):not([role='radio']) {
+  --accent: #7a4d1c;
+}
+:root[data-theme='runes']
+  :is(#menu, #settings)
+  :is(button, a.btn):not(#versionButton, #creditsButton, #customize, [role='radio'], .looks *) {
+  border-left: 4px solid var(--accent);
+  border-right: 4px solid var(--accent);
+}
+:root[data-theme='embers']
+  :is(#menu, #settings)
+  :is(button, a.btn):not(#versionButton, #creditsButton, #customize, [role='radio'], .looks *) {
+  border-bottom: 2px solid var(--accent);
+  box-shadow: inset 0 -9px 10px -9px var(--accent);
+}
+:root:not([data-theme='classic']) .arch,
+:root:not([data-theme='classic']) .menu-nav {
+  box-shadow:
+    0 8px 16px #0006,
+    inset 0 0 0 2px var(--edge);
+}
+:root:not([data-theme='classic']) #settings > .card {
+  outline: 1px solid var(--edge);
+}
+
+/* the choice in Settings */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+#settings .themes button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 8px;
+  color: var(--paper);
+  background: var(--slate);
+  border: 2px solid var(--edge);
+  box-shadow: none;
+  font: 19px/1.1 var(--display);
+}
+#settings .themes button[aria-checked='true'] {
+  outline: 3px solid var(--on);
+  outline-offset: 1px;
+}
+#settings .themes button:hover {
+  background: var(--lift);
+}
+.themes i {
+  width: 100%;
+  height: 76px;
+  background-position:
+    center bottom,
+    center;
+  background-size:
+    auto 88%,
+    cover;
+  background-repeat: no-repeat;
+}
+.themes span {
+  display: flex;
+  width: 70%;
+  height: 7px;
+  background: linear-gradient(90deg, var(--hp) 0 25%, var(--sta) 0 50%, var(--mana) 0 75%, var(--accent) 0);
+}

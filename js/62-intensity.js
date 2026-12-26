@@ -272,7 +272,7 @@ function drawAggressionMeter() {
     h = 6,
     x = VW - w - 16,
     y = VH - (VW < 990 ? 228 : 132);
-  drawSlate(x - 2, y - 2, w + 4, h + 4, burst ? '#c9a24a' : '#555558');
+  drawSlate(x - 2, y - 2, w + 4, h + 4, burst ? '#c9a24a' : UI.edge);
   ctx.fillStyle = burst ? '#e3c26a' : '#b83a3a';
   ctx.fillRect(x, y, (w * (burst ? 1 : v)) | 0, h);
 }

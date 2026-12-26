@@ -1234,7 +1234,7 @@ function drawSkills() {
   drawArchPanel(L.x, L.y, L.w, L.h);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f0ede4';
-  ctx.font = '23px Cormorant, Georgia';
+  ctx.font = uiDisplay(23);
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
   drawAbilitySwitch(L.x + L.w - 320, L.y + 8);
   ctx.fillStyle = '#e9e4d4';
@@ -1246,9 +1246,9 @@ function drawSkills() {
   );
   for (const t of skillTabs(L)) {
     const on = skillTab === t.id;
-    ctx.fillStyle = on ? '#f0ede4' : '#1e1e20';
+    ctx.fillStyle = on ? UI.on : UI.face;
     ctx.fillRect(t.x, t.y, t.w, t.h);
-    ctx.strokeStyle = '#626267';
+    ctx.strokeStyle = UI.edge;
     ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1);
     ctx.fillStyle = on ? '#000' : '#e9e4d4';
     ctx.font = 'bold 11px system-ui';
@@ -1269,7 +1269,7 @@ function drawSkills() {
   // The class's level 5 power spike, reached or not.
   if (!m.classless && CL[m.cid].spike) {
     const on = hasSpike(m);
-    ctx.fillStyle = on ? '#f0ede4' : '#8c8578';
+    ctx.fillStyle = on ? UI.on : '#8c8578';
     ctx.font = '11px system-ui';
     ctx.fillText(
       'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + (m.c.spike || CL[m.cid].spike),
@@ -1281,9 +1281,9 @@ function drawSkills() {
   const nodes = skillNodes();
   if (L.tree && L.board) {
     const B = L.board;
-    ctx.fillStyle = '#1e1e20';
+    ctx.fillStyle = UI.face;
     ctx.fillRect(B.x, B.y, B.w, B.h);
-    ctx.strokeStyle = '#626267';
+    ctx.strokeStyle = UI.edge;
     ctx.lineWidth = 2;
     ctx.strokeRect(B.x, B.y, B.w, B.h);
     const byId = new Map(nodes.map(n => [n.node.id, n]));
@@ -1297,7 +1297,7 @@ function drawSkills() {
         bx = b.x + b.w / 2,
         by = b.y + b.h / 2;
       const owned = !!m.ranks[treeRankKey(edge.from)];
-      ctx.strokeStyle = owned ? '#f0ede4' : '#626267';
+      ctx.strokeStyle = owned ? UI.paper : UI.edge;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(ax, ay);
@@ -1306,7 +1306,7 @@ function drawSkills() {
       const ang = Math.atan2(by - ay, bx - ax),
         mx = (ax + bx) / 2,
         my = (ay + by) / 2;
-      ctx.fillStyle = owned ? '#f0ede4' : '#626267';
+      ctx.fillStyle = owned ? UI.paper : UI.edge;
       ctx.beginPath();
       ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
       ctx.lineTo(mx + Math.cos(ang + 2.4) * 6, my + Math.sin(ang + 2.4) * 6);
@@ -1323,15 +1323,15 @@ function drawSkills() {
       const can = !owned && !placeholder && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
       const hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
       if (hov) hovered = n;
-      ctx.fillStyle = owned ? '#48484c' : hov && can ? '#f0ede4' : placeholder ? '#12110f' : '#1b1916';
+      ctx.fillStyle = owned ? UI.lift : hov && can ? UI.on : placeholder ? '#12110f' : UI.face;
       ctx.fillRect(n.x, n.y, n.w, n.h);
-      ctx.strokeStyle = owned ? '#f0ede4' : can ? '#e9e4d4' : placeholder ? '#2f2c28' : '#626267';
+      ctx.strokeStyle = owned ? UI.paper : can ? '#e9e4d4' : placeholder ? '#2f2c28' : UI.edge;
       ctx.lineWidth = owned || can ? 2 : 1;
       ctx.strokeRect(n.x, n.y, n.w, n.h);
       ctx.lineWidth = 1;
       const label = nd.name || (placeholder ? 'TBD #' + nd.id : nd.entry.split('\n')[0] || 'Node #' + nd.id);
       const short = label.length > 11 ? label.slice(0, 10) + '…' : label;
-      ctx.fillStyle = hov && can ? '#000' : owned ? '#f0ede4' : placeholder ? '#5e5850' : '#e9e4d4';
+      ctx.fillStyle = hov && can ? '#000' : owned ? UI.paper : placeholder ? '#5e5850' : '#e9e4d4';
       ctx.font = 'bold 11px system-ui';
       ctx.fillText(short, n.x + 6, n.y + 15);
       ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#bfbcb6';
@@ -1366,7 +1366,7 @@ function drawSkills() {
       drawArchPanel(dx, L.y + 56, dw, L.h - 56);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#f0ede4';
-      ctx.font = '26px Cormorant, Georgia';
+      ctx.font = uiDisplay(26);
       ctx.fillText('SKILL DETAILS', dx + dw / 2, L.y + 95);
       const icon = gameArt[m.cid];
       if (icon?.naturalWidth) ctx.drawImage(icon, dx + dw / 2 - 64, L.y + 110, 128, 128);
@@ -1430,7 +1430,7 @@ function drawSkills() {
     );
     return;
   }
-  ctx.strokeStyle = '#626267';
+  ctx.strokeStyle = UI.edge;
   ctx.lineWidth = 4;
   for (let col = 0; col < (L.cols || 1); col++) {
     const cn = nodes.filter(n => n.col === col);
@@ -1447,9 +1447,9 @@ function drawSkills() {
       gated = m.level < (n.sk.level || 1),
       can = !maxed && !gated && m.points > 0,
       hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
-    ctx.fillStyle = '#626267';
+    ctx.fillStyle = UI.edge;
     ctx.fillRect(n.x - 10, n.y + 21, 10, 4);
-    ctx.fillStyle = hov && can ? '#f0ede4' : r ? '#2a2724' : '#1e1e20';
+    ctx.fillStyle = hov && can ? UI.on : r ? '#2a2724' : UI.face;
     ctx.fillRect(n.x, n.y, n.w, n.h);
     ctx.strokeStyle = maxed ? '#f0ede4' : can ? '#e9e4d4' : '#3a3631';
     ctx.lineWidth = 2;
