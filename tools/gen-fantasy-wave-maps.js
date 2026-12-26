@@ -142,7 +142,7 @@ function islands() {
       drop: 9,
       at: (dx, dy) =>
         (dx - 8 >= 14 && reach(dx - 8, dy, isles.south) < 0.9) ||
-        (dx - 8 > 30 && Math.abs(reach(dx - 8, dy, isles.fort) - 0.88) < 0.1),
+        (dx - 8 < 28 && Math.abs(reach(dx - 8, dy, isles.fort) - 0.88) < 0.1), // between the palisade's gate and the bridge,
     },
   ];
   // the fort island's palisade: walls all round, a gate where the bridge comes in and low barricades beside it
