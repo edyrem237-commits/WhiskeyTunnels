@@ -808,7 +808,10 @@ function render() {
       const topZ = dk.z * Z_PX;
       if (dk.rope) {
         if (o.brail) drawRopeRail(dk, true);
-        else drawRopeDeck(dk);
+        else {
+          if (dk.boards && islandLooks()) drawIslandPier(dk);
+          drawRopeDeck(dk);
+        }
         ctx.globalAlpha = 1;
         continue;
       }

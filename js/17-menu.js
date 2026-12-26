@@ -1099,6 +1099,11 @@ const versionNotes = [
     ['Zombie Waves', 'The Islands and the airships have a new look.'],
   ],
   [
+    'The Islands make sense',
+    'Each of The Islands has its own coastline now, with coves, points and sandbars. The boardwalk shows what it was for: boats unload at the east pier, people queue at the gate, wash and give their names, wait on benches by the huts, and board at the mooring mast, which has been shut off. The sick lie in long tents instead of out in the open, with graves beside the burned camp and beyond the palisade. Every rope bridge now stands on sand or planks at both ends.',
+    ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
+  ],
+  [
     'Steadier phone screen',
     'On iPhones the page is told its exact zoom, notices late size changes after a turn or when Safari’s bars come and go, and no longer zooms by accident or shrinks for the keyboard. The mode list fits without scrolling, and slow phones draw a lighter HUD. Zombies near many walls cost a quarter of what they did.',
     ['Interface', 'Phone fixes.'],
