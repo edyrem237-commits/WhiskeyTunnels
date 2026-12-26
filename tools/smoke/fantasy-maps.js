@@ -8,7 +8,8 @@ module.exports = async ({ browser, base, check, failures }) => {
     page.on('console', m => {
       if (m.type() === 'error') failures.push(id + ' console: ' + m.text());
     });
-    await page.goto(base + 'index.html?stage=' + id + '&noaudio=1', { waitUntil: 'networkidle' });
+    // six maps load at once: on a busy machine that takes a while, and the wait for play below is the real check
+    await page.goto(base + 'index.html?stage=' + id + '&noaudio=1', { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 60000 });
     const res = await page.evaluate(() => {
       const g = window.__game;

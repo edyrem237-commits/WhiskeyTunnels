@@ -748,7 +748,22 @@ function stepFlow(o, next, sp) {
   const tx = Math.floor(o.x),
     ty = Math.floor(o.y);
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
-  const n = next[ty * MW + tx];
+  let n = next[ty * MW + tx];
+  // A building's outline can end partway into its last tile, which has no way of its own: a body in that strip goes to
+  // the nearest open tile. Heading straight for the target instead would press it against the wall until it crumbled.
+  if (n < 0 && solidT(map[ty * MW + tx])) {
+    let best = 1e9;
+    for (let k = 0; k < 8; k++) {
+      const x = tx + OX8[k],
+        y = ty + OY8[k];
+      if (x < 0 || y < 0 || x >= MW || y >= MH || next[y * MW + x] < 0) continue;
+      const d = Math.hypot(x + 0.5 - o.x, y + 0.5 - o.y);
+      if (d < best) {
+        best = d;
+        n = y * MW + x;
+      }
+    }
+  }
   if (n < 0) return false;
   const a = Math.atan2(((n / MW) | 0) + 0.5 - o.y, (n % MW) + 0.5 - o.x);
   o.face = a;

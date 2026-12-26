@@ -1098,6 +1098,11 @@ const versionNotes = [
     'The Islands now look like the burnt village: sand that slopes into the water through foam and shallows, worn plank walks, patched huts with lit windows, and working docks. Each island has something to find your way by: a mooring mast, a lighthouse, a burned camp, a fallen airship, a signal tower. The airships are redrawn to match, with sewn panels, riveted copper and soot.',
     ['Zombie Waves', 'The Islands and the airships have a new look.'],
   ],
+  [
+    'The Islands make sense',
+    'Each of The Islands has its own coastline now, with coves, points and sandbars. The boardwalk shows what it was for: boats unload at the east pier, people queue at the gate, wash and give their names, wait on benches by the huts, and board at the mooring mast, which has been shut off. The sick lie in long tents instead of out in the open, with graves beside the burned camp and beyond the palisade. Every rope bridge now stands on sand or planks at both ends.',
+    ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
