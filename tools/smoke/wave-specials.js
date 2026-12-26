@@ -51,17 +51,31 @@ module.exports = async ({ browser, base, check, watch }) => {
       }
       return n;
     };
-    const out = [share(1), share(2), share(20), waveHp(40) > 2 * waveHp(20), waveHp(120) > 20 * waveHp(20)];
+    const out = [
+      share(1),
+      share(2),
+      share(3),
+      share(23),
+      waveHp(43) > 2 * waveHp(23),
+      waveHp(123) > 20 * waveHp(23),
+      waveSize(4, 1),
+      waveSize(1, 1),
+    ];
     wave = 1;
     return out;
   });
-  check(Object.keys(s[0]).join() === 'zombie', 'wave 1 is ordinary zombies only');
-  check(s[1].zombie_runner > 0 && !s[1].zombie_bomber && !s[1].zombie_armored, 'runners come first');
+  check(Object.keys(s[0]).join() === 'zombie', 'prelim wave 1 is shamblers only');
+  check(s[1].zombie_runner > 0 && !s[1].zombie_bomber && !s[1].zombie_armored, 'prelim wave 2 adds runners only');
   check(
-    Object.keys(s[2]).length === 4 && s[2].zombie > 2400,
-    'late waves mix all, mostly ordinary ' + JSON.stringify(s[2])
+    Object.keys(s[2]).join() === 'zombie' || (s[2].zombie_runner > 0 && !s[2].zombie_bomber && !s[2].zombie_armored),
+    'prelim wave 3 stays light ' + JSON.stringify(s[2])
   );
-  check(s[3] && s[4], 'zombie health keeps growing past wave 20');
+  check(
+    Object.keys(s[3]).length === 4 && s[3].zombie > 2400,
+    'late waves mix all, mostly ordinary ' + JSON.stringify(s[3])
+  );
+  check(s[4] && s[5], 'zombie health keeps growing past the scaled wave 20');
+  check(s[6] === 100 && s[6] === s[7], 'wave 4 matches old wave 1 count (100)');
 
   s = await page.evaluate(() => {
     fresh();
@@ -107,6 +121,9 @@ module.exports = async ({ browser, base, check, watch }) => {
 
   s = await page.evaluate(() => {
     fresh();
+    wave = 6;
+    waveTotal = waveSize(6, 1);
+    pickWaveMix();
     coins = 0;
     const b = foe('zombie_bomber', 6, 0),
       z = foe('zombie', 7, 0);

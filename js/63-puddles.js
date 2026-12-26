@@ -5,7 +5,7 @@
 const POOL_STEP = 0.2, // tiles between the points the field is measured at
   POOL_LEVELS = { damp: 0.05, water: 0.3, deep: 0.68 }, // where the field counts as each
   POOL_REDRAW = 0.18; // seconds between new outlines while the water changes
-const POOLS = { sign: '', at: 0, groups: [], pics: [] }; // the outlines in use and their pictures
+const POOLS = { sign: '', at: 0, zoom: 0, groups: [], pics: [] }; // the outlines in use and their pictures
 
 /** Smooth noise from -1 to 1, fixed to the ground. */
 function groundNoise(x, y, k) {
@@ -171,10 +171,14 @@ function drawPuddles(x0, x1, y0, y1) {
       sum += i * 0.37 + Math.round(drying(t) * 10) * 1.3;
     }
   const sign = n + '|' + sum.toFixed(2) + '|' + HW + '|' + MW,
-    now = performance.now() / 1000;
-  if (sign !== POOLS.sign && (now - POOLS.at > POOL_REDRAW || now < POOLS.at || !POOLS.groups.length)) {
+    now = time;
+  if (
+    sign !== POOLS.sign &&
+    (now - POOLS.at > POOL_REDRAW || now < POOLS.at || HW !== POOLS.zoom || !POOLS.groups.length)
+  ) {
     POOLS.sign = sign;
     POOLS.at = now;
+    POOLS.zoom = HW;
     const by = new Map(); // pools by height, water apart from ice
     const add = (x, y, r, damp, ice) => {
       const z = elevAt(Math.floor(x), Math.floor(y)),

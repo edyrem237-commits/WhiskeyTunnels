@@ -954,6 +954,11 @@ const versionNotes = [
     ['Magic', 'Soak them with Stream, then freeze the pool.'],
   ],
   [
+    'Warmup waves',
+    'Zombie Waves opens with three brisk warmup rounds: 100, then 150, then 200 easy shamblers (and a few runners from wave 2) tuned to drop in about a second against starter weapons. Wave 4 picks up where the old wave 1 left off—same counts, health curve, specials, “The Push” surges and weapon unlocks, just three waves later.',
+    ['Zombie Waves', 'Three easy opening hordes, then the climb you remember.'],
+  ],
+  [
     'Water that looks like water',
     'Puddles are no longer circles. Water that touches runs together into one uneven pool with damp soil round it, a bank, drifting reflections and slow ripples, and it shrinks from the edges as it dries. Rain puddles are uneven too, and frozen pools turn pale and crack. Freeze itself looks plainer: rime round the feet of slowed enemies and ice up to the waist of frozen ones.',
     ['Visuals', 'Puddles and pools look more natural.'],

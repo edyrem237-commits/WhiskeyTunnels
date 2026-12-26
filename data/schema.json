@@ -19095,6 +19095,34 @@
       "description": "Zombie waves mode. Wave n has n x (perWave + perWavePerMember for each party member after the first) zombies; at most maxPerWave come and at most maxAlive stand on the map at once. Zombie health grows by hpPerWave each wave, compounding.",
       "type": "object",
       "properties": {
+        "prelim": {
+          "type": "object",
+          "properties": {
+            "waves": { "type": "number", "minimum": 0 },
+            "counts": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+            "hitsToKill": { "type": "number", "minimum": 0 },
+            "runnerFrom": { "type": "number", "minimum": 0 },
+            "runnerShare": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+            "maxAlive": { "type": "number", "minimum": 0 },
+            "spawnPortion": { "type": "number", "minimum": 0 },
+            "roundSeconds": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+            "xpScale": { "type": "number", "minimum": 0 },
+            "pointsScale": { "type": "number", "minimum": 0 }
+          },
+          "required": [
+            "waves",
+            "counts",
+            "hitsToKill",
+            "runnerFrom",
+            "runnerShare",
+            "maxAlive",
+            "spawnPortion",
+            "roundSeconds",
+            "xpScale",
+            "pointsScale"
+          ],
+          "additionalProperties": false
+        },
         "mapSize": {
           "type": "number",
           "minimum": 0
@@ -19626,6 +19654,7 @@
         }
       },
       "required": [
+        "prelim",
         "mapSize",
         "treeDensity",
         "clearRadius",
