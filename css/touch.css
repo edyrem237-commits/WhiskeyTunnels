@@ -289,7 +289,7 @@ html.touch * {
   text-align: center;
   color: #dedbd3;
 }
-html.touch :is(#menu, #settings, #versionHistory) {
+html.touch :is(#menu, #settings, #versionHistory, #credits) {
   touch-action: pan-y;
 }
 html.touch :is(#menu, #settings) :is(select, input:not([type='checkbox'], [type='range'])) {

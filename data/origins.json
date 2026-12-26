@@ -1,6 +1,45 @@
 {
   "format": "whiskeytunnels-origins-v1",
-  "notes": "Who made what, shown by AI detection (js/39-origins.js). origin: 'yours' (the designer made it), 'design' (the designer's idea, AI built it), 'ai', or 'outside' (from somewhere else, or nobody knows). Anything not listed here counts as 'ai'. 'source' is a web link to where it was found, 'note' says why. Marks are keyed by kind:<id>, file:<path>, sound:<id>, person:<id>, weapon:<item id>, scene:<event id>, name:<id> or line:<hash of the words>.",
+  "notes": "Who made what, shown by AI detection (js/39-origins.js). origin: 'yours' (the designer made it), 'design' (the designer's idea, AI built it), 'ai', or 'outside' (from somewhere else, or nobody knows). Anything not listed here counts as 'ai'. 'source' is a web link to where it was found, 'note' says why. Marks are keyed by kind:<id>, file:<path>, sound:<id>, person:<id>, weapon:<item id>, scene:<event id>, name:<id> or line:<hash of the words>. 'credits' is what the main menu's Credits page shows, one entry per outside source; every 'source' web link in the marks needs an entry whose 'source' is the same link.",
+  "credits": [
+    {
+      "title": "Sound effects",
+      "by": "Kenney, and authors on OpenGameArt and Freesound",
+      "text": "Recordings from the game-sound-effects pack by Chris Wu, cut and mixed for the game.",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.npmjs.com/package/game-sound-effects",
+      "links": [
+        ["Kenney", "https://kenney.nl"],
+        ["OpenGameArt", "https://opengameart.org"],
+        ["Freesound", "https://freesound.org"]
+      ]
+    },
+    {
+      "title": "Cormorant",
+      "by": "The Cormorant Project Authors",
+      "text": "The title font.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL.txt",
+      "source": "https://github.com/CatharsisFonts/Cormorant"
+    },
+    {
+      "title": "three.js",
+      "by": "three.js authors",
+      "text": "Reads 3D weapon models.",
+      "license": "MIT",
+      "licenseUrl": "js/vendor/three-LICENSE.txt",
+      "source": "https://github.com/mrdoob/three.js"
+    },
+    {
+      "title": "PeerJS",
+      "by": "The PeerJS authors",
+      "text": "Connects players in multiplayer.",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/peers/peerjs/blob/master/LICENSE",
+      "source": "https://github.com/peers/peerjs"
+    }
+  ],
   "marks": {
     "kind:village": {
       "origin": "design",
@@ -65,46 +104,6 @@
     "sound:ui_click": {
       "origin": "outside",
       "note": "Audio file. Where it was found is not recorded yet."
-    },
-    "file:ui/arch.webp": {
-      "origin": "outside",
-      "note": "Menu picture. Where it came from is not recorded yet."
-    },
-    "file:ui/window.webp": {
-      "origin": "outside",
-      "note": "Menu picture. Where it came from is not recorded yet."
-    },
-    "file:ui/wood.webp": {
-      "origin": "outside",
-      "note": "Menu picture. Where it came from is not recorded yet."
-    },
-    "file:ui/barbarian.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
-    },
-    "file:ui/engineer.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
-    },
-    "file:ui/cleric.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
-    },
-    "file:ui/darkpriest.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
-    },
-    "file:ui/knight.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
-    },
-    "file:ui/mage.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
-    },
-    "file:ui/ranger.webp": {
-      "origin": "outside",
-      "note": "Class emblem. Where it came from is not recorded yet."
     },
     "file:ui/cormorant.woff": {
       "origin": "outside",
@@ -695,6 +694,11 @@
       "origin": "outside",
       "source": "https://www.npmjs.com/package/game-sound-effects",
       "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
+    },
+    "file:peerjs.min.js": {
+      "origin": "outside",
+      "source": "https://github.com/peers/peerjs",
+      "note": "PeerJS, connects players online. Loaded from unpkg.com, not kept here. MIT license."
     }
   }
 }
