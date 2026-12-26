@@ -5,7 +5,8 @@ const CI = () => /** @type {any} */ (D).combatIntensity || {};
 const WV_SURGE = () => WV.surge || {};
 
 const WAVE_EDGE_LABEL = ['WEST EDGE', 'EAST EDGE', 'SOUTH EDGE', 'NORTH EDGE'];
-let lastSpawnEdge = -1;
+let lastSpawnEdge = -1; // which edge (or lane, on a map with lanes) the last zombie came from
+let waveLane = -1; // the lane most of this round comes down
 
 /** @type {{ left: number, edge: number, t: number, bed: number, label: string } | null} */
 let waveSurge = null;
@@ -19,9 +20,18 @@ function resetIntensity() {
   surgePlan = [];
   waveBreaches = [];
   lastSpawnEdge = -1;
+  waveLane = -1;
+}
+
+/** Each round leans on one lane, never the same one twice running, so the party has to keep moving. */
+function pickWaveLane(n) {
+  if (waveLane < 0 || waveLane >= n || rnd() >= WV.laneShare) return ri(0, n - 1);
+  return waveLane;
 }
 
 function intensityOnBeginWave() {
+  const lanes = waveLanes().length;
+  if (lanes) waveLane = waveLane < 0 ? ri(0, lanes - 1) : (waveLane + ri(1, lanes - 1)) % lanes;
   surgePlan = [];
   const S = WV_SURGE();
   if (waveScale(wave) < (S.fromWave || 4)) return;
@@ -103,13 +113,14 @@ function tryStartSurge() {
   const share = (S.shareMin || 0.15) + rnd() * ((S.shareMax || 0.25) - (S.shareMin || 0.15));
   let left = Math.min(toSpawn, Math.max(1, Math.floor(waveTotal * share)));
   toSpawn -= left;
-  const edge = zSpawns.length ? -1 : ri(0, 3);
+  const lanes = waveLanes(),
+    edge = lanes.length ? ri(0, lanes.length - 1) : zSpawns.length ? -1 : ri(0, 3);
   waveSurge = {
     left,
     edge,
     t: S.seconds || 6,
     bed: S.bedMul || 1.4,
-    label: edge >= 0 ? WAVE_EDGE_LABEL[edge] : 'HORDE SURGE',
+    label: lanes.length ? lanes[edge].name : edge >= 0 ? WAVE_EDGE_LABEL[edge] : 'HORDE SURGE',
   };
   spawnAcc = 0;
   sfx('wave_start', ctrl, { pitch: 0.72, vol: 0.55, priority: 8 });
@@ -135,6 +146,11 @@ function tickHordeSurge(dt) {
 
 function drawSurgeBanner() {
   if (!waveSurge || state !== 'play') return;
+  const lane = waveLanes()[waveSurge.edge];
+  if (lane) {
+    const [x, y] = lane.spots[lane.spots.length >> 1];
+    return drawEdgePointer(x, y, 'THE PUSH · ' + waveSurge.label);
+  }
   drawEdgePointer(
     ctrl ? ctrl.x + (waveSurge.edge === 1 ? 40 : waveSurge.edge === 0 ? -40 : 0) : MW / 2,
     ctrl ? ctrl.y + (waveSurge.edge === 3 ? 40 : waveSurge.edge === 2 ? -40 : 0) : MH / 2,

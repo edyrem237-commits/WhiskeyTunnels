@@ -637,6 +637,10 @@ function updateZombie(e, dt) {
     }
     if (bf) {
       if (e.tfCommit > 0 && e.tf && e.tf.built && e.tf.hp > 0 && fortOnSegment(e.tf, e.x, e.y, tgt.x, tgt.y)) bf = e.tf;
+      // behind trees, rock or a ledge it can't be walked up to: follow the path instead of pressing against them
+      if (!straightWay(e.x, e.y, bf.x, bf.y)) bf = null;
+    }
+    if (bf) {
       e.tf = bf;
       const a = Math.atan2(bf.y - e.y, bf.x - e.x);
       e.face = a;
@@ -809,8 +813,11 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
     mult = waveHp(wave),
     kind = surge ? waveKindSurge() : waveKind();
   if (zSpawns.length) {
-    const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
-    lastSpawnEdge = -1;
+    const lanes = waveLanes(),
+      lane = !lanes.length ? -1 : forcedSide != null ? forcedSide : pickWaveLane(lanes.length),
+      spots = lane < 0 ? zSpawns : lanes[lane].spots,
+      [x, y] = spots[ri(0, spots.length - 1)];
+    lastSpawnEdge = lane;
     spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
@@ -1194,7 +1201,7 @@ function nearHash(all, x, y) {
   return out;
 }
 function updateWeatherAndTime(dt) {
-  if (wavesMode()) {
+  if (wavesMode() && !waveMapNow()?.endlessDay) {
     dayTime = (dayTime + dt) % CYCLE_SECONDS;
   }
   weather.windPhase += dt;
