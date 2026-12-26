@@ -908,7 +908,7 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
   let top = 0;
   for (const b of def.boxes) top = Math.max(top, b.z + b.h);
   const h = state === 'ruin' ? top * 0.75 : top,
-    solid = def.solid || [[0, 0, def.w, def.d]];
+    solid = opts.ghost ? [] : def.solid || [[0, 0, def.w, def.d]]; // a ghost is only looked at
   const turn = ([sx, sy, sw, sd]) => {
     let W = def.w,
       D2 = def.d;

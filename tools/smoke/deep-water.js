@@ -79,9 +79,14 @@ module.exports = async ({ browser, base, check, failures }) => {
     run(5);
     out.at = [z.x | 0, z.y | 0, +z.z.toFixed(1)];
     out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) || map[(z.y | 0) * MW + (z.x | 0)] !== 11;
-    const set = waveMapNow().dressing;
-    set.forEach(drawDressing); // throws on an unknown kind
-    out.dressing = set.length;
+    // the furniture: every piece stands, and none of it blocks a walk, a bridge or a landing place
+    const look = waveMapNow().look;
+    out.stands = structures.length - look.pieces.length;
+    out.blocks = map.reduce((n, t, i) => n + (prefabSolidCells[i] && (t === 9 || t === 11 || deckAt(i % MW, (i / MW) | 0)) ? 1 : 0), 0); // prettier-ignore
+    out.inLane = waveLanes()
+      .flatMap(l => l.spots)
+      .filter(([x, y]) => prefabSolidCells[y * MW + x]).length;
+    out.ground = [islandTile(0, 85, 86), islandTile(9, 88, 39), islandTile(11, 96, 80)].every(c => c.width === HW * 2);
     return out;
   });
   await page.close();
@@ -95,5 +100,6 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
   check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
-  check(r.dressing > 30, 'the quarantine station pieces are on the map and draw ' + s);
+  check(!r.stands && !r.inLane && r.ground, 'the island pieces all stand, clear of where zombies land ' + s);
+  check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
 };

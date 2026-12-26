@@ -352,7 +352,7 @@ function drawFringe(g, { kind, color, sides }, mask, shore) {
 /** The texture of tile (x, y), fringes and all, or null. */
 function bakeFloor(t, x, y) {
   const isle = islandFloor(t, x, y);
-  if (isle) return isle;
+  if (isle !== null) return isle;
   const mask = wangMask(x, y),
     variant = hash2D(x, y, 227) < 0.5 ? 0 : 1;
   if ((t === 3 || t === 5) && dungeonPal && isDungeonUnderground()) {

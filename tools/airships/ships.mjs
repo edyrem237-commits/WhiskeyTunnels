@@ -21,56 +21,7 @@ function tex(w, h, draw, rx = 1, ry = 1) {
   return t;
 }
 const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
-const planks =
-  (base, rows = 5) =>
-  (g, w, h) => {
-    const H = h / rows;
-    for (let r = 0; r < rows; r++) {
-      const off = rnd() * w;
-      for (let k = -2; k < 3; k++) {
-        g.fillStyle = shade(base, 0.86 + rnd() * 0.28);
-        g.fillRect(off + (k * w) / 2, r * H, w / 2, H);
-        g.fillStyle = shade(base, 0.45);
-        g.fillRect(off + (k * w) / 2, r * H, w / 90, H);
-      }
-      g.fillStyle = shade(base, 0.45);
-      g.fillRect(0, r * H, w, h / 60);
-    }
-  };
-const plates = base => (g, w, h) => {
-  g.fillStyle = base;
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = shade(base, 0.5);
-  g.fillRect(0, 0, w, h / 40);
-  g.fillRect(0, 0, w / 40, h);
-  g.fillStyle = shade(base, 1.5);
-  for (let i = 0; i < 4; i++) g.fillRect(w * (0.12 + i / 4), h * 0.08, w / 22, h / 22);
-};
-// cloth: u runs round the bag, v along it. Stripes, seams and patches
-const cloth =
-  (a, b, gores, patches = 0) =>
-  (g, w, h) => {
-    const s = w / gores;
-    for (let i = 0; i < gores; i++) {
-      g.fillStyle = i % 2 ? b : a;
-      g.fillRect(i * s, 0, s + 1, h);
-      g.fillStyle = shade(i % 2 ? b : a, 0.62);
-      g.fillRect(i * s, 0, w / 340, h);
-    }
-    for (let i = 0; i < patches; i++) {
-      const x = rnd() * w * 0.9,
-        y = h * (0.15 + rnd() * 0.7),
-        c = ['#6b4a2c', '#54312a', '#7d6a48', '#4a4543'][i % 4];
-      g.fillStyle = shade(c, 0.5);
-      g.fillRect(x, y, 62, 74);
-      g.fillStyle = c;
-      g.fillRect(x + 5, y + 5, 52, 64);
-    }
-  };
-
 // ---------- the burnt village's look: flat faces, thin dark joints, muted colours, soot and patches ----------
-let village = false;
-export const useVillageLook = on => (village = on);
 /** Boards 0.26 of a tile high with staggered ends, every one its own shade, worn and stained. `k` tiles to a side. */
 const oldBoards = (base, k) => (g, w, h) => {
   const T = w / k,
@@ -96,7 +47,7 @@ const oldBoards = (base, k) => (g, w, h) => {
 /** Riveted sheets with thin dark joints; `age` is the colour of the weathering that runs down from the joints. */
 const oldPlates =
   (base, age, k = 2) =>
-  (g, w, h) => {
+  (g, w) => {
     const n = k * 2,
       S = w / n;
     for (let r = 0; r < n; r++)
@@ -165,53 +116,26 @@ const oldCloth = (a, b, gores, rows, patches, soot) => (g, w, h) => {
     }
   }
 };
-function villageMaterials(o) {
+function materials(o) {
   const S = p => new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide, ...p }),
     lit = c => new THREE.MeshBasicMaterial({ color: c });
-  const v = o.village,
-    m = {
-      wood: S({ map: tex(1024, 1024, oldBoards(v.wood || '#6d5238', 3)) }),
-      deck: S({ map: tex(1024, 1024, oldBoards(v.deck || '#857050', 2.4)) }),
-      dark: S({ color: '#3b2a1c' }),
-      brass: S({ color: '#8f7443' }),
-      copper: S({ map: tex(512, 512, oldPlates('#80553d', '#5f7566')) }),
-      iron: S({ map: tex(512, 512, oldPlates('#55524f', '#6b4a35')) }),
-      black: S({ color: '#302d2c' }),
-      rope: S({ color: '#74634a' }),
-      bag: S({ map: tex(2048, 2048, oldCloth(v.a, v.b, v.sides, v.rows, v.patches, v.soot)) }),
-      fin: S({ map: tex(512, 512, oldCloth(v.f, v.f, 4, 4, 1, 0)) }),
-      glass: lit('#e0a552'),
-      fire: lit('#e87a30'),
-      ivory: S({ color: '#c9bea4' }),
-    };
-  for (const k in m) m[k].name = k;
-  m.sides = v.sides;
-  return m;
-}
-
-function materials(o) {
-  if (village) return villageMaterials(o);
-  const ramp = new THREE.DataTexture(new Uint8Array([128, 128, 188, 255]), 4, 1, THREE.RedFormat); // three flat tones
-  ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
-  ramp.needsUpdate = true;
-  const S = p => new THREE.MeshToonMaterial({ gradientMap: ramp, side: THREE.DoubleSide, ...p }),
-    lit = c => new THREE.MeshBasicMaterial({ color: c });
   const m = {
-    wood: S({ map: tex(512, 512, planks(o.wood || '#6d4426')) }),
-    deck: S({ map: tex(512, 512, planks(o.deck || '#9c7440', 6)) }),
-    dark: S({ color: o.trim || '#3a251b' }),
-    brass: S({ color: '#b98a3c' }),
-    copper: S({ map: tex(256, 256, plates('#a55f3a')) }),
-    iron: S({ map: tex(256, 256, plates(o.iron || '#4d4a4c')) }),
-    black: S({ color: '#2a272a' }),
-    rope: S({ color: '#8d744c' }),
-    bag: S({ map: tex(1024, 1024, cloth(o.a, o.b, o.gores || 16, o.patches || 0)) }),
-    fin: S({ map: tex(256, 256, cloth(o.f || o.a, o.f || o.a, 5)) }),
-    glass: lit('#f0b45c'),
-    fire: lit('#ff8a30'),
-    ivory: S({ color: '#e6dcc2' }),
+    wood: S({ map: tex(1024, 1024, oldBoards(o.wood || '#6d5238', 3)) }),
+    deck: S({ map: tex(1024, 1024, oldBoards(o.deck || '#857050', 2.4)) }),
+    dark: S({ color: '#3b2a1c' }),
+    brass: S({ color: '#8f7443' }),
+    copper: S({ map: tex(512, 512, oldPlates('#80553d', '#5f7566')) }),
+    iron: S({ map: tex(512, 512, oldPlates('#55524f', '#6b4a35')) }),
+    black: S({ color: '#302d2c' }),
+    rope: S({ color: '#74634a' }),
+    bag: S({ map: tex(2048, 2048, oldCloth(o.a, o.b, o.sides, o.rows, o.patches, o.soot)) }),
+    fin: S({ map: tex(512, 512, oldCloth(o.f, o.f, 4, 4, 1, 0)) }),
+    glass: lit('#e0a552'),
+    fire: lit('#e87a30'),
+    ivory: S({ color: '#c9bea4' }),
   };
   for (const k in m) m[k].name = k;
+  m.sides = o.sides;
   return m;
 }
 
@@ -437,9 +361,9 @@ class Kit {
     g.position.set(...c);
     this.g.add(g);
     const pts = [];
-    const M = this.m.sides ? 10 : 14; // the village look has fewer, larger faces
+    const M = 10;
     for (let i = 0; i <= M; i++) pts.push(new THREE.Vector2(Math.max(0.001, prof(i / M) * R), (i / M - 0.5) * L));
-    const geo = new THREE.LatheGeometry(pts, this.m.sides || o.sides || 16);
+    const geo = new THREE.LatheGeometry(pts, this.m.sides);
     this.add(geo, 'bag', [0, 0, 0], [0, 0, -PI / 2], g);
     for (const s of ribs)
       this.ring(prof(s) * R * 1.004, o.rib || 0.05, o.ribMat || 'brass', [(s - 0.5) * L, 0, 0], undefined, g, 56);
@@ -458,7 +382,7 @@ class Kit {
         const s = s0 + ((s1 - s0) * i) / 12;
         q.push(new THREE.Vector2(Math.max(0.001, prof(s) * R * 1.012), (s - 0.5) * L));
       }
-      this.add(new THREE.LatheGeometry(q, this.m.sides || 40), mat, [0, 0, 0], [0, 0, -PI / 2], g);
+      this.add(new THREE.LatheGeometry(q, this.m.sides), mat, [0, 0, 0], [0, 0, -PI / 2], g);
     };
     if (o.nose) cap(1 - o.nose, 1, 'copper');
     if (o.tail) cap(0, o.tail, 'copper');
@@ -594,16 +518,7 @@ const cigar =
 // ---------- 1. airship: a small steam launch under one striped bag ----------
 export function small() {
   seed = 11;
-  const k = new Kit(
-    materials({
-      a: '#cdbb93',
-      b: '#3b625c',
-      f: '#9a4a30',
-      wood: '#6f4527',
-      gores: 16,
-      village: { a: '#a89c80', b: '#47605a', f: '#7a4a38', sides: 12, rows: 11, patches: 7, soot: 26 },
-    })
-  );
+  const k = new Kit(materials({ a: '#a89c80', b: '#47605a', f: '#7a4a38', sides: 12, rows: 11, patches: 7, soot: 26 }));
   const w = t => 1.0 * Math.pow(Math.min(1, 1.02 - Math.pow(t, 3.2)), 0.7) * (0.78 + 0.22 * Math.min(1, t * 3)) + 0.02;
   const f = {
     w,
@@ -735,25 +650,14 @@ export function pirate() {
   seed = 23;
   const k = new Kit(
     materials({
-      village: {
-        a: '#70332c',
-        b: '#3f3a39',
-        f: '#70332c',
-        wood: '#5a4431',
-        sides: 12,
-        rows: 16,
-        patches: 12,
-        soot: 46,
-      },
-      a: '#7a2a26',
-      b: '#383033',
-      f: '#7a2a26',
-      wood: '#4a2f20',
-      deck: '#8a6844',
-      trim: '#20150f',
-      gores: 12,
-      patches: 9,
-      iron: '#3d3b3d',
+      a: '#70332c',
+      b: '#3f3a39',
+      f: '#70332c',
+      wood: '#5a4431',
+      sides: 12,
+      rows: 16,
+      patches: 12,
+      soot: 46,
     })
   );
   const w = t =>
@@ -963,22 +867,14 @@ export function large() {
   seed = 41;
   const k = new Kit(
     materials({
-      village: {
-        a: '#a89b7c',
-        b: '#978a6e',
-        f: '#6d3a32',
-        wood: '#604a34',
-        sides: 16,
-        rows: 26,
-        patches: 14,
-        soot: 60,
-      },
-      a: '#cbb98f',
-      b: '#bda97e',
-      f: '#73352e',
-      wood: '#5f3822',
-      deck: '#a07a4c',
-      gores: 20,
+      a: '#a89b7c',
+      b: '#978a6e',
+      f: '#6d3a32',
+      wood: '#604a34',
+      sides: 16,
+      rows: 26,
+      patches: 14,
+      soot: 60,
     })
   );
   const cy = 8.6,
@@ -993,17 +889,10 @@ export function large() {
     tail: 0.07,
   });
   // burgundy belt with a big clockwork on each side
-  k.m.belt = village
-    ? new THREE.MeshLambertMaterial({
-        name: 'belt',
-        flatShading: true,
-        map: tex(2048, 512, oldCloth('#6d3a32', '#6d3a32', 16, 3, 3, 8)),
-        side: THREE.DoubleSide,
-      })
-    : new THREE.MeshToonMaterial({
+  k.m.belt = new THREE.MeshLambertMaterial({
     name: 'belt',
-    gradientMap: k.m.bag.gradientMap,
-    map: tex(256, 256, cloth('#73352e', '#73352e', 4), 10, 1),
+    flatShading: true,
+    map: tex(2048, 512, oldCloth('#6d3a32', '#6d3a32', 16, 3, 3, 8)),
     side: THREE.DoubleSide,
   });
   for (const [a, b] of [
@@ -1015,7 +904,7 @@ export function large() {
       const s = a + ((b - a) * i) / 8;
       q.push(new THREE.Vector2(prof(s) * R * 1.006, (s - 0.5) * L));
     }
-    k.add(new THREE.LatheGeometry(q, k.m.sides || 56), 'belt', [0, cy, 0], [0, 0, -PI / 2]);
+    k.add(new THREE.LatheGeometry(q, k.m.sides), 'belt', [0, cy, 0], [0, 0, -PI / 2]);
   }
   // the hull-shaped cabin, two floors and an open promenade round the upper one
   const w = t => 2.1 * Math.pow(Math.max(0, 1.01 - Math.pow(t, 4)), 0.6) * (0.75 + 0.25 * Math.min(1, t * 3)) + 0.03;

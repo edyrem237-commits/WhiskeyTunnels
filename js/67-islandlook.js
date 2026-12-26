@@ -1,10 +1,16 @@
 // The Islands drawn in the burnt village's look: a shore that slopes into the water in bands, plank walks with worn
 // middles, and huts, dock gear and landmarks from the prefab list. Only the picture changes, not where one can walk.
-// Tried out in the dev scene 'islands-look' first; the wave map itself doesn't use it yet.
+// A map has it when it carries a `look` in data/maps.json (tools/gen-fantasy-wave-maps.js).
 
 /** @type {{ map: any, shore: Float32Array, paths: number[][], stands: number[][] } | null} */
 let islandLook = null;
-const islandLooks = () => !!islandLook && islandLook.map === map;
+/** Does the map on now have this look? Reads it in the first time it is asked about. */
+function islandLooks() {
+  const m = waveMapNow();
+  if (!m || !m.look) return false;
+  if (!islandLook || islandLook.map !== map) readIslands(m.look);
+  return true;
+}
 
 const ISLE = {
   sand: '#a89670',
@@ -262,12 +268,39 @@ const islandPier = (x, y) => {
   const dk = deckAt(x, y);
   return dk && !dk.rope ? dk : null;
 };
-/** The picture of floor tile (x, y), or null when the map doesn't have this look. */
+/** The picture of floor tile (x, y); null when the map doesn't have this look, undefined when it isn't painted yet. */
 function islandFloor(t, x, y) {
   if (!islandLooks()) return null;
-  return t === 9 ? islandPlanks(x, y) : islandGround(x, y);
+  const S = islandLook.shore,
+    i = y * (MW + 1) + x;
+  if (t === 11 && Math.min(S[i], S[i + 1], S[i + MW + 1], S[i + MW + 2]) > 5.9)
+    return looseTex('water', ISLE.water[ISLE.water.length - 1][1], wangMask(x, y), hash2D(x, y, 227) < 0.5 ? 0 : 1);
+  return islandTile(t, x, y);
 }
-const pierTops = new Map();
+// Every tile near a shore is its own picture. The oldest go when there are too many; the open sea shares a few.
+const islandBaked = new Map(),
+  ISLE_TILES = 3000,
+  ISLE_BUDGET = 6; // ms of ground painted per frame; the rest shows its plain colour until its turn comes
+let isleSpent = 0; // set back by render() every frame
+function islandTile(t, x, y) {
+  const i = y * MW + x;
+  let c = islandBaked.get(i);
+  if (c) return c;
+  if (islandBaked.size >= ISLE_TILES) {
+    const old = islandBaked.keys().next().value;
+    islandBaked.delete(old);
+    if (floorCanvas[old]) floorCanvas[old] = undefined;
+  }
+  if (t === 9 || islandPier(x, y)) c = islandPlanks(x, y);
+  else {
+    if (isleSpent > ISLE_BUDGET && !groundPainting && !devFreeze) return undefined;
+    const t0 = performance.now();
+    c = islandGround(x, y);
+    isleSpent += performance.now() - t0;
+  }
+  islandBaked.set(i, c);
+  return c;
+}
 /** A plank walk or pier tile standing at height ez: open between its posts, with beams under the boards. */
 function drawIslandWalk(x, y, ez, tex) {
   const top = ez * Z_PX,
@@ -298,31 +331,49 @@ function line3(x0, y0, x1, y1, z) {
   ctx.lineWidth = 1;
 }
 function drawIslandPier(dk) {
-  const key = dk.y * MW + dk.x;
-  let tex = pierTops.get(key);
-  if (!tex) pierTops.set(key, (tex = islandPlanks(dk.x, dk.y)));
-  drawIslandWalk(dk.x, dk.y, dk.z, tex);
+  drawIslandWalk(dk.x, dk.y, dk.z, islandTile(9, dk.x, dk.y));
 }
-/** Give the map that is loaded this look: sand level with the water, plank walks one step up, and the new pieces. */
-function useIslandLook(pieces, paths, plants) {
-  for (let i = 0; i < MW * MH; i++) {
-    if (map[i] === 1) map[i] = 0; // the grey hut blocks; the new huts stand on the same tiles
-    elev[i] = map[i] === 9 ? 0.5 : 0;
+/** The pieces of the map's `look`, each on whatever floor is under its middle. Called once the map is laid out. */
+function furnishIslands(look) {
+  for (const [id, x, y, rot = 0, tint = 0, state] of look.pieces) {
+    if (!ensurePrefab(id)) continue;
+    const def = PREFABS[id],
+      tx = Math.floor(x + (rot % 2 ? def.d : def.w) / 2),
+      ty = Math.floor(y + (rot % 2 ? def.w : def.d) / 2),
+      dk = islandPier(tx, ty),
+      onWalk = map[ty * MW + tx] === 9 || !!dk,
+      z = dk ? dk.z : elevAt(tx, ty);
+    addBuilding(id, x, y, rot, { tint, ...(state && { state }), ...(onWalk && { z, ghost: true }) });
   }
-  for (const dk of decks.values())
-    if (!dk.rope) dk.z = 0.5;
-    else dk.color = '#7d6646';
-  pierTops.clear();
-  floorFor = null;
-  for (const [id, x, y, rot, opts] of pieces) if (ensurePrefab(id)) addBuilding(id, x, y, rot || 0, opts || {});
-  islandLook = { map, shore: islandShore(), paths, stands: [] };
+  for (const [x, y] of look.grass)
+    for (const [dx, dy] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [-1, 1],
+    ])
+      // prettier-ignore
+      if (map[(y + dy) * MW + x + dx] === 0 && hash2D(x + dx, y + dy, 113) < 0.7) setPlant(x + dx, y + dy, 'tall_grass');
+}
+/** Work out what the ground is painted from, for the map that is on now. */
+function readIslands(look) {
+  const stands = [];
   for (const S of structures)
-    for (const P of S.solids || [])
-      islandLook.stands.push([
-        Math.min(...P.map(q => q[0])),
-        Math.min(...P.map(q => q[1])),
-        Math.max(...P.map(q => q[0])),
-        Math.max(...P.map(q => q[1])),
-      ]);
-  for (const [x, y, id] of plants) if (map[y * MW + x] === 0) setPlant(x, y, id);
+    for (const P of S.solids || []) {
+      const xs = P.map(q => q[0]),
+        ys = P.map(q => q[1]);
+      stands.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+    }
+  islandLook = { map, shore: islandShore(), paths: look.paths, stands };
+  islandBaked.clear();
+  // what the first look round shows is ready before the first frame
+  const cx = Math.floor(ctrl.x),
+    cy = Math.floor(ctrl.y);
+  for (let d = 0; d < 15 && !devFreeze; d++)
+    for (let y = cy - d; y <= cy + d; y++)
+      for (let x = cx - d; x <= cx + d; x += Math.abs(y - cy) === d || !d ? 1 : 2 * d) {
+        isleSpent = 0;
+        if (x > 0 && y > 0 && x < MW - 1 && y < MH - 1) islandFloor(map[y * MW + x], x, y);
+      }
 }

@@ -277,6 +277,7 @@ function glowFloor(list, color, alpha) {
 let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the local map)
 function render() {
   if (devView && !devLooking) return devLook(render);
+  isleSpent = 0;
   if (dialogue && dialogue.kind === 'manage') {
     ctx = worldCtx;
     beginUi();
@@ -622,13 +623,6 @@ function render() {
     if (vis[Math.floor(p.y) * MW + Math.floor(p.x)] && onScreen(p.x, p.y, 60)) dpush(p.x + p.y + p.z * 0.35).pick = p;
   queueHeld();
   for (const s of airships) if (!s.z) dpush(s.x + s.y).ship = s;
-  for (const p of (wavesMapId && waveMapNow()?.dressing) || []) {
-    const i = Math.floor(p[2]) * MW + Math.floor(p[1]);
-    if (!seen[i] || !onScreen(p[1], p[2], 240)) continue;
-    const o = dpush(p[1] + p[2] + 0.7); // over the plank it stands on
-    o.dress = p;
-    o.v = fogSoft[i];
-  }
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws)
     if (o.ent) resolveEntDepth(o, o.ent);
@@ -997,10 +991,6 @@ function render() {
         );
         if (ez) ctx.translate(0, ez * Z_PX);
       }
-      ctx.globalAlpha = 1;
-    } else if (o.dress) {
-      ctx.globalAlpha = fogA(o.v);
-      drawDressing(o.dress);
       ctx.globalAlpha = 1;
     } else if (o.ship) {
       drawAirship(o.ship);
