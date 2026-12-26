@@ -217,7 +217,10 @@ function storyTrigger(on, then, group) {
     if (ev.effect === 'startSearch') startSearch();
     if (ev.join) joinParty(ev.join);
     const key = raining() && ev.rainLines?.length ? 'rainLines' : 'lines';
-    if (Array.isArray(ev[key]) && ev[key].length) openDialogue(ev[key], next, ['story', 'events', ev.id, key]);
+    const lines = (ev[key] || []).map(l =>
+      l.text.includes('{missing}') ? { ...l, text: l.text.replace('{missing}', lostNames()) } : l
+    );
+    if (lines.length) openDialogue(lines, next, ['story', 'events', ev.id, key]);
     else next();
   };
   next();
@@ -787,12 +790,14 @@ function finishStoryDungeon() {
   const hurt = openingTrip && v.extraction.lenient;
   story.lastRun = { ran: !!(v && v.ran) && !hurt };
   const failed = !!(v && v.failed),
+    // going back to a village only pays when there was a raid to beat
+    paid = !story.away || !story.captured.includes(story.hex) || raidPay(story.away),
     won = (!failed || firstReturn) && captureHex(story.hex);
   const returnHome = () => {
     bringFallenBack(hasBuilt('church') ? 1 : 0.5);
     depth = 0;
     enterFloor();
-    ventureSalvage();
+    if (paid) ventureSalvage();
     if (!failed) ventureReward();
     story.venture = null;
     restAtHome();

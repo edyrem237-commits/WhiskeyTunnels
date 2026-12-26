@@ -1003,6 +1003,11 @@ const versionNotes = [
     'The Bard can now be learned in the campaign. A wandering musician travels with one of the refugee groups between the Dock and the Mountain Village that had no teacher before. The other teachers stay where they were. In new campaigns the musician is one of the people you have to have met before anyone offers an apprenticeship; campaigns already begun don’t need it, but can still find the musician.',
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
+  [
+    'Act 1 tidied up',
+    'The raids on the dock and mountain villages are orcs now, like the attack that burned them, and about as hard as before. Going back to a village and straight home no longer pays wood and iron each time; the first visit and beating the raid still do. If hearing the second elder finishes act 1, that scene waits until you are home. If you call the church meeting too early, Beatrice names the people who were left behind. Venor and Beatrice offer to teach you in their own words, and the village quests say how many people are ready to join the watch, or where to find some.',
+    ['Campaign', 'Orc raids on the villages, and act 1 scenes that fit better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

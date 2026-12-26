@@ -760,11 +760,11 @@
       "found": "some",
       "family": "The end of the meeting",
       "version": "Someone missing",
-      "note": "Closes the meeting when at least one hidden person was not found. They are gone for good.",
+      "note": "Closes the meeting when at least one hidden person was not found. They are gone for good. {missing} becomes who they were, such as 'the mason and the record keeper'.",
       "lines": [
         {
           "speaker": "nun",
-          "text": "Before we go. There are names I won't be calling today."
+          "text": "Before we go. There are names I won't be calling today: {missing}."
         },
         {
           "speaker": "player",
@@ -15172,8 +15172,8 @@
         "folk": ["dock_folk_1", "dock_folk_2", "dock_folk_3"],
         "guard": 8,
         "raiders": {
-          "brute": 1,
-          "grunt": 3
+          "orc": 4,
+          "orc_archer": 1
         },
         "layout": {
           "size": [400, 280],
@@ -15193,9 +15193,8 @@
         "folk": ["mountain_folk_1", "mountain_folk_2", "mountain_folk_3"],
         "guard": 6,
         "raiders": {
-          "brute": 1,
-          "archer": 2,
-          "grunt": 2
+          "orc": 3,
+          "orc_archer": 2
         },
         "layout": {
           "size": [340, 240],

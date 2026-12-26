@@ -15,6 +15,13 @@ const stillMissing = () => (searching() ? SEARCH.sites.filter(p => !p.people.eve
 const missingCount = () => (searching() ? searchPeople().filter(id => !isFound(id)).length : 0);
 /** For the meeting's two endings: it is over by the time they are picked. */
 const stillMissingAfter = () => searchPeople().some(id => !isFound(id));
+/** "the mason and the record keeper": whoever was still hidden when the meeting began, for {missing} in its lines. */
+function lostNames() {
+  const names = searchPeople()
+    .filter(id => !isFound(id))
+    .map(id => 'the ' + (residentDef(id)?.name || id).toLowerCase());
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join('');
+}
 /** The people of a residents group who are around: the hidden ones only once they have been found. */
 const groupPeople = G => (G.found ? G.people.filter(p => isFound(p.id)) : G.people);
 /** Where a group lives: the manor, once everyone has moved there. */
