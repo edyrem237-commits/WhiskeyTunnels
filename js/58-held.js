@@ -75,7 +75,8 @@ function releaseHeld(m) {
 function endChannel(m) {
   const c = m.channel;
   if (!c) return;
-  if (SP[c.id] && SP[c.id].form === 'whip' && c.t > 0.05) whipFades.push({ pts: whipPoints(m), t: 0.25 });
+  if (SP[c.id] && SP[c.id].form === 'whip' && c.t > 0.05)
+    whipFades.push({ pts: whipPoints(m), t: 0.25, look: powerLook(m) });
   m.channel = null;
 }
 
@@ -370,6 +371,8 @@ function crackWhip(m, s, a) {
   const x = m.x + Math.cos(a) * s.range,
     y = m.y + Math.sin(a) * s.range;
   whipCracks.push({ x, y, z: groundZ(m) + airZ(m), t: 0.14 });
+  const look = powerLook(m);
+  if (look >= 2) powerCrackWhip(m, x, y, a, look);
   emitWaterSplash(x, y, 7, false);
   sfx('whip_crack', m);
 }
@@ -499,6 +502,8 @@ function blowGust(m, s, a) {
     spellHit(e, s, 'air', m);
     if (e.hp > 0 && !s.echo) loftEnemy(e, s);
   }
+  const look = powerLook(m);
+  if (look >= 2) powerGust(m, s, a, look);
   stormSpark(m, s, a);
 }
 
@@ -591,11 +596,11 @@ function queueHeld() {
   queueJets();
   queueIce();
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
-  for (const w of whipFades) queueWhip(w.pts, w.t / 0.25);
+  for (const w of whipFades) queueWhip(w.pts, w.t / 0.25, w.look);
   for (const w of whipCracks) dpush(w.x + w.y + 0.3).held = { crack: w };
   for (const m of party) {
     if (m.hp <= 0) continue;
-    if (m.channel && SP[m.channel.id].form === 'whip' && m.channel.t > 0) queueWhip(whipPoints(m), 1);
+    if (m.channel && SP[m.channel.id].form === 'whip' && m.channel.t > 0) queueWhip(whipPoints(m), 1, powerLook(m));
     if (m.channel && SP[m.channel.id].form === 'gust' && !m.channel.done) dpush(m.x + m.y + 0.4).held = { charge: m };
     for (const r of m.rocks || []) {
       const c = ringCentre(m);
@@ -605,9 +610,9 @@ function queueHeld() {
 }
 
 /** A whip is drawn in one go, so it reads as a single cord. */
-function queueWhip(pts, alpha) {
+function queueWhip(pts, alpha, look) {
   const mid = pts[pts.length >> 1];
-  dpush(mid.x + mid.y + 0.3).held = { whip: pts, alpha };
+  dpush(mid.x + mid.y + 0.3).held = { whip: pts, alpha, look };
 }
 
 function drawHeld(o) {
@@ -661,13 +666,13 @@ function drawFlamePuff(f) {
   ctx.restore();
 }
 
-function drawWhip({ whip, alpha }) {
+function drawWhip({ whip, alpha, look }) {
   const pts = whip.map(p => {
     const q = onFloor(p);
     return { x: q.x, y: q.y - p.h * ZS };
   });
   const n = pts.length - 1,
-    width = i => (8.5 - 6.5 * (i / n)) * ZS; // thick at the hand, a fine tip
+    width = i => (8.5 - 6.5 * (i / n)) * waterGirth(look) * ZS; // thick at the hand, a fine tip
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.lineCap = ctx.lineJoin = 'round';
@@ -684,6 +689,7 @@ function drawWhip({ whip, alpha }) {
   pass(FX_INK, i => width(i) + 2);
   pass('#4ba8e1', width);
   pass('#d8f0ff', i => width(i) * 0.3);
+  if (look >= 2) drawWhipCoils(pts, look, alpha);
   // beads of water thrown off the tail
   ctx.fillStyle = '#7cc6ee';
   for (let i = n >> 1; i <= n; i += 3) {
@@ -716,7 +722,9 @@ function drawRingStone(m, r) {
     s = toScreenZ(r.from.x, r.from.y, z);
   const x = s.x + (q.x + spot.dx * ZS - s.x) * e,
     y = s.y + (q.y + spot.dy * ZS - s.y) * e;
-  drawStone(x, y, 7 * ZS, r.seed);
+  const look = powerLook(m);
+  if (look >= 2) drawPowerStone(x, y, 7 * ZS, r.seed, look);
+  else drawStone(x, y, 7 * ZS, r.seed);
 }
 
 /** Wind gathering round the caster while the gust charges. */
@@ -737,6 +745,8 @@ function drawCharge(m) {
     ctx.ellipse(q.x, q.y - (6 + i * 9) * ZS, r, r * 0.45, 0, a, a + 1.6 + p);
     ctx.stroke();
   }
+  const look = powerLook(m);
+  if (look >= 2) drawPowerCharge(q.x, q.y, p, look);
   ctx.restore();
 }
 

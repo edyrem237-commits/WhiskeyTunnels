@@ -112,6 +112,8 @@ function burstJet(j) {
   j.done = true;
   if (!solidAt(j.x, j.y)) wetFloor(j.x, j.y, 0.62, j.s.wetDuration);
   if (rnd() < 0.6) emitWaterSplash(j.x, j.y, 2, false);
+  const look = powerLook(j.by);
+  if (look >= 2) powerJetEnds(j, look);
 }
 
 /** Water on the floor: tops up the puddle already there, or starts one. Puts out fire. */
@@ -278,10 +280,11 @@ function drawJet({ jet, to }) {
     q = onFloor(to),
     y0 = p.y - jetHeight(jet) * ZS,
     y1 = q.y - jetHeight(to) * ZS,
+    look = powerLook(jet.by),
     // it frays a little on the way, and thins with every body it has gone through
-    w = (7 + 5 * (to.gone / to.s.range)) * (1 - 0.18 * to.hits.size) * ZS,
-    s0 = (jet.gone ? jet.wob : 0) * w * 0.45, // no two bits lie quite in line, so it churns
-    s1 = to.wob * w * 0.45;
+    w = (7 + 5 * (to.gone / to.s.range)) * (1 - 0.18 * to.hits.size) * waterGirth(look) * ZS,
+    s0 = ((jet.gone ? jet.wob : 0) * w * 0.45) / waterGirth(look), // no two bits lie quite in line, so it churns
+    s1 = (to.wob * w * 0.45) / waterGirth(look);
   ctx.save();
   const line = (col, width, off, k0 = 0, k1 = 1) => {
     ctx.strokeStyle = col;
@@ -293,12 +296,13 @@ function drawJet({ jet, to }) {
   };
   ctx.lineCap = 'butt';
   ctx.globalAlpha = 0.4;
-  line('#8fd6f5', w * 1.7, 0); // mist round it
+  if (look < 2) line('#8fd6f5', w * 1.7, 0); // mist round it
   ctx.globalAlpha = 1;
   line('#2f7fb8', w * 1.15, 0);
   ctx.lineCap = 'round';
   line('#4ba8e1', w * 0.8, 0);
   line('#d8f0ff', w * 0.26, -w * 0.2 * (to.n % 2 ? 1 : -0.6), 0.1, 0.55 + to.wob * 0.7);
+  if (look >= 2) drawJetPower(p.x, y0 + s0, q.x, y1 + s1, w, to.n, look);
   // drops flung off its sides
   ctx.fillStyle = '#d8f0ff';
   for (let i = 0; i < 5; i++) {
