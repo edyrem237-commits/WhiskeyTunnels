@@ -58,7 +58,8 @@ function questList() {
     const at = depth === 0 ? gateSpot : ventureSpot();
     L.push(regroup ? quest('regroup', 'main', goal, at, 'Regroup with Venor') : quest('first', 'main', goal, at));
   } else if (depth > 0 && story.venture && !story.away) {
-    const title = ventureName(story.venture.type) + ' · ' + hexName(story.hex);
+    const title =
+      (story.venture.prince ? 'Demon prince' : ventureName(story.venture.type)) + ' · ' + hexName(story.hex);
     L.push(quest('venture', 'venture', ventureStep(), ventureSpot(), title));
     const T = story.venture.teacher;
     if (T && !story.venture.taught) L.push(quest('teacher', 'venture', 'Speak with the teacher on the trail', spot(T)));
