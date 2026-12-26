@@ -133,7 +133,7 @@
     },
     "engineer": {
       "name": "Engineer",
-      "blurb": "Sets a small turret down and keeps the machines running while others hold the line.",
+      "blurb": "Highest-tech field gear, all manual: deploy a swivel volley gun and fire it only while you hold interact beside it. Ballistas need no mana with an Engineer up.",
       "color": "#6f7f86",
       "hp": 80,
       "stamina": 90,
@@ -156,7 +156,7 @@
       "alternateItems": "one_handed_axe",
       "alternateStats": {
         "name": "Carpenter",
-        "blurb": "Oblivious and scared, the carpenter simply wishes to find his way home.",
+        "blurb": "Timber fortifications: quick spiked barricades the party walks through, faster repairs, and tougher finished wood.",
         "color": "#8a6a3a",
         "hp": 90,
         "meleeDamage": 1.3,

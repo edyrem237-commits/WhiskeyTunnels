@@ -329,5 +329,31 @@ module.exports = async ({ browser, base, check, watch }) => {
     return { sealed, dug };
   });
   check(niches.dug > 0 && !niches.sealed, 'dungeon niches always open into their room ' + JSON.stringify(niches));
+
+  const engPaths = await page.evaluate(() => {
+    window.WT_DEV.freeze(false);
+    const out = {};
+    for (const sub of ['engineer', 'glyph_engineer', 'carpenter']) {
+      const m = window.kitMember('engineer', sub);
+      out[sub] = { abilities: classAbilities(m).join(), weapon: m.eq.weapon, name: m.c.name };
+    }
+    const base = window.kitMember('engineer', 'engineer');
+    useClassAbility(base, 'swivelGun');
+    const sleeper = window.kitFoe('troll', 5);
+    sleeper.aggro = true;
+    const full = sleeper.hp;
+    keys[KB.interact] = false;
+    window.kitStep(2);
+    out.manualIdle = sleeper.hp === full;
+    return out;
+  });
+  check(
+    engPaths.engineer.abilities === 'swivelGun' &&
+      engPaths.glyph_engineer.abilities === 'glyphTurret' &&
+      engPaths.carpenter.abilities === 'quickBarricade,throwingAxe',
+    'engineer subclasses have distinct abilities ' + JSON.stringify(engPaths)
+  );
+  check(engPaths.manualIdle, 'the swivel gun does not fire without manning ' + JSON.stringify(engPaths));
+
   await page.close();
 };

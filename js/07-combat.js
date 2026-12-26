@@ -874,7 +874,9 @@ const ABILITY_NAME = {
   turnUndead: 'Turn Undead',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
-  fieldTurret: 'Field Turret',
+  swivelGun: 'Swivel Volley',
+  glyphTurret: 'Glyph Turret',
+  fieldTurret: 'Glyph Turret',
   quickBarricade: 'Quick Barricade',
   markTarget: 'Mark Target',
 };

@@ -894,7 +894,8 @@ function arriveHome(triggers) {
 function classProgressCaps(m) {
   const cl = CL[m.cid] || {},
     base = Object.assign({}, cl);
-  if (m.subclass === cl.alternate && cl.alternateStats) Object.assign(base, cl.alternateStats);
+  const prof = subclassProfile(m.cid, m.subclass);
+  if (prof) Object.assign(base, prof);
   const per = k => (typeof cl[k] === 'number' ? cl[k] : LV[k] || 0),
     lv = clamp(Math.floor(finiteSaveNum(m.level) ? m.level : 1), 1, LV.maxLevel || 20),
     grown = lv - 1,
