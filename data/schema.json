@@ -14706,6 +14706,10 @@
           "type": "number",
           "minimum": 0
         },
+        "wadeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
         "deepStaminaShare": {
           "type": "number",
           "minimum": 0
@@ -14735,6 +14739,7 @@
         "speedMultiplier",
         "sink",
         "deepSink",
+        "wadeTiles",
         "deepStaminaShare",
         "drownSeconds",
         "driftSpeed",
