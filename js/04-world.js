@@ -29,6 +29,7 @@ function newMap(w, h, fill) {
   wetTiles = new Map();
   waterfalls = [];
   puddles = [];
+  airships = [];
   dungeonStairs = new Map();
   dungeonDecor = [];
   dungeonRooms = [];
@@ -1088,6 +1089,7 @@ function buildFromMap(m) {
         mat: br.mat || 'wood',
         rail: br.rail,
         rope: br.rope,
+        boards: br.boards,
       });
     }
   }

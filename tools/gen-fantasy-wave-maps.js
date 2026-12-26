@@ -120,12 +120,8 @@ function islands() {
     if (dir === 'x') return [dir, sc(x0), sc((y0 + y1) / 2) - 1, sc(x1), sc((y0 + y1) / 2) + 1];
     return [dir, sc((x0 + x1) / 2) - 1, sc(y0), sc((x0 + x1) / 2) + 1, sc(y1)];
   });
-  const ship = (x, y) =>
-    x >= sc(-45) &&
-    x <= sc(-39) &&
-    y >= sc(-13) &&
-    y <= sc(9) &&
-    Math.abs(x - sc(-42)) <= Math.min(sc(3), 1 + y - sc(-13), 1 + sc(9) - y);
+  // the jetty the pirates come ashore on; their ship floats just west of it (`ships`)
+  const ship = (x, y) => x >= sc(-40) && x <= sc(-39) && y >= sc(-10) && y <= sc(6);
   // The boardwalk [x0, y0, x1, y1] and the plank walks off it: to the two docks, each hut door and the rope bridges.
   // The docks are the same walks going on over the water, each ending in a wider head.
   const boards = [
@@ -145,7 +141,7 @@ function islands() {
   const at = (dx, dy) => {
     const x = dx - sc(8),
       y = dy;
-    if (ship(x, y)) return x === sc(-42) && (y === sc(-7) || y === sc(3)) ? ['#', LEDGE] : ['=', LEDGE]; // two masts
+    if (ship(x, y)) return ['=', LEDGE];
     if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['#', STEP]; // huts
     if (land(x, y)) return docks(x, y) ? ['=', LEDGE] : ['.', STEP];
     for (const [dir, x0, y0, x1, y1] of ropes)
@@ -158,7 +154,8 @@ function islands() {
         while (len < 40 && wet(x + step[0] * len, y + step[1] * len)) len++;
         return ['~', 0, { z: STEP, color: '#9a7448', rail: dir, rope: { dir, at, len: at + len, from: x0 } }];
       }
-    if (docks(x, y)) return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y' }];
+    if (docks(x, y))
+      return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
     return ['~', 0];
   };
   const lanes = [
@@ -201,8 +198,9 @@ function islands() {
       [37, -29],
     ].map(p => p.map(sc)),
     ships: [
-      { x: sc(-9), y: sc(20), z: 8, size: 5 },
-      { x: sc(36), y: sc(15), z: 10, size: 9 },
+      { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2 },
+      { kind: 'small', x: sc(-9), y: sc(20), z: 8 },
+      { kind: 'large', x: sc(36), y: sc(15), z: 10 },
     ],
     forts: palisade,
     braziers: [

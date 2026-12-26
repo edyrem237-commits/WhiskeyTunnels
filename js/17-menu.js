@@ -1074,8 +1074,18 @@ const versionNotes = [
     ['Zombie Waves', 'A new map of islands and rope bridges. Stay out of the deep water.'],
   ],
   [
+    'Airships',
+    'Three steampunk ships, drawn in the game’s own style from 16 sides: a small airship, a pirate steamship that flies or floats on the water, and a large airship. They stand still, as decoration: the funnels smoke and each ship throws its shadow on the ground below. One that passes in front of you turns see-through. They are ready for maps to use; none has them yet.',
+    ['World', 'Something with propellers is being built.'],
+  ],
+  [
+    'A boardwalk at the dock',
+    'The dock village’s four piers no longer end in bare sand. A plank boardwalk runs along the water’s edge and joins them all, with planks up the beach to the quay road and a landing at every boathouse. The piers have proper boards too.',
+    ['Campaign', 'The dock village has a boardwalk.'],
+  ],
+  [
     'Bigger islands',
-    'The Islands map is half again as large, with longer crossings. Its rope bridges are redrawn with thick ropes, knotted hangers, capped posts and uneven planks.',
+    'The Islands map is half again as large, with longer crossings. Its rope bridges are redrawn with thick ropes, knotted hangers, capped posts and uneven planks, and the steampunk ships now stand off the islands.',
     ['Zombie Waves', 'The island map is bigger and its bridges look better.'],
   ],
 ];

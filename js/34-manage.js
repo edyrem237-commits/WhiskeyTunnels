@@ -273,7 +273,7 @@ function overviewGround(g, R) {
       if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
       const i = ty * MW + tx,
         t = map[i],
-        dk = t === 11 ? decks.get(i) : null,
+        dk = decks.get(i) || null,
         P = dk
           ? dk.mat === 'stone'
             ? stone

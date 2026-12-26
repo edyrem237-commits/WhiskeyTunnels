@@ -1,4 +1,4 @@
-// Deep water, rope bridges and airships: what the Islands map in Zombie Waves is made of (data/maps.json `deepFrom`,
+// Deep water, rope bridges and the ships' places: what the Islands map in Zombie Waves is made of (data/maps.json `deepFrom`,
 // `bridges[].rope`, `ships`). Numbers: `water` in data/defaults.json.
 //
 // On a map with `deepFrom`, water that many tiles or more from land is deep. Only the player can swim there. It eats
@@ -9,6 +9,7 @@ let shoreDist = null;
 
 function buildDeepWater(m) {
   shoreDist = null;
+  for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z });
   if (!m.deepFrom) return;
   shoreDist = new Uint8Array(MW * MH).fill(255);
   const todo = [];
@@ -230,42 +231,4 @@ function drawRopeDeck(dk) {
     face([corner(a, lo, 0), corner(b, lo, 0), corner(b, hi, 0), corner(a, hi, 0)], c);
   }
   ctx.lineWidth = 1;
-}
-/** Airships as placeholder shapes: a balloon, a hull under it and a shadow on the water. */
-function drawAirships() {
-  const m = waveMapNow();
-  if (!m || !m.ships) return;
-  for (const a of m.ships) {
-    const g = toScreenZ(a.x, a.y, 0),
-      s = toScreenZ(a.x, a.y, a.z),
-      w = a.size * HW;
-    if (s.x < -w * 2 || s.x > VW + w * 2 || s.y < -w * 2 || g.y > VH + w * 2) continue;
-    const oval = (x, y, rx, ry, c) => {
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, 0, 6.29);
-      ctx.fill();
-    };
-    ctx.globalAlpha = 0.25;
-    oval(g.x, g.y, w, w * 0.4, '#04121c');
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#3a2f26';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (const k of [-0.4, 0, 0.4]) {
-      ctx.moveTo(s.x + w * k, s.y);
-      ctx.lineTo(s.x + w * k * 0.8, s.y + w * 0.62);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#6b4a2a';
-    ctx.beginPath();
-    ctx.moveTo(s.x - w * 0.5, s.y + w * 0.5);
-    ctx.lineTo(s.x + w * 0.5, s.y + w * 0.5);
-    ctx.lineTo(s.x + w * 0.36, s.y + w * 0.7);
-    ctx.lineTo(s.x - w * 0.36, s.y + w * 0.7);
-    ctx.fill();
-    oval(s.x, s.y, w, w * 0.36, '#8d7f6c');
-    oval(s.x, s.y - w * 0.07, w * 0.9, w * 0.25, '#a99a84');
-    ctx.lineWidth = 1;
-  }
 }
