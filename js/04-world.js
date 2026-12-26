@@ -10,6 +10,7 @@ function newMap(w, h, fill) {
   decks = new Map();
   worldPrefabs = [];
   prefabSolidCells = new Array(w * h);
+  walkShy.clear();
   structures = [];
   traps = [];
   seen = new Uint8Array(w * h);

@@ -189,33 +189,7 @@ function enemyXp(t) {
   return base * Math.pow(SC.xpPerTier, (lv - 1) / 3) * falloff;
 }
 
-// ---------- damage numbers, and caps on a big swing ----------
-/** One number per swing: hits by the same attacker within a moment add up, as "x12 · 4.8k". */
-function damageText(t, amount, att, color) {
-  const prev = att && att.dmgText;
-  if (t.team === 'enemy' && prev && prev.t > 0 && time - att.dmgTextAt < SC.mergeSeconds && texts.includes(prev)) {
-    prev.n++;
-    prev.v += amount;
-    prev.s = 'x' + prev.n + ' · ' + shortNum(prev.v);
-    return;
-  }
-  const text = {
-    x: t.x,
-    y: t.y,
-    z: 1.3,
-    s: (t.team === 'party' ? '-' : '') + fmtNum(amount),
-    c: color,
-    t: 0.7,
-    num: true,
-    n: 1,
-    v: amount,
-  };
-  texts.push(text);
-  if (att && t.team === 'enemy') {
-    att.dmgText = text;
-    att.dmgTextAt = time;
-  }
-}
+// ---------- caps on a big swing (its numbers: js/54-numbers.js) ----------
 let burstAt = -1,
   burstSounds = 0,
   burstSparks = 0;

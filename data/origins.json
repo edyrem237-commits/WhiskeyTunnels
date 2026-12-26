@@ -24,6 +24,22 @@
       "source": "https://github.com/CatharsisFonts/Cormorant"
     },
     {
+      "title": "Germania One",
+      "by": "John Vargas Beltrán",
+      "text": "The font of the damage numbers.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL-germania-one.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/germaniaone"
+    },
+    {
+      "title": "Metal Mania",
+      "by": "Dathan Boardman, Open Window",
+      "text": "The font of the biggest damage numbers.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL-metal-mania.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/metalmania"
+    },
+    {
       "title": "three.js",
       "by": "three.js authors",
       "text": "Reads 3D weapon models.",
@@ -112,6 +128,16 @@
       "origin": "outside",
       "source": "https://github.com/CatharsisFonts/Cormorant",
       "note": "Cormorant title font, SIL Open Font License."
+    },
+    "file:ui/germania-one.woff2": {
+      "origin": "outside",
+      "source": "https://github.com/google/fonts/tree/main/ofl/germaniaone",
+      "note": "Germania One, damage numbers. SIL Open Font License."
+    },
+    "file:ui/metal-mania.woff2": {
+      "origin": "outside",
+      "source": "https://github.com/google/fonts/tree/main/ofl/metalmania",
+      "note": "Metal Mania, the biggest damage numbers. SIL Open Font License."
     },
     "file:js/vendor/three-gltf.min.js": {
       "origin": "outside",

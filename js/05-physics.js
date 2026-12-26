@@ -224,14 +224,22 @@ function moveBody(o, dx, dy) {
     sy = dy / steps;
   // gZ always holds groundZ(o) for the body's current position and height, so blocked() needn't recompute it
   for (let i = 0; i < steps; i++) {
-    if (!blocked(o, o.x + sx, o.y, gZ)) {
-      o.x += sx;
+    // along a rope at an angle, the x and y halves of a step are each refused: go with the rope instead
+    const along = ropeSlide(o, sx, sy);
+    if (along && !blocked(o, o.x + along[0], o.y + along[1], gZ)) {
+      o.x += along[0];
+      o.y += along[1];
       gZ = groundZ(o);
-    } else if (o.vx) o.vx = 0;
-    if (!blocked(o, o.x, o.y + sy, gZ)) {
-      o.y += sy;
-      gZ = groundZ(o);
-    } else if (o.vy) o.vy = 0;
+    } else {
+      if (!blocked(o, o.x + sx, o.y, gZ)) {
+        o.x += sx;
+        gZ = groundZ(o);
+      } else if (o.vx) o.vx = 0;
+      if (!blocked(o, o.x, o.y + sy, gZ)) {
+        o.y += sy;
+        gZ = groundZ(o);
+      } else if (o.vy) o.vy = 0;
+    }
     // Smoothly step up/down walkable 0.5-step ramps while grounded
     if (grounded && Math.abs(gZ - (o.z || 0)) <= MOVE.walkStep && gZ !== o.z) {
       o.z = gZ;
@@ -255,7 +263,7 @@ function unstick(o) {
 function blocked(o, x, y, gZ = groundZ(o)) {
   const z = o.z || 0;
   const grounded = z <= gZ + 0.05;
-  if (collides(x, y, o.r, z, grounded) || shunsDeep(o, x, y)) return true;
+  if (collides(x, y, o.r, z, grounded) || shunsDeep(o, x, y) || ropeStops(o, o.x, o.y, x, y)) return true;
   if (!forts.length) return false;
   const enemy = o.team !== 'party';
   for (let ty = Math.floor(y - o.r); ty <= Math.floor(y + o.r); ty++)
@@ -598,6 +606,7 @@ function fortStandsAt(i) {
 function flowCost(i, enemy) {
   // wading is slow, so paths prefer a bridge or the bank when that is quicker
   let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? (deepTile(i) ? 30 : 1 / D.water.speedMultiplier) : 1;
+  if (ropeRim.has(i) || walkShy.has(i)) c += 20; // past the rope: a body can't reach the middle of it from the planks
   const L = fortCells[i];
   if (L && !enemy)
     for (const f of L) {

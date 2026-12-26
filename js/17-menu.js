@@ -1154,6 +1154,16 @@ const versionNotes = [
     ['World', 'Water has a shallow edge.'],
   ],
   [
+    'Ropes that hold',
+    'The rope bridges of The Islands can no longer be walked off the side of (a jump still clears the rope), and benches, carts, desks, rails and the other big pieces there now block the way. Bridge posts that sometimes went missing are always drawn.',
+    ['World', 'Ropes and furniture are solid.'],
+  ],
+  [
+    'Bigger damage numbers',
+    'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
+    ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],
