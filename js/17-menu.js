@@ -998,6 +998,11 @@ const versionNotes = [
     'In the campaign, every other spell now has power tier looks too, and never looks weaker than its own tier. Flamethrower, Firewall and Big Heal look tier 2 when you learn them and superhuman in the third power tier. Lightning, Healing Prayer and Fireball look superhuman from the start: Lightning calls more bolts out of the sky, a prayer draws a turning seal and ends in a pillar of light, and Fireball is a small sun that bursts into a column of fire. Damage, healing and reach are unchanged, and so are Dungeons and Zombie Waves.',
     ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
   ],
+  [
+    'Zombie Waves maps rebuilt',
+    'All six authored Zombie Waves maps are laid out again from the ground up, as plain blockouts: islands and causeways in the Cistern, three tide roads up two terraces in the Tideway, a sunken court inside root corridors in the Sanctum, three ringed tiers in four quadrants on the Mesa, staggered pools and crust shelves in the Springs, and a two-mouthed gorge with ledges and clefts in the Ravine. Zombies now come down named lanes: each round leans on one of them, a Push comes down a single lane and says which, and the gamble chest moves between fixed spots away from your safe ground. The Mesa stays in daylight. Procedural is unchanged.',
+    ['Zombie Waves', 'All six battlefields have new layouts, with lanes to hold and ways to escape.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

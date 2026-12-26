@@ -808,8 +808,11 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
     mult = waveHp(wave),
     kind = surge ? waveKindSurge() : waveKind();
   if (zSpawns.length) {
-    const [x, y] = zSpawns[ri(0, zSpawns.length - 1)];
-    lastSpawnEdge = -1;
+    const lanes = waveLanes(),
+      lane = !lanes.length ? -1 : forcedSide != null ? forcedSide : pickWaveLane(lanes.length),
+      spots = lane < 0 ? zSpawns : lanes[lane].spots,
+      [x, y] = spots[ri(0, spots.length - 1)];
+    lastSpawnEdge = lane;
     spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
@@ -1206,7 +1209,7 @@ function nearHash(all, x, y) {
   return out;
 }
 function updateWeatherAndTime(dt) {
-  if (wavesMode()) {
+  if (wavesMode() && !waveMapNow()?.endlessDay) {
     dayTime = (dayTime + dt) % CYCLE_SECONDS;
   }
   weather.windPhase += dt;

@@ -34,9 +34,14 @@ const WAVE_VIS = {
   'basalt-tide': { floor: '#2a2428', road: '#4a3c3a', water: '#0f2838', stone: '#3d3535' },
   'root-sanctum': { floor: '#2e4a32', road: '#5a6a48', water: '#2a4a40', stone: '#4a5c40' },
   astrolabe: { floor: '#4a5058', road: '#c9a84a', water: '#2a3a50', stone: '#6a7078' },
-  'ashen-springs': { floor: '#4a4038', road: '#c87040', water: '#2a6860', stone: '#5a5048' },
+  'ashen-springs': { floor: '#4a4038', road: '#cfc6b4', water: '#2a6860', stone: '#5a5048' },
   'mountain-ravine': { floor: '#353238', road: '#5a565e', water: '#1a3040', stone: '#2a282c' },
 };
+
+/** The authored map being played, or null (the procedural field and every other mode). */
+const waveMapNow = () => (mode === 'waves' && wavesMapId && MAPS[wavesMapId]) || null;
+/** Where that map's zombies come from: named lanes, each with its arrival tiles. */
+const waveLanes = () => waveMapNow()?.lanes || [];
 
 function waveMapsAvailable() {
   return WAVE_MAP_OPTIONS.filter(o => !o.id || (MAPS[o.id] && MAPS[o.id].kind === 'waves'));
@@ -126,14 +131,9 @@ function setWaveMapFx(kind) {
   for (let y = 2; y < MH - 2 && ci < WM_CRYSTAL_MAX; y++)
     for (let x = 2; x < MW - 2 && ci < WM_CRYSTAL_MAX; x++) {
       const i = y * MW + x;
-      const ez = elev ? elev[i] : 0;
-      if (map[i] !== 1 && ez < 1) continue;
-      if (wmFxKind === 'mountain-ravine') {
-        const s = x + y;
-        if (s >= 88 && s <= 100) continue;
-        if (ez < 1 && map[i] !== 1) continue;
-      } else if (map[i] !== 1) continue;
-      if ((x * 17 + y * 31 + wmFxKind.length) % 4 > 1) continue;
+      // only on walls whose face you can see: those with open ground in front
+      if (map[i] !== 1 || (map[i + 1] === 1 && map[i + MW] === 1)) continue;
+      if ((x * 17 + y * 31 + wmFxKind.length) % 5) continue;
       wmCtx[ci] = x + 0.5;
       wmCty[ci] = y + 0.5;
       wmCph[ci] = (x * 0.13 + y * 0.09) % 6.28;
@@ -308,9 +308,7 @@ function drawWaveMapFx(x0, x1, y0, y1) {
     ctx.beginPath();
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
-        const ssum = x + y;
-        if (ssum !== 87 && ssum !== 101) continue;
-        if (map[y * MW + x] !== 1 || !seen[y * MW + x]) continue;
+        if (map[y * MW + x] !== 1 || map[y * MW + x + 1] === 1 || !seen[y * MW + x]) continue;
         if (((y + t * 5) | 0) % 4 > 1) continue;
         const ez = elev ? elev[y * MW + x] : 2;
         const a = toScreenZ(x + 0.5, y + 0.1, ez),

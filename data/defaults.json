@@ -5095,6 +5095,7 @@
     "treeDensity": 0.16,
     "clearRadius": 9,
     "maxAlive": 500,
+    "laneShare": 0.45,
     "intermission": 30,
     "healBetweenWaves": 0.5,
     "rewardWood": 8,

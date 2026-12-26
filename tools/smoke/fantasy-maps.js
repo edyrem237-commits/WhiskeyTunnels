@@ -1,4 +1,4 @@
-// Loads each preview fantasy wave map via ?stage= and checks pathing + console errors.
+// Plays a round on each authored Zombie Waves map: every lane reaches the party, by its own way in, and the horde arrives.
 const MAPS = [
   'salt-mirror-cistern',
   'basalt-tideway',
@@ -9,73 +9,81 @@ const MAPS = [
 ];
 
 module.exports = async ({ browser, base, check, failures }) => {
-  for (const id of MAPS) {
+  const play = async id => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.on('pageerror', e => failures.push(id + ' pageerror: ' + e.message));
     page.on('console', m => {
       if (m.type() === 'error') failures.push(id + ' console: ' + m.text());
     });
     await page.goto(base + 'index.html?stage=' + id + '&noaudio=1', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 25000 });
-    const res = await page.evaluate(mapId => {
+    await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 60000 });
+    const res = await page.evaluate(() => {
       const g = window.__game;
-      if (!g || g.state !== 'play') return { bad: 'not in play', mapId };
       g.paused = true;
-      for (const m of g.party) {
-        m.vx = 0;
-        m.vy = 0;
-        m.vz = 0;
-      }
-      const okMap = g.wavesMapId === mapId && g.MW > 40 && g.MH > 40;
-      const water = [];
-      let stone = 0;
-      for (let y = 0; y < g.MH; y++)
-        for (let x = 0; x < g.MW; x++) {
-          const t = g.map[y * g.MW + x];
-          if (t === 11) water.push([x, y]);
-          if (t === 3) stone++;
-        }
+      render = () => {};
+      const lanes = waveLanes(),
+        [hx, hy] = [Math.floor(ctrl.x), Math.floor(ctrl.y)],
+        way = (x, y) => flowEnemyDist(x + 0.5, y + 0.5);
       g.resetFlow();
-      if (typeof refreshEnemyFlowNow === 'function') refreshEnemyFlowNow();
-      const fin = g.flowEnemyDist(g.ctrl.x, g.ctrl.y);
-      let zx = g.ctrl.x + 8,
-        zy = g.ctrl.y,
-        spawnFlow = 1e9;
-      for (const [sx, sy] of g.zSpawns) {
-        const d = g.flowEnemyDist(sx + 0.5, sy + 0.5);
-        if (d < spawnFlow) {
-          spawnFlow = d;
-          zx = sx + 0.5;
-          zy = sy + 0.5;
-        }
-      }
-      g.spawnEnemy('zombie', zx, zy);
-      const z = g.ents[g.ents.length - 1];
-      z.x = zx;
-      z.y = zy;
-      z.z = g.groundZ(z);
-      const x0 = z.x,
-        y0 = z.y;
-      for (let i = 0; i < 120; i++) g.update(0.05);
-      const moved = Math.hypot(z.x - x0, z.y - y0) > 0.35;
-      const dist = g.flowEnemyDist(z.x, z.y);
-      return {
-        okMap,
-        zSpawns: g.zSpawns.length,
-        water: water.length,
-        stone,
-        moved,
-        dist,
-        spawnFlow,
-        fin,
-        MW: g.MW,
-        MH: g.MH,
+      refreshEnemyFlowNow();
+      // the tile where a lane's quickest way comes within 9 tiles of the start
+      const entry = ([x, y]) => {
+        let i = y * MW + x;
+        for (let n = 0; n < 500 && Math.hypot((i % MW) - hx, Math.floor(i / MW) - hy) > 9; n++) i = nextE[i];
+        return Math.round((Math.atan2(Math.floor(i / MW) - hy, (i % MW) - hx) * 180) / Math.PI);
       };
-    }, id);
-    check(
-      res.okMap && res.zSpawns > 0 && res.moved && res.spawnFlow < 1e6 && res.fin < 1 && res.dist < 1e6,
-      id + ' loads with spawns, terrain, zombie movement and flow field toward party ' + JSON.stringify(res)
-    );
+      let cutOff = 0;
+      for (let i = 0; i < map.length; i++) if (!solidT(map[i]) && !(FLOW_E.dist[i] < 1e6)) cutOff++;
+      const out = {
+        id: wavesMapId,
+        lanes: lanes.map(l => ({
+          name: l.name,
+          far: Math.round(Math.min(...l.spots.map(s => way(...s)))),
+          lost: l.spots.filter(s => !(way(...s) < 1e6)).length,
+          from: entry(l.spots[l.spots.length >> 1]),
+        })),
+        chests: waveMapNow().chestAt.filter(
+          ([x, y]) => !(way(x, y) < 1e6 && map[y * MW + x] !== 11) && !(gamble.prop.x === x && gamble.prop.y === y)
+        ).length,
+        cutOff,
+        push: '',
+      };
+      // stand still, unhurt and harmless, and let a round of 60 walk in
+      party = [ctrl];
+      devGod = true;
+      ents = [];
+      wave = 5;
+      beginWave();
+      waveTotal = toSpawn = 0;
+      surgePlan = [];
+      waveSurge = { left: 5, edge: 0, t: 1, bed: 1, label: lanes[0].name };
+      tickHordeSurge(1);
+      out.push = ents.every(e => lanes[0].spots.some(([x, y]) => Math.floor(e.x) === x && Math.floor(e.y) === y));
+      waveSurge = null;
+      ents = [];
+      for (let k = 0; k < 60; k++) lastSpawnEdge = (spawnZombieEdge(k % lanes.length), lastSpawnEdge);
+      const horde = ents.slice(),
+        near = new Set();
+      for (let t = 0; t < 90 && near.size < 57; t += 0.05) {
+        g.update(0.05);
+        for (const e of horde) if (Math.hypot(e.x - ctrl.x, e.y - ctrl.y) < 5) near.add(e);
+        out.seconds = Math.round(t);
+      }
+      out.arrived = near.size;
+      return out;
+    });
     await page.close();
-  }
+    check(
+      res.id === id &&
+        res.lanes.length >= 2 &&
+        res.lanes.every(l => !l.lost && l.far >= 25) &&
+        new Set(res.lanes.map(l => l.from)).size >= Math.min(3, res.lanes.length) &&
+        !res.chests &&
+        !res.cutOff &&
+        res.push &&
+        res.arrived >= 54,
+      id + ': every lane has its own way in and the horde arrives ' + JSON.stringify(res)
+    );
+  };
+  await Promise.all(MAPS.map(play));
 };

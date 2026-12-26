@@ -439,7 +439,11 @@ function moveGamble() {
       }
     return !zSpawns.some(([sx, sy]) => Math.abs(sx - x) + Math.abs(sy - y) < 4) && !deckAt(x, y);
   };
-  const spots = walkableFrom(cx, cy, G.maxTiles).filter(open);
+  // an authored map names its own places, so fetching from the chest always takes you off the safe ground
+  const own = waveMapNow()
+    ?.chestAt?.map(([x, y]) => y * MW + x)
+    .filter(i => !old || i !== old.y * MW + old.x);
+  const spots = own || walkableFrom(cx, cy, G.maxTiles).filter(open);
   if (!spots.length) return;
   const i = spots[ri(0, spots.length - 1)];
   if (old) {

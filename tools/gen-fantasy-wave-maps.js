@@ -1,596 +1,373 @@
-// Builds the six preview fantasy zombie wave maps and merges them into data/maps.json.
-// Run: node tools/gen-fantasy-wave-maps.js
+// Builds the six authored Zombie Waves battlefields as plain blockouts and merges them into data/maps.json.
+// Run: npm run gen:wave-maps   (what each map is for: "Zombie Waves maps" in docs/handoff/world.md)
+//
+// A map is a function from a tile, given as its offset from the map's middle, to [character, height]. Heights go in
+// steps of 0.5: a body walks over 0.5, while 1 is a ledge it can only drop from.
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
-const W = 92;
-const H = 92;
+const WALL = ['#', 0];
+const LEDGE = 1;
+const STEP = 0.5;
 
-function grid(w = W, h = H, fill = '.') {
-  return Array.from({ length: h }, () => fill.repeat(w));
-}
-
-function rect(g, x, y, ww, hh, ch) {
-  for (let dy = 0; dy < hh; dy++)
-    for (let dx = 0; dx < ww; dx++) {
-      const yy = y + dy,
-        xx = x + dx;
-      if (yy >= 0 && yy < g.length && xx >= 0 && xx < g[0].length)
-        g[yy] = g[yy].slice(0, xx) + ch + g[yy].slice(xx + 1);
-    }
-}
-
-function border(g, ch = '#') {
-  const h = g.length,
-    w = g[0].length;
-  for (let x = 0; x < w; x++) {
-    g[0] = g[0].slice(0, x) + ch + g[0].slice(x + 1);
-    g[h - 1] = g[h - 1].slice(0, x) + ch + g[h - 1].slice(x + 1);
-  }
+/** Fill a map from at(dx, dy). lanes: [{ name, at(dx, dy) }] marks the open tiles where each lane's zombies arrive. */
+function build(w, h, at, lanes, extra) {
+  const cx = w >> 1,
+    cy = h >> 1,
+    rows = [],
+    elev = [],
+    laneOut = lanes.map(l => ({ name: l.name, spots: [] }));
   for (let y = 0; y < h; y++) {
-    g[y] = ch + g[y].slice(1, w - 1) + ch;
-  }
-}
-
-function biomeGrid(g, fill = 'f') {
-  return g.map(row => fill.repeat(row.length));
-}
-
-function elevGrid(g, val = 0) {
-  return g.map(row => row.split('').map(() => val));
-}
-
-function set(g, x, y, ch) {
-  if (y < 0 || y >= g.length || x < 0 || x >= g[0].length) return;
-  g[y] = g[y].slice(0, x) + ch + g[y].slice(x + 1);
-}
-
-function lineH(g, y, x0, x1, ch) {
-  for (let x = x0; x <= x1; x++) if (g[y][x] !== '#') set(g, x, y, ch);
-}
-
-function lineV(g, x, y0, y1, ch) {
-  for (let y = y0; y <= y1; y++) if (g[y][x] !== '#') set(g, x, y, ch);
-}
-
-function placeSpawns(g, coords) {
-  for (const [x, y] of coords) {
-    const ch = g[y]?.[x];
-    if (ch && ch !== '@' && ch !== '#' && ch !== 'T' && ch !== 'O' && ch !== 'I') set(g, x, y, 'Z');
-  }
-}
-
-function ringSpawns(g, inset = 3, step = 5) {
-  const h = g.length,
-    w = g[0].length;
-  const spawnable = ch => ch === '.' || ch === ',' || ch === '=' || ch === ';';
-  for (let x = inset; x < w - inset; x += step) {
-    for (const y of [inset, h - 1 - inset]) {
-      if (spawnable(g[y][x])) g[y] = g[y].slice(0, x) + 'Z' + g[y].slice(x + 1);
-    }
-  }
-  for (let y = inset; y < h - inset; y += step) {
-    for (const x of [inset, w - 1 - inset]) {
-      if (spawnable(g[y][x])) g[y] = g[y].slice(0, x) + 'Z' + g[y].slice(x + 1);
-    }
-  }
-}
-
-/** Continuous 2–3 tile wide stone decks across water along a straight segment. */
-function deckRun(bridges, g, x0, y0, x1, y1, width = 3, z = 1.5) {
-  const dx = Math.sign(x1 - x0),
-    dy = Math.sign(y1 - y0);
-  let x = x0,
-    y = y0;
-  for (let i = 0; i < 200; i++) {
-    for (let w = -(width >> 1); w <= width >> 1; w++) {
-      const px = dx === 0 ? x + w : x;
-      const py = dy === 0 ? y + w : y;
-      if (g[py] && g[py][px] === '~') bridges.push({ x: px, y: py, z, thick: 0.22, color: '#c8d0dc', mat: 'stone' });
-    }
-    if (x === x1 && y === y1) break;
-    if (x !== x1) x += dx;
-    if (y !== y1) y += dy;
-  }
-}
-
-/** Tall impassable gorge: playable band where SLO <= x+y <= SHI (reads left-to-right on screen). */
-function carveGorgeLR(g, elev, slo, shi, x0, x1) {
-  for (let y = 2; y < H - 2; y++)
-    for (let x = x0; x <= x1; x++) {
-      const s = x + y;
-      if (s < slo - 10 || s > shi + 10) {
-        set(g, x, y, '#');
-        elev[y][x] = 5.5;
-        continue;
+    let row = '';
+    const heights = [];
+    for (let x = 0; x < w; x++) {
+      const edge = x < 1 || y < 1 || x >= w - 1 || y >= h - 1;
+      let [ch, z] = edge ? WALL : at(x - cx, y - cy);
+      const lane = '#~TRI'.includes(ch) ? -1 : lanes.findIndex(l => l.at(x - cx, y - cy));
+      if (lane >= 0) {
+        laneOut[lane].spots.push([x, y]);
+        ch = 'Z';
       }
-      if (s < slo) {
-        const t = slo - s;
-        elev[y][x] = Math.min(5.5, 0.6 + t * 0.65);
-        set(g, x, y, t >= 2 ? '#' : ',');
-      } else if (s > shi) {
-        const t = s - shi;
-        elev[y][x] = Math.min(5.5, 0.6 + t * 0.65);
-        set(g, x, y, t >= 2 ? '#' : ',');
-      } else {
-        set(g, x, y, ',');
-        elev[y][x] = 0;
-      }
+      row += ch;
+      heights.push(z);
     }
+    rows.push(row);
+    elev.push(heights);
+  }
+  const { start = [0, 0], supply, chests, braziers = [], lights = [], biome, ...rest } = extra;
+  const put = ([x, y]) => [x + cx, y + cy];
+  const [sx, sy] = put(start);
+  rows[sy] = rows[sy].slice(0, sx) + '@' + rows[sy].slice(sx + 1);
+  return {
+    kind: 'waves',
+    weather: 'sunny',
+    ...rest,
+    supplyAt: put(supply),
+    chestAt: chests.map(put),
+    lanes: laneOut,
+    forts: braziers.map(p => ({ kind: 'brazier', mat: 'iron', x: put(p)[0], y: put(p)[1], built: true })),
+    lights: [...braziers.map(p => [...p, '#ffb060']), ...lights].map(([x, y, c]) => ({ x: x + cx, y: y + cy, c })),
+    biomes: rows.map(() => biome.repeat(w)),
+    rows,
+    elev,
+  };
 }
 
-function meta(base, m) {
-  return Object.assign(
-    {
-      kind: 'waves',
-      weather: base.weather || 'sunny',
-      dayTime: base.dayTime ?? 420,
-      rows: m.rows,
-      biomes: m.biomes,
-      elev: m.elev,
-    },
-    base,
-    m.extra
-  );
+const four = (x, y) => [
+  [x, y],
+  [-y, x],
+  [-x, -y],
+  [y, -x],
+];
+const SIDES = ['EAST', 'SOUTH', 'WEST', 'NORTH'];
+/** Turn (dx, dy) so that the side it is on becomes the east: [out from the middle, along that side, side index]. */
+function bySide(dx, dy) {
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? [dx, dy, 0] : [-dx, -dy, 2];
+  return dy >= 0 ? [dy, -dx, 1] : [-dy, dx, 3];
 }
 
+// Dry middle island, four outer islands, causeways out and around. Wading works everywhere but is three times slower.
 function saltMirrorCistern() {
-  const g = grid();
-  border(g);
-  const cx = 46,
-    cy = 46;
-  rect(g, 2, 2, W - 4, H - 4, '~');
-  // Compact command island + satellite plazas (mirror water fills the frame)
-  rect(g, cx - 8, cy - 5, 16, 10, ',');
-  rect(g, cx - 5, cy - 3, 10, 6, '=');
-  set(g, cx, cy, '@');
-  rect(g, cx - 22, cy - 5, 11, 10, ',');
-  rect(g, cx + 12, cy - 7, 12, 12, ',');
-  rect(g, cx - 10, cy + 10, 12, 9, ',');
-  rect(g, cx + 8, cy + 9, 11, 8, ',');
-  rect(g, cx - 28, cy - 3, 5, 6, ',');
-  rect(g, cx + 22, cy + 2, 6, 7, ',');
-  // 3-wide pale stone causeways over water
-  for (let w = -1; w <= 1; w++) {
-    lineH(g, cy + w, cx - 22, cx - 9, '=');
-    lineH(g, cy + w, cx + 9, cx + 22, '=');
-    lineV(g, cx + w, cy - 5, cy - 14, '=');
-    lineV(g, cx + w, cy + 5, cy + 14, '=');
-    lineH(g, cy + w, cx - 28, cx - 24, ',');
-    lineH(g, cy + w, cx + 23, cx + 27, ',');
-  }
-  rect(g, cx - 6, cy - 14, 12, 3, ',');
-  rect(g, cx - 6, cy + 12, 12, 3, ',');
-  placeSpawns(g, [
-    [cx - 26, cy],
-    [cx + 27, cy],
-    [cx, cy - 20],
-    [cx, cy + 21],
-    [cx - 24, cy - 4],
-    [cx + 25, cy + 4],
-    [cx - 6, cy + 16],
-    [cx + 18, cy - 6],
-    [cx - 20, cy + 8],
-    [cx + 14, cy + 14],
-  ]);
-  const elev = elevGrid(g, 0);
-  for (let y = 2; y < H - 2; y++)
-    for (let x = 2; x < W - 2; x++) {
-      if (g[y][x] === ',' || g[y][x] === '=') elev[y][x] = g[y][x] === '=' ? 0.55 : 0.45;
-    }
-  const bridges = [];
-  deckRun(bridges, g, cx - 9, cy, cx - 22, cy, 3);
-  deckRun(bridges, g, cx + 9, cy, cx + 22, cy, 3);
-  deckRun(bridges, g, cx, cy - 5, cx, cy - 14, 3);
-  deckRun(bridges, g, cx, cy + 5, cx, cy + 14, 3);
-  return meta(
-    {
-      name: 'The Salt-Mirror Cistern',
-      palette: 'salt-mirror',
-      fx: 'salt-mirror',
-      supplyAt: [cx + 4, cy],
+  const island = (dx, dy, x, y, r) =>
+    Math.max(Math.abs(dx - x), Math.abs(dy - y)) <= r && Math.abs(dx - x) + Math.abs(dy - y) <= r * 1.6;
+  const at = (dx, dy) => {
+    const ax = Math.abs(dx),
+      ay = Math.abs(dy),
+      out = Math.max(ax, ay),
+      side = Math.min(ax, ay);
+    if (out > 40 || ax + ay > 62) return WALL;
+    if (ax === 6 && ay === 6) return ['#', STEP]; // four pillars to anchor walls to
+    if (island(dx, dy, 0, 0, 9)) return [',', STEP];
+    if (four(22, 0).some(([x, y]) => island(dx, dy, x, y, 7))) return [',', STEP];
+    if (side <= 2) return ['=', STEP]; // causeways to the four gates
+    if (Math.abs(ax + ay - 22) <= 3) return ['=', STEP]; // and around, from one outer island to the next
+    if (Math.max(Math.abs(ax - 28), Math.abs(ay - 28)) <= 1) return [',', STEP]; // drains in the corners
+    return ['~', 0];
+  };
+  const gates = SIDES.map((s, i) => ({
+    name: s + ' GATE',
+    at: (dx, dy) => {
+      const [out, along, side] = bySide(dx, dy);
+      return side === i && out >= 37 && Math.abs(along) <= 2;
     },
-    {
-      rows: g,
-      biomes: biomeGrid(g, 's'),
-      elev,
-      extra: {
-        bridges,
-        prefabs: [
-          { id: 'desert_arch', x: cx - 12, y: cy - 12 },
-          { id: 'desert_arch', x: cx + 10, y: cy - 11 },
-          { id: 'stone_pillar', x: cx - 13, y: cy + 2 },
-          { id: 'stone_pillar', x: cx + 12, y: cy + 1 },
-          { id: 'stone_pillar', x: cx - 2, y: cy - 9 },
-          { id: 'pedestal', x: cx + 6, y: cy - 3 },
-        ],
-        forts: [
-          { kind: 'brazier', mat: 'iron', x: cx - 8, y: cy - 5, built: true },
-          { kind: 'brazier', mat: 'iron', x: cx + 7, y: cy - 4, built: true },
-          { kind: 'brazier', mat: 'iron', x: cx - 6, y: cy + 6, built: true },
-        ],
-        lights: [
-          { x: cx - 8, y: cy - 5, c: '#e8d4a8' },
-          { x: cx + 7, y: cy - 4, c: '#e8d4a8' },
-          { x: cx, y: cy, c: '#7eb8ff' },
-        ],
-      },
-    }
-  );
+  }));
+  const drains = { name: 'THE DRAINS', at: (dx, dy) => Math.abs(dx) >= 27 && Math.abs(dy) >= 27 };
+  return build(96, 96, at, [...gates, drains], {
+    name: 'The Salt-Mirror Cistern',
+    palette: 'salt-mirror',
+    fx: 'salt-mirror',
+    dayTime: 60,
+    biome: 's',
+    supply: [4, -4],
+    chests: four(22, 0),
+    braziers: [
+      [-4, -4],
+      [4, 4],
+      [22, -4],
+      [-22, 4],
+      [4, 22],
+      [-4, -22],
+    ],
+  });
 }
 
+// A shrine on top of two terraces. Three tide roads come out of the sea, each with its own ramps. x runs from the cliff
+// behind the shrine (left) down to the water.
 function basaltTideway() {
-  const g = grid();
-  border(g);
-  const cx = 34,
-    cy = 46;
-  rect(g, 2, 2, W - 4, H - 4, ',');
-  // Foaming surf visible on east and north-east from the shrine terrace
-  for (let y = 4; y < H - 4; y++) for (let x = 46; x < W - 4; x++) set(g, x, y, '~');
-  for (let y = 4; y < 24; y++) for (let x = 40; x < 48; x++) if ((x + y) % 4 < 2) set(g, x, y, '~');
-  for (let y = H - 28; y < H - 4; y++) for (let x = 36; x < 50; x++) if ((x * y) % 5 < 2) set(g, x, y, '~');
-  const elev = elevGrid(g, 0);
-  for (let y = 6; y < H - 6; y++)
-    for (let x = 8; x < 58; x++) {
-      if (g[y][x] === '~') continue;
-      const step = Math.floor((44 - x) / 5) + Math.floor(Math.abs(y - cy) / 14);
-      elev[y][x] = Math.min(3.2, step * 0.55);
-      if (g[y][x] === ',') set(g, x, y, step % 2 ? '=' : ',');
+  const at = (dx, dy) => {
+    const x = dx + 39,
+      ay = Math.abs(dy);
+    if (x < 8) return ['#', 4];
+    if (x <= 20 && ay <= 9) return ['=', 3];
+    if (x <= 22 && ay <= 3) return [',', 2.5]; // the front stair
+    if (x >= 12 && x <= 17 && ay <= 11) return [',', 2.5]; // the side stairs
+    if (x <= 31 && ay <= 24) return [',', 2];
+    if (x <= 33 && (ay <= 3 || Math.abs(ay - 18) <= 3)) return ['=', 1.5]; // three ramps to the upper terrace
+    if (x <= 25) return ['#', 2];
+    if (x <= 43) {
+      if (ay > 34) return ['#', 1];
+      if (ay >= 12 && ay <= 13 && (x <= 34 || x >= 39)) return ['#', 1]; // rock ribs keep the lanes apart, with a gap
+      return ['=', 1];
     }
-  rect(g, cx - 9, cy - 9, 18, 18, '=');
-  rect(g, cx - 5, cy - 5, 10, 10, ',');
-  set(g, cx, cy, '@');
-  for (let w = -1; w <= 1; w++) {
-    lineH(g, cy + w, 10, cx - 10, '=');
-    lineV(g, cx + w, cy - 9, 12, '=');
-  }
-  rect(g, 40, cy - 8, 4, 16, ',');
-  for (let y = cy - 5; y <= cy + 5; y++) set(g, 41, y, ',');
-  rect(g, 38, cy + 12, 16, 4, '=');
-  lineV(g, 38, cy + 12, cy + 17, ',');
-  for (const [px, py] of [
-    [14, cy - 12],
-    [22, cy + 14],
-    [40, cy + 16],
-  ])
-    set(g, px, py, 'O');
-  placeSpawns(g, [
-    [14, cy],
-    [22, cy - 6],
-    [18, cy + 8],
-    [cx + 12, cy + 10],
-    [40, cy - 2],
-  ]);
-  set(g, 10, cy, 'Z');
-  set(g, 39, cy + 14, 'Z');
-  return meta(
-    {
-      name: 'The Basalt Tideway',
-      palette: 'basalt-tide',
-      fx: 'basalt-tide',
-      supplyAt: [cx + 5, cy],
-      dayTime: 380,
-    },
-    {
-      rows: g,
-      biomes: biomeGrid(g, 'd'),
-      elev,
-      extra: {
-        prefabs: [
-          { id: 'stone_pillar', x: cx - 6, y: cy - 7 },
-          { id: 'stone_pillar', x: cx + 5, y: cy - 6 },
-          { id: 'stone_pillar', x: cx - 5, y: cy + 5 },
-          { id: 'watchtower', x: 12, y: cy - 10 },
-          { id: 'desert_arch', x: 49, y: cy - 5 },
-        ],
-        forts: [
-          { kind: 'brazier', mat: 'iron', x: cx - 3, y: cy - 8, built: true },
-          { kind: 'brazier', mat: 'iron', x: 45, y: cy - 2, built: true },
-          { kind: 'brazier', mat: 'iron', x: 46, y: cy + 15, built: true },
-        ],
-        lights: [
-          { x: cx - 3, y: cy - 8, c: '#ffcc88' },
-          { x: 45, y: cy - 2, c: '#66ddff' },
-          { x: 46, y: cy + 15, c: '#66ddff' },
-        ],
-      },
-    }
-  );
+    if (ay > 38) return WALL;
+    if (x <= 45 && (ay <= 3 || Math.abs(ay - 26) <= 3)) return [',', 0.5]; // three ramps up from the shore
+    if (x <= 51) return [',', 0];
+    if (ay <= 2 || Math.abs(ay - 26) <= 2) return ['=', 0]; // the tide roads
+    if (x > 68) return WALL;
+    if (x > 56 && ((x * 7 + dy * 13) & 63) === 0) return WALL; // rocks in the sea
+    return ['~', 0];
+  };
+  const tide = (name, y) => ({ name, at: (dx, dy) => dx >= 22 && Math.abs(dy - y) <= 2 });
+  return build(78, 84, at, [tide('NORTH TIDE', -26), tide('MIDDLE TIDE', 0), tide('SOUTH TIDE', 26)], {
+    name: 'The Basalt Tideway',
+    palette: 'basalt-tide',
+    fx: 'basalt-tide',
+    dayTime: 60,
+    biome: 'd',
+    start: [-25, 0],
+    supply: [-28, -4],
+    chests: [
+      [-3, -24],
+      [-3, 24],
+      [-1, 0],
+      [9, -13],
+      [9, 13],
+    ],
+    braziers: [
+      [-21, -6],
+      [-21, 6],
+      [-9, -10],
+      [-9, 10],
+      [3, -30],
+      [3, 30],
+    ],
+  });
 }
 
+// A sunken court inside a raised cloister, inside two bands of roots. No gap faces the next one, so there is never a
+// straight line in, and the cloister is the way around once the court fills up.
 function sunkenRootSanctum() {
-  const g = grid();
-  border(g);
-  const cx = 46,
-    cy = 46;
-  rect(g, 4, 4, W - 8, H - 8, ',');
-  // Mossy flagstone temple court with broken colonnades
-  rect(g, cx - 22, cy - 18, 44, 36, '=');
-  for (let x = cx - 18; x <= cx + 17; x += 9) {
-    set(g, x, cy - 18, '#');
-    set(g, x, cy + 17, '#');
-    if (x % 18 === cx - 18) set(g, x, cy - 17, 'O');
-  }
-  for (let y = cy - 14; y <= cy + 13; y += 8) {
-    set(g, cx - 22, y, '#');
-    set(g, cx + 21, y, '#');
-  }
-  const pass = 5;
-  lineH(g, cy - 18, cx - pass, cx + pass - 1, ',');
-  lineH(g, cy + 17, cx - pass, cx + pass - 1, ',');
-  lineV(g, cx - 22, cy - pass, cy + pass - 1, ',');
-  lineV(g, cx + 21, cy - pass, cy + pass - 1, ',');
-  rect(g, cx - 7, cy - 5, 14, 10, ',');
-  for (let t = 0; t < 36; t++) {
-    const x = 8 + ((t * 17) % (W - 16)),
-      y = 8 + ((t * 19) % (H - 16));
-    if (Math.abs(x - cx) < 14 && Math.abs(y - cy) < 11) continue;
-    if (g[y][x] === ',') set(g, x, y, t % 3 ? 'T' : 'I');
-  }
-  for (const [x, y] of [
-    [cx - 16, cy - 14],
-    [cx + 14, cy - 13],
-    [cx - 15, cy + 12],
-    [cx + 15, cy + 11],
-  ])
-    if (g[y][x] === '=' || g[y][x] === ',') set(g, x, y, 'O');
-  set(g, cx, cy, '@');
-  placeSpawns(g, [
-    [cx - 12, cy - 14],
-    [cx + 10, cy - 13],
-    [cx - 11, cy + 11],
-    [cx + 9, cy + 10],
-    [cx, cy - 12],
-    [cx, cy + 11],
-    [cx - 15, cy],
-    [cx + 14, cy],
-    [cx - 8, cy - 8],
-    [cx + 7, cy + 7],
-  ]);
-  const elev = elevGrid(g, 0);
-  for (let y = cy - 6; y <= cy + 5; y++)
-    for (let x = cx - 8; x <= cx + 7; x++) if (g[y][x] === ',' || g[y][x] === '=') elev[y][x] = -0.35;
-  for (let y = cy - 18; y <= cy + 17; y++)
-    for (let x = cx - 22; x <= cx + 21; x++) if (g[y][x] === '=' || g[y][x] === ',') elev[y][x] = 0;
-  return meta(
-    {
-      name: 'The Sunken Root-Sanctum',
-      palette: 'root-sanctum',
-      fx: 'root-sanctum',
-      supplyAt: [cx + 5, cy],
-      dayTime: 520,
+  const at = (dx, dy) => {
+    const [out, along] = bySide(dx, dy),
+      a = Math.abs(along);
+    const root = ['TR'[(dx * 5 + dy * 3) & 1], LEDGE];
+    if (out <= 12) return ['=', 0]; // the court
+    if (out === 13) return a <= 3 ? [',', STEP] : [',', LEDGE];
+    if (out === 14 && a % 7 === 6) return ['#', LEDGE]; // columns along the rim
+    if (out <= 19) return [',', LEDGE]; // the cloister walk
+    if (out === 20) return Math.abs(a - 11) <= 2 ? [',', LEDGE] : ['#', LEDGE];
+    if (out <= 24) return ['.', LEDGE];
+    if (out <= 26) return a <= 2 ? ['.', LEDGE] : root;
+    if (out <= 30) return ['.', LEDGE];
+    if (out <= 32) return Math.abs(a - 18) <= 2 ? ['.', LEDGE] : root;
+    if (out <= 38) return ['.', LEDGE];
+    return ['#', LEDGE];
+  };
+  const lanes = SIDES.map((s, i) => ({
+    name: s + ' ROOTS',
+    at: (dx, dy) => {
+      const [out, along, side] = bySide(dx, dy);
+      return side === i && out >= 36 && out <= 38 && Math.abs(along) <= 14 && !(along & 1);
     },
-    {
-      rows: g,
-      biomes: biomeGrid(g, 'f'),
-      elev,
-      extra: {
-        prefabs: [
-          { id: 'church_pillar_broken', x: cx - 14, y: cy - 14 },
-          { id: 'church_pillar_broken', x: cx + 11, y: cy + 10 },
-          { id: 'stone_pillar', x: cx - 10, y: cy + 12 },
-          { id: 'stone_pillar', x: cx + 9, y: cy - 11 },
-          { id: 'church_rubble', x: cx + 14, y: cy - 16 },
-          { id: 'sandstone_ruin', x: cx - 18, y: cy + 4 },
-        ],
-        forts: [{ kind: 'brazier', mat: 'wood', x: cx - 2, y: cy + 7, built: true }],
-        lights: [
-          { x: cx, y: cy, c: '#c8e8a0' },
-          { x: cx - 12, y: cy - 8, c: '#e8c860' },
-        ],
-      },
-    }
-  );
+  }));
+  return build(84, 84, at, lanes, {
+    name: 'The Sunken Root-Sanctum',
+    palette: 'root-sanctum',
+    fx: 'root-sanctum',
+    dayTime: 60,
+    biome: 'f',
+    supply: [5, -5],
+    chests: four(22, 0),
+    braziers: [...four(9, 9), ...four(17, 0)],
+  });
 }
 
+// Three round tiers. Ramps up from the outer ring sit on the four sides, those to the dais on the diagonals, so every
+// way in turns a corner on the middle ring.
 function astrolabeMesa() {
-  const g = grid();
-  border(g);
-  const cx = 46,
-    cy = 46;
-  rect(g, 2, 2, W - 4, H - 4, ',');
-  const elev = elevGrid(g, 0);
-  for (let y = 3; y < H - 3; y++)
-    for (let x = 3; x < W - 3; x++) {
-      const d = Math.hypot(x - cx, y - cy);
-      if (d > 38) {
-        set(g, x, y, '#');
-        elev[y][x] = 1.8;
-      } else if (d > 30) {
-        set(g, x, y, ',');
-        elev[y][x] = 1.1;
-      } else set(g, x, y, d < 14 ? '=' : ',');
-    }
-  for (let ring of [10, 18, 26, 32])
-    for (let a = 0; a < 360; a += 8) {
-      const x = Math.round(cx + Math.cos((a * Math.PI) / 180) * ring),
-        y = Math.round(cy + Math.sin((a * Math.PI) / 180) * ring * 0.82);
-      if (g[y][x] !== '#') set(g, x, y, '=');
-    }
-  rect(g, cx - 5, cy - 26, 10, 4, '#');
-  rect(g, cx - 28, cy - 5, 5, 11, ',');
-  rect(g, cx + 22, cy - 4, 6, 10, ',');
-  rect(g, cx - 6, cy + 20, 12, 5, ',');
-  for (let y = cy - 26; y <= cy - 23; y++) for (let x = cx - 3; x <= cx + 2; x++) set(g, x, y, ',');
-  set(g, cx, cy, '@');
-  for (let deg = 0; deg < 360; deg += 45) {
-    const x = Math.round(cx + Math.cos((deg * Math.PI) / 180) * 31),
-      y = Math.round(cy + Math.sin((deg * Math.PI) / 180) * 26);
-    if (g[y][x] === ',' || g[y][x] === '=') set(g, x, y, 'Z');
-  }
-  for (let deg = 0; deg < 360; deg += 24) {
-    const x = Math.round(cx + Math.cos((deg * Math.PI) / 180) * 24),
-      y = Math.round(cy + Math.sin((deg * Math.PI) / 180) * 20);
-    if ((g[y][x] === ',' || g[y][x] === '=') && g[y][x] !== 'Z') set(g, x, y, 'Z');
-  }
-  elev[cy][cx] = 0.5;
-  return meta(
-    {
-      name: 'The Astrolabe Mesa',
-      palette: 'astrolabe',
-      fx: 'astrolabe',
-      supplyAt: [cx + 5, cy],
-      dayTime: 1200,
-      weather: 'sunny',
+  const at = (dx, dy) => {
+    const r = Math.hypot(dx, dy),
+      [out, along, side] = bySide(dx, dy),
+      a = Math.abs(along);
+    if (r > 36.5) return WALL;
+    if (r <= 7.5) return [r > 6 ? '=' : ',', 2];
+    if (r <= 9.5 && out - a <= 3) return ['=', 1.5];
+    if (r <= 20.5) return [r > 19 || Math.abs(r - 14) < 0.6 ? '=' : ',', 1];
+    if (r <= 22.5 && a <= 3) return ['=', STEP];
+    if (out - a <= 1 && r > 25 && r < 31) return WALL; // four spokes part the quadrants
+    // each quadrant has cover of its own: broken arc, columns, a pool, open ground
+    if (side === 0 && r > 27 && r < 28.6 && a >= 4 && a <= 11) return WALL;
+    if (side === 1 && a % 5 === 4 && (out === 25 || out === 29)) return WALL;
+    if (side === 2 && r > 25 && r < 30 && a >= 3 && a <= 13) return ['~', 0];
+    return [r > 35 || Math.abs(r - 24) < 0.6 ? '=' : ',', 0];
+  };
+  const lanes = SIDES.map((s, i) => ({
+    name: s + ' QUADRANT',
+    at: (dx, dy) => {
+      const [, along, side] = bySide(dx, dy),
+        r = Math.hypot(dx, dy);
+      return side === i && r > 33 && r <= 36 && Math.abs(along) <= 11 && !((dx + dy) & 1);
     },
-    {
-      rows: g,
-      biomes: biomeGrid(g, 's'),
-      elev,
-      extra: {
-        prefabs: [
-          { id: 'stone_pillar', x: cx - 10, y: cy - 10 },
-          { id: 'stone_pillar', x: cx + 9, y: cy - 9 },
-          { id: 'desert_arch', x: cx - 3, y: cy - 24 },
-          { id: 'bridge_span', x: cx - 2, y: cy + 18 },
-          { id: 'stone_pillar', x: cx - 26, y: cy - 2 },
-        ],
-        forts: [{ kind: 'brazier', mat: 'iron', x: cx + 8, y: cy - 3, built: true }],
-        lights: [
-          { x: cx, y: cy, c: '#88ffe8' },
-          { x: cx - 10, y: cy - 10, c: '#e8c050' },
-        ],
-      },
-    }
-  );
+  }));
+  return build(84, 84, at, lanes, {
+    name: 'The Astrolabe Mesa',
+    palette: 'astrolabe',
+    fx: 'astrolabe',
+    weather: 'windy',
+    dayTime: 60,
+    endlessDay: true,
+    biome: 's',
+    supply: [3, -3],
+    chests: four(27, 0),
+  });
 }
 
+// Two rings of five springs, the outer ones in line with the gaps between the inner ones. Each inner spring has a crust
+// shelf on one flank: a ledge over the path beside it, climbed from the spring's rim.
 function ashenSprings() {
-  const g = grid();
-  border(g);
-  const cx = 46,
-    cy = 46;
-  rect(g, 3, 3, W - 6, H - 6, ',');
-  const pools = [
-    [cx - 16, cy - 4, 11, 8],
-    [cx + 3, cy - 6, 12, 9],
-    [cx - 8, cy + 5, 13, 8],
-    [cx + 7, cy + 4, 10, 7],
-  ];
-  for (const [x, y, ww, hh] of pools) rect(g, x, y, ww, hh, '~');
-  const elev = elevGrid(g, 0);
-  for (let y = cy - 18; y <= cy + 16; y++)
-    for (let x = cx - 26; x <= cx + 24; x++) {
-      if (g[y][x] === '~') {
-        elev[y][x] = -0.4;
-        continue;
-      }
-      const rim = pools.some(([px, py, ww, hh]) => x >= px - 2 && x < px + ww + 2 && y >= py - 2 && y < py + hh + 2);
-      if (rim && g[y][x] === ',') elev[y][x] = 1.2 + ((x + y) % 3) * 0.55;
-      else if (Math.abs(x - cx) > 12 && Math.abs(y - cy) < 12 && g[y][x] === ',')
-        elev[y][x] = 1.5 + ((Math.abs(x - cx) + Math.abs(y - cy)) % 4) * 0.4;
-    }
-  rect(g, cx - 3, cy - 3, 6, 6, '=');
-  for (let i = 0; i < 40; i++) {
-    const x = 12 + ((i * 11) % (W - 24)),
-      y = 12 + ((i * 17) % (H - 24));
-    if (g[y][x] === ',') set(g, x, y, 'I');
+  const turn = Math.PI / 5;
+  const pools = [];
+  for (let k = 0; k < 5; k++) {
+    pools.push({ r: 17, a: 2 * k * turn, shelf: true });
+    pools.push({ r: 29, a: (2 * k + 1) * turn });
   }
-  for (const [x, y, ww] of [
-    [cx - 22, cy - 4, 8],
-    [cx + 12, cy + 2, 10],
-    [cx - 8, cy + 14, 12],
-  ])
-    lineH(g, y, x, x + ww - 1, '=');
-  set(g, cx, cy, '@');
-  ringSpawns(g, 5, 6);
-  return meta(
-    {
-      name: 'The Ashen Springs',
-      palette: 'ashen-springs',
-      fx: 'ashen-springs',
-      supplyAt: [cx + 4, cy],
-      dayTime: 440,
-    },
-    {
-      rows: g,
-      biomes: biomeGrid(g, 'a'),
-      elev,
-      extra: {
-        prefabs: [
-          { id: 'church_rubble', x: cx - 24, y: cy - 16 },
-          { id: 'ice_boulder', x: cx + 20, y: cy + 14 },
-          { id: 'church_cookfire', x: cx + 10, y: cy - 6 },
-        ],
-        lights: [
-          { x: cx + 10, y: cy - 6, c: '#ff8844' },
-          { x: cx - 14, y: cy - 2, c: '#55c8b8' },
-          { x: cx + 12, y: cy + 10, c: '#55c8b8' },
-        ],
-      },
+  for (const p of pools) Object.assign(p, { x: Math.cos(p.a) * p.r, y: Math.sin(p.a) * p.r });
+  const wrap = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  const at = (dx, dy) => {
+    const r = Math.hypot(dx, dy),
+      ang = Math.atan2(dy, dx);
+    if (r > 40.5) return WALL;
+    if (r <= 7) return ['=', STEP];
+    for (const p of pools) {
+      const d = Math.hypot(dx - p.x, dy - p.y);
+      if (d <= 5) return ['~', 0];
+      if (d <= 6.5) return ['=', STEP];
+      if (p.shelf && d <= 9.6 && wrap(Math.atan2(dy - p.y, dx - p.x) - p.a - Math.PI / 2) < 0.8) return ['=', LEDGE];
     }
-  );
+    if (r > 28 && r < 30 && pools.some(p => p.shelf && wrap(ang - p.a) < 0.17)) return WALL; // ridges
+    if (
+      r > 21 &&
+      r < 36 &&
+      ((dx * 73 + dy * 151) & 1023) % 23 === 0 &&
+      !pools.some(p => p.shelf && wrap(ang - p.a) < 0.12)
+    )
+      return ['I', 0]; // pale trees
+    return [',', 0];
+  };
+  const names = ['SOUTHEAST', 'SOUTH', 'WEST', 'NORTH', 'NORTHEAST'];
+  const lanes = names.map((s, k) => ({
+    name: s + ' VENTS',
+    at: (dx, dy) => {
+      const r = Math.hypot(dx, dy);
+      return r > 37.5 && r <= 40 && wrap(Math.atan2(dy, dx) - (2 * k + 1) * turn) < 0.2;
+    },
+  }));
+  return build(86, 86, at, lanes, {
+    name: 'The Ashen Springs',
+    palette: 'ashen-springs',
+    fx: 'ashen-springs',
+    dayTime: 60,
+    biome: 'a',
+    supply: [3, -3],
+    chests: pools.filter(p => p.shelf).map(p => [Math.round(Math.cos(p.a) * 25.6), Math.round(Math.sin(p.a) * 25.6)]),
+    braziers: [
+      [-4, -4],
+      [4, 4],
+    ],
+    lights: pools.map(p => [Math.round(p.x), Math.round(p.y), '#55c8b8']),
+  });
 }
 
+// Runs left to right on the screen, which is a diagonal of the tile grid: u goes right, v goes down. Two mouths, a basin
+// between them with a ledge on either flank, and from each ledge a narrow cleft back into the gorge.
 function mountainRavine() {
-  const g = grid();
-  border(g);
-  const cx = 46,
-    cy = 46;
-  const elev = elevGrid(g, 0);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) set(g, x, y, '#');
-  carveGorgeLR(g, elev, 88, 100, 6, 86);
-  for (let y = cy - 10; y <= cy + 9; y++)
-    for (let x = cx - 22; x <= cx + 21; x++) {
-      const s = x + y;
-      if (s >= 88 && s <= 100) {
-        set(g, x, y, '=');
-        elev[y][x] = 0;
-      }
+  const near = (u, v, pts, w) => {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1],
+        [bx, by] = pts[i],
+        t = Math.max(0, Math.min(1, ((u - ax) * (bx - ax) + (v - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      if (Math.hypot(u - ax - (bx - ax) * t, v - ay - (by - ay) * t) <= w) return true;
     }
-  // Staggered side-ledge ramps (north & south within gorge)
-  for (let x = cx - 16; x <= cx + 15; x += 8) {
-    lineV(g, x, cy - 12, cy - 8, ',');
-    lineV(g, x + 1, cy - 12, cy - 8, ',');
-    lineV(g, x, cy + 8, cy + 12, ',');
-    lineV(g, x + 1, cy + 8, cy + 12, ',');
-    for (let y = cy - 12; y <= cy - 8; y++) elev[y][x] = elev[y][x + 1] = 0.5;
-    for (let y = cy + 8; y <= cy + 12; y++) elev[y][x] = elev[y][x + 1] = 0.5;
-  }
-  // Flank cleft breaches in the tall cliffs (top & bottom of screen)
-  for (const [x, y, w, h] of [
-    [14, 30, 4, 6],
-    [68, 52, 5, 6],
-    [28, 58, 4, 5],
-  ])
-    rect(g, x, y, w, h, ',');
-  ringSpawns(g, 8, 7);
-  set(g, 12, cy, 'Z');
-  set(g, 78, cy, 'Z');
-  set(g, cx, cy, '@');
-  return meta(
-    {
-      name: 'Mountain Ravine',
-      palette: 'mountain-ravine',
-      fx: 'mountain-ravine',
-      supplyAt: [cx + 5, cy],
-      dayTime: 300,
-    },
-    {
-      rows: g,
-      biomes: biomeGrid(g, 'f'),
-      elev,
-      extra: {
-        prefabs: [
-          { id: 'ice_boulder', x: cx - 20, y: cy - 4 },
-          { id: 'ice_boulder', x: cx + 16, y: cy + 3 },
-          { id: 'stone_pillar', x: cx - 14, y: cy + 6 },
-        ],
-        forts: [
-          { kind: 'brazier', mat: 'iron', x: cx - 10, y: cy, built: true },
-          { kind: 'brazier', mat: 'iron', x: cx + 9, y: cy + 2, built: true },
-          { kind: 'brazier', mat: 'iron', x: cx, y: cy - 6, built: true },
-        ],
-        lights: [
-          { x: cx - 10, y: cy, c: '#ff9933' },
-          { x: cx + 9, y: cy + 2, c: '#ff9933' },
-          { x: cx, y: cy - 6, c: '#ff9933' },
-          { x: cx - 20, y: cy - 4, c: '#66ffee' },
-          { x: cx + 16, y: cy + 3, c: '#b388ff' },
-        ],
-      },
+    return false;
+  };
+  const cleft = [
+    [-36, -4],
+    [-31, -17],
+    [-12, -21],
+    [-4, -13],
+  ];
+  const open = (dx, dy) => {
+    const u = (dx - dy) / Math.SQRT2,
+      v = (dx + dy) / Math.SQRT2,
+      au = Math.abs(u),
+      av = Math.abs(v);
+    if (au > 49) return null;
+    if (au <= 18 && av <= 14.5) {
+      if (av > 9 && au <= 12) return [',', LEDGE];
+      if (av > 9 && au <= 14) return ['=', STEP];
+      return ['=', 0];
     }
-  );
+    if (av <= 6 || (au > 18 && au < 23 && av <= 14.5 - (au - 18) * 1.7)) return [',', 0];
+    // the second cleft is the first one turned half around
+    if (near(u, v, cleft, 2.6) || near(-u, -v, cleft, 2.6)) return [',', STEP];
+    return null;
+  };
+  const at = (dx, dy) => {
+    const o = open(dx, dy);
+    if (o) return o;
+    // Cliffs tower only where nothing lies behind them, or they would hide it.
+    let near = 99;
+    for (let k = 1; k <= 14; k++) {
+      if (open(dx - k, dy - k) || open(dx - k + 1, dy - k) || open(dx - k, dy - k + 1)) return ['#', 0];
+      if (near === 99 && (open(dx + k, dy + k) || open(dx + k - 1, dy + k) || open(dx + k, dy + k - 1))) near = k;
+    }
+    return ['#', near === 99 ? 5 : Math.min(5, 1 + near)];
+  };
+  const mouth = (name, s) => ({
+    name,
+    at: (dx, dy) => ((dx - dy) / Math.SQRT2) * s > 44 && Math.abs(dx + dy) <= 7,
+  });
+  return build(92, 92, at, [mouth('WEST MOUTH', -1), mouth('EAST MOUTH', 1)], {
+    name: 'Mountain Ravine',
+    palette: 'mountain-ravine',
+    fx: 'mountain-ravine',
+    dayTime: 60,
+    biome: 'f',
+    supply: [3, -3],
+    chests: [
+      [-8, -8],
+      [8, 8],
+      [15, -15],
+      [-15, 15],
+    ],
+    braziers: [
+      [9, -9],
+      [-9, 9],
+      [-5, -3],
+      [5, 3],
+    ],
+  });
 }
 
 const MAP_SPECS = {
@@ -602,13 +379,12 @@ const MAP_SPECS = {
   'mountain-ravine': mountainRavine,
 };
 
-const mapsPath = path.join(__dirname, '..', 'data', 'maps.json');
+const root = path.join(__dirname, '..');
+const mapsPath = path.join(root, 'data', 'maps.json');
 const data = JSON.parse(fs.readFileSync(mapsPath, 'utf8'));
-
-for (const [id, fn] of Object.entries(MAP_SPECS)) {
-  data.maps[id] = fn();
-  console.log('Wrote map', id, data.maps[id].rows.length + 'x' + data.maps[id].rows[0].length);
+for (const [id, make] of Object.entries(MAP_SPECS)) {
+  const m = (data.maps[id] = make());
+  console.log(id, m.rows[0].length + 'x' + m.rows.length, m.lanes.map(l => l.name + ' ' + l.spots.length).join(', '));
 }
-
 fs.writeFileSync(mapsPath, JSON.stringify(data, null, 2) + '\n');
-console.log('Updated', mapsPath);
+execFileSync('npx', ['prettier', '--write', '--log-level', 'warn', mapsPath], { cwd: root, stdio: 'inherit' });
