@@ -405,6 +405,8 @@ function startSwing(m, dir) {
       w.projectileSpeed * (bowMetrics ? BOW_DRAW.minSpeedFrac + (1 - BOW_DRAW.minSpeedFrac) * bowMetrics.power : 1);
     const cw = cursorWorld();
     const aim = aimProjectile3D(m, cw.x, cw.y, shotSpeed, { floorZ: cw.z, angle });
+    const look = powerLook(m); // stronger looks in the campaign's power tiers (js/64-powershots.js)
+    if (look >= 2 && !musket) powerShot(m, angle, look);
     const shot = {
       team: 'party',
       src: m,
@@ -422,6 +424,7 @@ function startSwing(m, dir) {
       // Projectile collision counts extra targets beyond the first hit.
       pierce: w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0),
       hits: new Set(),
+      look,
     };
     applyAim3D(shot, aim);
     if (m.ai && m.team === 'party') {

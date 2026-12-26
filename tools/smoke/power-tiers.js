@@ -110,5 +110,55 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(bolts.map(b => b.look).join() === '1,2,3', 'a Firebolt wears the look of its tier');
   check(bolts.every(b => b.first && b.second === 500), 'its bigger blast hurts only what the bolt hit ' + JSON.stringify(bolts)); // prettier-ignore
   check(bolts[2].fires > 0 && !bolts[1].fires, 'only the third tier ends in a fireball');
+
+  // the same for shots and the other first spells: every tier looks different and hurts the same enemies
+  const shots = await page.evaluate(() => {
+    const out = {},
+      glow = drawGlow; // every stronger look is lit, and nothing plain is
+    let glows = 0;
+    window.drawGlow = (...a) => (glows++, glow(...a));
+    for (const [what, cls] of [
+      ['bow', 'ranger'],
+      ['musket', 'musketeer'],
+      ['freeze', 'mage'],
+      ['earth', 'mage'],
+      ['smite', 'cleric'],
+      ['water', 'mage'],
+      ['air', 'mage'],
+      ['stream', 'mage'],
+    ])
+      // prettier-ignore
+      out[what] = [1, 12, 17].map(level => {
+        window.WT_DEV.load('arena', { cls, level });
+        window.__game.paused = true;
+        window.WT_DEV.freeze(true);
+        Object.assign(ctrl, { x: 20, y: 15, face: 0, mana: 999 });
+        ents = [];
+        for (const [x, y] of [[22, 15], [22.4, 17.4], [28.5, 15]]) spawnEnemy('orc', x, y); // prettier-ignore
+        for (const e of ents) e.hp = e.maxhp = 1e6;
+        const s = SP[what];
+        glows = 0;
+        if (!s) {
+          const wid = Object.keys(IT).find(k => IT[k].shape === what && IT[k].tier === 1);
+          ctrl.eq.weapon = wid;
+          ctrl.hand = 'weapon';
+          ctrl.ai = {}; // a companion's shot: no draw, no aim, no loading by hand
+          startSwing(ctrl, 'left');
+          ctrl.ai = null;
+        } else if (s.form === 'bolt') castFormBolts(ctrl, what, s, s.element, 22, 15, undefined, 0);
+        else heldCast(ctrl, what, 22, 15, 0);
+        for (let i = 0; i < 90; i++) {
+          window.WT_DEV.step(1 / 60);
+          if (i % 6 === 0) render();
+        }
+        return { hit: ents.map(e => +(e.hp < 1e6)).join(''), glows };
+      });
+    window.drawGlow = glow;
+    return out;
+  });
+  for (const [what, [a, b, c]] of Object.entries(shots)) {
+    check(a.hit[0] === '1' && a.hit === b.hit && b.hit === c.hit, `${what} hits the same enemies in every tier ${JSON.stringify([a, b, c])}`); // prettier-ignore
+    check(!a.glows && b.glows > 0 && c.glows > 0, `${what} looks plain in tier 1 and stronger after`);
+  }
   await page.close();
 };

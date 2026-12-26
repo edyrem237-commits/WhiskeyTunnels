@@ -502,6 +502,7 @@ function drawProj(p) {
   const hz = p.z != null ? p.z : (p.src && p.src.z) || 0;
   const pz = hz + (p.aim3d ? 0 : 18 / Z_PX);
   const s = toScreenZ(p.x, p.y, pz);
+  if (p.look >= 2 && p.kind !== 'fire') return drawPowerShot(s, p);
   ctx.fillStyle = ELCOL[p.kind] || '#e9e4d4';
   // Tracer: frame-start (px, py, pz) -> current (x, y, z), both endpoints at true elevation.
   if (p.px != null && p.py != null && p.kind !== 'ballista') {

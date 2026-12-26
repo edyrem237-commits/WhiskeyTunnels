@@ -26,6 +26,7 @@ function iceLands(p) {
       t: 0.35,
       dur: 0.35,
     });
+  if (p.look >= 2) powerIceLands(p);
   if (!s.freeze) return;
   const water = waterFrom(p.x, p.y, s.waterRange);
   // three shards land close together: the first one freezes the pool
@@ -96,7 +97,8 @@ function drawIceBlock(e) {
     frozen = e.frozenT > 0,
     left = frozen ? e.frozenT / e.frozenFor : 0,
     k = ZS * Math.max(1, (e.r || 0.3) / 0.3),
-    up = frozen ? 0.65 + 0.35 * left : 0.2, // how high it reaches; it melts down
+    tier = Math.floor(powerLook(ctrl)), // the ice stands higher in later power tiers
+    up = (frozen ? 0.65 + 0.35 * left : 0.2) * [1, 1.35, 1.8][tier - 1], // how high it reaches; it melts down
     P = (x, y) => ({ x: q.x + x * k, y: q.y + y * k * (y < 0 ? up : 1) });
   ctx.save();
   ctx.globalAlpha = 0.72;

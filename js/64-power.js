@@ -105,9 +105,9 @@ function powerBoltTrail(p) {
   fxAdd({ kind: 'pw_smoke', x: p.x, y: p.y, gz, z: z + 4, vx: fxRand(-0.3, 0.3), vy: fxRand(-0.3, 0.3), vz: 30, r: 13, t: d, dur: d }); // prettier-ignore
 }
 /** Dust blown off the ground around the caster of a tier 3 bolt. */
-function powerCast(m) {
+function powerCast(m, c = '#ff8a3d') {
   const gz = m.z || 0;
-  fxRing(m.x, m.y, 0.3, 1.9, 4, '#ff8a3d', 0.4, gz);
+  fxRing(m.x, m.y, 0.3, 1.9, 4, c, 0.4, gz);
   for (let i = 0; i < 12; i++)
     fxSmoke(m.x, m.y, 2, (i / 12) * 6.28, 4.5, 8, { gz, c: '#6d6454', alpha: 0.5, sz: 8, dur: 0.6 });
 }
@@ -276,7 +276,8 @@ function powerTierUp(m) {
 function powerFxDraw(f, s) {
   const k = Math.max(0, f.t / f.dur),
     y = s.y - (f.z || 0);
-  if (f.kind === 'pw_glow') return drawGlow(s.x, y, f.r * (0.5 + 0.5 * k), GLOW_FIRE, f.a * k);
+  if (powerShotFxDraw(f, s, k)) return;
+  if (f.kind === 'pw_glow') return drawGlow(s.x, y, f.r * (0.5 + 0.5 * k), f.stops || GLOW_FIRE, f.a * k);
   if (f.kind === 'pw_smoke')
     return drawGlow(s.x, y, f.r * (1.5 - 0.6 * k), k > 0.7 ? SMOKE_WARM : SMOKE_COLD, 0.6 * k, false);
   if (f.kind === 'pw_fire')
@@ -289,7 +290,7 @@ function powerFxDraw(f, s) {
         f.y + Math.sin(f.face + b) * d - Math.sin(f.face) * 1.2 * f.size,
         f.gz
       );
-      return { x: p.x, y: p.y - 22 - f.tilt * b * 20 * f.size };
+      return { x: p.x, y: p.y - 22 - (f.lift || 0) - f.tilt * b * 20 * f.size };
     };
   const moon = (w, c, alpha) => {
     const outer = [],
