@@ -47,6 +47,30 @@ module.exports = async ({ browser, base, check, watch }) => {
     for (let i = 0; i < 12; i++) damage(foe(), 60, ctrl);
     const crowd = texts.filter(t => t.num);
     out.crowd = [crowd.length, crowd[0].n, numberLook(crowd[0].v) > numberLook(crowd[0].v / 12)];
+    // it stands above the head of everyone the swing hit, however they are spread
+    ents = [];
+    texts = [];
+    ctrl.dmgText = null;
+    for (const [dx, dy] of [
+      [3, 0],
+      [1, -2],
+      [4, 2],
+      [2, 1],
+    ]) {
+      const o = foe();
+      o.x = ctrl.x + dx;
+      o.y = ctrl.y + dy;
+      damage(o, 60, ctrl);
+    }
+    const spot = o => toScreenZ(o.x, o.y, surfaceZAt(o.x, o.y)).y,
+      n = ctrl.dmgText;
+    const foot = toScreenZ(n.x, n.y, n.gz).y - n.z * 30;
+    out.clear = [n.n, ents.every(o => foot < spot(o) - FoeArt.height(o.type))];
+    out.covers = numberCovers(n, 80, 30);
+    const back = foe();
+    back.x = n.x - 1.5;
+    back.y = n.y - 1.5;
+    out.covers = [out.covers, numberCovers(n, 80, 30)];
     render();
     out.drawn = NUMBER_PICTURES.size > 0 && document.fonts.check('20px "Metal Mania"');
     return out;
@@ -56,5 +80,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(s.burn.join() === '1,false,4' && s.broken === 1, 'burning adds no link, a pause ends the chain');
   check(s.heavy > 1.25, 'a hit that takes most of the health is larger ' + s.heavy);
   check(s.crowd.join() === '1,12,true' && s.drawn, 'a crowd adds up to one number in the bigger look ' + s.crowd);
+  check(s.clear.join() === '4,true', 'a number clears the heads of everyone the swing hit ' + s.clear);
+  check(s.covers.join() === 'false,true', 'a number turns see-through over an enemy behind it ' + s.covers);
   await page.close();
 };
