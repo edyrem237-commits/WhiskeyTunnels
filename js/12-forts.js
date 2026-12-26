@@ -280,6 +280,49 @@ function paintTripod(B, worn) {
   }
   B.log(0.5, 0.5, 9, 15, 9, FORT_IRON);
 }
+/** An upright piano with its stool. The keys are on the south side, or on the east side when turned. */
+function paintPiano(B, worn, h, east) {
+  const P = (x, y, z) => (east ? B.at(y, x, z) : B.at(x, y, z)),
+    box = (x0, y0, x1, y1, z0, z1, col) => {
+      const front = shade(col, east ? 0.95 : 0.72),
+        side = shade(col, east ? 0.72 : 0.95);
+      B.face([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], front);
+      B.face([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], side);
+      B.face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], shade(col, 1.3));
+    },
+    wood = '#6b3f2a',
+    keys = h * 0.46;
+  box(0.06, 0.22, 0.94, 0.58, 0, h, wood);
+  // a panel in the case, cracked open once it is worn
+  B.face([P(0.16, 0.58, keys + 7), P(0.84, 0.58, keys + 7), P(0.84, 0.58, h - 5), P(0.16, 0.58, h - 5)], worn > 1 ? '#1d120c' : '#8a5638'); // prettier-ignore
+  if (worn > 1) for (const x of [0.3, 0.45, 0.6, 0.75]) B.beam(P(x, 0.58, keys + 8), P(x, 0.58, h - 6), 0.8, '#d8b25a');
+  // the shelf with the keys, on two legs
+  for (const x of [0.12, 0.88]) B.beam(P(x, 0.76, 0), P(x, 0.76, keys - 3), 3.4, wood);
+  box(0.06, 0.58, 0.94, 0.8, keys - 5, keys, wood);
+  B.face([P(0.1, 0.62, keys + 1), P(0.9, 0.62, keys + 1), P(0.9, 0.79, keys + 1), P(0.1, 0.79, keys + 1)], '#efe8d6');
+  for (let k = 1; k < 14; k++) {
+    const x = 0.1 + (0.8 * k) / 14,
+      black = k % 7 !== 3 && k % 7 !== 0,
+      a = P(x, 0.62, keys + 1),
+      b = P(x, black ? 0.71 : 0.79, keys + 1);
+    if (worn && B.rand(k + 15) < worn * 0.15) continue;
+    ctx.lineWidth = black ? 2.2 : 0.6;
+    ctx.strokeStyle = B.c('#1c1512');
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  // the stool
+  for (const [x, y] of [
+    [0.36, 1.12],
+    [0.64, 1.12],
+    [0.36, 1.36],
+    [0.64, 1.36],
+  ])
+    B.beam(P(x, y, 0), P(x, y, h * 0.24), 2.6, wood);
+  box(0.32, 1.08, 0.68, 1.4, h * 0.24, h * 0.24 + 4, '#7d2f35');
+}
 function paintBrazier(B) {
   for (const [x, y] of [
     [0.32, 0.4],
@@ -321,6 +364,7 @@ function fortPicture(f, kindAt, open) {
     const meets = (x, y) => JOINS.has(kindAt(tx + x, ty + y));
     more = (meets(-1, 0) ? 1 : 0) | (meets(0, -1) ? 2 : 0) | (meets(1, 0) ? 4 : 0) | (meets(0, 1) ? 8 : 0);
   } else if (f.kind === 'steps') more = stepsFace(f);
+  else if (f.kind === 'piano') more = f.turn ? 0 : 1;
   if (open) more |= 1024;
   return bake(['fort', f.kind, iron, worn, flash, seed, more].join('|'), 136, 170, 68, 100, () => {
     const B = fortBrush(seed, flash),
@@ -333,6 +377,7 @@ function fortPicture(f, kindAt, open) {
     else if (f.kind === 'steps') paintSteps(B, iron, worn, more);
     else if (f.kind === 'ballista') paintStand(B, worn);
     else if (f.kind === 'turret') paintTripod(B, worn);
+    else if (f.kind === 'piano') paintPiano(B, worn, h, !!more);
     else paintBrazier(B);
   });
 }

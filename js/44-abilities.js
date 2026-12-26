@@ -245,6 +245,7 @@ function tickMarks(dt) {
 }
 function drawAbilities() {
   drawFieldLabels();
+  drawPianoLabel();
   drawBrands();
   for (const e of ents)
     if (e.hp > 0 && e.markT > 0) {

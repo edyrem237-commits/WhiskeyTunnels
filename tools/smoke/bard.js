@@ -263,8 +263,97 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await page.mouse.wheel(0, -100);
   await page.waitForTimeout(100);
   check((await page.evaluate(() => ctrl.instrument)) === 'trumpet', 'the wheel changes instruments too');
+  // the piano: offered only with a bard, one each, and played sitting down with the real key
+  await page.keyboard.press('1');
+  const built = await page.evaluate(() => {
+    const all = party.slice(),
+      offered = buildPieces().length;
+    party.splice(0, party.length, ...all.filter(m => !isBard(m)));
+    const without = buildPieces().length;
+    party.splice(0, party.length, ...all);
+    ents.length = 0;
+    forts.slice().forEach(removeFort);
+    for (const m of party) Object.assign(m, { tunes: {}, hp: m.maxhp, stunT: 0, atk: null, playing: null });
+    party[1].x = ctrl.x + 2;
+    res.wood = res.iron = 50;
+    // open ground beside you
+    const place = () => {
+      for (let y = -2; y <= 2; y++)
+        for (let x = -2; x <= 2; x++) {
+          const f = makeFort('piano', 'wood', ctrl.x + x, ctrl.y + y, 0, false);
+          if ((x || y) && !canPlace(f) && !seatTaken(ctrl, f)) return f;
+        }
+    };
+    const f = place(),
+      cost = costOf(f);
+    addFort(f);
+    const plan = pianoInteract(ctrl); // only a plan so far
+    workOn(f, ctrl, 99);
+    addFort(Object.assign(place(), { built: true }));
+    const third = canPlace(makeFort('piano', 'wood', ctrl.x + 3, ctrl.y, 0, false));
+    removeFort(forts[1]);
+    Object.assign(ctrl, stoolOf(f));
+    ctrl.x += 0.3;
+    return { offered, without, cost, plan, third, stands: f.built };
+  });
+  check(built.offered === 9 && built.without === 8, 'the piano is offered only with a bard in the party');
+  check(
+    built.stands && !built.plan && built.cost.wood === 8 && built.cost.iron === 4 && /each bard/.test(built.third),
+    'a piano costs wood and iron, works once built, and there is one for each bard ' + JSON.stringify(built)
+  );
+  await page.keyboard.press('f');
+  const sat = await page.evaluate(() => {
+    const k = party[1],
+      seat = seatOf(ctrl) === forts[0];
+    k.x = ctrl.x + 11; // past the reach of the drum
+    k.y = ctrl.y;
+    runBard(1);
+    const both = [tuneOf(k, 'quick'), tuneOf(k, 'guard')];
+    k.tunes.song = { id: 'lute', t: 5, by: ctrl };
+    const once = tuneOf(k, 'guard');
+    const e = foeAt(1.5),
+      shove = bardAccent(ctrl) && e.kx > 0;
+    ents.length = 0;
+    return { seat, both, once, shove, still: !!seatOf(ctrl) };
+  });
+  check(sat.seat && sat.still, 'interact sits a bard down and the music goes on by itself');
+  check(sat.both.join() === '0.15,0.15' && sat.once === 0.15, 'the piano gives two buffs over 14 tiles ' + sat.both);
+  check(sat.shove, 'the accent works at the piano');
+  await page.keyboard.press('f');
+  const up = await page.evaluate(() => {
+    const stood = !ctrl.playing && ctrl.hand === 'weapon';
+    pianoInteract(ctrl);
+    const again = !!seatOf(ctrl);
+    keys[KB.up] = true;
+    runBard(0.05);
+    keys[KB.up] = false;
+    const walked = !ctrl.playing;
+    pianoInteract(ctrl);
+    fortHit(forts[0], 9999);
+    runBard(0.05);
+    return { stood, again, walked, broke: !ctrl.playing };
+  });
+  check(up.stood && up.again && up.walked && up.broke, 'standing up: the key, walking, or a broken piano ' + JSON.stringify(up)); // prettier-ignore
+  const mate = await page.evaluate(() => {
+    const b = party[2],
+      f = makeFort('piano', 'wood', ctrl.x, ctrl.y, 0, true);
+    takeControl(party[1]);
+    addFort(f);
+    const s = stoolOf(f);
+    Object.assign(b, { x: s.x, y: s.y + 1.5, bladeT: 0, playing: null, hand: 'weapon' });
+    party[0].x = ctrl.x = s.x + 2;
+    party[0].y = ctrl.y = s.y + 1;
+    for (const m of party) m.tunes = { song: { id: 'lute', t: 20, by: b } };
+    foeAt(7);
+    for (let i = 0; i < 120 && !seatOf(b); i++) {
+      aiBard(b, 3, 1 / 60);
+      updateBard(b, 1 / 60);
+    }
+    return seatOf(b) === f;
+  });
+  check(mate, 'a companion bard walks to a piano nearby and plays it');
   const slots = await page.evaluate(() =>
-    INSTRUMENTS.every(id => {
+    TUNES.every(id => {
       const d = WT_SND.defs.sounds['bard_' + id];
       return d && d.synth === null;
     })
