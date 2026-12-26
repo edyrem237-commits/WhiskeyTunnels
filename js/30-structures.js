@@ -87,7 +87,7 @@ function paintFace(o, ax, up, pts, piece, extra) {
   const f = faceLight(nx, ny, nz),
     base = piece.color || '#888888';
   ctx.fillStyle = shade(base, +f.toFixed(3));
-  ctx.fill();
+  if (!piece.open) ctx.fill();
   // the same fill as a hairline closes the seams between neighbouring faces
   ctx.clip();
   let w = 0,
@@ -190,6 +190,71 @@ const PATTERNS = {
       fillBar(a, 0, 0.28, h);
       ctx.fillStyle = col(p.color, 0.55);
       fillBar(a, 0, 0.03, h);
+    }
+  },
+  /** Shingles mended with odd sheets of metal and boards. */
+  patched(w, h, p, col, rng) {
+    PATTERNS.shingle(w, h, p, col, rng);
+    for (let k = 0; k < Math.max(2, w * h * 0.16); k++) {
+      const c = ['#7d5a44', '#5f7566', '#6a6258', '#6f5a3c'][Math.floor(rng() * 4)],
+        s = 0.55 + rng() * 0.5,
+        a = rng() * (w - s),
+        b = Math.floor((rng() * (h - 0.5)) / 0.26) * 0.26;
+      ctx.fillStyle = col(c, 0.4);
+      fillBar(a - 0.03, b - 0.03, s + 0.06, 0.58);
+      ctx.fillStyle = col(c, 0.9 + rng() * 0.25);
+      fillBar(a, b, s, 0.52);
+      ctx.fillStyle = col(c, 0.62);
+      for (let q = s / 4; q < s - 0.05; q += s / 4) fillBar(a + q, b, 0.025, 0.52);
+    }
+  },
+  /** Riveted sheets, stained below their joints. */
+  plates(w, h, p, col, rng) {
+    const S = p.sheet || 0.5;
+    for (let b = 0, r = 0; b < h; b += S, r++)
+      for (let a = -(r % 2) * S * 0.5; a < w; a += S) {
+        ctx.fillStyle = col(p.color, 0.84 + rng() * 0.3);
+        fillBar(a, b, S, S);
+        ctx.fillStyle = col(p.stain || '#5f7566', 0.9);
+        if (rng() < 0.6) fillBar(a + rng() * S * 0.7, b + S * 0.4, 0.07, S * 0.6);
+        ctx.fillStyle = col(p.color, 0.42);
+        fillBar(a, b, S, 0.03);
+        fillBar(a, b, 0.03, S);
+        ctx.fillStyle = col(p.color, 1.5);
+        for (const q of [0.25, 0.5, 0.75]) fillBar(a + S * q, b + S - 0.08, 0.035, 0.035);
+      }
+  },
+  /** Sewn sailcloth in upright strips of two colours. */
+  sailcloth(w, h, p, col, rng) {
+    for (let a = 0, k = 0; a < w; a += 0.42, k++) {
+      ctx.fillStyle = col(k % 2 && p.stripe ? p.stripe : p.color, 0.88 + rng() * 0.2);
+      fillBar(a, 0, 0.42, h);
+      ctx.fillStyle = col(p.color, 0.5);
+      fillBar(a, 0, 0.025, h);
+    }
+  },
+  /** Barrel staves under two iron hoops. */
+  staves(w, h, p, col, rng) {
+    for (let a = 0; a < w; a += 0.11) {
+      ctx.fillStyle = col(p.color, 0.8 + rng() * 0.3);
+      fillBar(a, 0, 0.11, h);
+    }
+    ctx.fillStyle = col(p.hoop || '#4a4643');
+    for (const q of [0.14, 0.7]) fillBar(0, h * q, w, Math.max(0.05, h * 0.09));
+  },
+  /** A fishing net: cords with nothing between them. */
+  net(w, h, p, col) {
+    ctx.strokeStyle = col(p.color);
+    for (let a = -h; a < w + h; a += 0.17) {
+      beam(a, 0, a + h, h, 0.028);
+      beam(a, h, a + h, 0, 0.028);
+    }
+  },
+  /** Rope wound in turns. */
+  coil(w, h, p, col) {
+    for (let b = 0; b < h; b += 0.07) {
+      ctx.fillStyle = col(p.color, 0.6);
+      fillBar(0, b, w, 0.02);
     }
   },
   flag(w, h, p, col, rng) {
@@ -299,6 +364,23 @@ function paintOpening(a, b, w, h, kind, col, piece) {
     ctx.fillStyle = col(S, 0.92);
     fillBar(a + w / 2 - 0.02, b, 0.04, h);
     for (const q of [0.34, 0.67]) fillBar(a, b + h * q, w, 0.035);
+    return;
+  }
+  if (kind === 'lit') {
+    // a lamp behind four panes, and its light on the frame
+    ctx.fillStyle = 'rgba(232,160,72,0.22)';
+    fillBar(a - 0.2, b - 0.2, w + 0.4, h + 0.4);
+    ctx.fillStyle = col(T);
+    fillBar(a - 0.08, b - 0.1, w + 0.16, h + 0.18);
+    ctx.fillStyle = burnt ? '#0b0908' : '#d99a48';
+    fillBar(a, b, w, h);
+    if (!burnt) {
+      ctx.fillStyle = '#f0c878';
+      fillBar(a + w * 0.12, b + h * 0.12, w * 0.5, h * 0.55);
+    }
+    ctx.fillStyle = col(T);
+    fillBar(a + w / 2 - 0.025, b, 0.05, h);
+    fillBar(a, b + h * 0.5, w, 0.05);
     return;
   }
   if (kind === 'slit') {
@@ -496,6 +578,13 @@ function paintPiece(p) {
           z1,
           { color: p.color }
         );
+      return;
+    }
+    case 'drum': {
+      // small round things (barrels, posts, pipes) have eight sides, straight and at 45 degrees
+      const a = p.w * 0.29,
+        b = p.d * 0.29;
+      paintPrism([[x0 + a, y0], [x1 - a, y0], [x1, y0 + b], [x1, y1 - b], [x1 - a, y1], [x0 + a, y1], [x0, y1 - b], [x0, y0 + b]], z0, z1, Object.assign({}, p, { openings: null })); // prettier-ignore
       return;
     }
     case 'cylinder': // no round towers on a tile grid: drawn as a square block
@@ -840,15 +929,16 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
     rot: r,
     state,
     name: opts.name || def.name,
-    key: 'b|' + id + '|' + r + '|' + state + '|' + look + '|' + tint,
+    key: 'b|' + id + '|' + r + '|' + state + '|' + look + '|' + tint + (opts.z ? '|z' + opts.z : ''),
     poly: [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], // prettier-ignore
     solids,
     h: state === 'ruin' ? 1.5 : h,
     low: !!def.low, // waist-high things: seen over
-    imgH: h,
+    imgH: h + (opts.z || 0),
     over: 0.8,
     paint(cut, block) {
       let L = turnedPieces(def, r).L;
+      if (opts.z) L = L.map(p => Object.assign({}, p, { z: p.z + opts.z })); // standing on a pier
       if (tint || def.tints) {
         const set = def.tints[tint];
         L = L.map(p => recolor(p, c => set[c] || c));

@@ -109,6 +109,8 @@ function fallFromShip(e, dt) {
 const ropeSway = (dk, f) => Math.sin(Math.PI * f) * (0.05 * Math.sin(time * 1.6 + dk.rope.from + f * 5) - 0.1);
 /** Stroke the current path as a thick rope or timber: a dark outline, the colour, then a light line along it. */
 function inked(width, color, lit) {
+  color = islandTone(color);
+  lit = lit && islandTone(lit);
   ctx.strokeStyle = '#2a1c10';
   ctx.lineWidth = width + 2.5;
   ctx.stroke();
@@ -214,7 +216,7 @@ function drawRopeDeck(dk) {
       // planks that don't quite line up
       lo = (n % 3) * 0.04 - 0.04,
       hi = 1 + (((n >> 1) % 3) * 0.04 - 0.04),
-      c = tones[n % tones.length];
+      c = islandTone(tones[n % tones.length]);
     const corner = (u, v, drop) =>
       dir === 'x' ? toScreenZ(dk.x + u, dk.y + v, z - drop) : toScreenZ(dk.x + v, dk.y + u, z - drop);
     const face = (pts, color) => {
