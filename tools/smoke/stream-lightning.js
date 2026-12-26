@@ -67,6 +67,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     m.x = at.x + 1; // standing in the water
     castSpell(m, 'lightning', at.x + 2, at.y, at.z);
     r.first = row.map(lost);
+    window.__game.render(); // the bolt draws
     step(0.8);
     r.all = row.map(lost);
     r.beside = lost(beside);

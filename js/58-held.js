@@ -169,6 +169,31 @@ function inArc(m, a, range, arc) {
 }
 
 // ---------- flamethrower ----------
+/**
+ * Who the stream reaches: along each of a fan of lines, the nearest `penetrate` bodies. The globs stop by the same
+ * rule (flowRound), so what you see is what burns.
+ */
+function inStream(m, a, s) {
+  const list = inArc(m, a, s.range, s.arc),
+    most = s.penetrate || Infinity;
+  if (list.length <= most) return list;
+  list.sort((p, q) => dist(p, m) - dist(q, m));
+  const hit = new Set(),
+    half = (s.arc * DEG) / 2;
+  for (let k = -4; k <= 4; k++) {
+    const dx = Math.cos(a + (half * k) / 4),
+      dy = Math.sin(a + (half * k) / 4);
+    let n = 0;
+    for (const e of list) {
+      const ex = e.x - m.x,
+        ey = e.y - m.y;
+      if (Math.abs(dx * ey - dy * ex) >= (e.r || 0.3)) continue;
+      hit.add(e);
+      if (++n >= most) break;
+    }
+  }
+  return list.filter(e => hit.has(e));
+}
 function tickStream(m, c, s, a, dt) {
   if (!payMana(m, s.manaPerSecond * dt)) {
     heldDenied(m);
@@ -187,11 +212,21 @@ function tickStream(m, c, s, a, dt) {
       life = 0.34 + rnd() * 0.1,
       v = (s.range / life) * (1.05 + rnd() * 0.25); // drag takes some of this back
     // spread each frame's globs along their first moment of flight, so the stream has no gaps
-    const lead = rnd() * dt;
+    const lead = rnd() * dt,
+      x = m.x + Math.cos(a) * 0.45 + Math.cos(b) * v * lead,
+      y = m.y + Math.sin(a) * 0.45 + Math.sin(b) * v * lead;
     flames.push({
       by: m,
-      x: m.x + Math.cos(a) * 0.45 + Math.cos(b) * v * lead,
-      y: m.y + Math.sin(a) * 0.45 + Math.sin(b) * v * lead,
+      x,
+      y,
+      // its line: where it started, which way it goes, and how far aside a body has pushed it
+      x0: x,
+      y0: y,
+      dx: Math.cos(b),
+      dy: Math.sin(b),
+      aside: 0,
+      met: [], // bodies on its line so far
+      most: s.penetrate || Infinity,
       z: groundZ(m) + airZ(m),
       h: HAND_Z,
       vx: Math.cos(b) * v,
@@ -214,7 +249,7 @@ function tickStream(m, c, s, a, dt) {
       y = m.y + Math.sin(a) * d;
     if (los(m.x, m.y, x, y)) igniteTile(Math.floor(x), Math.floor(y), false, m, 0, true);
   }
-  const hosed = inArc(m, a, s.range, s.arc);
+  const hosed = inStream(m, a, s);
   queueAfterburn(m, hosed, s.damagePerSecond * 0.2);
   for (const e of hosed) {
     e.lastBy = m;
@@ -240,12 +275,42 @@ function splashFlame(f, back) {
   if (rnd() < 0.12)
     fxSpark(f.x, f.y, f.h, a + rnd() - 0.5, 2 + rnd() * 3, 60 + rnd() * 90, { gz: f.z, dur: 0.3 + rnd() * 0.25 });
 }
+const FLAME_SPLASH = 0.3; // share of the stream that breaks on each body it gets past
+/**
+ * A glob among bodies: it slides round the rim of each one and closes in behind it, through whatever gap there is.
+ * Some of the stream breaks on every body met, and all of it on the last it can get through. True: it broke.
+ */
+function flowRound(f, bodies, dt) {
+  const s = (f.x - f.x0) * f.dx + (f.y - f.y0) * f.dy;
+  let q = f.aside * Math.exp(-9 * dt),
+    broke = false;
+  for (const e of bodies) {
+    const ex = e.x - f.x0,
+      ey = e.y - f.y0,
+      es = ex * f.dx + ey * f.dy,
+      r = e.r || 0.3;
+    if (s < es - r || s > es + r + 0.4) continue;
+    const eq = f.dx * ey - f.dy * ex;
+    if (Math.abs(eq) < r && !f.met.includes(e)) {
+      f.met.push(e);
+      if (f.met.length >= f.most || rnd() < FLAME_SPLASH) broke = true;
+    }
+    const rim = r + 0.1,
+      w = Math.sqrt(Math.max(0, rim * rim - (s - es) ** 2));
+    if (Math.abs(q - eq) < w) q = eq + (Math.sign(q - eq) || 1) * w;
+  }
+  if (broke) return true;
+  f.aside = q;
+  f.x = f.x0 + f.dx * s - f.dy * q;
+  f.y = f.y0 + f.dy * s + f.dx * q;
+  return false;
+}
 function tickFlames(dt) {
   const near = new Map(); // the enemies round each caster, found once a frame
-  const bodyAt = f => {
+  const bodies = f => {
     let list = near.get(f.by);
     if (!list) near.set(f.by, (list = enemiesNear(f.by.x, f.by.y, 10)));
-    return list.some(e => Math.hypot(e.x - f.x, e.y - f.y) < (e.r || 0.3) + 0.05);
+    return list;
   };
   for (const f of flames) {
     f.t -= dt;
@@ -266,7 +331,7 @@ function tickFlames(dt) {
       // a tree or wooden thing may catch
       if (rnd() < 0.02) igniteTile(Math.floor(f.x), Math.floor(f.y), false, f.by, 0, true);
       splashFlame(f, dt);
-    } else if (rnd() < 0.7 && bodyAt(f)) splashFlame(f, dt * 0.5);
+    } else if (flowRound(f, bodies(f), dt)) splashFlame(f, dt * 0.5);
   }
   keepIf(flames, f => f.t > 0);
 }
@@ -548,6 +613,7 @@ function drawHeld(o) {
   else if (o.charge) drawCharge(o.charge);
   else if (o.crack) drawCrack(o.crack);
   else if (o.jet) drawJet(o);
+  else if (o.strike) drawStrikeBolt(o.strike);
   else drawFlamePuff(o);
 }
 

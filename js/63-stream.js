@@ -2,16 +2,19 @@
 // shoves enemies back, soaks them and lays a trail of puddles. Lightning strikes the first enemy in its way, or the
 // spot aimed at; if there is water there, the current runs on through all of the water that touches, for up to
 // `waterRange` tiles, and shocks every enemy standing in it. It never hurts the party.
+const STRIKE_TIME = 0.42; // seconds a bolt stays in the air
 const SURGE_SPEED = 26, // tiles per second the current runs through water
   SURGE_LINGER = 0.35, // seconds the water stays live once the current has reached its end
   SURGE_CELL = 0.5, // the size of the squares the water is searched in
   JET_DAMAGE_STEP = 3; // damage of the jet is saved up to this much, so rounding can't eat it
 let jets = [], // bits of water in flight, one after another along the jet
-  surges = []; // currents running through water
+  surges = [], // currents running through water
+  strikes = []; // the bolts themselves, from the hand to what they hit
 
 function resetStream() {
   jets = [];
   surges = [];
+  strikes = [];
 }
 
 // ---------- stream ----------
@@ -146,11 +149,17 @@ function castStrike(m, s, tx, ty) {
   const at = hit || end,
     hits = new Set();
   fxCast(m, 'lightning', a);
-  // forked, so it reads as lightning and not as a beam
-  const hand = { x: m.x + ux * 0.4, y: m.y + uy * 0.4 };
-  fxLightningArc(hand, at);
-  fxLightningArc(hand, at);
-  fxRing(at.x, at.y, 0.1, 0.8, 3, '#ffffff', 0.25);
+  const z = groundZ(m) + airZ(m);
+  strikes.push({
+    a: { x: m.x + ux * 0.4, y: m.y + uy * 0.4, z, h: HAND_Z },
+    b: { x: at.x, y: at.y, z: hit ? groundZ(hit) : surfaceZAt(at.x, at.y), h: hit ? 22 : 2 },
+    t: STRIKE_TIME,
+  });
+  fxRing(at.x, at.y, 0.1, 1.5, 5, '#7fe3ff', 0.35);
+  fxRing(at.x, at.y, 0.1, 0.9, 3, '#ffffff', 0.25);
+  for (let i = 0; i < 14; i++)
+    fxSpark(at.x, at.y, hit ? 22 : 4, Math.random() * 6.28, 3 + Math.random() * 5, 60 + Math.random() * 120);
+  if (m === ctrl) joltCamera(0.8);
   if (hit) {
     hits.add(hit);
     shock(m, s, hit, m);
@@ -199,6 +208,8 @@ function waterFrom(x, y, range) {
 }
 
 function tickSurges(dt) {
+  for (const b of strikes) b.t -= dt;
+  keepIf(strikes, b => b.t > 0);
   if (!surges.length) return;
   for (const u of surges) {
     const last = u.order[u.order.length - 1].d;
@@ -230,11 +241,16 @@ function crackle(c) {
   const pts = [];
   for (let i = 0; i < 5 && c; i++, c = c.up)
     pts.push({ x: c.x + (Math.random() - 0.5) * 0.25, y: c.y + (Math.random() - 0.5) * 0.25, z: 2 });
-  if (pts.length > 1) fxAdd({ kind: 'bolt', x: pts[0].x, y: pts[0].y, pts, w: 0.6, t: 0.18, dur: 0.18 });
+  // now and then an arc jumps clear of the water
+  const leap = Math.random() < 0.25;
+  if (leap)
+    pts.forEach((p, i) => (p.z = 2 + Math.sin((i / (pts.length - 1 || 1)) * Math.PI) * (16 + Math.random() * 18)));
+  if (pts.length > 1) fxAdd({ kind: 'bolt', x: pts[0].x, y: pts[0].y, pts, w: leap ? 0.8 : 1.1, t: 0.18, dur: 0.18 });
 }
 
 // ---------- drawing ----------
 function queueJets() {
+  for (const b of strikes) dpush(Math.max(b.a.x + b.a.y, b.b.x + b.b.y) + 0.4).held = { strike: b };
   let prev = null; // the one before in the same jet, which is farther out
   for (const j of jets) {
     const q = prev && prev.from === j.from && prev.n === j.n - 1 ? prev : null;
@@ -291,6 +307,78 @@ function drawJet({ jet, to }) {
   }
   ctx.restore();
 }
+
+/** A jagged line between two screen points, `sway` pixels off straight at most. */
+function jagged(x0, y0, x1, y1, n, sway) {
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1,
+    nx = -(y1 - y0) / len,
+    ny = (x1 - x0) / len,
+    pts = [];
+  for (let i = 0; i <= n; i++) {
+    const k = i / n,
+      off = i % n ? (Math.random() * 2 - 1) * sway : 0;
+    pts.push({ x: x0 + (x1 - x0) * k + nx * off, y: y0 + (y1 - y0) * k + ny * off });
+  }
+  return pts;
+}
+const strikeLooks = new WeakMap(); // the shape each bolt has right now; only for drawing
+/** The bolt: a thick white-hot line that jumps to a new shape every moment, with arcs forking off it. */
+function drawStrikeBolt(b) {
+  const shape = Math.ceil(b.t * 22);
+  let look = strikeLooks.get(b);
+  if (!look || look.shape !== shape) {
+    strikeLooks.set(b, (look = { shape, lines: [] }));
+    const p = onFloor(b.a),
+      q = onFloor(b.b),
+      main = jagged(
+        0,
+        0,
+        q.x - p.x,
+        q.y - b.b.h * ZS - (p.y - b.a.h * ZS),
+        9,
+        Math.min(13 * ZS, Math.hypot(q.x - p.x, q.y - p.y) * 0.07)
+      ),
+      dir = Math.atan2(q.y - p.y, q.x - p.x);
+    look.lines.push({ pts: main, w: 1 });
+    const fork = (at, a, len, w) => {
+      const pts = jagged(at.x, at.y, at.x + Math.cos(a) * len, at.y + Math.sin(a) * len, 5, 7 * ZS);
+      look.lines.push({ pts, w });
+      return pts;
+    };
+    // arcs off the line, some splitting once more
+    for (let i = 1; i < 9; i++) {
+      if (Math.random() < 0.2) continue;
+      const side = Math.random() < 0.5 ? -1 : 1,
+        a = dir + side * (0.5 + Math.random() * 0.8),
+        arc = fork(main[i], a, (28 + Math.random() * 45) * ZS, 0.36);
+      if (Math.random() < 0.5) fork(arc[3], a + side * 0.7, (14 + Math.random() * 20) * ZS, 0.2);
+    }
+    // and a burst of them where it lands
+    for (let i = 0; i < 6; i++) fork(main[9], Math.random() * 6.28, (20 + Math.random() * 26) * ZS, 0.3);
+  }
+  const p = onFloor(b.a),
+    k = Math.min(1, (b.t / STRIKE_TIME) * 1.6);
+  ctx.save();
+  ctx.translate(p.x, p.y - b.a.h * ZS);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [col, width, alpha] of STRIKE_COLS) {
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = alpha * k;
+    for (const l of look.lines) {
+      ctx.lineWidth = Math.max(1, width * l.w * (0.4 + 0.6 * k) * ZS);
+      ctx.beginPath();
+      l.pts.forEach((o, i) => (i ? ctx.lineTo(o.x, o.y) : ctx.moveTo(o.x, o.y)));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+/** @type {[string, number, number][]} */
+const STRIKE_COLS = [
+  ['#3f8cff', 30, 0.22],
+  ['#7fe3ff', 16, 0.75],
+  ['#ffffff', 8, 1],
+];
 
 /** Puddles of water magic. Each colour is one shape, so puddles that touch read as one body of water. */
 function drawPuddles(x0, x1, y0, y1) {

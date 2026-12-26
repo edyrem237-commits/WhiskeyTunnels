@@ -14937,6 +14937,10 @@
               "type": "number",
               "minimum": 0
             },
+            "penetrate": {
+              "type": "number",
+              "minimum": 0
+            },
             "knockback": {
               "type": "number",
               "minimum": 0
@@ -14962,6 +14966,7 @@
             "damagePerSecond",
             "range",
             "arc",
+            "penetrate",
             "knockback",
             "burnTime",
             "tier",
