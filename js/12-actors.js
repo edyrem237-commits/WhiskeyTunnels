@@ -84,7 +84,7 @@ function drawZombie(o) {
   const zLift = (o.z || 0) * Z_PX + (o.lift || 0) * ZS;
   if (zLift) ctx.translate(0, -zLift);
   const r = o.r * 0.8,
-    sunk = o.sink > 0 ? Math.round(sinkPx(o, 22 * ZS) / 5) * 5 : 0, // in steps, so few looks get baked
+    sunk = o.sink > 0 ? Math.round(sinkPx(o, 22 * ZS) / 2) * 2 : 0, // in small steps, so few looks get baked
     h = 22 * ZS - sunk, // a box in water is just a shorter box
     c = o.flash > 0 ? '#ffffff' : o.b.color;
   if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return;

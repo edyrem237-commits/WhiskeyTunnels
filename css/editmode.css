@@ -556,7 +556,7 @@
   background: #242426;
   border: 1px solid var(--edge);
 }
-@media (max-width: 1240px) {
+@container page (max-width: 1240px) {
   #editBar kbd {
     display: none;
   }

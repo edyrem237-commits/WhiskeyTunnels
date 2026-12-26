@@ -178,10 +178,34 @@ function tickWater(o, dt) {
     under = tileAt(tx, ty) === 11 && (o.z || 0) <= elevAt(tx, ty) + 0.05;
   if (under) o.inWater = true;
   else if (o.inWater && airZ(o) <= 0.05) o.inWater = false;
-  const to = under && o.hp > 0 ? (inDeep(o) ? D.water.deepSink : 1) : 0; // the fallen float, so they can still be found and revived
+  const to = under && o.hp > 0 ? wadeSink(o) : 0; // the fallen float, so they can still be found and revived
   if (o.sink === to) return;
   o.sink += (to - o.sink) * (1 - Math.exp(-12 * dt));
   if (Math.abs(to - o.sink) < 0.01) o.sink = to;
+}
+/** Tiles from world point (x, y), in water, to the nearest dry tile, looking no further than `far`. */
+function shoreGap(x, y, far) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y),
+    r = Math.ceil(far);
+  let best = far;
+  for (let j = ty - r; j <= ty + r; j++)
+    for (let i = tx - r; i <= tx + r; i++) {
+      if (i < 0 || j < 0 || i >= MW || j >= MH || map[j * MW + i] === 11) continue;
+      const d = Math.hypot(x - Math.max(i, Math.min(x, i + 1)), y - Math.max(j, Math.min(y, j + 1)));
+      if (d < best) best = d;
+    }
+  return best;
+}
+/**
+ * How sunk a wading body is: nothing at the water's edge, more with each step out, the usual wading depth `wadeTiles`
+ * out. On a map with deep water it goes on down to `deepSink` over the tile after that.
+ */
+function wadeSink(o) {
+  const W = D.water,
+    d = shoreGap(o.x, o.y, W.wadeTiles + 1),
+    shallow = Math.min(1, d / W.wadeTiles);
+  return inDeep(o) ? shallow + (W.deepSink - 1) * clamp(d - W.wadeTiles, 0, 1) : shallow;
 }
 const waterMul = o => (o.inWater ? D.water.speedMultiplier : 1);
 

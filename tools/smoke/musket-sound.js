@@ -14,7 +14,7 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     window.__game.setDepth(1);
   });
   await sim(page, 30);
-  // Designer's sounds export: musket_shot has the designer's audio file; global musket muffle (lowpass)
+  // musket_shot has recorded files; global musket muffle (lowpass)
   const soundsFile = JSON.parse(fs.readFileSync(path.join(root, 'data/sounds.json'), 'utf8')).sounds;
   check(
     Array.isArray(soundsFile.musket_shot.files) &&
@@ -22,7 +22,7 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
       fs.existsSync(path.join(root, 'sounds/musket_shot-1.mp3')) &&
       soundsFile.tree_fall.files.includes('sounds/tree_fall-1.mp3') &&
       soundsFile.ui_click.files.includes('sounds/ui_click-1.mp3'),
-    "musket_shot plays the designer's imported audio file (sounds/musket_shot-1.mp3)"
+    'musket_shot, tree_fall and ui_click play files from sounds/'
   );
   await page.mouse.click(640, 400);
   const muffleGraph = await page.evaluate(async () => {

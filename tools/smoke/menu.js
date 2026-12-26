@@ -1,6 +1,7 @@
+const fs = require('fs');
 const path = require('path');
 
-module.exports = async ({ browser, base, check, watch, sim, shots }) => {
+module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'game');
 
@@ -48,6 +49,18 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     !(await historyPanel.isVisible()) && (await historyButton.evaluate(el => el === document.activeElement)),
     'Escape closes version history and restores focus'
   );
+  await page.click('#creditsButton');
+  const credits = await page.evaluate(() => ({
+    rows: [...document.querySelectorAll('#credits li')].map(li => li.textContent),
+    links: [...document.querySelectorAll('#credits a')].map(l => l.getAttribute('href')),
+  }));
+  check(
+    ['Kenney', 'Cormorant', 'three.js', 'PeerJS'].every(n => credits.rows.some(r => r.includes(n))) &&
+      credits.links.every(h => h.startsWith('https://') || fs.existsSync(path.join(root, h))),
+    'Credits names every outside source and its links lead somewhere'
+  );
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('#credits').isVisible()), 'Escape closes Credits');
   await historyButton.click();
   await historyPanel.locator('button').click();
   check(!(await historyPanel.isVisible()), 'Close returns to the home menu');

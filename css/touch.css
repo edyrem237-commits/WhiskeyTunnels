@@ -1,4 +1,21 @@
 /* Phones and tablets (js/60-touch.js). Straight edges and charcoal like the rest of the interface. */
+/* The game's page is <body>. On a phone it is laid out larger than the window and shrunk to fit (resize() in
+   js/01-config.js), so styles ask for the size of the page with "@container page", never "@media". */
+body {
+  container: page / size;
+}
+html.touch.shrunk body {
+  width: var(--page-w);
+  height: var(--page-h);
+  right: auto;
+  bottom: auto;
+  transform: scale(var(--shrink-x), var(--shrink));
+  transform-origin: 0 0;
+}
+/* an open dialog is laid over the page and not shrunk with it */
+html.shrunk #versionHistory {
+  zoom: var(--shrink);
+}
 html.touch,
 html.touch body {
   overscroll-behavior: none;
@@ -15,9 +32,6 @@ html.touch :is(canvas, #touch) {
   user-select: none;
   -webkit-touch-callout: none;
 }
-html.touch :is(#menu, #settings) {
-  --vh: calc(1dvh / var(--ui)); /* the height that shows, not the height without Safari's bars */
-}
 html.touch * {
   touch-action: manipulation; /* no zooming by a double tap */
   -webkit-tap-highlight-color: transparent;
@@ -26,12 +40,13 @@ html.touch * {
   position: fixed;
   visibility: hidden;
   pointer-events: none;
-  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  padding: 0 calc(env(safe-area-inset-right, 0px) / var(--shrink, 1)) 0
+    calc(env(safe-area-inset-left, 0px) / var(--shrink, 1));
 }
 #touch {
   --k: 1;
-  --l: env(safe-area-inset-left, 0px);
-  --r: env(safe-area-inset-right, 0px);
+  --l: calc(env(safe-area-inset-left, 0px) / var(--shrink, 1));
+  --r: calc(env(safe-area-inset-right, 0px) / var(--shrink, 1));
   position: fixed;
   inset: 0;
   z-index: 3;
@@ -289,7 +304,7 @@ html.touch * {
   text-align: center;
   color: #dedbd3;
 }
-html.touch :is(#menu, #settings, #versionHistory) {
+html.touch :is(#menu, #settings, #versionHistory, #credits) {
   touch-action: pan-y;
 }
 html.touch :is(#menu, #settings) :is(select, input:not([type='checkbox'], [type='range'])) {
@@ -317,7 +332,7 @@ html.touch
 html.touch #settings nav button:is(:nth-of-type(1), :nth-of-type(4), :nth-of-type(5), :nth-of-type(6)) {
   display: none;
 }
-@media (max-height: 620px) {
+@container page (max-height: 620px) {
   html.touch #menu .menu-title {
     margin-bottom: 92px;
   }

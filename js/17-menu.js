@@ -1134,6 +1134,26 @@ const versionNotes = [
     ['Classes', 'Mage Musketeer runes take longer to inscribe.'],
   ],
   [
+    'Credits page',
+    'The main menu has a Credits page for everything made by someone else: the sound recordings, the title font, and the code that reads 3D models and connects players online, each with its source and license. The menu pictures and class emblems are now marked as AI made in AI detection.',
+    ['Main menu', 'A Credits page.'],
+  ],
+  [
+    'New musket, falling tree and menu click',
+    'The musket shot, the falling tree and the menu click are new, mixed from free recordings with a known source. The musket has four versions and the falling tree three.',
+    ['Sound', 'A few familiar sounds have changed.'],
+  ],
+  [
+    'Turning the phone',
+    'On phones the game now shrinks itself to the screen instead of using the browser’s zoom, so the buttons and panels stay in place when the phone is turned back and forth.',
+    ['Interface', 'Phone fixes.'],
+  ],
+  [
+    'Wading in',
+    'Walking off a beach now takes you into the water a little at a time: ankles, then knees, then wading depth two tiles out. Narrow streams only come partway up.',
+    ['World', 'Water has a shallow edge.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],
@@ -1177,12 +1197,57 @@ versionButton.onclick = () => {
   versionList.scrollTop = 0;
 };
 versionHistory.addEventListener('close', () => versionButton.focus());
+// Credits: what other people made, from the list in data/origins.json. A source found later still shows, by its link.
+const creditsButton = document.getElementById('creditsButton');
+const creditsPage = /** @type {HTMLDialogElement} */ (document.getElementById('credits'));
+function showCredits() {
+  const link = (text, href) => {
+    const a = document.createElement('a');
+    a.textContent = text;
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  };
+  const line = text => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    return p;
+  };
+  const { credits, marks } = window.WT_ORIGINS_DEFAULT,
+    all = [...credits];
+  for (const [key, m] of Object.entries(marks))
+    if (m.origin === 'outside' && m.source && !all.some(c => c.source === m.source))
+      all.push({ title: key.replace(/^\w+:(.*\/)?/, '').replace(/_/g, ' '), text: m.note, source: m.source });
+  creditsPage.querySelector('ul').replaceChildren(
+    ...all.map(c => {
+      const row = document.createElement('li'),
+        title = document.createElement('strong');
+      title.textContent = c.title;
+      row.append(
+        title,
+        line((c.by ? 'By ' + c.by + '. ' : '') + (c.text || '')),
+        link('Source', c.source),
+        ...(c.license ? [link('License: ' + c.license, c.licenseUrl)] : []),
+        ...(c.links || []).map(([text, href]) => link(text, href))
+      );
+      return row;
+    })
+  );
+  creditsPage.showModal();
+}
+creditsButton.onclick = showCredits;
+creditsPage.addEventListener('close', () => creditsButton.focus());
 /** Escape in the main menu: same as Back / Close, one step at a time. */
 function menuEscapeKey() {
   if (menu.style.display === 'none') return false;
   if (typeof km !== 'undefined' && km.open) return false;
   if (rebinding) return false;
   if (settingsOpen()) return false;
+  if (creditsPage.open) {
+    creditsPage.close();
+    return true;
+  }
   if (versionHistory.open) {
     versionHistory.close();
     return true;
@@ -1229,7 +1294,7 @@ function menuScreen(screen) {
   if (typeof tickAttractMenu === 'function') tickAttractMenu();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
-  playButton.hidden = versionButton.hidden = screen !== 'home';
+  playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
   const sceneCount = document.getElementById('ventureSceneCount');
   sceneCount.hidden = screen !== 'home';
   if (screen === 'home') sceneCount.textContent = ventureDialogueCount().toLocaleString() + ' venture dialogue scenes';

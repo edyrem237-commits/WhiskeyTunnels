@@ -94,7 +94,7 @@ summary:focus-visible {
   outline-offset: 4px;
 }
 /* Party select falls back to one column when the window is narrow */
-@media (max-width: 980px) {
+@container page (max-width: 980px) {
   .menu-party .slots {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -366,7 +366,7 @@ input[type='range'] {
   padding: 10px;
   border: 2px solid #f0ede4;
   background: #252527f5;
-  max-height: calc(100vh - 55px);
+  max-height: calc(100 * var(--page-vh, 1vh) - 55px);
   overflow: auto;
 }
 #godPanel summary {
@@ -426,8 +426,8 @@ input[type='range'] {
 }
 #menu,
 #settings {
-  --vh: calc(1vh / var(--ui));
-  --vw: calc(1vw / var(--ui));
+  --vh: calc(var(--page-vh, 1vh) / var(--ui));
+  --vw: calc(var(--page-vw, 1vw) / var(--ui));
   --paper: #f0ede4;
   --slate: #252527;
   --display: Cormorant, Georgia, serif;
@@ -607,7 +607,7 @@ input[type='range'] {
 .menu-nav:before {
   flex: none;
 }
-#menu .menu-nav #versionButton {
+#menu .menu-nav :is(#versionButton, #creditsButton) {
   font:
     12px/1.5 system-ui,
     sans-serif;
@@ -620,10 +620,10 @@ input[type='range'] {
   border-top: 1px solid #555558;
   padding: 12px 0 4px;
 }
-#menu .menu-nav #versionButton:hover {
+#menu .menu-nav :is(#versionButton, #creditsButton):hover {
   background: #353537;
 }
-#versionHistory {
+:is(#versionHistory, #credits) {
   width: min(590px, 94 * var(--vw));
   padding: 0;
   color: var(--paper);
@@ -631,15 +631,15 @@ input[type='range'] {
   border: 6px double #555558;
   box-shadow: 0 12px 42px #0009;
 }
-#versionHistory::backdrop {
+:is(#versionHistory, #credits)::backdrop {
   background: #0b0808cf;
 }
-#versionHistory header {
+:is(#versionHistory, #credits) header {
   position: relative;
   padding: 20px 24px 12px;
   border-bottom: 1px solid #575759;
 }
-#versionHistory h2 {
+:is(#versionHistory, #credits) h2 {
   font: clamp(22px, 4 * var(--vw), 32px) var(--display);
   text-transform: none;
   margin: 6px 0 0;
@@ -647,7 +647,7 @@ input[type='range'] {
   color: inherit;
   border: none;
 }
-#versionHistory form {
+:is(#versionHistory, #credits) form {
   position: absolute;
   right: 18px;
   bottom: 14px;
@@ -681,7 +681,7 @@ input[type='range'] {
   letter-spacing: 0.1em;
   color: #d1cdc4;
 }
-#versionHistory ol {
+:is(#versionHistory ol, #credits ul) {
   max-height: min(56 * var(--vh), 470px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -710,7 +710,7 @@ input[type='range'] {
   font-size: 14px;
   line-height: 1.5;
 }
-@media (max-width: 460px) {
+@container page (max-width: 460px) {
   #versionHistory li {
     display: block;
   }
@@ -718,15 +718,46 @@ input[type='range'] {
     display: block;
     margin-top: 4px;
   }
-  #versionHistory header {
+  :is(#versionHistory, #credits) header {
     padding-inline: 14px;
   }
-  #versionHistory form {
+  :is(#versionHistory, #credits) form {
     right: 9px;
   }
-  #menu #versionHistory button {
+  #menu :is(#versionHistory, #credits) button {
     font-size: 16px;
   }
+}
+#menu .menu-nav #creditsButton {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 4px;
+}
+#credits li {
+  padding: 14px 0;
+  border-bottom: 1px solid #454548;
+}
+#credits li:last-child {
+  border-bottom: 0;
+}
+#credits strong {
+  font: 23px var(--display);
+}
+#credits p {
+  margin: 4px 0;
+  color: #ccc9c4;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#credits header p {
+  max-width: 75%;
+}
+#credits a {
+  display: inline-block;
+  padding: 4px 0;
+  margin-right: 16px;
+  color: var(--paper);
+  font-size: 14px;
 }
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
   padding-top: 8px;
@@ -799,7 +830,8 @@ input[type='range'] {
   margin-right: auto;
   letter-spacing: 0.06em;
 }
-#menu[data-screen='multiplayer'] :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton) {
+#menu[data-screen='multiplayer']
+  :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton, #creditsButton) {
   display: none;
 }
 #menu[data-screen='multiplayer'] .menu-nav .screen-label {
@@ -1087,7 +1119,7 @@ input[type='range'] {
 #settings button {
   font-size: 17px;
 }
-@media (max-width: 880px) {
+@container page (max-width: 880px) {
   #settings nav {
     display: none;
   }
@@ -1152,12 +1184,12 @@ input[type='range'] {
 #settings nav button:hover {
   color: #19191a;
 }
-@media (min-width: 881px) {
+@container page (min-width: 881px) {
   #settings .card h1 {
     display: none;
   }
 }
-@media (max-height: 740px) {
+@container page (max-height: 740px) {
   #settings nav {
     padding-block: 0 12px;
   }
@@ -1170,7 +1202,7 @@ input[type='range'] {
   #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
     padding-bottom: 10px;
   }
-  #menu .menu-nav #versionButton {
+  #menu .menu-nav :is(#versionButton, #creditsButton) {
     font-size: 11px;
     letter-spacing: 0.02em;
     padding: 6px 0 2px;
@@ -1573,7 +1605,7 @@ input[type='range'] {
   flex: 1;
   min-width: 0;
 }
-@media (max-width: 1180px) {
+@container page (max-width: 1180px) {
   #keymap {
     flex-direction: column;
     align-items: stretch;
@@ -1600,7 +1632,7 @@ input[type='range'] {
     display: none;
   }
 }
-@media (max-width: 880px) {
+@container page (max-width: 880px) {
   #settings #keymap nav {
     display: flex;
     width: min(100%, 420px);
@@ -1991,7 +2023,7 @@ input[type='range'] {
 #mpLobby #mpBack {
   display: none;
 }
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   #mpLobby .mp-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
