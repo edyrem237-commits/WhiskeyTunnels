@@ -579,7 +579,8 @@ function updateZombie(e, dt) {
         return;
       }
       if (e.tf) {
-        if (e.tf.hp > 0) fortHit(e.tf, b.damage * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
+        if (e.tf.hp > 0)
+          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
         e.tf = null;
       } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2) {
         const had = e.target.hp;
@@ -787,7 +788,7 @@ function updateBallista(f, dt) {
     vy: Math.sin(a) * sp,
     team: 'party',
     kind: 'ballista',
-    dmg: f.d.damage,
+    dmg: f.d.damage * fortSkill(),
     life: R / sp + 0.1,
     r: 0.2,
     pierce: f.d.pierce,
@@ -848,22 +849,13 @@ function waveMaxAlive() {
 function wavePartyMul(n) {
   return 1 + WV.partyStep * Math.max(0, n - 1);
 }
-/** `waves.counts` is [round, zombies] pairs; between them it grows evenly, past the last by `countPerWaveAfter`, never over `maxPerWave`. */
+/** Zombies in display wave w for n members, never over `maxPerWave` (how they grow: js/54-wavetiers.js). */
 function waveSize(w, n) {
   if (isPrelimWave(w)) {
     const counts = WV.prelim.counts;
     return Math.round(counts[w - 1] * wavePartyMul(n));
   }
-  const s = waveScale(w),
-    c = WV.counts,
-    last = c[c.length - 1];
-  let k = last[1] + (s - last[0]) * WV.countPerWaveAfter;
-  for (let i = 1; i < c.length && s <= last[0]; i++)
-    if (s <= c[i][0]) {
-      k = c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * (s - c[i - 1][0])) / (c[i][0] - c[i - 1][0]);
-      break;
-    }
-  return Math.min(WV.maxPerWave, Math.round(k * wavePartyMul(n)));
+  return Math.min(WV.maxPerWave, Math.round(tierCrowd(waveScale(w)) * wavePartyMul(n)));
 }
 /** How far a curve index is from 1 to the last (`waves.rounds`), for [first, last] pairs. */
 const waveRampIdx = (i, r) => r[0] + (r[1] - r[0]) * clamp((i - 1) / Math.max(1, WV.rounds - 1), 0, 1);
@@ -874,12 +866,8 @@ const waveRampPrelim = (w, r) => {
 };
 /** How far display wave w is on the main curve (prelims read as wave 1 for ramps). */
 const waveRamp = (w, r) => waveRampIdx(waveScale(w), r);
-/** Hits a zombie of round w takes from an ordinary swing at its level; past the last round it grows by a share every round, for ever. */
-function waveHits(w) {
-  if (isPrelimWave(w)) return WV.prelim.hitsToKill;
-  const s = waveScale(w);
-  return waveRampIdx(s, WV.hitsToKill) * (1 + WV.healthGrowthAfter) ** Math.max(0, s - WV.rounds);
-}
+/** Hits a zombie of round w takes from an ordinary swing at its level. */
+const waveHits = w => (isPrelimWave(w) ? WV.prelim.hitsToKill : tierHits(waveScale(w)));
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
 function beginWave() {
   wave++;
@@ -889,7 +877,7 @@ function beginWave() {
   spawnAcc = 0;
   pickWaveMix();
   intensityOnBeginWave();
-  banner('WAVE ' + wave, '#e14b4b');
+  banner('WAVE ' + wave + (mode === 'waves' && tougherWave(wave) ? ' · TOUGHER ZOMBIES' : ''), '#e14b4b');
   sfx('wave_start');
 }
 /** Ends the round. A skipped one pays for the `share` of its zombies that died, and is a best wave only from SKIP_COUNTS up. */
@@ -1127,7 +1115,7 @@ function updateEnemy(e, dt) {
         applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
         projs.push(ebolt);
       } else if (e.tf) {
-        fortHit(e.tf, b.damage);
+        fortHit(e.tf, b.damage * (e.might || 1));
         e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       if (e.st === 'stun') return; // staggered by the block

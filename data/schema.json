@@ -19449,20 +19449,6 @@
           "type": "number",
           "minimum": 0
         },
-        "counts": {
-          "type": "array",
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "countPerWaveAfter": {
-          "type": "number",
-          "minimum": 0
-        },
         "maxPerWave": {
           "type": "number",
           "minimum": 0
@@ -19486,20 +19472,107 @@
           "type": "number",
           "minimum": 0
         },
-        "hitsToKill": {
-          "type": "array",
-          "items": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "healthGrowthAfter": {
-          "type": "number",
-          "minimum": 0
-        },
         "hitDamage": {
           "type": "number",
           "minimum": 0
+        },
+        "tiers": {
+          "type": "object",
+          "properties": {
+            "rounds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "counts": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "hits": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "bite": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "fortPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "endless": {
+              "type": "object",
+              "properties": {
+                "counts": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "hits": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "hitsGrowth": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "bite": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "biteGrowth": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "maxLevel": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "perLevel": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "xp": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "xpGrowth": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "counts",
+                "hits",
+                "hitsGrowth",
+                "bite",
+                "biteGrowth",
+                "maxLevel",
+                "perLevel",
+                "xp",
+                "xpGrowth"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": ["rounds", "counts", "hits", "bite", "fortPerLevel", "endless"],
+          "additionalProperties": false
         },
         "stuckSeconds": {
           "type": "number",
@@ -19884,7 +19957,11 @@
           "type": "object",
           "properties": {
             "price": {
-              "type": "number",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
               "minimum": 0
             },
             "rollSeconds": {
@@ -19915,10 +19992,6 @@
               "type": "number",
               "minimum": 0
             },
-            "tierPerWave": {
-              "type": "number",
-              "minimum": 0
-            },
             "companionChance": {
               "type": "number",
               "minimum": 0
@@ -19933,7 +20006,6 @@
             "dudChance",
             "jackpotChance",
             "jackpotTiers",
-            "tierPerWave",
             "companionChance"
           ],
           "additionalProperties": false
@@ -19951,16 +20023,13 @@
         "rewardWoodPerWave",
         "rewardIron",
         "rewardIronPerWave",
-        "counts",
-        "countPerWaveAfter",
         "maxPerWave",
         "partyStep",
         "rounds",
         "roundSeconds",
         "spawnPortion",
-        "hitsToKill",
-        "healthGrowthAfter",
         "hitDamage",
+        "tiers",
         "stuckSeconds",
         "lonelySeconds",
         "decaySeconds",

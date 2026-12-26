@@ -75,7 +75,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     'late waves mix all, mostly ordinary ' + JSON.stringify(s[3])
   );
   check(s[4] && s[5], 'zombie health keeps growing past the scaled wave 20');
-  check(s[6] === 100 && s[6] === s[7], 'wave 4 matches old wave 1 count (100)');
+  check(s[6] === 150 && s[7] === 100, 'wave 4 opens the first tier with 150');
 
   s = await page.evaluate(() => {
     fresh();
@@ -145,7 +145,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     crumble(foe('zombie_armored', 4, 0));
     const rotted = coins;
     const wall = wallAt(3, 3);
-    wall.hp = 40;
+    wall.hp = 40 * wall.grade; // the prices don't count what experience added
     const post = props.find(p => p.type === 'supply_post');
     useWaveProp(post);
     const open = waveShop === post;
@@ -153,7 +153,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     const broke = coins;
     coins = 2;
     buyAtPost(0);
-    const part = wall.hp;
+    const part = wall.hp / wall.grade;
     coins = 100;
     buyAtPost(0);
     const full = wall.hp === wall.maxhp,

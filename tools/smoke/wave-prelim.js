@@ -48,8 +48,6 @@ module.exports = async ({ browser, base, check, watch }) => {
       dps,
       ttk1: +ttk1.toFixed(3),
       wave4count: waveSize(4, 1),
-      wave4hp: +waveHp(4).toFixed(2),
-      wave1hpLegacy: +waveHp(4).toFixed(2),
       xpScale: P.xpScale,
       pointsScale: P.pointsScale,
       maxAlive: P.maxAlive,
@@ -68,7 +66,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     'prelim wave 2 runners only'
   );
   check(s.mix[3].zombie_bomber > 0, 'scaled wave 6 (old wave 3) brings bombers back');
-  check(s.wave4count === 100 && s.wave4hp === s.wave1hpLegacy, 'wave 4 matches prior wave 1 size and HP curve');
+  check(s.wave4count === 150 && s.hp[3] > 2 * s.hp[2], 'wave 4 opens the first tier with tougher zombies');
   check(
     s.maxAlive === 320 && s.spawn1 > 3,
     'prelim spawn pacing is brisk ' + JSON.stringify({ maxAlive: s.maxAlive, spawnPerSec: s.spawn1 })

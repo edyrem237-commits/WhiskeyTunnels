@@ -1014,6 +1014,11 @@ const versionNotes = [
     ['Campaign', 'The dock and mountain villages are new places to walk into, and M and N have swapped.'],
   ],
   [
+    'Zombie Waves in three tiers',
+    'Zombie Waves now grow like the campaign. The power tiers start at waves 1, 11 and 18: each opens with a smaller crowd of tougher zombies and ends with a huge one you cut down in a hit or two, and from wave 25 that repeats every 7 waves without end. Experience alone makes you stronger: levels no longer stop at 20 here, and each gives damage, health and stamina you can really spend. Attacks and spells look stronger in each tier, and so do your buildings, which gain strength with every level: timber, then timber on stone, then cut stone set with steel. The gamble chest gives weapons of the tier you are in and costs 100, 300 or 600 points. Zombies bite harder as the waves go on. Dungeons are unchanged.',
+    ['Zombie Waves', 'Waves rise in tiers, and your experience carries you and your buildings.'],
+  ],
+  [
     'Multiplayer co-op fixes',
     'Hosting no longer crashes the party roster, Quick room code loads Trystero reliably, and guests send attack, jump, interact and ability presses to the host. Copy-paste linking waits for the data channel before hello, the host keeps each party slot’s class and Engineer subclass, Zombie Waves map choice syncs, forts and deployables mirror on guests, and snapshots carry many more zombies at once.',
     ['Multiplayer', 'Co-op linking, combat input and world sync are much more dependable.'],

@@ -21,6 +21,7 @@ const partyHas = test => party.some(m => m.hp > 0 && !m.classless && test(m));
 
 // ---------- what they set down ----------
 function makeField(kind, x, y, d, m, left, extra) {
+  const grade = fortGrade();
   const f = {
     kind,
     mat: 'wood',
@@ -28,8 +29,10 @@ function makeField(kind, x, y, d, m, left, extra) {
     x: Math.floor(x) + 0.5,
     y: Math.floor(y) + 0.5,
     aim: m.face,
-    hp: d.hp,
-    maxhp: d.hp,
+    hp: d.hp * grade,
+    maxhp: d.hp * grade,
+    grade,
+    look: fortLook(),
     cd: 0.4,
     built: true,
     effort: 1,
@@ -180,7 +183,7 @@ function barricadeSpikes(f, dt) {
   if (f.field.spikeAcc < 0.15) return;
   const tick = f.field.spikeAcc;
   f.field.spikeAcc = 0;
-  const hit = WORKS.barricadeSpike * tick;
+  const hit = WORKS.barricadeSpike * tick * fortSkill();
   for (const e of ents) {
     if (e.hp <= 0 || !(e.aggro || e.zombie)) continue;
     if (Math.abs(e.x - f.x) > 0.55 || Math.abs(e.y - f.y) > 0.55) continue;
