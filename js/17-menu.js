@@ -1123,6 +1123,11 @@ const versionNotes = [
     'On touch screens the stick only walks now. A Sprint button turns running on and off, and it turns itself off when stamina runs out.',
     ['Interface', 'Phone controls improved.'],
   ],
+  [
+    'The Mage Musketeer on phones',
+    'On a phone each rune now has its own button, with its colour, how many are on the barrel and how far the one being inscribed is. The three places on the barrel show under your character, with whether your shot will be steady. Crouch stays on until you tap it again, so you can crouch and shoot with one thumb. Every musket has a Bayonet button, and the reload steps show their names.',
+    ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

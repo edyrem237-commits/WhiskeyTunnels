@@ -285,16 +285,32 @@ touchButton('ability', touchPads, touchCastKey('ability'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
 touchButton('guard', touchPads, touchHoldKey('block'));
 touchButton('jump', touchPads, touchHoldKey('jump'));
-touchButton('crouch', touchPads, touchHoldKey('slide'));
+/** A Mage Musketeer shoots crouched, and one thumb can't hold Crouch and shoot: for them it stays until tapped again. */
+const touchDucks = () => isMageMusketeer(ctrl) && holdingMusket(ctrl);
+let touchDucked = false;
+function touchDuck(on) {
+  touchDucked = on;
+  touchKey(KB.slide, on);
+  if (on) touchRun = false;
+}
+touchButton('crouch', touchPads, {
+  down: () => (touchDucks() ? touchDuck(!touchDucked) : touchKey(KB.slide, true)),
+  up: () => touchDucked || touchKey(KB.slide, false),
+});
 touchButton('use', touchPads, touchHoldKey('interact'));
 /** The Sprint button turns running on and off. The key is only held while the stick moves you. */
 let touchRun = false;
-touchButton('sprint', touchPads, { up: () => (touchRun = !touchRun) });
+touchButton('sprint', touchPads, {
+  up: () => {
+    touchRun = !touchRun;
+    if (touchRun && touchDucked) touchDuck(false);
+  },
+});
 /** The reload key of the next step, so one button loads the musket. */
 function touchLoadKey() {
   const ld = musketLoad(ctrl);
   if (!ld) return '';
-  if (ld.foul) return KB.dumpCharge;
+  if (ld.foul || (ld.charge !== 'ok' && ld.step >= MUSKET_STEPS.length)) return KB.dumpCharge;
   const step = MUSKET_STEPS[ld.step + (ld.act && ld.act !== 'pan' ? 1 : 0)];
   return step ? KB[step.key] : '';
 }
@@ -304,6 +320,12 @@ touchButton('load', touchPads, {
   up: () => touchKey(touchLoading, false),
   drop: () => touchKey(touchLoading, false),
 });
+for (const r of RUNE_LIST) {
+  const node = touchButton('rune-' + r.id, touchPads, touchTapKey(r.key));
+  node.classList.add('rune');
+  node.style.setProperty('--c', r.col);
+}
+touchButton('bayonet', touchPads, touchTapKey('bayonet'));
 touchButton('cancel', touchPads, { down: touchAttackDrop });
 
 touchButton('pack', touchBar, touchTapKey('inventory'));
@@ -336,8 +358,6 @@ const touchBuild = button => {
   } else placeForts();
 };
 
-const touchRune = i => holdingMusket(ctrl) && isMageMusketeer(ctrl) && musketReady(ctrl) && RUNE_LIST[i].name + ' rune';
-
 // ---------- the menu: everything that needs no thumb in a fight ----------
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
@@ -353,10 +373,6 @@ const TOUCH_MENU = [
   ['build', () => canBuild() && 'Build', () => touchPress(KB.build)],
   ['bandage', () => 'Bandage  ×' + ctrl.inv.filter(e => e.id === 'bandage').length, () => touchPress(KB.bandage)],
   ['plant', () => res.seeds > 0 && 'Plant seed', () => touchPress(KB.plant)],
-  ['bayonet', () => holdingMusket(ctrl) && (ctrl.bayonetFixed ? 'Remove bayonet' : 'Fix bayonet'), () => touchPress(KB.bayonet)],
-  ['rune-explode', () => touchRune(0), () => touchPress(KB.reloadA)],
-  ['rune-pierce', () => touchRune(1), () => touchPress(KB.reloadB)],
-  ['rune-volley', () => touchRune(2), () => touchPress(KB.dumpCharge)],
   ['dump', () => holdingMusket(ctrl) && !!musketLoad(ctrl) && 'Dump charge', () => touchPress(KB.dumpCharge)],
   ['full', () => touchCanFill() && (document.fullscreenElement ? 'Leave full screen' : 'Full screen'), () => touchFill(!document.fullscreenElement)],
   ['settings', () => 'Settings', () => openSettings()],
@@ -640,6 +656,7 @@ let touchWas = '';
 function touchLetGo() {
   touchAttackDrop();
   touchCast = touchLook = null;
+  touchDucked = false;
   for (const f of [...touchFingers]) f.end();
   for (const key of [...touchHeld.keys()]) touchKey(key, false);
 }
@@ -683,6 +700,7 @@ function touchFrame() {
     }
   } // prettier-ignore
   if (mode === 'play') {
+    if (touchDucked && !touchDucks()) touchDuck(false);
     touchAim(now);
     touchAttackStep(now);
   }
@@ -713,12 +731,13 @@ function touchDraw(now) {
     play,
     { bow: 'Shoot', crossbow: 'Shoot', musket: 'Shoot', spell: 'Cast', play: 'Play', heal: 'Heal', melee: 'Attack' }[
       kind
-    ]
+    ] + (kind === 'musket' && isMageMusketeer(ctrl) && volleyLeft(ctrl) ? ' ×' + volleyLeft(ctrl) : '')
   );
   const drumming = kind === 'play' && instrumentOf(ctrl).kind === 'rhythm';
   show('guard', play && (canBlock(ctrl) || drumming), drumming ? 'Accent' + accentWait(ctrl) : 'Guard');
   show('jump', play, 'Jump');
   show('crouch', play, 'Crouch');
+  touchButtons.crouch.node.classList.toggle('lit', touchDucked);
   show('use', play, 'Use');
   show('sprint', play, 'Sprint');
   touchButtons.sprint.node.classList.toggle('lit', touchRun);
@@ -731,7 +750,21 @@ function touchDraw(now) {
   touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),
     step = ld && MUSKET_STEPS[ld.step];
-  show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : 'Load'); // prettier-ignore
+  show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : ld.charge === 'ok' ? 'Load' : 'Dump'); // prettier-ignore
+  const gun = play && holdingMusket(ctrl);
+  show('bayonet', gun && touchButtons.ultimate.node.hidden, 'Bayonet');
+  touchButtons.bayonet.node.classList.toggle('lit', !!gun && !!ctrl.bayonetFixed);
+  // the runes, while the musket is loaded; Cancel takes their place while you aim
+  const inscribe = gun && isMageMusketeer(ctrl) && musketReady(ctrl) && !ctrl.bayonetFixed && !ctrl.bayonetAction && !touchAttack, // prettier-ignore
+    runes = gun && runesOf(ctrl);
+  for (const r of RUNE_LIST) {
+    const n = runes ? runeCount(runes.list, r.id) : 0,
+      busy = !!runes && runes.act === r.id,
+      node = touchButtons['rune-' + r.id].node;
+    show('rune-' + r.id, inscribe, r.name + (n ? ' ×' + n : ''));
+    node.classList.toggle('wait', !!runes && !busy && (!!runes.act || runes.list.length >= RUNES.max));
+    node.style.setProperty('--p', busy ? Math.round(100 * clamp(1 - runes.t / runes.dur, 0, 1)) + '%' : '0%');
+  }
   show(
     'cancel',
     !!touchAttack && touchAttack.pressed && !touchAttack.up && kind !== 'melee' && kind !== 'heal' && kind !== 'play',

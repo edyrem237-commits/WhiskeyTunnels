@@ -129,6 +129,13 @@ function beltLeft() {
     x = Math.round((left + right - beltWidth()) / 2);
   return SET.touchSwap ? VW - x - beltWidth() : x;
 }
+/** The left edge for a strip `w` wide centred on x: on the screen, and on a phone clear of the thumb's buttons. */
+function stripLeft(x, w) {
+  const thumb = touchOn ? 380 * SET.touchSize : 8,
+    l = touchSafe.l + (SET.touchSwap && touchOn ? thumb : 8),
+    r = touchSafe.r + (SET.touchSwap && touchOn ? 8 : thumb);
+  return Math.round(clamp(x - w / 2, l, Math.max(l, VW - w - r)));
+}
 function beltWidth() {
   if (touchOn) {
     const room = VW - touchSafe.l - touchSafe.r - (TOUCH_THUMBS.stick + TOUCH_THUMBS.attack) * SET.touchSize - 16;

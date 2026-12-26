@@ -132,6 +132,35 @@ html.touch * {
   --x: 20px;
   --y: 264px;
 }
+/* a rune fills with its colour while it is inscribed */
+#touchPads .rune {
+  --y: 264px;
+  height: calc(66px * var(--k));
+  padding: 0 calc(4px * var(--k));
+  box-sizing: border-box;
+  font-size: calc(18px * var(--k));
+  border-color: var(--c);
+  border-left-width: 6px;
+}
+#touchPads .rune:not(.down) {
+  background: linear-gradient(to top, color-mix(in srgb, var(--c) 45%, #252527) var(--p, 0%), rgba(37, 37, 39, 0.78) 0);
+}
+#touchPads .rune.wait {
+  opacity: 0.6;
+}
+#t-rune-explode {
+  --x: 200px;
+}
+#t-rune-pierce {
+  --x: 110px;
+}
+#t-rune-volley {
+  --x: 20px;
+}
+#t-bayonet {
+  --x: 20px;
+  --y: 182px;
+}
 #touchStick {
   --x: calc(120px * var(--k));
   --y: calc(100% - 112px * var(--k));
