@@ -113,14 +113,28 @@ function islands() {
   ];
   const ship = (x, y) =>
     x >= -45 && x <= -39 && y >= -13 && y <= 9 && Math.abs(x + 42) <= Math.min(3, 1 + y + 13, 1 + 9 - y);
-  const docks = (x, y) => (x >= 0 && x <= 1 && y >= -16 && y <= -4) || (y >= -23 && y <= -22 && x >= 4 && x <= 17);
+  // The boardwalk [x0, y0, x1, y1] and the plank walks off it: to the two docks, each hut door and the rope bridges.
+  // The docks are the same walks going on over the water, each ending in a wider head.
+  const boards = [
+    [-17, -27, 4, -22],
+    [-1, -21, 1, -4],
+    [-3, -5, 3, -3],
+    [5, -25, 17, -23],
+    [16, -27, 18, -21],
+    [-10, -30, -9, -28],
+    [-4, -30, -3, -28],
+    [2, -30, 3, -28],
+    [4, -30, 9, -28],
+    [-7, -21, -5, -10],
+    [-17, -21, -15, -12],
+  ];
+  const docks = (x, y) => boards.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
   const at = (dx, dy) => {
     const x = dx - 8,
       y = dy;
     if (ship(x, y)) return x === -42 && (y === -7 || y === 3) ? ['#', LEDGE] : ['=', LEDGE]; // two masts
-    if (x >= -17 && x <= 4 && y >= -27 && y <= -22) return ['=', LEDGE]; // the boardwalk
     if (y >= -33 && y <= -31 && [-10, -4, 2].some(h => Math.abs(x - h) <= 1)) return ['#', STEP]; // huts
-    if (land(x, y)) return ['.', STEP];
+    if (land(x, y)) return docks(x, y) ? ['=', LEDGE] : ['.', STEP];
     for (const [dir, x0, y0, x1, y1] of ropes)
       if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
         const wet = (a, b) => !land(a, b) && !ship(a, b);
@@ -131,7 +145,7 @@ function islands() {
         while (len < 40 && wet(x + step[0] * len, y + step[1] * len)) len++;
         return ['~', 0, { z: STEP, color: '#9a7448', rail: dir, rope: { dir, at, len: at + len, from: x0 } }];
       }
-    if (docks(x, y)) return ['~', 0, { z: STEP, color: '#8a6238', rail: y < -20 ? 'x' : 'y' }];
+    if (docks(x, y)) return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > 4 ? 'x' : 'y' }];
     return ['~', 0];
   };
   const lanes = [
@@ -177,8 +191,8 @@ function islands() {
     ],
     forts: palisade,
     braziers: [
-      [-9, -21],
-      [11, -21],
+      [-3, -21],
+      [11, -20],
       [-18, -3],
       [2, 6],
       [18, 3],
