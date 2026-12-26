@@ -1164,6 +1164,11 @@ const versionNotes = [
     ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
   ],
   [
+    'Clearer view behind damage numbers',
+    'Damage numbers now stand above the enemy’s head, or above the whole group on a swing into a crowd. They land at full size, then quickly shrink and fade, and any that would still cover an enemy are see-through. They are a little smaller on phones.',
+    ['Combat', 'Damage numbers no longer cover enemies.'],
+  ],
+  [
     'Themes',
     'Settings > Theme changes the look of the menus, panels, bars and titles: Mahogany (the look so far), Gothic, Brass and steam, Runestone and Embers. Each has its own frames, walls, window and lettering, on computers and phones.',
     ['Interface', 'Pick the look of the menus and bars in Settings.'],
