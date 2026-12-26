@@ -1128,6 +1128,11 @@ const versionNotes = [
     'On a phone each rune now has its own button, with its colour, how many are on the barrel and how far the one being inscribed is. The three places on the barrel show under your character, with whether your shot will be steady. Crouch stays on until you tap it again, so you can crouch and shoot with one thumb. Every musket has a Bayonet button, and the reload steps show their names.',
     ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
   ],
+  [
+    'Slower runes',
+    'Each rune of the Mage Musketeer now takes 5 seconds to inscribe instead of 1.3 (4 while crouched), so a full barrel has to be prepared before the fight. Companions inscribe fewer runes while enemies are around, so they still fire.',
+    ['Classes', 'Mage Musketeer runes take longer to inscribe.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
