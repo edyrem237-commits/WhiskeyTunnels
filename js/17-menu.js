@@ -1104,6 +1104,11 @@ const versionNotes = [
     ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
   ],
   [
+    'Maps in the workshop',
+    'Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs and Mountain Ravine are off the Zombie Waves list until they get their new look. They are still in Dev Test.',
+    ['Zombie Waves', 'Some maps are being reworked.'],
+  ],
+  [
     'Steadier phone screen',
     'On iPhones the page is told its exact zoom, notices late size changes after a turn or when Safari’s bars come and go, and no longer zooms by accident or shrinks for the keyboard. The mode list fits without scrolling, and slow phones draw a lighter HUD. Zombies near many walls cost a quarter of what they did.',
     ['Interface', 'Phone fixes.'],
