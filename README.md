@@ -3,13 +3,14 @@
 An isometric party dungeon crawler and zombie waves game for the browser (party of 1–6, players or AI).
 85% AI, 15% human.
 
-It is a static site with no build step: `index.html` plus the scripts in `js/`. It is deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
+It is a static site with no build step: `index.html` plus the scripts in `js/`. `.github/workflows/deploy.yml` deploys it to GitHub Pages: every push to `main` updates the home edition, and the public one changes only with a release (`docs/handoff/editions.md`).
 
 ## Live
 
-- Game: https://edyrem237-commits.github.io/WhiskeyTunnels/
-- Editor: https://edyrem237-commits.github.io/WhiskeyTunnels/editor.html
-- Dev-test stage: https://edyrem237-commits.github.io/WhiskeyTunnels/?stage=devtest
+- Public edition: https://edyrem237-commits.github.io/WhiskeyTunnels/
+- Home edition (every change at once, behind a word): https://edyrem237-commits.github.io/WhiskeyTunnels/lalulelilo/
+- Editor: https://edyrem237-commits.github.io/WhiskeyTunnels/lalulelilo/editor.html
+- Dev-test stage: https://edyrem237-commits.github.io/WhiskeyTunnels/lalulelilo/?stage=devtest
 
 ## Run locally
 
