@@ -318,6 +318,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       dug = 0;
     for (let n = 0; n < 40; n++) {
       depth = 4;
+      delve.seed = n + 1; // a run repeats its floors, and a few runs have no niche on this one
       enterFloor();
       for (const r of dungeonRooms)
         if (r.alcove) {
