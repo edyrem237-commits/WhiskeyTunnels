@@ -65,6 +65,16 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await wait(100);
   check(await is(() => !moveStick.x && !moveStick.y && !keys[KB.sprint]), 'letting go stops');
 
+  // a finger resting on a companion lists their orders
+  await load('arena', { party: 'knight,cleric' });
+  const mate = await is(() => { ents = []; const s = bodyScreen(party[1]); return [s.x, s.y]; }); // prettier-ignore
+  await tapAt(mate[0], mate[1], 650);
+  check(await is(() => !!orderMenu && orderMenu.m === party[1]), 'holding a finger on a companion opens their orders');
+  await shot('orders');
+  const post = await is(() => { const o = orderLayout().out.find(q => q.row && q.row.id === 'point'); return [o.x + 60, o.y + 12]; }); // prettier-ignore
+  await tapAt(post[0], post[1]);
+  check(await until(() => !orderMenu && party[1].rts.post === 'point'), 'a tap gives the order');
+
   // fighting: a tap turns you to the nearest enemy and strikes, also one behind you
   /** One strong, still enemy at this many tiles, dx and dy in world directions. */
   const foe = (dx, dy) =>

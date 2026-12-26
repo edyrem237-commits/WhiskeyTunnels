@@ -216,7 +216,12 @@ function updateClassAbility(m, dt) {
   if (m.rageT > 0) m.rageT -= dt;
   if (!m.ai || m.stunT > 0) return;
   aiFold(m);
-  for (const id of classAbilities(m)) if (!((m.abilityCd[id] || 0) > 0)) aiClassAbility(m, id);
+  // standing orders: not on their own, or not at the enemies around (js/54-orders.js)
+  const fire = (m.rts && m.rts.fire) || 'free';
+  if (fire === 'hold' || (fire === 'near' && !nearestFoe(m, 9))) return;
+  for (const id of classAbilities(m))
+    if (!((m.abilityCd[id] || 0) > 0) && allows(m, id) && !(id === 'shoulderCharge' && holding(m)))
+      aiClassAbility(m, id);
 }
 function aiClassAbility(m, id) {
   if (id === 'shoulderCharge') {

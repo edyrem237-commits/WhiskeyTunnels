@@ -1,5 +1,5 @@
 module.exports = async ({ browser, base, check }) => {
-  // ---- Reworks 1-4: AI formations, F1 RTS radial, Fog of War, 70 weapons in devkit, 2-tier Q magic & Clerical, intercardinal hair ----
+  // ---- Reworks 1-4: AI formations, Fog of War, 70 weapons in devkit, 2-tier Q magic & Clerical, intercardinal hair ----
   const rwPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   rwPage.on('pageerror', e => fail('rework pageerror: ' + e.message));
   await rwPage.goto(base + '/index.html?noaudio=1', { waitUntil: 'networkidle' });
@@ -11,7 +11,7 @@ module.exports = async ({ browser, base, check }) => {
     g.startRun();
   });
 
-  // 1. Class AI formation defaults + F1 RTS radial + Fog of War
+  // 1. Class AI formation defaults + Fog of War
   const aiFow = await rwPage.evaluate(() => {
     const g = window.__game;
     const byCid = Object.fromEntries(g.party.map(m => [m.cid, m]));
@@ -24,18 +24,6 @@ module.exports = async ({ browser, base, check }) => {
       byCid.mage.rts.dist === 'far' &&
       byCid.mage.rts.rank === 2 &&
       byCid.mage.rts.allowed.magic === true;
-
-    // F1 RTS radial: Step 1 -> select Cleric -> Step 2 toggle melee OFF, dist FAR
-    g.openRtsRadial();
-    const step1Stage = g.rtsRad && g.rtsRad.stage;
-    const step1Count = g.rtsItems().length;
-    const clericItem = g.rtsItems().find(it => it.member && it.member.cid === 'cleric');
-    g.rtsRad.stage = 'command';
-    g.rtsRad.target = clericItem.member;
-    const step2Keys = g.rtsItems().map(it => it.key);
-    clericItem.member.rts.allowed.melee = false;
-    clericItem.member.rts.dist = 'far';
-    g.closeRtsRadial();
 
     // Fog of War: 3 states (unexplored -> visible -> explored-but-hidden after moving)
     const countStates = () => {
@@ -56,20 +44,9 @@ module.exports = async ({ browser, base, check }) => {
     }
     g.computeVis();
     const s1 = countStates();
-    return { defaultsOk, step1Stage, step1Count, step2Keys, clericRts: clericItem.member.rts, s0, s1 };
+    return { defaultsOk, s0, s1 };
   });
-  check(
-    aiFow.defaultsOk &&
-      aiFow.step1Stage === 'member' &&
-      aiFow.step1Count === 3 &&
-      aiFow.step2Keys.includes('close') &&
-      aiFow.step2Keys.includes('clerical') &&
-      aiFow.clericRts.allowed.melee === false &&
-      aiFow.clericRts.allowed.clerical === true &&
-      aiFow.clericRts.dist === 'far',
-    'AI class defaults (Barbarian front, Cleric 2nd, Mage back) and F1 2-step RTS radial work ' +
-      JSON.stringify(aiFow.clericRts)
-  );
+  check(aiFow.defaultsOk, 'AI class defaults (Barbarian front, Cleric 2nd, Mage back)');
   check(
     aiFow.s0.unexp > 0 && aiFow.s0.visNow > 0 && aiFow.s1.expDim > 0,
     'Fog of War tracks unexplored, visible, and explored-dimmed states ' + JSON.stringify([aiFow.s0, aiFow.s1])
