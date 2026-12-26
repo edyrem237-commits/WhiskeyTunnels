@@ -93,7 +93,9 @@ function shortNum(v) {
  * Stamina an action takes from m. The data's points are for a pool of `scaling.staminaReference`; everyone pays
  * the same share of their own maximum, so a bigger pool makes a stronger guard, not free swings and sprints.
  */
-const actionCost = (m, points) => (points * maxSta(m)) / SC.staminaReference;
+const staShare = (m, points) => (points * maxSta(m)) / SC.staminaReference;
+/** The same, less what the protosax takes off (js/63-bard.js). */
+const actionCost = (m, points) => staShare(m, points) * (1 - tuneOf(m, 'thrift'));
 /** A melee kill gives back part of the swing that made it, never more than that swing cost. */
 function refundSwing(m) {
   const a = m.atk;

@@ -16031,6 +16031,14 @@
           "type": "number",
           "minimum": 0
         },
+        "reachSight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "meleeReachShare": {
+          "type": "number",
+          "minimum": 0
+        },
         "accent": {
           "type": "object",
           "properties": {
@@ -16120,9 +16128,121 @@
               },
               "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
+            },
+            "protoguitar": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
+              "additionalProperties": false
+            },
+            "fife": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
+              "additionalProperties": false
+            },
+            "protosax": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
+              "additionalProperties": false
+            },
+            "trumpet": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
+              "additionalProperties": false
             }
           },
-          "required": ["lute", "snare"],
+          "required": ["lute", "snare", "protoguitar", "fife", "protosax", "trumpet"],
           "additionalProperties": false
         }
       },
@@ -16134,6 +16254,8 @@
         "xpShare",
         "beat",
         "noise",
+        "reachSight",
+        "meleeReachShare",
         "accent",
         "instruments"
       ],

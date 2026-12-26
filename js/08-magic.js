@@ -1126,13 +1126,13 @@ function startBurst(wx, wy) {
     say(m, 'This class has no glyphs', '#8c8578');
     return;
   }
-  if (m.ink < g.ink || !canPayMana(m, g.mana)) {
+  if (m.ink < inkCostOf(m, g.ink) || !canPayMana(m, g.mana)) {
     say(m, 'Not enough mana or ink', '#8c8578');
     if (m === ctrl) sfx('no_mana');
     return;
   }
   payMana(m, g.mana);
-  m.ink -= g.ink;
+  m.ink -= inkCostOf(m, g.ink);
   const pts = [],
     w = { x: wx, y: wy },
     sc = toScreen(w.x, w.y);

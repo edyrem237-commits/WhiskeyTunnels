@@ -40,12 +40,14 @@ function withMastery(m, id, fn) {
   const pow = (m && m.c && m.c.clericalPower) || 1;
   const boost = pow !== 1 && !!SP[id] && SP[id].element === 'clerical';
   const dmg = focusDamage(focusItem(m)),
-    heal = focusHeal(focusItem(m));
+    heal = focusHeal(focusItem(m)),
+    reach = shotReach(m); // the trumpet
   // already in place when one cast runs inside another
-  if (!SP[id] || SP[id].asCast || (!up && !boost && dmg === 1 && heal === 1)) return fn();
+  if (!SP[id] || SP[id].asCast || (!up && !boost && dmg === 1 && heal === 1 && reach === 1)) return fn();
   const base = SP[id],
     s = { ...base, asCast: true };
   if (up) for (const k of up.keys) if (s[k]) s[k] *= up.mul;
+  if (reach !== 1) for (const k of UPGRADES.far.keys) if (s[k]) s[k] *= reach;
   if (boost) for (const k of CLERIC_POWER_KEYS) if (s[k]) s[k] *= pow;
   if (dmg !== 1) for (const k of DAMAGE_KEYS) if (s[k]) s[k] *= dmg;
   if (heal !== 1) for (const k of HEAL_KEYS) if (s[k]) s[k] *= heal;

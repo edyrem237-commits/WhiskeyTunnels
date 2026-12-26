@@ -983,6 +983,11 @@ const versionNotes = [
     'Bows, crossbows, muskets and every tier 1 spell now look stronger in the campaign’s second power tier and superhuman in the third, as Firebolt and melee swings already did. Arrows leave a streak and rings in the air, muskets fire like cannons, Water Whip and Stream swell, Rubble Revolver’s stones glow in their cracks, Freeze raises ice out of the ground, Wind Current sends walls of air, Smite calls down a pillar of light, and Simple Heal and Fatigue Sapping shine. Who gets hit, reach and damage are unchanged.',
     ['Visuals', 'Ranged weapons and first spells look stronger as you grow.'],
   ],
+  [
+    'Four more instruments for the Bard',
+    'The Bard now carries six instruments. E or the mouse wheel changes between them. New songs, played for 3 seconds and lasting 30: the protoguitar gives everyone near 15% more damage, spells included; the protosax takes 20% off stamina, mana and ink costs; the trumpet makes shots and spells reach 20% farther and swings 10%, and lets everyone see 2 tiles more. New rhythm: the fife makes everyone near move 20% faster while it is played. Companion bards play the protoguitar before a fight, the lute when someone is below half health, the snare drum in the fight, and the fife while you keep sprinting. The new instruments are silent until they get tunes.',
+    ['Classes', 'The Bard gets a fife, a protoguitar, a protosax and a trumpet.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

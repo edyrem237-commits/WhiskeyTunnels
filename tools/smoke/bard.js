@@ -165,9 +165,104 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     for (let i = 0; i < 2; i++) update(1 / 60);
     return { played, sword, quiet: !did.size, hand: b.hand };
   });
-  check(ai.played === 'lute,snare', 'a companion bard plays a song and a rhythm on its own: ' + ai.played);
+  check(ai.played === 'protoguitar,snare', 'a companion bard plays a song and a rhythm on its own: ' + ai.played);
   check(ai.sword, 'a companion bard also uses the blade');
   check(ai.quiet && ai.hand === 'weapon', 'the MUSIC order off keeps it to the blade');
+  // the other four instruments: each buff where it is used, and the companion's choice of song
+  const more = await page.evaluate(() => {
+    window.WT_DEV.freeze(true);
+    const k = party[1],
+      b = party[2],
+      under = (id, f) => {
+        k.tunes = {};
+        const plain = f();
+        k.tunes = { [D.bard.instruments[id].kind]: { id, t: 5, by: b } };
+        const tuned = f();
+        k.tunes = {};
+        return tuned / plain;
+      };
+    const hurt = () => {
+      const e = foeAt(1.5);
+      e.type = 'dummy';
+      e.maxhp = e.hp = 1e6;
+      damage(e, 1000, k, { kb: 0 });
+      return e.maxhp - e.hp;
+    };
+    const walked = () => {
+      Object.assign(ctrl, { stunT: 0, slowT: 0, atk: null, blocking: false, hand: 'weapon' });
+      ents.length = 0;
+      const x = ctrl.x,
+        y = ctrl.y;
+      keys[KB.up] = true;
+      for (let i = 0; i < 60; i++) {
+        updateMember(ctrl, 1 / 60);
+        Object.assign(ctrl, { x, y }); // on the same ground both times
+      }
+      const d = Math.hypot(ctrl.vx, ctrl.vy);
+      keys[KB.up] = false;
+      Object.assign(ctrl, { x, y, vx: 0, vy: 0 });
+      return d;
+    };
+    const swing = () => {
+      Object.assign(k, { atk: null, combo: null, hand: 'weapon', stunT: 0, blocking: false, sta: 999 });
+      startSwing(k, 'thrust');
+      const n = k.atk.reach;
+      k.atk = null;
+      return n;
+    };
+    const out = {
+      power: under('protoguitar', hurt),
+      pace: under('fife', walked),
+      sta: under('protosax', () => actionCost(k, 10)),
+      regen: under('protosax', () => staShare(k, 10)),
+      mana: under('protosax', () => manaCostOf(k, 10)),
+      ink: under('protosax', () => glyphCost(k, 'light', false).ink),
+      spell: under('trumpet', () => withMastery(k, 'firewall', () => SP.firewall.maxRange)),
+      swing: under('trumpet', swing),
+      sight: under('trumpet', () => visionRange(k).near) > 1,
+    };
+    // songs: the lute when someone is badly hurt. The fife while the leader keeps running
+    const picks = hp => {
+      for (const m of party) Object.assign(m, { tunes: {}, hp: m.maxhp, atk: null });
+      k.hp = k.maxhp * hp;
+      Object.assign(b, { playing: null, bladeT: 0, hand: 'weapon', stunT: 0 });
+      b.rts.allowed.music = true;
+      foeAt(6);
+      aiBard(b, 3, 1 / 60);
+      const id = b.playing && b.playing.id;
+      stopPlaying(b);
+      return id;
+    };
+    out.songs = [picks(1), picks(0.3)].join();
+    ents.length = 0;
+    ctrl.runT = 1;
+    aiBard(b, 3, 1 / 60);
+    const walk = !!b.playing;
+    ctrl.runT = 4;
+    const moves = aiBard(b, 3, 1 / 60) === false;
+    out.fife = !walk && moves && b.playing.id === 'fife';
+    stopPlaying(b);
+    return out;
+  });
+  const near = (a, b) => Math.abs(a - b) < 0.02;
+  check(near(more.power, 1.15), 'the protoguitar adds 15% damage ' + more.power);
+  check(near(more.pace, 1.2), 'the fife makes everyone walk 20% faster ' + more.pace);
+  check(
+    [more.sta, more.mana, more.ink].every(v => Math.abs(v - 0.8) < 0.06) && more.regen === 1,
+    'the protosax takes 20% off stamina, mana and ink costs and leaves regeneration alone ' + JSON.stringify(more)
+  );
+  check(near(more.spell, 1.2) && near(more.swing, 1.1) && more.sight, 'the trumpet lengthens spells, swings and sight');
+  check(more.songs === 'protoguitar,lute', 'a companion picks the lute when someone is badly hurt: ' + more.songs);
+  check(more.fife, 'a companion plays the fife only while you keep sprinting');
+  await page.evaluate(() => {
+    takeControl(party[0]);
+    stopPlaying(ctrl);
+    ctrl.instrument = 'lute';
+    Object.assign(ctrl, { hand: 'instrument', stunT: 0, atk: null, hp: ctrl.maxhp });
+  });
+  await page.mouse.wheel(0, -100);
+  await page.waitForTimeout(100);
+  check((await page.evaluate(() => ctrl.instrument)) === 'trumpet', 'the wheel changes instruments too');
   const slots = await page.evaluate(() =>
     INSTRUMENTS.every(id => {
       const d = WT_SND.defs.sounds['bard_' + id];
