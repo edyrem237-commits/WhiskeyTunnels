@@ -94,7 +94,7 @@ summary:focus-visible {
   outline-offset: 4px;
 }
 /* Party select falls back to one column when the window is narrow */
-@media (max-width: 980px) {
+@container page (max-width: 980px) {
   .menu-party .slots {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -366,7 +366,7 @@ input[type='range'] {
   padding: 10px;
   border: 2px solid #f0ede4;
   background: #252527f5;
-  max-height: calc(100vh - 55px);
+  max-height: calc(100 * var(--page-vh, 1vh) - 55px);
   overflow: auto;
 }
 #godPanel summary {
@@ -426,8 +426,8 @@ input[type='range'] {
 }
 #menu,
 #settings {
-  --vh: calc(1vh / var(--ui));
-  --vw: calc(1vw / var(--ui));
+  --vh: calc(var(--page-vh, 1vh) / var(--ui));
+  --vw: calc(var(--page-vw, 1vw) / var(--ui));
   --paper: #f0ede4;
   --slate: #252527;
   --display: Cormorant, Georgia, serif;
@@ -667,7 +667,7 @@ input[type='range'] {
   font-size: 14px;
   line-height: 1.5;
 }
-@media (max-width: 460px) {
+@container page (max-width: 460px) {
   #versionHistory li {
     display: block;
   }
@@ -1044,7 +1044,7 @@ input[type='range'] {
 #settings button {
   font-size: 17px;
 }
-@media (max-width: 880px) {
+@container page (max-width: 880px) {
   #settings nav {
     display: none;
   }
@@ -1109,12 +1109,12 @@ input[type='range'] {
 #settings nav button:hover {
   color: #19191a;
 }
-@media (min-width: 881px) {
+@container page (min-width: 881px) {
   #settings .card h1 {
     display: none;
   }
 }
-@media (max-height: 740px) {
+@container page (max-height: 740px) {
   #settings nav {
     padding-block: 0 12px;
   }
@@ -1530,7 +1530,7 @@ input[type='range'] {
   flex: 1;
   min-width: 0;
 }
-@media (max-width: 1180px) {
+@container page (max-width: 1180px) {
   #keymap {
     flex-direction: column;
     align-items: stretch;
@@ -1557,7 +1557,7 @@ input[type='range'] {
     display: none;
   }
 }
-@media (max-width: 880px) {
+@container page (max-width: 880px) {
   #settings #keymap nav {
     display: flex;
     width: min(100%, 420px);
@@ -1948,7 +1948,7 @@ input[type='range'] {
 #mpLobby #mpBack {
   display: none;
 }
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   #mpLobby .mp-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;

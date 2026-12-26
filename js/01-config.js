@@ -549,15 +549,38 @@ const RENDER_STEPS = [22, 20, 18, 16, 14, 12];
 let renderScale = 1,
   uiRes = 1, // canvas pixels per CSS pixel for the HUD canvas: above 1 on phones, whose screens are finer
   uiCtx = null;
+// The panels need this much height; a phone held sideways has about 390. There the page (<body>) is laid out this high
+// and shrunk to the window by a transform. The phone's own zoom is left alone: iPhones lose track of it when turned.
+const PAGE_HIGH = 540;
+let pageShrink = 1, // window pixels per page pixel
+  pageFor = ''; // the window size the page was last laid out for
+const windowSize = () => innerWidth + 'x' + innerHeight;
+/** Where a finger or the mouse is on the page. Events the game sends itself are in page pixels already. */
+const pageX = e => (e.isTrusted ? e.clientX / pageShrink : e.clientX),
+  pageY = e => (e.isTrusted ? e.clientY / pageShrink : e.clientY);
 function resize() {
-  VW = innerWidth;
-  VH = innerHeight;
+  const root = document.documentElement,
+    phone = touchOn && Math.min(screen.width, screen.height) < PAGE_HIGH && innerWidth > innerHeight;
+  pageFor = windowSize();
+  pageShrink = phone ? innerHeight / PAGE_HIGH : 1;
+  VW = Math.round(innerWidth / pageShrink);
+  VH = Math.round(innerHeight / pageShrink);
+  root.classList.toggle('shrunk', phone);
+  for (const [k, v] of Object.entries({
+    '--shrink': pageShrink,
+    '--shrink-x': innerWidth / VW,
+    '--page-w': VW + 'px',
+    '--page-h': VH + 'px',
+    '--page-vw': VW / 100 + 'px',
+    '--page-vh': VH / 100 + 'px',
+  }))
+    root.style.setProperty(k, String(v));
   cv.width = Math.ceil(VW * renderScale);
   cv.height = Math.ceil(VH * renderScale);
   cv.style.width = cv.width / renderScale + 'px';
   cv.style.height = cv.height / renderScale + 'px';
   // the menus grow evenly with windows larger than 1920x945 (css/game.css)
-  document.documentElement.style.setProperty('--ui', String(Math.max(1, Math.min(VW / 1920, VH / 945))));
+  root.style.setProperty('--ui', String(Math.max(1, Math.min(VW / 1920, VH / 945))));
   const fine = (devicePixelRatio * Math.min(screen.width, screen.height)) / VH;
   // a phone that has had to shrink the world a lot gets a lighter HUD canvas too
   uiRes = touchOn ? Math.max(1, Math.min(renderScale < 0.8 ? 1.5 : 2, Math.round(2 * fine) / 2)) : 1;
@@ -597,7 +620,7 @@ function beginUi() {
   ctx.setTransform(uiRes, 0, 0, uiRes, 0, 0);
   ctx.clearRect(0, 0, VW, VH);
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => touchOn || resize()); // with touch on, touchSetup() does it
 resize();
 // Movement stamina costs (balanced so Cleric's Fatigue Sapping is valuable while keeping short bhop chains snappy)
 const SLIDE_STAM_COST = 14;

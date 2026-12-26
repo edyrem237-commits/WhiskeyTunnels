@@ -381,7 +381,7 @@ addEventListener('mousemove', e => {
     originTag.hidden = true;
     return;
   }
-  const p = originAt(e.clientX, e.clientY);
+  const p = originAt(pageX(e), pageY(e));
   originTag.hidden = !p;
   if (!p) return;
   originTag.replaceChildren(
@@ -389,8 +389,8 @@ addEventListener('mousemove', e => {
     originBadge(p.o),
     el('small', {}, ORIGIN_PUBLIC[p.o.origin] + (p.o.note ? '. ' + p.o.note : ''))
   );
-  originTag.style.left = Math.min(e.clientX + 16, VW - originTag.offsetWidth - 8) + 'px';
-  originTag.style.top = Math.min(e.clientY + 18, VH - originTag.offsetHeight - 8) + 'px';
+  originTag.style.left = Math.min(pageX(e) + 16, VW - originTag.offsetWidth - 8) + 'px';
+  originTag.style.top = Math.min(pageY(e) + 18, VH - originTag.offsetHeight - 8) + 'px';
 });
 setInterval(refreshOrigins, 400);
 

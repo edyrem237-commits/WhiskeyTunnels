@@ -479,10 +479,10 @@ addEventListener('blur', () => {
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {
-  const dx = e.clientX - mouse.sx,
-    dy = e.clientY - mouse.sy;
-  mouse.sx = e.clientX;
-  mouse.sy = e.clientY;
+  const dx = pageX(e) - mouse.sx,
+    dy = pageY(e) - mouse.sy;
+  mouse.sx = pageX(e);
+  mouse.sy = pageY(e);
   if (auxCursor.dragging && auxCursor.active && state === 'play') {
     const w = pickWorld(mouse.sx, mouse.sy);
     setAuxCursor(w.x, w.y);
@@ -501,8 +501,8 @@ cv.addEventListener('mousemove', e => {
           : 'thrust';
 });
 cv.addEventListener('mousedown', e => {
-  mouse.sx = e.clientX;
-  mouse.sy = e.clientY;
+  mouse.sx = pageX(e);
+  mouse.sy = pageY(e);
   if (state !== 'play') return;
   if (dialogue) {
     if (e.button === 0) dialogueClick();
@@ -646,7 +646,7 @@ addEventListener('mouseup', e => {
       ctrl.bowDrawing = false;
       ctrl.bowDraw = null;
     }
-    if (state === 'play' && ctrl) orderReleaseAt(e.clientX, e.clientY);
+    if (state === 'play' && ctrl) orderReleaseAt(pageX(e), pageY(e));
   }
   if (e.button === 0) {
     if (grabbed && !grabbed.key) endGrab();

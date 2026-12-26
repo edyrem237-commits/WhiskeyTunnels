@@ -1128,6 +1128,11 @@ const versionNotes = [
     'On a phone each rune now has its own button, with its colour, how many are on the barrel and how far the one being inscribed is. The three places on the barrel show under your character, with whether your shot will be steady. Crouch stays on until you tap it again, so you can crouch and shoot with one thumb. Every musket has a Bayonet button, and the reload steps show their names.',
     ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
   ],
+  [
+    'Turning the phone',
+    'On phones the game now shrinks itself to the screen instead of using the browser’s zoom, so the buttons and panels stay in place when the phone is turned back and forth.',
+    ['Interface', 'Phone fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
