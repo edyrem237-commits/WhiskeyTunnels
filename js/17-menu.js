@@ -1038,6 +1038,11 @@ const versionNotes = [
     'The dock and mountain villages no longer ask for the same work. At the dock you mend three burned boats and find people to crew them, and orcs come for the boats once you have been away. At the mountain village rock has closed the road at both ends: hold F to dig it out, with orcs coming when they hear you, and hold the pass when it opens. The world map has buttons for home and both villages (keys 1, 2 and 3): once you have been to a village you can go straight there, also from the other village. The lair stays shut until both villages are safe. Venor tells you once, early on, that the people on the road are worth talking to. Repairs already made in a saved campaign count toward the new work.',
     ['Campaign', 'Each village has its own job, and you can travel straight between them.'],
   ],
+  [
+    'Multiplayer made simple',
+    'The friends lobby is just Host game or Join game. Room codes and invite links now share one reliable connection path, with a big readable code plus one-click copy for the code and the link. Manual copy-paste linking stays under “Having trouble connecting?” for strict networks. Status and party slots use plain language.',
+    ['Multiplayer', 'Host or join with a room code or invite link — no technical setup.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

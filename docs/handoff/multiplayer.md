@@ -8,12 +8,11 @@ WhiskeyTunnels supports optional **serverless peer-to-peer co-op** from the main
 
 All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send`, `broadcast`, `close`, with `onPeerJoin`, `onPeerLeave`, `onMessage`, `onStatus`.
 
-| Mode            | UI label (player) | Engine                                                                                                                  | How it works                                                                                                                                                                                |
-| --------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Room code**   | Quick room code   | Trystero (Nostr CDN, default)                                                                                           | Lazy-loads when you connect. Host gets a short code; guests enter the same code and optional password.                                                                                      |
-| **Direct ID**   | Direct join link  | PeerJS (unpkg)                                                                                                          | Host shares a join link ID; guests paste it.                                                                                                                                                |
-| **Manual code** | Copy-paste codes  | Manual WebRTC (`61-mp-transport` SDP)                                                                                   | Pure `RTCPeerConnection` + `RTCDataChannel`, STUN `stun.cloudflare.com:3478` and `stun:stun.l.google.com:19302`, plus optional relay in Expert. Invite code + reply code flow in the lobby. |
-| **Loopback**    | (tests only)      | In-memory star hub via `WT_MP_TRANSPORT.createLoopback(hubId)`; used by `tools/smoke/multiplayer.js` and matrix suites. |
+| Mode            | UI label (player)   | Engine                                                                                                                  | How it works                                                                                                                                                |
+| --------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Room code**   | Host / Join game    | PeerJS (unpkg), lazy-loaded                                                                                             | Host gets a short code and a `?join=` invite link on the same transport. Guests type the code or paste the link; peer id is `wt-` plus the normalized code. |
+| **Manual code** | Copy-paste fallback | Manual WebRTC (`61-mp-transport` SDP)                                                                                   | Collapsible “Having trouble connecting?” panel. Pure `RTCPeerConnection` + `RTCDataChannel`, default STUN, optional custom relay. Invite + reply code flow. |
+| **Loopback**    | (tests only)        | In-memory star hub via `WT_MP_TRANSPORT.createLoopback(hubId)`; used by `tools/smoke/multiplayer.js` and matrix suites. |
 
 ## Netcode
 
@@ -29,6 +28,6 @@ Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`). 
 
 1. `npm ci` and Playwright Chromium as in [testing.md](testing.md).
 2. **Automated**: `npm test -- multiplayer` runs loopback handshake, slot assignment, input, snapshot, disconnect, and a real browser SDP loopback WebRTC test.
-3. **Manual**: serve the folder (`python3 -m http.server`), open two browsers or tabs, Multiplayer → same transport. For Manual code, complete offer/answer on one machine with two tabs. For room code or PeerJS, use two browsers on the same network.
+3. **Manual**: serve the folder (`python3 -m http.server`), open two browsers or tabs, Multiplayer → Host game / Join game with the same room code, or use the manual copy-paste fallback if the broker is blocked.
 
 Test hooks: `window.WT_MP` exposes `MP`, transport factory, and helpers for in-page tests.

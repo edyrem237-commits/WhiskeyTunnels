@@ -1,4 +1,4 @@
-// Multiplayer lobby UI (main menu) — host / join with three transport modes.
+// Multiplayer lobby UI — Host game / Join game with room code + invite link (PeerJS room ids).
 
 const mpUi = {
   screen: 'home',
@@ -6,6 +6,7 @@ const mpUi = {
   transport: 'room',
   mpMode: 'waves',
   linked: false,
+  manual: false,
 };
 
 function mpUiGuestLook() {
@@ -21,6 +22,8 @@ function mpGuestSlotPick() {
 function mpUiReset() {
   mpUi.screen = 'home';
   mpUi.linked = false;
+  mpUi.manual = false;
+  mpUi.transport = 'room';
   MP.role = null;
   MP.onStatus = null;
   MP.onPeersChanged = null;
@@ -34,23 +37,25 @@ function mpUiReset() {
 const mpSection = document.getElementById('mpLobby');
 const mpStatus = document.getElementById('mpStatus');
 const mpPlayerList = document.getElementById('mpPlayers');
-const mpRoomRow = document.getElementById('mpRoomRow');
-const mpPeerGuestRow = document.getElementById('mpPeerGuestRow');
-const mpPeerHostRow = document.getElementById('mpPeerHostRow');
-const mpGuestSlotRow = document.getElementById('mpGuestSlotRow');
-const mpStartBtn = document.getElementById('mpStart');
+const mpHostPanel = document.getElementById('mpHostPanel');
+const mpJoinPanel = document.getElementById('mpJoinPanel');
+const mpRoomLive = document.getElementById('mpRoomLive');
+const mpHostBefore = document.getElementById('mpHostBefore');
+const mpHostCreate = document.getElementById('mpHostCreate');
+const mpRoomCodeDisplay = document.getElementById('mpRoomCodeDisplay');
 const mpSdpHost = document.getElementById('mpSdpHost');
 const mpSdpGuest = document.getElementById('mpSdpGuest');
 const mpOfferOut = document.getElementById('mpOfferCode');
 const mpAnswerIn = document.getElementById('mpAnswerCode');
 const mpOfferIn = document.getElementById('mpGuestOffer');
 const mpAnswerOut = document.getElementById('mpGuestAnswer');
-const mpSteps = document.getElementById('mpSteps');
 const mpConnectBtn = document.getElementById('mpConnect');
 const mpActionHint = document.getElementById('mpActionHint');
 const mpPartyHint = document.getElementById('mpPartyHint');
 const mpRoomCodeHint = document.getElementById('mpRoomCodeHint');
 const mpRoomCodeLabel = document.getElementById('mpRoomCodeLabel');
+const mpGuestSlotRow = document.getElementById('mpGuestSlotRow');
+const mpStartBtn = document.getElementById('mpStart');
 
 /** Turn transport/engine status into short player language. */
 function mpFriendlyMessage(raw) {
@@ -58,29 +63,24 @@ function mpFriendlyMessage(raw) {
   if (!s) return { text: '', kind: '' };
   const low = s.toLowerCase();
   if (low.startsWith('loopback')) return { text: s, kind: 'ok' };
-  if (/connecting|loading|joining|waiting/.test(low))
-    return { text: 'Connecting… this can take up to 30 seconds.', kind: 'wait' };
-  if (low.includes('data channel open')) return { text: 'Friend linked successfully.', kind: 'ok' };
-  if (low.startsWith('room ')) return { text: 'Room ready! Code: ' + s.slice(5) + ' — copy and share it.', kind: 'ok' };
-  if (low.startsWith('joined room'))
-    return { text: 'Joined the room. Wait for the host to start the game.', kind: 'ok' };
-  if (low.startsWith('peer id'))
-    return { text: 'Your join link is ready — copy the ID and send it to friends.', kind: 'ok' };
-  if (low.includes('peerjs') || low.includes('trystero')) return { text: 'Loading connection tools…', kind: 'wait' };
-  if (low.includes('sdp host'))
-    return { text: 'Ready for copy-paste linking. Create an invite code for each friend.', kind: 'ok' };
-  if (low.includes('sdp guest')) return { text: 'Paste the host’s invite code, then create your reply.', kind: 'ok' };
-  if (low.includes('disconnected')) return { text: 'Disconnected from the lobby.', kind: 'error' };
+  if (/connecting|loading|joining|waiting/.test(low)) return { text: 'Connecting…', kind: 'wait' };
+  if (low.includes('data channel open')) return { text: 'Friend connected.', kind: 'ok' };
+  if (low.startsWith('room '))
+    return { text: s.slice(5).trim() ? 'Room ready — share your code.' : 'Room ready.', kind: 'ok' };
+  if (low.startsWith('joined room')) return { text: 'Joined — waiting for the host to start.', kind: 'ok' };
+  if (low.includes('sdp host')) return { text: 'Ready for copy-paste linking.', kind: 'ok' };
+  if (low.includes('sdp guest')) return { text: 'Paste the host’s invite code.', kind: 'ok' };
+  if (low.includes('disconnected')) return { text: 'Disconnected.', kind: 'error' };
   if (low.includes('no loopback host'))
-    return { text: 'Could not find a host to join. Ask them to open the room first.', kind: 'error' };
+    return { text: 'No host found. Ask them to create the room first.', kind: 'error' };
   if (low.includes('timeout') || low.includes('timed out'))
-    return { text: 'Timed out. Check your network or try copy-paste codes instead.', kind: 'error' };
-  if (low.includes('not found') || low.includes('invalid'))
-    return { text: 'That code or ID was not recognized. Double-check what the host sent.', kind: 'error' };
+    return { text: 'Timed out — check the code or try copy-paste linking below.', kind: 'error' };
+  if (low.includes('not found') || low.includes('invalid') || low.includes('required'))
+    return { text: 'Check the room code and try again.', kind: 'error' };
   if (low.includes('permission') || low.includes('denied'))
-    return { text: 'The browser blocked the connection. Try another browser or copy-paste mode.', kind: 'error' };
-  if (/^error|failed|unable/.test(low))
-    return { text: 'Could not connect. Try Quick room code, or copy-paste codes as a backup.', kind: 'error' };
+    return { text: 'The browser blocked the connection. Try copy-paste linking.', kind: 'error' };
+  if (/^error|failed|unable|could not/.test(low))
+    return { text: 'Could not connect. Double-check the code or use copy-paste linking.', kind: 'error' };
   return { text: s, kind: '' };
 }
 
@@ -95,20 +95,21 @@ function mpSetStatus(t, kind) {
   }
   const s = text || '';
   mpStatus.textContent = s;
+  mpStatus.hidden = !s;
   mpStatus.classList.remove('mp-status-error', 'mp-status-ok', 'mp-status-wait');
   if (!s) return;
   if (k === 'error' || /fail|error|not found|denied|timeout|could not|blocked/i.test(s))
     mpStatus.classList.add('mp-status-error');
-  else if (k === 'wait' || s.includes('…') || /connecting|loading|wait for/i.test(s))
+  else if (k === 'wait' || s.includes('…') || /connecting|loading|wait/i.test(s))
     mpStatus.classList.add('mp-status-wait');
-  else if (k === 'ok' || /ready|linked|joined|room ready|success|copied/i.test(s))
+  else if (k === 'ok' || /ready|linked|joined|connected|copied|waiting for friends/i.test(s))
     mpStatus.classList.add('mp-status-ok');
 }
 
 async function mpCopyText(text, btn) {
   const t = String(text || '').trim();
   if (!t) {
-    mpSetStatus('Nothing to copy yet — complete the previous step first.', 'error');
+    mpSetStatus('Nothing to copy yet.', 'error');
     return;
   }
   let ok = false;
@@ -145,8 +146,22 @@ async function mpCopyText(text, btn) {
       btn.classList.remove('mp-copied');
     }, 2200);
   }
-  if (ok) mpSetStatus('Copied! Paste it in chat or text for your friend.', 'ok');
-  else mpSetStatus('Could not copy automatically — use Select all and copy manually.', 'error');
+  if (ok) mpSetStatus('Copied!', 'ok');
+}
+
+function mpInviteUrl(code) {
+  const raw = WT_MP_TRANSPORT.normalizeRoomCode(code) || String(code || '').trim();
+  const u = new URL(location.href);
+  u.search = '';
+  u.hash = '';
+  if (raw) u.searchParams.set('join', raw);
+  return u.toString();
+}
+
+function mpDisplayRoomCode(code) {
+  const show = WT_MP_TRANSPORT.formatRoomDisplay(code) || String(code || '').trim();
+  if (mpRoomCodeDisplay) mpRoomCodeDisplay.textContent = show;
+  return show;
 }
 
 function mpClassDefs() {
@@ -161,6 +176,19 @@ function mpClassLabel(cid, subclass) {
   return (c && c.name) || pick || cid;
 }
 
+function mpLobbyStatusText() {
+  if (!MP.role || !mpUi.linked) return '';
+  const roster = MP.role === 'host' ? lobbyRoster() : MP.lobby;
+  const rows = roster || [];
+  const connected = rows.filter(r => r.taken).length;
+  if (MP.role === 'host') {
+    if (connected <= 1) return 'Waiting for friends…';
+    return connected + ' players connected';
+  }
+  if (MP.guestSlot >= 0) return 'Joined as Player ' + (MP.guestSlot + 1) + ' — waiting for host';
+  return 'Connecting…';
+}
+
 function mpRefreshPlayers() {
   if (!mpPlayerList) return;
   mpPlayerList.replaceChildren();
@@ -168,18 +196,19 @@ function mpRefreshPlayers() {
   const rows = roster || [];
   const connected = rows.filter(r => r.taken).length;
   if (mpPartyHint) {
-    if (!MP.role || !mpUi.linked) mpPartyHint.textContent = 'Connect first — players appear here when linked.';
+    if (!MP.role || !mpUi.linked)
+      mpPartyHint.textContent = 'Create or join a room — players appear here when connected.';
     else if (MP.role === 'host')
       mpPartyHint.textContent =
-        connected <= 1
-          ? 'You are hosting. Friends show up here after they join.'
-          : connected + ' players in the lobby. Start when everyone is ready.';
-    else mpPartyHint.textContent = 'You are in the party. The host starts the game for everyone.';
+        connected <= 1 ? 'You are hosting. Friends appear here when they join.' : connected + ' in the party.';
+    else mpPartyHint.textContent = 'You are in the party. The host starts the game.';
   }
+  const pill = mpLobbyStatusText();
+  if (pill && mpUi.linked) mpSetStatus(pill, MP.role === 'host' && connected <= 1 ? 'wait' : 'ok');
   if (!rows.length) {
     const p = document.createElement('p');
     p.className = 'mp-roster-empty';
-    p.textContent = 'Press the connect button on the left, then your party list fills in here.';
+    p.textContent = 'No one here yet.';
     mpPlayerList.append(p);
     return;
   }
@@ -191,128 +220,61 @@ function mpRefreshPlayers() {
     const n = r.slot + 1;
     if (MP.role === 'host' && r.slot === 0) li.textContent = 'Player 1 (host) — You';
     else if (MP.role === 'guest' && r.slot === MP.guestSlot) li.textContent = 'Player ' + n + ' — You (' + who + ')';
-    else if (r.taken) li.textContent = 'Player ' + n + ' — ' + who + ' (connected)';
-    else li.textContent = 'Player ' + n + ' — Open (waiting for friend)';
+    else if (r.taken) li.textContent = 'Player ' + n + ' — ' + who;
+    else li.textContent = 'Player ' + n + ' — Open';
     ul.append(li);
   }
   mpPlayerList.append(ul);
-}
-
-function mpGuideSteps() {
-  const host = mpUi.action === 'host';
-  const guest = !host;
-  const t = mpUi.transport;
-  const linked = mpUi.linked || !!MP.transport;
-  if (t === 'room' && host) {
-    if (!linked)
-      return [
-        'Pick Zombie Waves or Dungeons.',
-        'Optional: type a room name, or leave blank for a random code.',
-        'Press Create room — your code appears above.',
-        'Copy the code and send it to friends (chat, text, voice).',
-        'When friends show as connected on the right, press Start game for everyone.',
-      ];
-    return [
-      'Share the room code with anyone who has not joined yet.',
-      'Friends join with Join a game and the same code.',
-      'Press Start game for everyone when you are ready.',
-    ];
-  }
-  if (t === 'room' && guest)
-    return [
-      'Enter the room code the host sent you.',
-      'Pick which party member you will play.',
-      'Press Join room and wait for the host to start.',
-    ];
-  if (t === 'peer' && host)
-    return linked
-      ? ['Copy your join link ID and send it to friends.', 'Start the game when they appear in the party list.']
-      : [
-          'Press Get my join link below.',
-          'Copy the ID that appears and send it to friends.',
-          'They choose Direct join link, paste your ID, and press Join.',
-        ];
-  if (t === 'peer' && guest) return ['Paste the host’s join link ID.', 'Pick your party member and press Join room.'];
-  if (t === 'sdp' && host)
-    return linked
-      ? [
-          'Press Create invite code and copy it to your friend.',
-          'When they send back a reply code, paste it and press Link friend.',
-          'Repeat for each friend, then start the game.',
-        ]
-      : [
-          'Press Prepare copy-paste link first.',
-          'Create invite code → copy to friend.',
-          'Friend sends reply code back → you paste it and press Link friend.',
-        ];
-  if (t === 'sdp' && guest)
-    return [
-      'Paste the host’s invite code.',
-      'Press Create your reply code and copy it back to the host.',
-      'Wait for the host to link you, then wait for them to start the game.',
-    ];
-  return [];
-}
-
-function mpRenderGuide() {
-  if (!mpSteps) return;
-  mpSteps.replaceChildren();
-  for (const line of mpGuideSteps()) {
-    const li = document.createElement('li');
-    li.textContent = line;
-    mpSteps.append(li);
-  }
-}
-
-function mpConnectLabel() {
-  const host = mpUi.action === 'host';
-  if (mpUi.transport === 'room') return host ? 'Create room' : 'Join room';
-  if (mpUi.transport === 'peer') return host ? 'Get my join link' : 'Join with link ID';
-  return host ? 'Prepare copy-paste link' : 'Join with codes';
 }
 
 function mpUpdateHints() {
   const host = mpUi.action === 'host';
   if (mpActionHint)
     mpActionHint.textContent = host
-      ? 'You run the world; friends play as extra party members. No separate server needed.'
-      : 'You play one party member in the host’s game. Ask them for a room code or join link.';
-  if (mpRoomCodeHint)
-    mpRoomCodeHint.textContent = host
-      ? 'Leave blank for a random code, or type a short name friends will type in.'
-      : 'Type exactly what the host sent — capitals usually do not matter.';
-  if (mpRoomCodeLabel) mpRoomCodeLabel.textContent = host ? 'Room name or code' : 'Room code from host';
+      ? 'You run the world; friends play as extra party members.'
+      : 'Enter the host’s room code or paste their invite link.';
+  if (mpRoomCodeHint) mpRoomCodeHint.textContent = 'Leave blank for a random code.';
+  if (mpRoomCodeLabel) mpRoomCodeLabel.textContent = 'Room code or invite link';
 }
 
 function mpTransportOpts() {
   const ice = document.getElementById('mpIce')?.value || '';
-  const room = document.getElementById('mpRoomCode')?.value?.trim();
-  const pass = document.getElementById('mpRoomPass')?.value || '';
-  const peerId = document.getElementById('mpPeerId')?.value?.trim();
-  if (mpUi.transport === 'loopback') return { hubId: room || 'test' };
+  if (mpUi.transport === 'loopback') {
+    const room = document.getElementById('mpRoomCode')?.value?.trim();
+    return { hubId: room || 'test' };
+  }
   if (mpUi.transport === 'sdp') return { iceServers: ice };
-  if (mpUi.transport === 'peer') return { peerId };
-  return { room, password: pass };
+  if (MP.role === 'host') {
+    const custom = document.getElementById('mpHostCodeOpt')?.value?.trim();
+    return { room: custom || undefined };
+  }
+  const joinRaw = document.getElementById('mpRoomCode')?.value || '';
+  const room = WT_MP_TRANSPORT.parseJoinFromInput(joinRaw);
+  return { room };
 }
 
-function mpShowTransportPanels() {
-  const t = mpUi.transport;
+function mpShowPanels() {
   const guest = mpUi.action === 'guest';
   const host = mpUi.action === 'host';
-  if (mpRoomRow) mpRoomRow.hidden = t !== 'room';
-  if (mpPeerGuestRow) mpPeerGuestRow.hidden = t !== 'peer' || !guest;
-  if (mpPeerHostRow) mpPeerHostRow.hidden = t !== 'peer' || !host;
-  if (mpSdpHost) mpSdpHost.hidden = t !== 'sdp' || !host;
-  if (mpSdpGuest) mpSdpGuest.hidden = t !== 'sdp' || !guest;
+  if (mpHostPanel) mpHostPanel.hidden = guest;
+  if (mpJoinPanel) mpJoinPanel.hidden = !guest;
   if (mpGuestSlotRow) mpGuestSlotRow.hidden = !guest;
   if (mpStartBtn) mpStartBtn.hidden = guest;
+  if (mpSdpHost) mpSdpHost.hidden = mpUi.transport !== 'sdp' || !host;
+  if (mpSdpGuest) mpSdpGuest.hidden = mpUi.transport !== 'sdp' || host;
+  if (mpHostCreate) mpHostCreate.hidden = host && mpUi.linked && mpUi.transport === 'room';
+  if (mpRoomLive) mpRoomLive.hidden = !(host && mpUi.linked && mpUi.transport === 'room');
+  if (mpHostBefore) mpHostBefore.hidden = host && mpUi.linked && mpUi.transport === 'room';
   if (mpSection) {
     mpSection.dataset.mpAction = mpUi.action;
-    mpSection.dataset.mpTransport = t;
+    mpSection.dataset.mpTransport = mpUi.transport;
+  }
+  for (const b of document.querySelectorAll('#mpAction button')) {
+    const on = b.dataset.mpAction === mpUi.action;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
   }
   mpUpdateHints();
-  if (mpConnectBtn) mpConnectBtn.textContent = mpConnectLabel();
-  mpRenderGuide();
 }
 
 function menuScreenMp(screen) {
@@ -326,82 +288,108 @@ function menuScreenMp(screen) {
   partySetup.hidden = screen !== 'party';
   if (mpSection) mpSection.hidden = screen !== 'multiplayer';
   if (screen === 'multiplayer') {
-    mpShowTransportPanels();
+    mpShowPanels();
     mpRefreshPlayers();
   }
 }
 
-document.getElementById('openMultiplayer')?.addEventListener('click', () => {
+function mpOpenFromMenu(prefillJoin) {
   menuScreenMp('multiplayer');
   mpUi.linked = false;
   mpSetStatus('');
+  if (prefillJoin) {
+    mpUi.action = 'guest';
+    const inp = document.getElementById('mpRoomCode');
+    if (inp) inp.value = prefillJoin;
+  }
+  mpShowPanels();
   mpRefreshPlayers();
-});
-
-for (const b of document.querySelectorAll('#mpTransport button')) {
-  b.addEventListener('click', () => {
-    mpUi.transport = b.dataset.mpTransport;
-    for (const x of document.querySelectorAll('#mpTransport button')) {
-      x.classList.toggle('on', x === b);
-      x.setAttribute('aria-pressed', String(x === b));
-    }
-    mpShowTransportPanels();
-  });
 }
+
+document.getElementById('openMultiplayer')?.addEventListener('click', () => {
+  const join = new URLSearchParams(location.search).get('join');
+  mpOpenFromMenu(join || '');
+});
 
 for (const b of document.querySelectorAll('#mpAction button')) {
   b.addEventListener('click', () => {
+    if (mpUi.linked && MP.transport) return;
     mpUi.action = b.dataset.mpAction;
-    for (const x of document.querySelectorAll('#mpAction button')) {
-      x.classList.toggle('on', x === b);
-      x.setAttribute('aria-pressed', String(x === b));
-    }
-    mpShowTransportPanels();
+    mpShowPanels();
   });
 }
 
 document.getElementById('mpModePick')?.addEventListener('change', e => {
   mpUi.mpMode = /** @type {HTMLSelectElement} */ (e.target).value;
   MP.mode = mpUi.mpMode;
-  mpRenderGuide();
 });
 
-document.getElementById('mpConnect')?.addEventListener('click', async () => {
-  const kind = mpUi.transport;
-  MP.role = mpUi.action === 'host' ? 'host' : 'guest';
+document.getElementById('mpUseManual')?.addEventListener('click', () => {
+  mpUi.manual = true;
+  mpUi.transport = 'sdp';
+  mpShowPanels();
+  const fb = document.getElementById('mpFallback');
+  if (fb) fb.open = true;
+  mpSetStatus('Copy-paste linking — follow the steps below.', 'ok');
+});
+
+async function mpRunConnect(kind, role) {
+  MP.role = role;
   MP.mode = mpUi.mpMode;
-  MP.onStatus = s => mpSetStatus(s, 'raw');
+  MP.onStatus = s => {
+    mpSetStatus(s, 'raw');
+    if (MP.role === 'host' && mpUi.transport === 'room' && /room /i.test(s)) mpRefreshPlayers();
+  };
   MP.onPeersChanged = () => {
     mpUi.linked = true;
     mpRefreshPlayers();
-    mpRenderGuide();
   };
-  mpSetStatus('Connecting… give it a few seconds.', 'wait');
+  mpSetStatus('Connecting…', 'wait');
+  const opts = mpTransportOpts();
+  if (kind === 'room' && MP.role === 'host' && !opts.room) opts.room = undefined;
+  const extra = await mpConnectTransport(kind, opts);
+  if (kind === 'room' && MP.role === 'host' && MP.transport?.getRoomCode) {
+    const code = MP.transport.getRoomCode() || extra;
+    mpDisplayRoomCode(code);
+  }
+  if (MP.role === 'guest') {
+    if (kind === 'sdp') mpQueueGuestHello();
+    else mpBeginGuestHello();
+  }
+  mpUi.linked = true;
+  mpShowPanels();
+  mpRefreshPlayers();
+  if (MP.role === 'host' && kind === 'room') mpSetStatus('Waiting for friends…', 'wait');
+  else if (MP.role === 'guest') mpSetStatus('Joined — waiting for the host to start.', 'ok');
+}
+
+document.getElementById('mpHostCreate')?.addEventListener('click', async () => {
+  if (mpUi.transport === 'sdp') return;
+  mpUi.transport = 'room';
   try {
-    const opts = mpTransportOpts();
-    if (kind === 'room' && MP.role === 'host' && !opts.room) opts.room = undefined;
-    const extra = await mpConnectTransport(kind, opts);
-    if (kind === 'room' && MP.role === 'host' && MP.transport?.getRoomCode) {
-      const code = MP.transport.getRoomCode() || extra;
-      const inp = document.getElementById('mpRoomCode');
-      if (inp && code) inp.value = code;
+    await mpRunConnect('room', 'host');
+  } catch (err) {
+    mpSetStatus(mpFriendlyMessage(err.message || err).text || 'Could not connect.', 'error');
+    MP.role = null;
+    mpUi.linked = false;
+    mpShowPanels();
+  }
+});
+
+document.getElementById('mpConnect')?.addEventListener('click', async () => {
+  const kind = mpUi.transport === 'sdp' ? 'sdp' : 'room';
+  if (kind === 'room') {
+    const code = WT_MP_TRANSPORT.parseJoinFromInput(document.getElementById('mpRoomCode')?.value);
+    if (!code) {
+      mpSetStatus('Enter a room code or invite link.', 'error');
+      return;
     }
-    if (kind === 'peer' && MP.role === 'host' && MP.transport?.getPeerId) {
-      const pid = MP.transport.getPeerId() || extra;
-      const inp = document.getElementById('mpPeerShare');
-      if (inp) inp.value = pid || '';
+  }
+  try {
+    await mpRunConnect(kind, 'guest');
+    if (kind === 'sdp') {
+      mpSetStatus('Paste the host’s invite code below.', 'ok');
     }
-    if (MP.role === 'guest') {
-      if (kind === 'sdp') mpQueueGuestHello();
-      else mpBeginGuestHello();
-    }
-    mpUi.linked = true;
-    mpRefreshPlayers();
-    mpRenderGuide();
-    if (MP.role === 'host' && kind === 'room')
-      mpSetStatus('Room is live! Copy the code and share it, then start when friends join.', 'ok');
-    else if (MP.role === 'guest') mpSetStatus('You are in the party. Wait for the host to start the game.', 'ok');
-    else mpSetStatus('Connected! Follow the steps on the left.', 'ok');
   } catch (err) {
     mpSetStatus(mpFriendlyMessage(err.message || err).text || 'Could not connect.', 'error');
     MP.role = null;
@@ -410,12 +398,20 @@ document.getElementById('mpConnect')?.addEventListener('click', async () => {
 });
 
 document.getElementById('mpGenOffer')?.addEventListener('click', async () => {
+  if (!MP.transport || MP.transport.kind !== 'sdp') {
+    try {
+      await mpRunConnect('sdp', 'host');
+    } catch (e) {
+      mpSetStatus(mpFriendlyMessage(e.message || e).text, 'error');
+      return;
+    }
+  }
   const t = MP.transport;
-  if (!t || t.kind !== 'sdp' || !t.createOfferCode) return;
+  if (!t?.createOfferCode) return;
   try {
     const { code } = await t.createOfferCode('guest');
     if (mpOfferOut) mpOfferOut.value = code;
-    mpSetStatus('Invite code ready — press Copy invite code and send it to your friend.', 'ok');
+    mpSetStatus('Invite code ready — copy and send it.', 'ok');
   } catch (e) {
     mpSetStatus(mpFriendlyMessage(e.message || e).text, 'error');
   }
@@ -431,7 +427,7 @@ document.getElementById('mpApplyAnswer')?.addEventListener('click', async () => 
     const peers = [...MP.peers.keys()].filter(k => k.startsWith('guest'));
     const id = peers[peers.length - 1] || 'guest-0';
     await t.applyGuestAnswer(id, mpAnswerIn.value.trim());
-    mpSetStatus('Friend linked! They should appear in the party list.', 'ok');
+    mpSetStatus('Friend linked.', 'ok');
     mpRefreshPlayers();
   } catch (e) {
     mpSetStatus(mpFriendlyMessage(e.message || e).text, 'error');
@@ -439,6 +435,14 @@ document.getElementById('mpApplyAnswer')?.addEventListener('click', async () => 
 });
 
 document.getElementById('mpFinishOffer')?.addEventListener('click', async () => {
+  if (!MP.transport || MP.transport.kind !== 'sdp') {
+    try {
+      await mpRunConnect('sdp', 'guest');
+    } catch (e) {
+      mpSetStatus(mpFriendlyMessage(e.message || e).text, 'error');
+      return;
+    }
+  }
   const t = MP.transport;
   if (!t || !mpOfferIn?.value?.trim()) {
     mpSetStatus('Paste the host’s invite code first.', 'error');
@@ -448,18 +452,19 @@ document.getElementById('mpFinishOffer')?.addEventListener('click', async () => 
     const ans = await t.finishGuestOffer(mpOfferIn.value.trim());
     if (mpAnswerOut) mpAnswerOut.value = ans;
     mpBeginGuestHello();
-    mpSetStatus('Copy your reply code and send it back to the host.', 'ok');
+    mpSetStatus('Copy your reply and send it to the host.', 'ok');
   } catch (e) {
     mpSetStatus(mpFriendlyMessage(e.message || e).text, 'error');
   }
 });
 
 document.getElementById('mpCopyRoom')?.addEventListener('click', () => {
-  const v = document.getElementById('mpRoomCode')?.value;
+  const v = mpRoomCodeDisplay?.textContent || MP.transport?.getRoomCode?.();
   mpCopyText(v, document.getElementById('mpCopyRoom'));
 });
-document.getElementById('mpCopyPeer')?.addEventListener('click', () => {
-  mpCopyText(document.getElementById('mpPeerShare')?.value, document.getElementById('mpCopyPeer'));
+document.getElementById('mpCopyInvite')?.addEventListener('click', () => {
+  const code = mpRoomCodeDisplay?.textContent || MP.transport?.getRoomCode?.();
+  mpCopyText(mpInviteUrl(code), document.getElementById('mpCopyInvite'));
 });
 document.getElementById('mpCopyOffer')?.addEventListener('click', () => {
   mpCopyText(mpOfferOut?.value, document.getElementById('mpCopyOffer'));
