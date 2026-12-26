@@ -79,7 +79,19 @@ function snapMusketPan(m, ld) {
 /** Handle a reload or dump key press. Returns true when the key was used. */
 function musketKey(k) {
   if (k !== KB.reloadA && k !== KB.reloadB && k !== KB.dumpCharge) return false;
-  if (!ctrl || dialogue || buildOn || invOpen || skillsOpen || memOpen || radial || rtsRad || healRad || book || burst)
+  if (
+    !ctrl ||
+    dialogue ||
+    buildOn ||
+    invOpen ||
+    skillsOpen ||
+    memOpen ||
+    radial ||
+    orderMenu ||
+    healRad ||
+    book ||
+    burst
+  )
     return false;
   if (!holdingMusket(ctrl) || ctrl.hp <= 0) return false;
   const m = ctrl,

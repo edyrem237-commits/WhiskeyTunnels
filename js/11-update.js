@@ -37,9 +37,10 @@ function tickStatus(o, dt) {
   o.ky *= Math.pow(0.02, dt);
 }
 function nearestFoe(m, maxD) {
+  const smart = m.ai && m.team === 'party';
+  if (smart && focusOf(m)) return focusOf(m); // the one you told them to attack
   let best = null,
     bd = maxD;
-  const smart = m.ai && m.team === 'party';
   // a companion holds fire until someone has seen you, and only defends themself while you run
   const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
@@ -48,6 +49,7 @@ function nearestFoe(m, maxD) {
     if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
     const d = dist(e, m);
     if (e.markT > 0 && d > 11) continue;
+    if (smart && !mayFight(m, e)) continue;
     if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
     if (!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) continue;
     const score = smart ? foePriority(m, e) : e.markT > 0 ? Math.min(d, 0.1) : d;
@@ -66,6 +68,8 @@ function updateMember(m, dt) {
   tickWater(m, dt);
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   updateMemberMove(m, dt);
+  // the way you walk, for whoever takes point
+  if (m === ctrl && Math.hypot(m.x - bx, m.y - by) > 0.004) m.heading = Math.atan2(m.y - by, m.x - bx);
   // companions get down when you do, until the fighting starts
   if (m.ai && ctrl && stealthOn() && stealthQuiet()) m.crouch = !!ctrl.crouch;
   updateLook(m, dt);
@@ -357,12 +361,26 @@ function updateMemberMove(m, dt) {
   } else {
     m.z = aiGZ;
   }
-  // AI companion (class formation defaults + F1 RTS distance & allowed combat rules)
+  // AI companion (class formation defaults + your orders, js/54-orders.js)
   m.aiT -= dt;
   m.castT -= dt;
   if (aiDodgeBlasts(m, sp, dt)) return;
-  if (aiRevive(m, sp, dt)) return;
-  if (venorWatching(m)) return holdWatch(m, sp * dt);
+  if (venorWatching(m) && !m.task) {
+    if (!aiRevive(m, sp, dt)) holdWatch(m, sp * dt);
+    return;
+  }
+  if (runTask(m, sp, dt)) return;
+  if (holding(m)) {
+    // back to the spot, then fight from it without a step
+    if (Math.hypot(m.holdAt.x - m.x, m.holdAt.y - m.y) > (m.held ? 1 : 0.3)) {
+      m.held = false;
+      m.blocking = false;
+      orderWalk(m, m.holdAt, sp, dt, 0.25);
+      return;
+    }
+    m.held = true;
+    sp = 0;
+  } else if (aiRevive(m, sp, dt)) return;
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
@@ -385,13 +403,13 @@ function updateMemberMove(m, dt) {
       m.parryT = e.t < 0.2 ? 0.1 : 0;
     }
   m.itemT -= dt;
-  if (m.itemT <= 0 && m.hp < m.maxhp * 0.4) {
+  if (m.itemT <= 0 && m.hp < m.maxhp * 0.4 && allows(m, 'items')) {
     if (quickUse(m, 'health_potion') || quickUse(m, 'bandage')) m.itemT = 3;
     else m.itemT = 1;
   }
   // healing, stamina and holy attacks (js/53-clericai.js); true when it moved them
   if (m.c.clerical && (aiCleric(m, sp, dt, foe, allow, retreating) || retreating)) return;
-  // support & offensive magic (strictly obeying RTS allowed flags)
+  // support & offensive magic (strictly obeying the allowed flags)
   if (m.castT <= 0) {
     const fireCast = ['fire_bolt', 'firebolt', 'fireball'].filter(
       id =>
@@ -443,7 +461,7 @@ function updateMemberMove(m, dt) {
       return;
     }
     // Respect ordered enemy standoff distance (CLOSE / MID / FAR)
-    if (rts.dist === 'close' && allow.melee && !w.range) {
+    if ((rts.dist === 'close' || focusOf(m)) && allow.melee && !w.range) {
       if (d > w.reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
     } else {
       if (!high && d < band.min) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
@@ -467,7 +485,8 @@ function updateMemberMove(m, dt) {
     m.bayonetClose = false;
     if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
   }
-  if (aiBuild(m, sp, dt)) return;
+  if (holding(m)) return;
+  if (allows(m, 'build') && aiBuild(m, sp, dt)) return;
   // Out-of-combat class formation: Barbarian/frontline up front, Cleric 2nd rank, Mage/ranged in back
   const mates = party.filter(p => p !== ctrl && p.hp > 0);
   const slotIdx = Math.max(0, mates.indexOf(m));
@@ -475,8 +494,9 @@ function updateMemberMove(m, dt) {
   const faceX = Math.cos(ctrl.face),
     faceY = Math.sin(ctrl.face);
   // formOffset < 0 puts frontline ahead of leader, > 0 puts 2nd/rear rank behind leader
-  const tx = ctrl.x - faceX * band.formOffset - faceY * lateral;
-  const ty = ctrl.y - faceY * band.formOffset + faceX * lateral;
+  const post = postSpot(m, slotIdx % 2 === 0 ? 1 : -1);
+  const tx = post ? post.x : ctrl.x - faceX * band.formOffset - faceY * lateral;
+  const ty = post ? post.y : ctrl.y - faceY * band.formOffset + faceX * lateral;
   const dtgt = Math.hypot(tx - m.x, ty - m.y);
   const dl = dist(m, ctrl);
   if (perched(ctrl) && (weapon(m).range || m.c.spells)) {
@@ -495,7 +515,7 @@ function updateMemberMove(m, dt) {
 }
 /** How near an enemy must be for this musketeer to go at it with the bayonet, by the ordered distance. */
 function bayonetChargeRange(m, band) {
-  if (perched(m)) return (weapon(m).reach || 1.65) + BAYONET.reachBonus; // holds the platform, stabs what comes up
+  if (perched(m) || holding(m)) return (weapon(m).reach || 1.65) + BAYONET.reachBonus; // holds the platform, stabs what comes up
   return band === AI_DIST.far ? BAYONET.closeIn : BAYONET.chargeIn;
 }
 // Musketeer companion AI. Returns true when it handled this frame.
@@ -1260,6 +1280,7 @@ function update(dt) {
   mouse.wz = cw.z;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
   tickCommand(dt);
+  tickOrders();
   updateWeatherAndTime(dt);
   updateBook();
   if (!spectating()) {

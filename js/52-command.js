@@ -23,7 +23,7 @@ function toggleCommand() {
   freezeInput();
   buildOn = false;
   skillsOpen = memOpen = false;
-  rtsRad = null;
+  orderMenu = null;
   healRad = null;
   healDown = null;
   closeBook(false);

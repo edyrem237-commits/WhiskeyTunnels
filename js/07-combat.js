@@ -238,7 +238,7 @@ function updateWeapons(m, dt) {
     memOpen ||
     book ||
     radial ||
-    rtsRad ||
+    orderMenu ||
     healRad ||
     aiming ||
     burst;

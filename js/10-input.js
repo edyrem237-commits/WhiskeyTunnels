@@ -47,8 +47,8 @@ function uiCloseLayer() {
     healDown = null;
     return true;
   }
-  if (rtsRad) {
-    closeRtsRadial();
+  if (orderMenu) {
+    closeOrders();
     return true;
   }
   if (radial) {
@@ -101,7 +101,7 @@ function canBlock(m) {
     !skillsOpen &&
     !memOpen &&
     !radial &&
-    !rtsRad &&
+    !orderMenu &&
     !healRad &&
     !book &&
     !burst &&
@@ -159,6 +159,21 @@ function crouchHeld() {
   for (const a in KB) if (KB[a] === 'c') return false;
   return true;
 }
+/** Steer `next` from now on, and put away what the last one had open. */
+function switchControl(next) {
+  radial = null;
+  orderMenu = null;
+  /* the skill screen follows the new member */ memOpen = false;
+  closeInv();
+  closeBook(false);
+  aiming = false;
+  ctrl.aimTime = null;
+  keys.mouse2 = false;
+  if (['heal', 'offhand', 'spell', 'instrument'].includes(ctrl.hand)) ctrl.hand = 'weapon';
+  ctrl.blocking = false;
+  takeControl(next);
+  say(ctrl, 'You: ' + ctrl.c.name, '#f0ede4', 1.2);
+}
 addEventListener('keydown', e => {
   const k = normKey(e);
   if (editOn) return editKey(e, k);
@@ -206,7 +221,6 @@ addEventListener('keydown', e => {
       k.startsWith('arrow') ||
       k === KB.inventory ||
       k === KB.facingMode ||
-      k === KB.rts ||
       k === KB.perf ||
       (k === KB.editMode && SET.editor) ||
       e.altKey)
@@ -264,7 +278,7 @@ addEventListener('keydown', e => {
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
   if (waveShopKey(k)) return;
   // reaching for another tool puts the glyph page away, unpaid
-  if (book && [KB.ability, KB.inventory, KB.skills, KB.rts].includes(k)) closeBook(false);
+  if (book && [KB.ability, KB.inventory, KB.skills].includes(k)) closeBook(false);
   if (k === KB.facingMode) {
     setFacingMode(SET.altMode === 'toggle' ? !wheelMode : true);
     return;
@@ -277,11 +291,6 @@ addEventListener('keydown', e => {
     healDown = time;
     return;
   } // tap: ready healing; hold: heal radial (see update)
-  if (k === KB.rts) {
-    if (rtsRad) closeRtsRadial();
-    else openRtsRadial();
-    return;
-  }
   if (k === KB.quests && !buildOn) {
     openQuests();
     return;
@@ -291,7 +300,7 @@ addEventListener('keydown', e => {
     // unspent tree points open straight on the tree
     if (skillsOpen && usesTree() && ctrl && ctrl.treePts > 0) openTree();
     radial = null;
-    rtsRad = null;
+    orderMenu = null;
     memOpen = false;
     return;
   }
@@ -301,7 +310,7 @@ addEventListener('keydown', e => {
     return;
   }
   // magic keys do nothing for a class without that kind of magic
-  if (k === KB.jump && !invOpen && !radial && !rtsRad && !skillsOpen && !book && !healRad) {
+  if (k === KB.jump && !invOpen && !radial && !orderMenu && !skillsOpen && !book && !healRad) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(4);
     ctrl.jumpBufT = MOVE.jumpBuf;
     return;
@@ -311,7 +320,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (musketKey(k)) return;
-  if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !rtsRad && !book && ctrl) {
+  if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !orderMenu && !book && ctrl) {
     if (holdingMusket(ctrl)) {
       if (!toggleBayonet(ctrl) && ctrl.bayonetAction)
         say(ctrl, ctrl.bayonetAction === 'fixing' ? 'Fixing bayonet...' : 'Removing bayonet...', '#8c8578', 0.5);
@@ -373,18 +382,7 @@ addEventListener('keydown', e => {
         .concat(party.slice(0, at))
         .find(canControl);
     if (!next) return;
-    radial = null;
-    rtsRad = null;
-    /* the skill screen follows the new member */ memOpen = false;
-    closeInv();
-    closeBook(false);
-    aiming = false;
-    ctrl.aimTime = null;
-    keys.mouse2 = false;
-    if (['heal', 'offhand', 'spell', 'instrument'].includes(ctrl.hand)) ctrl.hand = 'weapon';
-    ctrl.blocking = false;
-    takeControl(next);
-    say(ctrl, 'You: ' + ctrl.c.name, '#f0ede4', 1.2);
+    switchControl(next);
     return;
   }
   if (k === KB.interact) {
@@ -526,8 +524,8 @@ cv.addEventListener('mousedown', e => {
     memClick(e.button);
     return;
   }
-  if (rtsRad) {
-    rtsClick(e.button);
+  if (orderMenu) {
+    orderClick(e.button, e.shiftKey);
     return;
   }
   if (radial) {
@@ -559,6 +557,9 @@ cv.addEventListener('mousedown', e => {
     if (e.button === 0 && belt < 4) readyHand(ctrl, beltHands[belt]);
     return;
   }
+  // a short right click on a companion lists their orders (js/54-orders.js); held, it still guards, aims or draws
+  orderPress = null;
+  if (e.button === 2 && !aimed && !aiming && !burst && !ctrl.playing) orderPressAt(mouse.sx, mouse.sy);
   // an instrument in hand: hold left click to play, right click for the accent (js/63-bard.js)
   if (ctrl.hand === 'instrument' && !burst) {
     if (e.button === 2 && KB.block === 'mouse2') bardAccent(ctrl);
@@ -645,6 +646,7 @@ addEventListener('mouseup', e => {
       ctrl.bowDrawing = false;
       ctrl.bowDraw = null;
     }
+    if (state === 'play' && ctrl) orderReleaseAt(e.clientX, e.clientY);
   }
   if (e.button === 0) {
     if (grabbed && !grabbed.key) endGrab();
@@ -700,7 +702,7 @@ const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
 /** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */
 function steerFacing(m, dt, aim = null) {
   // no turning mid-swing
-  if (aim === null && ((m.atk && !meleeHeld(m.atk)) || radial || rtsRad || memOpen || skillsOpen || healRad)) return;
+  if (aim === null && ((m.atk && !meleeHeld(m.atk)) || radial || orderMenu || memOpen || skillsOpen || healRad)) return;
   let target;
   if (aim !== null) target = aim;
   else if (wheelMode) {
