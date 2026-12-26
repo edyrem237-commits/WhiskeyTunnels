@@ -1093,6 +1093,11 @@ const versionNotes = [
     'The Islands now show what they were: an airship waystation turned quarantine station. Docks with a crane and crates, check gates and registers, a doctor’s post with yellow flags, a rusting mooring mast, barricades, dropped luggage, a cut rope and covered bodies.',
     ['Zombie Waves', 'The island map has a story to look at.'],
   ],
+  [
+    'The Islands, redrawn',
+    'The Islands now look like the burnt village: sand that slopes into the water through foam and shallows, worn plank walks, patched huts with lit windows, and working docks. Each island has something to find your way by: a mooring mast, a lighthouse, a burned camp, a fallen airship, a signal tower. The airships are redrawn to match, with sewn panels, riveted copper and soot.',
+    ['Zombie Waves', 'The Islands and the airships have a new look.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
