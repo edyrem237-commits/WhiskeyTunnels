@@ -79,6 +79,9 @@ module.exports = async ({ browser, base, check, failures }) => {
     run(5);
     out.at = [z.x | 0, z.y | 0, +z.z.toFixed(1)];
     out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) || map[(z.y | 0) * MW + (z.x | 0)] !== 11;
+    const set = waveMapNow().dressing;
+    set.forEach(drawDressing); // throws on an unknown kind
+    out.dressing = set.length;
     return out;
   });
   await page.close();
@@ -92,4 +95,5 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
   check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
+  check(r.dressing > 30, 'the quarantine station pieces are on the map and draw ' + s);
 };

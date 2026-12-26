@@ -1088,6 +1088,11 @@ const versionNotes = [
     'The Islands map is half again as large, with longer crossings. Its rope bridges are redrawn with thick ropes, knotted hangers, capped posts and uneven planks, and the steampunk ships now stand off the islands.',
     ['Zombie Waves', 'The island map is bigger and its bridges look better.'],
   ],
+  [
+    'Quarantine station',
+    'The Islands now show what they were: an airship waystation turned quarantine station. Docks with a crane and crates, check gates and registers, a doctor’s post with yellow flags, a rusting mooring mast, barricades, dropped luggage, a cut rope and covered bodies.',
+    ['Zombie Waves', 'The island map has a story to look at.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
