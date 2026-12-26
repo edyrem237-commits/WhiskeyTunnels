@@ -964,6 +964,11 @@ const versionNotes = [
     ['Classes', 'Engineer, Glyph Engineer and Carpenter each build differently.'],
   ],
   [
+    'Four spell tiers',
+    'Spells now come in four tiers that open as you level: tier 1 from the start, tier 2 at level 5, tier 3 around level 10 and tier 4 at level 15. A new Mage starts with one new spell, Firebolt: a quick bolt of fire that hits hard, sets its target alight and can be thrown every 1.5 seconds. Everything else is learned. A new Cleric or Nun starts with Simple Heal. Flamethrower, Firewall (level 6) and Big Heal are tier 2, Lightning (level 9) and Healing Prayer are tier 3, and Fireball is tier 4. In Dungeons and Zombie Waves each level still pays for one new spell in the skill tree. In the campaign, a scroll only teaches spells of a level you have reached, and stays in your satchel until then. Spells you already know in a saved campaign stay yours.',
+    ['Magic', 'Magic now grows with you: one spell to begin with, the strongest much later.'],
+  ],
+  [
     'Water that looks like water',
     'Puddles are no longer circles. Water that touches runs together into one uneven pool with damp soil round it, a bank, drifting reflections and slow ripples, and it shrinks from the edges as it dries. Rain puddles are uneven too, and frozen pools turn pale and crack. Freeze itself looks plainer: rime round the feet of slowed enemies and ice up to the waist of frozen ones.',
     ['Visuals', 'Puddles and pools look more natural.'],

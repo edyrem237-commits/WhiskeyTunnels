@@ -223,14 +223,15 @@ function musketBlastFx(m, a, muzzle, lock) {
 }
 
 // ---------- elements ----------
-function fxCast(m, el, a) {
+/** Light and sparks at the caster's hands. `plain` is for the simplest spells: a few sparks and no ring. */
+function fxCast(m, el, a, plain = false) {
   const ox = m.x + Math.cos(a) * 0.5,
     oy = m.y + Math.sin(a) * 0.5,
     gz = m.z || 0;
-  fxRing(m.x, m.y, 0.25, 0.95, 2.4, ELCOL[el] || '#e9e4d4', 0.45, gz);
+  if (!plain) fxRing(m.x, m.y, 0.25, 0.95, 2.4, ELCOL[el] || '#e9e4d4', 0.45, gz);
   fxGlint(ox, oy, 26, 16, '#fffdf0', gz, 0.14);
   if (el === 'fire')
-    for (let i = 0; i < 24; i++)
+    for (let i = 0; i < (plain ? 5 : 24); i++)
       fxSpark(ox, oy, 26, a + fxRand(-0.9, 0.9), fxRand(2, 6.6), fxRand(60, 170), { gz, dur: fxRand(0.45, 0.85) });
   else if (el === 'clerical')
     fxAdd({ kind: 'halo', x: m.x, y: m.y, gz, z: 40, vz: 55, r: 0.34, c: '#fff6c0', t: 0.7, dur: 0.7 });

@@ -17,6 +17,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       const m = makeMember({ cid: 'mage', gender: 'Female' }, false);
       Object.assign(m, at);
       m.eq.weapon = weapon || 'tome';
+      for (const id of ['stream', 'freeze', 'lightning']) m.known[id] = true;
       m.mana = m.c.mana;
       party = [m];
       ctrl = m;
@@ -35,7 +36,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     const lost = e => 9000 - e.hp;
     const r = {};
     let m = setup();
-    r.starts = !!m.known.stream && !!m.known.freeze && !!m.known.lightning;
+    r.starts = startingSpells(m.c).join();
     r.places = [spellEl('stream'), spellEl('lightning')];
     // the jet: four in a row, three of them wet and shoved
     let row = [2, 3.5, 5, 6.5].map(d => foe(d));
@@ -130,7 +131,10 @@ module.exports = async ({ browser, base, check, watch }) => {
     return r;
   });
   const say = JSON.stringify(out);
-  check(out.starts && out.places.join() === 'water,air', 'a mage starts with Stream and Lightning ' + say);
+  check(
+    out.starts === 'fire_bolt' && out.places.join() === 'water,air',
+    'a mage starts with one spell; Stream is Water, Lightning is Air ' + say
+  );
   check(out.wet.join() === 'true,true,true,false', 'the jet goes through three enemies and stops ' + say);
   check(out.hurt[0] > 0 && out.hurt[0] < 25 && out.hurt[3] === 0, 'it hurts them only a little');
   check(out.shoved.some(v => v > 0) && out.shoved[3] === 0 && out.spent > 1, 'it shoves them back and costs mana');

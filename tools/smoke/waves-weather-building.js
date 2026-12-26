@@ -332,7 +332,8 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const dagger = window.WT_DEFAULTS.items.dagger;
     const sword = window.WT_DEFAULTS.items.iron_sword;
     mage.mana = 200;
-    mage.known.fireball = true; // tier 3: learned at level 5, granted here for the FX check
+    // most spells open later: granted here for the FX check
+    for (const id of ['fireball', 'firebolt', 'water', 'air', 'earth']) mage.known[id] = true;
     g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
     g.castSpell(mage, 'water', mage.x, mage.y + 4);
     // held spells take one at a time: let the whip lash before the wind gathers
@@ -540,11 +541,11 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const manaAt1 = mage.c.mana;
     const hpAt1 = mage.c.hp;
     lvUp(mage, 5);
+    const fireballAt5 = mage.level >= spellLevel('fireball');
     const hpGain = mage.c.hp - hpAt1;
     const points5 = mage.treePts;
-    const tier5 = maxSpellTier(mage);
     const mana5 = mage.c.mana;
-    const learned = buyPath(mage, 'fireball') && !!mage.known.fireball;
+    const learned = buyPath(mage, 'firebolt') && !!mage.known.firebolt;
     const spent = points5 - mage.treePts;
     mage.treePts = 99;
     const clericSpellBlocked =
@@ -598,7 +599,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       hpGain,
       points5,
       spent,
-      tier5,
+      fireballAt5,
       manaSpike: mana5 > (manaAt1 + 4 * CL.mage.manaPerLevel) * 1.3,
       learned,
       clericSpellBlocked,
@@ -617,13 +618,13 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
   });
   check(
     progRes.cap === 20 &&
-      progRes.startKnown === 'air,earth,firebolt,freeze,lightning,stream,water' &&
+      progRes.startKnown === 'fire_bolt' &&
       !progRes.fireballAt1 &&
       progRes.hpGain === 4 * 5 &&
       progRes.points5 === 12 &&
       progRes.spent > 0 &&
       progRes.spent % 3 === 0 &&
-      progRes.tier5 === 3 &&
+      !progRes.fireballAt5 &&
       progRes.manaSpike &&
       progRes.learned &&
       progRes.clericSpellBlocked &&
@@ -636,7 +637,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.turnUndead === 'turnUndead' &&
       Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
       progRes.goblinXp === 15,
-    'progression: cap 20, starter spells, 3 tree points per level, tiers (fireball at 5), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+    'progression: cap 20, one starter spell, 3 tree points per level, tiers (flamethrower at 5, fireball not yet), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
       JSON.stringify(progRes)
   );
   await zPage.close();
