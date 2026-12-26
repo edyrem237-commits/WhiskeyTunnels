@@ -1004,6 +1004,11 @@ const versionNotes = [
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
   [
+    'Menus keep their shape at every size',
+    'Zooming the browser out, a large screen or a low window no longer stretches the arches above the menus: they keep their own shape on the main menu, party select, character creation, multiplayer, settings, the keyboard map, the satchel, traders, skills and the end screens, and the wood behind them does too. On windows larger than 1920 by 945 the menus grow evenly, so 75% zoom looks the same as 100%. The window with the knight is back on the main menu, and the arches no longer cover the text above them in the multiplayer lobby.',
+    ['Menus', 'Menus keep their shape at every zoom and screen size.'],
+  ],
+  [
     'Zombie Waves maps rebuilt',
     'All six authored Zombie Waves maps are laid out again from the ground up, as plain blockouts: islands and causeways in the Cistern, three tide roads up two terraces in the Tideway, a sunken court inside root corridors in the Sanctum, three ringed tiers in four quadrants on the Mesa, staggered pools and crust shelves in the Springs, and a two-mouthed gorge with ledges and clefts in the Ravine. Zombies now come down named lanes: each round leans on one of them, a Push comes down a single lane and says which, and the gamble chest moves between fixed spots away from your safe ground. The Mesa stays in daylight. Procedural is unchanged.',
     ['Zombie Waves', 'All six battlefields have new layouts, with lanes to hold and ways to escape.'],
