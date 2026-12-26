@@ -1,0 +1,44 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "A wandering musician teaches the Bard",
+  "at": "2026-12-26T06:42Z",
+  "asked": "CrosSHaru said yes to a wandering musician in a refugee group as the Bard's teacher. The words are Claude's own.",
+  "why": "The Bard had no teacher in the campaign, so nobody could learn it there. The other teachers' lines are unchanged.",
+  "context": "On the road between the Dock and the Mountain Village, after the church meeting. The musician rests with two refugees and holds a lute. No tune is heard, because the instruments have none yet. The offer plays only once every teacher has been met.",
+  "scenes": {
+    "code/TEACHERS": {
+      "was": [
+        "Venor, I want to learn to scout and fight at range. Can I learn from you?",
+        "Yes. First lesson’s on the road. You can tell me what you saw after I tell you what you missed.",
+        "Beatrice, I want to learn to keep people on their feet. Will you teach me?",
+        "I will. Bring the same patience you’d want someone to have with you.",
+        "Put your weight on that end, please. Tell me if you feel it shift.",
+        "A little, when I lean left.",
+        "That’s the joint. It’s good you said so before somebody came across with a full basket.",
+        "I want to learn how to put things up that’ll hold. Can I work with you?",
+        "Tomorrow morning. You can check the joint while I stand on it. After that we’ll trade places.",
+        "Let the slowest people through first. The rest of us have room to wait.",
+        "I can hold the rear.",
+        "Good. Tell me when the last person passes you. I’ll stand here until I hear it.",
+        "I want to learn how you stand between trouble and the people behind you.",
+        "Come practice with me. We’ll start with where you put your feet when you’re protecting someone else.",
+        "Wait. If you take that handle now, all the weight comes down on your wrist.",
+        "How do you want me to lift it?",
+        "Feet first. There. Lift when I do.",
+        "I want to learn to put my strength where it counts.",
+        "Good. Show me how you lift again. I’ll tell you when you’ve got it.",
+        "Does anyone remember the name of the person who waited at the last turn?",
+        "Are you keeping a record?",
+        "Until we know where everyone is, yes. It’s easier to ask after somebody by name.",
+        "I want to learn what you do with the things people are afraid to face.",
+        "Sit with me a while. Listen to what people say when they know you’ll stay to hear it.",
+        "Where were you standing when you saw the trail drop away?",
+        "At the turn, where the ground goes pale.",
+        "Here, then. That puts the steep bit farther south than I drew it. Someone with a cart will be glad you told me.",
+        "I want to understand how you use and study magic. Will you show me?",
+        "Bring me something you can already do once. We’ll start by finding out how to do it twice."
+      ],
+      "now": "tx972j"
+    }
+  }
+}

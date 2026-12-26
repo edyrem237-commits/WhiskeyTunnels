@@ -999,6 +999,11 @@ const versionNotes = [
     ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
   ],
   [
+    'A musician on the road',
+    'The Bard can now be learned in the campaign. A wandering musician travels with one of the refugee groups between the Dock and the Mountain Village that had no teacher before. The other teachers stay where they were. In new campaigns the musician is one of the people you have to have met before anyone offers an apprenticeship; campaigns already begun don’t need it, but can still find the musician.',
+    ['Campaign', 'Someone new travels with the refugees.'],
+  ],
+  [
     'Zombie Waves maps rebuilt',
     'All six authored Zombie Waves maps are laid out again from the ground up, as plain blockouts: islands and causeways in the Cistern, three tide roads up two terraces in the Tideway, a sunken court inside root corridors in the Sanctum, three ringed tiers in four quadrants on the Mesa, staggered pools and crust shelves in the Springs, and a two-mouthed gorge with ledges and clefts in the Ravine. Zombies now come down named lanes: each round leans on one of them, a Push comes down a single lane and says which, and the gamble chest moves between fixed spots away from your safe ground. The Mesa stays in daylight. Procedural is unchanged.',
     ['Zombie Waves', 'All six battlefields have new layouts, with lanes to hold and ways to escape.'],
