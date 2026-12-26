@@ -80,6 +80,15 @@ module.exports = async ({ browser, base, check, failures }) => {
     run(5);
     out.at = [z.x | 0, z.y | 0, +z.z.toFixed(1)];
     out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) || map[(z.y | 0) * MW + (z.x | 0)] !== 11;
+    // a zombie pressed against the ward, its middle on the ward's last tile, finds its way round
+    ents = [];
+    spawnZombieEdge(0);
+    const ward = waveMapNow().look.pieces.find(p => p[0] === 'sick_ward'),
+      w = Object.assign(ents[0], { x: ward[1] + 6.5, y: ward[2] + 5.97, z: 0 });
+    Object.assign(me, { x: ward[1] + 10.5, y: ward[2] - 6 });
+    g.resetFlow();
+    run(5);
+    out.round = Math.hypot(w.x - ward[1] - 6.5, w.y - ward[2] - 5.97) > 2;
     // the furniture: every piece stands, and none of it blocks a walk, a bridge or a landing place
     const look = waveMapNow().look;
     out.stands = structures.length - look.pieces.length;
@@ -125,5 +134,6 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(!r.stands && !r.inLane && r.ground, 'the island pieces all stand, clear of where zombies land ' + s);
   check(!r.openBeds && !r.offWalk, 'sick beds are under a roof, benches and queue ropes on the boardwalk ' + s);
   check(!r.wetPosts.length, 'every rope bridge stands on sand or planks at both ends ' + s);
+  check(r.round, 'a zombie against the wall of a tent walks round it ' + s);
   check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
 };
