@@ -792,21 +792,8 @@ function drawDelveHud(right) {
   if (delve.floor.key) drawUiTag(VW / 2, touchOn ? 48 : 46, 'VAULT KEY', { accent: '#c9a24a', h: 22 });
   const e = delve.floor.boss;
   if (!e || !(e.hp > 0) || !e.aggro) return;
-  const w = Math.min(520, VW - 640 > 240 ? VW - 640 : 300),
-    x = Math.round(VW / 2 - w / 2),
-    y = bannerT > 0 ? 130 : 64; // under a banner
-  drawSlate(x, y, w, 42);
-  ctx.textAlign = 'center';
-  ctx.font = uiDisplay(20);
-  ctx.fillStyle = UI.paper;
-  ctx.fillText(e.b.name + (e.angry ? ' (enraged)' : ''), VW / 2, y + 20, w - 20);
-  ctx.fillStyle = '#1a1a1c';
-  ctx.fillRect(x + 12, y + 27, w - 24, 8);
-  ctx.fillStyle = '#b8372f';
-  ctx.fillRect(x + 12, y + 27, (w - 24) * clamp(e.hp / e.maxhp, 0, 1), 8);
-  ctx.fillStyle = '#1a1a1c';
-  for (const k of [1 / 3, 2 / 3]) ctx.fillRect(x + 12 + (w - 24) * k, y + 27, 2, 8);
-  ctx.textAlign = 'left';
+  const w = bossBarWidth();
+  drawBossBar(e, Math.round(VW / 2 - w / 2), bannerT > 0 ? 130 : 64, w, [1 / 3, 2 / 3]); // under a banner
 }
 /** How the run ended. */
 function drawDelveEnd() {

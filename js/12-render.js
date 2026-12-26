@@ -484,6 +484,7 @@ function render() {
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
   drawDelveGround();
+  drawVoid();
   drawGlyphGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) {
@@ -1300,6 +1301,7 @@ function render() {
   hud();
   drawBayonetHud();
   drawMusketLoadHud();
+  drawRuneHud();
   drawDevBar();
   drawQuestHud(); // first: the pointers keep out from under it
   drawGatePointer();

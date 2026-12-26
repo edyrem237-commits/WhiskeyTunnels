@@ -325,6 +325,17 @@ function devScenes() {
       story.hex = hex.id;
       enterStoryDungeon();
     });
+  add('Campaign', 'prince', 'The lair: the demon prince and his two', o => {
+    devCampaign(o, 8);
+    devSkipTalk();
+    setPartyLevel(o.level || 15); // before the lair is filled, so they fit
+    story.hex = lairHex().id;
+    enterStoryDungeon();
+    const { lord } = story.venture.prince,
+      at = hexSpot(story.venture.x, story.venture.y, 6, 9);
+    if (at) for (const m of party) Object.assign(m, { x: at[0] + 0.5, y: at[1] + 0.5, z: elevAt(at[0], at[1]) });
+    ctrl.face = Math.atan2(lord.y - ctrl.y, lord.x - ctrl.x);
+  });
   for (const [id, I] of Object.entries(INTERIORS))
     for (const v of Object.keys(I.versions || {}))
       add('Interiors', 'interior-' + id + '-' + v, I.name + ': ' + (VERSION_NAMES[v] || v).toLowerCase(), o => {

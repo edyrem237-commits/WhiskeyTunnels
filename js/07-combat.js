@@ -122,6 +122,7 @@ const bayonetMeleeActive = m => (m.bayonetMeleeT || 0) > 0;
 /** Musket shot spread: hip fire (LMB without RMB) is wide; shouldering the musket (RMB) narrows it over 1.2s. */
 const musketSpread = m =>
   (steadiness(m) *
+    standSpread(m) *
     (weapon(m).spreadMul ?? 1) *
     (m.aimTime === null ? MUSKET_HIP_SPREAD_DEG : 20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) *
     Math.PI) /
@@ -217,6 +218,11 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
+  if (m.runes) {
+    tickRunes(m, dt);
+    tickVolley(m, dt);
+  }
+  if (m.standT > 0) tickStandShot(m, dt);
   // Wading in water stops the musket reload, and so do your own bayonet thrusts. Companions reload through theirs,
   // so they are back to shooting soon.
   const reloadPaused = musket && ((bayonetMeleeActive(m) && !m.ai) || !!m.inWater);
@@ -308,7 +314,9 @@ function startSwing(m, dir) {
     }
     return;
   }
+  if (w.shape === 'musket' && volleyLeft(m) && !m.runes.firing) return; // it is pouring out already (tickVolley)
   if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
+  if (w.shape === 'musket' && holdStandShot(m, wid)) return;
   // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
   const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
   if (m.reloads[wid] > 0 && !quickNock) return;
@@ -382,7 +390,7 @@ function startSwing(m, dir) {
         ry = -Math.sin(angle);
       const pts = musketPoints(m);
       musketBlastFx(m, angle, pts.muzzle, pts.lock);
-      const recMul = m.crouch ? D.crouch.musketRecoil : 1;
+      const recMul = (m.crouch ? D.crouch.musketRecoil : 1) * kickShare(m);
       moveBody(m, rx * 0.14 * recMul, ry * 0.14 * recMul);
       m.kx += rx * 5.2 * recMul;
       m.ky += ry * 5.2 * recMul;
@@ -434,6 +442,7 @@ function startSwing(m, dir) {
         aimProjectile3D(m, m.x + Math.cos(angle) * w.range, m.y + Math.sin(angle) * w.range, shotSpeed, { angle })
       );
     }
+    if (musket && isMageMusketeer(m)) fireRunes(m, wid, shot, angle);
     projs.push(shot);
     return;
   }
@@ -657,6 +666,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
   if (t.hp <= 0) return;
+  if (t.warded) return void (time - (t.wardAt || 0) > 0.8 && ((t.wardAt = time), say(t, 'Warded', '#b98cff', 0.8)));
   if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
@@ -717,7 +727,7 @@ function damage(t, dmg, src, o = {}) {
       if (t === ctrl) joltCamera(R.shake);
     } else if (kb <= 3) kb = Math.min(kb, R.lightPush);
   }
-  const heft = t.b && (t.b.ai === 'heavy' || t.type === 'zombie_armored') ? 0.4 : 1;
+  const heft = t.b && (t.b.ai === 'heavy' || t.b.ai === 'prince' || t.type === 'zombie_armored') ? 0.4 : 1;
   t.kx += Math.cos(a) * kb * heft;
   t.ky += Math.sin(a) * kb * heft;
   damageText(t, shown(dmg, t), att, plated ? '#8fa3b8' : o.col || (t.team === 'party' ? '#ff6b6b' : '#fff'));

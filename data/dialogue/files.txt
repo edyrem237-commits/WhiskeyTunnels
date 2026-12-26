@@ -30,6 +30,7 @@
 2026-12-25-what-the-elders-know-and-the.json
 2026-12-26-act-1-tidied.json
 2026-12-26-settlers-from-inside.json
+2026-12-26-the-demon-prince-at-the-lair.json
 2026-12-26-two-distinct-villages.json
 2026-12-26-village-jobs-and-teacher-hint.json
 2026-12-26-wandering-musician.json

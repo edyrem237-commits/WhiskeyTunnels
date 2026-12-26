@@ -45,7 +45,7 @@ function nearestFoe(m, maxD) {
   const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
   for (const e of ents) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e.warded) continue;
     if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
     const d = dist(e, m);
     if (e.markT > 0 && d > 11) continue;
@@ -484,6 +484,7 @@ function updateMemberMove(m, dt) {
   if (weapon(m).shape === 'musket' && !foe) {
     m.bayonetClose = false;
     if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
+    aiInscribe(m, null, 0);
   }
   if (holding(m)) return;
   if (allows(m, 'build') && aiBuild(m, sp, dt)) return;
@@ -522,6 +523,7 @@ function bayonetChargeRange(m, band) {
 // One round: fire, fix the bayonet and charge while the musket reloads, step back taking it off just as the
 // reload ends, fire again. With an order against one of the two, it stays with the other.
 function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
+  if (volleyLeft(m)) return true; // stands and empties the barrel (tickVolley)
   const left = m.reloads[weaponId(m)] || 0;
   const sees = los(m.x, m.y, foe.x, foe.y);
   const canShoot = allow.ranged && !m.inWater;
@@ -553,6 +555,8 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
     else if (!m.atk) startSwing(m, 'thrust');
     return true;
   }
+  // A Mage Musketeer takes the time for its runes while nobody is close
+  if (canShoot && aiInscribe(m, foe, d)) return true;
   // Fix it only when there is time to use it before the next shot
   if (m.bayonetClose && (!canShoot || left >= BAYONET.minBout)) {
     startBayonetFix(m);
@@ -1093,6 +1097,11 @@ function updateEnemy(e, dt) {
   }
   if (!tgt) return;
   e.target = tgt;
+  if (e.flees) return foeFlees(e, dt);
+  if (e.warded) {
+    e.face = Math.atan2(tgt.y - e.y, tgt.x - e.x); // the prince watches
+    return;
+  }
   if (e.march && td > 5 && e.st !== 'stun') return foeMarch(e, dt);
   if (e.post && stealthOn()) {
     if (stealthThink(e, dt)) return;
@@ -1500,6 +1509,7 @@ function update(dt) {
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
           }
         );
+        if (p.runes && p.runes.explode) runeBlast(p, t.x, t.y);
         if (p.kind === 'bullet' || p.kind === 'arrow')
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
         if (p.look >= 2) powerImpact(p);
@@ -1508,6 +1518,7 @@ function update(dt) {
           igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
         }
         if (p.kind === 'water') t.slowT = SP.water.slowTime;
+        if (p.kind === 'void') t.slowT = Math.max(t.slowT || 0, DM.slowSeconds);
         if (p.kind === 'earth') {
           t.stunT = SP.earth.stun;
           if (t.team === 'enemy') {
@@ -1527,6 +1538,7 @@ function update(dt) {
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
   for (const p of projs) if (p.life <= 0 && p.kind === 'ice') iceLands(p);
+  for (const p of projs) if (p.life <= 0 && p.runes) runeBallEnds(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
   updateSpellWorld(dt);
@@ -1563,6 +1575,7 @@ function update(dt) {
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   if (state !== 'attract') {
+    updateVoid(dt);
     if (story) updateStory(dt);
     else updateDelve(dt);
   }

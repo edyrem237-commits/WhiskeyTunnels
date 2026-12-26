@@ -17652,6 +17652,327 @@
           ],
           "additionalProperties": false
         },
+        "demon_red": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sturdy": {
+              "type": "boolean"
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "sturdy",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "demon_blue": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sturdy": {
+              "type": "boolean"
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "sturdy",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
+        "demon_prince": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "windup": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "guard": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sturdy": {
+              "type": "boolean"
+            },
+            "undead": {
+              "type": "boolean"
+            },
+            "ranged": {
+              "type": "boolean"
+            },
+            "ai": {
+              "type": "string"
+            },
+            "bolt": {
+              "type": "string"
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "xp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coinsMax": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "hp",
+            "speed",
+            "size",
+            "damage",
+            "reach",
+            "windup",
+            "recover",
+            "guard",
+            "stamina",
+            "staminaRegen",
+            "sturdy",
+            "undead",
+            "ranged",
+            "ai",
+            "bolt",
+            "boltSpeed",
+            "color",
+            "xp",
+            "coinsMin",
+            "coinsMax"
+          ],
+          "additionalProperties": false
+        },
         "orc": {
           "type": "object",
           "properties": {
@@ -18293,6 +18614,9 @@
         "zombie_armored",
         "goblin",
         "troll",
+        "demon_red",
+        "demon_blue",
+        "demon_prince",
         "orc",
         "orc_archer",
         "mercenary",
@@ -19094,6 +19418,123 @@
         "crypt",
         "depths"
       ],
+      "additionalProperties": false
+    },
+    "demons": {
+      "type": "object",
+      "properties": {
+        "healthPerMember": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noticeRange": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stepInDelay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "orcs": {
+          "type": "string"
+        },
+        "slowSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "red": {
+          "type": "object",
+          "properties": {
+            "cuts": {
+              "type": "number",
+              "minimum": 0
+            },
+            "followUp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rest": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cuts", "followUp", "rest"],
+          "additionalProperties": false
+        },
+        "blue": {
+          "type": "object",
+          "properties": {
+            "poolEvery": {
+              "type": "number",
+              "minimum": 0
+            },
+            "poolRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stepEvery": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["poolEvery", "poolRadius", "stepEvery"],
+          "additionalProperties": false
+        },
+        "prince": {
+          "type": "object",
+          "properties": {
+            "leylineAt": {
+              "type": "number",
+              "minimum": 0
+            },
+            "leylineEvery": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cracks": {
+              "type": "number",
+              "minimum": 0
+            },
+            "crackWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "swingRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "swingRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sweepRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stepRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stepEvery": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "leylineAt",
+            "leylineEvery",
+            "cracks",
+            "crackWidth",
+            "swingRange",
+            "swingRadius",
+            "sweepRadius",
+            "stepRange",
+            "stepEvery"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["healthPerMember", "noticeRange", "stepInDelay", "orcs", "slowSeconds", "red", "blue", "prince"],
       "additionalProperties": false
     },
     "combatIntensity": {
@@ -21549,6 +21990,7 @@
     "levels",
     "floors",
     "dungeon",
+    "demons",
     "combatIntensity",
     "scaling",
     "waves",

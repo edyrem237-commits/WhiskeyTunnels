@@ -268,12 +268,16 @@ function tickAttractMenu() {
 function drawAttractVignette() {
   if (!attractActive || !attractHomeScreen()) return;
   beginUi();
-  const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.18, VW / 2, VH / 2, Math.max(VW, VH) * 0.72);
+  const edge = ctx.createLinearGradient(0, 0, VW * 0.42, 0);
+  edge.addColorStop(0, 'rgba(5, 4, 6, 0.5)');
+  edge.addColorStop(0.55, 'rgba(5, 4, 6, 0.12)');
+  edge.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, VW, VH);
+  const g = ctx.createRadialGradient(VW * 0.55, VH * 0.5, VH * 0.2, VW * 0.55, VH * 0.5, Math.max(VW, VH) * 0.85);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(0.55, 'rgba(4,3,6,0.28)');
-  g.addColorStop(1, 'rgba(2,2,4,0.72)');
+  g.addColorStop(0.75, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.22)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = 'rgba(6,5,8,0.42)';
-  ctx.fillRect(0, 0, VW, Math.min(VH * 0.22, 160));
 }

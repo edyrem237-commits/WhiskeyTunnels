@@ -77,6 +77,6 @@ module.exports = async ({ browser, base, check, watch, sim }) => {
   await page.waitForFunction(() => window.__game.attract);
   check(await page.evaluate(() => window.__game.attract), 'returning home resumes attract');
 
-  await sim(page, 45);
+  await sim(page, 200);
   await page.screenshot({ path: '/opt/cursor/artifacts/start-screen-zombie-attract.png' });
 };

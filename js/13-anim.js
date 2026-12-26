@@ -407,7 +407,12 @@ function drawWeapon(o, h, pass) {
   if (look?.shape === 'musket') {
     const mp = musketPose(o);
     const gripZ = mp.handZ + (o.previewMotion ? o.aimBlend * 8 : 0);
-    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) drawBlade(o, look, mp, o.face, gripZ, 1, side);
+    if ((pass === 'back') === behind(o, o.face + mp.a, 1)) {
+      const rig = partyMember && o.runes ? weaponRigidPose(o, look, mp, o.face, gripZ, side) : null;
+      if (rig) drawRuneCircles(o, rig, 'far');
+      drawBlade(o, look, mp, o.face, gripZ, 1, side);
+      if (rig) drawRuneCircles(o, rig, 'near');
+    }
   } else if (look) {
     const pose0 = o.bowDrawing
         ? { a: 0, z: 0, ext: 1.3 }

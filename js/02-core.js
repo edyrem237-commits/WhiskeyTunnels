@@ -44,6 +44,7 @@ const ELCOL = {
   cross_eight: '#7fe3ff',
   lightning: '#7fe3ff',
   ice: '#bfe9ff',
+  void: '#a45cff',
 };
 
 // ---------- state ----------
