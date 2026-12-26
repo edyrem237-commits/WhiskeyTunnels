@@ -735,6 +735,55 @@
         ]
       }
     },
+    "hose_spray": {
+      "label": "Stream of water",
+      "cat": "magic",
+      "bus": "sfx",
+      "files": ["sounds/hose_spray-1.mp3", "sounds/hose_spray-2.mp3", "sounds/hose_spray-3.mp3"],
+      "volume": 0.7,
+      "pitchVar": 0.04,
+      "volVar": 0.06,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.1,
+      "maxVoices": 4,
+      "cooldown": 0.1,
+      "priority": 7,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.75,
+        "layers": [
+          {
+            "wave": "noise",
+            "f": [2600, 2300],
+            "hp": 500,
+            "a": 0.12,
+            "d": 0.5,
+            "gain": 0.8,
+            "am": [23, 0.2]
+          },
+          {
+            "wave": "noise",
+            "f": [7500, 6500],
+            "hp": 3000,
+            "a": 0.12,
+            "d": 0.48,
+            "gain": 0.4,
+            "am": [37, 0.3]
+          },
+          {
+            "wave": "noise",
+            "f": [320, 280],
+            "a": 0.12,
+            "d": 0.5,
+            "gain": 0.45,
+            "am": [11, 0.35]
+          }
+        ]
+      }
+    },
     "flame_roar": {
       "label": "Flamethrower roar",
       "cat": "magic",

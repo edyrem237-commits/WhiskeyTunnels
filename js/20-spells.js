@@ -10,14 +10,15 @@
 //   zone  lingering area (at the aimed point, or at the caster with at: 'self'): duration, damagePerSecond, healPerSecond
 //   chain jumps between enemies: jumps, jumpRange, falloff
 //   dash  moves the caster up to range, hitting enemies on the way
-//   stream / whip / gust / orbit  held spells, in js/58-held.js
+//   strike  a lightning bolt that runs on through water (js/63-stream.js): range, waterRange
+//   stream / hose / whip / gust / orbit  held spells, in js/58-held.js
 //   buff / heal  support: target 'self' | 'allies' (around the caster) | 'point'; heal, regen, haste, ward,
 //         stamina, manaRestore, cleanse, duration
 // Shared effect keys: damage, undeadDamage (extra vs undead), undeadOnly, burnTime, slowTime, stun, knockback, pull,
 // douse (puts out fire), cooldown (seconds).
 let spellZones = []; // lingering form-spell areas
 let spellEvents = []; // pending impacts (rain, meteor)
-const PROJECTILE_FORMS = { bolt: 1, ball: 1, chain: 1 };
+const PROJECTILE_FORMS = { bolt: 1, ball: 1, chain: 1, strike: 1 };
 const DEG = Math.PI / 180;
 
 const isFormSpell = id => !!(SP[id] && SP[id].form);
@@ -345,7 +346,10 @@ function castFormSpell(m, id, tx, ty, floorZ) {
     });
     spellImpactFx(p.x, p.y, s.radius || 2, el);
   } else if (f === 'chain') castChain(m, s, el, tx, ty);
-  else if (f === 'dash') castDash(m, s, el, a);
+  else if (f === 'strike') {
+    castStrike(m, s, tx, ty);
+    queueEcho(m, 'strike', s, { x: tx, y: ty });
+  } else if (f === 'dash') castDash(m, s, el, a);
   else if (f === 'buff' || f === 'heal') {
     const tg = s.target || (f === 'heal' ? 'point' : 'self');
     let list, cx, cy;

@@ -938,6 +938,11 @@ const versionNotes = [
     'Smite now leaves a Holy brand on a living enemy for 5 seconds. Everyone in the party who hits a branded enemy heals a little, up to a set amount for each brand. Against the undead Smite hits hard, as before.',
     ['Classes', 'Smite is worth casting on the living too.'],
   ],
+  [
+    'Stream and Lightning',
+    'Two new spells for Mages, made to be used together. Stream, under Water, is a high-pressure hose: hold it to shove enemies back, soak them, put out fires and leave a trail of water. It barely hurts, and the water goes through up to three enemies. Lightning, under Air, strikes the first enemy in its way or the spot you aim at. If there is water there, the current runs along all of the water that touches and shocks every enemy standing in it. Your party is safe. With the Storm staff it also leaps on to soaked enemies out of the water. Puddles now flow together instead of lying as squares.',
+    ['Magic', 'Hose the ground with Stream, then send Lightning through the water.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
