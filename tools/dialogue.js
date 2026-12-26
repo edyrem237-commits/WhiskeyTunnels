@@ -28,14 +28,14 @@ const hash = lines => WT_hash(lines.join('\n'));
 // ---------- every scene there is ----------
 /** Scenes in data/story.json, keyed by their path there (list items by id): "events/dock_first/lines". */
 function storyScenes(story, out = {}) {
-  const plain = /^(residents\/.*\/talk|town\/newcomerTalk|quips\/speakers\/.*)$/;
+  const plain = /^(residents\/.*\/talk|ventureTalk\/people\/.*\/talk|town\/newcomerTalk|quips\/speakers\/.*)$/;
   const walk = (o, at) => {
     const key = at.join('/');
     if (typeof o === 'string') {
       if (/^search\/.*\/hint$/.test(key)) out[key] = ['nun: ' + o];
       return;
     }
-    if (!o || typeof o !== 'object' || /^ventureTalk\/(about|people)$/.test(key)) return;
+    if (!o || typeof o !== 'object' || key === 'ventureTalk/about') return;
     if (Array.isArray(o) && o.length) {
       if (o.every(l => typeof l?.text === 'string' && 'speaker' in l))
         return void (out[key] = o.map(l => l.speaker + ': ' + l.text));

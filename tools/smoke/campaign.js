@@ -998,7 +998,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.rows = board.join();
     out.badTeleport = bad;
     dialogue = null;
-    // M and N
+    // N and M
     tap(KB.worldMap);
     out.map = dialogue && dialogue.kind === 'map' && !dialogue.view && dialogue.sel !== null;
     tap(KB.worldMap);
@@ -1010,7 +1010,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     while (!stepOverview(500));
     dialogue.t0 -= 5000;
     g.render();
-    // N opens the map: the church door, the manor and eight bridges (three still broken), to travel by
+    // M opens the map: the church door, the manor and eight bridges (three still broken), to travel by
     out.spots = dialogue.btns
       .filter((b, i) => i < dialogue.btns.length - 1 && i % 2 === 0)
       .map(b => !b.locked)

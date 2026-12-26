@@ -1009,6 +1009,11 @@ const versionNotes = [
     ['Menus', 'Menus keep their shape at every zoom and screen size.'],
   ],
   [
+    'Two villages of their own',
+    'The dock and the mountain village no longer look alike. Both now stand around a church: the dock is a half circle of streets with its main pier running up to the church door, and the mountain village is a ring of cottages in a bowl of snowy cliffs with one bare street through it. The walk from the gate to the elder is about a third of what it was. The watch stops you at the gate the first time and tells you who to see, the villagers have something to say, and the F key only shows on people you are close enough to talk to. The local map now works in both villages, so you can go straight to the church, a gate or the pier. The map keys have traded places: M is the local map, N is the world map (keys you had changed yourself stay as they are).',
+    ['Campaign', 'The dock and mountain villages are new places to walk into, and M and N have swapped.'],
+  ],
+  [
     'Multiplayer co-op fixes',
     'Hosting no longer crashes the party roster, Quick room code loads Trystero reliably, and guests send attack, jump, interact and ability presses to the host. Copy-paste linking waits for the data channel before hello, the host keeps each party slot’s class and Engineer subclass, Zombie Waves map choice syncs, forts and deployables mirror on guests, and snapshots carry many more zombies at once.',
     ['Multiplayer', 'Co-op linking, combat input and world sync are much more dependable.'],
@@ -1230,7 +1235,7 @@ function controlsTable() {
     [K('plant'), 'Plant a seed in front of you. It grows into a tree after one wave'],
     [K('nextWave'), 'Zombie Waves: skip the current wave, or start the next one now'],
     [K('worldMap'), 'Campaign: the world map'],
-    [K('manage'), 'Campaign: local map (travel) and village management, at home'],
+    [K('manage'), 'Campaign: local map (travel) in any village, and village management at home'],
     [
       K('command'),
       'Campaign, at home: command mode. Click or drag to select party members, right click to send them, chop a tree or rebuild a ruin. E selects all on screen, R releases, WASD moves the camera',

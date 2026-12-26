@@ -189,8 +189,8 @@ const KB_DEFAULT = {
   ultimate: 'q',
   plant: 'p',
   nextWave: 'n',
-  worldMap: 'm',
-  manage: 'n',
+  worldMap: 'n',
+  manage: 'm',
   command: 't',
   buildMaterial: 't',
   rotate: 'r',
@@ -232,7 +232,7 @@ const KB_LABEL = {
   plant: 'Plant a seed',
   nextWave: 'Skip wave / start the next now',
   worldMap: 'Campaign: world map',
-  manage: 'Campaign: local map and village management (at home)',
+  manage: 'Campaign: local map, in any village (at home also village management)',
   command: 'Village: command mode (order party members)',
   buildMaterial: 'Build: wood / iron',
   rotate: 'Rotate (inventory item or steps you build)',
@@ -244,10 +244,11 @@ const KB_LABEL = {
 };
 // Keys the designer turned off as game keys: nothing can be bound to them (Ctrl still guards browser shortcuts).
 const KB_BLOCKED = new Set(['h', 'control']);
-// Actions that only work inside build mode or the inventory may share a key with field actions (R rotates there, reloads the musket elsewhere).
+// Actions that only work inside build mode, the inventory or the campaign may share a key with field actions (R rotates there, reloads the musket elsewhere).
 const KB_CONTEXT = {
   buildMaterial: 'build',
   rotate: 'build',
+  worldMap: 'village',
   manage: 'village',
   command: 'village',
 };
@@ -263,6 +264,10 @@ function bindKey(map, a, k) {
     }
   map[a] = k;
   return moved;
+}
+/** Keys saved while M was the world map and N the local map: trade them, unless either had been moved. */
+function swapMapKeys(map, saved) {
+  if (saved.worldMap === 'm' && (saved.manage || 'n') === 'n') Object.assign(map, { worldMap: 'n', manage: 'm' });
 }
 /**
  * Keys saved before the manual musket reload (settings and presets) have no reload keys. Move the bayonet off R, then
@@ -371,10 +376,14 @@ try {
       SET.keys.burst = 'y';
     }
     if (o.keys) addMusketKeys(SET.keys, o.keys);
-    // Saved settings from before the campaign keys: M, or the next free key if M is taken.
+    // The world map and the local map traded keys (the designer's wish): saved defaults follow once, other bindings stay.
+    if (!o.mapKeysSwapped && o.keys) swapMapKeys(SET.keys, o.keys);
+    // Saved settings from before the campaign keys: N (shared with skipping a wave), or the next free key if N is taken.
     if (o.keys && !o.keys.worldMap) {
-      const taken = new Set(Object.keys(SET.keys).flatMap(a => (a !== 'worldMap' ? [SET.keys[a]] : [])));
-      SET.keys.worldMap = ['m', 'u', 'i', 'o', ';', "'", ','].find(k => !taken.has(k)) || 'm';
+      const taken = new Set(
+        Object.keys(SET.keys).flatMap(a => (a !== 'worldMap' && a !== 'nextWave' ? [SET.keys[a]] : []))
+      );
+      SET.keys.worldMap = ['n', 'u', 'i', 'o', ';', "'", ','].find(k => !taken.has(k)) || 'n';
     }
     // Saved settings from before command mode: T, or the next free key if T is taken in the field.
     if (o.keys && !o.keys.command) {
@@ -420,6 +429,7 @@ const saveSettings = () => {
         classKeysMigrated: true,
         crouchKeyMigrated: true,
         hotbarOrderMigrated: true,
+        mapKeysSwapped: true,
       })
     );
   } catch (e) {}
