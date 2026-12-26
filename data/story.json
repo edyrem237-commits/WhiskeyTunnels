@@ -777,6 +777,33 @@
       ]
     },
     {
+      "id": "venor_teachers_hint",
+      "on": "teacherHint",
+      "note": "Once, on coming home while the player still has no trade and has not met every teacher. The only hint that the people on the road are worth stopping for; it never says how many there are or what meeting them all does.",
+      "lines": [
+        {
+          "speaker": "venor",
+          "text": "You swing that sword like nobody ever showed you how."
+        },
+        {
+          "speaker": "player",
+          "text": "Nobody did. You kept saying no."
+        },
+        {
+          "speaker": "venor",
+          "text": "I did. So listen now. There are people out on these roads who are good at one thing, and it’s kept them alive. When you meet one, stop and talk."
+        },
+        {
+          "speaker": "player",
+          "text": "And ask them to teach me?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Ask them what they do. Then go and find the next one. Hear them all out before you settle on a trade. The good ones will wait for you."
+        }
+      ]
+    },
+    {
       "id": "caravan_arrives",
       "on": "villageReturn",
       "note": "Venture 3 or later. The caravan cannot leave because of magic they do not understand. The player welcomes them and the trader opens shop.",
@@ -1066,11 +1093,11 @@
         },
         {
           "speaker": "player",
-          "text": "And who do I see about this gate?"
+          "text": "And who do I see about getting this place on its feet?"
         },
         {
           "speaker": "dock_captain",
-          "text": "Me. It doesn’t shut, and I’ve nobody to stand in it. Hear the elder out first. Then come back to me, and bring people if you have any."
+          "text": "Me. They burned every boat we had, and what’s left of them is lying by the piers. Hear the elder out first. Then come back to me, and bring people if you have any."
         }
       ]
     },
@@ -1116,7 +1143,7 @@
         },
         {
           "speaker": "mountain_captain",
-          "text": "You’re looking at all of it. Come and find me after, if you’ve brought more than questions."
+          "text": "You’re looking at all of it. Come and find me after, if you don’t mind heavy lifting. Rock came down on the road at both ends."
         }
       ]
     },
@@ -13495,7 +13522,11 @@
         "color": "#5a6a70",
         "gender": "Male",
         "hair": "m_curtain",
-        "hairColor": "dark_brown"
+        "hairColor": "dark_brown",
+        "talkAfter": [
+          "Three boats on the water. I still come down and check, but now there’s something to look at.",
+          "First night they were back I slept on the pier, next to them. Don’t tell the watch."
+        ]
       },
       {
         "id": "dock_folk_2",
@@ -13521,7 +13552,11 @@
         "color": "#55606b",
         "gender": "Female",
         "hair": "f_braid",
-        "hairColor": "dark_brown"
+        "hairColor": "dark_brown",
+        "talkAfter": [
+          "I’m mending nets. Yes, there’s a boat. My hands were right all along.",
+          "If you stand on the main pier you can see straight up to the church door. That’s how we find our way in when there’s fog."
+        ]
       },
       {
         "id": "mountain_elder",
@@ -13578,7 +13613,11 @@
         "color": "#5f5348",
         "gender": "Male",
         "hair": "m_curtain",
-        "hairColor": "dark_brown"
+        "hairColor": "dark_brown",
+        "talkAfter": [
+          "A cart came up the road this morning. I’d forgotten what one sounds like.",
+          "I still sit up with the hearth. I only do half the night now."
+        ]
       },
       {
         "id": "refugee_1",
@@ -15270,7 +15309,7 @@
     ]
   },
   "act1": {
-    "note": "Act 1, after the church meeting: the two villages that were also attacked (why it happened), and getting them able to protect themselves. All numbers are placeholders.",
+    "note": "Act 1, after the church meeting: the two villages that were also attacked (why it happened), and getting them able to protect themselves. All numbers are placeholders. Each village has its own `work`: `boat` jobs cost wood and iron, `dig` jobs take `seconds` of holding the interact key and bring `ambush` orcs. `guard` is how many people it needs (0: none).",
     "villages": {
       "dock": {
         "name": "Dock village",
@@ -15293,6 +15332,30 @@
           "woods": ["birch", "oak", "birch"],
           "snow": false,
           "piers": 4
+        },
+        "work": {
+          "kind": "boat",
+          "noun": "boats",
+          "items": [
+            {
+              "id": "skiff",
+              "label": "SKIFF",
+              "wood": 10,
+              "iron": 5
+            },
+            {
+              "id": "ferry",
+              "label": "FERRY",
+              "wood": 25,
+              "iron": 15
+            },
+            {
+              "id": "fishing",
+              "label": "FISHING BOAT",
+              "wood": 15,
+              "iron": 10
+            }
+          ]
         }
       },
       "mountain": {
@@ -15301,7 +15364,7 @@
         "elder": "mountain_elder",
         "captain": "mountain_captain",
         "folk": ["mountain_folk_1", "mountain_folk_2", "mountain_folk_3"],
-        "guard": 6,
+        "guard": 0,
         "raiders": {
           "orc": 3,
           "orc_archer": 2
@@ -15316,29 +15379,29 @@
           "woods": ["spruce"],
           "snow": true,
           "piers": 0
+        },
+        "work": {
+          "kind": "dig",
+          "noun": "rockfalls",
+          "seconds": 6,
+          "ambush": 3,
+          "items": [
+            {
+              "id": "west",
+              "label": "WEST ROCKFALL"
+            },
+            {
+              "id": "east",
+              "label": "EAST ROCKFALL"
+            },
+            {
+              "id": "far",
+              "label": "FAR ROCKFALL"
+            }
+          ]
         }
       }
     },
-    "repairs": [
-      {
-        "id": "gate",
-        "label": "GATE",
-        "wood": 20,
-        "iron": 10
-      },
-      {
-        "id": "wall",
-        "label": "WALL",
-        "wood": 10,
-        "iron": 15
-      },
-      {
-        "id": "well",
-        "label": "WELL",
-        "wood": 15,
-        "iron": 5
-      }
-    ],
     "waves": 2
   },
   "quests": {

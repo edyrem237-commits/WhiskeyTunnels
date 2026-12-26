@@ -197,7 +197,7 @@ const talkPath = o =>
   o.group === 'newcomers'
     ? ['story', 'town', 'newcomerTalk']
     : o.group === 'venture'
-      ? ['story', 'ventureTalk', 'people', o.id, 'talk']
+      ? ['story', 'ventureTalk', 'people', o.id, o.talkKey || 'talk']
       : ['story', 'residents', o.group, 'people', o.id, 'talk'];
 /** Scenes (a speaker on every line), as against the lines one person says when you talk to them. */
 const isScene = path => path[1] === 'events' || (path[1] === 'ventureTalk' && path[2] !== 'people');

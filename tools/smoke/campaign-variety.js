@@ -288,7 +288,23 @@ module.exports = async ({ browser, base, check, failures }) => {
       learn(kind);
       out.scenes.push(...talk());
       res.wood = res.iron = 500;
-      for (const s of villageState(kind).spots) repairSpot(s);
+      const heard = foes => foes.length && foes.every(e => /^orc/.test(e.type));
+      if (kind === 'dock') {
+        for (const s of villageState(kind).spots) repairSpot(s);
+        out.boats = structures.filter(s => s.id === 'boat').length;
+      } else
+        for (const s of villageState(kind).spots) {
+          // digging is held, brings orcs, and the last rock lets the rest up the pass at once
+          ents = [];
+          Object.assign(ctrl, { x: s.x, y: s.y });
+          keys[KB.interact] = true;
+          updateDig(0.1);
+          out.dug = (out.dug ?? true) && heard(ents);
+          updateDig(ACT1.villages[kind].work.seconds);
+          keys[KB.interact] = false;
+        }
+      out.rocks = structures.filter(s => s.id === 'rockfall').length;
+      out.passRaid ??= !!story.raid && siteJobs(kind).join();
       act1State().manpower = 20;
       organize(kind);
       talk();
@@ -319,7 +335,18 @@ module.exports = async ({ browser, base, check, failures }) => {
     act1State().learned = ['dock'];
     const half = !isOpen();
     act1State().learned = ['dock', 'mountain'];
-    const opened = isOpen();
+    const unsafe = !isOpen() && /safe: Dock village and Mountain village/.test(lairShutText());
+    const secure = kind =>
+      Object.assign(villageState(kind), {
+        repaired: works(kind).map(w => w.id),
+        guard: ACT1.villages[kind].guard,
+        defended: true,
+      });
+    secure('dock');
+    const oneSafe = !isOpen();
+    secure('mountain');
+    const opened = unsafe && oneSafe && isOpen();
+    act1State().villages = {};
     act1State().learned = [];
     const migrated = [undefined, false].map(v => {
       story.lairOpen = v;
@@ -361,7 +388,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     // hearing the second elder with both villages safe: act 1 ends at home, not in the same breath
     for (const kind of SITE_IDS)
       Object.assign(villageState(kind), {
-        repaired: ACT1.repairs.map(r => r.id),
+        repaired: works(kind).map(w => w.id),
         guard: ACT1.villages[kind].guard,
         defended: true,
       });
@@ -388,6 +415,37 @@ module.exports = async ({ browser, base, check, failures }) => {
       advanceDialogue();
     }
     out.named = said.some(t => t.includes('the mason and the record keeper.')) && !said.some(t => t.includes('{'));
+    // buttons on the world map: straight to a village you have been to, on to the next one, and home; not during a raid
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    const spots = siteHexes(),
+      press = id => (openWorldMap(depth !== 0), quickTravel(quickPlaces().find(p => p.id === id)), (dialogue = null)),
+      where = () => (depth === 0 ? 'home' : story.away),
+      went = [];
+    press('dock'); // never been there
+    went.push(where());
+    story.captured.push(spots.dock, spots.mountain);
+    for (const id of ['dock', 'mountain', 'home', 'mountain']) {
+      press(id);
+      talk();
+      went.push(where());
+    }
+    story.raid = { wave: 1, alive: [], x: 0, y: 0 };
+    press('home');
+    went.push(where());
+    out.quick = went.join();
+    // an old save: the gate, wall and well count as the new jobs, and the mountain's watch is free to help
+    act1State().manpower = 0;
+    act1State().villages = { mountain: { repaired: ['gate', 'well'], guard: 6, defended: false, visits: 3 } };
+    out.oldSave = villageState('mountain').repaired.join() + act1State().manpower;
+    // Venor's hint about teachers: once, on coming home without a trade
+    window.WT_DEV.load('world-map', { level: 1, god: true });
+    dialogue = null;
+    story.opening = { seen: [], teachers: {}, sword: true, musician: true };
+    storyPlayer().classless = true;
+    story.completed = 2;
+    delete story.done.venor_teachers_hint;
+    const hint = () => (arriveHome([]), talk().includes('venor_teachers_hint'));
+    out.hint = [hint(), hint()].join();
     // a safe village whose elder was never asked keeps its quest, which says so and leads to them; asking ends it
     window.WT_DEV.load('world-map', { level: 8, god: true });
     dialogue = null;
@@ -396,7 +454,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     talk();
     const dock = villageState('dock'),
       siteQuest = () => questList().find(q => q.id === 'site:dock');
-    dock.repaired = ACT1.repairs.map(r => r.id);
+    dock.repaired = works('dock').map(w => w.id);
     dock.guard = ACT1.villages.dock.guard;
     // manned but not raided yet: the watch says why nothing has come
     organize('dock');
@@ -430,6 +488,13 @@ module.exports = async ({ browser, base, check, failures }) => {
     act.apart &&
       act.scenes.join() === 'mountain_first,dock_second,act1_why' &&
       act.raids === 2 &&
+      act.boats === 3 &&
+      act.dug &&
+      act.rocks === 0 &&
+      act.passRaid === 'rockfalls cleared 3/3' &&
+      act.quick === 'home,dock,mountain,home,mountain,mountain' &&
+      act.oldSave === 'west,far6' &&
+      act.hint === 'true,false' &&
       act.done &&
       act.lair &&
       act.villagesReached &&

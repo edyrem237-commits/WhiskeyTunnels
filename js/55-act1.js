@@ -1,7 +1,7 @@
 // Act 1 after the church meeting: the dock and mountain villages (why the village was burned, and making them able to
 // protect themselves) and the venture types that gather people for that: refugees, a camp to defend, a waystation to
 // repair. Names, numbers and lines: `act1`, `campaign.ventures`, `events` and `ventureTalk` in data/story.json.
-const ACT1 = STORY.act1 || { villages: {}, repairs: [] };
+const ACT1 = STORY.act1 || { villages: {} };
 const SITE_IDS = Object.keys(ACT1.villages);
 
 /** The church meeting is over, so the other villages are on the map. */
@@ -11,21 +11,34 @@ function act1State() {
   return story.act1;
 }
 function villageState(kind) {
-  const V = act1State().villages;
-  return V[kind] || (V[kind] = { repaired: [], guard: 0, defended: false, visits: 0 });
+  const all = act1State().villages,
+    V = all[kind] || (all[kind] = { repaired: [], guard: 0, defended: false, visits: 0 });
+  // saves from when both villages had the same gate, wall and well to repair: each counts as one of the new jobs
+  if (V.repaired.some(id => OLD_REPAIRS.includes(id)))
+    V.repaired = V.repaired.map(id => (OLD_REPAIRS.includes(id) ? works(kind)[OLD_REPAIRS.indexOf(id)].id : id));
+  const spare = V.guard - ACT1.villages[kind].guard;
+  if (spare > 0) {
+    V.guard -= spare;
+    act1State().manpower += spare;
+  }
+  return V;
 }
-/** The lair stays shut until both elders have told you what they know. `lairOpen`: a save that was already at its door. */
+const OLD_REPAIRS = ['gate', 'wall', 'well'];
+/** What has to be done in a village: the dock's boats, or the rockfalls in the mountain pass. */
+const works = kind => ACT1.villages[kind].work.items;
+const worked = kind => villageState(kind).repaired.length >= works(kind).length;
+/** The lair stays shut until both elders have told you what they know and both villages are safe. `lairOpen`: a save that was already at its door. */
 const unheard = () => SITE_IDS.filter(kind => !act1State().learned.includes(kind));
-const lairShut = () => !!(story && !story.won && !story.lairOpen && unheard().length);
+const lairShut = () => !!(story && !story.won && !story.lairOpen && (unheard().length || !SITE_IDS.every(secured)));
 const lairHex = () => [...HEXES.values()].find(h => h.t === 'L');
 /** Why the lair is shut, for the world map. */
-const lairShutText = () =>
-  sitesKnown()
-    ? 'Closed. First hear what the elder knows: ' +
-      unheard()
-        .map(kind => ACT1.villages[kind].name)
-        .join(' and ')
-    : 'Closed for now';
+const lairShutText = () => {
+  if (!sitesKnown()) return 'Closed for now';
+  const names = list => list.map(kind => ACT1.villages[kind].name).join(' and ');
+  return unheard().length
+    ? 'Closed. First hear what the elder knows: ' + names(unheard())
+    : 'Closed. First make them safe: ' + names(SITE_IDS.filter(kind => !secured(kind)));
+};
 /** Saves from before the lair was shut: whoever had already explored up to it can still go in. */
 function migrateLair() {
   if (story.lairOpen !== undefined) return;
@@ -34,7 +47,7 @@ function migrateLair() {
 }
 const secured = kind => {
   const v = villageState(kind);
-  return v.repaired.length >= ACT1.repairs.length && v.guard >= ACT1.villages[kind].guard && v.defended;
+  return worked(kind) && v.guard >= ACT1.villages[kind].guard && v.defended;
 };
 
 // ---------- where they are on the world map ----------
@@ -105,20 +118,17 @@ function siteStatus(kind) {
   const v = villageState(kind),
     C = ACT1.villages[kind];
   if (secured(kind)) return C.name + ': able to protect itself.';
-  return (
-    'Repairs ' +
-    v.repaired.length +
-    '/' +
-    ACT1.repairs.length +
-    '   ·   Watch ' +
-    v.guard +
-    '/' +
-    C.guard +
-    '   ·   Raid ' +
-    (v.defended ? 'fought off' : 'not yet fought off') +
-    '   ·   People ready to help: ' +
-    act1State().manpower
-  );
+  const jobs = siteJobs(kind)
+    .concat('Raid ' + (v.defended ? 'fought off' : 'not yet fought off'))
+    .concat(C.guard ? 'People ready to help: ' + act1State().manpower : []);
+  return jobs.map(t => t[0].toUpperCase() + t.slice(1)).join('   ·   ');
+}
+/** How far a village's own job is: ['boats mended 1/3', 'crews 3/8'] or ['rockfalls cleared 1/3']. */
+function siteJobs(kind) {
+  const V = villageState(kind),
+    { work, guard } = ACT1.villages[kind],
+    done = work.noun + (work.kind === 'boat' ? ' mended ' : ' cleared ') + V.repaired.length + '/' + work.items.length;
+  return guard ? [done, 'crews ' + V.guard + '/' + guard] : [done];
 }
 
 // ---------- the village maps ----------
@@ -343,21 +353,49 @@ function buildSite(kind) {
   const { x: dx, y: dy } = L.door;
   stand(C.elder, dx + 1.5, dy);
   stand(C.captain, L.gate.x + 1.5, L.gate.y - 1.5);
-  [[-9, 4], [5, 3], [-3, 8]].forEach(([x, y], k) => C.folk[k] && stand(C.folk[k], dx + x, dy + y)); // prettier-ignore
-  const wallEnd = L.walls.runs[L.walls.runs.length - 1][0],
-    well = L.props.find(p => p.id === 'well'),
-    spots = {
-      gate: [L.gate.x - 2.5, L.gate.y - 2],
-      wall: [wallEnd[0], wallEnd[1] - 3],
-      well: [well.x + 2.5, well.y + 2.5],
+  [[-9, 4], [5, 3], [-3, 8]].forEach(([x, y], k) => {
+    const o = C.folk[k] && stand(C.folk[k], dx + x, dy + y),
+      after = o && venturePerson(o.id).talkAfter;
+    // some have something else to say once the village is safe
+    if (after && secured(kind)) Object.assign(o, { talk: after, talkKey: 'talkAfter' });
+  }); // prettier-ignore
+  // the boats lie on the sand by the piers; the rock fell across the road at both ends of the mountain village
+  const [cx, cy] = C.layout.church,
+    rim = C.layout.wall,
+    at = {
+      skiff: [L.beach - 6, cy - 12],
+      ferry: [L.beach - 6, L.street + 4],
+      fishing: [L.beach - 6, cy + 24],
+      west: [cx - rim - 7, L.street - 3],
+      east: [cx + rim + 3, L.street - 3],
+      far: [cx + rim + 12, L.street - 3],
     };
-  V.spots = ACT1.repairs.map(r => ({ ...r, ...(freeNear(spots[r.id][0], spots[r.id][1], 8) || L.gate) }));
+  siteWorks = {};
+  V.spots = works(kind).map(w => {
+    const [x, y] = at[w.id],
+      done = V.repaired.includes(w.id),
+      id = C.work.kind === 'boat' ? (done ? 'boat' : 'boat_wreck') : done ? '' : 'rockfall';
+    if (id && ensurePrefab(id)) siteWorks[w.id] = addBuilding(id, x, y);
+    // stand on the village's side of it
+    const [sx, sy] = C.work.kind === 'boat' ? [x + 2, y + 3] : [x < cx ? x + 4 : x - 1, y + 3];
+    return { ...w, ...(freeNear(sx, sy, 6) || L.gate) };
+  });
   V.places = L.places;
   // the way home waits just behind where you come in
   const back = freeNear(L.start[0], L.start[1] + 4, 6);
   story.exitBlock = back && { x: back.x, y: back.y, z: elevAt(Math.floor(back.x), Math.floor(back.y)), t: 0 };
-  // from the second visit on, raiders are at the gate until they have been beaten once
-  story.raid = !V.defended && V.visits > 1 ? { wave: 0, alive: [], x: L.gate.x, y: L.gate.y - 8 } : null;
+  // orcs come for the boats once you have been away and one floats again; they come up the pass as soon as it is clear
+  const due = C.work.kind === 'boat' ? V.visits > 1 && V.repaired.length > 0 : worked(kind);
+  story.raid = !V.defended && due ? newRaid(kind) : null;
+}
+/** The boats and rocks standing on this map, by job id. */
+let siteWorks = {};
+/** A raid on a village: at the middle boat on the dock, or inside the mountain village's east gate. */
+function newRaid(kind) {
+  const V = villageState(kind),
+    east = V.places.find(p => p.id === 'east'),
+    { x, y } = east ? { x: east.x - 3, y: east.y } : V.spots[1];
+  return { wave: 0, alive: [], x, y };
 }
 
 // ---------- talking, repairing and the watch ----------
@@ -393,18 +431,15 @@ function learn(kind) {
   const A = act1State(),
     nth = A.learned.length ? 'second' : 'first';
   if (A.learned.includes(kind)) {
-    openDialogue([{ speaker: ACT1.villages[kind].elder, text: secured(kind) ? 'You have what we know, and we have a gate that shuts.' : 'You have what we know. Help us hold what we have left.' }], null); // prettier-ignore
+    openDialogue([{ speaker: ACT1.villages[kind].elder, text: !secured(kind) ? 'You have what we know. Help us hold what we have left.' : kind === 'dock' ? 'You have what we know. And I have three boats to count again.' : 'You have what we know. And we have a road again, which I like better than knowing.' }], null); // prettier-ignore
     return;
   }
   A.learned.push(kind);
   storyTrigger(
     'siteInfo',
     () => {
-      if (A.learned.length >= SITE_IDS.length)
-        storyTrigger('act1Why', () => {
-          // with both villages already safe, act 1 ends once you are home (arriveHome), not in the same breath
-          banner('THE LAIR IS OPEN ON THE WORLD MAP', '#f0ede4');
-        });
+      // with both villages already safe, act 1 ends once you are home (arriveHome), not in the same breath
+      if (A.learned.length >= SITE_IDS.length) storyTrigger('act1Why');
     },
     kind + '_' + nth
   );
@@ -416,19 +451,28 @@ function organize(kind) {
     want = C.guard - V.guard,
     give = Math.min(want, A.manpower),
     say1 = text => openDialogue([{ speaker: C.captain, text }], null);
-  // a full watch still has its raid to come, and that only starts once you have been away (buildSite)
+  if (C.work.kind === 'dig')
+    return say1(
+      worked(kind)
+        ? 'They tried the pass, and they’re still lying in it. I’ll shovel round them.'
+        : 'Rock came down on the road at both ends, and our food is on the far side of it. Dig it out. They’ll hear you at it, so keep something sharp within reach.'
+    );
+  // crews with boats still have their raid to come, and that only starts once you have been away (buildSite)
   if (!want)
     return say1(
-      V.defended
-        ? 'The watch is full. Nobody sleeps through a bell now.'
-        : 'The watch is full. They won’t try the gate while you’re standing in it. They’ll come once you’ve gone, so don’t stay away long.'
+      !worked(kind)
+        ? 'Every oar has a pair of hands. Now they need something to row. The wrecks are down by the piers.'
+        : V.defended
+          ? 'Boats out, boats back. I count them in every night.'
+          : 'Every oar has a pair of hands. They won’t come for the boats while you’re standing here. They’ll come once you’ve gone, so don’t stay away long.'
     );
-  if (!give) return say1('I need ' + want + ' more people. Find refugees, camps and waystations out there.');
-  openChoice(C.name, 'Send ' + give + ' of your ' + A.manpower + ' people to the watch?', () => {
+  if (!give)
+    return say1('I need ' + want + ' more people to crew the boats. Find refugees, camps and waystations out there.');
+  openChoice(C.name, 'Send ' + give + ' of your ' + A.manpower + ' people to crew the boats?', () => {
     A.manpower -= give;
     V.guard += give;
     sfx('level_up');
-    banner('WATCH ' + V.guard + ' / ' + C.guard, '#7ee07e');
+    banner('CREWS ' + V.guard + ' / ' + C.guard, '#7ee07e');
     checkAct1();
   });
 }
@@ -442,8 +486,37 @@ function repairSpot(spot) {
   res.wood -= spot.wood;
   res.iron -= spot.iron;
   V.repaired.push(spot.id);
+  const old = siteWorks[spot.id];
+  if (old) {
+    removeStructure(old);
+    ensurePrefab('boat');
+    siteWorks[spot.id] = addBuilding('boat', old.x, old.y);
+  }
   sfx('build_remove', spot);
-  banner(spot.label + ' REPAIRED', '#7ee07e');
+  banner(spot.label + ' MENDED', '#7ee07e');
+  checkAct1();
+}
+/** Hold the interact key at a rockfall to dig it out. The first strike brings orcs; the last rock lets the rest of them up the pass. */
+function updateDig(dt) {
+  const kind = siteAway();
+  if (!kind || ACT1.villages[kind].work.kind !== 'dig' || !keys[KB.interact]) return;
+  const spot = openSpot(),
+    { seconds, ambush, items } = ACT1.villages[kind].work;
+  if (!spot) return;
+  if (!spot.t) {
+    floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
+    raidWave(spot, ambush + party.length - 1, raiderPick(kind), 1);
+    banner('THEY HEARD YOU DIGGING', '#e14b4b');
+  }
+  spot.t = (spot.t || 0) + dt;
+  if (spot.t < seconds) return;
+  const V = villageState(kind);
+  V.repaired.push(spot.id);
+  if (siteWorks[spot.id]) removeStructure(siteWorks[spot.id]);
+  delete siteWorks[spot.id];
+  sfx('build_remove', spot);
+  if (worked(kind) && !V.defended) story.raid = newRaid(kind);
+  else banner('ROCKFALL CLEARED · ' + V.repaired.length + ' OF ' + items.length, '#7ee07e');
   checkAct1();
 }
 /** Beating a village's raid pays salvage once. */
@@ -456,7 +529,7 @@ function checkAct1() {
   const A = act1State();
   if (A.done || A.learned.length < SITE_IDS.length || !SITE_IDS.every(secured)) return;
   A.done = true;
-  storyTrigger('act1Done', () => banner('ACT 1 COMPLETE', '#f0ede4'));
+  storyTrigger('act1Done', () => banner('ACT 1 COMPLETE · THE LAIR IS OPEN', '#f0ede4'));
 }
 /** F in a village hex. */
 function siteInteract() {
@@ -473,8 +546,8 @@ function siteInteract() {
     const spot = openSpot(),
       who = spot ? null : folkNear();
     if (!spot && !who) return false;
-    if (spot) repairSpot(spot);
-    else talkTo(who);
+    if (!spot) talkTo(who);
+    else if (C.work.kind === 'boat') repairSpot(spot); // digging is held (updateDig)
   }
   return true;
 }
@@ -550,6 +623,11 @@ function foeMarch(e, dt) {
   e.face = Math.atan2(gy - e.y, gx - e.x);
   moveBody(e, ((gx - e.x) / d) * sp, ((gy - e.y) / d) * sp);
 }
+/** Draws a raider type from a village's own mix. */
+function raiderPick(kind) {
+  const bag = Object.entries(ACT1.villages[kind].raiders).flatMap(([type, n]) => Array(n).fill(type));
+  return () => bag[ri(0, bag.length - 1)];
+}
 function updateRaid(dt) {
   const R = story.raid,
     kind = siteAway();
@@ -565,10 +643,8 @@ function updateRaid(dt) {
     return;
   }
   R.wave++;
-  const bag = [];
-  for (const [type, n] of Object.entries(ACT1.villages[kind].raiders)) for (let k = 0; k < n; k++) bag.push(type);
   floodHex(Math.floor(ctrl.x), Math.floor(ctrl.y));
-  R.alive = raidWave(R, 2 + R.wave + party.length, () => bag[ri(0, bag.length - 1)], 1);
+  R.alive = raidWave(R, 2 + R.wave + party.length, raiderPick(kind), 1);
   banner('RAIDERS · WAVE ' + R.wave + ' OF ' + (ACT1.waves || 2), '#e14b4b');
 }
 
@@ -746,7 +822,16 @@ function drawAct1() {
     const done = V.repaired.includes(s.id);
     groundRing(s.x, s.y, elevAt(Math.floor(s.x), Math.floor(s.y)), 0.9, done ? '#7ee07e' : '#e3c26a', 0, 3);
     if (!done && !dialogue && Math.hypot(s.x - ctrl.x, s.y - ctrl.y) < 8)
-      label(s.x, s.y, 40 * ZS, 'REPAIR ' + s.label + ': ' + s.wood + ' WOOD, ' + s.iron + ' IRON', '#e3c26a');
+      label(
+        s.x,
+        s.y,
+        40 * ZS,
+        C.work.kind === 'dig'
+          ? 'HOLD ' + F + s.label
+          : 'MEND ' + s.label + ': ' + s.wood + ' WOOD, ' + s.iron + ' IRON',
+        '#e3c26a'
+      );
+    if (!done && s.t) bar(s.x, s.y, elevAt(Math.floor(s.x), Math.floor(s.y)), s.t / C.work.seconds, '#7fe3ff');
   }
   if (!dialogue)
     for (const [id, tag] of [
@@ -760,10 +845,10 @@ function drawAct1() {
   const who = dialogue || story.raid || openSpot() ? null : folkNear();
   if (who) label(who.x, who.y, 66 * ZS + 10, F + who.name.toUpperCase(), '#7fe3ff');
   const text = story.raid
-    ? C.name + ': beat off the raiders at the gate'
+    ? C.name + (C.work.kind === 'boat' ? ': beat off the raiders at the boats' : ': hold the pass')
     : secured(kind)
       ? C.name + ' can protect itself'
-      : C.name + ': repairs ' + V.repaired.length + '/' + ACT1.repairs.length + ', watch ' + V.guard + '/' + C.guard;
+      : C.name + ': ' + siteJobs(kind).join(', ');
   ctx.font = uiText(13, true);
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(12,10,10,.72)';

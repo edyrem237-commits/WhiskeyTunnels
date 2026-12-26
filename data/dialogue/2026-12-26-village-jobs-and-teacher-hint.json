@@ -1,0 +1,62 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Jobs for each village, and Venor's hint",
+  "at": "2026-12-26T15:36Z",
+  "asked": "CrosSHaru: \"yes, make it easy to move to\" to giving each village its own job (boats at the dock, the pass at the mountain), and \"yes\" to Venor hinting once that teachers matter.",
+  "why": "The watch and elders spoke of a gate, a wall and a full watch, which are no longer the work. Nothing told the player that the people on the road are worth stopping for.",
+  "context": "The dock's watch talks about boats and crews, the mountain's about rock on the road. talkAfter lines play once that village is safe. Venor's hint plays once, from the second homecoming on, only while the player has no trade, and gives no number and no promise about meeting everyone.",
+  "scenes": {
+    "events/venor_teachers_hint/lines": {
+      "now": "1cyzmcf"
+    },
+    "events/dock_arrive/lines": {
+      "was": [
+        "dock_captain: That’s close enough. Hands where I can see them.",
+        "player: We’re from the village up the coast. You’ll have seen our smoke.",
+        "dock_captain: I saw it. I had every bucket on the quay aimed at our own roofs, or I’d have sent you some.",
+        "player: The same day, then. We came to find out why.",
+        "dock_captain: Then it’s the elder you want. Straight up the street, at the church door. She sleeps in there. So does everyone who’s lost a roof.",
+        "player: And who do I see about this gate?",
+        "dock_captain: Me. It doesn’t shut, and I’ve nobody to stand in it. Hear the elder out first. Then come back to me, and bring people if you have any."
+      ],
+      "now": "16mrn1k"
+    },
+    "events/mountain_arrive/lines": {
+      "was": [
+        "mountain_captain: Stop there. That drift on your left is deeper than you are, and I’d hate to dig out somebody I haven’t met.",
+        "player: Is that a threat?",
+        "mountain_captain: It’s a drift. You’d know a threat from me. Where have you walked in from?",
+        "player: The village down on the shore. We burned the same day you did.",
+        "mountain_captain: So that was you. We watched your smoke from the church steps, until ours got too thick to see through.",
+        "player: Does anyone here know why they came?",
+        "mountain_captain: The elder has a notion. He’s at the church door, up ahead. He talks slowly. Let him finish, it’s worth it.",
+        "player: And the watch?",
+        "mountain_captain: You’re looking at all of it. Come and find me after, if you’ve brought more than questions."
+      ],
+      "now": "147zjpa"
+    },
+    "ventureTalk/people/dock_folk_1/talkAfter": {
+      "now": "zqlccj"
+    },
+    "ventureTalk/people/dock_folk_3/talkAfter": {
+      "now": "1abn1vw"
+    },
+    "ventureTalk/people/mountain_folk_3/talkAfter": {
+      "now": "101s27k"
+    },
+    "code/learn": {
+      "was": [
+        "You have what we know, and we have a gate that shuts.",
+        "You have what we know. Help us hold what we have left."
+      ],
+      "now": "1urf246"
+    },
+    "code/organize": {
+      "was": [
+        "The watch is full. Nobody sleeps through a bell now.",
+        "The watch is full. They won’t try the gate while you’re standing in it. They’ll come once you’ve gone, so don’t stay away long."
+      ],
+      "now": "1907qz4"
+    }
+  }
+}

@@ -105,7 +105,7 @@ function questList() {
   }
   if (sitesKnown()) {
     const people = act1State().manpower,
-      ready = short => (short && people ? ' (' + people + ' ready to join it)' : short ? ' (find refugees, camps and waystations)' : ''); // prettier-ignore
+      ready = short => (short && people ? ' (' + people + ' ready to help)' : short ? ' (find refugees, camps and waystations)' : ''); // prettier-ignore
     // the village you are in comes first
     for (const kind of SITE_IDS.slice().sort((a, b) => +(b === story.away) - +(a === story.away))) {
       const V = villageState(kind),
@@ -116,25 +116,22 @@ function questList() {
       const here = story.away === kind,
         elder = here && !heard ? residents.find(o => o.id === C.elder) : null,
         // raiders only come once you have been away (buildSite)
-        raid = V.defended ? '' : story.raid ? ', fight off the raid' : here ? ', then come back later to fight off a raid' : ', return and fight off a raid'; // prettier-ignore
+        raid = V.defended ? '' : story.raid ? ', fight off the raid' : C.work.kind === 'dig' ? ', then hold the pass' : here ? ', then come back later to fight off a raid' : ', return and fight off a raid'; // prettier-ignore
       const goal = !heard
         ? here
           ? 'Ask the elder what they know'
           : 'Travel there on the world map and ask the elder what they know'
-        : 'Repairs ' +
-          V.repaired.length +
-          '/' +
-          ACT1.repairs.length +
-          ', watch ' +
-          V.guard +
-          '/' +
-          C.guard +
+        : siteJobs(kind)
+            .join(', ')
+            .replace(/^./, c => c.toUpperCase()) +
           ready(V.guard < C.guard) +
           raid;
       L.push(quest('site:' + kind, 'main', goal, elder ? spot(elder) : gateSpot, C.name));
     }
     const lairGoal = lairShut()
-      ? 'Hear what the elders of both villages know (' + act1State().learned.length + ' of ' + SITE_IDS.length + ')'
+      ? unheard().length
+        ? 'Hear what the elders of both villages know (' + act1State().learned.length + ' of ' + SITE_IDS.length + ')'
+        : 'Make both villages safe (' + SITE_IDS.filter(secured).length + ' of ' + SITE_IDS.length + ')'
       : 'Explore toward the lair on the far side of the world map';
     if (!story.won) L.push(quest('lair', 'main', lairGoal, gateSpot));
   }

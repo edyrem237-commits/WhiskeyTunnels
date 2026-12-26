@@ -1033,6 +1033,11 @@ const versionNotes = [
     'Hosting no longer crashes the party roster, Quick room code loads Trystero reliably, and guests send attack, jump, interact and ability presses to the host. Copy-paste linking waits for the data channel before hello, the host keeps each party slot’s class and Engineer subclass, Zombie Waves map choice syncs, forts and deployables mirror on guests, and snapshots carry many more zombies at once.',
     ['Multiplayer', 'Co-op linking, combat input and world sync are much more dependable.'],
   ],
+  [
+    'Boats, a mountain pass and quick travel',
+    'The dock and mountain villages no longer ask for the same work. At the dock you mend three burned boats and find people to crew them, and orcs come for the boats once you have been away. At the mountain village rock has closed the road at both ends: hold F to dig it out, with orcs coming when they hear you, and hold the pass when it opens. The world map has buttons for home and both villages (keys 1, 2 and 3): once you have been to a village you can go straight there, also from the other village. The lair stays shut until both villages are safe. Venor tells you once, early on, that the people on the road are worth talking to. Repairs already made in a saved campaign count toward the new work.',
+    ['Campaign', 'Each village has its own job, and you can travel straight between them.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
