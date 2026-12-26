@@ -580,6 +580,10 @@ function WT_check(D, maps, anims) {
   for (const [id, c] of Object.entries(D.classes || {})) {
     list('data.classes.' + id + '.items', c.items, D.items, 'item');
     if ('alternateItems' in c) list('data.classes.' + id + '.alternateItems', c.alternateItems, D.items, 'item');
+    const extra = WT_G.CLASS_EXTRA_SUBCLASSES && WT_G.CLASS_EXTRA_SUBCLASSES[id];
+    if (extra)
+      for (const [sub, def] of Object.entries(extra))
+        list('data.classes.' + id + '.' + sub + '.items', def.items, D.items, 'item');
   }
   if (D.loot) list('data.loot.table', D.loot.table, D.items, 'item');
   for (const [id, A] of Object.entries(D.dungeon || {})) {

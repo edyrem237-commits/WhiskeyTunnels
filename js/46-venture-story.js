@@ -182,12 +182,14 @@ function updateSubclass(m) {
   if (R.subclass === 'nun' && m.eq.weapon === 'morning_star') m.eq.weapon = 'tome';
   if (m.subclass === R.subclass) return;
   const base = CL[m.cid],
-    alt = R.subclass === base.alternate && base.alternateStats;
+    alt = subclassProfile(m.cid, R.subclass);
   if (!alt) return;
   m.subclass = R.subclass;
   // numbers move by the difference, so levels and skills already bought are kept
-  for (const [k, v] of Object.entries(alt))
+  for (const [k, v] of Object.entries(alt)) {
+    if (k === 'items') continue;
     m.c[k] = typeof v === 'number' && typeof base[k] === 'number' ? +(m.c[k] + v - base[k]).toFixed(3) : v;
+  }
   m.mana = m.c.mana;
   if (alt.aiDist) m.rts.dist = alt.aiDist;
   if (!R.spells) return;
@@ -276,7 +278,7 @@ function recruitOffer(o) {
     R = home ? (STORY.recruits || {})[o.id] : recruitable(o.id);
   if (!R) return null;
   const P = STORY.prompts || {},
-    cls = R.subclass === CL[R.class].alternate && (CL[R.class].alternateStats || {}).name,
+    cls = subclassDisplayName(R.class, R.subclass || R.class),
     fill = t =>
       String(t)
         .replace('{name}', o.name)
@@ -307,8 +309,7 @@ function openCompany(sel = 0) {
       id,
       title: m.name,
       text:
-        ((STORY.recruits[id].subclass === CL[m.cid].alternate && (CL[m.cid].alternateStats || {}).name) ||
-          CL[m.cid].name) +
+        subclassDisplayName(m.cid, m.subclass || m.cid) +
         ', level ' +
         m.level +
         (here ? '. In the party: pick to ask them to stay home.' : '. At home: pick to ask them to join.'),

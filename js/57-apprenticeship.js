@@ -242,6 +242,7 @@ function offerApprenticeship(cid) {
 function chooseWorkshop(def) {
   openReplies(def.id, 'What do you want to learn?', [
     { text: 'Machines. (Engineer)', pick: () => apprentice('engineer') },
+    { text: 'Runes that work alone. (Glyph Engineer)', pick: () => apprentice('engineer', 'glyph_engineer') },
     { text: 'Woodwork. (Carpenter)', pick: () => apprentice('engineer', 'carpenter') },
   ]);
 }

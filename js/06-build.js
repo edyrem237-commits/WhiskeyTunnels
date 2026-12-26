@@ -353,7 +353,8 @@ function fortNeeds(f) {
 function workOn(f, m, dt) {
   const job = fortNeeds(f);
   if (!job) return false;
-  dt *= isCarpenter(m) && hasSpike(m) ? SPK().carpenterBuild || 1.5 : m.cid === 'engineer' ? 1.25 : 1;
+  if (job === 'repair' && isCarpenter(m)) dt *= WORKS.carpenterRepair;
+  else dt *= isCarpenter(m) && hasSpike(m) ? SPK().carpenterBuild || WORKS.carpenterBuild : isEngineer(m) ? 1.25 : 1;
   f.workT = time + 0.15;
   if (rnd() < dt * 7) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
   if (job === 'repair') {
