@@ -391,7 +391,10 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
   else if (el === 'fire') emitFireFx(cx, cy, 3);
   else if (el === 'water') emitWaterSplash(cx, cy, 4, false);
   else if (el === 'air') emitAirGust(cx, cy, a, 0.8);
-  fxCast(m, el, a, !!s.plain);
+  // Fire's basic bolt looks stronger with every power tier (js/64-power.js)
+  const look = s.plain && el === 'fire' ? powerLook(m) : 1;
+  fxCast(m, el, a, !!s.plain && look < 2);
+  if (look >= 3) powerCast(m);
   for (let i = 0; i < n; i++)
     for (const part of splitCast(m, s)) {
       const off = (n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0) + part.off,
@@ -415,6 +418,7 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
         hits: part.hits || new Set(),
         side: part.side,
         src: m,
+        look,
       };
       applyAim3D(p, aimProjectile3D(m, m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, speed, { floorZ, angle: b }));
       if (s.freeze && isWetAt(tx, ty)) p.life = Math.min(p.life, (d - 0.4) / speed); // ice comes down in the water aimed at

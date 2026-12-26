@@ -74,7 +74,12 @@ function drawRoster() {
       ctx.font = expanded ? '13px system-ui' : '10px system-ui';
       ctx.fillText(label, x, top);
       ctx.textAlign = 'right';
-      ctx.fillText(fmtNum(Math.ceil(value)), x + (expanded ? 264 : 91), top);
+      // the small card has room for five digits
+      ctx.fillText(
+        (expanded ? fmtNum : value < 99999 ? fmtNum : shortNum)(Math.ceil(value)),
+        x + (expanded ? 264 : 91),
+        top
+      );
       ctx.textAlign = 'left';
       ctx.fillStyle = '#505055';
       ctx.fillRect(track, top - 7, width, 5);

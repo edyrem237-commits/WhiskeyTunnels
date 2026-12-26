@@ -346,7 +346,7 @@ function fireLights() {
   for (const f of fireFlashes) if (f.until > time && f.until - time <= 1.5) add(f.x, f.y, f.r);
   for (const f of flames) add(f.x, f.y, 3);
   for (const f of forts) if (f.built && f.d.light) add(f.x, f.y, f.d.light);
-  for (const p of projs) if (p.kind === 'fire' && p.life > 0) add(p.x, p.y, 4);
+  for (const p of projs) if (p.kind === 'fire' && p.life > 0) add(p.x, p.y, p.look >= 3 ? 9 : p.look >= 2 ? 6 : 4);
   for (const z of zones) if (z.kind === 'fire') for (const p of z.pts) add(p.x, p.y, 3);
   for (const z of spellZones) if (z.el === 'fire') add(z.x, z.y, z.r + 2);
   for (const list of [ents, party]) for (const e of list) if (e.hp > 0 && e.burn > 0) add(e.x, e.y, 2.5);

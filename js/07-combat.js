@@ -534,7 +534,9 @@ function updateSwing(m, dt, foes) {
       const ang = Math.atan2(e.y - m.y, e.x - m.x);
       if (Math.abs(Math.atan2(Math.sin(ang - a.face), Math.cos(ang - a.face))) > arc) continue;
       a.hit.add(e);
-      meleeHit(m, e, a.dmg, a.dir, a.kb);
+      const look = powerLook(m);
+      meleeHit(m, e, a.dmg, a.dir, look >= 2 ? (a.kb ?? 3) * powerKnock(m) : a.kb);
+      if (look >= 2) powerHit(m, e, look);
       swingImpact(a);
     }
     if (m.team === 'party' && !a.chop && !m.ai) {
@@ -796,11 +798,23 @@ function addXp(m, n) {
     m.level++;
     m.points += LV.pointsPerLevel;
     applyLevelGrowth(m, 1);
+    const newTier = tiered() && PT.from.includes(m.level);
+    if (newTier) powerTierUp(m);
     gainLevelPerks(m, m.level - 1, m.level);
     if (m === ctrl) {
       // the tree pops up on its own once nothing is close (js/50-skilltree.js)
       if (usesTree() && !m.classless) m.treeNew = true;
-      banner('LEVEL ' + m.level + ' · +' + LV.pointsPerLevel + ' SKILL POINT (' + keyName(KB.skills) + ')', '#f0ede4');
+      banner(
+        (newTier ? 'YOUR ATTACKS GROW STRONGER · ' : '') +
+          'LEVEL ' +
+          m.level +
+          ' · +' +
+          LV.pointsPerLevel +
+          ' SKILL POINT (' +
+          keyName(KB.skills) +
+          ')',
+        '#f0ede4'
+      );
     }
     say(m, 'LEVEL ' + m.level, '#f0ede4', 1.6);
     if (m === ctrl) partyQuip('level_up', m);

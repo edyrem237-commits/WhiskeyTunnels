@@ -24,6 +24,11 @@ const FX_NEW = new Set([
   'beam_back',
   'delayed_crackle',
   'wisp',
+  'pw_glow',
+  'pw_smoke',
+  'pw_fire',
+  'pw_wave',
+  'pw_crack',
 ]);
 const fxAdd = f => {
   if (fx.length < FX_MAX) fx.push(f);
@@ -258,6 +263,7 @@ function fxCast(m, el, a, plain = false) {
 }
 // a spell in flight sheds a few particles of its element
 function fxTrail(p) {
+  if (p.look >= 2) return powerBoltTrail(p);
   const gz = p.z != null ? p.z : undefined,
     z = p.z != null ? 0 : 18;
   if (p.kind === 'fire' && Math.random() < 0.8)
@@ -603,6 +609,7 @@ function fxRingPts(f, r) {
 }
 // decals and the back veil of beams: drawn on the floor, under the characters
 function fxDrawGround(f) {
+  if (f.kind === 'pw_crack') return drawPowerCrack(f);
   const k = Math.max(0, f.t / f.dur),
     u = 1 - k;
   ctx.save();
@@ -693,7 +700,7 @@ function fxDrawGround(f) {
   }
   ctx.restore();
 }
-const FX_GROUND = new Set(['ring2', 'concussion_ring', 'scorch', 'earth_crack', 'seal', 'beam_back']);
+const FX_GROUND = new Set(['pw_crack', 'ring2', 'concussion_ring', 'scorch', 'earth_crack', 'seal', 'beam_back']);
 const fxIsGround = f => FX_GROUND.has(f.kind);
 
 // Organic 6-point cel-shaded puff with shadow crescent and dark ink outline.
@@ -716,6 +723,7 @@ function drawSmokeBlob(x, y, sz, rot, fill, ink = FX_INK) {
 }
 // everything else, drawn over the characters. s is the floor point under the effect.
 function fxDraw(f, s) {
+  if (f.kind.startsWith('pw_')) return powerFxDraw(f, s);
   const k = Math.max(0, f.t / f.dur),
     u = 1 - k,
     y = s.y - (f.z || 0);
@@ -951,6 +959,7 @@ function fxDraw(f, s) {
 
 // spell projectile body: distinct cel-shaded anime shapes per element oriented along flight.
 function fxOrb(s, k, p) {
+  if (p.look >= 2) return drawPowerBolt(s, p);
   const sx = ((p.vx || 0) - (p.vy || 0)) * HW;
   const sy = ((p.vx || 0) + (p.vy || 0)) * HH;
   const ang = Math.hypot(sx, sy) > 0.01 ? Math.atan2(sy, sx) : 0;

@@ -385,7 +385,9 @@ const maxSta = m =>
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],
-    m = mult || 1 + FL.enemyScalingPerFloor * Math.max(0, depth - 1);
+    lvl = spawnLevel(),
+    gear = tierGear(lvl),
+    m = (mult || 1 + FL.enemyScalingPerFloor * Math.max(0, depth - 1)) * gear.health;
   ents.push({
     team: 'enemy',
     type,
@@ -395,7 +397,9 @@ function spawnEnemy(type, x, y, mult) {
     r: b.size,
     hp: b.hp * m,
     maxhp: b.hp * m,
-    lvl: Math.round(spawnLevel()),
+    lvl,
+    gear: gear.health,
+    might: gear.might,
     sta: b.stamina ?? 40, // blocking drains it; at 0 the guard breaks (meleeHit)
     maxSta: b.stamina ?? 40,
     staT: 0,

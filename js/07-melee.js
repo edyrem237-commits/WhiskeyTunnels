@@ -212,11 +212,13 @@ function drawBladeSmear(o, look, an, handZ, side) {
   const from = Math.min(an.t, an.wind + an.strike);
   drawSmear(
     i => weaponRigidPose(o, look, comboPose(an, Math.max(an.wind, from - i * 0.009)), an.face, handZ, side),
-    an.smear * (an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.16 : 1)
+    an.smear * (an.t > an.wind + an.strike ? 1 - (an.t - an.wind - an.strike) / 0.16 : 1),
+    powerLook(o)
   );
 }
-/** A smear through the weapon's last 18 places, `rigBack(0)` being the newest. */
-function drawSmear(rigBack, fade) {
+/** A smear through the weapon's last 18 places, `rigBack(0)` being the newest. `look`: js/64-power.js. */
+function drawSmear(rigBack, fade, look = 1) {
+  if (look >= 2) return drawPowerSmear(rigBack, fade, look);
   const edge = [],
     inner = [];
   for (let i = 18; i >= 0; i--) {
@@ -247,6 +249,8 @@ function swingBeat(m, a) {
     // dust where the front foot comes down
     if (a.move && a.move.fwd > 0.3)
       fx.push({ kind: 'puff', x: m.x + Math.cos(a.face) * 0.25, y: m.y + Math.sin(a.face) * 0.25, t: 0.22, c: '#8d8672' }); // prettier-ignore
+    const look = powerLook(m);
+    if (look >= 2) powerSwing(m, a, look);
   }
   return true;
 }
