@@ -429,7 +429,7 @@ function touchDown(e) {
   touchMenuOpen(false);
   const x = pageX(e),
     y = pageY(e),
-    f = { mode, x0: x, y0: y, x, y, at: performance.now(), job: '' };
+    f = { mode, x0: x, y0: y, x, y, at: performance.now(), still: 0, job: '' };
   touchOnCanvas.set(e.pointerId, f);
   if (mode === 'play' || mode === 'build' || mode === 'command' || mode === 'book') {
     const page = mode === 'book' && inBox(touchPageBox(), x, y);
@@ -650,6 +650,7 @@ for (const node of [cv, touchRoot])
     node.addEventListener(type, e => touchOn && touchMode() && e.cancelable && e.preventDefault(), { passive: false });
 
 // ---------- every frame ----------
+let touchFrameAt = 0;
 let touchWas = '';
 /** Let go of everything: a panel opened, the game went to the background, or touch was turned off. */
 function touchLetGo() {
@@ -666,7 +667,11 @@ function touchHide() {
 function touchFrame() {
   if (!touchOn) return;
   const now = performance.now(),
-    mode = touchMode();
+    mode = touchMode(),
+    // a slow frame counts for little: the finger may have left during it, and a tap must not turn into a hold
+    still = Math.min(50, now - touchFrameAt);
+  touchFrameAt = now;
+  for (const f of touchOnCanvas.values()) f.still += still;
   if (mode !== touchWas) {
     touchWas = mode;
     touchRoot.hidden = !mode;
@@ -686,14 +691,14 @@ function touchFrame() {
   touchKey(KB.sprint, touchRun && mode === 'play' && !!(moveStick.x || moveStick.y));
   for (const f of touchOnCanvas.values()) {
     // a finger resting on a companion lists their orders
-    if (f.job === 'look' && !f.moved && !f.done && now - f.at > TOUCH_HOLD) {
+    if (f.job === 'look' && !f.moved && !f.done && f.still > TOUCH_HOLD) {
       f.done = true;
       if (f.who) {
         touchLook = null;
         openOrders(f.who, f.x, f.y);
       }
     }
-    if (f.job === 'panel' && !f.moved && !f.done && now - f.at > TOUCH_HOLD && f.mode !== 'dead' && !dialogue && !command) {
+    if (f.job === 'panel' && !f.moved && !f.done && f.still > TOUCH_HOLD && f.mode !== 'dead' && !dialogue && !command) {
       f.done = true;
       if (f.mode !== 'pack' || !held) touchClick(f.x, f.y, f.mode === 'pack' && touchPicked?.verb === 'BUY' ? 0 : 2);
     }

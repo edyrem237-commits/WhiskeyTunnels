@@ -15,13 +15,15 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   const cdp = await context.newCDPSession(page),
     wait = ms => page.waitForTimeout(ms),
     fingers = new Map();
+  let shrink = 1;
   /** Put a finger down or move it (at: [x, y] in page pixels), or lift it (null). */
   const finger = async (id, at) => {
     const type = !at ? 'touchEnd' : fingers.has(id) ? 'touchMove' : 'touchStart';
     if (at) fingers.set(id, at);
     else fingers.delete(id);
-    const k = await page.evaluate(() => pageShrink);
-    const touchPoints = [...fingers].map(([id, [x, y]]) => ({ x: x * k, y: y * k, id }));
+    // asked before the finger lands: a slow machine takes long to answer, and the tap would become a hold
+    if (type === 'touchStart') shrink = await page.evaluate(() => pageShrink);
+    const touchPoints = [...fingers].map(([id, [x, y]]) => ({ x: x * shrink, y: y * shrink, id }));
     await cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   };
   const spot = id => page.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [(r.x + r.width / 2) / pageShrink, (r.y + r.height / 2) / pageShrink]; }, id); // prettier-ignore
