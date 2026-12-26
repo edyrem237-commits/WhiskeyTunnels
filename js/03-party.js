@@ -120,12 +120,11 @@ function makeMember(
       else autoPlace(m, id);
     }
   }
-  // spells: casters start with the starter tier 1 spells of their categories and learn the rest later
+  // spells: casters start with their one starter spell and learn the rest later
   // (the skill tree, js/50-skilltree.js, or campaign scrolls); unknown spells stay greyed out in the radial
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
     m.eq.secondary = 'dagger';
   const known = startingSpells(c);
-  for (const id of spellList(c.bonusSpells)) if (SP[id] && !known.includes(id)) known.push(id);
   m.known = {};
   for (const id of known) m.known[id] = true;
   const n = Math.max(1, SP.slots || 8);

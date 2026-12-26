@@ -104,7 +104,7 @@ function unlearned(m) {
       for (const id of catSpells(m, cat)) if (SP[id] && !(m.known && m.known[id])) out.push(id);
   return out.sort((a, b) => spellTier(a) - spellTier(b));
 }
-/** Read a scroll: one new spell, ready to cast. Returns false when there is nothing in it for them. */
+/** Read a scroll: one new spell of a level they have reached, ready to cast. Returns false when there is nothing in it for them. */
 function readScroll(m, entry) {
   const no = text => {
     if (m === ctrl) {
@@ -115,8 +115,11 @@ function readScroll(m, entry) {
   };
   if (!story || !m.discovered) return no('Nothing to learn here');
   if (!castsSpells(m)) return no('You can’t read it');
-  const open = unlearned(m);
-  if (!open.length) return no('You know all it could teach');
+  const left = unlearned(m),
+    open = left.filter(id => m.level >= spellLevel(id));
+  if (!left.length) return no('You know all it could teach');
+  // kept for later: the rest is still above them
+  if (!open.length) return no('Too hard before level ' + Math.min(...left.map(spellLevel)));
   // one of the two lowest tiers still open, so the big ones come late
   const tiers = [...new Set(open.map(spellTier))].slice(0, 2),
     pool = open.filter(id => tiers.includes(spellTier(id))),

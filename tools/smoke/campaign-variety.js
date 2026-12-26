@@ -104,6 +104,18 @@ module.exports = async ({ browser, base, check, failures }) => {
       mage.inv.find(e => e.id === 'spell_scroll')
     );
     out.scroll = Object.keys(mage.known).length;
+    // a scroll never teaches above your level, and is kept until you can read it
+    mage.level = 1;
+    for (const id of SPELLS) if (spellLevel(id) <= 1) mage.known[id] = true;
+    autoPlace(mage, 'spell_scroll');
+    const hard = mage.inv.find(e => e.id === 'spell_scroll'),
+      knew = Object.keys(mage.known).length;
+    useItem(mage, hard);
+    out.tooHard = mage.inv.includes(hard) && Object.keys(mage.known).length === knew;
+    mage.level = 5; // Flamethrower opens here, Firewall a level later
+    useItem(mage, hard);
+    out.readLater = !!mage.known.firebolt && !mage.known.firewall && !mage.inv.includes(hard);
+    mage.level = 6;
     out.picks = mage.treePts || 0; // no tree in the campaign
     for (let i = 0; i < MASTERY_CASTS; i++) practice(mage, 'firebolt');
     updateMastery();
@@ -242,6 +254,8 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.heavy === 'heavy' &&
       camp.eight === '3,5,3,2,1' &&
       camp.scroll === 2 &&
+      camp.tooHard &&
+      camp.readLater &&
       camp.picks === 0 &&
       camp.asked &&
       camp.mastery === 'cheap',

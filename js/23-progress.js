@@ -74,13 +74,17 @@ function spikeCleanse(caster, t) {
 function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
   applySpike(m);
+  if (usesTree()) learnBonusSpells(m);
   // the dot tree (js/50-skilltree.js); the campaign learns from scrolls instead
   treeLevelUp(m, to - from);
   if (m !== ctrl) return;
-  const tiers = LV.spellTierLevels || [];
-  for (let t = 0; !story && t < tiers.length; t++)
-    if (tiers[t] > from && tiers[t] <= to && t > 0 && castsSpells(m))
-      say(m, 'TIER ' + (t + 1) + ' SPELLS', '#7fe3ff', 1.8);
+  // the best tier that opened, and what is in it
+  const opened = story ? [] : ownSpells(m.c).filter(id => spellLevel(id) > from && spellLevel(id) <= to),
+    top = Math.max(0, ...opened.map(spellTier));
+  if (top) {
+    const names = opened.filter(id => spellTier(id) === top).map(id => SP[id].name);
+    say(m, 'TIER ' + top + ': ' + names.join(', ').toUpperCase(), '#7fe3ff', 1.8);
+  }
   const spike = LV.spikeLevel || 5;
   if (from < spike && to >= spike && !m.classless)
     banner('LEVEL ' + spike + ' POWER SPIKE · SEE ' + keyName(KB.skills), '#f0ede4');
@@ -123,12 +127,21 @@ function setPartyLevel(n) {
 const castsSpells = m => !!m && !!m.c && !!(m.c.spells || m.c.clerical);
 const spellTier = id => (SP[id] && SP[id].tier) || 1;
 const tierLevel = t => (LV.spellTierLevels || [])[t - 1] || 1;
-/** The highest spell tier open at this level. */
-function maxSpellTier(m) {
-  const tiers = LV.spellTierLevels || [1];
-  let t = 0;
-  for (let i = 0; i < tiers.length; i++) if (m.level >= tiers[i]) t = i + 1;
-  return Math.max(1, t);
+/** The level a spell opens at: its own `level`, else its tier's. Below it, it can't be learned; one already known still works. */
+const spellLevel = id => (SP[id] && SP[id].level) || tierLevel(spellTier(id));
+/** Every spell of a class's categories, learned or not. */
+const ownSpells = c =>
+  MAGIC_CATEGORIES.filter(cat => cat.integrated && (cat.clericOnly ? c.clerical : c.spells)).flatMap(cat =>
+    cat.spells.filter(id => SP[id])
+  );
+/** A subclass's extra spells (`bonusSpells`) cost nothing, but wait for their level too. */
+const bonusSpell = (m, id) => spellList(m.c.bonusSpells).includes(id) && m.level >= spellLevel(id);
+function learnBonusSpells(m) {
+  for (const id of spellList(m.c.bonusSpells))
+    if (bonusSpell(m, id) && !m.known[id]) {
+      m.known[id] = true;
+      slotSpell(m, id);
+    }
 }
 const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
 // ---------- spell knowledge (campaign) ----------
@@ -155,12 +168,7 @@ function discoverCategory(m, catId, maxTier = Infinity) {
 }
 /** Starting spells for a new member: the `starter` tier 1 spells of their categories. */
 function startingSpells(c) {
-  const out = [];
-  for (const cat of MAGIC_CATEGORIES) {
-    if (!cat.integrated || !(cat.clericOnly ? c.clerical : c.spells)) continue;
-    for (const id of cat.spells) if (SP[id] && SP[id].starter && spellTier(id) <= 1) out.push(id);
-  }
-  return out;
+  return ownSpells(c).filter(id => SP[id].starter && spellTier(id) <= 1);
 }
 /** Put a known spell into the first free radial slot, else into spell memory. */
 function slotSpell(m, id) {

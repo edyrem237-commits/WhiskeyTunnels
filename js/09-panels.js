@@ -580,8 +580,8 @@ function radialItems() {
       // spells still to take in the skill tree (or, in the campaign, to read from a scroll)
       if (!unlocked && sp && magicCatUnlocked(ctrl, cat))
         sub =
-          spellTier(id) > maxSpellTier(ctrl)
-            ? 'LV ' + tierLevel(spellTier(id))
+          ctrl.level < spellLevel(id)
+            ? 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id)
             : usesTree()
               ? 'IN TREE'
               : 'NOT LEARNED';

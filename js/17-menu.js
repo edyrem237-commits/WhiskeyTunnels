@@ -953,6 +953,11 @@ const versionNotes = [
     'A new Water spell for Mages. It throws three shards of ice that slow whoever they hit. If one lands in water, such as the trail Stream leaves, the whole pool turns to ice and every enemy standing in it is frozen solid for 3.5 seconds. Heavy enemies and bosses break out much sooner, enemies on fire thaw four times as fast, and someone who has just thawed can’t be frozen again for 4 seconds. Your party never freezes.',
     ['Magic', 'Soak them with Stream, then freeze the pool.'],
   ],
+  [
+    'Four spell tiers',
+    'Spells now come in four tiers that open as you level: tier 1 from the start, tier 2 at level 5, tier 3 around level 10 and tier 4 at level 15. A new Mage starts with one new spell, Firebolt: a quick bolt of fire that hits hard, sets its target alight and can be thrown every 1.5 seconds. Everything else is learned. A new Cleric or Nun starts with Simple Heal. Flamethrower, Firewall (level 6) and Big Heal are tier 2, Lightning (level 9) and Healing Prayer are tier 3, and Fireball is tier 4. In Dungeons and Zombie Waves each level still pays for one new spell in the skill tree. In the campaign, a scroll only teaches spells of a level you have reached, and stays in your satchel until then. Spells you already know in a saved campaign stay yours.',
+    ['Magic', 'Magic now grows with you: one spell to begin with, the strongest much later.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

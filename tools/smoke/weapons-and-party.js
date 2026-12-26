@@ -152,7 +152,7 @@ module.exports = async ({ browser, base, check }) => {
     // Test Healing Prayer: hold left click (spell hand) -> release early resets progress to 0 -> hold full holdTime heals within 2.5 tiles for +55 HP, costs 50 mana, 38s cd
     cleric.spell = 'healing_prayer';
     cleric.hand = 'spell';
-    cleric.known.healing_prayer = true; // tier 3: learned at level 5, granted here for the prayer check
+    cleric.known.healing_prayer = true; // tier 3: opens at level 10, granted here for the prayer check
     cleric.mana = 100;
     cleric.prayerCd = 0;
     ally.hp = 65; // above 40% AI self-bandage threshold

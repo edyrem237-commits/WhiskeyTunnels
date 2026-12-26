@@ -838,7 +838,7 @@ function drawChurchOpeningPrompt() {
 }
 const CHURCH_LESSONS = [
   [
-    'firebolt',
+    'fire_bolt',
     'Fire. Something small enough to aim.',
     'Clear the space in front of you. Breathe, and hold it where your eyes are.',
     'That was real flame. Let your hands settle before you try another one.',

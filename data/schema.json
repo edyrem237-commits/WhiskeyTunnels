@@ -14782,9 +14782,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -14799,8 +14796,7 @@
             "knockback",
             "slowTime",
             "wetDuration",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         },
@@ -14847,9 +14843,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -14863,6 +14856,73 @@
             "arc",
             "knockback",
             "airTime",
+            "tier"
+          ],
+          "additionalProperties": false
+        },
+        "fire_bolt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "plain": {
+              "type": "boolean"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "burnTime",
+            "knockback",
+            "speed",
+            "size",
+            "cooldown",
+            "plain",
             "tier",
             "starter"
           ],
@@ -14952,9 +15012,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -14969,8 +15026,7 @@
             "penetrate",
             "knockback",
             "burnTime",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         },
@@ -15015,6 +15071,10 @@
             "tier": {
               "type": "number",
               "minimum": 0
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -15027,7 +15087,8 @@
             "burnTime",
             "maxRange",
             "speed",
-            "tier"
+            "tier",
+            "level"
           ],
           "additionalProperties": false
         },
@@ -15074,25 +15135,9 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "gather",
-            "max",
-            "stun",
-            "speed",
-            "size",
-            "tier",
-            "starter"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "gather", "max", "stun", "speed", "size", "tier"],
           "additionalProperties": false
         },
         "stream": {
@@ -15146,9 +15191,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -15164,8 +15206,7 @@
             "pierce",
             "knockback",
             "wetDuration",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         },
@@ -15231,9 +15272,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -15252,8 +15290,7 @@
             "freeze",
             "waterRange",
             "cooldown",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         },
@@ -15301,8 +15338,9 @@
               "type": "number",
               "minimum": 0
             },
-            "starter": {
-              "type": "boolean"
+            "level": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -15317,7 +15355,7 @@
             "knockback",
             "cooldown",
             "tier",
-            "starter"
+            "level"
           ],
           "additionalProperties": false
         },
@@ -15420,9 +15458,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -15438,8 +15473,7 @@
             "range",
             "cooldown",
             "speed",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         },
@@ -15520,9 +15554,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -15534,8 +15565,7 @@
             "maxRange",
             "speed",
             "radius",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         },
@@ -15586,9 +15616,6 @@
             "tier": {
               "type": "number",
               "minimum": 0
-            },
-            "starter": {
-              "type": "boolean"
             }
           },
           "required": [
@@ -15603,8 +15630,7 @@
             "brandGap",
             "brandPool",
             "speed",
-            "tier",
-            "starter"
+            "tier"
           ],
           "additionalProperties": false
         }
@@ -15614,6 +15640,7 @@
         "slots",
         "water",
         "air",
+        "fire_bolt",
         "fireball",
         "firebolt",
         "firewall",
