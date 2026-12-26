@@ -230,6 +230,25 @@ const FoeArt = (() => {
       fill([[56, -4], [63, -6], [66, 0], [60, 3]], '#3a2717'); // prettier-ignore
       part([[36, -9], [41, -10], [42, 10], [37, 9]], '#8b8d8f', 3); // prettier-ignore
     },
+    saber() {
+      grip();
+      part([[17, -5], [48, -9], [70, -16], [82, -26], [78, -8], [62, 5], [40, 8], [17, 6]], '#4a4650', 4); // prettier-ignore
+      fill([[18, 1], [44, 1], [66, -5], [79, -20], [76, -8], [61, 3], [40, 6], [18, 5]], '#b9b4bf'); // prettier-ignore
+      part([[12, -11], [18, -9], [18, 10], [12, 13]], '#a07a3c', 3.5); // prettier-ignore
+    },
+    voidRod() {
+      part([[-48, -3], [44, -3.5], [44, 3.5], [-48, 3]], '#2f3340', 4); // prettier-ignore
+      part([[40, -6], [50, -20], [70, -22], [59, -12], [55, 0], [59, 12], [70, 22], [50, 20], [40, 6]], '#8e96a6', 4); // prettier-ignore
+      part([[58, 0], [68, -9], [80, 0], [68, 9]], '#a45cff', 3); // prettier-ignore
+      fill([[61, 0], [68, -7], [71, -2], [66, 2]], '#e6ccff'); // prettier-ignore
+    },
+    princeblade() {
+      part([[-13, -4], [18, -4.5], [18, 4.5], [-13, 4]], '#2a1a18', 4); // prettier-ignore
+      part([[17, -12], [44, -14], [50, -22], [58, -14], [84, -13], [114, 0], [86, 13], [60, 14], [54, 22], [46, 14], [17, 12]], '#35303a'); // prettier-ignore
+      fill([[18, 1], [111, 1], [86, 11], [60, 12], [54, 18], [47, 12], [18, 10]], '#5e5764'); // prettier-ignore
+      fill([[22, -2.5], [40, -3.5], [48, -1], [66, -3.5], [90, -1.5], [98, 0], [66, 2.5], [48, 3], [36, 1], [22, 2.5]], '#a45cff'); // prettier-ignore
+      part([[8, -20], [16, -15], [20, -5], [20, 5], [16, 15], [8, 20], [11, 0]], '#a07a3c', 4); // prettier-ignore
+    },
     staff() {
       part([[-44, -3], [46, -3.5], [46, 3.5], [-44, 3]], '#5b4334', 4); // prettier-ignore
       part([[42, -5], [58, -15], [70, -9], [60, -7], [54, 0], [60, 7], [70, 9], [58, 15], [42, 5]], '#4a3a4c', 4); // prettier-ignore
@@ -335,6 +354,54 @@ const FoeArt = (() => {
     for (const [x, y] of [[-20, -92], [-11, -97], [-3, -98]]) fletch(x, y); // prettier-ignore
     part([[-26, -88], [-2, -98], [20, -58], [4, -50]], '#6b4128', 4); // prettier-ignore
     fill([[-6, -95], [-2, -97], [18, -59], [11, -56]], '#472a1a'); // prettier-ignore
+  }
+
+  /** A demon close to a person: a slim face with small horns, pointed ears and hair swept back or worn long. */
+  function demonHead(c, back, open, o) {
+    const long = o.style === 'long';
+    if (long && !back) part([[-25, -34], [-12, -48], [12, -48], [26, -34], [31, 6], [25, 21], [17, 6], [-17, 6], [-26, 21], [-31, 4]], tone(o.hair, 0.72), 4.5); // prettier-ignore
+    const ear = (m, k) => part([[m * 18, -24], [m * 38, -33], [m * 29, -17], [m * 19, -11]], tone(c, k), 4); // prettier-ignore
+    ear(-1, 0.95);
+    ear(1, 0.72);
+    const horns = () => {
+      for (const [m, k] of [
+        [-1, 1],
+        [1, 0.74],
+      ])
+        // prettier-ignore
+        part(
+          long
+            ? [[m * 9, -44], [m * 19, -40], [m * 31, -48], [m * 38, -61], [m * 28, -57], [m * 18, -53]] // swept sideways
+            : [[m * 7, -44], [m * 17, -40], [m * 22, -54], [m * 17, -70], [m * 13, -56]], // straight up
+          tone(o.horns, k),
+          4
+        );
+    };
+    skull(back ? o.hair : c, back, 0.88);
+    if (back) {
+      if (long) {
+        part([[-20, -32], [20, -33], [27, -4], [21, 24], [11, 15], [3, 30], [-7, 16], [-17, 25], [-26, -2]], o.hair, 4.5); // prettier-ignore
+        fill([[5, -32], [19, -32], [26, -4], [20, 20], [12, 12], [5, 24], [9, -8]], tone(o.hair, 0.72)); // prettier-ignore
+      } else part([[-16, -14], [-8, 4], [-2, -6], [5, 6], [9, -6], [16, -12]], o.hair, 3.5); // prettier-ignore
+      return horns();
+    }
+    eye([[-12, -22], [1, -19], [0, -14.5], [-9, -15.5]], o.eye, [[-5, -20.4], [-2.4, -19.8], [-3, -15], [-5, -15.2]]); // prettier-ignore
+    eye([[9, -19], [20, -22], [18, -15.5], [10, -14.5]], o.eye, [[12, -19.8], [14.6, -20.4], [14.4, -15.2], [12.2, -15]]); // prettier-ignore
+    fill([[-14, -26], [2, -21], [2, -18.5], [-13, -22.5]], INK); // prettier-ignore
+    fill([[8, -21], [21, -26], [21, -22.5], [8, -18.5]], INK); // prettier-ignore
+    fill([[4, -17], [7, -17], [9, -9], [3, -9]], tone(c, 1.2)); // prettier-ignore
+    if (open) {
+      fill([[-5, -6], [14, -7], [11, 1], [-2, 1]], '#2c0a10'); // prettier-ignore
+      for (const x of [-3, 8]) fill([[x, -6.2], [x + 4, -6.4], [x + 2, -1.5]], '#f0e4c8'); // prettier-ignore
+    } else fill([[-3, -4.5], [6, -3.5], [14, -6.5], [13, -4], [6, -1.5], [-2, -2.5]], '#2c0a10'); // prettier-ignore
+    if (long) {
+      part([[-23, -20], [-21, -38], [-9, -50], [9, -50], [21, -38], [24, -20], [17, -31], [5, -39], [-6, -33], [-17, -26]], o.hair, 4); // prettier-ignore
+      fill([[8, -48], [20, -37], [22, -25], [16, -34], [6, -41]], tone(o.hair, 0.75)); // prettier-ignore
+    } else {
+      part([[-21, -24], [-23, -42], [-9, -54], [10, -53], [23, -41], [22, -25], [16, -36], [7, -31], [2, -39], [-8, -31], [-14, -36]], o.hair, 4); // prettier-ignore
+      fill([[-18, -38], [-8, -50], [4, -50], [-6, -40]], tone(o.hair, 1.2)); // prettier-ignore
+    }
+    horns();
   }
 
   // Each look: size on screen, joint widths, colours (from the enemy's own colour `c`), and what to paint on the frame.
@@ -738,6 +805,134 @@ const FoeArt = (() => {
   });
 
   Object.assign(LOOKS, {
+    demon_red: {
+      size: 0.52,
+      thin: 0.9,
+      weapon: 'saber',
+      colors: c => ({ cuff: '#2b262c', hand: c, leg: '#2b262c', boot: '#241d20' }),
+      body(c, back, sway) {
+        const coat = '#332b33',
+          trim = '#a07a3c';
+        // split coat tails
+        part([[-21, -52], [21, -52], [30, -20], [17, -15], [5 + sway, -30], [-7 + sway, -30], [-17, -14], [-30, -20]], coat); // prettier-ignore
+        fill([[6, -50], [21, -50], [28, -21], [17, -17], [7 + sway, -31]], tone(coat, 0.6)); // prettier-ignore
+        torso(coat, back, true);
+        if (back) {
+          fill([[-1.5, -98], [1.5, -98], [1.5, -54], [-1.5, -54]], tone(coat, 0.5)); // prettier-ignore
+        } else {
+          part([[-11, -101], [13, -101], [4, -66]], c, 3.5); // prettier-ignore
+          fill([[4, -100], [12, -100], [4, -70]], tone(c, 0.7)); // prettier-ignore
+          for (const y of [-64, -57]) fill([[-3, y - 1], [6, y - 1], [6, y + 2], [-3, y + 2]], trim); // prettier-ignore
+        }
+        belt(back, '#5a2320', trim);
+        // tall open collar
+        part([[-30, -93], [-31, -112], [-14, -100], [-8, -92]], coat, 4); // prettier-ignore
+        part([[30, -93], [31, -112], [16, -100], [10, -92]], tone(coat, 0.75), 4); // prettier-ignore
+      },
+      head(c, back, open) {
+        demonHead(c, back, open, { hair: '#1f181c', eye: '#ffc83d', horns: '#d9c9a8', style: 'swept' });
+      },
+    },
+    demon_blue: {
+      size: 0.52,
+      thin: 0.86,
+      weapon: 'voidRod',
+      caster: true,
+      colors: c => ({ cuff: '#454c60', hand: c, leg: '#2c3040', boot: '#22242f' }),
+      body(c, back, sway) {
+        const robe = '#3b4256',
+          trim = '#aeb8cc';
+        part([[-21, -54], [21, -54], [31, -14], [12 + sway, -9], [-12 + sway, -9], [-31, -14]], robe); // prettier-ignore
+        fill([[7, -52], [20, -52], [30, -15], [12 + sway, -11], [4 + sway, -11]], tone(robe, 0.62)); // prettier-ignore
+        if (!back) fill([[-4, -50], [3, -50], [6 + sway, -11], [-7 + sway, -11]], trim); // prettier-ignore
+        torso(robe, back, true);
+        if (!back) {
+          part([[-9, -101], [11, -101], [2, -76]], c, 3.5); // prettier-ignore
+          fill([[3, -100], [10, -100], [2, -80]], tone(c, 0.7)); // prettier-ignore
+        }
+        belt(back, '#22242f', trim);
+        part([[-34, -88], [-26, -101], [-10, -104], [-13, -90], [-24, -80]], trim, 4); // prettier-ignore
+        part([[34, -88], [26, -101], [12, -104], [15, -90], [24, -80]], tone(trim, 0.72), 4); // prettier-ignore
+      },
+      head(c, back, open) {
+        demonHead(c, back, open, { hair: '#dfe4ee', eye: '#e6fbff', horns: '#2f3340', style: 'long' });
+      },
+    },
+    demon_prince: {
+      size: 1.12,
+      thin: 1.22,
+      wide: 1.3,
+      headSize: 0.84,
+      tall: 172,
+      weapon: 'princeblade',
+      colors: c => ({ cuff: '#3a3036', hand: c, leg: tone(c, 0.8), boot: '#2a2024' }),
+      body(c, back, sway) {
+        const cape = '#2c2026',
+          gold = '#a07a3c',
+          glow = '#a45cff';
+        if (!back) part([[-29, -96], [29, -96], [37, -34], [29, -20], [20, -31], [-20, -31], [-28, -19], [-37, -34]], tone(cape, 0.8)); // prettier-ignore
+        skirt('#3a2228', sway, -15);
+        torso(c, back);
+        if (back) {
+          part([[-29, -97], [29, -97], [38, -36], [30, -16], [19, -28], [8 + sway, -13], [-4, -27], [-16 + sway, -13], [-25, -27], [-38, -34]], cape); // prettier-ignore
+          fill([[5, -95], [28, -95], [36, -36], [29, -19], [19, -31], [9, -19]], tone(cape, 0.6)); // prettier-ignore
+          fill([[-22, -92], [-10, -92], [-16, -40], [-28, -36]], tone(cape, 1.12)); // prettier-ignore
+        } else {
+          // the void in him shows through the skin
+          for (const p of [[[-2, -92], [2, -86], [-1, -79], [4, -71], [0, -58], [-1, -70], [-5, -78], [-2, -86]], [[4, -80], [15, -86], [22, -82], [14, -83], [5, -77]], [[-5, -76], [-15, -79], [-21, -72], [-14, -76], [-5, -73]], [[4, -68], [13, -64], [15, -57], [10, -62], [3, -65]]]) fill(p, glow); // prettier-ignore
+          fill([[-1, -86], [1, -85], [0, -79], [2, -72], [0, -66], [-2, -78]], '#e6ccff'); // prettier-ignore
+        }
+        if (!back) belt(false, '#2a2024', gold);
+        if (!back) part([[-8, -58], [0, -63], [9, -58], [8, -44], [0, -38], [-7, -44]], gold, 3.5); // prettier-ignore
+        // spiked mantle
+        for (const [x, k] of [
+          [-1, 1],
+          [1, 0.7],
+        ]) {
+          // prettier-ignore
+          const m = '#4b434c';
+          part([[x * 8, -106], [x * 26, -108], [x * 38, -96], [x * 35, -84], [x * 22, -86], [x * 9, -96]], tone(m, k), 4.5); // prettier-ignore
+          part([[x * 21, -106], [x * 30, -103], [x * 36, -124]], tone('#d9c9a8', k), 3.5); // prettier-ignore
+          part([[x * 32, -100], [x * 38, -93], [x * 50, -106]], tone('#d9c9a8', k), 3.5); // prettier-ignore
+        }
+      },
+      head(c, back, open) {
+        const horn = '#3b3036';
+        // great horns: out, then up and in
+        const horns = () => {
+          for (const [m, k] of [
+            [-1, 1.15],
+            [1, 0.8],
+          ]) {
+            // prettier-ignore
+            part([[m * 15, -36], [m * 33, -42], [m * 46, -57], [m * 47, -78], [m * 35, -94], [m * 36, -76], [m * 31, -62], [m * 21, -53], [m * 11, -48]], tone(horn, k), 4.5); // prettier-ignore
+            fill([[m * 36, -46], [m * 44, -58], [m * 45, -75], [m * 40, -84], [m * 41, -68], [m * 35, -54]], tone(horn, k * 1.35)); // prettier-ignore
+            for (const [x, y] of [[26, -47], [35, -56], [40, -68]]) fill([[m * x, y], [m * (x + 3), y - 2], [m * (x - 4), y - 9], [m * (x - 6), y - 6]], INK); // prettier-ignore
+          }
+        };
+        horns();
+        const ear = (m, k) => part([[m * 20, -26], [m * 40, -31], [m * 33, -17], [m * 21, -12]], tone(c, k), 4); // prettier-ignore
+        ear(-1, 0.95);
+        ear(1, 0.7);
+        skull(c, back, 1.04);
+        const crown = [[-15, 12], [-3, 20], [10, 13]]; // prettier-ignore
+        for (const [x, h] of crown) part([[x - 6, -44], [x, -45 - h], [x + 6, -44]], tone(horn, 1.1), 3.5); // prettier-ignore
+        if (back) return;
+        fill([[-14, -25], [2, -21], [0, -14], [-12, -16]], INK); // prettier-ignore
+        fill([[8, -21], [23, -25], [20, -16], [10, -14]], INK); // prettier-ignore
+        fill([[-10, -22], [0, -19.5], [-1, -16], [-9, -17.5]], '#b884ff'); // prettier-ignore
+        fill([[10, -19.5], [20, -22], [18, -17.5], [11, -16]], '#b884ff'); // prettier-ignore
+        fill([[-7, -20.5], [-3, -19.5], [-4, -17.5], [-7, -18.5]], '#f4e8ff'); // prettier-ignore
+        fill([[13, -19.8], [17, -20.8], [16, -18.2], [13, -17.6]], '#f4e8ff'); // prettier-ignore
+        part([[-19, -33], [4, -25], [8, -25], [25, -33], [24, -26], [9, -19], [3, -19], [-17, -25]], tone(c, 0.68), 2.5); // prettier-ignore
+        fill([[3, -18], [8, -18], [11, -10], [1, -10]], tone(c, 1.2)); // prettier-ignore
+        const m = open ? 6 : 0;
+        fill([[-10, -7], [5, -6], [20, -8], [18, m], [5, 2 + m], [-8, m]], '#2c0a08'); // prettier-ignore
+        if (open) fill([[-4, 0], [5, -2], [14, 0], [12, 4], [5, 6], [-2, 4]], '#a45cff'); // prettier-ignore
+        for (const x of [-8, -1, 7, 14]) fill([[x, -7], [x + 5, -7], [x + 2.5, -0.5]], '#f0e4c8'); // prettier-ignore
+        part([[-3, 3 + m], [5, 5 + m], [12, 3 + m], [5, 17 + m]], tone(horn, 1.1), 3.5); // prettier-ignore
+      },
+    },
     undead: {
       size: 0.52,
       weapon: 'greatsword',

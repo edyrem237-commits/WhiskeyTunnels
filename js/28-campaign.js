@@ -667,7 +667,9 @@ function buildHexWorld(id) {
   }
   story.mainChest = chest;
   let boss = null;
-  for (let k = 0; k < (T.bosses || 1); k++) boss = spawnNear(bossType, goal[0], goal[1], 2, 4) || boss;
+  // the demon prince and his two hold the lair until he is dead (js/65-prince.js)
+  const prince = h === lairHex() && !story.won ? placeDemons(goal, path, spawnNear) : null;
+  for (let k = 0; k < (prince ? 0 : T.bosses || 1); k++) boss = spawnNear(bossType, goal[0], goal[1], 2, 4) || boss;
   for (let k = 0; k < (W.guards || 0); k++) spawnNear(pick(), goal[0], goal[1], 3, 7);
   // smaller camps with a container each, spread over the rest of the map
   const range = (v, lo, hi) => (Array.isArray(v) ? ri(v[0], v[1]) : ri(lo, hi));
@@ -685,9 +687,9 @@ function buildHexWorld(id) {
     const n = range(T.campEnemies || W.campEnemies, 2, 3);
     for (let j = 0; j < n; j++) spawnNear(pick(), t[0], t[1], 1.5, 4);
   }
-  setupVenture({ id, goal, start, path, chest, boss, foe, pick, mult });
+  setupVenture({ id, goal, start, path, chest, boss, foe, pick, mult, prince });
   // whoever is standing about has not noticed you yet (js/56-stealth.js)
-  for (const e of ents) if (!e.aggro && !e.march) postEnemy(e);
+  for (const e of ents) if (!e.aggro && !e.march && !e.boss) postEnemy(e);
   gate = null;
 }
 

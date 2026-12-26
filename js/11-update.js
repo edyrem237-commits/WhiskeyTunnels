@@ -44,7 +44,7 @@ function nearestFoe(m, maxD) {
   const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
   for (const e of ents) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e.warded) continue;
     if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
     const d = dist(e, m);
     if (e.markT > 0 && d > 11) continue;
@@ -1073,6 +1073,11 @@ function updateEnemy(e, dt) {
   }
   if (!tgt) return;
   e.target = tgt;
+  if (e.flees) return foeFlees(e, dt);
+  if (e.warded) {
+    e.face = Math.atan2(tgt.y - e.y, tgt.x - e.x); // the prince watches
+    return;
+  }
   if (e.march && td > 5 && e.st !== 'stun') return foeMarch(e, dt);
   if (e.post && stealthOn()) {
     if (stealthThink(e, dt)) return;
@@ -1487,6 +1492,7 @@ function update(dt) {
           igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
         }
         if (p.kind === 'water') t.slowT = SP.water.slowTime;
+        if (p.kind === 'void') t.slowT = Math.max(t.slowT || 0, DM.slowSeconds);
         if (p.kind === 'earth') {
           t.stunT = SP.earth.stun;
           if (t.team === 'enemy') {
@@ -1541,6 +1547,7 @@ function update(dt) {
   if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
+  updateVoid(dt);
   if (story) updateStory(dt);
   else updateDelve(dt);
   if (state !== 'play') return;

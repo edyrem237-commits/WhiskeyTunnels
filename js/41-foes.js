@@ -32,6 +32,7 @@ function foeSpecial(e) {
     e.chargeHit = false;
     return;
   }
+  if (demonSpecial(e, move, T)) return; // js/65-prince.js
   if (e.boss && bossSpecial(e, move)) return;
   if (!T) return;
   if (move === 'slam') {
@@ -87,6 +88,7 @@ function foeThink(e, tgt, td, a, sp, dt, sees) {
   if (e.side === undefined) e.side = rnd() < 0.5 ? -1 : 1;
   e.cdA = (e.cdA || 0) - dt;
   e.cdB = (e.cdB || 0) - dt;
+  if (DEMON_MINDS[ai]) return demonThink(e, tgt, td, a, sp, dt, sees);
   const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k, Math.sin(ang) * sp * k);
 
   if (ai === 'skirmisher') {

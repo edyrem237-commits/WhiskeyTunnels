@@ -1048,6 +1048,11 @@ const versionNotes = [
     'The friends lobby is just Host game or Join game. Room codes and invite links now share one reliable connection path, with a big readable code plus one-click copy for the code and the link. Manual copy-paste linking stays under “Having trouble connecting?” for strict networks. Status and party slots use plain language.',
     ['Multiplayer', 'Host or join with a room code or invite link — no technical setup.'],
   ],
+  [
+    'The demon prince',
+    'The lair at the far end of the world map now belongs to the demon prince who burned the villages. He watches while his two demons fight you together: the red one rushes in with quick cuts you can parry, the blue one keeps away, slows you with void bolts and opens pools of void under your feet. When one falls, the other is enraged. Then the prince steps in, with orcs. No guard stops his wide, slow swings, so get out of the ring; stay far away and he steps through the void to you. At a third of his health he draws on the leyline, cracks of void burst out of the ground, which you can also jump, and his orcs run. Killing him, not opening the chest, now wins the campaign.',
+    ['Campaign', 'Someone is waiting for you in the lair.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

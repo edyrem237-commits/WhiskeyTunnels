@@ -374,6 +374,7 @@ function hud() {
   }
   drawWaveShop();
   drawDelveHud(right);
+  drawPrinceHud();
   if (buildOn && state === 'play') {
     // build panel
     const { bw, bx, by } = buildPanel();

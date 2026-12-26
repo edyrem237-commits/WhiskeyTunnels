@@ -1,0 +1,16 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The demon prince at the lair",
+  "at": "2026-12-26T17:10Z",
+  "asked": "CrosSHaru, 2026-12-26: a prince fight at the lair (\"plan with me\", then \"good to me\" to the plan); he dies there.",
+  "why": "The lair had three trolls and nobody spoke, though the story names a demon prince. One scene when he is found, one when he falls.",
+  "context": "The player knows from the elders that two demons knelt and the third only watched. Other princes stay alive for later. Played only when Venor is there. What the energy was for is not said, and nobody mentions the rift.",
+  "scenes": {
+    "events/prince_met/lines": {
+      "now": "5q4f0o"
+    },
+    "events/prince_dead/lines": {
+      "now": "1a8bpq5"
+    }
+  }
+}

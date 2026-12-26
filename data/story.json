@@ -1064,6 +1064,52 @@
       ]
     },
     {
+      "id": "prince_met",
+      "on": "princeMet",
+      "note": "At the end of the lair's trail, as the two demons come forward and the prince stays where he is. Understated: this is the one who burned the village.",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "Three of them. The two that knelt, and the one that only watched."
+        },
+        {
+          "speaker": "venor",
+          "text": "That's him. And he's watching again. He means to let those two do it."
+        },
+        {
+          "speaker": "player",
+          "text": "Then he can watch them lose."
+        },
+        {
+          "speaker": "venor",
+          "text": "Red one's quick, so keep your guard up. Blue one will slow you down if you let it. And save something for him."
+        }
+      ]
+    },
+    {
+      "id": "prince_dead",
+      "on": "princeDead",
+      "note": "Right after the prince falls, still in the lair. Quiet. Other princes are left open, as Venor said in act1_why.",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "He never even asked who we were."
+        },
+        {
+          "speaker": "venor",
+          "text": "That sort doesn't. He burned three villages and couldn't have told you the name of one."
+        },
+        {
+          "speaker": "player",
+          "text": "There are more like him, aren't there?"
+        },
+        {
+          "speaker": "venor",
+          "text": "There are. And now they'll hear that one of them can die. Come on. Let's go home."
+        }
+      ]
+    },
+    {
       "id": "campaign_won",
       "on": "campaignComplete",
       "note": "Returning home after clearing the Demons' lair. Earned, understated payoff between Venor and the player.",

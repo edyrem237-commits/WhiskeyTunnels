@@ -1267,7 +1267,9 @@ module.exports = async ({ browser, base, check, failures }) => {
       story.hex = h.id;
       story.captured = [hexNeighbors(h.id)[0].id];
       buildHexWorld(h.id);
-      const c = story.mainChest;
+      // in the lair the way out is the prince's death, and he has to have found his place
+      const P = story.venture && story.venture.prince,
+        c = P ? P.pair.length === 2 && props.find(p => p.type === 'chest') : story.mainChest;
       if (!c || ![1, -1, MW, -MW].some(d => hexReach[c.y * MW + c.x + d])) bad.push(h.id);
       if (worldRivers().has(h.id) && map.filter(t => t === 11).length < 100) dry.push(h.id);
     }
