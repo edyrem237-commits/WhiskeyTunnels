@@ -768,7 +768,8 @@ function bringFallenBack(share) {
   }
   story.fallen = [];
 }
-function finishStoryDungeon() {
+/** onward: called instead of the homecoming, for travelling straight on from a village (quickTravel). */
+function finishStoryDungeon(onward = null) {
   const v = story.venture;
   const openingTrip = !!v?.opening;
   const firstReturn = openingTrip && !!v.interrupted;
@@ -801,6 +802,10 @@ function finishStoryDungeon() {
     if (!failed) ventureReward();
     story.venture = null;
     restAtHome();
+    if (onward) {
+      story.pending = ['villageReturn']; // a save made now still has the homecoming to play
+      return onward();
+    }
     if (won) banner('CAMPAIGN COMPLETE', '#f0ede4');
     arriveHome(openingTrip && !firstReturn ? [] : won ? ['villageReturn', 'campaignComplete'] : ['villageReturn']);
   };
@@ -849,6 +854,7 @@ function updateStory(dt) {
   if (depth === 0 && story.search && story.search.over && !story.search.priority) return openPriority();
   updateVenture(dt);
   if (dialogue) return;
+  updateDig(dt);
   updateRaid(dt);
   arriveAtSite();
   if (dialogue) return;

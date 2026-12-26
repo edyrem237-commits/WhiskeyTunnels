@@ -180,11 +180,43 @@ function openWorldMap(view = false) {
 function ventureTo(id) {
   if (depth !== 0 || !openHexes().some(h => h.id === id)) return;
   dialogue = null;
-  saveCampaign(); // dying on the venture comes back to this moment
-  ventureLead(id, () => {
+  const go = () => {
     story.hex = id;
     enterStoryDungeon();
-  });
+  };
+  saveCampaign(); // dying on the venture comes back to this moment
+  if (revisitable(HEXES.get(id))) go();
+  else ventureLead(id, go);
+}
+/** Home and the two villages, for the buttons on the world map. Once you have been to a village you can go straight there. */
+function quickPlaces() {
+  const away = siteAway();
+  if (!sitesKnown() || (depth > 0 && !away)) return [];
+  const busy = !!story.raid || ents.some(e => e.hp > 0 && e.aggro),
+    at = siteHexes();
+  return [
+    { id: 'home', name: 'Home', hex: HOME_HEX, here: depth === 0, open: !!away && !busy },
+    ...SITE_IDS.map(kind => ({
+      id: kind,
+      name: ACT1.villages[kind].name,
+      hex: at[kind],
+      here: away === kind,
+      open: away !== kind && !busy && story.captured.includes(at[kind]) && campaignCanVenture(),
+    })),
+  ];
+}
+function quickTravel(p) {
+  if (!p) return;
+  if (!p.open) {
+    // show where it is, and why not
+    dialogue.look = p.hex;
+    return sfx('ui_denied');
+  }
+  sfx('ui_click');
+  dialogue = null;
+  if (depth === 0) ventureTo(p.hex);
+  else if (p.id === 'home') finishStoryDungeon();
+  else finishStoryDungeon(() => ventureTo(p.hex));
 }
 function worldMapLayout() {
   const top = 84,
@@ -195,11 +227,13 @@ function worldMapLayout() {
     );
   const w = s * (HEX_COLS * 1.5 + 0.5),
     h = s * (Math.sqrt(3) * HEX_TILT * (HEX_ROWS + 0.5) + HEX_SLAB);
-  const by = VH - 74;
+  const by = VH - 74,
+    quickW = Math.min(210, (VW - 290 - 170) / 3 - 8);
   return {
     s,
     x: (VW - w) / 2,
     y: top + (VH - top - bottom - h) / 2,
+    quick: k => ({ x: 290 + k * (quickW + 8), y: 22, w: quickW, h: 40 }),
     go: { x: VW - 24 - 190, y: by, w: 190, h: 44 },
     back: { x: VW - 24 - 190 - 160, y: by, w: 150, h: 44 },
   };
@@ -218,6 +252,9 @@ function worldMapClick() {
   const L = worldMapLayout();
   if (overRect(L.back)) return closeWorldMap();
   if (overRect(L.go)) return ventureTo(dialogue.sel);
+  const quick = quickPlaces().find((p, k) => overRect(L.quick(k)));
+  if (quick) return quickTravel(quick);
+  dialogue.look = null;
   const h = hoveredHex(L);
   if (h && !dialogue.view && openHexes().includes(h)) {
     dialogue.sel = h.id;
@@ -239,6 +276,7 @@ function worldMapKey(k) {
             ? [0, 1]
             : null;
   if (k === 'escape' || k === KB.settings || k === KB.worldMap) closeWorldMap();
+  else if (/^[1-3]$/.test(k)) quickTravel(quickPlaces()[+k - 1]);
   else if (k === KB.interact || k === 'enter' || k === ' ') ventureTo(dialogue.sel);
   else if (dir && dialogue.sel) {
     // step to the nearest open hex on that side
@@ -313,15 +351,15 @@ function drawWorldMap() {
   }
   for (const h of open) outline(h, '#b8b6b0', 2, 3);
   if (lairShut() && lairHex()) outline(lairHex(), '#e14b4b', 3, 3);
+  if (hover && open.includes(hover)) outline(hover, '#f0ede4', 3, 3);
+  const sel = dialogue.sel && HEXES.get(dialogue.sel);
+  if (sel) outline(sel, '#f0ede4', 5, 4);
+  if (dialogue.view && HEXES.get(story.hex)) outline(HEXES.get(story.hex), '#e3c26a', 5, 4); // you are here
   // villages last, so their names lie over the neighbouring hexes
   for (const h of HEXES.values()) {
     const site = siteAt(h.id);
     if (site) drawSiteMark(at(h).x, at(h).y, s, site);
   }
-  if (hover && open.includes(hover)) outline(hover, '#f0ede4', 3, 3);
-  const sel = dialogue.sel && HEXES.get(dialogue.sel);
-  if (sel) outline(sel, '#f0ede4', 5, 4);
-  if (dialogue.view && HEXES.get(story.hex)) outline(HEXES.get(story.hex), '#e3c26a', 5, 4); // you are here
   ctx.lineWidth = 1;
 
   ctx.textAlign = 'left';
@@ -335,7 +373,7 @@ function drawWorldMap() {
   ctx.fillText('Explored ' + story.captured.length + ' / ' + land, VW - 24, 48);
   // what is selected (or under the cursor), and the two buttons
   drawSlate(12, VH - 88, VW - 24, 76);
-  const info = hover || sel || (dialogue.view ? HEXES.get(story.hex) : null);
+  const info = hover || HEXES.get(dialogue.look) || sel || (dialogue.view ? HEXES.get(story.hex) : null);
   ctx.textAlign = 'left';
   if (info) {
     ctx.font = uiDisplay(28);
@@ -353,7 +391,9 @@ function drawWorldMap() {
             ? 'Venture ' + (story.visits + 1)
             : info.t === 'L' && lairShut()
               ? lairShutText()
-              : 'Explore a neighboring hex first';
+              : site
+                ? 'Explore your way to it. After the first visit you can go straight there'
+                : 'Explore a neighboring hex first';
     const offer = !story.captured.includes(info.id) && info.id !== HOME_HEX ? hexOffer(info.id) : '';
     ctx.fillText('Hex ' + info.id + '   ·   ' + status + (offer && '   ·   ' + offer), 30, VH - 35);
     const relic = relicAt(info.id);
@@ -379,6 +419,15 @@ function drawWorldMap() {
     ctx.textAlign = 'center';
     ctx.fillText(text, r.x + r.w / 2, r.y + 29);
   }
+  quickPlaces().forEach((p, k) => {
+    const r = L.quick(k),
+      on = p.open && overRect(r);
+    drawUiTile(r.x, r.y, r.w, r.h, { on, locked: !p.open, cur: p.here });
+    ctx.fillStyle = uiTileInk({ on, locked: !p.open });
+    ctx.font = uiDisplay(r.w < 150 ? 14 : 18);
+    ctx.textAlign = 'center';
+    ctx.fillText(p.name.toUpperCase() + (touchOn ? '' : '  [' + (k + 1) + ']'), r.x + r.w / 2, r.y + 26, r.w - 10);
+  });
   ctx.textAlign = 'left';
 }
 
@@ -886,6 +935,13 @@ function arriveHome(triggers) {
   const next = i => {
     if (i < triggers.length) return storyTrigger(triggers[i], () => next(i + 1));
     story.pending = null;
+    // Venor's one hint that the people on the road are worth stopping for
+    const looking = sitesKnown() && story.opening?.sword && story.completed > 1 && storyPlayer()?.classless;
+    if (looking && !allApprenticeshipTeachersMet() && party.some(m => m.storyId === 'venor'))
+      storyTrigger('teacherHint', done);
+    else done();
+  };
+  const done = () => {
     if (sitesKnown()) checkAct1();
     saveCampaign();
   };
