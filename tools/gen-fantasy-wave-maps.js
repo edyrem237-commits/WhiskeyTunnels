@@ -120,12 +120,8 @@ function islands() {
     if (dir === 'x') return [dir, sc(x0), sc((y0 + y1) / 2) - 1, sc(x1), sc((y0 + y1) / 2) + 1];
     return [dir, sc((x0 + x1) / 2) - 1, sc(y0), sc((x0 + x1) / 2) + 1, sc(y1)];
   });
-  const ship = (x, y) =>
-    x >= sc(-45) &&
-    x <= sc(-39) &&
-    y >= sc(-13) &&
-    y <= sc(9) &&
-    Math.abs(x - sc(-42)) <= Math.min(sc(3), 1 + y - sc(-13), 1 + sc(9) - y);
+  // the jetty the pirates come ashore on; their ship floats just west of it (`ships`)
+  const ship = (x, y) => x >= sc(-40) && x <= sc(-39) && y >= sc(-10) && y <= sc(6);
   // The boardwalk [x0, y0, x1, y1] and the plank walks off it: to the two docks, each hut door and the rope bridges.
   // The docks are the same walks going on over the water, each ending in a wider head.
   const boards = [
@@ -145,7 +141,7 @@ function islands() {
   const at = (dx, dy) => {
     const x = dx - sc(8),
       y = dy;
-    if (ship(x, y)) return x === sc(-42) && (y === sc(-7) || y === sc(3)) ? ['#', LEDGE] : ['=', LEDGE]; // two masts
+    if (ship(x, y)) return ['=', LEDGE];
     if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['#', STEP]; // huts
     if (land(x, y)) return docks(x, y) ? ['=', LEDGE] : ['.', STEP];
     for (const [dir, x0, y0, x1, y1] of ropes)
@@ -158,7 +154,8 @@ function islands() {
         while (len < 40 && wet(x + step[0] * len, y + step[1] * len)) len++;
         return ['~', 0, { z: STEP, color: '#9a7448', rail: dir, rope: { dir, at, len: at + len, from: x0 } }];
       }
-    if (docks(x, y)) return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y' }];
+    if (docks(x, y))
+      return ['~', 0, { z: LEDGE, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
     return ['~', 0];
   };
   const lanes = [
@@ -201,10 +198,55 @@ function islands() {
       [37, -29],
     ].map(p => p.map(sc)),
     ships: [
-      { x: sc(-9), y: sc(20), z: 8, size: 5 },
-      { x: sc(36), y: sc(15), z: 10, size: 9 },
+      { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2 },
+      { kind: 'small', x: sc(-9), y: sc(20), z: 8 },
+      { kind: 'large', x: sc(36), y: sc(15), z: 10 },
     ],
     forts: palisade,
+    // the quarantine station: [kind, x, y] in map tiles, along the walks' edges so the middle stays clear
+    dressing: [
+      // arrival: the docks, then the register and the gate that newcomers passed
+      ...[
+        [120.4, 35.4],
+        [124.6, 35.4],
+        [124.6, 41.6],
+        [91.4, 69.6],
+        [100.6, 69.6],
+      ].map(p => ['post', ...p]),
+      ['crane', 121.4, 36.6],
+      ['crates', 123.4, 40.6],
+      ['crates', 98.6, 69],
+      ['gate', 107.4, 39.2],
+      ['gate', 107.4, 42.8],
+      ['desk', 104.5, 38],
+      ['desk', 94.6, 56],
+      // the doctor's post
+      ['flag', 88.4, 32.4],
+      ['flag', 108, 38.6],
+      ['flag', 93.8, 57.4],
+      ['wash', 95.5, 35.5],
+      ...[
+        [74, 35.3],
+        [86, 43.7],
+        [97, 35.3],
+        [101, 43.7],
+        [89.3, 52],
+      ].map(p => ['lantern', ...p]),
+      // what is left of the airship waystation
+      ['mast', 68, 49],
+      ['winch', 69.5, 46],
+      ['casks', 68.4, 53.5],
+      // signs that it went wrong
+      ['barricade', 79, 35.7],
+      ['barricade', 79, 43.3],
+      ['luggage', 81, 43.4],
+      ['luggage', 99.4, 35.4],
+      ['luggage', 89.4, 49],
+      ['cutRope', 69.4, 58.4],
+      ['body', 78, 51.5],
+      ['body', 78.4, 52.9],
+      ['body', 80.2, 52.2],
+    ],
     braziers: [
       [-3, -21],
       [11, -20],

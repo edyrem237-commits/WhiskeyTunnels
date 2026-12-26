@@ -1089,6 +1089,7 @@ function buildFromMap(m) {
         mat: br.mat || 'wood',
         rail: br.rail,
         rope: br.rope,
+        boards: br.boards,
       });
     }
   }

@@ -216,5 +216,5 @@ declare function tickDeepWater(m: any, dt: number): void;
 declare function driftDowned(m: any, dt: number): void;
 declare function fallFromShip(e: any, dt: number): boolean;
 declare function drawRopeRail(dk: any, near: boolean): void;
+declare function drawDressing(p: any[]): void;
 declare function drawRopeDeck(dk: any): void;
-declare function drawAirships(): void;
