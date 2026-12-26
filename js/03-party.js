@@ -1,7 +1,18 @@
 // Party members, enemies and the grid inventory data.
 // ---------- party / entities ----------
-/** Extra subclasses beyond each class's single `alternate` (Engineer: Glyph Engineer). */
+/** Extra subclasses beyond each class's single `alternate`. */
 const CLASS_EXTRA_SUBCLASSES = {
+  ranger: {
+    mage_musketeer: {
+      items: 'musket, bandage x3',
+      name: 'Mage Musketeer',
+      blurb:
+        'Inscribes runes around the barrel of a loaded musket: explosive, piercing or a volley, up to three for one shot. Hits far harder than a plain musket, but takes much longer to set up.',
+      color: '#7a68b0',
+      aiDist: 'far',
+      spike: '40% faster reload and the shot pierces 1 more enemy.',
+    },
+  },
   engineer: {
     glyph_engineer: {
       items: 'eng_hammer',
@@ -123,6 +134,7 @@ function makeMember(
     gw: INV.width,
     gh: INV.height,
     reloads: {},
+    runes: null, // runes on the Mage Musketeer's barrel (js/27-runes.js)
     loads: {}, // manual musket reload state per weapon id (js/27-musket.js)
     aimTime: null,
     aimBlend: 0, // musket pose blend: 0 = low ready, 1 = shouldered aim (js/07-combat.js)

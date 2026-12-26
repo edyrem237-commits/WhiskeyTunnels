@@ -484,6 +484,7 @@ function updateMemberMove(m, dt) {
   if (weapon(m).shape === 'musket' && !foe) {
     m.bayonetClose = false;
     if (m.bayonetFixed && !m.bayonetAction) startBayonetRemove(m);
+    aiInscribe(m, null, 0);
   }
   if (holding(m)) return;
   if (allows(m, 'build') && aiBuild(m, sp, dt)) return;
@@ -553,6 +554,8 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
     else if (!m.atk) startSwing(m, 'thrust');
     return true;
   }
+  // A Mage Musketeer takes the time for its runes while nobody is close
+  if (canShoot && aiInscribe(m, foe, d)) return true;
   // Fix it only when there is time to use it before the next shot
   if (m.bayonetClose && (!canShoot || left >= BAYONET.minBout)) {
     startBayonetFix(m);
@@ -1500,6 +1503,7 @@ function update(dt) {
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
           }
         );
+        if (p.runes && p.runes.explode) runeBlast(p, t.x, t.y);
         if (p.kind === 'bullet' || p.kind === 'arrow')
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
         if (p.look >= 2) powerImpact(p);
@@ -1527,6 +1531,7 @@ function update(dt) {
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
   for (const p of projs) if (p.life <= 0 && p.kind === 'ice') iceLands(p);
+  for (const p of projs) if (p.life <= 0 && p.runes) runeBallEnds(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
   updateSpellWorld(dt);

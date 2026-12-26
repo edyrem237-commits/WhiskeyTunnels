@@ -1053,6 +1053,11 @@ const versionNotes = [
     'The F1 orders wheel is gone. A short right click on a teammate, or on their card at the top left, opens a list of what they can do; holding right click still guards, aims and draws. Everyone can follow you, take point, stay at your side, hold a spot or attack a target you pick, and you choose whom they fight and how close. Each class adds its own: a Cleric heals you until you are whole, prays beside you or restores your stamina, a Barbarian charges, a Ranger marks, Engineers set up and pick up turrets, a Bard plays the song you ask for. Switches decide what they do on their own, such as healing, shooting, building or using potions. Shift and click gives everyone the order. On a phone, hold a finger on a teammate.',
     ['Party', 'Right click a teammate for a list of orders, with something for every class.'],
   ],
+  [
+    'The Mage Musketeer, a Ranger subclass',
+    'Pick it under Ranger in party setup. Load the musket as usual, then the same keys inscribe runes on it: R explosive, G piercing, X volley. Each takes a moment and appears as a magic circle around the barrel, and one shot spends up to three, in any mix. Explosive balls burst on everyone they hit. Piercing balls go through three more enemies and through zombie armour. A volley fires five weaker balls in a fan that each go through two more. More of the same rune makes it stronger. Companions inscribe two or three runes when enemies are far enough away, and an order switches that off.',
+    ['Classes', 'A new Ranger subclass that puts runes on its musket.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1217,6 +1222,10 @@ function controlsTable() {
           K('reloadA') + ' full cock',
         ].join(', ') +
         '. Too little powder misfires and too much bursts when you fire. A wrong key fouls the load',
+    ],
+    [
+      K('reloadA') + ' / ' + K('reloadB') + ' / ' + K('dumpCharge'),
+      'Mage Musketeer, once the musket is loaded: inscribe an explosive, piercing or volley rune, up to three for one shot',
     ],
     [K('dumpCharge'), 'Musket: dump the powder and ball and start the reload again'],
     [

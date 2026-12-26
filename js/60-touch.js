@@ -325,6 +325,8 @@ const touchBuild = button => {
   } else placeForts();
 };
 
+const touchRune = i => holdingMusket(ctrl) && isMageMusketeer(ctrl) && musketReady(ctrl) && RUNE_LIST[i].name + ' rune';
+
 // ---------- the menu: everything that needs no thumb in a fight ----------
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
@@ -341,6 +343,9 @@ const TOUCH_MENU = [
   ['bandage', () => 'Bandage  ×' + ctrl.inv.filter(e => e.id === 'bandage').length, () => touchPress(KB.bandage)],
   ['plant', () => res.seeds > 0 && 'Plant seed', () => touchPress(KB.plant)],
   ['bayonet', () => holdingMusket(ctrl) && (ctrl.bayonetFixed ? 'Remove bayonet' : 'Fix bayonet'), () => touchPress(KB.bayonet)],
+  ['rune-explode', () => touchRune(0), () => touchPress(KB.reloadA)],
+  ['rune-pierce', () => touchRune(1), () => touchPress(KB.reloadB)],
+  ['rune-volley', () => touchRune(2), () => touchPress(KB.dumpCharge)],
   ['dump', () => holdingMusket(ctrl) && !!musketLoad(ctrl) && 'Dump charge', () => touchPress(KB.dumpCharge)],
   ['full', () => touchCanFill() && (document.fullscreenElement ? 'Leave full screen' : 'Full screen'), () => touchFill(!document.fullscreenElement)],
   ['settings', () => 'Settings', () => openSettings()],

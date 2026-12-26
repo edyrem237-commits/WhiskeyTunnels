@@ -217,6 +217,7 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
+  if (m.runes) tickRunes(m, dt);
   // Wading in water stops the musket reload, and so do your own bayonet thrusts. Companions reload through theirs,
   // so they are back to shooting soon.
   const reloadPaused = musket && ((bayonetMeleeActive(m) && !m.ai) || !!m.inWater);
@@ -434,7 +435,8 @@ function startSwing(m, dir) {
         aimProjectile3D(m, m.x + Math.cos(angle) * w.range, m.y + Math.sin(angle) * w.range, shotSpeed, { angle })
       );
     }
-    projs.push(shot);
+    if (musket && isMageMusketeer(m)) projs.push(...runeShots(m, shot, takeRunes(m)));
+    else projs.push(shot);
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;

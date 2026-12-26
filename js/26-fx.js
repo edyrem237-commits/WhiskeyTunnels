@@ -270,6 +270,7 @@ function fxCast(m, el, a, plain = false) {
 }
 // a spell in flight sheds a few particles of its element
 function fxTrail(p) {
+  if (p.runes) runeTrail(p);
   if (p.look >= 2) return powerTrail(p);
   const gz = p.z != null ? p.z : undefined,
     z = p.z != null ? 0 : 18;

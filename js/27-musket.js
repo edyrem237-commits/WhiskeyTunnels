@@ -102,6 +102,7 @@ function musketKey(k) {
   }
   if (musketLoadPaused(m)) return true;
   if (!ld) {
+    if (isMageMusketeer(m)) return runeKey(m, k); // the same keys inscribe runes on a loaded musket
     say(m, 'Already loaded', '#8c8578', 0.5);
     return true;
   }
