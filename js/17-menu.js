@@ -1154,6 +1154,11 @@ const versionNotes = [
     ['World', 'Water has a shallow edge.'],
   ],
   [
+    'Bigger damage numbers',
+    'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
+    ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
+  ],
+  [
     'Two editions',
     'The main link is now the public edition, which changes only with a release. The designer’s home edition has its own link, asks for a word before it loads, starts with a copy of the saves from the main link and keeps its own after that.',
     ['Releases', 'The game now has set releases.'],

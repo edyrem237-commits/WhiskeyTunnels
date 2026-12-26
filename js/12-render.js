@@ -1289,6 +1289,10 @@ function render() {
   for (const t of texts) {
     const s = toScreenZ(t.x, t.y, t.gz != null ? t.gz : surfaceZAt(t.x, t.y));
     const yy = s.y - t.z * 30;
+    if (t.life) {
+      drawNumber(t, s.x, yy); // js/54-numbers.js
+      continue;
+    }
     ctx.globalAlpha = Math.min(1, t.t * 2);
     ctx.strokeText(t.s, s.x, yy);
     ctx.fillStyle = t.c;
