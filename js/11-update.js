@@ -76,7 +76,7 @@ function updateMember(m, dt) {
     m.bobWalk = false;
   } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
   // eased crouch amount for the character art (js/24-characters.js)
-  m.crouchPose += ((m.crouch || m.sliding ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
+  m.crouchPose += ((m.crouch || m.sliding || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -134,7 +134,9 @@ function updateMemberMove(m, dt) {
     if (m.netRemote) applyNetInToMember(m, dt);
     const scoped = m.aimTime !== null;
     const shoots = weapon(m).shape;
-    if (shoots === 'musket' || shoots === 'crossbow' || (shoots === 'bow' && m.bowDrawing))
+    if (seatOf(m)) {
+      // at the piano: eyes on the keys
+    } else if (shoots === 'musket' || shoots === 'crossbow' || (shoots === 'bow' && m.bowDrawing))
       steerFacing(m, dt, musketFacing(m));
     else if (!m.netRemote) steerFacing(m, dt);
     if (scoped) sp *= 0.5;

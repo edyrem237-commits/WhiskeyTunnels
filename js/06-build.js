@@ -1,4 +1,4 @@
-// Fortifications for zombie waves (wall, gate, barricade, spikes, platform, steps, ballista, brazier), trees and seeds.
+// Fortifications for zombie waves (wall, gate, barricade, spikes, platform, steps, ballista, brazier, piano), trees and seeds.
 // How they look is in js/12-forts.js.
 // ---------- fortifications ----------
 // One piece per tile. Walls, gates and barricades reach out to their neighbours ("arms"), straight or at 45 degrees, so
@@ -23,7 +23,7 @@ function makeFort(kind, mat, x, y, a = 0, built = true) {
     built: !!built,
     effort: built ? effortMax : 0,
     effortMax,
-    turn: kind === 'steps' ? buildTurn : null, // the way steps were turned by hand
+    turn: kind === 'steps' ? buildTurn : kind === 'piano' ? pianoTurn : null, // the way it was turned by hand
     up: null, // seconds of work done on adding iron, while that is under way
     owed: 0, // wood that repairs have used but not yet paid for
     arms: [],
@@ -196,12 +196,19 @@ function stepsFace(f) {
     [0, 1, 2, 3].findIndex(k => kindOnTile(tx + OX8[k], ty + OY8[k]) === 'platform')
   );
 }
-/** Rotate key: a quarter turn for the steps under the cursor, or else for the ones about to be placed. */
+let pianoTurn = 2; // the side the keys are on: 2 south or 0 east, both toward the camera
+/** Rotate key: a quarter turn for the steps or the piano under the cursor, or else for the ones about to be placed. */
 function turnSteps() {
   const c = cursorTile(),
     f = fortOn(c.x, c.y),
-    there = !!f && f.kind === 'steps' && Math.hypot(f.x - ctrl.x, f.y - ctrl.y) <= BU.range;
-  if (!there && PIECES[buildKind] !== 'steps') return;
+    there = !!f && (f.kind === 'steps' || f.kind === 'piano') && Math.hypot(f.x - ctrl.x, f.y - ctrl.y) <= BU.range;
+  const kind = there ? f.kind : buildPieces()[buildKind];
+  if (kind === 'piano') {
+    if (there) f.turn = f.turn ? 0 : 2;
+    else pianoTurn = pianoTurn ? 0 : 2;
+    return sfx('ui_click');
+  }
+  if (kind !== 'steps') return;
   const o = there ? f : makeFort('steps', buildMat, c.x, c.y, 0, false),
     round = [0, 2, 1, 3], // east, south, west, north
     next = round[(round.indexOf(stepsFace(o)) + 1) % 4];
@@ -214,7 +221,7 @@ function turnSteps() {
 // buildLine is the line being drawn: { x0, y0, x1, y1, remove, held }. held: let go of (by a finger) but not placed yet.
 const cursorTile = () => ({ x: Math.floor(mouse.wx ?? mouse.x), y: Math.floor(mouse.wy ?? mouse.y) });
 /** Only one of these at a time: the line just moves it. */
-const singlePiece = kind => kind === 'gate' || kind === 'ballista' || kind === 'brazier';
+const singlePiece = kind => kind === 'gate' || kind === 'ballista' || kind === 'brazier' || kind === 'piano';
 /** The tiles from (x0, y0) towards (x1, y1), straight or at an exact 45 degrees. */
 function lineTiles(x0, y0, x1, y1) {
   let dx = x1 - x0,
@@ -237,7 +244,9 @@ function plannedTiles() {
     L.x1 = c.x;
     L.y1 = c.y;
   }
-  return singlePiece(PIECES[buildKind]) && !L.remove ? [{ x: L.x1, y: L.y1 }] : lineTiles(L.x0, L.y0, L.x1, L.y1);
+  return singlePiece(buildPieces()[buildKind]) && !L.remove
+    ? [{ x: L.x1, y: L.y1 }]
+    : lineTiles(L.x0, L.y0, L.x1, L.y1);
 }
 /** Why a piece can't go on its tile, or null. have: what is left to spend. */
 function canPlace(f, have = { wood: res.wood, iron: res.iron, mana: partyMana() }) {
@@ -247,6 +256,8 @@ function canPlace(f, have = { wood: res.wood, iron: res.iron, mana: partyMana() 
   if (!ctrl || Math.hypot(f.x - ctrl.x, f.y - ctrl.y) > BU.range) return 'Too far';
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH || solidAt(f.x, f.y)) return 'Blocked';
   if (f.d.rise && deckAt(tx, ty)) return 'Not on a bridge';
+  if (f.kind === 'piano' && !old && forts.filter(o => o.kind === 'piano').length >= party.filter(isBard).length)
+    return 'One piano for each bard';
   f.swap = f.iron = null;
   if (old) {
     if (old.kind === f.kind && old.mat === 'wood' && f.mat === 'iron' && old.up === null) f.iron = old;
@@ -259,7 +270,7 @@ function canPlace(f, have = { wood: res.wood, iron: res.iron, mana: partyMana() 
 /** Everything the cursor would place now: pieces with `why` they can't be, and the cost of those that can. */
 function plannedForts() {
   const have = { wood: res.wood, iron: res.iron, mana: partyMana() },
-    kind = PIECES[buildKind] || PIECES[0],
+    kind = buildPieces()[buildKind] || PIECES[0],
     tiles = plannedTiles(),
     planned = new Set(tiles.map(t => t.x + ',' + t.y)),
     kindAt = (x, y) => (planned.has(x + ',' + y) ? kind : kindOnTile(x, y));

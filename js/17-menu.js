@@ -988,6 +988,11 @@ const versionNotes = [
     'The Bard now carries six instruments. E or the mouse wheel changes between them. New songs, played for 3 seconds and lasting 30: the protoguitar gives everyone near 15% more damage, spells included; the protosax takes 20% off stamina, mana and ink costs; the trumpet makes shots and spells reach 20% farther and swings 10%, and lets everyone see 2 tiles more. New rhythm: the fife makes everyone near move 20% faster while it is played. Companion bards play the protoguitar before a fight, the lute when someone is below half health, the snare drum in the fight, and the fife while you keep sprinting. The new instruments are silent until they get tunes.',
     ['Classes', 'The Bard gets a fife, a protoguitar, a protosax and a trumpet.'],
   ],
+  [
+    'A piano for the Bard',
+    'With a Bard in the party, build mode in Zombie Waves has a ninth piece: a piano, for 8 wood and 4 iron, one for each Bard. Rotate turns the keys to the other side. Once it is built, a Bard beside the stool presses interact to sit down and play, hands free, until they press it again, walk off or are knocked away. Everyone within 14 tiles attacks, reloads and recovers spells 15% faster and takes 15% less damage. Right click is still the accent. It takes the place of the snare drum or fife, and its protection does not add to the lute. Companion Bards use a piano close by instead of the snare drum. It is silent until it gets a tune.',
+    ['Zombie Waves', 'Build a piano for your Bard to play.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1190,7 +1195,7 @@ function controlsTable() {
     [K('bandage'), 'Use a bandage'],
     [
       K('build'),
-      'Zombie Waves: build mode. 1 wall, 2 gate, 3 barricade, 4 spikes, 5 platform, 6 steps, 7 ballista, 8 brazier. ' +
+      'Zombie Waves: build mode. 1 wall, 2 gate, 3 barricade, 4 spikes, 5 platform, 6 steps, 7 ballista, 8 brazier, and with a bard in the party 9 piano. ' +
         'Drag to draw a line, right drag to remove one. A gate goes onto a wall. ' +
         K('buildMaterial') +
         ' switches to pieces with iron, and drawing those over wooden ones adds the iron. ' +

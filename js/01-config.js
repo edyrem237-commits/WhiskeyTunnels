@@ -32,6 +32,8 @@ const D = /** @type {WTData} */ (EDIT_FILES.stats),
   PLANTS = D.plants,
   BU = D.build;
 const PIECES = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier'];
+/** What you can build now: a piano too, when a bard is there to play it. */
+const buildPieces = () => (party.some(isBard) ? [...PIECES, 'piano'] : PIECES);
 const WEATHER_TYPES = ['sunny', 'rainy', 'thunder', 'windy'];
 const DAY_SECONDS = 300;
 const NIGHT_SECONDS = 300;
