@@ -266,7 +266,7 @@ function drawInfection(m, x, y) {
   const w = 112,
     full = m.infection >= 1,
     sick = m.infection >= WV.infection.sickAt;
-  drawSlate(x, y, w, 24, sick ? '#a8d65c' : '#555558');
+  drawSlate(x, y, w, 24, sick ? '#a8d65c' : UI.edge);
   ctx.fillStyle = full && Math.sin(time * 8) > 0 ? '#8a2f2a' : '#47602a';
   ctx.fillRect(x + 1, y + 1, (w - 2) * m.infection, 22);
   ctx.textAlign = 'left';
@@ -510,7 +510,6 @@ function tickWaveKit(dt) {
   }
 }
 function drawWavePropTag(p) {
-  if (typeof attractHudHidden === 'function' && attractHudHidden()) return;
   const s = toScreen(p.x + 0.5, p.y + 0.5),
     z = elevAt(p.x, p.y) * Z_PX,
     near = ctrl && nearProp(ctrl) === p && !invOpen,
@@ -577,7 +576,7 @@ function drawWaveDeath() {
   // the bar runs to your best wave, or fills when this run set or matched it
   const bw = w - 120,
     share = E.best > 0 ? clamp(cleared / E.best, 0, 1) : 0;
-  ctx.fillStyle = '#1a1a1c';
+  ctx.fillStyle = UI.face;
   ctx.fillRect(x + 60, y + 96, bw, 10);
   ctx.fillStyle = short > 0 ? '#e14b4b' : '#7ee07e';
   ctx.fillRect(x + 60, y + 96, bw * share, 10);
@@ -606,9 +605,9 @@ function drawWaveDeath() {
       ' s',
     y + 154,
     uiText(14),
-    '#dedbd3'
+    UI.text
   );
   drawTally(VW / 2, y + 170);
   ctx.textAlign = 'center';
-  line((touchOn ? 'Tap' : 'Press R') + ' to pick a new party', y + h - 16, uiText(14), '#dedbd3');
+  line((touchOn ? 'Tap' : 'Press R') + ' to pick a new party', y + h - 16, uiText(14), UI.text);
 }

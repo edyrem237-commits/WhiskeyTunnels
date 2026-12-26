@@ -1340,23 +1340,17 @@ function render() {
   devBayLabels();
   drawFireTiles();
   drawZones();
-  const hideAttractHud = typeof attractHudHidden === 'function' && attractHudHidden();
-  if (!hideAttractHud) {
-    drawSpellWorld();
-    drawSpellPreview();
-    drawClericalOverlay();
-    drawDelveTags();
-    drawAuxCursor();
-    if (typeof drawOrigins === 'function') drawOrigins();
-  }
-  if (ctrl && ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
-  if (ctrl && ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
+  drawSpellWorld();
+  drawSpellPreview();
+  drawClericalOverlay();
+  drawDelveTags();
+  drawAuxCursor();
+  if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
+  if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   if (state === 'play') drawCrossbowReload(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
-  if (typeof drawAttractVignette === 'function') drawAttractVignette();
+  if (typeof drawOrigins === 'function') drawOrigins();
   if (worldOnly) return;
-  if (typeof attractOn === 'function' && attractOn() && typeof attractHomeScreen === 'function' && attractHomeScreen())
-    return;
   if (!dialogue) idleOverview();
   drawOrderMarks();
   drawQuips(); // over the night and weather tint, under the HUD

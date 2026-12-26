@@ -7,7 +7,7 @@
 // Prints a PASS/FAIL table per suite with assertion counts and exits non-zero on any failure.
 // `npm test` runs it in shards (--shard 1/3). Needs Playwright with Chromium (same as the smoke test).
 const { chromium } = require('playwright');
-const { serve, shard } = require('./devlab-browser');
+const { serve, stillMenu, shard } = require('./devlab-browser');
 
 // ---------- suites (each runs inside the page and returns [{ name, ok, info }]) ----------
 
@@ -4198,6 +4198,7 @@ async function suiteMultiplayer() {
 (async () => {
   const { server, base } = await serve();
   const browser = await chromium.launch();
+  stillMenu(browser);
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push('page error: ' + e.message));

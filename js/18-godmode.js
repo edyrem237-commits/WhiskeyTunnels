@@ -42,7 +42,6 @@ function launchGodmode(cid) {
   mode = 'dungeon';
   partySize = 1;
   partySlots[0] = { cid, subclass: cid, gender: 'Unspecified' };
-  if (typeof stopAttract === 'function') stopAttract();
   menu.style.display = 'none';
   startRun();
   godNotes = skillDrafts.read(cid, 'notes');

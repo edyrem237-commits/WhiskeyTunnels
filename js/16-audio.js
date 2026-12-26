@@ -7,7 +7,7 @@ WT_SND.user = Object.assign({ master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 },
 
 /** Play sound id; `at` (anything with x and y in tiles) makes it positional. Leave `at` out for UI sounds. */
 function sfx(id, at, o) {
-  if (typeof attractMutesSfx === 'function' && attractMutesSfx()) return;
+  if (attractBusy) return;
   if (typeof captionCue === 'function') captionCue(id, at);
   if (at && typeof stealthSound === 'function') stealthSound(id, at);
   if (at) return WT_SND.play(id, at.x, at.y, o);
@@ -206,14 +206,11 @@ function playPageTurnSfx() {
   WT_SND.play('page_turn');
 }
 function audioFrame(dt) {
+  if (attractBusy) return;
   updateWeatherAudio();
   const S = WT_SND;
   if (!S.ctx || S.ctx.state !== 'running') return;
   S.setMusic(musicSlot());
-  if (typeof attractMutesSfx === 'function' && attractMutesSfx()) {
-    S.stopLoops();
-    return;
-  }
   if (state !== 'play' || !ctrl) {
     S.stopLoops();
     return;
@@ -305,7 +302,7 @@ function audioFrame(dt) {
 
 /** Which music slot fits now. A wave fight falls back to the waves slot when it has no track. */
 function musicSlot() {
-  if (state === 'menu' || state === 'attract') return 'music_menu';
+  if (state === 'menu') return 'music_menu';
   if (state !== 'play' && state !== 'dead') return null;
   if (wavesMode())
     return wphase === 'fight' && WT_SND.hasMusic('music_wave_fight') ? 'music_wave_fight' : 'music_waves';

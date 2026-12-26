@@ -4,8 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { serve } = require('./devlab-browser');
-const { smokeIndexUrl } = require('./smoke-index-url');
+const { serve, stillMenu } = require('./devlab-browser');
 
 const root = path.join(__dirname, '..');
 const shots = path.join(root, 'smoke-shots');
@@ -41,19 +40,11 @@ const sim = (page, n) =>
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   const { server, base } = await serve(),
-    browser = await chromium.launch();
+    browser = await chromium.launch(),
+    liveMenu = browser.newPage.bind(browser); // a page whose main menu has its fight (js/64-attract.js)
+  stillMenu(browser);
   try {
-    await require('./smoke/' + process.argv[2])({
-      browser,
-      base,
-      indexUrl: smokeIndexUrl,
-      check,
-      watch,
-      sim,
-      failures,
-      shots,
-      root,
-    });
+    await require('./smoke/' + process.argv[2])({ browser, liveMenu, base, check, watch, sim, failures, shots, root });
   } finally {
     await browser.close();
     server.close();

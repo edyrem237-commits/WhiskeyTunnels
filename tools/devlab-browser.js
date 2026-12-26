@@ -3,7 +3,6 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { smokeIndexUrl } = require('./smoke-index-url');
 
 const root = path.join(__dirname, '..');
 const TYPES = {
@@ -34,9 +33,21 @@ async function serve() {
   await new Promise(ok => server.listen(0, '127.0.0.1', () => ok(null)));
   return { server, base: 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/' };
 }
+/** Every new page and context of this browser shows the still main menu: the live fight there is not what is tested. */
+function stillMenu(browser) {
+  for (const make of ['newPage', 'newContext']) {
+    const plain = browser[make].bind(browser);
+    browser[make] = async o => {
+      const made = await plain(o);
+      await made.addInitScript(() => (window['WT_STILL_MENU'] = true));
+      return made;
+    };
+  }
+}
 async function open(viewport = { width: 1280, height: 800 }) {
   const { server, base } = await serve();
   const browser = await chromium.launch();
+  stillMenu(browser);
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -45,8 +56,8 @@ async function open(viewport = { width: 1280, height: 800 }) {
   });
   /** Load the page (again), paused, with everything ready. */
   const reload = async () => {
-    await page.goto(smokeIndexUrl(base, 'noaudio=1'), { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
+    await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
     await page.evaluate(() => {
       window.__game.paused = true;
     });
@@ -70,4 +81,4 @@ function shard(list) {
   const [i, n] = process.argv[at + 1].split('/').map(Number);
   return list.filter((_, k) => k % n === i - 1);
 }
-module.exports = { open, serve, shard };
+module.exports = { open, serve, stillMenu, shard };

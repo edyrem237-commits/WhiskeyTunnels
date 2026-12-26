@@ -1,90 +1,109 @@
-const path = require('path');
-
-module.exports = async ({ browser, base, check, watch, sim }) => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(page, 'attract');
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', msg => {
-    if (msg.type() === 'error') errors.push(msg.text());
+// The fight on the main menu: where it shows, that it stays out of sight, sound and the way, and that runs start clean.
+module.exports = async ({ liveMenu, base, check, watch }) => {
+  const open = async (o = {}) => {
+    const page = await liveMenu({ viewport: { width: 1280, height: 720 }, ...o });
+    watch(page, 'attract');
+    await page.goto(base);
+    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+    return page;
+  };
+  const on = (page, place) =>
+    page.waitForFunction(p => attractOn && menu.classList.contains('fight-' + p), place, { timeout: 30000 });
+  const page = await open();
+  await on(page, 'window');
+  const s = await page.evaluate(() => {
+    window.__game.paused = true;
+    const store = JSON.stringify(localStorage),
+      play = WT_SND.play,
+      fill = CanvasRenderingContext2D.prototype.fillText;
+    let sounds = 0,
+      words = 0,
+      near = 0,
+      kills = 0;
+    WT_SND.play = () => void sounds++;
+    CanvasRenderingContext2D.prototype.fillText = function (...a) {
+      if (this === worldCtx || (uiCtx && this === uiCtx)) words++;
+      return fill.apply(this, a);
+    };
+    for (let i = 0; i < 600; i++) {
+      attractStep(1 / 30, 'window');
+      if (ents.some(e => e.hp > 0 && Math.hypot(e.x - ctrl.x, e.y - ctrl.y) < 8)) near++;
+    }
+    for (const m of party) kills += tally(m).kills || 0;
+    WT_SND.play = play;
+    CanvasRenderingContext2D.prototype.fillText = fill;
+    const pic = attractPane.getContext('2d').getImageData(0, 0, attractPane.width, attractPane.height).data,
+      colours = new Set();
+    for (let i = 0; i < pic.length; i += 4004) colours.add((pic[i] << 16) | (pic[i + 1] << 8) | pic[i + 2]);
+    return { state, mode, map: wavesMapId, store: store === JSON.stringify(localStorage), sounds, words, near, kills, party: party.length, colours: colours.size, time: time > 15, width: VW }; // prettier-ignore
   });
+  check(s.party === 4 && s.near > 400 && s.colours > 40, 'four companions fight in the window ' + JSON.stringify(s));
+  check(!s.sounds && !s.words && s.store && s.time, 'without a sound, a word or anything saved');
+  check(s.state === 'menu' && s.mode !== 'waves' && !s.map && s.width === 1280, 'the page keeps its own state');
 
-  await page.goto(base);
-  await page.waitForFunction(() => window.__game && recRun && recRun.names, null, { timeout: 90000 });
-  await page.waitForFunction(() => window.__game.attract, null, { timeout: 90000 });
-  await sim(page, 90);
-  check(errors.length === 0, 'attract mode has no console errors ' + errors.slice(0, 3).join(' | '));
-
-  const live = await page.evaluate(() => ({
-    attract: window.__game.attract,
-    party: window.__game.party?.length,
-    zombies: window.__game.ents?.filter(e => e.zombie && e.hp > 0).length,
-    state: window.__game.state,
-    banner: typeof bannerT !== 'undefined' ? bannerT : -1,
-    waveHud: document.querySelector('canvas') && state,
-  }));
-  check(live.attract && live.party === 4, 'attract runs with four AI companions ' + JSON.stringify(live));
-  check(live.zombies >= 8, 'zombies are fighting in the backdrop (' + live.zombies + ')');
-  check(live.state === 'attract', 'state is attract on home menu');
-
-  const savedMap = 'smoke-test-map-pref';
-  await page.evaluate(id => localStorage.setItem('wt-waves-map', id), savedMap);
-  await page.reload();
-  await page.waitForFunction(() => window.__game && recRun?.names && window.__game.attract, null, { timeout: 90000 });
-  await sim(page, 45);
+  // the choice in Settings
+  await page.evaluate(() => (window.__game.paused = false));
+  await page.click('#openSet');
+  await page.selectOption('#sMenuFight', 'behind');
+  await page.click('#sClose');
+  await on(page, 'behind');
   check(
-    await page.evaluate(id => localStorage.getItem('wt-waves-map') === id, savedMap),
-    'attract does not overwrite wt-waves-map'
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('wt-settings-v1')).menuFight === 'behind' &&
+        getComputedStyle(document.querySelector('.menu-shell'), '::before').display === 'none'
+    ),
+    'behind the menu, without the window'
   );
-  await page.evaluate(() => localStorage.removeItem('wt-waves-map'));
+  await page.click('#openSet');
+  await page.selectOption('#sMenuFight', 'off');
+  await page.click('#sClose');
+  await page.waitForFunction(() => !/fight-/.test(menu.className));
+  check(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.menu-shell'), '::before').display !== 'none'),
+    'off shows the still window'
+  );
+  await page.evaluate(() => (SET.menuFight = 'window'));
+  await on(page, 'window');
 
-  const leaks = await page.evaluate(() => {
-    const hasBanner = typeof bannerT === 'number' && bannerT > 0.1;
-    const roster = party && party.length && typeof drawRoster === 'function';
-    return { hasBanner, mode: window.__game.state };
+  // nothing goes on behind the other screens, and a run starts clean with the map that was picked
+  await page.click('#play');
+  const still = await page.evaluate(async () => {
+    const age = attractAge;
+    let draws = 0;
+    const plain = worldCtx.fillRect;
+    worldCtx.fillRect = function (...a) {
+      draws++;
+      return plain.apply(this, a);
+    };
+    for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
+    delete worldCtx.fillRect;
+    return attractAge === age && !draws;
   });
-  check(!leaks.hasBanner, 'no wave banner on the title screen');
-
-  await page.click('#play');
-  await page.waitForSelector('#modes', { state: 'visible' });
-  const paused = await page.evaluate(() => ({
-    ents: window.__game.ents?.length,
-    party: window.__game.party?.length,
-  }));
-  check(paused.party === 4, 'leaving home pauses sim but keeps the scene');
-
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => window.__game && recRun?.names && window.__game.attract, null, { timeout: 90000 });
-  await sim(page, 30);
-
-  await page.click('#play');
+  check(still, 'it rests behind the other screens');
   await page.click('#modes button[data-mode="waves"]');
   await page.click('#go');
   await page.waitForFunction(() => window.__game.state === 'play');
-  const run = await page.evaluate(() => ({
-    attract: window.__game.attract,
-    ents: ents.length,
-    party: party.length,
-    mode,
-  }));
+  await page.waitForTimeout(200);
   check(
-    !run.attract && run.mode === 'waves' && run.party >= 1,
-    'starting waves tears down attract ' + JSON.stringify(run)
+    await page.evaluate(
+      () => !attractOn && !attractBusy && mode === 'waves' && wavesMapId !== 'islands' && wave === 0 && !ctrl.ai
+    ),
+    'a run starts clean'
   );
-
-  await page.keyboard.press('Escape');
-  await page.click('#sMenu');
-  await page.waitForFunction(() => window.__game && recRun?.names && window.__game.attract, null, { timeout: 90000 });
-  check(await page.evaluate(() => window.__game.attract), 'returning home resumes attract');
-
-  await sim(page, 240);
-  const visible = await page.evaluate(() => {
-    const z = ents.filter(e => e.zombie && e.hp > 0).length,
-      fight = ents.some(
-        e => e.zombie && e.hp > 0 && party.some(m => m.hp > 0 && Math.hypot(m.x - e.x, m.y - e.y) < 16)
-      );
-    return { z, fight, party: party.length };
+  await page.evaluate(() => {
+    document.getElementById('sMenu').click();
   });
-  check(visible.z >= 10 && visible.fight, 'combat is visible on screen ' + JSON.stringify(visible));
-  await page.screenshot({ path: '/opt/cursor/artifacts/start-screen-zombie-attract.png' });
+  await on(page, 'window');
+  check(true, 'the fight is back after a run');
+  await page.close();
+
+  const calm = await open({ reducedMotion: 'reduce' });
+  await calm.waitForTimeout(500);
+  check(await calm.evaluate(() => !attractOn && !/fight-/.test(menu.className)), 'reduced motion shows the still window');
+  await calm.close();
+  const phone = await open({ viewport: { width: 390, height: 844 } });
+  await phone.waitForTimeout(500);
+  check(await phone.evaluate(() => !attractOn), 'a screen without room for the window spends nothing on it');
+  await phone.close();
 };
