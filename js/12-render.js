@@ -91,6 +91,7 @@ function dpush(d) {
   o.pbox = null;
   o.pinst = null;
   o.ship = null;
+  o.dress = null;
   o.plant = 0;
   o.struct = null;
   o.v = 0;
@@ -276,6 +277,7 @@ function glowFloor(list, color, alpha) {
 let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the local map)
 function render() {
   if (devView && !devLooking) return devLook(render);
+  isleSpent = 0;
   if (dialogue && dialogue.kind === 'manage') {
     ctx = worldCtx;
     beginUi();
@@ -528,7 +530,7 @@ function render() {
       o.bridge = dk;
       o.v = fogSoft[dk.y * MW + dk.x];
       if (dk.rail === '') continue;
-      if (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1)) {
+      if (dk.rope || (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1))) {
         const r = dpush(deckRailKey(dk));
         r.bridge = dk;
         r.brail = true;
@@ -716,6 +718,8 @@ function render() {
             );
           }
         }
+      } else if (mt === 9 && islandLooks()) {
+        drawIslandWalk(o.x, o.y, o.cliff, floorTex(mt, o.x, o.y));
       } else {
         if (dPal) stonePrism(o.x, o.y, 0, 0, 1, 1, 0, o.cliff * Z_PX, dPal.wallR, tileColorFor(mt, o.x, o.y));
         else prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, o.cliff * Z_PX, tileColorFor(mt, o.x, o.y), sideL, sideR);
@@ -805,6 +809,11 @@ function render() {
       if (dk.rope) {
         if (o.brail) drawRopeRail(dk, true);
         else drawRopeDeck(dk);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      if (islandLooks()) {
+        if (!o.brail) drawIslandPier(dk);
         ctx.globalAlpha = 1;
         continue;
       }

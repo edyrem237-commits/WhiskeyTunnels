@@ -1,4 +1,4 @@
-// Runs in the browser for bake.js: draws one airship heading as flat, outlined 2D art at the game's own camera and size.
+// Runs in the browser for bake.js: draws one airship heading as flat 2D art in the burnt village's look at the game's own camera and size.
 import * as THREE from 'three';
 import * as SHIPS from './ships.mjs';
 const PXU = 44 * Math.SQRT2, // screen px per tile, as in js/models.js
@@ -13,9 +13,10 @@ const gl = new THREE.WebGLRenderer({ canvas, alpha: true, preserveDrawingBuffer:
 gl.shadowMap.enabled = true;
 gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass writes sRGB itself
 const scene = new THREE.Scene();
-scene.add(new THREE.AmbientLight('#cdd3e6', 1.15));
-const sun = new THREE.DirectionalLight('#fff0d8', 2.5); // from the upper left of the screen, like the buildings' light side
-sun.position.set(-4, 40, 22);
+// the buildings' light in js/30-structures.js: tops brightest, then right faces, then left ones
+scene.add(new THREE.AmbientLight('#ffffff', 0.3 * Math.PI));
+const sun = new THREE.DirectionalLight('#ffffff', 1.12 * Math.PI);
+sun.position.set(18, 40, 5);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.08;
@@ -49,15 +50,14 @@ const quad = new THREE.Mesh(
   new THREE.ShaderMaterial({
     uniforms: { col: { value: null }, part: { value: null }, px: { value: new THREE.Vector2() } },
     vertexShader: `varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
-    // a 2 px dark edge round the ship, and a 1 px one where a part stands clear in front of another (drawn on the far part)
+    // no outline, as on the buildings; only a soft dark joint where a part stands clear in front of another
     fragmentShader: `varying vec2 u; uniform sampler2D col, part; uniform vec2 px;
-      void main(){ vec4 c = texture2D(col, u), p = texture2D(part, u); float line = 0., rim = 0.;
+      void main(){ vec4 c = texture2D(col, u), p = texture2D(part, u); float line = 0.;
         for (int i = 0; i < 12; i++) { float a = float(i) * .5236; vec2 d = vec2(cos(a), sin(a));
-          if (p.a < .5) { rim = max(rim, texture2D(part, u + d * px * 3.2).a); }
-          else { vec4 q = texture2D(part, u + d * px * 1.9); if (q.a > .5 && q.r != p.r && p.g - q.g > .1) line = 1.; } }
+          if (p.a > .5) { vec4 q = texture2D(part, u + d * px * 1.9); if (q.a > .5 && q.r != p.r && p.g - q.g > .1) line = 1.; } }
         vec3 s = mix(c.rgb * 12.92, 1.055 * pow(max(c.rgb, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c.rgb));
-        vec3 ink = vec3(.105, .066, .055);
-        gl_FragColor = p.a < .5 ? vec4(ink, rim) : vec4(mix(s, ink, line * .8), 1.); }`,
+        vec3 dark = vec3(.105, .066, .055);
+        gl_FragColor = p.a < .5 ? vec4(0.) : vec4(mix(s, dark, line * .45), 1.); }`,
     transparent: false,
     depthTest: false,
   })
