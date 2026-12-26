@@ -147,7 +147,14 @@ function drawProp(p) {
     drawTraderProp(p, c);
   } else drawContainer(p, open);
   if (p.d.waveProp) return drawWavePropTag(p);
-  if (ctrl && !invOpen && nearProp(ctrl) === p && !FLOOR_VIEW.near && !delveThing(ctrl)) {
+  if (
+    ctrl &&
+    !invOpen &&
+    nearProp(ctrl) === p &&
+    !FLOOR_VIEW.near &&
+    !delveThing(ctrl) &&
+    !(typeof attractHudHidden === 'function' && attractHudHidden())
+  ) {
     const s = toScreen(x + 0.5, y + 0.5);
     drawUiTag(
       s.x,
@@ -451,13 +458,14 @@ function drawEnt(o) {
     ctx.fillStyle = '#cac09f'; // same colour as the party stamina meter
     ctx.fillRect(s.x - 15, y, 30 * Math.max(0, o.sta / o.maxSta), 3);
   }
-  if (o === ctrl) {
+  const hideCtrlHud = typeof attractHudHidden === 'function' && attractHudHidden();
+  if (o === ctrl && !hideCtrlHud) {
     const f1 = toScreenZ(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55), gZ),
       f2 = toScreenZ(o.x + Math.cos(o.face + 0.35) * (r + 0.25), o.y + Math.sin(o.face + 0.35) * (r + 0.25), gZ),
       f3 = toScreenZ(o.x + Math.cos(o.face - 0.35) * (r + 0.25), o.y + Math.sin(o.face - 0.35) * (r + 0.25), gZ);
     poly([f1, f2, f3], UI.paper);
   }
-  if (o === ctrl) {
+  if (o === ctrl && !hideCtrlHud) {
     ctx.strokeStyle = UI.paper;
     ctx.lineWidth = 2;
     poly(

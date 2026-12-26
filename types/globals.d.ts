@@ -219,6 +219,7 @@ declare function attractSyncCamera(dt: number): void;
 declare function attractAfterUpdate(dt: number): void;
 declare function tickAttractMenu(): void;
 declare function drawAttractVignette(): void;
+declare function attractHudHidden(): boolean;
 declare function buildDeepWater(m: any): void;
 declare function deepTile(i: number): boolean;
 declare function openDeep(x: number, y: number): boolean;

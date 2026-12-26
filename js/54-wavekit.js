@@ -133,6 +133,8 @@ function fortJoins(f) {
 function fortOnSegment(f, x0, y0, x1, y1) {
   const len = Math.hypot(x1 - x0, y1 - y0);
   if (len < 0.1) return false;
+  // a piece reaches less than a tile from its middle, and most are nowhere near the line
+  if (segDist(f.x, f.y, x0, y0, x1, y1) > 1.1 + (f.d.thickness || 0) / 2) return false;
   const steps = Math.ceil(len * 3);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps,
@@ -508,6 +510,7 @@ function tickWaveKit(dt) {
   }
 }
 function drawWavePropTag(p) {
+  if (typeof attractHudHidden === 'function' && attractHudHidden()) return;
   const s = toScreen(p.x + 0.5, p.y + 0.5),
     z = elevAt(p.x, p.y) * Z_PX,
     near = ctrl && nearProp(ctrl) === p && !invOpen,

@@ -11,7 +11,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     await clickGate;
     await route.continue();
   });
-  await cold.goto(base, { waitUntil: 'domcontentloaded' });
+  await cold.goto(base + '?noattract=1', { waitUntil: 'domcontentloaded' });
   await cold.waitForFunction(
     () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract')
   );

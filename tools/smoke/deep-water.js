@@ -65,8 +65,9 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.high = e.z;
     g.update(0.05);
     out.still = e.x === x && e.z > 2;
-    run(3);
-    out.landed = e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
+    // checked as it touches down: a moment later it may be walking up onto a bridge or a walk
+    for (let k = 0; k < 60 && e.dropV; k++) g.update(0.05);
+    out.landed = !e.dropV && e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
     // knocked off the pirate ship's gangway into the shallows, with a brazier straight across the sea
     ents = [];
     spawnZombieEdge(0);
@@ -79,6 +80,44 @@ module.exports = async ({ browser, base, check, failures }) => {
     run(5);
     out.at = [z.x | 0, z.y | 0, +z.z.toFixed(1)];
     out.climbed = !!deckAt(Math.floor(z.x), Math.floor(z.y)) || map[(z.y | 0) * MW + (z.x | 0)] !== 11;
+    // a zombie pressed against the ward, its middle on the ward's last tile, finds its way round
+    ents = [];
+    spawnZombieEdge(0);
+    const ward = waveMapNow().look.pieces.find(p => p[0] === 'sick_ward'),
+      w = Object.assign(ents[0], { x: ward[1] + 6.5, y: ward[2] + 5.97, z: 0 });
+    Object.assign(me, { x: ward[1] + 10.5, y: ward[2] - 6 });
+    g.resetFlow();
+    run(5);
+    out.round = Math.hypot(w.x - ward[1] - 6.5, w.y - ward[2] - 5.97) > 2;
+    // the furniture: every piece stands, and none of it blocks a walk, a bridge or a landing place
+    const look = waveMapNow().look;
+    out.stands = structures.length - look.pieces.length;
+    out.blocks = map.reduce((n, t, i) => n + (prefabSolidCells[i] && (t === 9 || deckAt(i % MW, (i / MW) | 0)) ? 1 : 0), 0); // prettier-ignore
+    out.inLane = waveLanes()
+      .flatMap(l => l.spots)
+      .filter(([x, y]) => prefabSolidCells[y * MW + x]).length;
+    // no beds out in the open, and what people wait and queue with is on the boardwalk
+    const onWalk = ([, x, y]) => map[y * MW + x] === 9 || !!deckAt(x, y);
+    out.openBeds = look.pieces.filter(p => p[0] === 'sick_cots').length;
+    out.offWalk = look.pieces.filter(p => /^(waiting_bench|queue_rail|check_gate)$/.test(p[0]) && !onWalk(p)).length;
+    // both posts at each end of every rope bridge stand on sand or on a walk
+    const wet = new Set();
+    for (const dk of decks.values()) {
+      if (!dk.rope) continue;
+      const S = ropeSpan(dk);
+      for (const t of [0, S.len])
+        for (const side of [-ROPE_HALF, ROPE_HALF]) {
+          const [x, y] = S.point(t, side).map(Math.floor),
+            under = deckAt(x, y);
+          if (map[y * MW + x] === 11 && !(under && under.boards)) wet.add(x + ',' + y);
+        }
+    }
+    out.wetPosts = [...wet];
+    out.ground = [
+      [0, 85, 86],
+      [9, 88, 39],
+      [11, 96, 80],
+    ].every(a => ((isleSpent = 0), islandTile(...a).width === HW * 2));
     return out;
   });
   await page.close();
@@ -92,4 +131,9 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
   check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
+  check(!r.stands && !r.inLane && r.ground, 'the island pieces all stand, clear of where zombies land ' + s);
+  check(!r.openBeds && !r.offWalk, 'sick beds are under a roof, benches and queue ropes on the boardwalk ' + s);
+  check(!r.wetPosts.length, 'every rope bridge stands on sand or planks at both ends ' + s);
+  check(r.round, 'a zombie against the wall of a tent walks round it ' + s);
+  check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
 };

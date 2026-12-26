@@ -10,7 +10,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   });
   const page = await context.newPage();
   watch(page, 'touch');
-  await page.goto(base + 'index.html?noaudio=1');
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
   await page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 });
   const cdp = await context.newCDPSession(page),
     wait = ms => page.waitForTimeout(ms),
@@ -57,7 +57,22 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(at.dx > from[0] - from[1] + 0.3 && !at.sprint && at.face, 'the stick walks right on the screen, facing that way'); // prettier-ignore
   await finger(1, [260, 420]);
   await wait(150);
-  check(await is(() => ctrl.sprint), 'pushing the stick right out sprints');
+  check(
+    await is(() => !ctrl.sprint && ctrl.sta === maxSta(ctrl)),
+    'pushing the stick right out still walks and costs no stamina'
+  );
+  // straight to the button: Chromium's fake fingers can't lift the second one and leave the first down
+  const tapRun = () => is(() => { for (const type of ['pointerdown', 'pointerup']) document.getElementById('t-sprint').dispatchEvent(new PointerEvent(type, { pointerId: 77, bubbles: true })); }); // prettier-ignore
+  await tapRun();
+  check(await until(() => ctrl.sprint), 'the Sprint button makes the stick run');
+  await shot('sprint');
+  await tapRun();
+  check(await until(() => !ctrl.sprint), 'and pressed again it walks');
+  await tapRun();
+  check(await until(() => ctrl.sprint), 'and once more it runs');
+  await is(() => void (ctrl.sta = 0.5));
+  check(await until(() => !touchRun && !ctrl.sprint), 'out of stamina it goes back to walking by itself');
+  await is(() => void (ctrl.sta = maxSta(ctrl)));
   await finger(2, await spot('t-jump'));
   check(await until(() => ctrl.z > groundZ(ctrl) + 0.05), 'the other thumb jumps while walking');
   await finger(2, null);
@@ -295,5 +310,85 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   });
   check(!over.length, 'the largest buttons stay clear of the hotbar ' + over);
   await shot('small');
+
+  // the Mage Musketeer: runes, crouch and bayonet all by thumb, on this small screen with the largest buttons
+  await load('arena', { cls: 'ranger' });
+  await page.evaluate(() => {
+    const { x, y, z } = ctrl;
+    RUNES.time = 1.5; // the buttons are what is tested here, not the wait
+    party[0] = ctrl = Object.assign(makeMember({ cid: 'ranger', subclass: 'mage_musketeer', gender: 'Female' }, false), { x, y, z }); // prettier-ignore
+  });
+  await page.waitForTimeout(250);
+  await page.evaluate(() =>
+    document.querySelectorAll('[id^=dev]').forEach(n => /** @type {HTMLElement} */ (n.style.display = 'none'))
+  ); // the dev lab covers the thumb's side
+  check((await shows('rune-explode')) && (await shows('rune-pierce')) && (await shows('rune-volley')) && (await shows('bayonet')), 'every rune and the bayonet have a button'); // prettier-ignore
+  const clash = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll('#touchPads .tb, #touchBar .tb')].filter(n => n.getBoundingClientRect().width);
+    const hit = (n, o) => { const a = n.getBoundingClientRect(), b = o.getBoundingClientRect(); return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
+    return seen.flatMap((n, i) => seen.slice(i + 1).filter(o => hit(n, o)).map(o => n.id + '/' + o.id));
+  }); // prettier-ignore
+  check(!clash.length, 'no button lies on another ' + clash);
+  await tap('crouch');
+  check(await until(() => ctrl.crouch), 'a tap on Crouch keeps a Mage Musketeer down');
+  await tap('rune-explode');
+  check(await until(() => ctrl.runes && ctrl.runes.list.join() === 'explode'), 'tapping a rune inscribes it');
+  await tap('rune-volley');
+  await page.waitForTimeout(500);
+  await shot('mage-musketeer');
+  check(await until(() => ctrl.runes.list.join() === 'explode,volley'), 'and another');
+  await tap('attack');
+  check(await until(() => !!musketLoad(ctrl) && !volleyLeft(ctrl)), 'one tap on Shoot fires the whole volley');
+  check(await page.evaluate(() => ctrl.crouch), 'still crouched after the shot');
+  await page.waitForTimeout(200);
+  check((await shows('load')) && !(await shows('rune-explode')), 'then the reload button is back');
+  await tap('crouch');
+  check(await until(() => !ctrl.crouch), 'a second tap stands up');
   await context.close();
+
+  // an iPhone: Safari's bars, and sizes that arrive late with no event
+  const iphone = await browser.newContext({
+    viewport: { width: 750, height: 342 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 3,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+  });
+  const p = await iphone.newPage();
+  watch(p, 'touch iphone');
+  await p.goto(base + 'index.html?noaudio=1&noattract=1');
+  await p.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 });
+  const settled = () => p.waitForFunction(() => innerWidth === VW && innerHeight === VH && Math.abs(VH - 540) < 4 && cv.clientWidth >= VW && cv.clientWidth < VW + 3, null, { timeout: 4000 }).then(() => true, () => false); // prettier-ignore
+  check(await settled(), 'an iPhone page fills the window');
+  const zoom = await p.evaluate(() => +(/initial-scale=([\d.]+)/.exec(touchViewport.content) || [])[1] * innerWidth);
+  check(Math.abs(zoom - 750) < 2, 'the zoom it is told makes the page as wide as the phone: ' + zoom);
+  await p.click('#play');
+  const back = await p.evaluate(() => document.getElementById('menuBack').getBoundingClientRect().bottom);
+  check(back <= 540, 'every mode and Back are on the screen: ' + back);
+  await p.screenshot({ path: path.join(shots, 'touch-iphone-modes.png') });
+  await p.evaluate(() => {
+    // what the page last measured is out of date, and nothing says so
+    VW = 844;
+    VH = 390;
+    cv.style.width = '844px';
+  });
+  check(await settled(), 'a size that changes without an event is noticed');
+  await p.setViewportSize({ width: 342, height: 660 });
+  await p.waitForTimeout(300);
+  await p.setViewportSize({ width: 750, height: 390 });
+  check(await settled(), 'turned and turned back with the bars gone it fills the window again');
+  const typing = await p.evaluate(() => {
+    openSettings();
+    const field = /** @type {HTMLElement} */ (document.querySelector('#settings input[type=search], #settings input:not([type])'));
+    field.focus();
+    return touchTyping();
+  }); // prettier-ignore
+  const before = await p.evaluate(() => touchViewport.content);
+  await p.setViewportSize({ width: 750, height: 190 });
+  await p.waitForTimeout(400);
+  check(typing && before === (await p.evaluate(() => touchViewport.content)), 'the keyboard does not shrink the page');
+  await p.setViewportSize({ width: 750, height: 390 });
+  await p.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
+  check(await settled(), 'and it is right after the keyboard closes');
+  await iphone.close();
 };

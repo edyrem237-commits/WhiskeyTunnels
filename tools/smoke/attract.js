@@ -10,8 +10,8 @@ module.exports = async ({ browser, base, check, watch, sim }) => {
   });
 
   await page.goto(base);
-  await page.waitForFunction(() => window.__game && recRun && recRun.names);
-  await page.waitForFunction(() => window.__game.attract, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__game && recRun && recRun.names, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__game.attract, null, { timeout: 90000 });
   await sim(page, 90);
   check(errors.length === 0, 'attract mode has no console errors ' + errors.slice(0, 3).join(' | '));
 
@@ -30,7 +30,7 @@ module.exports = async ({ browser, base, check, watch, sim }) => {
   const savedMap = 'smoke-test-map-pref';
   await page.evaluate(id => localStorage.setItem('wt-waves-map', id), savedMap);
   await page.reload();
-  await page.waitForFunction(() => window.__game && window.__game.attract);
+  await page.waitForFunction(() => window.__game && recRun?.names && window.__game.attract, null, { timeout: 90000 });
   await sim(page, 45);
   check(
     await page.evaluate(id => localStorage.getItem('wt-waves-map') === id, savedMap),
@@ -54,7 +54,7 @@ module.exports = async ({ browser, base, check, watch, sim }) => {
   check(paused.party === 4, 'leaving home pauses sim but keeps the scene');
 
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => window.__game.attract);
+  await page.waitForFunction(() => window.__game && recRun?.names && window.__game.attract, null, { timeout: 90000 });
   await sim(page, 30);
 
   await page.click('#play');
@@ -74,9 +74,17 @@ module.exports = async ({ browser, base, check, watch, sim }) => {
 
   await page.keyboard.press('Escape');
   await page.click('#sMenu');
-  await page.waitForFunction(() => window.__game.attract);
+  await page.waitForFunction(() => window.__game && recRun?.names && window.__game.attract, null, { timeout: 90000 });
   check(await page.evaluate(() => window.__game.attract), 'returning home resumes attract');
 
-  await sim(page, 200);
+  await sim(page, 240);
+  const visible = await page.evaluate(() => {
+    const z = ents.filter(e => e.zombie && e.hp > 0).length,
+      fight = ents.some(
+        e => e.zombie && e.hp > 0 && party.some(m => m.hp > 0 && Math.hypot(m.x - e.x, m.y - e.y) < 16)
+      );
+    return { z, fight, party: party.length };
+  });
+  check(visible.z >= 10 && visible.fight, 'combat is visible on screen ' + JSON.stringify(visible));
   await page.screenshot({ path: '/opt/cursor/artifacts/start-screen-zombie-attract.png' });
 };

@@ -107,9 +107,35 @@ function fallFromShip(e, dt) {
 }
 
 // ---------- looks ----------
-const ropeSway = (dk, f) => Math.sin(Math.PI * f) * (0.05 * Math.sin(time * 1.6 + dk.rope.from + f * 5) - 0.1);
+const ropeSway = f => Math.sin(Math.PI * f) * (0.05 * Math.sin(time * 1.6 + f * 5) - 0.1);
+const ROPE_HALF = 1.3, // tiles from a bridge's middle line to its hand ropes
+  PLANK = 0.5; // tiles of the span that one plank takes
+/** The span a bridge tile belongs to: its shore points, length, heading and the side nearer the camera. */
+function ropeSpan(dk) {
+  const r = dk.rope,
+    ax = dk.x + r.x0,
+    ay = dk.y + r.y0,
+    len = Math.hypot(r.x1 - r.x0, r.y1 - r.y0),
+    ux = (r.x1 - r.x0) / len,
+    uy = (r.y1 - r.y0) / len,
+    near = -uy + ux >= 0 ? 1 : -1;
+  return {
+    len,
+    near,
+    at: (dk.x + 0.5 - ax) * ux + (dk.y + 0.5 - ay) * uy,
+    /** World point t tiles along the span and s tiles off its middle. */
+    point: (t, s) => [ax + ux * t - uy * s, ay + uy * t + ux * s],
+  };
+}
+/** Does the point at (t, s) of a span fall on this tile? Each piece of a bridge is drawn by one tile only. */
+function ownsPiece(dk, S, t, s) {
+  const [x, y] = S.point(t, s);
+  return Math.floor(x) === dk.x && Math.floor(y) === dk.y;
+}
 /** Stroke the current path as a thick rope or timber: a dark outline, the colour, then a light line along it. */
 function inked(width, color, lit) {
+  color = islandTone(color);
+  lit = lit && islandTone(lit);
   ctx.strokeStyle = '#2a1c10';
   ctx.lineWidth = width + 2.5;
   ctx.stroke();
@@ -123,112 +149,96 @@ function inked(width, color, lit) {
   ctx.stroke();
   ctx.setLineDash([]);
 }
-/** The rope along one edge of a bridge tile: near is the south or east edge. */
+/** The rope along one edge of a bridge, the part of it over this tile: near is the edge toward the camera. */
 function drawRopeRail(dk, near) {
-  // no rope where the bank is already beside the planks
-  const along = dk.rope.dir,
-    bx = dk.x + (along === 'x' ? 0 : near ? 1 : -1),
-    by = dk.y + (along === 'x' ? (near ? 1 : -1) : 0);
-  if (map[by * MW + bx] !== 11) return;
-  const { at, len } = dk.rope,
-    p = (a, h) => {
-      const f = (at + a) / len,
+  const S = ropeSpan(dk),
+    side = (near ? S.near : -S.near) * ROPE_HALF,
+    p = (t, h) => {
+      const f = Math.max(0, Math.min(1, t / S.len)),
         // the hand rope hangs in a deeper curve than the planks under it
-        z = dk.z + ropeSway(dk, f) + h - (h ? 0.34 * Math.sin(Math.PI * f) : 0);
-      return along === 'x'
-        ? toScreenZ(dk.x + a, dk.y + (near ? 1 : 0), z)
-        : toScreenZ(dk.x + (near ? 1 : 0), dk.y + a, z);
+        z = dk.z + ropeSway(f) + h - (h ? 0.34 * Math.sin(Math.PI * f) : 0),
+        [x, y] = S.point(t, side);
+      return toScreenZ(x, y, z);
     },
-    line = (h, width, color, lit) => {
+    stroke = (pts, width, color, lit) => {
       ctx.beginPath();
-      for (let k = 0; k <= 2; k++) {
-        const q = p(k / 2, h);
-        if (k) ctx.lineTo(q.x, q.y);
-        else ctx.moveTo(q.x, q.y);
-      }
+      pts.forEach((q, k) => (k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
       inked(width, color, lit);
     };
-  ctx.lineCap = 'round';
-  // the hangers tying the deck to the hand rope, knotted at the top
-  ctx.beginPath();
-  for (const a of [0.25, 0.75]) {
-    const s = p(a, 0),
-      e = p(a, 0.95);
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(e.x, e.y);
-  }
-  inked(1.5, '#a8844f');
-  line(0, 3, '#8a6636', '#c29a5e');
-  line(0.95, 3.5, '#c89c55', '#f0d091');
-  ctx.fillStyle = '#e0ba76';
-  for (const a of [0.25, 0.75]) {
-    const e = p(a, 0.95);
-    ctx.fillRect(e.x - 2, e.y - 2, 4, 4);
-  }
-  // fat posts where it is tied to the bank, capped and wrapped in rope
-  const step = along === 'x' ? 1 : MW,
-    side = by * MW + bx,
-    starts = at === 0 || map[side - step] !== 11,
-    ends = at === len - 1 || map[side + step] !== 11;
-  for (const a of [starts ? 0 : -1, ends ? 1 : -1]) {
-    if (a < 0) continue;
-    const s = p(a, -0.1),
-      e = p(a, 1.3);
+  const first = Math.max(0, Math.floor((S.at - 1.5) / PLANK)),
+    last = Math.min(Math.ceil(S.len / PLANK) - 1, Math.ceil((S.at + 1.5) / PLANK));
+  /** Is rope segment k over this tile, on a bit of the bridge? */
+  const mid = k => Math.min((k + 0.5) * PLANK, S.len - 0.05);
+  const post = t => {
+    const s = p(t, -0.1),
+      e = p(t, 1.3);
     ctx.lineCap = 'butt';
-    ctx.beginPath();
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(e.x, e.y);
-    inked(8, '#7a5230');
-    ctx.fillStyle = '#b0844f';
+    stroke([s, e], 8, '#7a5230');
+    ctx.fillStyle = islandTone('#b0844f');
     ctx.strokeStyle = '#2a1c10';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.ellipse(e.x, e.y, 5.5, 3, 0, 0, 6.29);
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = '#e0ba76';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (const h of [1.02, 0.92, 0.82]) {
-      const w = p(a, h);
-      ctx.moveTo(w.x - 4.5, w.y - 1);
-      ctx.lineTo(w.x + 4.5, w.y + 1);
-    }
-    ctx.stroke();
+    ctx.lineCap = 'round';
+  };
+  ctx.lineCap = 'round';
+  for (let k = first; k <= last; k++) {
+    if (!ownsPiece(dk, S, mid(k), side * 0.6)) continue; // a tile just inside the rope is always a deck
+    const a = k * PLANK,
+      b = Math.min(a + PLANK, S.len),
+      m = (a + b) / 2;
+    stroke([p(m, 0), p(m, 0.95)], 1.5, '#a8844f'); // a hanger tying the deck to the hand rope
+    stroke([p(a, 0), p(b, 0)], 3, '#8a6636', '#c29a5e');
+    stroke([p(a, 0.95), p(b, 0.95)], 3.5, '#c89c55', '#f0d091');
+    if (k === 0) post(0);
+    if (b >= S.len) post(S.len);
   }
   ctx.lineWidth = 1;
   ctx.lineCap = 'butt';
 }
-/** One tile of a hanging bridge: loose outlined planks, gaps between them, a little lower in the middle of the span. */
+/** The part of a hanging bridge over one tile: planks across its line, gaps between them, lower in mid-span. */
 function drawRopeDeck(dk) {
-  const { dir, at, len } = dk.rope,
-    tones = ['#a97c48', '#8f6437', '#b98d55', '#9c7040', '#7f5830'];
-  const far = dir === 'x' ? !deckAt(dk.x, dk.y - 1) : !deckAt(dk.x - 1, dk.y);
-  if (far) drawRopeRail(dk, false);
-  ctx.strokeStyle = '#2a1c10';
-  ctx.lineWidth = 1.2;
-  for (let k = 0; k < 2; k++) {
-    const n = (at * 2 + k) * 7 + (dir === 'x' ? dk.y : dk.x),
-      a = k / 2 + 0.05,
-      b = (k + 1) / 2 - 0.05,
-      z = dk.z + ropeSway(dk, (at + a) / len),
-      // planks that don't quite line up
-      lo = (n % 3) * 0.04 - 0.04,
-      hi = 1 + (((n >> 1) % 3) * 0.04 - 0.04),
-      c = tones[n % tones.length];
-    const corner = (u, v, drop) =>
-      dir === 'x' ? toScreenZ(dk.x + u, dk.y + v, z - drop) : toScreenZ(dk.x + v, dk.y + u, z - drop);
-    const face = (pts, color) => {
-      ctx.fillStyle = color;
+  const S = ropeSpan(dk),
+    tones = ['#a97c48', '#8f6437', '#b98d55', '#9c7040', '#7f5830'],
+    across = 4,
+    wide = (ROPE_HALF * 2) / across;
+  drawRopeRail(dk, false);
+  const first = Math.max(0, Math.floor((S.at - 1.5) / PLANK)),
+    last = Math.min(Math.ceil(S.len / PLANK) - 1, Math.ceil((S.at + 1.5) / PLANK));
+  for (let k = first; k <= last; k++) {
+    const a = k * PLANK + 0.04,
+      b = Math.min((k + 1) * PLANK, S.len) - 0.04,
+      z = dk.z + ropeSway((a + b) / 2 / S.len),
+      c = islandTone(tones[(k * 7) % tones.length]);
+    for (let j = 0; j < across; j++) {
+      const lo = -ROPE_HALF + j * wide,
+        hi = lo + wide;
+      if (b <= a || !ownsPiece(dk, S, (a + b) / 2, (lo + hi) / 2)) continue;
+      const corner = (t, s, drop) => toScreenZ(...S.point(t, s), z - drop);
+      const face = (pts, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        pts.forEach((q, m) => (m ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+        ctx.closePath();
+        ctx.fill();
+      };
+      // the plank's thickness, on the edges toward the camera, then its top with a dark line along each long side
+      face([corner(a, lo, 0), corner(a, hi, 0), corner(a, hi, 0.14), corner(a, lo, 0.14)], shade(c, 0.6));
+      face([corner(b, lo, 0), corner(b, hi, 0), corner(b, hi, 0.14), corner(b, lo, 0.14)], shade(c, 0.6));
+      face([corner(a, lo, 0), corner(b, lo, 0), corner(b, hi, 0), corner(a, hi, 0)], c);
+      ctx.strokeStyle = '#2a1c10';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      pts.forEach((q, m) => (m ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
-      ctx.closePath();
-      ctx.fill();
+      for (const t of [a, b]) {
+        const q = corner(t, lo, 0),
+          r = corner(t, hi, 0);
+        ctx.moveTo(q.x, q.y);
+        ctx.lineTo(r.x, r.y);
+      }
       ctx.stroke();
-    };
-    face([corner(a, hi, 0), corner(b, hi, 0), corner(b, hi, 0.14), corner(a, hi, 0.14)], shade(c, 0.6));
-    face([corner(b, lo, 0), corner(b, hi, 0), corner(b, hi, 0.14), corner(b, lo, 0.14)], shade(c, 0.75));
-    face([corner(a, lo, 0), corner(b, lo, 0), corner(b, hi, 0), corner(a, hi, 0)], c);
+    }
   }
   ctx.lineWidth = 1;
 }

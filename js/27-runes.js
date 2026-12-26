@@ -2,7 +2,7 @@
 // together by the next shot. The reload keys inscribe them once the musket is loaded. m.runes holds them.
 const RUNES = {
   max: 3, // circles the barrel holds; the same rune may be taken more than once
-  time: 1.3, // seconds to inscribe one
+  time: 5, // seconds to inscribe one
   queue: 0.25, // a press this late in one rune counts for the next
   // the ball bursts on everyone it hits and where it ends. `share` of the ball's damage, per rune
   explode: { share: 0.75, radius: 2, more: 0.5, knock: 9, airTime: 0.5 },
@@ -14,7 +14,7 @@ const RUNES = {
   // standing: hold the trigger this long, a much wider cone, and a kick that throws you back; crouched none of that
   stand: { hold: 0.7, spread: 2.5, kick: 4, perRune: 2.5 },
   aiClose: 3, // a companion with an enemy this near fires with what it has
-  aiFull: 5.5, // and takes the time for all of its circles only beyond this
+  aiFull: 5.5, // and takes the time for a second circle only beyond this
 };
 const RUNE_LIST = [
   { id: 'explode', name: 'Explosive', key: 'reloadA', col: '#ff8a3d' },
@@ -285,7 +285,7 @@ function aiRune(m, foe) {
 function aiInscribe(m, foe, d) {
   if (!isMageMusketeer(m) || !allows(m, 'runes') || !musketReady(m) || runesPaused(m)) return false;
   const have = runesOf(m) ? runesOf(m).list.length : 0,
-    want = !foe || d > RUNES.aiFull ? RUNES.max : d > RUNES.aiClose ? 2 : 0;
+    want = !foe ? RUNES.max : d > RUNES.aiFull ? 2 : d > RUNES.aiClose ? 1 : 0;
   if (have >= want) return false;
   if (!runesOf(m) || !runesOf(m).act) startRune(m, aiRune(m, foe));
   return true;
@@ -396,6 +396,7 @@ function drawRuneCircles(o, rig, half) {
 /** The three runes with their keys, where the reload strip was. */
 function drawRuneHud() {
   if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen || dialogue) return;
+  if (touchOn) return drawTouchRunes();
   const left = isMageMusketeer(ctrl) ? volleyLeft(ctrl) : 0;
   if (left) {
     const at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0);
@@ -439,5 +440,50 @@ function drawRuneHud() {
       ctx.fillRect(x0, y + h + 30, all * held, 4);
     }
   }
+  ctx.restore();
+}
+
+/** On a phone the runes are buttons (js/60-touch.js): here only the barrel's three places and how you stand. */
+function drawTouchRunes() {
+  if (!isMageMusketeer(ctrl) || !holdingMusket(ctrl) || ctrl.bayonetFixed || ctrl.bayonetAction) return;
+  const left = volleyLeft(ctrl);
+  if (!musketReady(ctrl) && !left) return;
+  const r = runesOf(ctrl) || newRunes(''),
+    at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
+    mid = stripLeft(at.x, 210) + 105,
+    y = Math.min(at.y + 62, VH - 180);
+  ctx.save();
+  if (!left) {
+    drawSlate(mid - 62, y - 18, 124, 36);
+    for (let i = 0; i < RUNES.max; i++) {
+      const x = mid + (i - 1) * 38,
+        id = r.list[i] || (i === r.list.length && r.act),
+        part = r.list[i] ? 1 : id ? clamp(1 - r.t / r.dur, 0, 1) : 0;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#6a6a6d';
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, 6.2832);
+      ctx.stroke();
+      if (!id) continue;
+      ctx.strokeStyle = ctx.fillStyle = RUNE_LIST.find(k => k.id === id).col;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, 11, -1.5708, -1.5708 + 6.2832 * part);
+      ctx.stroke();
+      if (part < 1) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+  const braced = runeBraced(ctrl),
+    note = left
+      ? 'Volley: ' + left + ' left'
+      : r.act && ctrl.sprint
+        ? 'Stop sprinting to inscribe'
+        : braced
+          ? 'Crouched: steady shot'
+          : 'Standing: wide shot, hard kick';
+  drawUiTag(mid, left ? y : y + 34, note, { accent: braced || left ? '' : '#b0544c' });
   ctx.restore();
 }

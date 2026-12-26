@@ -1,6 +1,8 @@
 // Zombie Waves map catalog, menu persistence, per-map tints, lights, and lightweight FX.
 
-/** @type {{ id: string, label: string, blurb: string }[]} */
+// An `archived` map is off the menu until the designer wants it back: still loadable from Dev Test (and ?stage=), and
+// brought back by dropping the flag.
+/** @type {{ id: string, label: string, blurb: string, archived?: boolean }[]} */
 const WAVE_MAP_OPTIONS = [
   { id: '', label: 'Procedural', blurb: 'Random hills, rivers, snow and deserts — the classic endless field.' },
   {
@@ -10,18 +12,31 @@ const WAVE_MAP_OPTIONS = [
   },
   {
     id: 'basalt-tideway',
+    archived: true,
     label: 'Basalt Tideway',
     blurb: 'Volcanic terraces and a cliff shrine with three tide approaches.',
   },
   {
     id: 'sunken-root-sanctum',
+    archived: true,
     label: 'Sunken Root-Sanctum',
     blurb: 'Root-choked cloisters around a wide sunken court.',
   },
-  { id: 'astrolabe-mesa', label: 'Astrolabe Mesa', blurb: 'Storm-lit observatory rings with four distinct quadrants.' },
-  { id: 'ashen-springs', label: 'Ashen Springs', blurb: 'Calcified ridges, pale trees and steaming mineral pools.' },
+  {
+    id: 'astrolabe-mesa',
+    archived: true,
+    label: 'Astrolabe Mesa',
+    blurb: 'Storm-lit observatory rings with four distinct quadrants.',
+  },
+  {
+    id: 'ashen-springs',
+    archived: true,
+    label: 'Ashen Springs',
+    blurb: 'Calcified ridges, pale trees and steaming mineral pools.',
+  },
   {
     id: 'mountain-ravine',
+    archived: true,
     label: 'Mountain Ravine',
     blurb: 'Cliff-walled gorge opening to a basin with ledge flanks and arcane mist.',
   },
@@ -30,7 +45,7 @@ const WAVE_MAP_OPTIONS = [
 const WAVE_MAP_STORAGE = 'wt-waves-map';
 
 const WAVE_VIS = {
-  islands: { floor: '#dcc48c', road: '#8a6238', water: '#2f93b8', deep: '#12466e', stone: '#a08a62' },
+  islands: { floor: '#a89670', road: '#75603f', water: '#213f4e', stone: '#6b665c' },
   'basalt-tide': { floor: '#2a2428', road: '#4a3c3a', water: '#0f2838', stone: '#3d3535' },
   'root-sanctum': { floor: '#2e4a32', road: '#5a6a48', water: '#2a4a40', stone: '#4a5c40' },
   astrolabe: { floor: '#4a5058', road: '#c9a84a', water: '#2a3a50', stone: '#6a7078' },
@@ -44,13 +59,14 @@ const waveMapNow = () => (mode === 'waves' && wavesMapId && MAPS[wavesMapId]) ||
 const waveLanes = () => waveMapNow()?.lanes || [];
 
 function waveMapsAvailable() {
-  return WAVE_MAP_OPTIONS.filter(o => !o.id || (MAPS[o.id] && MAPS[o.id].kind === 'waves'));
+  return WAVE_MAP_OPTIONS.filter(o => !o.archived && (!o.id || (MAPS[o.id] && MAPS[o.id].kind === 'waves')));
 }
 
 function loadWavesMapChoice() {
   const raw = localStorage.getItem(WAVE_MAP_STORAGE);
   if (!raw || raw === 'procedural') return '';
-  return MAPS[raw] && MAPS[raw].kind === 'waves' ? raw : '';
+  // a choice saved before the map was archived falls back to the procedural field
+  return waveMapsAvailable().some(o => o.id === raw) ? raw : '';
 }
 
 function saveWavesMapChoice(id) {
@@ -83,6 +99,7 @@ let wmCrystalN = 0,
   wmBasinCy = 46;
 
 function applyAuthoredWaveScene(m) {
+  if (m.look) furnishIslands(m.look);
   wmPalette = m.palette || wavesMapId || '';
   if (m.weather) {
     weather.type = m.weather;

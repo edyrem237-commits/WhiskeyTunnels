@@ -153,7 +153,7 @@ function tickChannel(m, c, s, dt) {
   const a = Math.atan2(aim.y - m.y, aim.x - m.x);
   if (s.form !== 'orbit') m.face = a;
   if (s.form === 'stream') tickStream(m, c, s, a, dt);
-  else if (s.form === 'hose') tickHose(m, c, s, a, dt);
+  else if (s.form === 'hose') tickHose(m, c, s, a, dt, dist(aim, m));
   else if (s.form === 'whip') tickWhip(m, c, s, a, dt);
   else if (s.form === 'gust') tickGust(m, c, s, a);
   else tickOrbit(m, c, s, aim);

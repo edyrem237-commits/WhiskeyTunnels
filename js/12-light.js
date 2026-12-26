@@ -253,7 +253,7 @@ function risesAbove(x, y, z) {
 }
 /** Shade for the floor of tile (x, y) where it meets walls, buildings and higher ground, or null. */
 function cornerShade(x, y) {
-  if (!softLight() || solidT(map[y * MW + x])) return null;
+  if (!softLight() || solidT(map[y * MW + x]) || islandLooks()) return null; // that look paints its own (islandGround)
   const z = elevAt(x, y);
   let mask = 0;
   for (let s = 0; s < 8; s++) if (risesAbove(x + AROUND[s][0], y + AROUND[s][1], z)) mask |= 1 << s;

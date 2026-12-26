@@ -5,7 +5,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   watch(page, 'game');
 
   // ---- main menu: home, mode selection, party setup, settings, and return to home ----
-  await page.goto(base);
+  await page.goto(base + '?noattract=1');
   await page.waitForFunction(
     () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract')
   );

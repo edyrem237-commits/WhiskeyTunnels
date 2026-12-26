@@ -31,7 +31,7 @@ async function openMp(page) {
 module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   const desk = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(desk, 'game');
-  await desk.goto(base);
+  await desk.goto(base + '?noattract=1');
   await desk.waitForFunction(
     () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract')
   );
@@ -69,7 +69,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
   watch(mobile, 'game');
-  await mobile.goto(base);
+  await mobile.goto(base + '?noattract=1');
   await mobile.waitForFunction(
     () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract')
   );

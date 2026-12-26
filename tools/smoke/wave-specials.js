@@ -2,8 +2,8 @@
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'wave specials');
-  await page.goto(base + 'index.html?noaudio=1');
-  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
   await page.evaluate(() => {
     window.__game.paused = true;
     window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 3 });

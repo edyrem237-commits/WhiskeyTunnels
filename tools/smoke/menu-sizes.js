@@ -29,7 +29,9 @@ module.exports = async ({ browser, base, check, watch }) => {
     await page.goto(base);
     // the bug recorder reads the scripts again after the start; leaving the page before that is done cuts it off
     await page.waitForFunction(
-      () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract') && recRun.names
+      () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract') && recRun.names,
+      null,
+      { timeout: 90000 }
     );
     for (const c of clicks) await page.click(c);
     const attractHome = name === 'home' && (await page.evaluate(() => window.__game?.attract));

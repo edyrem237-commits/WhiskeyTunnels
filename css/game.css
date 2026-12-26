@@ -479,10 +479,10 @@ input[type='range'] {
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(6, 5, 8, 0.78) 0%,
-    rgba(6, 5, 8, 0.42) min(38vw, 460px),
-    rgba(4, 4, 6, 0.08) min(52vw, 640px),
-    transparent min(68vw, 880px)
+    rgba(8, 7, 10, 0.82) 0%,
+    rgba(8, 7, 10, 0.38) min(36vw, 440px),
+    rgba(6, 5, 8, 0.06) min(50vw, 620px),
+    transparent min(64vw, 860px)
   );
 }
 #menu.attract-live[data-screen='home'] .menu-shell,

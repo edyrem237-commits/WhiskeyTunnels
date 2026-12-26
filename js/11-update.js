@@ -1553,6 +1553,7 @@ function update(dt) {
   updateFireTiles(dt);
   if (puddles && puddles.length) {
     for (const pd of puddles) pd.t -= dt;
+    fadingMotes(dt);
     keepIf(puddles, pd => pd.t > 0);
   }
   for (const f of fx) {

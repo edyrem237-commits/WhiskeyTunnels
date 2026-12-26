@@ -15,7 +15,11 @@ html.touch :is(canvas, #touch) {
   user-select: none;
   -webkit-touch-callout: none;
 }
+html.touch :is(#menu, #settings) {
+  --vh: calc(1dvh / var(--ui)); /* the height that shows, not the height without Safari's bars */
+}
 html.touch * {
+  touch-action: manipulation; /* no zooming by a double tap */
   -webkit-tap-highlight-color: transparent;
 }
 #touchProbe {
@@ -120,9 +124,42 @@ html.touch * {
   --x: 200px;
   --y: 182px;
 }
+#t-sprint {
+  --x: 290px;
+  --y: 182px;
+}
 #t-cancel {
   --x: 20px;
   --y: 264px;
+}
+/* a rune fills with its colour while it is inscribed */
+#touchPads .rune {
+  --y: 264px;
+  height: calc(66px * var(--k));
+  padding: 0 calc(4px * var(--k));
+  box-sizing: border-box;
+  font-size: calc(18px * var(--k));
+  border-color: var(--c);
+  border-left-width: 6px;
+}
+#touchPads .rune:not(.down) {
+  background: linear-gradient(to top, color-mix(in srgb, var(--c) 45%, #252527) var(--p, 0%), rgba(37, 37, 39, 0.78) 0);
+}
+#touchPads .rune.wait {
+  opacity: 0.6;
+}
+#t-rune-explode {
+  --x: 200px;
+}
+#t-rune-pierce {
+  --x: 110px;
+}
+#t-rune-volley {
+  --x: 20px;
+}
+#t-bayonet {
+  --x: 20px;
+  --y: 182px;
 }
 #touchStick {
   --x: calc(120px * var(--k));
@@ -151,9 +188,10 @@ html.touch * {
 #touchStick.on i {
   background: #f0ede4;
 }
-/* pushed right out: sprinting */
-#touchStick.far {
-  background: rgba(142, 159, 118, 0.55);
+/* sprinting is on */
+#touchPads .tb.lit:not(.down) {
+  color: #19191a;
+  background: #f0ede4;
 }
 #touch:not([data-mode='play'], [data-mode='book'], [data-mode='command'], [data-mode='build']) #touchStick {
   display: none;
@@ -290,6 +328,10 @@ html.touch #settings nav button:is(:nth-of-type(1), :nth-of-type(4), :nth-of-typ
     min-height: 0;
     padding-bottom: 14px;
   }
+}
+/* the modes and Back fit without scrolling; these two are on the screen before and after */
+html.touch #menu[data-screen='modes'] .menu-secondary {
+  display: none;
 }
 html.touch #devTab {
   top: 160px;

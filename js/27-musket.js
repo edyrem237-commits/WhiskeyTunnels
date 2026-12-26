@@ -332,11 +332,11 @@ function drawMusketLoadHud() {
   const ld = musketLoad(ctrl);
   if (!ld || !holdingMusket(ctrl)) return;
   const at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
-    w = 74,
-    h = 38,
+    w = touchOn ? 72 : 74, // on a phone one button does every step: only the names
+    h = touchOn ? 26 : 38,
     pad = 4,
     full = MUSKET_STEPS.length * (w + pad) - pad,
-    x0 = Math.round(clamp(at.x - full / 2, 8, VW - full - 8)),
+    x0 = stripLeft(at.x, full),
     y = Math.round(clamp(at.y + 58, 8, VH - 200));
   const red = '#b0544c',
     bad = !!ld.foul || ld.act === 'burst';
@@ -354,9 +354,9 @@ function drawMusketLoadHud() {
     }
     ctx.fillStyle = uiTileInk(o);
     ctx.font = uiText(14, true);
-    ctx.fillText(keyName(KB[s.key]), x + w / 2, y + 16, w - 10);
+    if (!touchOn) ctx.fillText(keyName(KB[s.key]), x + w / 2, y + 16, w - 10);
     ctx.font = uiText(11);
-    ctx.fillText(s.label, x + w / 2, y + 31, w - 10);
+    ctx.fillText(s.label, x + w / 2, y + (touchOn ? 17 : 31), w - 10);
   });
   if (ld.act === 'pan') {
     const max = ML.panTime * 1.6,
@@ -380,7 +380,8 @@ function drawMusketLoadHud() {
   else if (ld.charge !== 'ok' && !ld.act)
     note = (ld.charge === 'low' ? 'Too little powder' : 'Too much powder') + ': press ' + dump + ' to dump it';
   else if (ld.act === 'pan') note = 'Let go in the green';
-  else if (ld.step === 1 && !ld.act) note = 'Hold ' + keyName(KB.reloadB) + ' to pour';
+  else if (ld.step === 1 && !ld.act)
+    note = touchOn ? 'Hold the button to pour' : 'Hold ' + keyName(KB.reloadB) + ' to pour';
   if (note)
     drawUiTag(x0 + full / 2, y + h + (ld.act === 'pan' ? 38 : 16), note, {
       accent: ctrl.inWater || bad || ld.charge !== 'ok' ? red : '',

@@ -285,13 +285,32 @@ touchButton('ability', touchPads, touchCastKey('ability'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
 touchButton('guard', touchPads, touchHoldKey('block'));
 touchButton('jump', touchPads, touchHoldKey('jump'));
-touchButton('crouch', touchPads, touchHoldKey('slide'));
+/** A Mage Musketeer shoots crouched, and one thumb can't hold Crouch and shoot: for them it stays until tapped again. */
+const touchDucks = () => isMageMusketeer(ctrl) && holdingMusket(ctrl);
+let touchDucked = false;
+function touchDuck(on) {
+  touchDucked = on;
+  touchKey(KB.slide, on);
+  if (on) touchRun = false;
+}
+touchButton('crouch', touchPads, {
+  down: () => (touchDucks() ? touchDuck(!touchDucked) : touchKey(KB.slide, true)),
+  up: () => touchDucked || touchKey(KB.slide, false),
+});
 touchButton('use', touchPads, touchHoldKey('interact'));
+/** The Sprint button turns running on and off. The key is only held while the stick moves you. */
+let touchRun = false;
+touchButton('sprint', touchPads, {
+  up: () => {
+    touchRun = !touchRun;
+    if (touchRun && touchDucked) touchDuck(false);
+  },
+});
 /** The reload key of the next step, so one button loads the musket. */
 function touchLoadKey() {
   const ld = musketLoad(ctrl);
   if (!ld) return '';
-  if (ld.foul) return KB.dumpCharge;
+  if (ld.foul || (ld.charge !== 'ok' && ld.step >= MUSKET_STEPS.length)) return KB.dumpCharge;
   const step = MUSKET_STEPS[ld.step + (ld.act && ld.act !== 'pan' ? 1 : 0)];
   return step ? KB[step.key] : '';
 }
@@ -301,6 +320,12 @@ touchButton('load', touchPads, {
   up: () => touchKey(touchLoading, false),
   drop: () => touchKey(touchLoading, false),
 });
+for (const r of RUNE_LIST) {
+  const node = touchButton('rune-' + r.id, touchPads, touchTapKey(r.key));
+  node.classList.add('rune');
+  node.style.setProperty('--c', r.col);
+}
+touchButton('bayonet', touchPads, touchTapKey('bayonet'));
 touchButton('cancel', touchPads, { down: touchAttackDrop });
 
 touchButton('pack', touchBar, touchTapKey('inventory'));
@@ -333,8 +358,6 @@ const touchBuild = button => {
   } else placeForts();
 };
 
-const touchRune = i => holdingMusket(ctrl) && isMageMusketeer(ctrl) && musketReady(ctrl) && RUNE_LIST[i].name + ' rune';
-
 // ---------- the menu: everything that needs no thumb in a fight ----------
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
@@ -350,10 +373,6 @@ const TOUCH_MENU = [
   ['build', () => canBuild() && 'Build', () => touchPress(KB.build)],
   ['bandage', () => 'Bandage  ×' + ctrl.inv.filter(e => e.id === 'bandage').length, () => touchPress(KB.bandage)],
   ['plant', () => res.seeds > 0 && 'Plant seed', () => touchPress(KB.plant)],
-  ['bayonet', () => holdingMusket(ctrl) && (ctrl.bayonetFixed ? 'Remove bayonet' : 'Fix bayonet'), () => touchPress(KB.bayonet)],
-  ['rune-explode', () => touchRune(0), () => touchPress(KB.reloadA)],
-  ['rune-pierce', () => touchRune(1), () => touchPress(KB.reloadB)],
-  ['rune-volley', () => touchRune(2), () => touchPress(KB.dumpCharge)],
   ['dump', () => holdingMusket(ctrl) && !!musketLoad(ctrl) && 'Dump charge', () => touchPress(KB.dumpCharge)],
   ['full', () => touchCanFill() && (document.fullscreenElement ? 'Leave full screen' : 'Full screen'), () => touchFill(!document.fullscreenElement)],
   ['settings', () => 'Settings', () => openSettings()],
@@ -539,9 +558,8 @@ function touchUp(e) {
     cancelled = e.type === 'pointercancel',
     quick = !cancelled && !f.moved && now - f.at < 300;
   if (f.job === 'stick') {
-    touchStickBase.classList.remove('on', 'far');
+    touchStickBase.classList.remove('on');
     touchStickBase.style.cssText = '';
-    touchKey(KB.sprint, false);
     touchStick(0, 0);
   } else if (f.job === 'heal') touchKey(KB.healing, false);
   else if (f.job === 'look') {
@@ -614,15 +632,12 @@ function touchStickMove(f) {
     dx = f.x - f.x0,
     dy = f.y - f.y0,
     d = Math.hypot(dx, dy),
-    k = d > R ? R / d : 1,
-    far = d > R * 1.25;
+    k = d > R ? R / d : 1;
   touchStickBase.classList.add('on');
-  touchStickBase.classList.toggle('far', far);
   touchStickBase.style.setProperty('--x', f.x0 + 'px');
   touchStickBase.style.setProperty('--y', f.y0 + 'px');
   touchStickBase.style.setProperty('--dx', dx * k + 'px');
   touchStickBase.style.setProperty('--dy', dy * k + 'px');
-  touchKey(KB.sprint, far && touchMode() === 'play');
   if (d < R * 0.22) touchStick(0, 0);
   else touchStick(+(dx / d).toFixed(3), +(dy / d).toFixed(3));
 }
@@ -641,6 +656,7 @@ let touchWas = '';
 function touchLetGo() {
   touchAttackDrop();
   touchCast = touchLook = null;
+  touchDucked = false;
   for (const f of [...touchFingers]) f.end();
   for (const key of [...touchHeld.keys()]) touchKey(key, false);
 }
@@ -662,10 +678,13 @@ function touchFrame() {
     if (mode !== 'book' && mode !== 'burst') touchLetGo();
     if (mode !== 'play' && mode !== 'book' && mode !== 'command' && mode !== 'build') {
       touchStick(0, 0);
-      touchStickBase.classList.remove('on', 'far');
+      touchStickBase.classList.remove('on');
       touchStickBase.style.cssText = '';
     }
   }
+  // out of breath: back to a walk, so stamina is never kept at nothing
+  if (touchRun && ctrl && ctrl.sta < 1) touchRun = false;
+  touchKey(KB.sprint, touchRun && mode === 'play' && !!(moveStick.x || moveStick.y));
   for (const f of touchOnCanvas.values()) {
     // a finger resting on a companion lists their orders
     if (f.job === 'look' && !f.moved && !f.done && now - f.at > TOUCH_HOLD) {
@@ -681,6 +700,7 @@ function touchFrame() {
     }
   } // prettier-ignore
   if (mode === 'play') {
+    if (touchDucked && !touchDucks()) touchDuck(false);
     touchAim(now);
     touchAttackStep(now);
   }
@@ -711,13 +731,16 @@ function touchDraw(now) {
     play,
     { bow: 'Shoot', crossbow: 'Shoot', musket: 'Shoot', spell: 'Cast', play: 'Play', heal: 'Heal', melee: 'Attack' }[
       kind
-    ]
+    ] + (kind === 'musket' && isMageMusketeer(ctrl) && volleyLeft(ctrl) ? ' ×' + volleyLeft(ctrl) : '')
   );
   const drumming = kind === 'play' && instrumentOf(ctrl).kind === 'rhythm';
   show('guard', play && (canBlock(ctrl) || drumming), drumming ? 'Accent' + accentWait(ctrl) : 'Guard');
   show('jump', play, 'Jump');
   show('crouch', play, 'Crouch');
+  touchButtons.crouch.node.classList.toggle('lit', touchDucked);
   show('use', play, 'Use');
+  show('sprint', play, 'Sprint');
+  touchButtons.sprint.node.classList.toggle('lit', touchRun);
   show(
     'ability',
     play && (magic || !!ability || isBard(ctrl)),
@@ -727,7 +750,21 @@ function touchDraw(now) {
   touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),
     step = ld && MUSKET_STEPS[ld.step];
-  show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : 'Load'); // prettier-ignore
+  show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : ld.charge === 'ok' ? 'Load' : 'Dump'); // prettier-ignore
+  const gun = play && holdingMusket(ctrl);
+  show('bayonet', gun && touchButtons.ultimate.node.hidden, 'Bayonet');
+  touchButtons.bayonet.node.classList.toggle('lit', !!gun && !!ctrl.bayonetFixed);
+  // the runes, while the musket is loaded; Cancel takes their place while you aim
+  const inscribe = gun && isMageMusketeer(ctrl) && musketReady(ctrl) && !ctrl.bayonetFixed && !ctrl.bayonetAction && !touchAttack, // prettier-ignore
+    runes = gun && runesOf(ctrl);
+  for (const r of RUNE_LIST) {
+    const n = runes ? runeCount(runes.list, r.id) : 0,
+      busy = !!runes && runes.act === r.id,
+      node = touchButtons['rune-' + r.id].node;
+    show('rune-' + r.id, inscribe, r.name + (n ? ' ×' + n : ''));
+    node.classList.toggle('wait', !!runes && !busy && (!!runes.act || runes.list.length >= RUNES.max));
+    node.style.setProperty('--p', busy ? Math.round(100 * clamp(1 - runes.t / runes.dur, 0, 1)) + '%' : '0%');
+  }
   show(
     'cancel',
     !!touchAttack && touchAttack.pressed && !touchAttack.up && kind !== 'melee' && kind !== 'heal' && kind !== 'play',
@@ -760,20 +797,45 @@ function touchDraw(now) {
 
 // ---------- the page ----------
 const touchViewport = /** @type {HTMLMetaElement} */ (document.querySelector('meta[name=viewport]'));
-/** The game's panels need TOUCH_VIEW pixels of height; a phone has about 390. Lay the page out larger and shrink it. */
+const touchApple = /iPhone|iPod/.test(navigator.userAgent);
+let touchNudges = 0; // times the page's size was asked for again because an iPhone had not taken it
+/** A field the keyboard is open for: the keyboard may cover half the page, which must not be laid out again for it. */
+const touchTyping = () => {
+  const n = /** @type {HTMLInputElement} */ (document.activeElement);
+  return (
+    !!n &&
+    (n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && !/^(range|checkbox|radio|button|file|color)$/.test(n.type)))
+  );
+};
+/**
+ * The viewport tag for a window of this shape. The game's panels need TOUCH_VIEW pixels of height; a phone has about
+ * 390, so the page is laid out larger and shrunk. Only the shape of the window is used: it stays right while a phone
+ * is still between two sizes. An iPhone keeps its old zoom when only the width changes, so it is told the zoom too.
+ */
+function touchPageSize(w, h) {
+  const short = Math.min(screen.width, screen.height),
+    long = Math.max(screen.width, screen.height);
+  if (!touchOn || w <= h || short >= TOUCH_VIEW)
+    return { width: 0, content: 'width=device-width,initial-scale=1,viewport-fit=cover' + (touchOn ? ',maximum-scale=1,user-scalable=no' : '') }; // prettier-ignore
+  const width = Math.round((TOUCH_VIEW * w) / h),
+    k = (long / width).toFixed(4),
+    zoom = touchApple ? `,initial-scale=${k},minimum-scale=${k},maximum-scale=${k},shrink-to-fit=no` : '';
+  return { width, content: 'width=' + width + zoom + ',user-scalable=no,viewport-fit=cover' };
+}
 function touchSetup() {
   touchOn = touchWanted();
   document.documentElement.classList.toggle('touch', touchOn);
-  const small = Math.min(screen.width, screen.height),
-    wide = innerWidth > innerHeight,
-    want =
-      touchOn && wide && small < TOUCH_VIEW
-        ? 'width=' + Math.round((TOUCH_VIEW * innerWidth) / innerHeight) + ',user-scalable=no,viewport-fit=cover'
-        : 'width=device-width,initial-scale=1,viewport-fit=cover' + (touchOn ? ',user-scalable=no' : '');
+  const want = touchPageSize(innerWidth, innerHeight),
+    has = +(/width=(\d+)/.exec(touchViewport.content) || [])[1] || 0;
   // measuring again after each change settles in one step; a pixel of rounding must not start another
-  const width = s => +(/width=(\d+)/.exec(s) || [])[1] || 0;
-  if (touchViewport.content !== want && (!width(want) || Math.abs(width(want) - width(touchViewport.content)) > 3))
-    touchViewport.content = want;
+  if (
+    !(touchOn && touchTyping()) &&
+    touchViewport.content !== want.content &&
+    (!want.width || Math.abs(want.width - has) > 3)
+  ) {
+    touchViewport.content = want.content;
+    touchNudges = 0;
+  }
   touchRoot.style.setProperty('--k', String(SET.touchSize));
   touchRoot.classList.toggle('swap', !!SET.touchSwap);
   const room = getComputedStyle(touchProbe);
@@ -791,7 +853,33 @@ function touchTurned() {
   return touchOn && innerHeight > innerWidth;
 }
 addEventListener('resize', touchSetup);
-addEventListener('orientationchange', () => setTimeout(touchSetup, 300)); // iPhones report the new size late
+/** iPhones reach a new size late and without saying so, after a turn or when Safari's bars come and go: keep looking. */
+function touchWatch() {
+  if (!touchOn || document.hidden || touchTyping()) return;
+  const want = touchPageSize(innerWidth, innerHeight);
+  if (touchApple && want.width && Math.abs(innerWidth - want.width) > want.width * 0.02 && touchNudges < 6) {
+    // the right shape at the wrong zoom: asking for a slightly different page makes the phone apply it
+    touchNudges++;
+    const odd = touchNudges % 2 ? { ...want, content: want.content.replace(/width=\d+/, 'width=' + (want.width + 1)) } : want; // prettier-ignore
+    touchViewport.content = odd.content;
+  }
+  if (innerWidth !== VW || innerHeight !== VH) touchSetup();
+  else if (want.width && Math.abs(innerWidth - want.width) <= want.width * 0.02) touchNudges = 0;
+}
+setInterval(touchWatch, 250);
+addEventListener('pageshow', touchSetup);
+addEventListener('focusout', () => {
+  if (!touchOn) return;
+  // the keyboard pushes the page up on an iPhone and can leave it there
+  setTimeout(() => {
+    if (touchTyping()) return;
+    scrollTo(0, 0);
+    touchWatch();
+  }, 300);
+});
+// Safari lets two fingers zoom the page whatever the viewport tag says
+for (const type of ['gesturestart', 'gesturechange'])
+  document.addEventListener(type, e => touchOn && e.preventDefault(), { passive: false });
 addEventListener('blur', touchLetGo);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) touchLetGo();

@@ -1089,6 +1089,51 @@ const versionNotes = [
     ['Zombie Waves', 'The island map is bigger and its bridges look better.'],
   ],
   [
+    'Quarantine station',
+    'The Islands now show what they were: an airship waystation turned quarantine station. Docks with a crane and crates, check gates and registers, a doctor’s post with yellow flags, a rusting mooring mast, barricades, dropped luggage, a cut rope and covered bodies.',
+    ['Zombie Waves', 'The island map has a story to look at.'],
+  ],
+  [
+    'The Islands, redrawn',
+    'The Islands now look like the burnt village: sand that slopes into the water through foam and shallows, worn plank walks, patched huts with lit windows, and working docks. Each island has something to find your way by: a mooring mast, a lighthouse, a burned camp, a fallen airship, a signal tower. The airships are redrawn to match, with sewn panels, riveted copper and soot.',
+    ['Zombie Waves', 'The Islands and the airships have a new look.'],
+  ],
+  [
+    'The Islands make sense',
+    'Each of The Islands has its own coastline now, with coves, points and sandbars. The boardwalk shows what it was for: boats unload at the east pier, people queue at the gate, wash and give their names, wait on benches by the huts, and board at the mooring mast, which has been shut off. The sick lie in long tents instead of out in the open, with graves beside the burned camp and beyond the palisade. Every rope bridge now stands on sand or planks at both ends.',
+    ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
+  ],
+  [
+    'Maps in the workshop',
+    'Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs and Mountain Ravine are off the Zombie Waves list until they get their new look. They are still in Dev Test.',
+    ['Zombie Waves', 'Some maps are being reworked.'],
+  ],
+  [
+    'Steadier phone screen',
+    'On iPhones the page is told its exact zoom, notices late size changes after a turn or when Safari’s bars come and go, and no longer zooms by accident or shrinks for the keyboard. The mode list fits without scrolling, and slow phones draw a lighter HUD. Zombies near many walls cost a quarter of what they did.',
+    ['Interface', 'Phone fixes.'],
+  ],
+  [
+    'Stream lands where you point',
+    'The water from Stream now comes down at your cursor instead of always flying its full length, and it reaches 12 tiles instead of 9. It floods a wider patch where it lands and leaves a broader trail. Puddles from water magic fade out smoothly over their last five seconds, with motes of mana rising from them.',
+    ['Magic', 'Stream lands where you point, leaves more water, and the puddles fade out smoothly.'],
+  ],
+  [
+    'Sprint button on phones',
+    'On touch screens the stick only walks now. A Sprint button turns running on and off, and it turns itself off when stamina runs out.',
+    ['Interface', 'Phone controls improved.'],
+  ],
+  [
+    'The Mage Musketeer on phones',
+    'On a phone each rune now has its own button, with its colour, how many are on the barrel and how far the one being inscribed is. The three places on the barrel show under your character, with whether your shot will be steady. Crouch stays on until you tap it again, so you can crouch and shoot with one thumb. Every musket has a Bayonet button, and the reload steps show their names.',
+    ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
+  ],
+  [
+    'Slower runes',
+    'Each rune of the Mage Musketeer now takes 5 seconds to inscribe instead of 1.3 (4 while crouched), so a full barrel has to be prepared before the fight. Companions inscribe fewer runes while enemies are around, so they still fire.',
+    ['Classes', 'Mage Musketeer runes take longer to inscribe.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],

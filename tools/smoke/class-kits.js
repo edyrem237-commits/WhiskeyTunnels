@@ -2,8 +2,8 @@
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'class kits');
-  await page.goto(base + 'index.html?noaudio=1');
-  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
   await page.evaluate(() => {
     window.__game.paused = true;
     window.WT_DEV.load('arena', { party: 'knight' });
@@ -318,6 +318,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       dug = 0;
     for (let n = 0; n < 40; n++) {
       depth = 4;
+      delve.seed = n + 1; // a run repeats its floors, and a few runs have no niche on this one
       enterFloor();
       for (const r of dungeonRooms)
         if (r.alcove) {

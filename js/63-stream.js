@@ -6,6 +6,7 @@ const STRIKE_TIME = 0.42; // seconds a bolt stays in the air
 const SURGE_SPEED = 26, // tiles per second the current runs through water
   SURGE_LINGER = 0.35, // seconds the water stays live once the current has reached its end
   SURGE_CELL = 0.5, // the size of the squares the water is searched in
+  JET_SPREAD = 0.8, // tiles round its end that the jet floods
   JET_DAMAGE_STEP = 3; // damage of the jet is saved up to this much, so rounding can't eat it
 let jets = [], // bits of water in flight, one after another along the jet
   surges = [], // currents running through water
@@ -18,7 +19,8 @@ function resetStream() {
 }
 
 // ---------- stream ----------
-function tickHose(m, c, s, a, dt) {
+/** `far` is how many tiles off the cursor is: the water comes down there, or as near to it as `range` allows. */
+function tickHose(m, c, s, a, dt, far) {
   if (!payMana(m, s.manaPerSecond * dt)) {
     heldDenied(m);
     return endChannel(m);
@@ -29,6 +31,7 @@ function tickHose(m, c, s, a, dt) {
     sfx('hose_spray', m);
   }
   c.shot = c.shot || 0;
+  const reach = clamp(far, 1, s.range);
   while (c.shot < c.t * s.shots) {
     c.shot++;
     const j = {
@@ -41,6 +44,7 @@ function tickHose(m, c, s, a, dt) {
       z: groundZ(m) + airZ(m),
       a,
       gone: 0, // tiles flown
+      reach, // and to fly
       wetAt: 1, // where it next drips on the floor
       hits: new Set(),
       wob: rnd() - 0.5,
@@ -75,7 +79,7 @@ function flyJet(j, dt, foes) {
     j.gone += d;
     if (j.gone >= j.wetAt) {
       j.wetAt += 0.5;
-      wetFloor(j.x, j.y, 0.5, j.s.wetDuration);
+      wetFloor(j.x, j.y, 0.68, j.s.wetDuration);
     }
     for (const e of foes || []) {
       if (e.hp <= 0 || j.hits.has(e) || Math.hypot(e.x - j.x, e.y - j.y) > (e.r || 0.3) + 0.12) continue;
@@ -83,7 +87,7 @@ function flyJet(j, dt, foes) {
       hoseHit(j, e);
       if (j.hits.size >= j.s.pierce) return burstJet(j); // spent on the last body it can get through
     }
-    if (j.gone >= j.s.range) return burstJet(j);
+    if (j.gone >= j.reach) return burstJet(j);
   }
 }
 
@@ -110,7 +114,12 @@ function hoseHit(j, e) {
 /** The end of the jet: against a wall, on the last enemy it can get through, or spent. */
 function burstJet(j) {
   j.done = true;
-  if (!solidAt(j.x, j.y)) wetFloor(j.x, j.y, 0.62, j.s.wetDuration);
+  // it spreads where it comes down
+  const a = rnd() * 6.283,
+    d = Math.sqrt(rnd()) * JET_SPREAD,
+    x = j.x + Math.cos(a) * d,
+    y = j.y + Math.sin(a) * d;
+  if (!solidAt(x, y) && los(j.x, j.y, x, y)) wetFloor(x, y, 0.7, j.s.wetDuration);
   if (rnd() < 0.6) emitWaterSplash(j.x, j.y, 2, false);
   const look = powerLook(j.by);
   if (look >= 2) powerJetEnds(j, look);
@@ -126,9 +135,9 @@ function wetFloor(x, y, r, dur) {
     zones.some(z => z.kind === 'fire' && z.pts.some(p => Math.hypot(p.x - x, p.y - y) < 0.6))
   )
     douseFire(x, y, 0.6, dur);
-  const pd = puddles.find(p => Math.hypot(p.x - x, p.y - y) < 0.4);
+  const pd = puddles.find(p => Math.hypot(p.x - x, p.y - y) < 0.45);
   if (!pd) return addPuddle(x, y, r, dur);
-  pd.r = Math.max(pd.r, Math.min(0.8, pd.r + 0.01));
+  pd.r = Math.max(pd.r, Math.min(0.9, pd.r + 0.01));
   pd.t = pd.maxT = Math.max(pd.t, dur);
 }
 
@@ -289,7 +298,7 @@ function queueJet(a, b) {
   if (!seen || seen[Math.floor(y) * MW + Math.floor(x)]) dpush(x + y + 0.1).held = { jet: a, to: b };
 }
 /** Height of the jet: flat out of the hand, falling at the end. */
-const jetHeight = j => HAND_Z * (1 - 0.8 * Math.pow(Math.min(1, j.gone / j.s.range), 3));
+const jetHeight = j => HAND_Z * (1 - 0.8 * Math.pow(Math.min(1, j.gone / j.reach), 3));
 function drawJet({ jet, to }) {
   const p = onFloor(jet),
     q = onFloor(to),
@@ -297,7 +306,7 @@ function drawJet({ jet, to }) {
     y1 = q.y - jetHeight(to) * ZS,
     look = powerLook(jet.by),
     // it frays a little on the way, and thins with every body it has gone through
-    w = (7 + 5 * (to.gone / to.s.range)) * (1 - 0.18 * to.hits.size) * waterGirth(look) * ZS,
+    w = (7 + 5 * (to.gone / to.reach)) * (1 - 0.18 * to.hits.size) * waterGirth(look) * ZS,
     s0 = ((jet.gone ? jet.wob : 0) * w * 0.45) / waterGirth(look), // no two bits lie quite in line, so it churns
     s1 = (to.wob * w * 0.45) / waterGirth(look);
   ctx.save();

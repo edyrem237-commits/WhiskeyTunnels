@@ -3,7 +3,7 @@ module.exports = async ({ browser, base, check, failures }) => {
   // campaign variety: archetypes, venture types, revive, the new abilities, scrolls and mastery
   const vPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   vPage.on('pageerror', e => failures.push('campaign variety pageerror: ' + e.message));
-  await vPage.goto(base + 'index.html', { waitUntil: 'networkidle' });
+  await vPage.goto(base + 'index.html?noattract=1&noaudio=1', { waitUntil: 'networkidle' });
   const camp = await vPage.evaluate(() => {
     window.__game.paused = true;
     const out = { types: {} };
@@ -264,7 +264,8 @@ module.exports = async ({ browser, base, check, failures }) => {
       JSON.stringify(camp)
   );
   // act 1: the other villages, what order they are asked in, their watch and raid, and the gathering ventures
-  await vPage.reload({ waitUntil: 'networkidle' });
+  await vPage.reload({ waitUntil: 'domcontentloaded' });
+  await vPage.waitForFunction(() => window.__game && recRun?.names, null, { timeout: 90000 });
   const act = await vPage.evaluate(() => {
     window.__game.paused = true;
     const talk = () => {

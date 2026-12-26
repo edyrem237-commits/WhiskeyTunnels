@@ -8,7 +8,8 @@ module.exports = async ({ browser, base, check, failures }) => {
     page.on('console', m => {
       if (m.type() === 'error') failures.push(id + ' console: ' + m.text());
     });
-    await page.goto(base + 'index.html?stage=' + id + '&noaudio=1', { waitUntil: 'networkidle' });
+    // six maps load at once: on a busy machine that takes a while, and the wait for play below is the real check
+    await page.goto(base + 'index.html?stage=' + id + '&noaudio=1', { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.__game && window.__game.state === 'play', null, { timeout: 60000 });
     const res = await page.evaluate(() => {
       const g = window.__game;
@@ -81,4 +82,17 @@ module.exports = async ({ browser, base, check, failures }) => {
     );
   };
   await Promise.all(MAPS.map(play));
+
+  // the archived maps are off the menu, a saved choice of one falls back, and Dev Test still has them
+  const page = await browser.newPage();
+  await page.goto(base + 'index.html?noaudio=1&noattract=1', { waitUntil: 'networkidle' });
+  const menu = await page.evaluate(() => {
+    localStorage.setItem(WAVE_MAP_STORAGE, 'mountain-ravine');
+    return { listed: waveMapsAvailable().map(o => o.id), saved: loadWavesMapChoice() };
+  });
+  await page.close();
+  check(
+    menu.listed.join() === ',islands' && menu.saved === '',
+    'only the procedural field and the Islands are on the menu ' + JSON.stringify(menu)
+  );
 };
