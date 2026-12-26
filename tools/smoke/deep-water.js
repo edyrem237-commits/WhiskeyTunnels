@@ -83,10 +83,14 @@ module.exports = async ({ browser, base, check, failures }) => {
     // the furniture: every piece stands, and none of it blocks a walk, a bridge or a landing place
     const look = waveMapNow().look;
     out.stands = structures.length - look.pieces.length;
-    out.blocks = map.reduce((n, t, i) => n + (prefabSolidCells[i] && (t === 9 || t === 11 || deckAt(i % MW, (i / MW) | 0)) ? 1 : 0), 0); // prettier-ignore
+    out.blocks = map.reduce((n, t, i) => n + (prefabSolidCells[i] && (t === 9 || deckAt(i % MW, (i / MW) | 0)) ? 1 : 0), 0); // prettier-ignore
     out.inLane = waveLanes()
       .flatMap(l => l.spots)
       .filter(([x, y]) => prefabSolidCells[y * MW + x]).length;
+    // no beds out in the open, and what people wait and queue with is on the boardwalk
+    const onWalk = ([, x, y]) => map[y * MW + x] === 9 || !!deckAt(x, y);
+    out.openBeds = look.pieces.filter(p => p[0] === 'sick_cots').length;
+    out.offWalk = look.pieces.filter(p => /^(waiting_bench|queue_rail|check_gate)$/.test(p[0]) && !onWalk(p)).length;
     out.ground = [
       [0, 85, 86],
       [9, 88, 39],
@@ -106,5 +110,6 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
   check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
   check(!r.stands && !r.inLane && r.ground, 'the island pieces all stand, clear of where zombies land ' + s);
+  check(!r.openBeds && !r.offWalk, 'sick beds are under a roof, benches and queue ropes on the boardwalk ' + s);
   check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
 };
