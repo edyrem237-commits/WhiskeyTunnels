@@ -1073,6 +1073,11 @@ const versionNotes = [
     'A new Zombie Waves map takes the place of Salt-Mirror Cistern: a big island with a boardwalk, huts and docks, four beaches and a palisade island, joined by hanging rope bridges. Zombies walk off a pirate ship and drop out of two airships. Water is shallow along the beaches and deep a few tiles out. Only you can swim there, it takes a lot of stamina, and with none left you drown. The current then carries you to the shallows, where the others can lift you.',
     ['Zombie Waves', 'A new map of islands and rope bridges. Stay out of the deep water.'],
   ],
+  [
+    'Bigger islands',
+    'The Islands map is half again as large, with longer crossings. Its rope bridges are redrawn with thick ropes, knotted hangers, capped posts and uneven planks.',
+    ['Zombie Waves', 'The island map is bigger and its bridges look better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
