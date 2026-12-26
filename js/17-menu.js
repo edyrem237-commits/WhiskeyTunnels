@@ -1178,6 +1178,11 @@ const versionNotes = [
     'Settings > Theme changes the look of the menus, panels, bars and titles: Mahogany (the look so far), Gothic, Brass and steam, Runestone and Embers. Each has its own frames, walls, window and lettering, on computers and phones.',
     ['Interface', 'Pick the look of the menus and bars in Settings.'],
   ],
+  [
+    'Barebones theme',
+    'Settings > Theme has a sixth choice, Barebones: flat panels, plain type and thin bars, with no ornaments, wall art or window. Everything on the screen stays where it was.',
+    ['Interface', 'A plain look for the menus and bars.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

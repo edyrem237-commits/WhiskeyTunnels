@@ -7,6 +7,7 @@ const THEMES = {
   brass: 'Brass and steam',
   runes: 'Runestone',
   embers: 'Embers',
+  plain: 'Barebones', // no pictures or trim
 };
 // ---------- shared UI kit for canvas panels (matches the menus, Settings and the keyboard map) ----------
 const UI = {
@@ -31,7 +32,7 @@ const UI = {
   muted: '#b8b6b0',
   dim: '#6b6964',
 };
-const uiDisplay = px => px + 'px ' + UI.display;
+const uiDisplay = px => (themeOf() === 'plain' ? Math.round(px * 0.8) : px) + 'px ' + UI.display; // plain type runs large
 const uiText = (px, bold = false) => (bold ? '600 ' : '') + px + 'px system-ui';
 
 const themeOf = () => (Object.hasOwn(THEMES, SET.theme) ? SET.theme : 'classic');
@@ -49,7 +50,9 @@ function applyTheme(id) {
     ['wood', 'wood', 'back'],
   ]) {
     const image = new Image();
-    image.src = 'ui/' + (theme === 'classic' ? plain : 'themes/' + theme + '-' + own) + '.webp?v=' + WT_V;
+    // an empty picture is not drawn
+    if (theme !== 'plain')
+      image.src = 'ui/' + (theme === 'classic' ? plain : 'themes/' + theme + '-' + own) + '.webp?v=' + WT_V;
     gameArt[k] = image;
   }
 }
@@ -78,7 +81,7 @@ function buildThemes() {
 /** The theme's trim over a panel's edge. Runs for every panel in every frame: a few shapes at most. */
 function drawTrim(x, y, w, h) {
   const theme = themeOf();
-  if (theme === 'classic' || h < 24 || w < 60) return;
+  if (theme === 'classic' || theme === 'plain' || h < 24 || w < 60) return;
   const r = x + w,
     b = y + h;
   ctx.fillStyle = UI.accent;
@@ -167,6 +170,9 @@ function slotPath(x, t, b) {
     ctx.lineTo(l, t + 12);
     ctx.quadraticCurveTo(mid - b * 0.12, t + 11, mid, t - 1);
     ctx.quadraticCurveTo(mid + b * 0.12, t + 11, r, t + 12);
+  } else if (theme === 'plain') {
+    ctx.lineTo(l, t + 2);
+    ctx.lineTo(r, t + 2);
   } else if (theme === 'brass') {
     ctx.lineTo(l, t + 13);
     ctx.lineTo(l + 10, t + 4);
