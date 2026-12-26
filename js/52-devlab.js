@@ -295,6 +295,16 @@ function devScenes() {
       story.hex = siteHexes()[kind];
       enterStoryDungeon();
     });
+  add('Campaign', 'airships', 'The airships over the dock', o => {
+    devCampaign(o, 2);
+    devSkipTalk();
+    story.hex = siteHexes().dock;
+    enterStoryDungeon();
+    seen.fill(1);
+    addAirship('large', 20, 50, { route: [[34, 40], [34, 70], [12, 70], [12, 40]] }); // prettier-ignore
+    addAirship('small', 10, 25, { route: [[24, 22], [24, 36], [8, 36], [8, 22]] }); // prettier-ignore
+    addAirship('afloat', 26.5, 24, { speed: 0 });
+  });
   add('Campaign', 'village-burned', 'Village after the fire', o => devCampaign(o, 2));
   for (const n of [1, 2, 3, 4])
     add('Campaign', 'village-stage-' + n, 'Burned village, clean-up stage ' + n, o => devCampaign(o, n));

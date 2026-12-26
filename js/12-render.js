@@ -72,6 +72,7 @@ function dpush(d) {
   o.darch = null;
   o.pbox = null;
   o.pinst = null;
+  o.ship = null;
   o.plant = 0;
   o.struct = null;
   o.v = 0;
@@ -436,6 +437,7 @@ function render() {
   drawWeatherGround(x0, x1, y0, y1); // rain puddles and ripples
   drawFloraLow(); // short grass, flowers and tree shadows
   drawPuddles(x0, x1, y0, y1);
+  drawShipShadows();
   // Animated waterfalls where river drops over elevation steps
   if (waterfalls && waterfalls.length) {
     const wfTick = Math.floor(time * 12);
@@ -599,6 +601,7 @@ function render() {
   for (const p of pickups)
     if (vis[Math.floor(p.y) * MW + Math.floor(p.x)] && onScreen(p.x, p.y, 60)) dpush(p.x + p.y + p.z * 0.35).pick = p;
   queueHeld();
+  for (const s of airships) if (!s.z) dpush(s.x + s.y).ship = s;
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws)
     if (o.ent) resolveEntDepth(o, o.ent);
@@ -954,6 +957,8 @@ function render() {
         if (ez) ctx.translate(0, ez * Z_PX);
       }
       ctx.globalAlpha = 1;
+    } else if (o.ship) {
+      drawAirship(o.ship);
     } else if (o.struct) {
       drawStructStrip(o);
     } else if (o.plant) {
@@ -1269,6 +1274,7 @@ function render() {
       ctx.strokeRect(p.sx - r, p.sy - r, r * 2, r * 2);
       ctx.lineWidth = 1;
     });
+  drawFlyingAirships();
   // Soft light and dark, or one even tint at night (the fog of war does the rest)
   if (softLight()) drawLight(x0, x1, y0, y1);
   else if (nfVis > 0) {

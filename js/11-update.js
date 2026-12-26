@@ -1262,6 +1262,7 @@ function update(dt) {
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;
+  updateAirships(dt);
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
     const w = screenToWorld(mouse.sx, mouse.sy);
     mouse.x = w.x;
