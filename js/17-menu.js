@@ -963,6 +963,11 @@ const versionNotes = [
     'The Engineer class now splits three ways in party setup. The Engineer mans a swivel volley gun that only shoots while you hold interact beside it, and keeps the iron-and-ballista bonuses. The Glyph Engineer sets rune turrets that track and shoot on their own, below the Engineer’s top firepower. The Carpenter still throws up quick spiked barricades, repairs faster, and finishes wood tougher.',
     ['Classes', 'Engineer, Glyph Engineer and Carpenter each build differently.'],
   ],
+  [
+    'Four spell tiers',
+    'Spells now come in four tiers that open as you level: tier 1 from the start, tier 2 at level 5, tier 3 around level 10 and tier 4 at level 15. A new Mage starts with one new spell, Firebolt: a quick bolt of fire that hits hard, sets its target alight and can be thrown every 1.5 seconds. Everything else is learned. A new Cleric or Nun starts with Simple Heal. Flamethrower, Firewall (level 6) and Big Heal are tier 2, Lightning (level 9) and Healing Prayer are tier 3, and Fireball is tier 4. In Dungeons and Zombie Waves each level still pays for one new spell in the skill tree. In the campaign, a scroll only teaches spells of a level you have reached, and stays in your satchel until then. Spells you already know in a saved campaign stay yours.',
+    ['Magic', 'Magic now grows with you: one spell to begin with, the strongest much later.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

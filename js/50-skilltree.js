@@ -53,6 +53,7 @@ const TREE_PERK_BRANCHES = [
   { id: 'endure', name: 'Endurance', color: '#7ee07e', perks: ['breath', 'blood', 'rally'] },
   { id: 'stride', name: 'Stride', color: '#cfd6de', perks: ['light', 'sneak', 'wind'] },
 ];
+const PERK_LEVELS = [1, 5, 13]; // the level each perk along a branch opens at
 const pct = v => Math.round(v * 100) + '%';
 
 const treeCache = new Map();
@@ -101,20 +102,23 @@ function skillTreeFor(cid) {
           byTier[0].push(
             add(root, { id, kind: 'tech', spell: id, free: true, color: cat.color, branch: cat.id, tier: 1 })
           );
-      // each tier hangs off the technique dots of the tier before it, spread evenly
+      // tier 1 hangs off the class dot; every later tier off the spells of the tier before it, spread evenly
       let parents = byTier[0].length ? byTier[0] : [root],
         n = 0;
-      for (let t = 1; t <= 5; t++) {
+      for (let t = 1; t <= 4; t++) {
         const tier = ids.filter(id => !starters.has(id) && spellTier(id) === t);
         if (!tier.length) continue;
-        parents = tier.map((id, i) => chain(parents[i % parents.length], branch, n++, { id, spell: id, tier: t }));
+        const dots = tier.map((id, i) =>
+          chain(t > 1 ? parents[i % parents.length] : root, branch, n++, { id, spell: id, tier: t })
+        );
+        parents = t > 1 ? dots : [...byTier[0], ...dots];
       }
     }
   } else {
     for (const branch of TREE_PERK_BRANCHES) {
       let at = root;
       branch.perks.forEach((p, i) => {
-        at = chain(at, branch, i, { id: 'perk_' + p, perk: p, tier: i * 2 + 1 });
+        at = chain(at, branch, i, { id: 'perk_' + p, perk: p, tier: i * 2 + 1, level: PERK_LEVELS[i] });
       });
     }
   }
@@ -151,12 +155,14 @@ const treeOwned = (m, n) =>
   !!n.free ||
   !!(m.tree && m.tree[n.id]) ||
   // a subclass's extra starting spell counts as taken, so it never costs a point
-  !!(n.spell && m.c && m.c.bonusSpells && spellList(m.c.bonusSpells).includes(n.spell));
+  !!(n.spell && m.c && bonusSpell(m, n.spell));
+/** The level a spell or perk dot opens at. */
+const dotLevel = n => (n.spell ? spellLevel(n.spell) : n.level || 1);
 /** Why `n` can't be bought now, or '' when it can. */
 function treeBlocked(m, n) {
   if (treeOwned(m, n)) return 'Owned';
   if (!treeOwned(m, n.parent)) return 'Take the dot before it first';
-  if (n.kind === 'tech' && m.level < tierLevel(n.tier)) return 'Requires level ' + tierLevel(n.tier);
+  if (n.kind === 'tech' && m.level < dotLevel(n)) return 'Requires level ' + dotLevel(n);
   if ((m.treePts || 0) <= 0) return 'No tree points';
   return '';
 }
@@ -220,7 +226,7 @@ function autoSpendTree(m) {
       // the technique this dot leads to; damage and healing first, then the lowest tier (cheapest to reach)
       let t = n;
       while (t.kind !== 'tech') t = t.kids[0];
-      if (m.level < tierLevel(t.tier)) continue;
+      if (m.level < dotLevel(t)) continue;
       const s = t.spell ? SP[t.spell] : null;
       const v = t.tier * 100 + (s ? s.damage || s.heal || 0 : 0) + (n.kind === 'tech' ? 1000 : n.id.endsWith(':1'));
       if (v > score) {
@@ -312,7 +318,13 @@ function treeInfo(m, n) {
         : s.manaPerSecond
           ? s.manaPerSecond + ' mana per second'
           : (s.mana || 0) + ' mana';
-    return [s.name, ['Tier ' + n.tier + ' spell', cost + (s.cooldown ? ', ' + s.cooldown + 's cooldown' : '')]];
+    return [
+      s.name,
+      [
+        'Tier ' + n.tier + ' spell, from level ' + dotLevel(n),
+        cost + (s.cooldown ? ', ' + s.cooldown + 's cooldown' : ''),
+      ],
+    ];
   }
   if (n.perk) return [TREE_PERKS[n.perk].name, [TREE_PERKS[n.perk].text((TREE().perks || {})[n.perk] || 0)]];
   const fmt = v =>
@@ -330,9 +342,13 @@ function treeInfo(m, n) {
 function drawTree() {
   const m = ctrl,
     L = treeLayout(),
-    tree = skillTreeFor(m.cid),
-    k = treeView.k;
-  if (treeView.cid !== m.cid) Object.assign(treeView, { x: 0, y: 0, k: 1, cid: m.cid, drag: null });
+    tree = skillTreeFor(m.cid);
+  if (treeView.cid !== m.cid) {
+    // far enough out to see the whole tree, but never so far that the names go
+    const fit = clamp((L.h / 2 - 110) / tree.radius, 0.75, 1);
+    Object.assign(treeView, { x: 0, y: 0, k: fit, cid: m.cid, drag: null });
+  }
+  const k = treeView.k;
   if (treeView.drag) {
     if (!mouse.l) treeView.drag = null;
     else {
@@ -395,6 +411,13 @@ function drawTree() {
       ctx.strokeText(label, x, ly);
       ctx.fillStyle = own || can ? '#f0ede4' : '#8c8578';
       ctx.fillText(label, x, ly);
+      // what a spell still above you is waiting for
+      if (n.spell && !own && m.level < dotLevel(n)) {
+        const wait = 'TIER ' + n.tier + ' · LV ' + dotLevel(n);
+        ctx.font = Math.round(9 * Math.min(1.3, k * 1.2)) + 'px system-ui';
+        ctx.strokeText(wait, x, ly + 13 * k);
+        ctx.fillText(wait, x, ly + 13 * k);
+      }
     }
   }
   ctx.restore();

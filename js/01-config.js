@@ -116,7 +116,7 @@ const MAGIC_CATEGORIES = [
     color: '#ff8a3d',
     integrated: true,
     clericOnly: false,
-    spells: ['firebolt', 'fireball', 'firewall'],
+    spells: ['fire_bolt', 'firebolt', 'fireball', 'firewall'], // Firebolt, Flamethrower (its id is older), ...
   },
   {
     id: 'clerical',

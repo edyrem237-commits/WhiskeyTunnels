@@ -2936,7 +2936,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 3, water: 3, air: 2, earth: 1, clerical: 5 };
+  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 5 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3445,6 +3445,7 @@ async function suiteSpellKnowledge() {
 
 /** The dot tree: every technique is in it behind two property dots, levels give 3 points, caps hold. */
 function suiteSkillTree() {
+  const mx = window.__mx;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
   const mk = (cid, ai = false) => makeMember({ cid, subclass: cid, gender: 'Unspecified' }, ai);
@@ -3491,13 +3492,48 @@ function suiteSkillTree() {
   setMemberLevel(lv, 20);
   ok('19 level-ups give 57 points', lv.treePts === 57, lv.treePts);
   const ai = mk('mage', true);
-  setMemberLevel(ai, 5);
-  ok('a companion learns higher-tier spells from the tree by level 5', !!ai.known.fireball && !!ai.known.firewall, [
-    ai.treePts,
-    Object.keys(ai.known),
-  ]);
+  const tiersAt = level => {
+    setMemberLevel(ai, 1);
+    for (let l = 2; l <= level; l++) setMemberLevel(ai, l);
+    return [1, 2, 3, 4].map(t => Object.keys(ai.known).filter(id => spellTier(id) === t).length).join();
+  };
+  const byLevel = [1, 5, 8, 9, 14, 15, 20].map(tiersAt).join(' ');
+  ok(
+    'spell tiers open with levels: one spell at 1, the first tier 2 at 5, tier 3 at 9, tier 4 at 15, all by 20',
+    byLevel === '1,0,0,0 4,1,0,0 6,2,0,0 6,2,1,0 6,2,1,0 6,2,1,1 6,2,1,1',
+    byLevel
+  );
+  // a level 1 companion mage fights with Firebolt, once every 1.5 s
+  mx.reset();
+  mx.flat(2, 2, 20, 12);
+  const young = mk('mage', true),
+    was = { party, ctrl };
+  Object.assign(young, { x: 6, y: 6, z: 0, castT: 0, aiT: 0 });
+  party = [young];
+  ctrl = mk('knight');
+  const target = mx.dummy('goblin', 10, 6);
+  target.hp = target.maxhp = 500;
+  target.markT = 9; // in sight, whatever the fog has worked out
+  const shots = projs.length;
+  updateMemberMove(young, 1 / 60);
+  ok('a level 1 companion mage throws Firebolt', projs.length === shots + 1 && projs[shots].spell === 'fire_bolt');
+  ok(
+    'Firebolt can be cast every 1.5 seconds',
+    spellCdLeft(young, 'fire_bolt') > 1.4 && !castSpell(young, 'fire_bolt', 10, 6),
+    spellCdLeft(young, 'fire_bolt')
+  );
+  for (let i = 0; i < 45 && target.hp === 500; i++) window.__game.update(1 / 60);
+  ok('it hits for 32 and sets the target alight', 500 - target.hp >= 32 && target.burn > 0, [target.hp, target.burn]);
+  ({ party, ctrl } = was);
+  const nun = makeMember({ cid: 'cleric', subclass: 'nun', gender: 'Unspecified' }, false),
+    prayer = [!!nun.known.healing_prayer];
+  setMemberLevel(nun, 9);
+  prayer.push(!!nun.known.healing_prayer);
+  setMemberLevel(nun, 10);
+  prayer.push(!!nun.known.healing_prayer);
+  ok('the nun’s bonus spell comes free at its own level', prayer.join() === 'false,false,true', prayer);
   setMemberLevel(ai, 1);
-  ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 7);
+  ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 1);
   const b = mk('barbarian'),
     bare = armor(b);
   b.level = 1;
@@ -3541,15 +3577,16 @@ function suiteNunCleric() {
   const allow = { melee: true, ranged: false, clerical: true, magic: false };
   const act = (foe = null, held = false) => aiCleric(nun, 3, 1 / 60, foe, allow, held);
   ok(
-    'nun: 150 mana, weak melee, Healing Prayer from the start, stands far back',
+    'nun: 150 mana, weak melee, one spell to start with, stands far back',
     nun.c.mana === 150 &&
       nun.c.meleeDamage === 0.35 &&
-      nun.known.healing_prayer &&
+      Object.keys(nun.known).join() === 'simple_heal' &&
       nun.rts.dist === 'far' &&
       nun.c.name === 'Nun',
     [nun.c.mana, nun.c.meleeDamage, nun.rts.dist]
   );
   ok('plain cleric is unchanged', plain.c.mana === 110 && !plain.known.healing_prayer && !plain.c.clericalPower);
+  for (const id of ownSpells(nun.c)) nun.known[id] = true; // the rest is about how she uses them all
   place();
   a.hp = a.maxhp * 0.7;
   b.hp = b.maxhp * 0.4;

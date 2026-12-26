@@ -1453,7 +1453,7 @@
     },
     "chestScroll": 0.3,
     "spells": {
-      "fire": ["firebolt", "firewall", "fireball"],
+      "fire": ["fire_bolt", "firebolt", "firewall", "fireball"],
       "water": ["water", "stream", "freeze"],
       "air": ["air", "lightning"],
       "earth": ["earth"],

@@ -16,7 +16,7 @@
 //         stamina, manaRestore, cleanse, duration
 // Shared effect keys: damage, undeadDamage (extra vs undead), undeadOnly, burnTime, slowTime, stun, knockback, pull,
 // freeze (seconds; a bolt that lands in water freezes everyone in it, js/63-freeze.js), kind (how a bolt looks and
-// what it does when it isn't its element's), douse (puts out fire), cooldown (seconds).
+// what it does when it isn't its element's), plain (a bolt cast without a ring or a burst of light), douse (puts out fire), cooldown (seconds).
 let spellZones = []; // lingering form-spell areas
 let spellEvents = []; // pending impacts (rain, meteor)
 const PROJECTILE_FORMS = { bolt: 1, ball: 1, chain: 1, strike: 1 };
@@ -387,10 +387,11 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
     speed = s.speed || 10;
   const cx = m.x + Math.cos(a) * 0.45,
     cy = m.y + Math.sin(a) * 0.45;
-  if (el === 'fire') emitFireFx(cx, cy, 3);
+  if (s.plain && el === 'fire') emitFireFx(cx, cy, 1);
+  else if (el === 'fire') emitFireFx(cx, cy, 3);
   else if (el === 'water') emitWaterSplash(cx, cy, 4, false);
   else if (el === 'air') emitAirGust(cx, cy, a, 0.8);
-  fxCast(m, el, a);
+  fxCast(m, el, a, !!s.plain);
   for (let i = 0; i < n; i++)
     for (const part of splitCast(m, s)) {
       const off = (n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0) + part.off,

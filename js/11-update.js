@@ -390,10 +390,11 @@ function updateMemberMove(m, dt) {
   if (m.c.clerical && (aiCleric(m, sp, dt, foe, allow, retreating) || retreating)) return;
   // support & offensive magic (strictly obeying RTS allowed flags)
   if (m.castT <= 0) {
-    const fireCast = ['firebolt', 'fireball'].filter(
+    const fireCast = ['fire_bolt', 'firebolt', 'fireball'].filter(
       id =>
         SP[id] &&
         spellKnown(m, id) &&
+        !spellCdLeft(m, id) &&
         m.mana >= manaCostOf(m, SP[id].mana || SP[id].manaPerSecond) &&
         // a flame only goes so far
         (SP[id].form !== 'stream' || (foe && dist(foe, m) < SP[id].range * 0.85))
