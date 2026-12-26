@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-/** The airships: a picture for every heading, flying their round, and seeing through one that hides you. */
+/** The airships: a picture for every heading, standing still, and seeing through one that hides you. */
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'airships');
@@ -14,18 +14,11 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.__game.paused = true;
     out.files = Object.entries(AIRSHIP_ART).flatMap(([k, A]) => A.dirs.map((_, d) => k + '-' + d + '.webp'));
     out.kinds = Object.keys(AIRSHIP_KINDS).sort().join() === Object.keys(AIRSHIP_ART).sort().join();
-    const small = airships.find(q => q.kind === 'small'),
-      moored = airships.find(q => q.kind === 'afloat'),
-      from = [moored.x, moored.y],
-      dirs = new Set();
-    let far = 0;
-    for (let i = 0; i < 30 * 120; i++) {
-      updateAirships(1 / 30);
-      dirs.add(shipDir(small.face));
-      far = Math.max(far, Math.hypot(small.x - 16, small.y - 29));
-    }
-    out.round = dirs.size === SHIP_DIRS && far < 16;
-    out.moored = moored.x === from[0] && moored.y === from[1];
+    const at = () => airships.map(q => [q.x, q.y, q.face].join()).join(' ');
+    const before = at();
+    for (let i = 0; i < 60; i++) update(1 / 30);
+    out.still = airships.length === 3 && at() === before;
+    out.turns = new Set(Array.from({ length: 32 }, (_, i) => shipDir((i / 32) * Math.PI * 4 - 6))).size === SHIP_DIRS;
     airships = [];
     const over = addAirship('large', ctrl.x + 3, ctrl.y + 3),
       away = addAirship('small', ctrl.x - 9, ctrl.y + 9);
@@ -44,7 +37,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   });
   const dir = path.join(__dirname, '..', '..', 'art', 'airships');
   check('airships: every kind has a picture for each of 16 headings', s.kinds && s.files.length === 64 && s.files.every(f => fs.existsSync(path.join(dir, f)))); // prettier-ignore
-  check('airships: one flies its round through every heading, a moored one stays', s.round && s.moored);
+  check('airships: they stay where the map puts them, facing any of the 16 ways', s.still && s.turns);
   check('airships: drawn, and you see through the one that hides you', s.drawn && s.fade);
   check('airships: gone with the map', s.gone);
   await page.close();

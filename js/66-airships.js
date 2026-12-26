@@ -1,10 +1,10 @@
 // Airships: 2D sprites in 16 headings (art/airships/, measured in js/66-airshipart.js, both made by npm run airships).
 // Looks only: nothing collides with them, and nothing here changes the game's rules. A map puts them up with addAirship.
 const AIRSHIP_KINDS = {
-  small: { z: 2.5, speed: 1.6, turn: 0.5 },
-  pirate: { z: 2.5, speed: 1.3, turn: 0.35 },
-  afloat: { z: 0, speed: 0.9, turn: 0.2 }, // the pirate ship on the water
-  large: { z: 5, speed: 0.8, turn: 0.15 },
+  small: { z: 2.5 }, // how high it hangs
+  pirate: { z: 2.5 },
+  afloat: { z: 0 }, // the pirate ship on the water
+  large: { z: 5 },
 };
 const SHIP_UP = 44 * Math.SQRT2 * Math.cos(Math.PI / 6), // screen px per model unit of height (tools/airships/page.mjs)
   SHIP_WATER = 0.8, // how deep the floating one sits, in model units (the same number as there)
@@ -12,26 +12,26 @@ const SHIP_UP = 44 * Math.SQRT2 * Math.cos(Math.PI / 6), // screen px per model 
 const shipPics = {}; // 'large-3' -> its picture, loaded when a ship first faces that way
 
 /**
- * Put an airship on this map; it stays until the next map. (x, y) is the ship's middle in tiles, `face` its heading.
- * With a `route` it flies from point to point, round and round. Set `speed` to 0 to moor it.
+ * Put an airship on this map; it stays there, quite still, until the next map (the designer wants them as decoration for
+ * now: no flying, no turning propellers). (x, y) is the ship's middle in tiles, `face` its heading.
  * @param {'small' | 'pirate' | 'afloat' | 'large'} kind
- * @param {{ face?: number, z?: number, speed?: number, route?: [number, number][] }} [o]
+ * @param {{ face?: number, z?: number }} [o]
  */
 function addAirship(kind, x, y, o = {}) {
-  const s = { kind, x, y, face: 0, leg: 0, fade: 1, pic: null, picDir: 0, born: airships.length * 1.7, route: null, ...AIRSHIP_KINDS[kind], ...o }; // prettier-ignore
+  const s = {
+    kind,
+    x,
+    y,
+    face: 0,
+    fade: 1,
+    pic: null,
+    picDir: 0,
+    born: airships.length * 1.7,
+    ...AIRSHIP_KINDS[kind],
+    ...o,
+  };
   airships.push(s);
   return s;
-}
-function updateAirships(dt) {
-  for (const s of airships) {
-    if (!s.route || !s.speed) continue;
-    const [tx, ty] = s.route[s.leg % s.route.length];
-    if (Math.hypot(tx - s.x, ty - s.y) < (s.speed / s.turn) * 1.1) s.leg++; // turn before the point, as wide as it steers
-    const off = Math.atan2(ty - s.y, tx - s.x) - s.face;
-    s.face += clamp(Math.atan2(Math.sin(off), Math.cos(off)), -s.turn * dt, s.turn * dt);
-    s.x += Math.cos(s.face) * s.speed * dt;
-    s.y += Math.sin(s.face) * s.speed * dt;
-  }
 }
 const shipDir = face => ((Math.round((face / (Math.PI * 2)) * SHIP_DIRS) % SHIP_DIRS) + SHIP_DIRS) % SHIP_DIRS;
 /** The ground or water a ship hangs over. */
@@ -134,10 +134,9 @@ function drawAirship(s) {
   const v = shipSeen(s);
   if (!s.pic || !v) return;
   const D = A.dirs[s.picDir],
-    bob = s.z ? Math.sin(time * 0.9 + s.born) * 5 : Math.sin(time * 1.3 + s.born) * 1.5,
     at = toScreenZ(s.x, s.y, shipGround(s) + s.z),
     [ox, oy, w, h] = D.at;
-  at.y += bob + (A.water ? SHIP_WATER * SHIP_UP : 0);
+  if (A.water) at.y += SHIP_WATER * SHIP_UP;
   if (at.x + ox > VW || at.x + ox + w < 0 || at.y + oy > VH || at.y + oy + h < 0) return;
   // see through it while it hides the member you control
   const me = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
@@ -149,11 +148,10 @@ function drawAirship(s) {
   drawShipSmoke(s, A, at, alpha, false);
   ctx.globalAlpha = alpha;
   const X = Math.round(at.x + ox),
-    Y = Math.round(at.y + oy),
-    f = Math.floor((time + s.born) * 12) % 4;
+    Y = Math.round(at.y + oy);
   ctx.drawImage(s.pic, 0, 0, w, h, X, Y, w, h);
-  for (const p of D.parts)
-    ctx.drawImage(s.pic, p[4 + f * 2], p[5 + f * 2], p[2], p[3], X + p[0] - ox, Y + p[1] - oy, p[2], p[3]);
+  // the first of the moving parts' 4 frames; the other three wait in the picture for ships that move
+  for (const p of D.parts) ctx.drawImage(s.pic, p[4], p[5], p[2], p[3], X + p[0] - ox, Y + p[1] - oy, p[2], p[3]);
   drawShipSmoke(s, A, at, alpha, true);
   ctx.globalAlpha = 1;
 }

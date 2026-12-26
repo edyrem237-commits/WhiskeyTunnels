@@ -1070,7 +1070,7 @@ const versionNotes = [
   ],
   [
     'Airships',
-    'Three steampunk ships, drawn in the game’s own style from 16 sides: a small airship, a pirate steamship that flies or floats on the water, and a large airship. Propellers, paddle wheels and clockwork turn, the funnels smoke, and each ship throws its shadow on the ground below. One that passes in front of you turns see-through. They are ready for maps to use; none has them yet.',
+    'Three steampunk ships, drawn in the game’s own style from 16 sides: a small airship, a pirate steamship that flies or floats on the water, and a large airship. They stand still, as decoration: the funnels smoke and each ship throws its shadow on the ground below. One that passes in front of you turns see-through. They are ready for maps to use; none has them yet.',
     ['World', 'Something with propellers is being built.'],
   ],
 ];
