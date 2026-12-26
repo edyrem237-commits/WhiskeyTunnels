@@ -263,7 +263,7 @@ const versionNotes = [
   ],
   [
     'Spoiler-free version history',
-    'Version history now shows only general notes. Typing Walmart in the phrase box shows the full notes until the list is closed.',
+    'Version history now shows only general notes. Typing the designer’s word in the phrase box shows the full notes until the list is closed.',
     ['Menus', 'Menu improvements.'],
   ],
   [
@@ -1158,6 +1158,11 @@ const versionNotes = [
     'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
     ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
   ],
+  [
+    'Two editions',
+    'The main link is now the public edition, which changes only with a release. The designer’s home edition has its own link, asks for a word before it loads, starts with a copy of the saves from the main link and keeps its own after that.',
+    ['Releases', 'The game now has set releases.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1166,7 +1171,6 @@ const versionLabel = 'Beta ' + versionNotes.length;
 versionButton.textContent = versionLabel + '   ·   Version history';
 document.getElementById('versionBuild').textContent =
   versionLabel + '   ◆   ' + (WT_BUILD.startsWith('__') ? 'Local build' : 'Build ' + WT_BUILD);
-const VERSION_PHRASE = 'walmart';
 const versionPhrase = /** @type {HTMLInputElement} */ (document.getElementById('versionPhrase'));
 /** @param {boolean} specific show the full notes instead of the spoiler-free ones */
 function showVersionNotes(specific) {
@@ -1185,8 +1189,8 @@ function showVersionNotes(specific) {
   });
   versionList.scrollTop = 0;
 }
-versionPhrase.oninput = () => {
-  const specific = versionPhrase.value.trim().toLowerCase() === VERSION_PHRASE;
+versionPhrase.oninput = async () => {
+  const specific = (await WT_isWord(versionPhrase.value)) && versionHistory.open;
   if (specific !== versionHistory.classList.contains('specific')) showVersionNotes(specific);
 };
 // Every opening starts spoiler-free.

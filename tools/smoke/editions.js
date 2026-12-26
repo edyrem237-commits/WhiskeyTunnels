@@ -1,0 +1,84 @@
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { buildSite } = require('../build-site');
+
+/** The website as the deploy leaves it: the public edition at the main link, the locked home edition in its folder. */
+module.exports = async ({ browser, check, watch, shots, root }) => {
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-site-')),
+    home = path.join(site, 'lalulelilo'),
+    TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }; // prettier-ignore
+  buildSite('public', root, site, 'aaaa1111');
+  buildSite('home', root, home, 'bbbb2222');
+  check(!fs.existsSync(path.join(site, 'editor.html')) && fs.existsSync(path.join(home, 'editor.html')), 'the editor is only at home'); // prettier-ignore
+  const asked = [];
+  const server = http.createServer((req, res) => {
+    let url = decodeURIComponent(req.url.split('?')[0]);
+    asked.push(url);
+    if (url.endsWith('/')) url += 'index.html';
+    const file = path.join(site, url);
+    if (!file.startsWith(site) || !fs.existsSync(file)) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  });
+  await new Promise(ok => server.listen(0, '127.0.0.1', () => ok(null)));
+  const base = 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/',
+    context = await browser.newContext({ viewport: { width: 1280, height: 800 } }),
+    page = await context.newPage();
+  watch(page, 'editions');
+  const ready = () => page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 }); // prettier-ignore
+
+  await page.goto(base + '?dev=gym&join=ABC123');
+  await ready();
+  const open = await page.evaluate(() => ({
+    edition: WT_EDITION,
+    search: location.search,
+    menu: menu.style.display !== 'none',
+    modes: [...modeButtons].map(b => b.getAttribute('data-mode')),
+    shown: [...document.querySelectorAll('.menu-editor, #versionPhrase, #sEditor')].filter(e => e.getClientRects().length).length, // prettier-ignore
+  }));
+  check(open.edition === 'public' && open.menu && open.search === '?join=ABC123', 'the public edition opens at once, without test links, and keeps invites'); // prettier-ignore
+  check(!open.modes.includes('devtest') && open.modes.includes('waves') && !open.shown, 'and leaves out what is home only: ' + open.modes); // prettier-ignore
+  await page.evaluate(async () => {
+    localStorage.setItem('wt-best-wave', '7');
+    await WT_SND_DB._tx('readwrite', st => st.put([{ name: 'a.wav', type: 'audio/wav', data: new ArrayBuffer(4) }], 'x')); // prettier-ignore
+    await navigator.serviceWorker.ready; // its offline copy, which covers the home folder too
+  });
+
+  // the lock. The real word isn't written down, so the test sets another
+  asked.length = 0;
+  const lock = path.join(home, 'js/edition.js'),
+    code = fs.readFileSync(lock, 'utf8'),
+    sesame = await page.evaluate(() => WT_fingerprint('sesame'));
+  fs.writeFileSync(lock, code.replace(/WT_WORD = '\w+'/, `WT_WORD = '${sesame}'`));
+  await page.goto(base + 'lalulelilo/');
+  await page.waitForSelector('#wtGate input');
+  await page.screenshot({ path: path.join(shots, 'editions-lock.png') });
+  await page.locator('#wtGate input').pressSequentially('sesam');
+  await page.waitForTimeout(500);
+  const loaded = asked.filter(u => /\/js\/|\/data\//.test(u) && !/js\/(edition|boot)\.js$/.test(u));
+  check(!loaded.length && !(await page.locator('#menu').isVisible()), 'home shows and loads nothing before the word ' + loaded.slice(0, 3)); // prettier-ignore
+  await page.locator('#wtGate input').press('e');
+  await ready();
+  check(await page.locator('#menu').isVisible(), 'the word opens it');
+  await page.screenshot({ path: path.join(shots, 'editions-home.png') });
+  const kept = await page.evaluate(async () => ({ best: bestWave, sounds: Object.keys(await WT_SND_DB.all()), modes: modeButtons.length })); // prettier-ignore
+  check(kept.best === 7 && kept.sounds.join() === 'x' && kept.modes === 4, 'home starts with the saves from the main link ' + JSON.stringify(kept)); // prettier-ignore
+  await page.evaluate(() => {
+    localStorage.setItem('wt-best-wave', '30');
+    return navigator.serviceWorker.ready;
+  });
+  await page.goto(base);
+  await ready();
+  check((await page.evaluate(() => bestWave)) === 7, 'after that, playing at home leaves the public saves alone');
+  await page.goto(base + 'lalulelilo/');
+  await ready();
+  check((await page.evaluate(() => bestWave)) === 30, 'home remembers the word and its own saves');
+  const copies = await page.evaluate(() => caches.keys());
+  check(copies.includes('wt-game-aaaa1111') && copies.includes('wt-home-bbbb2222'), 'each keeps its own offline copy ' + copies); // prettier-ignore
+  await context.close();
+  server.closeAllConnections();
+  server.close();
+  fs.rmSync(site, { recursive: true, force: true });
+};
