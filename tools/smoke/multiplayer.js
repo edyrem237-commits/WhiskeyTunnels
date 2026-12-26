@@ -96,41 +96,41 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
 
   const regressions = await page.evaluate(() => {
     try {
-    const out = [];
-    const knightLabel = mpClassLabel('knight', 'knight');
-    out.push(
-      'classLabel',
-      typeof mpClassLabel('engineer', 'glyph_engineer') === 'string' &&
-        typeof knightLabel === 'string' &&
-        knightLabel.indexOf('undefined') < 0
-    );
-    MP.role = 'host';
-    try {
-      mpRefreshPlayers();
-      out.push('hostRoster', true);
-    } catch (e) {
-      out.push('hostRoster', false);
-    }
-    const jr = WT_MP_TRANSPORT.resolveTrysteroJoin;
-    out.push('trysteroFn', typeof jr({ default: x => x }) === 'function');
-    out.push('trysteroNamed', typeof jr({ joinRoom: () => {} }) === 'function');
-    MP.role = 'guest';
-    MP.running = true;
-    state = 'play';
-    MP.edgeLatch = 0;
-    mpLatchInputEdge(1);
-    mpLatchInputEdge(8);
-    const pkt = collectLocalInput();
-    out.push('guestEdge', (pkt.edge & 1) !== 0 && (pkt.edge & 8) !== 0);
-    MP.edgeLatch = 32;
-    out.push('edgeClear', collectLocalInput().edge === 32 && collectLocalInput().edge === 0);
-    MP.role = 'host';
-    MP.transport = { send() {}, broadcast() {} };
-    partySlots[1] = { cid: 'engineer', subclass: 'glyph_engineer', gender: 'Unspecified' };
-    assignSlot('peer-g', 1, { look: { cid: 'ranger', subclass: 'ranger', gender: 'f' } });
-    out.push('slotSubclass', partySlots[1].cid === 'engineer' && partySlots[1].subclass === 'glyph_engineer');
-    out.push('slotGender', partySlots[1].gender === 'f');
-    return out;
+      const out = [];
+      const knightLabel = mpClassLabel('knight', 'knight');
+      out.push(
+        'classLabel',
+        typeof mpClassLabel('engineer', 'glyph_engineer') === 'string' &&
+          typeof knightLabel === 'string' &&
+          knightLabel.indexOf('undefined') < 0
+      );
+      MP.role = 'host';
+      try {
+        mpRefreshPlayers();
+        out.push('hostRoster', true);
+      } catch (e) {
+        out.push('hostRoster', false);
+      }
+      const jr = WT_MP_TRANSPORT.resolveTrysteroJoin;
+      out.push('trysteroFn', typeof jr({ default: x => x }) === 'function');
+      out.push('trysteroNamed', typeof jr({ joinRoom: () => {} }) === 'function');
+      MP.role = 'guest';
+      MP.running = true;
+      state = 'play';
+      MP.edgeLatch = 0;
+      mpLatchInputEdge(1);
+      mpLatchInputEdge(8);
+      const pkt = collectLocalInput();
+      out.push('guestEdge', (pkt.edge & 1) !== 0 && (pkt.edge & 8) !== 0);
+      MP.edgeLatch = 32;
+      out.push('edgeClear', collectLocalInput().edge === 32 && collectLocalInput().edge === 0);
+      MP.role = 'host';
+      MP.transport = { send() {}, broadcast() {} };
+      partySlots[1] = { cid: 'engineer', subclass: 'glyph_engineer', gender: 'Unspecified' };
+      assignSlot('peer-g', 1, { look: { cid: 'ranger', subclass: 'ranger', gender: 'f' } });
+      out.push('slotSubclass', partySlots[1].cid === 'engineer' && partySlots[1].subclass === 'glyph_engineer');
+      out.push('slotGender', partySlots[1].gender === 'f');
+      return out;
     } catch (e) {
       return ['evaluateError', String(e && e.message)];
     }
