@@ -44,7 +44,7 @@ async function open(viewport = { width: 1280, height: 800 }) {
   });
   /** Load the page (again), paused, with everything ready. */
   const reload = async () => {
-    await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+    await page.goto(base + 'index.html?noaudio=1&noattract=1', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
     await page.evaluate(() => {
       window.__game.paused = true;

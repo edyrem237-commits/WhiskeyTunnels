@@ -840,7 +840,8 @@ recFindNames()
       menu.dataset.screen === 'home' &&
       menu.style.display !== 'none' &&
       !new URLSearchParams(location.search).get('stage') &&
-      !new URLSearchParams(location.search).has('noattract')
+      !new URLSearchParams(location.search).has('noattract') &&
+      !new URLSearchParams(location.search).has('noaudio')
     )
       startAttract();
   })

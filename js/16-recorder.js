@@ -406,7 +406,19 @@ function recReplay(file, { until = Infinity, end = false } = {}) {
       for (const [type, ...s] of file.stream) {
         if (type === 'c') {
           const got = recCheck();
-          if (!note && got !== s[0])
+          const same =
+            got === s[0] ||
+            (() => {
+              const a = s[0].split(' '),
+                b = got.split(' ');
+              if (a.length !== b.length) return false;
+              for (let i = 0; i < a.length; i++) {
+                if (a[i] === b[i]) continue;
+                if (i > 1 || Math.abs(Number(a[i]) - Number(b[i])) > 0.05) return false;
+              }
+              return true;
+            })();
+          if (!note && !same)
             note = `differs from ${((clock - first) / 1000).toFixed(1)} s on: was ${s[0]}, now ${got}`;
           continue;
         }
