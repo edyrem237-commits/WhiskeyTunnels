@@ -26,7 +26,7 @@ function build(w, h, at, lanes, extra) {
       const edge = x < 1 || y < 1 || x >= w - 1 || y >= h - 1;
       let [ch, z, deck] = edge ? extra.edge || WALL : at(x - cx, y - cy);
       if (deck) bridges.push({ x, y, ...deck });
-      const lane = '#~TRI'.includes(ch) ? -1 : lanes.findIndex(l => l.at(x - cx, y - cy));
+      const lane = deck || '#~TRI'.includes(ch) ? -1 : lanes.findIndex(l => l.at(x - cx, y - cy));
       if (lane >= 0) {
         laneOut[lane].spots.push([x, y]);
         if (!lanes[lane].planks) ch = 'Z'; // a Z is drawn as bare ground
@@ -196,10 +196,10 @@ const ISLANDS_LOOK = {
     ['shore_rocks', 50, 79],
     ['driftwood', 63, 91],
     // middle: the lighthouse, its keeper's hut, and the steamer that hit the rocks
-    ['lighthouse', 79, 83],
-    ['shore_hut', 89, 80, 0, 1],
-    ['fuel_drums', 85, 80],
-    ['net_rack', 95, 84],
+    ['lighthouse', 81, 86],
+    ['shore_hut', 90, 80, 0, 1],
+    ['fuel_drums', 83, 80],
+    ['net_rack', 94, 86],
     ['steam_wreck', 82, 92],
     ['shore_rocks', 80, 93],
     ['shore_rocks', 92, 91],
@@ -333,8 +333,19 @@ function islands() {
       else gaps.push([t, t]);
     }
     const [first, last] = gaps.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
-    const t0 = first - 0.1,
-      t1 = last + 0.1;
+    // then it goes on until its whole width, posts and all, stands on sand or on a walk
+    const dry = t =>
+      [-1.6, -0.8, 0, 0.8, 1.6].every(s => {
+        const x = Math.floor(ax + ux * t - uy * s),
+          y = Math.floor(ay + uy * t + ux * s);
+        return land(x, y) || ship(x, y) || docks(x, y);
+      });
+    const ashore = (t, way) => {
+      for (let d = 0; d < 9; d += 0.1) if (dry(t + way * d) && dry(t + way * (d + 0.6))) return t + way * (d + 0.6);
+      throw new Error(`the bridge from ${from} to ${to} finds no footing`);
+    };
+    const t0 = ashore(first, -1),
+      t1 = ashore(last, 1);
     return { to, ax, ay, ux, uy, t0, t1, len };
   });
   /** How far along the rope and how far off its line the middle of tile (x, y) is. */
@@ -346,21 +357,23 @@ function islands() {
   const at = (dx, dy) => {
     const x = dx - sc(8),
       y = dy;
-    if (ship(x, y)) return ['=', STEP];
     if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['.', 0]; // huts, set there by `look`
-    if (land(x, y)) return docks(x, y) ? ['=', STEP] : ['.', 0]; // the walks stand a step above the sand
+    const boards = x > sc(4) ? 'x' : 'y',
+      walk = docks(x, y),
+      ground = ship(x, y) ? ['=', STEP] : !land(x, y) ? ['~', 0] : walk ? ['=', STEP] : ['.', 0]; // the walks stand a step above the sand
     for (const r of ropes) {
       const [t, off] = onRope(r, x, y);
-      if (off > 1.7 || t < r.t0 - 0.8 || t > r.t1 + 0.8) continue;
-      // the two shore points, told from this tile
+      if (off > 1.7 || t < r.t0 - 0.3 || t > r.t1 + 0.3) continue;
+      // the two ends, told from this tile
       const point = d => [r.ax + r.ux * d - x, r.ay + r.uy * d - y].map(v => Math.round(v * 100) / 100);
       const [x0, y0] = point(r.t0),
         [x1, y1] = point(r.t1);
-      return ['~', 0, { z: STEP, color: '#9a7448', rail: 'rope', rope: { x0, y0, x1, y1 } }];
+      // an end that lies on a walk over the water keeps the walk's own boards under it
+      const under = walk && ground[0] === '~' && { boards };
+      return [...ground, { z: STEP, color: '#9a7448', rail: 'rope', rope: { x0, y0, x1, y1 }, ...under }];
     }
-    if (docks(x, y))
-      return ['~', 0, { z: STEP, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
-    return ['~', 0];
+    if (walk && ground[0] === '~') return ['~', 0, { z: STEP, color: '#8a6238', rail: boards, boards }];
+    return ground;
   };
   const lanes = [
     { name: 'PIRATE SHIP', planks: true, at: (dx, dy) => ship(dx - sc(8), dy) },

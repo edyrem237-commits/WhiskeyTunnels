@@ -91,6 +91,19 @@ module.exports = async ({ browser, base, check, failures }) => {
     const onWalk = ([, x, y]) => map[y * MW + x] === 9 || !!deckAt(x, y);
     out.openBeds = look.pieces.filter(p => p[0] === 'sick_cots').length;
     out.offWalk = look.pieces.filter(p => /^(waiting_bench|queue_rail|check_gate)$/.test(p[0]) && !onWalk(p)).length;
+    // both posts at each end of every rope bridge stand on sand or on a walk
+    const wet = new Set();
+    for (const dk of decks.values()) {
+      if (!dk.rope) continue;
+      const S = ropeSpan(dk);
+      for (const t of [0, S.len])
+        for (const side of [-ROPE_HALF, ROPE_HALF]) {
+          const [x, y] = S.point(t, side).map(Math.floor),
+            under = deckAt(x, y);
+          if (map[y * MW + x] === 11 && !(under && under.boards)) wet.add(x + ',' + y);
+        }
+    }
+    out.wetPosts = [...wet];
     out.ground = [
       [0, 85, 86],
       [9, 88, 39],
@@ -111,5 +124,6 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
   check(!r.stands && !r.inLane && r.ground, 'the island pieces all stand, clear of where zombies land ' + s);
   check(!r.openBeds && !r.offWalk, 'sick beds are under a roof, benches and queue ropes on the boardwalk ' + s);
+  check(!r.wetPosts.length, 'every rope bridge stands on sand or planks at both ends ' + s);
   check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
 };

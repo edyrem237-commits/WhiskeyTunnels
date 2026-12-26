@@ -1100,7 +1100,7 @@ const versionNotes = [
   ],
   [
     'The Islands make sense',
-    'Each of The Islands has its own coastline now, with coves, points and sandbars. The boardwalk shows what it was for: boats unload at the east pier, people queue at the gate, wash and give their names, wait on benches by the huts, and board at the mooring mast, which has been shut off. The sick lie in long tents instead of out in the open, with graves beside the burned camp and beyond the palisade.',
+    'Each of The Islands has its own coastline now, with coves, points and sandbars. The boardwalk shows what it was for: boats unload at the east pier, people queue at the gate, wash and give their names, wait on benches by the huts, and board at the mooring mast, which has been shut off. The sick lie in long tents instead of out in the open, with graves beside the burned camp and beyond the palisade. Every rope bridge now stands on sand or planks at both ends.',
     ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
   ],
 ];

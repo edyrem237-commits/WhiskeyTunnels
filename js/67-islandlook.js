@@ -267,7 +267,7 @@ const ISLE_TONES = {
 const islandTone = c => (islandLooks() && ISLE_TONES[c]) || c;
 const islandPier = (x, y) => {
   const dk = deckAt(x, y);
-  return dk && !dk.rope ? dk : null;
+  return dk && (!dk.rope || dk.boards) ? dk : null; // the end of a rope bridge can lie on a pier's boards
 };
 /** The picture of floor tile (x, y); null when the map doesn't have this look, undefined when it isn't painted yet. */
 function islandFloor(t, x, y) {
