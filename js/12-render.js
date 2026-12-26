@@ -32,6 +32,24 @@ function quad(ax, ay, bx, by, cx, cy, dx, dy, fill) {
 function prism(x0, y0, x1, y1, h, top, left, right) {
   prismAt(x0, y0, x1, y1, 0, h, top, left, right);
 }
+/** The boards of a boardwalk tile: three across its run, each a little lighter or darker, with dark gaps. */
+function drawBoards(dk, topZ, c) {
+  const y = dk.boards === 'y',
+    at = (a, b) => [sxOf(dk.x + (y ? b : a), dk.y + (y ? a : b)), syOf(dk.x + (y ? b : a), dk.y + (y ? a : b)) - topZ];
+  for (let k = 0; k < 3; k++) {
+    const n = (dk.y * 7 + dk.x * 13 + k * 5 + (y ? dk.x >> 1 : dk.y >> 1)) % 4,
+      [ax, ay] = at(k / 3, 0),
+      [bx, by] = at((k + 1) / 3, 0),
+      [cx, cy] = at((k + 1) / 3, 1),
+      [ex, ey] = at(k / 3, 1);
+    if (n) quad(ax, ay, bx, by, cx, cy, ex, ey, shade(c, [1, 1.08, 1.2, 1.26][n]));
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = shade(c, 0.62);
+    ctx.stroke();
+  }
+}
 const FLOORC = {
   15: ['#4a4128', '#3d3622'],
   0: ['#2b3523', '#2f3a26'],
@@ -509,6 +527,7 @@ function render() {
       const o = dpush(deckKey(dk));
       o.bridge = dk;
       o.v = fogSoft[dk.y * MW + dk.x];
+      if (dk.rail === '') continue;
       if (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1)) {
         const r = dpush(deckRailKey(dk));
         r.bridge = dk;
@@ -812,8 +831,9 @@ function render() {
         continue;
       }
       prismAt(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
+      if (dk.boards) drawBoards(dk, topZ, c);
       // Subtle support edge rail on north/south border of bridge deck
-      if (!deckAt(dk.x, dk.y - 1) && dk.rail !== 'y')
+      if (!deckAt(dk.x, dk.y - 1) && dk.rail !== 'y' && dk.rail !== '')
         prismAt(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
       if (dk.rail === 'y') {
         // a bridge that runs north to south has its rails on the east and west edges
