@@ -9,7 +9,6 @@
 //   drag moves an item or scrolls, and holding still is a right click.
 // - Names here start with `touch`, which keeps them out of bug files.
 
-const TOUCH_VIEW = 540; // the page is laid out at least this many pixels high, then shrunk to the phone
 const TOUCH_TAP = 14; // pixels a finger may slip and still tap
 const TOUCH_HOLD = 420; // ms of holding still that count as a right click
 
@@ -224,7 +223,7 @@ function touchButton(id, parent, { down, up, move, drop } = /** @type {any} */ (
   node.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (finger) return;
-    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, node, end: () => end(null, true) };
+    finger = { id: e.pointerId, x: pageX(e), y: pageY(e), node, end: () => end(null, true) };
     touchFingers.add(finger);
     node.classList.add('down');
     if (down) down(finger);
@@ -232,8 +231,8 @@ function touchButton(id, parent, { down, up, move, drop } = /** @type {any} */ (
   node.addEventListener('pointermove', e => {
     if (!finger || e.pointerId !== finger.id || !move) return;
     const r = node.offsetWidth / 2;
-    finger.dx = (e.clientX - finger.x) / r;
-    finger.dy = (e.clientY - finger.y) / r;
+    finger.dx = (pageX(e) - finger.x) / r;
+    finger.dy = (pageY(e) - finger.y) / r;
     move(finger);
   });
   node.addEventListener('pointerup', e => end(e, false));
@@ -398,8 +397,8 @@ function touchMenuOpen(open) {
 /** @type {Map<number, any>} */
 const touchOnCanvas = new Map();
 const touchZone = e => {
-  const x = SET.touchSwap ? VW - e.clientX : e.clientX;
-  return x < VW * 0.36 && e.clientY > VH * 0.3;
+  const x = SET.touchSwap ? VW - pageX(e) : pageX(e);
+  return x < VW * 0.36 && pageY(e) > VH * 0.3;
 };
 /** The satchel or container item under a spot, with what doing something with it means. */
 function touchItemAt(x, y) {
@@ -428,9 +427,9 @@ function touchDown(e) {
   const mode = touchMode();
   if (!mode) return;
   touchMenuOpen(false);
-  const x = e.clientX,
-    y = e.clientY,
-    f = { mode, x0: x, y0: y, x, y, at: performance.now(), job: '' };
+  const x = pageX(e),
+    y = pageY(e),
+    f = { mode, x0: x, y0: y, x, y, at: performance.now(), still: 0, job: '' };
   touchOnCanvas.set(e.pointerId, f);
   if (mode === 'play' || mode === 'build' || mode === 'command' || mode === 'book') {
     const page = mode === 'book' && inBox(touchPageBox(), x, y);
@@ -473,8 +472,8 @@ function touchMove(e) {
   if (!f) return;
   const px = f.x,
     py = f.y;
-  f.x = e.clientX;
-  f.y = e.clientY;
+  f.x = pageX(e);
+  f.y = pageY(e);
   if (Math.hypot(f.x - f.x0, f.y - f.y0) > TOUCH_TAP) f.moved = true;
   if (f.job === 'stick') return touchStickMove(f);
   if (f.job === 'pen') return touchPoint(f.x, f.y);
@@ -651,6 +650,7 @@ for (const node of [cv, touchRoot])
     node.addEventListener(type, e => touchOn && touchMode() && e.cancelable && e.preventDefault(), { passive: false });
 
 // ---------- every frame ----------
+let touchFrameAt = 0;
 let touchWas = '';
 /** Let go of everything: a panel opened, the game went to the background, or touch was turned off. */
 function touchLetGo() {
@@ -667,7 +667,11 @@ function touchHide() {
 function touchFrame() {
   if (!touchOn) return;
   const now = performance.now(),
-    mode = touchMode();
+    mode = touchMode(),
+    // a slow frame counts for little: the finger may have left during it, and a tap must not turn into a hold
+    still = Math.min(50, now - touchFrameAt);
+  touchFrameAt = now;
+  for (const f of touchOnCanvas.values()) f.still += still;
   if (mode !== touchWas) {
     touchWas = mode;
     touchRoot.hidden = !mode;
@@ -687,14 +691,14 @@ function touchFrame() {
   touchKey(KB.sprint, touchRun && mode === 'play' && !!(moveStick.x || moveStick.y));
   for (const f of touchOnCanvas.values()) {
     // a finger resting on a companion lists their orders
-    if (f.job === 'look' && !f.moved && !f.done && now - f.at > TOUCH_HOLD) {
+    if (f.job === 'look' && !f.moved && !f.done && f.still > TOUCH_HOLD) {
       f.done = true;
       if (f.who) {
         touchLook = null;
         openOrders(f.who, f.x, f.y);
       }
     }
-    if (f.job === 'panel' && !f.moved && !f.done && now - f.at > TOUCH_HOLD && f.mode !== 'dead' && !dialogue && !command) {
+    if (f.job === 'panel' && !f.moved && !f.done && f.still > TOUCH_HOLD && f.mode !== 'dead' && !dialogue && !command) {
       f.done = true;
       if (f.mode !== 'pack' || !held) touchClick(f.x, f.y, f.mode === 'pack' && touchPicked?.verb === 'BUY' ? 0 : 2);
     }
@@ -796,9 +800,6 @@ function touchDraw(now) {
 }
 
 // ---------- the page ----------
-const touchViewport = /** @type {HTMLMetaElement} */ (document.querySelector('meta[name=viewport]'));
-const touchApple = /iPhone|iPod/.test(navigator.userAgent);
-let touchNudges = 0; // times the page's size was asked for again because an iPhone had not taken it
 /** A field the keyboard is open for: the keyboard may cover half the page, which must not be laid out again for it. */
 const touchTyping = () => {
   const n = /** @type {HTMLInputElement} */ (document.activeElement);
@@ -807,35 +808,11 @@ const touchTyping = () => {
     (n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && !/^(range|checkbox|radio|button|file|color)$/.test(n.type)))
   );
 };
-/**
- * The viewport tag for a window of this shape. The game's panels need TOUCH_VIEW pixels of height; a phone has about
- * 390, so the page is laid out larger and shrunk. Only the shape of the window is used: it stays right while a phone
- * is still between two sizes. An iPhone keeps its old zoom when only the width changes, so it is told the zoom too.
- */
-function touchPageSize(w, h) {
-  const short = Math.min(screen.width, screen.height),
-    long = Math.max(screen.width, screen.height);
-  if (!touchOn || w <= h || short >= TOUCH_VIEW)
-    return { width: 0, content: 'width=device-width,initial-scale=1,viewport-fit=cover' + (touchOn ? ',maximum-scale=1,user-scalable=no' : '') }; // prettier-ignore
-  const width = Math.round((TOUCH_VIEW * w) / h),
-    k = (long / width).toFixed(4),
-    zoom = touchApple ? `,initial-scale=${k},minimum-scale=${k},maximum-scale=${k},shrink-to-fit=no` : '';
-  return { width, content: 'width=' + width + zoom + ',user-scalable=no,viewport-fit=cover' };
-}
+/** Lay the page out for the window as it is now, and for the touch settings. */
 function touchSetup() {
   touchOn = touchWanted();
   document.documentElement.classList.toggle('touch', touchOn);
-  const want = touchPageSize(innerWidth, innerHeight),
-    has = +(/width=(\d+)/.exec(touchViewport.content) || [])[1] || 0;
-  // measuring again after each change settles in one step; a pixel of rounding must not start another
-  if (
-    !(touchOn && touchTyping()) &&
-    touchViewport.content !== want.content &&
-    (!want.width || Math.abs(want.width - has) > 3)
-  ) {
-    touchViewport.content = want.content;
-    touchNudges = 0;
-  }
+  if (!(touchOn && touchTyping())) resize();
   touchRoot.style.setProperty('--k', String(SET.touchSize));
   touchRoot.classList.toggle('swap', !!SET.touchSwap);
   const room = getComputedStyle(touchProbe);
@@ -847,7 +824,6 @@ function touchSetup() {
     touchRoot.hidden = true;
     touchWas = '';
   }
-  resize();
 }
 function touchTurned() {
   return touchOn && innerHeight > innerWidth;
@@ -856,15 +832,7 @@ addEventListener('resize', touchSetup);
 /** iPhones reach a new size late and without saying so, after a turn or when Safari's bars come and go: keep looking. */
 function touchWatch() {
   if (!touchOn || document.hidden || touchTyping()) return;
-  const want = touchPageSize(innerWidth, innerHeight);
-  if (touchApple && want.width && Math.abs(innerWidth - want.width) > want.width * 0.02 && touchNudges < 6) {
-    // the right shape at the wrong zoom: asking for a slightly different page makes the phone apply it
-    touchNudges++;
-    const odd = touchNudges % 2 ? { ...want, content: want.content.replace(/width=\d+/, 'width=' + (want.width + 1)) } : want; // prettier-ignore
-    touchViewport.content = odd.content;
-  }
-  if (innerWidth !== VW || innerHeight !== VH) touchSetup();
-  else if (want.width && Math.abs(innerWidth - want.width) <= want.width * 0.02) touchNudges = 0;
+  if (windowSize() !== pageFor) touchSetup();
 }
 setInterval(touchWatch, 250);
 addEventListener('pageshow', touchSetup);

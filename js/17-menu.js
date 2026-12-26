@@ -1143,6 +1143,11 @@ const versionNotes = [
     'The musket shot, the falling tree and the menu click are new, mixed from free recordings with a known source. The musket has four versions and the falling tree three.',
     ['Sound', 'A few familiar sounds have changed.'],
   ],
+  [
+    'Turning the phone',
+    'On phones the game now shrinks itself to the screen instead of using the browser’s zoom, so the buttons and panels stay in place when the phone is turned back and forth.',
+    ['Interface', 'Phone fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
