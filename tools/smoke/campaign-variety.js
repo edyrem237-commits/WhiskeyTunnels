@@ -398,6 +398,75 @@ module.exports = async ({ browser, base, check, failures }) => {
     'act 1: the dock and mountain villages are on the map, the second one tells you something else, each is repaired, manned and defended, and raiders can reach a camp ' +
       JSON.stringify(act)
   );
+  // the two villages themselves: a church in the middle, a short walk, everything in reach, the watch's welcome, the map
+  const places = await vPage.evaluate(() => {
+    const tap = k => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: k }));
+      },
+      out = {};
+    for (const kind of SITE_IDS) {
+      const o = (out[kind] = { lost: [], walk: 0 });
+      for (const seed of [1, 2, 3]) {
+        window.WT_DEV.load('village-' + kind, { level: 8, seed, god: true });
+        const V = villageState(kind),
+          C = ACT1.villages[kind],
+          way = marchField(ctrl.x, ctrl.y, 400),
+          steps = p => way[Math.floor(p.y) * MW + Math.floor(p.x)],
+          reach = (name, p) => steps(p) < 0 && o.lost.push(seed + ':' + name);
+        residents.forEach(r => reach(r.id, r));
+        V.spots.forEach(s => reach(s.id, s));
+        V.places.forEach(s => reach(s.id, freeNear(s.x, s.y, 12, residents)));
+        o.walk = Math.max(o.walk, steps(residents.find(r => r.id === C.elder)));
+        const B = structures.filter(s => s.id === 'church')[0],
+          houses = structures.filter(s => /house|cottage|barn/.test(s.id));
+        o.houses = houses.length;
+        o.round = [-1, 1].every(d => houses.some(h => (h.x - B.x) * d > 8) && houses.some(h => (h.y - B.y) * d > 5));
+      }
+      dialogue = null;
+      const V = villageState(kind),
+        C = ACT1.villages[kind],
+        captain = residents.find(r => r.id === C.captain),
+        folk = residents.find(r => r.id === C.folk[0]);
+      Object.assign(ctrl, { x: captain.x, y: captain.y + 3 });
+      updateStory(0.01);
+      o.hello = dialogue?.lines[0].speaker;
+      dialogue = null;
+      updateStory(0.01);
+      o.once = !dialogue;
+      Object.assign(ctrl, { x: folk.x, y: folk.y + 1 });
+      siteInteract();
+      o.folk = dialogue?.lines[0].speaker === folk.id;
+      dialogue = null;
+      // M is the local map here too, without the management of the home village; N is the world map
+      tap(KB.manage);
+      window.__game.render();
+      while (!stepOverview(500));
+      dialogue.t0 -= 5000;
+      window.__game.render();
+      tap('tab');
+      o.map = dialogue.kind === 'manage' && !dialogue.run && dialogue.btns.length === V.places.length * 2;
+      const door = V.places[0];
+      travelTo(door);
+      o.travel = Math.hypot(ctrl.x - door.x, ctrl.y - door.y) < 4;
+      dialogue = null;
+      tap(KB.worldMap);
+      o.world = dialogue?.kind === 'map' && !!dialogue.view;
+      dialogue = null;
+    }
+    const swap = keys => (swapMapKeys(keys, { ...keys }), keys.worldMap + keys.manage);
+    out.keys = [KB_DEFAULT.worldMap + KB_DEFAULT.manage, swap({ worldMap: 'm', manage: 'n' }), swap({ worldMap: 'u', manage: 'n' })].join(); // prettier-ignore
+    return out;
+  });
+  check(
+    places.keys === 'nm,nm,un' &&
+      ['dock', 'mountain'].every(k => {
+        const o = places[k];
+        return !o.lost.length && o.walk > 0 && o.walk < 45 && o.houses >= 8 && o.round && o.hello === k + '_captain' && o.once && o.folk && o.map && o.travel && o.world; // prettier-ignore
+      }),
+    'the dock and mountain villages stand round a church a short walk from the gate, everything in them can be reached, the watch greets you once, and N and M open the maps ' +
+      JSON.stringify(places)
+  );
   // what the two villages know: written for both orders, and the rift stays unknown until act 2
   const lore = await vPage.evaluate(() => {
     const ids = ['dock_first', 'mountain_second', 'mountain_first', 'dock_second', 'act1_why', 'act1_done'],

@@ -179,7 +179,7 @@ function startProject(p) {
 
 // ---------- the picture of the whole village ----------
 // OV world pixels go into one of its own. It is painted a slice at a time, mostly while you walk about the village, so
-// that N finds it ready. Putting up one building repaints only that spot; a bigger change paints a second picture
+// that M finds it ready. Putting up one building repaints only that spot; a bigger change paints a second picture
 // behind the one on screen and swaps them.
 const OV = 9,
   OV_TOP = 40, // room above the northern corner for tall buildings
@@ -198,9 +198,9 @@ const overview = {
   tick: 0,
 };
 const overviewAt = (x, y) => ({ x: ((x - y + MH) * HW) / OV, y: ((x + y) * HH) / OV + OV_TOP });
-const overviewWorld = () => [story.seed, story.burned].join();
+const overviewWorld = () => [story.seed, story.burned, siteAway()].join();
 /** Changes that need the whole picture again; a rebuilt house does not. */
-const overviewBase = () => [story.seed, story.completed, story.burned, ((story.town || {}).built || []).join()].join();
+const overviewBase = () => [overviewWorld(), story.completed, ((story.town || {}).built || []).join()].join();
 const overviewKey = () => overviewBase() + ':' + (story.rebuilt || []).join();
 const overviewId = S => S.key + '@' + S.x + ',' + S.y;
 /** Bring the picture up to date: at once for a new building, otherwise by starting a new paint for stepOverview. */
@@ -256,6 +256,9 @@ function overviewGround(g, R) {
     stone = pair('#8a8376', '#7f796d'),
     sandId = BIOME_IDS.indexOf('desert'),
     soilId = BIOME_IDS.indexOf('field'),
+    snow = pair('#ccd3da', '#d4dbe1'),
+    cliff = pair('#8f9aa8', '#98a3b0'), // the drop below a ledge
+    snowId = BIOME_IDS.indexOf('snow'),
     wheatId = PLANT0 + PLANT_IDS.indexOf('wheat');
   for (let y = 0; y < R.h; y++) {
     const s = ((R.y + y + 0.5 - OV_TOP) * OV) / HH;
@@ -279,13 +282,17 @@ function overviewGround(g, R) {
                 ? burnt
                 : flora[i] === wheatId
                   ? wheat
-                  : biome[i] === sandId
-                    ? sand
-                    : biome[i] === soilId
-                      ? soil
-                      : flora[i] >= PLANT0
-                        ? meadow
-                        : grass;
+                  : biome[i] === snowId
+                    ? elev[i] - Math.min(elev[i + 1] ?? 9, elev[i + MW] ?? 9) >= 0.5
+                      ? cliff
+                      : snow
+                    : biome[i] === sandId
+                      ? sand
+                      : biome[i] === soilId
+                        ? soil
+                        : flora[i] >= PLANT0
+                          ? meadow
+                          : grass;
       px[y * R.w + x] = P[(tx + ty) & 1];
     }
   }
@@ -387,10 +394,10 @@ function stepOverview(ms) {
   O.job = null;
   return true;
 }
-/** While you walk about the village, paint a little of the picture, so that N finds it ready. */
+/** While you walk about the village, paint a little of the picture, so that M finds it ready. */
 function idleOverview() {
-  if (!story || depth !== 0 || state !== 'play' || interior) return;
-  // a house put up since the last paint waits for N: patching it now would only add to the frame it was built in
+  if (!localMapHere() || state !== 'play' || interior) return;
+  // a house put up since the last paint waits for M: patching it now would only add to the frame it was built in
   if (!overview.c || overview.base !== overviewBase()) startOverview();
   if (overview.job && ++overview.tick % 2 === 0) stepOverview(2);
 }
@@ -433,9 +440,11 @@ function miniStructure(g, S) {
 
 // ---------- the screen ----------
 const MANAGE_ZOOM = 1.1; // seconds from the party to the whole village
-/** N: the village from above. It opens as a map to travel by; `run` opens village management instead. */
+/** There is a village here to look at from above: home, or the dock or mountain village. */
+const localMapHere = () => !!(story && (depth === 0 || siteAway()));
+/** M: the village from above. It opens as a map to travel by; `run` opens village management instead. */
 function openManage(run = false) {
-  if (!story || depth !== 0 || state !== 'play' || dialogue) return;
+  if (!localMapHere() || state !== 'play' || dialogue) return;
   leaveInterior(); // the overview is drawn from the village outside
   freezeInput();
   buildOn = false;
@@ -444,7 +453,7 @@ function openManage(run = false) {
   startOverview();
   dialogue = {
     kind: 'manage',
-    run: run && !villageHeld(),
+    run: run && depth === 0 && !villageHeld(),
     snap: softEdges(snap),
     t0: performance.now(),
     last: performance.now(),
@@ -562,13 +571,15 @@ function manageClick() {
 /** Switch between the map and village management (which only exists once the village needs running). */
 function toggleRun() {
   const d = dialogue;
-  if (d.closing || !story.town || villageHeld()) return sfx('ui_denied');
+  if (d.closing || !story.town || depth !== 0 || villageHeld()) return sfx('ui_denied');
   d.run = !d.run;
   d.sel = null;
   sfx('ui_click');
 }
 /** Where you can travel to: the church door, the manor, and every bridge that stands (a lost one once it is rebuilt). */
 function travelSpots() {
+  const away = siteAway();
+  if (away) return (villageState(away).places || []).map(p => ({ ...p, open: true }));
   const spots = [],
     B = (VILLAGE.buildings || []).find(q => q.id === 'church');
   if (B) spots.push({ id: 'church', name: 'Church', x: B.x + INTERIORS.church.door[0], y: B.y + INTERIORS.church.door[1] + 1.2, open: true }); // prettier-ignore
@@ -597,8 +608,8 @@ function travelSpots() {
 /** Move the party there, then close the map onto the new place. */
 function travelTo(s) {
   const d = dialogue;
-  if (patrolAlert()) {
-    banner('NOT WITH ORCS ON YOU', '#e14b4b');
+  if (story.raid || patrolAlert()) {
+    banner(story.raid ? 'NOT WHILE THEY ARE INSIDE' : 'NOT WITH ORCS ON YOU', '#e14b4b');
     return sfx('ui_denied');
   }
   if (d.closing || !teleportHome(s.x, s.y)) return;
@@ -716,8 +727,8 @@ function drawManageUi(V) {
   ctx.textAlign = 'left';
   // panels first in the hit list, so a click on them never picks what lies under them
   const F = townFacts();
-  const run = !!(T && d.run);
-  drawSearchMarks(at);
+  const run = !!(T && d.run && depth === 0);
+  if (depth === 0) drawSearchMarks(at);
   if (run) {
     left.h = 128 + TOWN_STORES.length * 24 + 22 + Math.min(7, T.log.length) * 17 + 12;
     right.h = 74 + Object.keys(TOWN.jobs || {}).length * 32 + 34 + (TOWN.projects || []).length * 56;
@@ -786,7 +797,7 @@ function drawManageUi(V) {
     drawJobs(right, T, F);
     if (d.sel && SITES.has(d.sel.site)) drawSitePanel(SITES.get(d.sel.site));
   }
-  if (T) drawRunToggle();
+  if (T && depth === 0) drawRunToggle();
   if (touchOn) drawUiTag(VW / 2, VH - 24, 'DRAG: MOVE   ·   PINCH: ZOOM', { h: 22 });
   else drawUiTag(VW / 2, VH - 24, keyName(KB.manage) + ': BACK DOWN   ·   WHEEL: ZOOM   ·   ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join('') + ': MOVE', { h: 22 }); // prettier-ignore
 }

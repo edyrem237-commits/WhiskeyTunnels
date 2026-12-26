@@ -1,0 +1,77 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Arriving at the dock and mountain villages",
+  "at": "2026-12-26T06:57Z",
+  "asked": "CrosSHaru: make the dock and mountain village two distinct villages, centered around a church; dialogue should be written for immersion in scenario, watch interacts on your introduction. The words are Claude's own.",
+  "why": "Nobody greeted you, the villagers were silent, and both villages now have a church at the middle where there was only a square. The elders' accounts say the same as before, but point at the church and the spot you stand on.",
+  "context": "After the church meeting at home. The watch stops you at the gate on the first visit, before the elder has spoken, so it gives away nothing the elder knows. The elder stands at the church door. In the mountain village the street past that door is bare of snow. The villagers can be talked to before or after the elder, so they never name the strangers, the stone or the leyline. Nobody may mention the rift before act 2.",
+  "scenes": {
+    "events/dock_arrive/lines": {
+      "now": "6jsju7"
+    },
+    "events/mountain_arrive/lines": {
+      "now": "pi727h"
+    },
+    "events/dock_first/lines": {
+      "was": [
+        "dock_elder: Orcs and three demons. You got the same visitors we did.",
+        "venor: We know what came. We want to know why.",
+        "dock_elder: Then start two weeks earlier. Three strangers hired a boat and paid double not to be asked. They weren't fishing. They had a black stone on a line, and they wrote down which way it pulled.",
+        "player: Which way did it pull?",
+        "dock_elder: Inland. Every cast, from every pier, straight at the middle of this village. The day we burned, that's where the demons went. Two of them knelt and felt along the ground. The third only watched, and even the orcs kept clear of it.",
+        "player: Has the mountain village heard any of this?",
+        "dock_elder: Ask them. They see things from higher up."
+      ],
+      "now": "1x7exm4"
+    },
+    "events/mountain_second/lines": {
+      "was": [
+        "player: The dock had strangers in a boat, before the attack. They had a stone on a line, and it pulled at the middle of the village.",
+        "mountain_elder: Did it. Then what we noticed stops being nonsense.",
+        "mountain_elder: Our snow melted. One strip, straight as a rope, in from the west gate and out the east. It was widest at our square. I blamed a warm spring.",
+        "mountain_elder: My grandfather dug here. He swore there was a leyline under us, a vein with power in it instead of ore. We let him talk. He was old.",
+        "venor: So they followed it from the water up to here. That's not a raid. That's a survey."
+      ],
+      "now": "vz2om0"
+    },
+    "events/mountain_first/lines": {
+      "was": [
+        "mountain_elder: Orcs, with three demons at their backs. Same as you, by the look of your faces.",
+        "venor: Same. Do you know why?",
+        "mountain_elder: I know what was odd. A week before, our snow melted in one strip, straight as a rope, in from the west gate and out the east. It was widest at our square.",
+        "mountain_elder: The demons walked that strip like a road. Two knelt in the square with their hands on the ground, and every hearth we had went cold. The third gave the orders, and even the orcs wouldn't look at it.",
+        "player: What's under your square?",
+        "mountain_elder: Rock, as far as I know. That strip pointed down at the water. The dock village may have the other half. Go and ask them."
+      ],
+      "now": "1f8lusv"
+    },
+    "events/dock_second/lines": {
+      "was": [
+        "player: The mountain village had a strip of snow melt, before the attack. It ran straight through their square, and it pointed down here.",
+        "dock_elder: Then there is something we had written off.",
+        "dock_elder: Three strangers hired a boat, two weeks before the fire. They had a black stone on a line, and it pulled inland on every cast. Straight at the middle of this village.",
+        "dock_elder: The old sailors steered by a pull like that. They called it the leyline, and said it carried power the way a river carries water. I thought it was a story for selling charts.",
+        "venor: So they followed it from the water up to the mountain. That's not a raid. That's a survey."
+      ],
+      "now": "n6dwz2"
+    },
+    "ventureTalk/people/dock_folk_1/talk": {
+      "now": "1mu2ubh"
+    },
+    "ventureTalk/people/dock_folk_2/talk": {
+      "now": "4nu6st"
+    },
+    "ventureTalk/people/dock_folk_3/talk": {
+      "now": "ilbaw3"
+    },
+    "ventureTalk/people/mountain_folk_1/talk": {
+      "now": "i2mm60"
+    },
+    "ventureTalk/people/mountain_folk_2/talk": {
+      "now": "z3t3je"
+    },
+    "ventureTalk/people/mountain_folk_3/talk": {
+      "now": "j2w7ze"
+    }
+  }
+}
