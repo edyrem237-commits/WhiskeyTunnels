@@ -180,7 +180,8 @@ function slotSpell(m, id) {
 }
 // ---------- mana skills ----------
 /** Spell cost after the member's cost reduction (manaCost skill, capped at 60% off). */
-const manaCostOf = (m, cost) => (cost || 0) * (1 - Math.min(0.6, (m && m.mul && m.mul.manaCost) || 0));
+const manaCostOf = (m, cost) =>
+  (cost || 0) * (1 - Math.min(0.6, (m && m.mul && m.mul.manaCost) || 0)) * (1 - tuneOf(m, 'thrift'));
 const hasOverchannel = m => !!(m && m.add && m.add.overchannel > 0);
 /**
  * Pay a spell's mana. With Overchannel, missing mana is paid in HP (overchannelHpPerMana each) as long as the

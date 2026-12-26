@@ -984,6 +984,11 @@ const versionNotes = [
     ['Visuals', 'Ranged weapons and first spells look stronger as you grow.'],
   ],
   [
+    'Four more instruments for the Bard',
+    'The Bard now carries six instruments. E or the mouse wheel changes between them. New songs, played for 3 seconds and lasting 30: the protoguitar gives everyone near 15% more damage, spells included; the protosax takes 20% off stamina, mana and ink costs; the trumpet makes shots and spells reach 20% farther and swings 10%, and lets everyone see 2 tiles more. New rhythm: the fife makes everyone near move 20% faster while it is played. Companion bards play the protoguitar before a fight, the lute when someone is below half health, the snare drum in the fight, and the fife while you keep sprinting. The new instruments are silent until they get tunes.',
+    ['Classes', 'The Bard gets a fife, a protoguitar, a protosax and a trumpet.'],
+  ],
+  [
     'The great spells look great',
     'In the campaign, every other spell now has power tier looks too, and never looks weaker than its own tier. Flamethrower, Firewall and Big Heal look tier 2 when you learn them and superhuman in the third power tier. Lightning, Healing Prayer and Fireball look superhuman from the start: Lightning calls more bolts out of the sky, a prayer draws a turning seal and ends in a pillar of light, and Fireball is a small sun that bursts into a column of fire. Damage, healing and reach are unchanged, and so are Dungeons and Zombie Waves.',
     ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],

@@ -90,7 +90,7 @@ function updateMemberMove(m, dt) {
     m.sta = Math.min(
       ms,
       m.sta +
-        actionCost(m, SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
+        staShare(m, SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
           (1 + m.mul.staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
@@ -122,6 +122,7 @@ function updateMemberMove(m, dt) {
   let sp =
     m.c.speed *
     hasteMul(m) *
+    (1 + tuneOf(m, 'pace')) *
     (1 + rageOf(m) * RAGE.speed) *
     (m.slowT > 0 ? 0.5 : 1) *
     waterMul(m) *
@@ -368,7 +369,7 @@ function updateMemberMove(m, dt) {
   const allow = rts.allowed || { melee: true, ranged: true, clerical: true, magic: true };
   const band = AI_DIST[rts.dist] || AI_DIST.mid;
   const w = weapon(m),
-    foe = nearestFoe(m, Math.max(w.range || 0, 9));
+    foe = nearestFoe(m, Math.max((w.range || 0) * shotReach(m), 9));
   m.gaze = foe ? Math.atan2(foe.y - m.y, foe.x - m.x) : null;
   // block telegraphed attacks aimed at me
   m.blocking = false;
@@ -434,7 +435,7 @@ function updateMemberMove(m, dt) {
     if (w.range && allow.ranged && los(m.x, m.y, foe.x, foe.y)) {
       const keepMin = Math.max(2.5, band.min);
       if (!high && d < keepMin) moveBody(m, -Math.cos(a) * sp * dt, -Math.sin(a) * sp * dt);
-      else if (!high && d > Math.min(w.range * 0.9, band.max + 2))
+      else if (!high && d > Math.min(w.range * shotReach(m) * 0.9, band.max + 2))
         moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
       if (m.sta >= actionCost(m, w.staminaCost)) startSwing(m, 'thrust');
       return;

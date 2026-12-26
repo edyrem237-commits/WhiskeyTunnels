@@ -4360,6 +4360,8 @@
     "xpShare": 0.3,
     "beat": 0.6,
     "noise": 18,
+    "reachSight": 2,
+    "meleeReachShare": 0.5,
     "accent": {
       "cooldown": 8,
       "range": 3,
@@ -4384,6 +4386,38 @@
         "amount": 0.15,
         "walk": 1,
         "color": "#c96a5a"
+      },
+      "protoguitar": {
+        "name": "Protoguitar",
+        "kind": "song",
+        "buff": "power",
+        "amount": 0.15,
+        "walk": 0.5,
+        "color": "#d96a4a"
+      },
+      "fife": {
+        "name": "Fife",
+        "kind": "rhythm",
+        "buff": "pace",
+        "amount": 0.2,
+        "walk": 1,
+        "color": "#8fc98a"
+      },
+      "protosax": {
+        "name": "Protosax",
+        "kind": "song",
+        "buff": "thrift",
+        "amount": 0.2,
+        "walk": 0.5,
+        "color": "#6fb3d9"
+      },
+      "trumpet": {
+        "name": "Trumpet",
+        "kind": "song",
+        "buff": "reach",
+        "amount": 0.2,
+        "walk": 0.5,
+        "color": "#f0d060"
       }
     }
   },
