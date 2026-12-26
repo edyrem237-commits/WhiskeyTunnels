@@ -1,6 +1,8 @@
 // Zombie Waves map catalog, menu persistence, per-map tints, lights, and lightweight FX.
 
-/** @type {{ id: string, label: string, blurb: string }[]} */
+// An `archived` map is off the menu until the designer wants it back: still loadable from Dev Test (and ?stage=), and
+// brought back by dropping the flag.
+/** @type {{ id: string, label: string, blurb: string, archived?: boolean }[]} */
 const WAVE_MAP_OPTIONS = [
   { id: '', label: 'Procedural', blurb: 'Random hills, rivers, snow and deserts — the classic endless field.' },
   {
@@ -10,18 +12,31 @@ const WAVE_MAP_OPTIONS = [
   },
   {
     id: 'basalt-tideway',
+    archived: true,
     label: 'Basalt Tideway',
     blurb: 'Volcanic terraces and a cliff shrine with three tide approaches.',
   },
   {
     id: 'sunken-root-sanctum',
+    archived: true,
     label: 'Sunken Root-Sanctum',
     blurb: 'Root-choked cloisters around a wide sunken court.',
   },
-  { id: 'astrolabe-mesa', label: 'Astrolabe Mesa', blurb: 'Storm-lit observatory rings with four distinct quadrants.' },
-  { id: 'ashen-springs', label: 'Ashen Springs', blurb: 'Calcified ridges, pale trees and steaming mineral pools.' },
+  {
+    id: 'astrolabe-mesa',
+    archived: true,
+    label: 'Astrolabe Mesa',
+    blurb: 'Storm-lit observatory rings with four distinct quadrants.',
+  },
+  {
+    id: 'ashen-springs',
+    archived: true,
+    label: 'Ashen Springs',
+    blurb: 'Calcified ridges, pale trees and steaming mineral pools.',
+  },
   {
     id: 'mountain-ravine',
+    archived: true,
     label: 'Mountain Ravine',
     blurb: 'Cliff-walled gorge opening to a basin with ledge flanks and arcane mist.',
   },
@@ -44,13 +59,14 @@ const waveMapNow = () => (mode === 'waves' && wavesMapId && MAPS[wavesMapId]) ||
 const waveLanes = () => waveMapNow()?.lanes || [];
 
 function waveMapsAvailable() {
-  return WAVE_MAP_OPTIONS.filter(o => !o.id || (MAPS[o.id] && MAPS[o.id].kind === 'waves'));
+  return WAVE_MAP_OPTIONS.filter(o => !o.archived && (!o.id || (MAPS[o.id] && MAPS[o.id].kind === 'waves')));
 }
 
 function loadWavesMapChoice() {
   const raw = localStorage.getItem(WAVE_MAP_STORAGE);
   if (!raw || raw === 'procedural') return '';
-  return MAPS[raw] && MAPS[raw].kind === 'waves' ? raw : '';
+  // a choice saved before the map was archived falls back to the procedural field
+  return waveMapsAvailable().some(o => o.id === raw) ? raw : '';
 }
 
 function saveWavesMapChoice(id) {
