@@ -4,9 +4,9 @@
 const WAVE_MAP_OPTIONS = [
   { id: '', label: 'Procedural', blurb: 'Random hills, rivers, snow and deserts — the classic endless field.' },
   {
-    id: 'salt-mirror-cistern',
-    label: 'Salt-Mirror Cistern',
-    blurb: 'Flooded mirror-salt courtyard with dry islands and stone causeways.',
+    id: 'islands',
+    label: 'The Islands',
+    blurb: 'Islands joined by rope bridges. Zombies come off a pirate ship and out of airships, and deep water drowns.',
   },
   {
     id: 'basalt-tideway',
@@ -30,7 +30,7 @@ const WAVE_MAP_OPTIONS = [
 const WAVE_MAP_STORAGE = 'wt-waves-map';
 
 const WAVE_VIS = {
-  'salt-mirror': { floor: '#3d4f62', road: '#c8d4e4', water: '#1a3358', stone: '#6a7588' },
+  islands: { floor: '#dcc48c', road: '#8a6238', water: '#2f93b8', deep: '#12466e', stone: '#a08a62' },
   'basalt-tide': { floor: '#2a2428', road: '#4a3c3a', water: '#0f2838', stone: '#3d3535' },
   'root-sanctum': { floor: '#2e4a32', road: '#5a6a48', water: '#2a4a40', stone: '#4a5c40' },
   astrolabe: { floor: '#4a5058', road: '#c9a84a', water: '#2a3a50', stone: '#6a7078' },
@@ -109,7 +109,7 @@ function applyAuthoredWaveScene(m) {
 function waveMapTileColor(t, x, y) {
   const pal = wmPalette && WAVE_VIS[wmPalette];
   if (!pal || !wavesMapId) return '';
-  if (t === 11) return pal.water;
+  if (t === 11) return deepTile(y * MW + x) ? pal.deep || pal.water : pal.water;
   if (t === 9 || t === 5) return pal.road;
   if (t === 3 || t === 1) return pal.stone;
   if (t === 0 || t === 10 || t === 12 || t >= T_BUILT) return pal.floor;
@@ -198,20 +198,6 @@ function drawWaveMapFx(x0, x1, y0, y1) {
           ctx.moveTo(s.x - 5, s.y);
           ctx.lineTo(s.x + 5, s.y - 2);
         }
-      }
-    ctx.stroke();
-  }
-
-  if (wmFxKind === 'salt-mirror') {
-    ctx.strokeStyle = 'rgba(160,200,255,0.2)';
-    ctx.beginPath();
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        if (map[y * MW + x] !== 11 || !seen[y * MW + x]) continue;
-        if (((x + y + t * 3) | 0) % 7 > 2) continue;
-        const s = toScreenZ(x + 0.5, y + 0.5, 0);
-        ctx.moveTo(s.x - 6, s.y);
-        ctx.lineTo(s.x + 6, s.y);
       }
     ctx.stroke();
   }

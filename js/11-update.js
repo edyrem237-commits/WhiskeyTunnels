@@ -66,6 +66,8 @@ function updateMember(m, dt) {
     strideBefore = m.stride;
   const wasWet = !!m.inWater;
   tickWater(m, dt);
+  tickDeepWater(m, dt);
+  if (m.hp <= 0) return;
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   updateMemberMove(m, dt);
   // the way you walk, for whoever takes point
@@ -568,6 +570,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
+  if (fallFromShip(e, dt)) return;
   tickWater(e, dt);
   if (e.burn > 0 || e.stunT > 0 || e.strikeStunT > 0 || e.loft || e.slowT > 0 || e.flash > 0 || e.hurtT > 0)
     tickStatus(e, dt);
@@ -841,6 +844,10 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
     spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
+    if (lane >= 0 && lanes[lane].drop) {
+      ents[ents.length - 1].z += lanes[lane].drop;
+      ents[ents.length - 1].dropV = 0.01;
+    }
     return true;
   }
   for (let t = 0; t < 12; t++) {

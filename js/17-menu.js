@@ -1058,6 +1058,11 @@ const versionNotes = [
     'The lair at the far end of the world map now belongs to the demon prince who burned the villages. He watches while his two demons fight you together: the red one rushes in with quick cuts you can parry, the blue one keeps away, slows you with void bolts and opens pools of void under your feet. When one falls, the other is enraged. Then the prince steps in, with orcs. No guard stops his wide, slow swings, so get out of the ring; stay far away and he steps through the void to you. At a third of his health he draws on the leyline, cracks of void burst out of the ground, which you can also jump, and his orcs run. Killing him, not opening the chest, now wins the campaign.',
     ['Campaign', 'Someone is waiting for you in the lair.'],
   ],
+  [
+    'The Islands',
+    'A new Zombie Waves map takes the place of Salt-Mirror Cistern: a big island with a boardwalk, huts and docks, four beaches and a palisade island, joined by hanging rope bridges. Zombies walk off a pirate ship and drop out of two airships. Water is shallow along the beaches and deep a few tiles out. Only you can swim there, it takes a lot of stamina, and with none left you drown. The current then carries you to the shallows, where the others can lift you.',
+    ['Zombie Waves', 'A new map of islands and rope bridges. Stay out of the deep water.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
