@@ -953,6 +953,11 @@ const versionNotes = [
     'A new Water spell for Mages. It throws three shards of ice that slow whoever they hit. If one lands in water, such as the trail Stream leaves, the whole pool turns to ice and every enemy standing in it is frozen solid for 3.5 seconds. Heavy enemies and bosses break out much sooner, enemies on fire thaw four times as fast, and someone who has just thawed can’t be frozen again for 4 seconds. Your party never freezes.',
     ['Magic', 'Soak them with Stream, then freeze the pool.'],
   ],
+  [
+    'Warmup waves',
+    'Zombie Waves opens with three brisk warmup rounds: 100, then 150, then 200 easy shamblers (and a few runners from wave 2) tuned to drop in about a second against starter weapons. Wave 4 picks up where the old wave 1 left off—same counts, health curve, specials, “The Push” surges and weapon unlocks, just three waves later.',
+    ['Zombie Waves', 'Three easy opening hordes, then the climb you remember.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
