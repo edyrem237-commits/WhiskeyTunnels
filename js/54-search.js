@@ -203,7 +203,7 @@ function drawSearchArea(p, at, strength = 1) {
   drawUiTag(c.x, c.y, p.name.toUpperCase(), { font: uiText(14, true), h: 24 });
   ctx.restore();
 }
-/** On the N map: everywhere a scream came from that still has someone in it. */
+/** On the local map: everywhere a scream came from that still has someone in it. */
 function drawSearchMarks(at) {
   if (!searching() || !story.done.search_starts) return;
   for (const p of stillMissing()) drawSearchArea(p, at);

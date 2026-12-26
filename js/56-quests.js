@@ -106,7 +106,8 @@ function questList() {
   if (sitesKnown()) {
     const people = act1State().manpower,
       ready = short => (short && people ? ' (' + people + ' ready to join it)' : short ? ' (find refugees, camps and waystations)' : ''); // prettier-ignore
-    for (const kind of SITE_IDS) {
+    // the village you are in comes first
+    for (const kind of SITE_IDS.slice().sort((a, b) => +(b === story.away) - +(a === story.away))) {
       const V = villageState(kind),
         C = ACT1.villages[kind],
         heard = act1State().learned.includes(kind);

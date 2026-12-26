@@ -1037,6 +1037,90 @@
       ]
     },
     {
+      "id": "dock_arrive",
+      "on": "siteArrive",
+      "group": "dock",
+      "family": "Arriving at another village",
+      "version": "Dock",
+      "note": "First steps toward the dock village's gate: the watch stops you. Plays once, before the elder has said anything, so nothing here may give away what the elders know. Only you and the watch speak, whoever is with you. It points to the two people to talk to: the elder at the church door, then the watch.",
+      "lines": [
+        {
+          "speaker": "dock_captain",
+          "text": "That’s close enough. Hands where I can see them."
+        },
+        {
+          "speaker": "player",
+          "text": "We’re from the village up the coast. You’ll have seen our smoke."
+        },
+        {
+          "speaker": "dock_captain",
+          "text": "I saw it. I had every bucket on the quay aimed at our own roofs, or I’d have sent you some."
+        },
+        {
+          "speaker": "player",
+          "text": "The same day, then. We came to find out why."
+        },
+        {
+          "speaker": "dock_captain",
+          "text": "Then it’s the elder you want. Straight up the street, at the church door. She sleeps in there. So does everyone who’s lost a roof."
+        },
+        {
+          "speaker": "player",
+          "text": "And who do I see about this gate?"
+        },
+        {
+          "speaker": "dock_captain",
+          "text": "Me. It doesn’t shut, and I’ve nobody to stand in it. Hear the elder out first. Then come back to me, and bring people if you have any."
+        }
+      ]
+    },
+    {
+      "id": "mountain_arrive",
+      "on": "siteArrive",
+      "group": "mountain",
+      "family": "Arriving at another village",
+      "version": "Mountain",
+      "note": "First steps toward the mountain village's gate: the watch stops you. Plays once, before the elder has said anything, so nothing here may give away what the elders know. Only you and the watch speak, whoever is with you. It points to the two people to talk to: the elder at the church door, then the watch.",
+      "lines": [
+        {
+          "speaker": "mountain_captain",
+          "text": "Stop there. That drift on your left is deeper than you are, and I’d hate to dig out somebody I haven’t met."
+        },
+        {
+          "speaker": "player",
+          "text": "Is that a threat?"
+        },
+        {
+          "speaker": "mountain_captain",
+          "text": "It’s a drift. You’d know a threat from me. Where have you walked in from?"
+        },
+        {
+          "speaker": "player",
+          "text": "The village down on the shore. We burned the same day you did."
+        },
+        {
+          "speaker": "mountain_captain",
+          "text": "So that was you. We watched your smoke from the church steps, until ours got too thick to see through."
+        },
+        {
+          "speaker": "player",
+          "text": "Does anyone here know why they came?"
+        },
+        {
+          "speaker": "mountain_captain",
+          "text": "The elder has a notion. He’s at the church door, up ahead. He talks slowly. Let him finish, it’s worth it."
+        },
+        {
+          "speaker": "player",
+          "text": "And the watch?"
+        },
+        {
+          "speaker": "mountain_captain",
+          "text": "You’re looking at all of it. Come and find me after, if you’ve brought more than questions."
+        }
+      ]
+    },
+    {
       "id": "dock_first",
       "on": "siteInfo",
       "group": "dock_first",
@@ -1062,7 +1146,7 @@
         },
         {
           "speaker": "dock_elder",
-          "text": "Inland. Every cast, from every pier, straight at the middle of this village. The day we burned, that's where the demons went. Two of them knelt and felt along the ground. The third only watched, and even the orcs kept clear of it."
+          "text": "Inland. Every cast, from every pier, straight at this church. The day we burned, that's where the demons went. Two of them knelt and felt along the ground. The third only watched, and even the orcs kept clear of it."
         },
         {
           "speaker": "player",
@@ -1084,7 +1168,7 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "The dock had strangers in a boat, before the attack. They had a stone on a line, and it pulled at the middle of the village."
+          "text": "The dock had strangers in a boat, before the attack. They had a stone on a line, and it pulled at the church."
         },
         {
           "speaker": "mountain_elder",
@@ -1092,7 +1176,7 @@
         },
         {
           "speaker": "mountain_elder",
-          "text": "Our snow melted. One strip, straight as a rope, in from the west gate and out the east. It was widest at our square. I blamed a warm spring."
+          "text": "Our snow melted. One strip, straight as a rope, in from the west gate and out the east. It was widest right here, at the church door. I blamed a warm spring."
         },
         {
           "speaker": "mountain_elder",
@@ -1122,15 +1206,15 @@
         },
         {
           "speaker": "mountain_elder",
-          "text": "I know what was odd. A week before, our snow melted in one strip, straight as a rope, in from the west gate and out the east. It was widest at our square."
+          "text": "I know what was odd. A week before, our snow melted in one strip, straight as a rope, in from the west gate and out the east. It was widest right here, at the church door."
         },
         {
           "speaker": "mountain_elder",
-          "text": "The demons walked that strip like a road. Two knelt in the square with their hands on the ground, and every hearth we had went cold. The third gave the orders, and even the orcs wouldn't look at it."
+          "text": "The demons walked that strip like a road. Two knelt where you're standing, with their hands on the ground, and every hearth we had went cold. The third gave the orders, and even the orcs wouldn't look at it."
         },
         {
           "speaker": "player",
-          "text": "What's under your square?"
+          "text": "What's under this church?"
         },
         {
           "speaker": "mountain_elder",
@@ -1148,7 +1232,7 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "The mountain village had a strip of snow melt, before the attack. It ran straight through their square, and it pointed down here."
+          "text": "The mountain village had a strip of snow melt, before the attack. It ran straight past their church door, and it pointed down here."
         },
         {
           "speaker": "dock_elder",
@@ -1156,7 +1240,7 @@
         },
         {
           "speaker": "dock_elder",
-          "text": "Three strangers hired a boat, two weeks before the fire. They had a black stone on a line, and it pulled inland on every cast. Straight at the middle of this village."
+          "text": "Three strangers hired a boat, two weeks before the fire. They had a black stone on a line, and it pulled inland on every cast. Straight at this church."
         },
         {
           "speaker": "dock_elder",
@@ -13394,7 +13478,7 @@
       {
         "id": "dock_captain",
         "name": "Dock watch",
-        "persona": "Placeholder persona.",
+        "persona": "Worn out and suspicious by habit, fair once he knows who you are. Counts what he hasn’t got.",
         "color": "#4a5560",
         "gender": "Male",
         "hair": "m_curtain",
@@ -13403,7 +13487,11 @@
       {
         "id": "dock_folk_1",
         "name": "Dock villager",
-        "persona": "Placeholder persona.",
+        "persona": "Keeps looking at the water. Talks about boats when he means people.",
+        "talk": [
+          "They burned the boats first. After that nobody was going anywhere, and they could take their time.",
+          "Four piers and nothing tied to them. I still come down and check."
+        ],
         "color": "#5a6a70",
         "gender": "Male",
         "hair": "m_curtain",
@@ -13412,7 +13500,11 @@
       {
         "id": "dock_folk_2",
         "name": "Dock villager",
-        "persona": "Placeholder persona.",
+        "persona": "Practical and unsentimental. Proud of the one bell they have left.",
+        "talk": [
+          "The bell cracked in the heat. It still rings, only flat. You get used to it.",
+          "There’s soup in the church when the light goes. Bring your own bowl. We lost the bowls."
+        ],
         "color": "#6b6250",
         "gender": "Female",
         "hair": "f_long",
@@ -13421,7 +13513,11 @@
       {
         "id": "dock_folk_3",
         "name": "Dock villager",
-        "persona": "Placeholder persona.",
+        "persona": "Mends nets with no boat to put them in. Quiet, and funny when nobody expects it.",
+        "talk": [
+          "I’m mending nets. No, there’s no boat. My hands haven’t been told.",
+          "If you stand on the main pier you can see straight up to the church door. That’s how we find our way in when there’s fog."
+        ],
         "color": "#55606b",
         "gender": "Female",
         "hair": "f_braid",
@@ -13439,7 +13535,7 @@
       {
         "id": "mountain_captain",
         "name": "Mountain watch",
-        "persona": "Placeholder persona.",
+        "persona": "Deadpan. Gives warnings that sound like threats and offers that sound like warnings.",
         "color": "#4f4a44",
         "gender": "Female",
         "hair": "f_braid",
@@ -13448,7 +13544,11 @@
       {
         "id": "mountain_folk_1",
         "name": "Mountain villager",
-        "persona": "Placeholder persona.",
+        "persona": "Warm and direct. Knows where everyone slept last night.",
+        "talk": [
+          "The church is in the middle so you can find it in a blizzard. That day it was the smoke we came in through.",
+          "Every one of us fits in there, if nobody minds an elbow."
+        ],
         "color": "#6a5a4a",
         "gender": "Female",
         "hair": "f_long",
@@ -13457,7 +13557,11 @@
       {
         "id": "mountain_folk_2",
         "name": "Mountain villager",
-        "persona": "Placeholder persona.",
+        "persona": "Watches the ground and the weather. Uneasy, and won’t say so.",
+        "talk": [
+          "Mind the street. Snow comes down on it like anywhere else. It just won’t stay.",
+          "I shovelled this street for thirty winters. This year I haven’t had to, and I don’t care for it."
+        ],
         "color": "#70665a",
         "gender": "Male",
         "hair": "m_curtain",
@@ -13466,7 +13570,11 @@
       {
         "id": "mountain_folk_3",
         "name": "Mountain villager",
-        "persona": "Placeholder persona.",
+        "persona": "Careful with fire since the attack. Sits up at night with it.",
+        "talk": [
+          "Our hearth went out that day before anything had even caught. I light it myself now, and I sit up with it.",
+          "The rock kept the wind off us for as long as anyone remembers. It never did a thing about the gates."
+        ],
         "color": "#5f5348",
         "gender": "Male",
         "hair": "m_curtain",
@@ -15176,13 +15284,15 @@
           "orc_archer": 1
         },
         "layout": {
-          "size": [400, 280],
-          "sea": 70,
-          "beach": 84,
-          "walls": [100, 70, 296, 226],
-          "houses": 190,
+          "size": [146, 112],
+          "sea": 34,
+          "beach": 44,
+          "church": [80, 52],
+          "ring": 25,
+          "wall": 40,
+          "woods": ["birch", "oak", "birch"],
           "snow": false,
-          "piers": 6
+          "piers": 4
         }
       },
       "mountain": {
@@ -15197,11 +15307,13 @@
           "orc_archer": 2
         },
         "layout": {
-          "size": [340, 240],
+          "size": [116, 104],
           "sea": -30,
           "beach": -30,
-          "walls": [96, 52, 252, 192],
-          "houses": 120,
+          "church": [58, 48],
+          "ring": 20,
+          "wall": 33,
+          "woods": ["spruce"],
           "snow": true,
           "piers": 0
         }
