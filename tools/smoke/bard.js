@@ -274,9 +274,27 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     ents.length = 0;
     forts.slice().forEach(removeFort);
     for (const m of party) Object.assign(m, { tunes: {}, hp: m.maxhp, stunT: 0, atk: null, playing: null });
-    party[1].x = ctrl.x + 2;
     res.wood = res.iron = 50;
-    // open ground beside you
+    // the start differs from run to run: go where nothing is in the way of the piano, the bards or the foe
+    const open = (cx, cy) => {
+      for (let y = cy - 4; y <= cy + 4; y++)
+        for (let x = cx - 4; x <= cx + 9; x++)
+          if (
+            solidAt(x + 0.5, y + 0.5) ||
+            Math.abs(surfaceZAt(x + 0.5, y + 0.5) - surfaceZAt(cx + 0.5, cy + 0.5)) > 0.01
+          )
+            return false;
+      return true;
+    };
+    let spot = null;
+    for (let y = 5; y < MH - 5; y++)
+      for (let x = 5; x < MW - 10; x++) {
+        const d = Math.hypot(x - ctrl.x, y - ctrl.y);
+        if ((!spot || d < spot.d) && open(x, y)) spot = { x: x + 0.5, y: y + 0.5, d };
+      }
+    for (const m of party) Object.assign(m, { x: spot.x, y: spot.y, z: surfaceZAt(spot.x, spot.y) });
+    party[1].x = ctrl.x + 2;
+    // room beside you
     const place = () => {
       for (let y = -2; y <= 2; y++)
         for (let x = -2; x <= 2; x++) {
@@ -311,6 +329,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     const both = [tuneOf(k, 'quick'), tuneOf(k, 'guard')];
     k.tunes.song = { id: 'lute', t: 5, by: ctrl };
     const once = tuneOf(k, 'guard');
+    ctrl.accentCd = 0; // the accents above may still be cooling down
     const e = foeAt(1.5),
       shove = bardAccent(ctrl) && e.kx > 0;
     ents.length = 0;
@@ -344,7 +363,8 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     party[0].x = ctrl.x = s.x + 2;
     party[0].y = ctrl.y = s.y + 1;
     for (const m of party) m.tunes = { song: { id: 'lute', t: 20, by: b } };
-    foeAt(7);
+    foeAt(5);
+    computeVis(); // everyone was put somewhere else: who can be seen from here?
     for (let i = 0; i < 120 && !seatOf(b); i++) {
       aiBard(b, 3, 1 / 60);
       updateBard(b, 1 / 60);
