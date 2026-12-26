@@ -3,6 +3,7 @@
   "extends": "./tsconfig.json",
   "files": [
     "types/globals.d.ts",
+    "js/edition.js",
     "js/boot.js",
     "js/data.js",
     "js/skill-drafts.js",

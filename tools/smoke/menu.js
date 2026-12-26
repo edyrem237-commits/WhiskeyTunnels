@@ -34,10 +34,13 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     'every version note has a spoiler-free version'
   );
   check((await newestNote()) === newest.general, 'version history opens spoiler-free');
-  await page.fill('#versionPhrase', 'walnut');
+  await page.evaluate(async () => void (WT_WORD = await WT_fingerprint('sesame'))); // the real word isn't written down
+  await page.fill('#versionPhrase', 'sesam');
+  await page.waitForTimeout(100);
   check((await newestNote()) === newest.general, 'a wrong phrase keeps version history spoiler-free');
   await page.fill('#versionPhrase', '');
-  await page.locator('#versionPhrase').pressSequentially('Walmart');
+  await page.locator('#versionPhrase').pressSequentially('Sesame');
+  await page.waitForFunction(() => versionHistory.classList.contains('specific'));
   check((await newestNote()) === newest.note, 'the phrase shows the full version notes');
   await page.keyboard.press('Escape');
   await historyButton.click();
