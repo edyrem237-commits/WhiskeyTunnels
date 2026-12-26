@@ -178,7 +178,7 @@ function tickWater(o, dt) {
     under = tileAt(tx, ty) === 11 && (o.z || 0) <= elevAt(tx, ty) + 0.05;
   if (under) o.inWater = true;
   else if (o.inWater && airZ(o) <= 0.05) o.inWater = false;
-  const to = under && o.hp > 0 ? 1 : 0; // the fallen float, so they can still be found and revived
+  const to = under && o.hp > 0 ? (inDeep(o) ? D.water.deepSink : 1) : 0; // the fallen float, so they can still be found and revived
   if (o.sink === to) return;
   o.sink += (to - o.sink) * (1 - Math.exp(-12 * dt));
   if (Math.abs(to - o.sink) < 0.01) o.sink = to;
@@ -231,7 +231,7 @@ function unstick(o) {
 function blocked(o, x, y, gZ = groundZ(o)) {
   const z = o.z || 0;
   const grounded = z <= gZ + 0.05;
-  if (collides(x, y, o.r, z, grounded)) return true;
+  if (collides(x, y, o.r, z, grounded) || shunsDeep(o, x, y)) return true;
   if (!forts.length) return false;
   const enemy = o.team !== 'party';
   for (let ty = Math.floor(y - o.r); ty <= Math.floor(y + o.r); ty++)
@@ -466,7 +466,7 @@ function straightWay(x0, y0, x1, y1) {
       ny = Math.floor(y0 + ((y1 - y0) * k) / n);
     if (nx === tx && ny === ty) continue;
     if (nx === ex && ny === ey) return true;
-    if (!flowEdgeOk(tx, ty, nx, ny)) return false;
+    if (!flowEdgeOk(tx, ty, nx, ny) || openDeep(nx, ny)) return false;
     tx = nx;
     ty = ny;
   }
@@ -573,7 +573,7 @@ function fortStandsAt(i) {
 }
 function flowCost(i, enemy) {
   // wading is slow, so paths prefer a bridge or the bank when that is quicker
-  let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? 1 / D.water.speedMultiplier : 1;
+  let c = map[i] === 11 && !deckAt(i % MW, (i / MW) | 0) ? (deepTile(i) ? 30 : 1 / D.water.speedMultiplier) : 1;
   const L = fortCells[i];
   if (L && !enemy)
     for (const f of L) {
@@ -609,7 +609,14 @@ function flowExits(cx, cy) {
   for (let k = 0; k < 4; k++) if (flowEdgeOk(cx, cy, cx + OX8[k], cy + OY8[k])) m |= 1 << k;
   // diagonals need both sides open: 4 = (1,1), 5 = (1,-1), 6 = (-1,1), 7 = (-1,-1)
   for (let k = 4; k < 8; k++)
-    if (m & (OX8[k] > 0 ? 1 : 2) && m & (OY8[k] > 0 ? 4 : 8) && flowEdgeOk(cx, cy, cx + OX8[k], cy + OY8[k]))
+    if (
+      m & (OX8[k] > 0 ? 1 : 2) &&
+      m & (OY8[k] > 0 ? 4 : 8) &&
+      flowEdgeOk(cx, cy, cx + OX8[k], cy + OY8[k]) &&
+      // nor round a corner of deep water, where shunsDeep would hold a walker still
+      !openDeep(cx + OX8[k], cy) &&
+      !openDeep(cx, cy + OY8[k])
+    )
       m |= 1 << k;
   return m;
 }

@@ -249,7 +249,7 @@ function devScenes() {
       beginWave();
     });
   for (const id of [
-    'salt-mirror-cistern',
+    'islands',
     'basalt-tideway',
     'sunken-root-sanctum',
     'astrolabe-mesa',

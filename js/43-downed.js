@@ -70,6 +70,7 @@ const reviving = (r, d) =>
   (r === ctrl ? !!keys[KB.interact] : r.reviving === d);
 function updateDowned(dt) {
   for (const d of downed.slice()) {
+    driftDowned(d.m, dt);
     const by = ctrl && reviving(ctrl, d) ? ctrl : party.find(r => reviving(r, d));
     d.held = !!by;
     d.p = d.held ? d.p + dt : Math.max(0, d.p - dt * 0.5);
