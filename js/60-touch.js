@@ -760,20 +760,45 @@ function touchDraw(now) {
 
 // ---------- the page ----------
 const touchViewport = /** @type {HTMLMetaElement} */ (document.querySelector('meta[name=viewport]'));
-/** The game's panels need TOUCH_VIEW pixels of height; a phone has about 390. Lay the page out larger and shrink it. */
+const touchApple = /iPhone|iPod/.test(navigator.userAgent);
+let touchNudges = 0; // times the page's size was asked for again because an iPhone had not taken it
+/** A field the keyboard is open for: the keyboard may cover half the page, which must not be laid out again for it. */
+const touchTyping = () => {
+  const n = /** @type {HTMLInputElement} */ (document.activeElement);
+  return (
+    !!n &&
+    (n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && !/^(range|checkbox|radio|button|file|color)$/.test(n.type)))
+  );
+};
+/**
+ * The viewport tag for a window of this shape. The game's panels need TOUCH_VIEW pixels of height; a phone has about
+ * 390, so the page is laid out larger and shrunk. Only the shape of the window is used: it stays right while a phone
+ * is still between two sizes. An iPhone keeps its old zoom when only the width changes, so it is told the zoom too.
+ */
+function touchPageSize(w, h) {
+  const short = Math.min(screen.width, screen.height),
+    long = Math.max(screen.width, screen.height);
+  if (!touchOn || w <= h || short >= TOUCH_VIEW)
+    return { width: 0, content: 'width=device-width,initial-scale=1,viewport-fit=cover' + (touchOn ? ',maximum-scale=1,user-scalable=no' : '') }; // prettier-ignore
+  const width = Math.round((TOUCH_VIEW * w) / h),
+    k = (long / width).toFixed(4),
+    zoom = touchApple ? `,initial-scale=${k},minimum-scale=${k},maximum-scale=${k},shrink-to-fit=no` : '';
+  return { width, content: 'width=' + width + zoom + ',user-scalable=no,viewport-fit=cover' };
+}
 function touchSetup() {
   touchOn = touchWanted();
   document.documentElement.classList.toggle('touch', touchOn);
-  const small = Math.min(screen.width, screen.height),
-    wide = innerWidth > innerHeight,
-    want =
-      touchOn && wide && small < TOUCH_VIEW
-        ? 'width=' + Math.round((TOUCH_VIEW * innerWidth) / innerHeight) + ',user-scalable=no,viewport-fit=cover'
-        : 'width=device-width,initial-scale=1,viewport-fit=cover' + (touchOn ? ',user-scalable=no' : '');
+  const want = touchPageSize(innerWidth, innerHeight),
+    has = +(/width=(\d+)/.exec(touchViewport.content) || [])[1] || 0;
   // measuring again after each change settles in one step; a pixel of rounding must not start another
-  const width = s => +(/width=(\d+)/.exec(s) || [])[1] || 0;
-  if (touchViewport.content !== want && (!width(want) || Math.abs(width(want) - width(touchViewport.content)) > 3))
-    touchViewport.content = want;
+  if (
+    !(touchOn && touchTyping()) &&
+    touchViewport.content !== want.content &&
+    (!want.width || Math.abs(want.width - has) > 3)
+  ) {
+    touchViewport.content = want.content;
+    touchNudges = 0;
+  }
   touchRoot.style.setProperty('--k', String(SET.touchSize));
   touchRoot.classList.toggle('swap', !!SET.touchSwap);
   const room = getComputedStyle(touchProbe);
@@ -791,7 +816,33 @@ function touchTurned() {
   return touchOn && innerHeight > innerWidth;
 }
 addEventListener('resize', touchSetup);
-addEventListener('orientationchange', () => setTimeout(touchSetup, 300)); // iPhones report the new size late
+/** iPhones reach a new size late and without saying so, after a turn or when Safari's bars come and go: keep looking. */
+function touchWatch() {
+  if (!touchOn || document.hidden || touchTyping()) return;
+  const want = touchPageSize(innerWidth, innerHeight);
+  if (touchApple && want.width && Math.abs(innerWidth - want.width) > want.width * 0.02 && touchNudges < 6) {
+    // the right shape at the wrong zoom: asking for a slightly different page makes the phone apply it
+    touchNudges++;
+    const odd = touchNudges % 2 ? { ...want, content: want.content.replace(/width=\d+/, 'width=' + (want.width + 1)) } : want; // prettier-ignore
+    touchViewport.content = odd.content;
+  }
+  if (innerWidth !== VW || innerHeight !== VH) touchSetup();
+  else if (want.width && Math.abs(innerWidth - want.width) <= want.width * 0.02) touchNudges = 0;
+}
+setInterval(touchWatch, 250);
+addEventListener('pageshow', touchSetup);
+addEventListener('focusout', () => {
+  if (!touchOn) return;
+  // the keyboard pushes the page up on an iPhone and can leave it there
+  setTimeout(() => {
+    if (touchTyping()) return;
+    scrollTo(0, 0);
+    touchWatch();
+  }, 300);
+});
+// Safari lets two fingers zoom the page whatever the viewport tag says
+for (const type of ['gesturestart', 'gesturechange'])
+  document.addEventListener(type, e => touchOn && e.preventDefault(), { passive: false });
 addEventListener('blur', touchLetGo);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) touchLetGo();

@@ -296,4 +296,50 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(!over.length, 'the largest buttons stay clear of the hotbar ' + over);
   await shot('small');
   await context.close();
+
+  // an iPhone: Safari's bars, and sizes that arrive late with no event
+  const iphone = await browser.newContext({
+    viewport: { width: 750, height: 342 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 3,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+  });
+  const p = await iphone.newPage();
+  watch(p, 'touch iphone');
+  await p.goto(base + 'index.html?noaudio=1');
+  await p.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 });
+  const settled = () => p.waitForFunction(() => innerWidth === VW && innerHeight === VH && Math.abs(VH - 540) < 4 && cv.clientWidth >= VW && cv.clientWidth < VW + 3, null, { timeout: 4000 }).then(() => true, () => false); // prettier-ignore
+  check(await settled(), 'an iPhone page fills the window');
+  const zoom = await p.evaluate(() => +(/initial-scale=([\d.]+)/.exec(touchViewport.content) || [])[1] * innerWidth);
+  check(Math.abs(zoom - 750) < 2, 'the zoom it is told makes the page as wide as the phone: ' + zoom);
+  await p.click('#play');
+  const back = await p.evaluate(() => document.getElementById('menuBack').getBoundingClientRect().bottom);
+  check(back <= 540, 'every mode and Back are on the screen: ' + back);
+  await p.screenshot({ path: path.join(shots, 'touch-iphone-modes.png') });
+  await p.evaluate(() => {
+    // what the page last measured is out of date, and nothing says so
+    VW = 844;
+    VH = 390;
+    cv.style.width = '844px';
+  });
+  check(await settled(), 'a size that changes without an event is noticed');
+  await p.setViewportSize({ width: 342, height: 660 });
+  await p.waitForTimeout(300);
+  await p.setViewportSize({ width: 750, height: 390 });
+  check(await settled(), 'turned and turned back with the bars gone it fills the window again');
+  const typing = await p.evaluate(() => {
+    openSettings();
+    const field = /** @type {HTMLElement} */ (document.querySelector('#settings input[type=search], #settings input:not([type])'));
+    field.focus();
+    return touchTyping();
+  }); // prettier-ignore
+  const before = await p.evaluate(() => touchViewport.content);
+  await p.setViewportSize({ width: 750, height: 190 });
+  await p.waitForTimeout(400);
+  check(typing && before === (await p.evaluate(() => touchViewport.content)), 'the keyboard does not shrink the page');
+  await p.setViewportSize({ width: 750, height: 390 });
+  await p.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
+  check(await settled(), 'and it is right after the keyboard closes');
+  await iphone.close();
 };
