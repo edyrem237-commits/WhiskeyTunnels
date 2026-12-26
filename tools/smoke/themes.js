@@ -7,7 +7,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   for (const done of ['requestfinished', 'requestfailed']) page.on(done, r => loading.delete(r));
   const ready = () =>
     page.waitForFunction(() => window.__game && window.__game.state === 'menu' && gameArt.arch && recRun.names);
-  await page.goto(base);
+  await page.goto(base + (base.includes('?') ? '&' : '?') + 'noattract=1');
   await ready();
   check((await page.evaluate(() => themeOf())) === 'classic', 'the usual look is the default');
   check(
@@ -54,7 +54,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'embers', 'the choice is kept');
   // a run draws in each theme; a change in the middle of it changes nothing else
   while (loading.size) await page.waitForTimeout(50);
-  await page.goto(base + '?dev=waves-1');
+  await page.goto(base + (base.includes('?') ? '&' : '?') + 'noattract=1&dev=waves-1');
   await page.waitForFunction(() => window.__game && window.__game.state === 'play' && recRun.names);
   check(
     await page.evaluate(() => {
