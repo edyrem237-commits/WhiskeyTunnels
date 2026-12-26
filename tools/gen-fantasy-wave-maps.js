@@ -222,21 +222,6 @@ function islands() {
   );
   const reach = (x, y, [ix, iy, a, b]) => Math.hypot((x - ix - (y - iy)) / a, (x - ix + (y - iy)) / b);
   const land = (x, y) => Object.values(isles).some(i => reach(x, y, i) <= 1);
-  // [direction it runs in, from x, from y, to x, to y], three planks wide. Only what lies over water hangs.
-  const ropes = [
-    ['x', -20, 2, -8, 4],
-    ['y', -18, -18, -16, 4],
-    ['y', -7, -14, -5, 4],
-    ['x', -2, 3, 8, 5],
-    ['y', 6, -18, 8, -4],
-    ['y', -4, 13, -2, 24],
-    ['x', 6, -30, 28, -28],
-    ['x', -38, -4, -28, -2], // the pirate ship's gangway
-  ].map(([dir, x0, y0, x1, y1]) => {
-    // scale the ends, keep the width
-    if (dir === 'x') return [dir, sc(x0), sc((y0 + y1) / 2) - 1, sc(x1), sc((y0 + y1) / 2) + 1];
-    return [dir, sc((x0 + x1) / 2) - 1, sc(y0), sc((x0 + x1) / 2) + 1, sc(y1)];
-  });
   // the jetty the pirates come ashore on; their ship floats just west of it (`ships`)
   const ship = (x, y) => x >= sc(-40) && x <= sc(-39) && y >= sc(-10) && y <= sc(6);
   // The boardwalk [x0, y0, x1, y1] and the plank walks off it: to the two docks, each hut door and the rope bridges.
@@ -254,23 +239,61 @@ function islands() {
     [-7, -21, -5, -10],
     [-17, -21, -15, -12],
   ].map(([a, b, c, d]) => [sc(a), sc(b), sc(c + 1) - 1, sc(d + 1) - 1]); // walks that met still meet
+  // short walks on to where the angled bridges come ashore on the big island
+  boards.push([-25, -16, -22, -14], [3, -22, 5, -20], [23, -45, 26, -41]);
   const docks = (x, y) => boards.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+  // Rope bridges run straight from one island's middle to the next, each at its own angle, and hang from shore to shore.
+  const ends = {
+    ship: [sc(-39.5), sc(-3)],
+    east: [sc(16), sc(-29)],
+    ...Object.fromEntries(Object.entries(isles).map(([k, v]) => [k, [v[0], v[1]]])),
+  };
+  const ropes = [
+    ['ship', 'west'],
+    ['west', 'main'],
+    ['west', 'mid'],
+    ['mid', 'main'],
+    ['mid', 'south'],
+    ['south', 'main'],
+    ['mid', 'far'],
+    ['fort', 'east'], // passes north of the east dock
+  ].map(([from, to]) => {
+    const [ax, ay] = ends[from].map(v => v + 0.5),
+      [bx, by] = ends[to].map(v => v + 0.5),
+      len = Math.hypot(bx - ax, by - ay),
+      ux = (bx - ax) / len,
+      uy = (by - ay) / len,
+      sea = [];
+    for (let t = 0; t <= len; t += 0.1) {
+      const x = Math.floor(ax + ux * t),
+        y = Math.floor(ay + uy * t);
+      if (!land(x, y) && !ship(x, y)) sea.push(t);
+    }
+    const t0 = sea[0] - 0.1,
+      t1 = sea[sea.length - 1] + 0.1;
+    return { to, ax, ay, ux, uy, t0, t1, len };
+  });
+  /** How far along the rope and how far off its line the middle of tile (x, y) is. */
+  const onRope = (r, x, y) => {
+    const px = x + 0.5 - r.ax,
+      py = y + 0.5 - r.ay;
+    return [px * r.ux + py * r.uy, Math.abs(px * r.uy - py * r.ux)];
+  };
   const at = (dx, dy) => {
     const x = dx - sc(8),
       y = dy;
     if (ship(x, y)) return ['=', STEP];
     if (y >= sc(-33) && y <= sc(-31) + 1 && [-10, -4, 2].some(h => Math.abs(x - sc(h)) <= 2)) return ['.', 0]; // huts, set there by `look`
     if (land(x, y)) return docks(x, y) ? ['=', STEP] : ['.', 0]; // the walks stand a step above the sand
-    for (const [dir, x0, y0, x1, y1] of ropes)
-      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
-        const wet = (a, b) => !land(a, b) && !ship(a, b);
-        let at = 0,
-          len = 1;
-        const step = dir === 'x' ? [1, 0] : [0, 1];
-        while (at < 40 && wet(x - step[0] * (at + 1), y - step[1] * (at + 1))) at++;
-        while (len < 40 && wet(x + step[0] * len, y + step[1] * len)) len++;
-        return ['~', 0, { z: STEP, color: '#9a7448', rail: dir, rope: { dir, at, len: at + len, from: x0 } }];
-      }
+    for (const r of ropes) {
+      const [t, off] = onRope(r, x, y);
+      if (off > 1.7 || t < r.t0 - 0.8 || t > r.t1 + 0.8) continue;
+      // the two shore points, told from this tile
+      const point = d => [r.ax + r.ux * d - x, r.ay + r.uy * d - y].map(v => Math.round(v * 100) / 100);
+      const [x0, y0] = point(r.t0),
+        [x1, y1] = point(r.t1);
+      return ['~', 0, { z: STEP, color: '#9a7448', rail: 'rope', rope: { x0, y0, x1, y1 } }];
+    }
     if (docks(x, y))
       return ['~', 0, { z: STEP, color: '#8a6238', rail: x > sc(4) ? 'x' : 'y', boards: x > sc(4) ? 'x' : 'y' }];
     return ['~', 0];

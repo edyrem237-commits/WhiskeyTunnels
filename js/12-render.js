@@ -530,7 +530,7 @@ function render() {
       o.bridge = dk;
       o.v = fogSoft[dk.y * MW + dk.x];
       if (dk.rail === '') continue;
-      if (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1)) {
+      if (dk.rope || (dk.rail === 'y' ? !deckAt(dk.x + 1, dk.y) : !deckAt(dk.x, dk.y + 1))) {
         const r = dpush(deckRailKey(dk));
         r.bridge = dk;
         r.brail = true;
