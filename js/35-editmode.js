@@ -186,15 +186,21 @@ function whenText(ev) {
     found: 'you dig out ' + String(ev.group || '').replace(/_/g, ' '),
     meeting:
       'you call the church meeting' + (ev.found ? (ev.found === 'all' ? ', everyone found' : ', someone missing') : ''),
+    siteArrive: 'you first walk up to the gate of the ' + ev.group + ' village',
+    siteInfo: 'you ask the elder what they know',
     meet: 'you walk up to ' + (G ? G.label.charAt(0).toLowerCase() + G.label.slice(1) : 'them'),
   };
   return 'Plays when ' + (map[ev.on] || ev.on) + v;
 }
 /** Where a villager's lines live. Settlers who came later share one list. */
 const talkPath = o =>
-  o.group === 'newcomers' ? ['story', 'town', 'newcomerTalk'] : ['story', 'residents', o.group, 'people', o.id, 'talk'];
+  o.group === 'newcomers'
+    ? ['story', 'town', 'newcomerTalk']
+    : o.group === 'venture'
+      ? ['story', 'ventureTalk', 'people', o.id, 'talk']
+      : ['story', 'residents', o.group, 'people', o.id, 'talk'];
 /** Scenes (a speaker on every line), as against the lines one person says when you talk to them. */
-const isScene = path => path[1] === 'events' || path[1] === 'ventureTalk';
+const isScene = path => path[1] === 'events' || (path[1] === 'ventureTalk' && path[2] !== 'people');
 const VENTURE_PHASES = {
   lead: 'Before a venture',
   mark: 'Marked hex',

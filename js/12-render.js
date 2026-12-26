@@ -254,7 +254,7 @@ function glowFloor(list, color, alpha) {
   }
   ctx.fill();
 }
-let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the N map)
+let worldOnly = false; // render() stops short of the HUD (the picture that zooms into the local map)
 function render() {
   if (devView && !devLooking) return devLook(render);
   if (dialogue && dialogue.kind === 'manage') {
