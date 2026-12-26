@@ -19,10 +19,11 @@ module.exports = async ({ browser, base, check, failures }) => {
         way = (x, y) => flowEnemyDist(x + 0.5, y + 0.5);
       g.resetFlow();
       refreshEnemyFlowNow();
-      // the tile where a lane's quickest way comes within 9 tiles of the start
+      const near0 = wavesMapId === 'islands' ? 14 : 9;
+      // the tile where a lane's quickest way comes within 9 tiles of the start (14 on the Islands, which is larger)
       const entry = ([x, y]) => {
         let i = y * MW + x;
-        for (let n = 0; n < 500 && Math.hypot((i % MW) - hx, Math.floor(i / MW) - hy) > 9; n++) i = nextE[i];
+        for (let n = 0; n < 500 && Math.hypot((i % MW) - hx, Math.floor(i / MW) - hy) > near0; n++) i = nextE[i];
         return Math.round((Math.atan2(Math.floor(i / MW) - hy, (i % MW) - hx) * 180) / Math.PI);
       };
       let cutOff = 0;
