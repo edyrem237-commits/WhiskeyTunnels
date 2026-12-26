@@ -558,9 +558,9 @@ function resize() {
   cv.style.height = cv.height / renderScale + 'px';
   // the menus grow evenly with windows larger than 1920x945 (css/game.css)
   document.documentElement.style.setProperty('--ui', String(Math.max(1, Math.min(VW / 1920, VH / 945))));
-  uiRes = touchOn
-    ? Math.max(1, Math.min(2, Math.round((2 * devicePixelRatio * Math.min(screen.width, screen.height)) / VH) / 2))
-    : 1;
+  const fine = (devicePixelRatio * Math.min(screen.width, screen.height)) / VH;
+  // a phone that has had to shrink the world a lot gets a lighter HUD canvas too
+  uiRes = touchOn ? Math.max(1, Math.min(renderScale < 0.8 ? 1.5 : 2, Math.round(2 * fine) / 2)) : 1;
   const split = renderScale < 1 || uiRes > 1;
   if (split && !uiCtx) {
     const c = document.createElement('canvas');

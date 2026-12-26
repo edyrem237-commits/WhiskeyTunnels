@@ -1098,6 +1098,11 @@ const versionNotes = [
     'The Islands now look like the burnt village: sand that slopes into the water through foam and shallows, worn plank walks, patched huts with lit windows, and working docks. Each island has something to find your way by: a mooring mast, a lighthouse, a burned camp, a fallen airship, a signal tower. The airships are redrawn to match, with sewn panels, riveted copper and soot.',
     ['Zombie Waves', 'The Islands and the airships have a new look.'],
   ],
+  [
+    'Steadier phone screen',
+    'On iPhones the page is told its exact zoom, notices late size changes after a turn or when Safari’s bars come and go, and no longer zooms by accident or shrinks for the keyboard. The mode list fits without scrolling, and slow phones draw a lighter HUD. Zombies near many walls cost a quarter of what they did.',
+    ['Interface', 'Phone fixes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
