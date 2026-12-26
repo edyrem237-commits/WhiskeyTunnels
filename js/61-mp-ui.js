@@ -149,10 +149,16 @@ async function mpCopyText(text, btn) {
   else mpSetStatus('Could not copy automatically — use Select all and copy manually.', 'error');
 }
 
-function mpClassLabel(cid) {
+function mpClassDefs() {
+  return window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes;
+}
+
+function mpClassLabel(cid, subclass) {
   if (!cid) return 'Open slot';
-  const c = classes && classes[cid];
-  return (c && c.name) || cid;
+  const defs = mpClassDefs();
+  const pick = subclass && defs && defs[subclass] ? subclass : cid;
+  const c = defs && defs[pick];
+  return (c && c.name) || pick || cid;
 }
 
 function mpRefreshPlayers() {
@@ -181,7 +187,7 @@ function mpRefreshPlayers() {
   ul.className = 'mp-roster';
   for (const r of rows) {
     const li = document.createElement('li');
-    const who = mpClassLabel(r.cid);
+    const who = mpClassLabel(r.cid, r.subclass);
     const n = r.slot + 1;
     if (MP.role === 'host' && r.slot === 0) li.textContent = 'Player 1 (host) — You';
     else if (MP.role === 'guest' && r.slot === MP.guestSlot) li.textContent = 'Player ' + n + ' — You (' + who + ')';
@@ -385,8 +391,10 @@ document.getElementById('mpConnect')?.addEventListener('click', async () => {
       const inp = document.getElementById('mpPeerShare');
       if (inp) inp.value = pid || '';
     }
-    if (MP.role === 'guest')
-      MP.transport.send('host', { t: 'hello', name: 'guest', look: mpUiGuestLook(), slot: mpGuestSlotPick() });
+    if (MP.role === 'guest') {
+      if (kind === 'sdp') mpQueueGuestHello();
+      else mpBeginGuestHello();
+    }
     mpUi.linked = true;
     mpRefreshPlayers();
     mpRenderGuide();
@@ -439,6 +447,7 @@ document.getElementById('mpFinishOffer')?.addEventListener('click', async () => 
   try {
     const ans = await t.finishGuestOffer(mpOfferIn.value.trim());
     if (mpAnswerOut) mpAnswerOut.value = ans;
+    mpBeginGuestHello();
     mpSetStatus('Copy your reply code and send it back to the host.', 'ok');
   } catch (e) {
     mpSetStatus(mpFriendlyMessage(e.message || e).text, 'error');

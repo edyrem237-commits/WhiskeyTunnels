@@ -18,7 +18,10 @@ const MP = {
   tick: 0,
   zombieSeedSnap: 0,
   guestInterp: new Map(),
+  edgeLatch: 0,
 };
+
+const MP_SNAP_ZOMBIE_CAP = 480;
 
 const MP_INPUT_HZ = 25;
 const MP_SNAP_HZ = 18;
@@ -110,6 +113,75 @@ function applyGuestSnap(snap) {
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
+  if (snap.forts) syncGuestForts(snap.forts);
+}
+
+function packFort(f) {
+  const by = f.by && party ? party.indexOf(f.by) : -1;
+  const fl = f.field;
+  return [
+    f.kind,
+    f.mat || 'wood',
+    f.x,
+    f.y,
+    f.aim || 0,
+    f.hp,
+    f.maxhp,
+    f.built ? 1 : 0,
+    f.turn || 0,
+    f.effort || 0,
+    f.effortMax || 1,
+    by,
+    fl ? 1 : 0,
+    fl && fl.manual ? 1 : 0,
+    fl && fl.auto ? 1 : 0,
+    fl && fl.glyph ? 1 : 0,
+    fl && fl.spikes ? 1 : 0,
+    (fl && fl.left) || 0,
+    (fl && fl.idle) || 0,
+    f.cd || 0,
+  ];
+}
+
+function syncGuestForts(rows) {
+  if (!rows || !party) return;
+  while (forts.length) removeFort(forts[0]);
+  for (const r of rows) {
+    const bySlot = r[11];
+    const by = bySlot >= 0 && party[bySlot] ? party[bySlot] : party[0];
+    let f;
+    if (r[12]) {
+      const d = {
+        hp: r[6],
+        maxhp: r[6],
+        height: 20,
+        thickness: 0.65,
+        top: 1,
+        blocksParty: false,
+        blocksShots: false,
+      };
+      f = makeField(r[0], r[2], r[3], d, by, r[17], {
+        manual: !!r[13],
+        auto: !!r[14],
+        glyph: !!r[15],
+        spikes: !!r[16],
+      });
+      f.hp = r[5];
+      f.maxhp = r[6];
+      f.aim = r[4];
+      f.cd = r[19] || 0;
+      if (r[18]) f.field.idle = r[18];
+    } else {
+      f = makeFort(r[0], r[1], r[2], r[3], r[4], !!r[7]);
+      f.hp = r[5];
+      f.maxhp = r[6];
+      if (r[8]) f.turn = r[8];
+      f.effort = r[9];
+      f.effortMax = r[10];
+      f.cd = r[19] || 0;
+      addFort(f);
+    }
+  }
 }
 
 function buildHostSnap() {
@@ -117,7 +189,7 @@ function buildHostSnap() {
     t: 'snap',
     tick: MP.tick++,
     party: party.map(packMember),
-    ents: ents.slice(0, 200).map(packEnemy),
+    ents: ents.slice(0, MP_SNAP_ZOMBIE_CAP).map(packEnemy),
     wave,
     depth,
     wphase,
@@ -125,6 +197,7 @@ function buildHostSnap() {
     res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
     waveKit: waveKitSnap(),
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
+    forts: forts.length ? forts.map(packFort) : null,
   };
 }
 
@@ -140,6 +213,65 @@ function applyWaveKitSnap(wk) {
   if (!wk || typeof wavePointsEarned === 'undefined') return;
   wavePointsEarned = wk.points;
   if (wk.inf && party) for (let i = 0; i < wk.inf.length && i < party.length; i++) party[i].infection = wk.inf[i];
+}
+
+function syncGuestPartySlotsFromRoster(roster) {
+  if (MP.role !== 'guest' || !roster || !partySlots) return;
+  for (const r of roster) {
+    if (r.slot == null || r.slot < 0 || r.slot >= partySlots.length) continue;
+    if (r.cid) partySlots[r.slot].cid = r.cid;
+    if (r.subclass) partySlots[r.slot].subclass = r.subclass;
+  }
+}
+
+function mpLatchInputEdge(bit) {
+  if (typeof MP === 'undefined' || MP.role !== 'guest' || state !== 'play' || !MP.running) return;
+  MP.edgeLatch = (MP.edgeLatch || 0) | bit;
+}
+
+function mpGuestHelloPayload() {
+  const i = typeof mpGuestSlotPick === 'function' ? mpGuestSlotPick() : 1;
+  const sl = partySlots[i];
+  const look = sl && sl.gender != null ? { gender: sl.gender } : null;
+  return { t: 'hello', name: 'guest', look, slot: i };
+}
+
+function mpFlushGuestHello() {
+  if (MP.role !== 'guest' || !MP.transport || !MP._guestHello) return;
+  const hostId = MP.transport.kind === 'sdp' ? 'host' : 'host';
+  try {
+    MP.transport.send(hostId, MP._guestHello);
+  } catch {}
+}
+
+function mpBeginGuestHello() {
+  if (MP.role !== 'guest' || !MP.transport) return;
+  MP._guestHello = mpGuestHelloPayload();
+  mpFlushGuestHello();
+  if (MP._guestHelloTimer) clearInterval(MP._guestHelloTimer);
+  MP._guestHelloTimer = setInterval(() => {
+    if (MP.guestSlot >= 0) {
+      clearInterval(MP._guestHelloTimer);
+      MP._guestHelloTimer = null;
+      return;
+    }
+    mpFlushGuestHello();
+  }, 400);
+  setTimeout(() => {
+    if (MP._guestHelloTimer) {
+      clearInterval(MP._guestHelloTimer);
+      MP._guestHelloTimer = null;
+    }
+  }, 20000);
+}
+
+function mpQueueGuestHello() {
+  if (MP.role !== 'guest') return;
+  MP._guestHello = mpGuestHelloPayload();
+}
+
+function mpOnDataChannelOpen() {
+  if (MP.role === 'guest') mpBeginGuestHello();
 }
 
 function lobbyRoster() {
@@ -174,7 +306,11 @@ function assignSlot(peerId, slot, meta) {
   }
   MP.slotOfPeer.set(peerId, slot);
   MP.peerOfSlot.set(slot, peerId);
-  if (meta && meta.look) Object.assign(partySlots[slot], meta.look);
+  if (meta && meta.look) {
+    const sl = partySlots[slot];
+    const look = meta.look;
+    if (look.gender != null) sl.gender = look.gender;
+  }
   MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
   sendLobby();
 }
@@ -201,7 +337,7 @@ function onTransportMessage(peerId, msg) {
     if (slot === undefined || !party[slot]) return;
     const m = party[slot];
     m.netIn = msg;
-    if (msg.edge) m._netEdge = msg.edge;
+    if (msg.edge) m._netEdge = (m._netEdge || 0) | msg.edge;
   } else if (msg.t === 'snap' && MP.role === 'guest') {
     applyGuestSnap(msg);
     if (msg.tick) MP.pingMs = Math.min(999, (performance.now() - (msg._rx || performance.now())) | 0);
@@ -218,9 +354,11 @@ function onTransportMessage(peerId, msg) {
     startMpGuestRun(msg);
   } else if (msg.t === 'lobby') {
     MP.lobby = msg.roster || [];
+    syncGuestPartySlotsFromRoster(MP.lobby);
   } else if (msg.t === 'assign' && MP.role === 'guest') {
     MP.guestSlot = msg.slot;
     MP.lobby = msg.roster || MP.lobby;
+    syncGuestPartySlotsFromRoster(MP.lobby);
   } else if (msg.t === 'host_left') {
     MP.hostDropped = true;
     mpDisconnectCleanup(true);
@@ -250,7 +388,8 @@ function collectLocalInput() {
   if (keys[KB.sprint]) flags |= 1;
   if (keys[KB.block]) flags |= 2;
   if (crouchHeld()) flags |= 4;
-  let edge = 0;
+  let edge = MP.edgeLatch || 0;
+  MP.edgeLatch = 0;
   return {
     t: 'in',
     mx,
@@ -378,6 +517,12 @@ function mpDisconnectCleanup(hostLeft) {
   MP.role = null;
   MP.running = false;
   MP.hostDropped = false;
+  MP.edgeLatch = 0;
+  if (MP._guestHelloTimer) {
+    clearInterval(MP._guestHelloTimer);
+    MP._guestHelloTimer = null;
+  }
+  MP._guestHello = null;
 }
 
 function startMpHostGame() {
@@ -401,6 +546,7 @@ function startMpHostGame() {
     mode: MP.mode,
     partySize,
     slots: partySlots.slice(0, partySize).map(s => ({ ...s })),
+    wavesMapId: MP.mode === 'waves' ? wavesMapId || '' : '',
   };
   for (const [peerId, slot] of MP.slotOfPeer) {
     MP.transport.send(peerId, { ...startMsg, slot });
@@ -413,6 +559,9 @@ function startMpGuestRun(msg) {
   if (msg.partySize) partySize = msg.partySize;
   if (msg.slots)
     for (let i = 0; i < msg.partySize && i < msg.slots.length; i++) Object.assign(partySlots[i], msg.slots[i]);
+  if (msg.wavesMapId !== undefined && typeof applyWavesMapChoice === 'function')
+    applyWavesMapChoice(msg.wavesMapId || '');
+  else if (msg.wavesMapId !== undefined) wavesMapId = msg.wavesMapId || null;
   if (msg.slot !== undefined) MP.guestSlot = msg.slot;
   rnd = seededDice(msg.seed || 1);
   story = null;
@@ -493,6 +642,15 @@ window.WT_MP = {
   buildHostSnap,
   applyGuestSnap,
   collectLocalInput,
+  mpLatchInputEdge,
+  mpBeginGuestHello,
+  mpQueueGuestHello,
+  mpOnDataChannelOpen,
+  mpFlushGuestHello,
+  syncGuestPartySlotsFromRoster,
+  syncGuestForts,
+  packFort,
+  MP_SNAP_ZOMBIE_CAP,
   WT_MP_TRANSPORT,
 };
 

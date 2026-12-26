@@ -94,8 +94,157 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   await page.goto(base + '?stage=devtest&noaudio=1');
   await page.waitForFunction(() => window.WT_MP && window.__game);
 
+  const regressions = await page.evaluate(() => {
+    try {
+    const out = [];
+    const knightLabel = mpClassLabel('knight', 'knight');
+    out.push(
+      'classLabel',
+      typeof mpClassLabel('engineer', 'glyph_engineer') === 'string' &&
+        typeof knightLabel === 'string' &&
+        knightLabel.indexOf('undefined') < 0
+    );
+    MP.role = 'host';
+    try {
+      mpRefreshPlayers();
+      out.push('hostRoster', true);
+    } catch (e) {
+      out.push('hostRoster', false);
+    }
+    const jr = WT_MP_TRANSPORT.resolveTrysteroJoin;
+    out.push('trysteroFn', typeof jr({ default: x => x }) === 'function');
+    out.push('trysteroNamed', typeof jr({ joinRoom: () => {} }) === 'function');
+    MP.role = 'guest';
+    MP.running = true;
+    state = 'play';
+    MP.edgeLatch = 0;
+    mpLatchInputEdge(1);
+    mpLatchInputEdge(8);
+    const pkt = collectLocalInput();
+    out.push('guestEdge', (pkt.edge & 1) !== 0 && (pkt.edge & 8) !== 0);
+    MP.edgeLatch = 32;
+    out.push('edgeClear', collectLocalInput().edge === 32 && collectLocalInput().edge === 0);
+    MP.role = 'host';
+    MP.transport = { send() {}, broadcast() {} };
+    partySlots[1] = { cid: 'engineer', subclass: 'glyph_engineer', gender: 'Unspecified' };
+    assignSlot('peer-g', 1, { look: { cid: 'ranger', subclass: 'ranger', gender: 'f' } });
+    out.push('slotSubclass', partySlots[1].cid === 'engineer' && partySlots[1].subclass === 'glyph_engineer');
+    out.push('slotGender', partySlots[1].gender === 'f');
+    return out;
+    } catch (e) {
+      return ['evaluateError', String(e && e.message)];
+    }
+  });
+  check(Array.isArray(regressions) && regressions.length > 0, 'mp regression harness ran');
+  for (let i = 0; i < (regressions || []).length; i += 2) check(regressions[i + 1], 'mp regression: ' + regressions[i]);
+
+  const snapshot = await page.evaluate(() => {
+    const out = [];
+    const start = {
+      wavesMapId: 'mountain-ravine',
+      mode: 'waves',
+      seed: 7,
+      partySize: 2,
+      slot: 1,
+      slots: partySlots.slice(0, 2),
+    };
+    MP.role = 'guest';
+    startMpGuestRun(start);
+    out.push('wavesMap', wavesMapId === 'mountain-ravine');
+    MP.role = 'host';
+    MP.mode = 'waves';
+    partySize = 2;
+    party = [makeMember(partySlots[0], false), makeMember(partySlots[1], true)];
+    const eng = party[0];
+    eng.cid = 'engineer';
+    eng.subclass = 'engineer';
+    while (forts.length) removeFort(forts[0]);
+    ents.length = 0;
+    let placed = typeof setSwivelGun === 'function' && setSwivelGun(eng);
+    if (!placed && typeof makeField === 'function') {
+      makeField(
+        'turret',
+        eng.x + 1.4,
+        eng.y,
+        {
+          name: 'Swivel Volley',
+          height: 22,
+          thickness: 0.65,
+          top: 1,
+          hp: 120,
+          range: 12,
+          reload: 1,
+          color: '#c8d4e0',
+          blocksParty: false,
+          blocksShots: false,
+        },
+        eng,
+        10,
+        { manual: true, auto: false }
+      );
+      placed = forts.length > 0;
+    }
+    out.push('fortPlaced', placed);
+    for (let i = 0; i < 330; i++) spawnEnemy('zombie', i * 0.01, 0);
+    const snap = buildHostSnap();
+    out.push('zombieCap', snap.ents.length === 330 && snap.ents.length > 200);
+    out.push('fortSnap', !!(snap.forts && snap.forts.length >= 1));
+    MP.role = 'guest';
+    while (forts.length) removeFort(forts[0]);
+    applyGuestSnap(snap);
+    out.push('fortsGuest', forts.length >= 1 && !!(forts[0].field && forts[0].field.manual));
+    return out;
+  });
+  for (let i = 0; i < snapshot.length; i += 2) check(snapshot[i + 1], 'mp snapshot: ' + snapshot[i]);
+
+  const sdpOk = await page.evaluate(async () => {
+    const host = WT_MP_TRANSPORT.createSdp([]);
+    const guest = WT_MP_TRANSPORT.createSdp([]);
+    MP.role = 'guest';
+    MP.guestSlot = -1;
+    MP.transport = guest;
+    mpQueueGuestHello();
+    guest.onMessage = (id, msg) => {
+      if (msg.t === 'assign') MP.guestSlot = msg.slot;
+    };
+    host.onMessage = (id, msg) => {
+      if (msg.t === 'hello')
+        host.send(id, {
+          t: 'assign',
+          slot: 1,
+          roster: [
+            { slot: 0, cid: 'knight', taken: true },
+            { slot: 1, cid: 'mage', taken: true },
+          ],
+        });
+    };
+    await host.host();
+    await guest.join();
+    const { code } = await host.createOfferCode('guest');
+    const ans = await guest.finishGuestOffer(code);
+    await host.applyGuestAnswer('guest-0', ans);
+    await new Promise((res, rej) => {
+      const t0 = performance.now();
+      const tick = () => {
+        if (MP.guestSlot === 1) return res(true);
+        if (performance.now() - t0 > 8000) return rej(new Error('assign timeout'));
+        setTimeout(tick, 40);
+      };
+      tick();
+    });
+    host.close();
+    guest.close();
+    return MP.guestSlot === 1;
+  });
+  check(sdpOk, 'copy-paste hello after data channel assigns slot');
+
   const loopback = await page.evaluate(async () => {
     const out = [];
+    mpLeaveLobby();
+    MP.slotOfPeer.clear();
+    MP.peerOfSlot.clear();
+    MP.peers.clear();
+    MP.guestSlot = -1;
     const hub = 'smoke-' + Date.now();
     MP.role = 'host';
     MP.mode = 'waves';

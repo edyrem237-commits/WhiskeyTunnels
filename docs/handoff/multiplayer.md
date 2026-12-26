@@ -20,10 +20,10 @@ All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send
 `js/61-mp-netcode.js` implements **host-authoritative star P2P**:
 
 - **Host** runs the full simulation (`update`, waves, AI, combat). Connected guests are mapped to `party[]` slots (slot 0 is always the host). Remote slots use `netRemote` with input over the transport (~25 Hz).
-- **Guests** send compact input packets (`mx`, `my`, aim world coords, flags, action edges). They do not simulate the world; they apply host snapshots (~18 Hz) and interpolate their own `ctrl` position.
+- **Guests** send compact input packets (`mx`, `my`, aim world coords, flags, latched action edges for attack/jump/interact/ability). They do not simulate the world; they apply host snapshots (~18 Hz), including fort/deployable state and up to 480 zombies per snap, and interpolate their own `ctrl` position.
 - **Disconnect**: a guest slot reverts to AI on the host; guests see a host-disconnect banner.
 
-Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`).
+Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`). The host’s **waves map** (`wavesMapId`) and authoritative **party slot** class/subclass are sent on start and lobby sync; guest hello does not override them. Manual SDP guests send hello after the data channel opens.
 
 ## Testing locally
 

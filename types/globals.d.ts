@@ -143,6 +143,12 @@ declare function hostNetTick(dt: number): void;
 declare function guestNetSendInput(dt: number): void;
 declare function guestInterpTick(dt: number): void;
 declare function mpLeaveLobby(): void;
+declare function mpLatchInputEdge(bit: number): void;
+declare function mpOnDataChannelOpen(peerId: string): void;
+declare function mpBeginGuestHello(): void;
+declare function mpQueueGuestHello(): void;
+declare function mpClassLabel(cid: string, subclass?: string): string;
+declare function mpRefreshPlayers(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
 

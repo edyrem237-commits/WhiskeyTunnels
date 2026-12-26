@@ -168,7 +168,10 @@ WT_MP_TRANSPORT.createSdp = iceServers => {
       }
       t.onMessage(peerId, msg);
     };
-    dc.onopen = () => status('Data channel open · ' + peerId);
+    dc.onopen = () => {
+      status('Data channel open · ' + peerId);
+      if (typeof mpOnDataChannelOpen === 'function') mpOnDataChannelOpen(peerId);
+    };
     dc.onclose = () => {
       t.onPeerLeave(peerId);
       links.delete(peerId);
@@ -291,11 +294,30 @@ function waitGathering(pc) {
 
 // ---------- Trystero (lazy ESM) ----------
 let trysteroLoad = null;
+/** @param {any} m */
+function resolveTrysteroJoin(m) {
+  if (typeof m === 'function') return m;
+  if (m && typeof m.joinRoom === 'function') return m.joinRoom;
+  if (m && typeof m.default === 'function') return m.default;
+  if (m && m.default && typeof m.default.joinRoom === 'function') return m.default.joinRoom;
+  if (m && m.default && typeof m.default.default === 'function') return m.default.default;
+  return null;
+}
 function loadTrystero() {
   if (trysteroLoad) return trysteroLoad;
-  trysteroLoad = import('https://esm.sh/trystero@0.21.8/nostr?bundle').then(m => m.default || m);
+  trysteroLoad = import('https://esm.sh/trystero@0.21.8/nostr?bundle')
+    .then(m => {
+      const joinRoom = resolveTrysteroJoin(m);
+      if (!joinRoom) throw new Error('Trystero joinRoom export missing');
+      return joinRoom;
+    })
+    .catch(err => {
+      trysteroLoad = null;
+      throw err;
+    });
   return trysteroLoad;
 }
+WT_MP_TRANSPORT.resolveTrysteroJoin = resolveTrysteroJoin;
 
 WT_MP_TRANSPORT.createRoom = () => {
   const t = makeBase('room');

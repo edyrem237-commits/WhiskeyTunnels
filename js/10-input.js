@@ -302,6 +302,7 @@ addEventListener('keydown', e => {
   }
   // magic keys do nothing for a class without that kind of magic
   if (k === KB.jump && !invOpen && !radial && !rtsRad && !skillsOpen && !book && !healRad) {
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(4);
     ctrl.jumpBufT = MOVE.jumpBuf;
     return;
   }
@@ -352,7 +353,10 @@ addEventListener('keydown', e => {
   if (k === KB.bandage) quickUse(ctrl, 'bandage');
   // E: magic users open the spell radial (below); everyone else fires their class ability at once (no tap delay)
   if (k === KB.ability && isBard(ctrl)) nextInstrument(ctrl);
-  else if (k === KB.ability && !canOpenMagicRadial(ctrl)) triggerAbility(ctrl);
+  else if (k === KB.ability && !canOpenMagicRadial(ctrl)) {
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
+    triggerAbility(ctrl);
+  }
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
     if (ctrl.c.glyphs) openBook();
@@ -384,6 +388,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.interact) {
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(8);
     if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
     if (!invOpen && pianoInteract(ctrl)) return;
     if (!invOpen && story && storyInteract()) return;
@@ -618,6 +623,7 @@ cv.addEventListener('mousedown', e => {
   }
   if (e.button === 0) {
     mouse.l = true;
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(1);
     if (burst) burstClick();
     else if (weapon(ctrl).shape === 'bow') {
       if (ctrl.bowDrawing || (ctrl.quickNockT > 0 && spikeIs(ctrl, 'ranger'))) {

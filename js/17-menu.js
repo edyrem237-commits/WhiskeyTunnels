@@ -1003,6 +1003,11 @@ const versionNotes = [
     'The Bard can now be learned in the campaign. A wandering musician travels with one of the refugee groups between the Dock and the Mountain Village that had no teacher before. The other teachers stay where they were. In new campaigns the musician is one of the people you have to have met before anyone offers an apprenticeship; campaigns already begun don’t need it, but can still find the musician.',
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
+  [
+    'Multiplayer co-op fixes',
+    'Hosting no longer crashes the party roster, Quick room code loads Trystero reliably, and guests send attack, jump, interact and ability presses to the host. Copy-paste linking waits for the data channel before hello, the host keeps each party slot’s class and Engineer subclass, Zombie Waves map choice syncs, forts and deployables mirror on guests, and snapshots carry many more zombies at once.',
+    ['Multiplayer', 'Co-op linking, combat input and world sync are much more dependable.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
