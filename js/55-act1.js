@@ -402,8 +402,8 @@ function learn(kind) {
     () => {
       if (A.learned.length >= SITE_IDS.length)
         storyTrigger('act1Why', () => {
+          // with both villages already safe, act 1 ends once you are home (arriveHome), not in the same breath
           banner('THE LAIR IS OPEN ON THE WORLD MAP', '#f0ede4');
-          checkAct1();
         });
     },
     kind + '_' + nth
@@ -445,6 +445,12 @@ function repairSpot(spot) {
   sfx('build_remove', spot);
   banner(spot.label + ' REPAIRED', '#7ee07e');
   checkAct1();
+}
+/** Beating a village's raid pays salvage once. */
+function raidPay(kind) {
+  const V = villageState(kind);
+  if (!V.defended || V.paid) return false;
+  return (V.paid = true);
 }
 function checkAct1() {
   const A = act1State();

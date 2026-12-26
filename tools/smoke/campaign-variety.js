@@ -344,6 +344,50 @@ module.exports = async ({ browser, base, check, failures }) => {
       out.villagesReached &&=
         SITE_IDS.every(k => story.captured.includes(at[k])) && !story.captured.includes(lairHex().id);
     }
+    // coming back to a village pays salvage only when its raid was beaten
+    window.WT_DEV.load('world-map', { level: 8, god: true });
+    dialogue = null;
+    const pays = beaten => {
+      story.hex = siteHexes().dock;
+      enterStoryDungeon();
+      talk();
+      if (beaten) Object.assign(villageState('dock'), { defended: true });
+      const wood = res.wood;
+      finishStoryDungeon();
+      talk();
+      return res.wood > wood;
+    };
+    out.pays = [pays(false), pays(false), pays(true), pays(false)].join();
+    // hearing the second elder with both villages safe: act 1 ends at home, not in the same breath
+    for (const kind of SITE_IDS)
+      Object.assign(villageState(kind), {
+        repaired: ACT1.repairs.map(r => r.id),
+        guard: ACT1.villages[kind].guard,
+        defended: true,
+      });
+    act1State().learned = ['mountain'];
+    act1State().done = false;
+    for (const id of ['dock_second', 'act1_why', 'act1_done']) delete story.done[id];
+    story.hex = siteHexes().dock;
+    enterStoryDungeon();
+    talk();
+    learn('dock');
+    talk();
+    const early = act1State().done;
+    finishStoryDungeon();
+    talk();
+    out.endsAtHome = !early && act1State().done && !!story.done.act1_done;
+    // the meeting names whoever was left behind
+    story.search = { found: ['hunter', 'tavern_keeper'], over: true };
+    delete story.done.meeting_missing;
+    delete story.done.village_meeting;
+    const said = [];
+    storyTrigger('meeting');
+    for (let k = 0; k < 60 && dialogue?.kind === 'talk'; k++) {
+      said.push(dialogue.lines[dialogue.i].text);
+      advanceDialogue();
+    }
+    out.named = said.some(t => t.includes('the mason and the record keeper.')) && !said.some(t => t.includes('{'));
     // a safe village whose elder was never asked keeps its quest, which says so and leads to them; asking ends it
     window.WT_DEV.load('world-map', { level: 8, god: true });
     dialogue = null;
@@ -389,6 +433,9 @@ module.exports = async ({ browser, base, check, failures }) => {
       act.done &&
       act.lair &&
       act.villagesReached &&
+      act.pays === 'true,false,true,false' &&
+      act.endsAtHome &&
+      act.named &&
       act.elderQuest &&
       act.elderQuestEnds &&
       act.noLecture &&

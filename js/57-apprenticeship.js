@@ -3,6 +3,7 @@ const TEACHERS = {
   ranger: {
     name: 'Venor',
     id: 'venor',
+    ask: 'You used to ask me to take you along. Now you tell me what you saw. If it’s my trade you want, I’ll teach it properly.',
     offer: [
       'Venor, I want to learn to scout and fight at range. Can I learn from you?',
       'Yes. First lesson’s on the road. You can tell me what you saw after I tell you what you missed.',
@@ -11,6 +12,7 @@ const TEACHERS = {
   cleric: {
     name: 'Beatrice',
     id: 'nun',
+    ask: 'You keep checking on people after the fuss is over. That’s most of what I do. I could teach you the rest.',
     offer: [
       'Beatrice, I want to learn to keep people on their feet. Will you teach me?',
       'I will. Bring the same patience you’d want someone to have with you.',
@@ -231,7 +233,8 @@ function offerApprenticeship(cid) {
     : [
         openingLine(
           def.id,
-          'You asked good questions, and you waited for the answers. If you want to spend some time learning my trade, I can make time to teach you.'
+          def.ask ||
+            'You asked good questions, and you waited for the answers. If you want to spend some time learning my trade, I can make time to teach you.'
         ),
       ];
   openDialogue(opening, () =>

@@ -28,5 +28,6 @@
 2026-12-25-venor-and-the-player-spot-an.json
 2026-12-25-venor-remembers-the-fire-on-coming.json
 2026-12-25-what-the-elders-know-and-the.json
+2026-12-26-act-1-tidied.json
 2026-12-26-two-distinct-villages.json
 2026-12-26-wandering-musician.json
