@@ -4,7 +4,8 @@
 // Echo (`twist: 'echo'`): a harmful spell or glyph lands again a moment later, for a share of its damage and nothing
 // else: no stun, slow, push, burn, fire on the ground or drained life. An echo never echoes, and heals don't.
 // Split (`'split'`): Fireball, stones and Smite leave as three, each weaker; one enemy is hit by one of them at most.
-// Storm (`'storm'`): Wind Current sparks between enemies the water has soaked, a few at a time.
+// Storm (`'storm'`): Wind Current sparks between enemies the water has soaked, a few at a time, and
+// Lightning leaps on from the water to soaked enemies out of it.
 // Mercy (`'mercy'`): healing that finds nothing left to heal becomes a small shield that soon fades.
 const FOCUS = D.focus;
 let echoes = []; // { t, m, kind, ... } echoes still to come
@@ -31,7 +32,7 @@ const hasEcho = m => twistOf(m) === 'echo';
 const TWIST_TEXT = {
   echo: 'Spells echo',
   split: 'Bolts split in three',
-  storm: 'Wind sparks soaked enemies',
+  storm: 'Wind and lightning leap to soaked enemies',
   mercy: 'Spare healing shields',
 };
 /** What m reads about an item's magic in the satchel. */
@@ -50,7 +51,7 @@ function focusText(it, m) {
 /** The same spell as its own echo: a share of the damage, and nothing else it does. */
 function echoSpell(s) {
   const k = FOCUS.echo.damage,
-    e = { ...s, echo: true, stun: 0, slowTime: 0, knockback: 0, burnTime: 0, pull: 0 };
+    e = { ...s, echo: true, stun: 0, slowTime: 0, knockback: 0, burnTime: 0, pull: 0, freeze: 0 };
   for (const key of ['damage', 'undeadDamage', 'damagePerSecond']) if (e[key]) e[key] *= k;
   return e;
 }
@@ -89,6 +90,7 @@ function landEcho(o) {
   else if (o.kind === 'plain') launchPlain(m, o.id, s, o.x, o.y, o.z);
   else if (o.kind === 'whip') crackWhip(m, s, o.a);
   else if (o.kind === 'gust') blowGust(m, s, o.a);
+  else if (o.kind === 'strike') castStrike(m, s, o.x, o.y);
 }
 
 // ---------- split ----------
@@ -127,6 +129,31 @@ function stormSpark(m, s, a) {
       pool.filter(q => q.hp > 0 && dist(q, e) <= S.jump),
       e
     );
+  }
+}
+
+/** Lightning with the storm staff: on from whoever it hit to soaked enemies nearby, one to the next. */
+function stormLeap(m, s, hits) {
+  if (twistOf(m) !== 'storm' || !hits.size) return;
+  const S = FOCUS.storm;
+  let ends = [...hits];
+  const pool = ents.filter(e => e.hp > 0 && !hits.has(e) && soaked(e));
+  for (let n = 0; n < S.targets; n++) {
+    let from = null,
+      to = null,
+      best = S.jump;
+    for (const e of pool)
+      for (const h of ends)
+        if (!hits.has(e) && dist(h, e) <= best) {
+          best = dist(h, e);
+          from = h;
+          to = e;
+        }
+    if (!to) return;
+    hits.add(to);
+    ends = [...ends, to];
+    fxLightningArc(from, to);
+    shock(m, s, to, from);
   }
 }
 

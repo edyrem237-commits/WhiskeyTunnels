@@ -1496,6 +1496,7 @@ function update(dt) {
     }
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
+  for (const p of projs) if (p.life <= 0 && p.kind === 'ice') iceLands(p);
   keepIf(projs, p => p.life > 0);
   updateZones(dt);
   updateSpellWorld(dt);

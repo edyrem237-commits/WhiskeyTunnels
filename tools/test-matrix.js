@@ -2936,7 +2936,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 3, water: 1, air: 1, earth: 1, clerical: 5 };
+  const handmadeCounts = { fire: 3, water: 3, air: 2, earth: 1, clerical: 5 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3497,7 +3497,7 @@ function suiteSkillTree() {
     Object.keys(ai.known),
   ]);
   setMemberLevel(ai, 1);
-  ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 4);
+  ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 7);
   const b = mk('barbarian'),
     bare = armor(b);
   b.level = 1;

@@ -240,7 +240,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.up &&
       camp.charge &&
       camp.heavy === 'heavy' &&
-      camp.eight === '3,5,1,1,1' &&
+      camp.eight === '3,5,3,2,1' &&
       camp.scroll === 2 &&
       camp.picks === 0 &&
       camp.asked &&
