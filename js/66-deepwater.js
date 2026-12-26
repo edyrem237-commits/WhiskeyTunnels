@@ -9,6 +9,7 @@ let shoreDist = null;
 
 function buildDeepWater(m) {
   shoreDist = null;
+  findRopeSpans();
   for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z });
   if (!m.deepFrom) return;
   shoreDist = new Uint8Array(MW * MH).fill(255);
@@ -149,6 +150,94 @@ function inked(width, color, lit) {
   ctx.stroke();
   ctx.setLineDash([]);
 }
+/** Every rope bridge of the map once, and the four posts they are tied to. */
+let ropeSpans = [],
+  ropePosts = [];
+/** Bridge tiles whose middle lies outside the ropes: paths keep off them (flowCost), and lead back in from them. */
+const ropeRim = new Set();
+function findRopeSpans() {
+  ropeSpans = [];
+  ropePosts = [];
+  ropeRim.clear();
+  const got = new Set();
+  for (const dk of decks.values()) {
+    if (!dk.rope) continue;
+    const S = ropeSpan(dk),
+      [ax, ay] = S.point(0, 0),
+      [bx, by] = S.point(S.len, 0),
+      key = Math.round(ax) + ',' + Math.round(ay) + ',' + Math.round(bx) + ',' + Math.round(by);
+    const [x, y] = [dk.x + 0.5, dk.y + 0.5],
+      off = Math.abs(((y - ay) * (bx - ax) - (x - ax) * (by - ay)) / S.len);
+    if (off >= ROPE_WALL && S.at > 0.3 && S.at < S.len - 0.3) ropeRim.add(dk.y * MW + dk.x);
+    if (got.has(key)) continue;
+    got.add(key);
+    ropeSpans.push({ ax, ay, ux: (bx - ax) / S.len, uy: (by - ay) / S.len, len: S.len, z: dk.z });
+    for (const t of [0, S.len])
+      for (const side of [-ROPE_HALF, ROPE_HALF]) {
+        const [x, y] = S.point(t, side);
+        ropePosts.push({ x, y, t, side, dk });
+      }
+  }
+}
+/** A fat post where a bridge is tied to the bank, capped and wrapped. Its own depth item, so planks never cover it. */
+function drawRopePost({ dk, x, y, t }) {
+  const z = dk.z + ropeSway(t ? 1 : 0),
+    s = toScreenZ(x, y, z - 0.1),
+    e = toScreenZ(x, y, z + 1.3);
+  ctx.beginPath();
+  ctx.moveTo(s.x, s.y);
+  ctx.lineTo(e.x, e.y);
+  inked(8, '#7a5230');
+  ctx.fillStyle = islandTone('#b0844f');
+  ctx.strokeStyle = '#2a1c10';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(e.x, e.y, 5.5, 3, 0, 0, 6.29);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+/** Where (x, y) lies on a span: how far along it, and how far off its middle. */
+const onSpan = (R, x, y) => [(x - R.ax) * R.ux + (y - R.ay) * R.uy, Math.abs((y - R.ay) * R.ux - (x - R.ax) * R.uy)];
+const ROPE_WALL = ROPE_HALF - 0.1; // how far off the middle a body can go
+/** A step into the rope slides along it: the part of (dx, dy) that runs with the bridge, or null away from a rope. */
+function ropeSlide(o, dx, dy) {
+  for (const R of ropeSpans) {
+    if (!ropeStops(o, o.x, o.y, o.x + dx, o.y + dy)) return null;
+    const [t, s] = onSpan(R, o.x + dx, o.y + dy);
+    if (s < ROPE_WALL || s > 2.5 || t < 0.3 || t > R.len - 0.3) continue;
+    const p = dx * R.ux + dy * R.uy;
+    return [p * R.ux, p * R.uy];
+  }
+  return null;
+}
+/** Would a step from (x0, y0) to (x1, y1) go out through a bridge's rope? A high enough jump clears it. */
+function ropeStops(o, x0, y0, x1, y1) {
+  for (const R of ropeSpans) {
+    if ((o.z || 0) > R.z + 0.7) continue;
+    const [t, s] = onSpan(R, x1, y1);
+    if (s < ROPE_WALL || s > 2.5 || t < 0.3 || t > R.len - 0.3) continue;
+    const was = onSpan(R, x0, y0)[1];
+    if (s > was && (was < ROPE_WALL || deckAt(Math.floor(x1), Math.floor(y1))?.rope)) return true;
+  }
+  return false;
+}
+/** Does this tile draw the piece of rope at t along the span? Near a bank, where no deck lies under it, one nearby does. */
+function ownsRope(dk, S, t, side) {
+  for (const [dt, ds] of [
+    [0, 0.6],
+    [0, 0.2],
+    [0.6, 0],
+    [-0.6, 0],
+    [1.2, 0],
+    [-1.2, 0],
+  ]) {
+    const [x, y] = S.point(t + dt, side * ds),
+      d = deckAt(Math.floor(x), Math.floor(y));
+    if (d?.rope) return d === dk;
+  }
+  return false;
+}
 /** The rope along one edge of a bridge, the part of it over this tile: near is the edge toward the camera. */
 function drawRopeRail(dk, near) {
   const S = ropeSpan(dk),
@@ -165,35 +254,19 @@ function drawRopeRail(dk, near) {
       pts.forEach((q, k) => (k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
       inked(width, color, lit);
     };
-  const first = Math.max(0, Math.floor((S.at - 1.5) / PLANK)),
-    last = Math.min(Math.ceil(S.len / PLANK) - 1, Math.ceil((S.at + 1.5) / PLANK));
+  const first = Math.max(0, Math.floor((S.at - 2.5) / PLANK)),
+    last = Math.min(Math.ceil(S.len / PLANK) - 1, Math.ceil((S.at + 2.5) / PLANK));
   /** Is rope segment k over this tile, on a bit of the bridge? */
   const mid = k => Math.min((k + 0.5) * PLANK, S.len - 0.05);
-  const post = t => {
-    const s = p(t, -0.1),
-      e = p(t, 1.3);
-    ctx.lineCap = 'butt';
-    stroke([s, e], 8, '#7a5230');
-    ctx.fillStyle = islandTone('#b0844f');
-    ctx.strokeStyle = '#2a1c10';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(e.x, e.y, 5.5, 3, 0, 0, 6.29);
-    ctx.fill();
-    ctx.stroke();
-    ctx.lineCap = 'round';
-  };
   ctx.lineCap = 'round';
   for (let k = first; k <= last; k++) {
-    if (!ownsPiece(dk, S, mid(k), side * 0.6)) continue; // a tile just inside the rope is always a deck
+    if (!ownsRope(dk, S, mid(k), side)) continue;
     const a = k * PLANK,
       b = Math.min(a + PLANK, S.len),
       m = (a + b) / 2;
     stroke([p(m, 0), p(m, 0.95)], 1.5, '#a8844f'); // a hanger tying the deck to the hand rope
     stroke([p(a, 0), p(b, 0)], 3, '#8a6636', '#c29a5e');
     stroke([p(a, 0.95), p(b, 0.95)], 3.5, '#c89c55', '#f0d091');
-    if (k === 0) post(0);
-    if (b >= S.len) post(S.len);
   }
   ctx.lineWidth = 1;
   ctx.lineCap = 'butt';
