@@ -313,6 +313,19 @@ function drawPlanTag() {
     edge: good.length ? UI.edge : '#e14b4b',
   });
 }
+/** Where the banner goes: below the day tag, and when it is wide, below the panel at the top right and between the party's cards (or beside the satchel). */
+function bannerBox() {
+  const room = VW - 2 * (touchOn ? 200 + Math.max(touchSafe.l, touchSafe.r) : invOpen ? 328 : 232),
+    size = px => {
+      ctx.font = uiDisplay(px);
+      return ctx.measureText(bannerS).width + 56;
+    };
+  let px = 38;
+  while (px > 18 && size(px) > room) px -= 2;
+  const w = size(px),
+    wide = VW / 2 + w / 2 > VW - touchSafe.r - 300;
+  return { w, px, by: wide ? 90 : mode === 'devtest' ? 86 : 70 };
+}
 function hud() {
   if (!party) return;
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
@@ -625,16 +638,15 @@ function hud() {
   if (bannerT > 0 && state === 'play') {
     ctx.globalAlpha = Math.min(1, bannerT);
     ctx.textAlign = 'center';
-    ctx.font = uiDisplay(38);
-    const w = ctx.measureText(bannerS).width + 56,
-      by = mode === 'devtest' ? 86 : 70; // below the dev tiles and the day tag
+    const { w, by, px } = bannerBox();
+    ctx.font = uiDisplay(px);
     drawSlate(VW / 2 - w / 2, by, w, 52, UI.line);
     ctx.fillStyle = UI.frame;
     for (const left of [VW / 2 - w / 2, VW / 2 + w / 2 - 6]) ctx.fillRect(left, by, 6, 52);
     ctx.fillStyle = bannerC;
     ctx.fillRect(VW / 2 - w / 2 + 6, by + 49, w - 12, 3);
     ctx.fillStyle = UI.paper;
-    ctx.fillText(bannerS, VW / 2, by + 38);
+    ctx.fillText(bannerS, VW / 2, by + 26 + px * 0.32);
     ctx.globalAlpha = 1;
   }
   if (state === 'dead' && mode === 'waves') drawWaveDeath();

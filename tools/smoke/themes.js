@@ -66,5 +66,15 @@ module.exports = async ({ browser, base, check, watch }) => {
     }),
     'themes change in a run without touching it'
   );
+  // a long banner stays clear of the panel at the top right, in every lettering
+  const box = await page.evaluate(() => {
+    banner('LEVEL 5 POWER SPIKE · PRESS L FOR LEVELS', '#f0ede4');
+    return Object.keys(THEMES).map(id => {
+      applyTheme(id);
+      const { w, by } = bannerBox();
+      return w <= VW - 464 && (by >= 86 || VW / 2 + w / 2 <= VW - 300);
+    });
+  });
+  check(box.every(Boolean), 'the banner fits ' + JSON.stringify(box));
   await page.close();
 };
