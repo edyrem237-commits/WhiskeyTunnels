@@ -98,6 +98,7 @@ function dropRocks(m) {
 function resetHeld() {
   flames = [];
   resetStream();
+  frosts = [];
   whipFades = [];
   whipCracks = [];
   for (const m of party) {
@@ -138,6 +139,7 @@ function updateHeld(dt) {
   tickFlames(dt);
   tickJets(dt);
   tickSurges(dt);
+  tickFrost(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
   for (const w of whipCracks) w.t -= dt;
@@ -587,6 +589,7 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 /** Add the held spells' pieces to the depth-sorted draw list (js/12-render.js). */
 function queueHeld() {
   queueJets();
+  queueIce();
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25);
   for (const w of whipCracks) dpush(w.x + w.y + 0.3).held = { crack: w };
@@ -613,6 +616,7 @@ function drawHeld(o) {
   else if (o.charge) drawCharge(o.charge);
   else if (o.crack) drawCrack(o.crack);
   else if (o.jet) drawJet(o);
+  else if (o.ice) drawIceBlock(o.ice);
   else if (o.strike) drawStrikeBolt(o.strike);
   else drawFlamePuff(o);
 }

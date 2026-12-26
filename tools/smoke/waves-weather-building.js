@@ -617,7 +617,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
   });
   check(
     progRes.cap === 20 &&
-      progRes.startKnown === 'air,earth,firebolt,lightning,stream,water' &&
+      progRes.startKnown === 'air,earth,firebolt,freeze,lightning,stream,water' &&
       !progRes.fireballAt1 &&
       progRes.hpGain === 4 * 5 &&
       progRes.points5 === 12 &&

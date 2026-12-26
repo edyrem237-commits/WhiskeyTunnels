@@ -3997,6 +3997,25 @@
       "tier": 1,
       "starter": true
     },
+    "freeze": {
+      "name": "Freeze",
+      "element": "water",
+      "form": "bolt",
+      "kind": "ice",
+      "mana": 16,
+      "damage": 6,
+      "count": 3,
+      "spread": 12,
+      "speed": 14,
+      "size": 0.16,
+      "slowTime": 3,
+      "knockback": 0.5,
+      "freeze": 3.5,
+      "waterRange": 16,
+      "cooldown": 1.2,
+      "tier": 1,
+      "starter": true
+    },
     "lightning": {
       "name": "Lightning",
       "element": "air",

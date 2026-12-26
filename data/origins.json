@@ -396,6 +396,16 @@
       "source": "https://www.npmjs.com/package/game-sound-effects",
       "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
     },
+    "sound:ice_freeze": {
+      "origin": "outside",
+      "source": "https://www.npmjs.com/package/game-sound-effects",
+      "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
+    },
+    "sound:ice_thaw": {
+      "origin": "outside",
+      "source": "https://www.npmjs.com/package/game-sound-effects",
+      "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
+    },
     "sound:hose_spray": {
       "origin": "outside",
       "source": "https://www.npmjs.com/package/game-sound-effects",
