@@ -16035,6 +16035,10 @@
           "type": "number",
           "minimum": 0
         },
+        "pianoReach": {
+          "type": "number",
+          "minimum": 0
+        },
         "meleeReachShare": {
           "type": "number",
           "minimum": 0
@@ -16240,9 +16244,44 @@
               },
               "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
+            },
+            "piano": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "buff": {
+                  "type": "string"
+                },
+                "also": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "range": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "walk": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{3,8}$"
+                }
+              },
+              "required": ["name", "kind", "buff", "also", "amount", "range", "walk", "color"],
+              "additionalProperties": false
             }
           },
-          "required": ["lute", "snare", "protoguitar", "fife", "protosax", "trumpet"],
+          "required": ["lute", "snare", "protoguitar", "fife", "protosax", "trumpet", "piano"],
           "additionalProperties": false
         }
       },
@@ -16255,6 +16294,7 @@
         "beat",
         "noise",
         "reachSight",
+        "pianoReach",
         "meleeReachShare",
         "accent",
         "instruments"
@@ -21331,6 +21371,61 @@
           },
           "required": ["name", "height", "thickness", "top", "woodCost", "hp", "light", "blocksParty", "blocksShots"],
           "additionalProperties": false
+        },
+        "piano": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "top": {
+              "type": "number",
+              "minimum": 0
+            },
+            "buildSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "woodCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blocksParty": {
+              "type": "boolean"
+            },
+            "blocksShots": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "height",
+            "thickness",
+            "top",
+            "buildSeconds",
+            "woodCost",
+            "ironCost",
+            "hp",
+            "blocksParty",
+            "blocksShots"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -21350,7 +21445,8 @@
         "platform",
         "steps",
         "ballista",
-        "brazier"
+        "brazier",
+        "piano"
       ],
       "additionalProperties": false
     }

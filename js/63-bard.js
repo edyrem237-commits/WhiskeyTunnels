@@ -3,11 +3,14 @@
 //   rhythm  the buff lasts only while it is played, and right click is an accent that shoves enemies back
 // A member carries at most one song and one rhythm (m.tunes.song, m.tunes.rhythm), so nothing stacks.
 // m.playing is a performance under way. The player's lasts while the button is held; a companion's (auto) while aiBard
-// asks for it again every frame. An instrument is an entry in `bard.instruments`, a drawing in INSTRUMENT_ART and a
+// asks for it again every frame. The piano is a building piece of Zombie Waves (js/06-build.js): a rhythm for a bard who
+// sits down at it (m.playing.seat), which goes on by itself until they get up. An instrument is an entry in `bard.instruments`, a drawing in INSTRUMENT_ART and a
 // sound slot 'bard_<id>' in data/sounds.json, silent until the designer gives it a file.
 
 /** @type {string[]} */
-const INSTRUMENTS = Object.keys(D.bard.instruments);
+const TUNES = Object.keys(D.bard.instruments);
+/** @type {string[]} the ones a bard carries */
+const INSTRUMENTS = TUNES.filter(id => id !== 'piano');
 const BARD_FIGHT = 2.5; // seconds a companion bard keeps to the blade once enemies are on them
 const BARD_RUN = 3; // seconds of sprinting before a companion bard takes out the fife
 const BUFF_TEXT = {
@@ -19,17 +22,22 @@ const BUFF_TEXT = {
   reach: v => Math.round(v * 100) + '% longer range',
 };
 
+/** The piano m is playing, or null. */
+const seatOf = m => (m.playing && m.playing.seat) || null;
 const isBard = m => !!m && m.cid === 'bard' && !m.classless;
 /** @returns {any} */
-const instrumentOf = m => D.bard.instruments[m.instrument] || D.bard.instruments[INSTRUMENTS[0]];
-const tuneRange = m => D.bard.range + (hasSpike(m) ? SPK().bardRange || 0 : 0);
+const instrumentOf = m =>
+  (seatOf(m) && D.bard.instruments.piano) || D.bard.instruments[m.instrument] || D.bard.instruments[INSTRUMENTS[0]];
+const tuneRange = m =>
+  (seatOf(m) ? D.bard.instruments.piano.range : D.bard.range) + (hasSpike(m) ? SPK().bardRange || 0 : 0);
 /** How much of a buff m has from music right now, 0 for none. */
 function tuneOf(m, buff) {
   let v = 0;
   if (m && m.tunes)
     for (const k in m.tunes) {
       const t = m.tunes[k];
-      if (t.t > 0 && D.bard.instruments[t.id].buff === buff) v += D.bard.instruments[t.id].amount;
+      const I = D.bard.instruments[t.id];
+      if (t.t > 0 && (I.buff === buff || I.also === buff)) v = Math.max(v, I.amount);
     }
   return v;
 }
@@ -75,9 +83,9 @@ function startPlaying(m, auto = false) {
 }
 function stopPlaying(m) {
   if (!m.playing) return;
-  const auto = m.playing.auto;
+  const back = m.playing.auto || m.playing.seat;
   m.playing = null;
-  if (auto && m.hand === 'instrument') m.hand = 'weapon';
+  if (back && m.hand === 'instrument') m.hand = 'weapon';
 }
 /** A hard hit breaks a song off. A rhythm goes on. */
 function breakSong(m, dmg) {
@@ -90,7 +98,10 @@ const playingOver = (m, p) =>
   m.hp <= 0 ||
   m.stunT > 0 ||
   m.hand !== 'instrument' ||
-  (p.auto ? !m.ai || !p.keep : m !== ctrl || !mouse.l || buildOn || invOpen || !!dialogue);
+  (p.seat && !seatHolds(m, p.seat)) ||
+  (p.auto
+    ? !m.ai || !p.keep
+    : m !== ctrl || !(p.seat || mouse.l) || (p.seat && !!inputDir()) || buildOn || invOpen || !!dialogue);
 
 function updateBard(m, dt) {
   if (m.tunes) for (const k in m.tunes) if ((m.tunes[k].t -= dt) <= 0) delete m.tunes[k];
@@ -105,6 +116,7 @@ function updateBard(m, dt) {
   }
   if (playingOver(m, p)) return stopPlaying(m);
   p.keep = false;
+  if (p.seat) Object.assign(m, stoolOf(p.seat), { face: pianoFace(p.seat), vx: 0, vy: 0 });
   p.t += dt;
   if ((p.heard -= dt) <= 0) {
     p.heard = 0.5;
@@ -121,6 +133,63 @@ function updateBard(m, dt) {
     if (m === ctrl) say(m, BUFF_TEXT[I.buff](I.amount) + ', ' + D.bard.songLasts + 's', '#f0ede4', 1.6);
     stopPlaying(m);
   }
+}
+
+// ---------- the piano ----------
+const stoolOf = f => (f.turn ? { x: f.x, y: f.y + 0.74 } : { x: f.x + 0.74, y: f.y });
+const pianoFace = f => (f.turn ? -Math.PI / 2 : Math.PI);
+/** Still at the keys: the piano stands and nothing has knocked them off the stool. */
+const seatHolds = (m, f) => forts.includes(f) && dist(m, stoolOf(f)) < 0.5 && airZ(m) < 0.1;
+/** Why m can't sit down at a finished piano, or ''. */
+function seatTaken(m, f) {
+  const s = stoolOf(f),
+    on = fortOn(Math.floor(s.x), Math.floor(s.y));
+  if (party.some(p => p !== m && seatOf(p) === f)) return 'Someone is playing';
+  if (solidAt(s.x, s.y) || (on && fortStands(on)) || Math.abs(groundZ(s) - fortBase(f)) > 0.3)
+    return 'No room at the keys';
+  return '';
+}
+function sitDown(m, f, auto = false) {
+  stopPlaying(m);
+  if (m.hp <= 0 || m.stunT > 0 || m.atk) return false;
+  Object.assign(m, stoolOf(f), { hand: 'instrument', blocking: false, crouch: false, sliding: false, vx: 0, vy: 0 });
+  m.playing = { id: 'piano', t: 0, heard: 0, auto, keep: true, seat: f };
+  return true;
+}
+/** The nearest finished piano within reach of m. */
+const pianoBy = m => forts.find(f => f.kind === 'piano' && f.built && dist(m, stoolOf(f)) < D.bard.pianoReach);
+/** The interact key: sit down at the piano, or get up from it. */
+function pianoInteract(m) {
+  if (seatOf(m)) {
+    stopPlaying(m);
+    return true;
+  }
+  const f = !buildOn && isBard(m) && pianoBy(m);
+  if (!f) return false;
+  const no = seatTaken(m, f);
+  if (no) say(m, no, '#8c8578', 0.8);
+  else sitDown(m, f);
+  return true;
+}
+/** A piano a companion can get to: close to them and to you, free, and with no enemy at it. */
+const pianoFor = m =>
+  forts.find(f => {
+    if (f.kind !== 'piano' || !f.built) return false;
+    if (seatOf(m) === f) return dist(f, ctrl) < tuneRange(m);
+    const s = stoolOf(f);
+    return (
+      dist(m, s) < 8 &&
+      dist(f, ctrl) < D.bard.instruments.piano.range * 0.7 &&
+      !seatTaken(m, f) &&
+      los(m.x, m.y, s.x, s.y) &&
+      !enemiesNear(s.x, s.y, 2.5).length
+    );
+  });
+/** What the piano can do for whoever stands beside it. */
+function drawPianoLabel() {
+  if (!ctrl || !forts.length || buildOn || seatOf(ctrl)) return;
+  const f = pianoBy(ctrl);
+  if (f && isBard(ctrl)) label(f.x, f.y, 58 * ZS, '[' + keyName(KB.interact) + '] PLAY', '#e9e4d4');
 }
 
 /** Seconds from the nearest beat of a rhythm. */
@@ -196,10 +265,29 @@ function aiBard(m, sp, dt) {
   if (!want) return false;
   if (
     near < 1.8 &&
-    !(m.playing && m.playing.id === rhythm && (bardAccent(m) || m.accentCd > D.bard.accent.cooldown - 1))
+    !(
+      m.playing &&
+      (m.playing.id === rhythm || m.playing.seat) &&
+      (bardAccent(m) || m.accentCd > D.bard.accent.cooldown - 1)
+    )
   ) {
     m.bladeT = BARD_FIGHT; // too close to play: the blade for a while
     return false;
+  }
+  const piano = want === rhythm && pianoFor(m);
+  if (piano) {
+    const s = stoolOf(piano),
+      d = dist(m, s);
+    if (seatOf(m) !== piano) {
+      if (d < 0.6) return sitDown(m, piano, true);
+      stopPlaying(m);
+      m.blocking = false;
+      m.face = Math.atan2(s.y - m.y, s.x - m.x);
+      moveBody(m, Math.cos(m.face) * sp * dt, Math.sin(m.face) * sp * dt);
+      return true;
+    }
+    m.playing.keep = true;
+    return true;
   }
   if (m.playing && m.playing.id !== want) stopPlaying(m);
   if (!m.playing) {
@@ -221,7 +309,7 @@ function aiBard(m, sp, dt) {
 const hasTune = id => !!(WT_SND.buffers['bard_' + id] || []).length;
 /** Rhythms are loops, as loud as the closest bard playing one. */
 function bardAudio() {
-  for (const id of INSTRUMENTS) {
+  for (const id of TUNES) {
     if (D.bard.instruments[id].kind !== 'rhythm') continue;
     let best = 0,
       pan = 0;
@@ -403,6 +491,15 @@ const INSTRUMENT_ART = {
     ctx.restore();
     return [[7, 3.5], [3, -4]]; // prettier-ignore
   },
+  // only for the chip on a card: the real one is a building piece
+  piano() {
+    facet([[-14, -9], [14, -9], [14, 11], [-14, 11]], '#6b3f2a', 1.2); // prettier-ignore
+    facet([[-10, -6], [10, -6], [10, -1], [-10, -1]], '#8a5638', 0.8); // prettier-ignore
+    facet([[-15, 1], [15, 1], [15, 6], [-15, 6]], '#efe8d6', 1); // prettier-ignore
+    ctx.fillStyle = '#1c1512';
+    for (const x of [-11, -7, 0, 4, 8]) ctx.fillRect(x, 1, 2, 3);
+    return [[-6, 4], [6, 4]]; // prettier-ignore
+  },
   trumpet(t) {
     const press = t ? Math.sin(t * 12) * 0.7 : 0;
     ctx.save();
@@ -431,6 +528,19 @@ const INSTRUMENT_ART = {
 };
 /** The instrument in the hands of a member who holds one. pass: behind or in front of the body. */
 function drawInstrument(o, h, pass) {
+  const seat = seatOf(o);
+  if (seat) {
+    // the hands on the keys, taking turns
+    if (pass !== 'back') return;
+    const z = (o.z || 0) + (seat.d.height * ZS * 0.5) / Z_PX;
+    for (const side of [-1, 1]) {
+      const run = Math.sin(o.playing.t * 5 + side) * 0.06 + side * 0.17,
+        q = toScreenZ(seat.x + (seat.turn ? run : 0.24), seat.y + (seat.turn ? 0.24 : run), z),
+        tap = Math.max(0, Math.sin((o.playing.t / D.bard.beat) * Math.PI * 2 + side * 1.57)) * 3;
+      Dolls.hand(o, { x: q.x, y: q.y - tap }, side);
+    }
+    return;
+  }
   if ((pass === 'back') !== behind(o, o.face, 1)) return;
   const id = o.instrument || INSTRUMENTS[0],
     p = toScreen(o.x, o.y),
@@ -505,6 +615,7 @@ function drawTuneChips(m, x, y) {
 /** The key line above the hotbar. */
 function bardHint(m) {
   const K = a => keyName(KB[a]);
+  if (seatOf(m)) return K('block') + ' accent   ' + K('interact') + ' or walk: stand up';
   if (m.hand !== 'instrument') return K('ability') + ' take out an instrument';
   const I = instrumentOf(m);
   return (

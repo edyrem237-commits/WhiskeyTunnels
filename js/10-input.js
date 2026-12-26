@@ -328,7 +328,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (buildOn) {
-    if (k >= '1' && k <= String(PIECES.length)) {
+    if (k >= '1' && k <= String(buildPieces().length)) {
       buildKind = +k - 1;
       buildLine = null;
       return;
@@ -385,6 +385,7 @@ addEventListener('keydown', e => {
   }
   if (k === KB.interact) {
     if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
+    if (!invOpen && pianoInteract(ctrl)) return;
     if (!invOpen && story && storyInteract()) return;
     const lying = !invOpen && nearFloorItem(ctrl);
     if (invOpen && openProp) closeInv();

@@ -34,6 +34,7 @@ const CAPTION_NAMES = {
   bard_fife: 'Fife plays',
   bard_protosax: 'Protosax plays',
   bard_trumpet: 'Trumpet plays',
+  bard_piano: 'Piano plays',
   rustle_grass: 'Grass rustling',
   rustle_grass_crouch: 'Grass rustling',
   rustle_tall: 'Tall grass rustling',

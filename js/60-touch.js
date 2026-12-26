@@ -566,7 +566,7 @@ function touchPanelTap(f) {
   if (f.mode === 'build') {
     const { bw, bx, by } = buildPanel(),
       i = Math.floor((f.x - bx) / (bw + 8));
-    if (f.y >= by && f.y < by + 58 && i >= 0 && i < PIECES.length) touchPress(String(i + 1));
+    if (f.y >= by && f.y < by + 58 && i >= 0 && i < buildPieces().length) touchPress(String(i + 1));
     else buildLine = null;
     return;
   }
@@ -713,7 +713,11 @@ function touchDraw(now) {
   show('pack', play, 'Pack');
   show('menu', play, 'Menu' + (ctrl.points || ctrl.treePts ? ' +' : ''));
   show('close', mode === 'panel' || mode === 'pack' || mode === 'build' || mode === 'command' || mode === 'book' || closable, mode === 'build' || mode === 'command' ? 'Done' : mode === 'book' ? 'Cancel' : 'Close'); // prettier-ignore
-  show('rotate', (mode === 'pack' && !!held) || (mode === 'build' && PIECES[buildKind] === 'steps'), 'Rotate');
+  show(
+    'rotate',
+    (mode === 'pack' && !!held) || (mode === 'build' && ['steps', 'piano'].includes(buildPieces()[buildKind])),
+    'Rotate'
+  );
   show('take', mode === 'pack' && !!touchPicked && !held, touchPicked ? touchPicked.verb : '');
   show('switch', mode === 'panel' && skillsOpen && party.some(m => m !== ctrl && canControl(m)), 'Next member');
   show('cast', mode === 'book', 'Cast');

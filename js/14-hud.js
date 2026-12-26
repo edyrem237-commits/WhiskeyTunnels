@@ -276,7 +276,7 @@ function drawHotbar() {
 
 /** The row of build pieces: how wide each is, and where the row starts. */
 function buildPanel() {
-  const n = PIECES.length,
+  const n = buildPieces().length,
     bw = Math.min(150, Math.floor((VW - 24 - touchSafe.l - touchSafe.r) / n) - 8);
   return { bw, bx: (VW - (bw + 8) * n + 8) / 2, by: touchOn ? 92 : VH - 136 };
 }
@@ -289,6 +289,7 @@ const BUILD_USE = {
   steps: 'up to a platform',
   ballista: 'shoots by itself',
   brazier: 'light at night',
+  piano: 'for your bard to play',
 };
 /** What the pieces under the cursor would cost, or why they can't go there. */
 function drawPlanTag() {
@@ -376,7 +377,7 @@ function hud() {
   if (buildOn && state === 'play') {
     // build panel
     const { bw, bx, by } = buildPanel();
-    PIECES.forEach((k, i) => {
+    buildPieces().forEach((k, i) => {
       const d = BU[k],
         on = i === buildKind,
         x = bx + i * (bw + 8);
@@ -400,7 +401,7 @@ function hud() {
           keyName(KB.buildMaterial) +
           ': ' +
           (buildMat === 'iron' ? 'WITH IRON' : 'WOOD') +
-          (PIECES[buildKind] === 'steps' ? '   ' + keyName(KB.rotate) + ': TURN' : '') +
+          (['steps', 'piano'].includes(buildPieces()[buildKind]) ? '   ' + keyName(KB.rotate) + ': TURN' : '') +
           '   DRAG: DRAW A LINE   RIGHT DRAG: REMOVE   ' +
           keyName(KB.interact) +
           ' (HOLD): WORK   ' +

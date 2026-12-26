@@ -5882,6 +5882,25 @@
       "loop": false,
       "positional": true,
       "synth": null
+    },
+    "bard_piano": {
+      "label": "Bard: piano rhythm (loops, 100 beats a minute)",
+      "cat": "music",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
     }
   }
 }
