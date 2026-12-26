@@ -933,6 +933,11 @@ const versionNotes = [
     'From level 5, the free instant arrow a Ranger earns with a hit is ready the moment the arrow lands. Before, the first one had to wait about a second for the bow to reload.',
     ['Classes', 'A Ranger can follow up a hit at once.'],
   ],
+  [
+    'Holy brand',
+    'Smite now leaves a Holy brand on a living enemy for 5 seconds. Everyone in the party who hits a branded enemy heals a little, up to a set amount for each brand. Against the undead Smite hits hard, as before.',
+    ['Classes', 'Smite is worth casting on the living too.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

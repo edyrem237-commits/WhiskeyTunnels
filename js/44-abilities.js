@@ -229,9 +229,11 @@ function aiClassAbility(m, id) {
 /** Mark timers, run down once a frame. */
 function tickMarks(dt) {
   for (const e of ents) if (e.markT > 0) e.markT -= dt;
+  tickBrands(dt);
 }
 function drawAbilities() {
   drawFieldLabels();
+  drawBrands();
   for (const e of ents)
     if (e.hp > 0 && e.markT > 0) {
       // a mark stays visible through the fog

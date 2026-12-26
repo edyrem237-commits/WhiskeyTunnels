@@ -259,6 +259,57 @@ module.exports = async ({ browser, base, check, watch }) => {
     nock.tap === 1 && nock.full === 1 && nock.instant === 1 && nock.miss === 0,
     'Quick Nock: every arrow that hits readies the next at once, a miss does not ' + JSON.stringify(nock)
   );
+  // Holy brand: Smite marks the living, and hitting a marked enemy heals within its limits
+  const holy = await page.evaluate(() => {
+    const m = window.kitMember('cleric', 'cleric'),
+      ally = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Male' }, false),
+      out = {};
+    Object.assign(ally, { x: m.x, y: m.y + 1, z: m.z });
+    party.push(ally);
+    const smite = type => {
+      ents = [];
+      const e = window.kitFoe(type, 3);
+      withMastery(m, 'smite', () => spellHit(e, SP.smite, 'clerical', { x: m.x, y: m.y, src: m }));
+      return e;
+    };
+    out.undead = !!smite('skeleton').brand;
+    const e = smite('troll');
+    e.hp = e.maxhp = 1e6;
+    out.living = !!e.brand;
+    ally.hp = m.hp = 20;
+    const hit = who => {
+      const was = who.hp;
+      damage(e, 5, who);
+      return +(who.hp - was).toFixed(2);
+    };
+    out.first = hit(ally);
+    out.tooSoon = hit(ally);
+    out.other = hit(m);
+    time += 0.7;
+    out.later = hit(ally);
+    e.lastBy = ally;
+    time += 0.7;
+    const was = ally.hp;
+    damage(e, 3, e, { by: ally });
+    out.burning = ally.hp - was;
+    for (let i = 0; i < 40; i++) {
+      time += 0.7;
+      hit(ally);
+    }
+    out.total = +(ally.hp + m.hp - 40).toFixed(2);
+    const f = smite('troll');
+    for (let i = 0; i < 61 * SP.smite.brandTime; i++) tickMarks(1 / 60);
+    out.gone = !f.brand;
+    return out;
+  });
+  check(
+    !holy.undead && holy.living && holy.first === 1.5 && holy.tooSoon === 0 && holy.other === 1.5 && holy.later === 1.5,
+    'Holy brand: hitting a smitten living enemy heals, each member at most every 0.6 s ' + JSON.stringify(holy)
+  );
+  check(
+    holy.burning === 0 && holy.total === 18 && holy.gone,
+    'a brand gives 18 health in all, none for burning, and ends'
+  );
   // a side niche used to be dug behind a cut-off room corner now and then (depth 4)
   const niches = await page.evaluate(() => {
     window.WT_DEV.load('floor-1', { seed: 2 });

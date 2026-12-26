@@ -84,6 +84,7 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
     t.kx += Math.cos(a) * kb * scale;
     t.ky += Math.sin(a) * kb * scale;
   }
+  if (s.brandTime && !undead && t.team === 'enemy' && t.hp > 0) brand(t, s, from.src || from);
   if (s.burnTime) t.burn = Math.max(t.burn || 0, s.burnTime);
   if (s.slowTime) t.slowT = Math.max(t.slowT || 0, s.slowTime);
   if (s.stun) {
@@ -98,6 +99,46 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
     t.soakedUntil = time + FOCUS.storm.soak;
   }
   return true;
+}
+
+/**
+ * Holy brand (Smite on a living enemy): party members who hit it heal a little. Each heals at most once every
+ * `brandGap` seconds and a brand gives out `brandPool` health in all, so fast weapons and full parties gain no more.
+ */
+function brand(t, s, by) {
+  t.brand = { t: s.brandTime, heal: s.brandHeal, gap: s.brandGap, left: s.brandPool, by, next: new Map() };
+}
+/** `m` hit `t`: pay out of its brand. */
+function brandPay(t, m) {
+  const B = t.brand;
+  if (!B || !(B.t > 0) || !m || m.team !== 'party' || !(m.hp > 0) || m.hp >= m.maxhp || (B.next.get(m) || 0) > time)
+    return;
+  const h = Math.min(B.heal, B.left, m.maxhp - m.hp);
+  if (h <= 0) return;
+  B.next.set(m, time + B.gap);
+  B.left -= h;
+  m.hp += h;
+  healXp(B.by, h, m);
+  texts.push({ x: m.x, y: m.y, z: 1.4, s: '+' + fmtNum(shown(h, m)), c: '#7ee07e', t: 0.6 });
+  if (B.left <= 0) t.brand = null;
+}
+function tickBrands(dt) {
+  for (const e of ents) if (e.brand && (e.brand.t -= dt) <= 0) e.brand = null;
+}
+/** A gold cross over the branded, with the ring under them shrinking as the brand runs out. */
+function drawBrands() {
+  for (const e of ents) {
+    if (!e.brand || e.hp <= 0 || !vis[Math.floor(e.y) * MW + Math.floor(e.x)]) continue;
+    groundRing(e.x, e.y, e.z || 0, e.r + 0.1 + 0.06 * e.brand.t, '#f3e2a0', 0.12, 2);
+    const s = toScreenZ(e.x, e.y, e.z || 0),
+      y = s.y - 78 * ZS + Math.sin(time * 4) * 2;
+    ctx.fillStyle = '#241512';
+    ctx.fillRect(s.x - 4, y - 10, 8, 22);
+    ctx.fillRect(s.x - 9, y - 5, 18, 8);
+    ctx.fillStyle = '#f3e2a0';
+    ctx.fillRect(s.x - 2, y - 8, 4, 18);
+    ctx.fillRect(s.x - 7, y - 3, 14, 4);
+  }
 }
 
 // ---------- water conduction helpers for lightning spells ----------
