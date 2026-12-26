@@ -230,7 +230,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await load('village-burned', { talk: false });
   await is(() => openDialogue([{ speaker: 'venor', text: 'One.' }, { speaker: 'venor', text: 'Two.' }])); // prettier-ignore
   await tapAt(600, 200);
-  check(await is(() => dialogue && dialogue.i === 1), 'a tap goes on to the next line');
+  check(await until(() => dialogue && dialogue.i === 1), 'a tap goes on to the next line');
   await tapAt(600, 200);
   check(await until(() => !dialogue), 'and closes the last one');
   await is(() => openWorldMap());

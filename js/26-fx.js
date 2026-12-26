@@ -966,7 +966,7 @@ function fxDraw(f, s) {
 
 // spell projectile body: distinct cel-shaded anime shapes per element oriented along flight.
 function fxOrb(s, k, p) {
-  if (p.look >= 2) return drawPowerBolt(s, p);
+  if (p.look >= 2) return p.aoe ? drawPowerBall(s, p) : drawPowerBolt(s, p);
   const sx = ((p.vx || 0) - (p.vy || 0)) * HW;
   const sy = ((p.vx || 0) + (p.vy || 0)) * HH;
   const ang = Math.hypot(sx, sy) > 0.01 ? Math.atan2(sy, sx) : 0;

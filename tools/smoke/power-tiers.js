@@ -156,6 +156,57 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.drawGlow = glow;
     return out;
   });
+  // spells of tier 2 and up never look weaker than their own tier, and hurt the same enemies as with the plain look
+  const later = await page.evaluate(() => {
+    const out = {},
+      real = spellLook;
+    for (const [what, cls] of [
+      ['firebolt', 'mage'],
+      ['firewall', 'mage'],
+      ['lightning', 'mage'],
+      ['fireball', 'mage'],
+      ['big_heal', 'cleric'],
+      ['healing_prayer', 'cleric'],
+    ])
+      // prettier-ignore
+      out[what] = [7, 17].map(level => {
+        const run = plain => {
+          window.WT_DEV.load('arena', { cls, level });
+          window.__game.paused = true;
+          window.WT_DEV.freeze(true);
+          window.spellLook = plain ? () => 1 : real;
+          Object.assign(ctrl, { x: 20, y: 15, face: 0, mana: 999, hp: 5, spell: what, hand: 'spell' });
+          ctrl.known[what] = true;
+          ents = [];
+          for (const [x, y] of [[23, 15], [23.4, 16.6], [28.5, 15]]) spawnEnemy('orc', x, y); // prettier-ignore
+          for (const e of ents) e.hp = e.maxhp = 1e6;
+          const s = SP[what];
+          if (what === 'firewall') {
+            layFire(ctrl, 0.1);
+            fireLay.pts.push({ x: 23, y: 15, t: 3 });
+            fireLay = null;
+          } else if (what === 'healing_prayer') finishPrayer(ctrl, s);
+          else if (what === 'firebolt') heldCast(ctrl, what, 23, 15, 0);
+          else castSpell(ctrl, what, cls === 'cleric' ? 20 : 23, 15, 0);
+          for (let i = 0; i < 90; i++) {
+            window.WT_DEV.step(1 / 60);
+            if (i % 6 === 0) render();
+          }
+          return ents.map(e => +(e.hp < 1e6)).join('') + (ctrl.hp > 5 ? ' healed' : '');
+        };
+        const strong = run(false);
+        return { look: Math.floor(real(ctrl, what)), strong, plain: run(true) };
+      });
+    window.spellLook = real;
+    window.WT_DEV.load('floor-1', { level: 12 });
+    return { out, dungeon: spellLook(ctrl, 'fireball') };
+  });
+  for (const [what, [low, high]] of Object.entries(later.out)) {
+    const own = { firebolt: 2, firewall: 2, big_heal: 2 }[what] || 3;
+    check(low.look === own && high.look === 3, `${what} looks tier ${own} at level 7 and tier 3 at 17`);
+    check([low, high].every(r => r.strong === r.plain && /1|healed/.test(r.strong)), `${what} does the same as with the plain look ${JSON.stringify([low, high])}`); // prettier-ignore
+  }
+  check(later.dungeon === 1, 'Dungeons keeps the plain look for them too');
   for (const [what, [a, b, c]] of Object.entries(shots)) {
     check(a.hit[0] === '1' && a.hit === b.hit && b.hit === c.hit, `${what} hits the same enemies in every tier ${JSON.stringify([a, b, c])}`); // prettier-ignore
     check(!a.glows && b.glows > 0 && c.glows > 0, `${what} looks plain in tier 1 and stronger after`);

@@ -138,6 +138,8 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
   else if (el === 'water') emitWaterSplash(cx, cy, 5, true);
   else if (el === 'air') emitAirGust(cx, cy, a, 1.15);
   fxCast(m, el, a);
+  const look = el === 'fire' ? spellLook(m, id) : 1; // js/64-powerspells.js
+  if (look >= 3) powerCast(m);
   const d = Math.hypot(tx - m.x, ty - m.y);
   for (const part of splitCast(m, s)) {
     const b = a + part.off;
@@ -158,6 +160,7 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
       echo: !!s.echo,
       volley: part.hits,
       side: part.side,
+      look,
     };
     // Elevation-aware flight: aim at PROJECTILE_TARGET_Z_OFFSET above the floor under the target point.
     const ax = part.off ? m.x + Math.cos(b) * d : tx,
@@ -204,6 +207,7 @@ function explode(p) {
   fx.push({ kind: 'ring', x: p.x, y: p.y, z: p.aim3d ? p.floorZ : undefined, r: p.aoe, t: 0.5, c: ELCOL.fire });
   emitFireFx(p.x, p.y, 10);
   fxImpact('fire', p.x, p.y, p.aoe);
+  if (p.look >= 2) powerBlast(p);
   for (const e of ents) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
@@ -232,7 +236,7 @@ function layFirePlain(m, dt) {
   const s = SP.firewall;
   if (!s) return;
   if (!fireLay) {
-    fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null };
+    fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null, look: spellLook(m, 'firewall') };
     zones.push(fireLay);
   }
   const cur = cursorWorld();
@@ -253,6 +257,7 @@ function layFirePlain(m, dt) {
     }
     fireLay.pts.push({ x, y, t: s.duration });
     emitFireFx(x, y, 3);
+    if (fireLay.look >= 2) powerWallCatch(x, y, fireLay.look);
     igniteArea(x, y, 0.9, m, 0.65);
     fireLay.last = { x, y };
     return;
@@ -268,6 +273,7 @@ function layFirePlain(m, dt) {
       py = L.y + ((y - L.y) * k) / d;
     practice(m, 'firewall', step * 0.3);
     fireLay.pts.push({ x: px, y: py, t: s.duration });
+    if (fireLay.look >= 2) powerWallCatch(px, py, fireLay.look);
     igniteArea(px, py, 0.9, m, 0.65);
     fireLay.last = { x: px, y: py };
   }
@@ -597,6 +603,10 @@ function drawArcaneFlame(qx, qy, scale = 1, seed = 0, alpha = 1, wind = 0) {
 function drawZones() {
   const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
   for (const z of zones) {
+    if (z.look >= 2) {
+      drawFireWall(z); // js/64-powerspells.js
+      continue;
+    }
     if (z.pts.length > 1) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -1391,6 +1401,12 @@ function finishPrayer(m, sp) {
   const rad = sp.radius || 2.5;
   sfx('clerical', m);
   fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
+  if (spellLook(m, 'healing_prayer') >= 2)
+    powerPrayer(
+      m,
+      rad,
+      party.filter(p => p.hp > 0 && dist(p, m) <= rad)
+    );
   for (const p of party) {
     if (p.hp <= 0 || dist(p, m) > rad) continue;
     const h = Math.min(sp.heal || 50, p.maxhp - p.hp);

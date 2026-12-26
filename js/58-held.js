@@ -209,6 +209,7 @@ function tickStream(m, c, s, a, dt) {
     sfx('flame_roar', m);
   }
   const half = (s.arc * DEG) / 2,
+    look = spellLook(m, c.id),
     n = Math.floor((c.t + dt) * 340) - Math.floor(c.t * 340);
   for (let i = 0; i < n; i++) {
     const b = a + (rnd() - 0.5) * half * 1.7,
@@ -240,11 +241,13 @@ function tickStream(m, c, s, a, dt) {
       seed: rnd() * 6.28,
       // some globs fall out of the stream early and dribble
       sag: rnd() < 0.05 ? 2 : 1,
+      look,
     });
   }
   c.tick -= dt;
   if (c.tick > 0) return;
   c.tick = 0.2;
+  if (look >= 2) powerFlames(m, s, a, look);
   // now and then the ground under the stream catches, lightly
   if (rnd() < 0.5) {
     const d = s.range * (0.4 + rnd() * 0.6),
@@ -595,6 +598,7 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 function queueHeld() {
   queueJets();
   queueIce();
+  queuePrayers();
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25, w.look);
   for (const w of whipCracks) dpush(w.x + w.y + 0.3).held = { crack: w };
@@ -623,6 +627,7 @@ function drawHeld(o) {
   else if (o.jet) drawJet(o);
   else if (o.ice) drawIceBlock(o.ice);
   else if (o.strike) drawStrikeBolt(o.strike);
+  else if (o.prayer) drawPrayer(o.prayer);
   else drawFlamePuff(o);
 }
 
@@ -642,9 +647,10 @@ function blob(x, y, r, squash, seed, n = 10) {
 function drawFlamePuff(f) {
   const q = onFloor(f),
     age = 1 - f.t / f.dur,
-    r = (5.5 + age * 9 - Math.max(0, age - 0.7) * 20) * f.size * ZS, // swells, then burns away
+    r = (5.5 + age * 9 - Math.max(0, age - 0.7) * 20) * f.size * flameGirth(f.look) * ZS, // swells, then burns away
     y = q.y - f.h * ZS,
     col = age < 0.22 ? '#ffe9a3' : age < 0.55 ? '#ffa62b' : age < 0.85 ? '#f4701c' : '#d8441a';
+  if (f.look >= 2) drawFlameLight(f, q.x, y, age);
   ctx.save();
   // black smoke rolling off the far end of the stream
   if (age > 0.45 && f.seed < 1.6) {

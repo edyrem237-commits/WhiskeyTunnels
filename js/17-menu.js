@@ -993,6 +993,11 @@ const versionNotes = [
     'With a Bard in the party, build mode in Zombie Waves has a ninth piece: a piano, for 8 wood and 4 iron, one for each Bard. Rotate turns the keys to the other side. Once it is built, a Bard beside the stool presses interact to sit down and play, hands free, until they press it again, walk off or are knocked away. Everyone within 14 tiles attacks, reloads and recovers spells 15% faster and takes 15% less damage. Right click is still the accent. It takes the place of the snare drum or fife, and its protection does not add to the lute. Companion Bards use a piano close by instead of the snare drum. It is silent until it gets a tune.',
     ['Zombie Waves', 'Build a piano for your Bard to play.'],
   ],
+  [
+    'The great spells look great',
+    'In the campaign, every other spell now has power tier looks too, and never looks weaker than its own tier. Flamethrower, Firewall and Big Heal look tier 2 when you learn them and superhuman in the third power tier. Lightning, Healing Prayer and Fireball look superhuman from the start: Lightning calls more bolts out of the sky, a prayer draws a turning seal and ends in a pillar of light, and Fireball is a small sun that bursts into a column of fire. Damage, healing and reach are unchanged, and so are Dungeons and Zombie Waves.',
+    ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
