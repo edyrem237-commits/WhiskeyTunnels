@@ -52,7 +52,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       party = [ctrl];
       devGod = true;
       ents = [];
-      wave = 5;
+      wave = 0; // the first round is plain zombies, so no bomber blows up its neighbours on the way
       beginWave();
       waveTotal = toSpawn = 0;
       surgePlan = [];
@@ -70,6 +70,7 @@ module.exports = async ({ browser, base, check, failures }) => {
         out.seconds = Math.round(t);
       }
       out.arrived = near.size;
+      out.missing = horde.filter(e => !near.has(e)).map(e => `${e.type} ${e.x | 0},${e.y | 0} hp ${Math.round(e.hp)}`);
       return out;
     });
     await page.close();
