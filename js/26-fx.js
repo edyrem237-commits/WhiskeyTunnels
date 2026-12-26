@@ -928,10 +928,10 @@ function fxDraw(f, s) {
       else ctx.moveTo(p.x, p.y - pt.z);
     });
     ctx.strokeStyle = '#7fe3ff';
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4.2 * (f.w || 1);
     ctx.stroke();
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * (f.w || 1);
     ctx.stroke();
   } else if (f.kind === 'halo') {
     const gz = f.gz != null ? f.gz : surfaceZAt(f.x, f.y);

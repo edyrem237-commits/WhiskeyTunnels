@@ -15095,6 +15095,144 @@
           ],
           "additionalProperties": false
         },
+        "stream": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shots": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wetDuration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "manaPerSecond",
+            "damagePerSecond",
+            "range",
+            "speed",
+            "shots",
+            "pierce",
+            "knockback",
+            "wetDuration",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "lightning": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "waterRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "mana",
+            "damage",
+            "range",
+            "waterRange",
+            "stun",
+            "knockback",
+            "cooldown",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
         "simple_heal": {
           "type": "object",
           "properties": {
@@ -15392,6 +15530,8 @@
         "firebolt",
         "firewall",
         "earth",
+        "stream",
+        "lightning",
         "simple_heal",
         "big_heal",
         "healing_prayer",

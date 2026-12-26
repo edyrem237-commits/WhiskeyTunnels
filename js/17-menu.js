@@ -943,6 +943,11 @@ const versionNotes = [
     'The flamethrower still breaks on every body it hits, and what is left now flows round it and through the gaps in a crowd. Each lick of flame gets through at most three enemies; anyone behind the third in line is safe from it. Before, it burned everyone in reach.',
     ['Magic', 'Fire moves through a crowd more believably.'],
   ],
+  [
+    'Stream and Lightning',
+    'Two new spells for Mages, made to be used together. Stream, under Water, is a high-pressure hose: hold it to shove enemies back, soak them, put out fires and leave a trail of water. It barely hurts, and the water goes through up to three enemies. Lightning, under Air, strikes the first enemy in its way or the spot you aim at. If there is water there, the current runs along all of the water that touches and shocks every enemy standing in it. Your party is safe. With the Storm staff it also leaps on to soaked enemies out of the water. Puddles now flow together instead of lying as squares.',
+    ['Magic', 'Hose the ground with Stream, then send Lightning through the water.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

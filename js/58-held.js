@@ -1,4 +1,5 @@
-// The four first element spells, which work while the left button is held (form in data/defaults.json):
+// The spells that work while the left button is held (form in data/defaults.json):
+//   hose    a high-pressure jet of water, in js/63-stream.js         (stream)
 //   stream  a flamethrower: burning gel pours toward the cursor and
 //           sticks to what it hits                                      (firebolt)
 //   whip    a water whip that lashes every `interval` seconds        (water)
@@ -8,7 +9,7 @@
 // A cast is m.channel. The player's lasts while the button is held (manual); companions and scripts get one
 // that runs by itself (heldCast). Gathered rubble is m.rocks and stays until shot or dropped.
 
-const HELD_FORMS = { stream: 1, whip: 1, gust: 1, orbit: 1 };
+const HELD_FORMS = { stream: 1, hose: 1, whip: 1, gust: 1, orbit: 1 };
 const HELD_TAP = 0.18; // a shorter press than this shoots a stone
 const WHIP_DRAW = 0.2; // seconds to materialise
 const WHIP_SWING = 0.45; // seconds of one lash
@@ -24,7 +25,7 @@ const rockCount = m => (m && m.rocks ? m.rocks.length : 0);
 
 /** What a held spell costs, for menus. */
 function heldCost(s) {
-  if (s.form === 'stream') return (s.manaPerSecond || 0) + ' MP/S';
+  if (s.manaPerSecond) return (s.manaPerSecond || 0) + ' MP/S';
   return (s.mana || 0) + (s.form === 'whip' ? ' MP / LASH' : s.form === 'orbit' ? ' MP / STONE' : ' MP');
 }
 
@@ -44,19 +45,18 @@ function startChannel(m, id, o = {}) {
 function heldCast(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (m.channel) return false;
-  const cost = s.form === 'stream' ? s.manaPerSecond * 0.2 : s.mana;
+  const cost = s.manaPerSecond ? s.manaPerSecond * 0.2 : s.mana;
   if (!canPayMana(m, cost)) {
     heldDenied(m);
     return false;
   }
-  const hold =
-    s.form === 'stream'
-      ? 1
-      : s.form === 'whip'
-        ? WHIP_DRAW + WHIP_SWING + 0.05
-        : s.form === 'gust'
-          ? (s.charge || 1) + 0.05
-          : s.gather * s.max + 0.05;
+  const hold = s.manaPerSecond
+    ? 1
+    : s.form === 'whip'
+      ? WHIP_DRAW + WHIP_SWING + 0.05
+      : s.form === 'gust'
+        ? (s.charge || 1) + 0.05
+        : s.gather * s.max + 0.05;
   startChannel(m, id, { auto: true, left: hold, at: { x: tx, y: ty, z: floorZ } });
   return true;
 }
@@ -97,6 +97,7 @@ function dropRocks(m) {
 
 function resetHeld() {
   flames = [];
+  resetStream();
   whipFades = [];
   whipCracks = [];
   for (const m of party) {
@@ -135,6 +136,8 @@ function updateHeld(dt) {
     withMastery(m, c.id, () => tickChannel(m, c, SP[c.id], dt));
   }
   tickFlames(dt);
+  tickJets(dt);
+  tickSurges(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
   for (const w of whipCracks) w.t -= dt;
@@ -147,6 +150,7 @@ function tickChannel(m, c, s, dt) {
   const a = Math.atan2(aim.y - m.y, aim.x - m.x);
   if (s.form !== 'orbit') m.face = a;
   if (s.form === 'stream') tickStream(m, c, s, a, dt);
+  else if (s.form === 'hose') tickHose(m, c, s, a, dt);
   else if (s.form === 'whip') tickWhip(m, c, s, a, dt);
   else if (s.form === 'gust') tickGust(m, c, s, a);
   else tickOrbit(m, c, s, aim);
@@ -582,6 +586,7 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 
 /** Add the held spells' pieces to the depth-sorted draw list (js/12-render.js). */
 function queueHeld() {
+  queueJets();
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25);
   for (const w of whipCracks) dpush(w.x + w.y + 0.3).held = { crack: w };
@@ -607,6 +612,8 @@ function drawHeld(o) {
   else if (o.rock) drawRingStone(o.m, o.rock);
   else if (o.charge) drawCharge(o.charge);
   else if (o.crack) drawCrack(o.crack);
+  else if (o.jet) drawJet(o);
+  else if (o.strike) drawStrikeBolt(o.strike);
   else drawFlamePuff(o);
 }
 

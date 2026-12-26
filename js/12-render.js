@@ -455,36 +455,7 @@ function render() {
       ctx.fill();
     }
   }
-  // Water magic puddles (flat-color stepped pools)
-  if (puddles && puddles.length) {
-    for (const pd of puddles) {
-      const ptx = Math.floor(pd.x),
-        pty = Math.floor(pd.y);
-      if (ptx < x0 || ptx > x1 || pty < y0 || pty > y1) continue;
-      const pidx = pty * MW + ptx;
-      if (!seen[pidx]) continue;
-      const ps0 = toScreenZ(pd.x, pd.y, elevAt(ptx, pty));
-      const rw = Math.max(8, Math.round(pd.r * HW * 0.72));
-      const rh = Math.max(4, Math.round(pd.r * HH * 0.72));
-      ctx.globalAlpha = 0.72 * fogA(visFade[pidx]) * Math.min(1, pd.t / 3);
-      ctx.fillStyle = '#245f8f';
-      ctx.fillRect(ps0.x - rw, ps0.y - rh, rw * 2, rh * 2);
-      ctx.fillStyle = '#4ba8e1';
-      ctx.fillRect(
-        ps0.x - Math.round(rw * 0.72),
-        ps0.y - Math.round(rh * 0.65),
-        Math.round(rw * 1.44),
-        Math.round(rh * 1.3)
-      );
-      ctx.fillStyle = '#8fd6f5';
-      ctx.fillRect(
-        ps0.x - Math.round(rw * 0.3),
-        ps0.y - Math.round(rh * 0.3),
-        Math.round(rw * 0.6),
-        Math.max(2, Math.round(rh * 0.4))
-      );
-    }
-  }
+  drawPuddles(x0, x1, y0, y1);
   // Animated waterfalls where river drops over elevation steps
   if (waterfalls && waterfalls.length) {
     const wfTick = Math.floor(time * 12);
