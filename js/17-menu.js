@@ -1104,6 +1104,11 @@ const versionNotes = [
     ['Zombie Waves', 'The Islands have new coastlines and a boardwalk with a purpose.'],
   ],
   [
+    'Maps in the workshop',
+    'Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs and Mountain Ravine are off the Zombie Waves list until they get their new look. They are still in Dev Test.',
+    ['Zombie Waves', 'Some maps are being reworked.'],
+  ],
+  [
     'Stream lands where you point',
     'The water from Stream now comes down at your cursor instead of always flying its full length, and it reaches 12 tiles instead of 9. It floods a wider patch where it lands and leaves a broader trail. Puddles from water magic fade out smoothly over their last five seconds, with motes of mana rising from them.',
     ['Magic', 'Stream lands where you point, leaves more water, and the puddles fade out smoothly.'],

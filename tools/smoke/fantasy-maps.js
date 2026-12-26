@@ -82,4 +82,17 @@ module.exports = async ({ browser, base, check, failures }) => {
     );
   };
   await Promise.all(MAPS.map(play));
+
+  // the archived maps are off the menu, a saved choice of one falls back, and Dev Test still has them
+  const page = await browser.newPage();
+  await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+  const menu = await page.evaluate(() => {
+    localStorage.setItem(WAVE_MAP_STORAGE, 'mountain-ravine');
+    return { listed: waveMapsAvailable().map(o => o.id), saved: loadWavesMapChoice() };
+  });
+  await page.close();
+  check(
+    menu.listed.join() === ',islands' && menu.saved === '',
+    'only the procedural field and the Islands are on the menu ' + JSON.stringify(menu)
+  );
 };
