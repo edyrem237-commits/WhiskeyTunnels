@@ -5019,6 +5019,18 @@
     "coinMergeTiles": 1.5
   },
   "waves": {
+    "prelim": {
+      "waves": 3,
+      "counts": [100, 150, 200],
+      "hitsToKill": 1,
+      "runnerFrom": 2,
+      "runnerShare": [0.06, 0.14],
+      "maxAlive": 320,
+      "spawnPortion": 0.6,
+      "roundSeconds": [40, 70],
+      "xpScale": 0.28,
+      "pointsScale": 0.3
+    },
     "mapSize": 80,
     "treeDensity": 0.16,
     "clearRadius": 9,

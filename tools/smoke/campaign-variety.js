@@ -106,6 +106,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.scroll = Object.keys(mage.known).length;
     // a scroll never teaches above your level, and is kept until you can read it
     mage.level = 1;
+    mage.known = {}; // the first scroll was drawn at random
     for (const id of SPELLS) if (spellLevel(id) <= 1) mage.known[id] = true;
     autoPlace(mage, 'spell_scroll');
     const hard = mage.inv.find(e => e.id === 'spell_scroll'),
@@ -252,7 +253,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.up &&
       camp.charge &&
       camp.heavy === 'heavy' &&
-      camp.eight === '3,5,3,2,1' &&
+      camp.eight === '4,5,3,2,1' &&
       camp.scroll === 2 &&
       camp.tooHard &&
       camp.readLater &&

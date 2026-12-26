@@ -954,6 +954,11 @@ const versionNotes = [
     ['Magic', 'Soak them with Stream, then freeze the pool.'],
   ],
   [
+    'Warmup waves',
+    'Zombie Waves opens with three brisk warmup rounds: 100, then 150, then 200 easy shamblers (and a few runners from wave 2) tuned to drop in about a second against starter weapons. Wave 4 picks up where the old wave 1 left off—same counts, health curve, specials, “The Push” surges and weapon unlocks, just three waves later.',
+    ['Zombie Waves', 'Three easy opening hordes, then the climb you remember.'],
+  ],
+  [
     'Four spell tiers',
     'Spells now come in four tiers that open as you level: tier 1 from the start, tier 2 at level 5, tier 3 around level 10 and tier 4 at level 15. A new Mage starts with one new spell, Firebolt: a quick bolt of fire that hits hard, sets its target alight and can be thrown every 1.5 seconds. Everything else is learned. A new Cleric or Nun starts with Simple Heal. Flamethrower, Firewall (level 6) and Big Heal are tier 2, Lightning (level 9) and Healing Prayer are tier 3, and Fireball is tier 4. In Dungeons and Zombie Waves each level still pays for one new spell in the skill tree. In the campaign, a scroll only teaches spells of a level you have reached, and stays in your satchel until then. Spells you already know in a saved campaign stay yours.',
     ['Magic', 'Magic now grows with you: one spell to begin with, the strongest much later.'],
