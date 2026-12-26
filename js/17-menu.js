@@ -1138,6 +1138,11 @@ const versionNotes = [
     'The main menu has a Credits page for everything made by someone else: the sound recordings, the title font, and the code that reads 3D models and connects players online, each with its source and license. The menu pictures and class emblems are now marked as AI made in AI detection.',
     ['Main menu', 'A Credits page.'],
   ],
+  [
+    'New musket, falling tree and menu click',
+    'The musket shot, the falling tree and the menu click are new, mixed from free recordings with a known source. The musket has four versions and the falling tree three.',
+    ['Sound', 'A few familiar sounds have changed.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
