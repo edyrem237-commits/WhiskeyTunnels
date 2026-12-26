@@ -51,7 +51,7 @@ function focusText(it, m) {
 /** The same spell as its own echo: a share of the damage, and nothing else it does. */
 function echoSpell(s) {
   const k = FOCUS.echo.damage,
-    e = { ...s, echo: true, stun: 0, slowTime: 0, knockback: 0, burnTime: 0, pull: 0 };
+    e = { ...s, echo: true, stun: 0, slowTime: 0, knockback: 0, burnTime: 0, pull: 0, freeze: 0 };
   for (const key of ['damage', 'undeadDamage', 'damagePerSecond']) if (e[key]) e[key] *= k;
   return e;
 }

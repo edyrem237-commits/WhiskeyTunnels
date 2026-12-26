@@ -174,6 +174,9 @@ function shock(m, s, e, from) {
   spellHit(e, s, 'lightning', { x: from.x, y: from.y, src: m });
 }
 
+const cellKey = (cx, cy) => cy * MW * 4 + cx;
+/** The square of water (x, y) is in, for the map `waterFrom` gives. */
+const waterKey = (x, y) => cellKey(Math.floor(x / SURGE_CELL), Math.floor(y / SURGE_CELL));
 /**
  * The water that touches (x, y): square key -> { x, y, d, up }, nearest first. `d` is how far the current runs to get
  * there and `up` the square it came from. Empty when the spot is dry.
@@ -181,7 +184,7 @@ function shock(m, s, e, from) {
 function waterFrom(x, y, range) {
   const G = SURGE_CELL,
     out = new Map(),
-    key = (cx, cy) => cy * MW * 4 + cx,
+    key = cellKey,
     cell = (cx, cy) => ({ x: (cx + 0.5) * G, y: (cy + 0.5) * G }),
     cx0 = Math.floor(x / G),
     cy0 = Math.floor(y / G);
@@ -222,7 +225,7 @@ function tickSurges(dt) {
     for (let i = 0; i < 1 + u.next / 60; i++) crackle(u.order[Math.floor(Math.random() * u.next)]);
     for (const e of enemiesNear(u.order[0].x, u.order[0].y, Math.min(u.front, last) + 0.5)) {
       if (u.hits.has(e)) continue;
-      const c = u.water.get(Math.floor(e.y / SURGE_CELL) * MW * 4 + Math.floor(e.x / SURGE_CELL));
+      const c = u.water.get(waterKey(e.x, e.y));
       if (!c || c.d > u.front) continue;
       u.hits.add(e);
       fxLightningArc({ x: c.x + Math.random() - 0.5, y: c.y + Math.random() - 0.5 }, e);
@@ -383,7 +386,7 @@ const STRIKE_COLS = [
 /** Puddles of water magic. Each colour is one shape, so puddles that touch read as one body of water. */
 function drawPuddles(x0, x1, y0, y1) {
   if (!puddles || !puddles.length) return;
-  const byFade = new Map(); // drying and half-fogged ones are drawn on their own
+  const byFade = new Map(); // drying, half-fogged and frozen ones are drawn on their own
   for (const pd of puddles) {
     const tx = Math.floor(pd.x),
       ty = Math.floor(pd.y),
@@ -391,12 +394,13 @@ function drawPuddles(x0, x1, y0, y1) {
     if (tx < x0 || tx > x1 || ty < y0 || ty > y1 || !seen[i]) continue;
     const alpha = Math.round(fogA(visFade[i]) * Math.min(1, pd.t / 3) * 10) / 10,
       p = toScreenZ(pd.x, pd.y, elevAt(tx, ty));
-    if (!byFade.has(alpha)) byFade.set(alpha, []);
-    byFade.get(alpha).push({ x: p.x, y: p.y, r: pd.r });
+    const key = pd.iceUntil > time ? -alpha : alpha; // below zero: ice
+    if (!byFade.has(key)) byFade.set(key, []);
+    byFade.get(key).push({ x: p.x, y: p.y, r: pd.r });
   }
   for (const [alpha, list] of byFade)
-    for (const [col, k, lift] of PUDDLE_COLS) {
-      ctx.globalAlpha = 0.72 * alpha;
+    for (const [col, k, lift] of alpha < 0 ? ICE_COLS : PUDDLE_COLS) {
+      ctx.globalAlpha = 0.72 * Math.abs(alpha);
       ctx.fillStyle = col;
       ctx.beginPath();
       for (const p of list) {
@@ -409,6 +413,12 @@ function drawPuddles(x0, x1, y0, y1) {
     }
   ctx.globalAlpha = 1;
 }
+/** @type {[string, number, number][]} */
+const ICE_COLS = [
+  ['#6fa9cc', 1.05, 0],
+  ['#c9e9f8', 0.86, 0],
+  ['#ffffff', 0.3, 0.3],
+];
 /** @type {[string, number, number][]} */
 const PUDDLE_COLS = [
   ['#245f8f', 1.05, 0],

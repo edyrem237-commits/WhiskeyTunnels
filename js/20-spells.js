@@ -15,7 +15,8 @@
 //   buff / heal  support: target 'self' | 'allies' (around the caster) | 'point'; heal, regen, haste, ward,
 //         stamina, manaRestore, cleanse, duration
 // Shared effect keys: damage, undeadDamage (extra vs undead), undeadOnly, burnTime, slowTime, stun, knockback, pull,
-// douse (puts out fire), cooldown (seconds).
+// freeze (seconds; a bolt that lands in water freezes everyone in it, js/63-freeze.js), kind (how a bolt looks and
+// what it does when it isn't its element's), douse (puts out fire), cooldown (seconds).
 let spellZones = []; // lingering form-spell areas
 let spellEvents = []; // pending impacts (rain, meteor)
 const PROJECTILE_FORMS = { bolt: 1, ball: 1, chain: 1, strike: 1 };
@@ -400,7 +401,7 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
         vx: Math.cos(b) * speed,
         vy: Math.sin(b) * speed,
         team: 'party',
-        kind: el,
+        kind: s.kind || el,
         spell: id,
         s: part.s, // as cast: mastery and clerical power still count when it lands
         form: true,
@@ -415,6 +416,7 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
         src: m,
       };
       applyAim3D(p, aimProjectile3D(m, m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, speed, { floorZ, angle: b }));
+      if (s.freeze && isWetAt(tx, ty)) p.life = Math.min(p.life, (d - 0.4) / speed); // ice comes down in the water aimed at
       projs.push(p);
     }
 }

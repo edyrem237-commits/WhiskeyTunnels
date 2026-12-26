@@ -1454,7 +1454,7 @@
     "chestScroll": 0.3,
     "spells": {
       "fire": ["firebolt", "firewall", "fireball"],
-      "water": ["water", "stream"],
+      "water": ["water", "stream", "freeze"],
       "air": ["air", "lightning"],
       "earth": ["earth"],
       "clerical": ["simple_heal", "big_heal", "smite", "fatigue_sapping", "healing_prayer"]

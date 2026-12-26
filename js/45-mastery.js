@@ -5,7 +5,7 @@
 const MASTERY_CASTS = 20;
 const UPGRADES = {
   wide: { label: 'Wider', keys: ['radius', 'impactRadius', 'arc', 'width'], mul: 1.35 },
-  long: { label: 'Longer', keys: ['duration', 'burnTime', 'slowTime'], mul: 1.5 },
+  long: { label: 'Longer', keys: ['duration', 'burnTime', 'slowTime', 'freeze'], mul: 1.5 },
   far: { label: 'Farther', keys: ['range', 'maxRange', 'jumpRange', 'waterRange', 'speed'], mul: 1.35 },
   cheap: { label: 'Cheaper', keys: ['mana', 'manaPerTile', 'manaPerSecond'], mul: 0.7 },
 };

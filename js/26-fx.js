@@ -986,6 +986,15 @@ function fxOrb(s, k, p) {
       ctx.fillStyle = '#ffe680';
       ctx.fillRect(-k * 0.9 + Math.cos(a) * k * 0.55, Math.sin(a) * k * 0.85, 2.2, 2.2);
     }
+  } else if (p.kind === 'ice') {
+    ctx.rotate(ang);
+    const tip = { x: k * 2.2, y: 0 },
+      top = { x: -k * 0.2, y: -k * 0.8 },
+      low = { x: -k * 0.2, y: k * 0.8 },
+      tail = { x: -k * 1.6, y: 0 };
+    poly([tip, top, tail, low], '#8fcdf0', FX_INK);
+    poly([tip, top, { x: -k * 0.1, y: 0 }], '#ffffff');
+    poly([tail, top, { x: -k * 0.1, y: 0 }], '#d6f1ff');
   } else if (p.kind === 'water') {
     ctx.rotate(ang);
     ctx.fillStyle = '#4ba8e1';
