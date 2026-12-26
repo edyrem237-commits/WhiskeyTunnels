@@ -134,6 +134,7 @@ function makeMember(
     gw: INV.width,
     gh: INV.height,
     reloads: {},
+    standT: 0, // how long a standing Mage Musketeer has held the trigger
     runes: null, // runes on the Mage Musketeer's barrel (js/27-runes.js)
     loads: {}, // manual musket reload state per weapon id (js/27-musket.js)
     aimTime: null,

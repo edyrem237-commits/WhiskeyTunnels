@@ -1055,7 +1055,7 @@ const versionNotes = [
   ],
   [
     'The Mage Musketeer, a Ranger subclass',
-    'Pick it under Ranger in party setup. Load the musket as usual, then the same keys inscribe runes on it: R explosive, G piercing, X volley. Each takes a moment and appears as a magic circle around the barrel, and one shot spends up to three, in any mix. Explosive balls burst on everyone they hit. Piercing balls go through three more enemies and through zombie armour. A volley fires five weaker balls in a fan that each go through two more. More of the same rune makes it stronger. Companions inscribe two or three runes when enemies are far enough away, and an order switches that off.',
+    'Pick it under Ranger in party setup. Load the musket as usual, then the same keys inscribe runes on it: R explosive, G piercing, X volley. Each takes a moment and appears as a magic circle around the barrel, and one shot spends up to three, in any mix. Explosive balls burst on everyone they hit and throw those around off their feet. Piercing balls go through three more enemies and through zombie armour. A volley fires five weaker balls in a fan that each go through two more. More of the same rune makes it stronger. Crouch to shoot well: one click, a tight cone and little kick. On your feet you have to hold left click, the shot goes much wider and it throws you back, further with every rune. Companions inscribe two or three runes when enemies are far enough away, and an order switches that off.',
     ['Classes', 'A new Ranger subclass that puts runes on its musket.'],
   ],
 ];
@@ -1225,7 +1225,7 @@ function controlsTable() {
     ],
     [
       K('reloadA') + ' / ' + K('reloadB') + ' / ' + K('dumpCharge'),
-      'Mage Musketeer, once the musket is loaded: inscribe an explosive, piercing or volley rune, up to three for one shot',
+      'Mage Musketeer, once the musket is loaded: inscribe an explosive, piercing or volley rune, up to three for one shot. Crouch to shoot: one click, steady, little kick. Standing you hold left click, the shot goes wide and it throws you back',
     ],
     [K('dumpCharge'), 'Musket: dump the powder and ball and start the reload again'],
     [

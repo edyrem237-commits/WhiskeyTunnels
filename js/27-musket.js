@@ -289,12 +289,13 @@ const MUSKET_LOAD_POSES = {
   full: { a: 0.3, z: 4, handZ: MUSKET_Z - 2 },
   dump: { a: 0.3, z: -44, handZ: MUSKET_Z + 6 },
   burst: { a: 0.2, z: 26, handZ: MUSKET_Z },
+  rune: { a: 0.12, z: 22, handZ: MUSKET_Z + 4 }, // held up before the face while a circle is drawn
 };
 /** Ease m.loadPose toward the pose of the current step (or the one coming up). w is how much it overrides the carry. */
 function poseMusketLoad(m, ld, dt) {
   const p = (m.loadPose ||= { w: 0, a: 0, z: 0, handZ: MUSKET_Z });
   const next = ld && !ld.foul && ld.step > 0 && MUSKET_STEPS[ld.step];
-  let id = ld ? ld.act || (next && next.id) : '';
+  let id = ld ? ld.act || (next && next.id) : runesOf(m)?.act ? 'rune' : '';
   if (m.bayonetAction || bayonetMeleeActive(m) || (m.aimTime !== null && !ld?.act)) id = '';
   const k = 1 - Math.exp(-dt * 14);
   p.w += ((id ? 1 : 0) - p.w) * k;

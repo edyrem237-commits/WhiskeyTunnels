@@ -5,11 +5,13 @@ const RUNES = {
   time: 1.3, // seconds to inscribe one
   queue: 0.25, // a press this late in one rune counts for the next
   // the ball bursts on everyone it hits and where it ends. `share` of the ball's damage, per rune
-  explode: { share: 0.6, radius: 1.5, more: 0.4 },
+  explode: { share: 0.75, radius: 2, more: 0.5, knock: 9, airTime: 0.5 },
   // goes through `through` more enemies per rune, and through zombie plate
   pierce: { through: 3 },
   // a volley instead of one ball: `balls` (and `more` per further rune), each weaker, each going through `through` more
   volley: { balls: 5, more: 2, share: [0.4, 0.36, 0.34], through: 2, spreadDeg: 6 },
+  // standing: hold the trigger this long, a much wider cone, and a kick that throws you back; crouched none of that
+  stand: { hold: 0.7, spread: 2.5, kick: 4, perRune: 2.5 },
   aiClose: 3, // a companion with an enemy this near fires with what it has
   aiFull: 5.5, // and takes the time for all of its circles only beyond this
 };
@@ -20,11 +22,46 @@ const RUNE_LIST = [
 ];
 const runeOf = id => RUNE_LIST.find(r => r.id === id);
 const isMageMusketeer = m => m.subclass === 'mage_musketeer' && !m.classless;
-const newRunes = wid => ({ wid, list: [], act: '', t: 0, dur: 0, queued: '' });
+const newRunes = wid => ({ wid, list: [], act: '', t: 0, dur: 0, queued: '', lockedAt: -9 });
 /** The runes on the musket in m's hands, or null. */
 const runesOf = m => (m.runes && holdingMusket(m) && m.runes.wid === weaponId(m) ? m.runes : null);
 const runeCount = (list, id) => list.filter(r => r === id).length;
 const musketReady = m => !musketLoad(m) && !(m.reloads[weaponId(m)] > 0);
+/** A steady stance: crouched. Companions always brace themselves. */
+const runeBraced = m => m.crouch || m.ai;
+/** How much wider the shot of a Mage Musketeer on their feet goes. */
+const standSpread = m => (isMageMusketeer(m) && !runeBraced(m) ? RUNES.stand.spread : 1);
+/** The trigger on a loaded musket, standing: starts the hold instead of firing. */
+function holdStandShot(m, wid) {
+  if (!isMageMusketeer(m) || runeBraced(m) || m.standShot || m.loads[wid]) return false;
+  if (!(m.standT > 0)) m.standT = 1e-6;
+  return true;
+}
+/** While the button is held: fires when the time is up, or at once if they crouch. Letting go calls it off. */
+function tickStandShot(m, dt) {
+  if (!(m.standT > 0)) return;
+  if (m !== ctrl || !mouse.l || !holdingMusket(m) || m.loads[weaponId(m)] || musketLoadPaused(m) || m.bayonetFixed) {
+    m.standT = 0;
+    return;
+  }
+  m.standT += dt;
+  if (!m.crouch && m.standT < RUNES.stand.hold) return;
+  m.standT = 0;
+  m.standShot = true;
+  startSwing(m, 'thrust');
+  m.standShot = false;
+}
+/** The kick of the shot, on top of a plain musket's. It grows with the runes. */
+function runeKick(m, a, n) {
+  const S = RUNES.stand,
+    kick = runeBraced(m) ? 0.3 * n : S.kick + S.perRune * n;
+  m.kx -= Math.cos(a) * kick;
+  m.ky -= Math.sin(a) * kick;
+  if (runeBraced(m)) return;
+  m.recoilT = SW.recoil.time; // the lean of a heavy blow
+  powerDust(m.x, m.y, 8 + 4 * n, 3, m.z || 0, a);
+  if (m === ctrl) joltCamera(1 + 0.4 * n);
+}
 /** Both hands are needed, dry and steady. */
 const runesPaused = m => musketLoadPaused(m) || m.bayonetFixed || !!m.sprint || !!m.dash;
 
@@ -53,11 +90,10 @@ function tickRunes(m, dt) {
   const r = runesOf(m);
   if (!r || !r.act || runesPaused(m)) return;
   r.t -= dt;
-  if (r.t > 0) return;
+  if (r.t > 0) return runeDrawFx(m, r);
   r.list.push(r.act);
-  const p = musketPoints(m).muzzle;
-  fxGlint(p.x, p.y, p.z, 20, runeOf(r.act).col, m.z || 0, 0.2);
-  sfx('glyph_light', m);
+  r.lockedAt = time;
+  runeLocks(m, runeOf(r.act).col, r.list.length);
   r.act = '';
   if (r.queued) startRune(m, r.queued);
 }
@@ -80,6 +116,7 @@ function runeShots(m, shot, list) {
   shot.runes = { explode: n('explode'), pierce: n('pierce'), volley: vol, col: runeOf(list[list.length - 1]).col };
   shot.pierce += n('pierce') * RUNES.pierce.through + (vol ? V.through : 0);
   if (n('pierce')) shot.heavy = true;
+  shot.look = Math.max(shot.look || 1, !vol && list.length >= 3 ? 3 : 2); // the streak it leaves in the air
   if (vol) shot.dmg *= V.share[vol - 1];
   for (let i = 0; i < balls; i++) {
     const turn = ((i - (balls - 1) / 2) * V.spreadDeg * Math.PI) / 180,
@@ -87,12 +124,7 @@ function runeShots(m, shot, list) {
       s = Math.sin(turn);
     out.push({ ...shot, vx: shot.vx * c - shot.vy * s, vy: shot.vx * s + shot.vy * c, hits: new Set(), blasted: new Set() }); // prettier-ignore
   }
-  // the circles leave the barrel ahead of the ball
-  list.forEach(
-    (id, i) =>
-    fxAdd({ kind: 'pw_ring', x: p.x + Math.cos(a) * (0.35 + 0.45 * i), y: p.y + Math.sin(a) * (0.35 + 0.45 * i), gz: m.z || 0, z: p.z, a: screenAngle(Math.cos(a), Math.sin(a)), r: 30 + 14 * i, c: runeOf(id).col, t: 0.35 + 0.08 * i, dur: 0.35 + 0.08 * i }) // prettier-ignore
-  );
-  if (m === ctrl) joltCamera(0.3 + 0.25 * list.length);
+  runeMuzzle(m, a, p, list);
   return out;
 }
 /** An explosive ball bursts at (x, y). Each ball's bursts hurt an enemy once, however many it sets off. */
@@ -106,17 +138,92 @@ function runeBlast(p, x, y) {
     if (p.blasted.has(e) || !los(x, y, e.x, e.y)) continue;
     p.blasted.add(e);
     e.lastBy = p.src;
-    damage(e, p.dmg * E.share * n, { x, y, src: p.src }, { col: '#ff8a3d', kb: 3, proj: 'bullet' });
+    damage(e, p.dmg * E.share * n, { x, y, src: p.src }, { col: '#ff8a3d', kb: E.knock, proj: 'bullet' });
+    if (e.hp > 0) loftEnemy(e, E); // off their feet; heavies barely
   }
   if (burstRoom('sound')) sfx('fireball_boom', { x, y });
-  fxRing(x, y, 0.2, radius, 5, '#ff8a3d', 0.35, gz);
-  fxRing(x, y, 0.1, radius * 0.6, 3, '#fff0c8', 0.25, gz);
-  fxGlint(x, y, 18, 46, '#ffe07a', gz, 0.16);
-  const many = p.runes.volley ? 6 : 18;
-  for (let i = 0; i < many; i++)
-    fxSpark(x, y, 14, fxRand(0, 6.28), fxRand(2, 7), fxRand(40, 170), { gz, bounces: 1, dur: fxRand(0.3, 0.7) });
-  for (let i = 0; i < many / 3; i++)
-    fxSmoke(x, y, 12, fxRand(0, 6.28), fxRand(1, 4), fxRand(15, 50), { gz, c: SOOT[i % SOOT.length] });
+  runeBoom(x, y, radius, p.runes.volley ? 0.4 : 1 + 0.35 * (n - 1), gz);
+}
+/** What a burst looks like: flash, fireball, sparks, debris, smoke and a cracked, scorched floor. k: how big. */
+function runeBoom(x, y, radius, k, gz) {
+  const some = n => Math.round(n * k),
+    all = 6.2832;
+  powerGlow(x, y, gz, 20, 170 * Math.min(1.7, k + 0.35), 1, 0.4, GLOW_FIRE);
+  fireFlash(x, y, 5 + 5 * k, 0.45);
+  fxGlint(x, y, 22, 60 + 60 * k, '#fffdf0', gz, 0.16);
+  fxAdd({ kind: 'concussion_ring', x, y, gz, r0: 0.3, r1: radius * 1.5, t: 0.4, dur: 0.4 });
+  fxRing(x, y, 0.2, radius, 8, '#ff8a3d', 0.45, gz);
+  fxRing(x, y, 0.1, radius * 0.6, 4, '#fff0c8', 0.3, gz);
+  // the fireball rolls outward and up
+  for (let i = 0; i < some(22); i++) {
+    const a = fxRand(0, all),
+      v = fxRand(0.5, 1.9) * radius,
+      d = fxRand(0.3, 0.65);
+    fxAdd({ kind: 'pw_fire', x, y, gz, z: fxRand(4, 24), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: fxRand(30, 170), drag: 2.4, r: fxRand(18, 36) * Math.min(1.3, 0.6 + 0.4 * k), t: d, dur: d }); // prettier-ignore
+  }
+  for (let i = 0; i < some(34); i++)
+    fxSpark(x, y, 14, fxRand(0, all), fxRand(3, 11), fxRand(60, 280), { gz, bounces: 2, dur: fxRand(0.4, 1) });
+  for (let i = 0; i < some(10); i++)
+    fxSmoke(x, y, 16, fxRand(0, all), fxRand(1, 4.5), fxRand(35, 95), { gz, c: SOOT[i % SOOT.length], sz: fxRand(10, 18), dur: fxRand(0.9, 1.8) }); // prettier-ignore
+  powerChunks(x, y, some(9), gz, Math.min(1.3, k));
+  powerDust(x, y, some(14), 5, gz);
+  // one mark on the floor for bursts that share a spot
+  if (!fx.some(f => f.kind === 'scorch' && Math.hypot(f.x - x, f.y - y) < 0.9)) {
+    fxAdd({ kind: 'scorch', x, y, gz, r: radius * 0.8, seed: Math.random() * 90, t: 3.4, dur: 3.4 });
+    fxAdd({ kind: 'pw_crack', x, y, gz, r: radius * 0.95, seed: Math.random() * 6, n: 9, c: '#ff8a3d', t: 2, dur: 2 });
+  }
+  const d = Math.hypot(x - ctrl.x, y - ctrl.y);
+  if (d < 12) joltCamera(Math.min(2.2, (0.7 + 0.8 * k) * (1 - d / 16)));
+}
+/** While a rune is drawn: sparks fly off the stroke and light is drawn in to the barrel. */
+function runeDrawFx(m, r) {
+  if (Math.random() > 0.55) return;
+  const p = musketPoints(m).muzzle,
+    c = runeOf(r.act).col,
+    gz = m.z || 0,
+    a = fxRand(0, 6.2832),
+    far = fxRand(0.7, 1.1),
+    d = 0.35;
+  fxAdd({ kind: 'mote', x: p.x + Math.cos(a) * far, y: p.y + Math.sin(a) * far, gz, z: p.z + fxRand(-14, 26), vx: (-Math.cos(a) * far) / d, vy: (-Math.sin(a) * far) / d, vz: 0, sz: 4.5, c, cross: true, t: d, dur: d }); // prettier-ignore
+}
+/** A finished circle snaps onto the barrel. n: how many there are now. */
+function runeLocks(m, c, n) {
+  const p = musketPoints(m).muzzle,
+    gz = m.z || 0;
+  sfx('glyph_light', m);
+  fxGlint(p.x, p.y, p.z, 30 + 12 * n, c, gz, 0.22);
+  powerGlow(p.x, p.y, gz, p.z, 60 + 30 * n, 0.8, 0.3, [c + 'ff', c + '66', c + '00']);
+  fxRing(m.x, m.y, 0.25, 0.8 + 0.35 * n, 3, c, 0.4, gz);
+  for (let i = 0; i < 6 + 4 * n; i++)
+    fxAdd({ kind: 'mote', x: p.x, y: p.y, gz, z: p.z, vx: fxRand(-2.4, 2.4), vy: fxRand(-2.4, 2.4), vz: fxRand(-20, 90), drag: 3, sz: 4.5, c, cross: true, t: 0.5, dur: 0.5 }); // prettier-ignore
+  if (n >= RUNES.max) {
+    powerDust(m.x, m.y, 10, 2.6, gz);
+    if (m === ctrl) joltCamera(0.5);
+  }
+}
+/** The shot: the circles burst off the barrel one after another, through a tongue of fire that grows with them. */
+function runeMuzzle(m, a, p, list) {
+  const n = list.length,
+    gz = m.z || 0,
+    ux = Math.cos(a),
+    uy = Math.sin(a);
+  powerShot(m, a, n >= 3 ? 3 : 2, p);
+  list.forEach((id, i) => {
+    const c = runeOf(id).col;
+    for (let k = 0; k < 2; k++) {
+      const d = 0.4 + 0.12 * i + 0.1 * k,
+        on = 0.3 + 0.75 * i;
+      fxAdd({ kind: 'pw_ring', x: p.x + ux * on, y: p.y + uy * on, vx: ux * (3 + 2 * k), vy: uy * (3 + 2 * k), gz, z: p.z, a: screenAngle(ux, uy), r: (44 + 20 * i) * (k ? 0.65 : 1), c, t: d, dur: d }); // prettier-ignore
+    }
+    powerGlow(p.x + ux * i * 0.6, p.y + uy * i * 0.6, gz, p.z, 90 + 30 * i, 0.7, 0.3, [c + 'ff', c + '55', c + '00']);
+    for (let k = 0; k < 9; k++) {
+      const b = a + fxRand(-0.5, 0.5),
+        v = fxRand(3, 9),
+        d = fxRand(0.3, 0.6);
+      fxAdd({ kind: 'mote', x: p.x, y: p.y, gz, z: p.z, vx: Math.cos(b) * v, vy: Math.sin(b) * v, vz: fxRand(-20, 60), drag: 2, sz: 5, c, cross: true, t: d, dur: d }); // prettier-ignore
+    }
+  });
+  if (m === ctrl) joltCamera(0.6 + 0.4 * n);
 }
 /** The ball is spent: an explosive one bursts there too, unless it just did. */
 function runeBallEnds(p) {
@@ -180,9 +287,16 @@ function drawRuneCircles(o, rig, half) {
     const rune = runeOf(id),
       drawing = i >= r.list.length,
       done = drawing ? 1 - r.t / r.dur : 1,
-      R = 0.24 + 0.17 * i,
-      spin = time * (i % 2 ? -0.9 : 0.9) + i,
-      f = len * (0.72 + 0.05 * i),
+      ease = 1 - Math.pow(1 - done, 3),
+      since = time - r.lockedAt,
+      last = !drawing && i === r.list.length - 1,
+      // a circle is drawn wide and closes in on the barrel; it snaps when it locks, then all of them breathe
+      size = drawing
+        ? 1.9 - 0.9 * ease
+        : 1 + (since < 0.35 ? (last ? 0.4 : 0.15) * (1 - since / 0.35) : 0) + 0.04 * Math.sin(time * 5 + i),
+      spin = time * (i % 2 ? -1 : 1) * (1 + 0.8 * all.length) * (drawing ? 1.6 : 1) + i,
+      R = (0.24 + 0.17 * i) * size,
+      f = len * (0.72 + 0.07 * i),
       cx = hand.x + fwd.x * f,
       cy = hand.y + fwd.y * f,
       cz = hand.z + fwd.z * f,
@@ -214,8 +328,18 @@ function drawRuneCircles(o, rig, half) {
       };
     ctx.strokeStyle = rune.col;
     const outer = ring(R);
-    line(outer, 6, 0.22);
-    line(outer, 2, 0.95);
+    const flash = last && since < 0.35 ? 1 - since / 0.35 : 0;
+    line(outer, 7 + 9 * flash, 0.24 + 0.4 * flash);
+    line(outer, 2 + 2 * flash, 0.95);
+    if (drawing && outer.length && outer[outer.length - 1].near === (half === 'near')) {
+      // the point that writes it
+      const tip = outer[outer.length - 1];
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, 3.2, 0, 6.2832);
+      ctx.fill();
+    }
     line(ring(R - 0.05), 1, 0.7);
     // the marks between the two lines, or reaching over them, tell the runes apart
     const marks = id === 'explode' ? 8 : id === 'pierce' ? 4 : 5;
@@ -267,5 +391,13 @@ function drawRuneHud() {
     ctx.font = uiText(11);
     ctx.fillText(rune.name, x + w / 2, y + 31, w - 10);
   });
+  if (!runeBraced(ctrl)) {
+    const held = clamp((ctrl.standT || 0) / RUNES.stand.hold, 0, 1);
+    drawUiTag(x0 + all / 2, y + h + 16, held ? 'Keep holding' : 'Standing: hold to fire. Crouch to steady it');
+    if (held) {
+      ctx.fillStyle = UI.paper;
+      ctx.fillRect(x0, y + h + 30, all * held, 4);
+    }
+  }
   ctx.restore();
 }

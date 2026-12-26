@@ -40,8 +40,10 @@ module.exports = async ({ browser, base, check, watch }) => {
       const shot = { team: 'party', kind: 'bullet', src: m, x: m.x, y: m.y, px: m.x, py: m.y, vx: 20, vy: 0, r: 0.15, life: 0.6, dmg: 40, pierce: 0, hits: new Set(), look: 1 }; // prettier-ignore
       const balls = runeShots(m, shot, takeRunes(m));
       projs.push(...balls);
-      window.mmStep(1);
+      let thrown = 0;
+      window.mmStep(1, () => (thrown = Math.max(thrown, es.filter(e => e.loft).length)));
       return {
+        thrown,
         balls: balls.length,
         each: balls[0].dmg,
         lost: es.map((e, i) => Math.round(had[i] - e.hp)),
@@ -68,7 +70,9 @@ module.exports = async ({ browser, base, check, watch }) => {
     out.all = m.runes.list.join();
     press('reloadA');
     out.full = m.runes.act;
+    m.crouch = true;
     startSwing(m, 'thrust');
+    m.crouch = false;
     out.balls = projs.length;
     out.spent = m.runes;
     press('reloadA'); // empty now, so this cocks it
@@ -104,12 +108,43 @@ module.exports = async ({ browser, base, check, watch }) => {
   const hit = s => s.lost.filter(n => n > 0).length;
   check(hit(shots.plain) === 1 && hit(shots.pierce) === 4, 'piercing goes through 3 more ' + JSON.stringify(shots));
   check(
-    hit(shots.explode) === 2 && shots.explode.lost[0] > shots.plain.lost[0] && !shots.explode.lost[2],
+    hit(shots.explode) === 2 &&
+      shots.explode.thrown === 2 &&
+      !shots.pierce.thrown &&
+      shots.explode.lost[0] > shots.plain.lost[0] &&
+      !shots.explode.lost[2],
     'explosive hurts those around the one it hits ' + JSON.stringify(shots.explode)
   );
   check(
     shots.volley.balls === 5 && hit(shots.volley) >= 3 && shots.volley.each < shots.plain.each,
     'a volley is five weaker balls that go through enemies ' + JSON.stringify(shots.volley)
+  );
+
+  const stance = await page.evaluate(() => {
+    const fire = (crouch, held) => {
+      const m = window.mmMember(),
+        { x, y } = m;
+      keys[KB.slide] = crouch;
+      window.mmStep(0.3);
+      const out = { crouch: m.crouch, spread: musketSpread(m) };
+      mouse.l = true;
+      startSwing(m, 'thrust');
+      out.atOnce = projs.length;
+      window.mmStep(held);
+      mouse.l = false;
+      window.mmStep(1.5);
+      keys[KB.slide] = false;
+      return { ...out, fired: !!m.loads[weaponId(m)], back: +Math.hypot(x - m.x, y - m.y).toFixed(2) };
+    };
+    return { low: fire(true, 0.05), tap: fire(false, 0.3), held: fire(false, 1) };
+  });
+  check(
+    stance.low.crouch && stance.low.atOnce === 1 && !stance.tap.atOnce && !stance.tap.fired && stance.held.fired,
+    'a click fires when crouched, standing it has to be held ' + JSON.stringify(stance)
+  );
+  check(
+    stance.held.spread > stance.low.spread * 2.5 && stance.held.back > 1.5 && stance.held.back > stance.low.back * 2.5,
+    'standing shots go wide and throw you back ' + JSON.stringify(stance)
   );
 
   const ai = await page.evaluate(() => {

@@ -188,7 +188,13 @@ function touchAttackStep(now) {
   if (A.kind === 'bow' && ctrl.bowDrawing && ctrl.bowDraw < BOW_DRAW.fullDraw + 0.05) return;
   if (A.kind === 'musket' && now - A.since < 350) return;
   if (A.kind !== 'bow' && A.kind !== 'musket' && now - A.since < 40) return;
-  if (drawn) touchLmb(true);
+  if (A.kind === 'musket' && !A.held && isMageMusketeer(ctrl) && !ctrl.crouch && musketReady(ctrl)) {
+    A.held = now; // on their feet the trigger has to be held
+    touchLmb(true);
+    return;
+  }
+  if (A.held && now - A.held < RUNES.stand.hold * 1000 + 150) return;
+  if (drawn && !A.held) touchLmb(true);
   touchLmb(false);
   if (drawn) touchRmb(false);
   touchFaceUntil = now + 600;
