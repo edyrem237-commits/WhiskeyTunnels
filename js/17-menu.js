@@ -1153,6 +1153,11 @@ const versionNotes = [
     'Walking off a beach now takes you into the water a little at a time: ankles, then knees, then wading depth two tiles out. Narrow streams only come partway up.',
     ['World', 'Water has a shallow edge.'],
   ],
+  [
+    'Ropes that hold',
+    'The rope bridges of The Islands can no longer be walked off the side of (a jump still clears the rope), and benches, carts, desks, rails and the other big pieces there now block the way. Bridge posts that sometimes went missing are always drawn.',
+    ['World', 'Ropes and furniture are solid.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

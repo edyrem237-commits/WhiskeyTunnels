@@ -344,7 +344,7 @@ function furnishIslands(look) {
       dk = islandPier(tx, ty),
       onWalk = map[ty * MW + tx] === 9 || !!dk,
       z = dk ? dk.z : elevAt(tx, ty);
-    addBuilding(id, x, y, rot, { tint, ...(state && { state }), ...(onWalk && { z, ghost: true }) });
+    addBuilding(id, x, y, rot, { tint, ...(state && { state }), ...(onWalk && { z, ghost: true, stand: true }) });
   }
   for (const [x, y] of look.grass)
     for (const [dx, dy] of [

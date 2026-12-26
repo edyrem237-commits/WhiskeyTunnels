@@ -857,6 +857,29 @@ function pieceBlock(p, solids, x, y) {
   });
   return best;
 }
+/** Tiles filled by a solid piece on planks: paths keep off them (flowCost). */
+const walkShy = new Set();
+/**
+ * Make a piece that stands on planks solid. The ground under it stays as it is (no blocked tile: there is water or a
+ * walk there), only its outline stops bodies, and paths keep off the tiles it fills.
+ */
+function standSolids(S, rects, z) {
+  for (const P of rects) {
+    const xs = P.map(p => p[0]),
+      ys = P.map(p => p[1]),
+      x0 = Math.min(...xs),
+      x1 = Math.max(...xs),
+      y0 = Math.min(...ys),
+      y1 = Math.max(...ys),
+      bx = { x0, y0, x1, y1, z0: z, z1: z + S.h, owner: S };
+    for (let ty = Math.floor(y0); ty <= Math.floor(y1 - 1e-6); ty++)
+      for (let tx = Math.floor(x0); tx <= Math.floor(x1 - 1e-6); tx++) {
+        const i = ty * MW + tx;
+        (prefabSolidCells[i] || (prefabSolidCells[i] = [])).push(bx);
+        if (tx + 0.8 > x0 && tx + 0.2 < x1 && ty + 0.8 > y0 && ty + 0.2 < y1) walkShy.add(i);
+      }
+  }
+}
 /** Take a structure off the map again, leaving plain ground. */
 function removeStructure(S) {
   structures = structures.filter(o => o !== S);
@@ -908,7 +931,8 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
   let top = 0;
   for (const b of def.boxes) top = Math.max(top, b.z + b.h);
   const h = state === 'ruin' ? top * 0.75 : top,
-    solid = opts.ghost ? [] : def.solid || [[0, 0, def.w, def.d]]; // a ghost is only looked at
+    rects = def.solid || [[0, 0, def.w, def.d]],
+    solid = opts.ghost ? [] : rects; // a ghost leaves the ground under it alone
   const turn = ([sx, sy, sw, sd]) => {
     let W = def.w,
       D2 = def.d;
@@ -957,6 +981,7 @@ function addBuilding(id, x, y, rot = 0, opts = {}) {
       sortPieces(L).forEach(paintPiece);
     },
   });
+  if (opts.ghost && opts.stand) standSolids(S, rects.map(turn), opts.z || 0);
   return splitStructure(S);
 }
 
