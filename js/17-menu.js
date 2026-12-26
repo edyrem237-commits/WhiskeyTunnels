@@ -1129,6 +1129,11 @@ const versionNotes = [
     ['Phones', 'The Mage Musketeer has proper buttons on a phone.'],
   ],
   [
+    'Slower runes',
+    'Each rune of the Mage Musketeer now takes 5 seconds to inscribe instead of 1.3 (4 while crouched), so a full barrel has to be prepared before the fight. Companions inscribe fewer runes while enemies are around, so they still fire.',
+    ['Classes', 'Mage Musketeer runes take longer to inscribe.'],
+  ],
+  [
     'New musket, falling tree and menu click',
     'The musket shot, the falling tree and the menu click are new, mixed from free recordings with a known source. The musket has four versions and the falling tree three.',
     ['Sound', 'A few familiar sounds have changed.'],
