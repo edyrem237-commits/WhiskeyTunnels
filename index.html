@@ -100,6 +100,11 @@
         --art-frame: url('ui/window-frame.webp?v=__BUILD__');
         --art-arch: url('ui/arch.webp?v=__BUILD__');
       }
+      [data-theme='plain'] {
+        --art-back: none;
+        --art-window: none;
+        --art-arch: none;
+      }
       [data-theme='gothic'] {
         --art-back: url('ui/themes/gothic-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/gothic-window.webp?v=__BUILD__');
@@ -381,7 +386,7 @@
         </div>
         <p id="sEmpty" role="status" hidden>No matching settings. Try another term or clear your search.</p>
         <section
-          data-search="theme look style colors colours gothic brass steampunk runes norse embers burnt interface main menu fight background window"
+          data-search="theme look style colors colours gothic brass steampunk runes norse embers burnt barebones plain simple interface main menu fight background window"
         >
           <h2>Theme</h2>
           <p>How the menus, panels and bars look. It changes right away, also in the middle of a run.</p>

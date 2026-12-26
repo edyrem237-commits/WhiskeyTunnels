@@ -1179,6 +1179,11 @@ const versionNotes = [
     ['Interface', 'Pick the look of the menus and bars in Settings.'],
   ],
   [
+    'Barebones theme',
+    'Settings > Theme has a sixth choice, Barebones: flat panels, plain type and thin bars, with no ornaments, wall art or window. Everything on the screen stays where it was.',
+    ['Interface', 'A plain look for the menus and bars.'],
+  ],
+  [
     'A live fight on the main menu',
     'Four companions fight zombies on The Islands in the window of the main menu, in every theme that has one. Settings > Theme can also put the fight behind the whole menu, or go back to the still picture. It makes no sound and stops as soon as you leave the main menu. With reduced motion turned on in your system, the picture stays still.',
     ['Menus', 'The main menu shows live combat. Settings has the choices.'],

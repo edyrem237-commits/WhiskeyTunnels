@@ -82,7 +82,7 @@ On when the main pointer is a finger, or by Settings > Touch; `?touch=1` or `0` 
 
 ## Themes
 
-**Settings > Theme (`js/09-themes.js`, `css/themes.css`).** The player picks the look of the menus, panels, bars and titles: Mahogany (`classic`, the default), Gothic, Brass and steam, Runestone or Embers. Saved as `SET.theme`; it changes at once, also in a run, and never touches the run itself.
+**Settings > Theme (`js/09-themes.js`, `css/themes.css`).** The player picks the look of the menus, panels, bars and titles: Mahogany (`classic`, the default), Gothic, Brass and steam, Runestone, Embers or Barebones (`plain`: no pictures, no trim, system type). Saved as `SET.theme`; it changes at once, also in a run, and never touches the run itself.
 
 - **Colours have names**, written once: the usual look in `:root` of `css/game.css`, each theme's differences in `css/themes.css`. `applyTheme` copies them to `UI`, so canvas code uses `UI.slate`, `UI.edge`, `UI.on` and so on. Use plain `#rrggbb`: canvas code adds an alpha to them. Panels stay dark and `--on` (chosen or hovered) stays light in every theme, because warnings are drawn on both.
 - **Fonts:** `--display`, with the `@font-face` rules in `index.html`; `size-adjust` there evens out their sizes.

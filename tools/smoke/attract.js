@@ -18,8 +18,7 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
       fill = CanvasRenderingContext2D.prototype.fillText;
     let sounds = 0,
       words = 0,
-      near = 0,
-      kills = 0;
+      near = 0;
     WT_SND.play = () => void sounds++;
     CanvasRenderingContext2D.prototype.fillText = function (...a) {
       if (this === worldCtx || (uiCtx && this === uiCtx)) words++;
@@ -29,13 +28,12 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
       attractStep(1 / 30, 'window');
       if (ents.some(e => e.hp > 0 && Math.hypot(e.x - ctrl.x, e.y - ctrl.y) < 8)) near++;
     }
-    for (const m of party) kills += tally(m).kills || 0;
     WT_SND.play = play;
     CanvasRenderingContext2D.prototype.fillText = fill;
     const pic = attractPane.getContext('2d').getImageData(0, 0, attractPane.width, attractPane.height).data,
       colours = new Set();
     for (let i = 0; i < pic.length; i += 4004) colours.add((pic[i] << 16) | (pic[i + 1] << 8) | pic[i + 2]);
-    return { state, mode, map: wavesMapId, store: store === JSON.stringify(localStorage), sounds, words, near, kills, party: party.length, colours: colours.size, time: time > 15, width: VW }; // prettier-ignore
+    return { state, mode, map: wavesMapId, store: store === JSON.stringify(localStorage), sounds, words, near, party: party.length, colours: colours.size, time: time > 15, width: VW }; // prettier-ignore
   });
   check(s.party === 4 && s.near > 400 && s.colours > 40, 'four companions fight in the window ' + JSON.stringify(s));
   check(!s.sounds && !s.words && s.store && s.time, 'without a sound, a word or anything saved');
