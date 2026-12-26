@@ -190,7 +190,7 @@ function devCampaign(o, done) {
     story.burned = true;
     // past the first venture: a weapon site is chosen and the church sword is yours
     Object.assign(story.opening, { hex: Object.keys(relicHexes())[0], sword: true });
-    for (const ev of STORY.events || []) if (!/^(siteInfo|act1)/.test(ev.on)) story.done[ev.id] = true;
+    for (const ev of STORY.events || []) if (!/^(siteInfo|siteArrive|act1)/.test(ev.on)) story.done[ev.id] = true;
     const cid = CL[o.cls] ? o.cls : 'knight',
       was = party[0],
       m = makeMember({ cid, subclass: cid, gender: was.gender }, false);

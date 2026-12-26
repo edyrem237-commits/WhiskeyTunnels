@@ -331,7 +331,7 @@ const TOUCH_MENU = [
   ['skills', () => 'Levels' + (ctrl.points || ctrl.treePts ? '  +' + (ctrl.points || ctrl.treePts) : ''), () => touchPress(KB.skills)],
   ['quests', () => !!story && 'Quests', () => touchPress(KB.quests)],
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
-  ['manage', () => !!story && depth === 0 && 'Village', () => touchPress(KB.manage)],
+  ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
   ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
   ['rts', () => party.length > 1 && 'Party orders', () => touchPress(KB.rts)],
