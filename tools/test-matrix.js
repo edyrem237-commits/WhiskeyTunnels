@@ -572,6 +572,37 @@ async function suiteSpells() {
     );
   }
   {
+    // five in a row: the first three burn, and the flame is seen between them but never past the third
+    ents = [];
+    resetHeld();
+    g.fireTiles.clear();
+    m.mana = m.c.mana;
+    const row = [1.5, 2.4, 3.3, 4.2, 5.1].map(d => mx.dummy('grunt', m.x + d, m.y));
+    for (const e of row) {
+      e.hp = e.maxhp = 5000;
+      e.b = { ...e.b, speed: 0, damage: 0 };
+    }
+    g.castSpell(m, 'firebolt', row[4].x, row[4].y);
+    let between = 0,
+      past = 0;
+    for (let i = 0; i < 50; i++) {
+      g.update(1 / 60);
+      g.fireTiles.clear();
+      for (const f of flames) {
+        if (f.rise) continue;
+        if (f.x > row[1].x + 0.2 && f.x < row[2].x - 0.2) between++;
+        if (f.x > row[3].x && Math.abs(f.y - m.y) < 0.2) past++;
+      }
+    }
+    const burnt = row.map(e => e.hp < 5000);
+    ok(
+      'flamethrower: goes through to the third enemy in line and no further',
+      burnt.join() === 'true,true,true,false,false' && between > 20 && past === 0,
+      { burnt, between, past }
+    );
+    ents = [];
+  }
+  {
     const r = holdSpell('water', 1, 2);
     ok(
       'water whip: one lash damages and slows the target and wets the floor',
