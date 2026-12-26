@@ -836,7 +836,7 @@ function drawDelveEnd() {
     ].join('   ·   '),
     y + 104,
     uiText(14),
-    '#dedbd3'
+    UI.text
   );
   line(
     depth > E.bestBefore ? 'New best: floor ' + depth : 'Your best is floor ' + best,
@@ -846,6 +846,6 @@ function drawDelveEnd() {
   );
   drawTally(VW / 2, y + 148);
   ctx.textAlign = 'center';
-  line((touchOn ? 'Tap' : 'Press R') + ' to start a new run at level 1', y + h - 14, uiText(14), '#dedbd3');
+  line((touchOn ? 'Tap' : 'Press R') + ' to start a new run at level 1', y + h - 14, uiText(14), UI.text);
   ctx.textAlign = 'left';
 }

@@ -40,6 +40,38 @@
       "source": "https://github.com/google/fonts/tree/main/ofl/metalmania"
     },
     {
+      "title": "New Rocker",
+      "by": "Impallari Type",
+      "text": "The title font of the Gothic theme.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL-new-rocker.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/newrocker"
+    },
+    {
+      "title": "Smythe",
+      "by": "Vernon Adams",
+      "text": "The title font of the Brass and steam theme.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL-smythe.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/smythe"
+    },
+    {
+      "title": "Metamorphous",
+      "by": "Sorkin Type",
+      "text": "The title font of the Runestone theme.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL-metamorphous.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/metamorphous"
+    },
+    {
+      "title": "IM Fell DW Pica",
+      "by": "Igino Marini",
+      "text": "The title font of the Embers theme.",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "ui/OFL-im-fell-dw-pica.txt",
+      "source": "https://github.com/google/fonts/tree/main/ofl/imfelldwpica"
+    },
+    {
       "title": "three.js",
       "by": "three.js authors",
       "text": "Reads 3D weapon models.",
@@ -138,6 +170,26 @@
       "origin": "outside",
       "source": "https://github.com/google/fonts/tree/main/ofl/metalmania",
       "note": "Metal Mania, the biggest damage numbers. SIL Open Font License."
+    },
+    "file:ui/new-rocker.woff2": {
+      "origin": "outside",
+      "source": "https://github.com/google/fonts/tree/main/ofl/newrocker",
+      "note": "New Rocker, titles of the Gothic theme. SIL Open Font License."
+    },
+    "file:ui/smythe.woff2": {
+      "origin": "outside",
+      "source": "https://github.com/google/fonts/tree/main/ofl/smythe",
+      "note": "Smythe, titles of the Brass and steam theme. SIL Open Font License."
+    },
+    "file:ui/metamorphous.woff2": {
+      "origin": "outside",
+      "source": "https://github.com/google/fonts/tree/main/ofl/metamorphous",
+      "note": "Metamorphous, titles of the Runestone theme. SIL Open Font License."
+    },
+    "file:ui/im-fell-dw-pica.woff2": {
+      "origin": "outside",
+      "source": "https://github.com/google/fonts/tree/main/ofl/imfelldwpica",
+      "note": "IM Fell DW Pica, titles of the Embers theme. SIL Open Font License."
     },
     "file:js/vendor/three-gltf.min.js": {
       "origin": "outside",

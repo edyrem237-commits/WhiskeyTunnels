@@ -520,8 +520,8 @@ function drawTalkPortraits(B, speaking) {
     x = Math.round(B.x + 14 + (lay.frameW - fw) / 2),
     y = Math.round(B.y + (B.h - fh) / 2 - 6 * pop);
   ctx.save();
-  drawSlate(x - 3, y - 3, fw + 6, fh + 6, '#3d3d40');
-  ctx.fillStyle = '#343437';
+  drawSlate(x - 3, y - 3, fw + 6, fh + 6, UI.line);
+  ctx.fillStyle = UI.frame;
   ctx.fillRect(x - 3, y - 3, 5, fh + 6);
   ctx.fillRect(x + fw - 2, y - 3, 5, fh + 6);
   ctx.strokeStyle = '#7fe3ff';
@@ -578,7 +578,7 @@ function drawDialogue() {
   ctx.fillStyle = '#000';
   ctx.fillRect(B.x + 8, B.y + 8, B.w, B.h);
   drawSlate(B.x, B.y, B.w, B.h);
-  ctx.strokeStyle = '#343437';
+  ctx.strokeStyle = UI.frame;
   ctx.lineWidth = 7;
   ctx.strokeRect(B.x + 3.5, B.y + 3.5, B.w - 7, B.h - 7);
   ctx.lineWidth = 1;

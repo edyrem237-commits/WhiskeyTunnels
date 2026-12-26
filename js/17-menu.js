@@ -1174,6 +1174,11 @@ const versionNotes = [
     ['Releases', 'The game now has set releases.'],
   ],
   [
+    'Themes',
+    'Settings > Theme changes the look of the menus, panels, bars and titles: Mahogany (the look so far), Gothic, Brass and steam, Runestone and Embers. Each has its own frames, walls, window and lettering, on computers and phones.',
+    ['Interface', 'Pick the look of the menus and bars in Settings.'],
+  ],
+  [
     'Live zombie combat on the title screen',
     'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
     ['Menus', 'The home screen shows live combat behind the menus.'],
@@ -1524,6 +1529,7 @@ setEl.addEventListener('contextmenu', e => {
   buildSettings();
 });
 function buildSettings() {
+  buildThemes();
   inputEl('sAlt').value = SET.altMode;
   inputEl('sStep').value = String(SET.wheelStep);
   document.getElementById('sStepV').textContent = String(SET.wheelStep);
@@ -1596,7 +1602,7 @@ document.querySelectorAll('#settings nav button').forEach((btn, i) =>
   btn.addEventListener('click', () => {
     settingsSearch.value = '';
     filterSettings();
-    if (i === 4) settingsGuide.open = true;
+    if (i === 5) settingsGuide.open = true;
     setEl.querySelectorAll('[data-search]')[i].scrollIntoView({ block: 'start' });
   })
 );
@@ -1688,6 +1694,7 @@ document.getElementById('sReset').onclick = () => {
   SET.captions = false;
   SET.aiDetect = false;
   SET.renderScale = 'auto';
+  applyTheme('classic');
   setSoftLight(true);
   Object.assign(SET, { touch: 'auto', touchSize: 1, touchSwap: false });
   touchSetup();

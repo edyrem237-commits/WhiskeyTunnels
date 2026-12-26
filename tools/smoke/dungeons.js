@@ -183,13 +183,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     press();
     out.unlocked = invOpen && openProp === lock && lock.inv.some(i => IT[i.id].type === 'weapon');
     closeInv();
-    const chest = props.find(
-      p =>
-        p.type === 'chest' &&
-        !p.secret &&
-        p !== lock &&
-        !props.some(q => q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 3)
-    );
+    // the floor is dealt afresh, and on some every chest has a neighbour: take the one with most room and clear around it
+    const room = p => Math.min(...props.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.y - p.y))),
+      chest = props.filter(p => p.type === 'chest' && !p.secret && p !== lock).sort((p, q) => room(q) - room(p))[0];
+    props = props.filter(q => q === chest || q === lock || q.secret || Math.hypot(q.x - chest.x, q.y - chest.y) >= 3);
     chest.mimic = true;
     const had = chest.inv.length;
     beside(chest);

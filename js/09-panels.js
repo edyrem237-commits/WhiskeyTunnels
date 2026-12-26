@@ -1,17 +1,19 @@
-// Shared panel artwork. Keep the live game visible around the satchel.
+// Shared panel artwork; the arch and the wood behind the menus belong to the theme (js/09-themes.js).
+// Keep the live game visible around the satchel.
 const gameArt = Object.fromEntries(
-  ['arch', 'wood', ...CLASS_IDS].map(id => {
+  CLASS_IDS.map(id => {
     const image = new Image();
     image.src = 'ui/' + id + '.webp?v=' + WT_V;
     return [id, image];
   })
 );
-function drawSlate(x, y, w, h, edge = '#565659') {
-  ctx.fillStyle = '#242426f7';
+function drawSlate(x, y, w, h, edge = UI.edge) {
+  ctx.fillStyle = UI.slate + 'f7';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = edge;
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  drawTrim(x, y, w, h);
 }
 function drawArchPanel(x, y, w, h) {
   // the arch keeps its own shape: as wide as the panel, or a smaller one in the middle when there is little room above
@@ -20,12 +22,12 @@ function drawArchPanel(x, y, w, h) {
     cap = Math.min(y - 4, w * 1.042 * shape),
     aw = shape ? cap / shape : 0;
   drawSlate(x, y, w, h);
-  ctx.fillStyle = '#343437';
+  ctx.fillStyle = UI.frame;
   for (const left of [x, x + w - 7]) ctx.fillRect(left, y, 7, h);
   if (cap > 20) ctx.drawImage(art, x + (w - aw) / 2, y - cap + 3, aw, cap);
 }
 function woodBackdrop() {
-  ctx.fillStyle = '#321b16';
+  ctx.fillStyle = UI.backdrop;
   ctx.fillRect(0, 0, VW, VH);
   const { wood } = gameArt;
   if (!wood.naturalWidth) return;
@@ -36,27 +38,17 @@ function woodBackdrop() {
   ctx.drawImage(wood, (VW - w) / 2, (VH - h) / 2, w, h);
 }
 // ---------- shared Gothic UI kit for canvas panels (matches the menus, Settings and the keyboard map) ----------
-const UI = {
-  paper: '#f0ede4',
-  ink: '#19191a',
-  face: '#1e1e20',
-  edge: '#565658',
-  muted: '#b8b6b0',
-  dim: '#6b6964',
-};
-const uiDisplay = px => px + 'px Cormorant, Georgia';
-const uiText = (px, bold = false) => (bold ? '600 ' : '') + px + 'px system-ui';
 /** Button-like tile: charcoal face and a thin edge; hovered it turns ivory with dark type, like the menu buttons. */
 function drawUiTile(x, y, w, h, { on = false, cur = false, locked = false, accent = '' } = {}) {
-  ctx.fillStyle = locked ? '#1a1a1c' : on ? UI.paper : UI.face;
+  ctx.fillStyle = locked ? UI.face : on ? UI.on : UI.face;
   ctx.fillRect(x, y, w, h);
   ctx.lineWidth = cur && !on ? 2 : 1;
   const i = ctx.lineWidth / 2;
-  ctx.strokeStyle = on || cur ? UI.paper : locked ? '#353537' : UI.edge;
+  ctx.strokeStyle = on || cur ? UI.on : locked ? UI.line : UI.edge;
   ctx.strokeRect(x + i, y + i, w - i * 2, h - i * 2);
   ctx.lineWidth = 1;
   if (accent) {
-    ctx.fillStyle = locked ? '#3a3a3d' : accent;
+    ctx.fillStyle = locked ? UI.lift : accent;
     ctx.fillRect(x, y, 4, h);
   }
 }
@@ -73,7 +65,7 @@ function drawUiTag(
   const w = Math.ceil(ctx.measureText(text).width) + 16 + (accent ? 4 : 0),
     x = Math.round(cx - w / 2),
     y = Math.round(cy - h / 2);
-  ctx.fillStyle = '#242426f2';
+  ctx.fillStyle = UI.slate + 'f2';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = edge;
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
@@ -90,7 +82,7 @@ function drawUiTag(
 }
 /** Hint line under a radial or panel, on a charcoal strip so it reads over the world. */
 function drawUiHint(cx, cy, text) {
-  drawUiTag(cx, cy, touchWords(text), { font: uiText(12), color: '#dedbd3', edge: '#3c3c3e', h: 22 });
+  drawUiTag(cx, cy, touchWords(text), { font: uiText(12), color: UI.text, edge: UI.line, h: 22 });
 }
 // Inventory side panel, magic radial, spell memory, heal radial.
 // ---------- inventory: one arch panel on the left side; the game stays visible on the right ----------
@@ -136,7 +128,7 @@ function drawInvDetails(L) {
     x = L.detailX,
     y = L.detailY;
   if (touchOn) drawSlate(x - 16, y - 12, L.pw - 16, 104);
-  ctx.fillStyle = '#49494b';
+  ctx.fillStyle = UI.line;
   ctx.fillRect(x, y - 4, L.pw - 48, 1);
   ctx.textAlign = 'left';
   ctx.fillStyle = UI.paper;
@@ -145,7 +137,7 @@ function drawInvDetails(L) {
   if (!it) return;
   const [w, h] = dims(id, held?.rot || hit?.entry?.rot || 0);
   ctx.font = uiText(13);
-  ctx.fillStyle = '#dedbd3';
+  ctx.fillStyle = UI.text;
   const lines = [
     it.type + '   ' + w + ' × ' + h,
     [
@@ -176,9 +168,9 @@ function drawInvDetails(L) {
 function itemBox(x, y, w, h, id, a) {
   const it = IT[id];
   ctx.globalAlpha = a;
-  ctx.fillStyle = '#303033';
+  ctx.fillStyle = UI.raised;
   ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-  ctx.strokeStyle = '#aaa9a4';
+  ctx.strokeStyle = UI.bright;
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
   ctx.lineWidth = 1;
@@ -277,9 +269,9 @@ function drawPriceTags(p, gx, gy) {
 function drawGrid(c, gx, gy) {
   for (let y = 0; y < c.gh; y++)
     for (let x = 0; x < c.gw; x++) {
-      ctx.fillStyle = '#4b4b4e';
+      ctx.fillStyle = UI.line;
       ctx.fillRect(gx + x * CELL, gy + y * CELL, CELL, CELL);
-      ctx.fillStyle = '#1c1c1e';
+      ctx.fillStyle = UI.face;
       ctx.fillRect(gx + x * CELL + 1, gy + y * CELL + 1, CELL - 2, CELL - 2);
     }
   for (const e of c.inv) {
@@ -746,7 +738,7 @@ function radialClick(button) {
 function drawHub(cx, cy, w, h, text, sub = '') {
   const x = cx - w / 2,
     y = cy - h / 2;
-  ctx.fillStyle = '#242426';
+  ctx.fillStyle = UI.slate;
   ctx.beginPath();
   ctx.moveTo(x, y + h);
   ctx.lineTo(x, y);
@@ -757,7 +749,7 @@ function drawHub(cx, cy, w, h, text, sub = '') {
   ctx.fill();
   ctx.strokeStyle = UI.paper;
   ctx.stroke();
-  ctx.fillStyle = '#343437';
+  ctx.fillStyle = UI.frame;
   ctx.fillRect(x + 1, y + 1, 4, h - 2);
   ctx.fillRect(x + w - 5, y + 1, 4, h - 2);
   ctx.fillStyle = UI.paper;
@@ -883,7 +875,7 @@ function drawMemory() {
   ctx.fillStyle = '#000';
   ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h);
   drawSlate(L.x, L.y, L.w, L.h);
-  ctx.fillStyle = '#343437';
+  ctx.fillStyle = UI.frame;
   for (const left of [L.x, L.x + L.w - 7]) ctx.fillRect(left, L.y, 7, L.h);
   ctx.textAlign = 'left';
   ctx.fillStyle = UI.paper;
@@ -894,7 +886,7 @@ function drawMemory() {
   ctx.textAlign = 'right';
   ctx.fillText(ctrl.c.name, L.x + L.w - 20, L.y + 32);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#49494b';
+  ctx.fillStyle = UI.line;
   ctx.fillRect(L.x + 20, L.y + 42, L.w - 40, 1);
   ctx.fillStyle = UI.muted;
   ctx.font = uiText(11);

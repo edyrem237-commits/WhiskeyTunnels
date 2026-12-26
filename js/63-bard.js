@@ -570,7 +570,7 @@ function drawTunes() {
       const k = (p.t % D.bard.beat) / D.bard.beat; // closes in on the beat
       if (m === ctrl) groundRing(m.x, m.y, z, 0.6 + (1 - k) * 0.9, m.accentCd > 0 ? '#77736a' : '#f0ede4', 0, 2);
     } else {
-      ctx.fillStyle = '#202023';
+      ctx.fillStyle = UI.face;
       ctx.fillRect(s.x - 23, top - 1, 46, 7);
       ctx.fillStyle = I.color;
       ctx.fillRect(s.x - 22, top, 44 * clamp(p.t / D.bard.songSeconds, 0, 1), 5);

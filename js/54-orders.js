@@ -525,7 +525,7 @@ function drawOrders() {
       on = o === hot && !r.off,
       chosen = !!r.on;
     if (on || chosen) {
-      ctx.fillStyle = on ? UI.paper : '#38383c';
+      ctx.fillStyle = on ? UI.on : UI.lift;
       ctx.fillRect(o.x, o.y, ORD.col, ORD.row - 2);
     }
     if (chosen) {
