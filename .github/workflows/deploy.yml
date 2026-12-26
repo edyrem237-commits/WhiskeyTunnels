@@ -57,6 +57,8 @@ jobs:
         run: sed -i "s/__BUILD__/${GITHUB_SHA::8}/g" index.html editor.html creator.html js/boot.js sw.js
       - name: List the files a phone keeps for playing without internet
         run: node tools/offline-files.js > offline.json
+      - name: Leave out what the web game doesn't use
+        run: rm -rf roblox
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
