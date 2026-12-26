@@ -435,26 +435,6 @@ function render() {
   }
   drawWeatherGround(x0, x1, y0, y1); // rain puddles and ripples
   drawFloraLow(); // short grass, flowers and tree shadows
-  // Wet/damp ground overlay from Water magic (flat color, no gradient)
-  if (wetTiles && wetTiles.size) {
-    ctx.fillStyle = '#4ba8e1';
-    for (const [idx, rem] of wetTiles) {
-      if (!seen[idx]) continue;
-      const wx = idx % MW,
-        wy = (idx / MW) | 0;
-      if (wx < x0 || wx > x1 || wy < y0 || wy > y1) continue;
-      const sx = sxOf(wx, wy),
-        sy = syOf(wx, wy);
-      ctx.globalAlpha = 0.24 * fogA(visFade[idx]) * Math.min(1, rem / 3);
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + HW, sy + HH);
-      ctx.lineTo(sx, sy + 2 * HH);
-      ctx.lineTo(sx - HW, sy + HH);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
   drawPuddles(x0, x1, y0, y1);
   // Animated waterfalls where river drops over elevation steps
   if (waterfalls && waterfalls.length) {

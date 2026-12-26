@@ -953,6 +953,11 @@ const versionNotes = [
     'A new Water spell for Mages. It throws three shards of ice that slow whoever they hit. If one lands in water, such as the trail Stream leaves, the whole pool turns to ice and every enemy standing in it is frozen solid for 3.5 seconds. Heavy enemies and bosses break out much sooner, enemies on fire thaw four times as fast, and someone who has just thawed can’t be frozen again for 4 seconds. Your party never freezes.',
     ['Magic', 'Soak them with Stream, then freeze the pool.'],
   ],
+  [
+    'Water that looks like water',
+    'Puddles are no longer circles. Water that touches runs together into one uneven pool with damp soil round it, a bank, drifting reflections and slow ripples, and it shrinks from the edges as it dries. Rain puddles are uneven too, and frozen pools turn pale and crack. Freeze itself looks plainer: rime round the feet of slowed enemies and ice up to the waist of frozen ones.',
+    ['Visuals', 'Puddles and pools look more natural.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

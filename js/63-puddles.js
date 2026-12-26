@@ -1,0 +1,376 @@
+// How water on the ground looks. The puddles of water magic that touch are one pool: a noisy field over the ground is
+// traced into a ragged shoreline, with damp soil round it, darker water in the middle, a bank along the edge, sky on
+// the surface and slow ripples. Drying pools shrink from the edge. Frozen ones turn to cracked ice. Rain puddles
+// (js/22-weather.js) use `ragged` for the same uneven outline. Drawing only: nothing here changes the run.
+const POOL_STEP = 0.2, // tiles between the points the field is measured at
+  POOL_LEVELS = { damp: 0.05, water: 0.3, deep: 0.68 }, // where the field counts as each
+  POOL_REDRAW = 0.18; // seconds between new outlines while the water changes
+const POOLS = { sign: '', at: 0, groups: [], pics: [] }; // the outlines in use and their pictures
+
+/** Smooth noise from -1 to 1, fixed to the ground. */
+function groundNoise(x, y, k) {
+  const x0 = Math.floor(x),
+    y0 = Math.floor(y),
+    fx0 = x - x0,
+    fy0 = y - y0,
+    u = fx0 * fx0 * (3 - 2 * fx0),
+    v = fy0 * fy0 * (3 - 2 * fy0),
+    a = puddleHash(x0, y0, k),
+    b = puddleHash(x0 + 1, y0, k),
+    c = puddleHash(x0, y0 + 1, k),
+    d = puddleHash(x0 + 1, y0 + 1, k);
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
+}
+
+/** What is left of a puddle's size: it dries from the edge in its last seconds. */
+const drying = t => Math.sqrt(clamp(t / 4, 0, 1));
+
+/** Traces pools on one level of the ground: `spots` are { x, y, r, damp }. */
+function tracePool(spots, z) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const p of spots) {
+    const R = p.r * 1.9 + 0.3;
+    x0 = Math.min(x0, p.x - R);
+    y0 = Math.min(y0, p.y - R);
+    x1 = Math.max(x1, p.x + R);
+    y1 = Math.max(y1, p.y + R);
+  }
+  // on a fixed raster, so a pool that grows keeps the shoreline it has
+  const G = POOL_STEP,
+    gx = Math.floor(x0 / G),
+    gy = Math.floor(y0 / G),
+    w = Math.ceil(x1 / G) - gx + 2,
+    h = Math.ceil(y1 / G) - gy + 2,
+    dry = new Float32Array(w * h).fill(1), // how far each point is from being water, 1 is bone dry
+    dryDamp = new Float32Array(w * h).fill(1),
+    rough = new Float32Array(w * h); // how ragged the shore is at each point, worked out once
+  for (const p of spots) {
+    const R = p.r * 1.5,
+      reach = R * 1.35;
+    for (let j = Math.floor((p.y - reach) / G) - gy; j <= Math.ceil((p.y + reach) / G) - gy; j++)
+      for (let i = Math.floor((p.x - reach) / G) - gx; i <= Math.ceil((p.x + reach) / G) - gx; i++) {
+        if (i < 1 || j < 1 || i >= w - 1 || j >= h - 1) continue;
+        const wx = (i + gx) * G,
+          wy = (j + gy) * G,
+          k = j * w + i;
+        if (!rough[k])
+          rough[k] = (1 + 0.36 * groundNoise(wx * 1.4, wy * 1.4, 11) + 0.22 * groundNoise(wx * 3.7, wy * 3.7, 12)) ** 2;
+        const q = ((wx - p.x) ** 2 + (wy - p.y) ** 2) / (R * R * rough[k]);
+        if (q >= 1) continue;
+        const left = 1 - (1 - q) * (1 - q);
+        dryDamp[j * w + i] *= left;
+        if (!p.damp) dry[j * w + i] *= left;
+      }
+  }
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      if (dryDamp[j * w + i] === 1) continue;
+      const tx = Math.floor((i + gx) * G),
+        ty = Math.floor((j + gy) * G);
+      // not over an edge, up a wall, onto open water or where nobody has been
+      if (elevAt(tx, ty) !== z || !seen[ty * MW + tx] || tileAt(tx, ty) === 11 || solidAtFor(tx + 0.5, ty + 0.5, z))
+        dry[j * w + i] = dryDamp[j * w + i] = 1;
+    }
+  const at = (field, level) => outline(field, 1 - level, w, h, gx, gy);
+  return {
+    z,
+    damp: at(dryDamp, POOL_LEVELS.damp).fill,
+    ...at(dry, POOL_LEVELS.water),
+    deep: at(dry, POOL_LEVELS.deep).fill,
+  };
+}
+
+/** Everything below `level` as a filled path, and its edge as another, in unscrolled screen pixels. */
+function outline(field, level, w, h, gx, gy) {
+  const fill = new Path2D(),
+    edge = new Path2D(),
+    G = POOL_STEP,
+    X = (i, j) => (i + gx - j - gy) * G * HW,
+    Y = (i, j) => (i + gx + j + gy) * G * HH;
+  for (let j = 0; j < h - 1; j++) {
+    let run = -1; // start of a row of cells that are all water
+    for (let i = 0; i < w; i++) {
+      const k = j * w + i,
+        last = i === w - 1,
+        a = last ? 1 : field[k],
+        b = last ? 1 : field[k + 1],
+        c = last ? 1 : field[k + w + 1],
+        d = last ? 1 : field[k + w],
+        n = (a < level ? 1 : 0) + (b < level ? 1 : 0) + (c < level ? 1 : 0) + (d < level ? 1 : 0);
+      if (n === 4) {
+        if (run < 0) run = i;
+        continue;
+      }
+      if (run >= 0) {
+        fill.moveTo(X(run, j), Y(run, j));
+        fill.lineTo(X(i, j), Y(i, j));
+        fill.lineTo(X(i, j + 1), Y(i, j + 1));
+        fill.lineTo(X(run, j + 1), Y(run, j + 1));
+        fill.closePath();
+        run = -1;
+      }
+      if (!n) continue;
+      const corners = [
+        [i, j, a],
+        [i + 1, j, b],
+        [i + 1, j + 1, c],
+        [i, j + 1, d],
+      ];
+      let first = true,
+        cut = null,
+        entered = null;
+      const to = (x, y) => {
+        if (first) fill.moveTo(X(x, y), Y(x, y));
+        else fill.lineTo(X(x, y), Y(x, y));
+        first = false;
+      };
+      for (let q = 0; q < 4; q++) {
+        const [px, py, pv] = corners[q],
+          [qx, qy, qv] = corners[(q + 1) % 4];
+        if (pv < level) to(px, py);
+        if (pv < level === qv < level) continue;
+        const f = (level - pv) / (qv - pv),
+          x = px + (qx - px) * f,
+          y = py + (qy - py) * f;
+        to(x, y);
+        // the edge goes from where the water is left to where it is entered again
+        if (pv < level) cut = [x, y];
+        else if (cut) {
+          edge.moveTo(X(cut[0], cut[1]), Y(cut[0], cut[1]));
+          edge.lineTo(X(x, y), Y(x, y));
+          ((cut = null), (entered = null));
+        } else entered = [x, y];
+      }
+      if (cut && entered) {
+        edge.moveTo(X(cut[0], cut[1]), Y(cut[0], cut[1]));
+        edge.lineTo(X(entered[0], entered[1]), Y(entered[0], entered[1]));
+      }
+      fill.closePath();
+    }
+  }
+  return { fill, edge };
+}
+
+/** Puddles and soaked ground of water magic, in the floor pass. */
+function drawPuddles(x0, x1, y0, y1) {
+  if (!puddles.length && !wetTiles.size) return;
+  const shown = (x, y) => x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2;
+  let sum = 0,
+    n = 0;
+  for (const p of puddles)
+    if (shown(p.x, p.y)) {
+      n++;
+      sum += p.x * 3.1 + p.y * 7.7 + p.r * 13 + Math.round(drying(p.t) * 25) * 1.7 + (p.iceUntil > time ? 5.3 : 0);
+    }
+  for (const [i, t] of wetTiles)
+    if (shown(i % MW, (i / MW) | 0)) {
+      n++;
+      sum += i * 0.37 + Math.round(drying(t) * 10) * 1.3;
+    }
+  const sign = n + '|' + sum.toFixed(2) + '|' + HW + '|' + MW,
+    now = performance.now() / 1000;
+  if (sign !== POOLS.sign && (now - POOLS.at > POOL_REDRAW || now < POOLS.at || !POOLS.groups.length)) {
+    POOLS.sign = sign;
+    POOLS.at = now;
+    const by = new Map(); // pools by height, water apart from ice
+    const add = (x, y, r, damp, ice) => {
+      const z = elevAt(Math.floor(x), Math.floor(y)),
+        key = z * 2 + (ice ? 1 : 0);
+      if (!by.has(key)) by.set(key, { z, ice, spots: [] });
+      by.get(key).spots.push({ x, y, r, damp });
+    };
+    for (const p of puddles)
+      if (shown(p.x, p.y) && drying(p.t) > 0.1) add(p.x, p.y, p.r * drying(p.t), false, p.iceUntil > time);
+    for (const [i, t] of wetTiles)
+      if (shown(i % MW, (i / MW) | 0)) add((i % MW) + 0.5, ((i / MW) | 0) + 0.5, 0.7 * drying(t), true, false);
+    POOLS.groups = [...by.values()]
+      .sort((a, b) => (a.ice ? 1 : 0) - (b.ice ? 1 : 0))
+      .map(g => ({ ...tracePool(g.spots, g.z), ice: g.ice, spots: g.spots }));
+    POOLS.groups.forEach(paintPool);
+  }
+  if (n) for (const g of POOLS.groups) drawWaterPool(g);
+}
+
+/** The still part of a pool, painted once for each new outline: soil, water, depth and bank. */
+function paintPool(g, n) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const p of g.spots) {
+    const x = (p.x - p.y) * HW,
+      y = (p.x + p.y) * HH,
+      R = p.r * 2.1 + 0.2;
+    x0 = Math.min(x0, x - R * HW * 1.42);
+    x1 = Math.max(x1, x + R * HW * 1.42);
+    y0 = Math.min(y0, y - R * HH * 1.42);
+    y1 = Math.max(y1, y + R * HH * 1.42);
+  }
+  g.x = Math.floor(x0);
+  g.y = Math.floor(y0);
+  const pic = (POOLS.pics[n] = POOLS.pics[n] || document.createElement('canvas')),
+    c = pic.getContext('2d');
+  pic.width = Math.ceil(x1 - g.x); // also wipes it
+  pic.height = Math.ceil(y1 - g.y);
+  g.pic = pic;
+  c.translate(-g.x, -g.y);
+  c.lineCap = 'round';
+  const paint = (path, col, alpha) => {
+    c.globalAlpha = alpha;
+    c.fillStyle = col;
+    c.fill(path);
+  };
+  const rim = (col, alpha, width, dy) => {
+    c.translate(0, dy);
+    c.globalAlpha = alpha;
+    c.strokeStyle = col;
+    c.lineWidth = width;
+    c.stroke(g.edge);
+    c.translate(0, -dy);
+  };
+  paint(g.damp, '#0c1410', 0.4);
+  paint(g.fill, g.ice ? '#6f9db8' : '#33779f', g.ice ? 0.8 : 0.72);
+  paint(g.deep, g.ice ? '#8fb8ce' : '#1f5177', 0.6);
+  c.clip(g.fill);
+  // the bank throws a shadow on the far side and the near edge catches the light
+  rim('#081722', 0.55, 3.5 * ZS, 1.6 * ZS);
+  rim('#bfe6fa', 0.45, 1.6 * ZS, -0.9 * ZS);
+}
+
+function drawWaterPool(g) {
+  const day = 1 - 0.65 * nightFactor();
+  ctx.save();
+  ctx.translate(VW / 2 - camSX, VH / 2 - camSY - g.z * Z_PX);
+  ctx.lineCap = 'round';
+  ctx.drawImage(g.pic, g.x, g.y);
+  if (g.ice) drawIceTop(g, day);
+  else drawWaterTop(g, day);
+  // out of sight it is as dark as the ground round it
+  const dim = new Map(); // darkness in steps -> tiles
+  for (const i of poolTiles(g)) {
+    const step = Math.round((1 - fogA(visFade[i])) * 12);
+    if (!step) continue;
+    if (!dim.has(step)) dim.set(step, []);
+    dim.get(step).push(i);
+  }
+  if (dim.size) ctx.clip(g.fill);
+  ctx.fillStyle = '#060807';
+  for (const [step, tiles] of dim) {
+    ctx.globalAlpha = step / 12;
+    ctx.beginPath();
+    for (const i of tiles) {
+      const x = ((i % MW) - ((i / MW) | 0)) * HW,
+        y = ((i % MW) + ((i / MW) | 0)) * HH;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + HW, y + HH);
+      ctx.lineTo(x, y + 2 * HH);
+      ctx.lineTo(x - HW, y + HH);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The tiles a pool can lie on. */
+function poolTiles(g) {
+  if (g.tiles) return g.tiles;
+  g.tiles = new Set();
+  for (const p of g.spots)
+    for (let y = Math.floor(p.y - 1); y <= p.y + 1; y++)
+      for (let x = Math.floor(p.x - 1); x <= p.x + 1; x++)
+        if (x >= 0 && y >= 0 && x < MW && y < MH) g.tiles.add(y * MW + x);
+  return g.tiles;
+}
+
+/** One number from 0 to 1 for a puddle, always the same for it. */
+const spotSeed = (p, k) => puddleHash(Math.round(p.x * 10), Math.round(p.y * 10), k);
+
+/**
+ * Sky on the water: broken bands of light that drift, and rings that spread now and then. Everything of one kind is
+ * one path: drawing inside a clip costs by the call.
+ */
+function drawWaterTop(g, day) {
+  const each = fn => {
+    ctx.beginPath();
+    for (const p of g.spots) if (!p.damp) fn(p, spotSeed(p, 21), (p.x - p.y) * HW, (p.x + p.y) * HH, p.r * HW);
+  };
+  // bands in two sets, one brightening while the other fades
+  ctx.fillStyle = '#a9dbf5';
+  for (let set = 0; set < 2; set++) {
+    each((p, h, x, y, r) => {
+      if (h * 2 >= 1 !== (set === 1)) return;
+      const q = (h * 7) % 1,
+        bx = x + (q - 0.5) * r + Math.sin(time * 0.6 + h * 20) * 3 * ZS,
+        by = y - r * 0.16 + (((h * 31) % 1) - 0.5) * r * 0.4,
+        w = r * (0.3 + q * 0.35);
+      ctx.moveTo(bx + w, by);
+      ctx.ellipse(bx, by, w, Math.max(1, r * 0.055), 0, 0, 6.283);
+      ctx.moveTo(bx + r * 0.47, by + r * 0.12);
+      ctx.ellipse(bx + r * 0.25, by + r * 0.12, r * 0.22, Math.max(0.8, r * 0.035), 0, 0, 6.283);
+    });
+    ctx.globalAlpha = (0.2 + 0.12 * Math.sin(time * 1.3 + set * 3.14)) * day;
+    ctx.fill();
+  }
+  // small hard glints
+  each((p, h, x, y, r) => {
+    const w = 6 * ZS * Math.sin(time * 1.9 + h * 60);
+    if (h > 0.55 && w > 0) ctx.rect(x + (((h * 7) % 1) - 0.5) * r - w / 2, y - r * 0.2, w, 1.3 * ZS);
+  });
+  ctx.globalAlpha = 0.6 * day;
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  // rings
+  each((p, h, x, y, r) => {
+    const cycle = time * 0.35 + h * 9,
+      ph = cycle % 1;
+    if (puddleHash(Math.floor(cycle), Math.round(p.x * 10), 22) > 0.3) return;
+    const w = r * ph * 0.9 + 1;
+    ctx.moveTo(x + (h - 0.5) * r + w, y);
+    ctx.ellipse(x + (h - 0.5) * r, y, w, w / 2, 0, 0, 6.283);
+  });
+  ctx.globalAlpha = 0.24 * day;
+  ctx.strokeStyle = '#d3effc';
+  ctx.lineWidth = 1.1 * ZS;
+  ctx.stroke();
+}
+
+/** A few thin cracks on frozen water. */
+function drawIceTop(g, day) {
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const p of g.spots) {
+    if (spotSeed(p, 32) > 0.3) continue;
+    const r = p.r * HW;
+    let a = spotSeed(p, 33) * 6.283,
+      x = (p.x - p.y) * HW,
+      y = (p.x + p.y) * HH;
+    ctx.moveTo(x, y);
+    for (let i = 0; i < 3; i++) {
+      a += (spotSeed(p, 34 + i) - 0.5) * 1.3;
+      x += Math.cos(a) * r * 0.38;
+      y += Math.sin(a) * r * 0.19;
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.globalAlpha = 0.6 * day;
+  ctx.strokeStyle = '#d9eef8';
+  ctx.lineWidth = 1.1 * ZS;
+  ctx.stroke();
+}
+
+/** Adds an uneven round outline to the path, for a puddle that stands alone. */
+function ragged(x, y, r, seed) {
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * 6.283,
+      s = seed * 6.283,
+      k = r * (1 + 0.24 * Math.sin(a * 2 + s) + 0.14 * Math.sin(a * 3 + s * 3) + 0.08 * Math.sin(a * 5 + s * 7)),
+      px = x + Math.cos(a) * k,
+      py = y + Math.sin(a) * k * 0.5;
+    if (i) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}

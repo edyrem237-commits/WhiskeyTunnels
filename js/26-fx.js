@@ -988,13 +988,16 @@ function fxOrb(s, k, p) {
     }
   } else if (p.kind === 'ice') {
     ctx.rotate(ang);
-    const tip = { x: k * 2.2, y: 0 },
-      top = { x: -k * 0.2, y: -k * 0.8 },
-      low = { x: -k * 0.2, y: k * 0.8 },
-      tail = { x: -k * 1.6, y: 0 };
-    poly([tip, top, tail, low], '#8fcdf0', FX_INK);
-    poly([tip, top, { x: -k * 0.1, y: 0 }], '#ffffff');
-    poly([tail, top, { x: -k * 0.1, y: 0 }], '#d6f1ff');
+    poly(
+      [
+        { x: k * 1.5, y: 0 },
+        { x: 0, y: -k * 0.55 },
+        { x: -k * 1.1, y: 0 },
+        { x: 0, y: k * 0.55 },
+      ],
+      '#a9d3e8',
+      FX_INK
+    );
   } else if (p.kind === 'water') {
     ctx.rotate(ang);
     ctx.fillStyle = '#4ba8e1';
