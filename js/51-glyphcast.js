@@ -31,7 +31,13 @@ function glyphRadius(el, chain) {
 }
 function glyphCost(m, el, chain) {
   const list = chain ? [GL.light, GL.dark] : [GL[el] || GL.light];
-  return { mana: list.reduce((a, g) => a + g.mana, 0), ink: list.reduce((a, g) => a + g.ink, 0) };
+  return {
+    mana: list.reduce((a, g) => a + g.mana, 0),
+    ink: inkCostOf(
+      m,
+      list.reduce((a, g) => a + g.ink, 0)
+    ),
+  };
 }
 function glyphHits(x, y, R) {
   return ents.filter(e => e.hp > 0 && Math.hypot(e.x - x, e.y - y) < R + e.r);

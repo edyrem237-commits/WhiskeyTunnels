@@ -9,9 +9,14 @@
 /** @type {string[]} */
 const INSTRUMENTS = Object.keys(D.bard.instruments);
 const BARD_FIGHT = 2.5; // seconds a companion bard keeps to the blade once enemies are on them
+const BARD_RUN = 3; // seconds of sprinting before a companion bard takes out the fife
 const BUFF_TEXT = {
   guard: v => Math.round(v * 100) + '% less damage taken',
   quick: v => Math.round(v * 100) + '% faster attacks',
+  power: v => Math.round(v * 100) + '% more damage',
+  pace: v => Math.round(v * 100) + '% faster movement',
+  thrift: v => Math.round(v * 100) + '% lower stamina, mana and ink costs',
+  reach: v => Math.round(v * 100) + '% longer range',
 };
 
 const isBard = m => !!m && m.cid === 'bard' && !m.classless;
@@ -28,6 +33,12 @@ function tuneOf(m, buff) {
     }
   return v;
 }
+/** How much farther m's shots and spells go under the trumpet, and by how much less their swings do. */
+const shotReach = m => 1 + tuneOf(m, 'reach');
+const armReach = m => 1 + tuneOf(m, 'reach') * D.bard.meleeReachShare;
+const inkCostOf = (m, ink) => Math.round(ink * (1 - tuneOf(m, 'thrift')) * 10) / 10;
+/** The instrument that gives a buff. */
+const instrumentFor = buff => INSTRUMENTS.find(id => D.bard.instruments[id].buff === buff);
 /** Is m under music that `bard` played? */
 const helpedBy = (m, bard) =>
   !!m && m !== bard && !!m.tunes && isBard(bard) && Object.values(m.tunes).some(t => t.t > 0 && t.by === bard);
@@ -41,12 +52,15 @@ function giveTune(m, kind, id, seconds, by) {
   m.tunes[kind] = { id, t: seconds, by };
 }
 
-/** E: take out an instrument, or change to the next one. */
-function nextInstrument(m) {
+/** E or the wheel: take out an instrument, or change to the next one (step -1: the one before). */
+function nextInstrument(m, step = 1) {
   if (m.hp <= 0 || m.stunT > 0 || m.atk || buildOn || invOpen) return;
   stopPlaying(m);
   const at = INSTRUMENTS.indexOf(m.instrument);
-  const id = m.hand === 'instrument' ? INSTRUMENTS[(at + 1) % INSTRUMENTS.length] : INSTRUMENTS[Math.max(0, at)];
+  const id =
+    m.hand === 'instrument'
+      ? INSTRUMENTS[(at + step + INSTRUMENTS.length) % INSTRUMENTS.length]
+      : INSTRUMENTS[Math.max(0, at)];
   readyHand(m, 'instrument');
   m.instrument = id;
   say(m, instrumentOf(m).name, '#e9e4d4', 0.7);
@@ -80,6 +94,7 @@ const playingOver = (m, p) =>
 
 function updateBard(m, dt) {
   if (m.tunes) for (const k in m.tunes) if ((m.tunes[k].t -= dt) <= 0) delete m.tunes[k];
+  m.runT = m.sprint ? Math.min(4, (m.runT || 0) + dt) : Math.max(0, (m.runT || 0) - dt * 3);
   if (!isBard(m)) return;
   if (m.accentCd > 0) m.accentCd -= dt;
   if (m.bladeT > 0) m.bladeT -= dt;
@@ -147,18 +162,31 @@ const accentWait = m => (m.accentCd > 0 ? ' ' + Math.ceil(m.accentCd) : '');
 
 // ---------- companions ----------
 /**
- * A companion bard renews the song before enemies arrive, plays a rhythm while two or more others are fighting in range,
+ * A companion bard renews the song before enemies arrive (the lute when someone is badly hurt, else the protoguitar),
+ * plays the fife while you keep sprinting with no enemy near, plays the snare drum while two or more others are fighting in range,
  * shoves off whoever gets close, and otherwise fights with the blade. True when the music took this frame.
  */
 function aiBard(m, sp, dt) {
   if (!m.rts || m.rts.allowed.music === false || m.bladeT > 0) return false;
   if (stealthOn() && stealthQuiet()) return false; // not a note until the fighting starts
   const foe = nearestFoe(m, 14);
-  if (!foe || m.atk) return false;
+  if (m.atk) return false;
+  if (!foe) {
+    const fife = instrumentFor('pace');
+    if (m.playing && m.playing.id !== fife) stopPlaying(m);
+    if (ctrl.runT > (m.playing ? 0 : BARD_RUN)) {
+      if (!m.playing) {
+        m.instrument = fife;
+        startPlaying(m, true);
+      }
+      if (m.playing) m.playing.keep = true;
+    }
+    return false; // keep up with the party while playing
+  }
   const near = dist(foe, m),
     others = hearers(m).filter(p => p !== m),
-    song = INSTRUMENTS.find(id => D.bard.instruments[id].kind === 'song'),
-    rhythm = INSTRUMENTS.find(id => D.bard.instruments[id].kind === 'rhythm'),
+    song = instrumentFor(hearers(m).some(p => p.hp < p.maxhp / 2) ? 'guard' : 'power'),
+    rhythm = instrumentFor('quick'),
     old = p => !(p.tunes && p.tunes.song && p.tunes.song.t > 4);
   let want = null;
   if (m.playing && D.bard.instruments[m.playing.id].kind === 'song')
@@ -294,6 +322,112 @@ const INSTRUMENT_ART = {
     }
     return hands;
   },
+  protoguitar(t) {
+    const strum = t ? Math.sin(t * 16) * 3 : 0;
+    ctx.save();
+    ctx.rotate(-0.34);
+    facet([[2, -1.5], [21, -1.2], [21, 1.2], [2, 1.5]], '#7a4a28', 1); // prettier-ignore
+    facet([[20.5, -2], [26, -2.6], [26, 2.6], [20.5, 2]], '#3a2316', 1); // prettier-ignore
+    // a waisted body, held together with iron
+    ctx.beginPath();
+    ctx.moveTo(5, 0);
+    ctx.bezierCurveTo(5, -7.5, -2, -7, -4, -4.6);
+    ctx.bezierCurveTo(-7, -10.5, -17, -9, -17, 0);
+    ctx.bezierCurveTo(-17, 9, -7, 10.5, -4, 4.6);
+    ctx.bezierCurveTo(-2, 7, 5, 7.5, 5, 0);
+    ctx.fillStyle = '#a8432f';
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-3, 0, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#2a1a12';
+    ctx.fill();
+    facet([[-13.5, -4], [-11.5, -4], [-11.5, 4], [-13.5, 4]], '#8d939b', 0.6); // prettier-ignore
+    ctx.strokeStyle = '#e8e2d2';
+    ctx.lineWidth = 0.4;
+    ctx.beginPath();
+    for (const y of [-0.9, 0, 0.9]) {
+      ctx.moveTo(-12, y * 1.5);
+      ctx.lineTo(21, y * 0.8);
+    }
+    ctx.stroke();
+    ctx.restore();
+    return [[-6, 5 + strum], [15, -4]]; // prettier-ignore
+  },
+  fife(t) {
+    const tap = t ? Math.sin(t * 15) * 0.8 : 0;
+    ctx.save();
+    ctx.translate(0, -20);
+    ctx.rotate(0.12);
+    facet([[-5, -1.9], [23, -1.9], [23, 1.9], [-5, 1.9]], '#d9b27a', 1); // prettier-ignore
+    facet([[-5.4, -2.2], [-3.4, -2.2], [-3.4, 2.2], [-5.4, 2.2]], '#d8b25a', 0.6); // prettier-ignore
+    facet([[21.4, -2.2], [23.4, -2.2], [23.4, 2.2], [21.4, 2.2]], '#d8b25a', 0.6); // prettier-ignore
+    ctx.fillStyle = '#2a1a12';
+    for (const x of [-1, 11, 12.5, 14, 15.5, 17]) {
+      ctx.beginPath();
+      ctx.arc(x, -0.3, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return [[17, -9 + tap], [8, -10 - tap]]; // prettier-ignore
+  },
+  protosax(t) {
+    const sway = t ? Math.sin(t * 5) * 0.06 : 0;
+    const tube = (w, c) => {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(-1, -11);
+      ctx.lineTo(3, -11.5);
+      ctx.quadraticCurveTo(4.6, -11, 4.6, -8);
+      ctx.lineTo(5.5, 6);
+      ctx.quadraticCurveTo(7, 12, 11.5, 9);
+      ctx.lineTo(13, 4);
+      ctx.stroke();
+    };
+    ctx.save();
+    ctx.rotate(sway);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    tube(5, ink);
+    tube(3.2, '#c79a3e');
+    facet([[11, 5], [15, 5.8], [18, -1.5], [10, -2.6]], '#e0b654', 1.1); // prettier-ignore
+    facet([[-3.4, -11.8], [-0.4, -12], [-0.4, -10], [-3.4, -10]], '#2a1a12', 0.6); // prettier-ignore
+    ctx.fillStyle = '#f0dfae';
+    for (const y of [-5, -2, 1, 4]) {
+      ctx.beginPath();
+      ctx.arc(5.2 + y * 0.05, y, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return [[7, 3.5], [3, -4]]; // prettier-ignore
+  },
+  trumpet(t) {
+    const press = t ? Math.sin(t * 12) * 0.7 : 0;
+    ctx.save();
+    ctx.translate(0, -19);
+    ctx.rotate(-0.1);
+    const loop = (w, c) => {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(-3, 0);
+      ctx.lineTo(17, 0);
+      ctx.moveTo(4, 0);
+      ctx.quadraticCurveTo(1, 5, 5, 5);
+      ctx.lineTo(12, 5);
+      ctx.quadraticCurveTo(16, 5, 13, 0);
+      ctx.stroke();
+    };
+    loop(3, ink);
+    loop(1.7, '#d9ae45');
+    facet([[16, -1.2], [20, -2.2], [23.5, -5], [23.5, 5], [20, 2.2], [16, 1.2]], '#edc95e', 1.1); // prettier-ignore
+    facet([[-4.5, -1.6], [-2.8, -1], [-2.8, 1], [-4.5, 1.6]], '#d9ae45', 0.7); // prettier-ignore
+    for (const x of [6.5, 8.7, 10.9]) facet([[x - 0.8, -3], [x + 0.8, -3], [x + 0.8, 4], [x - 0.8, 4]], '#c0933a', 0.6); // prettier-ignore
+    ctx.restore();
+    return [[9, -15 + press], [4, -13]]; // prettier-ignore
+  },
 };
 /** The instrument in the hands of a member who holds one. pass: behind or in front of the body. */
 function drawInstrument(o, h, pass) {
@@ -377,7 +511,7 @@ function bardHint(m) {
     (I.kind === 'song' ? 'hold LMB ' + D.bard.songSeconds + 's' : 'hold LMB   ' + K('block') + ' accent') +
     '   ' +
     K('ability') +
-    ' next   ' +
+    ' or wheel next   ' +
     K('mainWeapon') +
     ' blade'
   );

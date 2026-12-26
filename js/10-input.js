@@ -676,7 +676,10 @@ addEventListener(
       treeWheel(e.deltaY);
       return;
     }
-    if (!wheelMode) return;
+    if (!wheelMode) {
+      if (ctrl.hand === 'instrument' && e.deltaY) nextInstrument(ctrl, e.deltaY > 0 ? 1 : -1);
+      return;
+    }
     const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 300 : e.deltaY;
     if (faceTarget === null) faceTarget = ctrl.face;
     faceTarget -= ((px / 100) * SET.wheelStep * Math.PI) / 180;

@@ -95,7 +95,7 @@ function bayonetThrust(m) {
     }
     return false;
   }
-  const reach = (w.reach || 1.65) + BAYONET.reachBonus;
+  const reach = ((w.reach || 1.65) + BAYONET.reachBonus) * armReach(m);
   m.bayonetMeleeT = BAYONET.meleeTime;
   m.bayonetMeleeDur = BAYONET.meleeTime;
   m.bayonetCd = BAYONET.meleeCd;
@@ -417,7 +417,7 @@ function startSwing(m, dir) {
       vx: Math.cos(angle) * shotSpeed,
       vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
-      life: w.range / shotSpeed,
+      life: (w.range * shotReach(m)) / shotSpeed,
       dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
       // Projectile collision counts extra targets beyond the first hit.
       pierce: w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0),
@@ -468,7 +468,7 @@ function startSwing(m, dir) {
       v *
       (1 + (m.mul ? m.mul.damage : 0) + swordBonus + rageOf(m) * RAGE.damage) *
       dualDamageOf(m),
-    reach: w.reach * (cleave ? SPK().cleaveReach || 1.2 : 1),
+    reach: w.reach * (cleave ? SPK().cleaveReach || 1.2 : 1) * armReach(m),
     face: m.face,
     hit: new Set(),
     hold: m === ctrl && !m.ai,
@@ -663,6 +663,7 @@ function damage(t, dmg, src, o = {}) {
   }
   const att = attackerOf(src, o);
   dmg *= gap(att, t);
+  if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
   if (t.team === 'party') dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
   const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
@@ -873,7 +874,7 @@ function startFlurryThrust(m) {
     strike: 0.1,
     rec: 0.04,
     dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
-    reach: w.reach,
+    reach: w.reach * armReach(m),
     face: m.face,
     hit: new Set(),
     hold: false,

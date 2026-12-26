@@ -755,8 +755,21 @@
       "synth": {
         "dur": 0.5,
         "layers": [
-          { "wave": "sine", "f": [2400, 1920.0], "a": 0.001, "d": 0.2, "gain": 0.4 },
-          { "wave": "noise", "f": [8000, 3000], "hp": 2000, "a": 0.001, "d": 0.25, "gain": 0.5 }
+          {
+            "wave": "sine",
+            "f": [2400, 1920.0],
+            "a": 0.001,
+            "d": 0.2,
+            "gain": 0.4
+          },
+          {
+            "wave": "noise",
+            "f": [8000, 3000],
+            "hp": 2000,
+            "a": 0.001,
+            "d": 0.25,
+            "gain": 0.5
+          }
         ]
       }
     },
@@ -780,8 +793,21 @@
       "synth": {
         "dur": 0.5,
         "layers": [
-          { "wave": "sine", "f": [1500, 1200.0], "a": 0.001, "d": 0.2, "gain": 0.4 },
-          { "wave": "noise", "f": [8000, 3000], "hp": 2000, "a": 0.001, "d": 0.25, "gain": 0.5 }
+          {
+            "wave": "sine",
+            "f": [1500, 1200.0],
+            "a": 0.001,
+            "d": 0.2,
+            "gain": 0.4
+          },
+          {
+            "wave": "noise",
+            "f": [8000, 3000],
+            "hp": 2000,
+            "a": 0.001,
+            "d": 0.25,
+            "gain": 0.5
+          }
         ]
       }
     },
@@ -5779,6 +5805,82 @@
       "priority": 10,
       "loop": true,
       "positional": false,
+      "synth": null
+    },
+    "bard_protoguitar": {
+      "label": "Bard: protoguitar song (about 3 seconds, several takes welcome)",
+      "cat": "music",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": false,
+      "positional": true,
+      "synth": null
+    },
+    "bard_fife": {
+      "label": "Bard: fife rhythm (loops, 100 beats a minute)",
+      "cat": "music",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 1,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": true,
+      "positional": false,
+      "synth": null
+    },
+    "bard_protosax": {
+      "label": "Bard: protosax song (about 3 seconds, several takes welcome)",
+      "cat": "music",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": false,
+      "positional": true,
+      "synth": null
+    },
+    "bard_trumpet": {
+      "label": "Bard: trumpet song (about 3 seconds, several takes welcome)",
+      "cat": "music",
+      "bus": "sfx",
+      "files": [],
+      "volume": 0.8,
+      "pitchVar": 0,
+      "volVar": 0,
+      "pitch": 1,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0,
+      "maxVoices": 2,
+      "cooldown": 0,
+      "priority": 10,
+      "loop": false,
+      "positional": true,
       "synth": null
     }
   }
