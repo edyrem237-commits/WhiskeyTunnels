@@ -1,0 +1,57 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Act 1 tidied up",
+  "at": "2026-12-26T07:05Z",
+  "asked": "CrosSHaru, \"find plot/gameplay problems act 1. include dialogue. if simple fix, resolve\".",
+  "why": "Nobody ever named the people who died when the meeting was called early, and Venor and Beatrice offered to teach you with a line written for strangers.",
+  "context": "The meeting line plays only when two or four people were still hidden; {missing} becomes who they were. The two offers play once you have met every teacher: Venor has known you since childhood and has been with you from the start, and Beatrice may be in the party or at the church.",
+  "scenes": {
+    "events/meeting_missing/lines": {
+      "was": [
+        "nun: Before we go. There are names I won't be calling today.",
+        "player: I should have looked longer.",
+        "venor: Maybe. Carry it, don't kneel under it. These ones are still waiting on you."
+      ],
+      "now": "1fo5w8u"
+    },
+    "code/TEACHERS": {
+      "was": [
+        "Venor, I want to learn to scout and fight at range. Can I learn from you?",
+        "Yes. First lesson’s on the road. You can tell me what you saw after I tell you what you missed.",
+        "Beatrice, I want to learn to keep people on their feet. Will you teach me?",
+        "I will. Bring the same patience you’d want someone to have with you.",
+        "Put your weight on that end, please. Tell me if you feel it shift.",
+        "A little, when I lean left.",
+        "That’s the joint. It’s good you said so before somebody came across with a full basket.",
+        "I want to learn how to put things up that’ll hold. Can I work with you?",
+        "Tomorrow morning. You can check the joint while I stand on it. After that we’ll trade places.",
+        "Let the slowest people through first. The rest of us have room to wait.",
+        "I can hold the rear.",
+        "Good. Tell me when the last person passes you. I’ll stand here until I hear it.",
+        "I want to learn how you stand between trouble and the people behind you.",
+        "Come practice with me. We’ll start with where you put your feet when you’re protecting someone else.",
+        "Wait. If you take that handle now, all the weight comes down on your wrist.",
+        "How do you want me to lift it?",
+        "Feet first. There. Lift when I do.",
+        "I want to learn to put my strength where it counts.",
+        "Good. Show me how you lift again. I’ll tell you when you’ve got it.",
+        "Does anyone remember the name of the person who waited at the last turn?",
+        "Are you keeping a record?",
+        "Until we know where everyone is, yes. It’s easier to ask after somebody by name.",
+        "I want to learn what you do with the things people are afraid to face.",
+        "Sit with me a while. Listen to what people say when they know you’ll stay to hear it.",
+        "Everyone’s feet hurt. When we set off again I’ll play, and they’ll walk in time.",
+        "Does that help?",
+        "A little. And when somebody stops, I hear it before I see it. Then we all wait.",
+        "I want to learn to play so the people beside me can keep going.",
+        "Good. You’ll play while I walk. If I stumble, you’re going too fast.",
+        "Where were you standing when you saw the trail drop away?",
+        "At the turn, where the ground goes pale.",
+        "Here, then. That puts the steep bit farther south than I drew it. Someone with a cart will be glad you told me.",
+        "I want to understand how you use and study magic. Will you show me?",
+        "Bring me something you can already do once. We’ll start by finding out how to do it twice."
+      ],
+      "now": "1fg5fed"
+    }
+  }
+}

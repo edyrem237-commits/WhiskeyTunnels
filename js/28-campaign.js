@@ -886,6 +886,7 @@ function arriveHome(triggers) {
   const next = i => {
     if (i < triggers.length) return storyTrigger(triggers[i], () => next(i + 1));
     story.pending = null;
+    if (sitesKnown()) checkAct1();
     saveCampaign();
   };
   next(0);

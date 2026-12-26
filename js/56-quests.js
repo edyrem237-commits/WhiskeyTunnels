@@ -104,6 +104,8 @@ function questList() {
     );
   }
   if (sitesKnown()) {
+    const people = act1State().manpower,
+      ready = short => (short && people ? ' (' + people + ' ready to join it)' : short ? ' (find refugees, camps and waystations)' : ''); // prettier-ignore
     // the village you are in comes first
     for (const kind of SITE_IDS.slice().sort((a, b) => +(b === story.away) - +(a === story.away))) {
       const V = villageState(kind),
@@ -119,7 +121,16 @@ function questList() {
         ? here
           ? 'Ask the elder what they know'
           : 'Travel there on the world map and ask the elder what they know'
-        : 'Repairs ' + V.repaired.length + '/' + ACT1.repairs.length + ', watch ' + V.guard + '/' + C.guard + raid;
+        : 'Repairs ' +
+          V.repaired.length +
+          '/' +
+          ACT1.repairs.length +
+          ', watch ' +
+          V.guard +
+          '/' +
+          C.guard +
+          ready(V.guard < C.guard) +
+          raid;
       L.push(quest('site:' + kind, 'main', goal, elder ? spot(elder) : gateSpot, C.name));
     }
     const lairGoal = lairShut()
