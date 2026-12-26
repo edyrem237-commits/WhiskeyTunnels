@@ -37,6 +37,19 @@ for (const font of ['Germania One', 'Metal Mania'])
 /** Which look (an index in NUMBER_LOOKS) a number of this size gets. */
 const numberLook = v => clamp(String(Math.max(1, Math.round(v))).length, 1, NUMBER_LOOKS.length) - 1;
 
+/** How high above its feet a number clears a figure, in the 30 px steps of a text's z: over the head and the wind-up sign. */
+function numberClear(t) {
+  const tall = t.team === 'enemy' && FoeArt.has(t.type) ? FoeArt.height(t.type) * ((t.b && t.b.big) || 1) : 72;
+  return (tall + 30) / 30;
+}
+/** One more target of the same swing: the number moves to the middle of them, above the one highest on the screen. */
+function numberOver(text, t) {
+  const up = t.x + t.y - (numberClear(t) * 30) / HH;
+  text.side += (t.x - t.y - text.side) / text.n;
+  if (up >= text.up) return;
+  text.up = up;
+  text.gz = surfaceZAt(t.x, t.y);
+}
 /**
  * A hit on t shows its number. Hits by the same attacker within a moment add up to one ("x12 · 4,830"); later ones
  * within `scaling.chainSeconds` are links of a chain. `strike` is false for burning and other lasting damage, which
@@ -50,15 +63,25 @@ function damageText(t, amount, att, color, strike = true) {
     prev.n++;
     prev.v += amount;
     prev.share = Math.max(prev.share, share);
+    numberOver(prev, t);
+    // `up` holds the top of the highest figure; z has risen a little since
+    const sum = prev.up + (prev.clear * 30) / HH;
+    prev.x = (sum + prev.side) / 2;
+    prev.y = (sum - prev.side) / 2;
     prev.s = 'x' + prev.n + ' · ' + fmtNum(prev.v);
     return;
   }
   const look = numberLook(amount),
-    life = 0.75 + 0.07 * look;
+    life = 0.62 + 0.04 * look,
+    clear = numberClear(t);
   const text = {
     x: t.x,
     y: t.y,
-    z: 1.4 + 0.14 * look, // the big ones stay clear of the target's face
+    gz: surfaceZAt(t.x, t.y),
+    z: clear,
+    clear,
+    side: t.x - t.y,
+    up: t.x + t.y - (clear * 30) / HH,
     s: (foe ? '' : '-') + fmtNum(amount),
     c: color,
     t: life,
@@ -85,7 +108,7 @@ function damageText(t, amount, att, color, strike = true) {
   // only the newest link says how long the chain is, and the one before it makes room
   if (att.chainText) {
     att.chainText.tag = false;
-    att.chainText.t = Math.min(att.chainText.t, 0.3);
+    att.chainText.t = Math.min(att.chainText.t, 0.16);
   }
   att.chainText = text;
   text.tag = text.chain >= 3;
@@ -178,43 +201,62 @@ function numberPicture(look, color, str) {
   NUMBER_PICTURES.set(key, pic);
   return pic;
 }
-/** How many pixels tall a number stands once it has settled. */
+/** How many pixels tall a number stands when it lands. */
 function numberSize(t) {
   const px = NUMBER_LOOKS[numberLook(t.v)].px * (1 + 0.35 * t.share) * (1 + 0.05 * Math.min(10, t.chain - 1));
-  return Math.min(NUMBER_MOST, px * (t.small ? 0.72 : 1));
+  // a phone's low screen has less room
+  return Math.min(NUMBER_MOST, px * (t.small ? 0.72 : 1)) * clamp(VH / 720, 0.75, 1);
 }
-/** Draw one damage number at a screen point: it slams in, drifts off to its lane and shrinks away. */
+/** Whether an enemy stands behind a number `wide` and `px` in size, whose foot is at its place in the world. */
+function numberCovers(t, wide, px) {
+  for (const e of ents) {
+    if (e.hp <= 0) continue;
+    const across = Math.abs(e.x - e.y - t.x + t.y) * HW;
+    if (across > wide / 2 + 16) continue;
+    const feet = (e.x + e.y - t.x - t.y) * HH + t.z * 30, // px below the number's foot
+      tall = FoeArt.has(e.type) ? FoeArt.height(e.type) : 72;
+    if (feet > -px && feet - tall < 0) return true;
+  }
+  return false;
+}
+/**
+ * Draw one damage number with its foot at a screen point. It slams in at full size, then at once shrinks to about half
+ * and turns glassy while it rises, so it never hides for long whoever stands behind it.
+ */
 function drawNumber(t, x, y) {
   const look = numberLook(t.v),
     age = t.life - t.t,
     px = numberSize(t),
     fan = [0, 1, -1, 0.5, -0.5][t.lane],
     drift = 1 - Math.pow(1 - clamp(age / t.life, 0, 1), 2);
-  // in from up to twice its size, a little too small, then settled
-  const hit = age / 0.13,
-    settle = hit < 1 ? 1 + (0.45 + 0.1 * look) * (1 - hit) ** 2 : 1 - 0.07 * Math.max(0, 1 - (hit - 1));
-  const out = clamp(t.t / 0.22, 0, 1);
+  // in from up to twice its size
+  const hit = clamp(age / 0.12, 0, 1),
+    rest = clamp((age - 0.2) / 0.16, 0, 1),
+    size = (1 + (0.4 + 0.06 * look) * (1 - hit) ** 2) * (1 - 0.45 * rest);
+  const pic = numberPicture(look, t.c, (t.s[0] === '-' ? '-' : '') + fmtNum(t.v)),
+    k = px / NUMBER_LOOKS[look].px / 1.5,
+    wide = pic.width * k - (NUMBER_PAD * 2 * px) / NUMBER_BAKE;
+  // see-through from the start when it would hide an enemy; companions' numbers always are
+  const glass = t.small || numberCovers(t, wide, px) ? 0.5 : 1 - 0.35 * rest;
   ctx.save();
-  ctx.globalAlpha = out;
-  ctx.translate(x + fan * (px * 0.5 + 26 * drift), y - Math.abs(fan) * 4);
+  ctx.globalAlpha = clamp(t.t / 0.16, 0, 1) * glass;
+  ctx.translate(x + fan * (px * 0.4 + 26 * drift), Math.max(px + 24, y));
   // the superhuman ones tremble before they settle
   if (look >= 4 && age < 0.3) {
     const s = (1 - age / 0.3) * (look - 2);
     ctx.translate(Math.sin(age * 130) * s, Math.cos(age * 97) * s);
   }
   ctx.rotate(fan * 0.09 * Math.min(1, t.chain / 5));
-  ctx.scale(settle * (0.7 + 0.3 * out), settle * (0.7 + 0.3 * out));
-  const pic = numberPicture(look, t.c, (t.s[0] === '-' ? '-' : '') + fmtNum(t.v)),
-    k = px / NUMBER_LOOKS[look].px / 1.5,
-    wide = pic.width * k - (NUMBER_PAD * 2 * px) / NUMBER_BAKE;
+  ctx.scale(size, size);
+  ctx.translate(0, -px * 0.45); // it grows up from its foot, away from the target
   ctx.drawImage(pic, (-pic.width / 2) * k, (-pic.height / 2) * k, pic.width * k, pic.height * k);
   if (t.n > 1 || t.tag) {
     ctx.lineWidth = 3;
     ctx.fillStyle = '#f0ede4';
     ctx.font = Math.round(12 + Math.min(8, t.tag ? t.chain * 0.6 : 0)) + 'px "Germania One", system-ui';
     if (t.tag) {
-      ctx.strokeText(t.chain + ' chain', 0, px * 0.5 + 12);
-      ctx.fillText(t.chain + ' chain', 0, px * 0.5 + 12);
+      ctx.strokeText(t.chain + ' chain', 0, -px * 0.5 - 4);
+      ctx.fillText(t.chain + ' chain', 0, -px * 0.5 - 4);
     }
     if (t.n > 1) {
       ctx.font = Math.round(Math.max(12, px * 0.5)) + 'px "Germania One", system-ui';

@@ -1163,6 +1163,11 @@ const versionNotes = [
     'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
     ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
   ],
+  [
+    'Clearer view behind damage numbers',
+    'Damage numbers now stand above the enemy’s head, or above the whole group on a swing into a crowd. They land at full size, then quickly shrink and fade, and any that would still cover an enemy are see-through. They are a little smaller on phones.',
+    ['Combat', 'Damage numbers no longer cover enemies.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
