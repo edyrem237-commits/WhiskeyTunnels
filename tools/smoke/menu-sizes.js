@@ -27,7 +27,8 @@ module.exports = async ({ browser, base, check, watch }) => {
   for (const [name, clicks] of Object.entries(screens)) {
     await page.setViewportSize({ width: 1920, height: 945 });
     await page.goto(base);
-    await page.waitForFunction(() => window.__game && window.__game.state === 'menu');
+    // the bug recorder reads the scripts again after the start; leaving the page before that is done cuts it off
+    await page.waitForFunction(() => window.__game && window.__game.state === 'menu' && recRun.names);
     for (const c of clicks) await page.click(c);
     const seen = {};
     for (const [width, height] of sizes) {
@@ -47,7 +48,9 @@ module.exports = async ({ browser, base, check, watch }) => {
   }
   // the canvas panels
   await page.goto(base + '?dev=arena');
-  await page.waitForFunction(() => window.__game && window.__game.state !== 'menu' && gameArt.arch.naturalWidth);
+  await page.waitForFunction(
+    () => window.__game && window.__game.state !== 'menu' && gameArt.arch.naturalWidth && recRun.names
+  );
   for (const [width, height] of [
     [2560, 1260],
     [1000, 700],
