@@ -17,6 +17,7 @@ The rulebook. Read this page before changing anything, then only the topic files
 | `docs/handoff/editor.md`        | The designer's tools and what comes out of them: editor, AI detection, edit mode, imports                                                                                                                                                                                                                                                                                                     |
 | `docs/handoff/performance.md`   | Frame budget and the rules of per-frame code                                                                                                                                                                                                                                                                                                                                                  |
 | `docs/handoff/testing.md`       | Seeing and testing the game: the dev command, scripts, moments, bug files, the F4 panel, the test parts, shipping                                                                                                                                                                                                                                                                             |
+| `docs/handoff/editions.md`      | The public and home editions: releasing, what is home only, the lock, saves                                                                                                                                                                                                                                                                                                                   |
 | `docs/handoff/multiplayer.md`   | Serverless P2P co-op: transport modes, host-authoritative protocol, local testing                                                                                                                                                                                                                                                                                                             |
 
 ## Agent rules
@@ -55,8 +56,9 @@ npm test -- --failed                                   only what failed last tim
 
 A static site with no build step, plain JavaScript in one shared scope. Serve the folder over HTTP (`python3 -m http.server`) and open `index.html`; `file://` doesn't work. Run `npm ci` once for the checks. Tests need Playwright with Chromium (`npm i --no-save playwright`).
 
-- Game: https://edyrem237-commits.github.io/WhiskeyTunnels/ (the path is case-sensitive)
-- Editor: https://edyrem237-commits.github.io/WhiskeyTunnels/editor.html
-- Dev-test stage: https://edyrem237-commits.github.io/WhiskeyTunnels/?stage=devtest (or **Dev Test** in the menu)
+- Public edition: https://edyrem237-commits.github.io/WhiskeyTunnels/ (the path is case-sensitive)
+- Home edition (every change at once, behind a word): https://edyrem237-commits.github.io/WhiskeyTunnels/lalulelilo/
+- Editor: https://edyrem237-commits.github.io/WhiskeyTunnels/lalulelilo/editor.html
+- Dev-test stage: https://edyrem237-commits.github.io/WhiskeyTunnels/lalulelilo/?stage=devtest (or **Dev Test** in the menu)
 
-A push to `main` deploys to GitHub Pages when the checks pass. The deploy stamps the commit id into `?v=` by itself; never bump versions by hand.
+A push to `main` deploys to the home edition when the checks pass. The public edition stays at the commit in `release.json` until the designer says to release (`docs/handoff/editions.md`). The deploy stamps the commit id into `?v=` by itself; never bump versions by hand.
