@@ -45,7 +45,9 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     shown: [...document.querySelectorAll('.menu-editor, #versionPhrase, #sEditor')].filter(e => e.getClientRects().length).length, // prettier-ignore
   }));
   check(open.edition === 'public' && open.menu && open.search === '?join=ABC123', 'the public edition opens at once, without test links, and keeps invites'); // prettier-ignore
-  check(!open.modes.includes('devtest') && open.modes.includes('waves') && !open.shown, 'and leaves out what is home only: ' + open.modes); // prettier-ignore
+  check(open.modes.join() === 'dungeon,waves' && !open.shown, 'and leaves out what is home only: ' + open.modes); // prettier-ignore
+  await page.click('#play');
+  await page.screenshot({ path: path.join(shots, 'editions-public.png') });
   await page.evaluate(async () => {
     localStorage.setItem('wt-best-wave', '7');
     await WT_SND_DB._tx('readwrite', st => st.put([{ name: 'a.wav', type: 'audio/wav', data: new ArrayBuffer(4) }], 'x')); // prettier-ignore

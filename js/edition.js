@@ -8,9 +8,15 @@ if (WT_EDITION.startsWith('__')) WT_EDITION = 'local';
 
 /** What the public edition leaves out. The deploy leaves out the editor and character creator pages too. */
 var WT_HOME_ONLY = {
-  modes: ['devtest'], // data-mode of the menu's buttons: story, dungeon, waves, devtest
+  modes: ['story', 'devtest'], // data-mode of the menu's buttons: story, dungeon, waves, devtest
   links: ['dev', 'moment', 'watch', 'stage', 'godmode', 'characterPreview'], // test links (?dev=gym)
-  parts: ['.menu-editor', '[data-search^="edit mode"]', '#versionPhrase', '[for="versionPhrase"]'],
+  parts: [
+    '.menu-editor',
+    '#ventureSceneCount',
+    '[data-search^="edit mode"]',
+    '#versionPhrase',
+    '[for="versionPhrase"]',
+  ],
 };
 
 // The word is kept as a fingerprint because the repository is public. This is a light lock, not real security.
