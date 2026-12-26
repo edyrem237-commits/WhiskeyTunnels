@@ -65,8 +65,9 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.high = e.z;
     g.update(0.05);
     out.still = e.x === x && e.z > 2;
-    run(3);
-    out.landed = e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
+    // checked as it touches down: a moment later it may be walking up onto a bridge or a walk
+    for (let k = 0; k < 60 && e.dropV; k++) g.update(0.05);
+    out.landed = !e.dropV && e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
     // knocked off the pirate ship's gangway into the shallows, with a brazier straight across the sea
     ents = [];
     spawnZombieEdge(0);
@@ -86,7 +87,11 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.inLane = waveLanes()
       .flatMap(l => l.spots)
       .filter(([x, y]) => prefabSolidCells[y * MW + x]).length;
-    out.ground = [islandTile(0, 85, 86), islandTile(9, 88, 39), islandTile(11, 96, 80)].every(c => c.width === HW * 2);
+    out.ground = [
+      [0, 85, 86],
+      [9, 88, 39],
+      [11, 96, 80],
+    ].every(a => ((isleSpent = 0), islandTile(...a).width === HW * 2));
     return out;
   });
   await page.close();
