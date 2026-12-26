@@ -26,7 +26,14 @@ module.exports = async ({ browser, base, check, failures }) => {
     put(me, shallow);
     run(3);
     out.shallow = me.sta / full;
-    // on a bridge over deep water
+    // walking out from a beach sinks you a little more with each step, not half under at once
+    const beach = map.findIndex(
+      (t, i) => t !== 11 && [1, 2, 3].every(k => map[i + k] === 11 && !deckAt((i + k) % MW, (i / MW) | 0))
+    );
+    out.wade = [0.1, 0.6, 1.1, 1.6, 2.4].map(d => {
+      Object.assign(me, { x: (beach % MW) + 1 + d, y: ((beach / MW) | 0) + 0.5, z: 0, vx: 0, vy: 0 });
+      return Math.round(wadeSink({ x: me.x, y: me.y }) * 100) / 100;
+    });
     const dk = [...decks.values()].find(d => d.rope && deepTile(d.y * MW + d.x));
     Object.assign(me, { x: dk.x + 0.5, y: dk.y + 0.5, z: dk.z });
     run(2);
@@ -136,4 +143,8 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(!r.wetPosts.length, 'every rope bridge stands on sand or planks at both ends ' + s);
   check(r.round, 'a zombie against the wall of a tent walks round it ' + s);
   check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
+  check(
+    r.wade[0] < 0.2 && r.wade.every((v, i) => !i || v >= r.wade[i - 1]) && r.wade[4] === 1,
+    'the water gets deeper a little at a time from the beach ' + s
+  );
 };
