@@ -1,0 +1,50 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Where the settlers come from",
+  "at": "2026-12-26T15:52Z",
+  "asked": "CrosSHaru: \"yes\" to settlers being survivors from farms and camps already inside the sealed area, who mention it when they arrive.",
+  "why": "Nobody can leave, yet new people kept walking in from the road as if it were open. The baker also placed a village with a pier in the middle of the nation.",
+  "context": "The scene plays once, after the caravan has said nobody can get out and a settler has walked in on their own. What keeps people in stays unexplained in act 1. Later settlers share three short lines.",
+  "scenes": {
+    "events/village_meeting/lines": {
+      "was": [
+        "nun: Sit, or lean on something that isn't about to fall. If we don't decide things, the weather will.",
+        "player: Before anything else. Venor and I weren't here. Tell us all of it, from the start.",
+        "farmer: Orcs. Three demons walking with them. I counted twice.",
+        "farmer: Went right past my grain, too. Straight to the middle of the village, and stood there.",
+        "venor: Demons. And what did they want?",
+        "blacksmith: If anyone knows, they haven't told me.",
+        "baker: We're a middling village in the middle of the nation. Why would anyone bother with us?",
+        "farmer: Wasn't only us. There was smoke south over the docks that day, and more up by the mountain village.",
+        "nun: I've asked everyone here. We know what came. Not one of us knows why.",
+        "venor: Then that's a question we go and answer. After there's something here to come back to.",
+        "blacksmith: Forge first. No nails, no roofs.",
+        "baker: No bread, no one to swing your hammer.",
+        "farmer_wife: And who's deciding? Because it isn't going to be whoever shouts loudest, love.",
+        "farmer: Venor's the one who knows how to keep folks alive.",
+        "venor: Keeping them alive, sure. Running them? I've done that. No.",
+        "nun: You're not getting out of this that easily.",
+        "venor: Watch me. Kid talked me into going out that gate. Kid had a plan for this place before the ash was cold. Ask the kid.",
+        "player: Me? Yesterday I was asking for your permission.",
+        "venor: And today you're done asking. I'll be right behind you, telling you when you're being stupid.",
+        "player: How often will that be?",
+        "venor: Pace yourself. Often.",
+        "nun: All in favor of these two? Blacksmith, that's a hand, not a hammer.",
+        "blacksmith: ...Fine. Forge still first.",
+        "player: Then here's how we start. One thing first, with every one of us on it. The others get their turn after."
+      ],
+      "now": "1ovpqkx"
+    },
+    "events/settlers_arrive/lines": {
+      "now": "we4d18"
+    },
+    "town/newcomerTalk": {
+      "was": [
+        "Heard there was honest work here and neighbors who don't bolt their doors at dusk.",
+        "Fresh timber going up every week—beats the dead-end road I walked off of.",
+        "Long as the roof holds rain and the stew's warm, you've got my hands."
+      ],
+      "now": "hflxm7"
+    }
+  }
+}

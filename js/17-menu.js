@@ -1038,6 +1038,11 @@ const versionNotes = [
     'The dock and mountain villages no longer ask for the same work. At the dock you mend three burned boats and find people to crew them, and orcs come for the boats once you have been away. At the mountain village rock has closed the road at both ends: hold F to dig it out, with orcs coming when they hear you, and hold the pass when it opens. The world map has buttons for home and both villages (keys 1, 2 and 3): once you have been to a village you can go straight there, also from the other village. The lair stays shut until both villages are safe. Venor tells you once, early on, that the people on the road are worth talking to. Repairs already made in a saved campaign count toward the new work.',
     ['Campaign', 'Each village has its own job, and you can travel straight between them.'],
   ],
+  [
+    'Where the settlers come from',
+    'New settlers are survivors from farms and camps already inside the area nobody can leave, and the first to walk in on their own says so. The lines later settlers have when you talk to them match.',
+    ['Campaign', 'Settlers tell you where they came from.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

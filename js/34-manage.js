@@ -44,6 +44,10 @@ function newcomers() {
   });
 }
 
+/** Somebody has just moved in on their own, and nobody has said yet where new people come from when no one can leave. */
+const settlersHere = () =>
+  !!(story.done.caravan_arrives && story.town?.newcomers && story.town.walkedIn === story.town.newcomers);
+
 // ---------- one step ----------
 /** Everyone in the village by now, straight from the data: used by the step, which may run before the map is built. */
 function townPeople() {
@@ -141,11 +145,11 @@ function townStep(T0, F) {
     F.beds > F.people &&
     T.newcomers < (TOWN.maxNewcomers || 0)
   ) {
-    T.newcomers++;
-    log.push('A settler moved in.');
+    T.walkedIn = ++T.newcomers; // the newest of them came on their own (settlersHere)
+    log.push('A settler moved in from a farm nearby.');
   } else if (T.morale < 20 && T.newcomers > 0) {
     T.newcomers--;
-    log.push('A settler left.');
+    log.push('A settler went back to what is left of their farm.');
   }
   return { next: T, log };
 }
