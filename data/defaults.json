@@ -3949,6 +3949,7 @@
       "damagePerSecond": 23,
       "range": 6.5,
       "arc": 14,
+      "penetrate": 3,
       "knockback": 0.4,
       "burnTime": 4,
       "tier": 1,
