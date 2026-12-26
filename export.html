@@ -28,6 +28,7 @@
         color: #17100d;
       }
     </style>
+    <script src="js/edition.js?v=__BUILD__"></script>
   </head>
   <body>
     <h1>Export your game</h1>
@@ -36,6 +37,7 @@
     <p><a href="index.html" style="color: inherit">Back to the game</a></p>
     <script src="js/51-report.js"></script>
     <script>
+      document.documentElement.classList.remove('wt-locked'); // saves can always be rescued
       document.getElementById('go').onclick = downloadReport;
     </script>
   </body>
