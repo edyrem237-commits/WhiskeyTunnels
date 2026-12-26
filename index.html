@@ -107,6 +107,7 @@
             <output id="ventureSceneCount" class="venture-scene-count"></output>
             <p id="offlineNote" role="status" hidden></p>
             <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
+            <button id="creditsButton" aria-haspopup="dialog" aria-controls="credits">Credits</button>
           </nav>
           <dialog id="versionHistory" aria-labelledby="versionTitle">
             <header>
@@ -117,6 +118,14 @@
               <input id="versionPhrase" autocomplete="off" spellcheck="false" />
             </header>
             <ol reversed tabindex="0" aria-label="Updates, newest first"></ol>
+          </dialog>
+          <dialog id="credits" aria-labelledby="creditsTitle">
+            <header>
+              <h2 id="creditsTitle">Credits</h2>
+              <p>Everything in the game that was made by someone else. Thank you!</p>
+              <form method="dialog"><button autofocus>Close</button></form>
+            </header>
+            <ul tabindex="0" aria-labelledby="creditsTitle"></ul>
           </dialog>
           <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
             <h2 id="mpTitle">Play with friends</h2>

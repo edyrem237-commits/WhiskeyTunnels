@@ -158,6 +158,17 @@ for (const phase of ['lead', 'meet', 'done', 'failed']) {
     }
   }
 }
+// the Credits page names every outside source we know of
+if (!file) {
+  const { credits, marks } = require('../data/origins.json');
+  for (const [key, m] of Object.entries(marks))
+    if (m.origin === 'outside' && m.source && !credits.some(c => c.source === m.source))
+      out.push({
+        level: 'warn',
+        path: 'origins.marks.' + key,
+        msg: 'no author or license in "credits" for ' + m.source,
+      });
+}
 // every change to a line is written down with its reason (tools/dialogue.js)
 if (!file) out.push(...require('./dialogue').checkDialogue());
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
