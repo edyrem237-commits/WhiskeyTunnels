@@ -1059,6 +1059,11 @@ const versionNotes = [
     ['Campaign', 'Someone is waiting for you in the lair.'],
   ],
   [
+    'The Mage Musketeer, a Ranger subclass',
+    'Pick it under Ranger in party setup. Load the musket as usual, then the same keys inscribe runes on it: R explosive, G piercing, X volley. Each takes a moment and appears as a magic circle around the barrel, and one shot spends up to three, in any mix. Explosive balls burst on everyone they hit and throw those around off their feet. Piercing balls go through three more enemies and through zombie armour. A volley fires five weaker balls in a fan that each go through two more. More of the same rune makes it stronger. Crouch to shoot well: one click, a tight cone and little kick. On your feet you have to hold left click, the shot goes much wider and it throws you back, further with every rune. Companions inscribe two or three runes when enemies are far enough away, and an order switches that off.',
+    ['Classes', 'A new Ranger subclass that puts runes on its musket.'],
+  ],
+  [
     'The Islands',
     'A new Zombie Waves map takes the place of Salt-Mirror Cistern: a big island with a boardwalk, huts and docks, four beaches and a palisade island, joined by hanging rope bridges. Zombies walk off a pirate ship and drop out of two airships. Water is shallow along the beaches and deep a few tiles out. Only you can swim there, it takes a lot of stamina, and with none left you drown. The current then carries you to the shallows, where the others can lift you.',
     ['Zombie Waves', 'A new map of islands and rope bridges. Stay out of the deep water.'],
@@ -1227,6 +1232,10 @@ function controlsTable() {
           K('reloadA') + ' full cock',
         ].join(', ') +
         '. Too little powder misfires and too much bursts when you fire. A wrong key fouls the load',
+    ],
+    [
+      K('reloadA') + ' / ' + K('reloadB') + ' / ' + K('dumpCharge'),
+      'Mage Musketeer, once the musket is loaded: inscribe an explosive, piercing or volley rune, up to three for one shot. Crouch to shoot: one click, steady, little kick. Standing you hold left click, the shot goes wide and it throws you back',
     ],
     [K('dumpCharge'), 'Musket: dump the powder and ball and start the reload again'],
     [

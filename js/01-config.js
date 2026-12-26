@@ -155,6 +155,7 @@ const AI_CLASS_DEFAULTS = {
   ranger: { rank: 2, dist: 'far', allowed: { melee: false, ranged: true, clerical: false, magic: false } },
   // a subclass that fights another way than its class
   musketeer: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
+  mage_musketeer: { rank: 2, dist: 'far', allowed: { melee: true, ranged: true, clerical: false, magic: false } },
   bard: { rank: 1, dist: 'mid', allowed: { melee: true, ranged: false, clerical: false, magic: false, music: true } },
 };
 // ---------- settings (Esc): keybinds and turning, saved in this browser ----------
@@ -208,9 +209,9 @@ const KB_LABEL = {
   inventory: 'Inventory',
   settings: 'Settings',
   build: 'Build mode',
-  reloadA: 'Musket reload: cock, barrel powder, full cock',
-  reloadB: 'Musket reload: prime pan (hold), ram ball',
-  dumpCharge: 'Musket reload: dump the charge',
+  reloadA: 'Musket reload: cock, barrel powder, full cock; explosive rune',
+  reloadB: 'Musket reload: prime pan (hold), ram ball; piercing rune',
+  dumpCharge: 'Musket reload: dump the charge; volley rune',
   bayonet: 'Musket: fix / remove bayonet (outside build mode)',
   switchChar: 'Change character',
   facingMode: 'Facing: cursor / wheel rotation',

@@ -122,6 +122,7 @@ const bayonetMeleeActive = m => (m.bayonetMeleeT || 0) > 0;
 /** Musket shot spread: hip fire (LMB without RMB) is wide; shouldering the musket (RMB) narrows it over 1.2s. */
 const musketSpread = m =>
   (steadiness(m) *
+    standSpread(m) *
     (weapon(m).spreadMul ?? 1) *
     (m.aimTime === null ? MUSKET_HIP_SPREAD_DEG : 20 - 15 * clamp(m.aimTime / 1.2, 0, 1)) *
     Math.PI) /
@@ -217,6 +218,8 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
+  if (m.runes) tickRunes(m, dt);
+  if (m.standT > 0) tickStandShot(m, dt);
   // Wading in water stops the musket reload, and so do your own bayonet thrusts. Companions reload through theirs,
   // so they are back to shooting soon.
   const reloadPaused = musket && ((bayonetMeleeActive(m) && !m.ai) || !!m.inWater);
@@ -309,6 +312,7 @@ function startSwing(m, dir) {
     return;
   }
   if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
+  if (w.shape === 'musket' && holdStandShot(m, wid)) return;
   // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
   const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
   if (m.reloads[wid] > 0 && !quickNock) return;
@@ -434,7 +438,11 @@ function startSwing(m, dir) {
         aimProjectile3D(m, m.x + Math.cos(angle) * w.range, m.y + Math.sin(angle) * w.range, shotSpeed, { angle })
       );
     }
-    projs.push(shot);
+    if (musket && isMageMusketeer(m)) {
+      const runes = takeRunes(m);
+      runeKick(m, angle, runes.length);
+      projs.push(...runeShots(m, shot, runes));
+    } else projs.push(shot);
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
