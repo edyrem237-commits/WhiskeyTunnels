@@ -156,12 +156,16 @@ function drawClericalOverlay() {
     if (healBeam) {
       const a = toScreenZ(healBeam.from.x, healBeam.from.y, healBeam.from.z || 0);
       const b = toScreenZ(healBeam.to.x, healBeam.to.y, healBeam.to.z || 0);
-      ctx.strokeStyle = '#7ee07e';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+      const look = powerLook(ctrl);
+      if (look >= 2) drawHealBeam(a, b, look);
+      else {
+        ctx.strokeStyle = '#7ee07e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -214,6 +218,8 @@ function drawClericalOverlay() {
       ctx.moveTo(a.x, a.y - 20 * ZS);
       ctx.lineTo(b.x, b.y - 8);
       ctx.stroke();
+      const look = powerLook(ctrl);
+      if (look >= 2) drawRestZone(b.x, b.y, fatigueZone.r * HW * 1.3, look);
     }
     ctx.restore();
   }

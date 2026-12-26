@@ -391,10 +391,10 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
   else if (el === 'fire') emitFireFx(cx, cy, 3);
   else if (el === 'water') emitWaterSplash(cx, cy, 4, false);
   else if (el === 'air') emitAirGust(cx, cy, a, 0.8);
-  // Fire's basic bolt looks stronger with every power tier (js/64-power.js)
-  const look = s.plain && el === 'fire' ? powerLook(m) : 1;
+  // tier 1 spells look stronger with every power tier (js/64-power.js, js/64-powershots.js)
+  const look = s.tier === 1 && POWER_SHOTS.has(s.kind || el) ? powerLook(m) : 1;
   fxCast(m, el, a, !!s.plain && look < 2);
-  if (look >= 3) powerCast(m);
+  if (look >= 3 && el !== 'earth') powerCast(m, el === 'fire' ? undefined : el === 'clerical' ? '#fff6c0' : '#bfe9ff');
   for (let i = 0; i < n; i++)
     for (const part of splitCast(m, s)) {
       const off = (n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0) + part.off,

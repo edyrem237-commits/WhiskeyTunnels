@@ -29,6 +29,11 @@ const FX_NEW = new Set([
   'pw_fire',
   'pw_wave',
   'pw_crack',
+  'pw_streak',
+  'pw_ring',
+  'pw_mist',
+  'pw_spike',
+  'pw_beam',
 ]);
 const fxAdd = f => {
   if (fx.length < FX_MAX) fx.push(f);
@@ -223,6 +228,8 @@ function musketBlastFx(m, a, muzzle, lock) {
         dur: 1.9,
       });
     }
+  const look = powerLook(m);
+  if (look >= 2) powerShot(m, a, look, muzzle);
   // the hot barrel keeps curling a little smoke for a moment
   fxAdd({ kind: 'wisp', x: m.x, y: m.y, src: m, gap: 0.1, t: 1.35, dur: 1.35 });
 }
@@ -263,7 +270,7 @@ function fxCast(m, el, a, plain = false) {
 }
 // a spell in flight sheds a few particles of its element
 function fxTrail(p) {
-  if (p.look >= 2) return powerBoltTrail(p);
+  if (p.look >= 2) return powerTrail(p);
   const gz = p.z != null ? p.z : undefined,
     z = p.z != null ? 0 : 18;
   if (p.kind === 'fire' && Math.random() < 0.8)
