@@ -1004,6 +1004,11 @@ const versionNotes = [
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
   [
+    'Menus keep their shape at every size',
+    'Zooming the browser out, a large screen or a low window no longer stretches the arches above the menus: they keep their own shape on the main menu, party select, character creation, multiplayer, settings, the keyboard map, the satchel, traders, skills and the end screens, and the wood behind them does too. On windows larger than 1920 by 945 the menus grow evenly, so 75% zoom looks the same as 100%. The window with the knight is back on the main menu, and the arches no longer cover the text above them in the multiplayer lobby.',
+    ['Menus', 'Menus keep their shape at every zoom and screen size.'],
+  ],
+  [
     'Multiplayer co-op fixes',
     'Hosting no longer crashes the party roster, Quick room code loads Trystero reliably, and guests send attack, jump, interact and ability presses to the host. Copy-paste linking waits for the data channel before hello, the host keeps each party slot’s class and Engineer subclass, Zombie Waves map choice syncs, forts and deployables mirror on guests, and snapshots carry many more zombies at once.',
     ['Multiplayer', 'Co-op linking, combat input and world sync are much more dependable.'],
