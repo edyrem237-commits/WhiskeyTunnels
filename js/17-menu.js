@@ -1028,6 +1028,11 @@ const versionNotes = [
     'The raids on the dock and mountain villages are orcs now, like the attack that burned them, and about as hard as before. Going back to a village and straight home no longer pays wood and iron each time; the first visit and beating the raid still do. If hearing the second elder finishes act 1, that scene waits until you are home. If you call the church meeting too early, Beatrice names the people who were left behind. Venor and Beatrice offer to teach you in their own words, and the village quests say how many people are ready to join the watch, or where to find some.',
     ['Campaign', 'Orc raids on the villages, and act 1 scenes that fit better.'],
   ],
+  [
+    'Multiplayer co-op fixes',
+    'Hosting no longer crashes the party roster, Quick room code loads Trystero reliably, and guests send attack, jump, interact and ability presses to the host. Copy-paste linking waits for the data channel before hello, the host keeps each party slot’s class and Engineer subclass, Zombie Waves map choice syncs, forts and deployables mirror on guests, and snapshots carry many more zombies at once.',
+    ['Multiplayer', 'Co-op linking, combat input and world sync are much more dependable.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

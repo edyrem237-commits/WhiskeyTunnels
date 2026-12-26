@@ -1235,6 +1235,13 @@ function update(dt) {
   if (treeOpen()) return; // so does the skill tree
   time += dt;
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
+    const w = screenToWorld(mouse.sx, mouse.sy);
+    mouse.x = w.x;
+    mouse.y = w.y;
+    const cw = cursorWorld(mouse.sx, mouse.sy);
+    mouse.wx = cw.x;
+    mouse.wy = cw.y;
+    mouse.wz = cw.z;
     guestNetSendInput(dt);
     guestInterpTick(dt);
     updateAimView(dt);
