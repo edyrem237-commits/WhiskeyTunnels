@@ -54,6 +54,21 @@ module.exports = async ({ browser, base, check, watch }) => {
       step(1.6);
       return Math.max(...puddles.map(p => p.x)) - at.x;
     };
+    // it comes down at the cursor, and floods the ground there
+    m = setup();
+    castSpell(m, 'stream', at.x + 4, at.y, at.z);
+    step(1.6);
+    r.short = Math.max(...puddles.map(p => p.x)) - at.x;
+    r.wide = Math.max(...puddles.map(p => Math.abs(p.y - at.y)));
+    // fading: motes rise, then nothing is left
+    for (const p of puddles) p.t = 3;
+    fx = [];
+    step(1);
+    window.__game.render();
+    r.motes = fx.filter(f => f.kind === 'mote').length;
+    step(2.2);
+    window.__game.render();
+    r.dried = puddles.length;
     // it puts out fire
     m = setup();
     igniteTile(Math.floor(at.x + 4), Math.floor(at.y), true, m, 0);
@@ -142,6 +157,8 @@ module.exports = async ({ browser, base, check, watch }) => {
     out.reach > 8 && out.puddles >= 10 && out.lit > 0 && !out.stillLit,
     'it leaves water all along and douses fire'
   );
+  check(out.short > 3.5 && out.short < 5.3 && out.wide > 0.4, 'it comes down at the cursor and spreads there ' + say);
+  check(out.motes > 3 && out.dried === 0, 'the water fades away with motes of mana');
   check(out.first[0] > 0 && out.first[3] === 0 && out.all.every(v => v > 0), 'the current runs along the whole trail');
   check(out.beside === 0 && out.selfHurt === 0, 'and spares whoever is out of it, and the party');
   check(out.dry[0] > 0 && out.dry[1] === 0 && out.gap[0] > 0 && out.gap[1] === 0, 'it needs water that touches');
