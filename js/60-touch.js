@@ -287,6 +287,9 @@ touchButton('guard', touchPads, touchHoldKey('block'));
 touchButton('jump', touchPads, touchHoldKey('jump'));
 touchButton('crouch', touchPads, touchHoldKey('slide'));
 touchButton('use', touchPads, touchHoldKey('interact'));
+/** The Sprint button turns running on and off. The key is only held while the stick moves you. */
+let touchRun = false;
+touchButton('sprint', touchPads, { up: () => (touchRun = !touchRun) });
 /** The reload key of the next step, so one button loads the musket. */
 function touchLoadKey() {
   const ld = musketLoad(ctrl);
@@ -539,9 +542,8 @@ function touchUp(e) {
     cancelled = e.type === 'pointercancel',
     quick = !cancelled && !f.moved && now - f.at < 300;
   if (f.job === 'stick') {
-    touchStickBase.classList.remove('on', 'far');
+    touchStickBase.classList.remove('on');
     touchStickBase.style.cssText = '';
-    touchKey(KB.sprint, false);
     touchStick(0, 0);
   } else if (f.job === 'heal') touchKey(KB.healing, false);
   else if (f.job === 'look') {
@@ -614,15 +616,12 @@ function touchStickMove(f) {
     dx = f.x - f.x0,
     dy = f.y - f.y0,
     d = Math.hypot(dx, dy),
-    k = d > R ? R / d : 1,
-    far = d > R * 1.25;
+    k = d > R ? R / d : 1;
   touchStickBase.classList.add('on');
-  touchStickBase.classList.toggle('far', far);
   touchStickBase.style.setProperty('--x', f.x0 + 'px');
   touchStickBase.style.setProperty('--y', f.y0 + 'px');
   touchStickBase.style.setProperty('--dx', dx * k + 'px');
   touchStickBase.style.setProperty('--dy', dy * k + 'px');
-  touchKey(KB.sprint, far && touchMode() === 'play');
   if (d < R * 0.22) touchStick(0, 0);
   else touchStick(+(dx / d).toFixed(3), +(dy / d).toFixed(3));
 }
@@ -662,10 +661,13 @@ function touchFrame() {
     if (mode !== 'book' && mode !== 'burst') touchLetGo();
     if (mode !== 'play' && mode !== 'book' && mode !== 'command' && mode !== 'build') {
       touchStick(0, 0);
-      touchStickBase.classList.remove('on', 'far');
+      touchStickBase.classList.remove('on');
       touchStickBase.style.cssText = '';
     }
   }
+  // out of breath: back to a walk, so stamina is never kept at nothing
+  if (touchRun && ctrl && ctrl.sta < 1) touchRun = false;
+  touchKey(KB.sprint, touchRun && mode === 'play' && !!(moveStick.x || moveStick.y));
   for (const f of touchOnCanvas.values()) {
     // a finger resting on a companion lists their orders
     if (f.job === 'look' && !f.moved && !f.done && now - f.at > TOUCH_HOLD) {
@@ -718,6 +720,8 @@ function touchDraw(now) {
   show('jump', play, 'Jump');
   show('crouch', play, 'Crouch');
   show('use', play, 'Use');
+  show('sprint', play, 'Sprint');
+  touchButtons.sprint.node.classList.toggle('lit', touchRun);
   show(
     'ability',
     play && (magic || !!ability || isBard(ctrl)),

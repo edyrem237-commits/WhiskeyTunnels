@@ -57,7 +57,22 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(at.dx > from[0] - from[1] + 0.3 && !at.sprint && at.face, 'the stick walks right on the screen, facing that way'); // prettier-ignore
   await finger(1, [260, 420]);
   await wait(150);
-  check(await is(() => ctrl.sprint), 'pushing the stick right out sprints');
+  check(
+    await is(() => !ctrl.sprint && ctrl.sta === maxSta(ctrl)),
+    'pushing the stick right out still walks and costs no stamina'
+  );
+  // straight to the button: Chromium's fake fingers can't lift the second one and leave the first down
+  const tapRun = () => is(() => { for (const type of ['pointerdown', 'pointerup']) document.getElementById('t-sprint').dispatchEvent(new PointerEvent(type, { pointerId: 77, bubbles: true })); }); // prettier-ignore
+  await tapRun();
+  check(await until(() => ctrl.sprint), 'the Sprint button makes the stick run');
+  await shot('sprint');
+  await tapRun();
+  check(await until(() => !ctrl.sprint), 'and pressed again it walks');
+  await tapRun();
+  check(await until(() => ctrl.sprint), 'and once more it runs');
+  await is(() => void (ctrl.sta = 0.5));
+  check(await until(() => !touchRun && !ctrl.sprint), 'out of stamina it goes back to walking by itself');
+  await is(() => void (ctrl.sta = maxSta(ctrl)));
   await finger(2, await spot('t-jump'));
   check(await until(() => ctrl.z > groundZ(ctrl) + 0.05), 'the other thumb jumps while walking');
   await finger(2, null);

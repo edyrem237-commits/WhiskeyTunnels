@@ -1118,6 +1118,11 @@ const versionNotes = [
     'The water from Stream now comes down at your cursor instead of always flying its full length, and it reaches 12 tiles instead of 9. It floods a wider patch where it lands and leaves a broader trail. Puddles from water magic fade out smoothly over their last five seconds, with motes of mana rising from them.',
     ['Magic', 'Stream lands where you point, leaves more water, and the puddles fade out smoothly.'],
   ],
+  [
+    'Sprint button on phones',
+    'On touch screens the stick only walks now. A Sprint button turns running on and off, and it turns itself off when stamina runs out.',
+    ['Interface', 'Phone controls improved.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
