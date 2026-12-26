@@ -1148,6 +1148,11 @@ const versionNotes = [
     'On phones the game now shrinks itself to the screen instead of using the browser’s zoom, so the buttons and panels stay in place when the phone is turned back and forth.',
     ['Interface', 'Phone fixes.'],
   ],
+  [
+    'Wading in',
+    'Walking off a beach now takes you into the water a little at a time: ankles, then knees, then wading depth two tiles out. Narrow streams only come partway up.',
+    ['World', 'Water has a shallow edge.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

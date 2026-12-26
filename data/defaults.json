@@ -3894,6 +3894,7 @@
     "speedMultiplier": 0.35,
     "sink": 0.58,
     "deepSink": 1.3,
+    "wadeTiles": 2,
     "deepStaminaShare": 0.18,
     "drownSeconds": 1.5,
     "driftSpeed": 2.2,
