@@ -155,7 +155,8 @@ function attractBootWorld() {
 }
 
 function startAttract() {
-  if (new URLSearchParams(location.search).get('stage')) return;
+  const q = new URLSearchParams(location.search);
+  if (q.get('stage') || q.has('noattract')) return;
   attractSavedWavesMapId = wavesMapId;
   attractMute = true;
   attractActive = true;

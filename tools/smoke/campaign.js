@@ -7,7 +7,8 @@ module.exports = async ({ browser, base, check, failures }) => {
   // a terrain venture, hex events, dying back to the save, continuing after a reload
   const sPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   sPage.on('pageerror', e => failures.push('story pageerror: ' + e.message));
-  await sPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
+  await sPage.goto(base + '/index.html');
+  await sPage.waitForFunction(() => window.__game && recRun && recRun.names);
   await sPage.click('#play');
   await sPage.click('#modes button[data-mode="story"]');
   check(

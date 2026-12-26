@@ -829,7 +829,8 @@ recFindNames()
       state === 'menu' &&
       menu.dataset.screen === 'home' &&
       menu.style.display !== 'none' &&
-      !new URLSearchParams(location.search).get('stage')
+      !new URLSearchParams(location.search).get('stage') &&
+      !new URLSearchParams(location.search).has('noattract')
     )
       startAttract();
   })
