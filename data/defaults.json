@@ -5175,6 +5175,7 @@
     "staminaReference": 143,
     "killRefund": 0.35,
     "mergeSeconds": 0.15,
+    "chainSeconds": 1.4,
     "hitSounds": 3,
     "hitSparks": 4,
     "coinMergeTiles": 1.5

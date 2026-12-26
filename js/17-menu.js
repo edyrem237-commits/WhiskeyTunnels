@@ -1148,6 +1148,11 @@ const versionNotes = [
     'On phones the game now shrinks itself to the screen instead of using the browser’s zoom, so the buttons and panels stay in place when the phone is turned back and forth.',
     ['Interface', 'Phone fixes.'],
   ],
+  [
+    'Bigger damage numbers',
+    'Damage numbers slam in and have a style for every size: plain at one and two digits, gold and then glowing at three and four, burning red at five and six. They grow with how much of the enemy’s health the hit took and with every hit in a row, and from the third hit on they count your chain. A swing into a crowd adds up to one big number. Your own hits are larger than your companions’.',
+    ['Combat', 'Damage numbers react to big hits and to hits in a row.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

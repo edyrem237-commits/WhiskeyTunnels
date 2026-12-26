@@ -19771,6 +19771,10 @@
           "type": "number",
           "minimum": 0
         },
+        "chainSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
         "hitSounds": {
           "type": "number",
           "minimum": 0
@@ -19799,6 +19803,7 @@
         "staminaReference",
         "killRefund",
         "mergeSeconds",
+        "chainSeconds",
         "hitSounds",
         "hitSparks",
         "coinMergeTiles"
