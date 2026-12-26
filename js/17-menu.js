@@ -998,6 +998,11 @@ const versionNotes = [
     'In the campaign, every other spell now has power tier looks too, and never looks weaker than its own tier. Flamethrower, Firewall and Big Heal look tier 2 when you learn them and superhuman in the third power tier. Lightning, Healing Prayer and Fireball look superhuman from the start: Lightning calls more bolts out of the sky, a prayer draws a turning seal and ends in a pillar of light, and Fireball is a small sun that bursts into a column of fire. Damage, healing and reach are unchanged, and so are Dungeons and Zombie Waves.',
     ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
   ],
+  [
+    'Menus keep their shape at every size',
+    'Zooming the browser out, a large screen or a low window no longer stretches the arches above the menus: they keep their own shape on the main menu, party select, character creation, multiplayer, settings, the keyboard map, the satchel, traders, skills and the end screens, and the wood behind them does too. On windows larger than 1920 by 945 the menus grow evenly, so 75% zoom looks the same as 100%. The window with the knight is back on the main menu, and the arches no longer cover the text above them in the multiplayer lobby.',
+    ['Menus', 'Menus keep their shape at every zoom and screen size.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
