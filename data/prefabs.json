@@ -11991,7 +11991,7 @@
       "w": 2,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0.1, 0.2, 1.6, 0.6]],
       "boxes": [
         {
           "part": "prop",
@@ -12087,7 +12087,7 @@
       "structure": true,
       "w": 2,
       "d": 1,
-      "solid": [],
+      "solid": [[0.1, 0.35, 1.8, 0.26]],
       "boxes": [
         {
           "part": "prop",
@@ -12202,7 +12202,7 @@
       "w": 3,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0.1, 0.2, 1.6, 0.65]],
       "boxes": [
         {
           "part": "prop",
@@ -12301,7 +12301,7 @@
       "w": 2,
       "d": 2,
       "low": true,
-      "solid": [],
+      "solid": [[0.1, 0.3, 1.6, 1.1]],
       "boxes": [
         {
           "part": "prop",
@@ -12917,7 +12917,7 @@
       "w": 2,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0, 0.35, 2, 0.3]],
       "boxes": [
         {
           "part": "prop",
@@ -14211,7 +14211,7 @@
       "w": 3,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0.1, 0.25, 2.7, 0.5]],
       "boxes": [
         {
           "part": "prop",
@@ -14307,7 +14307,7 @@
       "w": 4,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0.1, 0.4, 3.8, 0.2]],
       "boxes": [
         {
           "part": "prop",
@@ -14498,7 +14498,7 @@
       "w": 3,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0.2, 0.1, 2.2, 1]],
       "boxes": [
         {
           "part": "prop",
@@ -14660,7 +14660,7 @@
       "w": 3,
       "d": 1,
       "low": true,
-      "solid": [],
+      "solid": [[0.2, 0.1, 2.2, 1]],
       "boxes": [
         {
           "part": "prop",

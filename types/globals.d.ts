@@ -209,6 +209,11 @@ declare function waveLanes(): { name: string; spots: [number, number][]; drop?: 
 declare function pickWaveLane(n: number): number;
 declare function buildDeepWater(m: any): void;
 declare function deepTile(i: number): boolean;
+declare let ropePosts: any[];
+declare function drawRopePost(post: any): void;
+declare function ropeStops(o: any, x0: number, y0: number, x1: number, y1: number): boolean;
+declare const ropeRim: Set<number>;
+declare function ropeSlide(o: any, dx: number, dy: number): number[] | null;
 declare function openDeep(x: number, y: number): boolean;
 declare function inDeep(o: any): boolean;
 declare function shunsDeep(o: any, x: number, y: number): boolean;
@@ -217,3 +222,4 @@ declare function driftDowned(m: any, dt: number): void;
 declare function fallFromShip(e: any, dt: number): boolean;
 declare function drawRopeRail(dk: any, near: boolean): void;
 declare function drawRopeDeck(dk: any): void;
+declare function standSolids(S: any, rects: any[], z: number): void;

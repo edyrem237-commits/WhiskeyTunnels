@@ -44,6 +44,21 @@ module.exports = async ({ browser, base, check, failures }) => {
     for (let k = 0; k < 200; k++) moveBody(mate, 0.05, 0.05);
     out.mateDeep =
       deepTile(Math.floor(mate.y) * MW + Math.floor(mate.x)) && !deckAt(Math.floor(mate.x), Math.floor(mate.y));
+    // ropes: no walking off the side of a bridge, and every bridge has all its posts and rope pieces
+    const mid = ropeSpans.reduce((a, b) => (b.len > a.len ? b : a)),
+      walker = { r: 0.28, team: 'party', x: mid.ax + mid.ux * mid.len * 0.5, y: mid.ay + mid.uy * mid.len * 0.5, z: mid.z }; // prettier-ignore
+    for (let k = 0; k < 200; k++) moveBody(walker, -mid.uy * 0.05, mid.ux * 0.05);
+    out.off = Math.round(onSpan(mid, walker.x, walker.y)[1] * 100) / 100;
+    out.posts = ropePosts.length / ropeSpans.length;
+    out.unowned = 0;
+    for (const dk of new Map(
+      [...decks.values()].filter(d => d.rope).map(d => [d.rope.x0 + d.x + ',' + (d.rope.y0 + d.y), d])
+    ).values()) {
+      const S = ropeSpan(dk);
+      for (const side of [-1.3, 1.3])
+        for (let t = 0.25; t < S.len; t += 0.5)
+          if ([...decks.values()].filter(d => d.rope && ownsRope(d, S, t, side)).length !== 1) out.unowned++;
+    }
     // out at sea, 8 tiles from land
     const sea = deep.find(i => shoreDist[i] === 8);
     put(me, sea);
@@ -99,7 +114,9 @@ module.exports = async ({ browser, base, check, failures }) => {
     // the furniture: every piece stands, and none of it blocks a walk, a bridge or a landing place
     const look = waveMapNow().look;
     out.stands = structures.length - look.pieces.length;
-    out.blocks = map.reduce((n, t, i) => n + (prefabSolidCells[i] && (t === 9 || deckAt(i % MW, (i / MW) | 0)) ? 1 : 0), 0); // prettier-ignore
+    const [, bx, by] = look.pieces.find(q => q[0] === 'waiting_bench');
+    out.bench = collides(bx + 1.4, by + 0.1, 0.27, 0.5, true);
+    out.blocks = map.reduce((n, t, i) => n + (prefabSolidCells[i] && deckAt(i % MW, (i / MW) | 0)?.rope ? 1 : 0), 0); // prettier-ignore
     out.inLane = waveLanes()
       .flatMap(l => l.spots)
       .filter(([x, y]) => prefabSolidCells[y * MW + x]).length;
@@ -142,9 +159,12 @@ module.exports = async ({ browser, base, check, failures }) => {
   check(!r.openBeds && !r.offWalk, 'sick beds are under a roof, benches and queue ropes on the boardwalk ' + s);
   check(!r.wetPosts.length, 'every rope bridge stands on sand or planks at both ends ' + s);
   check(r.round, 'a zombie against the wall of a tent walks round it ' + s);
-  check(!r.blocks, 'no island piece blocks a walk, a pier or a bridge ' + s);
+  check(!r.blocks, 'no island piece blocks a rope bridge ' + s);
   check(
     r.wade[0] < 0.2 && r.wade.every((v, i) => !i || v >= r.wade[i - 1]) && r.wade[4] === 1,
     'the water gets deeper a little at a time from the beach ' + s
   );
+  check(r.bench, 'a bench blocks the way ' + s);
+  check(r.off < 1.25, 'the ropes stop you walking off a bridge ' + s);
+  check(r.posts === 4 && !r.unowned, 'every bridge draws its posts and all of its ropes ' + s);
 };

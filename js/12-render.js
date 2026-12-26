@@ -91,6 +91,7 @@ function dpush(d) {
   o.pbox = null;
   o.pinst = null;
   o.ship = null;
+  o.post = null;
   o.dress = null;
   o.plant = 0;
   o.struct = null;
@@ -537,6 +538,13 @@ function render() {
         r.v = o.v;
       }
     }
+  }
+  for (const post of ropePosts) {
+    const i = post.dk.y * MW + post.dk.x;
+    if (!seen[i] || !onScreen(post.x, post.y, 120)) continue;
+    const o = dpush(Math.floor(post.x) + Math.floor(post.y) + 2 + post.dk.z * 0.35);
+    o.post = post;
+    o.v = fogSoft[i];
   }
   // Formal dungeon architecture: stone pillars & framed doorway archways
   if (dungeonDecor && dungeonDecor.length) {
@@ -994,6 +1002,10 @@ function render() {
         );
         if (ez) ctx.translate(0, ez * Z_PX);
       }
+      ctx.globalAlpha = 1;
+    } else if (o.post) {
+      ctx.globalAlpha = fogA(o.v);
+      drawRopePost(o.post);
       ctx.globalAlpha = 1;
     } else if (o.ship) {
       drawAirship(o.ship);
