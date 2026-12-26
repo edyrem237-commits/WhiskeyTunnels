@@ -63,7 +63,7 @@ canvas {
   flex-direction: column;
   gap: 6px;
   margin-bottom: 12px;
-  max-height: min(32vh, 280px);
+  max-height: min(32 * var(--vh), 280px);
   overflow: auto;
 }
 .waves-map-blurb {
@@ -75,7 +75,7 @@ canvas {
 #menu .waves-map-list button {
   width: 100%;
   min-height: 36px;
-  font-size: clamp(13px, 1.6vh, 16px);
+  font-size: clamp(13px, 1.6 * var(--vh), 16px);
   text-align: left;
   padding: 6px 10px;
 }
@@ -134,7 +134,7 @@ summary:focus-visible {
   border: 3px solid #e9e4d4;
   box-shadow: 8px 8px 0 #000;
   padding: 18px 22px;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100 * var(--vh) - 24px);
   overflow: auto;
 }
 h1 {
@@ -415,8 +415,19 @@ input[type='range'] {
   margin-bottom: 6px;
 }
 
+/* --ui (set by resize() in js/01-config.js) enlarges the menus evenly on windows larger than 1920 x 945, which is also what
+   zooming the browser out gives. Inside them use --vh and --vw: zoom would enlarge plain vh and vw a second time. */
+:root {
+  --ui: 1;
+}
+.menu-shell,
+#settings > * {
+  zoom: var(--ui);
+}
 #menu,
 #settings {
+  --vh: calc(1vh / var(--ui));
+  --vw: calc(1vw / var(--ui));
   --paper: #f0ede4;
   --slate: #252527;
   --display: Cormorant, Georgia, serif;
@@ -461,21 +472,27 @@ input[type='range'] {
   inset: 0 5% 0 50%;
   margin: auto;
   /* sized to the art (608 x 843) so the sill sits right under it, centered in the screen */
-  height: min(88%, 62vw, 990px);
+  height: min(88 * var(--vh), 62 * var(--vw), 990px);
   aspect-ratio: 608 / 843;
-  background: center/100% 100% no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
   z-index: -1;
+}
+/* The width follows the height too, so the arch above the menu always has room at its own proportions. */
+.menu-shell {
+  --nav: min(36 * var(--vw), 510px, max(46 * var(--vh), 270px));
 }
 .menu-title,
 .menu-nav {
-  width: min(36vw, 510px);
+  width: var(--nav);
 }
 .menu-title {
-  margin-bottom: clamp(92px, 18vh, 205px);
+  margin-bottom: calc(var(--nav) * 0.44);
 }
 .menu-title h1 {
   color: inherit;
-  font: min(6.1vw, 9vh, 87px)/0.92 var(--display);
+  font: calc(var(--nav) * 0.17) / 0.92 var(--display);
   letter-spacing: 0.045em;
   border-bottom: 1px solid #ffffff42;
   padding-bottom: 0.35em;
@@ -504,8 +521,10 @@ input[type='range'] {
   bottom: calc(100% - 2px);
   left: -4%;
   width: 108%;
-  height: var(--cap, 115px);
-  background: center bottom/100% 100% no-repeat;
+  aspect-ratio: 490 / 197; /* the art's own shape: never set a height, make room above with 44% of the width */
+  background-position: center bottom;
+  background-size: contain;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:after {
@@ -514,8 +533,8 @@ input[type='range'] {
   inset: 0 5% 0 50%;
   margin: auto;
   height: 14px;
-  width: calc(min(88vh, 62vw, 990px) * 0.745);
-  translate: 0 calc(min(88vh, 62vw, 990px) / 2);
+  width: calc(min(88 * var(--vh), 62 * var(--vw), 990px) * 0.745);
+  translate: 0 calc(min(88 * var(--vh), 62 * var(--vw), 990px) / 2);
   background: #343437;
   border: 1px solid #4b4b4e;
   box-shadow: 0 8px 16px #0006;
@@ -524,22 +543,21 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-block: 2vh;
+  padding-block: calc(2 * var(--vh));
 }
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
-  --cap: clamp(100px, 16vh, 190px);
-  padding: 0 min(3.5vw, 52px) 30px;
-  min-height: 49vh;
+  padding: 0 min(3.5 * var(--vw), 52px) 30px;
+  min-height: calc(49 * var(--vh));
 }
 .menu-nav,
 .menu-modes {
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.4vh, 15px);
+  gap: clamp(5px, 1.1 * var(--vh), 15px);
 }
 #menu .menu-nav :is(button, a.btn) {
-  font-size: clamp(20px, 3.1vh, 30px);
-  min-height: clamp(40px, 6vh, 59px);
+  font-size: clamp(20px, 3.1 * var(--vh), 30px);
+  min-height: clamp(34px, 5.2 * var(--vh), 59px);
   width: 100%;
 }
 .menu-nav:after,
@@ -552,7 +570,7 @@ input[type='range'] {
     sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.13em;
-  margin-top: clamp(2px, 1.7vh, 20px);
+  margin-top: clamp(2px, 1.7 * var(--vh), 20px);
   background: transparent;
   color: var(--paper);
   border: 0;
@@ -563,7 +581,7 @@ input[type='range'] {
   background: #353537;
 }
 #versionHistory {
-  width: min(590px, 94vw);
+  width: min(590px, 94 * var(--vw));
   padding: 0;
   color: var(--paper);
   background: var(--slate);
@@ -579,7 +597,7 @@ input[type='range'] {
   border-bottom: 1px solid #575759;
 }
 #versionHistory h2 {
-  font: clamp(22px, 4vw, 32px) var(--display);
+  font: clamp(22px, 4 * var(--vw), 32px) var(--display);
   text-transform: none;
   margin: 6px 0 0;
   padding: 0;
@@ -621,7 +639,7 @@ input[type='range'] {
   color: #d1cdc4;
 }
 #versionHistory ol {
-  max-height: min(56vh, 470px);
+  max-height: min(56 * var(--vh), 470px);
   overflow: auto;
   overscroll-behavior: contain;
   margin: 0;
@@ -670,9 +688,6 @@ input[type='range'] {
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
   padding-top: 8px;
 }
-#menu[data-screen='modes'] .menu-title {
-  margin-bottom: clamp(114px, 18.5vh, 198px);
-}
 #menu[data-screen='modes'] .menu-editor {
   display: none;
 }
@@ -698,7 +713,7 @@ input[type='range'] {
   text-transform: uppercase;
   position: static;
   width: auto;
-  height: auto;
+  aspect-ratio: auto;
   background: none;
   font: 21px var(--display);
   margin-right: auto;
@@ -735,7 +750,7 @@ input[type='range'] {
   text-transform: uppercase;
   position: static;
   width: auto;
-  height: auto;
+  aspect-ratio: auto;
   background: none;
   font: 21px var(--display);
   margin-right: auto;
@@ -771,19 +786,19 @@ input[type='range'] {
   gap: 2.3%;
   max-width: 1110px;
   margin: 0 auto;
-  padding-top: clamp(104px, 15vh, 160px);
 }
 .arch {
-  --cap: clamp(102px, 15vh, 160px);
   text-align: center;
+  margin-top: 44%;
 }
-.arch:not(.character) {
-  margin-top: 6vh;
+/* the side arches are narrower: the same drop as the middle one, and a little lower */
+.triptych .arch:not(.character) {
+  margin-top: calc(56% + 2 * var(--vh));
 }
 #menu .arch h3,
 #settings h1,
 .story summary {
-  font: clamp(21px, 2.3vw, 32px) var(--display);
+  font: clamp(21px, 2.3 * var(--vw), 32px) var(--display);
   color: inherit;
   text-transform: uppercase;
   margin: 0 0 12px;
@@ -795,8 +810,8 @@ input[type='range'] {
   position: relative;
   width: 100%;
   border-width: 0 0 1px;
-  min-height: clamp(40px, 6.3vh, 64px);
-  font-size: clamp(18px, 1.72vw, 24px);
+  min-height: clamp(40px, 6.3 * var(--vh), 64px);
+  font-size: clamp(18px, 1.72 * var(--vw), 24px);
 }
 #menu #classList button:not(:hover, [aria-pressed='true']) {
   background: none;
@@ -818,13 +833,13 @@ input[type='range'] {
 }
 #className {
   display: block;
-  font: clamp(23px, 2.65vw, 38px) var(--display);
+  font: clamp(23px, 2.65 * var(--vw), 38px) var(--display);
   margin-top: 5px;
 }
 #sigil {
   display: block;
-  width: min(85%, 25vh, 245px);
-  margin: 1vh auto;
+  width: min(85%, 25 * var(--vh), 245px);
+  margin: calc(1 * var(--vh)) auto;
 }
 .sizes {
   justify-content: center;
@@ -854,7 +869,7 @@ input[type='range'] {
 #stats,
 #kit {
   text-align: left;
-  font-size: clamp(13px, 1.1vw, 16px);
+  font-size: clamp(13px, 1.1 * var(--vw), 16px);
 }
 #stats span {
   float: right;
@@ -994,14 +1009,12 @@ input[type='range'] {
   display: none;
 }
 #menu .story .slot > :is(.looks, .slot-fields, .portrait) {
+  margin-top: 44%;
   border: 0;
   border-inline: 8px solid #343437;
   padding: 10px 8% 20px;
   background: var(--slate);
   font-size: 15px;
-}
-.story .slot-fields:before {
-  --cap: 110px;
 }
 #settings {
   gap: 24px;
@@ -1009,6 +1022,7 @@ input[type='range'] {
 }
 #settings nav {
   width: 264px;
+  margin-top: 110px;
   padding: 12px 24px 42px;
 }
 #settings nav button {
@@ -1018,7 +1032,7 @@ input[type='range'] {
 #settings .card {
   border: 7px solid #343437;
   max-width: 680px;
-  max-height: 85vh;
+  max-height: calc(85 * var(--vh));
 }
 #settings [data-search] {
   scroll-margin-top: 80px;
@@ -1036,25 +1050,24 @@ input[type='range'] {
   }
   #menu .menu-title,
   #menu .menu-nav {
-    width: min(420px, 94%);
     margin-inline: auto;
   }
-  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:is(:before, :after) {
+  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before,
+  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:after {
     display: none;
   }
-  .menu-title h1 {
-    font-size: min(11vw, 8vh);
+  .menu-shell {
+    --nav: min(420px, 80 * var(--vw), max(46 * var(--vh), 270px));
   }
   .triptych,
   #menu .story #slots {
     grid-template-columns: minmax(0, 1fr);
     width: min(100%, 450px);
-    gap: 132px;
-    --cap: 110px;
+    gap: 22px;
   }
-  .triptych .arch {
-    --cap: 110px;
-    margin: 0;
+  .triptych .arch,
+  .triptych .arch:not(.character) {
+    margin: 44% 0 0;
   }
   #menu .story .slot > :is(.portrait, .slot-fields, .looks) {
     grid-column: auto;
@@ -1102,6 +1115,23 @@ input[type='range'] {
   }
 }
 @media (max-height: 740px) {
+  #settings nav {
+    padding-block: 0 12px;
+  }
+  #settings nav button {
+    margin: 3px auto;
+  }
+  .menu-title h1 {
+    font-size: calc(var(--nav) * 0.15);
+  }
+  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
+    padding-bottom: 10px;
+  }
+  #menu .menu-nav #versionButton {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    padding: 6px 0 2px;
+  }
   #menu .menu-nav .screen-label {
     display: none;
   }
@@ -1125,7 +1155,7 @@ input[type='range'] {
   gap: 24px;
   align-items: flex-start;
   width: min(100%, 1560px);
-  max-height: calc(100vh - 24px);
+  max-height: calc(100 * var(--vh) - 24px);
   font: 14px system-ui;
 }
 #keymap[hidden] {
@@ -1182,7 +1212,7 @@ input[type='range'] {
   border: 7px solid #343437;
   box-shadow: 8px 8px 0 #000;
   padding: 0 22px 18px;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100 * var(--vh) - 24px);
   overflow: auto;
   container-type: inline-size;
 }
@@ -1530,7 +1560,8 @@ input[type='range'] {
 @media (max-width: 880px) {
   #settings #keymap nav {
     display: flex;
-    width: auto;
+    width: min(100%, 420px);
+    margin: min(44%, 185px) auto 0;
   }
 }
 
@@ -1669,22 +1700,18 @@ input[type='range'] {
   width: 100%;
   max-width: 1110px;
   margin: 0 auto;
-  padding-top: clamp(12px, 2vh, 28px);
+  padding-top: clamp(12px, 2 * var(--vh), 28px);
 }
 #mpLobby > h2 {
   position: relative;
   z-index: 1;
-  margin-bottom: clamp(8px, 1.5vh, 18px);
+  margin-bottom: clamp(8px, 1.5 * var(--vh), 18px);
 }
 #mpLobby .mp-grid {
   display: grid;
-  gap: clamp(14px, 2.5vw, 24px);
+  gap: clamp(14px, 2.5 * var(--vw), 24px);
   grid-template-columns: 1fr 1fr;
   align-items: start;
-}
-#mpLobby .arch:not(.character) {
-  margin-top: 0;
-  --cap: clamp(88px, 12vh, 120px);
 }
 #mpLobby .mp-hint {
   margin: 0 0 12px;
@@ -1722,7 +1749,7 @@ input[type='range'] {
 }
 #mpLobby .mp-action-pick button {
   min-height: 44px;
-  font-size: clamp(15px, 2.4vw, 18px);
+  font-size: clamp(15px, 2.4 * var(--vw), 18px);
 }
 #mpLobby .mp-transport-pick {
   display: flex;
@@ -1811,7 +1838,7 @@ input[type='range'] {
 #mpLobby .mp-toggle button {
   flex: 1 1 auto;
   min-width: min(140px, 46%);
-  font-size: clamp(14px, 2.2vw, 17px);
+  font-size: clamp(14px, 2.2 * var(--vw), 17px);
   min-height: 36px;
   padding: 6px 8px;
 }
@@ -1841,7 +1868,7 @@ input[type='range'] {
   line-height: 1.35;
   resize: vertical;
   min-height: 4.5em;
-  max-height: min(28vh, 220px);
+  max-height: min(28 * var(--vh), 220px);
   overflow: auto;
   word-break: break-all;
 }
@@ -1929,9 +1956,6 @@ input[type='range'] {
 @media (max-width: 720px) {
   #mpLobby .mp-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 100px;
-  }
-  #mpLobby .arch {
-    --cap: 100px;
+    gap: 18px;
   }
 }

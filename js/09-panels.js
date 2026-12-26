@@ -14,16 +14,26 @@ function drawSlate(x, y, w, h, edge = '#565659') {
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 }
 function drawArchPanel(x, y, w, h) {
-  const cap = Math.min(y - 4, 116);
+  // the arch keeps its own shape: as wide as the panel, or a smaller one in the middle when there is little room above
+  const art = gameArt.arch,
+    shape = art.naturalWidth ? art.naturalHeight / art.naturalWidth : 0,
+    cap = Math.min(y - 4, w * 1.042 * shape),
+    aw = shape ? cap / shape : 0;
   drawSlate(x, y, w, h);
   ctx.fillStyle = '#343437';
   for (const left of [x, x + w - 7]) ctx.fillRect(left, y, 7, h);
-  if (cap > 20 && gameArt.arch.naturalWidth) ctx.drawImage(gameArt.arch, x - w * 0.021, y - cap, w * 1.042, cap + 3);
+  if (cap > 20) ctx.drawImage(art, x + (w - aw) / 2, y - cap + 3, aw, cap);
 }
 function woodBackdrop() {
   ctx.fillStyle = '#321b16';
   ctx.fillRect(0, 0, VW, VH);
-  if (gameArt.wood.naturalWidth) ctx.drawImage(gameArt.wood, 0, 0, VW, VH);
+  const { wood } = gameArt;
+  if (!wood.naturalWidth) return;
+  // fills the screen at its own shape; what doesn't fit is cut off
+  const k = Math.max(VW / wood.naturalWidth, VH / wood.naturalHeight),
+    w = wood.naturalWidth * k,
+    h = wood.naturalHeight * k;
+  ctx.drawImage(wood, (VW - w) / 2, (VH - h) / 2, w, h);
 }
 // ---------- shared Gothic UI kit for canvas panels (matches the menus, Settings and the keyboard map) ----------
 const UI = {

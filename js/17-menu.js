@@ -1003,6 +1003,11 @@ const versionNotes = [
     'The Bard can now be learned in the campaign. A wandering musician travels with one of the refugee groups between the Dock and the Mountain Village that had no teacher before. The other teachers stay where they were. In new campaigns the musician is one of the people you have to have met before anyone offers an apprenticeship; campaigns already begun don’t need it, but can still find the musician.',
     ['Campaign', 'Someone new travels with the refugees.'],
   ],
+  [
+    'Menus keep their shape at every size',
+    'Zooming the browser out, a large screen or a low window no longer stretches the arches above the menus: they keep their own shape on the main menu, party select, character creation, multiplayer, settings, the keyboard map, the satchel, traders, skills and the end screens, and the wood behind them does too. On windows larger than 1920 by 945 the menus grow evenly, so 75% zoom looks the same as 100%. The window with the knight is back on the main menu, and the arches no longer cover the text above them in the multiplayer lobby.',
+    ['Menus', 'Menus keep their shape at every zoom and screen size.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
