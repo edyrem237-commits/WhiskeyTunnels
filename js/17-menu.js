@@ -998,6 +998,11 @@ const versionNotes = [
     'In the campaign, every other spell now has power tier looks too, and never looks weaker than its own tier. Flamethrower, Firewall and Big Heal look tier 2 when you learn them and superhuman in the third power tier. Lightning, Healing Prayer and Fireball look superhuman from the start: Lightning calls more bolts out of the sky, a prayer draws a turning seal and ends in a pillar of light, and Fireball is a small sun that bursts into a column of fire. Damage, healing and reach are unchanged, and so are Dungeons and Zombie Waves.',
     ['Visuals', 'Flamethrower, Firewall, Lightning, Fireball and the great heals look their part.'],
   ],
+  [
+    'A musician on the road',
+    'The Bard can now be learned in the campaign. A wandering musician travels with one of the refugee groups between the Dock and the Mountain Village that had no teacher before. The other teachers stay where they were. In new campaigns the musician is one of the people you have to have met before anyone offers an apprenticeship; campaigns already begun don’t need it, but can still find the musician.',
+    ['Campaign', 'Someone new travels with the refugees.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
