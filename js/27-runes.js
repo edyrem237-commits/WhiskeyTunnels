@@ -8,8 +8,9 @@ const RUNES = {
   explode: { share: 0.75, radius: 2, more: 0.5, knock: 9, airTime: 0.5 },
   // goes through `through` more enemies per rune, and through zombie plate
   pierce: { through: 3 },
-  // a volley instead of one ball: `balls` (and `more` per further rune), each weaker, each going through `through` more
-  volley: { balls: 5, more: 2, share: [0.4, 0.36, 0.34], through: 2, spreadDeg: 6 },
+  // a volley instead of one ball, poured out while the trigger is held, about `gap` seconds apart. Each ball flies its
+  // own random way within `spreadDeg` of the aim (wider standing) at its own speed. `balls` (and `more` per further rune), each weaker, each going through `through` more
+  volley: { balls: 5, more: 2, share: [0.4, 0.36, 0.34], through: 2, spreadDeg: 13, speed: [0.7, 1.15], gap: 0.13 },
   // standing: hold the trigger this long, a much wider cone, and a kick that throws you back; crouched none of that
   stand: { hold: 0.7, spread: 2.5, kick: 4, perRune: 2.5 },
   aiClose: 3, // a companion with an enemy this near fires with what it has
@@ -22,18 +23,20 @@ const RUNE_LIST = [
 ];
 const runeOf = id => RUNE_LIST.find(r => r.id === id);
 const isMageMusketeer = m => m.subclass === 'mage_musketeer' && !m.classless;
-const newRunes = wid => ({ wid, list: [], act: '', t: 0, dur: 0, queued: '', lockedAt: -9 });
+const newRunes = wid => ({ wid, list: [], act: '', t: 0, dur: 0, queued: '', lockedAt: -9, left: 0, balls: 0, gap: 0 });
 /** The runes on the musket in m's hands, or null. */
 const runesOf = m => (m.runes && holdingMusket(m) && m.runes.wid === weaponId(m) ? m.runes : null);
 const runeCount = (list, id) => list.filter(r => r === id).length;
-const musketReady = m => !musketLoad(m) && !(m.reloads[weaponId(m)] > 0);
+/** Balls of a volley still in the barrel. Its runes stay on until the last one is out. */
+const volleyLeft = m => (runesOf(m) && runesOf(m).left) || 0;
+const musketReady = m => !musketLoad(m) && !(m.reloads[weaponId(m)] > 0) && !volleyLeft(m);
 /** A steady stance: crouched. Companions always brace themselves. */
 const runeBraced = m => m.crouch || m.ai;
 /** How much wider the shot of a Mage Musketeer on their feet goes. */
 const standSpread = m => (isMageMusketeer(m) && !runeBraced(m) ? RUNES.stand.spread : 1);
 /** The trigger on a loaded musket, standing: starts the hold instead of firing. */
 function holdStandShot(m, wid) {
-  if (!isMageMusketeer(m) || runeBraced(m) || m.standShot || m.loads[wid]) return false;
+  if (!isMageMusketeer(m) || runeBraced(m) || m.standShot || volleyLeft(m) || m.loads[wid]) return false;
   if (!(m.standT > 0)) m.standT = 1e-6;
   return true;
 }
@@ -52,14 +55,14 @@ function tickStandShot(m, dt) {
   m.standShot = false;
 }
 /** The kick of the shot, on top of a plain musket's. It grows with the runes. */
-function runeKick(m, a, n) {
+function runeKick(m, a, n, share = 1) {
   const S = RUNES.stand,
-    kick = runeBraced(m) ? 0.3 * n : S.kick + S.perRune * n;
+    kick = share * (runeBraced(m) ? 0.3 * n : S.kick + S.perRune * n);
   m.kx -= Math.cos(a) * kick;
   m.ky -= Math.sin(a) * kick;
   if (runeBraced(m)) return;
   m.recoilT = SW.recoil.time; // the lean of a heavy blow
-  powerDust(m.x, m.y, 8 + 4 * n, 3, m.z || 0, a);
+  powerDust(m.x, m.y, Math.ceil((8 + 4 * n) * share), 3, m.z || 0, a);
   if (m === ctrl) joltCamera(1 + 0.4 * n);
 }
 /** Both hands are needed, dry and steady. */
@@ -97,35 +100,66 @@ function tickRunes(m, dt) {
   r.act = '';
   if (r.queued) startRune(m, r.queued);
 }
-/** The shot takes the finished runes; one still being drawn is lost. */
-function takeRunes(m) {
-  const r = runesOf(m);
-  m.runes = null;
-  return r ? r.list : [];
+/** A shot leaves the barrel: puts the runes on it, spends them (a volley spends them with its last ball) and kicks. */
+function fireRunes(m, wid, shot, a) {
+  const r = runesOf(m),
+    list = r ? r.list : [],
+    V = RUNES.volley,
+    vol = runeCount(list, 'volley'),
+    first = !volleyLeft(m);
+  if (r) r.act = ''; // a rune still being drawn is lost
+  if (vol) {
+    if (first) r.left = r.balls = V.balls + V.more * (vol - 1);
+    r.left--;
+    r.gap = V.gap * (0.4 + 1.2 * rnd());
+    if (r.left) {
+      // not empty yet: no reload before the last ball
+      delete m.loads[wid];
+      delete m.reloads[wid];
+    }
+  }
+  runeKick(m, a, list.length, vol ? 1 / r.balls : 1);
+  if (list.length) {
+    putRunes(m, shot, list);
+    runeMuzzle(m, a, musketPoints(m).muzzle, first ? list : ['volley']);
+  }
+  if (!vol || !r.left) m.runes = null;
 }
-/** Put the runes on a ball that is about to fly: returns the balls that leave the barrel. */
-function runeShots(m, shot, list) {
-  if (!list.length) return [shot];
+/** The share of a whole shot's kick this one has: the balls of a volley split it. */
+const kickShare = m => {
+  const n = isMageMusketeer(m) && runesOf(m) ? runeCount(runesOf(m).list, 'volley') : 0;
+  return n ? 1 / (RUNES.volley.balls + RUNES.volley.more * (n - 1)) : 1;
+};
+/** A volley goes on for as long as the trigger is held; companions empty the barrel. */
+function tickVolley(m, dt) {
+  const r = runesOf(m);
+  if (!r || !r.left || musketLoadPaused(m) || m.bayonetFixed || !(m.ai || (m === ctrl && mouse.l))) return;
+  r.gap -= dt;
+  if (r.gap > 0) return;
+  r.firing = true;
+  startSwing(m, 'thrust');
+  r.firing = false;
+}
+/** Put the runes on a ball that is about to fly. */
+function putRunes(m, shot, list) {
   const n = id => runeCount(list, id),
     vol = n('volley'),
-    V = RUNES.volley,
-    balls = vol ? V.balls + V.more * (vol - 1) : 1,
-    p = musketPoints(m).muzzle,
-    a = Math.atan2(shot.vy, shot.vx),
-    out = [];
+    V = RUNES.volley;
   shot.runes = { explode: n('explode'), pierce: n('pierce'), volley: vol, col: runeOf(list[list.length - 1]).col };
+  shot.blasted = new Set();
   shot.pierce += n('pierce') * RUNES.pierce.through + (vol ? V.through : 0);
   if (n('pierce')) shot.heavy = true;
   shot.look = Math.max(shot.look || 1, !vol && list.length >= 3 ? 3 : 2); // the streak it leaves in the air
-  if (vol) shot.dmg *= V.share[vol - 1];
-  for (let i = 0; i < balls; i++) {
-    const turn = ((i - (balls - 1) / 2) * V.spreadDeg * Math.PI) / 180,
-      c = Math.cos(turn),
-      s = Math.sin(turn);
-    out.push({ ...shot, vx: shot.vx * c - shot.vy * s, vy: shot.vx * s + shot.vy * c, hits: new Set(), blasted: new Set() }); // prettier-ignore
-  }
-  runeMuzzle(m, a, p, list);
-  return out;
+  if (!vol) return;
+  const turn = ((rnd() * 2 - 1) * V.spreadDeg * standSpread(m) * Math.PI) / 180,
+    v = V.speed[0] + rnd() * (V.speed[1] - V.speed[0]),
+    c = Math.cos(turn) * v,
+    s = Math.sin(turn) * v,
+    { vx, vy } = shot;
+  shot.vx = vx * c - vy * s;
+  shot.vy = vx * s + vy * c;
+  shot.life /= v;
+  shot.dmg *= V.share[vol - 1];
 }
 /** An explosive ball bursts at (x, y). Each ball's bursts hurt an enemy once, however many it sets off. */
 function runeBlast(p, x, y) {
@@ -362,6 +396,12 @@ function drawRuneCircles(o, rig, half) {
 /** The three runes with their keys, where the reload strip was. */
 function drawRuneHud() {
   if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen || dialogue) return;
+  const left = isMageMusketeer(ctrl) ? volleyLeft(ctrl) : 0;
+  if (left) {
+    const at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0);
+    drawUiTag(at.x, at.y + 74, (mouse.l ? 'Volley: ' : 'Hold to go on: ') + left + ' left');
+    return;
+  }
   if (!isMageMusketeer(ctrl) || !holdingMusket(ctrl) || !musketReady(ctrl) || ctrl.bayonetFixed || ctrl.bayonetAction)
     return;
   const r = runesOf(ctrl) || newRunes(''),

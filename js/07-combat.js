@@ -218,7 +218,10 @@ function updateWeapons(m, dt) {
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
-  if (m.runes) tickRunes(m, dt);
+  if (m.runes) {
+    tickRunes(m, dt);
+    tickVolley(m, dt);
+  }
   if (m.standT > 0) tickStandShot(m, dt);
   // Wading in water stops the musket reload, and so do your own bayonet thrusts. Companions reload through theirs,
   // so they are back to shooting soon.
@@ -311,6 +314,7 @@ function startSwing(m, dir) {
     }
     return;
   }
+  if (w.shape === 'musket' && volleyLeft(m) && !m.runes.firing) return; // it is pouring out already (tickVolley)
   if (w.shape === 'musket' && m.team === 'party' && !m.ai && !musketTrigger(m, wid)) return;
   if (w.shape === 'musket' && holdStandShot(m, wid)) return;
   // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
@@ -386,7 +390,7 @@ function startSwing(m, dir) {
         ry = -Math.sin(angle);
       const pts = musketPoints(m);
       musketBlastFx(m, angle, pts.muzzle, pts.lock);
-      const recMul = m.crouch ? D.crouch.musketRecoil : 1;
+      const recMul = (m.crouch ? D.crouch.musketRecoil : 1) * kickShare(m);
       moveBody(m, rx * 0.14 * recMul, ry * 0.14 * recMul);
       m.kx += rx * 5.2 * recMul;
       m.ky += ry * 5.2 * recMul;
@@ -438,11 +442,8 @@ function startSwing(m, dir) {
         aimProjectile3D(m, m.x + Math.cos(angle) * w.range, m.y + Math.sin(angle) * w.range, shotSpeed, { angle })
       );
     }
-    if (musket && isMageMusketeer(m)) {
-      const runes = takeRunes(m);
-      runeKick(m, angle, runes.length);
-      projs.push(...runeShots(m, shot, runes));
-    } else projs.push(shot);
+    if (musket && isMageMusketeer(m)) fireRunes(m, wid, shot, angle);
+    projs.push(shot);
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
