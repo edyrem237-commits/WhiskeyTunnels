@@ -26,3 +26,12 @@ end
 dump("day", 0, 0)
 dump("night", 1, 0)
 dump("torch", 1, Vision.TORCH)
+
+Vision.reset()
+Vision.compute({ { x = cx, y = cy, face = 0, ctrl = true, hp = 1, light = 0 } }, 0)
+Vision.fadeAround(cx, cy, 40, 10)
+local dim = Vision.fogDim(0, false)
+print("WINDOW", Vision.windowCount(cx, cy))
+print("STRIPS", #Vision.strips(cx, cy, dim, 0))
+print("COVER_VIS", Vision.coverClear(cx, cy, dim, 0))
+print("COVER_HIDE", Vision.coverClear(cx - 20, cy, dim, 0))

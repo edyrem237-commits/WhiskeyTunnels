@@ -2,8 +2,8 @@
 
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
-**Web baseline:** `origin/main` `dbb1554` (merge of companion stride, crossbow gesture #290, revive/falls #291).  
-**Roblox this stage:** three-state fog of war (vis / seen / cone / night / torch) vs that commit.  
+**Web baseline:** `origin/main` `70d2242`.  
+**Roblox this stage:** fog strip-merge + hide tall objects; companion 5-cut and zombie 8-walk film; crossbow gesture reload; water sink.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game.
 
@@ -52,7 +52,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | F5b | Attack LMB, block RMB, interact F, wheel E, switch \` | yes | yes | **done** |
 | F5c | Skip N, bandage Z, skills L | yes | yes | **done** |
 | F5d | Build B, pieces 1–9, wood/iron T | yes | yes | **partial** |
-| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I only | **missing** / **partial** |
+| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I; R is crossbow reload | **partial** (R reload this stage; Tab/musket/dump still missing) |
 | F5h | Torch key 3 / belt slot 3 | `setTorch` | `Game.torch` + belt | **done** (this stage) |
 | F5f | Keyboard map K, settings | yes | — | **missing** |
 | F5g | Quests / world map / village | campaign | — | **excluded** |
@@ -68,7 +68,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **done** (4 classes) |
 | UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves | **partial** / **missing** |
 | UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | — | **missing** |
-| UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` | reload bar + RMB aim | **partial** |
+| UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` | `Hud.crossbow` + R pull/quiver; RMB aim | **partial** (widget + gesture this stage; aim cone lines still missing) |
 
 ### Combat
 
@@ -80,7 +80,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | C4–C6 | Infection, bandage, downed, F-revive, paid revive, skip carry | combat / WaveKit | Game | **done** |
 | C7 | Mage/Cleric spells from wheel | `js/20-spells.js` | Magic | **done** (ported set) |
 | C8 | Companion AI, `~`, orders | Companion | Companion, Orders | **done** |
-| C10 | Crossbow RMB aim, hip vs tight spread, reload | `js/27-crossbow.js` | `Crossbow.luau` + `Game.block` | **partial** (aim/spread this stage; gesture/quiver **missing**) |
+| C10 | Crossbow RMB aim, hip vs tight spread, reload | `js/27-crossbow.js` | `Crossbow.luau` + `Game.xb*` + R widget | **partial** (aim/spread + pull/bolt gesture this stage; AI still uses the timer) |
 | C12 | Stray rot | `tickStrays` | `Game.stepStrays` | **done** |
 | C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | — | **missing** |
 | C14 | Intensity, recoil, death choreography (`js/59-falls.js`) | main | down/getup | **partial** |
@@ -94,7 +94,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | MV3 | Coyote 0.12 | MOVE | `Game.jump` + `coyoteT` | **done** |
 | MV4 | Jump buffer 0.14 | `js/10-input.js` | Space always tells sim | **done** |
 | MV5 | Slide trail ivory puffs `#d8d0b8` every 0.09s | `js/11-update.js` | `Effects.puff` | **done** (client; not Studio) |
-| MV6 | Water wade / drown / bridges | world.md | speed only | **partial** / Islands **missing** |
+| MV6 | Water wade / drown / bridges | world.md | speed + body sink 0.58 | **partial** (sink + speed this stage; rings / deep water / Islands **missing**) |
 
 ### Animations
 
@@ -103,9 +103,9 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | A1 | Directions | 6 doll views | 8 octants | **partial** (8 vs 6) |
 | A2 | Idle / walk / run / crouch / slide | procedural | filmed 2× | **done** |
 | A3 | Knight cut | 5 cells | 5 moments | **done** |
-| A4 | Companion cut | 5 cells | filmed 0,2,3; Pose times 5 and picks nearest | **partial** (timing done, art until next film) |
+| A4 | Companion cut | 5 cells | cleric + barbarian cells 1 and 4 filmed 2× this stage | **done** (luau atlas; not Studio) |
 | A5 | Hurt | overlay, not body swap | tint on current pose | **done** (this stage) |
-| A6 | Zombie walk | `WALK=8` | filmed 0,2,4,6; Pose maps 8→4; cadence `2.7/size/2` | **partial** (4 cells, 8-phase timing) |
+| A6 | Zombie walk | `WALK=8` | even cells 0,2,4,6 plus additive `_w1/_w3/_w5/_w7` | **done** (luau atlas; not Studio) |
 | A7 | Zombie wind/strike/hurt/fall | foeart | cells 4–9 | **partial** (fall 3 of more) |
 | A8 | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` | — | **missing** |
 
@@ -119,7 +119,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 
 | ID | System | Web | Roblox | Status |
 | --- | --- | --- | --- | --- |
-| W3 | Fog / vision (near, ahead, night, torch) | `vision` in defaults / `computeVis` | `Vision.luau` + client `Fog.luau` overlay; `Look.haze` still distant only | **done** (luau vis/cone/torch + overlay coded; not Studio) |
+| W3 | Fog / vision (near, ahead, night, torch) | `vision` in defaults / `computeVis` | strip-merged slabs @ 12Hz; trees/forts/props use `coverClear`; vis playfield has no overlay | **done** (luau; not Studio) |
 | W4 | Day 300s / night 300s | `js/01-config.js` | Look + ClockTime | **partial** (cycle done; lighting not Studio compared) |
 | W4b | Weather sunny/rainy/thunder/windy, timer 75+rnd×60 | `js/11-update.js` | Look hash spans + rain particles | **partial** |
 | W5 | Horde flow extra cost through forts | weighted Dijkstra | `Field.flow` + `Fort.pathCost` | **partial** (luau tests; not Studio) |
@@ -144,7 +144,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | Commit | Change | Roblox |
 | --- | --- | --- |
 | `478632a` / `586ed8b` | Smoother companion movement | **partial** |
-| `956f681` #290 | Crossbow gesture reload + quiver | aim/spread this stage; gesture **missing** |
+| `956f681` #290 | Crossbow gesture reload + quiver | R widget + pull/bolt this stage; AI timer remains |
 | `1aa8000` #291 | Revive under attack; `js/59-falls.js` | down/getup filmed; full falls **missing** |
 | (in 6d823f9) | Clothing 70 outfits | still **missing** |
 
@@ -161,16 +161,17 @@ F0 server does not copy client XZ · F1–F3 walls · F4 host skip · F6 3-pt tr
 | Fog, night, weather | FoW **done** this stage (tile vis/seen/cone/torch). Night cycle + rain still **partial** (not Studio compared). |
 | Other maps and classes | Still **missing**. |
 | Dungeons | Still **missing**. |
-| Crossbow gesture | Still **missing**; RMB aim is in this stage. |
+| Crossbow gesture | Pull-and-bolt widget this stage; spread cone lines still missing. |
 | Clothing tiers | Still **missing**. |
-| Companion 5-cut art | Timing uses 5 cells; atlas still 3 until re-film. |
-| Zombie 8 walk frames | Timing uses 8 phases; atlas still 4 cells until re-film. |
+| Companion 5-cut art | Cleric + barbarian cells 1 and 4 filmed 2× this stage. |
+| Zombie 8 walk frames | Odd phases `_w1/_w3/_w5/_w7` filmed 2× this stage. |
+| Fog stutter | Strip-merge + 12Hz; trees/forts hide outside vis. |
 | Combo screen shake | Still none. 2× and faces still on. |
 
 ## Licensing / policy
 
-Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not new character art. No new sound files. No uploaded marketplace assets. 2× filmed sprites unchanged this stage.
+Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not new character art. No new sound files. No uploaded marketplace assets. Companion cut 1+4 and zombie odd walk frames were filmed at 2× from the web renderer (`node tools/roblox-game.js frames`). Faces stay visible.
 
 ## This stage vs later
 
-This stage: three-state FoW (dark unexplored, dim explored, clear vis, facing cone, night, torch, hide out-of-sight enemies/HP). Lighting haze stays behind the iso camera. Next: extra animation frames (re-film), crossbow gesture, remaining Waves (Islands, classes, clothing, sounds), then Dungeons. Campaign stays excluded.
+This stage: fog slabs merged into strips and throttled; trees/forts/props hide outside vision; companion 5-cut and zombie 8-walk frames filmed; crossbow R reload gesture; water sink. Next: Islands, extra classes, clothing, remaining sounds, then Dungeons. Campaign stays excluded.

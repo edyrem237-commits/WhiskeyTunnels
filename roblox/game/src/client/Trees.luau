@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
+local Vision = require(Shared.Vision)
 local Panels = require(script.Parent.Panels)
 
 local TILE = Config.tile
@@ -56,19 +57,24 @@ local function gather(spotX: number, spotY: number)
 end
 
 -- `camera` is the fixed view, `people` the spots that must stay visible.
-function Trees.frame(dt: number, camera: CFrame, spotX: number, spotY: number, people: { Vector3 })
+-- Fog cover hides trees outside vision the way the web overlay paints over them.
+function Trees.frame(dt: number, camera: CFrame, spotX: number, spotY: number, people: { Vector3 }, dim: number?, nightTint: number?)
 	local x, y = spotX // 1, spotY // 1
 	if math.abs(x - lastX) + math.abs(y - lastY) > 2 then
 		gather(x, y)
 	end
-	for _, t in trees do
-		local goal = 0
+	local fogDim = dim or 0
+	local tint = nightTint or 0
+	for i, t in trees do
+		local tx = (i % Field.size)
+		local ty = (i // Field.size)
+		local goal = Vision.coverClear(tx + 0.5, ty + 0.5, fogDim, tint)
 		for _, p in people do
 			local d = t.feet - p
 			if d:Dot(camera.LookVector) < 0 then
 				local up = -d:Dot(camera.UpVector)
 				if math.abs(d:Dot(camera.RightVector)) < t.half + 1 and up > -3 and up < t.tall then
-					goal = 0.88 -- faint enough to see through several
+					goal = math.max(goal, 0.88) -- faint enough to see through several
 					break
 				end
 			end

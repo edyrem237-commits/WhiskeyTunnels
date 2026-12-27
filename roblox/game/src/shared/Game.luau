@@ -178,7 +178,7 @@ local function fresh(m: Member)
 		m.stats.spells = {}
 	end
 	m.steerX, m.steerY, m.pushX, m.pushY, m.glideCovered = 0, 0, 0, 0, 0
-	m.reload, m.aiming = 0, false
+	m.reload, m.aiming, m.xb = 0, false, nil
 	-- Knight loadout includes a torch; companions do not start with one (js/03-party.js light).
 	m.torch = m.kit == nil
 	m.weapon = Gear.defaultWeapon(m)
@@ -801,8 +801,59 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 	local aim = face + sway
 	m.face = face
 	m.reload = Crossbow.reloadSeconds(id, m.level)
+	if not m.mind then
+		m.xb = Crossbow.newLoad()
+	end
 	fireBolt(self, m, m.x, m.y, aim, Crossbow.damage(m), Crossbow.range(), Crossbow.maxTargets(id), Crossbow.speed(), "crossbow")
 	table.insert(self.news, { "bolt", m.id, aim })
+end
+
+-- R toggles the reload widget. Returns a short tag for the HUD.
+function Game.xbKey(_self: Game, m: Member): string
+	if not Crossbow.held(m) or m.hp <= 0 then
+		return "no"
+	end
+	if (m.reload or 0) <= 0 and not m.xb then
+		return "loaded"
+	end
+	if not m.xb then
+		m.xb = Crossbow.newLoad()
+	end
+	if m.xb.active then
+		Crossbow.exit(m.xb, true)
+		return "closed"
+	end
+	m.xb.active = true
+	m.aimTime = nil
+	return if m.xb.stage == "bolt" then "bolt" else "pull"
+end
+
+function Game.xbMove(_self: Game, m: Member, dx: number, dy: number, sx: number, sy: number, vw: number, vh: number, dt: number?): boolean
+	if not m.xb or not m.xb.active then
+		return false
+	end
+	local L = Crossbow.widget(vw, vh)
+	local scale = Crossbow.gestureScale(m.level, m.crouch == true)
+	Crossbow.hover(m.xb, dt or (1 / 20), sx, sy, L)
+	if Crossbow.gesture(m.xb, dx, dy, scale, sx, sy, L) then
+		m.reload = 0
+		m.xb = nil
+		return true
+	end
+	return false
+end
+
+function Game.xbDown(_self: Game, m: Member, sx: number, sy: number, vw: number, vh: number): boolean
+	if not m.xb or not m.xb.active or m.xb.stage ~= "bolt" or m.xb.boltHeld then
+		return false
+	end
+	local L = Crossbow.widget(vw, vh)
+	local idx = Crossbow.quiverHit(L, sx, sy)
+	if idx <= 0 then
+		return false
+	end
+	Crossbow.pickBolt(m.xb, idx, sx, sy)
+	return true
 end
 
 -- The button goes down. The swing waits at the end of its wind-up until it is let go.
@@ -1626,9 +1677,26 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	self:stepCrouch(m, dt)
 	if Crossbow.held(m) then
-		m.reload = Crossbow.tick(m.reload or 0, dt, m.crouch == true, m.sprinting, m.stun > 0)
+		if m.mind or m.auto or not m.xb then
+			m.reload = Crossbow.tick(m.reload or 0, dt, m.crouch == true, m.sprinting, m.stun > 0)
+			if (m.reload or 0) <= 0 then
+				m.xb = nil
+			end
+		else
+			if m.sprinting or m.stun > 0 or Field.water(m.x, m.y) then
+				if m.xb.active then
+					Crossbow.exit(m.xb, true)
+				end
+			end
+			m.reload = Crossbow.reloadLeft(m.xb, Crossbow.reloadSeconds(Gear.weaponOf(m), m.level))
+			if m.xb.done then
+				m.reload = 0
+				m.xb = nil
+			end
+		end
 	else
 		m.reload = 0
+		m.xb = nil
 	end
 	stepHeldMagic(self, m, dt)
 	if m.mind then

@@ -180,4 +180,81 @@ function Vision.fadeAt(x: number, y: number): number
 	return fade[index(x, y)] or 0
 end
 
+-- 1 = hide the sprite (unseen / dim), 0 = fully drawn. Web fog paints over trees and forts.
+function Vision.coverClear(x: number, y: number, dim: number, nightTint: number): number
+	return 1 - Vision.overlayT(Vision.explored(x, y), Vision.fadeAt(x, y), dim, nightTint)
+end
+
+Vision.ROUND = 18
+Vision.DOWN = 10
+Vision.STRIP = 22
+Vision.CLEAR = 0.97
+
+export type Strip = { x: number, y: number, w: number, t: number, h: number }
+
+local T_BIN = 0.04
+local H_BIN = 0.1
+
+function Vision.windowCount(cx: number, cy: number, round: number?, down: number?, strip: number?): number
+	local R = round or Vision.ROUND
+	local D = down or Vision.DOWN
+	local S = strip or Vision.STRIP
+	local sx, sy = cx // 1, cy // 1
+	local n = 0
+	for y = math.max(0, sy - R), math.min(SIZE - 1, sy + R + D) do
+		for x = math.max(0, sx - R), math.min(SIZE - 1, sx + R + D) do
+			if math.abs((x - sx) - (y - sy)) < S then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+-- Greedy horizontal merge of same-height, similar-T tiles. Visible tiles (T ≥ CLEAR) stay out.
+function Vision.strips(cx: number, cy: number, dim: number, nightTint: number, round: number?, down: number?, strip: number?, clear: number?): { Strip }
+	local R = round or Vision.ROUND
+	local D = down or Vision.DOWN
+	local S = strip or Vision.STRIP
+	local skip = clear or Vision.CLEAR
+	local sx, sy = cx // 1, cy // 1
+	local out: { Strip } = {}
+	for y = math.max(0, sy - R), math.min(SIZE - 1, sy + R + D) do
+		local runX: number? = nil
+		local runW = 0
+		local runT = 0
+		local runH = 0
+		local runBinT = -1
+		local runBinH = -1
+		local function flush()
+			if runX ~= nil and runW > 0 then
+				table.insert(out, { x = runX, y = y, w = runW, t = runT, h = runH })
+			end
+			runX, runW, runBinT, runBinH = nil, 0, -1, -1
+		end
+		for x = math.max(0, sx - R), math.min(SIZE - 1, sx + R + D) do
+			if math.abs((x - sx) - (y - sy)) >= S then
+				flush()
+				continue
+			end
+			local t = Vision.overlayT(Vision.explored(x + 0.5, y + 0.5), Vision.fadeAt(x + 0.5, y + 0.5), dim, nightTint)
+			if t >= skip then
+				flush()
+				continue
+			end
+			local h = Field.height(x + 0.5, y + 0.5)
+			local binT = (t / T_BIN + 0.5) // 1
+			local binH = (h / H_BIN + 0.5) // 1
+			if runX ~= nil and binT == runBinT and binH == runBinH and x == (runX :: number) + runW then
+				runW += 1
+			else
+				flush()
+				runX, runW, runT, runH, runBinT, runBinH = x, 1, t, h, binT, binH
+			end
+		end
+		flush()
+	end
+	return out
+end
+
 return Vision

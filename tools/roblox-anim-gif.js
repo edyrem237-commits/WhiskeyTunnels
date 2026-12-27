@@ -85,8 +85,9 @@ function strip(list, cellW, cellH, labelH) {
 const labels = {
   'knight-walk': 'Knight walk 2x — atlas, not Studio',
   'knight-cut': 'Knight 5-cut 2x — atlas, not Studio',
-  'cleric-cut': 'Cleric cuts 0,2,3 of 5 — atlas, not Studio',
-  'zombie-walk': 'Zombie walk 4 of 8 — atlas, not Studio',
+  'cleric-cut': 'Cleric 5-cut 2x — atlas, not Studio',
+  'barbarian-cut': 'Barbarian 5-cut 2x — atlas, not Studio',
+  'zombie-walk': 'Zombie walk 8 phases 2x — atlas, not Studio',
 };
 
 const maxH = Math.max(...frames.map(f => f.h));
@@ -122,14 +123,16 @@ function ffmpegGif(folder, fps) {
 
 const gifs = [
   ffmpegGif('knight-cut', 8),
-  ffmpegGif('zombie-walk', 6),
-  ffmpegGif('cleric-cut', 6),
+  ffmpegGif('cleric-cut', 8),
+  ffmpegGif('barbarian-cut', 8),
+  ffmpegGif('zombie-walk', 8),
   ffmpegGif('knight-walk', 8),
 ];
 
 const preview = path.join(outDir, 'anim-preview-strip.png');
 const k = strips.find(s => s.folder === 'knight-cut');
 const c = strips.find(s => s.folder === 'cleric-cut');
+const b = strips.find(s => s.folder === 'barbarian-cut');
 const z = strips.find(s => s.folder === 'zombie-walk');
 execFileSync(
   'ffmpeg',
@@ -140,9 +143,11 @@ execFileSync(
     '-i',
     c.ppm,
     '-i',
+    b.ppm,
+    '-i',
     z.ppm,
     '-filter_complex',
-    '[0]scale=1080:-1:flags=neighbor[a];[1]scale=1080:-1:flags=neighbor[b];[2]scale=1080:-1:flags=neighbor[c];[a][b][c]vstack=inputs=3',
+    '[0]scale=1080:-1:flags=neighbor[a];[1]scale=1080:-1:flags=neighbor[b];[2]scale=1080:-1:flags=neighbor[c];[3]scale=1080:-1:flags=neighbor[d];[a][b][c][d]vstack=inputs=4',
     preview,
   ],
   { stdio: 'pipe' }

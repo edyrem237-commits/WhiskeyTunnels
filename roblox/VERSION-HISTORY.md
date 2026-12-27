@@ -2,6 +2,27 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (s) — Fog cheaper; five-cut companions; zombie walk; crossbow reload
+
+- **Fog:** Hidden ground is still dark, but neighbouring tiles of the same height share one slab instead of one Part per tile. Vision fade and the overlay tick at 12 Hz with the vis compute, not every rendered frame. Tiles the party can see stay clear. Trees, forts, the supply post and the Mystery Chest fade with the same overlay as the web fog canvas, so tall things outside vision no longer stick up through the dark. Lighting haze stays behind the isometric camera.
+- **Pictures:** Cleric and Barbarian swings now have all five filmed cells (2×, faces visible). Zombie walks use eight phases: the old even frames plus `_w1/_w3/_w5/_w7`. Knight already had five cut cells.
+- **Crossbow:** After a shot, **R** opens the reload widget. Pull the mouse straight down to draw the string, then pick a bolt from the quiver and push it into the rail. Companions still reload on a timer. Right-click aim and hip vs tight spread are unchanged. Touch/gamepad still need the timer until a reload button is wired.
+- **Water:** Bodies in a water tile sink by 0.58 of their height, matching the web wade. Speed was already 0.35. Ripples, deep water and The Islands are still later.
+- **Not this stage:** Extra classes, clothing, The Islands, Dungeons, campaign.
+- **Tests:** `node tools/roblox-parity.js` (movement + visionRange). `luau --codegen test.luau -a quick` covers strip count vs window tiles, vis tiles staying out of slabs, tree cover, pull-latch-seat, player reload not auto-ticking, five-cut atlas names, and earlier regressions. Automated only — not a Roblox Studio play test. Previews are filmed sprites and Vision maps, not Studio captures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox fog, swings and crossbow reload',
+  'In Zombie Waves on Roblox, fog no longer stutters, companions show every swing picture, zombies walk on eight frames, and a crossbow is reloaded by pulling the string and seating a bolt.',
+  ['Zombie Waves', 'Fog, companion swings, zombie walks and crossbow reload on Roblox.'],
+]
+```
+
 ## 2026-12-27 (r) — Fog of war: dark ground, vision cone, torch
 
 - **Fog of war:** Unexplored ground is black. Explored tiles stay dim. What the party can see is fully clear from the isometric camera. Lighting haze stays *behind* the playfield (the (q) green-screen fix). Vision is a circle around you plus a cone the way you face; companions add only their circle. Night shrinks both. **3** (belt torch) widens the circle, restores the night cone, and lightens the dim. Enemies and their health bars hide when they are out of sight.

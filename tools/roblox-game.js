@@ -7,6 +7,7 @@
 //   node tools/roblox-game.js patch-numbers   tree, spell tiers, build costs, vision from defaults.json (no Playwright)
 //   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
 //   node tools/roblox-game.js loadouts [DIR] film each class's hotbar slots (original item art) onto extra sheets
+//   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
 // Playwright is needed for a full run: npm i --no-save playwright
 const fs = require('fs');
 const path = require('path');
@@ -370,7 +371,7 @@ function readArt(FIGURE) {
     me.ai = true;
     party.length = 0;
     party.push(me);
-    // Next film: five cut cells for every swinging class (Mage never swings). Until then Pose.pick uses 0,2,3.
+    // Five cut cells for every swinging class (Mage never swings).
     const swings = me.cid === 'mage' ? 0 : meleeStyle(weapon(me)).steps.length;
     const moments = [0, 1, 2, 3, 4];
     for (let d = 0; d < 8; d++) {
@@ -494,7 +495,7 @@ function readArt(FIGURE) {
   for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0], [3, 'zombie_bomber', 0], [4, 'zombie_armored', 0]]) // prettier-ignore
     for (const back of [false, true])
       for (const flip of [false, true])
-        // Keep 4 walk cells until a re-film; Pose maps web WALK=8 onto these. Next film: walk 0..7 and shift combat cells.
+        // Even walk cells stay at k 0..3 so combat k 4..9 do not shift. Odds are additive `_w{n}`.
         [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0], ['fall', 0], ['fall', 2], ['fall', 4]].forEach(([act, n], k) => {
           pen.clearRect(0, 0, cell.width, cell.height);
           const L = FoeArt.looks[type],
@@ -508,6 +509,20 @@ function readArt(FIGURE) {
           }
           pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
           add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
+        });
+        [1, 3, 5, 7].forEach(n => {
+          pen.clearRect(0, 0, cell.width, cell.height);
+          const L = FoeArt.looks[type],
+            saved = L.size;
+          L.size = saved * FIGURE;
+          let f;
+          try {
+            f = FoeArt.frame(type, EN[type].color, back, 'walk', n, '\0hires', variant, flip);
+          } finally {
+            L.size = saved;
+          }
+          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
         }); // prettier-ignore
   // ---- trees and plants, on grass and on snow
   for (let s = 0; s < 2; s++) {
@@ -1230,9 +1245,211 @@ function readLoadouts() {
   return out;
 }
 
+/** Film only the missing companion cut cells (1, 4) and the odd zombie walk frames. */
+function readMissingFrames(FIGURE) {
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const add = (name, canvas, x, y, trim = true, k = 1) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = 0,
+      y0 = 0,
+      x1 = w - 1,
+      y1 = h - 1;
+    if (trim) {
+      x0 = w;
+      y0 = h;
+      x1 = 0;
+      y1 = 0;
+      for (let i = 3, n = 0; i < px.length; i += 4, n++)
+        if (px[i] > 40) {
+          x0 = Math.min(x0, n % w);
+          x1 = Math.max(x1, n % w);
+          y0 = Math.min(y0, (n / w) | 0);
+          y1 = Math.max(y1, (n / w) | 0);
+        }
+    }
+    if (x1 < x0) throw new Error('nothing drawn: ' + name);
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  const snap = (name, w, h, ox, oy, scale, draw) => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale);
+    c.height = Math.ceil(h * scale);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    if (scale !== 1) ctx.scale(scale, scale);
+    camSX = VW / 2 - ox;
+    camSY = VH / 2 - oy;
+    try {
+      draw();
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    add(name, c, ox * scale, oy * scale, true, scale);
+    return c;
+  };
+  weather.wind = 0;
+  const all = party.slice();
+  let me = all[0];
+  ents.length = 0;
+  setTorch(false);
+  ctrl = { ...all[0] };
+  elev.fill(0);
+  decks.clear();
+  map.fill(0);
+  syncDeckMask();
+  for (me of all) {
+    if (me.cid === 'knight' || me.cid === 'mage') continue;
+    const who = me.cid + '_';
+    me.ai = true;
+    party.length = 0;
+    party.push(me);
+    const swings = meleeStyle(weapon(me)).steps.length;
+    const moments = [1, 4];
+    for (let d = 0; d < 8; d++) {
+      const face = (d * Math.PI) / 4;
+      me.atk = null;
+      me.blocking = false;
+      me.guardT = 0;
+      me.bobWalk = false;
+      me.vx = me.vy = me.stride = 0;
+      me.combo = null;
+      for (let n = 0; n < swings; n++) {
+        me.x = me.y = me.z = 0;
+        me.face = face;
+        me.sta = 1e6;
+        me.atk = null;
+        startSwing(me, 'right');
+        const a = me.atk;
+        if (!a) throw new Error('no swing for ' + who + n);
+        me.combo.until = Infinity;
+        a.face = face;
+        a.turn = 0;
+        const at = [
+          a.wind * 0.7,
+          a.wind + a.strike * 0.3,
+          a.wind + a.strike * 0.6,
+          a.wind + a.strike * 0.95,
+          a.wind + a.strike + a.rec * 0.45,
+        ];
+        moments.forEach(k => {
+          a.t = at[k];
+          me.x = me.y = me.z = 0;
+          me.face = face;
+          BAKED.delete('roblox');
+          snap(who + `cut${n}${k}_${d}`, 320, 280, 160, 190, FIGURE, () => {
+            ctx.fillText = () => {};
+            drawEnt(me);
+          });
+        });
+        me.swingFrom = {
+          from: comboPose(a, a.wind + a.strike),
+          fromEffort: swingEffort(a),
+          fromCrouch: swingCrouch(a),
+        };
+      }
+      me.atk = null;
+      me.swingFrom = null;
+    }
+  }
+  const cell = document.createElement('canvas');
+  cell.width = 108 * FIGURE;
+  cell.height = 96 * FIGURE;
+  const pen = cell.getContext('2d');
+  for (const [look, type, variant] of [
+    [0, 'zombie', 0],
+    [1, 'zombie', 1],
+    [2, 'zombie_runner', 0],
+    [3, 'zombie_bomber', 0],
+    [4, 'zombie_armored', 0],
+  ])
+    for (const back of [false, true])
+      for (const flip of [false, true])
+        [1, 3, 5, 7].forEach(n => {
+          pen.clearRect(0, 0, cell.width, cell.height);
+          const L = FoeArt.looks[type],
+            saved = L.size;
+          L.size = saved * FIGURE;
+          let f;
+          try {
+            f = FoeArt.frame(type, EN[type].color, back, 'walk', n, '\0hires', variant, flip);
+          } finally {
+            L.size = saved;
+          }
+          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
+        });
+  return out;
+}
+
 if (process.argv[2] === 'patch-numbers') {
   patchNumbersFromWebDefaults();
   process.exit(0);
+}
+
+if (process.argv[2] === 'frames') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, {});
+      menu.style.display = 'none';
+    });
+    const pics = await lab.page.evaluate(readMissingFrames, FIGURE);
+    for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+    const dump = process.argv[3] || '/tmp/roblox-frames';
+    fs.mkdirSync(dump, { recursive: true });
+    const preview = pics.filter(p =>
+      /^(cleric_cut0[14]_2|barbarian_cut0[14]_2|foe0_00_w[1357])$/.test(p.name)
+    );
+    for (const p of preview) {
+      const url = await lab.page.evaluate(
+        ({ w, h, b }) => {
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+          c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+          return c.toDataURL();
+        },
+        { w: p.w, h: p.h, b: p.px.toString('base64') }
+      );
+      fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+    }
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const m = atlas.match(/sheets = (\d+)/);
+    const fromSheet = (+m[1] || 47) + 1;
+    const info = appendNamedPics(pics, fromSheet);
+    console.log(`frames: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    console.log(pics.map(p => p.name).slice(0, 12).join(', ') + (pics.length > 12 ? '…' : ''));
+    if (lab.errors.length) console.log(lab.errors.slice(0, 5));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
 }
 
 if (process.argv[2] === 'loadouts') {

@@ -167,6 +167,29 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:crouch(m, a == true, m.sprintHeld == true or m.sprinting == true)
 	elseif what == "torch" then
 		run:torch(m, if type(a) == "boolean" then a else nil)
+	elseif what == "xb" then
+		local tag = run:xbKey(m)
+		if tag == "loaded" then
+			table.insert(run.news, { "xbSay", m.id, "Already loaded" })
+		elseif tag == "pull" then
+			table.insert(run.news, { "xbSay", m.id, "Pull straight down to draw the string" })
+		elseif tag == "bolt" then
+			table.insert(run.news, { "xbSay", m.id, "Pick a bolt from the quiver and push it into the rail" })
+		end
+	elseif what == "xbMove" then
+		if type(a) == "number" and type(b) == "number" and type(c) == "number" and type(d) == "number" then
+			local vw = if type(e) == "number" then e else 1280
+			local vh = if type(f) == "number" then f else 800
+			if run:xbMove(m, a, b, c, d, vw, vh) then
+				table.insert(run.news, { "xbSay", m.id, "Loaded" })
+			end
+		end
+	elseif what == "xbDown" then
+		if type(a) == "number" and type(b) == "number" then
+			local vw = if type(c) == "number" then c else 1280
+			local vh = if type(d) == "number" then d else 800
+			run:xbDown(m, a, b, vw, vh)
+		end
 	end
 end)
 
@@ -321,6 +344,16 @@ local function publish()
 		player:SetAttribute("Reload", m.reload or 0)
 		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
 		player:SetAttribute("Torch", m.torch == true)
+		local xb = m.xb
+		player:SetAttribute("XbActive", xb ~= nil and xb.active == true)
+		player:SetAttribute("XbStage", if xb then tostring(xb.stage) else "")
+		player:SetAttribute("XbProgress", if xb then xb.progress else 0)
+		player:SetAttribute("XbLatched", xb ~= nil and xb.latched == true)
+		player:SetAttribute("XbBoltHeld", xb ~= nil and xb.boltHeld == true)
+		player:SetAttribute("XbBoltSeat", if xb then xb.boltSeat else 0)
+		player:SetAttribute("XbBoltX", if xb then xb.boltX else 0)
+		player:SetAttribute("XbBoltY", if xb then xb.boltY else 0)
+		player:SetAttribute("XbBoltIdx", if xb then xb.boltIdx else 0)
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)

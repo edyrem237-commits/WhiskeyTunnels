@@ -50,8 +50,9 @@ end
 local sets = {
 	{ "knight-walk", { "walk0_2", "walk1_2", "walk2_2", "walk3_2", "walk4_2", "walk5_2" } },
 	{ "knight-cut", { "cut00_2", "cut01_2", "cut02_2", "cut03_2", "cut04_2" } },
-	{ "cleric-cut", { "cleric_cut00_2", "cleric_cut02_2", "cleric_cut03_2" } },
-	{ "zombie-walk", { "foe0_00_0", "foe0_00_1", "foe0_00_2", "foe0_00_3" } },
+	{ "cleric-cut", { "cleric_cut00_2", "cleric_cut01_2", "cleric_cut02_2", "cleric_cut03_2", "cleric_cut04_2" } },
+	{ "barbarian-cut", { "barbarian_cut00_2", "barbarian_cut01_2", "barbarian_cut02_2", "barbarian_cut03_2", "barbarian_cut04_2" } },
+	{ "zombie-walk", { "foe0_00_0", "foe0_00_w1", "foe0_00_1", "foe0_00_w3", "foe0_00_2", "foe0_00_w5", "foe0_00_3", "foe0_00_w7" } },
 }
 
 for _, set in sets do

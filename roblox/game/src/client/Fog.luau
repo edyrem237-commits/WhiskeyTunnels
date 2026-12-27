@@ -1,8 +1,9 @@
 --!strict
 --!native
 --!optimize 2
--- Dark slabs on unexplored and dim explored tiles. Fully visible tiles get no overlay, so the isometric
--- playfield stays clear. Lighting.Fog* stays behind the camera (Look.haze); it is not this FoW.
+-- Dark slabs on unexplored and dim explored tiles, merged into horizontal strips so a 37×47
+-- window is tens of Parts, not one per tile. Fully visible tiles get no overlay.
+-- Lighting.Fog* stays behind the camera (Look.haze); it is not this FoW.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -10,16 +11,14 @@ local Field = require(Shared.Field)
 local Vision = require(Shared.Vision)
 
 local TILE, STEP = Config.tile, Config.step
-local ROUND, DOWN, STRIP = 18, 10, 22
--- Skip the slab when the tile is almost fully lit (day vis = 1).
-local CLEAR = 0.97
 
-type Cover = { part: BasePart, t: number, seen: number }
+type Cover = { part: BasePart, t: number, w: number, seen: number }
 
 local folder: Folder? = nil
 local pool: { BasePart } = {}
 local placed: { [number]: Cover } = {}
 local turn = 0
+local lastCount = 0
 
 local Fog = {}
 
@@ -61,37 +60,39 @@ local function give(p: BasePart)
 	table.insert(pool, p)
 end
 
+local function keyOf(x: number, y: number): number
+	return y * 4096 + x
+end
+
+function Fog.lastCount(): number
+	return lastCount
+end
+
 function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
-	local sx, sy = spotX // 1, spotY // 1
 	turn += 1
-	for y = math.max(0, sy - ROUND), math.min(Field.size - 1, sy + ROUND + DOWN) do
-		for x = math.max(0, sx - ROUND), math.min(Field.size - 1, sx + ROUND + DOWN) do
-			if math.abs((x - sx) - (y - sy)) >= STRIP then
-				continue
+	local strips = Vision.strips(spotX, spotY, dim, nightTint)
+	lastCount = #strips
+	for _, s in strips do
+		local i = keyOf(s.x, s.y)
+		local had = placed[i]
+		local h = s.h * STEP + 0.12
+		local at = Vector3.new((s.x + s.w * 0.5) * TILE, h, (s.y + 0.5) * TILE)
+		if not had then
+			local part = take()
+			part.Size = Vector3.new(s.w * TILE, 0.16, TILE)
+			part.CFrame = CFrame.new(at)
+			part.Transparency = s.t
+			placed[i] = { part = part, t = s.t, w = s.w, seen = turn }
+		else
+			had.seen = turn
+			if had.w ~= s.w then
+				had.part.Size = Vector3.new(s.w * TILE, 0.16, TILE)
+				had.w = s.w
 			end
-			local i = y * Field.size + x
-			local t = Vision.overlayT(Vision.explored(x + 0.5, y + 0.5), Vision.fadeAt(x + 0.5, y + 0.5), dim, nightTint)
-			if t >= CLEAR then
-				local had = placed[i]
-				if had then
-					give(had.part)
-					placed[i] = nil
-				end
-				continue
-			end
-			local had = placed[i]
-			if not had then
-				local part = take()
-				local h = Field.height(x + 0.5, y + 0.5) * STEP + 0.12
-				part.CFrame = CFrame.new((x + 0.5) * TILE, h, (y + 0.5) * TILE)
-				part.Transparency = t
-				placed[i] = { part = part, t = t, seen = turn }
-			else
-				had.seen = turn
-				if math.abs(had.t - t) > 0.02 then
-					had.part.Transparency = t
-					had.t = t
-				end
+			had.part.CFrame = CFrame.new(at)
+			if math.abs(had.t - s.t) > 0.02 then
+				had.part.Transparency = s.t
+				had.t = s.t
 			end
 		end
 	end

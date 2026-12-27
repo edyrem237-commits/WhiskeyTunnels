@@ -231,7 +231,7 @@ const walkM = luau.out.match(/zombieWalk\s+([0-9.eE+-]+)/);
 if (!walkM) throw new Error('luau zombieWalk missing');
 near(webZombieWalk(0.1, 0.45), Number(walkM[1]), 1e-9, 'zombie walk cadence (foeart vs Pose)');
 const cellM = luau.out.match(/zombieWalkCell\s+([0-9]+)/);
-if (!cellM || Number(cellM[1]) !== 1) throw new Error(`zombie walk cell 0.25 expected 1 got ${cellM && cellM[1]}`);
+if (!cellM || Number(cellM[1]) !== 2) throw new Error(`zombie walk cell 0.25 expected 2 got ${cellM && cellM[1]}`);
 
 console.log(
   `ok web-vs-roblox movement (${n} frames, sprint×${web.sprint}, final x web ${web.rows[n - 1].x.toFixed(3)} rbx ${rbx[n - 1].x.toFixed(3)})`
