@@ -656,7 +656,7 @@ function updateZombie(e, dt) {
   td = Math.sqrt(td);
   e.target = tgt;
   const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * dt;
-  const lineBlocked = forts.some(f => f.built && !f.d.floor && fortOnSegment(f, e.x, e.y, tgt.x, tgt.y));
+  const lineBlocked = forts.length > 0 && segmentFortBlocked(e.x, e.y, tgt.x, tgt.y);
   const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
   const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
   if (e.tfCommit > 0) e.tfCommit -= dt;
@@ -664,15 +664,13 @@ function updateZombie(e, dt) {
   if (lineBlocked && td > b.reach + 0.3 && e.type !== 'zombie_bomber') {
     let bf = null,
       bd = 1e9;
-    for (const f of forts) {
-      if (!f.built || f.d.floor) continue;
-      if (!fortOnSegment(f, e.x, e.y, tgt.x, tgt.y)) continue;
+    fortsAlongSegment(e.x, e.y, tgt.x, tgt.y, f => {
       const d = Math.hypot(f.x - e.x, f.y - e.y);
       if (d < bd) {
         bd = d;
         bf = f;
       }
-    }
+    });
     if (bf) {
       if (e.tfCommit > 0 && e.tf && e.tf.built && e.tf.hp > 0 && fortOnSegment(e.tf, e.x, e.y, tgt.x, tgt.y)) bf = e.tf;
       // behind trees, rock or a ledge it can't be walked up to: follow the path instead of pressing against them
@@ -1074,6 +1072,25 @@ function zombieLodStep(e) {
   }
   return d < ZOMBIE_LOD_NEAR ? 1 : d < ZOMBIE_LOD_FAR ? 2 : 4;
 }
+/** Party members and nearby zombies get full crowd separation; farther zombies separate less often and in a smaller neighborhood. */
+function sepBodyActive(o) {
+  if (!o.zombie) return true;
+  const step = zombieLodStep(o);
+  if (step === 1) return true;
+  if (o.lodPh === undefined) o.lodPh = lodSeed++ & 3;
+  return (simFrame + o.lodPh) % step === 0;
+}
+function sepNeighborRad(o) {
+  if (!o.zombie) return 1;
+  return zombieLodStep(o) >= 4 ? 0 : 1;
+}
+function sepPairOk(A, B) {
+  if (!A.zombie || !B.zombie) return true;
+  const step = Math.max(zombieLodStep(A), zombieLodStep(B));
+  if (step === 1) return true;
+  const ph = ((A.lodPh ?? 0) + (B.lodPh ?? 0)) & 3;
+  return (simFrame + ph) % step === 0;
+}
 function updateEnemy(e, dt) {
   if (devFreeze || e.dummy) {
     // dev lab: stands where it is, but still burns, slows and flashes
@@ -1319,7 +1336,13 @@ function update(dt) {
   updateTraps(dt);
   const W = wavesMode();
   updateFlow(dt);
-  computeVis();
+  if (W && !visDirty && !partyVisChanged()) {
+    // waves: fog only moves with the party or when forts/fires change
+  } else {
+    computeVis();
+    visDirty = 0;
+    if (W) snapshotPartyVis();
+  }
   if (attractBusy) {
     // the main menu's fight sends its own zombies
   } else if (W) {
@@ -1337,7 +1360,7 @@ function update(dt) {
   tickMarks(dt);
   // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,
   // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
-  // Each zombie keeps its own phase, so the work is spread evenly across frames. Separation still runs every frame.
+  // Each zombie keeps its own phase, so the work is spread evenly across frames.
   simFrame++;
   for (const e of ents) {
     if (e.zombie) {
@@ -1392,16 +1415,17 @@ function update(dt) {
   }
   for (let i = 0; i < N; i++) {
     const A = all[i];
-    if (A.hp <= 0) continue;
+    if (A.hp <= 0 || !sepBodyActive(A)) continue;
     const tx = Math.floor(A.x),
-      ty = Math.floor(A.y);
-    for (let yy = ty - 1; yy <= ty + 1; yy++)
-      for (let xx = tx - 1; xx <= tx + 1; xx++) {
+      ty = Math.floor(A.y),
+      rad = sepNeighborRad(A);
+    for (let yy = ty - rad; yy <= ty + rad; yy++)
+      for (let xx = tx - rad; xx <= tx + rad; xx++) {
         if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
         for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) {
           if (j <= i) continue;
           const B = all[j];
-          if (B.hp <= 0) continue;
+          if (B.hp <= 0 || !sepPairOk(A, B)) continue;
           const dx = B.x - A.x,
             dy = B.y - A.y,
             m = A.r + B.r;
