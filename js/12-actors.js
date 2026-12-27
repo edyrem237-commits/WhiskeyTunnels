@@ -79,6 +79,36 @@ function drawFoeZombie(o, zLift) {
   }
   if (zLift) ctx.translate(0, zLift);
 }
+/** When an enemy is hurt but alive, how much of its health bar to fill (0 = hide the bar). */
+function enemyHpBarShare(o) {
+  if (o.team !== 'enemy' || o.hp <= 0 || o.hp >= o.maxhp) return 0;
+  return clamp(o.hp / o.maxhp, 0, 1);
+}
+/** A damaged enemy's health and block stamina at its feet (sx, sy = screen feet). */
+function drawEnemyHpStamina(o, sx, sy) {
+  const share = enemyHpBarShare(o);
+  if (share > 0) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(sx - 15, sy + 6, 30, 5);
+    ctx.fillStyle = '#c63d3d';
+    ctx.fillRect(sx - 15, sy + 6, 30 * share, 5);
+  }
+  if (o.team === 'enemy' && o.maxSta > 0 && o.sta < o.maxSta) {
+    const y = sy + (share > 0 ? 12 : 6);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(sx - 15, y, 30, 3);
+    ctx.fillStyle = '#cac09f'; // same colour as the party stamina meter
+    ctx.fillRect(sx - 15, y, 30 * Math.max(0, o.sta / o.maxSta), 3);
+  }
+}
+function drawEnemyHpAt(o) {
+  const s = toScreenZ(o.x, o.y, groundZ(o));
+  drawEnemyHpStamina(o, s.x, s.y);
+}
+function finishZombieDraw(o, zLift) {
+  drawEnemyHpAt(o);
+  if (zLift) ctx.translate(0, zLift);
+}
 // cheap draw for crowds: one box, a head, a hit flash
 function drawZombie(o) {
   const zLift = (o.z || 0) * Z_PX + (o.lift || 0) * ZS;
@@ -87,8 +117,11 @@ function drawZombie(o) {
     sunk = o.sink > 0 ? Math.round(sinkPx(o, 22 * ZS) / 2) * 2 : 0, // in small steps, so few looks get baked
     h = 22 * ZS - sunk, // a box in water is just a shorter box
     c = o.flash > 0 ? '#ffffff' : o.b.color;
-  if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return;
-  if (FoeArt.has(o.type)) return drawFoeZombie(o, zLift);
+  if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return finishZombieDraw(o, zLift);
+  if (FoeArt.has(o.type)) {
+    drawFoeZombie(o, zLift);
+    return finishZombieDraw(o, 0);
+  }
   const oct = ((Math.round(o.face / (Math.PI / 4)) % 8) + 8) % 8,
     fa = (oct * Math.PI) / 4;
   stamp(
@@ -116,7 +149,7 @@ function drawZombie(o) {
     ctx.fillStyle = '#e14b4b';
     ctx.fillRect(s.x - 3, s.y - h - 22, 6, 10);
   }
-  if (zLift) ctx.translate(0, zLift);
+  finishZombieDraw(o, zLift);
 }
 // keep entrance: tall towers with lit braziers, a lintel over the gate, and labels
 function drawTower(x, y) {
@@ -437,21 +470,7 @@ function drawEnt(o) {
     ctx.fillText('STUN', s.x, ty - 14);
   }
   if (o.team === 'enemy') drawAwareness(o, s.x, ty - 18);
-  // hp tick for enemies
-  if (o.team === 'enemy' && o.hp < o.maxhp) {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - 15, s.y + 6, 30, 5);
-    ctx.fillStyle = '#c63d3d';
-    ctx.fillRect(s.x - 15, s.y + 6, 30 * Math.max(0, o.hp / o.maxhp), 5);
-  }
-  // stamina tick for enemies that have blocked (empty = the next block breaks their guard)
-  if (o.team === 'enemy' && o.maxSta > 0 && o.sta < o.maxSta) {
-    const y = s.y + (o.hp < o.maxhp ? 12 : 6);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(s.x - 15, y, 30, 3);
-    ctx.fillStyle = '#cac09f'; // same colour as the party stamina meter
-    ctx.fillRect(s.x - 15, y, 30 * Math.max(0, o.sta / o.maxSta), 3);
-  }
+  drawEnemyHpStamina(o, s.x, s.y);
   if (o === ctrl) {
     const f1 = toScreenZ(o.x + Math.cos(o.face) * (r + 0.55), o.y + Math.sin(o.face) * (r + 0.55), gZ),
       f2 = toScreenZ(o.x + Math.cos(o.face + 0.35) * (r + 0.25), o.y + Math.sin(o.face + 0.35) * (r + 0.25), gZ),

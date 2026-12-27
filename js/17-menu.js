@@ -1249,6 +1249,11 @@ const versionNotes = [
     'Reloading, runes and the volley now share one small strip under the Mage Musketeer instead of rows of tiles. The reload is five marks with the next key, the runes are three circles that fill up, and a volley counts down in dots. A red edge means you are standing and will shoot wide. Messages only appear when there is something to do. On a phone the rune buttons go away once the barrel is full.',
     ['Interface', 'The Mage Musketeer shows everything in one small strip.'],
   ],
+  [
+    'Enemy health bars',
+    'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
+    ['Combat', 'Hurt enemies show how much health they have left.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
