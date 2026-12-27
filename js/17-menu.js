@@ -1213,6 +1213,11 @@ const versionNotes = [
     'Enemies now die by what killed them: five animations for each of ten kinds of magic (fire, explosions, water, ice, wind, lightning, earth, holy, dark and arcane) and each of thirteen kinds of weapon, from swords and axes to muskets, torches and spikes. The same one never plays twice in a row, and anyone frozen solid shatters whatever hits them.',
     ['Combat', 'Enemies fall in many new ways, depending on what hit them.'],
   ],
+  [
+    'Zombies find the way round',
+    'On The Islands, zombies from the pirate ship could walk up behind the barricade on the shore, or against a rope of a hanging bridge, and stay there for good. They now turn and go round. Nobody can stand inside a rail or barricade on the walks any more, either.',
+    ['Zombie waves', 'Zombies on The Islands no longer get held up on the shore and the bridges.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

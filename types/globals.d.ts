@@ -218,6 +218,7 @@ declare let ropePosts: any[];
 declare function drawRopePost(post: any): void;
 declare function ropeStops(o: any, x0: number, y0: number, x1: number, y1: number): boolean;
 declare const ropeRim: Set<number>;
+declare const ropeBars: Map<number, number>;
 declare function ropeSlide(o: any, dx: number, dy: number): number[] | null;
 declare function openDeep(x: number, y: number): boolean;
 declare function inDeep(o: any): boolean;
