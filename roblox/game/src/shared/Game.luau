@@ -36,6 +36,8 @@ local Runes = require("./Runes")
 local Glyphs = require("./Glyphs")
 local Bayonet = require("./Bayonet")
 local Inv = require("./Inv")
+local Ships = require("./Ships")
+local Looks = require("./Looks")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -1662,20 +1664,28 @@ local function offerOrLose(self: Game)
 	lose(self)
 end
 
+local function raiseOne(self: Game, m: Member, by: Member?)
+	m.down, m.help, m.dead = 0, 0, false
+	m.hp = math.max(1, math.round(m.maxHp * Down.hp))
+	m.infection = math.min(m.infection, Infection.afterRevive)
+	m.stun, m.hurt, m.slow, m.burn = 0, 0, 0, 0
+	m.blocking, m.guard, m.sprinting, m.helping = false, false, false, false
+	m.swing:stop()
+	if by then
+		m.x, m.y = by.x, by.y
+		m.lastX, m.lastY = m.x, m.y
+	end
+	local mind = m.mind
+	if mind then
+		mind.lifting, mind.patient = nil, nil
+		mind.stream, mind.dash, mind.prayer = nil, nil, 0
+	end
+	table.insert(self.news, { "up", m.id })
+end
+
 local function raiseParty(self: Game)
 	for _, m in self.members do
-		m.down, m.help, m.dead = 0, 0, false
-		m.hp = math.max(1, math.round(m.maxHp * Down.hp))
-		m.infection = math.min(m.infection, Infection.afterRevive)
-		m.stun, m.hurt, m.slow, m.burn = 0, 0, 0, 0
-		m.blocking, m.guard, m.sprinting, m.helping = false, false, false, false
-		m.swing:stop()
-		local mind = m.mind
-		if mind then
-			mind.lifting, mind.patient = nil, nil
-			mind.stream, mind.dash, mind.prayer = nil, nil, 0
-		end
-		table.insert(self.news, { "up", m.id })
+		raiseOne(self, m, nil)
 	end
 end
 
@@ -2251,7 +2261,7 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		local lv = Delve.floorLevel(self.delveFloor)
 		atWave = lv
 	end
-	table.insert(self.zombies, {
+	local z = {
 		slot = slot, name = name, kind = kind, look = LOOKS[name] or math.random(0, 1),
 		x = x, y = y, face = 0, hp = hp, maxHp = hp,
 		level = if self.mode == "delve" then Delve.floorLevel(self.delveFloor) else Waves.level(atWave, lead(self)),
@@ -2268,7 +2278,10 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		angry = false,
 		moveT = 4,
 		frozenT = 0,
-	})
+		drop = nil,
+		z = 0,
+	}
+	table.insert(self.zombies, z)
 end
 
 local function spawnKind(self: Game, atWave: number, feature: string?, surge: boolean): boolean
@@ -2284,6 +2297,11 @@ local function spawnKind(self: Game, atWave: number, feature: string?, surge: bo
 	-- the whole body inside the tile
 	local room = math.max(0, 0.5 - ((Numbers :: any)[name] :: Kind).size - 0.02) * 2
 	spawnAt(self, name, p[1] + 0.5 + (math.random() - 0.5) * room, p[2] + 0.5 + (math.random() - 0.5) * room, atWave)
+	local lane = if Field.lanes then Field.lanes[self.waveLane] else nil
+	if lane and lane.drop and #self.zombies > 0 then
+		local z = self.zombies[#self.zombies]
+		Ships.board(z, z.x, z.y, lane.spots)
+	end
 	return true
 end
 
@@ -2436,6 +2454,9 @@ local function stepZombies(self: Game, dt: number)
 		z.dazed = math.max(0, z.dazed - ldt)
 		z.slow = math.max(0, z.slow - ldt)
 		z.hurt = math.max(0, z.hurt - ldt)
+		if Ships.step(z, ldt) then
+			continue
+		end
 		if ((z :: any).frozenT or 0) > 0 then
 			(z :: any).frozenT -= ldt
 			continue
@@ -2945,6 +2966,7 @@ function Game.startDelve(self: Game, seed: number?): boolean
 	self.delveFloor = 1
 	self.delveKills, self.delveBosses = 0, 0
 	self.wave, self.toCome, self.timer = 0, 0, 0
+	Ships.reset({})
 	enterFloor(self)
 	return true
 end
@@ -3126,6 +3148,7 @@ function Game.setMap(self: Game, id: string): boolean
 		m.x, m.y = Field.home[1] + 0.5, Field.home[2] + 0.5
 		m.lastX, m.lastY = m.x, m.y
 	end
+	Ships.reset(Ships.forMap(Field.id))
 	table.insert(self.news, { "map", Field.id })
 	return true
 end
@@ -3133,9 +3156,17 @@ end
 function Game.bootKit(self: Game)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
+	Ships.reset(Ships.forMap(Field.id))
 	if not self.kit.gamble then
 		WaveKit.start(self.kit, self.members)
 	end
+end
+
+function Game.setLooks(self: Game, m: Member, coded: string)
+	local o = Looks.decode(coded)
+	m.looks = Looks.encode(o)
+	m.gender = o.gender
+	m.hair = o.hair
 end
 
 -- Cuts a break short, skips the end screen, or during a round jumps ahead with leftovers carried forward.
@@ -3656,6 +3687,25 @@ end
 function Game.buy(self: Game, m: Member, index: number): boolean
 	if not WaveKit.shopOpen(self.kit, m) then
 		return false
+	end
+	if index == 5 then
+		local dead: Member? = nil
+		for _, one in self.members do
+			if one.dead then
+				dead = one
+				break
+			end
+		end
+		if not dead then
+			return false
+		end
+		local cost = WaveKit.payPartyRevive(self.kit)
+		if not cost then
+			return false
+		end
+		raiseOne(self, dead, m)
+		table.insert(self.news, { "shop", m.id, "Revive", dead.kit and dead.kit.name or "Ally" })
+		return true
 	end
 	return WaveKit.buy(self.kit, index, m, self.news)
 end

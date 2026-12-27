@@ -241,13 +241,19 @@ function WaveKit.shelf(state: State): { { name: string, note: string, price: num
 		then "Nothing is damaged"
 		elseif payFor < all then "Worst pieces first"
 		else "Every piece"
-	return {
+	local rows = {
 		{ name = "Repairs", note = repairNote, price = payFor },
 		{ name = "Bandages", note = "x" .. P.bandages, price = P.bandagePrice },
 		{ name = "Health Potion", note = "x1", price = P.potionPrice },
 		{ name = "Wood", note = "+" .. P.wood, price = P.woodPrice },
 		{ name = "Iron", note = "+" .. P.iron, price = P.ironPrice },
 	}
+	-- origin/main da3d7bc: points revive the first dead mid-run at the post (not only a wiped party).
+	local deadName = (state :: any).deadName
+	if type(deadName) == "string" and deadName ~= "" then
+		table.insert(rows, { name = "Revive", note = deadName, price = state.reviveCost })
+	end
+	return rows
 end
 
 type Member = {
