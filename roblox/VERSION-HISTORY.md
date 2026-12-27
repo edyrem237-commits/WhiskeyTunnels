@@ -2,6 +2,23 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (i) — Experience bar visibility
+
+- **Belt HUD:** A bright gold experience strip sits directly under the health bar (6px tall vs 11px health fill), with a gold outline so it reads clearly against the charcoal belt. A small **XP** label lines up with Stamina, Health, and Infected on the left. It tracks whoever you are controlling (`bodyFacts`, including after `~` party switch).
+- **Party cards:** Companion XP uses the same gold fill on a dark track instead of a nearly invisible ivory hairline.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox experience bar easier to see',
+  'In Zombie Waves on Roblox, your experience toward the next level shows as a bright gold bar right under your health bar, and updates when you switch which party member you control.',
+  ['Zombie Waves', 'A labeled gold experience bar sits under your health bar.'],
+]
+```
+
 ## 2026-12-27 (h) — Party cuts and follow
 
 - **Cuts:** Only the member who actually swings plays a cut. The Knight no longer copies a companion’s attack (or yours while you hold someone with `~`). Each body keeps its own combo clock; a party news `swing` never starts the combo of the person you hold.

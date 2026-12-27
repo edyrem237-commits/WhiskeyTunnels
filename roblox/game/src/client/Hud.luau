@@ -22,6 +22,7 @@ local BLUE = Color3.fromRGB(55, 94, 130)
 local SICK = Color3.fromRGB(71, 96, 42)
 local WARN = Color3.fromRGB(225, 75, 75)
 local GOLD = Color3.fromRGB(201, 162, 74)
+local XP_FILL = Color3.fromRGB(255, 210, 88)
 
 local Hud = {} :: any
 
@@ -110,7 +111,7 @@ end
 ---------- the belt: bars, weapon and bandages ----------
 local WIDE = if TOUCH then 250 else 420
 local belt = if TOUCH
-	then box(gui, UDim2.new(0, 10, 0, 6), UDim2.fromOffset(WIDE, 64), Vector2.zero)
+	then box(gui, UDim2.new(0, 10, 0, 6), UDim2.fromOffset(WIDE, 70), Vector2.zero)
 	else box(gui, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(WIDE, 125), Vector2.new(0.5, 1))
 belt.BackgroundColor3 = RAISED
 local function row(label: string, y: number, color: Color3): (number, string) -> ()
@@ -128,7 +129,16 @@ local function row(label: string, y: number, color: Color3): (number, string) ->
 end
 local setStamina = row("Stamina", 0, SAGE)
 local setHealth = row("Health", 21, RED)
-local setInfection = row("Infected", 42, SICK)
+local healthXpLabel = Letters.new(belt, UDim2.fromOffset(8, 34), UDim2.fromOffset(54, 12), 14, 0)
+healthXpLabel:set("XP")
+local healthXpEmpty = plate(belt, UDim2.fromOffset(66, 38), UDim2.new(1, -146, 0, 6), FACE)
+local healthXpFill = plate(healthXpEmpty, UDim2.new(), UDim2.fromScale(1, 1), XP_FILL)
+local healthXpStroke = Instance.new("UIStroke")
+healthXpStroke.Color = GOLD
+healthXpStroke.Thickness = 1
+healthXpStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+healthXpStroke.Parent = healthXpEmpty
+local setInfection = row("Infected", 46, SICK)
 
 local slot = Instance.new("ImageLabel")
 slot.BackgroundTransparency = 1
@@ -179,9 +189,11 @@ function Hud.me(
 	maxStamina: number,
 	infection: number,
 	left: number,
-	potionLeft: number
+	potionLeft: number,
+	xp: number
 )
 	setHealth(health / maxHealth, `{health} / {maxHealth}`)
+	healthXpFill.Size = UDim2.fromScale(math.clamp(xp, 0, 1), 1)
 	setStamina(stamina / maxStamina, `{stamina} / {maxStamina // 1}`)
 	setInfection(infection, `{infection * 100 // 1}%`)
 	bandages:set(`×{left}`)
@@ -397,7 +409,7 @@ end
 
 -- The first is you, whose bars are in the belt.
 function Hud.party(friends: { Friend })
-	local y = if TOUCH then 76 else 6
+	local y = if TOUCH then 82 else 6
 	for i, friend in friends do
 		local own = i == 1
 		local tall = if own then 33 else 45
@@ -417,6 +429,10 @@ function Hud.party(friends: { Friend })
 				empty.Visible = not own
 				return plate(empty, UDim2.new(), UDim2.fromScale(1, 1), color)
 			end
+			local function xpTrack(up: number, tall: number): Frame
+				local empty = plate(back, UDim2.new(0, 8, 0, up), UDim2.new(1, -16, 0, tall), EMPTY)
+				return plate(empty, UDim2.new(), UDim2.fromScale(1, 1), XP_FILL)
+			end
 			local sick = box(back, UDim2.new(1, 6, 0, 0), UDim2.fromOffset(104, 24), Vector2.zero)
 			local sickFill = plate(sick, UDim2.new(), UDim2.fromScale(0, 1), SICK)
 			local sickText = text(sick, UDim2.fromOffset(9, 0), UDim2.new(1, -9, 1, 0), 14)
@@ -424,7 +440,8 @@ function Hud.party(friends: { Friend })
 			card = {
 				box = back, icon = icon, name = Letters.new(back, UDim2.fromOffset(32, 5), UDim2.fromOffset(CARD - 80, 20), 14.5, 0),
 				level = level, health = line(0, 28, 1, 6, RED), stamina = line(0, 36, 0.5, 3, SAGE), mana = line(0.5, 36, 0.5, 3, BLUE),
-				xp = plate(back, UDim2.new(0, 1, 1, -3), UDim2.fromOffset(0, 2), IVORY), sick = sick, sickFill = sickFill, sickText = sickText,
+				xp = xpTrack(if own then 26 else 39, if own then 4 else 3),
+				sick = sick, sickFill = sickFill, sickText = sickText,
 			}
 			cards[i] = card
 			back.InputBegan:Connect(function(input)
@@ -449,7 +466,7 @@ function Hud.party(friends: { Friend })
 		card.health.Size = UDim2.fromScale(math.clamp(friend.health, 0, 1), 1)
 		card.stamina.Size = UDim2.fromScale(math.clamp(friend.stamina, 0, 1), 1)
 		card.mana.Size = UDim2.fromScale(math.clamp(friend.mana or 0, 0, 1), 1)
-		card.xp.Size = UDim2.new(math.clamp(friend.xp, 0, 1), -2, 0, 2)
+		card.xp.Size = UDim2.fromScale(math.clamp(friend.xp, 0, 1), 1)
 		card.sick.Visible = friend.infection > 0 and not own and not friend.dead
 		card.sickFill.Size = UDim2.fromScale(math.clamp(friend.infection / 100, 0, 1), 1)
 		card.sickText.Text = `Infected {friend.infection}%`
