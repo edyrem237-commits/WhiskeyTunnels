@@ -35,11 +35,20 @@ module.exports = async ({ browser, base, check, watch }) => {
         if (each) each(t);
       }
     };
-    window.xbPullZig = (m, ld, n = 4) => {
+    window.xbPullDown = (m, ld, n = 24, dy = 14) => {
       if (!ld) return;
-      for (let i = 0; i < n; i++) {
-        tickCrossbowGesture(m, ld, i % 2 ? 12 : -12, 18);
-        tickCrossbowGesture(m, ld, i % 2 ? 8 : -8, 10);
+      for (let i = 0; i < n; i++) tickCrossbowGesture(m, ld, 0, dy);
+    };
+    window.xbSeatBolt = (m, ld) => {
+      const L = crossbowWidgetLayout();
+      ld.boltHeld = true;
+      ld.boltIdx = 2;
+      ld.boltX = L.bolts[2][0];
+      ld.boltY = L.bolts[2][1];
+      for (let i = 0; i < 8; i++) {
+        ld.boltX = L.railX + L.railW / 2;
+        ld.boltY = L.railY + 6 + i * 6;
+        tickCrossbowGesture(m, ld, 0, 6);
       }
     };
   });
@@ -82,33 +91,43 @@ module.exports = async ({ browser, base, check, watch }) => {
     crossbowKey(KB.reloadA);
     let ld = m.loads[wid];
     out.active = !!ld?.active;
-    window.xbPullZig(m, ld, 2);
+    window.xbPullDown(m, ld, 6, 10);
+    const pPartial = ld.progress;
+    window.xbPullDown(m, ld, 4, 10);
+    out.pullMoved = ld.progress > pPartial;
+    m.crouch = true;
+    const pCrouch = ld.progress;
+    window.xbPullDown(m, ld, 6, 12);
+    out.crouchFaster = ld.progress - pCrouch > 0.04;
     crossbowKey(KB.reloadA);
     ld = m.loads[wid];
-    out.snapped = ld && ld.progress === 0 && !ld.latched;
+    out.snapped = ld && ld.progress === 0 && !ld.latched && ld.pullVel === 0;
     crossbowKey(KB.reloadA);
     ld = m.loads[wid];
-    window.xbPullZig(m, ld, 5);
-    latchCrossbowString(m, ld);
+    window.xbPullDown(m, ld, 40, 16);
+    if (!ld.latched) latchCrossbowString(m, ld);
+    out.latched = ld.latched && ld.stage === 'bolt';
     crossbowKey(KB.reloadA);
     ld = m.loads[wid];
-    out.stillLatched = ld && ld.latched && ld.stage === 'bolt';
+    out.stillLatched = ld && ld.latched && ld.stage === 'bolt' && ld.progress === 1;
     crossbowKey(KB.reloadA);
     ld = m.loads[wid];
-    for (let i = 0; i < 6; i++) tickCrossbowGesture(m, ld, 0, 16);
+    window.xbSeatBolt(m, ld);
     out.loaded = crossbowReady(m);
     m.loads[wid] = newCrossbowLoad(true);
     m.loads[wid].active = true;
-    for (let i = 0; i < 5; i++) tickCrossbowGesture(m, m.loads[wid], 0, 16);
+    window.xbSeatBolt(m, m.loads[wid]);
     out.boltOnly = crossbowReady(m);
-    out.latched = out.stillLatched;
     return out;
   });
   check(
-    manual.hasLoad && !manual.readyAfterShot && manual.active && manual.latched,
-    'fire opens manual reload and zig-zag latches ' + JSON.stringify(manual)
+    manual.hasLoad && !manual.readyAfterShot && manual.active && manual.latched && manual.pullMoved,
+    'fire opens reload, weighted pull, latch ' + JSON.stringify(manual)
   );
-  check(manual.snapped && manual.stillLatched && manual.loaded && manual.boltOnly, 'interrupt rules and bolt seating');
+  check(
+    manual.snapped && manual.stillLatched && manual.loaded && manual.boltOnly && manual.crouchFaster,
+    'interrupt rules, crouch boost, bolt seating'
+  );
 
   const aimFire = await page.evaluate(() => {
     const m = window.xbMember();

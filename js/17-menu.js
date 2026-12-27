@@ -1260,11 +1260,6 @@ const versionNotes = [
     ['Combat', 'Hurt enemies show how much health they have left.'],
   ],
   [
-    'Crossbow aim and manual span',
-    'Crossbows now aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot you span the bow yourself with R: zig-zag the cursor down to latch the string, then one downward push to seat the bolt; interrupting before the latch snaps the string back, but after it latches you only need to seat the bolt next time. Companions still reload on their own. Touch players get a Span button and can drag on Shoot while reloading.',
-    ['Combat', 'Crossbows aim with right-click and reload with a two-step hand motion.'],
-  ],
-  [
     'Wave skip carries zombies forward',
     "In Zombie Waves, N during a round jumps straight into the next wave without a break between them. Zombies still alive and any not yet spawned are carried forward into that wave with the same health and mix they would have had; they still pay kill points and experience as the wave they came from, but they do not count toward the new wave's size or progress. End-of-wave wood, iron and best-wave credit still use only the wave you skipped. N during the break still starts the next round early, and holding N through a break does not affect the wave that just began. Touch uses the same behavior.",
     ['Zombie Waves', 'Skipping a wave pushes its leftovers into the next one.'],
@@ -1288,6 +1283,11 @@ const versionNotes = [
     'Five tiers of clothing for every class and subclass',
     'Every class and subclass (8 base classes plus Bowman, Nun, Musketeer, Mage Musketeer, Carpenter and Glyph Engineer) now has five tiers of clothing at tiers 1, 3, 5, 7 and 9 — 70 outfits in all — with matching satchel icons, tooltips and stat bonuses (armor plus stamina, stamina regen, mana regen, mana cost reduction or move speed). Higher tiers add trim, straps, pauldrons, stoles, wimple bibs, bandoliers, double sashes, gilded borders, standing collars, boot greaves and split capes. All classes and subclasses start in their own Tier 1 outfit outside the campaign; chests, traders and the Zombie Waves gamble chest roll clothing for each class/subclass (upgrading companions automatically), and equipping another outfit changes your appearance to match.',
     ['Gear', 'Five tiers of clothing per class and subclass with distinct looks and stats.'],
+  ],
+  [
+    'Crossbow aim and manual span',
+    'Crossbows aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot, press R for a top-down crossbow and quiver: pull straight down on the string with weighted resistance until it latches (faster when crouched, with attack speed, or on the Knight level-5 spike), then pick a bolt from the quiver and push it into the rail. Interrupting before the latch snaps the string back; after it latches you only load the bolt next time. Companions still reload on their own; touch uses Span / Seat bolt and drag on Shoot.',
+    ['Combat', 'Crossbows aim with right-click and reload in two hands-on steps at a crossbow and quiver.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
