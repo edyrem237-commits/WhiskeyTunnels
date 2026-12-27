@@ -167,54 +167,56 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
       for (const cid of await page.evaluate(() => OPEN_CLASS_IDS)) {
         await page.click('#classList [data-cid="' + cid + '"]');
         check(
-          await page.evaluate(async id => {
-            const sigil = document.getElementById('sigil');
-            await sigil.decode();
-            return (
-              document.querySelector('#slots [name=class]').value === id &&
-              document.getElementById('className').textContent === CL[id].name &&
-              sigil.src.includes('/' + id + '.webp') &&
-              document.querySelectorAll('#stats progress').length === 4
-            );
-          }, cid),
+          await page.evaluate(
+            id =>
+              partySlots[0].cid === id &&
+              document.querySelector('#classList [aria-pressed=true]').dataset.cid === id &&
+              document.querySelector('#slots .portrait strong').textContent === CL[id].name &&
+              document.querySelector('#roster [data-member="0"] small').textContent === CL[id].name &&
+              document.querySelectorAll('#slots .stats progress').length >= 2,
+            cid
+          ),
           'Class picker updates the selection, emblem and attributes for ' + cid
         );
       }
     }
-    await page.click('#sizes button:nth-child(2)');
-    check((await page.locator('#slots select[name=class]').count()) === 2, label + ' party size can be changed');
-    const companion = page.locator('#slots .slot').last();
-    await companion.locator('[name=class]').selectOption(id === 'dungeon' ? 'knight' : 'ranger');
-    const sub = companion.locator('[name=subclass]');
-    if (id !== 'devtest') {
-      check((await sub.inputValue()) === (id === 'dungeon' ? 'knight' : 'ranger'), label + ' default subclass');
-      await sub.selectOption(id === 'dungeon' ? 'bowman' : 'musketeer');
+    const members = page.locator('#roster [data-member]');
+    while ((await members.count()) > 2) {
+      await members.last().click();
+      await page.click('#slots [name=remove]');
     }
+    await page.click('#partyAdd');
+    check((await members.count()) === 3, label + ' a companion can be added');
+    await page.click('#slots [name=remove]');
+    check((await members.count()) === 2, label + ' and taken out again');
+    await members.last().click();
+    const main = id === 'dungeon' ? 'knight' : 'ranger';
+    await page.click('#classList [data-cid="' + main + '"]');
+    // the dev test comes after the waves with the same ranger, who is still a musketeer
+    if (id !== 'devtest')
+      check(await page.evaluate(c => partySlots[1].subclass === c, main), label + ' default subclass');
+    await page.click('#slots [data-sub=' + { dungeon: 'bowman', waves: 'musketeer', devtest: 'ranger' }[id] + ']');
     check(
       (await page.locator('#partySetup [name=school], #schoolName').count()) === 0,
       label + ' has no school choice'
     );
-    await page.locator('#slots select[name=class]').first().selectOption('mage');
-    await page.locator('#slots select[name=gender]').last().selectOption('Female');
+    await page.click('#slots [role=tab][data-half=looks]');
+    await page.locator('#slots select[name=gender]').selectOption('Female');
+    await page.click('#slots [role=tab][data-half=class]');
+    await members.first().click();
+    check((await page.locator('#slots [name=remove]').count()) === 0, 'you cannot take yourself out of the party');
+    await page.click('#classList [data-cid=mage]');
     check(
-      (await page.locator('#slots .portrait canvas').count()) === 2 &&
-        (await page.locator('#slots ul').first().textContent()).includes(await page.evaluate(() => IT.tome.name)),
-      'each slot has a portrait and the mage kit updates'
+      (await page.locator('#roster canvas').count()) === 2 &&
+        (await page.locator('#slots .kit').textContent()).includes(await page.evaluate(() => IT.tome.name)),
+      'each member has a picture and the mage kit updates'
     );
     if (id === 'dungeon') {
-      const cols = await page.evaluate(() => {
-        const slots = document.getElementById('slots');
-        const cards = [...slots.querySelectorAll('.slot')].map(c => c.getBoundingClientRect());
-        return {
-          tracks: getComputedStyle(slots).gridTemplateColumns.trim().split(/\s+/).length,
-          n: cards.length,
-          tops: cards.map(c => Math.round(c.top)),
-          lefts: cards.map(c => Math.round(c.left)),
-        };
-      });
+      const start = await page.locator('#go').boundingBox();
       check(
-        cols.tracks === 2 && cols.n >= 2 && cols.tops[0] === cols.tops[1] && cols.lefts[1] > cols.lefts[0],
-        'party select shows member cards in 2 columns side by side ' + JSON.stringify(cols)
+        start.y + start.height <= page.viewportSize().height &&
+          (await page.evaluate(() => menu.scrollHeight <= menu.clientHeight + 1)),
+        'the whole party setup is on one screen, Start included ' + JSON.stringify(start)
       );
       await page.screenshot({ path: path.join(shots, '0-party-setup.png') });
       await page.click('#menuBack');

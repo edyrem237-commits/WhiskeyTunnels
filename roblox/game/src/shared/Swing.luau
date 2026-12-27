@@ -1,16 +1,21 @@
 --!strict
--- The Knight's five-cut combo as a clock (js/07-combat.js and js/07-melee.js in the web game). The server runs one per
--- player to land hits, and each client runs one to draw its own swings without waiting for the server.
+-- A combo as a clock (js/07-combat.js and js/07-melee.js in the web game): the Knight's five cuts, unless told otherwise.
+-- The server runs one for everyone in the party to land hits, and each client runs one to draw its own swings without
+-- waiting for the server.
 local Numbers = require("./data/Numbers")
-local Combo = Numbers.combo
 
 local Swing = {}
 Swing.__index = Swing
 
-export type Step = typeof(Combo.steps[1])
+export type Combo = typeof(Numbers.combo)
+export type Step = typeof(Numbers.combo.steps[1])
 
-function Swing.new()
+-- `patience` is how long the next step may still follow the last.
+function Swing.new(combo: Combo?, patience: number?)
+	local mine: Combo = combo or Numbers.combo
 	return setmetatable({
+		combo = mine,
+		patience = patience or mine.reset,
 		n = 0, -- the step being swung, 0 between swings
 		t = 0,
 		face = 0,
@@ -23,13 +28,13 @@ function Swing.new()
 		freeze = 0, -- the blade drags through what it hits
 		queued = false,
 		last = 0,
-		window = 0, -- how long the next step may still follow the last
+		window = 0, -- what is left of the patience
 	}, Swing)
 end
 export type Swing = typeof(Swing.new())
 
 function Swing.step(self: Swing): Step?
-	return Combo.steps[self.n]
+	return self.combo.steps[self.n]
 end
 
 -- How much of a blow this much of your stamina gives.
@@ -37,12 +42,18 @@ function Swing.vigorAt(share: number): number
 	return Numbers.minVelocity + (1 - Numbers.minVelocity) * math.clamp(share, 0, 1)
 end
 
-function Swing.begin(self: Swing, face: number, held: boolean, stamina: number, quick: number)
-	self.n = if self.window > 0 then self.last % #Combo.steps + 1 else 1
-	local step = Combo.steps[self.n]
+-- Whether this is the combo's last and heaviest step.
+function Swing.finisher(self: Swing): boolean
+	return self.n == #self.combo.steps
+end
+
+-- `quick` is what a parry or follow-through leaves of the wind-up and `light` what skill does; `haste` speeds all of it up.
+function Swing.begin(self: Swing, face: number, held: boolean, stamina: number, quick: number, haste: number?, light: number?)
+	self.n = if self.window > 0 then self.last % #self.combo.steps + 1 else 1
+	local step = self.combo.steps[self.n]
 	self.vigor, self.quick = Swing.vigorAt(stamina), quick
-	local pace = 0.6 + 0.4 * self.vigor
-	self.wind = step.wind / pace * quick
+	local pace = (0.6 + 0.4 * self.vigor) * (haste or 1)
+	self.wind = step.wind / pace * quick * (light or 1)
 	self.strike = step.strike / math.sqrt(pace)
 	self.recover = step.recover / pace
 	self.last, self.t, self.face, self.queued, self.held, self.freeze = self.n, 0, face, false, held, 0
@@ -87,9 +98,9 @@ function Swing.tick(self: Swing, dt: number, guard: boolean): (boolean, boolean)
 		return false, false
 	end
 	local struck = self.wind + self.strike
-	if self.t > struck + self.recover or ((self.queued or guard) and self.t > struck + self.recover * Combo.link) then
+	if self.t > struck + self.recover or ((self.queued or guard) and self.t > struck + self.recover * self.combo.link) then
 		local again = self.queued and not guard
-		self.n, self.queued, self.window = 0, false, Combo.reset
+		self.n, self.queued, self.window = 0, false, self.patience
 		return true, again
 	end
 	return false, false

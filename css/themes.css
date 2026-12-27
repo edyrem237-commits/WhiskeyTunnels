@@ -108,7 +108,7 @@
 /* what the controls are made of */
 :root[data-theme='gothic']
   :is(#menu, #settings)
-  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #customize, [role='radio'], .looks *) {
+  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #roster *, [role='radio'], .looks *) {
   box-shadow:
     inset 0 0 0 3px var(--face),
     inset 0 0 0 4px var(--line);
@@ -122,7 +122,7 @@
 }
 :root[data-theme='brass']
   :is(#menu, #settings)
-  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #customize, [role='radio'], .looks *) {
+  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #roster *, [role='radio'], .looks *) {
   --stud: radial-gradient(circle, #ffe7ad 0 1px, var(--accent) 1.5px 2.5px, #0000 3px);
   background-image: var(--stud), var(--stud), var(--stud), var(--stud);
   background-position:
@@ -140,13 +140,13 @@
 }
 :root[data-theme='runes']
   :is(#menu, #settings)
-  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #customize, [role='radio'], .looks *) {
+  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #roster *, [role='radio'], .looks *) {
   border-left: 4px solid var(--accent);
   border-right: 4px solid var(--accent);
 }
 :root[data-theme='embers']
   :is(#menu, #settings)
-  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #customize, [role='radio'], .looks *) {
+  :is(button, a.btn):not(#versionButton, #creditsButton, #diffButton, #roster *, [role='radio'], .looks *) {
   border-bottom: 2px solid var(--accent);
   box-shadow: inset 0 -9px 10px -9px var(--accent);
 }
@@ -163,7 +163,7 @@
 :root[data-theme='plain'] {
   & #menu .menu-shell:before,
   & #menu .menu-shell:after,
-  & :is(.arch, .portrait, .slot-fields, .looks):before,
+  & .arch:before,
   & #menu:not([data-screen='party']) .menu-nav:before {
     display: none !important;
   }
@@ -180,12 +180,12 @@
     border: 0;
     letter-spacing: 0;
   }
-  & :is(.arch, .menu-nav, .portrait, .slot-fields, .looks) {
+  & :is(.arch, .menu-nav) {
     border-inline-width: 1px !important;
     border-inline-color: var(--edge);
     box-shadow: inset 0 0 0 1px var(--edge);
   }
-  & :is(#menu, #settings) :is(.arch, .portrait, .slot-fields, .looks) {
+  & :is(#menu, #settings) .arch {
     margin-top: 16px !important;
     padding-top: 16px;
   }

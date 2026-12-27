@@ -82,6 +82,23 @@ module.exports = async ({ browser, base, check, watch }) => {
   await page.mouse.up({ button: 'right' });
   check(await is(() => !orderMenu), 'holding right click over a companion only guards');
   at = await is(() => { render(); const c = rosterCards.find(q => q.m === party[1]); return [c.x + 40, c.y + 20]; }); // prettier-ignore
+  const said = await is(([x, y]) => {
+    const words = [],
+      real = ctx.fillText,
+      was = [mouse.sx, mouse.sy];
+    ctx.fillText = (...a) => words.push(String(a[0]));
+    [mouse.sx, mouse.sy] = [0, 0];
+    drawRoster();
+    const away = words.splice(0).includes('Health');
+    [mouse.sx, mouse.sy] = [x, y];
+    downed.push({ m: party[2], t: 21.5, p: 0 });
+    drawRoster();
+    downed.pop();
+    ctx.fillText = real;
+    [mouse.sx, mouse.sy] = was;
+    return { away, over: words.includes('Health'), down: words.includes('Down 22s') };
+  }, at);
+  check(!said.away && said.over && said.down, 'a party row shows its numbers when pointed at, and who is down stays listed ' + JSON.stringify(said)); // prettier-ignore
   await page.mouse.click(at[0], at[1], { button: 'right' });
   await frame();
   check(await is(() => orderMenu && orderMenu.m === party[1]), 'so does their card at the top left');

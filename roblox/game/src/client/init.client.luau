@@ -13,6 +13,7 @@ local Field = require(Shared.Field)
 local Numbers = require(Shared.data.Numbers)
 local Packet = require(Shared.Packet)
 local Swing = require(Shared.Swing)
+local Effects = require(script.Effects)
 local Hud = require(script.Hud)
 local Panels = require(script.Panels)
 local Trees = require(script.Trees)
@@ -385,34 +386,71 @@ for _, b in { Hud.skip, Hud.again } do
 	end)
 end
 
----------- other Knights ----------
-type Figure = { panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number }
-local figures: { [Player]: Figure } = {}
-local function figureOf(player: Player): Figure
-	local f = figures[player]
+---------- the party ----------
+-- Everyone in it: the players, and the companions the server keeps as folders of facts.
+type Figure = {
+	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
+	name: string, art: string, -- what its pictures' names begin with
+	feet: Vector3?, -- nothing while it is out of the run
+	x: number, y: number, high: number, -- where a companion is drawn, easing after what the server says
+}
+type Kit = { combo: Swing.Combo }
+local figures: { [number]: Figure } = {}
+local function figureOf(id: number, name: string, class: string?): Figure
+	local f = figures[id]
 	if not f then
-		local new: Figure = { panel = Panels.take(), swing = Swing.new(), face = math.pi / 4, walked = 0, last = nil, roll = 0 }
-		figures[player] = new
-		return new
+		local combo = if class then ((Numbers.companions.kits :: any)[class] :: Kit).combo else nil
+		f = {
+			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
+			walked = 0, last = nil, roll = 0, name = name, art = if class then class .. "_" else "",
+			feet = nil, x = -99, y = -99, high = 0,
+		} :: Figure
+		figures[id] = f
 	end
 	return f
 end
-Players.PlayerRemoving:Connect(function(player)
-	local f = figures[player]
+local function forget(id: number)
+	local f = figures[id]
 	if f then
 		Panels.give(f.panel)
-		figures[player] = nil
+		figures[id] = nil
+		Hud.name(id, nil)
 	end
+end
+Players.PlayerRemoving:Connect(function(player)
+	forget(player.UserId)
 end)
+local party = workspace:WaitForChild("Party")
+party.ChildRemoved:Connect(function(facts)
+	forget(tonumber(facts.Name) :: number)
+end)
+type Someone = { id: number, facts: Instance, figure: Figure, player: Player? }
+local function everyone(): { Someone }
+	local list: { Someone } = {}
+	for _, player in Players:GetPlayers() do
+		local figure = figureOf(player.UserId, player.DisplayName)
+		table.insert(list, { id = player.UserId, facts = player, figure = figure, player = player })
+	end
+	for _, facts in party:GetChildren() do
+		local id = tonumber(facts.Name) :: number
+		local figure = figureOf(id, facts:GetAttribute("Name") :: string, facts:GetAttribute("Class") :: string)
+		table.insert(list, { id = id, facts = facts, figure = figure })
+	end
+	return list
+end
+local function nameOf(id: number): string
+	local f = figures[id]
+	return if f then f.name else "A friend"
+end
 
 ---------- what happened ----------
-local function chest(player: Player?): Vector3?
-	local root = player and rootOf(player)
-	return if root then root.Position + Vector3.new(0, 2, 0) else nil
+local function chest(id: number): Vector3?
+	local f = figures[id]
+	return if f and f.feet then f.feet + Vector3.new(0, 5, 0) else nil
 end
-local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any) -> () } = {
-	hit = function(slot, damage, by, plated)
-		if by == me.UserId then
+local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> () } = {
+	hit = function(slot, damage, by, plated, how)
+		if by == me.UserId and how == "swing" then
 			landed = true
 			swing:hit()
 		end
@@ -421,18 +459,22 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any) -> () } = {
 		end
 		local z = zombies[slot]
 		if z then
+			local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
+			if how == "burn" then
+				Effects.burn(feet)
+			end
 			z.state = 3
-			Hud.number(damage, Vector3.new(z.x * TILE, z.high + 5.5, z.y * TILE), false)
+			Hud.number(damage, feet + Vector3.new(0, 5.5, 0), if how == "burn" or how == "tick" then "fire" else "hit")
 		end
 	end,
-	die = function(slot, damage, away, by)
-		if by == me.UserId then
+	die = function(slot, damage, away, by, how)
+		if by == me.UserId and how == "swing" then
 			landed = true
 			swing:hit()
 		end
 		local z = zombies[slot]
 		if z then
-			Hud.number(damage, Vector3.new(z.x * TILE, z.high + 5.5, z.y * TILE), false)
+			Hud.number(damage, Vector3.new(z.x * TILE, z.high + 5.5, z.y * TILE), if how == "burn" or how == "tick" then "fire" else "hit")
 		end
 		drop(slot, away)
 	end,
@@ -440,21 +482,20 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any) -> () } = {
 		drop(slot)
 	end,
 	swing = function(id, n, toward)
-		local player = Players:GetPlayerByUserId(id)
-		if player and player ~= me then
-			local s = figureOf(player).swing
+		local f = figures[id]
+		if f and id ~= me.UserId then
+			local s = f.swing
 			s.last, s.window = n - 1, 1
 			s:begin(toward, false, 1, 1)
 			play("swing", 0.9)
 		end
 	end,
 	hurt = function(id, damage, away, strength, hard)
-		local player = Players:GetPlayerByUserId(id)
-		local at = chest(player)
+		local at = chest(id)
 		if at then
-			Hud.number(damage, at, true)
+			Hud.number(damage, at, "hurt")
 		end
-		if player == me then
+		if id == me.UserId then
 			Hud.hurt()
 			push += Vector3.new(math.cos(away), 0, math.sin(away)) * strength * TILE
 			if hard then
@@ -496,8 +537,48 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any) -> () } = {
 		end
 	end,
 	turned = function(id)
-		local player = Players:GetPlayerByUserId(id)
-		Hud.say("", `{if player then player.DisplayName else "A friend"} has turned`, 2.5)
+		Hud.say("", `{nameOf(id)} has turned`, 2.5)
+	end,
+	heal = function(id, amount)
+		local at = chest(id)
+		if at then
+			Hud.number(amount, at, "heal")
+		end
+	end,
+	shot = function(id, spell, x, y, goX, goY)
+		Effects.shot(id, spell, x, y, goX, goY)
+	end,
+	shotEnd = function(id, x, y)
+		Effects.shotEnd(id, x, y)
+	end,
+	flame = function(id, toward)
+		local f = figures[id]
+		if f and f.feet then
+			Effects.flame(f.feet, toward)
+		end
+	end,
+	fire = function(x, y, seconds, light)
+		Effects.fire(x, y, seconds, light)
+	end,
+	bless = function(x, y, reach)
+		Effects.ring(x, y, reach, true)
+	end,
+	refresh = function(x, y, reach)
+		Effects.ring(x, y, reach, false)
+	end,
+	charge = function(id)
+		local f = figures[id]
+		if f and f.feet then
+			f.swing:stop()
+			Effects.dust(f.feet)
+			play("heavy", 0.7)
+		end
+	end,
+	rage = function(id)
+		local at = chest(id)
+		if at then
+			Hud.number("Rage!", at + Vector3.new(0, 2, 0), "hurt")
+		end
 	end,
 	surge = function()
 		Hud.say("", "Horde surge", 3)
@@ -518,8 +599,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any) -> () } = {
 	end,
 	fall = function(id)
 		if id ~= me.UserId then
-			local player = Players:GetPlayerByUserId(id)
-			Hud.say("", `{if player then player.DisplayName else "A friend"} is down`, 2.5)
+			Hud.say("", `{nameOf(id)} is down`, 2.5)
 		end
 	end,
 	level = function(id, level)
@@ -538,13 +618,14 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any) -> () } = {
 		for slot in zombies do
 			drop(slot)
 		end
+		Effects.clear()
 	end,
 }
 news.OnClientEvent:Connect(function(list: { { any } })
 	for _, n in list do
 		local what = HAPPENED[n[1]]
 		if what then
-			what(n[2], n[3], n[4], n[5], n[6])
+			what(n[2], n[3], n[4], n[5], n[6], n[7])
 		end
 	end
 end)
@@ -667,6 +748,18 @@ local function control(dt: number)
 				goY += dy / d * (room - d) * math.min(0.5, 15 * dt)
 			end
 		end
+		for id, f in figures do
+			local there = f.feet
+			if id < 0 and there then
+				local dx, dy = x - there.X / TILE, y - there.Z / TILE
+				local room = Numbers.knight.size * 2
+				local d = math.sqrt(dx * dx + dy * dy)
+				if d > 0.01 and d < room then
+					goX += dx / d * (room - d) * math.min(0.5, 15 * dt)
+					goY += dy / d * (room - d) * math.min(0.5, 15 * dt)
+				end
+			end
+		end
 	end
 	local jump = Vector3.zero
 	local far = math.sqrt(goX * goX + goY * goY)
@@ -704,43 +797,63 @@ if me.Character then
 	task.spawn(onCharacter, me.Character)
 end
 
-local function drawKnights(dt: number, people: { Vector3 })
+-- companions have fewer pictures of a cut
+local FEWER = { [0] = 0, 2, 2, 3, 3 }
+local function drawParty(dt: number, people: { Vector3 })
 	local friendDown = false
-	for _, player in Players:GetPlayers() do
-		local root = rootOf(player)
-		local f = figureOf(player)
-		if not root or player:GetAttribute("Dead") then
+	for _, one in everyone() do
+		local f, facts, player = one.figure, one.facts, one.player
+		local root = player and rootOf(player)
+		if facts:GetAttribute("Dead") or (player and not root) then
 			if f.panel.part.Position.Y > -500 then
 				Panels.show(f.panel, "idle_0", Vector3.new(0, -1000, 0), 1)
 			end
-			Hud.name(player, nil)
-			f.last = nil
+			Hud.name(one.id, nil)
+			f.last, f.feet = nil, nil
 			continue
 		end
-		local feet = feetOf(player, root)
+		local feet: Vector3
+		if player and root then
+			feet = feetOf(player, root)
+		else
+			local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
+			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then
+				f.x, f.y, f.high = x, y, groundAt(x, y)
+			end
+			local ease = 1 - math.exp(-12 * dt)
+			f.x += (x - f.x) * ease
+			f.y += (y - f.y) * ease
+			f.high += (groundAt(f.x, f.y) - f.high) * math.min(1, 14 * dt)
+			feet = Vector3.new(f.x * TILE, f.high, f.y * TILE)
+		end
 		local going = feet - (f.last or feet)
-		f.last = feet
+		f.last, f.feet = feet, feet
 		going = Vector3.new(going.X, 0, going.Z)
-		local blockNow = player:GetAttribute("Block") == true
+		local blockNow = facts:GetAttribute("Block") == true
 		if player == me then
 			f.swing, f.face, blockNow = swing, face, blocking
 		else
-			f.swing:tick(dt, blockNow)
+			f.swing:tick(dt, blockNow and player ~= nil)
 			if f.swing.n > 0 then
 				f.face = f.swing.face
+			elseif not player then
+				-- they turn, rather than snap, to whoever they look at
+				local off = (fact(facts, "Face", 0) - f.face + math.pi) % (2 * math.pi) - math.pi
+				f.face += math.clamp(off, -Numbers.companions.steady.turn * dt, Numbers.companions.steady.turn * dt)
 			elseif blockNow then
-				f.face = fact(player, "Face", f.face)
+				f.face = fact(facts, "Face", f.face)
 			elseif going.Magnitude > 0.02 then
 				f.face = math.atan2(going.Z, going.X)
 			end
 		end
-		local down = fact(player, "Hp", 1) <= 0
+		local down = fact(facts, "Hp", 1) <= 0
 		f.roll += ((if down then math.pi / 2 else 0) - f.roll) * math.min(1, 10 * dt)
 		local d = (f.face / (math.pi / 4) + 0.5) // 1 % 8
 		local name = `idle_{d}`
 		if not down then
 			if f.swing.n > 0 then
-				name = `cut{f.swing.n - 1}{f.swing:picture()}_{d}`
+				local cell = f.swing:picture()
+				name = `cut{f.swing.n - 1}{if player then cell else FEWER[cell]}_{d}`
 			elseif blockNow then
 				name = `block_{d}`
 			elseif going.Magnitude > dt * 2 then
@@ -748,16 +861,16 @@ local function drawKnights(dt: number, people: { Vector3 })
 				name = `walk{f.walked // 1 % 6}_{d}`
 			end
 		end
-		Panels.show(f.panel, name, feet, 0, if f.roll > 0.02 then f.roll else 0)
+		Panels.show(f.panel, f.art .. name, feet, 0, if f.roll > 0.02 then f.roll else 0)
 		table.insert(people, feet)
 		if player ~= me then
 			local note = nil
 			if down then
-				local help = fact(player, "Help", 0)
-				note = if help > 0 then `Getting up {math.floor(help * 100)}%` else `Down, {fact(player, "Down", 0)} s left`
+				local help = fact(facts, "Help", 0)
+				note = if help > 0 then `Getting up {math.floor(help * 100)}%` else `Down, {fact(facts, "Down", 0)} s left`
 				friendDown = friendDown or (feet - spot).Magnitude < Numbers.down.reach * TILE
 			end
-			Hud.name(player, feet + Vector3.new(0, 7.6, 0), note)
+			Hud.name(one.id, feet + Vector3.new(0, 7.6, 0), f.name, note)
 		end
 	end
 	Hud.help.Visible = friendDown and standing(me)
@@ -815,11 +928,9 @@ local function results(phase: string)
 		return
 	end
 	local lines = {}
-	for _, player in Players:GetPlayers() do
-		table.insert(
-			lines,
-			`{player.DisplayName}: {fact(player, "Kills", 0)} kills, {fact(player, "Damage", 0)} damage, {fact(player, "Revives", 0)} helped up`
-		)
+	for _, one in everyone() do
+		local kills, damage, up = fact(one.facts, "Kills", 0), fact(one.facts, "Damage", 0), fact(one.facts, "Revives", 0)
+		table.insert(lines, `{one.figure.name}: {kills} kills, {damage} damage, {up} helped up`)
 	end
 	table.insert(lines, "")
 	table.insert(lines, `Starts again in {fact(workspace, "Timer", 0)} s`)
@@ -832,26 +943,26 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	readMouse()
 	control(dt)
 	-- the camera stays with you, or with a friend once you are out
-	local watched = me
+	local root = rootOf(me)
+	local feet = if root then feetOf(me, root) else nil
 	if me:GetAttribute("Dead") then
-		for _, player in Players:GetPlayers() do
-			if standing(player) then
-				watched = player
+		for _, one in everyone() do
+			if fact(one.facts, "Hp", 0) > 0 and not one.facts:GetAttribute("Dead") and one.figure.feet then
+				feet = one.figure.feet
 				break
 			end
 		end
 	end
-	local root = rootOf(watched)
-	if root then
-		local feet = feetOf(watched, root)
+	if feet then
 		-- height eases, so ledges and jumps don't jerk the view
 		spot = Vector3.new(feet.X, spot.Y + (feet.Y - spot.Y) * math.min(1, 6 * dt), feet.Z)
 	end
 	follow(dt)
 	local people: { Vector3 } = {}
-	drawKnights(dt, people)
+	drawParty(dt, people)
 	drawZombies(dt, people)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
+	Effects.frame(dt, spot)
 	Panels.flush()
 	Hud.frame(dt)
 	sinceHud += dt
@@ -866,6 +977,18 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(me, "Infection", 0) / 100,
 			fact(me, "Bandages", 0)
 		)
+		local friends = {}
+		for _, one in everyone() do
+			if one.player ~= me then
+				local facts = one.facts
+				table.insert(friends, {
+					name = one.figure.name, level = fact(facts, "Level", 1),
+					health = fact(facts, "Hp", 0) / fact(facts, "MaxHp", 1), mana = fact(facts, "Mana", 0) / math.max(1, fact(facts, "MaxMana", 0)),
+					infection = fact(facts, "Infection", 0), dead = facts:GetAttribute("Dead") == true,
+				})
+			end
+		end
+		Hud.party(friends)
 		Hud.down(not standing(me) and phase == "fight")
 		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
 		results(phase :: string)

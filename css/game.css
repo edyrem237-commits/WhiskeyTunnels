@@ -44,41 +44,6 @@ canvas {
 #menu [hidden] {
   display: none;
 }
-.menu-party .sizes button {
-  min-width: 40px;
-  justify-content: center;
-}
-.menu-party .slots {
-  container-type: inline-size;
-  /* Party select: two member cards side by side (one column when the panel is narrow) */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 14px;
-}
-#partyHelp {
-  margin-bottom: 12px;
-}
-.waves-map-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-  max-height: min(32 * var(--vh), 280px);
-  overflow: auto;
-}
-.waves-map-blurb {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #ccc9c4;
-  margin: 0 0 8px;
-}
-#menu .waves-map-list button {
-  width: 100%;
-  min-height: 36px;
-  font-size: clamp(13px, 1.6 * var(--vh), 16px);
-  text-align: left;
-  padding: 6px 10px;
-}
 .controls-guide {
   margin-top: 16px;
 }
@@ -92,12 +57,6 @@ a.btn:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--paper);
   outline-offset: 4px;
-}
-/* Party select falls back to one column when the window is narrow */
-@container page (max-width: 980px) {
-  .menu-party .slots {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 #settings {
   position: fixed;
@@ -168,11 +127,6 @@ p {
   margin: 6px 0;
   color: #b8b0a0;
 }
-.sizes {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
 button,
 a.btn {
   font: inherit;
@@ -201,115 +155,6 @@ button:active,
 a.btn:active {
   transform: translate(3px, 3px);
   box-shadow: none;
-}
-.slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 10px;
-}
-.slot {
-  display: grid;
-  grid-template-columns: minmax(150px, 2fr) minmax(0, 3fr);
-  grid-template-rows: auto auto auto 1fr;
-  gap: 8px 12px;
-  align-content: start;
-  padding: 12px;
-  border: 2px solid var(--line);
-  background: #0a0908;
-}
-.slot:first-child {
-  border-color: var(--paper);
-  background: var(--face);
-  padding: 14px;
-}
-.portrait {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px;
-  text-align: center;
-  color: var(--paper);
-  background: var(--face);
-  border: 2px solid var(--edge);
-  text-transform: uppercase;
-}
-.portrait canvas {
-  width: 100%;
-  max-width: 240px;
-  height: auto;
-  display: block;
-  cursor: default;
-  background: var(--face);
-  border: 1px solid var(--line);
-}
-.slot:first-child .portrait {
-  border-color: var(--paper);
-  font-size: 18px;
-}
-.slot:first-child .portrait canvas {
-  max-width: 270px;
-}
-.slot-fields {
-  grid-column: 1;
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.slot label {
-  font-size: 12px;
-  color: #c1b6a3;
-  display: block;
-}
-.slot input[name='name'] {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: 2px;
-  padding: 5px;
-  font: inherit;
-  font-size: 13px;
-  background: var(--face);
-  color: var(--paper);
-  border: 2px solid var(--edge);
-  border-radius: 0;
-}
-.slot select {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-}
-.hair-btn {
-  width: 100%;
-  margin-top: 2px;
-  min-height: 32px;
-  padding: 5px 8px;
-  font-size: 13px;
-  text-transform: none;
-  letter-spacing: 0;
-  justify-content: space-between;
-  background: var(--face);
-  color: var(--paper);
-  border: 2px solid var(--edge);
-  box-shadow: 2px 2px 0 #000;
-}
-.slot small,
-.slot details {
-  grid-column: 1/-1;
-  color: #c1b6a3;
-}
-.slot summary {
-  cursor: pointer;
-  color: var(--paper);
-}
-.slot ul {
-  margin: 6px 0;
-  padding-left: 22px;
 }
 select {
   font: inherit;
@@ -521,8 +366,7 @@ input[type='range'] {
   font-size: 1.18em;
 }
 .arch,
-.menu-nav,
-.story .slot > :is(.portrait, .slot-fields, .looks) {
+.menu-nav {
   position: relative;
   background: var(--slate);
   border-inline: 8px solid var(--frame);
@@ -532,8 +376,7 @@ input[type='range'] {
   padding: 0 8% 26px;
 }
 .arch:before,
-.menu-nav:before,
-.story .slot > :is(.portrait, .slot-fields, .looks):before {
+.menu-nav:before {
   content: '';
   display: block;
   position: absolute;
@@ -889,25 +732,10 @@ input[type='range'] {
   color: inherit;
   margin: 10px 0;
 }
-.triptych,
-.story .slots {
-  display: grid;
-  grid-template-columns: 1fr 1.28fr 1fr;
-  gap: 2.3%;
-  max-width: 1110px;
-  margin: 0 auto;
-}
 .arch {
   text-align: center;
-  margin-top: 44%;
 }
-/* the side arches are narrower: the same drop as the middle one, and a little lower */
-.triptych .arch:not(.character) {
-  margin-top: calc(56% + 2 * var(--vh));
-}
-#menu .arch h3,
-#settings h1,
-.story summary {
+#settings h1 {
   font: clamp(21px, 2.3 * var(--vw), 32px) var(--display);
   color: inherit;
   text-transform: uppercase;
@@ -916,127 +744,19 @@ input[type='range'] {
   padding: 6px 0 10px;
   text-align: center;
 }
-#menu #classList button {
-  position: relative;
-  width: 100%;
-  border-width: 0 0 1px;
-  min-height: clamp(40px, 6.3 * var(--vh), 64px);
-  font-size: clamp(18px, 1.72 * var(--vw), 24px);
-}
-#menu #classList button:not(:hover, [aria-pressed='true']) {
-  background: none;
-}
-#classList [aria-pressed='true']:before {
-  content: '◆';
-  font-size: 11px;
-  position: absolute;
-  left: 5%;
-}
-.character > span,
-#menu #sizesTitle {
-  font: 12px system-ui;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  border: 0;
-  padding: 0;
-  margin: 10px auto;
-}
-#className {
-  display: block;
-  font: clamp(23px, 2.65 * var(--vw), 38px) var(--display);
-  margin-top: 5px;
-}
-#sigil {
-  display: block;
-  width: min(85%, 25 * var(--vh), 245px);
-  margin: calc(1 * var(--vh)) auto;
-}
-.sizes {
-  justify-content: center;
-  margin-bottom: 14px;
-}
-#menu .sizes button {
-  min-width: 0;
-  flex: 1;
-  padding: 2px;
-  min-height: 32px;
-}
-#menu #go,
-#menu #partyStart {
-  width: 100%;
-  font-size: 25px;
-  min-height: 46px;
-}
-#menu #customize {
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: 14px system-ui;
-  margin-top: 6px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-#stats,
-#kit {
-  text-align: left;
-  font-size: clamp(13px, 1.1 * var(--vw), 16px);
-}
-#stats span {
-  float: right;
-}
-#stats progress {
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin: 6px 0 15px;
-  border: none;
-  background: var(--lift);
-  color: var(--paper);
-}
-#stats progress::-webkit-progress-bar {
-  background: var(--lift);
-}
-#stats progress::-webkit-progress-value {
-  background: var(--on);
-}
-#stats progress::-moz-progress-bar {
-  background: var(--on);
-}
-#kit {
-  padding-left: 17px;
-  line-height: 1.85;
-}
-#kit li::marker {
-  content: '◆   ';
-  font-size: 9px;
-}
-#partyLabel {
-  font: 30px var(--display);
-  text-transform: uppercase;
-  margin: 26px 0 0;
-}
-#partyHelp {
-  color: inherit;
-}
-#menu .slot,
-#menu .portrait,
 #settings .card,
 .settings-search {
   background: var(--slate);
   color: inherit;
   border-color: var(--line);
 }
-#menu .slot {
-  border: 6px solid var(--frame);
-}
-#menu :is(.portrait canvas, select, input),
+#menu :is(select, input),
 #settings :is(select, input[type='search']) {
   color: inherit;
   background: var(--face);
   border: 1px solid var(--edge);
   font: 14px system-ui;
 }
-#menu .slot :is(small, label, details),
 #settings :is(h2, p, summary, td) {
   color: var(--text);
 }
@@ -1050,81 +770,6 @@ input[type='range'] {
 }
 #settings #sMenu:hover {
   background: #cf343a;
-}
-#partyStart {
-  margin-top: 18px;
-}
-#menu .story :is(.classes, .attributes, #customize, #partyLabel, #className, #sigil, .character > span, #partyStart) {
-  display: none;
-}
-#menu .story .triptych,
-#menu .story .character,
-#menu .story .slot {
-  display: contents;
-}
-.story {
-  display: flex;
-  flex-direction: column;
-}
-#menu .story #slots {
-  width: 100%;
-  container-type: normal;
-  gap: 22px;
-  order: 2;
-}
-#menu .story :is(#go, #resume) {
-  width: 100%;
-  font-size: 24px;
-  order: 3;
-  max-width: 370px;
-  align-self: center;
-  margin-top: 16px;
-}
-#menu .story #saveFile {
-  order: 4;
-  width: 100%;
-  max-width: 370px;
-  align-self: center;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-}
-#menu .story #saveFile button {
-  width: 100%;
-  margin: 0;
-}
-#menu .story #saveNote {
-  grid-column: 1 / -1;
-  text-align: center;
-  margin: 0;
-}
-.story #partyHelp {
-  text-align: center;
-  order: 1;
-}
-#menu .story .slot > .portrait {
-  grid-column: 2;
-  grid-row: 1;
-}
-#menu .story .slot > .slot-fields {
-  grid-column: 1;
-  grid-row: 1;
-}
-#menu .story .slot > .looks {
-  grid-column: 3;
-  grid-row: 1;
-}
-#menu .story .slot > small {
-  display: none;
-}
-#menu .story .slot > :is(.looks, .slot-fields, .portrait) {
-  margin-top: 44%;
-  border: 0;
-  border-inline: 8px solid var(--frame);
-  padding: 10px 8% 20px;
-  background: var(--slate);
-  font-size: 15px;
 }
 #settings {
   gap: 24px;
@@ -1173,29 +818,9 @@ input[type='range'] {
   .menu-shell {
     --nav: min(420px, 80 * var(--vw), max(46 * var(--vh), 270px));
   }
-  .triptych,
-  #menu .story #slots {
-    grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 450px);
-    gap: 22px;
-  }
-  .triptych .arch,
-  .triptych .arch:not(.character) {
-    margin: 44% 0 0;
-  }
-  #menu .story .slot > :is(.portrait, .slot-fields, .looks) {
-    grid-column: auto;
-    grid-row: auto;
-  }
   #menu[data-screen='party'] .menu-nav:before {
     font-size: 15px;
     flex: 1;
-  }
-  #menu .slot {
-    grid-template-columns: 1fr;
-  }
-  #menu .slot .portrait {
-    grid-row: auto;
   }
   #settings {
     padding: 3px;
@@ -1215,10 +840,6 @@ input[type='range'] {
 }
 #menu[data-screen='party'] .screen-label {
   display: none;
-}
-#menu #classList button:hover:not([aria-pressed='true']) {
-  background: var(--lift);
-  color: var(--paper);
 }
 #settings nav button:hover {
   color: var(--ink);
@@ -1254,11 +875,6 @@ input[type='range'] {
     gap: 5px;
   }
 }
-/* Story uses the portrait, identity and kit arches instead of the class selector. */
-#menu .story .character:before {
-  content: none;
-}
-
 /* ---------- Keyboard map (js/23-keymap.js): same Gothic layout as Settings, an arch on the left and a charcoal card ---------- */
 #settings.km-on > :not(#keymap) {
   display: none;
@@ -1681,8 +1297,6 @@ input[type='range'] {
 
 /* Appearance picker (js/49-looks.js) */
 .looks {
-  grid-column: 2;
-  grid-row: 1 / span 4;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1793,14 +1407,398 @@ input[type='range'] {
 .looks [hidden] {
   display: none !important;
 }
-/* narrow cards stack the picker under the portrait */
-@container (max-width: 480px) {
-  #menu .slot {
-    grid-template-columns: minmax(0, 1fr);
+
+/* ---------- Party setup (js/17-menu.js): who is in the party, the member being edited, and Start, all on one screen ---------- */
+#menu[data-screen='party'] .menu-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: calc(100 * var(--vh));
+  padding-bottom: 16px;
+}
+#menu[data-screen='party'] .menu-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#partySetup {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#partyHelp {
+  margin: 0 auto;
+  max-width: 760px;
+  text-align: center;
+}
+#menu .roster {
+  display: flex;
+  gap: 8px;
+}
+#menu .roster[hidden] {
+  display: none;
+}
+#menu .roster button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 220px;
+  display: grid;
+  grid-template: 'art who' 1fr 'art what' 1fr / 48px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 0 8px 0 0;
+  min-height: 50px;
+  overflow: hidden;
+  text-align: left;
+  font: bold 14px/1.2 system-ui;
+}
+.roster canvas {
+  grid-area: art;
+  width: 48px;
+  height: 48px;
+  cursor: inherit;
+  background: var(--lift);
+}
+.roster :is(span, small) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster span {
+  align-self: end;
+}
+.roster small {
+  grid-area: what;
+  font: 12px system-ui;
+  opacity: 0.8;
+}
+#menu .roster #partyAdd {
+  display: flex;
+  padding: 0;
+  border-style: dashed;
+}
+.forge {
+  flex: 1;
+  min-height: 0;
+  max-height: 680px;
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+.story .forge {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: var(--slate);
+  border: 6px solid var(--frame);
+  scrollbar-color: var(--edge) var(--face);
+}
+.pane h3 {
+  margin: 14px 0 6px;
+  padding: 0 0 4px;
+  font: 20px var(--display);
+  color: inherit;
+  border-bottom: 1px solid var(--line);
+}
+.pane.classes {
+  padding: 0;
+}
+#menu #classList {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+#menu #classList button {
+  flex: 1;
+  max-height: 72px;
+  min-height: 40px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 12px;
+  border-width: 0 0 1px;
+  font-size: clamp(18px, 1.7 * var(--vw), 23px);
+}
+#menu #classList button:not(:hover, [aria-pressed='true']) {
+  background: none !important;
+}
+#menu #classList button:hover:not([aria-pressed='true']) {
+  background: var(--lift) !important;
+  color: var(--paper);
+}
+/* the emblems are drawn in ivory: on a light button they turn dark */
+#classList img {
+  width: 34px;
+  height: 34px;
+}
+#classList [aria-pressed='true'] img {
+  filter: invert(1);
+}
+.slots {
+  min-width: 0;
+  min-height: 0;
+}
+.slot {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, min(330px, 46 * var(--vh))) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+.story .slot {
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(330px, 46 * var(--vh))) minmax(0, 1.5fr);
+}
+.story .portrait {
+  grid-area: 1 / 2;
+}
+/* the character stands in the arch: its picture reaches up into the point */
+#menu .slot .portrait {
+  margin-top: 44%;
+  padding: 0 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.portrait canvas {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin-top: -23%;
+  cursor: default;
+}
+.portrait strong {
+  font: clamp(22px, 2.2 * var(--vw), 30px) / 1.1 var(--display);
+}
+.subs,
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#menu :is(.subs, .pair) button {
+  flex: 1;
+  min-height: 32px;
+  padding: 4px 8px;
+  font: 14px/1.2 system-ui;
+}
+#menu .hair-btn {
+  min-height: 32px;
+  font: 14px system-ui;
+}
+#partySetup label {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+}
+#partySetup :is(select, input[name='name']) {
+  display: block;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 7px 8px;
+}
+.pane.about {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12px;
+}
+#menu .halves [aria-selected='true'] {
+  color: var(--ink);
+  background: var(--on);
+}
+.pane.more {
+  display: flex;
+  flex-direction: column;
+}
+.half {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.half[data-half='class'] {
+  display: block;
+}
+.half .looks {
+  flex: 1;
+  min-height: 0;
+}
+.half .look-grid {
+  flex: 1 1 200px;
+  height: auto;
+  min-height: 170px;
+}
+.blurb {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+}
+.stats span {
+  float: right;
+}
+.stats progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 5px;
+  border: none;
+  background: var(--lift);
+  color: var(--on);
+}
+.stats progress::-webkit-progress-bar {
+  background: var(--lift);
+}
+.stats progress::-webkit-progress-value {
+  background: var(--on);
+}
+.stats progress::-moz-progress-bar {
+  background: var(--on);
+}
+.kit {
+  margin: 0;
+  padding-left: 17px;
+  line-height: 1.7;
+}
+.kit li::marker {
+  content: '◆   ';
+  font-size: 9px;
+}
+.kit small {
+  display: block;
+  line-height: 1.3;
+  color: var(--text);
+}
+.party-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+#menu .party-bar > button {
+  flex: 0 0 auto;
+  min-width: 260px;
+  min-height: 48px;
+  font-size: 24px;
+}
+#menu #go:not(:hover) {
+  background: var(--on);
+  color: var(--ink);
+}
+/* with a save to continue, starting over is the lesser button */
+#menu .party-bar:has(#resume:not([hidden])) #go:not(:hover) {
+  background: var(--face);
+  color: var(--paper);
+}
+#wavesMapPick {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+#wavesMapPick label {
+  flex: 0 0 230px;
+}
+#wavesMapBlurb {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+#saveFile {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#menu #saveFile button {
+  font: 14px system-ui;
+}
+#saveNote {
+  margin: 0;
+}
+[data-theme='plain'] #menu .slot .portrait {
+  margin-top: 0 !important;
+}
+[data-theme='plain'] .portrait canvas {
+  margin-top: 0;
+}
+/* a low screen, such as a phone's: the mode's name goes, and everything else moves up */
+@container page (max-height: 640px) {
+  #menu[data-screen='party'] .menu-shell {
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
-  #menu .slot > :is(.portrait, .slot-fields, .looks, small, details) {
-    grid-column: 1;
-    grid-row: auto;
+  #menu[data-screen='party'] .menu-nav {
+    padding-bottom: 6px;
+  }
+  #partySetup {
+    gap: 6px;
+  }
+  #menu #setupTitle,
+  #partySetup:not(.story) .portrait strong {
+    display: none;
+  }
+}
+/* a narrow one: one column, and the page scrolls with Start held at the bottom */
+@container page (max-width: 880px) {
+  #menu[data-screen='party'] .menu-shell {
+    height: auto;
+  }
+  #menu .roster {
+    flex-wrap: wrap;
+  }
+  #menu .roster button {
+    flex-basis: 150px;
+  }
+  .forge,
+  .story .slot,
+  .slot {
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    height: auto;
+  }
+  #menu #classList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  #menu .slot .portrait {
+    order: -1;
+    width: min(100%, 330px);
+    align-self: center;
+    margin-top: min(44%, 145px);
+  }
+  .half .look-grid {
+    flex: none;
+    height: 330px;
+  }
+  .party-bar {
+    position: sticky;
+    bottom: 0;
+    flex-wrap: wrap;
+    padding: 8px 0;
+    background: var(--backdrop);
   }
 }
 

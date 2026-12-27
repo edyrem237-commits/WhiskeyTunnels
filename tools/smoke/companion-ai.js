@@ -143,6 +143,12 @@ module.exports = async ({ browser, base, check, watch }) => {
       JSON.stringify(s)
   );
 
-  s = await page.evaluate(() => document.querySelectorAll('#sizes button').length);
-  check(s === 7, 'party size buttons go up to seven (' + s + ')');
+  s = await page.evaluate(() => {
+    mode = 'waves';
+    storyPick = false;
+    buildMenu();
+    for (let add; (add = document.getElementById('partyAdd'));) add.click();
+    return document.querySelectorAll('#roster [data-member]').length;
+  });
+  check(s === 7, 'a party can grow to seven (' + s + ')');
 };

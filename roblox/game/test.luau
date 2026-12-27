@@ -199,10 +199,82 @@ do
 	assert(z.hp == 11 and z.dazed > 0, "health after a thrust: " .. z.hp)
 end
 
+---------- companions ----------
+do
+	local g = Game.new(true)
+	local m = g:join(1)
+	assert(#g.members == 4 and m.mind == nil, "one player goes with three companions")
+	g:join(2)
+	assert(#g.members == 4, "a second player takes a companion's place")
+	g:leave(2)
+	assert(#g.members == 4)
+	g:leave(1)
+	assert(#g.members == 0, "companions do not stay behind")
+
+	m = g:join(1)
+	local mage, cleric, barbarian = g.members[2], g.members[3], g.members[4]
+	-- they keep their places round whoever leads them
+	m.x += 6
+	until_(g, 6, function()
+		return false
+	end)
+	for _, c in { mage, cleric, barbarian } do
+		assert((c.x - m.x) ^ 2 + (c.y - m.y) ^ 2 < 16, c.id .. " does not follow")
+	end
+	-- the Cleric heals, and pushes an infection back
+	m.hp, m.infection = 40, 0.3
+	assert(until_(g, 10, function()
+		return m.hp >= 80
+	end), "nobody heals: " .. m.hp)
+	assert(m.infection < 0.3 and cleric.xp > 0 and cleric.mana < cleric.maxMana)
+	-- someone other than the Cleric lifts the fallen
+	m.hp, m.down = 0, Numbers.down.time
+	g.timer = 60
+	assert(until_(g, 12, function()
+		return m.hp > 0
+	end), "nobody lifts the player")
+	assert(mage.revives + barbarian.revives == 1 and cleric.revives == 0)
+	-- they win the first wave with somebody who only stands there and cannot fall
+	g.timer = 0
+	assert(until_(g, 200, function()
+		m.hp, m.infection = m.maxHp, 0
+		return g.wave == 1 and g.phase == "rest"
+	end), `stuck in wave {g.wave} with {#g.zombies} zombies`)
+	assert(mage.kills > 0 and barbarian.kills > 0, "someone does not fight")
+	assert(heard(g, "shot") > 0 and heard(g, "swing") > 0 and heard(g, "fire") > 0)
+	-- without players the run is over
+	m.hp, m.down = 0, 0.01
+	assert(until_(g, 1, function()
+		return g.phase == "lost"
+	end), "companions fight on alone")
+end
+do
+	-- at level 20 they know everything: fire that streams and bursts, prayers, charges and rage
+	math.randomseed(3)
+	local g = Game.new(true)
+	local m = g:join(1)
+	for _, c in g.members do
+		c.xp = 1e9
+		c.level = 19
+	end
+	g.wave = 19
+	g:skip()
+	until_(g, 60, function()
+		for _, c in g.members do
+			c.xp = if c.level < 20 then 1e6 else 0
+		end
+		m.hp, m.down = math.max(m.hp, 30), 0
+		return false
+	end)
+	for _, what in { "flame", "charge", "rage", "bless", "heal", "shotEnd" } do
+		assert(heard(g, what) > 0, "no " .. what)
+	end
+end
+
 ---------- whole runs, played by a simple bot ----------
 -- It cuts whatever is close and backs off for a moment when several are about to strike. It never blocks or sprints.
-local function play(players: number): (number, number, number, number, number)
-	local g = Game.new()
+local function play(players: number, friends: boolean): (number, number, number, number, number)
+	local g = Game.new(friends)
 	for id = 1, players do
 		g:join(id)
 	end
@@ -211,7 +283,7 @@ local function play(players: number): (number, number, number, number, number)
 	while clock < 1500 do
 		clock += DT
 		for _, m in g.members do
-			if m.hp > 0 then
+			if m.hp > 0 and not m.mind then
 				local near, nx, ny, danger = math.huge, 0, 0, 0
 				local awayX, awayY = 0, 0
 				for _, z in g.zombies do
@@ -271,14 +343,15 @@ local function play(players: number): (number, number, number, number, number)
 	return best, clock, slowest * 1000, most, level
 end
 if not ({ ... })[1] then
-	for players = 1, 2 do
+	for try = 1, 3 do
+		local players = if try == 2 then 2 else 1
 		local line = {}
 		for seed = 1, 2 do
 			math.randomseed(seed)
-			local wave, clock, slowest, most, level = play(players)
+			local wave, clock, slowest, most, level = play(players, try == 3)
 			table.insert(line, string.format("wave %d after %.0f s (level %d, at most %d zombies, slowest step %.1f ms)", wave, clock, level, most, slowest))
 		end
-		print(players .. " bot(s): " .. table.concat(line, ", "))
+		print(players .. " bot(s)" .. (if try == 3 then " and three companions: " else ": ") .. table.concat(line, ", "))
 	end
 end
 print("ok")

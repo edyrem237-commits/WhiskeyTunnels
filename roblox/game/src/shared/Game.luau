@@ -1,100 +1,45 @@
 --!strict
 --!native
 --!optimize 2
--- The rules: waves, zombies, sword, guard, infection, falling and getting up, as in the web game. Only the server runs it.
+-- The rules: waves, zombies, sword, guard, infection, falling and getting up, as in the web game. `Companion` holds how
+-- companions think, `Magic` what their spells do and `Fire` what burns. Only the server runs it.
 -- It knows nothing of Roblox: the server script tells it where players stand and what they press, and passes on what it
 -- puts in `news`.
+local Common = require("./Common")
+local Companion = require("./Companion")
 local Config = require("./Config")
 local Field = require("./Field")
+local Fire = require("./Fire")
+local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
 local Waves = require("./Waves")
 
-local TAU = 2 * math.pi
+local apart, turn, standing = Common.apart, Common.turn, Common.standing
 local W, Scale, Hot = Numbers.waves, Numbers.scaling, Numbers.intensity
+local C, Rage = Numbers.companions, Numbers.companions.rage
 local Knight, Guard, Down, Infection = Numbers.knight, Numbers.guard, Numbers.down, W.infection
 
-export type Member = {
-	id: number,
-	x: number,
-	y: number,
-	face: number,
-	hp: number,
-	maxHp: number,
-	stamina: number,
-	maxStamina: number,
-	level: number,
-	xp: number,
-	swing: Swing.Swing,
-	hit: { [Zombie]: boolean },
-	struck: number, -- zombies this cut has gone through
-	refunded: number, -- stamina its kills have given back
-	aimed: number, -- slot of the zombie the cut was aimed at
-	pressing: boolean, -- the attack button is down
-	nextFace: number, -- where the player last pointed, for the swing after this one
-	nextAimed: number,
-	guard: boolean, -- the block button
-	blocking: boolean,
-	side: number, -- which way the guard is held: 0 left, 1 right, 2 over, 3 low
-	parry: number, -- seconds left in which a block parries
-	sprinting: boolean,
-	helping: boolean,
-	stun: number,
-	hurt: number,
-	slow: number,
-	rest: number, -- a pause before stamina returns
-	riposte: number, -- after a block or parry, how long a swing at that zombie is nearly instant
-	riposteOn: Zombie?,
-	follow: number, -- the same after any hit, from level 5
-	fury: number, -- fills with kills, and then bursts
-	burst: number,
-	infection: number,
-	sick: number,
-	bandages: number,
-	down: number, -- seconds left to be helped up, 0 while standing
-	help: number, -- how far someone has helped them up, 0 to 1
-	dead: boolean,
-	kills: number,
-	damage: number,
-	knocks: number,
-	revives: number,
+export type Member = Common.Member
+export type Zombie = Common.Zombie
+type Kind = Common.Kind
+type Fuse = Common.Fuse
+type Kit = Common.Kit
+type Stats = Common.Stats
+
+local PLAIN: Stats = {
+	hp = Knight.hp, stamina = Knight.stamina, mana = 0, speed = Knight.speed, armor = Knight.armor,
+	damage = 0, haste = 0, windup = 0, blockCost = 0, manaRegen = 1, manaCost = 1, staminaRegen = 0,
+	parryStun = 0, execute = 0, hpOnKill = 0, staOnKill = 0, spells = {},
 }
-type Kind = typeof(Numbers.zombie)
-export type Zombie = {
-	slot: number,
-	name: string,
-	kind: Kind,
-	look: number, -- 0 and 1 are clothes, 2 a runner, 3 a bomber, 4 armored
-	x: number,
-	y: number,
-	face: number,
-	hp: number,
-	maxHp: number,
-	level: number,
-	bite: number,
-	state: string, -- chase, wind, recover, stun
-	side: number, -- where its blow comes from
-	t: number,
-	stun: number,
-	dazed: number, -- cannot start a blow
-	slow: number,
-	hurt: number,
-	pushX: number,
-	pushY: number,
-	target: Member?,
-	lastBy: Member?,
-	stillX: number,
-	stillY: number,
-	still: number,
-	lonely: number,
-}
-type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 
 local Game = {}
 Game.__index = Game
 
-function Game.new()
+-- With `friends`, companions fill the party up to four.
+function Game.new(friends: boolean?)
 	return setmetatable({
+		friends = friends == true,
 		members = {} :: { Member },
 		zombies = {} :: { Zombie },
 		free = {} :: { number }, -- slots nobody uses, longest unused first
@@ -109,24 +54,19 @@ function Game.new()
 		surges = {} :: { number }, -- shares of the wave after which a rush comes
 		rush = nil :: { left: number, t: number }?,
 		fuses = {} :: { Fuse }, -- dead bombers about to go up
+		shots = {} :: { Common.Shot },
+		shotId = 0,
+		trails = {} :: { [Member]: { flow: Field.Flow, at: number } },
 		news = {} :: { { any } },
 		flow = nil :: Field.Flow?,
 		flowAge = 1,
 		strayAge = 0,
 		clock = 0,
+		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 } :: any,
 	}, Game)
 end
 export type Game = typeof(Game.new())
 
-local function turn(a: number, b: number): number
-	return (b - a + math.pi) % TAU - math.pi
-end
-local function apart(a: { x: number, y: number }, b: { x: number, y: number }): number
-	return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
-end
-local function standing(m: Member): boolean
-	return m.hp > 0 and not m.dead
-end
 local function countStanding(self: Game): number
 	local n = 0
 	for _, m in self.members do
@@ -156,59 +96,140 @@ local function shown(v: number, level: number): number
 end
 -- What levels gave in stamina makes more swings, so a swing does not cost more of it.
 local function costOf(m: Member, points: number): number
-	return points * m.maxStamina / Scale.reference * (1 - Knight.staminaPerLevel * (m.level - 1) / m.maxStamina)
+	local grown = (if m.kit then m.kit.staminaPerLevel else Knight.staminaPerLevel) * (m.level - 1)
+	return points * m.maxStamina / Scale.reference * (1 - grown / m.maxStamina)
 end
 
----------- players ----------
+---------- the party ----------
 local function setLevel(m: Member, level: number)
-	m.maxHp += Knight.hpPerLevel * (level - m.level)
-	m.maxStamina += Knight.staminaPerLevel * (level - m.level)
-	m.level, m.hp, m.stamina = level, m.maxHp, m.maxStamina
+	local kit = m.kit
+	if kit then
+		-- the web game worked these out with the skills a companion picks; past the last one only the levels add up
+		m.stats = kit.levels[math.min(level, #kit.levels)]
+		local over = math.max(0, level - #kit.levels)
+		m.maxHp = m.stats.hp + kit.hpPerLevel * over
+		m.maxStamina = m.stats.stamina + kit.staminaPerLevel * over
+		m.maxMana = m.stats.mana + kit.manaPerLevel * over
+	else
+		m.maxHp = Knight.hp + Knight.hpPerLevel * (level - 1)
+		m.maxStamina = Knight.stamina + Knight.staminaPerLevel * (level - 1)
+	end
+	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 end
 local function fresh(m: Member)
-	m.level, m.xp = 1, 0
-	m.maxHp, m.maxStamina = Knight.hp, Knight.stamina
-	m.hp, m.stamina = m.maxHp, m.maxStamina
+	m.xp = 0
+	setLevel(m, 1)
 	m.stun, m.hurt, m.slow, m.rest, m.down, m.help, m.dead = 0, 0, 0, 0, 0, 0, false
 	m.riposte, m.riposteOn, m.follow, m.fury, m.burst = 0, nil, 0, 0, 0
-	m.infection, m.sick, m.bandages = 0, 0, Numbers.bandage.count
+	m.burn = 0
+	m.infection, m.sick, m.bandages = 0, 0, if m.kit then m.kit.bandages else Numbers.bandage.count
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
 	m.swing:stop()
+	if m.mind and m.kit then
+		m.mind = Companion.mind(m.mind.class)
+		m.mind.potions = m.kit.potions
+	end
 end
 
-function Game.join(self: Game, id: number): Member
+local function add(self: Game, id: number, class: string?): Member
+	local kit: Kit? = if class then (C.kits :: any)[class] else nil
+	local x, y = Field.size / 2 + 0.5, Field.size / 2 + 0.5
+	if class then
+		-- beside whoever is there
+		local by = self.members[1]
+		x, y = by.x, by.y
+		local a = -id * 2
+		if Field.passable(x, y, x + math.cos(a), y + math.sin(a)) then
+			x, y = x + math.cos(a), y + math.sin(a)
+		end
+	end
 	local m: Member = {
-		id = id, x = Field.size / 2 + 0.5, y = Field.size / 2 + 0.5, face = 0,
+		id = id, x = x, y = y, face = 0,
 		hp = 0, maxHp = 0, stamina = 0, maxStamina = 0, level = 1, xp = 0,
-		swing = Swing.new(), hit = {}, struck = 0, refunded = 0, aimed = 0,
+		-- companions carry on a combo for longer
+		swing = if kit then Swing.new(kit.combo, kit.combo.reset * 2) else Swing.new(),
+		hit = {}, struck = 0, refunded = 0, aimed = 0,
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
+		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
+		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
+		mind = if class then Companion.mind(class) else nil,
 	}
-	fresh(m)
 	-- whoever joins a run under way starts at the level of the others
 	local level = lead(self)
+	fresh(m)
 	table.insert(self.members, m)
 	setLevel(m, level)
 	return m
 end
+local function dismiss(self: Game, m: Member)
+	table.remove(self.members, table.find(self.members, m) :: number)
+	for _, z in self.zombies do
+		z.target = if z.target == m then nil else z.target
+		z.lastBy = if z.lastBy == m then nil else z.lastBy
+	end
+	for _, f in self.fuses do
+		f.by = if f.by == m then nil else f.by
+	end
+	for i = #self.shots, 1, -1 do
+		if self.shots[i].by == m then
+			table.remove(self.shots, i)
+		end
+	end
+	for i, f in self.fires.tiles do
+		if f.by == m then
+			self.fires.tiles[i] = nil
+			self.fires.count -= 1
+		end
+	end
+	for _, other in self.members do
+		local mind = other.mind
+		if mind then
+			mind.patient, mind.lifting = nil, nil
+		end
+	end
+	self.trails[m] = nil
+end
+-- Companions make up for missing players and make room for new ones.
+local function fill(self: Game)
+	if not self.friends then
+		return
+	end
+	local players = 0
+	for _, m in self.members do
+		players += if m.mind then 0 else 1
+	end
+	local wanted = if players > 0 then Config.maxPlayers - players else 0
+	for i, class in Companion.order do
+		local there: Member? = nil
+		for _, m in self.members do
+			there = if m.id == -i then m else there
+		end
+		if i <= wanted and not there then
+			add(self, -i, class)
+		elseif i > wanted and there then
+			dismiss(self, there)
+		end
+	end
+end
 
+function Game.join(self: Game, id: number): Member
+	local m = add(self, id)
+	fill(self)
+	return m
+end
 function Game.leave(self: Game, id: number)
-	for i, m in self.members do
+	for _, m in self.members do
 		if m.id == id then
-			table.remove(self.members, i)
+			dismiss(self, m)
 			break
 		end
 	end
-	for _, z in self.zombies do
-		z.target, z.lastBy = nil, nil
-	end
-	for _, f in self.fuses do
-		f.by = nil
-	end
+	fill(self)
 	-- an empty server starts over
 	if #self.members == 0 then
 		self:restart()
@@ -238,11 +259,12 @@ end
 
 local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	local share = m.stamina / m.maxStamina
-	if not pay(m, costOf(m, Knight.swingCost), 0.7) then
+	if not pay(m, costOf(m, if m.kit then m.kit.swingCost else Knight.swingCost), 0.7) then
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	m.swing:begin(face, held, share, quickness(m))
+	local haste = 1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed
+	m.swing:begin(face, held, share, quickness(m), haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
 	m.hit, m.struck, m.refunded = {}, 0, 0
 	table.insert(self.news, { "swing", m.id, m.swing.n, face })
@@ -309,6 +331,35 @@ local function addXp(self: Game, m: Member, amount: number)
 	end
 end
 
+---------- healing ----------
+-- How much of an infection the Clerics nearby hold back, up to all of it.
+local function ward(self: Game, m: Member): number
+	local best = 0
+	for _, c in self.members do
+		if c.mind and c.mind.class == "cleric" and standing(c) and apart(c, m) <= Infection.clericTiles then
+			best = math.max(best, c.level / Infection.fullWardLevel)
+		end
+	end
+	return math.min(1, best)
+end
+-- A Cleric's healing also pushes an infection back, and is what they learn from.
+local function heal(self: Game, by: Member, to: Member, amount: number): number
+	local given = math.min(amount, to.maxHp - to.hp)
+	if given > 0 then
+		to.hp += given
+		to.infection = math.max(0, to.infection - given / to.maxHp * Infection.healPush * (1 + ward(self, to)))
+		addXp(self, by, given * C.magic.xpPerHeal)
+		table.insert(self.news, { "heal", to.id, shown(given, fightLevel(self, to)) })
+	elseif to.infection > 0 then
+		to.infection = math.max(0, to.infection - Infection.healPush * (1 + ward(self, to)) / to.maxHp)
+		addXp(self, by, C.magic.xpPerHeal)
+	end
+	if by.level >= Numbers.levels.spike then
+		to.slow, to.burn = 0, 0
+	end
+	return given
+end
+
 ---------- blows on zombies ----------
 local function remove(self: Game, z: Zombie)
 	z.hp = 0
@@ -330,12 +381,17 @@ local function gainFury(self: Game, m: Member, amount: number)
 end
 
 -- What a dead zombie leaves: XP for the killer, a little for the others, and a bomber's keg.
-local function killed(self: Game, z: Zombie, away: number, damage: number)
-	table.insert(self.news, { "die", z.slot, damage, away, if z.lastBy then z.lastBy.id else 0 })
+local function killed(self: Game, z: Zombie, away: number, damage: number, how: string)
+	table.insert(self.news, { "die", z.slot, damage, away, if z.lastBy then z.lastBy.id else 0, how })
 	remove(self, z)
 	local by = z.lastBy
 	if by then
 		by.kills += 1
+		if standing(by) then
+			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
+			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
+			Companion.enrage(self, by)
+		end
 	end
 	if z.name == "bomber" then
 		table.insert(self.fuses, { x = z.x, y = z.y, t = W.bomber.deathFuse, by = by, bite = z.bite, level = z.level })
@@ -349,13 +405,18 @@ local function killed(self: Game, z: Zombie, away: number, damage: number)
 	end
 end
 
-local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push: number)
+-- `from` is where the blow comes from.
+local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push: number, from: { x: number, y: number }, how: Common.How)
+	if z.hp <= 0 then
+		return
+	end
+	if z.hp < z.maxHp * 0.3 then
+		damage *= 1 + m.stats.execute
+	end
 	damage *= Waves.power(fightLevel(self, m)) / Waves.power(z.level)
-	local away = math.atan2(z.y - m.y, z.x - m.x)
-	local last = m.swing.n == #Numbers.combo.steps
-	local plated = z.name == "armored"
-		and z.stun <= 0
-		and math.cos(away + math.pi - z.face) > math.cos(math.rad(W.armored.plateDegrees) / 2)
+	local away = math.atan2(z.y - from.y, z.x - from.x)
+	local last = how == "swing" and m.swing:finisher()
+	local plated = how ~= "burn" and Common.plated(z, from)
 	if plated then
 		damage *= W.armored.plate
 	end
@@ -373,29 +434,31 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	z.pushY += math.sin(away) * push
 	if z.hp > 0 then
 		z.hurt = 0.2
-		if z.name == "armored" and (last or m.swing.quick == Hot.riposteWindup) then
+		if z.name == "armored" and how == "swing" and (last or m.swing.quick == Hot.riposteWindup) then
 			-- a heavy blow spins it round and opens its back
 			z.face = away
 			z.stun = math.max(z.stun, 0.15)
 		end
-		if damage >= W.zombieHit.minDamage then
+		if damage >= W.zombieHit.minDamage and (how == "swing" or how == "blow") then
 			z.dazed = math.max(z.dazed, W.zombieHit.strikeStunSeconds)
 			z.slow = math.max(z.slow, W.zombieHit.slowSeconds)
 			if z.state == "wind" or z.state == "recover" then
 				z.state, z.t = "chase", 0
 			end
 		end
-		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated })
+		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
 		return
 	end
-	local cost = costOf(m, Knight.swingCost)
-	local back = math.min(cost - m.refunded, cost * Scale.refund)
-	if back > 0 then
-		m.refunded += back
-		m.stamina = math.min(m.maxStamina, m.stamina + back)
+	if how == "swing" then
+		local cost = costOf(m, if m.kit then m.kit.swingCost else Knight.swingCost)
+		local back = math.min(cost - m.refunded, cost * Scale.refund)
+		if back > 0 then
+			m.refunded += back
+			m.stamina = math.min(m.maxStamina, m.stamina + back)
+		end
 	end
 	gainFury(self, m, if last then Hot.finisherGain else Hot.killGain)
-	killed(self, z, away, shown(damage, z.level))
+	killed(self, z, away, shown(damage, z.level), how)
 end
 
 type Struck = { z: Zombie, d: number }
@@ -405,12 +468,16 @@ local function cut(self: Game, m: Member)
 	if not step or u <= 0 or u < step.land or u >= 1 then
 		return
 	end
+	-- from level 5 a Barbarian's axe goes wider and farther
+	local cleaves = m.mind ~= nil and m.mind.class == "barbarian" and m.level >= Numbers.levels.spike
+	local reach = step.reach * (if cleaves then C.magic.cleaveReach else 1)
+	local arc = step.arc * (if cleaves then C.magic.cleaveArc else 1)
 	local struck: { Struck } = {}
 	for _, z in self.zombies do
 		local dx, dy = z.x - m.x, z.y - m.y
 		local d = math.sqrt(dx * dx + dy * dy)
-		if d - z.kind.size <= step.reach and not m.hit[z] then
-			if math.abs(turn(m.swing.face, math.atan2(dy, dx))) <= step.arc then
+		if d - z.kind.size <= reach and not m.hit[z] then
+			if math.abs(turn(m.swing.face, math.atan2(dy, dx))) <= arc then
 				-- the one it was aimed at takes the full blow, then the nearest
 				table.insert(struck, { z = z, d = if z.slot == m.aimed then -1 else d })
 			end
@@ -420,11 +487,12 @@ local function cut(self: Game, m: Member)
 		return a.d < b.d
 	end)
 	local knock = Numbers.tiers.knockback[Waves.tier(fightLevel(self, m))]
+	local damage = step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
 	for _, s in struck do
 		m.hit[s.z] = true
 		local share = math.max(Numbers.pierce.min, Numbers.pierce.keep ^ m.struck)
 		m.struck += 1
-		hitZombie(self, m, s.z, step.damage * m.swing.vigor * share, step.knockback * knock)
+		hitZombie(self, m, s.z, damage * share, step.knockback * knock, m, "swing")
 		m.swing:hit()
 	end
 end
@@ -443,7 +511,12 @@ local spawnAt: (self: Game, name: string, x: number, y: number) -> ()
 local function die(self: Game, m: Member)
 	m.down, m.dead = 0, true
 	table.insert(self.news, { "dead", m.id })
-	if countStanding(self) == 0 then
+	local players = false
+	for _, p in self.members do
+		players = players or not (p.mind or p.dead)
+	end
+	-- companions do not fight on alone
+	if countStanding(self) == 0 or not players then
 		lose(self)
 	elseif m.infection >= 1 then
 		-- the fully infected get up again on the other side
@@ -454,7 +527,7 @@ end
 
 -- `power` is the attacker's level gap and bite; `from` is where it came from, and nothing for an illness.
 local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number)
-	damage = math.round(damage * (1 - Knight.armor))
+	damage = math.round(damage * (1 - m.stats.armor))
 	if damage <= 0 or not standing(m) then
 		return
 	end
@@ -471,13 +544,20 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 			push = math.min(push, Numbers.recoil.lightPush)
 		end
 	end
+	if m.mind then
+		m.mind.pushX += math.cos(away) * push
+		m.mind.pushY += math.sin(away) * push
+	end
 	table.insert(self.news, { "hurt", m.id, shown(damage, fightLevel(self, m)), away, push, hard })
 	if m.hp > 0 then
 		return
 	end
 	m.hp, m.blocking, m.guard, m.sprinting = 0, false, false, false
-	m.stun, m.slow = 0, 0
+	m.stun, m.slow, m.burn = 0, 0, 0
 	m.swing:stop()
+	if m.mind then
+		m.mind.stream, m.mind.dash, m.mind.prayer = nil, nil, 0
+	end
 	if countStanding(self) == 0 then
 		die(self, m)
 	else
@@ -502,7 +582,8 @@ local function bite(self: Game, z: Zombie, m: Member)
 	local push = 3
 	if m.blocking and m.stun <= 0 then
 		local right = m.side == z.side
-		local cost, had = damage * gap * Guard.cost * Knight.blockCost, m.stamina
+		local cost, had = damage * gap * Guard.cost, m.stamina
+		cost *= if m.kit then m.kit.blockCost * (1 - math.min(0.7, m.stats.blockCost)) else Knight.blockCost
 		m.stamina = math.max(0, had - cost)
 		m.rest = 0.7
 		if cost > had then
@@ -515,7 +596,7 @@ local function bite(self: Game, z: Zombie, m: Member)
 		elseif right then
 			local parried = m.parry > 0
 			if parried then
-				stagger(z, Guard.parryStun)
+				stagger(z, Guard.parryStun + m.stats.parryStun)
 			elseif z.level - fightLevel(self, m) < Numbers.stunLead then
 				stagger(z, Guard.blockStun)
 			end
@@ -535,7 +616,7 @@ local function bite(self: Game, z: Zombie, m: Member)
 		if m.infection <= 0 then
 			table.insert(self.news, { "infected", m.id })
 		end
-		m.infection = math.min(1, m.infection + (if z.name == "runner" then Infection.runnerWound else Infection.wound))
+		m.infection = math.min(1, m.infection + (if z.name == "runner" then Infection.runnerWound else Infection.wound) * (1 - ward(self, m)))
 		if z.name == "runner" then
 			m.slow = math.max(m.slow, W.runner.slowSeconds)
 		end
@@ -547,7 +628,7 @@ local function blast(self: Game, at: Fuse)
 	local reach = W.bomber.blastRadius
 	table.insert(self.news, { "blast", at.x, at.y })
 	for _, m in self.members do
-		local d = apart(m, at) - Knight.size
+		local d = apart(m, at) - m.size
 		if standing(m) and d < reach then
 			local fall = 1 - 0.5 * math.max(0, d) / reach
 			hurtMember(self, m, Numbers.bomber.damage * fall * gapOn(self, at.level, at.bite, m), at, 6)
@@ -564,7 +645,7 @@ local function blast(self: Game, at: Fuse)
 			z.pushX += math.cos(away) * 5
 			z.pushY += math.sin(away) * 5
 			if z.hp <= 0 then
-				killed(self, z, away, shown(damage, z.level))
+				killed(self, z, away, shown(damage, z.level), "blast")
 			else
 				table.insert(self.news, { "hit", z.slot, shown(damage, z.level), 0, false })
 			end
@@ -572,11 +653,11 @@ local function blast(self: Game, at: Fuse)
 	end
 end
 
----------- a player's moment ----------
+---------- a member's moment ----------
 local function stepDowned(self: Game, m: Member, dt: number)
 	local helper: Member? = nil
 	for _, other in self.members do
-		if other ~= m and standing(other) and other.helping and other.stun <= 0 and other.hurt <= 0 and apart(other, m) < Down.reach then
+		if other ~= m and standing(other) and other.helping and (not other.mind or other.mind.lifting == m) and other.stun <= 0 and other.hurt <= 0 and apart(other, m) < Down.reach then
 			helper = other
 		end
 	end
@@ -602,7 +683,9 @@ local function stepInfection(self: Game, m: Member, dt: number)
 	if m.infection <= 0 then
 		return
 	end
-	m.infection = math.min(1, m.infection + Infection.growthPerSecond * dt)
+	local held = ward(self, m)
+	local change = if held < 1 then Infection.growthPerSecond * (1 - held) else -Infection.wardRecovery
+	m.infection = math.clamp(m.infection + change * dt, 0, 1)
 	if m.infection < Infection.sickAt then
 		m.sick = 0
 		return
@@ -615,6 +698,10 @@ local function stepInfection(self: Game, m: Member, dt: number)
 	end
 end
 
+local function scorch(self: Game, m: Member, damage: number)
+	hurtMember(self, m, damage, nil, 0)
+end
+local RULES: Common.Rules = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
 local function stepMember(self: Game, m: Member, dt: number)
 	if m.dead then
 		return
@@ -637,6 +724,12 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if m.hp <= 0 then
 		return
 	end
+	if m.mind then
+		Companion.tick(self :: any, RULES, m, dt)
+	elseif (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
+		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
+	end
+	m.lastX, m.lastY = m.x, m.y
 	if m.fury > 0 then
 		local near = false
 		for _, z in self.zombies do
@@ -655,12 +748,13 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	m.rest -= dt
 	if m.rest <= 0 and not m.blocking then
-		m.stamina = math.min(m.maxStamina, m.stamina + Knight.regen * m.maxStamina / Scale.reference * dt)
+		m.stamina = math.min(m.maxStamina, m.stamina + (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt)
 	end
 	cut(self, m)
 	local ended, again = m.swing:tick(dt, m.guard)
 	if ended then
-		if m.struck > 0 and m.level >= Numbers.levels.spike then
+		local learns = not m.mind or m.mind.class == "barbarian"
+		if learns and m.struck > 0 and m.level >= Numbers.levels.spike then
 			m.follow = Numbers.levels.followWindow
 		end
 		if again and m.stun <= 0 then
@@ -670,6 +764,10 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	if m.stun > 0 then
 		m.blocking = false
+		return
+	end
+	if m.mind then
+		Companion.act(self :: any, RULES, m, dt)
 		return
 	end
 	m.blocking = m.guard and m.swing.n == 0 and m.stamina > 0
@@ -693,7 +791,7 @@ function spawnAt(self: Game, name: string, x: number, y: number)
 		x = x, y = y, face = 0, hp = hp, maxHp = hp,
 		level = Waves.level(self.wave, lead(self)), bite = Waves.bite(self.wave),
 		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
-		pushX = 0, pushY = 0, target = nil, lastBy = nil,
+		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 		stillX = x, stillY = y, still = 0, lonely = 0,
 	})
 end
@@ -745,7 +843,7 @@ local function stepZombies(self: Game, dt: number)
 					table.insert(gone, z)
 				else
 					local prey = z.target
-					if prey and standing(prey) and apart(prey, z) < kind.reach + Knight.size + 0.2 then
+					if prey and standing(prey) and apart(prey, z) < kind.reach + prey.size + 0.2 then
 						bite(self, z, prey)
 					end
 					if z.state == "wind" then
@@ -763,7 +861,7 @@ local function stepZombies(self: Game, dt: number)
 				end
 			end
 			best = math.sqrt(best)
-			if best - Knight.size < kind.reach - 0.1 and z.dazed <= 0 then
+			if best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
 				z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
 				z.face = math.atan2(target.y - z.y, target.x - z.x)
 			else
@@ -833,11 +931,26 @@ local function stepZombies(self: Game, dt: number)
 		for _, m in living do
 			local dx, dy = z.x - m.x, z.y - m.y
 			local d = dx * dx + dy * dy
-			local room = size + Knight.size
+			local room = size + m.size
 			if d < room * room and d > 0 then
 				d = math.sqrt(d)
-				outX[i] += dx / d * (room - d) / 2
-				outY[i] += dy / d * (room - d) / 2
+				local halfX, halfY = dx / d * (room - d) / 2, dy / d * (room - d) / 2
+				outX[i] += halfX
+				outY[i] += halfY
+				-- players step aside on their own machines
+				if m.mind then
+					Companion.shift(m, -halfX, -halfY)
+				end
+			end
+		end
+	end
+	for _, m in living do
+		if m.mind then
+			for _, other in living do
+				local d, room = apart(m, other), m.size + other.size
+				if other ~= m and d < room and d > 0 then
+					Companion.shift(m, (m.x - other.x) / d * (room - d) / 2, (m.y - other.y) / d * (room - d) / 2)
+				end
 			end
 		end
 	end
@@ -944,6 +1057,8 @@ function Game.restart(self: Game)
 	end
 	table.clear(self.zombies)
 	table.clear(self.fuses)
+	table.clear(self.shots)
+	Fire.clear(self :: any)
 	for _, m in self.members do
 		fresh(m)
 	end
@@ -1036,6 +1151,8 @@ function Game.step(self: Game, dt: number)
 	for _, m in self.members do
 		stepMember(self, m, dt)
 	end
+	Magic.step(self :: any, RULES, dt)
+	Fire.step(self :: any, RULES, dt)
 	stepZombies(self, dt)
 end
 
