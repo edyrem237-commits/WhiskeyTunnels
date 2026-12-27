@@ -786,14 +786,30 @@ do
 	assert(Atlas.pics["fort_spikes_wood"], "original spikes art")
 	local Clothes = require("./src/shared/Clothes")
 	assert(Clothes.wear("carpenter") == "carpenter", "carpenter has its own outfit table")
-	assert(Pose.prefix("carpenter") == "engineer_", "carpenter uses engineer film until filmed")
+	assert(Pose.prefix("carpenter") == (if Pose.has("carpenter_idle_0") then "carpenter_" else "engineer_"), "carpenter film when packed, else engineer")
 	assert(Pose.prefix("musketeer") == "ranger_", "musketeer shares ranger drawing")
 	assert(Pose.prefix("nun") == "cleric_", "nun shares cleric drawing")
+
+	local Inv = require("./src/shared/Inv")
+	local Falls = require("./src/shared/Falls")
+	do
+		local bag: any = { inv = {}, pack = {}, eq = { weapon = "iron_sword" }, weapon = "iron_sword", gw = 7, gh = 7, hp = 80, maxHp = 120, infection = 0, bandages = 0, potions = 0, stats = { armor = 0.25 }, crouch = false, tunes = {}, mind = nil }
+		Inv.ensure(bag)
+		assert(Inv.autoPlace(bag, "health_potion"), "potion fits the 7×7 grid")
+		assert(#bag.inv == 1 and bag.inv[1].id == "health_potion")
+		local w, h = Inv.dims("iron_sword", 0)
+		assert(w == 2 and h == 5, "sword footprint from defaults")
+		bag.eq.body = "knight_gear"
+		assert(Inv.armor(bag) >= 0.45, "eq.body knight gear stacks on class armor")
+		assert(#Falls.names() == 8, "eight ship-drop FALLS")
+		local turn, squash = Falls.pose("tumble", 0.5, 0.5)
+		assert(math.abs(turn - 3.14) < 0.2 and squash == 1)
+	end
 
 	local function loadSheet(n: number): (Pixels.Sheet, buffer)
 		local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
 		assert(sheet.width <= 1024 and sheet.height <= 1024, `sheet {n} {sheet.width}x{sheet.height} exceeds EditableImage 1024`)
-		assert((sheet :: any).codec == "bz", `sheet {n} is lossless bzip2`)
+		assert((sheet :: any).codec ~= "bz", `sheet {n} is deflate (faster decode than bzip2)`)
 		local px = Pixels.unpack(sheet, function(part: number)
 			return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
 		end)
@@ -2294,8 +2310,9 @@ do
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets >= 62, "class sheets plus dungeon foe packs")
-	assert((Atlas :: any).coreSheets == 50, "boot pack includes unclipped wave zombies; unused sheets dropped; dungeon packs load on demand")
+	assert(Atlas.sheets >= 75, "class sheets plus dungeon foe packs plus carpenter film")
+	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
+	assert((Atlas :: any).coreSheets == 50, "boot pack includes unclipped wave zombies; unused sheets dropped; dungeon/fort sheets preload before play")
 	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies decode at boot")
 	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll loads on demand")
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")

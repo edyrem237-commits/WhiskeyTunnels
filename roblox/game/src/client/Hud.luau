@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Atlas = require(Shared.data.Atlas)
 local HudView = require(Shared.HudView)
 local Crossbow = require(Shared.Crossbow)
+local Gear = require(Shared.Gear)
 local Damage = require(script.Parent.Damage)
 local Letters = require(script.Parent.Letters)
 local Panels = require(script.Parent.Panels)
@@ -1299,12 +1300,16 @@ function Hud.bayonet(line: string?)
 	gunText.Text = line
 end
 
----------- satchel (Tab) — web js/09-panels.js SATCHEL slots + pack list ----------
+---------- satchel (Tab) — web js/09-panels.js 7×7 grid + eq slots ----------
 local satchelOpen = false
 local settingsOpen = false
+local menuOpen = false
 local packPick: ((number) -> ())? = nil
+local invAct: ((string, any, any) -> ())? = nil
 local settings: Frame
-local satchel = box(gui, UDim2.new(0, 24, 0, 72), UDim2.fromOffset(340, 420), Vector2.new(0, 0))
+local CELL = 26
+local GRID = 7
+local satchel = box(gui, UDim2.new(0, 16, 0, 64), UDim2.fromOffset(320, 520), Vector2.new(0, 0))
 satchel.Name = "Satchel"
 satchel.Visible = false
 satchel.ZIndex = 8
@@ -1312,46 +1317,71 @@ local satchelTitle = text(satchel, UDim2.fromOffset(16, 10), UDim2.new(1, -32, 0
 satchelTitle.Font = Enum.Font.SourceSansSemibold
 satchelTitle.Text = "SATCHEL"
 satchelTitle.TextXAlignment = Enum.TextXAlignment.Left
-local SLOT_KEYS = { "PRIMARY", "SECONDARY", "TORCH", "BODY" }
-local slotLabs: { TextLabel } = {}
+local SLOT_KEYS = { "weapon", "secondary", "offhand", "body" }
+local SLOT_LABELS = { "PRIMARY", "SECONDARY", "TORCH", "BODY" }
+local slotBtns: { TextButton } = {}
 local slotVals: { TextLabel } = {}
 for i, key in SLOT_KEYS do
 	local col = (i - 1) % 2
 	local row = (i - 1) // 2
-	local r = box(satchel, UDim2.fromOffset(16 + col * 156, 48 + row * 56), UDim2.fromOffset(148, 44), Vector2.zero)
+	local r = button(satchel, "", UDim2.fromOffset(16 + col * 148, 44 + row * 52), UDim2.fromOffset(140, 46), Vector2.zero)
 	r.BackgroundColor3 = FACE
+	r.AutoButtonColor = true
 	local lab = text(r, UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 14), 11)
-	lab.Text = key
+	lab.Text = SLOT_LABELS[i]
 	lab.TextColor3 = BRIGHT
 	lab.TextXAlignment = Enum.TextXAlignment.Left
-	slotLabs[i] = lab
 	local val = text(r, UDim2.fromOffset(6, 18), UDim2.new(1, -12, 0, 22), 14)
 	val.TextXAlignment = Enum.TextXAlignment.Left
 	val.TextTruncate = Enum.TextTruncate.AtEnd
 	slotVals[i] = val
-end
-local packHead = text(satchel, UDim2.fromOffset(16, 164), UDim2.new(1, -32, 0, 16), 12)
-packHead.Text = "PACK"
-packHead.TextColor3 = BRIGHT
-packHead.TextXAlignment = Enum.TextXAlignment.Left
-local packRows: { TextButton } = {}
-for i = 1, 8 do
-	local b = button(satchel, "", UDim2.fromOffset(16, 184 + (i - 1) * 24), UDim2.new(1, -32, 0, 22), Vector2.zero)
-	b.BackgroundColor3 = FACE
-	b.TextSize = 13
-	b.TextXAlignment = Enum.TextXAlignment.Left
-	b.Visible = false
-	b.MouseButton1Click:Connect(function()
-		if packPick then
-			packPick(i)
+	slotBtns[i] = r
+	r.MouseButton1Click:Connect(function()
+		if invAct then
+			invAct("slot", key, nil)
 		end
 	end)
-	packRows[i] = b
 end
-local satchelHint = text(satchel, UDim2.fromOffset(16, 392), UDim2.new(1, -32, 0, 20), 12)
-satchelHint.Text = "Click: equip   Tab: close"
+local gridHead = text(satchel, UDim2.fromOffset(16, 152), UDim2.new(1, -32, 0, 16), 12)
+gridHead.Text = "GRID 7 × 7"
+gridHead.TextColor3 = BRIGHT
+gridHead.TextXAlignment = Enum.TextXAlignment.Left
+local gridOrigin = Vector2.new(16, 172)
+local gridCells: { { TextButton } } = {}
+for y = 0, GRID - 1 do
+	gridCells[y + 1] = {}
+	for x = 0, GRID - 1 do
+		local b = button(
+			satchel,
+			"",
+			UDim2.fromOffset(gridOrigin.X + x * CELL, gridOrigin.Y + y * CELL),
+			UDim2.fromOffset(CELL - 1, CELL - 1),
+			Vector2.zero
+		)
+		b.BackgroundColor3 = FACE
+		b.TextSize = 10
+		b.AutoButtonColor = true
+		b.MouseButton1Click:Connect(function()
+			if invAct then
+				invAct("pick", x, y)
+			end
+		end)
+		b.MouseButton2Click:Connect(function()
+			if invAct then
+				invAct("use", x, y)
+			end
+		end)
+		gridCells[y + 1][x + 1] = b
+	end
+end
+local satchelHint = text(satchel, UDim2.fromOffset(16, 360), UDim2.new(1, -32, 0, 48), 12)
+satchelHint.Text = "Click: pick / place\nRight click: use or equip\nR: rotate   Tab: close"
 satchelHint.TextColor3 = BRIGHT
 satchelHint.TextXAlignment = Enum.TextXAlignment.Left
+satchelHint.TextYAlignment = Enum.TextYAlignment.Top
+local heldNote = text(satchel, UDim2.fromOffset(16, 412), UDim2.new(1, -32, 0, 22), 14)
+heldNote.TextXAlignment = Enum.TextXAlignment.Left
+heldNote.TextColor3 = GOLD
 
 function Hud.satchelShown(): boolean
 	return satchelOpen
@@ -1361,19 +1391,36 @@ function Hud.settingsShown(): boolean
 	return settingsOpen
 end
 
+function Hud.menuShown(): boolean
+	return menuOpen
+end
+
+function Hud.onInv(fn: ((string, any, any) -> ())?)
+	invAct = fn
+end
+
 function Hud.toggleSatchel(onPick: ((number) -> ())?)
 	if settingsOpen then
 		settingsOpen = false
 		settings.Visible = false
+	end
+	if menuOpen then
+		return
 	end
 	satchelOpen = not satchelOpen
 	satchel.Visible = satchelOpen
 	if onPick then
 		packPick = onPick
 	end
+	if not satchelOpen and invAct then
+		invAct("close", nil, nil)
+	end
 end
 
 function Hud.closeOverlays()
+	if satchelOpen and invAct then
+		invAct("close", nil, nil)
+	end
 	satchelOpen = false
 	satchel.Visible = false
 	settingsOpen = false
@@ -1384,25 +1431,50 @@ function Hud.satchel(data: any?)
 	if not satchelOpen or not data then
 		return
 	end
-	slotVals[1].Text = data.primary or "—"
-	slotVals[2].Text = data.secondary or "—"
-	slotVals[3].Text = if data.torch then "Torch" else "—"
-	slotVals[4].Text = data.body or "—"
-	local pack = data.pack or {}
-	packHead.Text = `PACK  ·  {#pack} ITEMS`
-	for i, row in packRows do
-		local it = pack[i]
-		if it then
-			row.Visible = true
-			row.Text = `  {it.name or it.id}`
-		else
-			row.Visible = false
+	local names = {
+		data.primary or "—",
+		data.secondary or "—",
+		if data.torch then "Torch" else "—",
+		data.body or "—",
+	}
+	for i, val in slotVals do
+		val.Text = names[i]
+	end
+	for y = 0, GRID - 1 do
+		for x = 0, GRID - 1 do
+			local b = gridCells[y + 1][x + 1]
+			b.Text = ""
+			b.BackgroundColor3 = FACE
 		end
+	end
+	local n = 0
+	for _, e in (data.cells or {}) do
+		n += 1
+		local label = Gear.displayName(e.id)
+		local short = string.sub(label, 1, 3)
+		for dy = 0, (e.h or 1) - 1 do
+			for dx = 0, (e.w or 1) - 1 do
+				local cx, cy = e.x + dx, e.y + dy
+				if cx >= 0 and cy >= 0 and cx < GRID and cy < GRID then
+					local b = gridCells[cy + 1][cx + 1]
+					b.BackgroundColor3 = RAISED
+					if dx == 0 and dy == 0 then
+						b.Text = short
+					end
+				end
+			end
+		end
+	end
+	gridHead.Text = `GRID 7 × 7   ·   {n} ITEMS`
+	if data.held then
+		heldNote.Text = `Holding {Gear.displayName(data.held.id)}{if data.held.rot == 1 then " (turned)" else ""}`
+	else
+		heldNote.Text = ""
 	end
 end
 
 ---------- settings (Esc) — web KB_DEFAULT field keys, read-only this stage ----------
-settings = box(gui, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(420, 460), Vector2.new(0.5, 0.5))
+settings = box(gui, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(420, 520), Vector2.new(0.5, 0.5))
 settings.Name = "Settings"
 settings.Visible = false
 settings.ZIndex = 9
@@ -1426,7 +1498,7 @@ local KEYMAP = {
 	{ "R / G / X", "Musket load / dump" },
 	{ "V", "Bayonet" },
 	{ "K", "This keymap" },
-	{ "Esc", "Close" },
+	{ "Esc", "Close / settings" },
 }
 for i, row in KEYMAP do
 	local y = 48 + (i - 1) * 24
@@ -1441,13 +1513,108 @@ for i, row in KEYMAP do
 	v.TextColor3 = IVORY
 end
 
+local volLabel = text(settings, UDim2.fromOffset(20, 436), UDim2.new(1, -40, 0, 22), 14)
+volLabel.TextXAlignment = Enum.TextXAlignment.Left
+volLabel.Text = "Volume  100%"
+local volDown = button(settings, "–", UDim2.fromOffset(20, 462), UDim2.fromOffset(40, 28), Vector2.zero)
+local volUp = button(settings, "+", UDim2.fromOffset(68, 462), UDim2.fromOffset(40, 28), Vector2.zero)
+local volume = 1
+local function setVolume(v: number)
+	volume = math.clamp(v, 0, 1)
+	volLabel.Text = `Volume  {math.floor(volume * 100 + 0.5)}%`
+	local ss = game:GetService("SoundService")
+	ss.AmbientReverb = Enum.ReverbType.NoReverb
+	UserSettings():GetService("UserGameSettings").MasterVolume = volume
+end
+pcall(setVolume, 1)
+volDown.MouseButton1Click:Connect(function()
+	pcall(setVolume, volume - 0.1)
+end)
+volUp.MouseButton1Click:Connect(function()
+	pcall(setVolume, volume + 0.1)
+end)
+
 function Hud.toggleSettings()
+	if menuOpen then
+		settingsOpen = not settingsOpen
+		settings.Visible = settingsOpen
+		return
+	end
 	if satchelOpen then
 		satchelOpen = false
 		satchel.Visible = false
+		if invAct then
+			invAct("close", nil, nil)
+		end
 	end
 	settingsOpen = not settingsOpen
 	settings.Visible = settingsOpen
 end
 
+---------- main menu / party setup (web js/17-menu.js, Waves + Dungeons only) ----------
+local menu = box(gui, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Vector2.zero)
+menu.Name = "Menu"
+menu.BackgroundColor3 = Color3.fromRGB(18, 16, 15)
+menu.BackgroundTransparency = 0.08
+menu.ZIndex = 20
+menu.Visible = false
+local menuTitle = text(menu, UDim2.new(0.5, -280, 0, 36), UDim2.fromOffset(560, 48), 36)
+menuTitle.Font = Enum.Font.SourceSansBold
+menuTitle.Text = "SPIRIT TUNNELS"
+menuTitle.TextXAlignment = Enum.TextXAlignment.Center
+local menuNote = text(menu, UDim2.new(0.5, -280, 0, 84), UDim2.fromOffset(560, 40), 16)
+menuNote.Text = "Zombie Waves and Dungeons. Click a companion portrait to cycle class."
+menuNote.TextXAlignment = Enum.TextXAlignment.Center
+menuNote.TextColor3 = BRIGHT
+local playWaves = button(menu, "Play Zombie Waves", UDim2.new(0.5, -160, 0, 140), UDim2.fromOffset(320, 44), Vector2.new(0.5, 0))
+local playDelve = button(menu, "Play Dungeons", UDim2.new(0.5, -160, 0, 194), UDim2.fromOffset(320, 44), Vector2.new(0.5, 0))
+local partyBtn = button(menu, "Party setup: portraits cycle class", UDim2.new(0.5, -160, 0, 248), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
+local appearBtn = button(menu, "Appearance: Male", UDim2.new(0.5, -160, 0, 294), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
+local setBtn = button(menu, "Settings", UDim2.new(0.5, -160, 0, 340), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
+local menuHint = text(menu, UDim2.new(0.5, -280, 0, 390), UDim2.fromOffset(560, 80), 14)
+menuHint.Text = "Hair, eyes and beards stay on the filmed sprites.\nCampaign is not in this build."
+menuHint.TextXAlignment = Enum.TextXAlignment.Center
+menuHint.TextColor3 = BRIGHT
+local gender = "Male"
+local onPlay: ((string) -> ())? = nil
+function Hud.onPlay(fn: ((string) -> ())?)
+	onPlay = fn
+end
+playWaves.MouseButton1Click:Connect(function()
+	if onPlay then
+		onPlay("waves")
+	end
+end)
+playDelve.MouseButton1Click:Connect(function()
+	if onPlay then
+		onPlay("delve")
+	end
+end)
+partyBtn.MouseButton1Click:Connect(function()
+	menuNote.Text = "Click a companion portrait on the left to cycle Mage, Cleric, Ranger, Engineer, Carpenter, Bard…"
+end)
+appearBtn.MouseButton1Click:Connect(function()
+	gender = if gender == "Male" then "Female" else "Male"
+	appearBtn.Text = `Appearance: {gender}`
+	menu:SetAttribute("Gender", gender)
+end)
+setBtn.MouseButton1Click:Connect(function()
+	Hud.toggleSettings()
+end)
+
+function Hud.showMenu()
+	menuOpen = true
+	menu.Visible = true
+	satchelOpen = false
+	satchel.Visible = false
+end
+
+function Hud.hideMenu()
+	menuOpen = false
+	menu.Visible = false
+	settingsOpen = false
+	settings.Visible = false
+end
+
 return Hud
+

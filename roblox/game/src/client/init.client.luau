@@ -46,6 +46,8 @@ local Maps = require(Shared.Maps)
 local Water = require(Shared.Water)
 local Glyphs = require(Shared.Glyphs)
 local Delve = require(Shared.Delve)
+local Falls = require(Shared.Falls)
+local Inv = require(Shared.Inv)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -94,13 +96,8 @@ task.spawn(Panels.paintGround, workspace:WaitForChild("Ground"))
 Panels.dress()
 Props.boot()
 Hud.loading(nil)
-Hud.say(
-	Config.title,
-	if Hud.touch
-		then "Zombie Waves"
-		else "Zombie Waves — click to cut, ~ switch ally, right-click their card for orders, C crouch, E spell wheel, hold click to cast",
-	6
-)
+Hud.showMenu()
+Hud.say(Config.title, "Choose a mode", 4)
 task.spawn(function()
 	-- resetting would only move you back to the start
 	for _ = 1, 10 do
@@ -236,6 +233,7 @@ local function drop(slot: number, away: number?)
 		face = z.face,
 		-- it tips over the way it was struck, unless a filmed fall pose is there
 		side = if slide:Dot(BACK.RightVector) >= 0 then 1 else -1, slide = slide,
+		kind = Falls.pick(z.look * 19 + slot),
 	})
 end
 
@@ -514,6 +512,16 @@ local function openCompanionOrders(targetId: number)
 end
 Hud.partyCycle(function(memberId)
 	act:FireServer("class", memberId)
+end)
+Hud.onInv(function(op, a, b)
+	act:FireServer("inv", op, a, b)
+end)
+Hud.onPlay(function(mode)
+	Hud.hideMenu()
+	if mode == "delve" then
+		act:FireServer("delve")
+	end
+	Hud.say(Config.title, if mode == "delve" then "Dungeons" else "Zombie Waves", 3)
 end)
 Hud.onMap(function(id)
 	if id == "delve" then
@@ -902,6 +910,12 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	if taken then
 		return
 	end
+	if Hud.menuShown() then
+		if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.K then
+			Hud.toggleSettings()
+		end
+		return
+	end
 	if SpellRadial.isOpen() and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2) then
 		SpellRadial.click(if input.UserInputType == Enum.UserInputType.MouseButton1 then 0 else 2)
 		return
@@ -999,12 +1013,16 @@ UserInputService.InputBegan:Connect(function(input, taken)
 			act:FireServer("buy", buy)
 		end
 	elseif input.KeyCode == Enum.KeyCode.R then
-		local heldW = me:GetAttribute("PilotWeapon") or me:GetAttribute("Weapon")
-		local it = if type(heldW) == "string" then Gear.item(heldW) else nil
-		if it and it.shape == "musket" then
-			act:FireServer("musket", "A")
+		if Hud.satchelShown() then
+			act:FireServer("inv", "rot")
 		else
-			act:FireServer("xb")
+			local heldW = me:GetAttribute("PilotWeapon") or me:GetAttribute("Weapon")
+			local it = if type(heldW) == "string" then Gear.item(heldW) else nil
+			if it and it.shape == "musket" then
+				act:FireServer("musket", "A")
+			else
+				act:FireServer("xb")
+			end
 		end
 	elseif input.KeyCode == Enum.KeyCode.G then
 		act:FireServer("musket", "B")
@@ -2092,7 +2110,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 	for i = #bodies, 1, -1 do
 		local b = bodies[i]
 		b.age += dt
-		if b.age > 1.4 then
+		if b.age > 1.8 then
 			Panels.give(b.panel)
 			bodies[i] = bodies[#bodies]
 			bodies[#bodies] = nil
@@ -2104,8 +2122,16 @@ local function drawZombies(dt: number, people: { Vector3 })
 		local filmed = string.match(fallName, "_[789]$") ~= nil
 		-- the panel looks back at us, so turning it right means turning the other way round
 		local clear = math.max(0, (b.age - 0.8) / 0.6) * 10 // 1 / 10
-		local roll = if filmed then 0 else fallen * fallen * math.pi / 2 * b.side
-		Panels.show(b.panel, fallName, b.feet, clear, roll)
+		local extra, squash = Falls.pose(b.kind or "flail", math.min(1, b.age / 0.4), b.age)
+		if b.age > 0.35 then
+			local landTurn, landSquash, _, done = Falls.land(b.kind or "flail", b.age - 0.35)
+			extra, squash = landTurn, landSquash
+			if done and b.age > 1.6 then
+				clear = 1
+			end
+		end
+		local roll = (if filmed then extra * 0.25 else fallen * fallen * math.pi / 2) * b.side + extra * 0.15 * b.side
+		Panels.show(b.panel, fallName, b.feet, clear, roll, 0, squash)
 	end
 end
 
@@ -2288,19 +2314,29 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			heldW = hud:GetAttribute("Weapon")
 		end
 		if Hud.satchelShown() then
-			local packIds = me:GetAttribute("PackList")
-			local pack = {}
-			if type(packIds) == "string" and packIds ~= "" then
-				for id in string.gmatch(packIds, "[^,]+") do
-					table.insert(pack, { id = id, name = Gear.displayName(id) })
+			local cells = {}
+			local grid = me:GetAttribute("InvGrid")
+			if type(grid) == "string" and grid ~= "" then
+				for token in string.gmatch(grid, "[^,]+") do
+					local id, xs, ys, rs = string.match(token, "([^:]+):(%d+):(%d+):(%d+)")
+					if id then
+						local rot = tonumber(rs) or 0
+						local w, h = Inv.dims(id, rot)
+						table.insert(cells, { id = id, x = tonumber(xs) or 0, y = tonumber(ys) or 0, rot = rot, w = w, h = h })
+					end
 				end
 			end
+			local eqW = me:GetAttribute("EqWeapon")
+			local eqS = me:GetAttribute("EqSecondary")
+			local eqB = me:GetAttribute("EqBody")
+			local heldId = me:GetAttribute("HeldId")
 			Hud.satchel({
-				primary = if type(heldW) == "string" and heldW ~= "" then Gear.displayName(heldW) else "—",
-				secondary = "—",
-				torch = me:GetAttribute("Torch") == true,
-				body = "",
-				pack = pack,
+				primary = Gear.displayName(if type(eqW) == "string" and eqW ~= "" then eqW elseif type(heldW) == "string" then heldW else ""),
+				secondary = if type(eqS) == "string" and eqS ~= "" then Gear.displayName(eqS) else "—",
+				torch = me:GetAttribute("Torch") == true or me:GetAttribute("EqOffhand") == "torch",
+				body = if type(eqB) == "string" and eqB ~= "" then Gear.displayName(eqB) else "—",
+				held = if type(heldId) == "string" and heldId ~= "" then { id = heldId, rot = fact(me, "HeldRot", 0) } else nil,
+				cells = cells,
 			})
 		end
 		local xbStage = me:GetAttribute("XbStage")

@@ -35,6 +35,7 @@ local Musket = require("./Musket")
 local Runes = require("./Runes")
 local Glyphs = require("./Glyphs")
 local Bayonet = require("./Bayonet")
+local Inv = require("./Inv")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -239,6 +240,11 @@ local function fresh(m: Member)
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
+	m.inv = {}
+	m.eq = { weapon = m.weapon, secondary = nil, offhand = nil, body = nil }
+	m.gw, m.gh = Inv.WIDTH, Inv.HEIGHT
+	m.held = nil
+	Inv.ensure(m)
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)
@@ -274,7 +280,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, inv = {}, eq = { weapon = nil, secondary = nil, offhand = nil, body = nil }, gw = 7, gh = 7, held = nil, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = table.clone(PLAIN), burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -1694,10 +1700,8 @@ end
 
 -- `power` is the attacker's level gap and bite; `from` is where it came from, and nothing for an illness.
 local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number)
-	local armor = m.stats.armor
-	if m.crouch then
-		armor = math.min(0.9, armor + (m.stats.crouchArmor or 0))
-	end
+	Inv.ensure(m)
+	local armor = Inv.armor(m)
 	armor = math.min(0.9, armor + Bard.amount(m.tunes, "guard"))
 	damage = math.round(damage * (1 - armor))
 	if damage <= 0 or not standing(m) then
@@ -3484,6 +3488,10 @@ end
 function Game.weaponPlace(self: Game): Gear.Place
 	return {
 		pack = function(mem: Gear.Member, id: string)
+			Inv.ensure(mem)
+			if Inv.autoPlace(mem, id) then
+				return true
+			end
 			if #mem.pack >= Pickups.PACK_MAX then
 				return false
 			end
@@ -3520,7 +3528,31 @@ function Game.takePickup(self: Game, m: Member): boolean
 end
 
 function Game.swapFromPack(self: Game, m: Member, want: number?): boolean
+	Inv.ensure(m)
+	if Inv.swapWeapon(m, want) then
+		local it = Gear.item(Gear.weaponOf(m))
+		table.insert(self.news, { "equip", m.id, m.weapon, if it then it.name else m.weapon })
+		return true
+	end
 	return Gear.swapFromPack(m, self.news, want)
+end
+
+function Game.invAct(self: Game, m: Member, op: string, a: any, b: any)
+	Inv.ensure(m)
+	if op == "pick" and type(a) == "number" and type(b) == "number" then
+		Inv.pickCell(m, a // 1, b // 1)
+	elseif op == "slot" and type(a) == "string" then
+		Inv.pickSlot(m, a)
+	elseif op == "rot" then
+		Inv.rotateHeld(m)
+	elseif op == "use" and type(a) == "number" and type(b) == "number" then
+		local e = Inv.at(m, a // 1, b // 1)
+		if e then
+			Inv.useItem(m, e)
+		end
+	elseif op == "close" then
+		Inv.close(m)
+	end
 end
 
 function Game.interact(self: Game, m: Member): boolean

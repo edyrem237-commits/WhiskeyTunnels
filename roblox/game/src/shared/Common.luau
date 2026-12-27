@@ -117,9 +117,14 @@ export type Member = {
 	sick: number,
 	bandages: number,
 	potions: number,
-	weapon: string?, -- equipped gamble or start weapon
-	pack: { string }, -- weapons in the satchel when not equipped
+	weapon: string?, -- equipped gamble or start weapon (alias of eq.weapon)
+	pack: { string }, -- derived from inv, plus overflow
 	packTurn: number, -- cycles wieldable satchel entries on I / pack button
+	inv: { { id: string, x: number, y: number, rot: number } }?,
+	eq: { weapon: string?, secondary: string?, offhand: string?, body: string? }?,
+	gw: number?,
+	gh: number?,
+	held: { id: string, rot: number }?,
 	down: number, -- seconds left to be helped up, 0 while standing
 	help: number, -- how far someone has helped them up, 0 to 1
 	dead: boolean,

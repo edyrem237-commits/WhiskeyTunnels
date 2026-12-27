@@ -1,11 +1,12 @@
 // Converts the web game for the Roblox version (roblox/game/src/shared/data/): the numbers of the Knight, his sword, the
 // zombies and the first waves, one Zombie Field, and the art, all asked from the running game so they can't drift apart.
-// Party and zombies are filmed at FIGURE times the web pixels, with original colours, and stored as lossless bzip2.
+// Party and zombies are filmed at FIGURE times the web pixels, with original colours, and stored as lossless DEFLATE.
 //   node tools/roblox-game.js            everything
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
-//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies from defaults.json (no Playwright)
-//   node tools/roblox-game.js squeeze    drop unused sheets and recompress with bzip2 (lossless, no Playwright)
+//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies, item sizes from defaults.json (no Playwright)
+//   node tools/roblox-game.js squeeze    drop unused sheets and recompress (lossless, no Playwright)
+//   node tools/roblox-game.js recompress rewrite sheets with the current codec (deflate; keeps packing)
 //   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
 //   node tools/roblox-game.js loadouts [DIR] film each class's hotbar slots (original item art) onto extra sheets
 //   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
@@ -268,6 +269,10 @@ function readGame({ WAVES, PARTY }) {
       if (it.staminaCost != null) row.staminaCost = it.staminaCost;
       if (it.shape != null) row.shape = it.shape;
       if (it.heal != null) row.heal = it.heal;
+      if (it.armor != null) row.armor = it.armor;
+      if (it.w != null) row.w = it.w;
+      if (it.h != null) row.h = it.h;
+      if (it.color != null) row.color = it.color;
       if (it.weaponClass != null) row.weaponClass = it.weaponClass;
       items[id] = row;
     }
@@ -1205,10 +1210,77 @@ function patchNumbersFromWebDefaults() {
     };
     text = text.replace(/(\n\twaves = \{)/, `\n\tglyphs = ${luau(glyphs, '\t')},$1`);
   }
+  if (D.inventory && !/\n\tinventory = \{/.test(text)) {
+    text = text.replace(/(\n\tvision = \{)/, `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`);
+  }
+  text = patchLootItemFields(text, D);
   fs.writeFileSync(file, text);
   writeDungeonFurniture();
   writeSounds();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory)');
+}
+
+/** Add w/h/armor/heal/color from defaults.json onto loot.items; include armor kits. Never hand-edit Numbers.luau. */
+function patchLootItemFields(text, D) {
+  const items = (D && D.items) || {};
+  const extra = ['knight_gear', 'mage_robes', 'cleric_robes', 'dark_priest_robes'];
+  const field = (it, k) => (it[k] != null ? `\n\t\t\t\t${k} = ${luau(it[k])},` : '');
+  const rowOf = (id, it) => {
+    const row = {
+      name: it.name,
+      type: it.type,
+      tier: it.tier || 0,
+      damage: it.damage || 0,
+      speed: it.speed || 1,
+    };
+    let body = `\t\t\t${id} = ${luau(row, '\t\t\t').replace(/\}$/, '')}`;
+    for (const k of ['reach', 'staminaCost', 'shape', 'weaponClass', 'heal', 'armor', 'w', 'h', 'color']) {
+      if (it[k] != null) body += field(it, k);
+    }
+    return body + '\n\t\t\t},';
+  };
+  for (const [id, it] of Object.entries(items)) {
+    const re = new RegExp(`\\t\\t\\t${id} = \\{[\\s\\S]*?\\n\\t\\t\\t\\},`);
+    if (!re.test(text) || !it) continue;
+    let body = text.match(re)[0];
+    const inject = k => {
+      if (it[k] == null) return;
+      const line = new RegExp(`\\n\\t\\t\\t\\t${k} = [^,\\n]+,`);
+      const next = `\n\t\t\t\t${k} = ${luau(it[k])},`;
+      if (line.test(body)) body = body.replace(line, next);
+      else body = body.replace(/\n\t\t\t\},/, `${next}\n\t\t\t},`);
+    };
+    inject('w');
+    inject('h');
+    inject('armor');
+    inject('heal');
+    inject('color');
+    text = text.replace(re, body);
+  }
+  const missing = extra.filter(id => items[id] && !new RegExp(`\\t\\t\\t${id} = \\{`).test(text));
+  if (missing.length) {
+    const block = missing.map(id => rowOf(id, items[id])).join('\n');
+    text = text.replace(/(\n\t\t\},)\n\t\tstart = \{/, `\n${block}$1\n\t\tstart = {`);
+  }
+  return text;
+}
+
+/** Rewrite every sheet with the current encoder (deflate). Keeps packing and pixels. */
+function recompressSheets() {
+  const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+  const sheets = +(atlas.match(/sheets = (\d+)/) || [, 0])[1];
+  for (let n = 1; n <= sheets; n++) {
+    const s = loadSheetPixels(n);
+    const oldParts = +(fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8').match(/parts = (\d+)/) || [, 1])[1];
+    writeOneSheet(n, s);
+    const nextParts = +(fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8').match(/parts = (\d+)/) || [, 1])[1];
+    for (let k = nextParts + 1; k <= oldParts; k++) {
+      const extra = path.join(OUT, `Sheet${n}Part${k}.luau`);
+      if (fs.existsSync(extra)) fs.unlinkSync(extra);
+    }
+    process.stdout.write(`  recompress ${n}/${sheets}\n`);
+  }
+  console.log(`recompressed ${sheets} sheets with deflate`);
 }
 
 function writeSounds() {
@@ -1579,7 +1651,7 @@ function cutCell(sheet, x, y, w, h) {
   return px;
 }
 
-/** Drop unused sheet files and recompress with bzip2. Lossless; no sprite is resized or dropped. */
+/** Drop unused sheet files and recompress. Lossless; no sprite is resized or dropped. */
 function squeezeAtlas() {
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
@@ -1970,6 +2042,59 @@ if (process.argv[2] === 'squeeze') {
   process.exit(0);
 }
 
+if (process.argv[2] === 'recompress') {
+  recompressSheets();
+  process.exit(0);
+}
+
+if (process.argv[2] === 'carpenter') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(addHelpers);
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, { party: 'knight,engineer' });
+      menu.style.display = 'none';
+      const m = party.find(p => p.cid === 'engineer');
+      if (m) {
+        m.subclass = 'carpenter';
+        m.eq.weapon = 'one_handed_axe';
+      }
+    });
+    const pics = (await lab.page.evaluate(readExtraClassArt, FIGURE)).filter(p => p.name.startsWith('carpenter_'));
+    for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+    const dump = process.argv[3] || '/tmp/roblox-carpenter';
+    fs.mkdirSync(dump, { recursive: true });
+    const preview = pics.filter(p => /carpenter_idle_2|carpenter_walk2_2|carpenter_cut02_2/.test(p.name));
+    for (const p of preview) {
+      const url = await lab.page.evaluate(
+        ({ w, h, b }) => {
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+          c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+          return c.toDataURL();
+        },
+        { w: p.w, h: p.h, b: p.px.toString('base64') }
+      );
+      fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+    }
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const info = appendNamedPics(pics, fromSheet);
+    console.log(`carpenter: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
+}
+
 /** Compact 2× poses for Ranger, Engineer and Bard. Walk/run/idle keep faces; skip breath/hurt/crouch-walk to stay ≤64 sheets. */
 function readExtraClassArt(FIGURE) {
   const out = [];
@@ -2044,7 +2169,7 @@ function readExtraClassArt(FIGURE) {
   syncDeckMask();
   for (me of all) {
     if (me.cid === 'knight' || me.cid === 'mage' || me.cid === 'cleric' || me.cid === 'barbarian') continue;
-    const who = me.cid + '_';
+    const who = me.subclass === 'carpenter' ? 'carpenter_' : me.cid + '_';
     me.ai = true;
     party.length = 0;
     party.push(me);
@@ -2255,6 +2380,11 @@ function readExtraClassKits(seed) {
     if (it.reload != null) row.reload = it.reload;
     if (it.maxTargets != null) row.maxTargets = it.maxTargets;
     if (it.weaponClass != null) row.weaponClass = it.weaponClass;
+    if (it.heal != null) row.heal = it.heal;
+    if (it.armor != null) row.armor = it.armor;
+    if (it.w != null) row.w = it.w;
+    if (it.h != null) row.h = it.h;
+    if (it.color != null) row.color = it.color;
     items[id] = row;
   }
   const clothes = {};

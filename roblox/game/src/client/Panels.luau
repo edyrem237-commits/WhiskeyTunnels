@@ -47,10 +47,10 @@ end
 
 local sheets: { Content } = {}
 
--- Sheets 1..coreSheets decode at boot (HUD, party, wave zombies, ground). Later packs
--- (dungeon foes, forts) decode the first time a picture on that sheet is shown.
--- Roblox caps concurrent EditableImages at 64; each sheet is converted to Content and the
--- EditableImage is destroyed, so stored sheets can exceed 64.
+-- Sheets 1..coreSheets decode first (HUD, party, wave zombies, ground). Dungeon and fort
+-- packs (coreSheets+1 .. sheets) then decode on the same loading screen so play never
+-- hitch-unpacks. Roblox caps concurrent EditableImages at 64; each sheet is converted
+-- to Content and the EditableImage is destroyed, so stored sheets can exceed 64.
 function Panels.coreUntil(): number
 	local n = (Atlas :: any).coreSheets
 	if type(n) == "number" and n > 0 then
@@ -85,14 +85,20 @@ function Panels.preload(from: number, to: number, progress: ((number) -> ())?)
 	end
 end
 
--- Waits until the core pack is unpacked, and reports how far it is from 0 to 1.
+-- Unpacks every sheet before play: core first (0–70%), then dungeon/forts (70–100%).
 function Panels.load(progress: (number) -> ())
-	local untilN = Panels.coreUntil()
+	local coreN = Panels.coreUntil()
+	local untilN = Atlas.sheets
 	for n = 1, untilN do
 		sheets[n] = loadSheet(n)
-		progress(n / untilN)
+		if n <= coreN then
+			progress((n / math.max(1, coreN)) * 0.7)
+		else
+			progress(0.7 + 0.3 * (n - coreN) / math.max(1, untilN - coreN))
+		end
 		task.wait()
 	end
+	progress(1)
 end
 
 -- Lays the painted ground over the boxes the server built.
@@ -220,8 +226,8 @@ function Panels.size(name: string): (number, number)
 end
 
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
--- `flash` 0..1 is the web hurt overlay (a red tint, not a different body).
-function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?)
+-- `flash` 0..1 is the web hurt overlay (a red tint, not a different body). `squash` scales height (ship-drop FALLS).
+function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?)
 	local p = pictures[name]
 	if not p then
 		p = pictures["idle_0"]
@@ -230,9 +236,10 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 	if not p then
 		return
 	end
+	local tall = p.size * Vector3.new(1, squash or 1, 1)
 	if panel.name ~= name then
 		panel.name = name
-		panel.part.Size = p.size
+		panel.part.Size = tall
 		if panel.sheet ~= p.sheet then
 			local old = panel.decals[panel.sheet]
 			if old then
@@ -259,6 +266,9 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 	if panel.flash ~= tint then
 		panel.flash = tint
 		panel.decals[p.sheet].Color3 = Color3.new(1, 1 - tint * 0.45, 1 - tint * 0.55)
+	end
+	if squash and squash ~= 1 then
+		panel.part.Size = tall
 	end
 	local stand = if roll and roll ~= 0 then turn * CFrame.Angles(0, 0, roll) else turn
 	local frame = (stand + feet) * CFrame.new(p.shift)

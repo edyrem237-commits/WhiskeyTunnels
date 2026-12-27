@@ -1,8 +1,9 @@
 --!strict
 --!native
 --!optimize 2
--- Unpacks a sprite sheet written by tools/roblox-pixels.js: base64 of bzip2 (codec "bz")
--- or raw DEFLATE of red, green, blue, alpha bytes. Both are lossless.
+-- Unpacks a sprite sheet written by tools/roblox-pixels.js: base64 of raw DEFLATE
+-- or bzip2 (codec "bz") of red, green, blue, alpha bytes. Both are lossless.
+-- Decode: deflate is several times faster in Luau (see tools/bench-decode.js); prefer it.
 local Pixels = {}
 
 export type Sheet = { width: number, height: number, parts: number, palette: { number }?, codec: string? }

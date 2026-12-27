@@ -131,6 +131,10 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		end
 	elseif what == "pack" then
 		run:swapFromPack(m, if type(a) == "number" then a // 1 else nil)
+	elseif what == "inv" then
+		if type(a) == "string" then
+			run:invAct(m, a, b, c)
+		end
 	elseif what == "switch" then
 		run:switch(player.UserId)
 	elseif what == "order" then
@@ -382,6 +386,22 @@ local function publish()
 		player:SetAttribute("Reload", m.reload or 0)
 		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
 		player:SetAttribute("PackList", table.concat(m.pack, ","))
+		do
+			local cells = {}
+			if m.inv then
+				for _, e in m.inv do
+					table.insert(cells, `{e.id}:{e.x}:{e.y}:{e.rot}`)
+				end
+			end
+			player:SetAttribute("InvGrid", table.concat(cells, ","))
+			local eq = m.eq
+			player:SetAttribute("EqWeapon", if eq then eq.weapon or "" else m.weapon or "")
+			player:SetAttribute("EqSecondary", if eq then eq.secondary or "" else "")
+			player:SetAttribute("EqOffhand", if eq then eq.offhand or "" else "")
+			player:SetAttribute("EqBody", if eq then eq.body or "" else "")
+			player:SetAttribute("HeldId", if m.held then m.held.id else "")
+			player:SetAttribute("HeldRot", if m.held then m.held.rot else 0)
+		end
 		player:SetAttribute("Torch", m.torch == true)
 		player:SetAttribute("AimTime", m.aimTime)
 		player:SetAttribute("BowDraw", m.bowDraw)

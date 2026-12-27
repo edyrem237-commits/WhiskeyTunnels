@@ -60,9 +60,24 @@ function Weather.frame(spot: Vector3, cameraDist: number?)
 		Lighting.Brightness = 0
 	end
 	local raining = weather == "rainy" or weather == "thunder"
+	local windy = weather == "windy"
 	local e = rainPart()
-	e.Rate = if raining then (if weather == "thunder" then 280 else 180) else 0
-	e.Enabled = raining
+	if raining then
+		e.Color = ColorSequence.new(Color3.fromRGB(170, 190, 210))
+		e.Acceleration = Vector3.new(6, -80, 6)
+		e.Speed = NumberRange.new(40, 55)
+		e.Rate = if weather == "thunder" then 280 else 180
+		e.Enabled = true
+	elseif windy then
+		e.Color = ColorSequence.new(Color3.fromRGB(170, 155, 120))
+		e.Acceleration = Vector3.new(55, -18, 40)
+		e.Speed = NumberRange.new(18, 32)
+		e.Rate = 70
+		e.Enabled = true
+	else
+		e.Rate = 0
+		e.Enabled = false
+	end
 	if rain then
 		rain.CFrame = CFrame.new(spot + Vector3.new(0, 28, 0))
 	end

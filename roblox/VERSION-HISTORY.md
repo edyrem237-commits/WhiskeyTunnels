@@ -2,6 +2,29 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (z) — Faster decode, preload, satchel grid, carpenter, menu
+
+- **Decoder:** Luau `Pixels.bunzip` vs `Pixels.inflate` on the same pixels (71 sheets). Without codegen: boot 40.8s bz vs 7.3s deflate; dungeon/fort 12.9s vs 2.8s. With `--codegen`: boot 12.1s vs 3.7s; play 3.8s vs 1.5s. Per-sheet during play with codegen: troll 144ms bz vs 86ms deflate; fort 229ms vs 81ms. Bzip2 is slower on every path, including mid-run loads (Anthony's stutter risk). Sheets are **raw DEFLATE** again. Compact 71-pack kept; carpenter film appended (75 sheets).
+- **Preload:** `Panels.load` unpacks **all** sheets on the loading screen (core 0–70%, dungeon/forts 70–100%) so play never hitch-decodes. Smoothness over zip size.
+- **Inventory:** Web 7×7 `fits` / `autoPlace` / `eq` slots. **Tab** grid, click pick/place, **R** rotate, right-click use/equip. `eq.body` armor stacks in `hurtMember`. Item `w`/`h`/`armor`/`heal` from `defaults.json` via `patch-numbers`. Held item does not follow the pointer. Not Studio.
+- **Carpenter:** Unique `carpenter_` film (168 pictures, sheets 72–75) from web `classClothes`. `Pose.prefix` uses it when packed.
+- **Menu / settings:** Boot overlay: Play Waves, Play Dungeons, portrait class cycle, gender, volume. Keymap still not rebindable; no theme picker; 150 hairs stay baked.
+- **Falls / weather:** Eight ship-drop FALLS squash/turn on zombie death. Wind particles when the hash weather is windy. Islands airship drop still missing. Filmed foe fall cells still 3 of 5.
+- **Not this stage:** Hair/face picker, key rebinds, theme, armor overlay layers, archived wave maps, uploaded SFX, campaign. Automated luau only — not a Studio play test.
+- **Tests:** `node tools/roblox-parity.js`. `luau --codegen test.luau` (deflate sheets, 7×7 inv, 8 FALLS, carpenter film, 12-floor Dungeons).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves loads faster and the satchel is a grid',
+  'Zombie Waves on Roblox unpacks its pictures before a run so it does not hitch mid-fight, and the pack is the same 7×7 grid as the web game.',
+  ['Zombie Waves', 'Smoother Roblox loading and a grid pack.'],
+]
+```
+
 ## 2026-12-27 (y) — Place file under 24 MB (lossless)
 
 - **Zip size:** The def1c32 place zipped to 32.8 MB (over a 25 MB attachment cap). Sheets are now **bzip2** instead of raw DEFLATE, still the same 2× pixels, colours, and faces. Unused leftover sheets (old clipped-zombie packs that no picture pointed at) were dropped and the rest packed tight. Atlas **71 sheets** / boot **50** (wave zombies still at boot; dungeon + forts on demand). Data folder 44 MB → 30 MB. Place ~29 MB; download zip ~22 MB (under 24). `node tools/roblox-game.js squeeze` redid this without re-filming.

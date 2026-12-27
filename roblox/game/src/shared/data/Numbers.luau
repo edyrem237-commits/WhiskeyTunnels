@@ -925,6 +925,10 @@ return {
 			blocksShots = false,
 		},
 	},
+	inventory = {
+		width = 7,
+		height = 7,
+	},
 	vision = {
 		near = 4,
 		ahead = 14,
@@ -3160,6 +3164,9 @@ return {
 				staminaCost = 6.75,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 5,
+				color = "#cfd6de",
 			},
 			steel_sword = {
 				name = "Steel sword",
@@ -3171,6 +3178,9 @@ return {
 				staminaCost = 6.75,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 5,
+				color = "#d8dee6",
 			},
 			knight_arming_sword = {
 				name = "Arming sword",
@@ -3182,6 +3192,9 @@ return {
 				staminaCost = 7.5,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 5,
+				color = "#c5ced8",
 			},
 			knight_longsword = {
 				name = "Steel longsword",
@@ -3193,6 +3206,9 @@ return {
 				staminaCost = 8.25,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 5,
+				color = "#dde4ec",
 			},
 			knight_bastard_sword = {
 				name = "Bastard sword",
@@ -3204,6 +3220,9 @@ return {
 				staminaCost = 8.25,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 6,
+				color = "#bfc8d2",
 			},
 			knight_claymore = {
 				name = "Iron claymore",
@@ -3215,6 +3234,9 @@ return {
 				staminaCost = 14,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 6,
+				color = "#b4bec8",
 			},
 			knight_greatsword = {
 				name = "Tempered greatsword",
@@ -3226,6 +3248,9 @@ return {
 				staminaCost = 15,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 6,
+				color = "#d2dae2",
 			},
 			knight_flamberge = {
 				name = "Flamberge",
@@ -3237,6 +3262,9 @@ return {
 				staminaCost = 16,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 6,
+				color = "#e0d8c8",
 			},
 			knight_silver_greatsword = {
 				name = "Silvered greatsword",
@@ -3248,6 +3276,9 @@ return {
 				staminaCost = 16,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 6,
+				color = "#e8eef5",
 			},
 			knight_mythril_zweihander = {
 				name = "Mythril zweihander",
@@ -3259,6 +3290,9 @@ return {
 				staminaCost = 17,
 				shape = "sword",
 				weaponClass = "knight",
+				w = 2,
+				h = 6,
+				color = "#8fd6e8",
 			},
 			crossbow = {
 				name = "Heavy crossbow",
@@ -3270,6 +3304,9 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				weaponClass = "knight",
+				w = 3,
+				h = 3,
+				color = "#8a6a45",
 			},
 			knight_steel_crossbow = {
 				name = "Steel crossbow",
@@ -3281,6 +3318,9 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				weaponClass = "knight",
+				w = 3,
+				h = 3,
+				color = "#7f8b98",
 			},
 			knight_siege_crossbow = {
 				name = "Siege crossbow",
@@ -3292,6 +3332,9 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				weaponClass = "knight",
+				w = 3,
+				h = 3,
+				color = "#6f5a3e",
 			},
 			knight_arbalest = {
 				name = "Arbalest",
@@ -3303,6 +3346,9 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				weaponClass = "knight",
+				w = 3,
+				h = 3,
+				color = "#8f98a6",
 			},
 			knight_mythril_arbalest = {
 				name = "Mythril arbalest",
@@ -3314,6 +3360,9 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				weaponClass = "knight",
+				w = 3,
+				h = 3,
+				color = "#8fd6e8",
 			},
 			tome = {
 				name = "Tome",
@@ -3325,6 +3374,9 @@ return {
 				staminaCost = 6,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 2,
+				color = "#7a5530",
 			},
 			mage_bound_grimoire = {
 				name = "Bound grimoire",
@@ -3336,6 +3388,9 @@ return {
 				staminaCost = 6,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 2,
+				color = "#8c6238",
 			},
 			mage_copper_tome = {
 				name = "Copper-clasped tome",
@@ -3347,6 +3402,9 @@ return {
 				staminaCost = 6,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 2,
+				color = "#b57a44",
 			},
 			mage_iron_codex = {
 				name = "Iron codex",
@@ -3358,6 +3416,9 @@ return {
 				staminaCost = 7,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 2,
+				color = "#8896a4",
 			},
 			mage_heavy_folio = {
 				name = "Heavy folio",
@@ -3369,6 +3430,9 @@ return {
 				staminaCost = 7,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 3,
+				color = "#6b543c",
 			},
 			mage_silver_tome = {
 				name = "Silvered tome",
@@ -3380,6 +3444,9 @@ return {
 				staminaCost = 7,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 3,
+				color = "#c4d0dc",
 			},
 			mage_gilded_grimoire = {
 				name = "Gilded grimoire",
@@ -3391,6 +3458,9 @@ return {
 				staminaCost = 8,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 3,
+				color = "#d8b85c",
 			},
 			mage_steel_codex = {
 				name = "Steel-bound codex",
@@ -3402,6 +3472,9 @@ return {
 				staminaCost = 8,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 3,
+				color = "#a8b8c8",
 			},
 			mage_master_folio = {
 				name = "Master folio",
@@ -3413,6 +3486,9 @@ return {
 				staminaCost = 8,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 3,
+				color = "#d4dce6",
 			},
 			mage_mythril_codex = {
 				name = "Mythril codex",
@@ -3424,6 +3500,9 @@ return {
 				staminaCost = 9,
 				shape = "book",
 				weaponClass = "mage",
+				w = 2,
+				h = 3,
+				color = "#8fd6e8",
 			},
 			mage_echo_staff = {
 				name = "Echo staff",
@@ -3435,6 +3514,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#7a5530",
 			},
 			mage_iron_echo_staff = {
 				name = "Iron echo staff",
@@ -3446,6 +3528,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#6d7078",
 			},
 			mage_silver_echo_staff = {
 				name = "Silver echo staff",
@@ -3457,6 +3542,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#c4d0dc",
 			},
 			mage_steel_echo_staff = {
 				name = "Steel echo staff",
@@ -3468,6 +3556,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#9aa7b4",
 			},
 			mage_mythril_echo_staff = {
 				name = "Mythril echo staff",
@@ -3479,6 +3570,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#8fd6e8",
 			},
 			mage_split_staff = {
 				name = "Splitting staff",
@@ -3490,6 +3584,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#7a5530",
 			},
 			mage_iron_split_staff = {
 				name = "Iron splitting staff",
@@ -3501,6 +3598,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#6d7078",
 			},
 			mage_silver_split_staff = {
 				name = "Silver splitting staff",
@@ -3512,6 +3612,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#c4d0dc",
 			},
 			mage_steel_split_staff = {
 				name = "Steel splitting staff",
@@ -3523,6 +3626,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#9aa7b4",
 			},
 			mage_mythril_split_staff = {
 				name = "Mythril splitting staff",
@@ -3534,6 +3640,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#8fd6e8",
 			},
 			mage_storm_staff = {
 				name = "Storm staff",
@@ -3545,6 +3654,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#7a5530",
 			},
 			mage_iron_storm_staff = {
 				name = "Iron storm staff",
@@ -3556,6 +3668,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#6d7078",
 			},
 			mage_silver_storm_staff = {
 				name = "Silver storm staff",
@@ -3567,6 +3682,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#c4d0dc",
 			},
 			mage_steel_storm_staff = {
 				name = "Steel storm staff",
@@ -3578,6 +3696,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#9aa7b4",
 			},
 			mage_mythril_storm_staff = {
 				name = "Mythril storm staff",
@@ -3589,6 +3710,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "mage",
+				w = 1,
+				h = 6,
+				color = "#8fd6e8",
 			},
 			morning_star = {
 				name = "Morning star",
@@ -3600,6 +3724,9 @@ return {
 				staminaCost = 11,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 4,
+				color = "#9fb0c8",
 			},
 			cleric_iron_mace = {
 				name = "Iron mace",
@@ -3611,6 +3738,9 @@ return {
 				staminaCost = 11,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 4,
+				color = "#b2bcc8",
 			},
 			cleric_flanged_mace = {
 				name = "Flanged mace",
@@ -3622,6 +3752,9 @@ return {
 				staminaCost = 11,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 4,
+				color = "#c6cfd8",
 			},
 			cleric_steel_morning_star = {
 				name = "Steel morning star",
@@ -3633,6 +3766,9 @@ return {
 				staminaCost = 12,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 4,
+				color = "#d4dce4",
 			},
 			cleric_iron_warhammer = {
 				name = "Iron warhammer",
@@ -3644,6 +3780,9 @@ return {
 				staminaCost = 12,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 5,
+				color = "#b8c0c8",
 			},
 			cleric_heavy_mace = {
 				name = "Heavy flanged mace",
@@ -3655,6 +3794,9 @@ return {
 				staminaCost = 13,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 5,
+				color = "#d8cfb8",
 			},
 			cleric_silver_mace = {
 				name = "Silvered mace",
@@ -3666,6 +3808,9 @@ return {
 				staminaCost = 13,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 5,
+				color = "#e6ecf2",
 			},
 			cleric_gilded_maul = {
 				name = "Gilded maul",
@@ -3677,6 +3822,9 @@ return {
 				staminaCost = 14,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 5,
+				color = "#e5c97a",
 			},
 			cleric_great_warhammer = {
 				name = "Great warhammer",
@@ -3688,6 +3836,9 @@ return {
 				staminaCost = 14,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 5,
+				color = "#ece6d4",
 			},
 			cleric_mythril_warhammer = {
 				name = "Mythril warhammer",
@@ -3699,6 +3850,9 @@ return {
 				staminaCost = 15,
 				shape = "mace",
 				weaponClass = "cleric",
+				w = 2,
+				h = 5,
+				color = "#8fd6e8",
 			},
 			cleric_mercy_staff = {
 				name = "Mercy staff",
@@ -3710,6 +3864,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "cleric",
+				w = 1,
+				h = 6,
+				color = "#7a5530",
 			},
 			cleric_iron_mercy_staff = {
 				name = "Iron mercy staff",
@@ -3721,6 +3878,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "cleric",
+				w = 1,
+				h = 6,
+				color = "#6d7078",
 			},
 			cleric_silver_mercy_staff = {
 				name = "Silver mercy staff",
@@ -3732,6 +3892,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "cleric",
+				w = 1,
+				h = 6,
+				color = "#c4d0dc",
 			},
 			cleric_steel_mercy_staff = {
 				name = "Steel mercy staff",
@@ -3743,6 +3906,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "cleric",
+				w = 1,
+				h = 6,
+				color = "#9aa7b4",
 			},
 			cleric_mythril_mercy_staff = {
 				name = "Mythril mercy staff",
@@ -3754,6 +3920,9 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				weaponClass = "cleric",
+				w = 1,
+				h = 6,
+				color = "#8fd6e8",
 			},
 			two_handed_axe = {
 				name = "Large two handed axe",
@@ -3765,6 +3934,9 @@ return {
 				staminaCost = 15,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#b8b0a0",
 			},
 			barb_cleaver_axe = {
 				name = "Heavy cleaver axe",
@@ -3776,6 +3948,9 @@ return {
 				staminaCost = 15,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#c2b8a6",
 			},
 			barb_bearded_axe = {
 				name = "Bearded greataxe",
@@ -3787,6 +3962,9 @@ return {
 				staminaCost = 16,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#b2aba0",
 			},
 			barb_iron_battleaxe = {
 				name = "Iron battleaxe",
@@ -3798,6 +3976,9 @@ return {
 				staminaCost = 16,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#c5ccd4",
 			},
 			barb_double_bit_axe = {
 				name = "Double-bit axe",
@@ -3809,6 +3990,9 @@ return {
 				staminaCost = 17,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#aeb6be",
 			},
 			barb_steel_greataxe = {
 				name = "Steel greataxe",
@@ -3820,6 +4004,9 @@ return {
 				staminaCost = 17,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#d2d8de",
 			},
 			barb_executioner_axe = {
 				name = "Executioner axe",
@@ -3831,6 +4018,9 @@ return {
 				staminaCost = 18,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#9ea4ac",
 			},
 			barb_war_cleaver = {
 				name = "Heavy war cleaver",
@@ -3842,6 +4032,9 @@ return {
 				staminaCost = 18,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#d6c8b0",
 			},
 			barb_siege_axe = {
 				name = "Siege greataxe",
@@ -3853,6 +4046,9 @@ return {
 				staminaCost = 19,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#e2e6ea",
 			},
 			barb_mythril_greataxe = {
 				name = "Mythril greataxe",
@@ -3864,6 +4060,9 @@ return {
 				staminaCost = 19,
 				shape = "axe",
 				weaponClass = "barbarian",
+				w = 2,
+				h = 6,
+				color = "#8fd6e8",
 			},
 			health_potion = {
 				name = "Health potion",
@@ -3872,6 +4071,9 @@ return {
 				damage = 0,
 				speed = 1,
 				heal = 40,
+				w = 1,
+				h = 2,
+				color = "#c63d3d",
 			},
 			bandage = {
 				name = "Bandage",
@@ -3880,6 +4082,57 @@ return {
 				damage = 0,
 				speed = 1,
 				heal = 15,
+				w = 1,
+				h = 1,
+				color = "#e9e4d4",
+			},
+			knight_gear = {
+				name = "Knight gear",
+				type = "armor",
+				tier = 0,
+				damage = 0,
+				speed = 1,
+			
+				armor = 0.25,
+				w = 3,
+				h = 3,
+				color = "#8fa3b8",
+			},
+			mage_robes = {
+				name = "Mage robes",
+				type = "armor",
+				tier = 0,
+				damage = 0,
+				speed = 1,
+			
+				armor = 0.05,
+				w = 2,
+				h = 3,
+				color = "#4f86c6",
+			},
+			cleric_robes = {
+				name = "Cleric robes",
+				type = "armor",
+				tier = 0,
+				damage = 0,
+				speed = 1,
+			
+				armor = 0.08,
+				w = 2,
+				h = 3,
+				color = "#e8d9b0",
+			},
+			dark_priest_robes = {
+				name = "Dark priest robes",
+				type = "armor",
+				tier = 0,
+				damage = 0,
+				speed = 1,
+			
+				armor = 0.08,
+				w = 2,
+				h = 3,
+				color = "#7a2f2f",
 			},
 		},
 		start = {

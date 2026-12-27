@@ -31,12 +31,12 @@ function runs(px, w, h, colours) {
   return { palette: palette.flat(), text: Buffer.from(out).toString('base64') };
 }
 
-/** Lossless: original colours and alpha, compressed with bzip2 (smaller than raw DEFLATE). */
+/** Lossless: original colours and alpha, compressed with raw DEFLATE (faster to unpack in Luau than bzip2). */
 function deflate(px, w, h) {
   const bytes = w * h * 4;
   const raw =
     px instanceof Uint8Array ? Buffer.from(px.buffer, px.byteOffset, bytes) : Buffer.from(px).subarray(0, bytes);
-  return { text: bzip2.compress(raw).toString('base64'), codec: 'bz' };
+  return { text: zlib.deflateRawSync(raw, { level: 9 }).toString('base64') };
 }
 
 function decode64(text) {

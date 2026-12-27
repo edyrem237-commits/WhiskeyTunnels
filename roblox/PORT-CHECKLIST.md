@@ -3,7 +3,7 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `89ffd28` (includes `cd67459` pull-only crossbow and `b2fc09d` double Waves XP).  
-**Roblox this stage:** Playable Dungeons (12 floors, **unclipped** filmed foes 10–22, original furniture art, stairs, vault, bosses). Waves subclasses including Musketeer, musket R/G/X/V with load/rune widgets, full bayonet charge, glyphs, extra mage spells. Atlas **71 sheets / 50 at boot** (unused leftover packs dropped; lossless bzip2; unclipped wave zombies still at boot; dungeon + forts on demand). Sounds mapped, not uploaded.  
+**Roblox this stage:** Playable Dungeons (12 floors, **unclipped** filmed foes 10–22, original furniture art, stairs, vault, bosses). Waves subclasses including Musketeer, musket R/G/X/V with load/rune widgets, full bayonet charge, glyphs, extra mage spells. Atlas **75 sheets / 50 core** (deflate, all unpacked before play so dungeon/fort loads do not hitch; carpenter unique film on 72–75). Sounds mapped, not uploaded.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game. The 64-sheet EditableImage cap is not a reason to omit art — store more, load on demand.
 
@@ -39,10 +39,10 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | ID | Item | Web | Roblox | Pri | Status |
 | --- | --- | --- | --- | --- | --- |
 | P1a | Knight, Mage, Cleric, Barbarian | `defaults.json` | playable / companions | P1 | **done** |
-| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | `Bow` / `Engineer` / `Bard` / `Musket` / `Runes`; portrait cycle | P2 | **partial** (all subclasses cycle and play. Web `classClothes` / `outfitOf`: carpenter is the only subclass with its own outfit table; nun/musketeer/bowman/glyph_engineer share the parent drawing. `Pose.prefix` maps those shares; carpenter still uses the engineer film, not a unique prefix.) |
+| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | `Bow` / `Engineer` / `Bard` / `Musket` / `Runes`; portrait cycle | P2 | **partial** (all subclasses cycle and play. Carpenter now has its own `carpenter_` film from `classClothes`. Nun/musketeer/bowman/glyph_engineer still share the parent drawing, matching web `outfitOf`.) |
 | P1c | Dark Priest | `CLASSES_OFF` | — | — | **excluded** on web menu |
-| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` `classClothes` | Filmed class outfits already include unique shapes (plate, stole, sash, apron), not palette swaps on one silhouette | P2 | **partial** vs the checklist’s old “70 shop films” claim: Waves has 9 class outfit tables + carpenter; 5-tier Venor/Beatrice is campaign (excluded). Supply post does not sell clothes. Armor `eq.body` overlays still unfilmed. |
-| C11b | Hair 150 / face / beards | `js/19-*.js` | baked into sprites | P2 | **partial** (no picker) |
+| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` `classClothes` | Filmed class outfits already include unique shapes (plate, stole, sash, apron), not palette swaps on one silhouette | P2 | **partial** vs the checklist’s old “70 shop films” claim: Waves has 9 class outfit tables + carpenter film. 5-tier Venor/Beatrice is campaign (excluded). Supply post does not sell clothes. Armor `eq.body` now reduces damage (`Inv.armor`); overlay layers still unfilmed. |
+| C11b | Hair 150 / face / beards | `js/19-*.js` | baked into sprites | P2 | **partial** (menu gender toggle + class cycle; 150 hairs stay on the film, no live hair picker) |
 
 ### Controls (`KB_DEFAULT` `js/01-config.js`)
 
@@ -52,9 +52,9 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | F5b | Attack LMB, block RMB, interact F, wheel E, switch \` | yes | yes | **done** |
 | F5c | Skip N, bandage Z, skills L | yes | yes | **done** |
 | F5d | Build B, pieces 1–9, wood/iron T | yes | yes | **partial** |
-| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | Tab satchel + I cycle; musket R/G/X/V; mage Q glyphs; cleric Q/V Turn Undead; crossbow R when not a musket | **partial** (Tab satchel list + click-equip; not the web drag-grid. Bayonet is the web 1s fix + thrust + AI charge.) |
+| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | Tab satchel + I cycle; musket R/G/X/V; mage Q glyphs; cleric Q/V Turn Undead; crossbow R when not a musket | **partial** (Tab 7×7 grid, click pick/place, R rotate, right-click use/equip, `eq.body` armor. Held item does not follow the pointer. Not Studio.) |
 | F5h | Torch key 3 / belt slot 3 | `setTorch` | `Game.torch` + belt | **done** (this stage) |
-| F5f | Keyboard map K, settings | yes | Esc / K read-only keymap overlay | **partial** (no rebinds, no theme picker) |
+| F5f | Keyboard map K, settings | yes | Esc / K keymap overlay + volume | **partial** (volume; no rebinds, no theme picker) |
 | F5i | F3 perf overlay | web GPU name | frames vs SNAP keep/lerp/hard | **done** (Roblox-only) |
 | F5g | Quests / world map / village | campaign | — | **excluded** |
 
@@ -67,8 +67,8 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | UI3–UI7 | Party cards, belt, portraits, loadouts, flash | `js/14-hud.js` | Hud / HudView | **done** |
 | UI8 | Spell wheel | `js/09-spellwheel.js` | SpellRadial / SpellWheel | **done** |
 | UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **done** for Waves (generated perk trees for every non-magic class, same as web `js/50-skilltree.js`). Unique designer layouts are campaign `data/skills.json` (excluded). |
-| UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves; rest map picker Field / Islands / Dungeons; Esc keymap | **partial** (no party creator / theme settings) |
-| UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | Tab satchel; five-tile musket load + pan gauge; rune tiles; Esc keymap | **partial** (satchel is a list, not the web grid; keymap not editable) |
+| UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves; rest map picker Field / Islands / Dungeons; Esc keymap | **partial** (boot menu: Waves / Dungeons, portrait class cycle, gender, volume; no theme, no 150-hair creator. Not Studio.) |
+| UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | Tab satchel; five-tile musket load + pan gauge; rune tiles; Esc keymap | **partial** (satchel is the web 7×7 grid + slots; keymap not editable) |
 | UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` `cd67459` pull-only | `Hud.crossbow` 220×200 pull; `Hud.spread` cone | **done** (luau; not Studio) |
 
 ### Combat
@@ -84,7 +84,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | C10 | Crossbow RMB aim, hip vs tight spread, reload | `js/27-crossbow.js` | `Crossbow.luau` + `Game.xb*` + R pull-only | **done** (player pull matches `cd67459`; AI timer remains) |
 | C12 | Stray rot | `tickStrays` | `Game.stepStrays` | **done** |
 | C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | `Bow` / `Bard` / `Musket` / `Runes` / `Glyphs` / `Bayonet` | **done** in luau (load widgets, rune tiles, 1s bayonet + thrust + AI charge). Not Studio. |
-| C14 | Intensity, recoil, death choreography (`js/59-falls.js`) | main | down/getup | **partial** |
+| C14 | Intensity, recoil, death choreography (`js/59-falls.js`) | main | down/getup | **partial** (eight FALLS squash/turn on zombie death; filmed fall cells still 3 of 5) |
 
 ### Movement (this stage)
 
@@ -108,7 +108,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | A5 | Hurt | overlay, not body swap | tint on current pose | **done** (this stage) |
 | A6 | Zombie walk | `WALK=8` | even cells 0,2,4,6 plus additive `_w1/_w3/_w5/_w7` | **done** (luau atlas; not Studio) |
 | A7 | Zombie wind/strike/hurt/fall | foeart | cells 4–9 | **partial** (fall 3 of more) |
-| A8 | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` | dungeon looks 10–22 filmed 2× unclipped (trim + scratch-edge check); ship-drop FALLS still wave-only | **partial** |
+| A8 | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` | dungeon looks 10–22 filmed 2× unclipped (trim + scratch-edge check); ship-drop FALLS still wave-only | **partial** (8 FALLS styles on death squash/turn; Islands airship drop still missing) |
 
 ### Sounds
 
@@ -122,7 +122,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | --- | --- | --- | --- | --- |
 | W3 | Fog / vision (near, ahead, night, torch) | `vision` in defaults / `computeVis` | strip-merged slabs @ 12Hz; trees/forts/props use `coverClear`; vis playfield has no overlay | **done** (luau; not Studio) |
 | W4 | Day 300s / night 300s | `js/01-config.js` | Look + ClockTime | **partial** (cycle done; lighting not Studio compared) |
-| W4b | Weather sunny/rainy/thunder/windy, timer 75+rnd×60 | `js/11-update.js` | Look hash spans + rain particles | **partial** |
+| W4b | Weather sunny/rainy/thunder/windy, timer 75+rnd×60 | `js/11-update.js` | Look hash spans + rain particles | **partial** (rain, thunder flash, wind particles; not Studio compared) |
 | W5 | Horde flow extra cost through forts | weighted Dijkstra | `Field.flow` + `Fort.pathCost` | **partial** (luau tests; not Studio) |
 | W5b | Horde snap rate | web MP 18 Hz | `Config.sendRate = 18` + lerp | **done** (this stage; interp coded) |
 | W6 | Gates, spikes, platforms, steps, ballista, brazier, piano | `js/06-build.js` | BuildKinds 9 + `fort_*` atlas pics at 2× | **done** (luau atlas; not Studio) |
@@ -164,7 +164,7 @@ F0 server does not copy client XZ · F1–F3 walls · F4 host skip · F6 3-pt tr
 | Other maps and classes | Extra classes **partial**. Islands **done** (luau). Archived maps still **missing**. |
 | Dungeons | Playable 12-floor run **done** in luau (foes unclipped, original furniture art, stairs, vault, bosses). Not a Studio play test. |
 | Crossbow gesture | Pull-only widget matching `cd67459`. |
-| Clothing tiers | Compared to web `classClothes`: unique class shapes are already on the filmed sprites. Carpenter’s own table is not a unique atlas prefix. Campaign 5-tier outfits excluded. Waves shop does not sell clothes. |
+| Clothing tiers | Compared to web `classClothes`: unique class shapes are already on the filmed sprites. Carpenter has its own atlas prefix. Campaign 5-tier outfits excluded. Waves shop does not sell clothes. Armor `eq.body` reduces damage; overlay layers unfilmed. |
 | Companion 5-cut art | Cleric + barbarian cells 1 and 4 filmed 2× this stage. |
 | Zombie 8 walk frames | Odd phases `_w1/_w3/_w5/_w7` filmed 2× this stage. |
 | Fog stutter | Strip-merge + 12Hz; skip CFrame when the slab did not move. |
@@ -177,4 +177,4 @@ Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not ne
 
 ## This stage vs later
 
-This stage: unclipped foes, original furniture and fort art, bayonet charge, musket/rune widgets, Tab satchel, Esc keymap. Snap/camera from (u) stay. Next: Studio SFX upload (`SOUNDS-UPLOAD.md`), carpenter unique film, web satchel grid, archived maps. Campaign stays excluded.
+This stage: deflate decode (bzip2 was slower), all 75 sheets before play, carpenter film, 7×7 satchel, boot menu, FALLS squash, wind. Snap/camera from (u) stay. Next: Studio SFX upload (`SOUNDS-UPLOAD.md`), hair picker, key rebinds, archived maps. Campaign stays excluded.

@@ -59,8 +59,11 @@ function Pose.prefix(className: string?): string
 	if wears == "knight" or wears == "" then
 		return ""
 	end
-	-- Carpenter shares the engineer film until it has its own atlas prefix.
+	-- Carpenter uses its own film when those pictures exist; otherwise the engineer film.
 	if wears == "carpenter" then
+		if has("carpenter_idle_0") then
+			return "carpenter_"
+		end
 		wears = "engineer"
 	end
 	return wears .. "_"
