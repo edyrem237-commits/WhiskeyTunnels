@@ -1238,6 +1238,11 @@ const versionNotes = [
     'Setting up a party no longer scrolls: the members stand in a row at the top, a click on one shows them in the arch with every class beside them and their class details or appearance on the right, and Start is always in view. Companions are added and removed one at a time, and character creation for the Campaign has the same layout. In play each party member is one slim row of bars; point at a row for the numbers. Anyone who is down stays on the list with the seconds left to lift them.',
     ['Menus', 'Setting up a party and keeping an eye on it are simpler.'],
   ],
+  [
+    'Less work for the graphics chip',
+    'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
+    ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

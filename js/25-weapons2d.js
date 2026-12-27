@@ -991,10 +991,53 @@ const Weapons2D = (() => {
     } else {
       const sc = size / canonLen(look);
       ctx.scale(sc, sc * flip);
-      fn(look, stateOf(o, look));
+      const st = stateOf(o, look),
+        at = ctx.getTransform(),
+        // close to the size it has on screen, because shrinking a picture a lot eats its thin outlines
+        fine = PIC_FINE.find(k => k >= Math.hypot(at.a, at.b)) || PIC_FINE.at(-1),
+        c = pictureOf(fn, look, st, fine);
+      if (c) ctx.drawImage(c, -PIC_X, -PIC_Y, c.width / fine, c.height / fine);
+      else fn(look, st);
     }
     ctx.restore();
     return true;
+  }
+
+  // Side views painted once: a weapon is dozens of outlines and clips, the dearest thing there is for a graphics chip.
+  const pictures = new Map(),
+    PIC_MAX = 160, // about 0.07 MB each at the usual size; the least recently used go first
+    PIC_FINE = [0.6, 1.2, 2.4, 4.8], // picture pixels per unit of the drawing
+    PIC_X = 80, // where the grip is in the picture
+    PIC_Y = 76;
+  /** The picture of a weapon in this state (moving parts in sixteenths), or null while something on it is alive. */
+  function pictureOf(fn, look, st, fine) {
+    if (look.shape === 'staff' || (look.shape === 'book' && st.open)) return null;
+    let key = fine + look.shape + look.col + (look.glow || '') + (look.twoHanded ? 1 : 0);
+    if (look.shape === 'bow' || look.shape === 'crossbow') st.draw = Math.round(st.draw * 16) / 16;
+    if (look.shape === 'musket')
+      for (const k of ['seat', 'hammer', 'rod']) if (typeof st[k] === 'number') st[k] = Math.round(st[k] * 16) / 16;
+    key += JSON.stringify(st);
+    let c = pictures.get(key);
+    if (c) {
+      pictures.delete(key);
+      pictures.set(key, c);
+      return c;
+    }
+    if (pictures.size >= PIC_MAX) pictures.delete(pictures.keys().next().value);
+    c = document.createElement('canvas');
+    c.width = Math.ceil(300 * fine);
+    c.height = Math.ceil(2 * PIC_Y * fine);
+    const saved = ctx;
+    ctx = c.getContext('2d');
+    ctx.scale(fine, fine);
+    ctx.translate(PIC_X, PIC_Y);
+    try {
+      fn(look, st);
+    } finally {
+      ctx = saved;
+    }
+    pictures.set(key, c);
+    return c;
   }
 
   // satchel and shelf picture: the weapon standing in a small canvas, point to the right

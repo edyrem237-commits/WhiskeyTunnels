@@ -541,6 +541,7 @@ function makeFlow() {
     spare: null,
     dist: null,
     list: null,
+    exits: null, // flowExits() of the tiles this search has asked about, plus 256; the search asks two or three times
     n: 0,
     heapI: null,
     heapD: null,
@@ -558,12 +559,14 @@ function flowStart(F, sources, enemy, cap) {
   if (!F.dist || F.dist.length !== N) {
     F.dist = new Float32Array(N).fill(1e9);
     F.list = new Int32Array(N);
+    F.exits = new Uint16Array(N);
     F.n = 0;
     F.heapI = new Int32Array(4096);
     F.heapD = new Float32Array(4096);
     F.spare = null;
   }
   for (let k = 0; k < F.n; k++) F.dist[F.list[k]] = 1e9;
+  F.exits.fill(0);
   F.n = F.hn = 0;
   F.at = 0;
   F.enemy = enemy;
@@ -696,7 +699,7 @@ function flowRun(F, steps) {
       steps--;
       const cx = c % MW,
         cy = (c / MW) | 0,
-        ex = flowExits(cx, cy);
+        ex = F.exits[c] || (F.exits[c] = 256 | flowExits(cx, cy));
       for (let k = 0; k < 8; k++) {
         if (!(ex & (1 << k))) continue;
         const ni = c + OY8[k] * MW + OX8[k];
@@ -719,7 +722,7 @@ function flowRun(F, steps) {
   for (; F.at <= F.n; F.at++) {
     if (steps-- <= 0) return null;
     const i = list[F.at - 1],
-      ex = flowExits(i % MW, (i / MW) | 0);
+      ex = F.exits[i] || (F.exits[i] = 256 | flowExits(i % MW, (i / MW) | 0));
     let best = -1,
       bv = dist[i];
     for (let k = 0; k < 8; k++) {

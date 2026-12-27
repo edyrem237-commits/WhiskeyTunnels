@@ -326,6 +326,7 @@ function setSoftLight(on) {
   SET.softLight = on;
   BAKED.clear();
   STRUCT_BAKES.clear();
+  blocks.clear();
   structPx = 0;
   groundCells.clear();
   floorFor = null;
