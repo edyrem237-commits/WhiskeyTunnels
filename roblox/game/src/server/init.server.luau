@@ -12,6 +12,9 @@ local Fort = require(Shared.Fort)
 local Game = require(Shared.Game)
 local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
+local Snap = require(Shared.Snap)
+local Look = require(Shared.Look)
+local BuildKinds = require(Shared.BuildKinds)
 local World = require(script.World)
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -100,6 +103,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	elseif what == "potion" then
 		run:potion(m)
 	elseif what == "sprint" then
+		m.sprintHeld = a == true
 		m.sprinting = a == true
 	elseif what == "help" then
 		m.helping = a == true
@@ -160,12 +164,12 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "crouch" then
-		run:crouch(m, a == true, m.sprinting == true)
+		run:crouch(m, a == true, m.sprintHeld == true or m.sprinting == true)
 	end
 end)
 
 local function place()
-	-- The sim owns XZ. Snap the Roblox figure to it; never copy the client's HumanoidRootPart into the rules.
+	-- The sim owns XZ. Soft-correct the Roblox figure so walking stays responsive; never copy client XZ into the rules.
 	local STEP = Config.step
 	for player, knight in members do
 		local pilot = run:pilotOf(player.UserId) or knight
@@ -177,15 +181,22 @@ local function place()
 			local ground = Field.height(pilot.x, pilot.y) * STEP
 			local y = root.Position.Y
 			local dx, dz = root.Position.X - atX, root.Position.Z - atZ
-			if dx * dx + dz * dz > (0.35 * TILE) ^ 2 then
+			local err = math.sqrt(dx * dx + dz * dz) / TILE
+			if err > Snap.keep then
 				y = ground + (root.Size.Y / 2)
 				if human then
 					y = ground + human.HipHeight + root.Size.Y / 2
 				end
 			end
-			root.CFrame = CFrame.new(atX, y, atZ)
-			local v = root.AssemblyLinearVelocity
-			root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+			local mode = Snap.mode(err)
+			if mode == "hard" then
+				root.CFrame = CFrame.new(atX, y, atZ)
+				local v = root.AssemblyLinearVelocity
+				root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+			elseif mode == "lerp" then
+				local k = Snap.lerp
+				root.CFrame = CFrame.new(root.Position.X + (atX - root.Position.X) * k, y, root.Position.Z + (atZ - root.Position.Z) * k)
+			end
 		end
 	end
 end
@@ -243,6 +254,7 @@ local function moveCompanions()
 		facts:SetAttribute("Crouch", m.crouch == true)
 		facts:SetAttribute("Sliding", m.sliding == true)
 		facts:SetAttribute("Weapon", m.weapon or "")
+		facts:SetAttribute("Reload", m.reload or 0)
 		facts:SetAttribute("Spell", m.spell or "")
 		facts:SetAttribute("Spells", spellCsv(m))
 		facts:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
@@ -304,6 +316,8 @@ local function publish()
 		player:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
 		player:SetAttribute("SkillPoints", m.treePts or knight.treePts or 0)
+		player:SetAttribute("Reload", m.reload or 0)
+		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
@@ -312,6 +326,11 @@ local function publish()
 	workspace:SetAttribute("ReviveCost", run.kit.reviveCost)
 	workspace:SetAttribute("Wood", run.kit.wood)
 	workspace:SetAttribute("Iron", run.kit.iron)
+	local sky = Look.sky(run.clock, false)
+	workspace:SetAttribute("Night", sky.night)
+	workspace:SetAttribute("Weather", sky.weather)
+	workspace:SetAttribute("FogStart", sky.fogStart)
+	workspace:SetAttribute("FogEnd", sky.fogEnd)
 	local g = run.kit.gamble
 	workspace:SetAttribute("GambleX", if g then g.x else -1)
 	workspace:SetAttribute("GambleY", if g then g.y else -1)
@@ -352,6 +371,24 @@ local function publish()
 	local STEP = Config.step
 	local WOOD = Color3.fromRGB(138, 106, 58) -- web fort_break puff #8a6a3a
 	local IRON = Color3.fromRGB(143, 163, 184) -- #8fa3b8
+	local function fortBox(kind: string): Vector3
+		if kind == "spikes" then
+			return Vector3.new(TILE * 0.9, STEP * 0.35, TILE * 0.9)
+		elseif kind == "platform" then
+			return Vector3.new(TILE * 0.95, STEP * 0.28, TILE * 0.95)
+		elseif kind == "steps" then
+			return Vector3.new(TILE * 0.7, STEP * 0.5, TILE * 0.7)
+		elseif kind == "barricade" then
+			return Vector3.new(TILE * 0.92, STEP * 1.1, TILE * 0.45)
+		elseif kind == "ballista" then
+			return Vector3.new(TILE * 0.8, STEP * 1.6, TILE * 0.8)
+		elseif kind == "brazier" then
+			return Vector3.new(TILE * 0.4, STEP * 1.5, TILE * 0.4)
+		elseif kind == "piano" then
+			return Vector3.new(TILE * 0.9, STEP * 1.3, TILE * 0.7)
+		end
+		return Vector3.new(TILE * 0.92, STEP * 2.4, TILE * 0.36)
+	end
 	for i, f in Fort.pieces do
 		if not f.built then
 			continue
@@ -363,18 +400,24 @@ local function publish()
 			part = Instance.new("Part")
 			part.Name = name
 			part.Anchored = true
-			part.CanCollide = true
 			part.CastShadow = false
 			part.Material = Enum.Material.Wood
 			part.TopSurface = Enum.SurfaceType.Smooth
 			part.BottomSurface = Enum.SurfaceType.Smooth
 			part.Parent = forts
 		end
+		local box = fortBox(f.kind)
 		local top = Field.height(f.x, f.y) * STEP
 		;(part :: Part).Color = if f.mat == "iron" then IRON else WOOD
-		;(part :: Part).Size = Vector3.new(TILE * 0.92, STEP * 2.4, TILE * 0.36)
-		;(part :: Part).CFrame = CFrame.new(f.x * TILE, top + STEP * 1.2, f.y * TILE)
-		;(part :: Part).Transparency = math.clamp(1 - f.hp / math.max(1, f.maxHp), 0, 0.45)
+		;(part :: Part).Size = box
+		;(part :: Part).CFrame = CFrame.new(f.x * TILE, top + box.Y / 2, f.y * TILE)
+		;(part :: Part).CanCollide = BuildKinds.collides(f.kind) and f.kind ~= "gate"
+		;(part :: Part).Transparency = 1 -- client draws the filmed web fort picture
+		;(part :: Part):SetAttribute("Kind", f.kind)
+		;(part :: Part):SetAttribute("Mat", f.mat)
+		;(part :: Part):SetAttribute("Open", f.open == true)
+		;(part :: Part):SetAttribute("Hp", f.hp)
+		;(part :: Part):SetAttribute("MaxHp", f.maxHp)
 	end
 	for _, child in forts:GetChildren() do
 		if not liveFort[child.Name] then

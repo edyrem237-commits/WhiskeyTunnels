@@ -16,6 +16,7 @@ local Move = require("./src/shared/Move")
 local Pose = require("./src/shared/Pose")
 local Play = require("./src/shared/Play")
 local Stance = require("./src/shared/Stance")
+local Controls = require("./src/shared/Controls")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -50,6 +51,9 @@ do
 	local sprintSp = Numbers.knight.speed * Numbers.knight.sprint
 	m.lastX = m.x - sprintSp * DT
 	m.lastY = m.y
+	m.lastSp = sprintSp
+	m.sprintHeld = true
+	m.steerX, m.steerY = 1, 0
 	g:crouch(m, true, true)
 	g:stepCrouch(m, DT)
 	assert(m.sliding, "sprint+crouch starts a slide")
@@ -128,6 +132,12 @@ do
 	assert(onKnight[2].class == "mage" and onKnight[2].showBars, "Mage row keeps its own bars")
 	assert(onKnight[2].tall == 52, "unselected card stays compact")
 	assert(onKnight[2].stroke == "idle", "unselected healthy row is idle")
+	local xpLay = HudView.cardXpLayout(52)
+	assert(xpLay.pad >= 4, "party XP has padding from the card edge")
+	assert(xpLay.y + xpLay.h + xpLay.pad == 52, "XP sits inside the card, not on the border")
+	assert(xpLay.x == 42, "XP aligns with the other bars")
+	local xpSel = HudView.cardXpLayout(40)
+	assert(xpSel.y > 0 and xpSel.y + xpSel.h < 40, "selected XP stays inside the row")
 
 	knight.hp = 80
 	knight.hit = true
@@ -337,10 +347,14 @@ do
 				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
 				blocking = false, casting = true, sprinting = false, moving = false, stride = 0, clock = 0.4, playerCut = false,
 			})
-			shown({
-				art = art, face = face, down = false, dead = false, hurt = false, swingN = 1, swingCell = 2,
+			local cutHurt = shown({
+				art = art, face = face, down = false, dead = false, hurt = true, swingN = 1, swingCell = 2,
 				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = className == "knight",
 			})
+			assert(not string.find(cutHurt, "hurt", 1, true), `{className} hurt does not replace a cut, got {cutHurt}`)
+			if className == "knight" then
+				assert(string.find(cutHurt, "cut", 1, true), `knight cut while hurt, got {cutHurt}`)
+			end
 			local duck = shown({
 				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
 				blocking = false, casting = false, sprinting = false, crouching = true, sliding = false, moving = false, stride = 0, clock = 0, playerCut = false,
@@ -462,6 +476,193 @@ do
 		Play.switch(st)
 	end
 	assert(seen.knight and seen.mage and seen.cleric and seen.barbarian, "every class crouches after ~")
+end
+
+---------- input remotes → Game.step: slide, slide jump, crouch, stray rot (web parity) ----------
+do
+	local slide = (Numbers :: any).slide
+	local crouch = (Numbers :: any).crouch
+	local walkSp = Numbers.knight.speed
+	local sprintSp = walkSp * Numbers.knight.sprint
+	assert(math.abs(Stance.hangTime() - 2 * 7.8 / 24) < 0.002, "jump hang matches web 2*jumpV/gravity")
+	assert(Pose.facingHeld(0, 0) == 0)
+	assert(Pose.facingHeld(0.2, 0) == 0, "octant hold near a boundary")
+	assert(Pose.facingHeld(math.pi / 4, 0) == 1, "a clear turn changes octant")
+
+	-- Same change-detected remotes the client fires (tell()), then the server sim.
+	local function feed(g: Game.Game, m: Game.Member, sent: { sprint: boolean, crouch: boolean }, held: { sprint: boolean, crouch: boolean, x: number, y: number })
+		local moving = held.x ~= 0 or held.y ~= 0
+		local can = Controls.canSprint({
+			sprint = held.sprint,
+			moving = moving,
+			up = true,
+			blocking = false,
+			swinging = m.swing.n > 0,
+			stamina = m.stamina,
+		})
+		local sprintOn = Controls.sprintRemote(can, m.sliding)
+		if sent.sprint ~= sprintOn then
+			sent.sprint = sprintOn
+			m.sprintHeld = sprintOn
+			m.sprinting = sprintOn
+		end
+		local crouchOn = Controls.crouchRemote(held.crouch, true)
+		if sent.crouch ~= crouchOn then
+			sent.crouch = crouchOn
+			g:crouch(m, crouchOn, m.sprintHeld == true)
+		end
+		g:steer(m, held.x, held.y)
+	end
+
+	assert(Controls.canSprint({
+		sprint = true, moving = true, up = true, blocking = false, swinging = false, stamina = 100,
+	}), "sprint key while moving is canSprint")
+	assert(Controls.sprintRemote(true, false) == true, "C down must not clear the sprint remote")
+	assert(Controls.sprintRemote(true, true) == false, "an active slide stops the sprint remote")
+
+	local g = Game.new()
+	local m = g:join(1)
+	m.x, m.y = Field.size / 2, Field.size / 2
+	m.lastX, m.lastY = m.x, m.y
+	m.stamina = m.maxStamina
+	local sent = { sprint = false, crouch = false }
+	local held = { sprint = true, crouch = false, x = 1, y = 0 }
+	for _ = 1, 10 do
+		feed(g, m, sent, held)
+		g:step(DT)
+	end
+	local sprintGone = math.sqrt((m.x - (Field.size / 2)) ^ 2 + (m.y - Field.size / 2) ^ 2)
+	assert(sprintGone / (10 * DT) > walkSp * 1.4, `sprint speed {sprintGone / (10 * DT)}, web {sprintSp}`)
+	local xBefore = m.x
+	held.crouch = true
+	feed(g, m, sent, held)
+	g:step(DT)
+	assert(m.sliding and not m.crouch, "sprint+C through remotes starts a slide")
+	assert(m.slideSp >= sprintSp * (slide.minMult - 0.08), `slide speed {m.slideSp}, web >= {sprintSp * slide.minMult}`)
+	for _ = 1, 4 do
+		feed(g, m, sent, held)
+		g:step(DT)
+	end
+	local slideGone = m.x - xBefore
+	assert(slideGone / (5 * DT) > walkSp * 1.3, `slide covers ground {slideGone / (5 * DT)} tiles/s`)
+	local staBefore = m.stamina
+	g:jump(m)
+	assert(m.hopSp > 0 and (m.airT or 0) > 0.5, "Space during a slide is a slide jump with hang time")
+	assert(not m.sliding and not m.crouch, "a slide jump stands you up")
+	assert(m.stamina < staBefore, "slide jump costs stamina")
+	local xAir = m.x
+	held.crouch = false
+	for _ = 1, 6 do
+		feed(g, m, sent, held)
+		g:step(DT)
+	end
+	assert(m.x - xAir > walkSp * 6 * DT, "slide jump keeps horizontal speed in the air")
+	assert((m.airT or 0) > 0 or m.hopSp >= 0, "hang time still running or just landed")
+
+	-- Normal crouch (no sprint) stays a crouch, and jump from stand is not a slide jump.
+	g = Game.new()
+	m = g:join(1)
+	m.x, m.y = Field.size / 2, Field.size / 2
+	m.lastX, m.lastY = m.x, m.y
+	sent = { sprint = false, crouch = false }
+	held = { sprint = false, crouch = true, x = 1, y = 0 }
+	feed(g, m, sent, held)
+	g:step(DT)
+	assert(m.crouch and not m.sliding, "C without sprint crouches")
+	local crouchX = m.x
+	for _ = 1, 8 do
+		feed(g, m, sent, held)
+		g:step(DT)
+	end
+	assert(math.abs((m.x - crouchX) / (8 * DT) - walkSp * crouch.speed) < 0.2, "crouch is half walking speed")
+	g:jump(m)
+	assert(m.hopSp == 0, "a standing jump is not a slide jump")
+	assert(not m.crouch, "jump from a crouch stands you up")
+
+	-- Every party member you can hold (Knight and companions after ~).
+	g = Game.new(true)
+	local user = g:join(1)
+	local seenClass: { [string]: boolean } = {}
+	for _ = 1, 4 do
+		local body = g:pilotOf(user.id) or user
+		local className = if body.mind then body.mind.class else "knight"
+		seenClass[className] = true
+		body.x, body.y = Field.size / 2, Field.size / 2
+		body.lastX, body.lastY = body.x, body.y
+		body.stamina = body.maxStamina
+		body.steerX, body.steerY = 0, 0
+		body.sprintHeld, body.sprinting = false, false
+		body.wantCrouch, body.crouch, body.sliding = false, false, false
+		body.slideCd, body.airT, body.hopSp = 0, 0, 0
+		sent = { sprint = false, crouch = false }
+		held = { sprint = true, crouch = false, x = 1, y = 0 }
+		for _i = 1, 8 do
+			feed(g, body, sent, held)
+			g:step(DT)
+		end
+		held.crouch = true
+		feed(g, body, sent, held)
+		g:step(DT)
+		assert(body.sliding, `{className} slides from sprint+C`)
+		g:jump(body)
+		assert(body.hopSp > 0, `{className} slide jumps`)
+		g:switch(user.id)
+	end
+	assert(seenClass.knight and seenClass.mage and seenClass.cleric and seenClass.barbarian, "every class slides after ~")
+
+	-- Walking zombies must not rot; a pinned one still does after stuckSeconds (web stillT / strayX).
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.toCome = 8
+	g.wave = 1
+	g.total = 20
+	local walker = {
+		slot = 1, name = "zombie", kind = Numbers.zombie, look = 0,
+		x = m.x + 8, y = m.y, face = 0, hp = 40, maxHp = 40, level = 1, bite = 1,
+		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+		stillX = m.x + 8, stillY = m.y, still = 0, strayX = m.x + 8, strayY = m.y, stillT = 0, lonely = 0,
+		tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+	}
+	table.insert(g.zombies, walker)
+	for _ = 1, math.floor(13 / DT) do
+		g:step(DT)
+		walker.x += 0.08
+	end
+	assert(walker.hp > 39, `walking zombie must not rot in 13s, hp {walker.hp} stillT {walker.stillT}`)
+
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.toCome = 0
+	g.wave = 1
+	g.total = 20
+	local stuck = {
+		slot = 1, name = "zombie", kind = Numbers.zombie, look = 0,
+		x = m.x + 20, y = m.y + 20, face = 0, hp = 40, maxHp = 40, level = 1, bite = 1,
+		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+		stillX = m.x + 20, stillY = m.y + 20, still = 0, strayX = m.x + 20, strayY = m.y + 20, stillT = 0, lonely = 0,
+		tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+	}
+	table.insert(g.zombies, stuck)
+	local pinX, pinY = stuck.x, stuck.y
+	for _ = 1, math.floor(13 / DT) do
+		g:step(DT)
+		stuck.x, stuck.y = pinX, pinY
+	end
+	assert(stuck.hp < 40, "a stuck zombie starts rotting after 12s")
+	for _ = 1, math.floor(5 / DT) do
+		g:step(DT)
+		stuck.x, stuck.y = pinX, pinY
+	end
+	assert(stuck.hp <= 0 or #g.zombies == 0, "a stuck zombie is gone after decaySeconds")
+
+	-- Combo damage, slide cooldown and wave XP are the web numbers.
+	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
+	assert(crouch.slideCooldown == 1 and crouch.slideCost == 14)
+	assert(math.abs(Waves.xp(1) - 44.8) < 0.05)
 end
 
 ---------- sprite sheets: 2x capture, original colours, loading ----------
@@ -916,6 +1117,59 @@ do
 	assert(z0.tf == Fort.pieces[1], "chew target is the wall")
 	g:step(1 / Config.simRate)
 	assert(#Fort.pieces == 0 or Fort.pieces[1].hp < hp0, "zombie chew damages the wall")
+	table.clear(Fort.pieces)
+end
+
+do
+	local Snap = require("./src/shared/Snap")
+	assert(Snap.mode(0.1) == "keep", "small error keeps client prediction")
+	assert(Snap.mode(0.6) == "lerp", "medium error eases toward the sim")
+	assert(Snap.mode(2) == "hard", "large error snaps")
+end
+
+do
+	local Crossbow = require("./src/shared/Crossbow")
+	local BuildKinds = require("./src/shared/BuildKinds")
+	local Look = require("./src/shared/Look")
+	assert(Crossbow.reloadSeconds("crossbow", 1) == 2.6, "tier 1 crossbow reload")
+	assert(math.abs(Crossbow.reloadSeconds("crossbow", 5) - 2.6 * 0.7) < 1e-9, "level 5 spike shortens reload")
+	assert(Crossbow.tick(1, 0.5, false, true, false) == 1, "sprint pauses spanning")
+	assert(Crossbow.tick(1, 0.5, false, false, false) == 0.5, "held reload ticks")
+	assert(Crossbow.maxTargets("knight_arbalest") == 3, "tier 7 pierces 3")
+	assert(BuildKinds.at(1) == "wall" and BuildKinds.at(4) == "spikes" and BuildKinds.at(7) == "ballista")
+	assert(BuildKinds.pic("gate", "wood", true) == "fort_gate_wood_open")
+	local day = Look.sky(10)
+	assert(not day.night and day.fogStart > 0)
+	local night = Look.sky(320)
+	assert(night.night and night.fogEnd < day.fogEnd)
+end
+
+do
+	Field.setFortBlock(Fort.blocks)
+	Field.setFortCost(Fort.pathCost)
+	table.clear(Fort.pieces)
+	local g = Game.new(true)
+	local m = g:join(1)
+	g.kit.wood = 80
+	local cx, cy = math.floor(m.x), math.floor(m.y)
+	assert(g:build(m, "gate", cx + 1, cy, "wood"), "gate places")
+	Fort.pieces[#Fort.pieces].built = true
+	assert(Fort.blocks(cx + 1, cy), "gate blocks the horde")
+	assert(not Fort.blocks(cx + 1, cy, true), "party walks a gate")
+	assert(Field.passableParty(cx + 0.5, cy + 0.5, cx + 1.5, cy + 0.5), "passableParty through a gate")
+	assert(not Field.passable(cx + 0.5, cy + 0.5, cx + 1.5, cy + 0.5), "horde cannot walk a gate")
+	table.clear(Fort.pieces)
+	-- A short wall: chewing costs ~15, walking around is cheaper.
+	for dy = -3, 3 do
+		assert(g:build(m, "wall", cx, cy + dy, "wood"), "wall line")
+		Fort.pieces[#Fort.pieces].built = true
+	end
+	local cost = Fort.pathCost(cx, cy)
+	assert(cost >= ((Numbers.build :: any).pathCostMin or 6), "standing wall has chew cost")
+	local flow = Field.flow({ { x = m.x, y = m.y } }, 40)
+	local fx, fy = Field.follow(flow, cx - 3.5, cy + 0.5)
+	assert(fx and fy, "flow reaches the west side of a wall")
+	assert(math.abs(fx - (cx + 0.5)) > 0.4, "flow detours a wall instead of stepping onto it")
 	table.clear(Fort.pieces)
 end
 

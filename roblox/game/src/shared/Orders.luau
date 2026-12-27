@@ -56,10 +56,10 @@ local DEFAULTS: { [string]: Rts } = {
 local Orders = {}
 
 local function shift(m: Member, dx: number, dy: number)
-	if Field.passable(m.x, m.y, m.x + dx, m.y + dy) then
+	if Field.passableParty(m.x, m.y, m.x + dx, m.y + dy) then
 		m.x += dx
 	end
-	if Field.passable(m.x, m.y, m.x, m.y + dy) then
+	if Field.passableParty(m.x, m.y, m.x, m.y + dy) then
 		m.y += dy
 	end
 end
@@ -150,7 +150,7 @@ function Orders.postSpot(m: Member, ctrl: Member, side: number): { x: number, y:
 	for _, far in { ORD.point, 3, 1.8 } do
 		local x = ctrl.x + math.cos(a) * far
 		local y = ctrl.y + math.sin(a) * far
-		if Field.clear(ctrl.x, ctrl.y, x, y) and Field.passable(x, y, x, y) then
+		if Field.clear(ctrl.x, ctrl.y, x, y) and Field.passableParty(x, y, x, y) then
 			return { x = x, y = y }
 		end
 	end
@@ -374,7 +374,7 @@ end
 
 function Orders.goHold(run: Run, m: Member, x: number, y: number): boolean
 	local gx, gy = math.floor(x), math.floor(y)
-	if gx < 0 or gy < 0 or gx >= Field.size or gy >= Field.size or not Field.passable(gx + 0.5, gy + 0.5, gx + 0.5, gy + 0.5) then
+	if gx < 0 or gy < 0 or gx >= Field.size or gy >= Field.size or not Field.passableParty(gx + 0.5, gy + 0.5, gx + 0.5, gy + 0.5) then
 		return false
 	end
 	endTask(m)

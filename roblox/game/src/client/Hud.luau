@@ -306,12 +306,34 @@ local skip = button(
 )
 skip.BackgroundColor3 = RAISED
 skip.Visible = false
-local buildChip = box(gui, UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(160, 32), Vector2.new(0.5, 0))
+local buildChip = box(gui, UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(420, 36), Vector2.new(0.5, 0))
 buildChip.BackgroundColor3 = RAISED
 buildChip.Visible = false
-Letters.new(buildChip, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 16, 0.5):set("BUILD")
-function Hud.build(on: boolean)
+local buildWords = Letters.new(buildChip, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 14, 0.5)
+buildWords:set("BUILD")
+function Hud.build(on: boolean, kind: string?, mat: string?)
 	buildChip.Visible = on
+	if on then
+		local k = string.upper(kind or "wall")
+		local m = mat or "wood"
+		buildWords:set(`BUILD {k} · {m}   1–9  T wood/iron`)
+	end
+end
+
+-- Web js/12-aim.js drawCrossbowReload: 70×7 slate over the head.
+local reloadTrack = box(over, UDim2.new(), UDim2.fromOffset(70, 9), Vector2.new(0.5, 1))
+reloadTrack.BackgroundColor3 = IVORY
+reloadTrack.Visible = false
+local reloadFill = plate(reloadTrack, UDim2.fromOffset(1, 1), UDim2.new(1, -2, 1, -2), Color3.fromRGB(126, 224, 126))
+function Hud.reload(at: Vector3?, share: number?)
+	if not at or share == nil or share >= 0.999 then
+		reloadTrack.Visible = false
+		return
+	end
+	local spot, seen = (workspace.CurrentCamera :: Camera):WorldToViewportPoint(at + Vector3.new(0, 6.2, 0))
+	reloadTrack.Visible = seen and spot.Z > 0
+	reloadTrack.Position = UDim2.fromOffset(spot.X, spot.Y)
+	reloadFill.Size = UDim2.new(math.clamp(share, 0, 1), -2, 1, -2)
 end
 
 function Hud.points(coins: number, wood: number, iron: number, label: string)
@@ -620,8 +642,9 @@ function Hud.party(friends: { Friend })
 		card.healthTrack.Visible = not own
 		card.staminaTrack.Visible = not own
 		card.manaTrack.Visible = not own and friend.mana ~= nil
-		card.xpTrack.Position = UDim2.fromOffset(1, tall - 3)
-		card.xpTrack.Size = UDim2.new(1, -2, 0, 2)
+		local xpLay = HudView.cardXpLayout(tall)
+		card.xpTrack.Position = UDim2.fromOffset(xpLay.x, xpLay.y)
+		card.xpTrack.Size = UDim2.new(1, -xpLay.right, 0, xpLay.h)
 		card.health.Size = UDim2.fromScale(math.clamp(friend.health, 0, 1), 1)
 		card.stamina.Size = UDim2.fromScale(math.clamp(friend.stamina, 0, 1), 1)
 		card.mana.Size = UDim2.fromScale(math.clamp(friend.mana or 0, 0, 1), 1)

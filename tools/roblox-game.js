@@ -1179,7 +1179,8 @@ function appendNamedPics(pics, fromSheet, dropPrefix) {
 }
 
 function appendFortPics(pics, oldSheets) {
-  return appendNamedPics(pics, 47, 'fort_');
+  // After loadout slots on sheet 47; never overwrite those.
+  return appendNamedPics(pics, oldSheets || 48, 'fort_');
 }
 
 /** Film the web hotbar's four slots for Knight, Mage, Cleric and Barbarian (original item art, native 160×58). */
@@ -1301,7 +1302,7 @@ if (process.argv[2] === 'forts') {
         fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
       }
     }
-    const info = appendFortPics(pics, 46);
+    const info = appendFortPics(pics, 48);
     console.log(`forts: ${pics.length} pictures on ${info.nNew} sheet(s), Atlas.sheets=${info.total}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 5));
     await lab.close();

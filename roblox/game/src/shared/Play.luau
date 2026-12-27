@@ -317,7 +317,7 @@ function Play.wasd(st: State, ux: number, uy: number, dt: number): number
 		return 0
 	end
 	local before = { x = st.x, y = st.y }
-	st.x, st.y = Move.advance(st.x, st.y, dir, pace * dt, Field.passable)
+	st.x, st.y = Move.advance(st.x, st.y, dir, pace * dt, Field.passableParty)
 	st.face = math.atan2(dir.y, dir.x)
 	local gone = math.sqrt((st.x - before.x) ^ 2 + (st.y - before.y) ^ 2)
 	st.stride += gone
@@ -436,7 +436,7 @@ function Play.tick(st: State, dt: number, ux: number?, uy: number?): number
 		local mx, my = ux or 0, uy or 0
 		if not movingKeys and st.slideDir then
 			local d = st.slideDir
-			local nextX, nextY = Move.advance(st.x, st.y, d, st.pace * dt, Field.passable)
+			local nextX, nextY = Move.advance(st.x, st.y, d, st.pace * dt, Field.passableParty)
 			gone = math.sqrt((nextX - st.x) ^ 2 + (nextY - st.y) ^ 2)
 			st.x, st.y = nextX, nextY
 			st.face = math.atan2(d.y, d.x)

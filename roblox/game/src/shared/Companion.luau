@@ -50,10 +50,10 @@ end
 
 ---------- moving ----------
 function Companion.shift(m: Member, dx: number, dy: number)
-	if Field.passable(m.x, m.y, m.x + dx, m.y) then
+	if Field.passableParty(m.x, m.y, m.x + dx, m.y) then
 		m.x += dx
 	end
-	if Field.passable(m.x, m.y, m.x, m.y + dy) then
+	if Field.passableParty(m.x, m.y, m.x, m.y + dy) then
 		m.y += dy
 	end
 end
