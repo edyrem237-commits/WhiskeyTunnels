@@ -1,6 +1,4 @@
-// Makes one edition of the website from a copy of the repository (docs/handoff/editions.md). The deploy runs:
-//   node tools/build-site.js public <folder with the released commit> site
-//   node tools/build-site.js home . site/lalulelilo .release
+// Builds the website from a copy of the repository, for the deploy.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -16,13 +14,12 @@ function noteTitles(from) {
 
 /**
  * @param {'home' | 'public'} edition @param {string} from @param {string} to @param {string} build
- * @param {{ notes: string[], date: string }} [released] what the public edition has, for the list on the home menu
+ * @param {{ notes: string[], date: string }} [released] the released build
  */
 function buildSite(edition, from, to, build, released) {
   from = path.resolve(from);
   to = path.resolve(to);
   const list = require(path.join(from, 'tools/offline-files.js')).offlineFiles();
-  // a release from before the editions goes out whole, as it was
   const split = fs.existsSync(path.join(from, 'js/edition.js'));
   if (edition === 'home' && !split) throw new Error('js/edition.js is missing');
   if (edition === 'public' && split)
@@ -38,12 +35,11 @@ function buildSite(edition, from, to, build, released) {
     fs.writeFileSync(file, text.replaceAll('__BUILD__', build).replaceAll('__EDITION__', edition));
   }
   if (edition === 'home') {
-    // its own app next to the public one on a Home Screen
     const file = path.join(to, 'manifest.webmanifest'),
       app = JSON.parse(fs.readFileSync(file, 'utf8'));
     Object.assign(app, { name: 'Whiskey Tunnels Home', short_name: 'Tunnels Home', id: 'whiskeytunnels-home' });
     fs.writeFileSync(file, JSON.stringify(app, null, 2));
-    if (!released) throw new Error('the home edition needs to know what is released');
+    if (!released) throw new Error('the released build is missing');
     fs.writeFileSync(path.join(to, 'public.json'), JSON.stringify(released));
     list.push('public.json');
   }
