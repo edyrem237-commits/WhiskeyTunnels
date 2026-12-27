@@ -27,6 +27,7 @@ local SpellRadial = require(script.SpellRadial)
 local SpellWheel = require(Shared.SpellWheel)
 local Move = require(Shared.Move)
 local Pose = require(Shared.Pose)
+local Stance = require(Shared.Stance)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -210,9 +211,9 @@ local held = { attack = false, block = false, sprint = false, help = false, crou
 local spellPick = 1
 local spellReady: string? = nil
 local spellHand = false
-local sliding = false
-local slideT = 0
-local slideSp = 0
+local stance = Stance.new()
+local lastPace = 0
+local slideDir: Move.Dir? = nil
 local buildOn = false
 local pendingOrder: { target: number, kind: string }? = nil
 
@@ -380,7 +381,9 @@ local function plantRoot(root: BasePart, at: Vector3)
 		human:ChangeState(Enum.HumanoidStateType.Running)
 	end
 	swing:stop()
-	sliding = false
+	Stance.resetMotion(stance)
+	slideDir = nil
+	lastPace = 0
 	for _, f in figures do
 		f.last = nil
 		f.walked = 0
@@ -715,9 +718,6 @@ local function hold(what: string, on: boolean)
 		end
 	else
 		(held :: any)[what] = on
-		if what == "crouch" then
-			act:FireServer("crouch", on)
-		end
 	end
 end
 local KEYS: { [Enum.KeyCode]: string } = {
@@ -725,6 +725,7 @@ local KEYS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.F] = "block",
 	[Enum.KeyCode.E] = "help",
 	[Enum.KeyCode.C] = "crouch",
+	[Enum.KeyCode.ButtonB] = "crouch",
 	[Enum.KeyCode.ButtonR2] = "attack",
 	[Enum.KeyCode.ButtonL2] = "block",
 	[Enum.KeyCode.ButtonL3] = "sprint",
@@ -806,7 +807,7 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 UserInputService.WindowFocusReleased:Connect(function()
-	for _, what in { "attack", "block", "sprint", "help" } do
+	for _, what in { "attack", "block", "sprint", "help", "crouch" } do
 		hold(what, false)
 	end
 end)
@@ -866,6 +867,7 @@ end
 holdButton(Hud.attack, "attack")
 holdButton(Hud.block, "block")
 holdButton(Hud.help, "help")
+holdButton(Hud.crouch, "crouch")
 Hud.interact.Activated:Connect(function()
 	act:FireServer("interact")
 end)
@@ -1265,10 +1267,10 @@ local function control(dt: number)
 		end
 	end
 	local canSprint = held.sprint and moving and up and not blocking and swing.n == 0 and fact(who, "Stamina", 100) > 0
-	local sprinting = canSprint
 	tell("block", held.block and up)
-	tell("sprint", sprinting)
+	tell("sprint", canSprint and not held.crouch and not stance.sliding)
 	tell("help", held.help and up)
+	tell("crouch", held.crouch and up)
 	local turned = math.abs(sent.face - face) > 0.1 and os.clock() - sent.at > 0.15
 	if sent.block and (side ~= sent.side or turned) then
 		sent.at, sent.face, sent.side = os.clock(), face, side
@@ -1278,56 +1280,66 @@ local function control(dt: number)
 
 	local x, y = feet.X / TILE, feet.Z / TILE
 	local wet = Field.water(x, y) and feet.Y < groundAt(x, y) + 0.3
-	local crouch = (Numbers :: any).crouch
-	local slideN = (Numbers :: any).slide
 	local baseTiles = pilotSpeed()
-	local sprintTiles = baseTiles * Numbers.knight.sprint
-	if canSprint and held.crouch and slideN and not sliding and moving and sprintTiles >= baseTiles * slideN.startMult then
-		sliding = true
-		slideT = 0
-		slideSp = sprintTiles
-	end
-	local paceTiles = Move.tilesPerSecond({
-		speed = baseTiles,
-		up = up,
-		stunned = stunned,
-		rooted = swing:rooted(),
-		swinging = swing.n > 0,
+	local floor = human.FloorMaterial
+	local grounded = floor ~= Enum.Material.Air and human:GetState() ~= Enum.HumanoidStateType.Freefall and human:GetState() ~= Enum.HumanoidStateType.Jumping
+	local aheadX = x + (if walkDir then walkDir.x else math.cos(face)) * 0.65
+	local aheadY = y + (if walkDir then walkDir.y else math.sin(face)) * 0.65
+	local downhill = Field.height(aheadX, aheadY) < Field.height(x, y) - 0.1
+	local sta = fact(who, "Stamina", 100)
+	local stanceOut = Stance.tick(stance, {
+		dt = dt,
+		walkSp = baseTiles,
+		wantCrouch = held.crouch and up and not stunned,
+		canSprint = canSprint,
+		speed = if lastPace > 0 then lastPace else (if moving then baseTiles else 0),
+		grounded = grounded,
+		inWater = wet,
 		blocking = blocking,
-		sprinting = canSprint and not held.crouch and not sliding,
-		crouching = held.crouch == true,
-		sliding = sliding,
-		slow = me:GetAttribute("Slow") == true,
-		fury = me:GetAttribute("Fury") == true,
-		water = wet,
+		stamina = sta,
+		downhill = downhill,
 	})
-	if sliding and slideN then
-		slideT += dt
-		local crouchTiles = baseTiles * (crouch and crouch.speed or 0.5)
-		local target = math.min(slideSp * slideN.maxMultSpeed, slideSp + slideN.accel * dt)
-		if slideT <= slideN.peakWindow then
-			paceTiles = math.max(paceTiles, target)
-		else
-			paceTiles = math.max(crouchTiles, slideSp * math.exp(-slideN.decayFriction * dt))
-			slideSp = paceTiles
-			if paceTiles < crouchTiles * 1.25 then
-				sliding = false
-			end
+	local paceTiles = stanceOut.pace
+	if me:GetAttribute("Slow") == true then
+		paceTiles *= 0.5
+	end
+	if me:GetAttribute("Fury") == true then
+		paceTiles *= Numbers.intensity.burstSpeed
+	end
+	if wet then
+		paceTiles *= Numbers.water
+	end
+	if not up or stunned or swing:rooted() then
+		paceTiles = 0
+	elseif swing.n > 0 or blocking then
+		if not stance.sliding then
+			paceTiles = math.min(paceTiles, baseTiles * 0.5)
 		end
 	end
-	if not held.crouch and not sliding then
-		sliding = false
+	if not grounded and stance.hopSp > 0 then
+		paceTiles = Stance.airLimit(stance, lastPace, paceTiles, dt, walkDir ~= nil)
 	end
+	lastPace = paceTiles
 	local pace = paceTiles * TILE
 	human.AutoRotate = false
 	human.WalkSpeed = pace
 	-- Keyboard and the left stick: world-space iso WASD, so a missing PlayerModule or a ragdoll after ~ still walks.
-	-- Touch keeps Roblox's own stick; calling Move(0) here would cancel it.
-	if walkDir and pace > 0 and not Hud.touch then
+	-- Touch keeps Roblox's own stick; calling Move(0) here would cancel it. A slide keeps going without WASD.
+	if stance.sliding then
+		if walkDir then
+			slideDir = walkDir
+		end
+		local go = slideDir or walkDir
+		if go and pace > 0 then
+			human:Move(Vector3.new(go.x, 0, go.y), false)
+		end
+	elseif walkDir and pace > 0 and not Hud.touch then
 		human:Move(Vector3.new(walkDir.x, 0, walkDir.y), false)
+		slideDir = walkDir
 	end
-	-- too tired to jump
-	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and fact(who, "Stamina", 100) >= Numbers.jump.cost)
+	-- too tired to jump; a slide jump costs a little less (BHOP_JUMP_STAM_COST)
+	local jumpCost = if stance.sliding or stance.slideGrace > 0 then Stance.bhopCost() else Numbers.jump.cost
+	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and sta >= jumpCost)
 
 	local goX, goY = push.X * dt / TILE, push.Z * dt / TILE
 	push *= 0.02 ^ dt
@@ -1408,6 +1420,23 @@ local function onCharacter(character: Model)
 	human:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
 	human.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
+			local walkSp = pilotSpeed()
+			local sta = fact(bodyFacts(), "Stamina", 100)
+			local out = Stance.jump(stance, {
+				grounded = true,
+				speed = lastPace,
+				walkSp = walkSp,
+				stamina = sta,
+			})
+			if out.ok and out.fromSlide then
+				lastPace = out.launch
+				human.WalkSpeed = out.launch * TILE
+				local root = character:FindFirstChild("HumanoidRootPart")
+				if slideDir and root and root:IsA("BasePart") then
+					root.AssemblyLinearVelocity = Vector3.new(slideDir.x, 0, slideDir.y) * (out.launch * TILE)
+						+ Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+				end
+			end
 			act:FireServer("jump")
 			play("jump")
 		end
@@ -1488,15 +1517,19 @@ local function drawParty(dt: number, people: { Vector3 })
 		f.roll += ((if down then Move.downRoll else 0) - f.roll) * math.min(1, 10 * dt)
 		local goingTiles = going.Magnitude / TILE
 		local movingNow = goingTiles > dt * 0.4
+		local localPilot = player == me or one.id == pilotId()
+		local sprintingNow = localPilot and stance.sprinting and movingNow
+		local crouchingNow = if localPilot then stance.crouch else facts:GetAttribute("Crouch") == true
+		local slidingNow = if localPilot then stance.sliding else facts:GetAttribute("Sliding") == true
+		local castingNow = localPilot and spellHand
 		if movingNow then
 			local before = f.walked
 			f.walked += goingTiles
 			if before // Move.stepDistance ~= f.walked // Move.stepDistance then
-				play("step_" .. (FLOORS[Field.ground(feet.X / TILE // 1, feet.Z / TILE // 1)] or "grass"), feet)
+				local stepName = "step_" .. (FLOORS[Field.ground(feet.X / TILE // 1, feet.Z / TILE // 1)] or "grass")
+				play(stepName, feet, Stance.stepVolume(crouchingNow == true, sprintingNow))
 			end
 		end
-		local sprintingNow = (player == me or one.id == pilotId()) and held.sprint and movingNow
-		local castingNow = (player == me or one.id == pilotId()) and spellHand
 		local name = Pose.party({
 			art = f.art,
 			face = f.face,
@@ -1509,13 +1542,15 @@ local function drawParty(dt: number, people: { Vector3 })
 			blocking = blockNow,
 			casting = castingNow == true,
 			sprinting = sprintingNow,
+			crouching = crouchingNow,
+			sliding = slidingNow,
 			moving = movingNow,
 			stride = f.walked,
 			clock = f.clock,
 			playerCut = player ~= nil,
 		})
 		local bob = 0
-		if not down and f.swing.n == 0 then
+		if not down and f.swing.n == 0 and not slidingNow then
 			if movingNow then
 				bob = Move.walkBob(Move.stridePhase(f.walked), sprintingNow)
 			else

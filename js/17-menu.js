@@ -1239,6 +1239,11 @@ const versionNotes = [
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
   ],
+  [
+    'Crouch and slide on Roblox',
+    'In Zombie Waves on Roblox, hold C to crouch (half speed, stamina returns faster) and press it while sprinting to slide, the same as the web game, with a jump out of a slide for a little extra speed. The Knight and every companion you control use the web game’s crouch and slide pictures. On a phone there is a Crouch button; on a gamepad it is B.',
+    ['Zombie Waves', 'Crouch and slide work on Roblox, with the web game’s pictures.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

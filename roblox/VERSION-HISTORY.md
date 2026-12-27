@@ -2,6 +2,14 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (d) — Crouch and slide
+
+- **Crouch:** Hold **C** (gamepad **B**, or the Crouch button on a phone). Half walking speed, stamina returns 1.4× as fast, same numbers as the web game. The Knight and every companion you control (`~`) use the filmed crouch idle and crouch-walk pictures.
+- **Slide:** Press crouch while sprinting at speed: a short peak, then a decay into a crouch. 1 s cooldown after the slide ends, slide stamina cost 14 then 4/s. Jumping during the slide or 0.15 s after is a slide jump (keeps sprint speed plus a quarter of the extra).
+- **Why it looked missing:** C already halved WalkSpeed, but there were no crouch/slide poses, the art export never filmed them, and `slideGrace` was never used for a jump.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
 ## 2026-12-27 (c) — Party movement and animations
 
 - **Movement:** WASD is isometric in world space (same as the web game), not Roblox’s camera stick, so the Knight and every companion still walk after `~` and after switching back. A snap onto a companion plants the Humanoid (clears velocity, leftover swings, and ragdoll) instead of leaving them stuck.

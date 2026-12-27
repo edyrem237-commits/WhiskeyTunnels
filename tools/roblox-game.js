@@ -163,8 +163,11 @@ function readGame({ WAVES, PARTY }) {
     wrongGuard: SW.wrongGuardDamage,
     stunLead: SW.blockStunLead,
     water: D.water.speedMultiplier,
-    jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity },
-    crouch: { speed: D.crouch.speedMultiplier, regen: D.crouch.staminaRegen, slideCooldown: D.crouch.slideCooldown },
+    jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity, bhopCost: BHOP_JUMP_STAM_COST },
+    crouch: {
+      speed: D.crouch.speedMultiplier, regen: D.crouch.staminaRegen, slideCooldown: D.crouch.slideCooldown, spread: D.crouch.spread,
+      slideCost: SLIDE_STAM_COST, slideCostPerSec: SLIDE_STAM_PER_SEC, musketRecoil: D.crouch.musketRecoil, musketReload: D.crouch.musketReload,
+    },
     slide: {
       maxMult: MOVE.maxMult, accel: MOVE.slideAccel, startMult: MOVE.slideStartMult, minMult: MOVE.slideMinMult,
       maxMultSpeed: MOVE.slideMaxMult, peakWindow: MOVE.slidePeakWindow, friction: MOVE.slideFriction,
@@ -304,7 +307,12 @@ function readArt() {
       if (!String(e.message || e).includes('nothing drawn')) throw e;
       return;
     }
-    if (!who && /^(idle_2|idle0_2|walk[0-5]_2|run[0-5]_2|hurt_2|down_2|cast0_2|getup0_2)$/.test(name)) {
+    if (
+      !who &&
+      /^(idle_2|idle0_2|walk[0-5]_2|run[0-5]_2|crouchidle0_2|crouch0_2|crouch3_2|slide_2|hurt_2|down_2|cast0_2|getup0_2)$/.test(
+        name
+      )
+    ) {
       window.animProof = window.animProof || [];
       window.animProof.push({ name, url: picture.toDataURL('image/png') });
     }
@@ -350,6 +358,33 @@ function readArt() {
       }
       me.sprint = false;
       me.bobWalk = false;
+      me.vx = me.vy = me.stride = 0;
+      // crouch and slide: js/24-characters.js lowers the torso by crouchPose and leans more while sliding
+      me.crouch = true;
+      me.crouchPose = 1;
+      const crouchTime = time;
+      for (let f = 0; f < 4; f++) {
+        time = (f * Math.PI) / 6;
+        pose(`crouchidle${f}_${d}`, face);
+      }
+      time = crouchTime;
+      pose(`crouch_${d}`, face);
+      me.bobWalk = true;
+      for (let f = 0; f < 6; f++) {
+        me.vx = Math.cos(face) * 1.6;
+        me.vy = Math.sin(face) * 1.6;
+        me.leftStep = f >= 3;
+        me.stride = ((f % 3) / 3) * AUD.stepDistance;
+        pose(`crouch${f}_${d}`, face);
+      }
+      me.bobWalk = false;
+      me.sliding = true;
+      me.vx = Math.cos(face) * 5;
+      me.vy = Math.sin(face) * 5;
+      pose(`slide_${d}`, face);
+      me.sliding = false;
+      me.crouch = false;
+      me.crouchPose = 0;
       me.vx = me.vy = me.stride = 0;
       const savedTime = time;
       for (let f = 0; f < 4; f++) {

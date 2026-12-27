@@ -12,6 +12,8 @@ export type Stats = {
 	mana: number,
 	speed: number,
 	armor: number,
+	crouchArmor: number?,
+	crouchSpeed: number?,
 	damage: number, -- this and the rest are shares on top, unless noted
 	haste: number,
 	windup: number, -- share taken off
@@ -127,6 +129,7 @@ export type Member = {
 	maxMana: number,
 	mind: Mind?,
 	auto: boolean, -- knight AI while you control someone else
+	wantCrouch: boolean, -- crouch key held (C / touch / gamepad B)
 	crouch: boolean,
 	slide: number,
 	slideCd: number,
@@ -143,10 +146,11 @@ export type Member = {
 	ranks: { [string]: number }?,
 	anchorX: number?,
 	anchorY: number?,
-	sliding: boolean?,
-	slideT: number?,
-	slideSp: number?,
-	slideGrace: number?,
+	sliding: boolean,
+	slideT: number,
+	slideSp: number,
+	slideGrace: number,
+	hopSp: number,
 	healOn: Member?,
 }
 export type Kind = typeof(Numbers.zombie)
