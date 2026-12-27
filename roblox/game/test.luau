@@ -274,6 +274,154 @@ do
 	assert(math.abs(ally.x - x) < 0.001 and math.abs(ally.y - y) < 0.001, "a piloted companion is not walked by AI")
 end
 
+---------- party desync: only the member who cuts, and companions still walk after ~ ----------
+do
+	local Companion = require("./src/shared/Companion")
+	-- Studio playtest UserId is -1; companions must not share that id.
+	local g = Game.new(true)
+	local studio = g:join(-1)
+	assert(studio.id == -1)
+	local n = 0
+	for _, one in g.members do
+		if one.mind then
+			n += 1
+			assert(one.id ~= -1, "companion id is not Studio player -1")
+			assert(Companion.isId(one.id), "companion id is in the reserved range")
+		end
+	end
+	assert(n == 3, "three companions even when UserId is -1")
+	g:switch(-1)
+	assert(g:pilotId(-1) ~= -1 and Companion.isId(g:pilotId(-1)), "switch still reaches a companion")
+end
+
+do
+	-- Client/server path: Game.news → Play.applyNews (the same skip-if-held rule the client uses).
+	local g = Game.new(true)
+	local m = g:join(1)
+	local st = Play.fromGame(g, m.id)
+	-- Cycle ~ through the party and back, which used to alias every figure onto the local combo.
+	for _ = 1, 4 do
+		g:switch(m.id)
+		Play.applyNews(st, g.news)
+		table.clear(g.news)
+	end
+	assert(st.pilotId == m.id and Play.pilotClass(st) == "knight", "fourth ~ returns to the Knight")
+
+	local barb: Game.Member? = nil
+	for _, one in g.members do
+		if one.mind and one.mind.class == "barbarian" then
+			barb = one
+		end
+	end
+	assert(barb, "barbarian in the party")
+	local b = barb :: Game.Member
+	g:attack(b, 0.4, 0)
+	assert(b.swing.n > 0, "barbarian server combo started")
+	assert(m.swing.n == 0, "server: the Knight does not cut when a party member does")
+	Play.applyNews(st, g.news)
+	table.clear(g.news)
+	assert(st.swingN == 0, "client: a companion cut does not start the held combo")
+	assert(Play.poseOf(st, b.id).swingN > 0, "the barbarian is the one cutting")
+	assert(Play.poseOf(st, m.id).swingN == 0, "the Knight pose stays idle")
+	assert(Play.figure(st, b.id).swing ~= st.heldSwing, "each body keeps its own combo clock")
+	assert(not Play.usesLocalCombo(b.id, st.pilotId), "a party member you are not holding is not the local combo")
+
+	-- You hold the Mage and cut: the Knight must not copy it.
+	while Play.pilotClass(st) ~= "mage" do
+		g:switch(m.id)
+		Play.applyNews(st, g.news)
+		table.clear(g.news)
+	end
+	assert(Play.pressAttack(st) == "swing", "mage you hold can cut")
+	assert(Play.poseOf(st, st.pilotId).swingN > 0, "the Mage you hold is cutting")
+	assert(Play.poseOf(st, m.id).swingN == 0, "the Knight does not copy the cut of the member you hold")
+	st.blocking = true
+	st.swingN = 0
+	st.heldSwing:stop()
+	assert(Play.pressAttack(st) == "blocked", "no attacking while blocking")
+end
+
+do
+	-- After ~ onto a companion and back, the others still follow the body you hold (web `ctrl`).
+	local g = Game.new(true)
+	local m = g:join(1)
+	local mid = Field.size / 2 + 0.5
+	m.x, m.y = mid, mid
+	local others: { Game.Member } = {}
+	local mage: Game.Member? = nil
+	for _, one in g.members do
+		if one.mind then
+			one.x, one.y = mid + 8, mid
+			if one.mind.class == "mage" then
+				mage = one
+			else
+				table.insert(others, one)
+			end
+		end
+	end
+	assert(mage and #others >= 1, "mage plus other companions")
+	type Park = { m: Game.Member, x: number, y: number }
+	local function walked(before: { Park }): boolean
+		for _, row in before do
+			if math.abs(row.m.x - row.x) + math.abs(row.m.y - row.y) > 0.2 then
+				return true
+			end
+		end
+		return false
+	end
+	-- On the Knight, companions parked far away walk in.
+	local parked: { Park } = {}
+	for _, one in others do
+		table.insert(parked, { m = one, x = one.x, y = one.y })
+	end
+	for _ = 1, 90 do
+		g:step(DT)
+	end
+	assert(walked(parked), "companions walk toward the Knight")
+
+	-- Switch onto the Mage and park the others far from her; they must follow her, not freeze on the Knight.
+	local heldMage = mage :: Game.Member
+	g:switch(m.id)
+	while g:pilotId(m.id) ~= heldMage.id do
+		g:switch(m.id)
+	end
+	assert(g:piloted(heldMage), "holding the Mage")
+	heldMage.x, heldMage.y = mid - 2, mid
+	for _, one in others do
+		one.x, one.y = mid + 8, mid
+	end
+	parked = {}
+	for _, one in others do
+		table.insert(parked, { m = one, x = one.x, y = one.y })
+	end
+	local mageX = heldMage.x
+	for _ = 1, 90 do
+		g:step(DT)
+	end
+	assert(math.abs(heldMage.x - mageX) < 0.001, "a piloted Mage is still not walked by AI")
+	assert(walked(parked), "companions still walk while you hold someone else")
+	for _, one in others do
+		assert(one.x < mid + 8 - 0.3, "they close on the Mage you hold, not stay put")
+	end
+
+	-- Back on the Knight, they walk again.
+	while g:pilotId(m.id) ~= m.id do
+		g:switch(m.id)
+	end
+	m.x, m.y = mid, mid
+	for _, one in others do
+		one.x, one.y = mid + 8, mid
+	end
+	parked = {}
+	for _, one in others do
+		table.insert(parked, { m = one, x = one.x, y = one.y })
+	end
+	for _ = 1, 90 do
+		g:step(DT)
+	end
+	assert(walked(parked), "companions walk after switching back to the Knight")
+end
+
 do
 	local g = Game.new(true)
 	local mage: Game.Member? = nil

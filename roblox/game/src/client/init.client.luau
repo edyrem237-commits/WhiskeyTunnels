@@ -26,6 +26,7 @@ local Sounds = require(script.Sounds)
 local SpellRadial = require(script.SpellRadial)
 local SpellWheel = require(Shared.SpellWheel)
 local Move = require(Shared.Move)
+local Play = require(Shared.Play)
 local Pose = require(Shared.Pose)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
@@ -282,7 +283,7 @@ end
 ---------- the party (before combat input; Luau locals are not hoisted) ----------
 type Figure = {
 	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
-	name: string, art: string, class: string,
+	name: string, art: string, class: string, npc: boolean,
 	feet: Vector3?, x: number, y: number, high: number,
 	hurtT: number, clock: number,
 }
@@ -295,6 +296,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 		f = {
 			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
 			walked = 0, last = nil, roll = 0, name = name, art = Pose.prefix(class), class = class or "knight",
+			npc = class ~= nil,
 			feet = nil, x = -99, y = -99, high = 0, hurtT = 0, clock = id % 7 * 0.11,
 		} :: Figure
 		figures[id] = f
@@ -381,10 +383,6 @@ local function plantRoot(root: BasePart, at: Vector3)
 	end
 	swing:stop()
 	sliding = false
-	for _, f in figures do
-		f.last = nil
-		f.walked = 0
-	end
 end
 local function snapToPilot(id: number)
 	local root = rootOf(me)
@@ -421,7 +419,7 @@ local function openCompanionOrders(targetId: number)
 			break
 		end
 	end
-	if not target or target.id >= 0 then
+	if not target or target.player then
 		return
 	end
 	local rows = Orders.rows(fakeMember(target.id, target.facts), fakeMember(ctrl.id, ctrl.facts))
@@ -553,7 +551,7 @@ local function castSpell(on: boolean): boolean
 	local ally: number? = nil
 	if spell == "simple_heal" or spell == "fatigue_sapping" then
 		for _, one in everyone() do
-			if one.id > 0 and fact(one.facts, "Hp", 0) > 0 then
+			if one.player and fact(one.facts, "Hp", 0) > 0 then
 				local f = one.figure.feet
 				if f and (f - feetNow).Magnitude < 8 then
 					ally = one.id
@@ -773,7 +771,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		Hud.say(if buildOn then "Build" else "Fight", if buildOn then "Click a tile for a wood wall" else nil, 1.5)
 	elseif input.KeyCode == Enum.KeyCode.O then
 		for _, one in everyone() do
-			if one.id < 0 and fact(one.facts, "Hp", 1) > 0 then
+			if not one.player and fact(one.facts, "Hp", 1) > 0 then
 				openCompanionOrders(one.id)
 				break
 			end
@@ -912,7 +910,7 @@ local function levelOf(id: number): number
 end
 local WEAPONS: { [string]: string } = { [""] = "swing_sword", barbarian_ = "swing_axe", cleric_ = "swing_mace" }
 local function struck(slot: number, damage: number, by: number, plated: boolean?, how: string, dead: boolean)
-	if by == me.UserId and how == "swing" then
+	if (by == me.UserId or by == pilotId()) and how == "swing" then
 		landed = true
 		swing:hit()
 	end
@@ -958,8 +956,12 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		drop(slot)
 	end,
 	swing = function(id, n, toward)
+		-- Only the member who cut. The body you hold already began locally; never start that shared clock on anyone else.
+		if Play.usesLocalCombo(id, pilotId()) then
+			return
+		end
 		local f = figures[id]
-		if f and id ~= me.UserId then
+		if f then
 			local s = f.swing
 			s.last, s.window = n - 1, 1
 			s:begin(toward, false, 1, 1)
@@ -1366,7 +1368,7 @@ local function control(dt: number)
 		end
 		for id, f in figures do
 			local there = f.feet
-			if id < 0 and id ~= pilotId() and there then
+			if f.npc and id ~= pilotId() and there then
 				local dx, dy = x - there.X / TILE, y - there.Z / TILE
 				local room = Numbers.knight.size * 2
 				local d = math.sqrt(dx * dx + dy * dy)
@@ -1440,13 +1442,16 @@ local function drawParty(dt: number, people: { Vector3 })
 			else
 				feet = feetFromFacts(facts)
 			end
+			f.x, f.y, f.high = feet.X / TILE, feet.Z / TILE, feet.Y
 		elseif player and root and not (player == me and pilotId() ~= me.UserId) then
 			feet = feetOf(player, root)
+			f.x, f.y, f.high = feet.X / TILE, feet.Z / TILE, feet.Y
 		elseif player == me and pilotId() ~= me.UserId then
 			local kx = me:GetAttribute("KnightX")
 			local ky = me:GetAttribute("KnightY")
 			if type(kx) == "number" and type(ky) == "number" then
 				feet = Vector3.new(kx * TILE, groundAt(kx, ky), ky * TILE)
+				f.x, f.y, f.high = kx, ky, feet.Y
 			else
 				f.feet = nil
 				continue
@@ -1466,8 +1471,9 @@ local function drawParty(dt: number, people: { Vector3 })
 		f.last, f.feet = feet, feet
 		going = Vector3.new(going.X, 0, going.Z)
 		local blockNow = facts:GetAttribute("Block") == true
-		if player == me or one.id == pilotId() then
-			f.swing, f.face, blockNow = swing, face, blocking
+		local poseSwing = f.swing
+		if Play.usesLocalCombo(one.id, pilotId()) then
+			poseSwing, f.face, blockNow = swing, face, blocking
 		else
 			f.swing:tick(dt, blockNow and player ~= nil)
 			if f.swing.n > 0 then
@@ -1481,6 +1487,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			elseif going.Magnitude > 0.02 then
 				f.face = math.atan2(going.Z, going.X)
 			end
+			poseSwing = f.swing
 		end
 		local down = fact(facts, "Hp", 1) <= 0
 		f.hurtT = math.max(0, f.hurtT - dt)
@@ -1495,8 +1502,9 @@ local function drawParty(dt: number, people: { Vector3 })
 				play("step_" .. (FLOORS[Field.ground(feet.X / TILE // 1, feet.Z / TILE // 1)] or "grass"), feet)
 			end
 		end
-		local sprintingNow = (player == me or one.id == pilotId()) and held.sprint and movingNow
-		local castingNow = (player == me or one.id == pilotId()) and spellHand
+		local heldNow = Play.usesLocalCombo(one.id, pilotId())
+		local sprintingNow = heldNow and held.sprint and movingNow
+		local castingNow = heldNow and spellHand
 		local name = Pose.party({
 			art = f.art,
 			face = f.face,
@@ -1504,8 +1512,8 @@ local function drawParty(dt: number, people: { Vector3 })
 			dead = facts:GetAttribute("Dead") == true,
 			hurt = f.hurtT > 0,
 			help = fact(facts, "Help", 0),
-			swingN = f.swing.n,
-			swingCell = if f.swing.n > 0 then f.swing:picture() else 0,
+			swingN = poseSwing.n,
+			swingCell = if poseSwing.n > 0 then poseSwing:picture() else 0,
 			blocking = blockNow,
 			casting = castingNow == true,
 			sprinting = sprintingNow,
@@ -1515,7 +1523,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			playerCut = player ~= nil,
 		})
 		local bob = 0
-		if not down and f.swing.n == 0 then
+		if not down and poseSwing.n == 0 then
 			if movingNow then
 				bob = Move.walkBob(Move.stridePhase(f.walked), sprintingNow)
 			else

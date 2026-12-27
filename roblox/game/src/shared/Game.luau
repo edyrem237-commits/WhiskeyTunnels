@@ -174,10 +174,17 @@ local function add(self: Game, id: number, class: string?): Member
 	local kit: Kit? = if class then (C.kits :: any)[class] else nil
 	local x, y = Field.size / 2 + 0.5, Field.size / 2 + 0.5
 	if class then
-		-- beside whoever is there
+		-- beside whoever is there; angle matches the old `-i * 2` when ids were -1, -2, -3
 		local by = self.members[1]
 		x, y = by.x, by.y
-		local a = -id * 2
+		local slot = 1
+		for i, name in Companion.order do
+			if name == class then
+				slot = i
+				break
+			end
+		end
+		local a = slot * 2
 		if Field.passable(x, y, x + math.cos(a), y + math.sin(a)) then
 			x, y = x + math.cos(a), y + math.sin(a)
 		end
@@ -265,12 +272,13 @@ local function fill(self: Game)
 	end
 	local wanted = if players > 0 then Config.maxPlayers - players else 0
 	for i, class in Companion.order do
+		local cid = Companion.idFor(i)
 		local there: Member? = nil
 		for _, m in self.members do
-			there = if m.id == -i then m else there
+			there = if m.id == cid then m else there
 		end
 		if i <= wanted and not there then
-			add(self, -i, class)
+			add(self, cid, class)
 		elseif i > wanted and there then
 			dismiss(self, there)
 		end
@@ -308,7 +316,7 @@ function Game.memberFor(self: Game, userId: number): Member?
 end
 
 function Game.piloted(self: Game, m: Member): boolean
-	for _, id in self.pilots do
+	for _user, id in self.pilots do
 		if id == m.id then
 			return true
 		end
@@ -332,7 +340,7 @@ local function switchable(self: Game, userId: number): { Member }
 		table.insert(list, knight)
 	end
 	for _, m in self.members do
-		if m.mind and m.id < 0 and standing(m) and not m.dead and not pilotTaken(self, m.id, userId) then
+		if m.mind and standing(m) and not m.dead and not pilotTaken(self, m.id, userId) then
 			table.insert(list, m)
 		end
 	end
@@ -384,7 +392,7 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 		return false
 	end
 	if orderId == "control" then
-		if target.id > 0 or pilotTaken(self, target.id, userId) then
+		if not target.mind or pilotTaken(self, target.id, userId) then
 			return false
 		end
 		self.pilots[userId] = target.id
@@ -1195,15 +1203,10 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if m.mind then
 		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
 	elseif m.auto then
-		local leader = self.members[1]
-		for _, p in self.members do
-			if p.id > 0 and standing(p) and not p.auto then
-				leader = p
-				break
-			end
-		end
-		KnightAuto.act(self :: any, RULES, m, leader, dt)
-	elseif (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
+		-- the body this knight's player is holding, as web AI follows `ctrl`
+		KnightAuto.act(self :: any, RULES, m, self:pilotOf(m.id) or m, dt)
+	end
+	if (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
 		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
 	end
 	m.lastX, m.lastY = m.x, m.y
@@ -1245,14 +1248,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	if m.mind then
 		if not self:piloted(m) then
-			local ctrl = self.members[1]
-			for _, p in self.members do
-				if p.id > 0 and standing(p) and not p.auto then
-					ctrl = p
-					break
-				end
-			end
-			Companion.act(self :: any, RULES, m, dt, ctrl)
+			Companion.act(self :: any, RULES, m, dt, Companion.leader(self :: any, m))
 		end
 		return
 	end
