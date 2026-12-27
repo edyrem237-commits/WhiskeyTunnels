@@ -485,6 +485,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     Object.assign(g.ctrl, { x: 72.5, y: 72.5 });
     Object.assign(g.res, { wood: 80, iron: 80 });
     g.update(0.016);
+    joltAt = -1e9; // a blow just now would still shake the view, and the mouse would land a tile off
     g.render();
   });
   const spot = (dx, dy) =>

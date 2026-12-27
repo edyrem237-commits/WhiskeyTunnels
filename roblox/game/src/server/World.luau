@@ -1,0 +1,91 @@
+--!strict
+-- Builds the Zombie Field out of plain boxes. Clients lay the painted ground over them and draw the trees.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Field = require(Shared.Field)
+
+local TILE, STEP, SIZE = Config.tile, Config.step, Field.size
+local DEEP = 6 -- studs of earth under the lowest ground
+
+-- the sides of a ledge show these; the painted ground covers the tops
+local EARTH = {
+	["."] = Color3.fromRGB(52, 50, 38),
+	["*"] = Color3.fromRGB(150, 158, 166),
+	["="] = Color3.fromRGB(78, 72, 66),
+	["#"] = Color3.fromRGB(40, 42, 34),
+	["~"] = Color3.fromRGB(44, 56, 60),
+	["w"] = Color3.fromRGB(104, 78, 52),
+}
+local NAMES = { ["."] = "grass", ["*"] = "snow", ["="] = "road", ["#"] = "grass", ["~"] = "bed", ["w"] = "bridge" }
+
+local function block(parent: Instance, name: string, from: Vector3, to: Vector3, color: Color3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CastShadow = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Color = color
+	part.Size = to - from
+	part.Position = (from + to) * 0.5
+	part.Parent = parent
+	return part
+end
+
+local function wall(parent: Instance, from: Vector3, to: Vector3)
+	local part = block(parent, "Wall", from, to, EARTH["#"])
+	part.Transparency = 1
+	part.CanQuery = false
+end
+
+return function()
+	local ground = Instance.new("Folder")
+	ground.Name = "Ground"
+	local walls = Instance.new("Folder")
+	walls.Name = "Walls"
+	for _, b in Field.boxes() do
+		local x0, y0, x1, y1 = b.x * TILE, b.y * TILE, (b.x + b.wide) * TILE, (b.y + b.long) * TILE
+		local top = b.height * STEP
+		if b.ground == "w" then
+			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), EARTH["w"])
+			top -= STEP
+		end
+		local wet = b.ground == "~" or b.ground == "w"
+		if wet then
+			local water =
+				block(ground, "water", Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), Color3.fromRGB(70, 104, 118))
+			water.CanCollide = false
+			top -= 0.9
+		end
+		block(ground, if wet then "bed" else NAMES[b.ground], Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), EARTH[b.ground])
+	end
+	for y = 0, SIZE - 1 do
+		for x = 0, SIZE - 1 do
+			if Field.solid(x, y) and Field.ground(x, y) ~= "#" then
+				local top = Field.height(x, y) * STEP
+				local at = Vector3.new((x + 0.5) * TILE, top, (y + 0.5) * TILE)
+				wall(walls, at - Vector3.new(1.3, 0, 1.3), at + Vector3.new(1.3, 12, 1.3))
+			end
+		end
+	end
+	local edge = SIZE * TILE
+	wall(walls, Vector3.new(0, -DEEP, 0), Vector3.new(edge, 60, TILE))
+	wall(walls, Vector3.new(0, -DEEP, edge - TILE), Vector3.new(edge, 60, edge))
+	wall(walls, Vector3.new(0, -DEEP, 0), Vector3.new(TILE, 60, edge))
+	wall(walls, Vector3.new(edge - TILE, -DEEP, 0), Vector3.new(edge, 60, edge))
+	ground.Parent = workspace
+	walls.Parent = workspace
+
+	local start = Instance.new("SpawnLocation")
+	start.Anchored = true
+	start.CanCollide = false
+	start.Transparency = 1
+	start.Neutral = true
+	start.Duration = 0
+	start.Size = Vector3.new(TILE * 2, 1, TILE * 2)
+	local middle = SIZE // 2
+	start.Position = Vector3.new((middle + 0.5) * TILE, Field.height(middle, middle) * STEP + 0.5, (middle + 0.5) * TILE)
+	start.Parent = workspace
+end
