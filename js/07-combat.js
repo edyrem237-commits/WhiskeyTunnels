@@ -745,7 +745,7 @@ function damage(t, dmg, src, o = {}) {
     if (room) sfx(t.team === 'party' ? 'member_fall' : t.zombie ? 'zombie_death' : 'enemy_death', t);
     if (t.team === 'party') memberDown(t);
     else {
-      FoeArt.fall(t);
+      enemyDies(t, src, o, att);
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
       onPartyKill(t.lastBy);

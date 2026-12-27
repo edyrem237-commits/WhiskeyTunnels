@@ -29,7 +29,13 @@ function tickStatus(o, dt) {
     if (o.burnTick <= 0) {
       o.burnTick = 0.5;
       // burning counts for whoever lit it, so it keeps up with the target
-      damage(o, 3, o, { col: ELCOL.fire, kb: 0, by: o.team === 'enemy' ? o.lastBy : null, noZombieHit: true });
+      damage(o, 3, o, {
+        col: ELCOL.fire,
+        kb: 0,
+        by: o.team === 'enemy' ? o.lastBy : null,
+        noZombieHit: true,
+        die: 'fire',
+      });
     }
   }
   moveBody(o, o.kx * dt, o.ky * dt);
@@ -1519,6 +1525,7 @@ function update(dt) {
             kb: p.kind === 'air' ? SP.air.knockback : p.heavy ? 6 : 1.5,
             heavy: p.heavy,
             proj: p.kind,
+            die: p.die,
             spell: p.spell,
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
           }

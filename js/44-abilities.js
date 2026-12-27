@@ -140,7 +140,7 @@ function updateDash(m, dt) {
     e.anim = null;
     moveBody(e, kx * A.knock * 0.6, ky * A.knock * 0.6);
     const dmg = weapon(m).damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage + rageOf(m) * RAGE.damage);
-    damage(e, dmg, { x: e.x - kx, y: e.y - ky, src: m }, { kb: 3, by: m });
+    damage(e, dmg, { x: e.x - kx, y: e.y - ky, src: m }, { kb: 3, by: m, die: 'fists' });
     if (burstRoom('sound')) sfx('block', e);
     if (heavy) {
       m.dash = null;
@@ -198,7 +198,7 @@ function updateAxe(m, dt) {
   for (const e of ents)
     if (e.hp > 0 && !x.hit.has(e) && Math.hypot(e.x - x.x, e.y - x.y) < e.r + 0.35) {
       x.hit.add(e);
-      damage(e, x.w.damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage), m, { kb: 2 });
+      damage(e, x.w.damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage), m, { kb: 2, die: 'axe' });
     }
   const tx = Math.floor(x.x),
     ty = Math.floor(x.y),

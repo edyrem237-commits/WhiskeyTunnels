@@ -78,7 +78,7 @@ function landEcho(o) {
     let shown = 0;
     for (const e of o.list) {
       if (e.hp <= 0) continue;
-      damage(e, o.dmg, m, { col: ECHO_COL, kb: 0, by: m, noZombieHit: true });
+      damage(e, o.dmg, m, { col: ECHO_COL, kb: 0, by: m, noZombieHit: true, die: 'arcane' });
       if (shown++ < 4) fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.45, t: 0.25, c: ECHO_COL });
     }
     return;
@@ -123,7 +123,7 @@ function stormSpark(m, s, a) {
     const e = next;
     fxLightningArc(from, e);
     pool.splice(pool.indexOf(e), 1);
-    damage(e, s.damage * S.damage, m, { col: '#7fe3ff', kb: 0, by: m, noZombieHit: true });
+    damage(e, s.damage * S.damage, m, { col: '#7fe3ff', kb: 0, by: m, noZombieHit: true, die: 'lightning' });
     from = e;
     next = near(
       pool.filter(q => q.hp > 0 && dist(q, e) <= S.jump),

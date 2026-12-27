@@ -172,7 +172,7 @@ function runeBlast(p, x, y) {
     if (p.blasted.has(e) || !los(x, y, e.x, e.y)) continue;
     p.blasted.add(e);
     e.lastBy = p.src;
-    damage(e, p.dmg * E.share * n, { x, y, src: p.src }, { col: '#ff8a3d', kb: E.knock, proj: 'bullet' });
+    damage(e, p.dmg * E.share * n, { x, y, src: p.src }, { col: '#ff8a3d', kb: E.knock, proj: 'bullet', die: 'blast' });
     if (e.hp > 0) loftEnemy(e, E); // off their feet; heavies barely
   }
   if (burstRoom('sound')) sfx('fireball_boom', { x, y });

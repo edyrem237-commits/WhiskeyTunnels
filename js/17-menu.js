@@ -1208,6 +1208,11 @@ const versionNotes = [
     'The home edition’s main menu has a list of everything the public game doesn’t have: what stays at home, and every update made since the last release. It fills itself in.',
     ['Menus', 'Menu improvements.'],
   ],
+  [
+    'A death for every weapon and spell',
+    'Enemies now die by what killed them: five animations for each of ten kinds of magic (fire, explosions, water, ice, wind, lightning, earth, holy, dark and arcane) and each of thirteen kinds of weapon, from swords and axes to muskets, torches and spikes. The same one never plays twice in a row, and anyone frozen solid shatters whatever hits them.',
+    ['Combat', 'Enemies fall in many new ways, depending on what hit them.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

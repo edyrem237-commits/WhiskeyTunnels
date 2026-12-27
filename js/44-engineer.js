@@ -187,7 +187,7 @@ function barricadeSpikes(f, dt) {
   for (const e of ents) {
     if (e.hp <= 0 || !(e.aggro || e.zombie)) continue;
     if (Math.abs(e.x - f.x) > 0.55 || Math.abs(e.y - f.y) > 0.55) continue;
-    damage(e, hit, f.by, { kb: 0.5 });
+    damage(e, hit, f.by, { kb: 0.5, die: 'impale' });
     e.slowT = Math.max(e.slowT || 0, WORKS.barricadeSlow);
   }
 }
@@ -223,6 +223,7 @@ function fireFieldGun(f, A, m, a, e) {
       vy: Math.sin(a) * A.boltSpeed,
       team: 'party',
       kind: 'arrow',
+      die: f.field.glyph ? 'holy' : 'impale',
       over: true,
       dmg: w.damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage),
       life: A.range / A.boltSpeed + 0.1,

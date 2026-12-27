@@ -80,6 +80,7 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
       col: ELCOL[el] || '#fff',
       kb: kb * scale,
       noZombieHit: opt.noZombieHit || opt.tick || !!s.echo,
+      die: spellDeath(s, el),
     });
   else if (kb) {
     const a = Math.atan2(t.y - from.y, t.x - from.x);

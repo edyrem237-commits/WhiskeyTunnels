@@ -553,7 +553,8 @@ function tickSpikes(F, dt) {
       s.rest = 2.5;
       sfx('swing_dagger', { x: s.x + 0.5, y: s.y + 0.5 });
       const from = { x: s.x + 0.5, y: s.y + 0.5 };
-      for (const o of [...party, ...ents]) if (o.hp > 0 && on(o, s)) damage(o, DG.trapDamage, from, { kb: 0 });
+      for (const o of [...party, ...ents])
+        if (o.hp > 0 && on(o, s)) damage(o, DG.trapDamage, from, { kb: 0, die: 'impale' });
     } else if (party.some(m => (m === ctrl || !m.ai) && m.hp > 0 && on(m, s))) {
       s.t = DG.trapDelay;
       s.known = true;

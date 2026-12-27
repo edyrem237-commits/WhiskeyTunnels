@@ -55,7 +55,7 @@ function castLight(m, x, y, scale, R, echo = false) {
       e,
       g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
       { x, y },
-      { col: ELCOL.light, kb: echo ? 0 : 3, by: m, noZombieHit: echo }
+      { col: ELCOL.light, kb: echo ? 0 : 3, by: m, noZombieHit: echo, die: 'holy' }
     );
     if (!echo) stunBy(e, g.stun);
   }
@@ -70,7 +70,12 @@ function castDark(m, x, y, scale, R, drain = scale, echo = false) {
   fx.push({ kind: 'ring', x, y, r: R, t: 0.45, c: ELCOL.dark });
   fx.push({ kind: 'puff', x, y, t: 0.45, c: ELCOL.dark });
   for (const e of hit)
-    damage(e, g.damage * scale, { x, y }, { col: ELCOL.dark, kb: echo ? 0 : 1.5, by: m, noZombieHit: echo });
+    damage(
+      e,
+      g.damage * scale,
+      { x, y },
+      { col: ELCOL.dark, kb: echo ? 0 : 1.5, by: m, noZombieHit: echo, die: 'dark' }
+    );
   if (drain && hit.length && m.hp > 0) {
     // Dark Priest level 5 spike: dark glyphs heal for double.
     const each = g.damage * drain * g.drain * (spikeIs(m, 'darkpriest') ? SPK().darkDrain || 2 : 1);
@@ -87,7 +92,7 @@ function castCrossEight(m, x, y, scale, R, echo = false) {
       e,
       g.damage * scale * (e.b.undead ? g.undeadMultiplier : 1),
       { x, y },
-      { col: ELCOL.cross_eight, kb: echo ? 0 : 4.2, by: m, noZombieHit: echo }
+      { col: ELCOL.cross_eight, kb: echo ? 0 : 4.2, by: m, noZombieHit: echo, die: 'arcane' }
     );
     if (!echo) stunBy(e, g.stun);
   }

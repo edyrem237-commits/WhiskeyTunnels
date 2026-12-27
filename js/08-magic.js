@@ -199,7 +199,7 @@ function explode(p) {
       if (e.hp <= 0) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d > rad + e.r) continue;
-      damage(e, p.dmg * (1 - (0.4 * d) / rad), p, { col: ELCOL.water, kb: 2 });
+      damage(e, p.dmg * (1 - (0.4 * d) / rad), p, { col: ELCOL.water, kb: 2, die: 'water' });
       e.slowT = Math.max(e.slowT || 0, (SP.water && SP.water.slowTime) || 2.5);
       e.burn = 0;
     }
@@ -222,6 +222,7 @@ function explode(p) {
       col: ELCOL.fire,
       kb: p.echo ? 0 : 4,
       noZombieHit: p.echo,
+      die: 'blast',
     });
     if (!p.echo) e.burn = p.burn || 0;
   }
@@ -314,7 +315,7 @@ function updateZones(dt) {
           e,
           z.s.damagePerSecond * 0.5,
           { x: e.x - Math.cos(e.face), y: e.y - Math.sin(e.face) },
-          { col: ELCOL.fire, kb: 0, by: z.src, noZombieHit: true }
+          { col: ELCOL.fire, kb: 0, by: z.src, noZombieHit: true, die: 'fire' }
         );
         e.burn = Math.max(e.burn || 0, z.s.burnTime);
       }
@@ -884,7 +885,7 @@ function updateFireTiles(dt) {
           e,
           Math.round((fl.light ? 2 : 6) * spec.dmgMul),
           { x: e.x, y: e.y },
-          { col: ELCOL.fire, kb: 0, by: fl.by, noZombieHit: true }
+          { col: ELCOL.fire, kb: 0, by: fl.by, noZombieHit: true, die: 'fire' }
         );
         e.burn = Math.max(e.burn || 0, 1.5);
       }
@@ -1178,7 +1179,7 @@ function burstHits(m, x, y, dmg, echo = false) {
       e,
       dmg * (e.b.undead ? GL.light.undeadMultiplier : 1),
       { x, y },
-      { col: '#f3c76a', kb: echo ? 0 : 4, by: m, noZombieHit: echo }
+      { col: '#f3c76a', kb: echo ? 0 : 4, by: m, noZombieHit: echo, die: 'arcane' }
     );
 }
 function updateBurst() {

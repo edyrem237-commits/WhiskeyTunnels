@@ -38,6 +38,7 @@ function stillMenu(browser) {
   const plain = browser.newContext.bind(browser);
   browser.newContext = async o => {
     const context = await plain(o);
+    context.setDefaultNavigationTimeout(60000); // several tests load the game at once, which is slow on a busy machine
     await context.addInitScript(() => (window['WT_STILL_MENU'] = true));
     return context;
   };

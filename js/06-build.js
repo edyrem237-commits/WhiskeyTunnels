@@ -495,7 +495,7 @@ function updateSpikes(dt) {
     if (!f || !f.built || f.kind !== 'spikes') continue;
     e.slowT = Math.max(e.slowT || 0, S.every + 0.2);
     if (f.by) e.lastBy = f.by;
-    damage(e, S[f.mat + 'Damage'] * fortSkill(), { x: f.x, y: f.y }, { by: f.by, kb: 0 });
+    damage(e, S[f.mat + 'Damage'] * fortSkill(), { x: f.x, y: f.y }, { by: f.by, kb: 0, die: 'impale' });
     fortHit(f, S.wear * f.grade);
   }
 }
