@@ -152,6 +152,7 @@ const weather = {
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;
 let zombieSeed = 0;
+const PARTY_MAX = 7;
 let partySize = 4;
 const partySlots = (
   classOn('darkpriest')

@@ -12,9 +12,9 @@ module.exports = async ({ browser, base, check, failures }) => {
   await sPage.click('#modes button[data-mode="story"]');
   check(
     (await sPage.locator('#slots .slot').count()) === 1 &&
-      !(await sPage.locator('#sizes').isVisible()) &&
-      !(await sPage.locator('#slots select[name=class]').isVisible()) &&
-      !(await sPage.locator('#slots select[name=subclass]').isVisible()),
+      !(await sPage.locator('#roster').isVisible()) &&
+      !(await sPage.locator('#classList').isVisible()) &&
+      !(await sPage.locator('#slots .subs').isVisible()),
     'Campaign shows one character card with no party size, class or subclass'
   );
   await sPage.fill('#slots input[name=name]', 'Smoke');
