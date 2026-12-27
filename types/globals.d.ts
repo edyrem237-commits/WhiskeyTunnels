@@ -152,6 +152,9 @@ declare function mpRefreshPlayers(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
 
+declare const mapPage: HTMLDialogElement;
+declare const mapBar: () => void;
+declare const freshWaveSeed: () => void;
 declare const WAVE_MAP_OPTIONS: { id: string; label: string; blurb: string }[];
 declare function waveMapsAvailable(): { id: string; label: string; blurb: string }[];
 declare function loadWavesMapChoice(): string;

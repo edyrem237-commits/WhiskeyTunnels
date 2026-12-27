@@ -149,6 +149,8 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
       slots: partySlots.slice(0, 2),
     };
     MP.role = 'guest';
+    startMpGuestRun({ ...start, wavesMapId: '' });
+    out.push('sameField', zombieSeed === 7);
     startMpGuestRun(start);
     out.push('wavesMap', wavesMapId === 'mountain-ravine');
     MP.role = 'host';
