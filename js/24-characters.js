@@ -118,6 +118,7 @@ const Dolls = (() => {
     return next;
   }
   function mood(o) {
+    if (o.fallPose) return o.fallPose.mood;
     if (o.expression) return o.expression;
     if (o.hp <= 0) return 'death';
     if (o.hurtT > 0) return 'hurt';
@@ -324,8 +325,9 @@ const Dolls = (() => {
   }
   const states = new WeakMap();
   const CROUCH_DROP = 33; // how far a full crouch lowers the torso, head and hands, in art pixels
-  const crouchOf = o => (o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
+  const crouchOf = o => (o.fallPose ? o.fallPose.crouch : o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
   function movementPose(o) {
+    if (o.fallPose) return o.fallPose; // js/59-falls.js
     if (o.previewMotion) return o.previewMotion;
     if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
     // portraits only breathe: nothing about weapons or walking to look up (creator.html loads neither)
@@ -387,7 +389,7 @@ const Dolls = (() => {
   // flashing part is drawn plain into this scratch canvas and stamped once with the filter.
   let scratch = null;
   function flashing(o, x, y, left, up, right, down, draw) {
-    if (!(o.flash > 0 || o.hurtT > 0)) return draw();
+    if (o.fallPose || !(o.flash > 0 || o.hurtT > 0)) return draw();
     const main = ctx,
       m = main.getTransform(),
       px = m.a * x + m.c * y + m.e,
@@ -436,7 +438,7 @@ const Dolls = (() => {
     const i = (state.body = steadyView(o, o.face, state, 'body')),
       v = design.views[i];
     const target =
-      o === ctrl
+      o === ctrl && !o.fallPose
         ? Math.atan2((mouse.sy - p.y + 32 + (o.z || 0) * Z_PX) / HH, (mouse.sx - p.x) / HW) - step
         : (o.gaze ?? o.face);
     const delta = Math.atan2(Math.sin(target - o.face), Math.cos(target - o.face));
@@ -455,7 +457,10 @@ const Dolls = (() => {
     const sx = Math.cos(i * step),
       w = 66 - 17 * Math.abs(sx),
       c = o.c.color;
-    const outfit = outfits[outfitOf(o)];
+    const wears = outfitOf(o);
+    const oTier = outfitTierOf(o);
+    const pal = outfitPalette(wears, oTier);
+    const outfit = outfits[wears];
     const charOutfit = characterOutfitId(o);
     const charTier = charOutfit ? characterOutfitTier(o) : 0;
     const motion = movementPose(o);
@@ -463,12 +468,26 @@ const Dolls = (() => {
     const customHead = design.views.some(view =>
       ['head', 'eyes', 'brows', 'mouth', 'backHair', 'frontHair'].some(key => view.art[key])
     );
-    const id = [i, j, hairId, color, o.eq.head, o.eq.body, c, o.cid, feminine(o), charOutfit || '', charTier].join('/');
+    const id = [
+      i,
+      j,
+      hairId,
+      color,
+      o.eq.head,
+      o.eq.body,
+      c,
+      o.cid,
+      wears,
+      oTier,
+      feminine(o),
+      charOutfit || '',
+      charTier,
+    ].join('/');
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.scale(scale, (scale * h) / (30 * ZS));
     ctx.translate(-64, -192);
-    if (o.hp <= 0) {
+    if (o.hp <= 0 && !o.fallPose) {
       ctx.translate(64, 170);
       ctx.rotate(Math.PI * 0.45);
       ctx.translate(-64, -170);
@@ -660,9 +679,34 @@ const Dolls = (() => {
               [x + 7, 172 + y],
               [x - 6, 173 + y],
             ],
-            '#5d3529',
+            oTier >= 4 ? pal.accent : '#5d3529',
             3
           );
+          // Tier 4+: armored greave / shin plate over the lower leg
+          if (oTier >= 4) {
+            facet(
+              [
+                [x - 9, 147 + y],
+                [x + 9, 147 + y],
+                [x + 7, 166 + y],
+                [x - 7, 166 + y],
+              ],
+              pal.metal,
+              1.6
+            );
+            if (oTier === 5) {
+              facet(
+                [
+                  [x - 4, 146 + y],
+                  [x + 4, 146 + y],
+                  [x + 3, 154 + y],
+                  [x - 3, 154 + y],
+                ],
+                pal.trim,
+                1
+              );
+            }
+          }
           const toe = x + sx * 4;
           facet(
             [
@@ -675,7 +719,7 @@ const Dolls = (() => {
               [toe - 14, 184 + y],
               [x - 8, 176 + y],
             ],
-            outfit.boots,
+            pal.boots,
             3.5
           );
           facet(
@@ -685,8 +729,22 @@ const Dolls = (() => {
               [x + 8, 171 + y],
               [x - 9, 171 + y],
             ],
-            shade(outfit.boots, 1.43)
+            oTier >= 2 ? (oTier >= 4 ? pal.trim : shade(pal.boots, 1.43)) : shade(pal.boots, 1.43),
+            oTier >= 2 ? 1 : 0
           );
+          // Tier 3+: boot buckle / strap accent
+          if (oTier >= 3) {
+            facet(
+              [
+                [x + sign * 3 - 2.5, 167 + y],
+                [x + sign * 3 + 2.5, 167 + y],
+                [x + sign * 3 + 2.5, 171 + y],
+                [x + sign * 3 - 2.5, 171 + y],
+              ],
+              oTier === 5 ? '#f0f8ff' : pal.metal,
+              0.8
+            );
+          }
         } else {
           box(x - 11, 142 + y, 22, 46, 7, '#392e2d');
           box(x - 12 + sx * 4, 172 + y, 24, 18, 6, '#211e23');
@@ -738,7 +796,7 @@ const Dolls = (() => {
         box(67 - w / 2, 88, w - 6, 5, 2, shade(c, 0.95), false);
         if (i < 5) box(58 + sx * w * 0.35, 90, 12, 12, 6, '#cfac77');
       });
-      if (o.eq.body && !charOutfit && (o.eq.body !== outfit?.kit || v.art.armor))
+      if (o.eq.body && !charOutfit && ((!IT[o.eq.body]?.armorClass && o.eq.body !== outfit?.kit) || v.art.armor))
         layer(v, 'armor', () => {
           const metal = IT[o.eq.body]?.color || '#86878a';
           if (outfit) {
@@ -892,10 +950,12 @@ const Dolls = (() => {
     ctx.scale(side * scale, scale);
     ctx.translate(-64, -96);
     const charOutfit = characterOutfitId(o);
+    const oTier = outfitTierOf(o);
+    const pal = outfitPalette(outfitOf(o), oTier);
     const vT = charOutfit === 'venor' ? VENOR_TIERS[characterOutfitTier(o)] || VENOR_TIERS[1] : null;
     const bT = charOutfit === 'beatrice' ? BEATRICE_TIERS[characterOutfitTier(o)] || BEATRICE_TIERS[1] : null;
-    const glove = vT ? vT.glove : bT ? bT.glove : outfits[outfitOf(o)]?.glove || '#a8552d';
-    const cuff = vT ? vT.gloveTrim : bT ? bT.gloveCuff : '#34211e';
+    const glove = vT ? vT.glove : bT ? bT.glove : pal.glove || '#a8552d';
+    const cuff = vT ? vT.gloveTrim : bT ? bT.gloveCuff : pal.cuff || '#34211e';
     const drawn = () => {
       ctx.translate(64, 96);
       if (!feminine(o)) ctx.scale(1.13, 1.13);
@@ -937,6 +997,16 @@ const Dolls = (() => {
         cuff,
         2
       );
+      if (!charOutfit && oTier >= 4)
+        facet(
+          [
+            [-8, -10],
+            [6, -10],
+            [6, -8],
+            [-8, -8],
+          ],
+          oTier === 5 ? pal.metal : pal.trim
+        );
       facet(
         [
           [-9, -4],
@@ -947,7 +1017,7 @@ const Dolls = (() => {
         shade(glove, 1.45)
       );
     };
-    cached(['hand', v.art.hands || '', glove, cuff, feminine(o)].join('|'), () => layer(v, 'hands', drawn));
+    cached(['hand', v.art.hands || '', glove, cuff, oTier, feminine(o)].join('|'), () => layer(v, 'hands', drawn));
     ctx.restore();
     if (o.markers) o.markers[side] = p;
   }

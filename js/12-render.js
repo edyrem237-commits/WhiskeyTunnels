@@ -344,7 +344,7 @@ function render() {
   ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   ctx.fillStyle = '#0a0908';
   ctx.fillRect(0, 0, VW + 2, VH + 2);
-  if (!party || !party.length) {
+  if (!party || (!party.length && !lastFallHere())) {
     beginUi();
     hud();
     return;

@@ -210,7 +210,9 @@ function takeOffSpell(m, i) {
 // ---------- mana skills ----------
 /** Spell cost after the member's cost reduction (manaCost skill, capped at 60% off). */
 const manaCostOf = (m, cost) =>
-  (cost || 0) * (1 - Math.min(0.6, (m && m.mul && m.mul.manaCost) || 0)) * (1 - tuneOf(m, 'thrift'));
+  (cost || 0) *
+  (1 - Math.min(0.6, ((m && m.mul && m.mul.manaCost) || 0) + (m ? bodyBonus(m).manaCost : 0))) *
+  (1 - tuneOf(m, 'thrift'));
 const hasOverchannel = m => !!(m && m.add && m.add.overchannel > 0);
 /**
  * Pay a spell's mana. With Overchannel, missing mana is paid in HP (overchannelHpPerMana each) as long as the
@@ -238,11 +240,12 @@ function canPayMana(m, cost) {
   if (m.mana >= c) return true;
   return hasOverchannel(m) && m.hp > Math.ceil((c - m.mana) * (LV.overchannelHpPerMana || 2)) + 1;
 }
-/** Mana regen multiplier: manaRegen skill plus focused regen after not casting for a few seconds. */
+/** Mana regen multiplier: manaRegen skill, equipped clothing, plus focused regen after not casting for a few seconds. */
 function manaRegenMul(m) {
   let k =
     1 +
     ((m.mul && m.mul.manaRegen) || 0) +
+    bodyBonus(m).manaRegen +
     (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).manaRegen || 0 : 0);
   if (m.mul && m.mul.manaIdle && time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)) k += m.mul.manaIdle;
   return k;

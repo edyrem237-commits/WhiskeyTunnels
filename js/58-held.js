@@ -599,6 +599,7 @@ function queueHeld() {
   queueJets();
   queueIce();
   queueDeaths();
+  MemberFalls.queue();
   queuePrayers();
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
   for (const w of whipFades) queueWhip(w.pts, w.t / 0.25, w.look);
@@ -628,6 +629,7 @@ function drawHeld(o) {
   else if (o.jet) drawJet(o);
   else if (o.ice) drawIceBlock(o.ice);
   else if (o.death) drawDeath(o);
+  else if (o.fallen) MemberFalls.draw(o.fallen);
   else if (o.strike) drawStrikeBolt(o.strike);
   else if (o.prayer) drawPrayer(o.prayer);
   else drawFlamePuff(o);

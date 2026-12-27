@@ -96,7 +96,7 @@ function updateMember(m, dt) {
     m.bobWalk = false;
   } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
   // eased crouch amount for the character art (js/24-characters.js)
-  m.crouchPose += ((m.crouch || m.sliding || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
+  m.crouchPose += ((m.crouch || m.sliding || m.lifting || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -111,7 +111,7 @@ function updateMemberMove(m, dt) {
       ms,
       m.sta +
         staShare(m, SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
-          (1 + m.mul.staminaRegen) *
+          (1 + m.mul.staminaRegen + bodyBonus(m).staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
           (rule('staminaRegen') || 1) *
@@ -141,6 +141,7 @@ function updateMemberMove(m, dt) {
   if (!m.ai) m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry; // a swing under way finishes first
   let sp =
     m.c.speed *
+    (1 + bodyBonus(m).speed) *
     hasteMul(m) *
     (1 + tuneOf(m, 'pace')) *
     (1 + rageOf(m) * RAGE.speed) *
@@ -1351,6 +1352,7 @@ function updateWeatherAndTime(dt) {
 }
 function update(dt) {
   audioFrame(dt);
+  tickLastFalls(dt);
   if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time

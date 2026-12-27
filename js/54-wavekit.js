@@ -536,18 +536,29 @@ function gamblePays() {
   }
   const jackpot = r > 1 - G.jackpotChance,
     tier = chestTier(jackpot ? G.jackpotTiers : ri(-1, 1)),
-    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[weaponKit(m)]),
+    wantArmor = rnd() < (G.armorChance ?? 0.25),
+    mates = party.filter(
+      m => m.ai && m.hp > 0 && (wantArmor ? armorsByClass()[armorKit(m)] : weaponsByClass()[weaponKit(m)])
+    ),
     mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
-    id = pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
+    id = wantArmor ? pickArmor(armorKit(mate || ctrl), tier) : pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
   if (!id) return giveOrDrop('health_potion', ctrl.x, ctrl.y);
   const name = IT[id].name;
   say(at, (jackpot ? 'JACKPOT: ' : '') + name, jackpot ? '#e3c26a' : '#f0ede4', 2.2);
   if (jackpot) sfx('level_up');
-  const now = mate && IT[mate.eq.weapon];
-  if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
-    mate.eq.weapon = id; // a companion takes a better weapon up at once
-    say(mate, 'Takes the ' + name, '#f0ede4', 1.6);
-  } else giveOrDrop(id, ctrl.x, ctrl.y);
+  if (wantArmor) {
+    const now = mate && IT[mate.eq.body];
+    if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
+      mate.eq.body = id;
+      say(mate, 'Wears the ' + name, '#f0ede4', 1.6);
+    } else giveOrDrop(id, ctrl.x, ctrl.y);
+  } else {
+    const now = mate && IT[mate.eq.weapon];
+    if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
+      mate.eq.weapon = id; // a companion takes a better weapon up at once
+      say(mate, 'Takes the ' + name, '#f0ede4', 1.6);
+    } else giveOrDrop(id, ctrl.x, ctrl.y);
+  }
 }
 function tickWaveKit(dt) {
   tickWaveReviveGrace(dt);
@@ -653,6 +664,7 @@ function wavePartyReviveDecline() {
 }
 function waveReviveKey(k) {
   if (state !== 'wave_revive') return false;
+  if (fallShowing()) return true; // not asked yet
   if (k === 'y' || k === 'enter') {
     wavePartyReviveAll();
     return true;
@@ -677,6 +689,7 @@ function waveReviveAt(sx, sy) {
 }
 function waveReviveClick(sx, sy) {
   if (state !== 'wave_revive') return false;
+  if (fallShowing()) return true;
   const hit = waveReviveAt(sx, sy);
   if (hit === 'yes') wavePartyReviveAll();
   else if (hit === 'no') wavePartyReviveDecline();

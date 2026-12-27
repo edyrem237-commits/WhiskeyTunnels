@@ -10842,7 +10842,18 @@
             "type": {
               "type": "string"
             },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
             "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
               "type": "number",
               "minimum": 0
             },
@@ -10863,7 +10874,183 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "knight_chain_mail": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "knight_half_plate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "knight_field_plate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "knight_mythril_plate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "mage_robes": {
@@ -10875,7 +11062,22 @@
             "type": {
               "type": "string"
             },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
             "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
               "type": "number",
               "minimum": 0
             },
@@ -10896,7 +11098,259 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_travel_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_silver_robes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_ward_mantle": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "mage_mythril_vestments": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "cleric_robes": {
@@ -10908,7 +11362,22 @@
             "type": {
               "type": "string"
             },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
             "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
               "type": "number",
               "minimum": 0
             },
@@ -10929,7 +11398,259 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "stamina",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_linen_vestments": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "stamina",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_mail_vestments": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "stamina",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_gilded_cassock": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "stamina",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "cleric_mythril_vestments": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "stamina",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "dark_priest_robes": {
@@ -10941,7 +11662,22 @@
             "type": {
               "type": "string"
             },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
             "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
               "type": "number",
               "minimum": 0
             },
@@ -10962,7 +11698,3079 @@
               "minimum": 0
             }
           },
-          "required": ["name", "type", "armor", "w", "h", "color", "value"],
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "dp_ash_habit": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "dp_iron_vestments": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "dp_crimson_mantle": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "dp_mythril_habit": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "barb_hide_tunic": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "barb_fur_harness": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "barb_studded_pelt": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "barb_iron_brigandine": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "barb_mythril_harness": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "ranger_travel_tunic": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "ranger_leather_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "ranger_studded_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "ranger_scale_cloak": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "ranger_mythril_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "eng_work_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_leather_apron": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_riveted_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_brass_rig": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "eng_mythril_rig": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "carp_apron": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "carp_canvas_jacket": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "carp_iron_apron": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "carp_reinforced_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "carp_mythril_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_tunic": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "speed",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_velvet_doublet": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "speed",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_gilded_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "speed",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_silk_brigandine": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "speed",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bard_mythril_doublet": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "speed",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "bowman_brigandine": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "bowman_mail_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "bowman_brigandine_plate": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "bowman_siege_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "bowman_mythril_brigandine": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "nun_habit": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "nun_linen_habit": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "nun_silver_vestments": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "nun_gilded_habit": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "nun_mythril_habit": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "musketeer_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "musketeer_frock_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "musketeer_regiment_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "musketeer_cuirass_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "musketeer_mythril_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stamina": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "stamina",
+            "staminaRegen",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "runegun_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "runegun_duster": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "runegun_ward_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "runegun_gilded_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "runegun_mythril_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
+          "additionalProperties": false
+        },
+        "glyph_eng_coat": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "glyph_eng_apron": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "glyph_eng_rig": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "glyph_eng_ward_rig": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "glyph_eng_mythril_rig": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "armorClass": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "armor": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaRegen": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "armorClass",
+            "tier",
+            "armor",
+            "manaRegen",
+            "manaCost",
+            "w",
+            "h",
+            "color",
+            "value"
+          ],
           "additionalProperties": false
         },
         "dagger": {
@@ -12260,9 +16068,75 @@
         "bread",
         "health_potion",
         "knight_gear",
+        "knight_chain_mail",
+        "knight_half_plate",
+        "knight_field_plate",
+        "knight_mythril_plate",
         "mage_robes",
+        "mage_travel_coat",
+        "mage_silver_robes",
+        "mage_ward_mantle",
+        "mage_mythril_vestments",
         "cleric_robes",
+        "cleric_linen_vestments",
+        "cleric_mail_vestments",
+        "cleric_gilded_cassock",
+        "cleric_mythril_vestments",
         "dark_priest_robes",
+        "dp_ash_habit",
+        "dp_iron_vestments",
+        "dp_crimson_mantle",
+        "dp_mythril_habit",
+        "barb_hide_tunic",
+        "barb_fur_harness",
+        "barb_studded_pelt",
+        "barb_iron_brigandine",
+        "barb_mythril_harness",
+        "ranger_travel_tunic",
+        "ranger_leather_coat",
+        "ranger_studded_coat",
+        "ranger_scale_cloak",
+        "ranger_mythril_coat",
+        "eng_work_coat",
+        "eng_leather_apron",
+        "eng_riveted_coat",
+        "eng_brass_rig",
+        "eng_mythril_rig",
+        "carp_apron",
+        "carp_canvas_jacket",
+        "carp_iron_apron",
+        "carp_reinforced_coat",
+        "carp_mythril_coat",
+        "bard_tunic",
+        "bard_velvet_doublet",
+        "bard_gilded_coat",
+        "bard_silk_brigandine",
+        "bard_mythril_doublet",
+        "bowman_brigandine",
+        "bowman_mail_coat",
+        "bowman_brigandine_plate",
+        "bowman_siege_coat",
+        "bowman_mythril_brigandine",
+        "nun_habit",
+        "nun_linen_habit",
+        "nun_silver_vestments",
+        "nun_gilded_habit",
+        "nun_mythril_habit",
+        "musketeer_coat",
+        "musketeer_frock_coat",
+        "musketeer_regiment_coat",
+        "musketeer_cuirass_coat",
+        "musketeer_mythril_coat",
+        "runegun_coat",
+        "runegun_duster",
+        "runegun_ward_coat",
+        "runegun_gilded_coat",
+        "runegun_mythril_coat",
+        "glyph_eng_coat",
+        "glyph_eng_apron",
+        "glyph_eng_rig",
+        "glyph_eng_ward_rig",
+        "glyph_eng_mythril_rig",
         "dagger",
         "magic_staff",
         "glowing_green_sword",
@@ -12570,6 +16444,14 @@
         "pickupRadius": {
           "type": "number",
           "minimum": 0
+        },
+        "armorChance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mainChestArmor": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -12589,7 +16471,9 @@
         "coinsPerLevel",
         "enemyCoinChance",
         "enemyItemChance",
-        "pickupRadius"
+        "pickupRadius",
+        "armorChance",
+        "mainChestArmor"
       ],
       "additionalProperties": false
     },
@@ -12625,6 +16509,10 @@
         "devtestCoins": {
           "type": "number",
           "minimum": 0
+        },
+        "traderArmor": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -12635,7 +16523,8 @@
         "traderTierAbove",
         "traderStock",
         "freeplayTraderEvery",
-        "devtestCoins"
+        "devtestCoins",
+        "traderArmor"
       ],
       "additionalProperties": false
     },
@@ -20492,6 +24381,10 @@
             "companionChance": {
               "type": "number",
               "minimum": 0
+            },
+            "armorChance": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -20503,7 +24396,8 @@
             "dudChance",
             "jackpotChance",
             "jackpotTiers",
-            "companionChance"
+            "companionChance",
+            "armorChance"
           ],
           "additionalProperties": false
         }
