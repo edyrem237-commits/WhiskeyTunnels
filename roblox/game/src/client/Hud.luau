@@ -4,12 +4,23 @@ local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
-local IVORY = Color3.fromRGB(238, 234, 222)
-local DIM = Color3.fromRGB(176, 170, 158)
-local DARK = Color3.fromRGB(34, 34, 37)
-local LINE = Color3.fromRGB(112, 110, 106)
-local RED = Color3.fromRGB(178, 82, 78)
-local SAGE = Color3.fromRGB(142, 158, 118)
+local Damage = require(script.Parent.Damage)
+local Letters = require(script.Parent.Letters)
+local Panels = require(script.Parent.Panels)
+
+-- the web game's colours (js/09-themes.js)
+local IVORY = Color3.fromRGB(240, 237, 228)
+local DARK = Color3.fromRGB(37, 37, 39)
+local RAISED = Color3.fromRGB(48, 48, 51)
+local FACE = Color3.fromRGB(30, 30, 32)
+local EMPTY = Color3.fromRGB(73, 73, 75)
+local LINE = Color3.fromRGB(86, 86, 88)
+local BRIGHT = Color3.fromRGB(170, 169, 164)
+local RED = Color3.fromRGB(172, 88, 84)
+local SAGE = Color3.fromRGB(142, 159, 118)
+local BLUE = Color3.fromRGB(55, 94, 130)
+local SICK = Color3.fromRGB(71, 96, 42)
+local WARN = Color3.fromRGB(225, 75, 75)
 
 local Hud = {} :: any
 
@@ -39,7 +50,7 @@ local function box(parent: Instance, x: UDim2, size: UDim2, anchor: Vector2): Fr
 	f.Position = x
 	f.Size = size
 	f.BackgroundColor3 = DARK
-	f.BackgroundTransparency = 0.12
+	f.BackgroundTransparency = 0.03
 	f.BorderSizePixel = 0
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = LINE
@@ -49,14 +60,14 @@ local function box(parent: Instance, x: UDim2, size: UDim2, anchor: Vector2): Fr
 	return f
 end
 
-local function text(parent: Instance, x: UDim2, size: UDim2, tall: number, serif: boolean?): TextLabel
+local function text(parent: Instance, x: UDim2, size: UDim2, tall: number): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Position = x
 	t.Size = size
 	t.TextSize = tall
 	t.TextColor3 = IVORY
-	t.Font = if serif then Enum.Font.Garamond else Enum.Font.SourceSans
+	t.Font = Enum.Font.SourceSans
 	t.Text = ""
 	t.Parent = parent
 	return t
@@ -85,73 +96,88 @@ end
 
 local TOUCH = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 
----------- bars ----------
-local bars = if TOUCH
-	then box(gui, UDim2.new(0, 10, 0, 6), UDim2.fromOffset(230, 90), Vector2.zero)
-	else box(gui, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(420, 92), Vector2.new(0.5, 1))
-local title = text(bars, UDim2.fromOffset(10, 2), UDim2.new(1, -20, 0, 22), 18, true)
-title.TextXAlignment = Enum.TextXAlignment.Left
-local xp = Instance.new("Frame")
-xp.BorderSizePixel = 0
-xp.BackgroundColor3 = DIM
-xp.Position = UDim2.new(0, 0, 1, -2)
-xp.Size = UDim2.new(0, 0, 0, 2)
-xp.Parent = bars
+local function plate(parent: Instance, at: UDim2, size: UDim2, color: Color3): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.Position = at
+	f.Size = size
+	f.Parent = parent
+	return f
+end
 
-local function bar(label: string, y: number, color: Color3): (number) -> ()
-	local name = text(bars, UDim2.fromOffset(10, y), UDim2.fromOffset(56, 16), 15, true)
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.Text = label
-	local back = Instance.new("Frame")
-	back.BorderSizePixel = 0
-	back.BackgroundColor3 = Color3.fromRGB(62, 62, 64)
-	back.Position = UDim2.fromOffset(70, y + 4)
-	back.Size = UDim2.new(1, -80, 0, 9)
-	back.Parent = bars
-	local fill = Instance.new("Frame")
-	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = color
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.Parent = back
-	return function(share)
+---------- the belt: bars, weapon and bandages ----------
+local WIDE = if TOUCH then 250 else 420
+local belt = if TOUCH
+	then box(gui, UDim2.new(0, 10, 0, 6), UDim2.fromOffset(WIDE, 64), Vector2.zero)
+	else box(gui, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(WIDE, 125), Vector2.new(0.5, 1))
+belt.BackgroundColor3 = RAISED
+local function row(label: string, y: number, color: Color3): (number, string) -> ()
+	local back = box(belt, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, 21), Vector2.zero)
+	back.BackgroundTransparency = 1
+	local name = Letters.new(back, UDim2.fromOffset(8, 0), UDim2.fromOffset(54, 20), 15, 0)
+	name:set(label)
+	local empty = plate(back, UDim2.fromOffset(66, 5), UDim2.new(1, -146, 0, 11), FACE)
+	local fill = plate(empty, UDim2.new(), UDim2.fromScale(1, 1), color)
+	local count = Letters.new(back, UDim2.new(1, -78, 0, 0), UDim2.fromOffset(70, 20), 15, 1)
+	return function(share, words)
 		fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
+		count:set(words)
 	end
 end
-local setStamina = bar("Stamina", 25, SAGE)
-local setHealth = bar("Health", 45, RED)
-local setInfection = bar("Infected", 65, Color3.fromRGB(116, 142, 70))
+local setStamina = row("Stamina", 0, SAGE)
+local setHealth = row("Health", 21, RED)
+local setInfection = row("Infected", 42, SICK)
 
-function Hud.me(level: number, health: number, stamina: number, infection: number, bandages: number)
-	title.Text = `Galvanian Knight, level {level}`
-	setHealth(health)
-	setStamina(stamina)
-	setInfection(infection)
-	Hud.bandage.Text = if TOUCH then `Bandage {bandages}` else `Bandage {bandages} (Z)`
+local slot = Instance.new("ImageLabel")
+slot.BackgroundTransparency = 1
+slot.Position = UDim2.new(0, 48, 0, 66)
+slot.Size = UDim2.fromOffset(160, 58)
+slot.Visible = not TOUCH
+slot.Parent = belt
+local bandage = Instance.new("ImageButton")
+bandage.BackgroundTransparency = 1
+bandage.Position = if TOUCH then UDim2.new(1, -170, 0, 6) else UDim2.new(0, 212, 0, 66)
+bandage.Size = UDim2.fromOffset(160, 58)
+bandage.Parent = if TOUCH then gui else belt
+local bandages = Letters.new(bandage, UDim2.new(1, -40, 1, -24), UDim2.fromOffset(32, 20), 15, 1)
+if not TOUCH then
+	Letters.new(bandage, UDim2.fromOffset(9, 14), UDim2.fromOffset(20, 20), 15, 0):set("Z")
+end
+Hud.bandage = bandage
+Panels.picture(slot, "slot_weapon")
+Panels.picture(bandage, "slot_bandage")
+
+function Hud.me(health: number, maxHealth: number, stamina: number, maxStamina: number, infection: number, left: number)
+	setHealth(health / maxHealth, `{health} / {maxHealth}`)
+	setStamina(stamina / maxStamina, `{stamina} / {maxStamina // 1}`)
+	setInfection(infection, `{infection * 100 // 1}%`)
+	bandages:set(`×{left}`)
 end
 
 ---------- wave ----------
 local waveBox = box(gui, UDim2.new(0.5, 0, 0, 6), UDim2.fromOffset(190, 54), Vector2.new(0.5, 0))
-local waveText = text(waveBox, UDim2.fromOffset(0, 2), UDim2.new(1, 0, 0, 28), 26, true)
+local waveText = Letters.new(waveBox, UDim2.fromOffset(0, 2), UDim2.new(1, 0, 0, 28), 26, 0.5)
 local waveNote = text(waveBox, UDim2.fromOffset(0, 30), UDim2.new(1, 0, 0, 18), 15)
 local skip = button(gui, if TOUCH then "Start now" else "Start now (N)", UDim2.new(0.5, 0, 0, 66), UDim2.fromOffset(120, 32), Vector2.new(0.5, 0))
 skip.Visible = false
 
 function Hud.wave(wave: number, phase: string, seconds: number)
 	waveBox.Visible = phase == "rest" or phase == "fight"
-	waveText.Text = if wave == 0 then "Zombie Waves" else `Wave {wave}`
+	waveText:set(if wave == 0 then "Zombie Waves" else `Wave {wave}`)
 	waveNote.Text = if phase == "rest" then `Next wave in {seconds} s` else ""
 	waveBox.Size = UDim2.fromOffset(190, if phase == "rest" then 54 else 34)
 	skip.Visible = phase == "rest"
 end
 
 ---------- words in the middle ----------
-local banner = text(gui, UDim2.fromScale(0, 0.24), UDim2.new(1, 0, 0, 50), 46, true)
-banner.TextStrokeTransparency = 0.5
+local banner = Letters.new(gui, UDim2.fromScale(0, 0.24), UDim2.new(1, 0, 0, 50), 46, 0.5)
 local small = text(gui, UDim2.new(0, 0, 0.24, 48), UDim2.new(1, 0, 0, 24), 20)
 small.TextStrokeTransparency = 0.6
 local bannerLeft = 0
 function Hud.say(big: string, note: string?, seconds: number?)
-	banner.Text, small.Text = big, note or ""
+	banner:set(big)
+	small.Text = note or ""
 	bannerLeft = seconds or 2.5
 end
 
@@ -171,30 +197,26 @@ function Hud.down(on: boolean)
 	painHeld = on
 end
 
----------- damage numbers ----------
+---------- numbers and words over heads ----------
+Damage.start(over)
+Hud.number = Damage.show
 type Float = { label: TextLabel, at: Vector3, age: number }
 local floats: { Float } = {}
 local nextFloat = 1
-for i = 1, 48 do
-	local label = text(over, UDim2.new(), UDim2.fromOffset(60, 20), 20)
+for i = 1, 24 do
+	local label = text(over, UDim2.new(), UDim2.fromOffset(60, 20), 17)
 	label.Font = Enum.Font.SourceSansBold
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.TextStrokeTransparency = 0.4
+	label.TextStrokeTransparency = 0.2
 	label.Visible = false
 	floats[i] = { label = label, at = Vector3.zero, age = 9 }
 end
-local COLORS = {
-	hit = IVORY,
-	hurt = Color3.fromRGB(226, 120, 108),
-	heal = Color3.fromRGB(140, 206, 132),
-	fire = Color3.fromRGB(240, 160, 84),
-}
-function Hud.number(amount: number | string, at: Vector3, kind: string)
+function Hud.word(words: string, at: Vector3, color: Color3)
 	local f = floats[nextFloat]
 	nextFloat = nextFloat % #floats + 1
 	f.at, f.age = at, 0
-	f.label.Text = tostring(amount)
-	f.label.TextColor3 = COLORS[kind]
+	f.label.Text = words
+	f.label.TextColor3 = color
 	f.label.Visible = true
 end
 
@@ -272,42 +294,68 @@ function Hud.name(id: number, at: Vector3?, name: string?, note: string?)
 	label.Position = UDim2.fromOffset(spot.X, spot.Y)
 	label.Text = (name or "") .. (if note then "\n" .. note else "")
 end
----------- the others' health ----------
-type Card = { box: Frame, name: TextLabel, health: Frame, mana: Frame, infection: Frame }
+
+---------- the party ----------
+type Card = {
+	box: Frame, icon: ImageLabel, name: Letters.Words, level: TextLabel, health: Frame, stamina: Frame, mana: Frame, xp: Frame,
+	sick: Frame, sickFill: Frame, sickText: TextLabel,
+}
 local cards: { Card } = {}
-type Friend = { name: string, level: number, health: number, mana: number, infection: number, dead: boolean }
+type Friend = {
+	name: string, class: string, level: number, health: number, stamina: number, mana: number?, xp: number, infection: number,
+	down: number?, dead: boolean,
+}
+local CARD = if TOUCH then 160 else 196
+-- The first is you, whose bars are in the belt.
 function Hud.party(friends: { Friend })
+	local y = if TOUCH then 76 else 6
 	for i, friend in friends do
+		local own = i == 1
+		local tall = if own then 33 else 45
 		local card = cards[i]
 		if not card then
-			local y = (if TOUCH then 102 else 6) + (i - 1) * 40
-			local back = box(gui, UDim2.fromOffset(10, y), UDim2.fromOffset(if TOUCH then 150 else 180, 36), Vector2.zero)
-			local name = text(back, UDim2.fromOffset(8, 1), UDim2.new(1, -16, 0, 18), 15, true)
-			name.TextXAlignment = Enum.TextXAlignment.Left
-			local function line(up: number, tall: number, color: Color3): Frame
-				local empty = Instance.new("Frame")
-				empty.BorderSizePixel = 0
-				empty.BackgroundColor3 = Color3.fromRGB(62, 62, 64)
-				empty.Position = UDim2.fromOffset(8, up)
-				empty.Size = UDim2.new(1, -16, 0, tall)
-				empty.Parent = back
-				local fill = Instance.new("Frame")
-				fill.BorderSizePixel = 0
-				fill.BackgroundColor3 = color
-				fill.Parent = empty
-				return fill
+			local back = box(gui, UDim2.fromOffset(12, y), UDim2.fromOffset(CARD, tall), Vector2.zero)
+			local icon = Instance.new("ImageLabel")
+			icon.BackgroundTransparency = 1
+			icon.Position = UDim2.fromOffset(5, 3)
+			icon.Size = UDim2.fromOffset(24, 24)
+			icon.Parent = back
+			local level = text(back, UDim2.new(1, -69, 0, 6), UDim2.fromOffset(60, 18), 15)
+			level.Font = Enum.Font.SourceSansSemibold
+			level.TextXAlignment = Enum.TextXAlignment.Right
+			local function line(x: number, up: number, share: number, tall: number, color: Color3): Frame
+				local empty = plate(back, UDim2.new(x, 8 - x * 13, 0, up), UDim2.new(share, if share < 1 then -9.5 else -16, 0, tall), EMPTY)
+				empty.Visible = not own
+				return plate(empty, UDim2.new(), UDim2.fromScale(1, 1), color)
 			end
+			local sick = box(back, UDim2.new(1, 6, 0, 0), UDim2.fromOffset(104, 24), Vector2.zero)
+			local sickFill = plate(sick, UDim2.new(), UDim2.fromScale(0, 1), SICK)
+			local sickText = text(sick, UDim2.fromOffset(9, 0), UDim2.new(1, -9, 1, 0), 14)
+			sickText.TextXAlignment = Enum.TextXAlignment.Left
 			card = {
-				box = back, name = name, health = line(20, 6, RED), mana = line(28, 3, Color3.fromRGB(96, 122, 168)),
-				infection = line(32, 2, Color3.fromRGB(116, 142, 70)),
+				box = back, icon = icon, name = Letters.new(back, UDim2.fromOffset(32, 5), UDim2.fromOffset(CARD - 80, 20), 14.5, 0),
+				level = level, health = line(0, 28, 1, 6, RED), stamina = line(0, 36, 0.5, 3, SAGE), mana = line(0.5, 36, 0.5, 3, BLUE),
+				xp = plate(back, UDim2.new(0, 1, 1, -3), UDim2.fromOffset(0, 2), IVORY), sick = sick, sickFill = sickFill, sickText = sickText,
 			}
 			cards[i] = card
 		end
 		card.box.Visible = true
-		card.name.Text = `{friend.name}, {if friend.dead then "dead" else "level " .. friend.level}`
+		card.box.Position = UDim2.fromOffset(12, y)
+		local stroke = card.box:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Color = if friend.health < 0.25 then WARN elseif own then BRIGHT else LINE
+		end
+		Panels.picture(card.icon, `emblem_{friend.class}`)
+		card.name:set(if own then "◆ " .. friend.name else friend.name)
+		card.level.Text = if friend.dead then "Dead" elseif friend.down then `Down {friend.down}s` else `Lv {friend.level}`
 		card.health.Size = UDim2.fromScale(math.clamp(friend.health, 0, 1), 1)
-		card.mana.Size = UDim2.fromScale(math.clamp(friend.mana, 0, 1), 1)
-		card.infection.Size = UDim2.fromScale(math.clamp(friend.infection / 100, 0, 1), 1)
+		card.stamina.Size = UDim2.fromScale(math.clamp(friend.stamina, 0, 1), 1)
+		card.mana.Size = UDim2.fromScale(math.clamp(friend.mana or 0, 0, 1), 1)
+		card.xp.Size = UDim2.new(math.clamp(friend.xp, 0, 1), -2, 0, 2)
+		card.sick.Visible = friend.infection > 0 and not own and not friend.dead
+		card.sickFill.Size = UDim2.fromScale(math.clamp(friend.infection / 100, 0, 1), 1)
+		card.sickText.Text = `Infected {friend.infection}%`
+		y += tall + 5
 	end
 	for i = #friends + 1, #cards do
 		cards[i].box.Visible = false
@@ -317,13 +365,13 @@ end
 ---------- the end of a run ----------
 local board = box(gui, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(400, 250), Vector2.new(0.5, 0.5))
 board.Visible = false
-local boardTitle = text(board, UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, 40), 36, true)
+local boardTitle = Letters.new(board, UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, 40), 36, 0.5)
 local boardList = text(board, UDim2.fromOffset(20, 62), UDim2.new(1, -40, 1, -120), 17)
 boardList.TextYAlignment = Enum.TextYAlignment.Top
 local again = button(board, "Play again", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 36), Vector2.new(0.5, 1))
 function Hud.over(heading: string?, lines: { string })
 	board.Visible = heading ~= nil
-	boardTitle.Text = heading or ""
+	boardTitle:set(heading or "")
 	boardList.Text = table.concat(lines, "\n")
 end
 
@@ -342,15 +390,10 @@ end
 Hud.attack = pad("Attack", 190, 72, 88)
 Hud.block = pad("Block", 172, 166, 68)
 Hud.sprint = pad("Sprint", 280, 60, 64)
-if TOUCH then
-	Hud.bandage = button(gui, "", UDim2.new(1, -10, 0, 6), UDim2.fromOffset(110, 36), Vector2.new(1, 0))
-else
-	Hud.bandage = button(gui, "", UDim2.new(0.5, 218, 1, -14), UDim2.fromOffset(110, 32), Vector2.new(0, 1))
-end
 Hud.help = button(gui, if TOUCH then "Hold to help up" else "Hold E to help up", UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(190, 44), Vector2.new(0.5, 0.5))
 Hud.help.Visible = false
 
-local loading = text(gui, UDim2.fromScale(0, 0.6), UDim2.new(1, 0, 0, 30), 22, true)
+local loading = text(gui, UDim2.fromScale(0, 0.6), UDim2.new(1, 0, 0, 30), 22)
 function Hud.loading(words: string?)
 	loading.Visible = words ~= nil
 	loading.TextWrapped = true
@@ -360,10 +403,11 @@ end
 function Hud.frame(dt: number)
 	bannerLeft -= dt
 	local clear = math.clamp(1 - bannerLeft / 0.5, 0, 1)
-	banner.TextTransparency, small.TextTransparency = clear, clear
-	banner.TextStrokeTransparency, small.TextStrokeTransparency = 0.5 + clear / 2, 0.6 + clear * 0.4
+	banner:fade(clear)
+	small.TextTransparency, small.TextStrokeTransparency = clear, 0.6 + clear * 0.4
 	painLeft = math.max(0, painLeft - dt)
 	pain.BackgroundTransparency = if painHeld then 0.72 else 1 - painLeft * 0.9
+	Damage.frame(dt)
 	local camera = workspace.CurrentCamera :: Camera
 	for _, f in floats do
 		if f.age < 0.7 then

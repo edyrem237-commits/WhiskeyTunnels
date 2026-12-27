@@ -122,6 +122,26 @@ function Panels.paintGround(ground: Instance)
 	end
 end
 
+-- What asked for its picture before the sheets were ready.
+local early: { [ImageLabel | ImageButton]: number } = {}
+function Panels.dress()
+	for label, n in early do
+		label.ImageContent = sheets[n]
+	end
+	table.clear(early)
+end
+-- Puts a picture on something flat on the screen.
+function Panels.picture(label: ImageLabel | ImageButton, name: string)
+	local p = Atlas.pics[name]
+	if sheets[p[1]] then
+		label.ImageContent = sheets[p[1]]
+	else
+		early[label] = p[1]
+	end
+	label.ImageRectOffset = Vector2.new(p[2], p[3])
+	label.ImageRectSize = Vector2.new(p[4], p[5])
+end
+
 ---------- panels ----------
 type Picture = { sheet: number, size: Vector3, shift: Vector3, offset: Vector2, scale: Vector2, wide: number, tall: number }
 local pictures: { [string]: Picture } = {}
@@ -131,17 +151,24 @@ local turn = CFrame.new()
 function Panels.aim(camera: CFrame)
 	-- a part's front looks along -Z, so the panel faces back at the camera and its own right is the picture's left
 	turn = CFrame.lookAt(Vector3.zero, -camera.LookVector, camera.UpVector)
+	-- how far toward the camera a stud under the feet has to come to clear the ground
+	local slope = math.abs(camera.UpVector.Y / camera.LookVector.Y)
 	for name, p in Atlas.pics do
 		local sheet: Sheet = (require :: any)(Data:WaitForChild(`Sheet{p[1]}`))
 		local w, h = p[4], p[5]
+		local scale = STUDS_PER_PIXEL / (p[8] or 1) -- large ones are kept small
+		local near = NUDGE
+		if Atlas.films[(string.gsub(name, "_%d+$", ""))] then
+			near = math.max(NUDGE, (h - p[7]) * scale * slope + 0.3)
+		end
 		pictures[name] = {
 			sheet = p[1],
-			size = Vector3.new(w * STUDS_PER_PIXEL, h * STUDS_PER_PIXEL, 0.05),
-			shift = Vector3.new(-(w / 2 - p[6]) * STUDS_PER_PIXEL, (p[7] - h / 2) * STUDS_PER_PIXEL, -NUDGE),
+			size = Vector3.new(w * scale, h * scale, 0.05),
+			shift = Vector3.new(-(w / 2 - p[6]) * scale, (p[7] - h / 2) * scale, -near),
 			offset = Vector2.new(p[2] / sheet.width, p[3] / sheet.height),
 			scale = Vector2.new(w / sheet.width, h / sheet.height),
-			wide = w * STUDS_PER_PIXEL,
-			tall = h * STUDS_PER_PIXEL,
+			wide = w * scale,
+			tall = h * scale,
 		}
 	end
 end

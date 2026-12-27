@@ -438,7 +438,7 @@ local function bigHeal(run: Run, rules: Rules, m: Member, mind: Mind, p: Member)
 	mind.cooldowns.big_heal = s.cooldown
 	m.face = math.atan2(p.y - m.y, p.x - m.x)
 	rules.heal(run, m, p, amount)
-	table.insert(run.news, { "bless", p.x, p.y, 0.8 })
+	table.insert(run.news, { "bless", p.x, p.y, 0.8, m.id })
 	return true
 end
 local function pray(run: Run, rules: Rules, m: Member, mind: Mind, dt: number): boolean
@@ -463,7 +463,7 @@ local function pray(run: Run, rules: Rules, m: Member, mind: Mind, dt: number): 
 				rules.heal(run, m, p, s.heal)
 			end
 		end
-		table.insert(run.news, { "bless", m.x, m.y, s.radius })
+		table.insert(run.news, { "bless", m.x, m.y, s.radius, m.id })
 		mind.cast = Healer.attackEvery
 	end
 	return true

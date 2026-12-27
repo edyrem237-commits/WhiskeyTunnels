@@ -1,29 +1,83 @@
 --!strict
--- The sounds, by what they are for. These are the few that come with Roblox; the game's own need uploading first, and then
--- their asset numbers go here.
+-- The web game's sounds. Roblox only plays what was uploaded to it, so upload the files and insert them anywhere in the
+-- place: each becomes a Sound with its file's name, and is found here by that name. A few that come with Roblox stand in
+-- for the ones that are missing.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Bank = require(Shared.data.Sounds)
 
-local FILES = {
-	swing = { "rbxasset://sounds/swordslash.wav", 0.35 },
-	heavy = { "rbxasset://sounds/swordlunge.wav", 0.4 },
-	guard = { "rbxasset://sounds/unsheath.wav", 0.5 },
+local HEARD = 14 * Config.tile -- studs until a sound has faded away
+local STAND_IN: { [string]: string } = {
+	swing_sword = "rbxasset://sounds/swordslash.wav",
+	swing_axe = "rbxasset://sounds/swordlunge.wav",
+	swing_mace = "rbxasset://sounds/swordlunge.wav",
+	block = "rbxasset://sounds/unsheath.wav",
+	parry = "rbxasset://sounds/unsheath.wav",
+	guard_break = "rbxasset://sounds/unsheath.wav",
 }
 
-local made: { [string]: Sound } = {}
-return function(name: string, speed: number?)
-	local file = FILES[name]
-	if not file then
+type Entry = { sounds: { Sound }, last: number, number: number }
+local ready: { [string]: Entry } = {}
+
+-- an upload may lose the marks in its name
+local function plain(name: string): string
+	return (string.gsub(string.gsub(string.lower(name), "%.mp3$", ""), "[^%w]", ""))
+end
+local uploaded: { [string]: string } = {}
+for _, place in { SoundService, ReplicatedStorage, workspace } :: { Instance } do
+	for _, thing in place:GetDescendants() do
+		if thing:IsA("Sound") then
+			uploaded[plain(thing.Name)] = thing.SoundId
+		end
+	end
+end
+for name, bank in Bank do
+	local entry: Entry = { sounds = {}, last = -9, number = 0 }
+	for _, file in bank.files do
+		local id = uploaded[plain(file)]
+		if id then
+			local sound = Instance.new("Sound")
+			sound.Name = file
+			sound.SoundId = id
+			sound.Parent = SoundService
+			table.insert(entry.sounds, sound)
+		end
+	end
+	if #entry.sounds == 0 and STAND_IN[name] then
+		local sound = Instance.new("Sound")
+		sound.Name = name
+		sound.SoundId = STAND_IN[name]
+		sound.Parent = SoundService
+		table.insert(entry.sounds, sound)
+	end
+	ready[name] = entry
+end
+
+local ear = Vector3.zero
+local Sounds = {}
+-- Where the player listens from.
+function Sounds.listen(at: Vector3)
+	ear = at
+end
+-- `at` is where it happens; without it the sound is as loud everywhere.
+function Sounds.play(name: string, at: Vector3?)
+	local entry, bank = ready[name], Bank[name]
+	local now = os.clock()
+	if not entry or #entry.sounds == 0 or now - entry.last < bank.gap then
 		return
 	end
-	local sound = made[name]
-	if not sound then
-		sound = Instance.new("Sound")
-		sound.Name = name
-		sound.SoundId = file[1] :: string
-		sound.Volume = file[2] :: number
-		sound.Parent = SoundService
-		made[name] = sound
+	local near = if at then 1 - (at - ear).Magnitude / HEARD else 1
+	if near <= 0 then
+		return
 	end
-	sound.PlaybackSpeed = speed or 1
+	entry.last = now
+	-- never the same recording twice in a row
+	entry.number = (entry.number + math.random(1, math.max(1, #entry.sounds - 1)) - 1) % #entry.sounds + 1
+	local sound = entry.sounds[entry.number]
+	sound.Volume = bank.volume * near
+	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * bank.vary
 	SoundService:PlayLocalSound(sound)
 end
+return Sounds
