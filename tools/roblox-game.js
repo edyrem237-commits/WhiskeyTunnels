@@ -4,10 +4,10 @@
 //   node tools/roblox-game.js            everything
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
-// Playwright is needed: npm i --no-save playwright
+//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build costs from defaults.json (no Playwright)
+// Playwright is needed for a full run: npm i --no-save playwright
 const fs = require('fs');
 const path = require('path');
-const { open } = require('./devlab-browser.js');
 const { deflate } = require('./roblox-pixels.js');
 
 const OUT = path.join(__dirname, '../roblox/game/src/shared/data');
@@ -184,7 +184,7 @@ function readGame({ WAVES, PARTY }) {
         const d = BU[k];
         if (!d) continue;
         out[k] = {
-          wood: d.wood || 0, iron: d.iron || 0, woodHp: d.woodHp, ironHp: d.ironHp, hp: d.hp,
+          wood: d.woodCost || d.wood || 0, iron: d.ironCost || d.iron || 0, woodHp: d.woodHp, ironHp: d.ironHp, hp: d.hp,
           buildSeconds: d.buildSeconds, floor: !!d.floor, rise: d.rise || 0, stands: !d.floor,
         };
       }
@@ -198,6 +198,7 @@ function readGame({ WAVES, PARTY }) {
     levels: {
       max: LV.maxLevel, first: LV.xpFirst, growth: LV.xpGrowth, share: LV.teamXpShare, spike: LV.spikeLevel,
       followWindow: SPK().followWindow, followWindup: SPK().followWindup, pointsPerLevel: LV.pointsPerLevel,
+      spellTierLevels: LV.spellTierLevels, tree: LV.tree,
     },
   }; // prettier-ignore
 
@@ -967,7 +968,37 @@ function pack(pics) {
   return sheets;
 }
 
+/** Fill `levels.tree`, spell-tier levels, and `build` wood/iron from `data/defaults.json` without re-filming art. */
+function patchNumbersFromWebDefaults() {
+  const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
+  const file = path.join(OUT, 'Numbers.luau');
+  let text = fs.readFileSync(file, 'utf8');
+  if (!/\n\t\ttree = \{/.test(text)) {
+    const treeLuau = luau(D.levels.tree, '\t\t');
+    const tiersLuau = luau(D.levels.spellTierLevels || [1, 5, 10, 15], '\t\t');
+    text = text.replace(
+      /(\t\tpointsPerLevel = \d+,\n)(\t\},)/,
+      `$1\t\tspellTierLevels = ${tiersLuau},\n\t\ttree = ${treeLuau},\n$2`
+    );
+  }
+  const BU = D.build || {};
+  for (const [k, d] of Object.entries(BU)) {
+    if (!d || typeof d !== 'object' || d.woodCost == null) continue;
+    const iron = d.ironCost || 0;
+    const re = new RegExp(`(${k} = \\{\\n)\\t\\t\\twood = \\d+,\\n\\t\\t\\tiron = \\d+,`);
+    text = text.replace(re, `$1\t\t\twood = ${d.woodCost},\n\t\t\tiron = ${iron},`);
+  }
+  fs.writeFileSync(file, text);
+  console.log('patched Numbers.luau from data/defaults.json (tree, spellTierLevels, build costs)');
+}
+
+if (process.argv[2] === 'patch-numbers') {
+  patchNumbersFromWebDefaults();
+  process.exit(0);
+}
+
 (async () => {
+  const { open } = require('./devlab-browser.js');
   const lab = await open();
   await lab.page.evaluate(addHelpers);
   const companions = await lab.page.evaluate(readCompanions, SEED);

@@ -18,10 +18,6 @@ export type Piece = {
 local B = (Numbers :: any).build
 local Fort = { pieces = {} :: { Piece } }
 
-local function tile(x: number, y: number): number
-	return math.floor(y) * Field.size + math.floor(x)
-end
-
 function Fort.blocks(tx: number, ty: number): boolean
 	if tx < 0 or ty < 0 or tx >= Field.size or ty >= Field.size then
 		return false
@@ -34,6 +30,16 @@ function Fort.blocks(tx: number, ty: number): boolean
 		end
 	end
 	return false
+end
+
+function Fort.at(x: number, y: number): Piece?
+	local tx, ty = math.floor(x), math.floor(y)
+	for _, f in Fort.pieces do
+		if f.built and math.floor(f.x) == tx and math.floor(f.y) == ty then
+			return f
+		end
+	end
+	return nil
 end
 
 function Fort.missingHp(): number
@@ -80,6 +86,9 @@ function Fort.place(kind: string, x: number, y: number, mat: string, level: numb
 		return nil
 	end
 	local hp = (d.hp or d.woodHp or 100) * grade(level)
+	if mat == "iron" and d.ironHp then
+		hp = d.ironHp * grade(level)
+	end
 	local effortMax = d.buildSeconds or B.effortSeconds or 2
 	local f: Piece = {
 		kind = kind,
@@ -120,18 +129,94 @@ function Fort.cost(kind: string, mat: string): (number, number)
 	if not d then
 		return 0, 0
 	end
-	if mat == "iron" and d.iron then
-		return 0, d.iron
+	if mat == "iron" then
+		return 0, d.iron or 0
 	end
-	return d.wood or 0, d.iron or 0
+	return d.wood or 0, 0
+end
+
+function Fort.remove(f: Piece)
+	local i = table.find(Fort.pieces, f)
+	if i then
+		table.remove(Fort.pieces, i)
+	end
+end
+
+-- js/06-build.js fortHit
+function Fort.hit(f: Piece, amount: number): boolean
+	if f.hp <= 0 or not f.built then
+		return false
+	end
+	f.hp -= amount
+	if f.hp <= 0 then
+		Fort.remove(f)
+		return true
+	end
+	return false
 end
 
 function Fort.damageAt(tx: number, ty: number, amount: number)
+	local f = Fort.at(tx + 0.5, ty + 0.5)
+	if f then
+		Fort.hit(f, amount)
+	end
+end
+
+-- Closest standing piece in a Chebyshev window (choke overflow uses 2, else 1).
+function Fort.nearest(x: number, y: number, reach: number): Piece?
+	local best: Piece? = nil
+	local bp = -0.25
 	for _, f in Fort.pieces do
-		if math.floor(f.x) == tx and math.floor(f.y) == ty and f.built then
-			f.hp = math.max(0, f.hp - amount)
+		if not f.built or f.hp <= 0 then
+			continue
+		end
+		local d = B[f.kind]
+		if d and d.stands == false then
+			continue
+		end
+		local dx, dy = f.x - x, f.y - y
+		local dist = math.sqrt(dx * dx + dy * dy)
+		if math.abs(dx) > reach + 0.6 or math.abs(dy) > reach + 0.6 then
+			continue
+		end
+		local pen = reach - dist
+		if pen > bp then
+			bp = pen
+			best = f
 		end
 	end
+	return best
+end
+
+function Fort.blocksSegment(x0: number, y0: number, x1: number, y1: number): Piece?
+	local best: Piece? = nil
+	local bd = math.huge
+	for _, f in Fort.pieces do
+		if not f.built or f.hp <= 0 then
+			continue
+		end
+		local d = B[f.kind]
+		if d and d.stands == false then
+			continue
+		end
+		local dx, dy = x1 - x0, y1 - y0
+		local fx, fy = f.x - x0, f.y - y0
+		local len2 = dx * dx + dy * dy
+		if len2 < 1e-8 then
+			continue
+		end
+		local t = math.clamp((fx * dx + fy * dy) / len2, 0, 1)
+		local px, py = x0 + dx * t, y0 + dy * t
+		local dist = math.sqrt((f.x - px) ^ 2 + (f.y - py) ^ 2)
+		if dist < 0.7 then
+			local along = math.sqrt((f.x - x0) ^ 2 + (f.y - y0) ^ 2)
+			if along < bd then
+				bd = along
+				best = f
+			end
+		end
+	end
+	return best
 end
 
 return Fort

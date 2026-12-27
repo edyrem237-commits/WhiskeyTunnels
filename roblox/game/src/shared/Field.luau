@@ -58,9 +58,13 @@ function Field.water(x: number, y: number): boolean
 end
 
 -- Whether a walker may go from one spot to the next: not into something solid, and no more than half a step up.
+-- Uses Field.solid so built forts count (js/06-build.js fortStands). Terrain flow still uses the raw solid[] grid
+-- so the horde paths at walls and then chews them instead of treating a killbox as unpathable.
 function Field.passable(x: number, y: number, toX: number, toY: number): boolean
-	local to = index(toX, toY)
-	return not solid[to] and height[to] - height[index(x, y)] <= 1
+	if Field.solid(toX, toY) then
+		return false
+	end
+	return height[index(toX, toY)] - height[index(x, y)] <= 1
 end
 
 -- Whether nothing solid stands between two spots.
@@ -68,7 +72,7 @@ function Field.clear(x: number, y: number, toX: number, toY: number): boolean
 	local dx, dy = toX - x, toY - y
 	local n = math.ceil(math.sqrt(dx * dx + dy * dy) / 0.2)
 	for k = 1, n - 1 do
-		if solid[index(x + dx * k / n, y + dy * k / n)] then
+		if Field.solid(x + dx * k / n, y + dy * k / n) then
 			return false
 		end
 	end

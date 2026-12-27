@@ -2,6 +2,31 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (k) — Waves parity: authority, walls, tree, F/E, HP bars
+
+Web baseline `6d823f99557b3020727f6544525bc9a9c4c4b060`. Checklist: `roblox/PORT-CHECKLIST.md`.
+
+- **Authority:** The server walks from steer. It snaps the Roblox figure to the sim and never copies client XZ into the rules.
+- **Walls:** Built walls use the web wood/iron costs, show as timber boxes (`#8a6a3a`), block movement, and zombies chew them (`kind.damage`, armored ×4).
+- **Skip:** Only the host (first joined player) can skip. Leftover carry is unchanged.
+- **Keys:** **F** revive/interact, **E** spell wheel, right-click block. HUD says **Hold F to help up**. The screen still says **Wave x** only.
+- **Skill tree:** Three points per level on the radial trees for Knight, Mage, Cleric and Barbarian (web `levels.tree`). Companions still auto-spend.
+- **Hurt HP bars:** Horde packets carry an hp share; a short bar sits over a zombie that is not at full health.
+- **Sword:** Click still cuts. No attacking while blocking. No screen shake on combo hits.
+- **Kept:** paid party revive, wave-skip carry, Mage/Cleric spells, crouch/slide, party sync, gold XP bar, Mystery Chest, 2× sprites and faces, isometric camera (`BACK` from +x+z, FOV 20).
+
+**Home vs public:** this Roblox-only test build is on the personal/home list only. Do not edit `release.json`. Do not publish to Roblox from this branch.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox walls, tree and host skip',
+  'In Zombie Waves on Roblox, built walls now show and zombies can chew them, the skill tree gives three points a level for every class, only the host can skip a wave, and you hold F to help a friend up.',
+  ['Zombie Waves', 'Walls show and can be chewed, the skill tree matches the web game, and F helps a friend up.'],
+]
+```
+
 ## 2026-12-27 (j) — Combined Roblox test build
 
 - **Together:** Clearer 2× party and zombie sprites, wave-skip carry (N), Mage and Cleric spells from the E wheel, crouch and slide, independent party cuts and companion follow, and the gold XP bar under health.

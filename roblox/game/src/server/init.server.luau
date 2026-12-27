@@ -7,6 +7,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Field = require(Shared.Field)
+local Fort = require(Shared.Fort)
 local Game = require(Shared.Game)
 local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
@@ -101,8 +103,12 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		m.sprinting = a == true
 	elseif what == "help" then
 		m.helping = a == true
+	elseif what == "steer" then
+		if type(a) == "number" and type(b) == "number" then
+			run:steer(m, a, b)
+		end
 	elseif what == "skip" then
-		run:skip()
+		run:skip(knight)
 	elseif what == "interact" then
 		if not run:interact(m) then
 			table.insert(run.news, { "denied", m.id })
@@ -150,7 +156,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			end
 		end
 	elseif what == "skill" then
-		if type(a) == "number" and not run:buySkill(m, a // 1) then
+		if (type(a) == "number" or type(a) == "string") and not run:buySkill(m, a) then
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "crouch" then
@@ -159,11 +165,27 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 end)
 
 local function place()
+	-- The sim owns XZ. Snap the Roblox figure to it; never copy the client's HumanoidRootPart into the rules.
+	local STEP = Config.step
 	for player, knight in members do
 		local pilot = run:pilotOf(player.UserId) or knight
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local human = character and character:FindFirstChildOfClass("Humanoid")
 		if root and root:IsA("BasePart") then
-			pilot.x, pilot.y = root.Position.X / TILE, root.Position.Z / TILE
+			local atX, atZ = pilot.x * TILE, pilot.y * TILE
+			local ground = Field.height(pilot.x, pilot.y) * STEP
+			local y = root.Position.Y
+			local dx, dz = root.Position.X - atX, root.Position.Z - atZ
+			if dx * dx + dz * dz > (0.35 * TILE) ^ 2 then
+				y = ground + (root.Size.Y / 2)
+				if human then
+					y = ground + human.HipHeight + root.Size.Y / 2
+				end
+			end
+			root.CFrame = CFrame.new(atX, y, atZ)
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
 		end
 	end
 end
@@ -276,7 +298,7 @@ local function publish()
 		player:SetAttribute("Spells", spellCsv(m))
 		player:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
-		player:SetAttribute("SkillPoints", knight.points or 0)
+		player:SetAttribute("SkillPoints", m.treePts or knight.treePts or 0)
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
@@ -315,6 +337,45 @@ local function publish()
 			child:Destroy()
 		end
 	end
+	local forts = workspace:FindFirstChild("Forts") :: Folder?
+	if not forts then
+		forts = Instance.new("Folder")
+		forts.Name = "Forts"
+		forts.Parent = workspace
+	end
+	local liveFort: { [string]: boolean } = {}
+	local STEP = Config.step
+	local WOOD = Color3.fromRGB(138, 106, 58) -- web fort_break puff #8a6a3a
+	local IRON = Color3.fromRGB(143, 163, 184) -- #8fa3b8
+	for i, f in Fort.pieces do
+		if not f.built then
+			continue
+		end
+		local name = `{math.floor(f.x)}_{math.floor(f.y)}_{i}`
+		liveFort[name] = true
+		local part = forts:FindFirstChild(name)
+		if not part then
+			part = Instance.new("Part")
+			part.Name = name
+			part.Anchored = true
+			part.CanCollide = true
+			part.CastShadow = false
+			part.Material = Enum.Material.Wood
+			part.TopSurface = Enum.SurfaceType.Smooth
+			part.BottomSurface = Enum.SurfaceType.Smooth
+			part.Parent = forts
+		end
+		local top = Field.height(f.x, f.y) * STEP
+		;(part :: Part).Color = if f.mat == "iron" then IRON else WOOD
+		;(part :: Part).Size = Vector3.new(TILE * 0.92, STEP * 2.4, TILE * 0.36)
+		;(part :: Part).CFrame = CFrame.new(f.x * TILE, top + STEP * 1.2, f.y * TILE)
+		;(part :: Part).Transparency = math.clamp(1 - f.hp / math.max(1, f.maxHp), 0, 0.45)
+	end
+	for _, child in forts:GetChildren() do
+		if not liveFort[child.Name] then
+			child:Destroy()
+		end
+	end
 end
 
 local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }
@@ -340,7 +401,8 @@ local function sendHorde()
 			local dx, dy = z.x - x, z.y - y
 			if math.abs(dx) < Config.near and math.abs(dy) < Config.near then
 				local state = if z.hurt > 0 and z.state ~= "wind" then 3 elseif z.state == "recover" and z.t > z.kind.recover - 0.2 then 2 else STATES[z.state]
-				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side })
+				local hpShare = if z.maxHp > 0 then z.hp / z.maxHp else 1
+				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side, hp = hpShare })
 			end
 		end
 		for first = 1, #hordeSeen, Packet.most do

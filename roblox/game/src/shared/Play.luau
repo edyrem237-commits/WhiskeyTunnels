@@ -238,7 +238,7 @@ function Play.switch(st: State)
 	Play.snapTo(st, order[at % #order + 1].id)
 end
 
--- Same order as the client hold("help"): revive, world interact, then the spell wheel.
+-- Same order as the client hold("help") on F: revive, then world interact. E is the spell wheel (Play.ability).
 function Play.help(st: State): string
 	if st.helpVisible then
 		return "revive"
@@ -246,6 +246,10 @@ function Play.help(st: State): string
 	if st.nearInteract then
 		return "interact"
 	end
+	return "none"
+end
+
+function Play.ability(st: State): string
 	local cls = Play.pilotClass(st)
 	if cls == "mage" or cls == "cleric" then
 		return "wheel"

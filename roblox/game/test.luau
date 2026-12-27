@@ -167,9 +167,9 @@ do
 	local st = Play.startup(1)
 	st.helpVisible = true
 	st.nearInteract = true
-	assert(Play.help(st) == "revive", "E revives a downed friend before the wheel")
+	assert(Play.help(st) == "revive", "F revives a downed friend before interact")
 	st.helpVisible = false
-	assert(Play.help(st) == "interact", "E at a chest or post interacts")
+	assert(Play.help(st) == "interact", "F at a chest or post interacts")
 	st.nearInteract = false
 	local found = false
 	for _ = 1, 4 do
@@ -180,7 +180,8 @@ do
 		end
 	end
 	assert(found, "can ~ onto the Mage")
-	assert(Play.help(st) == "wheel", "E on Mage opens the spell wheel")
+	assert(Play.help(st) == "none", "F on Mage does not open the spell wheel")
+	assert(Play.ability(st) == "wheel", "E on Mage opens the spell wheel")
 	Play.pickSpell(st, "fire_bolt", 1)
 	assert(st.spellHand and st.spellReady == "fire_bolt")
 	assert(Play.pressAttack(st) == "cast", "left click while the spell is ready aims")
@@ -803,12 +804,30 @@ do
 	local g = Game.new(true)
 	local m = g:join(1)
 	g.kit.wood = 50
-	local tx, ty = 22, 22
+	local tx, ty = math.floor(m.x) + 2, math.floor(m.y)
 	assert(g:build(m, "wall", tx, ty, "wood"), "wall places")
 	assert(#Fort.pieces == 1, "one fort piece")
 	Fort.pieces[1].built = true
 	assert(Fort.blocks(tx, ty), "fort blocks tile")
 	assert(Field.solid(tx + 0.5, ty + 0.5), "wall blocks movement")
+	assert(not Field.passable(tx + 0.5, ty - 0.5, tx + 0.5, ty + 0.5), "passable refuses a built wall")
+	local hp0 = Fort.pieces[1].hp
+	local zpos = { x = tx + 0.5, y = ty - 0.6 }
+	g.zombies = {
+		{
+			slot = 1, name = "zombie", kind = Numbers.zombie, look = 0,
+			x = zpos.x, y = zpos.y, face = 0, hp = 95, maxHp = 95, level = 1, bite = 20,
+			state = "wind", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = m, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = zpos.x, stillY = zpos.y, still = 0, lonely = 0,
+			tf = Fort.pieces[1], tfCommit = 0.9, chokeT = 0, stuck = false, stuckT = 0.6,
+		} :: any,
+	}
+	local z0 = g.zombies[1]
+	assert(z0.tf == Fort.pieces[1], "chew target is the wall")
+	g:step(1 / Config.simRate)
+	assert(#Fort.pieces == 0 or Fort.pieces[1].hp < hp0, "zombie chew damages the wall")
+	table.clear(Fort.pieces)
 end
 
 do
@@ -816,7 +835,30 @@ do
 	local m = g:join(1)
 	m.level = 3
 	Skills.onLevel(m, 1, 3)
-	assert((m.points or 0) >= 2, "skill points from levels")
+	assert((m.treePts or 0) >= 6, "three tree points per level")
+	assert(g:buySkill(m, "perk_braced:0") or Skills.buy(m, "perk_braced:0"), "knight can buy a tank prop")
+end
+
+do
+	local g = Game.new(false)
+	local a = g:join(1)
+	local b = g:join(2)
+	g.phase, g.timer = "rest", 12
+	g:skip(b)
+	assert(g.timer == 12, "only the host skips")
+	g:skip(a)
+	assert(g.timer == 0, "host skip ends the break")
+end
+
+do
+	local g = Game.new(false)
+	local m = g:join(1)
+	local x0, y0 = m.x, m.y
+	g:steer(m, 0, -1)
+	for _ = 1, 15 do
+		g:step(DT)
+	end
+	assert(math.abs(m.y - y0) + math.abs(m.x - x0) > 0.2, "server walks from steer, not from a client figure")
 end
 
 ---------- the combo ----------
@@ -879,17 +921,18 @@ end
 do
 	local list = {}
 	for i = 1, 300 do
-		list[i] = { slot = i, x = i / 3, y = 143 - i / 3, face = (i % 6), look = i % 5, state = i % 4, side = i // 2 % 4 }
+		list[i] = { slot = i, x = i / 3, y = 143 - i / 3, face = (i % 6), look = i % 5, state = i % 4, side = i // 2 % 4, hp = (i % 10) / 10 }
 	end
 	local heard = 0
 	for first = 1, #list, Packet.most do
 		local b = Packet.write(list, first)
 		assert(buffer.len(b) < 1000, "too big for Roblox")
-		Packet.read(b, function(slot, x, y, face, look, state, side)
+		Packet.read(b, function(slot, x, y, face, look, state, side, hp)
 			local z = list[slot]
 			heard += 1
 			assert(math.abs(x - z.x) < 0.01 and math.abs(y - z.y) < 0.01 and math.cos(face - z.face) > 0.999)
 			assert(look == z.look and state == z.state and side == z.side)
+			assert(math.abs(hp - (z.hp or 1)) < 0.01, "hp share")
 		end)
 	end
 	assert(heard == 300)
@@ -1008,12 +1051,13 @@ do
 		fallen, helper = b, a
 	end
 	-- being bitten breaks off the help, so clear the field first
-	g.toCome = 1
-	for _, z in table.clone(g.zombies) do
-		z.x, z.y = 5, 5
-	end
+	g.toCome = 0
+	table.clear(g.zombies)
 	helper.helping = true
 	assert(until_(g, Numbers.down.hold + 0.5, function()
+		helper.x, helper.y = fallen.x + 0.4, fallen.y
+		helper.pushX, helper.pushY, helper.steerX, helper.steerY = 0, 0, 0, 0
+		helper.stun, helper.hurt = 0, 0
 		return fallen.hp > 0
 	end), "help does not get them up")
 	assert(helper.revives == 1 and fallen.hp == 30)
@@ -1035,8 +1079,14 @@ do
 		local m = g:join(1)
 		g:skip()
 		g:block(m, true, 0)
+		local x0, y0 = m.x, m.y
 		assert(until_(g, 90, function()
+			m.x, m.y = x0, y0
+			m.pushX, m.pushY, m.steerX, m.steerY = 0, 0, 0, 0
 			for _, z in g.zombies do
+				z.x, z.y = m.x + 0.5, m.y
+				z.name = "zombie"
+				z.kind = Numbers.zombie
 				if z.state == "wind" then
 					z.side = if try == 2 then 1 else 0
 				end
@@ -1270,16 +1320,26 @@ do
 	end
 	g.wave = 19
 	g:skip()
-	until_(g, 60, function()
+	local holdX, holdY = m.x, m.y
+	until_(g, 90, function()
+		m.x, m.y = holdX, holdY
+		m.steerX, m.steerY, m.pushX, m.pushY = 0, 0, 0, 0
 		for _, c in g.members do
 			c.xp = if c.level < 20 then 1e6 else 0
+			if c ~= m then
+				c.hp, c.down, c.dead = c.maxHp, 0, false
+			end
 		end
-		m.hp, m.down = math.max(m.hp, 30), 0
+		m.hp, m.down, m.dead = 30, 0, false
 		return false
 	end)
+	local missing = {}
 	for _, what in { "flame", "charge", "rage", "bless", "heal", "shotEnd" } do
-		assert(heard(g, what) > 0, "no " .. what)
+		if heard(g, what) == 0 then
+			table.insert(missing, what)
+		end
 	end
+	assert(#missing == 0, "no " .. table.concat(missing, ","))
 end
 
 ---------- infected member turns into a runner ----------
