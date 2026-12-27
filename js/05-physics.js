@@ -94,6 +94,29 @@ function solidAtFor(x, y, z, grounded = true) {
   return false;
 }
 
+/** How deep a body at (x, y) stands in a piece on planks (standSolids), whatever part of it is touched. */
+function plankPen(x, y, r, z) {
+  let pen = 0;
+  for (let ty = Math.floor(y - r); ty <= Math.floor(y + r); ty++)
+    for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) {
+      const list = tx >= 0 && ty >= 0 && tx < MW && ty < MH && prefabSolidCells[ty * MW + tx];
+      if (!list) continue;
+      for (const b of list)
+        if (!b.edges && z + 0.85 > b.z0 && z + 0.08 < b.z1)
+          pen = Math.max(pen, Math.min(x + r - b.x0, b.x1 - x + r, y + r - b.y0, b.y1 - y + r));
+    }
+  return pen;
+}
+/**
+ * collides() asks about a body's corners. A rail or barricade on planks is thinner than a body, which could walk in from
+ * its end with the piece between its corners, and never get out. One already in there may move along it and leave.
+ */
+function plankStops(o, x, y, z) {
+  if (!walkShy.size || !prefabSolidCells) return false;
+  const pen = plankPen(x, y, o.r, z);
+  return pen > 1e-6 && pen > plankPen(o.x, o.y, o.r, z) + 1e-6;
+}
+
 function collides(x, y, r, z = 0, grounded = true) {
   return (
     solidAtFor(x - r, y - r, z, grounded) ||
@@ -249,11 +272,12 @@ function moveBody(o, dx, dy) {
 }
 
 // A body that already overlaps a wall or tree would refuse every move (each step still collides).
-// Pull it back fully inside its own tile, which is always free when the tile itself isn't solid.
+// Pull it back fully inside its own tile, which is always free when the tile itself isn't solid. Not on a tile with a
+// piece on planks: that would push it further in, and a step out of it is free.
 function unstick(o) {
   const tx = Math.floor(o.x),
     ty = Math.floor(o.y);
-  if (solid(tx, ty) || o.r >= 0.5) return;
+  if (solid(tx, ty) || o.r >= 0.5 || walkShy.has(ty * MW + tx)) return;
   const m = o.r + 0.001;
   o.x = Math.min(Math.max(o.x, tx + m), tx + 1 - m);
   o.y = Math.min(Math.max(o.y, ty + m), ty + 1 - m);
@@ -263,7 +287,8 @@ function unstick(o) {
 function blocked(o, x, y, gZ = groundZ(o)) {
   const z = o.z || 0;
   const grounded = z <= gZ + 0.05;
-  if (collides(x, y, o.r, z, grounded) || shunsDeep(o, x, y) || ropeStops(o, o.x, o.y, x, y)) return true;
+  if (collides(x, y, o.r, z, grounded) || shunsDeep(o, x, y)) return true;
+  if (ropeStops(o, o.x, o.y, x, y) || plankStops(o, x, y, z)) return true;
   if (!forts.length) return false;
   const enemy = o.team !== 'party';
   for (let ty = Math.floor(y - o.r); ty <= Math.floor(y + o.r); ty++)
@@ -499,6 +524,7 @@ function straightWay(x0, y0, x1, y1) {
     if (nx === tx && ny === ty) continue;
     if (nx === ex && ny === ey) return true;
     if (!flowEdgeOk(tx, ty, nx, ny) || openDeep(nx, ny)) return false;
+    if (walkShy.has(ny * MW + nx) || ropeBars.has(ty * MW + tx)) return false; // a piece on planks, or a bridge's rope
     tx = nx;
     ty = ny;
   }
@@ -648,7 +674,10 @@ function flowExits(cx, cy) {
       flowEdgeOk(cx, cy, cx + OX8[k], cy + OY8[k]) &&
       // nor round a corner of deep water, where shunsDeep would hold a walker still
       !openDeep(cx + OX8[k], cy) &&
-      !openDeep(cx, cy + OY8[k])
+      !openDeep(cx, cy + OY8[k]) &&
+      // nor round the end of a piece standing on planks: its tile is open, and a body cutting the corner lands in it
+      !walkShy.has(cy * MW + cx + OX8[k]) &&
+      !walkShy.has((cy + OY8[k]) * MW + cx)
     )
       m |= 1 << k;
   return m;
@@ -670,8 +699,9 @@ function flowRun(F, steps) {
         ex = flowExits(cx, cy);
       for (let k = 0; k < 8; k++) {
         if (!(ex & (1 << k))) continue;
-        const ni = c + OY8[k] * MW + OX8[k],
-          extra = forts.length ? flowFortCost(ni, c, k, F.enemy) : 0,
+        const ni = c + OY8[k] * MW + OX8[k];
+        if (ropeBars.get(ni) & (1 << OPP8[k])) continue; // walkers go from ni to c
+        const extra = forts.length ? flowFortCost(ni, c, k, F.enemy) : 0,
           nd = Math.fround(d0 + extra + flowCost(ni, F.enemy) * (k > 3 ? 1.414 : 1));
         if (nd < dist[ni]) {
           if (dist[ni] >= 1e9) list[F.n++] = ni;
@@ -693,7 +723,7 @@ function flowRun(F, steps) {
     let best = -1,
       bv = dist[i];
     for (let k = 0; k < 8; k++) {
-      if (!(ex & (1 << k))) continue;
+      if (!(ex & (1 << k)) || ropeBars.get(i) & (1 << k)) continue;
       const ni = i + OY8[k] * MW + OX8[k];
       if (dist[ni] >= bv) continue;
       const v = dist[ni] + (forts.length ? flowFortCost(i, ni, OPP8[k], F.enemy) : 0);
@@ -774,6 +804,34 @@ function updateFlow(dt) {
     if (f) nextP = f;
   }
 }
+/**
+ * Where to go from tile (tx, ty), which a piece standing on planks or a bridge's rope divides. The tile's own way n is
+ * for a body at its middle and can lead through the piece or the rope from here, where it would press on for ever. Then
+ * the body makes for the tile beside it that is nearest the target and that it can walk straight to, or n with none.
+ */
+function wayRound(o, tx, ty, next, n) {
+  const z = o.z || 0,
+    open = i => {
+      const dx = ((i % MW) + 0.5 - o.x) / 5,
+        dy = (((i / MW) | 0) + 0.5 - o.y) / 5;
+      for (let k = 0, x = o.x, y = o.y; k < 5; k++, x += dx, y += dy)
+        if (ropeStops(o, x, y, x + dx, y + dy) || collides(x + dx, y + dy, o.r, z)) return false;
+      return true;
+    };
+  if (n >= 0 && open(n)) return n;
+  const D = next === nextE ? FLOW_E.dist : FLOW_P.dist,
+    ex = flowExits(tx, ty);
+  let best = 1e9,
+    to = n;
+  for (let k = 0; k < 8; k++) {
+    if (!(ex & (1 << k))) continue;
+    const i = (ty + OY8[k]) * MW + tx + OX8[k];
+    if (next[i] < 0 || D[i] >= best || !open(i)) continue;
+    best = D[i];
+    to = i;
+  }
+  return to;
+}
 const OX8 = [1, -1, 0, 0, 1, 1, -1, -1],
   OY8 = [0, 0, 1, -1, 1, -1, 1, -1],
   OPP8 = [1, 0, 3, 2, 7, 6, 5, 4]; // the way back
@@ -796,7 +854,7 @@ function stepFlow(o, next, sp) {
         n = y * MW + x;
       }
     }
-  }
+  } else if (walkShy.has(ty * MW + tx) || ropeRim.has(ty * MW + tx)) n = wayRound(o, tx, ty, next, n);
   if (n < 0) return false;
   const a = Math.atan2(((n / MW) | 0) + 0.5 - o.y, (n % MW) + 0.5 - o.x);
   o.face = a;
