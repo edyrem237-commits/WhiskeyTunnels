@@ -5,7 +5,7 @@ const path = require('path');
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'airships');
-  await page.goto(base + 'index.html?noaudio=1');
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
   await page.waitForFunction(() => window.WT_DEV && typeof addAirship === 'function', null, { timeout: 30000 });
   const s = await page.evaluate(async () => {
     const out = {};

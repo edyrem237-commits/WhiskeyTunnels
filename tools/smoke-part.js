@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { serve } = require('./devlab-browser');
+const { smokeIndexUrl } = require('./smoke-index-url');
 
 const root = path.join(__dirname, '..');
 const shots = path.join(root, 'smoke-shots');
@@ -42,7 +43,17 @@ const sim = (page, n) =>
   const { server, base } = await serve(),
     browser = await chromium.launch();
   try {
-    await require('./smoke/' + process.argv[2])({ browser, base, check, watch, sim, failures, shots, root });
+    await require('./smoke/' + process.argv[2])({
+      browser,
+      base,
+      indexUrl: smokeIndexUrl,
+      check,
+      watch,
+      sim,
+      failures,
+      shots,
+      root,
+    });
   } finally {
     await browser.close();
     server.close();

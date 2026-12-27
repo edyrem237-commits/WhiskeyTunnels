@@ -45,7 +45,7 @@ The panel also has **Moments** (jump there, or watch the way there and take over
 
 - `npm run check`: Prettier, ESLint, TypeScript type checking of the plain JS, a check that no two scripts on a page share a top-level name, and the data check. `npm run fix` formats and fixes what it can.
 - `npm test`: every test in parts, several at a time, printing only what failed. `npm test -- editor` runs the parts with that in their name, `--failed` the ones that failed last time, `--verbose` prints every check. The full output of a part is in the OS temp folder `whiskeytunnels-test/`.
-  - `smoke/*` (`tools/smoke/`): one file per feature, played in the page; fails on any page error. A new file there is a new part by itself; it needs nothing from the others.
+  - `smoke/*` (`tools/smoke/`): one file per feature, played in the page; fails on any page error. A new file there is a new part by itself; it needs nothing from the others. Smoke parts load `index.html` with `?noattract=1` so the live title-screen combat does not run; `tools/smoke/attract.js` is the only part that leaves attract on.
   - `matrix/*` (`tools/test-matrix.js`): the rules against each other (weapon x enemy, spell x target, biome x fire, dungeons, loot, musket reload and more).
   - `devlab/*` (`tools/test-devlab.js`): every scene, enemy and item, the panel, scripts and pictures.
   - `play/*`: the playthroughs.

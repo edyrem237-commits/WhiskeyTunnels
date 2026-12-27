@@ -1,7 +1,7 @@
 module.exports = async ({ browser, base, check }) => {
   // ---- New feature checks: Ctrl+W guard, menu appearance picker, fire spread + water extinguish, Fatigue Sapping + no C clerical, Movement overhaul (slide/jump/bhop/5x cap) ----
   const fPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await fPage.goto(base + '/index.html', { waitUntil: 'networkidle' });
+  await fPage.goto(base + '/index.html?noattract=1&noaudio=1', { waitUntil: 'networkidle' });
   await fPage.waitForSelector('#play');
   await fPage.click('#play');
   await fPage.click('#modes button[data-mode="dungeon"]');

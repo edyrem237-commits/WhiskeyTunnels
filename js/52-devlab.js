@@ -832,4 +832,16 @@ Object.assign(window.WT_DEV, {
   }
 }
 // the last script of the page, so every variable the bug recorder looks for is there now
-recFindNames().catch(err => console.warn('bug recorder off:', err));
+recFindNames()
+  .then(() => {
+    if (
+      typeof startAttract === 'function' &&
+      state === 'menu' &&
+      menu.dataset.screen === 'home' &&
+      menu.style.display !== 'none' &&
+      !new URLSearchParams(location.search).get('stage') &&
+      !new URLSearchParams(location.search).has('noattract')
+    )
+      startAttract();
+  })
+  .catch(err => console.warn('bug recorder off:', err));

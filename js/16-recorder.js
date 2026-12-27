@@ -15,7 +15,8 @@ const REC_LATEST = 75e3; // a copy is taken by then, quiet moment or not (much l
 const REC_EVENTS = ['keydown', 'keyup', 'mousemove', 'mousedown', 'mouseup', 'click', 'wheel', 'blur', 'movestick'];
 const REC_FIELDS = ['key', 'code', 'ctrlKey', 'shiftKey', 'altKey', 'metaKey', 'repeat', 'button', 'buttons', 'clientX', 'clientY', 'deltaY', 'deltaMode', 'aimed', 'stickX', 'stickY']; // prettier-ignore
 /** Not part of the run: the testing tools, the frame clock, the window, the editor and the settings' own windows. */
-const REC_SKIP = /^(dev|rec|perf|km|edit|touch)([A-Z]|$)|^(last|noted|loopPaused|VW|VH|renderScale|uiRes|SET|cv|ctx)$/;
+const REC_SKIP =
+  /^(dev|rec|perf|km|edit|touch|attract)([A-Z]|$)|^(last|noted|loopPaused|VW|VH|renderScale|uiRes|SET|cv|ctx|weatherAud|weatherAudioState)$/;
 
 const recDrawDice = Math.random; // for drawing, which happens a different number of times in a replay
 const recDice = seededDice((recDrawDice() * 2 ** 32) | 0);

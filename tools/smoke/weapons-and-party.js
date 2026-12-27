@@ -2,7 +2,7 @@ module.exports = async ({ browser, base, check }) => {
   // ---- Reworks 1-4: AI formations, Fog of War, 70 weapons in devkit, 2-tier Q magic & Clerical, intercardinal hair ----
   const rwPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   rwPage.on('pageerror', e => fail('rework pageerror: ' + e.message));
-  await rwPage.goto(base + '/index.html?noaudio=1', { waitUntil: 'networkidle' });
+  await rwPage.goto(base + '/index.html?noaudio=1&noattract=1', { waitUntil: 'networkidle' });
   await rwPage.waitForFunction(() => !!window.__game);
   await rwPage.evaluate(() => {
     const g = window.__game;

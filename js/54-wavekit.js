@@ -510,6 +510,7 @@ function tickWaveKit(dt) {
   }
 }
 function drawWavePropTag(p) {
+  if (typeof attractHudHidden === 'function' && attractHudHidden()) return;
   const s = toScreen(p.x + 0.5, p.y + 0.5),
     z = elevAt(p.x, p.y) * Z_PX,
     near = ctrl && nearProp(ctrl) === p && !invOpen,

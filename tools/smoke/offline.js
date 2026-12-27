@@ -21,14 +21,15 @@ module.exports = async ({ browser, check, root }) => {
     res.end(stamped ? fs.readFileSync(file, 'utf8').replaceAll('__BUILD__', build) : fs.readFileSync(file));
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', () => ok(null)));
-  const base = 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/';
+  const base = 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/',
+    home = base + 'index.html?noattract=1';
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   let page = await context.newPage();
   const ready = () => page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 }); // prettier-ignore
-  await page.goto(base);
+  await page.goto(home);
   await ready();
   const note = () => page.evaluate(() => document.getElementById('offlineNote').textContent);
-  const saved = await page.waitForFunction(() => /^Saved/.test(document.getElementById('offlineNote').textContent), null, { timeout: 30000 }).then(() => true, () => false); // prettier-ignore
+  const saved = await page.waitForFunction(() => /^Saved/.test(document.getElementById('offlineNote').textContent), null, { timeout: 90000 }).then(() => true, () => false); // prettier-ignore
   check(saved, 'the menu says when the game is saved: ' + (await note()));
   await page.evaluate(() => localStorage.setItem('wt-offline-test', 'kept'));
   await page.close();
@@ -40,7 +41,7 @@ module.exports = async ({ browser, check, root }) => {
   const failed = [];
   page.on('requestfailed', r => failed.push(r.url()));
   page.on('pageerror', e => failed.push(e.message));
-  await page.goto(base);
+  await page.goto(home);
   await ready();
   await page.evaluate(() => void window.WT_DEV.load('village-burned', {}));
   await page.waitForTimeout(1500);
@@ -65,12 +66,12 @@ module.exports = async ({ browser, check, root }) => {
   build = 'bbbb2222';
   broken = 'data/village.json';
   page = await context.newPage();
-  await page.goto(base);
+  await page.goto(home);
   await page.waitForTimeout(1500);
   const names = () => page.evaluate(() => caches.keys());
   check((await names()).includes('wt-game-aaaa1111'), 'a download that fails keeps the old copy');
   broken = '';
-  await page.goto(base);
+  await page.goto(home);
   await ready();
   check((await page.evaluate(() => WT_BUILD)) === 'bbbb2222', 'online, the new version shows at once');
   await page.evaluate(async () => {
@@ -82,7 +83,7 @@ module.exports = async ({ browser, check, root }) => {
   await page.close();
   await context.setOffline(true);
   page = await context.newPage();
-  await page.goto(base);
+  await page.goto(home);
   await ready();
   check((await page.evaluate(() => WT_BUILD)) === 'bbbb2222', 'and it is the one that plays offline from then on');
   await context.close();

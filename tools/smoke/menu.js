@@ -6,8 +6,10 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
   watch(page, 'game');
 
   // ---- main menu: home, mode selection, party setup, settings, and return to home ----
-  await page.goto(base);
-  await page.waitForFunction(() => window.__game && window.__game.state === 'menu');
+  await page.goto(base + '?noattract=1');
+  await page.waitForFunction(
+    () => window.__game && (window.__game.state === 'menu' || window.__game.state === 'attract')
+  );
   check(await page.locator('#play').isVisible(), 'home shows Play');
   check(await page.locator('#openSet').isVisible(), 'home shows Settings');
   check(!(await page.locator('#modes').isVisible()), 'home hides the mode buttons');

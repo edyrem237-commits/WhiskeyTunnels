@@ -233,7 +233,7 @@ addEventListener('keydown', e => {
     if (uiDismissKey(k)) closeSettings();
     return;
   }
-  if (state === 'menu') {
+  if (state === 'menu' || state === 'attract') {
     if (k === 'escape' && menuEscapeKey()) e.preventDefault();
     return;
   }

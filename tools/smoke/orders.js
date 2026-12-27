@@ -2,7 +2,7 @@
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'orders');
-  await page.goto(base + 'index.html?noaudio=1');
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
   await page.waitForFunction(() => window.WT_DEV && typeof openOrders === 'function', null, { timeout: 30000 });
   await page.evaluate(() => {
     window.WT_DEV.load('arena', { party: 'knight', level: 5 });

@@ -85,7 +85,7 @@ module.exports = async ({ browser, base, check, failures }) => {
 
   // the archived maps are off the menu, a saved choice of one falls back, and Dev Test still has them
   const page = await browser.newPage();
-  await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+  await page.goto(base + 'index.html?noaudio=1&noattract=1', { waitUntil: 'networkidle' });
   const menu = await page.evaluate(() => {
     localStorage.setItem(WAVE_MAP_STORAGE, 'mountain-ravine');
     return { listed: waveMapsAvailable().map(o => o.id), saved: loadWavesMapChoice() };

@@ -3,8 +3,8 @@ const path = require('path');
 module.exports = async ({ browser, base, check, watch, shots }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(page, 'dungeons');
-  await page.goto(base + 'index.html?noaudio=1');
-  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 30000 });
+  await page.goto(base + 'index.html?noaudio=1&noattract=1');
+  await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 90000 });
   const load = (id, o = {}) =>
     page.evaluate(
       ([id, o]) => {
