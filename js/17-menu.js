@@ -1310,6 +1310,11 @@ const versionNotes = [
     ['Interface', 'Easier to notice when your side is taking hits.'],
   ],
   [
+    'Buy back the fallen',
+    'In Zombie Waves, points now bring back a dead party member while the run is still going: walk to the supply post and buy Revive (tile 6, shown while somebody is dead). The first one costs 300 points and each later one in a run costs twice as much. They stand up beside you at a quarter health. Points no longer rescue a lost party: when everyone has fallen, the run ends.',
+    ['Zombie Waves', 'Spend points to bring back a fallen companion.'],
+  ],
+  [
     'Smoother on built-in graphics, quicker to load',
     'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
     ['Performance', 'The game runs smoother and loads a little faster.'],

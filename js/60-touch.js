@@ -61,7 +61,6 @@ function touchClick(x, y, button = 0) {
 function touchMode() {
   if (!touchOn || editOn || devView || !ctrl) return '';
   if (state === 'dead') return 'dead';
-  if (state === 'wave_revive') return 'revive';
   if (state !== 'play' || settingsOpen()) return '';
   if (dialogue) return 'dialogue';
   if (command) return 'command';
@@ -629,10 +628,6 @@ function touchPanelTap(f) {
   }
   if (f.moved && (dialogue || f.zoom !== undefined)) return;
   if (f.mode === 'dead') return touchPress('r');
-  if (f.mode === 'revive') {
-    waveReviveClick(f.x, f.y);
-    return;
-  }
   if (f.mode === 'pack' && !held) {
     const it = touchItemAt(f.x, f.y);
     touchPicked = it && it.verb ? { x: f.x, y: f.y, ...it } : null;
