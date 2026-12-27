@@ -63,9 +63,9 @@ module.exports = async ({ browser, base, check, watch }) => {
     ctrl.hp = 1;
     damage(ctrl, 1e9, { x: ctrl.x - 1, y: ctrl.y }, { kb: 3 });
     out.state = state;
-    out.waits = fallShowing() && waveReviveKey('n') && state === 'wave_revive';
+    out.waits = fallShowing() && state === 'dead';
     for (let i = 0; i < 90; i++) (update(1 / 30), i % 5 || render());
-    out.asks = !fallShowing() && waveReviveKey('n') && state === 'dead';
+    out.asks = !fallShowing() && state === 'dead';
     return out;
   });
   check(rest.drains && rest.own, 'letting go drains it, hair stays, and nobody is offered their own body');

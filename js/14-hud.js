@@ -766,8 +766,7 @@ function hud() {
     ctx.globalAlpha = 1;
   }
   if (fallShowing()) return; // js/59-falls.js
-  if (state === 'wave_revive') drawWaveReviveOffer();
-  else if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  if (state === 'dead' && mode === 'waves') drawWaveDeath();
   else if (state === 'dead' && delving()) drawDelveEnd();
   else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';

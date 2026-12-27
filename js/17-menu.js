@@ -1309,6 +1309,11 @@ const versionNotes = [
     "A party member's row at the top left flashes red when they lose health, on desktop and phone, and their Down row flashes for the blow that put them there.",
     ['Interface', 'Easier to notice when your side is taking hits.'],
   ],
+  [
+    'Buy back the fallen',
+    'In Zombie Waves, points now bring back a dead party member while the run is still going: walk to the supply post and buy Revive (tile 6, shown while somebody is dead). The first one costs 300 points and each later one in a run costs twice as much. They stand up beside you at a quarter health. Points no longer rescue a lost party: when everyone has fallen, the run ends.',
+    ['Zombie Waves', 'Spend points to bring back a fallen companion.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

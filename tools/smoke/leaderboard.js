@@ -72,7 +72,6 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     const last = living()[0];
     if (last) damage(last, 99999, last, { kb: 0 });
     while (downed.length && state === 'play') updateDowned(downed[0].t + 1);
-    if (state === 'wave_revive') wavePartyReviveDecline();
     window.__game.render();
     return { state, deaths: [a, b, c].map(m => m.tally.deaths), knocks: a.tally.knocks, rows: combatStats().length };
   });
