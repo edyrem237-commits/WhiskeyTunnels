@@ -1319,6 +1319,11 @@ const versionNotes = [
     'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
     ['Performance', 'The game runs smoother and loads a little faster.'],
   ],
+  [
+    'Crossbow drawstring reload',
+    'Crossbows still aim like muskets on right-click, with crouching for a faster settle. After a shot, press R for a centered top-down crossbow panel: pull straight down on the string with weighted resistance until it latches and you are loaded in one step (faster when crouched, with attack speed, or on the Knight level-5 spike). Interrupting before the latch snaps the string back to empty. Companions still reload on their own; touch uses Span and drag on Shoot while you span.',
+    ['Combat', 'Crossbows reload with one weighted drawstring pull after a shot.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

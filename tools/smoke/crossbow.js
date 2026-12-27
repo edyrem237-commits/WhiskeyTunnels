@@ -1,4 +1,4 @@
-/** Crossbow: RMB aim, manual R reload, AI timer reload, interrupts. */
+/** Crossbow: RMB aim, weighted drawstring reload on R, AI timer reload, interrupts. */
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'crossbow');
@@ -38,18 +38,6 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.xbPullDown = (m, ld, n = 24, dy = 14) => {
       if (!ld) return;
       for (let i = 0; i < n; i++) tickCrossbowGesture(m, ld, 0, dy);
-    };
-    window.xbSeatBolt = (m, ld) => {
-      const L = crossbowWidgetLayout();
-      ld.boltHeld = true;
-      ld.boltIdx = 2;
-      ld.boltX = L.bolts[2][0];
-      ld.boltY = L.bolts[2][1];
-      for (let i = 0; i < 8; i++) {
-        ld.boltX = L.railX + L.railW / 2;
-        ld.boltY = L.railY + 6 + i * 6;
-        tickCrossbowGesture(m, ld, 0, 6);
-      }
     };
   });
 
@@ -101,32 +89,26 @@ module.exports = async ({ browser, base, check, watch }) => {
     out.crouchFaster = ld.progress - pCrouch > 0.04;
     crossbowKey(KB.reloadA);
     ld = m.loads[wid];
-    out.snapped = ld && ld.progress === 0 && !ld.latched && ld.pullVel === 0;
+    out.snapped = ld && ld.progress === 0 && ld.pullVel === 0;
     crossbowKey(KB.reloadA);
     ld = m.loads[wid];
-    window.xbPullDown(m, ld, 40, 16);
-    if (!ld.latched) latchCrossbowString(m, ld);
-    out.latched = ld.latched && ld.stage === 'bolt';
-    crossbowKey(KB.reloadA);
-    ld = m.loads[wid];
-    out.stillLatched = ld && ld.latched && ld.stage === 'bolt' && ld.progress === 1;
-    crossbowKey(KB.reloadA);
-    ld = m.loads[wid];
-    window.xbSeatBolt(m, ld);
+    window.xbPullDown(m, ld, 80, 16);
     out.loaded = crossbowReady(m);
-    m.loads[wid] = newCrossbowLoad(true);
+    out.noLoad = !m.loads[wid];
+    m.loads[wid] = newCrossbowLoad();
+    m.loads[wid].progress = 0.5;
     m.loads[wid].active = true;
-    window.xbSeatBolt(m, m.loads[wid]);
-    out.boltOnly = crossbowReady(m);
+    window.xbPullDown(m, m.loads[wid], 80, 16);
+    out.partialResume = crossbowReady(m);
     return out;
   });
   check(
-    manual.hasLoad && !manual.readyAfterShot && manual.active && manual.latched && manual.pullMoved,
-    'fire opens reload, weighted pull, latch ' + JSON.stringify(manual)
+    manual.hasLoad && !manual.readyAfterShot && manual.active && manual.pullMoved,
+    'fire opens reload and weighted pull moves the string ' + JSON.stringify(manual)
   );
   check(
-    manual.snapped && manual.stillLatched && manual.loaded && manual.boltOnly && manual.crouchFaster,
-    'interrupt rules, crouch boost, bolt seating'
+    manual.snapped && manual.loaded && manual.noLoad && manual.partialResume && manual.crouchFaster,
+    'interrupt snaps back, latch loads at once, crouch boosts pull'
   );
 
   const aimFire = await page.evaluate(() => {
