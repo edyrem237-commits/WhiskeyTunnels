@@ -806,6 +806,33 @@ do
 	end
 end
 
+---------- infected member turns into a runner ----------
+do
+	local g = Game.new()
+	local victim, ally = g:join(1), g:join(2)
+	ally.x += 3
+	g.phase = "fight"
+	g.wave = 2
+	g.total, g.toCome = 0, 0
+	table.clear(g.zombies)
+	victim.infection = 1
+	victim.hp, victim.down, victim.dead = 0, 0.001, false
+	local found = false
+	assert(until_(g, 5, function()
+		if heard(g, "turned") <= 0 then
+			return false
+		end
+		for _, z in g.zombies do
+			if z.name == "runner" and z.look == 2 then
+				found = true
+				return true
+			end
+		end
+		return false
+	end), "fully infected member dies into a runner")
+	assert(found, "infected death spawns a runner zombie")
+end
+
 ---------- wave skip carry (web PR #283) ----------
 do
 	local function livingZombie(g: Game.Game, m: Game.Member, dist: number, hp: number): Game.Zombie

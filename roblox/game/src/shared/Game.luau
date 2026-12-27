@@ -978,7 +978,7 @@ local function raiseParty(self: Game)
 	end
 end
 
-local spawnAt: (self: Game, name: string, x: number, y: number) -> ()
+local spawnAt: (self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?) -> ()
 
 local function die(self: Game, m: Member)
 	m.down, m.dead = 0, true
@@ -1267,7 +1267,8 @@ end
 ---------- zombies ----------
 local LOOKS = { runner = 2, bomber = 3, armored = 4 } :: { [string]: number }
 
-local function spawnAt(self: Game, name: string, x: number, y: number, atWave: number, carry: boolean?, carryTotal: number?)
+spawnAt = function(self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?)
+	atWave = atWave or self.wave
 	local kind = (Numbers :: any)[name] :: Kind
 	local slot = 0
 	-- a slot rests a while before it is used again, so late messages can't mix up two zombies
