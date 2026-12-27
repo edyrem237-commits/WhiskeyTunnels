@@ -1300,6 +1300,11 @@ const versionNotes = [
     ['Party', 'Your companions move more smoothly.'],
   ],
   [
+    'Firebolt bursts on impact',
+    'Firebolt now bursts into flame where it lands, on an enemy, a wall or the ground, with sparks, a puff of smoke and a small scorch mark.',
+    ['Magic', 'An early spell now has an impact effect.'],
+  ],
+  [
     'Smoother on built-in graphics, quicker to load',
     'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
     ['Performance', 'The game runs smoother and loads a little faster.'],
