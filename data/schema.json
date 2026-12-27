@@ -23869,6 +23869,10 @@
               "type": "number",
               "minimum": 0
             },
+            "levelsPerRound": {
+              "type": "number",
+              "minimum": 0
+            },
             "counts": {
               "type": "array",
               "items": {
@@ -23957,7 +23961,7 @@
               "additionalProperties": false
             }
           },
-          "required": ["rounds", "counts", "hits", "bite", "fortPerLevel", "endless"],
+          "required": ["rounds", "levelsPerRound", "counts", "hits", "bite", "fortPerLevel", "endless"],
           "additionalProperties": false
         },
         "stuckSeconds": {

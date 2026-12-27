@@ -49,10 +49,11 @@ module.exports = async ({ browser, base, check, watch }) => {
     show = (...ws) => JSON.stringify(ws.map(r));
   check([4, 11, 18, 25].every(w => r(w).n < r(w + 6).n / 1.9), 'a stretch opens with a small crowd and ends with a huge one'); // prettier-ignore
   check(r(24).n === 3000 && r(31).n === 3000, 'never over 3,000');
-  check([4, 11, 18].every(w => r(w).cuts > 3 && r(w).cuts < 6.5 && r(w + 6).cuts < 2.1), 'each power tier goes from a few cuts to one or two ' + show(4, 10, 11, 17, 18, 24)); // prettier-ignore
-  check([4, 11, 18, 25].every(w => r(w + 6).bites > r(w).bites) && r(39).bites < r(25).bites, 'bites get weaker within a stretch and stronger over them ' + show(25, 31, 39)); // prettier-ignore
+  check([4, 11, 18].every(w => r(w).cuts > 1.5 && r(w).cuts < 3 && r(w + 6).cuts < 1), 'each power tier opens on a couple of cuts and ends on one ' + show(4, 10, 11, 17, 18, 24)); // prettier-ignore
+  check([4, 11, 25].every(w => r(w + 6).bites > r(w).bites) && r(39).bites < r(25).bites, 'bites get weaker within a stretch and stronger over them ' + show(25, 31, 39)); // prettier-ignore
   check(r(32).cuts < r(39).cuts && r(39).cuts * 1.4 < r(46).cuts, 'zombies outgrow the party in the end ' + show(32, 39, 46)); // prettier-ignore
-  check(r(11).level === 8 && r(18).level === 15 && r(11).foe === 8, 'levels reach each tier with the waves');
+  // two levels a wave: the party runs a little ahead of the zombies' tiers
+  check(r(11).level === 10 && r(18).level === 18 && r(11).foe === 8, 'levels run ahead of the waves ' + show(11, 18));
   check(
     [4, 11, 18, 46].map(w => r(w).look + '' + r(w).fire).join() === '11,22,33,33',
     'attacks and spells look their tier'

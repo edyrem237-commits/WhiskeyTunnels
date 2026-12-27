@@ -164,7 +164,7 @@ function tierGear(level) {
   return { health: PT.health[k], might: PT.damage[k] };
 }
 /**
- * XP for a kill. Waves: clearing round n is worth about one level n for each member, whatever the count.
+ * XP for a kill. Waves: clearing round n is worth about `waves.tiers.levelsPerRound` levels n for each member, whatever the count.
  * Elsewhere the enemy type's `xp`, raised by its level and lowered once you have left it behind.
  */
 function enemyXp(t) {
