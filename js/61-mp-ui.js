@@ -283,6 +283,7 @@ function menuScreenMp(screen) {
   menu.querySelector('.screen-label').textContent =
     screen === 'multiplayer' ? 'Multiplayer' : screen === 'home' ? 'Main menu' : 'Game mode';
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
+  diffButton.hidden = screen !== 'home' || !diffKnown;
   menuModes.hidden = screen !== 'modes';
   menuBack.hidden = screen === 'home';
   partySetup.hidden = screen !== 'party';

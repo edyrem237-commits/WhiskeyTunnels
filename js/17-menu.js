@@ -1203,6 +1203,11 @@ const versionNotes = [
     'The spell wheel now holds eight spells of your choice, one step from the key to the spell, instead of kinds of magic with spells behind them. The centre of the wheel (or Spell list in the pack) opens a list of all spells by category: click or drag one onto a place on the wheel, right click a place to clear it. Newly learned spells take a free place by themselves.',
     ['Magic', 'Choose the eight spells on your wheel from one list.'],
   ],
+  [
+    'Home and public side by side',
+    'The home edition’s main menu has a list of everything the public game doesn’t have: what stays at home, and every update made since the last release. It fills itself in.',
+    ['Menus', 'Menu improvements.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1282,12 +1287,58 @@ function showCredits() {
 }
 creditsButton.onclick = showCredits;
 creditsPage.addEventListener('close', () => creditsButton.focus());
+// Home and public: what the public link doesn't have. The deploy writes public.json (tools/build-site.js), the version
+// notes of the released game, so the list keeps itself up to date. Only the home edition has the file.
+const diffButton = document.getElementById('diffButton');
+const diffPage = /** @type {HTMLDialogElement} */ (document.getElementById('editionDiff'));
+let diffKnown = false;
+async function loadEditionDiff() {
+  if (WT_EDITION !== 'home') return;
+  const r = await fetch('public.json?v=' + WT_V);
+  if (!r.ok) throw new Error('public.json: HTTP ' + r.status);
+  const released = await r.json(),
+    has = new Set(released.notes),
+    fresh = versionNotes.filter(([title]) => !has.has(title)).reverse(),
+    row = (title, note) => {
+      const li = document.createElement('li'),
+        strong = document.createElement('strong');
+      strong.textContent = title;
+      li.append(strong);
+      if (note) {
+        const p = document.createElement('p');
+        p.textContent = note;
+        li.append(p);
+      }
+      return li;
+    },
+    waiting = fresh.length + (fresh.length === 1 ? ' update' : ' updates') + ' not public yet';
+  document.getElementById('diffFrom').textContent =
+    'The public game is from ' +
+    new Date(released.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) +
+    '.';
+  document.getElementById('diffKept').textContent = WT_HOME_ONLY.names.join(', ') + '.';
+  document.getElementById('diffCount').textContent = fresh.length ? waiting : 'Everything else is public';
+  document.getElementById('diffNew').replaceChildren(...fresh.map(([title, note]) => row(title, note)));
+  diffButton.textContent = fresh.length ? waiting : 'Home and public';
+  diffKnown = true;
+  diffButton.hidden = menu.dataset.screen !== 'home';
+}
+loadEditionDiff().catch(err => console.warn('no list of what is public:', err));
+diffButton.onclick = () => {
+  diffPage.showModal();
+  diffPage.querySelector('section').scrollTop = 0;
+};
+diffPage.addEventListener('close', () => diffButton.focus());
 /** Escape in the main menu: same as Back / Close, one step at a time. */
 function menuEscapeKey() {
   if (menu.style.display === 'none') return false;
   if (typeof km !== 'undefined' && km.open) return false;
   if (rebinding) return false;
   if (settingsOpen()) return false;
+  if (diffPage.open) {
+    diffPage.close();
+    return true;
+  }
   if (creditsPage.open) {
     creditsPage.close();
     return true;
@@ -1338,6 +1389,7 @@ function menuScreen(screen) {
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
+  diffButton.hidden = screen !== 'home' || !diffKnown;
   const sceneCount = document.getElementById('ventureSceneCount');
   sceneCount.hidden = screen !== 'home';
   if (screen === 'home') sceneCount.textContent = ventureDialogueCount().toLocaleString() + ' venture dialogue scenes';
