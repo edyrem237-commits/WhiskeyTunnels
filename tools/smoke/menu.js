@@ -586,6 +586,8 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
   await sim(page, 30);
   s = await page.evaluate(() => window.__game.perf);
   check(s.fps > 0 && s.zombies === 2 && s.enemies === 12, 'perf overlay reports numbers ' + JSON.stringify(s));
+  const chip = await page.evaluate(() => perfGpu());
+  check(/^(graphics: |GRAPHICS CARD NOT USED)/.test(chip), 'perf overlay names the graphics chip: ' + chip);
   await page.screenshot({ path: path.join(shots, '1-devtest.png') });
 
   // build a wall, cast spells and the cleric heal through the hooks

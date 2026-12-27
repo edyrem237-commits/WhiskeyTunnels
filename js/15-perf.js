@@ -78,6 +78,25 @@ function perfSummary() {
     problems: perf.problems.length,
   };
 }
+let perfGpuName = '';
+/**
+ * The graphics chip the browser draws with. With hardware acceleration off that is a software one, and everything the
+ * game draws falls to the processor: the first thing to rule out when the game is slow on a good computer.
+ */
+function perfGpu() {
+  if (perfGpuName) return perfGpuName;
+  let name = '';
+  const gl = document.createElement('canvas').getContext('webgl');
+  if (gl) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  const off = !name || /swiftshader|llvmpipe|basic render|software/i.test(name),
+    // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x...) Direct3D11 ...)" -> the middle part, without its ids
+    chip = (name.split(', ')[1] || name || 'none').replace(/ \(0x.*| Direct3D.*/, '');
+  return (perfGpuName = off ? 'GRAPHICS CARD NOT USED (' + chip.slice(0, 18) + ')' : 'graphics: ' + chip.slice(0, 38));
+}
 function drawPerf() {
   const s = perfSummary(),
     f = v => v.toFixed(1);
@@ -90,6 +109,7 @@ function drawPerf() {
     'zombies ' + s.zombies + '  enemies ' + s.enemies + '  party ' + s.party,
     'shots ' + s.projectiles + '  forts ' + s.forts + '  draws ' + s.draws,
     'heap ' + mem + '  ' + VW + 'x' + VH + ' at ' + Math.round(renderScale * 100) + '%  build ' + WT_V.slice(0, 8),
+    perfGpu(),
     s.problems ? 'DATA PROBLEMS: ' + s.problems + ' (see console)' : 'data check: ok',
   ];
   const W = 370,
