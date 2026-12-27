@@ -106,6 +106,17 @@ const Dolls = (() => {
     if (gameplayViews.includes(last) && distance(last) <= distance(best) + 0.2) return last;
     return best;
   }
+  // A companion changes the side they look to only when well past the line, and not twice in quick succession.
+  const mirrored = view => view >= 3 && view <= 5;
+  function steadyView(o, angle, state, key) {
+    const last = state[key],
+      next = spriteFacing(angle, last, o.inspectAllViews);
+    if (!o.ai || o.team !== 'party' || o.atk || last === undefined || mirrored(next) === mirrored(last)) return next;
+    const off = Math.abs(Math.atan2(Math.sin(angle - (last - 1) * step), Math.cos(angle - (last - 1) * step)));
+    if (off < step * 0.85 || time - (state[key + 'Flip'] ?? -9) < 0.5) return last;
+    state[key + 'Flip'] = time;
+    return next;
+  }
   function mood(o) {
     if (o.expression) return o.expression;
     if (o.hp <= 0) return 'death';
@@ -422,7 +433,7 @@ const Dolls = (() => {
       t = time + Math.max(0, party?.indexOf(o) ?? 0) * 0.76;
     const state = states.get(o) || {};
     states.set(o, state);
-    const i = (state.body = spriteFacing(o.face, state.body, o.inspectAllViews)),
+    const i = (state.body = steadyView(o, o.face, state, 'body')),
       v = design.views[i];
     const target =
       o === ctrl
@@ -430,7 +441,7 @@ const Dolls = (() => {
         : (o.gaze ?? o.face);
     const delta = Math.atan2(Math.sin(target - o.face), Math.cos(target - o.face));
     const a = o.face + clamp(delta, -step, step);
-    const j = (state.head = spriteFacing(a, state.head, o.inspectAllViews)),
+    const j = (state.head = steadyView(o, a, state, 'head')),
       hv = design.views[j],
       back = j > 4,
       mirror = j >= 3 && j <= 5;
@@ -942,7 +953,7 @@ const Dolls = (() => {
   }
   function prepare(o) {
     const s = states.get(o) || { turn: 0, turnAt: time };
-    const next = spriteFacing(o.face, s.body, o.inspectAllViews);
+    const next = steadyView(o, o.face, s, 'body');
     if (s.body != null && next !== s.body) {
       const difference = ((next - s.body + 12) % 8) - 4;
       s.turn = clamp(difference, -1, 1);

@@ -78,7 +78,10 @@ function updateMember(m, dt) {
   if (m.hp <= 0) return;
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   const faced = m.ai ? aiFaceBegin(m) : 0;
+  const x0 = m.x,
+    y0 = m.y;
   updateMemberMove(m, dt);
+  if (m.ai && !m.order && dt > 0) aiStride(m, x0, y0, dt);
   if (m.ai) aiFaceEnd(m, faced, dt);
   else m.faceWant = undefined;
   // the way you walk, for whoever takes point
