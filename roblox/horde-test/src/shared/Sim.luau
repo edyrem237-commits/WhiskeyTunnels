@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- The crowd: every zombie walks at the nearest player and is pushed off its neighbours. Positions are in tiles.
 -- Plain numbers in arrays, no Roblox objects, so it runs outside Roblox too (see test.luau).
 local Config = require("./Config")
