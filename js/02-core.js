@@ -121,6 +121,7 @@ let wave = 0,
   wT = 0,
   toSpawn = 0,
   waveTotal = 0,
+  waveCarrySpawn = 0,
   spawnAcc = 0,
   bestWave = +(localStorage.getItem('wt-best-wave') || 0);
 let buildOn = false,

@@ -170,7 +170,7 @@ function tierGear(level) {
 function enemyXp(t) {
   const b = t.b || {};
   if (delving() && t.xpPart !== undefined) return delve.floor.pool * t.xpPart; // a share of the floor's (js/62-delve.js)
-  if (mode === 'waves' && t.zombie && waveTotal > 0) {
+  if (mode === 'waves' && t.zombie && waveTotal > 0 && !t.waveCarry) {
     const n = Math.max(1, party.length);
     return ((waveXp() / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1));
   }

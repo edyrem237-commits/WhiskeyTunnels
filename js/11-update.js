@@ -844,7 +844,7 @@ function spawnInTile(type, x, y, mult) {
   const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
   spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
 }
-function spawnZombieEdge(forcedSide = null, surge = false) {
+function spawnZombieEdge(forcedSide = null, surge = false, carry = false) {
   const S = MW,
     mult = waveHp(wave),
     kind = surge ? waveKindSurge() : waveKind();
@@ -855,9 +855,11 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
       [x, y] = spots[ri(0, spots.length - 1)];
     lastSpawnEdge = lane;
     spawnInTile(kind, x, y, mult);
-    ents[ents.length - 1].aggro = true;
-    ents[ents.length - 1].z = elevAt(x, y);
-    if (lane >= 0 && lanes[lane].drop) boardForDrop(ents[ents.length - 1], x, y, spots);
+    const z = ents[ents.length - 1];
+    z.aggro = true;
+    z.z = elevAt(x, y);
+    if (carry) z.waveCarry = true;
+    if (lane >= 0 && lanes[lane].drop) boardForDrop(z, x, y, spots);
     return true;
   }
   for (let t = 0; t < 12; t++) {
@@ -868,7 +870,9 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
     if (solid(x, y) || fortCells[y * MW + x]) continue;
     lastSpawnEdge = side;
     spawnInTile(kind, x, y, mult);
-    ents[ents.length - 1].aggro = true;
+    const z = ents[ents.length - 1];
+    z.aggro = true;
+    if (carry) z.waveCarry = true;
     return true;
   }
   return false;
@@ -913,6 +917,26 @@ const waveRamp = (w, r) => waveRampIdx(waveScale(w), r);
 /** Hits a zombie of round w takes from an ordinary swing at its level. */
 const waveHits = w => (isPrelimWave(w) ? WV.prelim.hitsToKill : tierHits(waveScale(w)));
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
+const SKIP_COUNTS = 0.9; // share of this wave's own zombies dead for a skip to count as clearing it
+/** Living zombies that count toward clearing this wave (not carried from earlier skips). */
+function waveOwnAlive() {
+  return ents.reduce((n, e) => n + (e.zombie && e.hp > 0 && !e.waveCarry ? 1 : 0), 0);
+}
+/** This wave's own zombies still unspawned or on the map. */
+function waveOwnRemaining() {
+  return toSpawn + waveOwnAlive();
+}
+/** Dead share (0–1) of this wave's own quota only. */
+function waveOwnKillShare() {
+  if (!waveTotal) return 0;
+  return clamp(1 - waveOwnRemaining() / waveTotal, 0, 1);
+}
+function flushCarrySpawns() {
+  while (waveCarrySpawn > 0 && ents.length < waveMaxAlive()) {
+    if (!spawnZombieEdge(null, false, true)) break;
+    waveCarrySpawn--;
+  }
+}
 function beginWave() {
   wave++;
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
@@ -921,11 +945,15 @@ function beginWave() {
   spawnAcc = 0;
   pickWaveMix();
   intensityOnBeginWave();
+  flushCarrySpawns();
   banner('WAVE ' + wave + (mode === 'waves' && tougherWave(wave) ? ' · TOUGHER ZOMBIES' : ''), '#e14b4b');
   sfx('wave_start');
+  // N held through a break must not skip the round that just started.
+  keys[KB.nextWave] = false;
+  for (const code in downAs) if (downAs[code] === KB.nextWave) delete downAs[code];
 }
-/** Ends the round. A skipped one pays for the `share` of its zombies that died, and is a best wave only from SKIP_COUNTS up. */
-function clearWave(share = 1, skipped = false) {
+/** Pays for the `share` of this wave's own zombies cleared or skipped. */
+function wavePayout(share, skipped) {
   const w = Math.floor((WV.rewardWood + WV.rewardWoodPerWave * wave) * share),
     ir = Math.floor((WV.rewardIron + WV.rewardIronPerWave * wave) * share),
     counts = share >= SKIP_COUNTS;
@@ -940,9 +968,7 @@ function clearWave(share = 1, skipped = false) {
       localStorage.setItem('wt-best-wave', String(bestWave));
     } catch (e) {}
   }
-  wphase = 'build';
   sfx('wave_clear');
-  wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
   const pn = wavePrelimN();
   const opened =
     counts &&
@@ -962,16 +988,24 @@ function clearWave(share = 1, skipped = false) {
     '#f0ede4'
   );
 }
-/** The next-wave key: cuts the break short, or ends the round now. What is left of it falls apart, for no XP. */
+/** Ends the round after this wave's own zombies are gone. Carried zombies stay in play. */
+function clearWave(share = 1, skipped = false) {
+  wavePayout(share, skipped);
+  wphase = 'build';
+  wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
+}
+/** The next-wave key: cuts the break short, or skips the round into the next with leftovers carried forward. */
 function skipWave() {
   if (wphase === 'build') {
     wT = 0;
     return;
   }
-  const left = toSpawn + ents.reduce((n, e) => n + (e.zombie && e.hp > 0 ? 1 : 0), 0);
-  for (const e of ents) if (e.zombie && e.hp > 0) crumble(e);
+  const share = waveOwnKillShare();
+  waveCarrySpawn += toSpawn;
   toSpawn = 0;
-  clearWave(waveTotal ? clamp(1 - left / waveTotal, 0, 1) : 0, true);
+  for (const e of ents) if (e.zombie && e.hp > 0 && !e.waveCarry) e.waveCarry = true;
+  wavePayout(share, true);
+  beginWave();
 }
 /** A zombie dies of nobody's doing: no XP, no kill credit. */
 function crumble(e) {
@@ -983,8 +1017,7 @@ function crumble(e) {
 // Strays: zombies that would hold up a round rot away over `decaySeconds`. One is stuck after `stuckSeconds` on the
 // same spot with no zombie attacking nearby (a crowd queueing at a wall or around the party is not stuck). Once the
 // whole round has arrived, one is also lost after `lonelySeconds` far from the party with hardly any others around.
-const SKIP_COUNTS = 0.9, // share of a round that must be dead for a skip to count as clearing it
-  STRAY_TICK = 0.5, // seconds between checks
+const STRAY_TICK = 0.5, // seconds between checks
   STRAY_MOVE = 1.5, // tiles from its spot that count as having moved
   STRAY_CELL = 8, // tiles; "nearby" is the cell it stands in and the eight around it
   STRAY_CROWD = 3, // this many others nearby is company
@@ -1026,6 +1059,7 @@ function tickStrays(dt) {
     } else e.stillT += step;
     const lonely =
       toSpawn === 0 &&
+      waveCarrySpawn === 0 &&
       others < STRAY_CROWD &&
       !party.some(p => p.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < STRAY_PARTY);
     e.lonelyT = lonely ? (e.lonelyT || 0) + step : 0;
@@ -1043,6 +1077,10 @@ function updateWaves(dt) {
   }
   tickStrays(dt);
   tickHordeSurge(dt);
+  while (waveCarrySpawn > 0 && ents.length < waveMaxAlive()) {
+    if (!spawnZombieEdge(null, false, true)) break;
+    waveCarrySpawn--;
+  }
   if (toSpawn > 0 && !waveSurge) {
     // zombies keep arriving for most of the round's target length
     const spawnPortion = isPrelimWave(wave) ? WV.prelim.spawnPortion : WV.spawnPortion;
@@ -1055,7 +1093,7 @@ function updateWaves(dt) {
       if (spawnZombieEdge()) toSpawn--;
       else break;
     }
-  } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
+  } else if (waveOwnRemaining() <= 0) clearWave(); // carried zombies and dev-test extras don't hold up the wave
 }
 const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside

@@ -320,7 +320,7 @@ function drawInfection(m, x, y) {
 // ---------- points ----------
 /** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
 function waveKill(t) {
-  if (mode !== 'waves' || !t.zombie) return;
+  if (mode !== 'waves' || !t.zombie || t.waveCarry) return;
   if (t.type === 'zombie_bomber' && !t.kegBlown)
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
   if (!isMember(t.lastBy)) return;
