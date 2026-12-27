@@ -85,7 +85,7 @@ function drawUiTag(
 function drawUiHint(cx, cy, text) {
   drawUiTag(cx, cy, touchWords(text), { font: uiText(12), color: UI.text, edge: UI.line, h: 22 });
 }
-// Inventory side panel, magic radial, spell memory, heal radial.
+// Inventory side panel, heal radial. The spell wheel and spell list are in js/09-spellwheel.js.
 // ---------- inventory: one arch panel on the left side; the game stays visible on the right ----------
 let invOpen = false,
   held = null,
@@ -370,14 +370,14 @@ function drawInventory() {
     );
   }
   drawInvDetails(L);
-  if (m.c.spells) {
+  if (canOpenMagicRadial(m)) {
     const b = invMemBtn(L),
       on = !held && mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
     drawUiTile(b.x, b.y, b.w, b.h, { on });
     ctx.fillStyle = uiTileInk({ on });
     ctx.font = uiDisplay(16);
     ctx.textAlign = 'center';
-    ctx.fillText('Spell memory (' + m.mem.length + ')', b.x + b.w / 2, b.y + 17, b.w - 8);
+    ctx.fillText('Spell list', b.x + b.w / 2, b.y + 17, b.w - 8);
     ctx.textAlign = 'left';
   }
   if (held) {
@@ -454,11 +454,10 @@ function invClick(button) {
       return true;
     }
   }
-  if (m.c.spells && !held) {
+  if (canOpenMagicRadial(m) && !held) {
     const b = invMemBtn(L);
     if (mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h) {
-      memOpen = true;
-      memSel = null;
+      openSpellList();
       return true;
     }
   }
@@ -526,215 +525,6 @@ function closeInv() {
   openProp = null;
 }
 
-// ---------- 2-tier modular magic radial (Q) and spell memory ----------
-let radial = null,
-  memOpen = false,
-  memSel = null;
-function openRadial() {
-  if (!canOpenMagicRadial(ctrl)) return;
-  aiming = false;
-  orderMenu = null;
-  radial = {
-    stage: 'category', // 'category' -> 'spell'
-    cat: null,
-    cx: touchOn ? VW / 2 : clamp(mouse.sx, 210, VW - 280),
-    cy: touchOn ? VH / 2 : clamp(mouse.sy, 195, VH - 195),
-    hover: -1,
-    moved: false,
-  };
-}
-function radialItems() {
-  if (!radial) return [];
-  if (radial.stage === 'category') {
-    // Spell knowledge: a category with no known spell is a bare "?" tile (js/23-progress.js)
-    return MAGIC_CATEGORIES.map(c =>
-      !catDiscovered(ctrl, c)
-        ? { kind: 'unknown', id: c.id, name: '?', color: '#4a453e', unlocked: false, sub: '' }
-        : {
-            kind: 'cat',
-            id: c.id,
-            cat: c,
-            name: c.name,
-            color: c.color,
-            unlocked: magicCatUnlocked(ctrl, c),
-            sub: !c.integrated
-              ? 'LOCKED'
-              : c.clericOnly && !ctrl.c.clerical
-                ? 'CLERIC ONLY'
-                : ctrl.discovered
-                  ? catSpells(ctrl, c).filter(id => spellDiscovered(ctrl, id)).length + ' KNOWN'
-                  : c.spells.length + ' SPELLS',
-          }
-    );
-  }
-  const cat = radial.cat;
-  // Only known spells are listed; one "?" tile stands for everything not found out yet.
-  const all = cat ? catSpells(ctrl, cat) : [],
-    shown = all.filter(id => spellDiscovered(ctrl, id));
-  const unknownTile =
-    shown.length < all.length
-      ? [{ kind: 'unknown', id: '?', name: '?', color: '#4a453e', unlocked: false, sub: '' }]
-      : [];
-  return shown
-    .map(id => {
-      const sp = SP[id];
-      const unlocked = magicSpellUnlocked(ctrl, id);
-      let sub = 'LOCKED';
-      // spells still to take in the skill tree (or, in the campaign, to read from a scroll)
-      if (!unlocked && sp && magicCatUnlocked(ctrl, cat))
-        sub =
-          ctrl.level < spellLevel(id)
-            ? 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id)
-            : usesTree()
-              ? 'IN TREE'
-              : 'NOT LEARNED';
-      if (unlocked && sp) {
-        if (id === 'simple_heal' || id === 'fatigue_sapping') sub = (sp.manaPerSecond || 3) + ' MP/S';
-        else if (id === 'healing_prayer') sub = (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
-        else if (isHeldSpell(id)) sub = heldCost(sp);
-        else if (sp.manaPerTile) sub = sp.manaPerTile + ' MP/TILE';
-        else if (spellCdLeft(ctrl, id) > 0) sub = 'CD ' + Math.ceil(spellCdLeft(ctrl, id)) + 'S';
-        else sub = (sp.mana || 0) + ' MP' + (sp.cooldown ? ' / ' + sp.cooldown + 'S' : '');
-      }
-      return {
-        kind: 'spell',
-        id,
-        name: sp ? sp.name : id,
-        color: cat ? cat.color : '#b8b6b0',
-        unlocked,
-        sub,
-      };
-    })
-    .concat(unknownTile);
-}
-// More than RADIAL_RING spells: the first 8 sit on an inner ring, the rest on an outer ring.
-const RADIAL_RING = 8;
-const RADIAL_R1 = touchOn ? 112 : 150,
-  RADIAL_R2 = touchOn ? 205 : 265,
-  RADIAL_WIDE = touchOn ? 1.75 : 1; // a phone is low and wide, so the rings are too
-const radialDense = () => !!radial && radial.stage === 'spell' && radialItems().length > RADIAL_RING;
-function radialLayout() {
-  const items = radialItems(),
-    n = Math.max(1, items.length);
-  if (radialDense()) {
-    const nOut = n - RADIAL_RING;
-    return items.map((item, i) => {
-      const inner = i < RADIAL_RING,
-        k = inner ? i : i - RADIAL_RING,
-        m = inner ? RADIAL_RING : nOut,
-        R = inner ? RADIAL_R1 : RADIAL_R2,
-        a = -Math.PI / 2 + (k / m) * Math.PI * 2;
-      return Object.assign({}, item, {
-        i,
-        x: radial.cx + Math.cos(a) * R * RADIAL_WIDE,
-        y: radial.cy + Math.sin(a) * R,
-        a,
-      });
-    });
-  }
-  const R = 132;
-  return items.map((item, i) => {
-    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
-    return Object.assign({}, item, { i, x: radial.cx + Math.cos(a) * R, y: radial.cy + Math.sin(a) * R, a });
-  });
-}
-const memBtn = () => ({
-  x: radial.cx + (radialDense() ? (touchOn ? 440 : 330) : 190),
-  y: radial.cy - 20,
-  w: 96,
-  h: 40,
-});
-function updateRadialHover() {
-  if (!radial) return;
-  const dx = (mouse.sx - radial.cx) / (radialDense() ? RADIAL_WIDE : 1),
-    dy = mouse.sy - radial.cy;
-  if (Math.hypot(dx, dy) < 42) {
-    radial.hover = -1;
-    return;
-  }
-  radial.moved = true;
-  const n = radialItems().length;
-  if (!n) {
-    radial.hover = -1;
-    return;
-  }
-  const turn = (Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2),
-    slot = m => ((Math.round(turn * m) % m) + m) % m;
-  if (radialDense()) {
-    // inner or outer ring by distance from the hub, then the slot by angle
-    const outer = Math.hypot(dx, dy) > (RADIAL_R1 + RADIAL_R2) / 2;
-    radial.hover = outer ? RADIAL_RING + slot(n - RADIAL_RING) : slot(RADIAL_RING);
-    return;
-  }
-  radial.hover = slot(n);
-}
-function closeRadial(pick) {
-  if (pick && radial && radial.hover >= 0) {
-    const items = radialItems(),
-      it = items[radial.hover];
-    if (it) {
-      if (it.kind === 'unknown') {
-        say(ctrl, 'Not known yet', '#b8b6b0', 0.8);
-        return;
-      }
-      if (!it.unlocked) {
-        say(ctrl, it.sub === 'CLERIC ONLY' ? 'Cleric only' : it.name + ' not unlocked', '#b8b6b0', 0.8);
-        return;
-      }
-      if (it.kind === 'cat') {
-        radial.stage = 'spell';
-        radial.cat = it.cat;
-        radial.hover = -1;
-        radial.moved = false;
-        if (radialDense()) {
-          // keep both rings and the MEMORY button on screen
-          radial.cx = clamp(radial.cx, 330, Math.max(330, VW - 440));
-          radial.cy = clamp(radial.cy, 300, Math.max(300, VH - 300));
-        }
-        sfx('ui_click');
-        return;
-      }
-      if (it.kind === 'spell') {
-        ctrl.spell = it.id;
-        readyHand(ctrl, 'spell');
-        say(ctrl, touchWords(it.name + ': hold left click to cast'), it.color, 0.9);
-      }
-    }
-  }
-  radial = null;
-}
-function radialClick(button) {
-  if (!radial) return;
-  const b = memBtn();
-  if (ctrl.c.spells && mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h) {
-    radial = null;
-    memOpen = true;
-    memSel = null;
-    return;
-  }
-  // Clicking the center box in spell stage returns to categories
-  if (
-    button === 0 &&
-    radial.stage === 'spell' &&
-    Math.abs(mouse.sx - radial.cx) <= 50 &&
-    Math.abs(mouse.sy - radial.cy) <= 20
-  ) {
-    radial.stage = 'category';
-    radial.cat = null;
-    radial.hover = -1;
-    sfx('ui_click');
-    return;
-  }
-  updateRadialHover();
-  if (button === 0 && radial.hover >= 0) closeRadial(true);
-  else if (button === 2) {
-    if (radial.stage === 'spell') {
-      radial.stage = 'category';
-      radial.cat = null;
-      radial.hover = -1;
-    } else radial = null;
-  }
-}
 /** Radial centre: a small Gothic arch-topped slate with the hovered name in the display face. */
 function drawHub(cx, cy, w, h, text, sub = '') {
   const x = cx - w / 2,
@@ -763,164 +553,6 @@ function drawHub(cx, cy, w, h, text, sub = '') {
     ctx.fillText(sub, cx, cy + 15, w - 14);
   }
 }
-function drawRadial() {
-  if (!radial || !ctrl) return;
-  updateRadialHover();
-  ctx.fillStyle = 'rgba(0,0,0,.48)';
-  ctx.fillRect(0, 0, VW, VH);
-  ctx.textAlign = 'center';
-  const layout = radialLayout();
-  for (const s of layout) {
-    const on = s.i === radial.hover,
-      cur = s.kind === 'spell' && s.id === ctrl.spell,
-      locked = !s.unlocked,
-      learn = !!s.learnable,
-      dense = radialDense(),
-      w = dense ? 104 : 112,
-      h = dense ? 44 : 56;
-    const o = { on: on && !locked, cur: cur || learn, locked: locked && !learn, accent: learn ? '#7fe3ff' : s.color };
-    drawUiTile(s.x - w / 2, s.y - h / 2, w, h, o);
-    ctx.fillStyle = learn && !o.on ? '#bfeefa' : uiTileInk(o);
-    ctx.font = uiDisplay(dense ? 15 : 18);
-    ctx.fillText(s.name, s.x + 2, s.y + (dense ? 0 : 1), w - 12);
-    ctx.font = uiText(10);
-    ctx.fillStyle = learn ? (o.on ? '#245f8f' : '#7fe3ff') : o.locked ? '#55534f' : o.on ? '#3a3a3c' : UI.muted;
-    ctx.fillText(s.sub, s.x + 2, s.y + (dense ? 14 : 18), w - 12);
-  }
-  // Center hub
-  const hv = radial.hover >= 0 ? layout[radial.hover] : null;
-  drawHub(radial.cx, radial.cy, 104, 40, radial.stage === 'spell' ? (hv ? hv.name : 'Back') : hv ? hv.name : 'Magic');
-  if (ctrl.c.spells) {
-    const b = memBtn(),
-      bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
-    drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
-    ctx.fillStyle = uiTileInk({ on: bon });
-    ctx.font = uiDisplay(18);
-    ctx.fillText('Memory', b.x + b.w / 2, b.y + 18);
-    ctx.font = uiText(10);
-    ctx.fillText(ctrl.mem.length + ' stored', b.x + b.w / 2, b.y + 32);
-  }
-  if (touchOn && radialDense()) return; // the lowest spell is there
-  drawUiHint(
-    radial.cx,
-    radialDense() ? Math.min(VH - 14, radial.cy + RADIAL_R2 + 40) : radial.cy + 191,
-    radial.stage === 'category'
-      ? 'Click a magic category   greyed out = locked   right click / ' + keyName(KB.ability) + ': close'
-      : (ctrl.treePts > 0
-          ? ctrl.treePts + ' tree points: ' + keyName(KB.skills) + '   '
-          : 'Click a spell to equip   ') +
-          'center / right click: back   ' +
-          keyName(KB.ability) +
-          ': close'
-  );
-}
-// spell memory: every known spell that is not on the radial. Click one, then a slot, to swap them
-// The memory side grows extra columns when many spells are known.
-function memLayout() {
-  const n = ctrl.slots.length,
-    m = Math.max(1, ctrl.mem.length),
-    cols = clamp(Math.ceil(m / 8), 2, 8),
-    w = 274 + cols * 118,
-    rows = Math.max(Math.ceil(n / 2), Math.ceil(m / cols)),
-    h = 110 + rows * 44;
-  return { x: Math.max(4, (VW - w) / 2), y: Math.max(4, (VH - h) / 2), w, h, rows, cols };
-}
-function memCells() {
-  const L = memLayout(),
-    out = [];
-  ctrl.slots.forEach((id, i) =>
-    out.push({ where: 'slot', i, id, x: L.x + 20 + (i % 2) * 118, y: L.y + 70 + Math.floor(i / 2) * 44, w: 110, h: 38 })
-  );
-  ctrl.mem.forEach((id, i) =>
-    out.push({
-      where: 'mem',
-      i,
-      id,
-      x: L.x + 274 + (i % L.cols) * 118,
-      y: L.y + 70 + Math.floor(i / L.cols) * 44,
-      w: 110,
-      h: 38,
-    })
-  );
-  return out;
-}
-function memClick(button) {
-  const L = memLayout();
-  if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) {
-    memOpen = false;
-    memSel = null;
-    return;
-  }
-  const c = memCells().find(c => mouse.sx >= c.x && mouse.sx < c.x + c.w && mouse.sy >= c.y && mouse.sy < c.y + c.h);
-  if (!c) return;
-  if (!memSel) {
-    memSel = { where: c.where, i: c.i };
-    return;
-  }
-  const arr = w => (w === 'slot' ? ctrl.slots : ctrl.mem),
-    A = arr(memSel.where),
-    B = arr(c.where);
-  const a = A[memSel.i],
-    b = B[c.i];
-  A[memSel.i] = b;
-  B[c.i] = a;
-  ctrl.mem = ctrl.mem.filter(Boolean); // memory has no gaps; empty radial slots stay empty
-  if (!ctrl.slots.includes(ctrl.spell)) ctrl.spell = ctrl.slots.find(Boolean) || null;
-  memSel = null;
-}
-function drawMemory() {
-  if (!memOpen || !ctrl) return;
-  const L = memLayout();
-  ctx.fillStyle = 'rgba(0,0,0,.5)';
-  ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(L.x + 8, L.y + 8, L.w, L.h);
-  drawSlate(L.x, L.y, L.w, L.h);
-  ctx.fillStyle = UI.frame;
-  for (const left of [L.x, L.x + L.w - 7]) ctx.fillRect(left, L.y, 7, L.h);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = UI.paper;
-  ctx.font = uiDisplay(24);
-  ctx.fillText('SPELL MEMORY', L.x + 20, L.y + 32);
-  ctx.font = uiText(13);
-  ctx.fillStyle = UI.muted;
-  ctx.textAlign = 'right';
-  ctx.fillText(ctrl.c.name, L.x + L.w - 20, L.y + 32);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = UI.line;
-  ctx.fillRect(L.x + 20, L.y + 42, L.w - 40, 1);
-  ctx.fillStyle = UI.muted;
-  ctx.font = uiText(11);
-  ctx.fillText('RADIAL SLOTS', L.x + 20, L.y + 62);
-  ctx.fillText('MEMORY', L.x + 274, L.y + 62);
-  ctx.font = uiText(12);
-  ctx.fillText(touchWords('Click one, then another, to swap   right click: close'), L.x + 20, L.y + L.h - 14);
-  for (const c of memCells()) {
-    const sel = memSel && memSel.where === c.where && memSel.i === c.i,
-      hov = mouse.sx >= c.x && mouse.sx < c.x + c.w && mouse.sy >= c.y && mouse.sy < c.y + c.h,
-      sp = c.id && SP[c.id];
-    const o = { on: sel, cur: hov && !sel, locked: !sp, accent: sp ? ELCOL[spellEl(c.id)] : '' };
-    drawUiTile(c.x, c.y, c.w, c.h, o);
-    ctx.fillStyle = uiTileInk(o);
-    ctx.font = uiDisplay(16);
-    ctx.fillText((c.where === 'slot' ? c.i + 1 + '  ' : '') + (sp ? sp.name : 'Empty'), c.x + 9, c.y + 16, c.w - 14);
-    if (sp) {
-      ctx.font = uiText(10);
-      ctx.fillStyle = sel ? '#3a3a3c' : UI.muted;
-      ctx.fillText(
-        sp.manaPerTile ? sp.manaPerTile + ' MP/TILE' : isHeldSpell(c.id) ? heldCost(sp) : sp.mana + ' MP',
-        c.x + 9,
-        c.y + 31
-      );
-    }
-  }
-  if (!ctrl.mem.length) {
-    ctx.fillStyle = UI.dim;
-    ctx.font = uiText(12);
-    ctx.fillText('Nothing stored yet', L.x + 274, L.y + 88);
-  }
-}
-
 // heal radial: hold the healing key, point at an item, let go
 let healRad = null,
   healDown = null;

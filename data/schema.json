@@ -14773,7 +14773,7 @@
           "minimum": 0
         },
         "slots": {
-          "description": "Spells on the radial bar (Q). Any more known spells go to spell memory.",
+          "description": "Places on the spell wheel (E). Any more known spells wait in the spell list.",
           "type": "number",
           "minimum": 0
         },

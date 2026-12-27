@@ -2940,11 +2940,7 @@ async function suiteFormSpells() {
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
-    ok(
-      cat.name + ': handmade spells in the Q radial category',
-      cat.spells.length === handmadeCounts[cat.id],
-      cat.spells.length
-    );
+    ok(cat.name + ': handmade spells in the category', cat.spells.length === handmadeCounts[cat.id], cat.spells.length);
   ok(
     'every spell id in data/defaults.json is valid in MAGIC_CATEGORIES',
     Object.keys(SP)
@@ -3402,12 +3398,10 @@ async function suiteSpellKnowledge() {
   const save = { discovered: m.discovered, known: m.known, spell: m.spell };
   m.known = { firebolt: true };
   m.discovered = {};
-  const stage = cat => {
-    radial = { stage: cat ? 'spell' : 'category', cat, cx: 640, cy: 400, hover: -1, moved: false };
-    const items = radialItems();
-    radial = null;
-    return items;
-  };
+  const stage = cat =>
+    cat
+      ? spellListRows(m).find(r => r.cat === cat).items
+      : spellListRows(m).map(r => ({ id: r.cat.id, name: r.name, kind: r.name === '?' ? 'unknown' : 'cat' }));
   const fire = MAGIC_CATEGORIES.find(c => c.id === 'fire');
   let cats = stage(null);
   ok(
@@ -4147,7 +4141,7 @@ const SUITES = [
   ['Spell x Target / effect', suiteSpells],
   ['Skill tree x class x caps', suiteSkillTree],
   ['Handmade spellbook x cast + save prune', suiteFormSpells],
-  ['Spell knowledge x Q radial (campaign)', suiteSpellKnowledge],
+  ['Spell knowledge x spell list (campaign)', suiteSpellKnowledge],
   ['First venture x church x apprenticeship x history', suiteOpening],
   ['Quest list x J key x saved hotbar keys', suiteQuests],
   ['Nun x clerical companion AI', suiteNunCleric],

@@ -109,7 +109,7 @@ const classOn = cid => !CLASSES_OFF.includes(cid);
 const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
 const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // all spells in data/defaults.json
-// Modular magic categories for the 2-tier Q radial. Only integrated categories/spells can be picked;
+// Magic categories: the headings of the spell list. Only integrated categories/spells can be picked;
 // locked or class-restricted entries stay visible and greyed out so nothing disappears.
 const MAGIC_CATEGORIES = [
   {
@@ -227,7 +227,7 @@ const KB_LABEL = {
   torch: 'Hotbar: torch',
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
-  ability: 'Class ability (magic users: spell radial)',
+  ability: 'Class ability (magic users: spell wheel)',
   ultimate: 'Ultimate (glyph users: hold to draw a glyph)',
   plant: 'Plant a seed',
   nextWave: 'Skip wave / start the next now',
