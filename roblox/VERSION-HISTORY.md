@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (e) — Wave skip carry
+
+- **Skip into the next wave:** Pressing **N** or **Start now** during an active wave immediately starts the next wave. Every zombie still unspawned or alive from that wave is carried forward, in addition to the new wave’s normal count.
+- **Progress:** Carried zombies do not count toward the current wave’s clear quota. Only that wave’s own spawns and living zombies matter for ending the wave and for skip payouts (wood, iron, heals).
+- **Rewards:** Carried zombies still grant kill points and XP from their source wave (`carryWave` / `carryTotal`). Carried bombers still leave a death fuse. Repeated skips stack batches again.
+- **Break:** **N** during intermission still starts the next wave immediately. A normal clear leaves carried zombies in the field. New runs reset carry batches.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox wave skip carry',
+  'In Zombie Waves on Roblox, skipping a wave during the fight now carries every leftover zombie into the next wave immediately, matching the web game. Carried zombies do not count toward clearing the new wave but still pay their original kill rewards.',
+  ['Zombie Waves', 'Skip carries leftovers into the next wave on Roblox, like the web game.'],
+]
+```
+
 ## 2026-12-27 (d) — Clearer party and zombie sprites
 
 - **Figures:** The Knight, Mage, Cleric, Barbarian and zombies are filmed at twice the web game’s pixels, with the original colours and smooth edges instead of a 160-colour sheet and three levels of transparency. Faces stay readable at the normal camera distance. They still stand the same size in the world, on the same foot marks.

@@ -78,6 +78,7 @@ function Game.new(friends: boolean?)
 		pickupId = 0,
 		pilots = {} :: { [number]: number },
 		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
+		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -822,13 +823,17 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 		by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
 		by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
 		Companion.enrage(self, by)
-		WaveKit.onKill(self.kit, self.wave, self.total, z.name, by.id, self.news)
+		local rw = if z.carry then z.carryWave else self.wave
+		local rt = if z.carry then z.carryTotal else self.total
+		WaveKit.onKill(self.kit, rw :: number, rt :: number, z.name, by.id, self.news)
 	end
 	if z.name == "bomber" then
 		table.insert(self.fuses, { x = z.x, y = z.y, t = W.bomber.deathFuse, by = by, bite = z.bite, level = z.level })
 	end
 	local n = math.max(1, countStanding(self))
-	local xp = Waves.xp(self.wave) / math.max(1, self.total) * n / (1 + Numbers.levels.share * (n - 1))
+	local rw = if z.carry then z.carryWave else self.wave
+	local rt = if z.carry then z.carryTotal else self.total
+	local xp = Waves.xp(rw :: number) / math.max(1, rt :: number) * n / (1 + Numbers.levels.share * (n - 1))
 	for _, m in self.members do
 		if standing(m) then
 			addXp(self, m, if m == by then xp else xp * Numbers.levels.share)
@@ -973,7 +978,7 @@ local function raiseParty(self: Game)
 	end
 end
 
-local spawnAt: (self: Game, name: string, x: number, y: number) -> ()
+local spawnAt: (self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?) -> ()
 
 local function die(self: Game, m: Member)
 	m.down, m.dead = 0, true
@@ -1261,7 +1266,9 @@ end
 
 ---------- zombies ----------
 local LOOKS = { runner = 2, bomber = 3, armored = 4 } :: { [string]: number }
-function spawnAt(self: Game, name: string, x: number, y: number)
+
+spawnAt = function(self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?)
+	atWave = atWave or self.wave
 	local kind = (Numbers :: any)[name] :: Kind
 	local slot = 0
 	-- a slot rests a while before it is used again, so late messages can't mix up two zombies
@@ -1271,23 +1278,85 @@ function spawnAt(self: Game, name: string, x: number, y: number)
 		self.slots += 1
 		slot = self.slots
 	end
-	local hp = Waves.health(self.wave) * kind.hp / Numbers.zombie.hp
+	local hp = Waves.health(atWave) * kind.hp / Numbers.zombie.hp
 	table.insert(self.zombies, {
 		slot = slot, name = name, kind = kind, look = LOOKS[name] or math.random(0, 1),
 		x = x, y = y, face = 0, hp = hp, maxHp = hp,
-		level = Waves.level(self.wave, lead(self)), bite = Waves.bite(self.wave),
+		level = Waves.level(atWave, lead(self)), bite = Waves.bite(atWave),
 		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
 		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 		stillX = x, stillY = y, still = 0, lonely = 0,
+		carry = carry, carryWave = if carry then atWave else nil, carryTotal = carryTotal,
 	})
 end
 
-local function spawn(self: Game, surge: boolean)
-	local name = Waves.kind(self.wave, self.feature, surge)
+local function spawnKind(self: Game, atWave: number, feature: string?, surge: boolean): boolean
+	local name = Waves.kind(atWave, feature, surge)
 	local p = Field.spawns[math.random(#Field.spawns)]
 	-- the whole body inside the tile
 	local room = math.max(0, 0.5 - ((Numbers :: any)[name] :: Kind).size - 0.02) * 2
-	spawnAt(self, name, p[1] + 0.5 + (math.random() - 0.5) * room, p[2] + 0.5 + (math.random() - 0.5) * room)
+	spawnAt(self, name, p[1] + 0.5 + (math.random() - 0.5) * room, p[2] + 0.5 + (math.random() - 0.5) * room, atWave)
+	return true
+end
+
+local function spawn(self: Game, surge: boolean)
+	spawnKind(self, self.wave, self.feature, surge)
+end
+
+local function carryQueued(self: Game): number
+	local n = 0
+	for _, b in self.carryBatches do
+		n += b.n
+	end
+	return n
+end
+
+local function spawnOneCarry(self: Game): boolean
+	while #self.carryBatches > 0 and self.carryBatches[1].n <= 0 do
+		table.remove(self.carryBatches, 1)
+	end
+	if #self.carryBatches == 0 then
+		return false
+	end
+	local b = self.carryBatches[1]
+	if not spawnKind(self, b.w, b.feature, false) then
+		return false
+	end
+	local z = self.zombies[#self.zombies]
+	z.carry = true
+	z.carryWave = b.w
+	z.carryTotal = b.total
+	b.n -= 1
+	return true
+end
+
+local function flushCarrySpawns(self: Game)
+	while carryQueued(self) > 0 and #self.zombies < Waves.alive(self.wave) do
+		if not spawnOneCarry(self) then
+			break
+		end
+	end
+end
+
+local function ownAlive(self: Game): number
+	local n = 0
+	for _, z in self.zombies do
+		if not z.carry then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function ownRemaining(self: Game): number
+	return self.toCome + ownAlive(self)
+end
+
+local function ownKillShare(self: Game): number
+	if self.total <= 0 then
+		return 0
+	end
+	return math.clamp(1 - ownRemaining(self) / self.total, 0, 1)
 end
 
 local GRID = 512
@@ -1568,7 +1637,7 @@ local function stepStrays(self: Game, dt: number)
 		else
 			z.still += step
 		end
-		local lonely = self.toCome == 0 and others < STRAY.crowd
+		local lonely = self.toCome == 0 and carryQueued(self) == 0 and others < STRAY.crowd
 		for _, m in self.members do
 			lonely = lonely and not (standing(m) and apart(m, z) < STRAY.party)
 		end
@@ -1603,18 +1672,27 @@ local function beginWave(self: Game)
 	self.flow, self.flowRun, self.flowAge = nil, nil, 0
 	self.simFrame = 0
 	self.lodSeed = 0
+	flushCarrySpawns(self)
 	table.insert(self.news, { "wave", self.wave, Waves.tougher(self.wave) })
 end
 
-local function clearWave(self: Game, share: number, skipped: boolean)
+local function wavePayout(self: Game, share: number, skipped: boolean)
+	local wood = math.floor((W.rewardWood + W.rewardWoodPerWave * self.wave) * share)
+	local iron = math.floor((W.rewardIron + W.rewardIronPerWave * self.wave) * share)
+	self.kit.wood += wood
+	self.kit.iron += iron
 	for _, m in self.members do
 		if standing(m) then
 			m.hp = math.min(m.maxHp, m.hp + m.maxHp * W.healBetweenWaves * share)
 			m.infection = math.max(0, m.infection - Infection.breakPush * share)
 		end
 	end
-	self.phase, self.timer = "rest", W.intermission
 	table.insert(self.news, { "cleared", self.wave, skipped })
+end
+
+local function clearWave(self: Game, share: number, skipped: boolean)
+	wavePayout(self, share, skipped)
+	self.phase, self.timer = "rest", W.intermission
 end
 
 function Game.restart(self: Game)
@@ -1634,6 +1712,7 @@ function Game.restart(self: Game)
 	self.flow, self.flowRun, self.simFrame, self.lodSeed = nil, nil, 0, 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
 	self.resumePhase = nil
+	table.clear(self.carryBatches)
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
 	table.insert(self.news, { "restart" })
@@ -1646,7 +1725,7 @@ function Game.bootKit(self: Game)
 	end
 end
 
--- Cuts a break short, or the end screen. In a round it ends the round: what is left falls apart, for no XP.
+-- Cuts a break short, skips the end screen, or during a round jumps ahead with leftovers carried forward.
 -- During a wipe offer this declines it and ends the run as the end screen already does.
 function Game.skip(self: Game)
 	if self.phase == "offer" then
@@ -1658,14 +1737,26 @@ function Game.skip(self: Game)
 		self.timer = 0
 		return
 	end
-	local left = self.toCome + #self.zombies + (if self.rush then self.rush.left else 0)
-	for _, z in table.clone(self.zombies) do
-		table.insert(self.news, { "rot", z.slot })
-		remove(self, z)
+	local share = ownKillShare(self)
+	if self.toCome > 0 then
+		table.insert(self.carryBatches, {
+			w = self.wave,
+			total = self.total,
+			n = self.toCome,
+			feature = self.feature,
+		})
 	end
-	table.clear(self.fuses)
-	self.toCome, self.rush = 0, nil
-	clearWave(self, math.clamp(1 - left / math.max(1, self.total), 0, 1), true)
+	self.toCome = 0
+	self.rush = nil
+	for _, z in self.zombies do
+		if not z.carry then
+			z.carry = true
+			z.carryWave = self.wave
+			z.carryTotal = self.total
+		end
+	end
+	wavePayout(self, share, true)
+	beginWave(self)
 end
 
 local function stepArrivals(self: Game, dt: number)
@@ -1693,6 +1784,11 @@ local function stepArrivals(self: Game, dt: number)
 		end
 		return
 	end
+	while carryQueued(self) > 0 and #self.zombies < Waves.alive(self.wave) do
+		if not spawnOneCarry(self) then
+			break
+		end
+	end
 	if self.toCome > 0 then
 		self.owed += self.total / Waves.seconds(self.wave) * dt
 		while self.owed >= 1 and self.toCome > 0 and #self.zombies < Waves.alive(self.wave) do
@@ -1700,7 +1796,7 @@ local function stepArrivals(self: Game, dt: number)
 			spawn(self, false)
 			self.toCome -= 1
 		end
-	elseif #self.zombies == 0 then
+	elseif ownRemaining(self) <= 0 then
 		clearWave(self, 1, false)
 	end
 end

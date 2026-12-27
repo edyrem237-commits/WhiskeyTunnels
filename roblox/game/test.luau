@@ -860,6 +860,186 @@ do
 	end
 end
 
+---------- infected member turns into a runner ----------
+do
+	local g = Game.new()
+	local victim, ally = g:join(1), g:join(2)
+	ally.x += 3
+	g.phase = "fight"
+	g.wave = 2
+	g.total, g.toCome = 0, 0
+	table.clear(g.zombies)
+	victim.infection = 1
+	victim.hp, victim.down, victim.dead = 0, 0.001, false
+	local found = false
+	assert(until_(g, 5, function()
+		if heard(g, "turned") <= 0 then
+			return false
+		end
+		for _, z in g.zombies do
+			if z.name == "runner" and z.look == 2 then
+				found = true
+				return true
+			end
+		end
+		return false
+	end), "fully infected member dies into a runner")
+	assert(found, "infected death spawns a runner zombie")
+end
+
+---------- wave skip carry (web PR #283) ----------
+do
+	local function livingZombie(g: Game.Game, m: Game.Member, dist: number, hp: number): Game.Zombie
+		local kind = Numbers.zombie
+		return {
+			slot = 1,
+			name = "zombie",
+			kind = kind,
+			look = 0,
+			x = m.x + dist,
+			y = m.y,
+			face = 0,
+			hp = hp,
+			maxHp = hp,
+			level = Waves.level(1, 1),
+			bite = Waves.bite(1),
+			state = "chase",
+			side = 0,
+			t = 0,
+			stun = 0,
+			dazed = 0,
+			slow = 0,
+			hurt = 0,
+			pushX = 0,
+			pushY = 0,
+			target = nil,
+			lastBy = nil,
+			burn = 0,
+			burnTick = 0,
+			stillX = m.x + dist,
+			stillY = m.y,
+			still = 0,
+			lonely = 0,
+		}
+	end
+	local function carryQueued(g: Game.Game): number
+		local n = 0
+		for _, b in g.carryBatches do
+			n += b.n
+		end
+		return n
+	end
+	local g = Game.new()
+	local m = g:join(1)
+	g.phase = "fight"
+	g.wave = 1
+	g.total = 100
+	g.toCome = 99
+	local z = livingZombie(g, m, 9, 50)
+	g.zombies = { z }
+	local wood0 = g.kit.wood
+	g:skip()
+	assert(g.phase == "fight" and g.wave == 2, "skip jumps into the next wave fighting")
+	assert(z.carry and z.carryWave == 1 and z.hp == 50, "living zombie carried with health kept")
+	local carried = 0
+	for _, zz in g.zombies do
+		if zz.carry then
+			carried += 1
+		end
+	end
+	assert(carryQueued(g) + carried >= 99, "unspawned remainder queued or spawned as carry")
+	assert(g.toCome == Waves.size(2, 1), "new wave still spawns its own quota")
+	assert(g.kit.wood == wood0, "skip with one percent cleared pays no wood yet")
+	g:skip()
+	assert(g.wave == 3 and carryQueued(g) + #g.zombies >= 99, "a second skip stacks leftovers")
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.wave = 1
+	g.total = 60
+	g.toCome = 60
+	g:skip()
+	local fromW1: Game.Zombie? = nil
+	for _, zz in g.zombies do
+		if zz.carry and zz.carryWave == 1 then
+			fromW1 = zz
+			break
+		end
+	end
+	assert(fromW1 ~= nil and g.wave > 1, "carried spawns enter the next wave")
+	local hpW1 = Waves.health(1) * Numbers.zombie.hp / Numbers.zombie.hp
+	assert(fromW1 and math.abs(fromW1.maxHp / Numbers.zombie.hp - hpW1 / Numbers.zombie.hp) < 0.02, "carry spawns use source wave health")
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.wave = 2
+	g.total = 50
+	g.toCome = 0
+	local cz = livingZombie(g, m, 1, 1)
+	cz.carry = true
+	cz.carryWave = 1
+	cz.carryTotal = 100
+	g.zombies = { cz }
+	local coins0 = g.kit.coins
+	local xp0 = m.xp
+	g:attack(m, 0, cz.slot)
+	g:strike(m, 0, cz.slot)
+	assert(until_(g, 3, function()
+		return cz.hp <= 0
+	end), "carried zombie died")
+	assert(g.kit.coins > coins0 and m.xp > xp0, "carried kills still pay points and xp")
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.wave = 2
+	g.total = 50
+	g.toCome = 0
+	local bz = livingZombie(g, m, 1, 1)
+	bz.name = "bomber"
+	bz.kind = Numbers.bomber
+	bz.look = 3
+	bz.carry = true
+	bz.carryWave = 1
+	bz.carryTotal = 50
+	g.zombies = { bz }
+	g:attack(m, 0, bz.slot)
+	g:strike(m, 0, bz.slot)
+	assert(until_(g, 10, function()
+		return #g.fuses > 0
+	end), "carried bombers still arm a death fuse")
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.wave = 1
+	g.total = 100
+	g.toCome = 9
+	g.zombies = { livingZombie(g, m, 9, 50) }
+	wood0 = g.kit.wood
+	g:skip()
+	assert(g.kit.wood > wood0 and g.wave == 2, "nine-in-ten cleared pays for the skipped wave")
+	g.phase = "rest"
+	g.timer = 18
+	g:skip()
+	assert(g.timer == 0, "skip during the break cuts intermission")
+	g = Game.new()
+	m = g:join(1)
+	g.phase = "fight"
+	g.wave = 1
+	g.total = 20
+	g.toCome = 0
+	g.zombies = { livingZombie(g, m, 5, 40) }
+	g.zombies[1].carry = true
+	g.zombies[1].carryWave = 1
+	g.zombies[1].carryTotal = 10
+	for _ = 1, 200 do
+		if g.phase == "rest" then
+			break
+		end
+		g:step(DT)
+	end
+	assert(#g.zombies > 0 and g.phase == "rest", "carried zombies survive a normal wave clear")
+end
+
 ---------- whole runs, played by a simple bot ----------
 -- It cuts whatever is close and backs off for a moment when several are about to strike. It never blocks or sprints.
 local function play(players: number, friends: boolean): (number, number, number, number, number)
