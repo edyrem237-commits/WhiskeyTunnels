@@ -175,7 +175,7 @@ end
 type Float = { label: TextLabel, at: Vector3, age: number }
 local floats: { Float } = {}
 local nextFloat = 1
-for i = 1, 24 do
+for i = 1, 48 do
 	local label = text(over, UDim2.new(), UDim2.fromOffset(60, 20), 20)
 	label.Font = Enum.Font.SourceSansBold
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -183,12 +183,18 @@ for i = 1, 24 do
 	label.Visible = false
 	floats[i] = { label = label, at = Vector3.zero, age = 9 }
 end
-function Hud.number(amount: number, at: Vector3, mine: boolean)
+local COLORS = {
+	hit = IVORY,
+	hurt = Color3.fromRGB(226, 120, 108),
+	heal = Color3.fromRGB(140, 206, 132),
+	fire = Color3.fromRGB(240, 160, 84),
+}
+function Hud.number(amount: number | string, at: Vector3, kind: string)
 	local f = floats[nextFloat]
 	nextFloat = nextFloat % #floats + 1
 	f.at, f.age = at, 0
 	f.label.Text = tostring(amount)
-	f.label.TextColor3 = if mine then Color3.fromRGB(226, 120, 108) else IVORY
+	f.label.TextColor3 = COLORS[kind]
 	f.label.Visible = true
 end
 
@@ -245,9 +251,9 @@ function Hud.guard(side: number, blocking: boolean, mouse: Vector2?)
 end
 
 ---------- names of friends ----------
-local names: { [Player]: TextLabel } = {}
-function Hud.name(player: Player, at: Vector3?, note: string?)
-	local label = names[player]
+local names: { [number]: TextLabel } = {}
+function Hud.name(id: number, at: Vector3?, name: string?, note: string?)
+	local label = names[id]
 	if not label then
 		if not at then
 			return
@@ -255,7 +261,7 @@ function Hud.name(player: Player, at: Vector3?, note: string?)
 		label = text(over, UDim2.new(), UDim2.fromOffset(200, 34), 15)
 		label.AnchorPoint = Vector2.new(0.5, 1)
 		label.TextStrokeTransparency = 0.5
-		names[player] = label
+		names[id] = label
 	end
 	if not at then
 		label.Visible = false
@@ -264,14 +270,49 @@ function Hud.name(player: Player, at: Vector3?, note: string?)
 	local spot, seen = (workspace.CurrentCamera :: Camera):WorldToViewportPoint(at)
 	label.Visible = seen
 	label.Position = UDim2.fromOffset(spot.X, spot.Y)
-	label.Text = player.DisplayName .. (if note then "\n" .. note else "")
+	label.Text = (name or "") .. (if note then "\n" .. note else "")
 end
-Players.PlayerRemoving:Connect(function(player)
-	if names[player] then
-		names[player]:Destroy()
-		names[player] = nil
+---------- the others' health ----------
+type Card = { box: Frame, name: TextLabel, health: Frame, mana: Frame, infection: Frame }
+local cards: { Card } = {}
+type Friend = { name: string, level: number, health: number, mana: number, infection: number, dead: boolean }
+function Hud.party(friends: { Friend })
+	for i, friend in friends do
+		local card = cards[i]
+		if not card then
+			local y = (if TOUCH then 102 else 6) + (i - 1) * 40
+			local back = box(gui, UDim2.fromOffset(10, y), UDim2.fromOffset(if TOUCH then 150 else 180, 36), Vector2.zero)
+			local name = text(back, UDim2.fromOffset(8, 1), UDim2.new(1, -16, 0, 18), 15, true)
+			name.TextXAlignment = Enum.TextXAlignment.Left
+			local function line(up: number, tall: number, color: Color3): Frame
+				local empty = Instance.new("Frame")
+				empty.BorderSizePixel = 0
+				empty.BackgroundColor3 = Color3.fromRGB(62, 62, 64)
+				empty.Position = UDim2.fromOffset(8, up)
+				empty.Size = UDim2.new(1, -16, 0, tall)
+				empty.Parent = back
+				local fill = Instance.new("Frame")
+				fill.BorderSizePixel = 0
+				fill.BackgroundColor3 = color
+				fill.Parent = empty
+				return fill
+			end
+			card = {
+				box = back, name = name, health = line(20, 6, RED), mana = line(28, 3, Color3.fromRGB(96, 122, 168)),
+				infection = line(32, 2, Color3.fromRGB(116, 142, 70)),
+			}
+			cards[i] = card
+		end
+		card.box.Visible = true
+		card.name.Text = `{friend.name}, {if friend.dead then "dead" else "level " .. friend.level}`
+		card.health.Size = UDim2.fromScale(math.clamp(friend.health, 0, 1), 1)
+		card.mana.Size = UDim2.fromScale(math.clamp(friend.mana, 0, 1), 1)
+		card.infection.Size = UDim2.fromScale(math.clamp(friend.infection / 100, 0, 1), 1)
 	end
-end)
+	for i = #friends + 1, #cards do
+		cards[i].box.Visible = false
+	end
+end
 
 ---------- the end of a run ----------
 local board = box(gui, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(400, 250), Vector2.new(0.5, 0.5))

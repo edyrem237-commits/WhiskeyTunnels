@@ -1,0 +1,753 @@
+--!strict
+--!native
+--!optimize 2
+-- How the Mage, the Cleric and the Barbarian fight by themselves (updateMemberMove in js/11-update.js, js/53-companionai.js,
+-- js/53-clericai.js, aiRevive in js/43-downed.js and the Shoulder Charge of js/44-abilities.js in the web game).
+local Common = require("./Common")
+local Field = require("./Field")
+local Magic = require("./Magic")
+local Numbers = require("./data/Numbers")
+
+local C, W = Numbers.companions, Numbers.waves
+local Blast, Steady, Healer, Charge, Rage = C.blast, C.steady, C.cleric, C.charge, C.rage
+local Spells = C.spells
+local apart, turn, standing = Common.apart, Common.turn, Common.standing
+local TAU = 2 * math.pi
+
+local SIGHT = 9 -- tiles within which they pick a target
+local SENSE = 7 -- tiles around anyone in the party within which zombies are noticed
+local LOW = 0.25 -- share of health below which they fall back
+local TRAIL = 0.35 -- seconds a way to a player stays good
+
+type Member = Common.Member
+type Mind = Common.Mind
+type Kit = Common.Kit
+type Zombie = Common.Zombie
+type Run = Common.Run
+type Rules = Common.Rules
+type Spot = { x: number, y: number }
+
+local Companion = {}
+Companion.order = { "mage", "cleric", "barbarian" }
+
+function Companion.mind(class: string): Mind
+	return {
+		class = class, think = 0, cast = 0, item = 0, potions = 0,
+		foe = nil, foeAt = -9, guessFor = nil, dodge = nil, patient = nil, lifting = nil,
+		prayer = 0, cooldowns = {}, stream = nil, dash = nil, rage = 0, rageLeft = 0,
+		forward = 0, sideways = 0, covered = 0, pushX = 0, pushY = 0,
+	}
+end
+
+---------- moving ----------
+function Companion.shift(m: Member, dx: number, dy: number)
+	if Field.passable(m.x, m.y, m.x + dx, m.y) then
+		m.x += dx
+	end
+	if Field.passable(m.x, m.y, m.x, m.y + dy) then
+		m.y += dy
+	end
+end
+local function walk(m: Member, angle: number, far: number)
+	Companion.shift(m, math.cos(angle) * far, math.sin(angle) * far)
+end
+
+-- Whoever they go with: the companions share out the players.
+local function leaderOf(run: Run, m: Member): Member
+	local players: { Member } = {}
+	for _, p in run.members do
+		if not p.mind and not p.dead then
+			table.insert(players, p)
+		end
+	end
+	if #players == 0 then
+		return m
+	end
+	local mine = players[(-m.id - 1) % #players + 1]
+	if standing(mine) then
+		return mine
+	end
+	for _, p in players do
+		if standing(p) then
+			return p
+		end
+	end
+	return mine
+end
+
+-- One step along the way to someone, round trees and ledges.
+local function trail(run: Run, m: Member, to: Member, far: number)
+	local t = run.trails[to]
+	if not t or run.clock - t.at > TRAIL then
+		t = { flow = Field.flow({ to }, 60), at = run.clock }
+		run.trails[to] = t
+	end
+	local x, y = Field.follow(t.flow, m.x, m.y)
+	if x and y then
+		m.face = math.atan2(y - m.y, x - m.x)
+		walk(m, m.face, far)
+	end
+end
+local function approach(run: Run, m: Member, to: Member, far: number)
+	if Field.clear(m.x, m.y, to.x, to.y) then
+		m.face = math.atan2(to.y - m.y, to.x - m.x)
+		walk(m, m.face, far)
+	else
+		trail(run, m, to, far)
+	end
+end
+
+---------- a step of the combo ----------
+-- It goes at the nearest zombie in front, a little farther than usual if need be, and stops at striking distance.
+local function swing(run: Run, rules: Rules, m: Member, mind: Mind)
+	local A = m.swing.combo
+	local best: Zombie?, near = nil, math.huge
+	for _, z in run.zombies do
+		local d = apart(z, m)
+		if d < near and d - z.kind.size <= A.assist then
+			if math.abs(turn(m.face, math.atan2(z.y - m.y, z.x - m.x))) < 0.9 and Field.clear(m.x, m.y, z.x, z.y) then
+				best, near = z, d
+			end
+		end
+	end
+	local before = m.swing.n
+	rules.swing(run, m, if best then math.atan2(best.y - m.y, best.x - m.x) else m.face, false)
+	local step = m.swing:step()
+	if before > 0 or not step then
+		return
+	end
+	mind.covered, mind.forward, mind.sideways = 0, step.forward, step.side
+	m.aimed = 0
+	if best then
+		m.aimed = best.slot
+		mind.forward = math.clamp(near - best.kind.size - m.size - A.assistGap, 0, step.forward + A.assistExtra)
+		mind.sideways = 0
+	end
+end
+local function glide(run: Run, m: Member, mind: Mind)
+	local part = m.swing:glide() - mind.covered
+	if m.swing.n == 0 or part <= 0 then
+		return
+	end
+	mind.covered += part
+	local c, s = math.cos(m.swing.face), math.sin(m.swing.face)
+	local ahead = mind.forward * part
+	-- stop at a zombie in the way instead of passing through
+	for _, z in run.zombies do
+		local along = (z.x - m.x) * c + (z.y - m.y) * s
+		local room = z.kind.size + m.size + 0.08
+		if along > 0 and along < 3 and math.abs((z.y - m.y) * c - (z.x - m.x) * s) < room then
+			ahead = math.min(ahead, math.max(0, along - room))
+		end
+	end
+	local aside = mind.sideways * part
+	Companion.shift(m, c * ahead - s * aside, s * ahead + c * aside)
+end
+
+---------- the Barbarian ----------
+function Companion.rage(m: Member): number
+	return if m.mind and m.mind.rageLeft > 0 then m.mind.rage else 0
+end
+function Companion.enrage(run: Run, m: Member)
+	local mind = m.mind
+	if mind and mind.class == "barbarian" then
+		local had = Companion.rage(m)
+		mind.rage, mind.rageLeft = math.min(Rage.max, had + 1), Rage.time
+		if had < Rage.max and mind.rage == Rage.max then
+			table.insert(run.news, { "rage", m.id })
+		end
+	end
+end
+
+-- A lane through three or more.
+local function lane(run: Run, m: Member): number?
+	local near: { Zombie } = {}
+	for _, z in run.zombies do
+		if apart(z, m) <= Charge.dist + z.kind.size and Field.clear(m.x, m.y, z.x, z.y) then
+			table.insert(near, z)
+		end
+	end
+	local best: number?, most = nil, 2
+	for i = 1, math.min(12, #near) do
+		local a = math.atan2(near[i].y - m.y, near[i].x - m.x)
+		local c, s, n = math.cos(a), math.sin(a), 0
+		for _, z in near do
+			local dx, dy = z.x - m.x, z.y - m.y
+			n += if dx * c + dy * s > 0 and math.abs(dy * c - dx * s) < 0.6 then 1 else 0
+		end
+		if n > most then
+			best, most = a, n
+		end
+	end
+	return best
+end
+local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
+	local dash = mind.dash
+	if dash then
+		dash.left -= dt
+		local far = Charge.dist / Charge.time * dt
+		Companion.shift(m, dash.x * far, dash.y * far)
+		for _, z in table.clone(run.zombies) do
+			if not dash.hit[z] and apart(z, m) <= m.size + 0.35 + z.kind.size then
+				dash.hit[z] = true
+				-- to whichever side of the charge it stands
+				local side = if dash.x * (z.y - m.y) - dash.y * (z.x - m.x) >= 0 then 1 else -1
+				local kx, ky = dash.x * 0.5 - dash.y * side, dash.y * 0.5 + dash.x * side
+				z.stun = math.max(z.stun, Charge.stun)
+				z.state, z.t = "stun", Charge.stun
+				if Field.passable(z.x, z.y, z.x + kx * Charge.knock * 0.6, z.y + ky * Charge.knock * 0.6) then
+					z.x += kx * Charge.knock * 0.6
+					z.y += ky * Charge.knock * 0.6
+				end
+				local damage = (m.kit :: Kit).charge * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
+				rules.hit(run, m, z, damage, 3, { x = z.x - kx, y = z.y - ky }, "blow")
+			end
+		end
+		if dash.left <= 0 then
+			mind.dash = nil
+		end
+	end
+	if mind.class == "barbarian" and m.stun <= 0 and (mind.cooldowns.charge or 0) <= 0 then
+		local a = lane(run, m)
+		if a then
+			m.face = a
+			mind.dash = { x = math.cos(a), y = math.sin(a), left = Charge.time, hit = {} }
+			mind.cooldowns.charge = Charge.cooldown
+			m.swing:stop()
+			m.blocking = false
+			table.insert(run.news, { "charge", m.id, a })
+		end
+	end
+end
+
+---------- keeping out of trouble ----------
+-- How dangerous a spot is from kegs about to go up, 0 to 1.
+local function danger(run: Run, x: number, y: number, size: number): number
+	local reach = W.bomber.blastRadius * Blast.margin
+	local worst = 0
+	for _, f in run.fuses do
+		local d = math.sqrt((f.x - x) ^ 2 + (f.y - y) ^ 2) - size
+		if d < reach then
+			worst = math.max(worst, (1 - d / reach) * (0.55 + 0.45 * (1 - math.max(0, f.t) / W.bomber.deathFuse)))
+		end
+	end
+	for _, z in run.zombies do
+		if z.name == "bomber" then
+			local d = math.sqrt((z.x - x) ^ 2 + (z.y - y) ^ 2) - size - z.kind.size
+			if d < reach then
+				worst = math.max(worst, (1 - d / reach) * (if z.state == "wind" then 0.95 else 0.65))
+			end
+		end
+	end
+	return worst
+end
+local function dodge(run: Run, m: Member, mind: Mind, leader: Member, far: number): boolean
+	local here = danger(run, m.x, m.y, m.size)
+	local going = mind.dodge
+	if going and run.clock >= going.till then
+		going = nil
+	end
+	if here < (if going then Blast.stop else Blast.start) then
+		return false
+	end
+	-- see a sidestep through before choosing another way
+	if going and danger(run, m.x + math.cos(going.angle) * 0.5, m.y + math.sin(going.angle) * 0.5, m.size) <= here then
+		m.face = going.angle
+		walk(m, going.angle, far)
+		return true
+	end
+	local outX, outY, found = 0, 0, false
+	local reach = W.bomber.blastRadius * Blast.sidestep
+	for k = 0, 7 do
+		local dx, dy = math.cos(k / 8 * TAU) * reach, math.sin(k / 8 * TAU) * reach
+		if danger(run, m.x + dx, m.y + dy, m.size) <= here * 0.92 then
+			outX += dx
+			outY += dy
+			found = true
+		end
+	end
+	if not found then
+		outX, outY = m.x - leader.x, m.y - leader.y
+	end
+	local a = math.atan2(outY, outX)
+	mind.dodge = { angle = a, till = run.clock + Blast.commit }
+	m.face = a
+	walk(m, a, far)
+	return true
+end
+
+local function low(m: Member): boolean
+	return m.hp > 0 and m.hp < m.maxHp * LOW
+end
+-- Goes to lift whoever is down when nobody better is free. Healers leave it to the others.
+local function lift(run: Run, m: Member, mind: Mind, far: number): boolean
+	mind.lifting = nil
+	m.helping = false
+	if low(m) then
+		return false
+	end
+	local healer = mind.class == "cleric"
+	for _, down in run.members do
+		if down.down <= 0 then
+			continue
+		end
+		local mine = apart(down, m)
+		local free = mine <= 14
+		for _, r in run.members do
+			if free and r ~= m and r.mind and standing(r) and not low(r) then
+				local fighter = r.mind.class ~= "cleric"
+				if healer and fighter and apart(down, r) <= 14 then
+					free = false
+				elseif (healer or fighter) and apart(down, r) < mine then
+					free = false
+				end
+			end
+		end
+		if free then
+			-- fight off anyone on top of us first
+			for _, z in run.zombies do
+				if apart(z, m) < 1.8 then
+					return false
+				end
+			end
+			if mine > Numbers.down.reach * 0.7 then
+				approach(run, m, down, far)
+			else
+				mind.lifting = down
+				m.helping = true
+			end
+			return true
+		end
+	end
+	return false
+end
+
+---------- whom to fight ----------
+local function noticed(run: Run, z: Zombie): boolean
+	for _, p in run.members do
+		if standing(p) and apart(z, p) <= SENSE and Field.clear(p.x, p.y, z.x, z.y) then
+			return true
+		end
+	end
+	return false
+end
+-- The lower, the more important to fight now.
+local WEIGHT: { [string]: number } = { bomber = 0.38, runner = 0.55, armored = 0.88 }
+local function score(run: Run, m: Member, leader: Member, z: Zombie): number
+	local far = apart(z, leader)
+	local near = far
+	for _, p in run.members do
+		if p ~= m and standing(p) then
+			near = math.min(near, apart(z, p))
+		end
+	end
+	local v = apart(z, m) * (WEIGHT[z.name] or 1) * (if near < 2.8 then 0.72 else 1)
+	if far > 11 and near > 7 then
+		v += 6
+	end
+	return if Common.plated(z, m) then v + 4.5 else v
+end
+local function pick(run: Run, m: Member, mind: Mind, leader: Member): Zombie?
+	local best: Zombie?, least, kept = nil, SIGHT, math.huge
+	for _, z in run.zombies do
+		if math.abs(z.x - m.x) < 20 and math.abs(z.y - m.y) < 20 then
+			local v = score(run, m, leader, z)
+			if (v < least or z == mind.foe) and noticed(run, z) then
+				if z == mind.foe then
+					kept = v
+				end
+				if v < least then
+					best, least = z, v
+				end
+			end
+		end
+	end
+	local old = mind.foe
+	-- stay with the one they face unless another is clearly more pressing
+	if best ~= old and old and old.hp > 0 and kept < SIGHT * 1.1 then
+		if least > kept * Steady.better or run.clock < mind.foeAt + Steady.hold then
+			return old
+		end
+	end
+	if best ~= old then
+		mind.foe, mind.foeAt = best, run.clock
+	end
+	return best
+end
+
+---------- the Cleric ----------
+local function crowded(run: Run, at: Spot, reach: number): number
+	local n = 0
+	for _, z in run.zombies do
+		n += if apart(z, at) < reach then 1 else 0
+	end
+	return n
+end
+-- How badly someone needs healing.
+local function burden(p: Member): number
+	local v = 1 - p.hp / p.maxHp
+	if p.infection >= W.infection.sickAt then
+		return v + 0.42
+	end
+	return if p.infection >= Healer.infectWatch then v + p.infection * 0.55 else v
+end
+local function urgent(p: Member): boolean
+	return p.hp < p.maxHp * Healer.urgent or (p.infection >= Healer.infectUrgent and p.hp < p.maxHp)
+end
+local function patientOf(run: Run, m: Member, mind: Mind): Member?
+	local worst: Member?, most, stays = nil, -1, false
+	local old = mind.patient
+	for _, p in run.members do
+		local hurt = p.hp < p.maxHp or p.infection >= Healer.infectWatch
+		if standing(p) and hurt and (p == m or apart(p, m) <= Healer.reach) then
+			if burden(p) > most then
+				worst, most = p, burden(p)
+			end
+			stays = stays or p == old
+		end
+	end
+	-- without flicking between two
+	if old and worst and stays and (old.hp < old.maxHp * Healer.keep or old.infection >= Healer.infectWatch) then
+		if most - burden(old) < Healer.swap and (urgent(old) or not urgent(worst)) then
+			return old
+		end
+	end
+	mind.patient = worst
+	return worst
+end
+-- One second of Simple Heal.
+local function mend(run: Run, rules: Rules, m: Member, mind: Mind, p: Member): boolean
+	local s = Spells.simple_heal
+	local cost = s.manaPerSecond * m.stats.manaCost
+	if not Magic.knows(m, "simple_heal") or apart(p, m) > s.maxRange or m.mana < cost + Healer.manaReserve * 0.25 then
+		return false
+	end
+	m.mana -= cost
+	rules.heal(run, m, p, s.healPerSecond)
+	mind.cast = 1
+	return true
+end
+local function bigHeal(run: Run, rules: Rules, m: Member, mind: Mind, p: Member): boolean
+	local s = Spells.big_heal
+	local amount = s.heal + s.healPerLevel * (m.level - 1)
+	-- once they are hurt enough to use all of it
+	if not Magic.ready(m, "big_heal", 0) or apart(p, m) > s.range or p.maxHp - p.hp < amount then
+		return false
+	end
+	Magic.pay(m, s.mana)
+	mind.cooldowns.big_heal = s.cooldown
+	m.face = math.atan2(p.y - m.y, p.x - m.x)
+	rules.heal(run, m, p, amount)
+	table.insert(run.news, { "bless", p.x, p.y, 0.8 })
+	return true
+end
+local function pray(run: Run, rules: Rules, m: Member, mind: Mind, dt: number): boolean
+	local s = Spells.healing_prayer
+	local hurt = 0
+	for _, p in run.members do
+		if standing(p) and apart(p, m) <= s.radius and p.hp < p.maxHp * Healer.prayerHurt then
+			hurt += 1
+		end
+	end
+	if not Magic.ready(m, "healing_prayer", 0) or hurt < Healer.prayerMin then
+		mind.prayer = 0
+		return false
+	end
+	mind.prayer += dt
+	if mind.prayer >= s.holdTime then
+		mind.prayer = 0
+		Magic.pay(m, s.mana)
+		mind.cooldowns.healing_prayer = s.cooldown
+		for _, p in run.members do
+			if standing(p) and apart(p, m) <= s.radius then
+				rules.heal(run, m, p, s.heal)
+			end
+		end
+		table.insert(run.news, { "bless", m.x, m.y, s.radius })
+		mind.cast = Healer.attackEvery
+	end
+	return true
+end
+-- One second of stamina for those around the most tired.
+local function refresh(run: Run, m: Member, mind: Mind): boolean
+	local s = Spells.fatigue_sapping
+	local cost = s.manaPerSecond * m.stats.manaCost
+	local who: Member?, least = nil, Healer.tired
+	for _, p in run.members do
+		if standing(p) and p.stamina / p.maxStamina < least and apart(p, m) <= s.maxRange then
+			who, least = p, p.stamina / p.maxStamina
+		end
+	end
+	if not who or not Magic.knows(m, "fatigue_sapping") or m.mana < cost + Healer.manaReserve then
+		return false
+	end
+	m.mana -= cost
+	for _, p in run.members do
+		if standing(p) and apart(p, who) <= s.radius + p.size then
+			p.stamina = math.min(p.maxStamina, p.stamina + s.staminaPerSecond)
+		end
+	end
+	table.insert(run.news, { "refresh", who.x, who.y, s.radius })
+	mind.cast = 1
+	return true
+end
+-- Not for one about to fall anyway.
+local function worthSmiting(run: Run, z: Zombie): boolean
+	if z.hp < 14 then
+		return false
+	elseif z.hp > 40 or z.name ~= "zombie" then
+		return true
+	end
+	for _, p in run.members do
+		if standing(p) and apart(z, p) < 3.5 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Casts when it can, and moves when danger or someone hurt calls for it. True when it moved, so the usual fighting is
+-- left out. `held` keeps them where falling back put them.
+type Turn = { run: Run, rules: Rules, m: Member, mind: Mind, leader: Member, far: number, dt: number }
+local function tend(t: Turn, foe: Zombie?, held: boolean): boolean
+	local run, rules, m, mind, far = t.run, t.rules, t.m, t.mind, t.far
+	local free = not held and not m.blocking
+	local moved = free and dodge(run, m, mind, t.leader, far)
+	if free and not moved and foe then
+		local piled = crowded(run, m, Healer.pileOn) >= 2
+		if apart(foe, m) < Healer.danger or piled then
+			-- back off, and hit out when that leads nowhere
+			local a = math.atan2(m.y - foe.y, m.x - foe.x)
+			local x, y = m.x, m.y
+			m.face = a + math.pi
+			walk(m, a, far)
+			moved = apart(m, { x = x, y = y }) > far * 0.2
+			if not moved and piled and m.swing.n == 0 and m.stamina > rules.cost(m, (m.kit :: Kit).swingCost) then
+				swing(run, rules, m, mind)
+			end
+		end
+	end
+	local crisis = false
+	local stable = true
+	for _, p in run.members do
+		if standing(p) and p ~= m then
+			crisis = crisis or p.hp < p.maxHp * Healer.critical or p.infection >= Healer.infectUrgent
+			stable = stable and not urgent(p)
+		end
+	end
+	local p = patientOf(run, m, mind)
+	local focus = p ~= nil and urgent(p)
+	local sees = p ~= nil and (p == m or Field.clear(m.x, m.y, p.x, p.y))
+	-- a prayer once begun is finished; otherwise the one worst off gets a Big Heal first
+	if p and focus and sees and mind.prayer == 0 and mind.cast <= 0 and bigHeal(run, rules, m, mind, p) then
+		mind.cast = Healer.healEvery
+		return moved
+	end
+	if pray(run, rules, m, mind, t.dt) then
+		return moved
+	end
+	if p and focus then
+		if p ~= m and crowded(run, p, 2.6) > 0 and crowded(run, m, Healer.danger) > 0 then
+			return moved
+		end
+		if sees and apart(p, m) <= Spells.simple_heal.maxRange then
+			if mind.cast <= 0 and mend(run, rules, m, mind, p) then
+				mind.cast = Healer.healEvery
+			end
+		elseif free and not moved and Magic.knows(m, "simple_heal") then
+			approach(run, m, p, far)
+			moved = true
+		end
+		return moved
+	end
+	if mind.cast > 0 and not crisis then
+		return moved
+	end
+	if not crisis and refresh(run, m, mind) then
+		return moved
+	end
+	if not crisis and foe and worthSmiting(run, foe) and Magic.ready(m, "smite", Healer.manaReserve) then
+		if apart(foe, m) <= 9 and Field.clear(m.x, m.y, foe.x, foe.y) then
+			Magic.cast(run, m, "smite", foe)
+			mind.cast = Healer.attackEvery
+			return moved
+		end
+	end
+	if p and stable and p.hp < p.maxHp * Healer.patch then
+		if apart(p, m) <= Spells.simple_heal.maxRange and mind.cast <= 0 then
+			mend(run, rules, m, mind, p)
+		elseif free and not foe and apart(p, m) > 1.5 and apart(m, t.leader) < 7 then
+			approach(run, m, p, far)
+			moved = true
+		end
+	end
+	return moved
+end
+
+---------- a turn ----------
+-- Where they stand when nothing is close: the Barbarian in front, the Cleric behind, the Mage at the back.
+local function follow(run: Run, m: Member, leader: Member, ahead: number, far: number)
+	local place = 0
+	for _, p in run.members do
+		if p == m then
+			break
+		end
+		place += if p.mind and standing(p) then 1 else 0
+	end
+	local aside = (if place % 2 == 0 then 1 else -1) * (0.7 + place // 2 * 0.55)
+	local c, s = math.cos(leader.heading), math.sin(leader.heading)
+	local x, y = leader.x + c * ahead - s * aside, leader.y + s * ahead + c * aside
+	if apart(m, leader) > 7 then
+		trail(run, m, leader, far)
+	elseif apart(m, { x = x, y = y }) > 0.55 then
+		if Field.clear(m.x, m.y, x, y) then
+			m.face = math.atan2(y - m.y, x - m.x)
+			walk(m, m.face, far)
+		else
+			trail(run, m, leader, far)
+		end
+	end
+end
+
+-- Guards against blows aimed at them, guessing the side right a little more often than not.
+local function guard(run: Run, m: Member, mind: Mind)
+	m.blocking = false
+	for _, z in run.zombies do
+		if z.state == "wind" and z.target == m and apart(z, m) < z.kind.reach + 1 and m.stamina > 15 then
+			if mind.guessFor ~= z then
+				mind.guessFor = z
+				m.side = if math.random() < 0.55 then z.side else math.random(0, 3)
+			end
+			m.blocking = true
+			m.parry = if z.t < 0.2 then 0.1 else 0
+		end
+	end
+end
+
+local function useItem(run: Run, m: Member, mind: Mind)
+	if mind.item > 0 or m.hp >= m.maxHp * 0.4 then
+		return
+	end
+	mind.item = 1
+	local heal = 0
+	if mind.potions > 0 then
+		mind.potions -= 1
+		heal = C.magic.potion
+	elseif m.bandages > 0 then
+		m.bandages -= 1
+		heal = Numbers.bandage.heal
+	end
+	if heal > 0 then
+		mind.item = 3
+		m.hp = math.min(m.maxHp, m.hp + heal)
+		m.infection = math.max(0, m.infection - W.infection.itemPush)
+		table.insert(run.news, { "bandage", m.id })
+	end
+end
+
+local FIRE = { "fire_bolt", "firebolt", "fireball" }
+local function castFire(run: Run, m: Member, mind: Mind, foe: Zombie)
+	local d = apart(foe, m)
+	if d <= 1.8 or mind.stream or not Field.clear(m.x, m.y, foe.x, foe.y) then
+		return
+	end
+	local able: { string } = {}
+	for _, id in FIRE do
+		-- a flame only goes so far
+		if Magic.ready(m, id, 0) and (id ~= "firebolt" or d < Spells.firebolt.range * 0.85) then
+			table.insert(able, id)
+		end
+	end
+	if #able > 0 then
+		Magic.cast(run, m, able[math.random(#able)], foe)
+		mind.cast = 1.6
+	end
+end
+
+-- What goes on whatever they decide: pushes, charges, the ground a swing covers, spells coming back.
+function Companion.tick(run: Run, rules: Rules, m: Member, dt: number)
+	local mind = m.mind :: Mind
+	mind.think -= dt
+	mind.cast -= dt
+	mind.item -= dt
+	mind.rageLeft -= dt
+	for id, left in mind.cooldowns do
+		mind.cooldowns[id] = left - dt
+	end
+	Companion.shift(m, mind.pushX * dt, mind.pushY * dt)
+	mind.pushX *= 0.02 ^ dt
+	mind.pushY *= 0.02 ^ dt
+	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * m.stats.manaRegen * dt)
+	charge(run, rules, m, mind, dt)
+	glide(run, m, mind)
+	Magic.stream(run, rules, m, dt)
+end
+
+function Companion.act(run: Run, rules: Rules, m: Member, dt: number)
+	local mind, kit = m.mind :: Mind, m.kit :: Kit
+	local leader = leaderOf(run, m)
+	local pace = m.stats.speed
+		* (1 + Companion.rage(m) * Rage.speed)
+		* (if m.slow > 0 then 0.5 else 1)
+		* (if Field.water(m.x, m.y) then Numbers.water else 1)
+		* (if m.blocking then 0.5 else 1)
+		* (if m.swing:rooted() then 0 elseif m.swing.n > 0 then 0.5 else 1)
+	local far = pace * dt
+	if dodge(run, m, mind, leader, far) or lift(run, m, mind, far) then
+		return
+	end
+	local healer = mind.class == "cleric"
+	local back = low(m)
+	if back then
+		-- badly hurt: behind the leader
+		local spot = { x = leader.x - math.cos(leader.heading) * 3, y = leader.y - math.sin(leader.heading) * 3 }
+		if apart(m, spot) > 0.6 then
+			if Field.clear(m.x, m.y, spot.x, spot.y) then
+				walk(m, math.atan2(spot.y - m.y, spot.x - m.x), far)
+			else
+				trail(run, m, leader, far)
+			end
+		end
+		if not healer then
+			return
+		end
+	end
+	local foe = pick(run, m, mind, leader)
+	guard(run, m, mind)
+	useItem(run, m, mind)
+	if healer then
+		local t: Turn = { run = run, rules = rules, m = m, mind = mind, leader = leader, far = far, dt = dt }
+		if tend(t, foe, back) or back then
+			return
+		end
+	elseif foe and mind.class == "mage" and mind.cast <= 0 then
+		castFire(run, m, mind, foe)
+	end
+	local band = (C.distances :: any)[kit.distance]
+	-- behind a guard they draw back to their place
+	if not foe or m.blocking then
+		follow(run, m, leader, band.ahead, far)
+		return
+	end
+	local d, a = apart(foe, m), math.atan2(foe.y - m.y, foe.x - m.x)
+	if m.swing.n == 0 then
+		m.face = a
+	end
+	if kit.distance == "close" then
+		if d > kit.reach * 0.9 then
+			walk(m, a, far)
+		end
+	elseif d < band.min then
+		walk(m, a, -far)
+	elseif d > band.max then
+		walk(m, a, far)
+	end
+	if kit.melee and d < kit.reach + foe.kind.size and mind.think <= 0 and m.swing.n == 0 then
+		if m.stamina > rules.cost(m, kit.swingCost + 5) and not Common.plated(foe, m) then
+			swing(run, rules, m, mind)
+			mind.think = 0.5 + math.random() * 0.5
+		end
+	end
+end
+
+return Companion
