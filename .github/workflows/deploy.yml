@@ -25,6 +25,25 @@ jobs:
       - run: npm ci
       - name: Format, lint, types and data
         run: npm run check
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - name: Tests, in parts
+        shell: bash
+        run: |
+          set +e
+          npm test 2>&1 | tee "$RUNNER_TEMP/wt-smoke.log"
+          result=${PIPESTATUS[0]}
+          if (( result != 0 )); then
+            awk '/FAIL|Error:/ && count++ < 10 { gsub(/%/, "%25"); print "::error::" $0 }' "$RUNNER_TEMP/wt-smoke.log"
+          fi
+          exit "$result"
+      - name: Keep the smoke test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-shots
+          path: smoke-shots/
+          if-no-files-found: ignore
   roblox-data:
     runs-on: ubuntu-latest
     steps:
@@ -57,25 +76,6 @@ jobs:
           node-version: 22
       - if: steps.roblox.outputs.run == 'true'
         run: npm run data:roblox
-      - name: Install Playwright and Chromium
-        run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - name: Tests, in parts
-        shell: bash
-        run: |
-          set +e
-          npm test 2>&1 | tee "$RUNNER_TEMP/wt-smoke.log"
-          result=${PIPESTATUS[0]}
-          if (( result != 0 )); then
-            awk '/FAIL|Error:/ && count++ < 10 { gsub(/%/, "%25"); print "::error::" $0 }' "$RUNNER_TEMP/wt-smoke.log"
-          fi
-          exit "$result"
-      - name: Keep the smoke test screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-shots
-          path: smoke-shots/
-          if-no-files-found: ignore
   deploy:
     needs: check
     if: github.event_name != 'pull_request'
