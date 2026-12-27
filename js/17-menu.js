@@ -1295,6 +1295,11 @@ const versionNotes = [
     ['Combat', 'Reviving is reliable under attack, and downed characters are animated.'],
   ],
   [
+    'Companions on their feet',
+    'Companions ease into and out of a walk, wait at the edge of a blast instead of stepping back into it, and turn to their other side only when they clearly mean to.',
+    ['Party', 'Your companions move more smoothly.'],
+  ],
+  [
     'Party rows flash red',
     "A party member's row at the top left flashes red when they lose health, on desktop and phone, and their Down row flashes for the blow that put them there.",
     ['Interface', 'Easier to notice when your side is taking hits.'],
