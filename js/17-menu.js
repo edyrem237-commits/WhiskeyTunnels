@@ -1214,6 +1214,11 @@ const versionNotes = [
     ['Combat', 'Enemies fall in many new ways, depending on what hit them.'],
   ],
   [
+    'Zombies find the way round',
+    'On The Islands, zombies from the pirate ship could walk up behind the barricade on the shore, or against a rope of a hanging bridge, and stay there for good. They now turn and go round. Nobody can stand inside a rail or barricade on the walks any more, either.',
+    ['Zombie waves', 'Zombies on The Islands no longer get held up on the shore and the bridges.'],
+  ],
+  [
     'Zombies jump from the airships',
     'On The Islands the airships now hang over the beaches where their zombies land. The dead climb over the rail at six places on each ship, walk out along a plank, and drop in one of eight ways: flailing, diving, somersaulting, flat on their face, rolled into a ball, stiff as a board, backwards or cartwheeling, each with its own landing. A shadow shows where each one comes down. A second small airship now brings those that attack the palisade island.',
     ['Zombie Waves', 'You can see zombies leave the airships and drop.'],

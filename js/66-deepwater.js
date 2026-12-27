@@ -142,10 +142,13 @@ let ropeSpans = [],
   ropePosts = [];
 /** Bridge tiles whose middle lies outside the ropes: paths keep off them (flowCost), and lead back in from them. */
 const ropeRim = new Set();
+/** For tiles at a rope bridge: which of the 8 steps out of them (as a bit mask) go through the rope, so no path takes them. */
+const ropeBars = new Map();
 function findRopeSpans() {
   ropeSpans = [];
   ropePosts = [];
   ropeRim.clear();
+  ropeBars.clear();
   const got = new Set();
   for (const dk of decks.values()) {
     if (!dk.rope) continue;
@@ -164,6 +167,13 @@ function findRopeSpans() {
         const [x, y] = S.point(t, side);
         ropePosts.push({ x, y, t, side, dk });
       }
+  }
+  for (const dk of decks.values()) {
+    if (!dk.rope) continue;
+    const [x, y] = [dk.x + 0.5, dk.y + 0.5];
+    let m = 0;
+    for (let k = 0; k < 8; k++) if (ropeStops(dk, x, y, x + OX8[k], y + OY8[k])) m |= 1 << k;
+    if (m) ropeBars.set(dk.y * MW + dk.x, m);
   }
 }
 /** A fat post where a bridge is tied to the bank, capped and wrapped. Its own depth item, so planks never cover it. */
