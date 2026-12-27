@@ -242,6 +242,7 @@ addEventListener('keydown', e => {
     else showMenu();
     return;
   }
+  if (waveReviveKey(k)) return;
   if (k === KB.perf) {
     // F3 cycles: off -> overlay -> overlay with exact draw timing -> off
     if (!perf.on) perf.on = true;
@@ -504,6 +505,10 @@ cv.addEventListener('mousemove', e => {
 cv.addEventListener('mousedown', e => {
   mouse.sx = pageX(e);
   mouse.sy = pageY(e);
+  if (state === 'wave_revive') {
+    if (e.button === 0 && waveReviveClick(mouse.sx, mouse.sy)) return;
+    return;
+  }
   if (state !== 'play') return;
   if (dialogue) {
     if (e.button === 0) dialogueClick();

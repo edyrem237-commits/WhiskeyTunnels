@@ -1269,6 +1269,11 @@ const versionNotes = [
     "The strip with the Mage Musketeer's reload, runes and volley now sits just above the health bar, instead of under the character.",
     ['Interface', 'The Mage Musketeer strip sits above the health bar.'],
   ],
+  [
+    'Buy the party back',
+    'In Zombie Waves, when everyone has fallen you can spend points to revive the whole party on the same wave, including members who bled out. The first buy costs 300 points and each one in a run costs twice as much as the last; the price resets on a new run. Say yes only if you have enough points, or end the run as before. Everyone comes back at the same health as a normal revive.',
+    ['Zombie Waves', 'Spend points to revive the whole party on the same wave.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
