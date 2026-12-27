@@ -149,6 +149,7 @@ export type Zombie = {
 	lastBy: Member?,
 	burn: number, -- seconds left on fire
 	burnTick: number,
+	lodPh: number?,
 	stillX: number,
 	stillY: number,
 	still: number,

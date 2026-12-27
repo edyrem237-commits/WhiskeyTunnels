@@ -769,9 +769,13 @@ local function control(dt: number)
 		goX += c * ahead - sn * sideways * part
 		goY += sn * ahead + c * sideways * part
 	end
-	-- a crowd pushes you about, as you push it
+	-- a crowd pushes you about, as you push it (only zombies near enough to matter)
 	if up then
+		local lodNear = Config.zombieLodNear
 		for _, z in zombies do
+			if math.max(math.abs(z.x - x), math.abs(z.y - y)) > lodNear then
+				continue
+			end
 			local dx, dy = x - z.x, y - z.y
 			local room = radius(z) + Numbers.knight.size
 			local d = math.sqrt(dx * dx + dy * dy)

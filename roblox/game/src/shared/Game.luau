@@ -61,6 +61,8 @@ function Game.new(friends: boolean?)
 		flow = nil :: Field.Flow?,
 		flowAge = 1,
 		strayAge = 0,
+		simFrame = 0,
+		lodSeed = 0,
 		clock = 0,
 		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 } :: any,
 	}, Game)
@@ -805,7 +807,42 @@ local function spawn(self: Game, surge: boolean)
 end
 
 local GRID = 512
+local LOD_NEAR, LOD_FAR = Config.zombieLodNear, Config.zombieLodFar
+
+local function zombieLodStep(z: Zombie, living: { Member }): number
+	local d = 1e9
+	for _, m in living do
+		local dd = math.max(math.abs(m.x - z.x), math.abs(m.y - z.y))
+		if dd < d then
+			d = dd
+		end
+	end
+	return if d < LOD_NEAR then 1 elseif d < LOD_FAR then 2 else 4
+end
+
+local function sepZombieActive(self: Game, z: Zombie, living: { Member }): boolean
+	local step = zombieLodStep(z, living)
+	if step == 1 then
+		return true
+	end
+	if z.lodPh == nil then
+		z.lodPh = self.lodSeed % 4
+		self.lodSeed += 1
+	end
+	return (self.simFrame + z.lodPh) % step == 0
+end
+
+local function sepPairOk(self: Game, A: Zombie, B: Zombie, living: { Member }): boolean
+	local step = math.max(zombieLodStep(A, living), zombieLodStep(B, living))
+	if step == 1 then
+		return true
+	end
+	local ph = ((A.lodPh or 0) + (B.lodPh or 0)) % 4
+	return (self.simFrame + ph) % step == 0
+end
+
 local function stepZombies(self: Game, dt: number)
+	self.simFrame += 1
 	local living: { Member } = {}
 	for _, m in self.members do
 		if standing(m) then
@@ -905,13 +942,21 @@ local function stepZombies(self: Game, dt: number)
 		first[cell] = i
 	end
 	for i, z in all do
+		if not sepZombieActive(self, z, living) then
+			continue
+		end
 		local cx, cy, size = z.x // 1, z.y // 1, z.kind.size
-		for gy = cy - 1, cy + 1 do
-			for gx = cx - 1, cx + 1 do
+		local rad = if zombieLodStep(z, living) >= 4 then 0 else 1
+		for gy = cy - rad, cy + rad do
+			for gx = cx - rad, cx + rad do
 				local j = first[gy * GRID + gx] or 0
 				while j ~= 0 do
 					if j > i then
 						local other = all[j]
+						if not sepPairOk(self, z, other, living) then
+							j = after[j]
+							continue
+						end
 						local dx, dy = other.x - z.x, other.y - z.y
 						local d = dx * dx + dy * dy
 						local room = size + other.kind.size

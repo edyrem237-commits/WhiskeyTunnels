@@ -130,6 +130,32 @@ function fortJoins(f) {
   }
   return false;
 }
+/** Candidate forts along a segment using fortCells (no per-zombie scan of every piece). */
+function fortsAlongSegment(x0, y0, x1, y1, fn) {
+  const pad = 1.25;
+  const xMin = Math.max(0, Math.floor(Math.min(x0, x1) - pad)),
+    xMax = Math.min(MW - 1, Math.ceil(Math.max(x0, x1) + pad)),
+    yMin = Math.max(0, Math.floor(Math.min(y0, y1) - pad)),
+    yMax = Math.min(MH - 1, Math.ceil(Math.max(y0, y1) + pad));
+  for (let yy = yMin; yy <= yMax; yy++)
+    for (let xx = xMin; xx <= xMax; xx++) {
+      const L = fortCells[yy * MW + xx];
+      if (!L) continue;
+      for (const f of L) {
+        if (!f.built || f.d.floor) continue;
+        if (!fortOnSegment(f, x0, y0, x1, y1)) continue;
+        if (fn(f) === false) return;
+      }
+    }
+}
+function segmentFortBlocked(x0, y0, x1, y1) {
+  let blocked = false;
+  fortsAlongSegment(x0, y0, x1, y1, () => {
+    blocked = true;
+    return false;
+  });
+  return blocked;
+}
 function fortOnSegment(f, x0, y0, x1, y1) {
   // a piece reaches less than a tile from its middle, and most are nowhere near the line. Every zombie asks about
   // every piece, so the cheapest question comes first
@@ -161,27 +187,37 @@ function bomberGoal(e) {
     amax = (B.flankAngleMax * Math.PI) / 180;
   let best = null,
     bs = -1e9;
-  for (const f of forts) {
-    if (!f.built || f.d.floor) continue;
-    const d = Math.hypot(f.x - e.x, f.y - e.y);
-    if (d > B.seekTiles) continue;
-    const onPath = pathForts.has(f),
-      onLine = fortOnSegment(f, e.x, e.y, tgt.x, tgt.y),
-      linked = fortJoins(f);
-    if (!onPath && !onLine && !linked) continue;
-    const off = Math.abs(Math.atan2(f.y - e.y, f.x - e.x) - aim);
-    const flank = off >= amin && off <= amax;
-    let sc = -d;
-    if (onLine) sc += 14;
-    if (onPath) sc += 11;
-    if (linked) sc += 4;
-    if (flank) sc += 7;
-    sc += Math.max(0, 26 - flowEnemyDist(f.x, f.y));
-    if (sc > bs) {
-      bs = sc;
-      best = f;
+  const seek = B.seekTiles,
+    xMin = Math.max(0, Math.floor(e.x - seek)),
+    xMax = Math.min(MW - 1, Math.ceil(e.x + seek)),
+    yMin = Math.max(0, Math.floor(e.y - seek)),
+    yMax = Math.min(MH - 1, Math.ceil(e.y + seek));
+  for (let yy = yMin; yy <= yMax; yy++)
+    for (let xx = xMin; xx <= xMax; xx++) {
+      const L = fortCells[yy * MW + xx];
+      if (!L) continue;
+      for (const f of L) {
+        if (!f.built || f.d.floor) continue;
+        const d = Math.hypot(f.x - e.x, f.y - e.y);
+        if (d > seek) continue;
+        const onPath = pathForts.has(f),
+          onLine = fortOnSegment(f, e.x, e.y, tgt.x, tgt.y),
+          linked = fortJoins(f);
+        if (!onPath && !onLine && !linked) continue;
+        const off = Math.abs(Math.atan2(f.y - e.y, f.x - e.x) - aim);
+        const flank = off >= amin && off <= amax;
+        let sc = -d;
+        if (onLine) sc += 14;
+        if (onPath) sc += 11;
+        if (linked) sc += 4;
+        if (flank) sc += 7;
+        sc += Math.max(0, 26 - flowEnemyDist(f.x, f.y));
+        if (sc > bs) {
+          bs = sc;
+          best = f;
+        }
+      }
     }
-  }
   return best;
 }
 /** A bomber's keg goes up. `by` gets the kills when somebody set it off. */

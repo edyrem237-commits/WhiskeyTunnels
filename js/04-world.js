@@ -1468,6 +1468,7 @@ function startRun() {
   downed = [];
   resetTally();
   simFrame = lodSeed = 0; // zombie simulation LOD phases (11-update.js), so a seeded run replays exactly
+  visDirty = 1;
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
   if (mode === 'waves') party.forEach((m, i) => equipWaveWeapon(m, partySlots[i]));

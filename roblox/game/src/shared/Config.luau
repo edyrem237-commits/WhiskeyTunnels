@@ -8,4 +8,6 @@ return {
 	simRate = 30,
 	sendRate = 12,
 	near = 20, -- tiles; zombies farther from a player are off their screen and not sent to them
+	zombieLodNear = 36, -- same as web ZOMBIE_LOD_NEAR: full crowd separation inside
+	zombieLodFar = 60, -- beyond: thinner crowd separation (web ZOMBIE_LOD_FAR)
 }

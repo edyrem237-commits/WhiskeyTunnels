@@ -1243,6 +1243,11 @@ const versionNotes = [
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
   ],
+  [
+    'Crowd physics at a distance',
+    'In Zombie Waves, zombies far from the party still march at the same pace as before, but they push each other apart less often and only check nearby fort tiles when deciding if a wall blocks the way. Fog of war waits until you move, build, or light a fire. The Roblox version matches.',
+    ['Performance', 'Big hordes cost less when most zombies are still far away.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
