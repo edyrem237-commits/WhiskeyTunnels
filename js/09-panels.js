@@ -146,7 +146,7 @@ function drawInvDetails(L) {
       it.damage ? 'Damage ' + fmtNum(shown(it.damage * (it.range ? 1 : ctrl.c.meleeDamage || 1), ctrl)) : '',
       it.range ? 'Range ' + it.range : '',
       it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
-      it.shape === 'crossbow' ? 'Reload ' + it.reload.toFixed(1) + ' s' : '',
+      it.shape === 'crossbow' ? 'Manual span (' + it.reload.toFixed(1) + ' s base)' : '',
       it.type === 'armor' && it.armor ? 'Armor +' + Math.round(it.armor * 100) + '%' : '',
       it.type === 'armor' && it.stamina ? '+' + it.stamina + ' Stamina' : '',
       it.type === 'armor' && it.staminaRegen ? '+' + Math.round(it.staminaRegen * 100) + '% Sta Regen' : '',

@@ -35,6 +35,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   const bow = await page.evaluate(() => {
     const m = window.kitMember('knight', 'bowman'),
       out = { kit: m.eq.weapon, name: m.c.name, dist: m.rts.dist, guard: canBlock(m) };
+    m.loads = {};
     m.ai = true;
     m.rts.allowed.ranged = true;
     const a = window.kitFoe('troll', 4),
@@ -45,14 +46,15 @@ module.exports = async ({ browser, base, check, watch }) => {
     m.ai = false;
     ents = [];
     const left = () => m.reloads.crossbow || 0;
+    m.ai = true;
     const spent = (s, set) => {
-      Object.assign(m, { crouch: false, sprint: false, hand: 'weapon', stunT: 0 }, set);
+      m.reloads.crossbow = crossbowReload(m, IT.crossbow);
+      Object.assign(m, { crouch: false, sprint: false, hand: 'weapon', stunT: 0, ai: true }, set);
       const was = left();
       updateWeapons(m, s);
       return +(was - left()).toFixed(3);
     };
     out.stand = spent(0.2, {});
-    out.guarding = spent(0.2, { blocking: true });
     out.crouched = spent(0.2, { crouch: true });
     out.stowed = spent(0.2, { hand: 'offhand' });
     // a bolt goes through the plate of an armored zombie facing you, an arrow does not
@@ -71,13 +73,13 @@ module.exports = async ({ browser, base, check, watch }) => {
     return out;
   });
   check(
-    bow.kit === 'crossbow' && bow.name === 'Bowman' && bow.dist === 'mid' && bow.guard,
-    'the Bowman starts with a crossbow, stands back and can guard with it ' + JSON.stringify(bow)
+    bow.kit === 'crossbow' && bow.name === 'Bowman' && bow.dist === 'mid' && !bow.guard,
+    'the Bowman starts with a crossbow and stands back (right-click aims, not blocks) ' + JSON.stringify(bow)
   );
   check(bow.hit === 46 && bow.left > 1.5, 'a companion Bowman shoots a full bolt, then spans the crossbow again');
   check(
-    bow.stand === 0.2 && bow.guarding === 0.2 && bow.crouched === 0.25 && bow.stowed === 0,
-    'reloading goes on behind the guard, faster crouched, and not while it is put away'
+    bow.stand === 0.2 && bow.crouched === 0.25 && bow.stowed === 0,
+    'AI crossbow span goes on while held, faster crouched, and not while it is put away'
   );
   check(bow.arrow === 15 && bow.bolt === 50, 'bolts punch through zombie plate');
   check(
