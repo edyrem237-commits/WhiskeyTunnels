@@ -88,8 +88,25 @@ module.exports = async ({ browser, base, check, failures }) => {
     g.update(0.05);
     out.still = e.x === x && e.z > 2;
     // checked as it touches down: a moment later it may be walking up onto a bridge or a walk
-    for (let k = 0; k < 60 && e.dropV; k++) g.update(0.05);
-    out.landed = !e.dropV && e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
+    for (let k = 0; k < 100 && e.drop; k++) g.update(0.05);
+    out.landed = !e.drop && e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
+    // both airship lanes: every ship lets them go from six places, and all of them reach dry land near the ship
+    const left = new Map(),
+      falls = new Set();
+    out.badDrops = 0;
+    for (const l of [1, 2])
+      for (let k = 0; k < 120; k++) {
+        ents = [];
+        spawnZombieEdge(l);
+        const d = ents[0].drop,
+          q = shipExit(airships[d.ship], d.exit);
+        falls.add(d.fall);
+        left.set(d.ship, (left.get(d.ship) || new Set()).add(d.exit));
+        if (map[Math.floor(d.y) * MW + Math.floor(d.x)] === 11 || Math.hypot(d.x - q.x, d.y - q.y) > 5.5)
+          out.badDrops++;
+      }
+    out.falls = falls.size;
+    out.exits = [...left.values()].map(s => s.size);
     // knocked off the pirate ship's gangway into the shallows, with a brazier straight across the sea
     ents = [];
     spawnZombieEdge(0);
@@ -154,6 +171,10 @@ module.exports = async ({ browser, base, check, failures }) => {
   );
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
+  check(
+    r.exits.join() === '6,6,6' && !r.badDrops && r.falls === 8,
+    'zombies leave each airship from six places, in eight ways, onto land ' + s
+  );
   check(r.waded && r.climbed, 'a zombie knocked off a bridge gets out of the water ' + s);
   check(!r.stands && !r.inLane && r.ground, 'the island pieces all stand, clear of where zombies land ' + s);
   check(!r.openBeds && !r.offWalk, 'sick beds are under a roof, benches and queue ropes on the boardwalk ' + s);

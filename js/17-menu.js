@@ -1219,6 +1219,11 @@ const versionNotes = [
     ['Zombie waves', 'Zombies on The Islands no longer get held up on the shore and the bridges.'],
   ],
   [
+    'Zombies jump from the airships',
+    'On The Islands the airships now hang over the beaches where their zombies land. The dead climb over the rail at six places on each ship, walk out along a plank, and drop in one of eight ways: flailing, diving, somersaulting, flat on their face, rolled into a ball, stiff as a board, backwards or cartwheeling, each with its own landing. A shadow shows where each one comes down. A second small airship now brings those that attack the palisade island.',
+    ['Zombie Waves', 'You can see zombies leave the airships and drop.'],
+  ],
+  [
     'F3 names the graphics card',
     'The performance panel (F3) says which graphics card the browser draws with, or that it is not using one, which is the usual reason for a low frame rate on a good computer.',
     ['Performance', 'The F3 panel shows whether the graphics card is in use.'],

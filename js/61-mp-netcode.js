@@ -70,7 +70,7 @@ function unpackMember(m, row) {
 }
 
 function packEnemy(e) {
-  return [e.x, e.y, e.z || 0, e.hp, e.type, e.st || 'idle', e.face || 0, e.maxhp, (e.b && e.b.big) || 0];
+  return [e.x, e.y, e.z || 0, e.hp, e.type, e.st || 'idle', e.face || 0, e.maxhp, (e.b && e.b.big) || 0, e.drop || 0];
 }
 
 function applyGuestSnap(snap) {
@@ -105,6 +105,7 @@ function applyGuestSnap(snap) {
       e.z = row[2];
       e.hp = row[3];
       e.face = row[6];
+      e.drop = row[9] && airships[row[9].ship] ? row[9] : null;
     }
   }
   wave = snap.wave ?? wave;
