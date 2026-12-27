@@ -236,3 +236,119 @@ if (!cellM || Number(cellM[1]) !== 1) throw new Error(`zombie walk cell 0.25 exp
 console.log(
   `ok web-vs-roblox movement (${n} frames, sprint×${web.sprint}, final x web ${web.rows[n - 1].x.toFixed(3)} rbx ${rbx[n - 1].x.toFixed(3)})`
 );
+
+function extractFn(src, name) {
+  const a = src.indexOf('function ' + name);
+  if (a < 0) throw new Error(`missing function ${name}`);
+  let i = src.indexOf('{', a);
+  let depth = 0;
+  for (let j = i; j < src.length; j++) {
+    if (src[j] === '{') depth++;
+    else if (src[j] === '}') {
+      depth--;
+      if (depth === 0) return src.slice(a, j + 1);
+    }
+  }
+  throw new Error(`unclosed function ${name}`);
+}
+
+function webVisionRange() {
+  const physics = fs.readFileSync(path.join(root, 'js/05-physics.js'), 'utf8');
+  const defaults = JSON.parse(fs.readFileSync(path.join(root, 'data/defaults.json'), 'utf8'));
+  const src = extractFn(physics, 'visionRange');
+  const ctrl = { _ctrl: true };
+  const fn = new Function(
+    'D',
+    'light',
+    'tuneOf',
+    'weapon',
+    'ctrl',
+    `${src}\nreturn visionRange;`
+  );
+  const visionRange = fn(
+    { vision: defaults.vision, bard: { reachSight: 0 } },
+    m => m.light || 0,
+    () => 0,
+    () => ({}),
+    ctrl
+  );
+  return { visionRange, ctrl, V: defaults.vision };
+}
+
+function luauVision() {
+  const bin = (() => {
+    const candidates = [
+      'luau',
+      path.join(process.env.HOME || '', '.rokit/bin/luau'),
+      '/home/ubuntu/.rokit/bin/luau',
+    ];
+    for (const c of candidates) {
+      try {
+        execFileSync(c, ['--version'], { stdio: 'ignore' });
+        return c;
+      } catch {
+        /* next */
+      }
+    }
+    return execFileSync('bash', ['-lc', 'ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
+      encoding: 'utf8',
+    }).trim();
+  })();
+  const src = `
+local Vision = require("./src/shared/Vision")
+local cases = {
+  {0, 0, true}, {0, 3, true}, {1, 0, true}, {1, 3, true}, {0, 0, false},
+}
+for _, c in cases do
+  local r = Vision.range({ x = 0, y = 0, face = 0, ctrl = c[3], hp = 1, light = c[2] }, c[1])
+  print(string.format("VIS %.0f %.0f %s %.6f %.6f", c[1], c[2], c[3] and "1" or "0", r.near, r.ahead))
+end
+`;
+  const tmp = path.join(root, 'roblox/game', '_parity-vis.luau');
+  fs.writeFileSync(tmp, src);
+  try {
+    const out = execFileSync(bin, ['--codegen', '_parity-vis.luau'], {
+      cwd: path.join(root, 'roblox/game'),
+      encoding: 'utf8',
+    });
+    const rows = [];
+    for (const line of out.split('\n')) {
+      const m = line.match(/^VIS\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)/);
+      if (m) rows.push({ nf: +m[1], light: +m[2], ctrl: m[3] === '1', near: +m[4], ahead: +m[5] });
+    }
+    return rows;
+  } finally {
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      /* keep going */
+    }
+  }
+}
+
+{
+  const { visionRange, ctrl, V } = webVisionRange();
+  const rbx = luauVision();
+  const cases = [
+    { nf: 0, light: 0, who: ctrl },
+    { nf: 0, light: 3, who: ctrl },
+    { nf: 1, light: 0, who: ctrl },
+    { nf: 1, light: 3, who: ctrl },
+    { nf: 0, light: 0, who: {} },
+  ];
+  if (rbx.length !== cases.length) throw new Error(`vision dump ${rbx.length} rows, expected ${cases.length}`);
+  cases.forEach((c, i) => {
+    const m = c.who === ctrl ? ctrl : { light: c.light, z: 0, aimTime: null };
+    if (c.who === ctrl) {
+      ctrl.light = c.light;
+      ctrl.z = 0;
+      ctrl.aimTime = null;
+    }
+    const w = visionRange(m, c.nf);
+    const r = rbx[i];
+    near(w.near, r.near, 1e-6, `vision near nf=${c.nf} lt=${c.light} ctrl=${c.who === ctrl}`);
+    near(w.ahead, r.ahead, 1e-6, `vision ahead nf=${c.nf} lt=${c.light} ctrl=${c.who === ctrl}`);
+  });
+  near(V.near, 4, 1e-9, 'defaults.vision.near');
+  console.log('ok web-vs-roblox visionRange (day/night/torch/companion)');
+}

@@ -37,6 +37,8 @@ local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
 local Crossbow = require(Shared.Crossbow)
 local Gear = require(Shared.Gear)
+local Vision = require(Shared.Vision)
+local Fog = require(script.Fog)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -133,7 +135,7 @@ type Zombie = {
 	heard: number, panel: Panels.Panel,
 	hp: number,
 	bar: BillboardGui?,
-	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?,
+	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?, shownLit: boolean?,
 	flip: number?, back: number?,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number }
@@ -152,17 +154,19 @@ local function refreshNearZombies(x: number, y: number)
 	end
 end
 
-local function showZombiePanel(z: Zombie, name: string, feet: Vector3)
+local function showZombiePanel(z: Zombie, name: string, feet: Vector3, hide: boolean)
+	local clear = if hide then 1 else 0
 	if
 		z.shownName == name
-		and z.shownClear == 0
+		and z.shownClear == clear
+		and z.shownLit == not hide
 		and z.shownX
 		and (feet.X - z.shownX) ^ 2 + (feet.Y - z.shownY) ^ 2 + (feet.Z - z.shownZ) ^ 2 < 0.04
 	then
 		return
 	end
-	z.shownName, z.shownX, z.shownY, z.shownZ, z.shownClear = name, feet.X, feet.Y, feet.Z, 0
-	Panels.show(z.panel, name, feet, 0)
+	z.shownName, z.shownX, z.shownY, z.shownZ, z.shownClear, z.shownLit = name, feet.X, feet.Y, feet.Z, clear, not hide
+	Panels.show(z.panel, name, feet, clear)
 end
 
 local function groundAt(x: number, y: number): number
@@ -938,6 +942,8 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		if buy then
 			act:FireServer("buy", buy)
 		end
+	elseif input.KeyCode == Enum.KeyCode.Three then
+		act:FireServer("torch")
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
 	elseif input.KeyCode == Enum.KeyCode.I then
@@ -1023,6 +1029,19 @@ Hud.sprint.Activated:Connect(function()
 end)
 Hud.bandage.Activated:Connect(function()
 	act:FireServer("bandage")
+end)
+Hud.torch.Activated:Connect(function()
+	act:FireServer("torch")
+end)
+local torchSaid = false
+local torchDirty = false
+me:GetAttributeChangedSignal("Torch"):Connect(function()
+	torchDirty = true
+	if not torchSaid then
+		torchSaid = true
+		return
+	end
+	Hud.say(if me:GetAttribute("Torch") == true then "TORCH ON" else "TORCH OFF", nil, 1.2)
 end)
 Hud.potion.Activated:Connect(function()
 	act:FireServer("heal")
@@ -1782,7 +1801,9 @@ local function drawZombies(dt: number, people: { Vector3 })
 		z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
 		z.walked = Pose.zombieWalk(z.walked, math.sqrt(dx * dx + dy * dy))
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
-		showZombiePanel(z, zombiePicture(z), feet)
+		-- Web draws enemies only on vis tiles (js/12-render.js). HP bars go with them.
+		local hidden = not Vision.lit(z.x, z.y)
+		showZombiePanel(z, zombiePicture(z), feet, hidden)
 		if (z.hp or 1) < 0.999 then
 			local bar = z.bar
 			if not bar then
@@ -1811,7 +1832,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 			if fill and fill:IsA("Frame") then
 				fill.Size = UDim2.fromScale(math.clamp(z.hp, 0, 1), 1)
 			end
-			bar.Enabled = true
+			bar.Enabled = not hidden
 		elseif z.bar then
 			z.bar.Enabled = false
 		end
@@ -1825,7 +1846,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 		elseif (slot % 17 + math.floor(z.walked)) % 23 < dt * 1.9 then
 			play("zombie_groan", feet)
 		end
-		if z.state == 1 and (feet - spot).Magnitude < 5 * TILE then
+		if not hidden and z.state == 1 and (feet - spot).Magnitude < 5 * TILE then
 			Hud.sign(feet + Vector3.new(0, 6.4, 0), z.side)
 		end
 		-- trees must not hide the ones close enough to bite
@@ -1877,6 +1898,44 @@ local function results(phase: string)
 end
 
 local sinceHud = 1
+local sinceVis = 1
+local function updateVision(dt: number)
+	local clock = workspace:GetAttribute("Clock")
+	local nightF = Look.nightFactor(if type(clock) == "number" then clock else 0)
+	-- Unset before the first publish: Knight starts with a torch (web loadout).
+	local torchOn = me:GetAttribute("Torch") ~= false
+	if torchDirty then
+		sinceVis = 1
+		torchDirty = false
+	end
+	sinceVis += dt
+	if sinceVis > 1 / 12 then
+		sinceVis = 0
+		local eyes: { Vision.Eye } = {}
+		for _, one in everyone() do
+			if fact(one.facts, "Hp", 0) <= 0 then
+				continue
+			end
+			local f = one.figure
+			if not f.feet then
+				continue
+			end
+			local px, py = f.feet.X / TILE, f.feet.Z / TILE
+			table.insert(eyes, {
+				x = px,
+				y = py,
+				face = f.face,
+				ctrl = one.id == pilotId(),
+				hp = 1,
+				light = if one.id == pilotId() and torchOn then Vision.TORCH else 0,
+				mz = Field.height(px, py) / 2,
+			})
+		end
+		Vision.compute(eyes, nightF)
+	end
+	Vision.fadeAround(spot.X / TILE, spot.Z / TILE, 28, dt)
+	Fog.frame(spot.X / TILE, spot.Z / TILE, Vision.fogDim(nightF, torchOn), Vision.nightTint(nightF, torchOn))
+end
 RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, 0.1)
 	readMouse()
@@ -1899,6 +1958,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	SpellRadial.frame()
 	local people: { Vector3 } = {}
 	drawParty(dt, people)
+	updateVision(dt)
 	drawZombies(dt, people)
 	Forts.frame()
 	Weather.frame(spot, DISTANCE)

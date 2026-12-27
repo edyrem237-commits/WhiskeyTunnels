@@ -1223,6 +1223,63 @@ do
 	assert(ne > ns)
 	local sage = Look.fogColor(false)
 	assert(sage[1] == 148 and sage[2] == 158 and sage[3] == 148, "day fog colour is the web sage, used only as distant haze")
+	assert(Look.nightFactor(10) == 0, "mid-day nightFactor is 0")
+	assert(math.abs(Look.nightFactor(300) - 0.5) < 1e-9, "dusk midpoint is 0.5")
+	assert(Look.nightFactor(400) == 1, "midnight nightFactor is 1")
+	assert(math.abs(Look.nightFactor(590) - 0.5) < 1e-9, "dawn 10s left is 0.5")
+end
+
+do
+	local Vision = require("./src/shared/Vision")
+	local Look = require("./src/shared/Look")
+	Vision.reset()
+	local day = Vision.range({ x = 0, y = 0, face = 0, ctrl = true, hp = 1, light = 0 }, 0)
+	assert(day.near == 4 and day.ahead == 14, `day ctrl near/ahead {day.near}/{day.ahead}`)
+	local dayTorch = Vision.range({ x = 0, y = 0, face = 0, ctrl = true, hp = 1, light = Vision.TORCH }, 0)
+	assert(dayTorch.near == 7 and dayTorch.ahead == 14, "day torch widens the circle, not the cone")
+	local night = Vision.range({ x = 0, y = 0, face = 0, ctrl = true, hp = 1, light = 0 }, 1)
+	assert(night.near == 2 and night.ahead == 4.5, `night near/ahead {night.near}/{night.ahead}`)
+	local nightTorch = Vision.range({ x = 0, y = 0, face = 0, ctrl = true, hp = 1, light = Vision.TORCH }, 1)
+	assert(nightTorch.near == 5 and nightTorch.ahead == 10, "night torch restores the cone (4.5+5.5)")
+	local ally = Vision.range({ x = 0, y = 0, face = 0, ctrl = false, hp = 1, light = 0 }, 0)
+	assert(ally.ahead == 0 and ally.near == 4, "companions add only their circle")
+	assert(math.abs(Vision.fogA(0, 0.26) - 0.26) < 1e-9, "fogA(0) is fogDim")
+	assert(math.abs(Vision.fogA(1, 0.26) - 1) < 1e-9, "fogA(1) is fully clear")
+	local dim = Vision.fogDim(0, false)
+	assert(math.abs(Vision.overlayT(true, 1, dim, 0) - 1) < 1e-9, "day vis tile overlay is fully transparent")
+	assert(Vision.overlayT(false, 0, dim, 0) == 0, "unseen tile overlay is opaque")
+	local cx, cy = Field.size / 2 + 0.5, Field.size / 2 + 0.5
+	Vision.compute({ { x = cx, y = cy, face = 0, ctrl = true, hp = 1, light = 0 } }, 0)
+	assert(Vision.lit(cx, cy), "standing tile is visible")
+	assert(Vision.lit(cx + 3, cy), "near circle is visible behind-and-ahead")
+	assert(Vision.lit(cx + 10, cy), "day cone 10 tiles ahead is visible")
+	assert(not Vision.lit(cx - 10, cy), "day cone does not light 10 tiles behind")
+	assert(not Vision.lit(cx - 5, cy), "behind, outside near, stays dark")
+	assert(Vision.explored(cx + 10, cy), "lit tiles become explored")
+	assert(not Vision.lit(cx + 20, cy), "beyond ahead stays unseen")
+	-- Enemies and HP bars: vis false means hidden.
+	assert(not Vision.lit(cx - 12, cy), "out of sight zombie tile is not lit")
+	Vision.reset()
+	Vision.compute({ { x = cx, y = cy, face = 0, ctrl = true, hp = 1, light = 0 } }, 1)
+	assert(not Vision.lit(cx + 10, cy), "night without torch does not reach 10 ahead")
+	assert(Vision.lit(cx + 3, cy), "night near still lights a few tiles")
+	Vision.reset()
+	Vision.compute({ { x = cx, y = cy, face = 0, ctrl = true, hp = 1, light = Vision.TORCH } }, 1)
+	assert(Vision.lit(cx + 8, cy), "night torch cone reaches ~10")
+	-- Haze still starts behind the iso camera so the playfield is not painted sage.
+	local dist = Look.cameraDistance(Config.tile)
+	local hs = Look.haze(dist, false)
+	assert(hs > dist, "FoW must not reuse Lighting fog for vision radii")
+end
+
+do
+	local g = Game.new()
+	local m = g:join(1)
+	assert(m.torch == true, "Knight starts with a torch")
+	g:torch(m)
+	assert(m.torch == false, "key 3 toggles the torch off")
+	g:torch(m, true)
+	assert(m.torch == true, "setTorch(true) turns it on")
 end
 
 do

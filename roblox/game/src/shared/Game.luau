@@ -179,6 +179,8 @@ local function fresh(m: Member)
 	end
 	m.steerX, m.steerY, m.pushX, m.pushY, m.glideCovered = 0, 0, 0, 0, 0
 	m.reload, m.aiming = 0, false
+	-- Knight loadout includes a torch; companions do not start with one (js/03-party.js light).
+	m.torch = m.kit == nil
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -249,6 +251,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pushX = 0,
 		pushY = 0,
 		glideCovered = 0,
+		torch = class == nil,
 		rts = nil,
 		task = nil,
 		holdAt = nil,
@@ -860,6 +863,15 @@ function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
 	if sprinting then
 		m.sprintHeld = true
 		m.sprinting = true
+	end
+end
+
+-- Belt slot 3 / key 3: js/04-world.js setTorch. Toggles eq.offhand torch.
+function Game.torch(_self: Game, m: Member, on: boolean?)
+	if on == nil then
+		m.torch = not (m.torch == true)
+	else
+		m.torch = on
 	end
 end
 

@@ -171,6 +171,7 @@ export type Member = {
 	slideSp: number,
 	slideGrace: number,
 	hopSp: number,
+	torch: boolean?, -- offhand torch (js/03-party.js light / js/04-world.js setTorch)
 	healOn: Member?,
 	fatigueAt: { x: number, y: number }?,
 	prayerHold: boolean?,

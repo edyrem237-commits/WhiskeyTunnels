@@ -71,4 +71,24 @@ function Look.haze(cameraDist: number, night: boolean): (number, number)
 	return start, finish
 end
 
+-- js/02-core.js nightFactor: 20s dusk each side of the 300s day / 300s night.
+function Look.nightFactor(clock: number): number
+	local span = DAY + NIGHT
+	local t = clock % span
+	if t < 0 then
+		t += span
+	end
+	local dusk = 20
+	if t < DAY - dusk then
+		return 0
+	end
+	if t < DAY + dusk then
+		return (t - (DAY - dusk)) / (2 * dusk)
+	end
+	if t < span - dusk then
+		return 1
+	end
+	return (span - t) / dusk
+end
+
 return Look
