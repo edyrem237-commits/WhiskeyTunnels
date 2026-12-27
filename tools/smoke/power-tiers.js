@@ -111,6 +111,30 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(bolts.every(b => b.first && b.second === 500), 'its bigger blast hurts only what the bolt hit ' + JSON.stringify(bolts)); // prettier-ignore
   check(bolts[2].fires > 0 && !bolts[1].fires, 'only the third tier ends in a fireball');
 
+  // a tier 1 Firebolt bursts where it lands, on a body or a wall
+  const bursts = await page.evaluate(() => {
+    const shards = aimAtOrc => {
+      window.WT_DEV.load('arena', { cls: 'mage', level: 1 });
+      window.__game.paused = true;
+      window.WT_DEV.freeze(true);
+      Object.assign(ctrl, { x: 20, y: 15, face: 0, mana: 99 });
+      ents = [];
+      fx = [];
+      if (aimAtOrc) spawnEnemy('orc', 24, 15);
+      castFormBolts(ctrl, 'fire_bolt', SP.fire_bolt, 'fire', 24, 15, undefined, 0);
+      // with nothing to hit, let it fly on until it meets the ground or a wall
+      if (!aimAtOrc) projs[0].life = 8;
+      let n = 0;
+      for (let i = 0; i < 480 && !n; i++) {
+        window.WT_DEV.step(1 / 60);
+        n = fx.filter(f => f.kind === 'flame_shard').length;
+      }
+      return n;
+    };
+    return { body: shards(true), terrain: shards(false) };
+  });
+  check(bursts.body > 0 && bursts.terrain > 0, 'a Firebolt bursts where it lands ' + JSON.stringify(bursts));
+
   // the same for shots and the other first spells: every tier looks different and hurts the same enemies
   const shots = await page.evaluate(() => {
     const out = {},
