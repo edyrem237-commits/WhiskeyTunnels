@@ -334,15 +334,9 @@ local function nearWorldInteract(): boolean
 end
 
 local function hold(what: string, on: boolean)
-	if what == "help" and on then
-		if Hud.help.Visible then
-			(held :: any).help = true
-			return
-		end
-		if nearWorldInteract() then
-			act:FireServer("interact")
-			return
-		end
+	if what == "help" and on and not Hud.help.Visible and nearWorldInteract() then
+		act:FireServer("interact")
+		return
 	end
 	if what == "attack" then
 		if on then
