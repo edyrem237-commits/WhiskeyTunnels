@@ -1,72 +1,50 @@
-/** Zombie Waves: optional points revival when the whole party is down. */
+/** Zombie Waves: points bring back a dead member while the party still stands; they never undo a wipe. */
 module.exports = async ({ browser, base, check, watch, shot }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  watch(page, 'wave party revive');
+  watch(page, 'wave revive');
   await page.goto(base + 'index.html?noaudio=1');
   await page.waitForFunction(() => window.WT_DEV && window.WT_DEFAULTS, null, { timeout: 30000 });
 
-  await page.evaluate(() => {
+  const before = await page.evaluate(() => {
     window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 7, party: 'knight,mage' });
     wave = 2;
     wphase = 'fight';
     coins = 500;
-    waveReviveCount = 0;
-    const wipe = () => {
-      const living = () => party.filter(m => m.hp > 0);
-      while (living().length > 1) damage(living()[living().length - 1], living()[0].maxhp * 10, living()[0], { kb: 0 });
-      const last = living()[0];
-      if (last) damage(last, last.maxhp * 10, last, { kb: 0 });
-      while (downed.length && state === 'play') updateDowned(downed[0].t + 1);
-    };
-    wipe();
+    const alive = waveShelf().length;
+    const mate = party.find(m => m !== ctrl);
+    damage(mate, mate.maxhp * 10, ctrl, { kb: 0 });
+    const whileDown = waveShelf().length;
+    while (downed.length) updateDowned(downed[0].t + 1);
+    const post = map && props.find(p => p.type === 'supply_post');
+    Object.assign(ctrl, { x: post.x + 0.5, y: post.y + 1.5 });
+    useWaveProp(post);
+    window.__game.render();
+    return { alive, whileDown, tile: waveShelf()[5], state };
   });
+  check(before.alive === 5 && before.whileDown === 5, 'no revive for the living or the merely downed');
+  check(
+    before.state === 'play' && before.tile?.[2] === 300,
+    'the dead are offered at the post ' + JSON.stringify(before)
+  );
 
-  check((await page.evaluate(() => tallied.length)) >= 2, 'two members in the run');
+  if (shot) await shot(page, 'wave-revive-tile');
 
-  const offered = await page.evaluate(() => ({
-    state: state,
-    price: wavePartyRevivePrice(),
-    waveEnd: !!waveEnd,
-    dead: party.every(m => m.hp <= 0),
-    count: tallied.length,
-  }));
-  check(offered.state === 'wave_revive', 'party wipe opens revive offer ' + JSON.stringify(offered));
-  check(offered.price === 300 && !offered.waveEnd, 'first revival costs 300 and run is not over yet');
-
-  if (shot) await shot(page, 'wave-revive-prompt');
-
-  await page.evaluate(() => wavePartyReviveAll());
-  const revived = await page.evaluate(() => ({
-    state,
-    wave,
-    wphase,
+  await page.keyboard.press('6');
+  const after = await page.evaluate(() => ({
     coins: Math.floor(coins),
-    hp: party.map(m => m.hp),
-    grace: waveReviveGraceT > 0,
-    count: waveReviveCount,
+    hp: party.map(m => m.hp / m.maxhp),
+    tiles: waveShelf().length,
+    price: waveRevivePrice(),
   }));
-  check(revived.state === 'play' && revived.wave === 2, 'revive continues the same wave ' + JSON.stringify(revived));
-  check(revived.coins === 200 && revived.count === 1, 'revive spends 300 points once');
-  check(revived.hp.every(h => h > 0) && revived.hp.length === 2, 'everyone returns at partial health');
-  check(revived.grace, 'revive grants a short grace period');
+  check(after.coins === 200 && after.hp.length === 2 && after.hp[1] > 0, 'bought back ' + JSON.stringify(after));
+  check(after.tiles === 5 && after.price === 600, 'the tile goes and the price doubles');
 
-  await page.evaluate(() => {
-    coins = 250;
-    waveReviveGraceT = 0;
-    const living = () => party.filter(m => m.hp > 0);
-    while (living().length > 1) damage(living()[living().length - 1], living()[0].maxhp * 10, living()[0], { kb: 0 });
-    const last = living()[0];
-    if (last) damage(last, last.maxhp * 10, last, { kb: 0 });
+  const wiped = await page.evaluate(() => {
+    coins = 5000;
+    for (const m of party) m.graceT = 0;
+    while (party.length) damage(party[party.length - 1], 1e9, party[0], { kb: 0 });
     while (downed.length && state === 'play') updateDowned(downed[0].t + 1);
+    return { state, end: !!waveEnd, coins };
   });
-  const second = await page.evaluate(() => ({
-    state,
-    price: wavePartyRevivePrice(),
-    afford: coins >= wavePartyRevivePrice(),
-  }));
-  check(second.state === 'wave_revive' && second.price === 600 && !second.afford, 'second revival doubles cost');
-
-  await page.evaluate(() => wavePartyReviveDecline());
-  const end = await page.evaluate(() => ({ state, waveEnd: !!waveEnd }));
-  check(end.state === 'dead' && end.waveEnd, 'declining ends the run with the usual screen');
+  check(wiped.state === 'dead' && wiped.end && wiped.coins === 5000, 'a wipe ends the run ' + JSON.stringify(wiped));
 };

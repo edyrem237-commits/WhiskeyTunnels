@@ -16,13 +16,13 @@ function memberFall(m, down) {
 const fallHeading = m => (Math.hypot(m.kx || 0, m.ky || 0) > 0.2 ? Math.atan2(m.ky, m.kx) : m.face + Math.PI);
 /** The game over screens wait until the last one standing has gone down. */
 const fallShowing = () =>
-  (state === 'dead' || state === 'wave_revive') &&
+  state === 'dead' &&
   fx.some(f => f.kind === 'memberfall' && f.dur - f.t < (f.down ? FALL.curtainDown : FALL.curtainStand));
 /** A lost run still shows the place while the last body is there (js/12-render.js). */
 const lastFallHere = () => !!ctrl && state !== 'menu' && fx.some(f => f.kind === 'memberfall');
 /** The run stands still once it is lost, but the fall that lost it plays out. */
 function tickLastFalls(dt) {
-  if (state !== 'dead' && state !== 'wave_revive') return;
+  if (state !== 'dead') return;
   for (const f of fx) if (f.kind === 'memberfall') f.t = Math.max(0.01, f.t - dt);
 }
 
