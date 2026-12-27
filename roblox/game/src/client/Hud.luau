@@ -14,6 +14,11 @@ local Gear = require(Shared.Gear)
 local Damage = require(script.Parent.Damage)
 local Letters = require(script.Parent.Letters)
 local Panels = require(script.Parent.Panels)
+local Looks = require(Shared.Looks)
+local Keys = require(Shared.Keys)
+local Themes = require(Shared.Themes)
+local Pose = require(Shared.Pose)
+local Inv = require(Shared.Inv)
 
 -- the web game's colours (js/09-themes.js)
 local IVORY = Color3.fromRGB(240, 237, 228)
@@ -32,15 +37,18 @@ local WARN_FILL = Color3.fromRGB(92, 24, 28)
 local GOLD = Color3.fromRGB(201, 162, 74)
 local XP_FILL = Color3.fromRGB(255, 210, 88)
 
-local function idlePic(class: string): string
-	if class == "" or class == "knight" then
-		return "idle_0"
+local look = Looks.blank("Male")
+
+local function idlePic(class: string, feminine: boolean?): string
+	local p = Looks.bodyPrefix(class, feminine == true)
+	if p == "" then
+		return Pose.pick({ if feminine then "fidle_0" else "idle_0", "idle_0" })
 	end
-	return `{class}_idle_0`
+	return Pose.pick({ `{p}idle_0`, `{p}idle_2`, "idle_0" })
 end
 
-local function cropPortrait(label: ImageLabel, class: string)
-	local name = idlePic(class)
+local function cropPortrait(label: ImageLabel, class: string, feminine: boolean?)
+	local name = idlePic(class, feminine)
 	Panels.picture(label, name)
 	local p = Atlas.pics[name]
 	if p then
@@ -324,9 +332,15 @@ buildWords:set("BUILD")
 function Hud.build(on: boolean, kind: string?, mat: string?)
 	buildChip.Visible = on
 	if on then
+		local BuildKinds = require(Shared.BuildKinds)
 		local k = string.upper(kind or "wall")
 		local m = mat or "wood"
-		buildWords:set(`BUILD {k} · {m}   1–9  T wood/iron`)
+		local bits = {}
+		for i, id in BuildKinds.list do
+			local mark = if id == kind then ">" else ""
+			table.insert(bits, `{i}{mark}{string.sub(BuildKinds.names[id] or id, 1, 4)}`)
+		end
+		buildWords:set(`BUILD {k} · {m}   {table.concat(bits, "  ")}   T wood/iron`)
 	end
 end
 
@@ -479,14 +493,14 @@ function Hud.points(coins: number, wood: number, iron: number, label: string)
 end
 
 ---------- supply post ----------
-local shopFrame = box(gui, UDim2.new(0.5, 0, 1, -(16 + beltLay.beltH + 8)), UDim2.fromOffset(640, 64), Vector2.new(0.5, 1))
+local shopFrame = box(gui, UDim2.new(0.5, 0, 1, -(16 + beltLay.beltH + 8)), UDim2.fromOffset(760, 64), Vector2.new(0.5, 1))
 shopFrame.BackgroundColor3 = RAISED
 shopFrame.Visible = false
 local shopTiles: { TextButton } = {}
 local shopHint = text(shopFrame, UDim2.new(0, 0, 1, -18), UDim2.new(1, 0, 0, 16), 14)
 shopHint.TextColor3 = BRIGHT
-for i = 0, 4 do
-	local t = button(shopFrame, "", UDim2.fromOffset(8 + i * 126, 6), UDim2.fromOffset(118, 40), Vector2.zero)
+for i = 0, 5 do
+	local t = button(shopFrame, "", UDim2.fromOffset(8 + i * 124, 6), UDim2.fromOffset(116, 40), Vector2.zero)
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.BackgroundColor3 = RAISED
 	local stroke = Instance.new("UIStroke")
@@ -498,9 +512,10 @@ end
 function Hud.shop(open: boolean, rows: { { name: string, note: string, price: number } }, coins: number, hint: string)
 	shopFrame.Visible = open
 	shopHint.Text = hint
-	for i, row in rows do
-		local tile = shopTiles[i]
-		if tile then
+	for i, tile in shopTiles do
+		local row = rows[i]
+		tile.Visible = row ~= nil
+		if row then
 			local price = row.price
 			local locked = coins < price or (i == 1 and price == 0)
 			tile.Text = `{i}  {row.name}\n{row.note}`
@@ -831,9 +846,11 @@ function Hud.party(friends: { Friend })
 			stroke.Color = if warn then WARN elseif own then BRIGHT else LINE
 			stroke.Thickness = if low then 2 elseif hit then 2 elseif own then 2 else 1
 		end
-		if card.class ~= friend.class then
-			cropPortrait(card.portrait, friend.class)
+		local fem = Looks.feminine(look)
+		if card.class ~= friend.class or card.fem ~= fem then
+			cropPortrait(card.portrait, friend.class, fem)
 			card.class = friend.class
+			card.fem = fem
 		end
 		card.portrait.ImageColor3 = if warn then Color3.fromRGB(255, 180, 180) else Color3.new(1, 1, 1)
 		local emblem = `emblem_{friend.class}`
@@ -955,6 +972,7 @@ function Hud.gamblePointer(at: Vector3?)
 end
 
 function Hud.frame(dt: number)
+	Hud.heldFollow()
 	fitScale()
 	shopFrame.Position = UDim2.new(0.5, 0, 1, -(16 + belt.Size.Y.Offset + 8))
 	bannerLeft -= dt
@@ -1359,6 +1377,8 @@ for y = 0, GRID - 1 do
 			Vector2.zero
 		)
 		b.BackgroundColor3 = FACE
+		b.BackgroundTransparency = 0.35
+		b.ZIndex = 6
 		b.TextSize = 10
 		b.AutoButtonColor = true
 		b.MouseButton1Click:Connect(function()
@@ -1382,6 +1402,38 @@ satchelHint.TextYAlignment = Enum.TextYAlignment.Top
 local heldNote = text(satchel, UDim2.fromOffset(16, 412), UDim2.new(1, -32, 0, 22), 14)
 heldNote.TextXAlignment = Enum.TextXAlignment.Left
 heldNote.TextColor3 = GOLD
+local packLayer = Instance.new("Frame")
+packLayer.Name = "Items"
+packLayer.BackgroundTransparency = 1
+packLayer.BorderSizePixel = 0
+packLayer.Position = UDim2.fromOffset(gridOrigin.X, gridOrigin.Y)
+packLayer.Size = UDim2.fromOffset(GRID * CELL, GRID * CELL)
+packLayer.ZIndex = 5
+packLayer.Active = false
+pcall(function()
+	(packLayer :: any).Interactable = false
+end)
+packLayer.Parent = satchel
+local itemBoxes: { Frame } = {}
+local ghost = Instance.new("TextLabel")
+ghost.Name = "HeldGhost"
+ghost.BackgroundColor3 = GOLD
+ghost.BackgroundTransparency = 0.12
+ghost.BorderSizePixel = 0
+ghost.AnchorPoint = Vector2.new(0.5, 0.5)
+ghost.Size = UDim2.fromOffset(CELL * 2, CELL)
+ghost.Font = Enum.Font.SourceSansBold
+ghost.TextSize = 12
+ghost.TextColor3 = DARK
+ghost.TextWrapped = true
+ghost.Visible = false
+ghost.ZIndex = 40
+ghost.Parent = gui
+local ghostStroke = Instance.new("UIStroke")
+ghostStroke.Color = IVORY
+ghostStroke.Thickness = 2
+ghostStroke.Parent = ghost
+local lastBag: any = nil
 
 function Hud.satchelShown(): boolean
 	return satchelOpen
@@ -1412,8 +1464,12 @@ function Hud.toggleSatchel(onPick: ((number) -> ())?)
 	if onPick then
 		packPick = onPick
 	end
-	if not satchelOpen and invAct then
-		invAct("close", nil, nil)
+	if not satchelOpen then
+		ghost.Visible = false
+		lastBag = nil
+		if invAct then
+			invAct("close", nil, nil)
+		end
 	end
 end
 
@@ -1423,8 +1479,49 @@ function Hud.closeOverlays()
 	end
 	satchelOpen = false
 	satchel.Visible = false
+	ghost.Visible = false
+	lastBag = nil
 	settingsOpen = false
 	settings.Visible = false
+end
+
+local function hideItemBoxes()
+	for _, f in itemBoxes do
+		f.Visible = false
+	end
+end
+
+local function itemBoxAt(i: number): Frame
+	local f = itemBoxes[i]
+	if f then
+		return f
+	end
+	f = Instance.new("Frame")
+	f.BackgroundColor3 = RAISED
+	f.BackgroundTransparency = 0.08
+	f.BorderSizePixel = 0
+	f.ZIndex = 5
+	f.Active = false
+	pcall(function()
+		(f :: any).Interactable = false
+	end)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = BRIGHT
+	stroke.Thickness = 2
+	stroke.Parent = f
+	local lab = Instance.new("TextLabel")
+	lab.Name = "Name"
+	lab.BackgroundTransparency = 1
+	lab.Size = UDim2.fromScale(1, 1)
+	lab.Font = Enum.Font.SourceSansBold
+	lab.TextSize = 11
+	lab.TextColor3 = IVORY
+	lab.TextWrapped = true
+	lab.ZIndex = 6
+	lab.Parent = f
+	f.Parent = packLayer
+	itemBoxes[i] = f
+	return f
 end
 
 function Hud.satchel(data: any?)
@@ -1447,34 +1544,97 @@ function Hud.satchel(data: any?)
 			b.BackgroundColor3 = FACE
 		end
 	end
+	hideItemBoxes()
 	local n = 0
-	for _, e in (data.cells or {}) do
+	local bag = { inv = data.cells or {}, gw = GRID, gh = GRID }
+	for _, e in bag.inv do
 		n += 1
-		local label = Gear.displayName(e.id)
-		local short = string.sub(label, 1, 3)
-		for dy = 0, (e.h or 1) - 1 do
-			for dx = 0, (e.w or 1) - 1 do
+		local w, h = Inv.dims(e.id, e.rot or 0)
+		e.w, e.h = w, h
+		local box = itemBoxAt(n)
+		box.Visible = true
+		box.Position = UDim2.fromOffset(e.x * CELL, e.y * CELL)
+		box.Size = UDim2.fromOffset(w * CELL - 1, h * CELL - 1)
+		local lab = box:FindFirstChild("Name")
+		if lab and lab:IsA("TextLabel") then
+			lab.Text = Gear.displayName(e.id)
+		end
+		for dy = 0, h - 1 do
+			for dx = 0, w - 1 do
 				local cx, cy = e.x + dx, e.y + dy
 				if cx >= 0 and cy >= 0 and cx < GRID and cy < GRID then
-					local b = gridCells[cy + 1][cx + 1]
-					b.BackgroundColor3 = RAISED
-					if dx == 0 and dy == 0 then
-						b.Text = short
-					end
+					gridCells[cy + 1][cx + 1].BackgroundColor3 = RAISED
 				end
 			end
 		end
 	end
 	gridHead.Text = `GRID 7 × 7   ·   {n} ITEMS`
+	lastBag = data
 	if data.held then
-		heldNote.Text = `Holding {Gear.displayName(data.held.id)}{if data.held.rot == 1 then " (turned)" else ""}`
+		local w, h = Inv.dims(data.held.id, data.held.rot or 0)
+		local label = `{Gear.displayName(data.held.id)}{if data.held.rot == 1 then " ↻" else ""}`
+		heldNote.Text = `Holding {label}`
+		ghost.Text = label
+		ghost.Size = UDim2.fromOffset(math.max(CELL, w * CELL), math.max(CELL, h * CELL))
+		ghost.Visible = true
+		Hud.heldFollow()
 	else
 		heldNote.Text = ""
+		ghost.Visible = false
 	end
 end
 
----------- settings (Esc) — web KB_DEFAULT field keys, read-only this stage ----------
-settings = box(gui, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(420, 520), Vector2.new(0.5, 0.5))
+local function paintHeldTarget()
+	if not lastBag or not lastBag.held or not satchelOpen then
+		return
+	end
+	local held = lastBag.held
+	local w, h = Inv.dims(held.id, held.rot or 0)
+	local bag = { inv = lastBag.cells or {}, gw = GRID, gh = GRID }
+	for y = 0, GRID - 1 do
+		for x = 0, GRID - 1 do
+			gridCells[y + 1][x + 1].BackgroundColor3 = FACE
+		end
+	end
+	for _, e in bag.inv do
+		local ew, eh = Inv.dims(e.id, e.rot or 0)
+		for dy = 0, eh - 1 do
+			for dx = 0, ew - 1 do
+				local cx, cy = e.x + dx, e.y + dy
+				if cx >= 0 and cy >= 0 and cx < GRID and cy < GRID then
+					gridCells[cy + 1][cx + 1].BackgroundColor3 = RAISED
+				end
+			end
+		end
+	end
+	local origin = gridCells[1][1].AbsolutePosition
+	local mouse = UserInputService:GetMouseLocation()
+	local gx = math.floor((mouse.X - origin.X) / CELL - (w - 1) / 2)
+	local gy = math.floor((mouse.Y - origin.Y) / CELL - (h - 1) / 2)
+	if gx > -w and gy > -h and gx < GRID and gy < GRID then
+		local ok = Inv.fits(bag :: any, held.id, held.rot or 0, gx, gy)
+		local tint = if ok then Color3.fromRGB(126, 224, 126) else Color3.fromRGB(225, 75, 75)
+		for dy = 0, h - 1 do
+			for dx = 0, w - 1 do
+				local cx, cy = gx + dx, gy + dy
+				if cx >= 0 and cy >= 0 and cx < GRID and cy < GRID then
+					gridCells[cy + 1][cx + 1].BackgroundColor3 = tint
+				end
+			end
+		end
+	end
+end
+
+function Hud.heldFollow()
+	if ghost.Visible then
+		local mouse = UserInputService:GetMouseLocation()
+		ghost.Position = UDim2.fromOffset(mouse.X, mouse.Y)
+		paintHeldTarget()
+	end
+end
+
+---------- settings (Esc) — rebindable keys + theme (js/23-keymap.js, js/09-themes.js) ----------
+settings = box(gui, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(460, 620), Vector2.new(0.5, 0.5))
 settings.Name = "Settings"
 settings.Visible = false
 settings.ZIndex = 9
@@ -1482,42 +1642,51 @@ local setTitle = text(settings, UDim2.fromOffset(20, 12), UDim2.new(1, -40, 0, 2
 setTitle.Font = Enum.Font.SourceSansSemibold
 setTitle.Text = "SETTINGS"
 setTitle.TextXAlignment = Enum.TextXAlignment.Left
-local KEYMAP = {
-	{ "WASD", "Move" },
-	{ "Shift", "Sprint" },
-	{ "C", "Crouch / slide" },
-	{ "Space", "Jump" },
-	{ "LMB", "Attack" },
-	{ "RMB", "Block" },
-	{ "F", "Interact" },
-	{ "E", "Ability / spell wheel" },
-	{ "Q", "Ultimate / glyphs" },
-	{ "Tab", "Satchel" },
-	{ "I", "Cycle satchel weapon" },
-	{ "B", "Build" },
-	{ "R / G / X", "Musket load / dump" },
-	{ "V", "Bayonet" },
-	{ "K", "This keymap" },
-	{ "Esc", "Close / settings" },
-}
-for i, row in KEYMAP do
-	local y = 48 + (i - 1) * 24
-	local k = text(settings, UDim2.fromOffset(20, y), UDim2.fromOffset(120, 22), 14)
+local waitingAction: string? = nil
+local bindRows: { { action: string, key: TextLabel, btn: TextButton } } = {}
+local function paintBinds()
+	for _, row in bindRows do
+		row.key.Text = Keys.keyOf(row.action)
+		row.btn.Text = if waitingAction == row.action then "Press a key…" else row.action
+	end
+end
+local moveNote = text(settings, UDim2.fromOffset(20, 42), UDim2.new(1, -40, 0, 16), 13)
+moveNote.Text = "WASD move · LMB attack · RMB block"
+moveNote.TextXAlignment = Enum.TextXAlignment.Left
+moveNote.TextColor3 = BRIGHT
+for i, b in Keys.list() do
+	local y = 62 + (i - 1) * 22
+	local k = text(settings, UDim2.fromOffset(20, y), UDim2.fromOffset(110, 20), 13)
 	k.Font = Enum.Font.SourceSansSemibold
-	k.Text = row[1]
+	k.Text = b.key
 	k.TextXAlignment = Enum.TextXAlignment.Left
 	k.TextColor3 = GOLD
-	local v = text(settings, UDim2.fromOffset(150, y), UDim2.new(1, -170, 0, 22), 14)
-	v.Text = row[2]
-	v.TextXAlignment = Enum.TextXAlignment.Left
-	v.TextColor3 = IVORY
+	local btn = button(settings, b.label, UDim2.fromOffset(140, y), UDim2.new(1, -160, 0, 20), Vector2.zero)
+	btn.TextSize = 13
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	local action = b.action
+	btn.MouseButton1Click:Connect(function()
+		if b.locked then
+			return
+		end
+		waitingAction = if waitingAction == action then nil else action
+		paintBinds()
+	end)
+	table.insert(bindRows, { action = action, key = k, btn = btn })
 end
+paintBinds()
+local themeBtn = button(settings, "Theme: Mahogany", UDim2.fromOffset(20, 448), UDim2.fromOffset(220, 28), Vector2.zero)
+local paintTheme: () -> () = function() end
+themeBtn.MouseButton1Click:Connect(function()
+	Themes.apply(Themes.next().id)
+	paintTheme()
+end)
 
-local volLabel = text(settings, UDim2.fromOffset(20, 436), UDim2.new(1, -40, 0, 22), 14)
+local volLabel = text(settings, UDim2.fromOffset(20, 486), UDim2.new(1, -40, 0, 22), 14)
 volLabel.TextXAlignment = Enum.TextXAlignment.Left
 volLabel.Text = "Volume  100%"
-local volDown = button(settings, "–", UDim2.fromOffset(20, 462), UDim2.fromOffset(40, 28), Vector2.zero)
-local volUp = button(settings, "+", UDim2.fromOffset(68, 462), UDim2.fromOffset(40, 28), Vector2.zero)
+local volDown = button(settings, "–", UDim2.fromOffset(20, 512), UDim2.fromOffset(40, 28), Vector2.zero)
+local volUp = button(settings, "+", UDim2.fromOffset(68, 512), UDim2.fromOffset(40, 28), Vector2.zero)
 local volume = 1
 local function setVolume(v: number)
 	volume = math.clamp(v, 0, 1)
@@ -1571,11 +1740,85 @@ local playDelve = button(menu, "Play Dungeons", UDim2.new(0.5, -160, 0, 194), UD
 local partyBtn = button(menu, "Party setup: portraits cycle class", UDim2.new(0.5, -160, 0, 248), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
 local appearBtn = button(menu, "Appearance: Male", UDim2.new(0.5, -160, 0, 294), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
 local setBtn = button(menu, "Settings", UDim2.new(0.5, -160, 0, 340), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local menuHint = text(menu, UDim2.new(0.5, -280, 0, 390), UDim2.fromOffset(560, 80), 14)
-menuHint.Text = "Hair, eyes and beards stay on the filmed sprites.\nCampaign is not in this build."
+local previewBox = box(menu, UDim2.new(0.5, 220, 0, 140), UDim2.fromOffset(140, 180), Vector2.new(0.5, 0))
+previewBox.Name = "LookPreview"
+previewBox.BackgroundColor3 = FACE
+previewBox.ClipsDescendants = true
+local function lookLayer(name: string): ImageLabel
+	local l = Instance.new("ImageLabel")
+	l.Name = name
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.ScaleType = Enum.ScaleType.Stretch
+	l.Visible = false
+	l.Parent = previewBox
+	return l
+end
+local preview = lookLayer("Body")
+local previewEyes = lookLayer("Eyes")
+local previewMouth = lookLayer("Mouth")
+local previewHair = lookLayer("Hair")
+local previewBeard = lookLayer("Beard")
+local function showLookPic(label: ImageLabel, name: string?, k: number, feetX: number, feetY: number)
+	if not name or not Atlas.pics[name] then
+		label.Visible = false
+		return
+	end
+	local p = Atlas.pics[name]
+	label.Visible = true
+	Panels.picture(label, name)
+	local ox = p[6] or p[4] / 2
+	local oy = p[7] or p[5]
+	label.AnchorPoint = Vector2.new(ox / math.max(1, p[4]), oy / math.max(1, p[5]))
+	label.Position = UDim2.fromOffset(feetX, feetY)
+	label.Size = UDim2.fromOffset(p[4] * k, p[5] * k)
+end
+local hairBtn = button(menu, "Hair", UDim2.new(0.5, 150, 0, 330), UDim2.fromOffset(140, 28), Vector2.zero)
+local faceBtn = button(menu, "Face", UDim2.new(0.5, 150, 0, 362), UDim2.fromOffset(140, 28), Vector2.zero)
+local beardBtn = button(menu, "Beard", UDim2.new(0.5, 150, 0, 394), UDim2.fromOffset(140, 28), Vector2.zero)
+local menuHint = text(menu, UDim2.new(0.5, -280, 0, 430), UDim2.fromOffset(560, 48), 14)
+menuHint.Text = "Gender changes the body. Hair, face and beard are layered on top.\nCampaign is not in this build."
 menuHint.TextXAlignment = Enum.TextXAlignment.Center
 menuHint.TextColor3 = BRIGHT
-local gender = "Male"
+local function refreshLook()
+	appearBtn.Text = `Appearance: {look.gender}`
+	menu:SetAttribute("Gender", look.gender)
+	menu:SetAttribute("Looks", Looks.encode(look))
+	hairBtn.Text = `Hair: {look.hair}`
+	faceBtn.Text = `Face: {look.eyes}`
+	beardBtn.Text = `Beard: {look.beard}`
+	local name = idlePic("knight", Looks.feminine(look))
+	local body = Atlas.pics[name]
+	local k = 1.4
+	local feetX, feetY = 70, 158
+	if body then
+		k = math.min(132 / body[4], 168 / body[5])
+	end
+	showLookPic(preview, name, k, feetX, feetY)
+	showLookPic(previewEyes, Looks.pic("eyes", look.eyes or "", 0), k, feetX, feetY)
+	showLookPic(previewMouth, Looks.pic("mouth", look.mouth or "", 0), k, feetX, feetY)
+	showLookPic(previewHair, Looks.pic("hair", look.hair, 0), k, feetX, feetY)
+	showLookPic(previewBeard, Looks.pic("beard", look.beard or "none", 0), k, feetX, feetY)
+end
+local function loadLooksPack()
+	task.spawn(function()
+		pcall(Panels.loadMode, "looks")
+		refreshLook()
+	end)
+end
+refreshLook()
+paintTheme = function()
+	local p = Themes.of(Themes.id)
+	themeBtn.Text = `Theme: {p.name}`
+	menu.BackgroundColor3 = p.backdrop
+	settings.BackgroundColor3 = p.face
+	satchel.BackgroundColor3 = p.face
+	belt.BackgroundColor3 = p.raised
+	shopFrame.BackgroundColor3 = p.raised
+	buildChip.BackgroundColor3 = p.raised
+	mapBar.BackgroundColor3 = p.raised
+end
+paintTheme()
 local onPlay: ((string) -> ())? = nil
 function Hud.onPlay(fn: ((string) -> ())?)
 	onPlay = fn
@@ -1594,13 +1837,52 @@ partyBtn.MouseButton1Click:Connect(function()
 	menuNote.Text = "Click a companion portrait on the left to cycle Mage, Cleric, Ranger, Engineer, Carpenter, Bard…"
 end)
 appearBtn.MouseButton1Click:Connect(function()
-	gender = if gender == "Male" then "Female" else "Male"
-	appearBtn.Text = `Appearance: {gender}`
-	menu:SetAttribute("Gender", gender)
+	look.gender = if look.gender == "Male" then "Female" else "Male"
+	look = Looks.blank(look.gender)
+	loadLooksPack()
+	refreshLook()
+end)
+hairBtn.MouseButton1Click:Connect(function()
+	loadLooksPack()
+	look.hair = Looks.cycle(Looks.hairs(), look.hair, 1)
+	if look.hair == "" then
+		look.hair = if Looks.feminine(look) then "f_twintails" else "m_spiky"
+	end
+	refreshLook()
+end)
+faceBtn.MouseButton1Click:Connect(function()
+	loadLooksPack()
+	look.eyes = Looks.cycle(Looks.eyes(), look.eyes, 1)
+	look.mouth = Looks.cycle(Looks.mouths(), look.mouth, 1)
+	refreshLook()
+end)
+beardBtn.MouseButton1Click:Connect(function()
+	loadLooksPack()
+	look.beard = Looks.cycle(Looks.beards(), look.beard, 1)
+	refreshLook()
 end)
 setBtn.MouseButton1Click:Connect(function()
 	Hud.toggleSettings()
 end)
+
+function Hud.looksEncode(): string
+	return Looks.encode(look)
+end
+
+function Hud.eatKey(input: InputObject): boolean
+	if not waitingAction or input.KeyCode == Enum.KeyCode.Unknown then
+		return false
+	end
+	if input.KeyCode == Enum.KeyCode.Escape then
+		waitingAction = nil
+		paintBinds()
+		return true
+	end
+	Keys.bind(waitingAction, input.KeyCode.Name)
+	waitingAction = nil
+	paintBinds()
+	return true
+end
 
 function Hud.showMenu()
 	menuOpen = true

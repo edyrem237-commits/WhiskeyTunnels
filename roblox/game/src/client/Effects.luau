@@ -77,6 +77,10 @@ function Effects.shotEnd(id: number, x: number, y: number): string?
 	Panels.give(s.panel)
 	local name = `{s.spell}_hit{s.tier}`
 	Effects.play(if FILMS[name] then name else "hit", spot(x, y, 0))
+	-- origin/main d141211: a tier-1 Firebolt bursts on a body, a wall or the ground.
+	if s.spell == "fire_bolt" or s.spell == "firebolt" then
+		Effects.burst(spot(x, y, HAND * 0.35))
+	end
 	return s.spell
 end
 -- A fifth of a second of the stream. True when it has only just begun.
@@ -106,6 +110,35 @@ local TRAIL = Color3.fromRGB(216, 208, 184)
 local RING = Color3.fromRGB(160, 200, 210)
 local dust: { { part: Part, age: number, life: number } } = {}
 local rings: { { part: Part, age: number, life: number } } = {}
+
+-- Small splash of flame (js/26-fx.js fireboltBurst). Untextured parts; no extra atlas sheet.
+local FLAME = {
+	Color3.fromRGB(255, 253, 240),
+	Color3.fromRGB(255, 224, 122),
+	Color3.fromRGB(255, 138, 61),
+	Color3.fromRGB(225, 75, 75),
+}
+function Effects.burst(at: Vector3)
+	for i = 0, 8 do
+		if #dust >= 48 then
+			break
+		end
+		local a = (i / 9) * math.pi * 2
+		local p = Instance.new("Part")
+		p.Name = "Burst"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = FLAME[(i % #FLAME) + 1]
+		p.Size = Vector3.new(0.28, 0.28, 0.28)
+		p.CFrame = CFrame.new(at + Vector3.new(math.cos(a) * 0.4, 0.2, math.sin(a) * 0.4))
+		p.Parent = workspace
+		table.insert(dust, { part = p, age = 0, life = 0.22 + i * 0.012 })
+	end
+end
 
 function Effects.puff(at: Vector3)
 	if #dust >= 48 then
@@ -260,7 +293,12 @@ function Effects.frame(dt: number, middle: Vector3)
 		else
 			local fade = 1 - d.age / d.life
 			d.part.Transparency = 1 - fade * 0.75
-			d.part.Size = Vector3.new(0.55 + d.age * 1.1, 0.08, 0.18 + d.age * 0.4)
+			if d.part.Name == "Burst" then
+				local s = 0.28 * fade
+				d.part.Size = Vector3.new(s, s, s)
+			else
+				d.part.Size = Vector3.new(0.55 + d.age * 1.1, 0.08, 0.18 + d.age * 0.4)
+			end
 		end
 	end
 	for i = #rings, 1, -1 do

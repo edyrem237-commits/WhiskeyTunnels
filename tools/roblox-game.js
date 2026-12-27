@@ -12,6 +12,8 @@
 //   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
 //   node tools/roblox-game.js classes [DIR]  film Ranger/Engineer/Bard at 2× (compact poses) and write Classes.luau
 //   node tools/roblox-game.js foes [DIR]     film wave zombies + dungeon foes unclipped at 2×, plus furniture art
+//   node tools/roblox-game.js looks [DIR]    feminine bodies, hair/beard overlays, armor, extra fall cells, airships
+//   node tools/roblox-game.js faces [DIR]    eyes/mouth overlays (pixel-diff vs the gender default)
 // Playwright is needed for a full run: npm i --no-save playwright
 // Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
@@ -993,7 +995,32 @@ function pack(pics) {
     sheet.w = w;
   };
 
+  const shrink = p => {
+    const max = MAX - GAP;
+    if (p.w <= max && p.h <= max) return;
+    const s = max / Math.max(p.w, p.h);
+    const nw = Math.max(1, Math.floor(p.w * s)),
+      nh = Math.max(1, Math.floor(p.h * s));
+    const src = p.px;
+    const dst = Buffer.alloc(nw * nh * 4);
+    for (let y = 0; y < nh; y++) {
+      const sy = Math.min(p.h - 1, Math.floor(((y + 0.5) * p.h) / nh));
+      for (let x = 0; x < nw; x++) {
+        const sx = Math.min(p.w - 1, Math.floor(((x + 0.5) * p.w) / nw));
+        const from = (sy * p.w + sx) * 4;
+        dst.set(src.subarray(from, from + 4), (y * nw + x) * 4);
+      }
+    }
+    p.k = (p.k || 1) * (nw / p.w);
+    p.x *= nw / p.w;
+    p.y *= nh / p.h;
+    p.w = nw;
+    p.h = nh;
+    p.px = dst;
+  };
+
   for (const p of [...pics].sort((a, b) => b.h - a.h || b.w - a.w)) {
+    shrink(p);
     const same = `${p.w} ${p.px.toString('base64')}`,
       twin = had.get(same);
     if (twin) {
@@ -2047,6 +2074,159 @@ if (process.argv[2] === 'recompress') {
   process.exit(0);
 }
 
+if (process.argv[2] === 'looks') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(addHelpers);
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, { party: 'knight,mage,cleric,barbarian' });
+      menu.style.display = 'none';
+    });
+    const nPics = await lab.page.evaluate(readLooksArt, FIGURE);
+    const pics = [];
+    for (let i = 0; i < nPics; i += 20) {
+      const chunk = await lab.page.evaluate(
+        ({ a, b }) => window.__LOOKS.slice(a, b),
+        { a: i, b: Math.min(nPics, i + 20) }
+      );
+      for (const p of chunk) {
+        p.px = Buffer.from(p.px, 'base64');
+        pics.push(p);
+      }
+    }
+    const ships = await lab.page.evaluate(async FIGURE => {
+      const out = [];
+      const text64 = bytes => {
+        let t = '';
+        for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        return btoa(t);
+      };
+      const kinds = ['small', 'large', 'afloat', 'pirate'];
+      for (const kind of kinds) {
+        for (const d of [0, 4, 8, 12]) {
+          const img = new Image();
+          img.src = 'art/airships/' + kind + '-' + d + '.webp?v=' + (window.WT_V || 1);
+          try {
+            await img.decode();
+          } catch {
+            continue;
+          }
+          const cap = 1000;
+          const s = Math.min(FIGURE, cap / img.naturalWidth, cap / img.naturalHeight);
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.ceil(img.naturalWidth * s));
+          c.height = Math.max(1, Math.ceil(img.naturalHeight * s));
+          const g = c.getContext('2d');
+          g.imageSmoothingEnabled = true;
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(img, 0, 0, c.width, c.height);
+          const px = g.getImageData(0, 0, c.width, c.height).data;
+          let x0 = c.width,
+            y0 = c.height,
+            x1 = 0,
+            y1 = 0;
+          for (let i = 3, n = 0; i < px.length; i += 4, n++)
+            if (px[i] > 40) {
+              x0 = Math.min(x0, n % c.width);
+              x1 = Math.max(x1, n % c.width);
+              y0 = Math.min(y0, (n / c.width) | 0);
+              y1 = Math.max(y1, (n / c.width) | 0);
+            }
+          if (x1 < x0) continue;
+          const cw = x1 - x0 + 1,
+            ch = y1 - y0 + 1;
+          out.push({
+            name: `ship_${kind}_${d}`,
+            w: cw,
+            h: ch,
+            x: cw / 2,
+            y: ch * 0.82,
+            k: s,
+            px: text64(g.getImageData(x0, y0, cw, ch).data),
+          });
+        }
+      }
+      return out;
+    }, FIGURE);
+    for (const p of ships) {
+      p.px = Buffer.from(p.px, 'base64');
+      pics.push(p);
+    }
+    const dump = process.argv[3] || '/tmp/roblox-looks';
+    fs.mkdirSync(dump, { recursive: true });
+    const want = new Set(['fidle_0', 'fidle_2', 'fmage_idle_0', 'fcleric_idle_0', 'hair_f_twintails_0', 'hair_m_spiky_0', 'armor_0', 'armor_2', 'ship_small_4', 'foe0_00_f1']);
+    await dumpPreviewPngs(lab, pics, dump, n => want.has(n) || n.startsWith('fidle_') || n.startsWith('hair_f_twintails') || n.startsWith('ship_'));
+    dropAtlasPrefixes([
+      'hair_',
+      'beard_',
+      'eyes_',
+      'mouth_',
+      'armor_',
+      'ship_',
+      'fidle',
+      'fmage_',
+      'fcleric_',
+      'fbarbarian_',
+      'franger_',
+      'fengineer_',
+      'fbard_',
+    ]);
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const info = appendNamedPics(pics, fromSheet);
+    console.log(`looks: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
+}
+
+if (process.argv[2] === 'faces') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(addHelpers);
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, { party: 'knight,mage,cleric,barbarian' });
+      menu.style.display = 'none';
+    });
+    const nPics = await lab.page.evaluate(readFaceArt, FIGURE);
+    const pics = [];
+    for (let i = 0; i < nPics; i += 20) {
+      const chunk = await lab.page.evaluate(
+        ({ a, b }) => window.__FACES.slice(a, b),
+        { a: i, b: Math.min(nPics, i + 20) }
+      );
+      for (const p of chunk) {
+        p.px = Buffer.from(p.px, 'base64');
+        pics.push(p);
+      }
+    }
+    const dump = process.argv[3] || '/tmp/roblox-faces';
+    fs.mkdirSync(dump, { recursive: true });
+    await dumpPreviewPngs(lab, pics, dump, n => /^(eyes|mouth)_(m_default|f_default|m_sharp|f_doe|m_grin|f_smile)_0$/.test(n));
+    dropAtlasPrefixes(['eyes_', 'mouth_']);
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const info = appendNamedPics(pics, fromSheet);
+    console.log(`faces: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
+}
+
 if (process.argv[2] === 'carpenter') {
   (async () => {
     const { open } = require('./devlab-browser.js');
@@ -2093,6 +2273,453 @@ if (process.argv[2] === 'carpenter') {
     process.exit(1);
   });
   return;
+}
+
+/** Eyes and mouth overlays: pixel-diff vs that gender's default so the idle body keeps a visible face. */
+function readFaceArt(FIGURE) {
+  const out = [];
+  const snap = (name, w, h, ox, oy, scale, draw) => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale);
+    c.height = Math.ceil(h * scale);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    if (scale !== 1) ctx.scale(scale, scale);
+    camSX = VW / 2 - ox;
+    camSY = VH / 2 - oy;
+    try {
+      draw();
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    return c;
+  };
+  const pixelsOf = canvas => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  const diffHair = (full, bald) => {
+    const a = pixelsOf(full),
+      b = pixelsOf(bald),
+      c = document.createElement('canvas');
+    c.width = full.width;
+    c.height = full.height;
+    const outPx = c.getContext('2d').createImageData(c.width, c.height);
+    for (let i = 0; i < a.data.length; i += 4) {
+      const da = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) + Math.abs(a.data[i + 3] - b.data[i + 3]);
+      if (da > 12 && a.data[i + 3] > 20) {
+        outPx.data[i] = a.data[i];
+        outPx.data[i + 1] = a.data[i + 1];
+        outPx.data[i + 2] = a.data[i + 2];
+        outPx.data[i + 3] = a.data[i + 3];
+      }
+    }
+    c.getContext('2d').putImageData(outPx, 0, 0);
+    return c;
+  };
+  weather.wind = 0;
+  ents.length = 0;
+  setTorch(false);
+  elev.fill(0);
+  decks.clear();
+  map.fill(0);
+  syncDeckMask();
+  // time=0 is inside the blink window (t % 3.9 < 0.12), so every eye style would match.
+  time = 1.6;
+  const me0 = party[0] || ctrl;
+  me0.ai = true;
+  party.length = 0;
+  party.push(me0);
+  ctrl = { ...me0 };
+  me0.cid = 'knight';
+  me0.subclass = null;
+  me0.eq = me0.eq || {};
+  me0.eq.head = null;
+  me0.eq.body = null;
+  me0.atk = null;
+  me0.blocking = false;
+  me0.guardT = 0;
+  me0.bobWalk = false;
+  me0.vx = me0.vy = me0.stride = 0;
+  me0.sprint = false;
+  me0.crouch = false;
+  me0.sliding = false;
+  me0.beard = 'none';
+  me0.mustache = 'none';
+  me0.x = me0.y = me0.z = 0;
+  me0.talkUntil = time + 60;
+  const DIRS = [0, 2, 4, 6];
+  const addFace = (name, canvas, x, y, k) => {
+    // snap/add already ran for _tmp only; layer must be added here
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
+    for (let i = 3, n = 0; i < px.length; i += 4, n++)
+      if (px[i] > 20) {
+        x0 = Math.min(x0, n % w);
+        x1 = Math.max(x1, n % w);
+        y0 = Math.min(y0, (n / w) | 0);
+        y1 = Math.max(y1, (n / w) | 0);
+      }
+    if (x1 < x0) return;
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    const text64 = bytes => {
+      let t = '';
+      for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return btoa(t);
+    };
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  for (const eid of EYE_IDS) {
+    const group = (EYE_STYLES[eid] && EYE_STYLES[eid].group) || 'male';
+    const fem = group === 'female';
+    const def = fem ? 'f_default' : 'm_default';
+    if (eid === def) continue;
+    me0.gender = fem ? 'Female' : 'Male';
+    me0.hair = fem ? 'f_twintails' : 'm_spiky';
+    me0.mouth = fem ? 'f_default' : 'm_default';
+    for (const d of DIRS) {
+      const face = (d * Math.PI) / 4;
+      me0.face = face;
+      me0.eyes = eid;
+      BAKED.delete('roblox');
+      const full = snap('_tmp_full', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.eyes = def;
+      BAKED.delete('roblox');
+      const base = snap('_tmp_base', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.eyes = eid;
+      addFace(`eyes_${eid}_${d}`, diffHair(full, base), 160 * FIGURE, 190 * FIGURE, FIGURE);
+    }
+  }
+  for (const mid of MOUTH_IDS) {
+    const group = (MOUTH_STYLES[mid] && MOUTH_STYLES[mid].group) || 'male';
+    const fem = group === 'female';
+    const def = fem ? 'f_default' : 'm_default';
+    if (mid === def) continue;
+    me0.gender = fem ? 'Female' : 'Male';
+    me0.hair = fem ? 'f_twintails' : 'm_spiky';
+    me0.eyes = fem ? 'f_default' : 'm_default';
+    for (const d of DIRS) {
+      const face = (d * Math.PI) / 4;
+      me0.face = face;
+      me0.mouth = mid;
+      BAKED.delete('roblox');
+      const full = snap('_tmp_full', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.mouth = def;
+      BAKED.delete('roblox');
+      const base = snap('_tmp_base', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.mouth = mid;
+      addFace(`mouth_${mid}_${d}`, diffHair(full, base), 160 * FIGURE, 190 * FIGURE, FIGURE);
+    }
+  }
+  window.__FACES = out;
+  return out.length;
+}
+
+/** Feminine bodies, hair/face/beard overlays, armor plates, extra foe fall cells, airship stills. */
+function readLooksArt(FIGURE) {
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const add = (name, canvas, x, y, trim = true, k = 1) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = 0,
+      y0 = 0,
+      x1 = w - 1,
+      y1 = h - 1;
+    if (trim) {
+      x0 = w;
+      y0 = h;
+      x1 = 0;
+      y1 = 0;
+      for (let i = 3, n = 0; i < px.length; i += 4, n++)
+        if (px[i] > 40) {
+          x0 = Math.min(x0, n % w);
+          x1 = Math.max(x1, n % w);
+          y0 = Math.min(y0, (n / w) | 0);
+          y1 = Math.max(y1, (n / w) | 0);
+        }
+    }
+    if (x1 < x0) return;
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  const snap = (name, w, h, ox, oy, scale, draw) => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale);
+    c.height = Math.ceil(h * scale);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    if (scale !== 1) ctx.scale(scale, scale);
+    camSX = VW / 2 - ox;
+    camSY = VH / 2 - oy;
+    try {
+      draw();
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    if (!String(name).startsWith('_tmp')) add(name, c, ox * scale, oy * scale, true, scale);
+    return c;
+  };
+  const pixelsOf = canvas => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  const diffHair = (full, bald) => {
+    const a = pixelsOf(full),
+      b = pixelsOf(bald),
+      c = document.createElement('canvas');
+    c.width = full.width;
+    c.height = full.height;
+    const out = c.getContext('2d').createImageData(c.width, c.height);
+    for (let i = 0; i < a.data.length; i += 4) {
+      const da = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) + Math.abs(a.data[i + 3] - b.data[i + 3]);
+      if (da > 24 && a.data[i + 3] > 40) {
+        out.data[i] = a.data[i];
+        out.data[i + 1] = a.data[i + 1];
+        out.data[i + 2] = a.data[i + 2];
+        out.data[i + 3] = a.data[i + 3];
+      }
+    }
+    c.getContext('2d').putImageData(out, 0, 0);
+    return c;
+  };
+  weather.wind = 0;
+  ents.length = 0;
+  setTorch(false);
+  elev.fill(0);
+  decks.clear();
+  map.fill(0);
+  syncDeckMask();
+  const CLASSES = ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'engineer', 'bard'];
+  const me0 = party[0] || ctrl;
+  me0.ai = true;
+  party.length = 0;
+  party.push(me0);
+  ctrl = { ...me0 };
+  const poseBody = (who, name, face) => {
+    me0.x = me0.y = me0.z = 0;
+    me0.face = face;
+    BAKED.delete('roblox');
+    try {
+      snap(who + name, 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+    } catch (e) {
+      if (!String(e.message || e).includes('nothing drawn')) throw e;
+    }
+  };
+  for (const cid of CLASSES) {
+    me0.cid = cid;
+    me0.subclass = null;
+    me0.gender = 'Female';
+    me0.hair = 'f_twintails';
+    me0.beard = 'none';
+    me0.mustache = 'none';
+    me0.mouth = 'f_default';
+    me0.eyes = 'f_default';
+    me0.eq = me0.eq || {};
+    me0.eq.head = null;
+    me0.eq.body = null;
+    me0.atk = null;
+    me0.blocking = false;
+    me0.guardT = 0;
+    me0.bobWalk = false;
+    me0.vx = me0.vy = me0.stride = 0;
+    me0.sprint = false;
+    me0.crouch = false;
+    me0.sliding = false;
+    const who = cid === 'knight' ? 'f' : 'f' + cid + '_';
+    const compact = cid === 'knight';
+    for (let d = 0; d < 8; d++) {
+      const face = (d * Math.PI) / 4;
+      poseBody(who, `idle_${d}`, face);
+      if (!compact) continue;
+      for (const f of [0, 2, 4]) {
+        me0.bobWalk = true;
+        me0.vx = Math.cos(face) * 3;
+        me0.vy = Math.sin(face) * 3;
+        me0.stride = ((f % 3) / 3) * AUD.stepDistance;
+        poseBody(who, `walk${f}_${d}`, face);
+      }
+      me0.sprint = true;
+      for (const f of [0, 2, 4]) {
+        me0.bobWalk = true;
+        me0.vx = Math.cos(face) * 5;
+        me0.vy = Math.sin(face) * 5;
+        me0.stride = ((f % 3) / 3) * AUD.stepDistance;
+        poseBody(who, `run${f}_${d}`, face);
+      }
+      me0.sprint = false;
+      me0.bobWalk = false;
+      me0.vx = me0.vy = me0.stride = 0;
+    }
+  }
+  // Hair / beard / face overlays: pixel-diff of the idle knight so the body stays on its own film.
+  me0.cid = 'knight';
+  me0.subclass = null;
+  me0.eq.head = null;
+  me0.eq.body = null;
+  me0.atk = null;
+  me0.vx = me0.vy = me0.stride = 0;
+  me0.bobWalk = false;
+  const DIRS = [0, 2, 4, 6];
+  const hairIds = HAIR_IDS;
+  const savedHair = drawHairParts;
+  for (const hid of hairIds) {
+    const group = HAIR_STYLES[hid].group;
+    me0.gender = group === 'female' ? 'Female' : 'Male';
+    me0.hair = hid;
+    me0.beard = 'none';
+    me0.mustache = 'none';
+    for (const d of DIRS) {
+      const face = (d * Math.PI) / 4;
+      me0.face = face;
+      BAKED.delete('roblox');
+      const full = snap('_tmp_full', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      // eq.head skips hair and changes the body cache key, so the bald snap is not the cached haired parts.
+      me0.eq.head = 'helm';
+      BAKED.delete('roblox');
+      const bald = snap('_tmp_bald', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.eq.head = null;
+      const hair = diffHair(full, bald);
+      add(`hair_${hid}_${d}`, hair, 160 * FIGURE, 190 * FIGURE, true, FIGURE);
+    }
+  }
+  drawHairParts = savedHair;
+  for (const bid of BEARD_IDS) {
+    if (bid === 'none') continue;
+    me0.gender = 'Male';
+    me0.hair = 'm_spiky';
+    me0.beard = bid;
+    me0.mustache = 'none';
+    for (const d of DIRS) {
+      const face = (d * Math.PI) / 4;
+      me0.face = face;
+      BAKED.delete('roblox');
+      const full = snap('_tmp_full', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.beard = 'none';
+      BAKED.delete('roblox');
+      const bald = snap('_tmp_bald', 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        drawEnt(me0);
+      });
+      me0.beard = bid;
+      const layer = diffHair(full, bald);
+      add(`beard_${bid}_${d}`, layer, 160 * FIGURE, 190 * FIGURE, true, FIGURE);
+    }
+  }
+  me0.beard = 'none';
+  // Armor overlay: eq.body kit on idle knight, pixel-diff vs unequipped.
+  me0.gender = 'Male';
+  me0.hair = 'm_spiky';
+  for (let d = 0; d < 8; d++) {
+    const face = (d * Math.PI) / 4;
+    me0.face = face;
+    me0.eq.body = null;
+    BAKED.delete('roblox');
+    const plain = snap('_tmp_plain', 320, 280, 160, 190, FIGURE, () => {
+      ctx.fillText = () => {};
+      drawEnt(me0);
+    });
+    me0.eq.body = 'plate';
+    BAKED.delete('roblox');
+    const geared = snap('_tmp_gear', 320, 280, 160, 190, FIGURE, () => {
+      ctx.fillText = () => {};
+      drawEnt(me0);
+    });
+    me0.eq.body = null;
+    add(`armor_${d}`, diffHair(geared, plain), 160 * FIGURE, 190 * FIGURE, true, FIGURE);
+  }
+  // Extra foe fall cells n=1 and n=3 (web CLAWS.fall has 5; atlas already has 0,2,4 as k 7,8,9).
+  const FOE_LEFT = 176,
+    FOE_TOP = 240,
+    FOE_BOTTOM = 34;
+  const frameOf = (type, color, back, act, n, variant, flip) => {
+    const L = FoeArt.looks[type],
+      saved = L.size;
+    L.size = saved * FIGURE;
+    let f;
+    try {
+      f = FoeArt.frame(type, color, back, act, n, '\0hires', variant, flip);
+    } finally {
+      L.size = saved;
+    }
+    const size = saved * FIGURE;
+    const sw = 2 * Math.ceil(FOE_LEFT * size);
+    const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size);
+    const feet = Math.round(FOE_TOP * size);
+    const x0 = sw / 2 - f.ox;
+    const y0 = feet - f.oy;
+    if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
+      throw new Error(`clipped foe frame ${type} ${act}${n}`);
+    }
+    return f;
+  };
+  for (const [look, type, variant] of [
+    [0, 'zombie', 0],
+    [1, 'zombie', 1],
+    [2, 'zombie_runner', 0],
+    [3, 'zombie_bomber', 0],
+    [4, 'zombie_armored', 0],
+  ])
+    for (const back of [false, true])
+      for (const flip of [false, true])
+        for (const n of [1, 3]) {
+          const f = frameOf(type, EN[type].color, back, 'fall', n, variant, flip);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_f${n}`, f.image, f.ox, f.oy, true, FIGURE);
+        }
+  window.__LOOKS = out;
+  return out.length;
 }
 
 /** Compact 2× poses for Ranger, Engineer and Bard. Walk/run/idle keep faces; skip breath/hurt/crouch-walk to stay ≤64 sheets. */

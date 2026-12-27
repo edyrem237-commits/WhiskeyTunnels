@@ -1,0 +1,112 @@
+--!strict
+-- Rebindable keys (web js/23-keymap.js). Actions match the Roblox client; WASD stay move.
+local Keys = {}
+
+export type Bind = { action: string, label: string, key: string, locked: boolean? }
+
+local DEFAULT: { Bind } = {
+	{ action = "sprint", label = "Sprint", key = "LeftShift" },
+	{ action = "crouch", label = "Crouch / slide", key = "C" },
+	{ action = "jump", label = "Jump", key = "Space", locked = true },
+	{ action = "help", label = "Interact", key = "F" },
+	{ action = "ability", label = "Ability / spell wheel", key = "E" },
+	{ action = "ultimate", label = "Ultimate / glyphs", key = "Q" },
+	{ action = "satchel", label = "Satchel", key = "Tab" },
+	{ action = "pack", label = "Cycle satchel weapon", key = "I" },
+	{ action = "build", label = "Build", key = "B" },
+	{ action = "skills", label = "Skill tree", key = "L" },
+	{ action = "skip", label = "Skip / start wave", key = "N" },
+	{ action = "switch", label = "Switch member", key = "Backquote" },
+	{ action = "reload", label = "Reload / rotate", key = "R" },
+	{ action = "prime", label = "Prime / ram", key = "G" },
+	{ action = "dump", label = "Dump charge", key = "X" },
+	{ action = "bayonet", label = "Bayonet", key = "V" },
+	{ action = "map", label = "Keyboard map", key = "K" },
+	{ action = "bandage", label = "Bandage", key = "Z" },
+}
+
+local draft: { Bind } = table.clone(DEFAULT)
+
+local function copy(src: { Bind }): { Bind }
+	local out = {}
+	for _, b in src do
+		table.insert(out, { action = b.action, label = b.label, key = b.key, locked = b.locked })
+	end
+	return out
+end
+
+draft = copy(DEFAULT)
+
+function Keys.defaults(): { Bind }
+	return copy(DEFAULT)
+end
+
+function Keys.list(): { Bind }
+	return draft
+end
+
+function Keys.keyOf(action: string): string
+	for _, b in draft do
+		if b.action == action then
+			return b.key
+		end
+	end
+	return ""
+end
+
+function Keys.actionOf(key: string): string?
+	for _, b in draft do
+		if b.key == key then
+			return b.action
+		end
+	end
+	return nil
+end
+
+function Keys.bind(action: string, key: string): boolean
+	local mine: Bind? = nil
+	for _, b in draft do
+		if b.action == action then
+			mine = b
+			break
+		end
+	end
+	if not mine or mine.locked then
+		return false
+	end
+	for _, b in draft do
+		if b.key == key and b.action ~= action and not b.locked then
+			b.key = mine.key
+			break
+		end
+	end
+	mine.key = key
+	return true
+end
+
+function Keys.reset()
+	draft = copy(DEFAULT)
+end
+
+function Keys.encode(): string
+	local parts = {}
+	for _, b in draft do
+		table.insert(parts, `{b.action}={b.key}`)
+	end
+	return table.concat(parts, ",")
+end
+
+function Keys.decode(s: string?)
+	draft = copy(DEFAULT)
+	if type(s) ~= "string" or s == "" then
+		return
+	end
+	for token in string.gmatch(s, "[^,]+") do
+		local action, key = string.match(token, "([^=]+)=(.+)")
+		if action and key then
+			Keys.bind(action, key)
+		end
+	end
+end
+
+return Keys

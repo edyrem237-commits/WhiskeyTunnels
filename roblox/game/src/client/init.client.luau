@@ -47,7 +47,12 @@ local Water = require(Shared.Water)
 local Glyphs = require(Shared.Glyphs)
 local Delve = require(Shared.Delve)
 local Falls = require(Shared.Falls)
+local Death = require(Shared.Death)
+local Ships = require(Shared.Ships)
+local Looks = require(Shared.Looks)
+local Keys = require(Shared.Keys)
 local Inv = require(Shared.Inv)
+local Clothes = require(Shared.Clothes)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -139,11 +144,13 @@ type Zombie = {
 	look: number, said: number, state: number, side: number, walked: number,
 	heard: number, panel: Panels.Panel,
 	hp: number,
+	air: number,
 	bar: BillboardGui?,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?, shownLit: boolean?,
 	flip: number?, back: number?, ringT: number?, wet: boolean?,
+	fallKind: Falls.Kind?,
 }
-type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number }
+type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number, how: string?, seed: number }
 local zombies: { [number]: Zombie } = {}
 local gone: { [number]: number } = {} -- slots of the newly dead: a late message must not raise them
 local bodies: { Body } = {}
@@ -180,7 +187,7 @@ end
 
 horde.OnClientEvent:Connect(function(packet: buffer)
 	local now = os.clock()
-	Packet.read(packet, function(slot, x, y, face, look, state, side, hp)
+	Packet.read(packet, function(slot, x, y, face, look, state, side, hp, air)
 		if gone[slot] and now - gone[slot] < 1 then
 			return
 		end
@@ -194,13 +201,14 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 			end
 			z = {
 				x = x, y = y, high = groundAt(x, y), fromX = x, fromY = y, fromT = now - 1 / Config.sendRate, toX = x, toY = y, toT = now, face = face, look = look, said = 0, state = state, side = side,
-				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, bar = nil :: BillboardGui?,
+				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, air = air or 0, bar = nil :: BillboardGui?,
+				fallKind = Falls.pick(look * 19 + slot),
 			}
 			zombies[slot] = z
 		else
 			Interp.push(z, x, y, now, 1 / Config.sendRate, 0.008)
 		end
-		z.face, z.state, z.side, z.heard, z.hp = face, state, side, now, hp or 1
+		z.face, z.state, z.side, z.heard, z.hp, z.air = face, state, side, now, hp or 1, air or 0
 	end)
 end)
 
@@ -212,7 +220,7 @@ local function zombiePicture(z: Zombie): string
 	return name
 end
 
-local function drop(slot: number, away: number?)
+local function drop(slot: number, away: number?, how: string?)
 	local z = zombies[slot]
 	gone[slot] = os.clock()
 	if not z then
@@ -226,14 +234,16 @@ local function drop(slot: number, away: number?)
 	z.state = 3
 	table.insert(bodies, {
 		panel = z.panel,
-		name = Pose.zombie({ look = z.look, face = z.face, state = 3, walked = z.walked, falling = true, fallAge = 0 }),
+		-- FoeArt.fall / DeathArt use the hurt cell, never ship-drop CLAWS.fall.
+		name = Pose.zombie({ look = z.look, face = z.face, state = 3, walked = z.walked, falling = false }),
 		feet = Vector3.new(z.x * TILE, z.high, z.y * TILE),
 		age = 0,
 		look = z.look,
 		face = z.face,
-		-- it tips over the way it was struck, unless a filmed fall pose is there
-		side = if slide:Dot(BACK.RightVector) >= 0 then 1 else -1, slide = slide,
-		kind = Falls.pick(z.look * 19 + slot),
+		side = if slide:Dot(BACK.RightVector) >= 0 then 1 else -1,
+		slide = slide,
+		how = how,
+		seed = z.look * 19 + slot,
 	})
 end
 
@@ -334,6 +344,7 @@ type Figure = {
 	feet: Vector3?, x: number, y: number, high: number,
 	fromX: number, fromY: number, fromT: number, toX: number, toY: number, toT: number,
 	hurtT: number, clock: number, octant: number?, trailT: number, ringT: number, wet: boolean, moving: boolean,
+	layers: { [string]: Panels.Panel },
 }
 local figures: { [number]: Figure } = {}
 local function figureOf(id: number, name: string, class: string?): Figure
@@ -347,6 +358,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 			npc = class ~= nil,
 			feet = nil, x = -99, y = -99, high = 0, fromX = -99, fromY = -99, fromT = 0, toX = -99, toY = -99, toT = 0,
 			hurtT = 0, clock = id % 7 * 0.11, trailT = 0, ringT = 0, wet = false, moving = false,
+			layers = {},
 		} :: Figure
 		figures[id] = f
 	elseif class and class ~= f.class then
@@ -357,12 +369,31 @@ local function figureOf(id: number, name: string, class: string?): Figure
 			f.swing = Swing.new(combo, combo.reset * 2)
 		end
 	end
+	f.layers = f.layers or {}
 	return f
+end
+
+local function showLayer(f: Figure, key: string, picName: string?, at: Vector3, roll: number, flash: number)
+	local p = f.layers[key]
+	if not picName then
+		if p then
+			Panels.show(p, "idle_0", Vector3.new(0, -1000, 0), 1)
+		end
+		return
+	end
+	if not p then
+		p = Panels.take()
+		f.layers[key] = p
+	end
+	Panels.show(p, picName, at + Vector3.new(0, 0.04, 0), 0, roll, flash)
 end
 local function forget(id: number)
 	local f = figures[id]
 	if f then
 		Panels.give(f.panel)
+		for _, p in f.layers do
+			Panels.give(p)
+		end
 		figures[id] = nil
 		Hud.name(id, nil)
 	end
@@ -517,11 +548,29 @@ Hud.onInv(function(op, a, b)
 	act:FireServer("inv", op, a, b)
 end)
 Hud.onPlay(function(mode)
+	Hud.loading("Loading")
+	local pack = if mode == "delve" then "delve" else "waves"
+	local ok, problem = pcall(Panels.loadMode, pack, function(share: number)
+		Hud.loading(`Loading {math.floor(share * 100)}%`)
+	end)
+	if not ok then
+		Hud.loading("The art could not load. (" .. tostring(problem) .. ")")
+		return
+	end
+	Hud.loading(nil)
 	Hud.hideMenu()
+	act:FireServer("looks", Hud.looksEncode())
 	if mode == "delve" then
 		act:FireServer("delve")
 	end
 	Hud.say(Config.title, if mode == "delve" then "Dungeons" else "Zombie Waves", 3)
+	-- Hair, carpenter, and leftover packs during the transition, not on the loading screen.
+	task.spawn(function()
+		pcall(Panels.loadMode, "looks")
+		if pack == "waves" then
+			pcall(Panels.loadMode, "carpenter")
+		end
+	end)
 end)
 Hud.onMap(function(id)
 	if id == "delve" then
@@ -876,11 +925,8 @@ local function hold(what: string, on: boolean)
 		(held :: any)[what] = on
 	end
 end
+local HOLD = { sprint = true, crouch = true, help = true, ability = true, attack = true, block = true }
 local KEYS: { [Enum.KeyCode]: string } = {
-	[Enum.KeyCode.LeftShift] = "sprint",
-	[Enum.KeyCode.F] = "help",
-	[Enum.KeyCode.E] = "ability",
-	[Enum.KeyCode.C] = "crouch",
 	[Enum.KeyCode.ButtonB] = "crouch",
 	[Enum.KeyCode.ButtonR2] = "attack",
 	[Enum.KeyCode.ButtonL2] = "block",
@@ -888,6 +934,12 @@ local KEYS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonX] = "help",
 	[Enum.KeyCode.ButtonY] = "ability",
 }
+local function namedAction(input: InputObject): string?
+	if input.KeyCode == Enum.KeyCode.Unknown then
+		return nil
+	end
+	return Keys.actionOf(input.KeyCode.Name)
+end
 local MOUSE: { [Enum.UserInputType]: string } = {
 	[Enum.UserInputType.MouseButton1] = "attack",
 	[Enum.UserInputType.MouseButton2] = "block",
@@ -910,8 +962,12 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	if taken then
 		return
 	end
+	if Hud.eatKey(input) then
+		return
+	end
+	local named = namedAction(input)
 	if Hud.menuShown() then
-		if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.K then
+		if named == "map" or input.KeyCode == Enum.KeyCode.Escape then
 			Hud.toggleSettings()
 		end
 		return
@@ -921,13 +977,16 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		return
 	end
 	local what = KEYS[input.KeyCode] or MOUSE[input.UserInputType]
+	if not what and named and HOLD[named] then
+		what = named
+	end
 	if what then
 		hold(what, true)
-	elseif input.KeyCode == Enum.KeyCode.Backquote then
+	elseif named == "switch" then
 		act:FireServer("switch")
-	elseif input.KeyCode == Enum.KeyCode.N then
+	elseif named == "skip" then
 		act:FireServer("skip")
-	elseif input.KeyCode == Enum.KeyCode.Q then
+	elseif named == "ultimate" then
 		local facts = bodyFacts()
 		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
 		if cls == "mage" then
@@ -947,7 +1006,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.2)
 			end
 		end
-	elseif input.KeyCode == Enum.KeyCode.L then
+	elseif named == "skills" then
 		SkillTree.toggle(
 			me:GetAttribute("PilotClass") :: string or "knight",
 			fact(me, "Level", 1),
@@ -956,7 +1015,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				act:FireServer("skill", nodeId)
 			end
 		)
-	elseif input.KeyCode == Enum.KeyCode.B then
+	elseif named == "build" then
 		buildOn = not buildOn
 		Hud.build(buildOn, buildKind, buildMat)
 		Hud.say(if buildOn then "Build" else "Fight", if buildOn then "1–9 pick a piece, T wood/iron, click to place" else nil, 1.8)
@@ -1008,11 +1067,12 @@ UserInputService.InputBegan:Connect(function(input, taken)
 			[Enum.KeyCode.Three] = 2,
 			[Enum.KeyCode.Four] = 3,
 			[Enum.KeyCode.Five] = 4,
+			[Enum.KeyCode.Six] = 5,
 		})[input.KeyCode]
 		if buy then
 			act:FireServer("buy", buy)
 		end
-	elseif input.KeyCode == Enum.KeyCode.R then
+	elseif named == "reload" then
 		if Hud.satchelShown() then
 			act:FireServer("inv", "rot")
 		else
@@ -1024,11 +1084,11 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				act:FireServer("xb")
 			end
 		end
-	elseif input.KeyCode == Enum.KeyCode.G then
+	elseif named == "prime" then
 		act:FireServer("musket", "B")
-	elseif input.KeyCode == Enum.KeyCode.X then
+	elseif named == "dump" then
 		act:FireServer("musket", "dump")
-	elseif input.KeyCode == Enum.KeyCode.V then
+	elseif named == "bayonet" then
 		local facts = bodyFacts()
 		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
 		if cls == "cleric" then
@@ -1038,15 +1098,15 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		end
 	elseif input.KeyCode == Enum.KeyCode.Three then
 		act:FireServer("torch")
-	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
+	elseif named == "bandage" or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
-	elseif input.KeyCode == Enum.KeyCode.Tab then
+	elseif named == "satchel" then
 		Hud.toggleSatchel(function(i)
 			act:FireServer("pack", i)
 		end)
-	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.K then
+	elseif named == "map" or input.KeyCode == Enum.KeyCode.Escape then
 		Hud.toggleSettings()
-	elseif input.KeyCode == Enum.KeyCode.I then
+	elseif named == "pack" then
 		act:FireServer("pack")
 		if not Hud.satchelShown() then
 			Hud.toggleSatchel(function(i)
@@ -1060,11 +1120,15 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
+	local named = namedAction(input)
 	local what = KEYS[input.KeyCode] or MOUSE[input.UserInputType]
+	if not what and named and HOLD[named] then
+		what = named
+	end
 	if what then
 		hold(what, false)
 	end
-end)
+end
 UserInputService.WindowFocusReleased:Connect(function()
 	for _, what in { "attack", "block", "sprint", "help", "ability", "crouch" } do
 		hold(what, false)
@@ -1169,7 +1233,7 @@ end
 Hud.revive.Activated:Connect(function()
 	act:FireServer("reviveParty")
 end)
-for i = 1, 5 do
+for i = 1, 6 do
 	Hud.shopTile(i).Activated:Connect(function()
 		act:FireServer("buy", i - 1)
 	end)
@@ -1231,7 +1295,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	end,
 	die = function(slot, damage, away, by, how)
 		struck(slot, damage, by, false, how, true)
-		drop(slot, away)
+		drop(slot, away, how)
 	end,
 	rot = function(slot)
 		drop(slot)
@@ -1407,6 +1471,13 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Effects.clear()
 		Props.clearDecor()
 		Props.boot()
+		Ships.reset(Ships.forMap(id))
+		task.spawn(function()
+			pcall(Panels.loadMode, "waves")
+			if id == "islands" then
+				pcall(Panels.loadMode, "ships")
+			end
+		end)
 		Hud.say(Maps.label(id), "Zombie Waves map", 2)
 	end,
 	delve = function(floor, seed, area, open)
@@ -1428,8 +1499,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Props.delveDecor(decor, hx + 0.5, hy + 0.5, open == 1)
 		Props.boot()
 		task.spawn(function()
-			local Atlas = require(Shared.data.Atlas)
-			Panels.preload(((Atlas :: any).coreSheets or 50) + 1, Atlas.sheets)
+			pcall(Panels.loadMode, "delve")
 		end)
 		Hud.say(if type(area) == "string" then area else "Dungeons", `Floor {floor}`, 2.4)
 	end,
@@ -1947,6 +2017,9 @@ local function drawParty(dt: number, people: { Vector3 })
 				play(stepName, feet, Stance.stepVolume(crouchingNow == true, sprintingNow))
 			end
 		end
+		local coded = facts:GetAttribute("Looks")
+		local look = Looks.decode(if type(coded) == "string" and coded ~= "" then coded else Hud.looksEncode())
+		f.art = Looks.bodyPrefix(f.class, Looks.feminine(look))
 		local poseIn = {
 			art = f.art,
 			face = f.face,
@@ -1995,7 +2068,17 @@ local function drawParty(dt: number, people: { Vector3 })
 				Effects.ring(feet)
 			end
 		end
-		Panels.show(f.panel, name, feet + Vector3.new(0, bob - sink, 0), 0, if f.roll > 0.02 then f.roll else 0, flash)
+		local at = feet + Vector3.new(0, bob - sink, 0)
+		local roll = if f.roll > 0.02 then f.roll else 0
+		Panels.show(f.panel, name, at, 0, roll, flash)
+		local dir = f.octant or Pose.facing(f.face)
+		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
+		local armorPic = if Clothes.showsArmorOverlay(f.class, bodyId) then Looks.pic("armor", bodyId, dir) else nil
+		showLayer(f, "armor", armorPic, at, roll, flash)
+		showLayer(f, "hair", Looks.pic("hair", look.hair, dir), at, roll, flash)
+		showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), at, roll, flash)
+		showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), at, roll, flash)
+		showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), at, roll, flash)
 		if slidingNow then
 			local sp = goingTiles / math.max(dt, 1e-4)
 			f.trailT -= dt
@@ -2038,9 +2121,23 @@ local function drawZombies(dt: number, people: { Vector3 })
 		local ny = Interp.at(z.fromY, z.toY, z.fromT, z.toT, now, delay)
 		local dx, dy = nx - z.x, ny - z.y
 		z.x, z.y = nx, ny
-		z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
+		local dropping = (z.air or 0) > 0.12
+		if dropping then
+			z.high = groundAt(z.x, z.y) + z.air * STEP
+		else
+			z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
+		end
 		z.walked = Pose.zombieWalk(z.walked, math.sqrt(dx * dx + dy * dy))
-		local pic = zombiePicture(z)
+		local pic: string
+		local dropRoll, dropSquash = 0, 1
+		if dropping then
+			local pose = { look = z.look, face = z.face, state = z.state, walked = z.walked, falling = true, fallAge = z.air, flip = z.flip, back = z.back }
+			pic = Pose.zombie(pose)
+			z.flip, z.back = pose.flip, pose.back
+			dropRoll, dropSquash = Falls.pose(z.fallKind or "flail", math.min(1, z.air / 4), z.air)
+		else
+			pic = zombiePicture(z)
+		end
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
 		if Field.water(z.x, z.y) then
 			local _, tall = Panels.size(pic)
@@ -2055,7 +2152,12 @@ local function drawZombies(dt: number, people: { Vector3 })
 		end
 		-- Web draws enemies only on vis tiles (js/12-render.js). HP bars go with them.
 		local hidden = not Vision.lit(z.x, z.y)
-		showZombiePanel(z, pic, feet, hidden)
+		if dropping then
+			Panels.show(z.panel, pic, feet, if hidden then 1 else 0, dropRoll, 0, dropSquash)
+			z.shownName = nil
+		else
+			showZombiePanel(z, pic, feet, hidden)
+		end
 		if (z.hp or 1) < 0.999 then
 			local bar = z.bar
 			if not bar then
@@ -2110,28 +2212,40 @@ local function drawZombies(dt: number, people: { Vector3 })
 	for i = #bodies, 1, -1 do
 		local b = bodies[i]
 		b.age += dt
-		if b.age > 1.8 then
+		local dur = Death.duration(b.how)
+		if b.age > dur + 0.25 then
 			Panels.give(b.panel)
 			bodies[i] = bodies[#bodies]
 			bodies[#bodies] = nil
 			continue
 		end
-		local fallen = math.min(1, b.age / 0.3)
-		b.feet += b.slide * dt * (1 - fallen)
-		local fallName = Pose.zombie({ look = b.look, face = b.face, state = 3, walked = 0, falling = true, fallAge = b.age })
-		local filmed = string.match(fallName, "_[789]$") ~= nil
-		-- the panel looks back at us, so turning it right means turning the other way round
-		local clear = math.max(0, (b.age - 0.8) / 0.6) * 10 // 1 / 10
-		local extra, squash = Falls.pose(b.kind or "flail", math.min(1, b.age / 0.4), b.age)
-		if b.age > 0.35 then
-			local landTurn, landSquash, _, done = Falls.land(b.kind or "flail", b.age - 0.35)
-			extra, squash = landTurn, landSquash
-			if done and b.age > 1.6 then
-				clear = 1
-			end
+		-- Web FoeArt.fall / DeathArt: hurt pose, tip, fade. Ship-drop FALLS stay on airships.
+		local pose = Death.pose(b.how, b.age, b.side, b.seed)
+		b.feet += b.slide * dt * 0.45
+		local hurtName = Pose.zombie({ look = b.look, face = b.face, state = 3, walked = 0, falling = false })
+		Panels.show(b.panel, hurtName, b.feet, pose.fade, pose.roll, 0, pose.squash, Death.tintColor(pose.tint, pose.k))
+	end
+end
+
+local shipPanels: { Panels.Panel } = {}
+local function drawShips()
+	local list = Ships.list
+	while #shipPanels > #list do
+		Panels.give(table.remove(shipPanels) :: Panels.Panel)
+	end
+	for i, s in list do
+		if not shipPanels[i] then
+			shipPanels[i] = Panels.take()
 		end
-		local roll = (if filmed then extra * 0.25 else fallen * fallen * math.pi / 2) * b.side + extra * 0.15 * b.side
-		Panels.show(b.panel, fallName, b.feet, clear, roll, 0, squash)
+		local name = Ships.pic(s.kind, s.face)
+		if not Pose.has(name) then
+			local alt = `ship_{s.kind}_4`
+			name = if Pose.has(alt) then alt else `ship_{s.kind}_0`
+		end
+		if Pose.has(name) then
+			local feet = Vector3.new(s.x * TILE, Field.height(s.x, s.y) * STEP + (s.z or 0) * STEP, s.y * TILE)
+			Panels.show(shipPanels[i], name, feet, 0)
+		end
 	end
 end
 
@@ -2231,6 +2345,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	drawParty(dt, people)
 	local fogDim, fogTint = updateVision(dt)
 	drawZombies(dt, people)
+	drawShips()
 	Forts.frame(fogDim, fogTint)
 	Weather.frame(spot, DISTANCE)
 	Sounds.listen(spot)
@@ -2443,6 +2558,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			iron = fact(workspace, "Iron", 0),
 			shop = nil,
 			gamble = nil,
+			deadName = workspace:GetAttribute("DeadName"),
+			reviveCost = fact(workspace, "ReviveCost", 300),
 		}
 		Hud.points(kit.coins, kit.wood, kit.iron, Numbers.waves.points.name)
 		local open = me:GetAttribute("ShopOpen") == true
@@ -2452,7 +2569,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			kit.coins,
 			if Hud.touch
 				then "SUPPLY POST   TAP TO BUY"
-				else "SUPPLY POST   1-5: BUY   E: CLOSE"
+				else "SUPPLY POST   1–6: BUY   E: CLOSE"
 		)
 		local gx, gy = workspace:GetAttribute("GambleX"), workspace:GetAttribute("GambleY")
 		local roll = workspace:GetAttribute("GambleRoll")

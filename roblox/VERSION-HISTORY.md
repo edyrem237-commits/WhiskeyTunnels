@@ -2,6 +2,34 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (aa) — Customization, deaths, airships, loading
+
+- **Deaths:** Zombie deaths use the web game’s `DeathArt` / `FoeArt.fall` (hurt pose, rotate, fade). The eight ship-drop FALLS apply only while a zombie is leaving an Islands airship (`air` packet byte). Extra CLAWS.fall cells `_f1`/`_f3` are packed.
+- **Gender / looks:** Menu Appearance swaps filmed feminine bodies (`fidle`, `fmage_idle`, …) so the character changes. Hair (150), beards, eyes and mouths are layered 2× overlays; faces stay on the body film. Armor `eq.body` draws `armor_{d}`.
+- **Inventory:** Held item follows the pointer as a ghost the size of the item (web `itemBox` at the mouse). 7×7 grid paints spanning boxes; cells under the ghost go green/red. Rotate and equip unchanged.
+- **Settings:** Esc/K rebind rows (WASD/LMB/RMB stay locked) and a theme cycle matching `css/themes.css`.
+- **Islands:** Four airships from `maps.json`; plank drop uses FALLS squash while in the air.
+- **Horde / companions:** `Fort.pathCost` already detours flow around walls. Companion stride easing from web `478632a` (ease 9 / dodge 20).
+- **Shop revive:** Supply-post 6th slot (key **6** and the 6th tile) revives the first dead mid-run (`da3d7bc`). The wiped-party offer is **kept** (web removed it).
+- **XP:** Waves kills give double XP (`levelsPerRound` 2), matching `b2fc09d`.
+- **Loading:** Boot unpacks HUD/idle/grounds only. Play loads waves or delve before the run starts. Hair, carpenter, and ships unpack during the menu / map change, not on the loading bar. Not all 111 sheets at join. Dungeons no longer decode every leftover sheet.
+- **Firebolt:** Impact burst of untextured flame shards (`d141211`).
+- **Building:** Chip lists pieces 1–9 (wall through piano).
+- **Not this stage:** Archived wave maps, uploaded SFX, Studio play-test. Campaign excluded. Automated luau only.
+- **Tests:** `node tools/roblox-parity.js`. `luau --codegen test.luau` (Death vs Falls, Looks feminine/hair/armor/ships/eyes, class-kit armor skip, Keys, Themes, Ships.board, companion pace, shop revive slot 6, 111 sheets).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves shows hair, deaths and airships',
+  'Zombie Waves on Roblox now uses the web death animations, a gender that changes the body, layered hair and armor, and the Islands airship drop.',
+  ['Zombie Waves', 'Roblox customization, deaths and airships.'],
+]
+```
+
 ## 2026-12-27 (z) — Faster decode, preload, satchel grid, carpenter, menu
 
 - **Decoder:** Luau `Pixels.bunzip` vs `Pixels.inflate` on the same pixels (71 sheets). Without codegen: boot 40.8s bz vs 7.3s deflate; dungeon/fort 12.9s vs 2.8s. With `--codegen`: boot 12.1s vs 3.7s; play 3.8s vs 1.5s. Per-sheet during play with codegen: troll 144ms bz vs 86ms deflate; fort 229ms vs 81ms. Bzip2 is slower on every path, including mid-run loads (Anthony's stutter risk). Sheets are **raw DEFLATE** again. Compact 71-pack kept; carpenter film appended (75 sheets).

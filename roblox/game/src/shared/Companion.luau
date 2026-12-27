@@ -310,6 +310,7 @@ local function dodge(run: Run, m: Member, mind: Mind, leader: Member, far: numbe
 	-- see a sidestep through before choosing another way
 	if going and danger(run, m.x + math.cos(going.angle) * 0.5, m.y + math.sin(going.angle) * 0.5, m.size) <= here then
 		m.face = going.angle
+		m.dodgedAt = run.clock
 		walk(m, going.angle, far)
 		return true
 	end
@@ -329,6 +330,7 @@ local function dodge(run: Run, m: Member, mind: Mind, leader: Member, far: numbe
 	local a = math.atan2(outY, outX)
 	mind.dodge = { angle = a, till = run.clock + Blast.commit }
 	m.face = a
+	m.dodgedAt = run.clock
 	walk(m, a, far)
 	return true
 end
@@ -756,7 +758,39 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number, controlle
 	glide(run, m, mind)
 end
 
-function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)
+local function stride(run: Run, m: Member, x0: number, y0: number, dt: number)
+	if dt <= 0 then
+		return
+	end
+	local dx, dy = m.x - x0, m.y - y0
+	if math.abs(m.pushX or 0) + math.abs(m.pushY or 0) > 0.02 or math.sqrt(dx * dx + dy * dy) > 1 then
+		m.paceX, m.paceY = 0, 0
+		return
+	end
+	local dodging = m.dodgedAt == run.clock
+	if not dodging and (dx ~= 0 or dy ~= 0) then
+		local there = danger(run, m.x, m.y, m.size)
+		if there > Blast.stop and there > danger(run, x0, y0, m.size) then
+			dx, dy = 0, 0
+		end
+	end
+	local P = m.paceX ~= nil
+	if not P then
+		m.paceX, m.paceY = 0, 0
+	end
+	local k = 1 - math.exp(-(if dodging then 20 else 9) * dt)
+	m.paceX = (m.paceX or 0) + (dx / dt - (m.paceX or 0)) * k
+	m.paceY = (m.paceY or 0) + (dy / dt - (m.paceY or 0)) * k
+	if dx == 0 and dy == 0 and math.sqrt((m.paceX or 0) ^ 2 + (m.paceY or 0) ^ 2) < 0.25 then
+		m.paceX, m.paceY = 0, 0
+	end
+	m.x, m.y = x0, y0
+	if (m.paceX or 0) ~= 0 or (m.paceY or 0) ~= 0 then
+		Companion.shift(m, (m.paceX or 0) * dt, (m.paceY or 0) * dt)
+	end
+end
+
+local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)
 	local mind, kit = m.mind :: Mind, m.kit :: Kit
 	local leader = leaderOf(run, m)
 	Orders.ensure(m)
@@ -957,6 +991,12 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			mind.think = 0.5 + math.random() * 0.5
 		end
 	end
+end
+
+function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)
+	local x0, y0 = m.x, m.y
+	actMove(run, rules, m, dt, ctrl)
+	stride(run, m, x0, y0, dt)
 end
 
 return Companion

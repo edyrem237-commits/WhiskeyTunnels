@@ -96,4 +96,23 @@ function Clothes.wear(className: string): string
 	return className
 end
 
+-- Web outfits[class].kit: already drawn on the filmed body. Extra armor overlays only
+-- when eq.body is a different kit (js/24-characters.js `o.eq.body !== outfit?.kit`).
+function Clothes.kitOf(className: string?): string?
+	local wear = Clothes.wear(className or "knight")
+	for _, a in ARMOR do
+		if a.class == wear then
+			return a.id
+		end
+	end
+	return nil
+end
+
+function Clothes.showsArmorOverlay(className: string?, body: string?): boolean
+	if type(body) ~= "string" or body == "" then
+		return false
+	end
+	return body ~= Clothes.kitOf(className)
+end
+
 return Clothes

@@ -222,6 +222,14 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if type(a) == "number" then
 			run:cycleClass(a // 1)
 		end
+	elseif what == "looks" then
+		if type(a) == "string" then
+			for _, mem in run.members do
+				if not mem.mind or mem.id == m.id then
+					run:setLooks(mem, a)
+				end
+			end
+		end
 	end
 end)
 
@@ -320,6 +328,9 @@ local function moveCompanions()
 		facts:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 		facts:SetAttribute("Class", m.mind.class)
 		facts:SetAttribute("Subclass", m.subclass or m.mind.class)
+		facts:SetAttribute("Looks", m.looks or "")
+		facts:SetAttribute("Gender", m.gender or "Male")
+		facts:SetAttribute("EqBody", if m.eq then m.eq.body or "" else "")
 		facts:SetAttribute("Name", m.kit.name)
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Instrument", m.instrument or 1)
@@ -401,6 +412,8 @@ local function publish()
 			player:SetAttribute("EqBody", if eq then eq.body or "" else "")
 			player:SetAttribute("HeldId", if m.held then m.held.id else "")
 			player:SetAttribute("HeldRot", if m.held then m.held.rot else 0)
+			player:SetAttribute("Looks", m.looks or knight.looks or "")
+			player:SetAttribute("Gender", m.gender or knight.gender or "Male")
 		end
 		player:SetAttribute("Torch", m.torch == true)
 		player:SetAttribute("AimTime", m.aimTime)
@@ -437,6 +450,17 @@ local function publish()
 	workspace:SetAttribute("Area", if run.mode == "delve" then Delve.areaAt(run.delveFloor).name else "")
 	workspace:SetAttribute("Points", math.floor(run.kit.coins))
 	workspace:SetAttribute("ReviveCost", run.kit.reviveCost)
+	do
+		local deadName = ""
+		for _, mem in run.members do
+			if mem.dead then
+				deadName = if mem.kit then mem.kit.name elseif mem.mind then mem.mind.class else "Ally"
+				break
+			end
+		end
+		run.kit.deadName = deadName
+		workspace:SetAttribute("DeadName", deadName)
+	end
 	workspace:SetAttribute("Wood", run.kit.wood)
 	workspace:SetAttribute("Iron", run.kit.iron)
 	local sky = Look.sky(run.clock, false)
@@ -599,7 +623,7 @@ local function sendHorde()
 			if math.abs(dx) < Config.near and math.abs(dy) < Config.near then
 				local state = if z.hurt > 0 and z.state ~= "wind" then 3 elseif z.state == "recover" and z.t > z.kind.recover - 0.2 then 2 else STATES[z.state]
 				local hpShare = if z.maxHp > 0 then z.hp / z.maxHp else 1
-				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side, hp = hpShare })
+				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side, hp = hpShare, air = z.z or 0 })
 			end
 		end
 		for first = 1, #hordeSeen, Packet.most do

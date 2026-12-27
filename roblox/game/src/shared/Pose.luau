@@ -166,8 +166,12 @@ function Pose.zombie(z: Zombie): string
 	z.flip, z.back = flip, back
 	local base = `foe{z.look}_{back}{flip}_`
 	if z.falling then
-		local n = math.clamp(((z.fallAge or 0) * 4) // 1, 0, 2)
-		return Pose.pick({ `{base}{7 + n}`, `{base}6`, `{base}0` })
+		-- Web CLAWS.fall has 5 poses (n 0–4). Atlas k 7/8/9 are even cells; odd cells are `_f1` `_f3`.
+		local n = math.clamp(((z.fallAge or 0) * 5) // 1, 0, 4)
+		if n % 2 == 1 then
+			return Pose.pick({ `{base}f{n}`, `{base}{7 + n // 2}`, `{base}6`, `{base}0` })
+		end
+		return Pose.pick({ `{base}{7 + n // 2}`, `{base}6`, `{base}0` })
 	end
 	if z.state ~= 0 then
 		local cell = z.state + 3

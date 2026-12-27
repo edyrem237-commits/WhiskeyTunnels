@@ -70,6 +70,9 @@ export type Mind = {
 	covered: number,
 	pushX: number,
 	pushY: number,
+	paceX: number?,
+	paceY: number?,
+	dodgedAt: number?,
 }
 export type Member = {
 	id: number,
@@ -125,6 +128,12 @@ export type Member = {
 	gw: number?,
 	gh: number?,
 	held: { id: string, rot: number }?,
+	gender: string?,
+	hair: string?,
+	looks: string?,
+	paceX: number?,
+	paceY: number?,
+	dodgedAt: number?,
 	down: number, -- seconds left to be helped up, 0 while standing
 	help: number, -- how far someone has helped them up, 0 to 1
 	dead: boolean,
@@ -236,6 +245,8 @@ export type Zombie = {
 	chokeT: number,
 	stuck: boolean,
 	stuckT: number,
+	drop: any?,
+	z: number?,
 }
 export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 export type Shot = {

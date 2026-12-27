@@ -47,10 +47,10 @@ end
 
 local sheets: { Content } = {}
 
--- Sheets 1..coreSheets decode first (HUD, party, wave zombies, ground). Dungeon and fort
--- packs (coreSheets+1 .. sheets) then decode on the same loading screen so play never
--- hitch-unpacks. Roblox caps concurrent EditableImages at 64; each sheet is converted
--- to Content and the EditableImage is destroyed, so stored sheets can exceed 64.
+-- Boot loads HUD / idle / grounds only. Play loads waves or delve. Looks, ships, and
+-- carpenter unpack during those screens. Roblox caps concurrent EditableImages at 64;
+-- each sheet is converted to Content and the EditableImage is destroyed, so stored
+-- sheets can exceed 64. coreSheets is the packer's wave-zombie cut, not the boot list.
 function Panels.coreUntil(): number
 	local n = (Atlas :: any).coreSheets
 	if type(n) == "number" and n > 0 then
@@ -85,20 +85,106 @@ function Panels.preload(from: number, to: number, progress: ((number) -> ())?)
 	end
 end
 
--- Unpacks every sheet before play: core first (0–70%), then dungeon/forts (70–100%).
-function Panels.load(progress: (number) -> ())
-	local coreN = Panels.coreUntil()
-	local untilN = Atlas.sheets
-	for n = 1, untilN do
-		sheets[n] = loadSheet(n)
-		if n <= coreN then
-			progress((n / math.max(1, coreN)) * 0.7)
-		else
-			progress(0.7 + 0.3 * (n - coreN) / math.max(1, untilN - coreN))
+function Panels.sheetsMatching(want: (string) -> boolean): { number }
+	local used: { [number]: boolean } = {}
+	for name, p in Atlas.pics do
+		if want(name) then
+			used[p[1]] = true
+		end
+	end
+	local list = {}
+	for n in used do
+		table.insert(list, n)
+	end
+	table.sort(list)
+	return list
+end
+
+local function loadList(list: { number }, progress: ((number) -> ())?)
+	for i, n in list do
+		if not sheets[n] then
+			sheets[n] = loadSheet(n)
+		end
+		if progress then
+			progress(i / math.max(1, #list))
 		end
 		task.wait()
 	end
-	progress(1)
+	if progress then
+		progress(1)
+	end
+end
+
+-- Boot: HUD, party portraits, letters. Waves: zombies 0–4 and forts. Dungeons: looks 10–22 and furniture.
+function Panels.modeNeed(mode: string): { number }
+	if mode == "boot" then
+		local list = Panels.sheetsMatching(function(name)
+			return string.find(name, "^idle") ~= nil
+				or string.find(name, "_idle_") ~= nil
+				or string.find(name, "^slot_") ~= nil
+				or string.find(name, "^fidle") ~= nil
+				or string.find(name, "^f[a-z]+_idle") ~= nil
+		end)
+		for n = 1, math.min(12, Atlas.sheets) do
+			if not table.find(list, n) then
+				table.insert(list, n)
+			end
+		end
+		local g = (Atlas :: any).grounds
+		if type(g) == "table" then
+			for _, n in g do
+				if type(n) == "number" and not table.find(list, n) then
+					table.insert(list, n)
+				end
+			end
+			table.sort(list)
+		end
+		return list
+	elseif mode == "waves" then
+		return Panels.sheetsMatching(function(name)
+			return string.find(name, "^foe[0-4]_") ~= nil or string.find(name, "^fort_") ~= nil
+		end)
+	elseif mode == "delve" or mode == "dungeon" then
+		return Panels.sheetsMatching(function(name)
+			return string.find(name, "^foe1") ~= nil or string.find(name, "^foe2") ~= nil or string.find(name, "^dprop") ~= nil
+		end)
+	elseif mode == "looks" then
+		return Panels.sheetsMatching(function(name)
+			return string.find(name, "^hair_") ~= nil
+				or string.find(name, "^beard_") ~= nil
+				or string.find(name, "^eyes_") ~= nil
+				or string.find(name, "^mouth_") ~= nil
+				or string.find(name, "^armor_") ~= nil
+				or string.find(name, "^fidle") ~= nil
+				or string.find(name, "^f[a-z]+_") ~= nil
+		end)
+	elseif mode == "ships" then
+		return Panels.sheetsMatching(function(name)
+			return string.find(name, "^ship_") ~= nil
+		end)
+	elseif mode == "carpenter" then
+		return Panels.sheetsMatching(function(name)
+			return string.find(name, "^carpenter_") ~= nil
+		end)
+	end
+	return {}
+end
+
+function Panels.loadMode(mode: string, progress: ((number) -> ())?)
+	loadList(Panels.modeNeed(mode), progress)
+	if mode == "waves" then
+		local g = Atlas.grounds
+		if g then
+			for _, n in g :: { [string]: number } do
+				Panels.ensure(n)
+			end
+		end
+	end
+end
+
+-- Menu only: portraits and HUD. Other packs load on Play / map change.
+function Panels.load(progress: (number) -> ())
+	Panels.loadMode("boot", progress)
 end
 
 -- Lays the painted ground over the boxes the server built.
@@ -227,7 +313,8 @@ end
 
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
 -- `flash` 0..1 is the web hurt overlay (a red tint, not a different body). `squash` scales height (ship-drop FALLS).
-function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?)
+-- `tint` is an optional death/armor colour on the decal.
+function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?)
 	local p = pictures[name]
 	if not p then
 		p = pictures["idle_0"]
@@ -262,10 +349,13 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 		panel.clear = clear
 		panel.decals[p.sheet].Transparency = clear
 	end
-	local tint = flash or 0
-	if panel.flash ~= tint then
-		panel.flash = tint
-		panel.decals[p.sheet].Color3 = Color3.new(1, 1 - tint * 0.45, 1 - tint * 0.55)
+	local hurt = flash or 0
+	if tint then
+		panel.flash = -1
+		panel.decals[p.sheet].Color3 = tint
+	elseif panel.flash ~= hurt then
+		panel.flash = hurt
+		panel.decals[p.sheet].Color3 = Color3.new(1, 1 - hurt * 0.45, 1 - hurt * 0.55)
 	end
 	if squash and squash ~= 1 then
 		panel.part.Size = tall

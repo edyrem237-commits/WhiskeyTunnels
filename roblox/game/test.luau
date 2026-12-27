@@ -804,6 +804,49 @@ do
 		assert(#Falls.names() == 8, "eight ship-drop FALLS")
 		local turn, squash = Falls.pose("tumble", 0.5, 0.5)
 		assert(math.abs(turn - 3.14) < 0.2 and squash == 1)
+		local Death = require("./src/shared/Death")
+		local crowd = Death.pose(nil, 0.3, 1, 0, true)
+		assert(crowd.squash == 1 and crowd.fade < 1, "FoeArt.fall is hurt+rotate+fade, not a squash kind")
+		assert(Death.duration(nil) == 0.6)
+		assert(Death.duration("burn") > 1)
+		local named = Death.pose("swing", 0.4, 1, 2)
+		assert(named.roll ~= 0)
+		local hurt = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = false })
+		local ship = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
+		assert(hurt ~= ship, "death uses the hurt cell; ship-drop uses CLAWS.fall")
+		local Looks = require("./src/shared/Looks")
+		assert(Looks.feminine(Looks.blank("Female")) == true)
+		assert(Looks.feminine(Looks.blank("Male")) == false)
+		local fbody = Looks.bodyPrefix("knight", true)
+		assert(fbody == "f", "feminine knight uses fidle_ film")
+		assert(Atlas.pics["fidle_0"], "female knight idle packed")
+		assert(Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"], "hair overlay packed")
+		assert(Atlas.pics["armor_0"] or Atlas.pics["armor_2"], "armor overlay packed")
+		assert(Atlas.pics["ship_small_4"] or Atlas.pics["ship_large_0"], "Islands airships packed")
+		assert(Atlas.pics["eyes_m_sharp_0"] or Atlas.pics["eyes_m_sharp_2"] or Atlas.pics["eyes_f_doe_0"], "eye overlays packed")
+		assert(Atlas.pics["mouth_m_grin_0"] or Atlas.pics["mouth_m_grin_2"] or Atlas.pics["mouth_f_smile_0"], "mouth overlays packed")
+		assert(Clothes.kitOf("knight") == "knight_gear")
+		assert(Clothes.showsArmorOverlay("knight", "knight_gear") == false, "class kit is already on the film")
+		assert(Clothes.showsArmorOverlay("knight", "plate") == true)
+		assert(Looks.cycle({ "a", "b", "c" }, "a", 1) == "b")
+		assert(Looks.cycle({ "a", "b", "c" }, "a", -1) == "c")
+		local Keys = require("./src/shared/Keys")
+		assert(Keys.keyOf("sprint") == "LeftShift")
+		assert(Keys.bind("sprint", "LeftControl"))
+		assert(Keys.keyOf("sprint") == "LeftControl")
+		Keys.reset()
+		local Themes = require("./src/shared/Themes")
+		assert(Themes.of("gothic").id == "gothic")
+		assert(Themes.next("classic").id == "gothic")
+		local Ships = require("./src/shared/Ships")
+		local Maps = require("./src/shared/Maps")
+		Ships.reset(Maps.ships("islands"))
+		assert(#Ships.list == 4, "Islands four airships")
+		local boarded: any = { x = 93, y = 121, r = 0.45 }
+		assert(Ships.board(boarded, 93, 121, { { 93, 121 }, { 94, 121 } }))
+		assert(boarded.drop and boarded.drop.t == 0)
+		assert(Ships.step(boarded, 0.1) == true, "still on the plank")
+		Ships.reset({})
 	end
 
 	local function loadSheet(n: number): (Pixels.Sheet, buffer)
@@ -895,6 +938,27 @@ do
 		g:step(DT)
 	end
 	assert(math.abs(ally.x - x) < 0.001 and math.abs(ally.y - y) < 0.001, "a piloted companion is not walked by AI")
+end
+
+do
+	local Companion = require("./src/shared/Companion")
+	local g = Game.new(true)
+	local m = g:join(1)
+	g:bootKit()
+	local pal: any = nil
+	for _, one in g.members do
+		if one.mind then
+			pal = one
+			break
+		end
+	end
+	assert(pal)
+	local x0, y0 = pal.x, pal.y
+	for _ = 1, 20 do
+		g:step(DT)
+	end
+	assert(pal.paceX ~= nil and pal.paceY ~= nil, "companion stride stores pace")
+	assert(math.abs(pal.x - x0) + math.abs(pal.y - y0) < 8, "stride does not teleport")
 end
 
 ---------- party desync: only the member who cuts, and companions still walk after ~ ----------
@@ -1814,6 +1878,28 @@ do
 	end)
 	assert(g.phase == "fight" and a.hp > 0 and b.hp > 0)
 
+	-- origin/main da3d7bc: supply-post 6th slot revives the first dead mid-run
+	g = Game.new(true)
+	local host = g:join(1)
+	g:bootKit()
+	local pal: any = nil
+	for _, one in g.members do
+		if one.mind then
+			pal = one
+			break
+		end
+	end
+	assert(pal)
+	g.kit.coins = 300
+	g.kit.shops[host.id] = true
+	pal.hp, pal.down, pal.dead = 0, 0, true
+	g.kit.deadName = pal.kit and pal.kit.name or "Mage"
+	local WaveKit = require("./src/shared/WaveKit")
+	assert(#WaveKit.shelf(g.kit) == 6, "revive is on the shelf while someone is dead")
+	assert(g:buy(host, 5) and pal.dead == false and pal.hp > 0)
+	assert(math.abs(pal.x - host.x) < 0.01 and math.abs(pal.y - host.y) < 0.01, "stands beside whoever paid")
+	assert(g.kit.reviveCost == 600)
+
 	-- doubled price: 599 is not enough, 600 is
 	g = Game.new()
 	a, b = g:join(1), g:join(2)
@@ -2310,11 +2396,13 @@ do
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets >= 75, "class sheets plus dungeon foe packs plus carpenter film")
+	assert(Atlas.sheets >= 111, "looks, faces, and airships appended after carpenter")
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
-	assert((Atlas :: any).coreSheets == 50, "boot pack includes unclipped wave zombies; unused sheets dropped; dungeon/fort sheets preload before play")
-	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies decode at boot")
-	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll loads on demand")
+	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")
+	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies sit in the waves pack")
+	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll is not in the waves pack")
+	local hairPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"]
+	assert(hairPic and hairPic[1] > ((Atlas :: any).coreSheets :: number), "hair overlays load on the looks screen, not at join")
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end
 
