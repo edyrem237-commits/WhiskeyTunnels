@@ -8,4 +8,6 @@ return {
 	simRate = 30,
 	sendRate = 12,
 	near = 20, -- tiles; zombies farther from a player are off their screen and not sent to them
+	zombieLodNear = 36, -- tiles from nearest party member: full sim rate (`js/11-update.js`)
+	zombieLodFar = 60, -- every 2nd tick between near and far, every 4th beyond
 }

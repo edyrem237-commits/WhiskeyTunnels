@@ -102,11 +102,36 @@ type Zombie = {
 	toX: number, toY: number, face: number,
 	look: number, said: number, state: number, side: number, walked: number,
 	heard: number, panel: Panels.Panel,
+	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3 }
 local zombies: { [number]: Zombie } = {}
 local gone: { [number]: number } = {} -- slots of the newly dead: a late message must not raise them
 local bodies: { Body } = {}
+local nearZombies: { { slot: number, z: Zombie } } = {}
+local NEAR_COMBAT = Numbers.combo.assist + Numbers.armored.size + 2
+
+local function refreshNearZombies(x: number, y: number)
+	table.clear(nearZombies)
+	for slot, z in zombies do
+		if math.abs(z.x - x) + math.abs(z.y - y) < NEAR_COMBAT then
+			table.insert(nearZombies, { slot = slot, z = z })
+		end
+	end
+end
+
+local function showZombiePanel(z: Zombie, name: string, feet: Vector3)
+	if
+		z.shownName == name
+		and z.shownClear == 0
+		and z.shownX
+		and (feet.X - z.shownX) ^ 2 + (feet.Y - z.shownY) ^ 2 + (feet.Z - z.shownZ) ^ 2 < 0.04
+	then
+		return
+	end
+	z.shownName, z.shownX, z.shownY, z.shownZ, z.shownClear = name, feet.X, feet.Y, feet.Z, 0
+	Panels.show(z.panel, name, feet, 0)
+end
 
 local function groundAt(x: number, y: number): number
 	return Field.height(x, y) * STEP
@@ -180,7 +205,8 @@ local function meant(from: Vector3): (number, Zombie?)
 	local camera = workspace.CurrentCamera :: Camera
 	local mouse = UserInputService:GetMouseLocation()
 	local scale = camera.ViewportSize.Y / 800 -- the web game's pixels
-	for i, z in zombies do
+	for _, entry in nearZombies do
+		local i, z = entry.slot, entry.z
 		local d = math.sqrt((z.x - from.X / TILE) ^ 2 + (z.y - from.Z / TILE) ^ 2)
 		if d - radius(z) <= reach then
 			if pointing then
@@ -513,18 +539,19 @@ party.ChildRemoved:Connect(function(facts)
 	forget(tonumber(facts.Name) :: number)
 end)
 type Someone = { id: number, facts: Instance, figure: Figure, player: Player? }
+local everyoneList: { Someone } = {}
 local function everyone(): { Someone }
-	local list: { Someone } = {}
+	table.clear(everyoneList)
 	for _, player in Players:GetPlayers() do
 		local figure = figureOf(player.UserId, player.DisplayName)
-		table.insert(list, { id = player.UserId, facts = player, figure = figure, player = player })
+		table.insert(everyoneList, { id = player.UserId, facts = player, figure = figure, player = player })
 	end
 	for _, facts in party:GetChildren() do
 		local id = tonumber(facts.Name) :: number
 		local figure = figureOf(id, facts:GetAttribute("Name") :: string, facts:GetAttribute("Class") :: string)
-		table.insert(list, { id = id, facts = facts, figure = figure })
+		table.insert(everyoneList, { id = id, facts = facts, figure = figure })
 	end
-	return list
+	return everyoneList
 end
 local function nameOf(id: number): string
 	local f = figures[id]
@@ -825,6 +852,7 @@ local function control(dt: number)
 	end
 	local feet = feetOf(me, root)
 	feetNow = feet
+	refreshNearZombies(feet.X / TILE, feet.Z / TILE)
 	local up = standing(me)
 	local stunned = me:GetAttribute("Stunned") == true
 	local moving = human.MoveDirection.Magnitude > 0.1
@@ -903,7 +931,8 @@ local function control(dt: number)
 		local c, sn = math.cos(swing.face), math.sin(swing.face)
 		local ahead = forward * part
 		-- stop at a zombie in the way instead of passing through
-		for _, z in zombies do
+		for _, entry in nearZombies do
+			local z = entry.z
 			local along = (z.x - x) * c + (z.y - y) * sn
 			local across = math.abs((z.y - y) * c - (z.x - x) * sn)
 			local room = radius(z) + Numbers.knight.size + 0.08
@@ -916,7 +945,8 @@ local function control(dt: number)
 	end
 	-- a crowd pushes you about, as you push it
 	if up then
-		for _, z in zombies do
+		for _, entry in nearZombies do
+			local z = entry.z
 			local dx, dy = x - z.x, y - z.y
 			local room = radius(z) + Numbers.knight.size
 			local d = math.sqrt(dx * dx + dy * dy)
@@ -1078,7 +1108,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 		z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
 		z.walked += math.sqrt(dx * dx + dy * dy) * 4
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
-		Panels.show(z.panel, zombiePicture(z), feet, 0)
+		showZombiePanel(z, zombiePicture(z), feet)
 		if z.state ~= z.said then
 			z.said = z.state
 			if z.state == 1 then
@@ -1086,7 +1116,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 			elseif z.state == 2 then
 				play("zombie_attack", feet)
 			end
-		elseif math.random() < dt * 0.08 then
+		elseif (slot % 17 + math.floor(z.walked)) % 23 < dt * 1.9 then
 			play("zombie_groan", feet)
 		end
 		if z.state == 1 and (feet - spot).Magnitude < 5 * TILE then
@@ -1157,13 +1187,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
 	Effects.frame(dt, spot)
-	local drops = workspace:FindFirstChild("Drops")
-	Props.syncDrops(if drops and drops:IsA("Folder") then drops else nil)
 	Panels.flush()
 	Hud.frame(dt)
 	sinceHud += dt
 	if sinceHud > 0.1 then
 		sinceHud = 0
+		local drops = workspace:FindFirstChild("Drops")
+		Props.syncDrops(if drops and drops:IsA("Folder") then drops else nil)
 		local phase = workspace:GetAttribute("Phase")
 		phase = if type(phase) == "string" then phase else "rest"
 		Hud.me(
