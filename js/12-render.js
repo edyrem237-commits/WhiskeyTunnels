@@ -520,7 +520,9 @@ function render() {
     return sx > -m && sx < VW + m && sy > -m && sy < VH + m * 2;
   };
   for (const e of ents)
-    if (vis[Math.floor(e.y) * MW + Math.floor(e.x)] && onScreen(e.x, e.y, 60))
+    if (e.drop) {
+      if (!overShip(e) && dropSeen(e)) dpush(e.x + e.y + 0.1).ent = e;
+    } else if (vis[Math.floor(e.y) * MW + Math.floor(e.x)] && onScreen(e.x, e.y, 60))
       dpush(e.x + e.y + (e.z || 0) * 0.35).ent = e;
   // Sparse upper bridge / overpass decks
   if (decks && decks.size) {
@@ -633,7 +635,7 @@ function render() {
   for (const s of airships) if (!s.z) dpush(s.x + s.y).ship = s;
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
   for (const o of draws)
-    if (o.ent) resolveEntDepth(o, o.ent);
+    if (o.ent) o.ent.drop || resolveEntDepth(o, o.ent);
     else if (o.pick) resolveEntDepth(o, o.pick, 0.15, 0.2);
   draws.sort((a, b) => a.d - b.d);
   joinStrips();
@@ -1018,7 +1020,14 @@ function render() {
     } else if (o.deco) drawDeco(o.deco, o.x, o.y);
     else if (o.fort) drawFort(o.fort, o.ghost);
     else if (o.unbuild) drawUnbuild(o.unbuild);
-    else if (o.ent) o.ent.zombie ? drawZombie(o.ent) : o.ent.npc ? drawResident(o.ent) : drawEnt(o.ent);
+    else if (o.ent)
+      o.ent.drop
+        ? drawLeaving(o.ent)
+        : o.ent.zombie
+          ? drawZombie(o.ent)
+          : o.ent.npc
+            ? drawResident(o.ent)
+            : drawEnt(o.ent);
     else if (o.lintel) drawLintel();
     else if (o.hide) drawHiding(o.hide);
     else if (o.pick) drawPickup(o.pick);

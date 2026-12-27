@@ -15,7 +15,7 @@ const shipPics = {}; // 'large-3' -> its picture, loaded when a ship first faces
  * Put an airship on this map; it stays there, quite still, until the next map (the designer wants them as decoration for
  * now: no flying, no turning propellers). (x, y) is the ship's middle in tiles, `face` its heading.
  * @param {'small' | 'pirate' | 'afloat' | 'large'} kind
- * @param {{ face?: number, z?: number }} [o]
+ * @param {{ face?: number, z?: number, drop?: boolean }} [o] `drop`: zombies leave it down six planks (js/68-shipdrop.js)
  */
 function addAirship(kind, x, y, o = {}) {
   const s = {
@@ -89,6 +89,7 @@ function drawShipShadows() {
   }
   ctx.lineWidth = 1;
   ctx.globalAlpha = 1;
+  drawDropShadows();
 }
 /** Smoke from the funnels on the near or the far side of the ship. */
 function drawShipSmoke(s, A, at, alpha, near) {
@@ -158,5 +159,10 @@ function drawAirship(s) {
 /** The ones in the air, over everything that stands on the ground; those on the water sort with the rest (render). */
 function drawFlyingAirships() {
   if (!airships.length) return;
-  for (const s of airships.filter(q => q.z > 0).sort((a, b) => a.x + a.y - b.x - b.y)) drawAirship(s);
+  for (const s of airships.filter(q => q.z > 0).sort((a, b) => a.x + a.y - b.x - b.y)) {
+    drawShipPlanks(s, false);
+    drawAirship(s);
+    drawShipPlanks(s, true);
+    if (s.drop) for (const e of ents) if (overShip(e) && airships[e.drop.ship] === s) drawLeaving(e);
+  }
 }

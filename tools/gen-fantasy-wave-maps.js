@@ -379,12 +379,12 @@ function islands() {
     { name: 'PIRATE SHIP', planks: true, at: (dx, dy) => ship(dx - sc(8), dy) },
     {
       name: 'AIRSHIP',
-      drop: 7,
+      drop: true,
       at: (dx, dy) => dx - sc(8) <= 0 && land(dx - sc(8), dy) && reach(dx - sc(8), dy, isles.far) < 0.8,
     },
     {
       name: 'GREAT AIRSHIP',
-      drop: 9,
+      drop: true,
       at: (dx, dy) =>
         (dx - sc(8) >= sc(14) && land(dx - sc(8), dy) && reach(dx - sc(8), dy, isles.south) < 0.9) ||
         (dx - sc(8) < sc(28) && Math.abs(reach(dx - sc(8), dy, isles.fort) - 0.88) < 0.07), // between the palisade's gate and the bridge,
@@ -420,8 +420,10 @@ function islands() {
     ].map(p => p.map(sc)),
     ships: [
       { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2 },
-      { kind: 'small', x: sc(-9), y: sc(20), z: 8 },
-      { kind: 'large', x: sc(36), y: sc(15), z: 10 },
+      // `drop`: zombies come down from it, so each hangs over its beach
+      { kind: 'small', x: 9, y: 46, z: 4.5, face: Math.PI / 2, drop: true },
+      { kind: 'large', x: 36.5, y: 2, z: 6, face: Math.PI / 2, drop: true },
+      { kind: 'small', x: 48.5, y: -39.5, z: 4.5, face: Math.PI / 2, drop: true },
     ],
     forts: palisade,
     look: ISLANDS_LOOK,

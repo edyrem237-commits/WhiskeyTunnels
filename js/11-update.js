@@ -859,10 +859,7 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
     spawnInTile(kind, x, y, mult);
     ents[ents.length - 1].aggro = true;
     ents[ents.length - 1].z = elevAt(x, y);
-    if (lane >= 0 && lanes[lane].drop) {
-      ents[ents.length - 1].z += lanes[lane].drop;
-      ents[ents.length - 1].dropV = 0.01;
-    }
+    if (lane >= 0 && lanes[lane].drop) boardForDrop(ents[ents.length - 1], x, y, spots);
     return true;
   }
   for (let t = 0; t < 12; t++) {
@@ -1572,6 +1569,7 @@ function update(dt) {
   }
   for (const f of fx) {
     f.t -= dt;
+    if (f.kind === 'foefall') fallDead(f, dt);
     if (f.kind === 'smoke' || f.kind === 'dark_smoke' || f.kind === 'blaze') {
       f.x += (f.vx || 0) * dt;
       f.y += (f.vy || 0) * dt;
