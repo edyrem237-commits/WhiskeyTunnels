@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (j) — Combined Roblox test build
+
+- **Together:** Clearer 2× party and zombie sprites, wave-skip carry (N), Mage and Cleric spells from the E wheel, crouch and slide, independent party cuts and companion follow, and the gold XP bar under health.
+- **Art:** Crouch and slide frames are filmed at the same twice-web pixels and original colours as idle and walk. Slide sprites still omit the web game’s ivory floor streak.
+- **Loading:** Sheets pack more tightly (skyline, cropped width, HUD pictures share leftover space) and DEFLATE unpack copies longer runs at once. Visual quality is unchanged. 46 sheets (42 art + 4 ground), about 25 MB of data, each within Roblox’s 1024 EditableImage size; uncompressed pixels stay under 256 MB.
+- **Sword:** Click still cuts. No attacking while blocking. No screen shake on combo hits. The screen says **Wave x**, never a zombie count.
+
+**Home vs public:** this Roblox-only test build is on the personal/home list only. Do not edit `release.json`. Do not publish to Roblox from this branch.
+
 ## 2026-12-27 (i) — Experience bar visibility
 
 - **Belt HUD:** A bright gold experience strip sits directly under the health bar (6px tall vs 11px health fill), with a gold outline so it reads clearly against the charcoal belt. A small **XP** label lines up with Stamina, Health, and Infected on the left. It tracks whoever you are controlling (`bodyFacts`, including after `~` party switch).

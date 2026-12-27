@@ -197,9 +197,15 @@ function Pixels.inflate(src: buffer, destLen: number): buffer
 				if outAt + length > destLen then
 					error("deflate: wrote past the picture")
 				end
-				for _ = 1, length do
-					buffer.writeu8(dest, outAt, buffer.readu8(dest, outAt - distance))
-					outAt += 1
+				-- overlapping copies still work: each chunk of `distance` bytes is a repeat of the last
+				local from = outAt - distance
+				local left = length
+				while left > 0 do
+					local n = math.min(distance, left)
+					buffer.copy(dest, outAt, dest, from, n)
+					outAt += n
+					left -= n
+					from = outAt - distance
 				end
 			end
 		end

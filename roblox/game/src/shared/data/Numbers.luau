@@ -324,11 +324,17 @@ return {
 		delay = 0.55,
 		up = 1.2675,
 		gravity = 24,
+		bhopCost = 10,
 	},
 	crouch = {
 		speed = 0.5,
 		regen = 1.4,
 		slideCooldown = 1,
+		spread = 0.7,
+		slideCost = 14,
+		slideCostPerSec = 4,
+		musketRecoil = 0.45,
+		musketReload = 0.8,
 	},
 	slide = {
 		maxMult = 5,

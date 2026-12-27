@@ -860,11 +860,82 @@ function assertSlideHasNoGroundStreak(pics) {
   }
 }
 
-/** Lay pictures out in rows on sheets no larger than Roblox lets a game make (1024). */
+/** Lowest-then-left skyline packer on sheets no larger than Roblox lets a game make (1024). */
 function pack(pics) {
+  const MAX = 1024,
+    GAP = 1;
   const sheets = [];
   const had = new Map(); // some look the same in every power tier
-  let x = 0, y = 0, tall = 0; // prettier-ignore
+
+  const addSheet = () => {
+    sheets.push({
+      w: MAX,
+      h: 0,
+      usedW: 0,
+      px: new Uint8Array(MAX * MAX * 4),
+      sky: [{ x: 0, y: 0, w: MAX }],
+    });
+  };
+
+  const fit = (sky, bw, bh) => {
+    let best = null;
+    for (let i = 0; i < sky.length; i++) {
+      const x = sky[i].x;
+      if (x + bw > MAX) continue;
+      let y = sky[i].y,
+        covered = 0;
+      for (let j = i; j < sky.length && covered < bw; j++) {
+        y = Math.max(y, sky[j].y);
+        covered += sky[j].w;
+      }
+      if (covered < bw || y + bh > MAX) continue;
+      if (!best || y < best.y || (y === best.y && x < best.x)) best = { x, y };
+    }
+    return best;
+  };
+
+  const raise = (sheet, x, y, bw, bh) => {
+    const top = y + bh,
+      right = x + bw,
+      next = [];
+    let placed = false;
+    for (const s of sheet.sky) {
+      const sl = s.x,
+        sr = s.x + s.w;
+      if (sr <= x || sl >= right) {
+        next.push(s);
+        continue;
+      }
+      if (sl < x) next.push({ x: sl, y: s.y, w: x - sl });
+      if (!placed) {
+        next.push({ x, y: top, w: bw });
+        placed = true;
+      }
+      if (sr > right) next.push({ x: right, y: s.y, w: sr - right });
+    }
+    next.sort((a, b) => a.x - b.x);
+    const sky = [];
+    for (const s of next) {
+      const last = sky[sky.length - 1];
+      if (last && last.y === s.y && last.x + last.w === s.x) last.w += s.w;
+      else sky.push(s);
+    }
+    sheet.sky = sky;
+  };
+
+  const crop = sheet => {
+    const w = Math.max(1, sheet.usedW),
+      h = Math.max(1, sheet.h);
+    if (w === MAX && h === MAX) {
+      sheet.w = w;
+      return;
+    }
+    const slim = new Uint8Array(w * h * 4);
+    for (let r = 0; r < h; r++) slim.set(sheet.px.subarray(r * MAX * 4, r * MAX * 4 + w * 4), r * w * 4);
+    sheet.px = slim;
+    sheet.w = w;
+  };
+
   for (const p of [...pics].sort((a, b) => b.h - a.h || b.w - a.w)) {
     const same = `${p.w} ${p.px.toString('base64')}`,
       twin = had.get(same);
@@ -873,19 +944,26 @@ function pack(pics) {
       continue;
     }
     had.set(same, p);
-    if (x + p.w + 1 > 1024) [x, y, tall] = [0, y + tall + 1, 0];
-    if (!sheets.length || y + p.h > 1024) {
-      sheets.push({ w: 1024, h: 0, px: new Uint8Array(1024 * 1024 * 4) });
-      [x, y, tall] = [0, 0, 0];
+    const bw = p.w + GAP,
+      bh = p.h + GAP;
+    let at = null,
+      s = sheets[sheets.length - 1];
+    if (s) at = fit(s.sky, bw, bh) || fit(s.sky, p.w, p.h);
+    if (!at) {
+      addSheet();
+      s = sheets[sheets.length - 1];
+      at = fit(s.sky, bw, bh) || fit(s.sky, p.w, p.h);
     }
-    const s = sheets[sheets.length - 1];
-    for (let r = 0; r < p.h; r++) s.px.set(p.px.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((y + r) * 1024 + x) * 4);
-    p.at = [sheets.length, x, y, p.w, p.h, p.x, p.y];
+    if (!at) throw new Error(`picture ${p.name} (${p.w}x${p.h}) does not fit a 1024 sheet`);
+    for (let r = 0; r < p.h; r++)
+      s.px.set(p.px.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((at.y + r) * MAX + at.x) * 4);
+    p.at = [sheets.length, at.x, at.y, p.w, p.h, p.x, p.y];
     if (p.k !== 1) p.at.push(p.k);
-    s.h = Math.max(s.h, y + p.h);
-    x += p.w + 1;
-    tall = Math.max(tall, p.h);
+    s.h = Math.max(s.h, at.y + p.h);
+    s.usedW = Math.max(s.usedW, at.x + p.w);
+    raise(s, at.x, at.y, Math.min(bw, MAX - at.x), Math.min(bh, MAX - at.y));
   }
+  for (const s of sheets) crop(s);
   return sheets;
 }
 
@@ -936,9 +1014,8 @@ function pack(pics) {
   const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/sounds.json'), 'utf8')).sounds;
   save('Sounds', 'return ' + luau(Object.fromEntries(SOUNDS.map(id => [id, { volume: bank[id].volume, vary: bank[id].pitchVar, gap: bank[id].cooldown, files: bank[id].files.map(f => path.basename(f, '.mp3')) }]))) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string } } }'); // prettier-ignore
 
-  const sheets = [...pack(pics), ...pack(screen.pics)];
-  screen.pics.forEach(p => (p.at[0] += sheets.length - 1));
   pics.push(...screen.pics);
+  const sheets = pack(pics);
   fs.readdirSync(OUT).filter(f => /^Sheet\d/.test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f))); // prettier-ignore
   const all = [...sheets, ...Object.values(grounds)];
   all.forEach((s, i) => {

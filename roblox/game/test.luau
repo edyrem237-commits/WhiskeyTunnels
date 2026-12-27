@@ -404,20 +404,30 @@ do
 	end
 	local foe = Atlas.pics["foe0_00_0"]
 	assert(foe[4] == 216 and foe[5] == 192, "zombie cells stay equal at 2x")
-	assert(Atlas.sheets <= 40, `sheet count {Atlas.sheets} should stay near the old 17`)
+	for _, name in { "crouchidle0_2", "slide_2", "mage_slide_2", "cleric_slide_2", "barbarian_slide_2" } do
+		local p = Atlas.pics[name]
+		assert(p, name)
+		assert((p[8] or 1) == 2, `{name} is captured at 2x`)
+	end
+	-- Roblox CreateEditableImage max is 1024. Keep sheet count and raw pixels inside a client budget.
 	assert(Atlas.sheets >= 17, "still has at least the old sheets plus 2x figures")
+	assert(Atlas.sheets <= 64, `sheet count {Atlas.sheets} must stay within EditableImage count`)
 
 	local function loadSheet(n: number): (Pixels.Sheet, buffer)
 		local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
+		assert(sheet.width <= 1024 and sheet.height <= 1024, `sheet {n} {sheet.width}x{sheet.height} exceeds EditableImage 1024`)
 		local px = Pixels.unpack(sheet, function(part: number)
 			return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
 		end)
 		assert(buffer.len(px) == sheet.width * sheet.height * 4, `sheet {n} pixels`)
 		return sheet, px
 	end
+	local raw = 0
 	for n = 1, Atlas.sheets do
-		loadSheet(n)
+		local sheet = loadSheet(n)
+		raw += sheet.width * sheet.height * 4
 	end
+	assert(raw <= 256 * 1024 * 1024, `uncompressed art {raw} bytes exceeds 256 MB`)
 	local p = Atlas.pics["idle_2"]
 	local sheet, px = loadSheet(p[1])
 	local seen: { [number]: boolean } = {}
