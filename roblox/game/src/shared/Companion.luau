@@ -30,6 +30,14 @@ type Spot = { x: number, y: number }
 
 local Companion = {}
 Companion.order = { "mage", "cleric", "barbarian" }
+-- Studio playtest players use UserId -1, -2, … so companion ids sit below that range and never share a figure.
+Companion.ID0 = -100
+function Companion.idFor(slot: number): number
+	return Companion.ID0 - slot
+end
+function Companion.isId(id: number): boolean
+	return id <= Companion.ID0 and id > Companion.ID0 - 16
+end
 
 function Companion.mind(class: string): Mind
 	return {
@@ -53,7 +61,21 @@ local function walk(m: Member, angle: number, far: number)
 	Companion.shift(m, math.cos(angle) * far, math.sin(angle) * far)
 end
 
--- Whoever they go with: the companions share out the players.
+-- The body a player is holding (`~`), else that player. Web companions form up on `ctrl`.
+local function heldBy(run: Run, player: Member): Member
+	local pilots = run.pilots
+	if pilots then
+		local want = pilots[player.id] or player.id
+		for _, p in run.members do
+			if p.id == want and standing(p) then
+				return p
+			end
+		end
+	end
+	return player
+end
+
+-- Whoever they go with: the companions share out the players, then follow the body that player is holding.
 local function leaderOf(run: Run, m: Member): Member
 	local players: { Member } = {}
 	for _, p in run.members do
@@ -64,16 +86,29 @@ local function leaderOf(run: Run, m: Member): Member
 	if #players == 0 then
 		return m
 	end
-	local mine = players[(-m.id - 1) % #players + 1]
+	local slot = 1
+	if m.mind then
+		for i, class in Companion.order do
+			if m.mind.class == class then
+				slot = i
+				break
+			end
+		end
+	end
+	local mine = heldBy(run, players[(slot - 1) % #players + 1])
 	if standing(mine) then
 		return mine
 	end
 	for _, p in players do
-		if standing(p) then
-			return p
+		local held = heldBy(run, p)
+		if standing(held) then
+			return held
 		end
 	end
 	return mine
+end
+function Companion.leader(run: Run, m: Member): Member
+	return leaderOf(run, m)
 end
 
 -- One step along the way to someone, round trees and ledges.
@@ -603,7 +638,8 @@ local function follow(run: Run, m: Member, leader: Member, ahead: number, far: n
 		place += if p.mind and standing(p) then 1 else 0
 	end
 	local aside = (if place % 2 == 0 then 1 else -1) * (0.7 + place // 2 * 0.55)
-	local c, s = math.cos(leader.heading), math.sin(leader.heading)
+	-- web formation uses ctrl.face
+	local c, s = math.cos(leader.face), math.sin(leader.face)
 	local x, y = leader.x + c * ahead - s * aside, leader.y + s * ahead + c * aside
 	if apart(m, leader) > 7 then
 		trail(run, m, leader, far)

@@ -229,6 +229,8 @@ export type Run = {
 	clock: number,
 	fires: { tiles: { [number]: Flame }, burnt: { [number]: boolean }, count: number, tick: number },
 	trails: { [Member]: { flow: Field.Flow, at: number } }, -- ways to the players
+	-- who each player is holding (`~`): user id → member id. Companions form up on that body, as `ctrl` does on the web.
+	pilots: { [number]: number }?,
 }
 -- What they need done by the rules in Game.
 export type Rules = {

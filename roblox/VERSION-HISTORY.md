@@ -2,6 +2,24 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (h) — Party cuts and follow
+
+- **Cuts:** Only the member who actually swings plays a cut. The Knight no longer copies a companion’s attack (or yours while you hold someone with `~`). Each body keeps its own combo clock; a party news `swing` never starts the combo of the person you hold.
+- **Follow:** Companions form up on the body you are holding, as in the web game, and keep walking after you switch away and back. A piloted companion is still not walked a second time by AI.
+- **Ids:** Companion ids sit below Studio’s playtest UserIds (−1, −2, …), so a local test player no longer shares a figure with the Mage.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party cuts and follow',
+  'In Zombie Waves on Roblox, only the party member who is actually attacking plays a cut, and companions keep walking and follow whoever you are holding after you switch with ~.',
+  ['Zombie Waves', 'Party members cut and walk on their own, and still follow after you switch.'],
+]
+```
+
 ## 2026-12-27 (g) — Crouch and slide
 
 - **Crouch:** Hold **C** (gamepad **B**, or the Crouch button on a phone). Half walking speed, stamina returns 1.4× as fast, same numbers as the web game. The Knight and every companion you control (`~`) use the filmed crouch idle and crouch-walk pictures.

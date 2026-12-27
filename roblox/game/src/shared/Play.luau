@@ -1,9 +1,11 @@
 --!strict
--- Local play without Roblox: switching, WASD, tileHere, poses. The client and test.luau both run this so a broken
--- input path fails the test instead of only the live game.
+-- Local play without Roblox: switching, WASD, tileHere, poses, and the party news path. The client and test.luau
+-- both run this so a shared swing clock or a stuck companion fails the test instead of only the live game.
+local Companion = require("./Companion")
 local Field = require("./Field")
 local Move = require("./Move")
 local Pose = require("./Pose")
+local Swing = require("./Swing")
 local Numbers = require("./data/Numbers")
 local SpellWheel = require("./SpellWheel")
 local Stance = require("./Stance")
@@ -22,6 +24,19 @@ export type Body = {
 	art: string,
 }
 
+export type FigureView = {
+	swing: Swing.Swing,
+	face: number,
+}
+
+export type PoseBits = {
+	swingN: number,
+	swingCell: number,
+	face: number,
+	blocking: boolean,
+	localCombo: boolean,
+}
+
 export type State = {
 	selfId: number,
 	pilotId: number,
@@ -30,6 +45,8 @@ export type State = {
 	y: number,
 	face: number,
 	swingN: number,
+	heldSwing: Swing.Swing, -- the combo of the body you hold; never assigned onto another figure
+	figures: { [number]: FigureView }, -- each party member's own combo clock
 	rooted: boolean,
 	blocking: boolean,
 	sprinting: boolean,
@@ -97,6 +114,79 @@ function Play.pace(st: State, water: boolean?): number
 	})
 end
 
+local function comboOf(className: string): (Swing.Combo?, number?)
+	if className == "" or className == "knight" then
+		return nil, nil
+	end
+	local kit = (Numbers.companions.kits :: any)[className]
+	if not kit or not kit.combo then
+		return nil, nil
+	end
+	return kit.combo, kit.combo.reset * 2
+end
+
+function Play.figure(st: State, id: number): FigureView
+	local f = st.figures[id]
+	if f then
+		return f
+	end
+	local b = bodyOf(st, id)
+	local className = if b then b.class else "knight"
+	local combo, patience = comboOf(className)
+	f = { swing = Swing.new(combo, patience), face = st.face }
+	st.figures[id] = f
+	return f
+end
+
+-- Only the member you hold uses the local combo clock. The Knight must not keep it after `~`.
+function Play.usesLocalCombo(bodyId: number, heldId: number): boolean
+	return bodyId == heldId
+end
+
+-- News `swing` for someone else: start THAT body's clock. Never the one you hold (that one is local).
+function Play.noteSwing(st: State, id: number, n: number, toward: number)
+	if Play.usesLocalCombo(id, st.pilotId) then
+		return
+	end
+	local f = Play.figure(st, id)
+	local s = f.swing
+	s.last, s.window = n - 1, 1
+	s:begin(toward, false, 1, 1)
+	f.face = toward
+end
+
+function Play.applyNews(st: State, news: { { any } })
+	for _, n in news do
+		if n[1] == "swing" then
+			Play.noteSwing(st, n[2], n[3], n[4])
+		elseif n[1] == "pilot" and n[2] == st.selfId then
+			Play.snapTo(st, n[3])
+		end
+	end
+end
+
+-- What to draw on a body this frame. Only the member you hold uses the local combo.
+function Play.poseOf(st: State, id: number): PoseBits
+	if Play.usesLocalCombo(id, st.pilotId) then
+		local s = st.heldSwing
+		return {
+			swingN = st.swingN,
+			swingCell = if s.n > 0 then s:picture() else 0,
+			face = st.face,
+			blocking = st.blocking,
+			localCombo = true,
+		}
+	end
+	local f = Play.figure(st, id)
+	return {
+		swingN = f.swing.n,
+		swingCell = if f.swing.n > 0 then f.swing:picture() else 0,
+		face = f.face,
+		blocking = false,
+		localCombo = false,
+	}
+end
+
 function Play.snapTo(st: State, id: number)
 	local b = bodyOf(st, id)
 	if not b then
@@ -104,6 +194,7 @@ function Play.snapTo(st: State, id: number)
 	end
 	st.pilotId = id
 	st.x, st.y = b.x, b.y
+	st.heldSwing:stop()
 	st.swingN, st.rooted = 0, false
 	st.stride = 0
 	st.snaps += 1
@@ -206,7 +297,8 @@ function Play.pressAttack(st: State): string
 	if not b or b.hp <= 0 or b.dead or b.stunned then
 		return "no"
 	end
-	st.swingN = 1
+	st.heldSwing:begin(st.face, false, 1, 1)
+	st.swingN = st.heldSwing.n
 	return "swing"
 end
 
@@ -389,6 +481,8 @@ function Play.new(selfId: number, companions: { { id: number, class: string, nam
 		y = knight.y,
 		face = math.pi / 4,
 		swingN = 0,
+		heldSwing = Swing.new(),
+		figures = {},
 		rooted = false,
 		blocking = false,
 		sprinting = false,
@@ -420,10 +514,47 @@ function Play.startup(selfId: number): State
 	-- Same party the Roblox game fills: Mage, Cleric, Barbarian beside the Knight.
 	local mid = Field.size / 2 + 0.5
 	return Play.new(selfId, {
-		{ id = -1, class = "mage", name = "Mage", x = mid + 1, y = mid },
-		{ id = -2, class = "cleric", name = "Cleric", x = mid, y = mid + 1 },
-		{ id = -3, class = "barbarian", name = "Barbarian", x = mid - 1, y = mid },
+		{ id = Companion.idFor(1), class = "mage", name = "Mage", x = mid + 1, y = mid },
+		{ id = Companion.idFor(2), class = "cleric", name = "Cleric", x = mid, y = mid + 1 },
+		{ id = Companion.idFor(3), class = "barbarian", name = "Barbarian", x = mid - 1, y = mid },
 	})
+end
+
+function Play.fromGame(g: any, userId: number): State
+	local companions: { { id: number, class: string, name: string, x: number, y: number } } = {}
+	local kx, ky = Field.size / 2 + 0.5, Field.size / 2 + 0.5
+	for _, m in g.members do
+		if m.id == userId then
+			kx, ky = m.x, m.y
+		elseif m.mind then
+			table.insert(companions, {
+				id = m.id,
+				class = m.mind.class,
+				name = if m.kit then m.kit.name else m.mind.class,
+				x = m.x,
+				y = m.y,
+			})
+		end
+	end
+	local st = Play.new(userId, companions)
+	st.x, st.y = kx, ky
+	local knight = st.bodies[1]
+	knight.x, knight.y = kx, ky
+	st.pilotId = g:pilotId(userId)
+	local held = bodyOf(st, st.pilotId)
+	if held then
+		st.x, st.y = held.x, held.y
+	end
+	return st
+end
+
+function Play.syncBodies(st: State, g: any)
+	for _, m in g.members do
+		local b = bodyOf(st, m.id)
+		if b then
+			b.x, b.y, b.hp, b.dead, b.stunned = m.x, m.y, m.hp, m.dead, m.stun > 0
+		end
+	end
 end
 
 return Play
