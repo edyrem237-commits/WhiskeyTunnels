@@ -154,7 +154,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "crouch" then
-		run:crouch(m, a == true, knight.sprinting == true)
+		run:crouch(m, a == true, m.sprinting == true)
 	end
 end)
 
@@ -218,6 +218,8 @@ local function moveCompanions()
 		facts:SetAttribute("Y", m.y * 100 // 1 / 100)
 		facts:SetAttribute("Face", m.face * 20 // 1 / 20)
 		facts:SetAttribute("Block", m.blocking)
+		facts:SetAttribute("Crouch", m.crouch == true)
+		facts:SetAttribute("Sliding", m.sliding == true)
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Spell", m.spell or "")
 		facts:SetAttribute("Spells", spellCsv(m))
@@ -255,6 +257,8 @@ local function publish()
 		player:SetAttribute("Mana", m.mana // 1)
 		player:SetAttribute("MaxMana", m.maxMana)
 		player:SetAttribute("Block", m.blocking)
+		player:SetAttribute("Crouch", m.crouch == true)
+		player:SetAttribute("Sliding", m.sliding == true)
 		player:SetAttribute("Side", m.side)
 		player:SetAttribute("Slow", m.slow > 0)
 		player:SetAttribute("Fury", m.burst > 0)

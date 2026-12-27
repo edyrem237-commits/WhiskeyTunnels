@@ -86,6 +86,14 @@ local function applyLine(m: Member, text: string)
 	if spell then
 		m.stats.spells[spell] = true
 	end
+	local crouchArm = text:match("[Cc]rouching gives you %+([%d%.]+)%%%s*armour")
+	if crouchArm then
+		m.stats.crouchArmor = (m.stats.crouchArmor or 0) + (tonumber(crouchArm) :: number) / 100
+	end
+	local crouchSp = text:match("[Mm]ove %+([%d%.]+)%%%s*faster while crouched")
+	if crouchSp then
+		m.stats.crouchSpeed = (m.stats.crouchSpeed or 0) + (tonumber(crouchSp) :: number) / 100
+	end
 end
 
 function Skills.applyNode(m: Member, node: any)

@@ -165,8 +165,11 @@ function readGame({ WAVES, PARTY }) {
     wrongGuard: SW.wrongGuardDamage,
     stunLead: SW.blockStunLead,
     water: D.water.speedMultiplier,
-    jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity },
-    crouch: { speed: D.crouch.speedMultiplier, regen: D.crouch.staminaRegen, slideCooldown: D.crouch.slideCooldown },
+    jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity, bhopCost: BHOP_JUMP_STAM_COST },
+    crouch: {
+      speed: D.crouch.speedMultiplier, regen: D.crouch.staminaRegen, slideCooldown: D.crouch.slideCooldown, spread: D.crouch.spread,
+      slideCost: SLIDE_STAM_COST, slideCostPerSec: SLIDE_STAM_PER_SEC, musketRecoil: D.crouch.musketRecoil, musketReload: D.crouch.musketReload,
+    },
     slide: {
       maxMult: MOVE.maxMult, accel: MOVE.slideAccel, startMult: MOVE.slideStartMult, minMult: MOVE.slideMinMult,
       maxMultSpeed: MOVE.slideMaxMult, peakWindow: MOVE.slidePeakWindow, friction: MOVE.slideFriction,
@@ -321,15 +324,27 @@ function readArt(FIGURE) {
     try {
       picture = snap(who + name, 320, 280, 160, 190, FIGURE, () => {
         ctx.fillText = () => {}; // no guard sign over the head
+        // drawEnt paints a 28x4 UI.paper streak on the ground while sliding (js/12-actors.js).
+        // That mark sits on the floor in the web game; baking it glues an opaque white patch to the sprite.
+        if (me.sliding) {
+          const fillRect = ctx.fillRect;
+          ctx.fillRect = (x, y, w, h) => {
+            if (w === 28 && h === 4) return;
+            return fillRect.call(ctx, x, y, w, h);
+          };
+        }
         drawEnt(me);
       });
     } catch (e) {
       if (!String(e.message || e).includes('nothing drawn')) throw e;
       return;
     }
-    if (!who && /^(idle_2|idle0_2|walk[0-5]_2|run[0-5]_2|hurt_2|down_2|cast0_2|getup0_2)$/.test(name)) {
+    if (
+      /^(idle_2|crouchidle0_2|crouch0_2|slide_[0-7])$/.test(name) ||
+      (who && /^(idle_2|crouchidle0_2|slide_2)$/.test(name))
+    ) {
       window.animProof = window.animProof || [];
-      window.animProof.push({ name, url: picture.toDataURL('image/png') });
+      window.animProof.push({ name: who + name, url: picture.toDataURL('image/png') });
     }
   };
   elev.fill(0);
@@ -373,6 +388,33 @@ function readArt(FIGURE) {
       }
       me.sprint = false;
       me.bobWalk = false;
+      me.vx = me.vy = me.stride = 0;
+      // crouch and slide: js/24-characters.js lowers the torso by crouchPose and leans more while sliding
+      me.crouch = true;
+      me.crouchPose = 1;
+      const crouchTime = time;
+      for (let f = 0; f < 4; f++) {
+        time = (f * Math.PI) / 6;
+        pose(`crouchidle${f}_${d}`, face);
+      }
+      time = crouchTime;
+      pose(`crouch_${d}`, face);
+      me.bobWalk = true;
+      for (let f = 0; f < 6; f++) {
+        me.vx = Math.cos(face) * 1.6;
+        me.vy = Math.sin(face) * 1.6;
+        me.leftStep = f >= 3;
+        me.stride = ((f % 3) / 3) * AUD.stepDistance;
+        pose(`crouch${f}_${d}`, face);
+      }
+      me.bobWalk = false;
+      me.sliding = true;
+      me.vx = Math.cos(face) * 5;
+      me.vy = Math.sin(face) * 5;
+      pose(`slide_${d}`, face);
+      me.sliding = false;
+      me.crouch = false;
+      me.crouchPose = 0;
       me.vx = me.vy = me.stride = 0;
       const savedTime = time;
       for (let f = 0; f < 4; f++) {
@@ -802,6 +844,22 @@ function readGround() {
   return grounds;
 }
 
+/** The web game's slide floor mark is UI.paper (#f0ede4), 28×4 px. It must not land in the body sprite. */
+function assertSlideHasNoGroundStreak(pics) {
+  for (const p of pics) {
+    if (!/(?:^|_)slide_\d$/.test(p.name)) continue;
+    let run = 0,
+      longest = 0;
+    for (let i = 0, n = 0; i < p.px.length; i += 4, n++) {
+      if (n % p.w === 0) run = 0;
+      const paper = p.px[i] === 0xf0 && p.px[i + 1] === 0xed && p.px[i + 2] === 0xe4 && p.px[i + 3] > 200;
+      run = paper ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    if (longest >= 20) throw new Error('slide sprite still has the UI.paper ground streak: ' + p.name);
+  }
+}
+
 /** Lay pictures out in rows on sheets no larger than Roblox lets a game make (1024). */
 function pack(pics) {
   const sheets = [];
@@ -865,6 +923,7 @@ function pack(pics) {
   const screen = await lab.page.evaluate(readScreen);
   for (const p of screen.pics) p.px = Buffer.from(p.px, 'base64');
   for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+  assertSlideHasNoGroundStreak(pics);
   const grounds = await lab.page.evaluate(readGround);
   save('Numbers', 'return ' + luau(game.numbers));
   const skills = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/skills.json'), 'utf8'));

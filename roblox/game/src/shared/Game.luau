@@ -21,6 +21,7 @@ local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 local Skills = require("./Skills")
 local Fort = require("./Fort")
+local Stance = require("./Stance")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 local W, Scale, Hot = Numbers.waves, Numbers.scaling, Numbers.intensity
@@ -149,9 +150,9 @@ local function fresh(m: Member)
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
 	m.auto = false
-	m.crouch = false
+	m.wantCrouch, m.crouch = false, false
 	m.slide, m.slideCd = 0, 0
-	m.sliding, m.slideT, m.slideSp, m.slideGrace = false, 0, 0, 0
+	m.sliding, m.slideT, m.slideSp, m.slideGrace, m.hopSp = false, 0, 0, 0, 0
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
 	m.fatigueAt, m.prayerHold = nil, nil
@@ -199,6 +200,7 @@ local function add(self: Game, id: number, class: string?): Member
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
 		mind = if class then Companion.mind(class) else nil,
 		auto = false,
+		wantCrouch = false,
 		crouch = false,
 		slide = 0,
 		slideCd = 0,
@@ -206,6 +208,7 @@ local function add(self: Game, id: number, class: string?): Member
 		slideT = 0,
 		slideSp = 0,
 		slideGrace = 0,
+		hopSp = 0,
 		anchorX = nil,
 		anchorY = nil,
 		healOn = nil,
@@ -721,79 +724,71 @@ function Game.block(_self: Game, m: Member, on: boolean, side: number)
 end
 
 function Game.jump(_self: Game, m: Member)
-	if standing(m) then
-		pay(m, costOf(m, Numbers.jump.cost), Numbers.jump.delay)
+	if not standing(m) then
+		return
+	end
+	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local speed = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2) * Config.simRate
+	local out = Stance.jump(m, {
+		grounded = true,
+		speed = if speed > 0.05 then speed else (if m.sliding then m.slideSp else walkSp),
+		walkSp = walkSp,
+		stamina = m.stamina,
+	})
+	if out.ok then
+		pay(m, costOf(m, out.cost), Numbers.jump.delay)
 	end
 end
 
 function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
-	local crouch = (Numbers :: any).crouch
-	local slide = (Numbers :: any).slide
-	if not crouch then
-		m.crouch = on
-		return
-	end
-	local walkSp = if m.kit then m.stats.speed else Knight.speed
-	local sprintSp = walkSp * Knight.sprint
-	if on and sprinting and not m.sliding and m.slideCd <= 0 and slide and sprintSp > walkSp * slide.startMult then
-		m.sliding = true
-		m.slideT = 0
-		m.slideSp = sprintSp
-		m.slideCd = crouch.slideCooldown
-		m.slideGrace = slide.jumpGrace
-	end
-	if not on and not m.sliding then
-		m.crouch = false
-	else
-		m.crouch = on or m.sliding
+	m.wantCrouch = on
+	if sprinting then
+		m.sprinting = true
 	end
 end
 
-function Game.slideSpeed(m: Member, dt: number): number
-	local slide = (Numbers :: any).slide
-	local crouch = (Numbers :: any).crouch
-	if not slide or not crouch then
-		return if m.crouch then Knight.speed * crouch.speed else Knight.speed
-	end
+function Game.slideSpeed(m: Member, _dt: number): number
 	local walkSp = if m.kit then m.stats.speed else Knight.speed
-	local crouchSp = walkSp * crouch.speed
-	if not m.sliding then
-		return if m.crouch then crouchSp else walkSp
+	if m.sliding then
+		return m.slideSp
 	end
-	local cur = m.slideSp
-	local maxSp = walkSp * slide.maxMult
-	if m.slideT <= slide.peakWindow then
-		local target = math.min(maxSp, math.max(cur, m.slideSp * slide.maxMultSpeed))
-		cur = if cur < target then math.min(target, cur + slide.accel * dt) else cur * math.exp(-slide.friction * dt)
-		m.slideSp = cur
-		return cur
-	end
-	cur = crouchSp + math.max(0, cur - crouchSp) * math.exp(-slide.decayFriction * dt)
-	m.slideSp = cur
-	return cur
+	return if m.crouch then Stance.crouchSpeed(walkSp, m.stats.crouchSpeed) else walkSp
 end
 
 function Game.stepCrouch(self: Game, m: Member, dt: number)
-	local crouch = (Numbers :: any).crouch
-	local slide = (Numbers :: any).slide
-	m.slideCd = math.max(0, m.slideCd - dt)
-	m.slideGrace = math.max(0, m.slideGrace - dt)
-	if m.sliding and slide then
-		m.slideT += dt
-		local walkSp = if m.kit then m.stats.speed else Knight.speed
-		local crouchSp = walkSp * (crouch and crouch.speed or 0.5)
-		local speed = self.slideSpeed(m, dt)
-		m.x += math.cos(m.face) * speed * dt
-		m.y += math.sin(m.face) * speed * dt
-		if m.slideT > slide.peakWindow and speed < crouchSp * 1.25 then
-			m.sliding = false
-		end
-		if not m.crouch and m.slideT > 0.05 then
-			m.sliding = false
-		end
+	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local moved = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2)
+	local speed = if dt > 0 then moved / dt else 0
+	if m.sliding then
+		speed = math.max(speed, m.slideSp)
 	end
-	m.crouch = m.crouch or m.sliding
-	if m.crouch and crouch and m.rest <= 0 and not m.blocking then
+	local canSprint = m.sprinting and not m.blocking and m.swing.n == 0 and m.stamina > 0 and speed > 0.05
+	local aheadX = m.x + math.cos(m.face) * 0.65
+	local aheadY = m.y + math.sin(m.face) * 0.65
+	local downhill = Field.height(aheadX, aheadY) < Field.height(m.x, m.y) - 0.1
+	local beforeSlide = m.sliding
+	local out = Stance.tick(m, {
+		dt = dt,
+		walkSp = walkSp,
+		wantCrouch = m.wantCrouch,
+		canSprint = canSprint,
+		speed = speed,
+		grounded = true,
+		inWater = Field.water(m.x, m.y),
+		blocking = m.blocking,
+		stamina = m.stamina,
+		downhill = downhill,
+		crouchExtra = m.stats.crouchSpeed,
+	})
+	if out.startedSlide then
+		pay(m, costOf(m, Stance.slideCost()), Numbers.jump.delay)
+	elseif m.sliding and beforeSlide then
+		m.stamina = math.max(0, m.stamina - costOf(m, Stance.slideCostPerSec()) * dt)
+		m.rest = math.max(m.rest, 0.25)
+	end
+	m.slideSp = if m.sliding then out.pace else m.slideSp
+	local crouch = Stance.crouchData()
+	if m.crouch and not m.sliding and crouch and m.rest <= 0 and not m.blocking then
 		local regen = (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt
 		m.stamina = math.min(m.maxStamina, m.stamina + regen * (crouch.regen - 1))
 	end
@@ -1150,7 +1145,11 @@ end
 
 -- `power` is the attacker's level gap and bite; `from` is where it came from, and nothing for an illness.
 local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number)
-	damage = math.round(damage * (1 - m.stats.armor))
+	local armor = m.stats.armor
+	if m.crouch then
+		armor = math.min(0.9, armor + (m.stats.crouchArmor or 0))
+	end
+	damage = math.round(damage * (1 - armor))
 	if damage <= 0 or not standing(m) then
 		return
 	end
@@ -1376,7 +1375,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 			m.fury = math.max(0, m.fury - Hot.decay * dt)
 		end
 	end
-	if m.sprinting and m.stamina > 0 and not m.blocking and m.swing.n == 0 then
+	if m.sprinting and not m.crouch and not m.sliding and m.stamina > 0 and not m.blocking and m.swing.n == 0 then
 		m.stamina = math.max(0, m.stamina - costOf(m, Knight.sprintCost) * dt)
 		m.rest = 0.5
 	end

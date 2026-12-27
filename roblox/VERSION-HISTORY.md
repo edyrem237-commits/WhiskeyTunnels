@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (g) — Crouch and slide
+
+- **Crouch:** Hold **C** (gamepad **B**, or the Crouch button on a phone). Half walking speed, stamina returns 1.4× as fast, same numbers as the web game. The Knight and every companion you control (`~`) use the filmed crouch idle and crouch-walk pictures.
+- **Slide:** Press crouch while sprinting at speed: a short peak, then a decay into a crouch. 1 s cooldown after the slide ends, slide stamina cost 14 then 4/s. Jumping during the slide or 0.15 s after is a slide jump (keeps sprint speed plus a quarter of the extra).
+- **Why it looked missing:** C already halved WalkSpeed, but there were no crouch/slide poses, the art export never filmed them, and `slideGrace` was never used for a jump.
+- **Slide pictures:** the web game draws a thin ivory streak on the ground while you slide (`UI.paper`, 28×4 px). That is a floor mark, not body art, so the Roblox sheets do not bake it onto the sprite.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
 ## 2026-12-27 (f) — Mage and Cleric spells from the E wheel
 
 - **Casting:** Picking a spell from the E wheel readies it and keeps it ready. Hold left click to aim, let go to cast (the four held spells still work while the button is down). A later click casts again; right click cancels the aim without swinging a sword.

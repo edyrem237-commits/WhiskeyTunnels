@@ -62,7 +62,7 @@ function Sounds.listen(at: Vector3)
 	ear = at
 end
 -- `at` is where it happens; without it the sound is as loud everywhere.
-function Sounds.play(name: string, at: Vector3?)
+function Sounds.play(name: string, at: Vector3?, volume: number?)
 	local entry, bank = ready[name], Bank[name]
 	local now = os.clock()
 	if not entry or #entry.sounds == 0 or now - entry.last < bank.gap then
@@ -76,7 +76,7 @@ function Sounds.play(name: string, at: Vector3?)
 	-- never the same recording twice in a row
 	entry.number = (entry.number + math.random(1, math.max(1, #entry.sounds - 1)) - 1) % #entry.sounds + 1
 	local sound = entry.sounds[entry.number]
-	sound.Volume = bank.volume * near
+	sound.Volume = bank.volume * near * (volume or 1)
 	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * bank.vary
 	SoundService:PlayLocalSound(sound)
 end

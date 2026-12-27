@@ -15,6 +15,7 @@ local Waves = require("./src/shared/Waves")
 local Move = require("./src/shared/Move")
 local Pose = require("./src/shared/Pose")
 local Play = require("./src/shared/Play")
+local Stance = require("./src/shared/Stance")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -46,13 +47,15 @@ do
 	m.face = 0
 	m.sprinting = true
 	m.x, m.y = Field.size / 2, Field.size / 2
-	local slide = (Numbers :: any).slide
+	local sprintSp = Numbers.knight.speed * Numbers.knight.sprint
+	m.lastX = m.x - sprintSp * DT
+	m.lastY = m.y
 	g:crouch(m, true, true)
+	g:stepCrouch(m, DT)
 	assert(m.sliding, "sprint+crouch starts a slide")
-	assert(
-		m.slideSp >= Numbers.knight.speed * Numbers.knight.sprint / slide.startMult,
-		"slide carries sprint momentum"
-	)
+	assert(m.slideSp >= sprintSp * ((Numbers :: any).slide.minMult - 0.05), "slide carries sprint momentum")
+	local sta = m.stamina
+	assert(sta < m.maxStamina, "a slide costs stamina")
 end
 
 do
@@ -259,11 +262,127 @@ do
 				art = art, face = face, down = false, dead = false, hurt = false, swingN = 1, swingCell = 2,
 				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = className == "knight",
 			})
+			local duck = shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, crouching = true, sliding = false, moving = false, stride = 0, clock = 0, playerCut = false,
+			})
+			assert(string.find(duck, "crouch", 1, true) or string.find(duck, "idle", 1, true), `{className} crouch idle`)
+			local duckWalk = shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, crouching = true, sliding = false, moving = true, stride = 1.15, clock = 0, playerCut = false,
+			})
+			assert(string.find(duckWalk, "crouch", 1, true) or string.find(duckWalk, "walk", 1, true) or string.find(duckWalk, "idle", 1, true), `{className} crouch walk`)
+			local slidePose = shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, crouching = false, sliding = true, moving = true, stride = 0, clock = 0, playerCut = false,
+			})
+			assert(string.find(slidePose, "slide", 1, true) or string.find(slidePose, "crouch", 1, true) or string.find(slidePose, "walk", 1, true) or string.find(slidePose, "idle", 1, true), `{className} slide`)
 		end
 	end
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
 	assert(Atlas.pics["idle_0"], "knight idle exists")
+	assert(Atlas.pics["crouch_2"] or Atlas.pics["crouch0_2"] or Atlas.pics["crouchidle0_2"], "knight crouch art was filmed")
+	assert(Atlas.pics["slide_2"], "knight slide art was filmed")
+	for _, className in { "knight", "mage", "cleric", "barbarian" } do
+		local p = if className == "knight" then "" else className .. "_"
+		for d = 0, 7 do
+			assert(Atlas.pics[`{p}slide_{d}`], `{className} slide dir {d} was filmed`)
+		end
+	end
+end
+
+---------- C / sprint+C / Space, from the same hold path the client uses, including ~ ----------
+do
+	local crouch = (Numbers :: any).crouch
+	local slide = (Numbers :: any).slide
+	assert(crouch.slideCost == 14 and crouch.slideCostPerSec == 4, "slide stamina is the web game's")
+	assert((Numbers.jump :: any).bhopCost == 10, "slide jump stamina is the web game's")
+	assert(crouch.speed == 0.5 and crouch.regen == 1.4 and crouch.slideCooldown == 1)
+	assert(slide.jumpGrace == 0.15 and slide.jumpKeep == 0.25 and slide.jumpBleed == 10)
+	assert(Stance.headHeight(true, false) == 1.25 and Stance.headHeight(false, false) == 2.1)
+	assert(Stance.stepVolume(true, false) == 0.45)
+
+	local st = Play.startup(1)
+	local dt = 1 / 30
+	local walk = Play.pace(st)
+	assert(Play.KEYS.C == "crouch" and Play.KEYS.ButtonB == "crouch", "C and gamepad B crouch")
+	local standPose = Play.pose(st, false)
+	assert(string.find(standPose, "idle", 1, true), "standing starts idle")
+
+	Play.key(st, "C", true)
+	Play.tick(st, dt, 0, 0)
+	assert(st.held.crouch and st.crouching and not st.sliding, "C crouches")
+	local duck = Play.pose(st, false)
+	assert(string.find(duck, "crouch", 1, true), `C shows a crouch picture, got {duck}`)
+	local crouchedGone = Play.tick(st, dt, 0, -1)
+	assert(math.abs(crouchedGone / dt - walk * crouch.speed) < 0.08, "crouch is half walking speed")
+	assert(string.find(Play.pose(st, true), "crouch", 1, true), "walking crouched uses crouch walk pictures")
+
+	Play.key(st, "C", false)
+	Play.tick(st, dt, 0, 0)
+	assert(not st.crouching and not st.sliding, "letting go of C stands up")
+	assert(string.find(Play.pose(st, false), "idle", 1, true), "standing is idle again")
+
+	Play.key(st, "LeftShift", true)
+	for _ = 1, 8 do
+		Play.tick(st, dt, 0, -1)
+	end
+	assert(st.sprinting, "Shift sprints")
+	Play.key(st, "C", true)
+	Play.tick(st, dt, 0, -1)
+	assert(st.sliding and not st.crouching, "sprint+C starts a slide")
+	local slideName = Play.pose(st, true)
+	assert(string.find(slideName, "slide", 1, true) or string.find(slideName, "crouch", 1, true), `slide picture, got {slideName}`)
+	assert(st.pace > walk * 1.2, "a slide is faster than a walk")
+	local staBeforeJump = st.stamina
+	Play.key(st, "Space", true)
+	assert(st.stance.hopSp > 0, "Space out of a slide is a slide jump")
+	assert(st.stamina < staBeforeJump, "slide jump costs stamina")
+	assert(not st.sliding and not st.crouching, "a slide jump stands you up")
+
+	Play.key(st, "C", false)
+	Play.key(st, "LeftShift", false)
+	Play.key(st, "Space", false)
+	st.grounded = true
+	st.stance.hopSp = 0
+	Play.tick(st, dt, 0, 0)
+	assert(not st.crouching and not st.sliding, "back to standing after the jump")
+
+	-- cooldown: a second slide right away must not start
+	st.stance.slideCd = crouch.slideCooldown
+	st.stamina = Numbers.knight.stamina
+	Play.key(st, "LeftShift", true)
+	for _ = 1, 6 do
+		Play.tick(st, dt, 0, -1)
+	end
+	Play.key(st, "C", true)
+	Play.tick(st, dt, 0, -1)
+	assert(not st.sliding and st.crouching, "slide cooldown blocks a new slide")
+	Play.key(st, "C", false)
+	Play.key(st, "LeftShift", false)
+	st.stance.slideCd = 0
+	Play.tick(st, dt, 0, 0)
+
+	local seen: { [string]: boolean } = {}
+	for _ = 1, 4 do
+		local className = Play.pilotClass(st)
+		seen[className] = true
+		Play.key(st, "C", true)
+		Play.tick(st, dt, 0, 0)
+		assert(st.crouching, `{className} crouches from C`)
+		local pose = Play.pose(st, false)
+		assert(string.find(pose, "crouch", 1, true), `{className} crouch picture, got {pose}`)
+		local gone = Play.tick(st, dt, 0, -1)
+		local want = Move.classSpeed(className, 1) * crouch.speed
+		assert(math.abs(gone / dt - want) < 0.08, `{className} crouch speed {gone / dt}, web {want}`)
+		Play.key(st, "C", false)
+		Play.tick(st, dt, 0, 0)
+		assert(not st.crouching, `{className} stands after C`)
+		assert(string.find(Play.pose(st, false), "idle", 1, true), `{className} idle after crouch`)
+		Play.switch(st)
+	end
+	assert(seen.knight and seen.mage and seen.cleric and seen.barbarian, "every class crouches after ~")
 end
 
 ---------- sprite sheets: 2x capture, original colours, loading ----------

@@ -47,6 +47,8 @@ export type Party = {
 	blocking: boolean,
 	casting: boolean,
 	sprinting: boolean,
+	crouching: boolean?,
+	sliding: boolean?,
 	moving: boolean,
 	stride: number,
 	clock: number,
@@ -84,6 +86,18 @@ function Pose.party(s: Party): string
 	end
 	if s.blocking then
 		return Pose.pick({ `{p}block_{d}`, idle })
+	end
+	if s.sliding then
+		local cell = Move.walkCell(s.stride)
+		return Pose.pick({ `{p}slide_{d}`, `{p}crouch{cell}_{d}`, `{p}crouch_{d}`, `{p}walk{cell}_{d}`, idle })
+	end
+	if s.crouching then
+		local cell = Move.walkCell(s.stride)
+		if s.moving then
+			return Pose.pick({ `{p}crouch{cell}_{d}`, `{p}crouch_{d}`, `{p}walk{cell}_{d}`, idle })
+		end
+		local breath = Move.idleCell(s.clock)
+		return Pose.pick({ `{p}crouchidle{breath}_{d}`, `{p}crouch_{d}`, `{p}crouch0_{d}`, idle })
 	end
 	if s.moving then
 		local cell = Move.walkCell(s.stride)
