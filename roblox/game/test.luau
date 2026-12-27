@@ -348,6 +348,9 @@ do
 	assert(helper.revives == 1 and fallen.hp == 30)
 	helper.helping = false
 	assert(until_(g, 200, function()
+		if g.phase == "offer" then
+			g:skip()
+		end
 		return g.phase == "lost"
 	end), "two who fall do not lose the run")
 	assert(until_(g, Config.overSeconds + 1, function()
@@ -397,6 +400,141 @@ do
 		return false
 	end)
 	assert(z.hp == 11 and z.dazed > 0, "health after a thrust: " .. z.hp)
+end
+
+---------- whole-party revive for points ----------
+do
+	local WaveKit = require("./src/shared/WaveKit")
+	local first = WaveKit.partyReviveFirst()
+	assert(first == 300)
+	local kit = WaveKit.new()
+	kit.coins = first
+	assert(WaveKit.payPartyRevive(kit) == first)
+	assert(kit.coins == 0 and kit.reviveCost == 600)
+	assert(WaveKit.payPartyRevive(kit) == nil, "no second charge without coins")
+	kit.coins = 600
+	assert(WaveKit.payPartyRevive(kit) == 600 and kit.reviveCost == 1200)
+	WaveKit.reset(kit)
+	assert(kit.reviveCost == first and kit.coins == 0)
+
+	local function fall(g: Game.Game)
+		for _, m in g.members do
+			m.hp, m.down, m.dead, m.help = 0, 0.01, false, 0
+		end
+	end
+	local wantHp = math.max(1, math.round(Numbers.knight.hp * Numbers.down.hp))
+
+	-- not enough points: ordinary game over, no offer
+	local g = Game.new()
+	local a, b = g:join(1), g:join(2)
+	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, first - 1
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "lost"
+	end), "short of the price is a normal game over")
+	assert(not g:reviveParty(a) and g.kit.coins == first - 1, "cannot buy after a normal loss")
+
+	-- enough points: offer, buy, everyone up at 25%, same wave, no double charge
+	g = Game.new()
+	a, b = g:join(1), g:join(2)
+	g.phase, g.wave, g.toCome, g.total = "fight", 4, 8, 8
+	g.kit.coins = first
+	a.hp, a.down, a.dead = 0, 0, true -- already bled out
+	b.hp, b.down, b.dead = 0, 0.01, false
+	a.infection, b.infection = 1, 0.4
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end), "enough points offers a revive")
+	assert(g.kit.reviveCost == first)
+	assert(g:reviveParty(a))
+	assert(g.phase == "fight" and g.wave == 4 and g.toCome == 8, "the same wave continues")
+	assert(a.dead == false and b.dead == false)
+	assert(a.hp == wantHp and b.hp == wantHp, "party revive uses the usual 25% health")
+	assert(a.infection == Numbers.waves.infection.afterRevive)
+	assert(g.kit.coins == 0 and g.kit.reviveCost == 600)
+	assert(not g:reviveParty(b) and not g:reviveParty(a), "second click does not charge")
+	assert(g.kit.coins == 0)
+	-- the run stays up for a moment instead of ending on the next tick
+	until_(g, 0.5, function()
+		return false
+	end)
+	assert(g.phase == "fight" and a.hp > 0 and b.hp > 0)
+
+	-- doubled price: 599 is not enough, 600 is
+	g = Game.new()
+	a, b = g:join(1), g:join(2)
+	g.phase, g.wave, g.toCome, g.total = "fight", 5, 8, 8
+	g.kit.coins, g.kit.reviveCost = 599, 600
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "lost"
+	end), "short of the doubled price is a normal game over")
+	g = Game.new()
+	a = g:join(1)
+	g.phase, g.wave, g.toCome, g.total = "fight", 5, 8, 8
+	g.kit.coins, g.kit.reviveCost = 600, 600
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end))
+	assert(g:reviveParty(a) and g.kit.reviveCost == 1200 and g.kit.coins == 0)
+
+	-- cost doubles each buy in a run and resets on a new run
+	g = Game.new()
+	a = g:join(1)
+	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 2, 8, 8, first + 600 + 1200
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end) and g:reviveParty(a) and g.kit.reviveCost == 600)
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end) and g:reviveParty(a) and g.kit.reviveCost == 1200)
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end) and g:reviveParty(a) and g.kit.reviveCost == 2400)
+	g:restart()
+	assert(g.kit.reviveCost == first and g.kit.coins == 0 and g.phase == "rest")
+
+	-- decline ends the run as before; a buy outside an offer does not take coins
+	g = Game.new()
+	a = g:join(1)
+	g.phase, g.toCome, g.total, g.kit.coins = "fight", 8, 8, first
+	assert(not g:reviveParty(a) and g.kit.coins == first)
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end))
+	g:skip()
+	assert(g.phase == "lost")
+	g:skip()
+	g:step(DT)
+	assert(g.phase == "rest" and g.wave == 0)
+
+	-- two players: the first buy wins, the second does not charge
+	g = Game.new()
+	a, b = g:join(1), g:join(2)
+	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, first
+	fall(g)
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end))
+	assert(g:reviveParty(a))
+	assert(not g:reviveParty(b) and g.kit.coins == 0 and g.phase == "fight")
+
+	-- individual F-revive is unchanged
+	g = Game.new()
+	a, b = g:join(1), g:join(2)
+	b.x += 1
+	a.hp, a.down, a.help, a.dead = 0, Numbers.down.time, 0, false
+	b.helping = true
+	g.phase, g.timer = "fight", 60
+	assert(until_(g, Numbers.down.hold + 0.5, function()
+		return a.hp > 0
+	end), "hold-to-help still gets them up")
+	assert(b.revives == 1 and a.hp == wantHp)
 end
 
 ---------- companions ----------

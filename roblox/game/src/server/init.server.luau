@@ -111,6 +111,10 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if type(a) == "number" and not run:buy(m, a // 1) then
 			table.insert(run.news, { "denied", m.id })
 		end
+	elseif what == "reviveParty" then
+		if not run:reviveParty(m) then
+			table.insert(run.news, { "denied", m.id })
+		end
 	elseif what == "pack" then
 		run:swapFromPack(m)
 	elseif what == "switch" then
@@ -270,6 +274,7 @@ local function publish()
 	workspace:SetAttribute("Phase", run.phase)
 	workspace:SetAttribute("Timer", math.max(0, math.ceil(run.timer)))
 	workspace:SetAttribute("Points", math.floor(run.kit.coins))
+	workspace:SetAttribute("ReviveCost", run.kit.reviveCost)
 	workspace:SetAttribute("Wood", run.kit.wood)
 	workspace:SetAttribute("Iron", run.kit.iron)
 	local g = run.kit.gamble

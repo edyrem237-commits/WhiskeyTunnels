@@ -466,16 +466,28 @@ board.Visible = false
 local boardTitle = Letters.new(board, UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, 40), 36, 0.5)
 local boardList = text(board, UDim2.fromOffset(20, 62), UDim2.new(1, -40, 1, -120), 17)
 boardList.TextYAlignment = Enum.TextYAlignment.Top
+local revive = button(board, "Revive party", UDim2.new(0.5, 0, 1, -58), UDim2.fromOffset(240, 36), Vector2.new(0.5, 1))
+revive.Visible = false
 local again = button(board, "Play again", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 36), Vector2.new(0.5, 1))
-function Hud.over(heading: string?, lines: { string })
+function Hud.over(heading: string?, lines: { string }, reviveCost: number?)
 	board.Visible = heading ~= nil
 	boardTitle:set(heading or "")
 	boardList.Text = table.concat(lines, "\n")
+	local offer = reviveCost ~= nil and reviveCost > 0
+	revive.Visible = offer
+	if offer then
+		revive.Text = `Revive party — {reviveCost}`
+		board.Size = UDim2.fromOffset(400, 300)
+		boardList.Size = UDim2.new(1, -40, 1, -160)
+	else
+		board.Size = UDim2.fromOffset(400, 250)
+		boardList.Size = UDim2.new(1, -40, 1, -120)
+	end
 end
 
 ---------- buttons ----------
 Hud.touch = TOUCH
-Hud.skip, Hud.again = skip, again
+Hud.skip, Hud.again, Hud.revive = skip, again, revive
 local function pad(label: string, right: number, up: number, size: number): TextButton
 	local b = button(gui, label, UDim2.new(1, -right, 1, -up), UDim2.fromOffset(size, size), Vector2.new(0.5, 0.5))
 	local round = Instance.new("UICorner")

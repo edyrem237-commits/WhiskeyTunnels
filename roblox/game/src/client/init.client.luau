@@ -866,6 +866,9 @@ for _, b in { Hud.skip, Hud.again } do
 		act:FireServer("skip")
 	end)
 end
+Hud.revive.Activated:Connect(function()
+	act:FireServer("reviveParty")
+end)
 for i = 1, 5 do
 	Hud.shopTile(i).Activated:Connect(function()
 		act:FireServer("buy", i - 1)
@@ -1157,6 +1160,10 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		if id == me.UserId then
 			Hud.say("", `Not enough {Numbers.waves.points.name:lower()}`, 1)
 		end
+	end,
+	partyUp = function(cost)
+		Hud.say("Back up", `{cost} {Numbers.waves.points.name:lower()}`, 2)
+		play("level_up")
 	end,
 }
 news.OnClientEvent:Connect(function(list: { { any } })
@@ -1529,7 +1536,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 end
 
 local function results(phase: string)
-	if phase ~= "lost" then
+	if phase ~= "lost" and phase ~= "offer" then
 		Hud.over(nil, {})
 		return
 	end
@@ -1539,6 +1546,13 @@ local function results(phase: string)
 		table.insert(lines, `{one.figure.name}: {kills} kills, {damage} damage, {up} helped up`)
 	end
 	table.insert(lines, "")
+	if phase == "offer" then
+		local cost = fact(workspace, "ReviveCost", 0)
+		table.insert(lines, `Revive the party for {cost} {Numbers.waves.points.name:lower()}`)
+		table.insert(lines, "Play again ends the run")
+		Hud.over(`You fell in wave {fact(workspace, "Wave", 1)}`, lines, cost)
+		return
+	end
 	table.insert(lines, `Starts again in {fact(workspace, "Timer", 0)} s`)
 	Hud.over(`You fell in wave {fact(workspace, "Wave", 1)}`, lines)
 end

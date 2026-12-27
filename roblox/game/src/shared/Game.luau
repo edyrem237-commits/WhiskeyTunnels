@@ -52,7 +52,7 @@ function Game.new(friends: boolean?)
 		free = {} :: { number }, -- slots nobody uses, longest unused first
 		slots = 0,
 		wave = 0,
-		phase = "rest", -- rest, fight, lost
+		phase = "rest", -- rest, fight, offer, lost
 		timer = W.intermission :: number,
 		toCome = 0,
 		total = 0,
@@ -77,6 +77,7 @@ function Game.new(friends: boolean?)
 		pickups = {} :: { Pickups.Pickup },
 		pickupId = 0,
 		pilots = {} :: { [number]: number },
+		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -930,10 +931,46 @@ end
 ---------- blows on players ----------
 local function lose(self: Game)
 	self.phase, self.timer = "lost", Config.overSeconds
+	self.resumePhase = nil
 	for _, m in self.members do
 		m.down, m.dead = 0, true
 	end
 	table.insert(self.news, { "lost", self.wave })
+end
+
+-- When nobody is standing, a party with enough points may buy everyone back, including members who already bled out.
+local function offerOrLose(self: Game)
+	if self.phase == "lost" or self.phase == "offer" then
+		return
+	end
+	if countStanding(self) == 0 and WaveKit.canPartyRevive(self.kit) then
+		-- keep the same wave if it is still going; otherwise return to the break
+		self.resumePhase = if self.toCome > 0 or #self.zombies > 0 then "fight" else self.phase
+		self.phase = "offer"
+		for _, m in self.members do
+			m.down, m.dead = 0, true
+		end
+		table.insert(self.news, { "offer", self.wave, self.kit.reviveCost, math.floor(self.kit.coins) })
+		return
+	end
+	lose(self)
+end
+
+local function raiseParty(self: Game)
+	for _, m in self.members do
+		m.down, m.help, m.dead = 0, 0, false
+		m.hp = math.max(1, math.round(m.maxHp * Down.hp))
+		m.infection = math.min(m.infection, Infection.afterRevive)
+		m.stun, m.hurt, m.slow, m.burn = 0, 0, 0, 0
+		m.blocking, m.guard, m.sprinting, m.helping = false, false, false, false
+		m.swing:stop()
+		local mind = m.mind
+		if mind then
+			mind.lifting, mind.patient = nil, nil
+			mind.stream, mind.dash, mind.prayer = nil, nil, 0
+		end
+		table.insert(self.news, { "up", m.id })
+	end
 end
 
 local spawnAt: (self: Game, name: string, x: number, y: number) -> ()
@@ -947,7 +984,7 @@ local function die(self: Game, m: Member)
 	end
 	-- companions do not fight on alone
 	if countStanding(self) == 0 or not players then
-		lose(self)
+		offerOrLose(self)
 	elseif m.infection >= 1 then
 		-- the fully infected get up again on the other side
 		spawnAt(self, "runner", m.x, m.y)
@@ -1596,6 +1633,7 @@ function Game.restart(self: Game)
 	table.clear(Fort.pieces)
 	self.flow, self.flowRun, self.simFrame, self.lodSeed = nil, nil, 0, 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
+	self.resumePhase = nil
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
 	table.insert(self.news, { "restart" })
@@ -1609,7 +1647,13 @@ function Game.bootKit(self: Game)
 end
 
 -- Cuts a break short, or the end screen. In a round it ends the round: what is left falls apart, for no XP.
+-- During a wipe offer this declines it and ends the run as the end screen already does.
 function Game.skip(self: Game)
+	if self.phase == "offer" then
+		lose(self)
+		self.timer = 0
+		return
+	end
 	if self.phase ~= "fight" then
 		self.timer = 0
 		return
@@ -1671,6 +1715,10 @@ function Game.step(self: Game, dt: number)
 		if self.timer <= 0 then
 			self:restart()
 		end
+		return
+	end
+	if self.phase == "offer" then
+		-- fight is frozen until someone buys the revive or declines
 		return
 	end
 	if self.phase == "rest" then
@@ -1759,6 +1807,24 @@ function Game.buy(self: Game, m: Member, index: number): boolean
 		return false
 	end
 	return WaveKit.buy(self.kit, index, m, self.news)
+end
+
+-- Spend points to stand the whole party back up and keep the same wave. The server takes the coins first so two
+-- players cannot both pay. Individual F-revives are unchanged.
+function Game.reviveParty(self: Game, _m: Member): boolean
+	if self.phase ~= "offer" then
+		return false
+	end
+	local cost = WaveKit.payPartyRevive(self.kit)
+	if not cost then
+		return false
+	end
+	local resume = self.resumePhase
+	self.resumePhase = nil
+	self.phase = if resume == "rest" then "rest" else "fight"
+	raiseParty(self)
+	table.insert(self.news, { "partyUp", cost, self.wave })
+	return true
 end
 
 return Game
