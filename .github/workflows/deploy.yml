@@ -85,6 +85,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Which commit is released
         id: release
         run: echo "commit=$(node -p "require('./release.json').public")" >> "$GITHUB_OUTPUT"

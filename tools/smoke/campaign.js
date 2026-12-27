@@ -343,8 +343,11 @@ module.exports = async ({ browser, base, check, failures }) => {
     storyInteract();
     const training = !!story.done.take_bow && !!dialogue && dialogue.lines.some(l => /special training/.test(l.text));
     skip();
-    // the chastising on the way back
-    put(v.from.x + 4, v.from.y);
+    // the chastising on the way back (stay clear of exitBlock so skip() doesn't accept the exit choice)
+    const eb = story.exitBlock,
+      fx = v.from.x + 4,
+      fy = eb && Math.hypot(fx - eb.x, v.from.y - eb.y) < 2 ? v.from.y + (eb.y > v.from.y ? -3 : 3) : v.from.y;
+    put(fx, fy);
     g.update(1 / 60);
     const scolded = !!story.done.venor_fleeing;
     skip();

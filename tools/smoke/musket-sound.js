@@ -48,6 +48,22 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
   // fire the musket through startSwing and watch the cutoff dip and recover
   const muffleShot = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
+    const waitAudio = async (since, sec) => {
+      const deadline = Date.now() + 5000;
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < sec && Date.now() < deadline) await wait(15);
+    };
+    const sampleDip = async since => {
+      let lo = Infinity;
+      const deadline = Date.now() + 5000;
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.25 && Date.now() < deadline) {
+        if (WT_SND.ctx.currentTime - since >= 0.06) {
+          const c = WT_SND.muffleCutoff();
+          if (c !== null && c < lo) lo = c;
+        }
+        await wait(15);
+      }
+      return lo === Infinity ? WT_SND.muffleCutoff() : lo;
+    };
     const before = WT_SND.muffles;
     party = [ctrl];
     ents = [];
@@ -57,12 +73,12 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     delete ctrl.loads.musket;
     ctrl.sta = maxSta(ctrl);
     ctrl.atk = null;
+    const t0 = WT_SND.ctx.currentTime;
     startSwing(ctrl, 'thrust');
     const fired = !!ctrl.loads.musket;
     const triggered = WT_SND.muffles - before;
-    await wait(150);
-    const during = WT_SND.muffleCutoff();
-    await wait(1500);
+    const during = await sampleDip(t0);
+    await waitAudio(t0, 1.35);
     const after = WT_SND.muffleCutoff();
     return { fired, triggered, during, after };
   });
@@ -77,13 +93,30 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
   // retrigger mid-recovery, and calls without a live filter must not throw
   const muffleAgain = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
+    const waitAudio = async (since, sec) => {
+      const deadline = Date.now() + 5000;
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < sec && Date.now() < deadline) await wait(15);
+    };
+    const sampleDip = async since => {
+      let lo = Infinity;
+      const deadline = Date.now() + 5000;
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.25 && Date.now() < deadline) {
+        if (WT_SND.ctx.currentTime - since >= 0.06) {
+          const c = WT_SND.muffleCutoff();
+          if (c !== null && c < lo) lo = c;
+        }
+        await wait(15);
+      }
+      return lo === Infinity ? WT_SND.muffleCutoff() : lo;
+    };
+    const t1 = WT_SND.ctx.currentTime;
     WT_SND.muffle();
-    await wait(500);
+    await waitAudio(t1, 0.5);
     const mid = WT_SND.muffleCutoff();
+    const t2 = WT_SND.ctx.currentTime;
     const ok = WT_SND.muffle();
-    await wait(120);
-    const redip = WT_SND.muffleCutoff();
-    await wait(1500);
+    const redip = await sampleDip(t2);
+    await waitAudio(t2, 1.35);
     const end = WT_SND.muffleCutoff();
     const saved = WT_SND.globalLowpass;
     WT_SND.globalLowpass = null;
