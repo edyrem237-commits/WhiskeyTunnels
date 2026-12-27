@@ -1,4 +1,4 @@
-/** Crossbow: RMB aim, manual R reload, AI timer reload, interrupts. */
+/** Crossbow: RMB aim, weighted drawstring reload on R, AI timer reload, interrupts. */
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'crossbow');
