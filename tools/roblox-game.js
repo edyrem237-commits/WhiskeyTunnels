@@ -4,7 +4,8 @@
 //   node tools/roblox-game.js            everything
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
-//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build costs from defaults.json (no Playwright)
+//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build costs, vision from defaults.json (no Playwright)
+//   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
 // Playwright is needed for a full run: npm i --no-save playwright
 const fs = require('fs');
 const path = require('path');
@@ -179,17 +180,28 @@ function readGame({ WAVES, PARTY }) {
     spellSlots: SP.slots || 8,
     build: (() => {
       const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
-      const out = { effortSeconds: BU.effortSeconds, repairPer100Hp: D.build.repairPer100Hp };
+      const out = {
+        effortSeconds: BU.effortSeconds, repairPer100Hp: D.build.repairPer100Hp,
+        pathCostPerHp: BU.pathCostPerHp, pathCostMin: BU.pathCostMin,
+      };
       for (const k of kinds) {
         const d = BU[k];
         if (!d) continue;
         out[k] = {
           wood: d.woodCost || d.wood || 0, iron: d.ironCost || d.iron || 0, woodHp: d.woodHp, ironHp: d.ironHp, hp: d.hp,
           buildSeconds: d.buildSeconds, floor: !!d.floor, rise: d.rise || 0, stands: !d.floor,
+          blocksParty: d.blocksParty !== false && !d.floor, blocksShots: !!d.blocksShots,
+          woodDamage: d.woodDamage, ironDamage: d.ironDamage, every: d.every, wear: d.wear,
+          range: d.range, reload: d.reload, damage: d.damage, boltSpeed: d.boltSpeed, pierce: d.pierce, light: d.light,
         };
       }
       return out;
     })(),
+    vision: {
+      near: D.vision.near, ahead: D.vision.ahead, coneDegrees: D.vision.coneDegrees,
+      nightNear: D.vision.nightNear, nightAhead: D.vision.nightAhead,
+      fogDay: D.vision.fogDay, fogNight: D.vision.fogNight, fogTorch: D.vision.fogTorch,
+    },
     bandage: { heal: IT.bandage.heal, count: 3 },
     down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp },
     scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund, lootPerLevel: PT.lootPerLevel },
@@ -968,7 +980,7 @@ function pack(pics) {
   return sheets;
 }
 
-/** Fill `levels.tree`, spell-tier levels, and `build` wood/iron from `data/defaults.json` without re-filming art. */
+/** Fill `levels.tree`, spell-tier levels, build costs/rules, and vision from `data/defaults.json` without re-filming art. */
 function patchNumbersFromWebDefaults() {
   const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
   const file = path.join(OUT, 'Numbers.luau');
@@ -982,19 +994,233 @@ function patchNumbersFromWebDefaults() {
     );
   }
   const BU = D.build || {};
-  for (const [k, d] of Object.entries(BU)) {
-    if (!d || typeof d !== 'object' || d.woodCost == null) continue;
-    const iron = d.ironCost || 0;
-    const re = new RegExp(`(${k} = \\{\\n)\\t\\t\\twood = \\d+,\\n\\t\\t\\tiron = \\d+,`);
-    text = text.replace(re, `$1\t\t\twood = ${d.woodCost},\n\t\t\tiron = ${iron},`);
+  const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
+  const buildObj = {
+    effortSeconds: BU.effortSeconds,
+    pathCostPerHp: BU.pathCostPerHp,
+    pathCostMin: BU.pathCostMin,
+  };
+  for (const k of kinds) {
+    const d = BU[k];
+    if (!d) continue;
+    buildObj[k] = {
+      wood: d.woodCost || d.wood || 0,
+      iron: d.ironCost || d.iron || 0,
+      woodHp: d.woodHp,
+      ironHp: d.ironHp,
+      hp: d.hp,
+      buildSeconds: d.buildSeconds,
+      floor: !!d.floor,
+      rise: d.rise || 0,
+      stands: !d.floor,
+      blocksParty: d.blocksParty !== false && !d.floor,
+      blocksShots: !!d.blocksShots,
+      woodDamage: d.woodDamage,
+      ironDamage: d.ironDamage,
+      every: d.every,
+      wear: d.wear,
+      range: d.range,
+      reload: d.reload,
+      damage: d.damage,
+      boltSpeed: d.boltSpeed,
+      pierce: d.pierce,
+      light: d.light,
+    };
+  }
+  if (BU.effortSeconds != null && /\tbuild = \{/.test(text)) {
+    text = text.replace(/\tbuild = \{[\s\S]*?\n\t\},/, `\tbuild = ${luau(buildObj, '\t')},`);
+  }
+  if (!/\n\tvision = \{/.test(text) && D.vision) {
+    const v = {
+      near: D.vision.near,
+      ahead: D.vision.ahead,
+      coneDegrees: D.vision.coneDegrees,
+      nightNear: D.vision.nightNear,
+      nightAhead: D.vision.nightAhead,
+      fogDay: D.vision.fogDay,
+      fogNight: D.vision.fogNight,
+      fogTorch: D.vision.fogTorch,
+    };
+    text = text.replace(/(\n\tbandage = \{)/, `\n\tvision = ${luau(v, '\t')},$1`);
   }
   fs.writeFileSync(file, text);
-  console.log('patched Numbers.luau from data/defaults.json (tree, spellTierLevels, build costs)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision)');
+}
+
+/** In the page: timber/iron fort pictures from js/12-forts.js, same bake the web game stamps. */
+function readForts(FIGURE) {
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const add = (name, canvas, x, y, k) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
+    for (let i = 3, n = 0; i < px.length; i += 4, n++)
+      if (px[i] > 40) {
+        x0 = Math.min(x0, n % w);
+        x1 = Math.max(x1, n % w);
+        y0 = Math.min(y0, (n / w) | 0);
+        y1 = Math.max(y1, (n / w) | 0);
+      }
+    if (x1 < x0) throw new Error('nothing drawn: ' + name);
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
+  const shoot = (kind, mat, open, arms) => {
+    BAKED.clear();
+    const f = makeFort(kind, mat, 0.5, 0.5);
+    f.built = true;
+    f.look = 1;
+    f.arms = arms || [];
+    const pic = fortPicture(f, () => '', !!open);
+    const name = `fort_${kind}_${mat}${open ? '_open' : ''}${arms && arms[0] && arms[0][1] ? '_ns' : ''}`;
+    if (FIGURE !== 1) {
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(pic.width * FIGURE);
+      c.height = Math.ceil(pic.height * FIGURE);
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(pic, 0, 0, c.width, c.height);
+      add(name, c, pic.ox * FIGURE, pic.oy * FIGURE, FIGURE);
+    } else add(name, pic, pic.ox, pic.oy, 1);
+  };
+  for (const kind of kinds) {
+    const mats = kind === 'brazier' || kind === 'piano' ? ['wood'] : ['wood', 'iron'];
+    const join = kind === 'wall' || kind === 'gate' || kind === 'barricade';
+    for (const mat of mats) {
+      shoot(
+        kind,
+        mat,
+        false,
+        join
+          ? [
+              [1, 0],
+              [-1, 0],
+            ]
+          : []
+      );
+      if (kind === 'gate')
+        shoot(kind, mat, true, [
+          [1, 0],
+          [-1, 0],
+        ]);
+    }
+  }
+  shoot('wall', 'wood', false, [
+    [0, 1],
+    [0, -1],
+  ]);
+  return out;
+}
+
+function writePackedSheets(pics, firstSheet) {
+  const packed = pack(pics);
+  packed.forEach((s, i) => {
+    const n = firstSheet + i;
+    const { text } = deflate(s.px, s.w, s.h);
+    const parts = text.match(new RegExp(`.{1,${PART}}`, 'g'));
+    save('Sheet' + n, `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length} }`);
+    parts.forEach((t, k) =>
+      save(
+        `Sheet${n}Part${k + 1}`,
+        `return table.concat({\n${t
+          .match(/.{1,4000}/g)
+          .map(l => `\t"${l}",`)
+          .join('\n')}\n})`
+      )
+    );
+  });
+  return packed.length;
+}
+
+function appendFortPics(pics, oldSheets) {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  atlas = atlas.replace(/\t\t\["fort_[^"]+"\] = \{[^}]+\},\n/g, '');
+  const m = atlas.match(/sheets = (\d+)/);
+  if (!m) throw new Error('Atlas.sheets missing');
+  const first = +m[1] + 1;
+  // drop leftover fort sheets from a previous run (grounds stay at 43-46; forts start at 47)
+  const fortFrom = 47;
+  fs.readdirSync(OUT)
+    .filter(f => /^Sheet(\d+)/.test(f) && +RegExp.$1 >= fortFrom)
+    .forEach(f => fs.unlinkSync(path.join(OUT, f)));
+  const nNew = writePackedSheets(pics, fortFrom);
+  const total = Math.max(+m[1], fortFrom + nNew - 1);
+  atlas = atlas.replace(/sheets = \d+/, `sheets = ${total}`);
+  const lines = pics
+    .map(p => {
+      const at = [...p.at];
+      at[0] = at[0] + fortFrom - 1;
+      return `\t\t["${p.name}"] = { ${at.map((v, i) => (i < 7 ? Math.round(v) : v)).join(', ')} },`;
+    })
+    .join('\n');
+  atlas = atlas.replace(/\n\t\} :: \{ \[string\]: \{ number \} \}/, `\n${lines}\n\t} :: { [string]: { number } }`);
+  fs.writeFileSync(atlasPath, atlas);
+  return { nNew, total, first: fortFrom };
 }
 
 if (process.argv[2] === 'patch-numbers') {
   patchNumbersFromWebDefaults();
   process.exit(0);
+}
+
+if (process.argv[2] === 'forts') {
+  (async () => {
+    patchNumbersFromWebDefaults();
+    const { open } = require('./devlab-browser.js');
+    const lab = await open();
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, {});
+    });
+    const pics = await lab.page.evaluate(readForts, FIGURE);
+    for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+    const dump = process.argv[3];
+    if (dump) {
+      fs.mkdirSync(dump, { recursive: true });
+      for (const p of pics) {
+        const url = await lab.page.evaluate(
+          ({ w, h, b }) => {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+            c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+            return c.toDataURL();
+          },
+          { w: p.w, h: p.h, b: p.px.toString('base64') }
+        );
+        fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+      }
+    }
+    const info = appendFortPics(pics, 46);
+    console.log(`forts: ${pics.length} pictures on ${info.nNew} sheet(s), Atlas.sheets=${info.total}`);
+    if (lab.errors.length) console.log(lab.errors.slice(0, 5));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
 }
 
 (async () => {

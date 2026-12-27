@@ -27,6 +27,7 @@ local SpellRadial = require(script.SpellRadial)
 local SpellWheel = require(Shared.SpellWheel)
 local Move = require(Shared.Move)
 local Play = require(Shared.Play)
+local HudView = require(Shared.HudView)
 local Pose = require(Shared.Pose)
 local Stance = require(Shared.Stance)
 local play = Sounds.play
@@ -1058,7 +1059,8 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		if fig then
 			fig.hurtT = 0.22
 		end
-		if id == me.UserId or id == pilotId() then
+		-- Web `ctrl`: the full-screen flash is only the body you hold. A parked Knight still ticks on his card.
+		if HudView.screenFlash(id, pilotId()) then
 			Hud.hurt()
 			push += Vector3.new(math.cos(away), 0, math.sin(away)) * strength * TILE
 			if hard then
@@ -1824,29 +1826,46 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Hud.me(
 			fact(hud, "Hp", 1),
 			fact(hud, "MaxHp", 1),
-			fact(me, "Stamina", 1),
-			fact(me, "MaxStamina", 1),
+			fact(hud, "Stamina", 1),
+			fact(hud, "MaxStamina", 1),
 			fact(hud, "Infection", 0) / 100,
-			fact(me, "Bandages", 0),
-			fact(me, "Potions", 0),
-			fact(hud, "Xp", 0) / 100
+			fact(hud, "Bandages", fact(me, "Bandages", 0)),
+			fact(hud, "Potions", fact(me, "Potions", 0)),
+			fact(hud, "Xp", 0) / 100,
+			fact(hud, "Mana", 0),
+			fact(hud, "MaxMana", 0)
 		)
-		Hud.packSize(fact(me, "Pack", 0))
+		Hud.packSize(fact(hud, "Pack", fact(me, "Pack", 0)))
 		Hud.interactNear(nearWorldInteract() and not Hud.help.Visible)
 		local friends = {}
+		local holding = pilotId()
 		for _, one in everyone() do
-			local facts = if one.player == me then bodyFacts() else one.facts
+			-- Each row is that member's own facts. Never copy the piloted body onto the original Knight's card.
+			local facts = one.facts
 			local class = facts:GetAttribute("Class")
+			if one.player == me and (class == nil or class == "") then
+				class = "knight"
+			end
 			local down = fact(facts, "Hp", 1) <= 0
-			table.insert(friends, if one.player == me then 1 else #friends + 1, {
+			local row = {
 				id = one.id,
-				name = one.figure.name, class = if type(class) == "string" then class else "knight", level = fact(facts, "Level", 1),
-				health = fact(facts, "Hp", 0) / fact(facts, "MaxHp", 1),
+				name = one.figure.name,
+				class = if type(class) == "string" and class ~= "" then class else "knight",
+				level = fact(facts, "Level", 1),
+				health = fact(facts, "Hp", 0) / math.max(1, fact(facts, "MaxHp", 1)),
 				stamina = fact(facts, "Stamina", 0) / math.max(1, fact(facts, "MaxStamina", 0)),
-				mana = fact(facts, "Mana", 0) / math.max(1, fact(facts, "MaxMana", 0)), xp = fact(facts, "Xp", 0) / 100,
-				infection = fact(facts, "Infection", 0), down = if down then fact(facts, "Down", 0) else nil,
+				mana = if fact(facts, "MaxMana", 0) > 0 then fact(facts, "Mana", 0) / fact(facts, "MaxMana", 0) else nil,
+				xp = fact(facts, "Xp", 0) / 100,
+				infection = fact(facts, "Infection", 0),
+				down = if down then fact(facts, "Down", 0) else nil,
 				dead = facts:GetAttribute("Dead") == true,
-			})
+				selected = one.id == holding,
+			}
+			if one.player == me then
+				table.insert(friends, 1, row)
+			else
+				table.insert(friends, row)
+			end
 		end
 		Hud.party(friends)
 		Hud.down(not standing(bodyFacts()) and phase == "fight")

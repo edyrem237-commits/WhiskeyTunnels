@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (l) — HUD: party switch, hurt flash, readable belt
+
+- **Hurt flash:** The red screen flash (and camera shove) follows the body you hold, matching web `ctrl`. Hitting the parked Knight no longer washes the screen; his party card still shows the damage.
+- **Party cards:** Each row keeps that member’s own emblem, name, health, stamina, mana and XP. `~` moves the diamond and selected edge to the companion, and back to the Knight when you switch home — including after damage, downing and revival. The belt bars, XP and spells read the body you hold.
+- **Layout:** Stamina, Health, then a thinner gold XP strip (web order). Weapon, bandage and potion sit inside the belt instead of overflowing it. Wave x, timer and resources sit top-right; party cards top-left. The HUD scales with the window. The screen still says **Wave x** only, never a zombie count.
+- **Sword:** Click still cuts. No attacking while blocking. No screen shake on combo hits.
+
+**Home vs public:** this Roblox-only test build is on the personal/home list only. Do not edit `release.json`. Do not publish to Roblox from this branch.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox HUD follows who you control',
+  'In Zombie Waves on Roblox, the bars and the red hit flash follow the party member you are controlling, companion cards keep their own look when you switch, and the belt is Stamina, Health and a thinner XP strip.',
+  ['Zombie Waves', 'The HUD follows who you control, and the hit flash no longer fires for a parked Knight.'],
+]
+```
+
 ## 2026-12-27 (k) — Waves parity: authority, walls, tree, F/E, HP bars
 
 Web baseline `6d823f99557b3020727f6544525bc9a9c4c4b060`. Checklist: `roblox/PORT-CHECKLIST.md`.
