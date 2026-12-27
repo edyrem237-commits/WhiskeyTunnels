@@ -51,6 +51,27 @@ function drawXpTrack(x, y, w, part, labelRight = true, h = 6) {
   }
 }
 
+const ROW_FLASH = 0.35; // seconds a row stays red after its member loses health
+const rowHealth = new WeakMap(); // member -> health last drawn, and when it last dropped
+/** A red wash over a member's row that fades out after they are hurt. Reads health, so every source of harm counts. */
+function drawRowFlash(m, x, y, w, h) {
+  let seen = rowHealth.get(m);
+  if (!seen) rowHealth.set(m, (seen = { hp: m.hp, max: m.maxhp, at: -Infinity }));
+  // a smaller maximum (a change of gear) pulls health down without anyone being hurt
+  if (m.hp < seen.hp && m.maxhp >= seen.max) seen.at = time;
+  seen.hp = m.hp;
+  seen.max = m.maxhp;
+  const age = time - seen.at;
+  if (age < 0 || age >= ROW_FLASH) return;
+  const left = 1 - age / ROW_FLASH;
+  ctx.fillStyle = ctx.strokeStyle = '#e14b4b';
+  ctx.globalAlpha = 0.55 * left;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = left;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.globalAlpha = 1;
+}
 /** A phone has no room for full cards: your own bars are on the hotbar, and each companion gets one row. */
 function drawTouchRoster() {
   const x = 12 + touchSafe.l,
@@ -81,6 +102,7 @@ function drawTouchRoster() {
       drawShieldPart(m, x + 1, y + 25, w - 2, 4);
     } else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
     else drawXpTrack(x + 8, y + 22, w - 16, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), true, 4);
+    drawRowFlash(m, x, y, w, 30);
   });
   ctx.textAlign = 'left';
 }
@@ -136,6 +158,7 @@ function drawRoster() {
       !own,
       own ? 4 : xpTrackHeight(6)
     );
+    drawRowFlash(m, x, y, w, h);
     drawInfection(m, x + w + 6, y);
     drawTuneChips(m, x + w + 6, y);
     if (mouse.sx >= x && mouse.sx < x + w && mouse.sy >= y && mouse.sy < y + h) over = card;
@@ -151,6 +174,7 @@ function drawRoster() {
     ctx.textAlign = 'left';
     ctx.font = uiDisplay(16);
     ctx.fillText(d.m.name || d.m.c.name, x + 9, y + 20, w - 82);
+    drawRowFlash(d.m, x, y, w, 30); // the blow that put them down
     y += 35;
   }
   if (over && !orderMenu && !dialogue) drawRosterNumbers(over);

@@ -1304,6 +1304,11 @@ const versionNotes = [
     'Firebolt now bursts into flame where it lands, on an enemy, a wall or the ground, with sparks, a puff of smoke and a small scorch mark.',
     ['Magic', 'An early spell now has an impact effect.'],
   ],
+  [
+    'Party rows flash red',
+    "A party member's row at the top left flashes red when they lose health, on desktop and phone, and their Down row flashes for the blow that put them there.",
+    ['Interface', 'Easier to notice when your side is taking hits.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
