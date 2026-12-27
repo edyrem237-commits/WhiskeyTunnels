@@ -82,6 +82,8 @@ function packEnemy(e) {
     (e.b && e.b.big) || 0,
     e.drop || 0,
     e.waveCarry ? 1 : 0,
+    e.waveCarryWave || 0,
+    e.waveCarryTotal || 0,
   ];
 }
 
@@ -119,13 +121,15 @@ function applyGuestSnap(snap) {
       e.face = row[6];
       e.drop = row[9] && airships[row[9].ship] ? row[9] : null;
       e.waveCarry = !!row[10];
+      e.waveCarryWave = row[11] || 0;
+      e.waveCarryTotal = row[12] || 0;
     }
   }
   wave = snap.wave ?? wave;
   wphase = snap.wphase || wphase;
   if (Number.isFinite(snap.toSpawn)) toSpawn = snap.toSpawn;
   if (Number.isFinite(snap.waveTotal)) waveTotal = snap.waveTotal;
-  if (Number.isFinite(snap.waveCarrySpawn)) waveCarrySpawn = snap.waveCarrySpawn;
+  if (snap.waveCarryBatches) waveCarryBatches = snap.waveCarryBatches.map(b => ({ ...b }));
   time = snap.time ?? time;
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
@@ -212,7 +216,7 @@ function buildHostSnap() {
     wphase,
     toSpawn,
     waveTotal,
-    waveCarrySpawn,
+    waveCarryBatches,
     time,
     res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
     waveKit: waveKitSnap(),

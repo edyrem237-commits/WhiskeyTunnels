@@ -1407,7 +1407,7 @@ function buildWaves(customSeed = waveSeed) {
   wT = WV.intermission;
   toSpawn = 0;
   waveTotal = 0;
-  waveCarrySpawn = 0;
+  waveCarryBatches = [];
   spawnAcc = 0;
   startWaveKit(cx, cy);
 }
@@ -1421,7 +1421,7 @@ function buildAuthoredWaves(m) {
   wT = WV.intermission;
   toSpawn = 0;
   waveTotal = 0;
-  waveCarrySpawn = 0;
+  waveCarryBatches = [];
   spawnAcc = 0;
   let sx = MW >> 1,
     sy = MH >> 1;
@@ -1447,7 +1447,7 @@ function buildDevtest() {
   wT = m.intermission === undefined ? WV.intermission : m.intermission;
   toSpawn = 0;
   waveTotal = 0;
-  waveCarrySpawn = 0;
+  waveCarryBatches = [];
   spawnAcc = 0;
 }
 function placeParty(tx, ty) {

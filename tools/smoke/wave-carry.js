@@ -17,11 +17,12 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     };
     const reset = () => {
       ents.length = 0;
-      waveCarrySpawn = 0;
+      waveCarryBatches = [];
       wphase = 'fight';
       wave = 1;
       spawnAcc = 0;
       waveSurge = null;
+      pickWaveMix();
     };
     const prep = (spawnLeft, onField) => {
       reset();
@@ -30,6 +31,7 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
       for (const [x, y] of onField) spawnEnemy('zombie', x, y, waveHp(wave));
       for (const e of ents) if (e.zombie) e.aggro = true;
     };
+    const carryQueued = () => waveCarryBatches.reduce((n, b) => n + b.n, 0);
     let wood = res.wood;
     prep(99, [[a.x + 9, a.y]]);
     const alive = ents.filter(e => e.zombie && e.hp > 0)[0];
@@ -38,7 +40,7 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     out.early = [
       wphase,
       wave,
-      alive.waveCarry && alive.hp === hpBefore ? 1 : 0,
+      alive.waveCarry && alive.hp === hpBefore && alive.waveCarryWave === 1 ? 1 : 0,
       ents.filter(e => e.zombie && e.waveCarry && e.hp > 0).length,
       toSpawn,
       waveTotal,
@@ -47,12 +49,41 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     wood = res.wood;
     const carryLiving = ents.filter(e => e.zombie && e.hp > 0 && e.waveCarry).length;
     press();
-    out.twice = [wave, waveCarrySpawn + carryLiving >= 99 ? 1 : 0];
+    out.twice = [wave, carryQueued() + carryLiving >= 99 ? 1 : 0];
     reset();
-    prep(60, []);
+    const hpW1 = waveHp(1);
+    wave = 1;
+    waveTotal = 60;
+    toSpawn = 60;
+    pickWaveMix();
     press();
-    const spawnedCarry = ents.filter(e => e.zombie && e.waveCarry).length;
-    out.unspawned = [waveCarrySpawn + spawnedCarry >= 60 ? 1 : 0, wave, spawnedCarry];
+    const fromW1 = ents.find(e => e.zombie && e.waveCarry && e.waveCarryWave === 1);
+    out.hpMix = fromW1 ? [Math.abs(fromW1.maxhp / EN.zombie.hp - hpW1) < 0.02 ? 1 : 0, wave > 1 ? 1 : 0] : [0, 0];
+    reset();
+    wavePointsEarned = 0;
+    const m1 = waveHp(1);
+    spawnEnemy('zombie', a.x + 5, a.y, m1);
+    const cz = ents[ents.length - 1];
+    cz.waveCarry = true;
+    cz.waveCarryWave = 1;
+    cz.waveCarryTotal = 100;
+    cz.hp = 1;
+    cz.aggro = true;
+    const pts0 = wavePointsEarned;
+    const xp0 = a.xp;
+    damage(cz, cz.hp, a, { by: a });
+    out.rewards = [wavePointsEarned > pts0 ? 1 : 0, a.xp > xp0 ? 1 : 0];
+    reset();
+    waveFuses.length = 0;
+    spawnEnemy('zombie_bomber', a.x + 3, a.y, waveHp(1));
+    const b = ents[ents.length - 1];
+    b.waveCarry = true;
+    b.waveCarryWave = 1;
+    b.waveCarryTotal = 50;
+    b.hp = 1;
+    b.aggro = true;
+    damage(b, b.hp, a, { by: a });
+    out.bomber = waveFuses.length > 0 ? 1 : 0;
     reset();
     bestWave = 0;
     prep(9, [[a.x + 9, a.y]]);
@@ -76,10 +107,9 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     'early skip jumps to the next wave and keeps the living zombie as carry ' + JSON.stringify(s.early)
   );
   check(s.twice[0] === 3, 'a second skip stacks into the next wave again ' + JSON.stringify(s.twice));
-  check(
-    s.unspawned[0] === 1 && s.unspawned[2] >= 1,
-    'unspawned remainder becomes carry and spawns in ' + JSON.stringify(s.unspawned)
-  );
+  check(s.hpMix[0] === 1 && s.hpMix[1] === 1, 'carried spawns use the source wave health ' + JSON.stringify(s.hpMix));
+  check(s.rewards[0] === 1 && s.rewards[1] === 1, 'carried kills still pay points and xp ' + JSON.stringify(s.rewards));
+  check(s.bomber === 1, 'carried bombers still arm a death fuse ' + JSON.stringify(s));
   check(
     s.paid[0] === 1 && s.paid[1] === 1 && s.paid[2] === 2,
     'nine-in-ten payout still applies to the wave skipped ' + JSON.stringify(s.paid)

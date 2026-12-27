@@ -925,7 +925,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'n', code: 'KeyN' }));
     };
     fresh(99, [[a.x + 9, a.y]]);
-    waveCarrySpawn = 0;
+    waveCarryBatches = [];
     press();
     out.carry = [wphase, wave, ents.some(e => e.zombie && e.waveCarry)];
     ents.length = 0;

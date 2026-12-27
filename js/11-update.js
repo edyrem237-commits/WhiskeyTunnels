@@ -844,10 +844,9 @@ function spawnInTile(type, x, y, mult) {
   const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
   spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
 }
-function spawnZombieEdge(forcedSide = null, surge = false, carry = false) {
-  const S = MW,
-    mult = waveHp(wave),
-    kind = surge ? waveKindSurge() : waveKind();
+/** Spawn one zombie of `kind` at `mult` on a map edge; returns the entity or null. */
+function placeZombieEdge(forcedSide, kind, mult) {
+  const S = MW;
   if (zSpawns.length) {
     const lanes = waveLanes(),
       lane = !lanes.length ? -1 : forcedSide != null ? forcedSide : pickWaveLane(lanes.length),
@@ -856,11 +855,9 @@ function spawnZombieEdge(forcedSide = null, surge = false, carry = false) {
     lastSpawnEdge = lane;
     spawnInTile(kind, x, y, mult);
     const z = ents[ents.length - 1];
-    z.aggro = true;
     z.z = elevAt(x, y);
-    if (carry) z.waveCarry = true;
     if (lane >= 0 && lanes[lane].drop) boardForDrop(z, x, y, spots);
-    return true;
+    return z;
   }
   for (let t = 0; t < 12; t++) {
     const side = forcedSide != null ? forcedSide : ri(0, 3),
@@ -870,12 +867,36 @@ function spawnZombieEdge(forcedSide = null, surge = false, carry = false) {
     if (solid(x, y) || fortCells[y * MW + x]) continue;
     lastSpawnEdge = side;
     spawnInTile(kind, x, y, mult);
-    const z = ents[ents.length - 1];
-    z.aggro = true;
-    if (carry) z.waveCarry = true;
-    return true;
+    return ents[ents.length - 1];
   }
-  return false;
+  return null;
+}
+function spawnZombieEdge(forcedSide = null, surge = false) {
+  const z = placeZombieEdge(forcedSide, surge ? waveKindSurge() : waveKind(), waveHp(wave));
+  if (!z) return false;
+  z.aggro = true;
+  return true;
+}
+function waveCarryQueued() {
+  return waveCarryBatches.reduce((n, b) => n + b.n, 0);
+}
+function spawnOneCarry() {
+  while (waveCarryBatches.length && waveCarryBatches[0].n <= 0) waveCarryBatches.shift();
+  if (!waveCarryBatches.length) return false;
+  const b = waveCarryBatches[0];
+  const z = placeZombieEdge(null, waveKindFor(b.w, b.feature), waveHp(b.w));
+  if (!z) return false;
+  z.aggro = true;
+  z.waveCarry = true;
+  z.waveCarryWave = b.w;
+  z.waveCarryTotal = b.total;
+  b.n--;
+  return true;
+}
+function flushCarrySpawns() {
+  while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {
+    if (!spawnOneCarry()) break;
+  }
 }
 /** How many opening warmup rounds sit ahead of the main `waves.counts` curve. */
 function wavePrelimN() {
@@ -930,12 +951,6 @@ function waveOwnRemaining() {
 function waveOwnKillShare() {
   if (!waveTotal) return 0;
   return clamp(1 - waveOwnRemaining() / waveTotal, 0, 1);
-}
-function flushCarrySpawns() {
-  while (waveCarrySpawn > 0 && ents.length < waveMaxAlive()) {
-    if (!spawnZombieEdge(null, false, true)) break;
-    waveCarrySpawn--;
-  }
 }
 function beginWave() {
   wave++;
@@ -1001,9 +1016,15 @@ function skipWave() {
     return;
   }
   const share = waveOwnKillShare();
-  waveCarrySpawn += toSpawn;
+  if (toSpawn > 0) waveCarryBatches.push({ w: wave, total: waveTotal, n: toSpawn, feature: waveFeature });
   toSpawn = 0;
-  for (const e of ents) if (e.zombie && e.hp > 0 && !e.waveCarry) e.waveCarry = true;
+  for (const e of ents) {
+    if (e.zombie && e.hp > 0 && !e.waveCarry) {
+      e.waveCarry = true;
+      e.waveCarryWave = wave;
+      e.waveCarryTotal = waveTotal;
+    }
+  }
   wavePayout(share, true);
   beginWave();
 }
@@ -1059,7 +1080,7 @@ function tickStrays(dt) {
     } else e.stillT += step;
     const lonely =
       toSpawn === 0 &&
-      waveCarrySpawn === 0 &&
+      waveCarryQueued() === 0 &&
       others < STRAY_CROWD &&
       !party.some(p => p.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < STRAY_PARTY);
     e.lonelyT = lonely ? (e.lonelyT || 0) + step : 0;
@@ -1077,9 +1098,8 @@ function updateWaves(dt) {
   }
   tickStrays(dt);
   tickHordeSurge(dt);
-  while (waveCarrySpawn > 0 && ents.length < waveMaxAlive()) {
-    if (!spawnZombieEdge(null, false, true)) break;
-    waveCarrySpawn--;
+  while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {
+    if (!spawnOneCarry()) break;
   }
   if (toSpawn > 0 && !waveSurge) {
     // zombies keep arriving for most of the round's target length

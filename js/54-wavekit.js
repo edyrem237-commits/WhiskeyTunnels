@@ -61,21 +61,25 @@ function pickWaveMix() {
   const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => waveScale(wave) >= WV[k].from) : [];
   waveFeature = open.length > 1 ? open[ri(0, open.length - 1)][0] : null;
 }
-/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
-function waveKind() {
+/** What the next arrival is for display wave `w` and that wave's featured special (or null). */
+function waveKindFor(w, feature) {
   if (mode !== 'waves') return 'zombie'; // the dev-test stage keeps its script
-  if (isPrelimWave(wave)) {
+  if (isPrelimWave(w)) {
     const P = WV.prelim;
-    if (wave >= P.runnerFrom && rnd() < waveRampPrelim(wave, P.runnerShare)) return 'zombie_runner';
+    if (w >= P.runnerFrom && rnd() < waveRampPrelim(w, P.runnerShare)) return 'zombie_runner';
     return 'zombie';
   }
   let r = rnd();
   for (const [type, k] of WAVE_KINDS) {
-    if (waveScale(wave) < WV[k].from) continue;
-    r -= waveRamp(wave, WV[k].share) * (!waveFeature ? 1 : waveFeature === type ? WV.featuredShare : WV.otherShare);
+    if (waveScale(w) < WV[k].from) continue;
+    r -= waveRamp(w, WV[k].share) * (!feature ? 1 : feature === type ? WV.featuredShare : WV.otherShare);
     if (r < 0) return type;
   }
   return 'zombie';
+}
+/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
+function waveKind() {
+  return waveKindFor(wave, waveFeature);
 }
 /** True when this damage should stagger a zombie (substantial party hit, not a light or DoT tick). */
 function zombieStrikeQualifies(t, dmg, src, o) {
@@ -320,15 +324,17 @@ function drawInfection(m, x, y) {
 // ---------- points ----------
 /** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
 function waveKill(t) {
-  if (mode !== 'waves' || !t.zombie || t.waveCarry) return;
+  if (mode !== 'waves' || !t.zombie) return;
   if (t.type === 'zombie_bomber' && !t.kegBlown)
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
   if (!isMember(t.lastBy)) return;
+  const w = t.waveCarry ? t.waveCarryWave : wave,
+    tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),
     extra = kind ? WV[kind[1]].points : 0,
     n =
-      (waveRamp(Math.max(1, wave), WV.points.perWave) / Math.max(100, waveTotal) + extra) *
-      (isPrelimWave(wave) ? WV.prelim.pointsScale : 1);
+      (waveRamp(Math.max(1, w), WV.points.perWave) / Math.max(100, tot) + extra) *
+      (isPrelimWave(w) ? WV.prelim.pointsScale : 1);
   coins += n;
   wavePointsEarned += n;
   if (extra) texts.push({ x: t.x, y: t.y, z: 1.8, s: '+' + extra + ' ' + currency(), c: '#e3c26a', t: 1 });
