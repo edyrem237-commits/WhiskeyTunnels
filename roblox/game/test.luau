@@ -381,16 +381,21 @@ do
 		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 1,
 		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
 	})
-	assert(string.find(clericCut1, "cut0", 1, true), `companion five-cell swing uses nearest filmed cut, got {clericCut1}`)
+	assert(string.find(clericCut1, "cut01", 1, true), `companion cut cell 1 uses filmed art, got {clericCut1}`)
 	local clericCut4 = shown({
 		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 4,
 		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
 	})
-	assert(string.find(clericCut4, "cut03", 1, true) or string.find(clericCut4, "cut02", 1, true) or string.find(clericCut4, "cut00", 1, true), `companion last cut cell falls back, got {clericCut4}`)
+	assert(string.find(clericCut4, "cut04", 1, true), `companion cut cell 4 uses filmed art, got {clericCut4}`)
+	assert(Atlas.pics["cleric_cut01_0"] and Atlas.pics["barbarian_cut04_2"], "companion cut 1 and 4 are in the atlas")
+	assert(Atlas.pics["foe0_00_w1"] and Atlas.pics["foe0_00_w7"], "zombie odd walk frames are in the atlas")
+	local zWalk = Pose.zombie({ look = 0, face = 0, state = 0, walked = 0.125, falling = false })
+	assert(string.find(zWalk, "_w1", 1, true), `zombie phase 1 uses _w1, got {zWalk}`)
 	assert(Pose.zombieWalkCell(0) == 0)
-	assert(Pose.zombieWalkCell(0.25) == 1, "web walk phase 2 is filmed cell 1")
-	assert(Pose.zombieWalkCell(0.5) == 2)
-	assert(Pose.zombieWalkCell(0.75) == 3)
+	assert(Pose.zombieWalkCell(0.125) == 1, "web walk phase 1")
+	assert(Pose.zombieWalkCell(0.25) == 2, "web walk phase 2")
+	assert(Pose.zombieWalkCell(0.5) == 4)
+	assert(Pose.zombieWalkCell(0.75) == 6)
 	assert(math.abs(Pose.zombieWalk(0, 0.1) - 0.1 * 2.7 / 0.45 / 2) < 1e-9, "zombie walk cadence is foeart 2.7/size/2")
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
@@ -1270,6 +1275,75 @@ do
 	local dist = Look.cameraDistance(Config.tile)
 	local hs = Look.haze(dist, false)
 	assert(hs > dist, "FoW must not reuse Lighting fog for vision radii")
+	-- Fade snaps vis tiles to overlayT=1 so strips skip the playfield; merge keeps Part count far below tile count.
+	Vision.reset()
+	Vision.compute({ { x = cx, y = cy, face = 0, ctrl = true, hp = 1, light = 0 } }, 0)
+	Vision.fadeAround(cx, cy, 40, 10)
+	local tiles = Vision.windowCount(cx, cy)
+	assert(tiles > 1000, `fog window is hundreds of tiles, got {tiles}`)
+	local t0 = os.clock()
+	local strips = Vision.strips(cx, cy, dim, 0)
+	local dtStrips = os.clock() - t0
+	assert(#strips < tiles / 4, `strip merge {#strips} vs {tiles} tiles`)
+	assert(#strips < 280, `strip count {#strips} still too high for one Part each`)
+	assert(dtStrips < 0.05, `Vision.strips took {dtStrips}s`)
+	for _, s in strips do
+		for x = s.x, s.x + s.w - 1 do
+			assert(Vision.overlayT(Vision.explored(x + 0.5, s.y + 0.5), Vision.fadeAt(x + 0.5, s.y + 0.5), dim, 0) < Vision.CLEAR, "visible playfield stays out of fog strips")
+		end
+	end
+	assert(Vision.coverClear(cx, cy, dim, 0) < 0.05, "trees on vis tiles stay drawn")
+	assert(Vision.coverClear(cx - 20, cy, dim, 0) > 0.9, "trees outside vision hide like the web overlay")
+end
+
+do
+	local Crossbow = require("./src/shared/Crossbow")
+	local ld = Crossbow.newLoad()
+	assert(ld.stage == "pull" and not ld.latched)
+	local L = Crossbow.widget(1280, 800)
+	for _ = 1, 400 do
+		Crossbow.pull(ld, 0, 24, 1)
+	end
+	assert(ld.latched and ld.stage == "bolt", "pulling down latches the string")
+	assert(Crossbow.quiverHit(L, L.bolts[3][1], L.bolts[3][2]) == 3, "quiver bolt 3 is hittable")
+	Crossbow.pickBolt(ld, 3, L.bolts[3][1], L.bolts[3][2])
+	assert(ld.boltHeld)
+	for i = 0, 50 do
+		local y = L.railY + i
+		Crossbow.dragBolt(ld, L.railX + 10, y, 0, 4, 1, L)
+		if ld.done then
+			break
+		end
+	end
+	assert(ld.done or ld.boltSeat >= 1, "pushing a bolt into the rail finishes the load")
+	local g = Game.new()
+	local m = g:join(1)
+	m.weapon = "crossbow"
+	g:attack(m, 0, 0)
+	assert(m.xb, "player shot starts a gesture load")
+	local left = m.reload
+	g:step(0.5)
+	assert(math.abs((m.reload or 0) - left) < 1e-6, "player crossbow does not auto-tick while the gesture is open")
+	assert(g:xbKey(m) == "pull")
+	assert(m.xb.active)
+	local vw, vh = 1280, 800
+	local lay = Crossbow.widget(vw, vh)
+	for _ = 1, 400 do
+		g:xbMove(m, 0, 30, lay.cx, lay.cy + 40, vw, vh)
+		if m.xb and m.xb.latched then
+			break
+		end
+	end
+	assert(m.xb and m.xb.latched, "R then pull down latches on the server path")
+	g:xbDown(m, lay.bolts[3][1], lay.bolts[3][2], vw, vh)
+	assert(m.xb.boltHeld)
+	for i = 0, 60 do
+		g:xbMove(m, 0, 8, lay.railX + 10, lay.railY + i, vw, vh)
+		if not m.xb then
+			break
+		end
+	end
+	assert(not m.xb and (m.reload or 0) <= 0, "seating the bolt clears reload")
 end
 
 do

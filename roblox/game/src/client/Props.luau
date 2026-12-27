@@ -7,6 +7,7 @@ local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local Gear = require(Shared.Gear)
 local Numbers = require(Shared.data.Numbers)
+local Vision = require(Shared.Vision)
 local Supply = Numbers.kit.supply
 local Panels = require(script.Parent.Panels)
 
@@ -15,6 +16,9 @@ local TILE, STEP = Config.tile, Config.step
 local supply = Panels.take()
 local gamble = Panels.take()
 local dropPanels: { [string]: Panels.Panel } = {}
+local gambleX, gambleY = -1, -1
+local gambleOpen = false
+local lastDim, lastTint = 0, 0
 
 local function feet(x: number, y: number): Vector3
 	return Vector3.new((x + 0.5) * TILE, Field.height(x, y) * STEP + 0.4, (y + 0.5) * TILE)
@@ -27,11 +31,23 @@ function Props.boot()
 end
 
 function Props.gambleAt(x: number, y: number, rolling: boolean)
+	gambleX, gambleY = x, y
+	gambleOpen = rolling
 	if x < 0 then
 		Panels.show(gamble, gamble.name, gamble.part.Position, 1)
 		return
 	end
-	Panels.show(gamble, if rolling then "prop_gamble_chest_open" else "prop_gamble_chest", feet(x, y), 0)
+	local hide = Vision.coverClear(x, y, lastDim, lastTint)
+	Panels.show(gamble, if rolling then "prop_gamble_chest_open" else "prop_gamble_chest", feet(x, y), hide)
+end
+
+function Props.cover(dim: number, nightTint: number)
+	lastDim, lastTint = dim, nightTint
+	Panels.show(supply, "prop_supply_post", feet(Supply[1], Supply[2]), Vision.coverClear(Supply[1], Supply[2], dim, nightTint))
+	if gambleX >= 0 then
+		local name = if gambleOpen then "prop_gamble_chest_open" else "prop_gamble_chest"
+		Panels.show(gamble, name, feet(gambleX, gambleY), Vision.coverClear(gambleX, gambleY, dim, nightTint))
+	end
 end
 
 function Props.syncDrops(folder: Folder?)
@@ -68,7 +84,8 @@ function Props.syncDrops(folder: Folder?)
 		elseif item == "health_potion" then
 			pic = "slot_potion"
 		end
-		Panels.show(panel, pic, feet(x, y), 0.35)
+		local hide = math.max(0.35, Vision.coverClear(x, y, lastDim, lastTint))
+		Panels.show(panel, pic, feet(x, y), hide)
 	end
 	for key, panel in dropPanels do
 		if not seen[key] then

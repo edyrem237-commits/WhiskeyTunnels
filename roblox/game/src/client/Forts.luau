@@ -6,6 +6,7 @@ local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local BuildKinds = require(Shared.BuildKinds)
 local Atlas = require(Shared.data.Atlas)
+local Vision = require(Shared.Vision)
 local Panels = require(script.Parent.Panels)
 
 local TILE, STEP = Config.tile, Config.step
@@ -13,7 +14,7 @@ local drawn: { [string]: Panels.Panel } = {}
 
 local Forts = {}
 
-function Forts.frame()
+function Forts.frame(dim: number?, nightTint: number?)
 	local folder = workspace:FindFirstChild("Forts")
 	if not folder then
 		for name, panel in drawn do
@@ -53,7 +54,11 @@ function Forts.frame()
 			share = math.clamp(hp / maxHp, 0, 1)
 		end
 		local clear = math.clamp((1 - share) * 0.45, 0, 0.45)
-		local feet = Vector3.new(child.Position.X, Field.height(child.Position.X / TILE, child.Position.Z / TILE) * STEP, child.Position.Z)
+		local fx, fy = child.Position.X / TILE, child.Position.Z / TILE
+		if dim ~= nil then
+			clear = math.max(clear, Vision.coverClear(fx, fy, dim, nightTint or 0))
+		end
+		local feet = Vector3.new(child.Position.X, Field.height(fx, fy) * STEP, child.Position.Z)
 		Panels.show(panel, name, feet, clear)
 	end
 	for name, panel in drawn do

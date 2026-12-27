@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Atlas = require(Shared.data.Atlas)
 local HudView = require(Shared.HudView)
+local Crossbow = require(Shared.Crossbow)
 local Damage = require(script.Parent.Damage)
 local Letters = require(script.Parent.Letters)
 local Panels = require(script.Parent.Panels)
@@ -336,6 +337,108 @@ function Hud.reload(at: Vector3?, share: number?)
 	reloadTrack.Visible = seen and spot.Z > 0
 	reloadTrack.Position = UDim2.fromOffset(spot.X, spot.Y)
 	reloadFill.Size = UDim2.new(math.clamp(share, 0, 1), -2, 1, -2)
+end
+
+-- Web js/27-crossbow.js drawCrossbowReload: 304×200 slate, top-down bow, quiver, "R reload" tag.
+local xbLayer = Instance.new("ScreenGui")
+xbLayer.Name = "CrossbowReload"
+xbLayer.ResetOnSpawn = false
+xbLayer.IgnoreGuiInset = true
+xbLayer.DisplayOrder = 20
+xbLayer.Parent = gui.Parent
+local xbTag = text(xbLayer, UDim2.fromOffset(0, 0), UDim2.fromOffset(90, 18), 12)
+xbTag.AnchorPoint = Vector2.new(0.5, 1)
+xbTag.BackgroundTransparency = 0.15
+xbTag.BackgroundColor3 = DARK
+xbTag.Text = "R reload"
+xbTag.Visible = false
+local xbSlate = box(xbLayer, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(304, 200), Vector2.new(0.5, 0.5))
+xbSlate.Visible = false
+xbSlate.BackgroundColor3 = Color3.fromRGB(30, 30, 32)
+local xbHint = text(xbSlate, UDim2.new(0.5, 0, 0, 8), UDim2.new(1, -16, 0, 18), 13)
+xbHint.AnchorPoint = Vector2.new(0.5, 0)
+xbHint.TextXAlignment = Enum.TextXAlignment.Center
+local xbStock = plate(xbSlate, UDim2.fromOffset(107, 86), UDim2.fromOffset(22, 62), Color3.fromRGB(58, 52, 48))
+local xbRail = plate(xbSlate, UDim2.fromOffset(108, 98), UDim2.fromOffset(20, 58), Color3.fromRGB(30, 28, 26))
+local xbGroove = plate(xbRail, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), Color3.fromRGB(36, 34, 32))
+local xbNut = plate(xbSlate, UDim2.fromOffset(104, 150), UDim2.fromOffset(28, 7), IVORY)
+local xbLimbL = plate(xbSlate, UDim2.fromOffset(74, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
+local xbLimbR = plate(xbSlate, UDim2.fromOffset(222, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
+local xbQuiver = plate(xbSlate, UDim2.fromOffset(216, 58), UDim2.fromOffset(68, 96), Color3.fromRGB(46, 40, 36))
+local xbBolts: { Frame } = {}
+for i = 1, 5 do
+	xbBolts[i] = plate(xbSlate, UDim2.fromOffset(0, 0), UDim2.fromOffset(6, 20), Color3.fromRGB(207, 201, 188))
+	local nock = plate(xbBolts[i], UDim2.fromOffset(1, -4), UDim2.fromOffset(4, 4), Color3.fromRGB(138, 74, 50))
+	nock.ZIndex = 2
+end
+local xbHeld = plate(xbLayer, UDim2.fromOffset(0, 0), UDim2.fromOffset(6, 20), Color3.fromRGB(207, 201, 188))
+xbHeld.Visible = false
+local xbHeldNock = plate(xbHeld, UDim2.fromOffset(1, -4), UDim2.fromOffset(4, 4), Color3.fromRGB(138, 74, 50))
+xbHeldNock.ZIndex = 2
+local xbBar = plate(xbSlate, UDim2.fromOffset(20, 178), UDim2.fromOffset(264, 7), Color3.fromRGB(20, 19, 17))
+local xbBarFill = plate(xbBar, UDim2.fromOffset(0, 0), UDim2.fromScale(0, 1), IVORY)
+
+function Hud.crossbow(ld: any, at: Vector3?, crouch: boolean?)
+	if not ld then
+		xbSlate.Visible = false
+		xbTag.Visible = false
+		xbHeld.Visible = false
+		return
+	end
+	local cam = workspace.CurrentCamera
+	local vs = if cam then cam.ViewportSize else Vector2.new(1280, 800)
+	local L = Crossbow.widget(vs.X, vs.Y)
+	local boost = crouch == true
+	local col = if boost then Color3.fromRGB(126, 224, 126) else IVORY
+	if not ld.active then
+		xbSlate.Visible = false
+		xbHeld.Visible = false
+		if at then
+			local spot, seen = (cam :: Camera):WorldToViewportPoint(at + Vector3.new(0, 7.2, 0))
+			xbTag.Visible = seen and spot.Z > 0
+			xbTag.Position = UDim2.fromOffset(spot.X, spot.Y)
+			xbTag.TextColor3 = col
+		else
+			xbTag.Visible = false
+		end
+		return
+	end
+	xbTag.Visible = false
+	xbSlate.Visible = true
+	xbSlate.Position = UDim2.fromOffset(L.x0 + L.pw / 2, L.y0 + L.ph / 2)
+	xbHint.TextColor3 = col
+	if ld.stage == "bolt" then
+		xbHint.Text = if ld.boltHeld then "PUSH INTO RAIL" else "PICK A BOLT"
+	else
+		xbHint.Text = if boost then "PULL DOWN — STIRRUP" else "PULL STRING DOWN"
+	end
+	local draw = Crossbow.drawAmount(ld)
+	xbNut.Position = UDim2.fromOffset(L.cx - L.x0 - 14, L.latchY - L.y0 - draw * 34)
+	xbNut.BackgroundColor3 = col
+	xbBar.Visible = ld.stage == "pull" and not ld.latched
+	xbBarFill.Size = UDim2.new(math.clamp(ld.progress, 0, 1), 0, 1, 0)
+	xbBarFill.BackgroundColor3 = col
+	for i, b in L.bolts do
+		local bolt = xbBolts[i]
+		if ld.boltHeld and ld.boltIdx == i then
+			bolt.Visible = false
+		else
+			bolt.Visible = true
+			bolt.Position = UDim2.fromOffset(b[1] - L.x0 - 3, b[2] - L.y0 - 10)
+		end
+	end
+	if ld.boltHeld then
+		xbHeld.Visible = true
+		xbHeld.Position = UDim2.fromOffset(ld.boltX, ld.boltY)
+	else
+		xbHeld.Visible = false
+	end
+end
+
+function Hud.crossbowLayout(): any
+	local cam = workspace.CurrentCamera
+	local vs = if cam then cam.ViewportSize else Vector2.new(1280, 800)
+	return Crossbow.widget(vs.X, vs.Y)
 end
 
 function Hud.points(coins: number, wood: number, iron: number, label: string)

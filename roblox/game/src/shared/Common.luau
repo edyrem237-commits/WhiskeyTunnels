@@ -160,6 +160,7 @@ export type Member = {
 	steerX: number?,
 	steerY: number?,
 	reload: number?, -- seconds left spanning a crossbow
+	xb: any?, -- player pull-and-bolt load (js/27-crossbow.js); AI keeps the timer
 	aiming: boolean?,
 	pushX: number?,
 	pushY: number?,

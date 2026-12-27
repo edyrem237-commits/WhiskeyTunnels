@@ -5,7 +5,7 @@ local Move = require("./Move")
 
 local Pose = {}
 
--- Companion cuts were filmed at moments 0, 2, 3. A five-cell swing uses the nearest of those until the next film.
+-- Companion cuts are five cells. Knight has all five; missing cells still fall back to 0, 2, 3.
 local function filmedCut(cell: number): number
 	if cell <= 1 then
 		return 0
@@ -157,8 +157,16 @@ function Pose.zombie(z: Zombie): string
 		local n = math.clamp(((z.fallAge or 0) * 4) // 1, 0, 2)
 		return Pose.pick({ `{base}{7 + n}`, `{base}6`, `{base}0` })
 	end
-	local cell = if z.state == 0 then Pose.zombieWalkCell(z.walked) else z.state + 3
-	return Pose.pick({ `{base}{cell}`, `{base}0` })
+	if z.state ~= 0 then
+		local cell = z.state + 3
+		return Pose.pick({ `{base}{cell}`, `{base}0` })
+	end
+	local phase = Pose.zombieWalkCell(z.walked)
+	-- Even phases stay on filmed k 0,1,2,3 (walk 0,2,4,6). Odds are additive `_w{n}`.
+	if phase % 2 == 1 then
+		return Pose.pick({ `{base}w{phase}`, `{base}{phase // 2}`, `{base}0` })
+	end
+	return Pose.pick({ `{base}{phase // 2}`, `{base}0` })
 end
 
 -- js/59-foeart.js: s.walk += moved * 2.7 / L.size / 2, L.size 0.45 for zombies.
@@ -170,10 +178,9 @@ function Pose.zombieWalk(walked: number, moved: number, size: number?): number
 	return walked
 end
 
--- Web WALK=8; atlas filmed every other cell (0,2,4,6 → 0..3).
+-- Web WALK=8. Atlas has even cells at k 0..3 and odd cells as `_w1` `_w3` `_w5` `_w7`.
 function Pose.zombieWalkCell(walked: number): number
-	local phase = math.floor(walked * 8) % 8
-	return phase // 2
+	return math.floor(walked * 8) % 8
 end
 
 function Pose.classes(): { string }

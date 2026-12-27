@@ -52,6 +52,16 @@ for (const line of dump.split('\n')) {
 if (!cases.length) {
   throw new Error('dump-fow produced no CASE blocks');
 }
+const meta = {};
+for (const line of dump.split('\n')) {
+  const parts = line.trim().split(/\s+/);
+  if (parts[0] === 'WINDOW' || parts[0] === 'STRIPS' || parts[0] === 'COVER_VIS' || parts[0] === 'COVER_HIDE') {
+    meta[parts[0]] = parts[1];
+  }
+}
+console.log(
+  `fog window ${meta.WINDOW || '?'} tiles → ${meta.STRIPS || '?'} strips; vis cover ${meta.COVER_VIS} hide ${meta.COVER_HIDE}`
+);
 
 const titles = {
   day: 'Day — near circle + facing cone (east)',
