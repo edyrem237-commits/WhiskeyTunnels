@@ -85,6 +85,7 @@ function applyStep(a, style, n) {
 function aimSwing(m, a) {
   const { A, S, foot } = a.comboStep,
     foe = assistTarget(m, A);
+  a.aimed = foe;
   let face = m.face;
   if (foe) face = Math.atan2(foe.y - m.y, foe.x - m.x);
   else if (m === ctrl && !m.ai && !wheelMode) face = cursorAimAngle(m);

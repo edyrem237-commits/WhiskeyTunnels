@@ -1194,6 +1194,11 @@ const versionNotes = [
     ['Party', 'Companions hold their eyes on one enemy at a time.'],
   ],
   [
+    'Melee falloff',
+    'A melee swing loses half its damage with each enemy it goes through: full on the one you aim at, then a half, a quarter and an eighth, down to a tenth.',
+    ['Combat', 'Melee hits crowds less hard.'],
+  ],
+  [
     'Eight spells on the wheel',
     'The spell wheel now holds eight spells of your choice, one step from the key to the spell, instead of kinds of magic with spells behind them. The centre of the wheel (or Spell list in the pack) opens a list of all spells by category: click or drag one onto a place on the wheel, right click a place to clear it. Newly learned spells take a free place by themselves.',
     ['Magic', 'Choose the eight spells on your wheel from one list.'],

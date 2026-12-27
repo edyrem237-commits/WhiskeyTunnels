@@ -12795,6 +12795,21 @@
           "minimum": 0,
           "maximum": 1
         },
+        "pierce": {
+          "type": "object",
+          "properties": {
+            "keep": {
+              "type": "number",
+              "minimum": 0
+            },
+            "min": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["keep", "min"],
+          "additionalProperties": false
+        },
         "recover": {
           "type": "number",
           "minimum": 0.01
@@ -14551,6 +14566,7 @@
         "staminaRegen",
         "windup",
         "firstStrikeWind",
+        "pierce",
         "recover",
         "blockCostPerDamage",
         "wrongGuardDamage",
