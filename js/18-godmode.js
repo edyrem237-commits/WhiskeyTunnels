@@ -154,11 +154,11 @@ function launchGodmode(cid) {
   showHair();
   const godArmor = /** @type {HTMLSelectElement} */ (document.getElementById('godArmor'));
   const armorIds = Object.keys(IT).filter(id => IT[id].type === 'armor');
-  for (const c of [...CLASS_IDS, 'carpenter']) {
+  for (const c of [...CLASS_IDS, ...Object.keys(ARMOR_PARENT)]) {
     const list = armorIds.filter(id => IT[id].armorClass === c);
     if (!list.length) continue;
     const og = document.createElement('optgroup');
-    og.label = c === 'carpenter' ? 'Carpenter' : CL[c].name;
+    og.label = armorClassLabel(c);
     for (const id of list) og.append(new Option('T' + (IT[id].tier || 1) + ' ' + IT[id].name, id));
     godArmor.append(og);
   }

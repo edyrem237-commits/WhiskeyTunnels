@@ -381,7 +381,8 @@ function paintFloorShape(g, id, it) {
     const metal = pal ? pal.metal : it.color;
     const accent = pal ? pal.accent : shade(base, 0.65);
     const mantle = pal ? pal.mantle : shade(base, 0.72);
-    const robe = cls === 'mage' || cls === 'cleric' || cls === 'darkpriest';
+    const robe = cls === 'mage' || cls === 'cleric' || cls === 'darkpriest' || cls === 'nun';
+    const coat = cls === 'musketeer' || cls === 'mage_musketeer';
     const pts = robe
       ? [
           [-9, -18],
@@ -408,18 +409,31 @@ function paintFloorShape(g, id, it) {
             [-17, 1],
             [-22, -9],
           ]
-        : [
-            [-9, -18],
-            [9, -18],
-            [21, -8],
-            [15, 1],
-            [11, -3],
-            [12, 18],
-            [-12, 18],
-            [-11, -3],
-            [-15, 1],
-            [-21, -8],
-          ];
+        : coat
+          ? [
+              [-9, -18],
+              [9, -18],
+              [20, -8],
+              [15, 1],
+              [11, -3],
+              [14, 18],
+              [-14, 18],
+              [-11, -3],
+              [-15, 1],
+              [-20, -8],
+            ]
+          : [
+              [-9, -18],
+              [9, -18],
+              [21, -8],
+              [15, 1],
+              [11, -3],
+              [12, 18],
+              [-12, 18],
+              [-11, -3],
+              [-15, 1],
+              [-21, -8],
+            ];
     g.fillStyle = cls === 'knight' ? metal : base;
     g.beginPath();
     pts.forEach(([px, py], idx) => (idx ? g.lineTo(px, py) : g.moveTo(px, py)));
@@ -439,6 +453,31 @@ function paintFloorShape(g, id, it) {
       g.lineTo(-4, -5);
       g.closePath();
       g.fill();
+    } else if (cls === 'bowman') {
+      g.fillStyle = accent;
+      g.fillRect(-9, -12, 18, 18);
+      g.strokeRect(-9, -12, 18, 18);
+      g.strokeStyle = trim;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(11, -13);
+      g.lineTo(-10, 10);
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeStyle = '#1c1c1e';
+    } else if (cls === 'nun') {
+      g.fillStyle = accent;
+      g.fillRect(-5, -10, 10, 28);
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(-10, -16);
+      g.lineTo(10, -16);
+      g.lineTo(8, -5);
+      g.lineTo(0, 0);
+      g.lineTo(-8, -5);
+      g.closePath();
+      g.fill();
+      g.stroke();
     } else if (robe) {
       g.fillStyle = cls === 'cleric' ? accent : cls === 'darkpriest' ? accent : mantle;
       g.fillRect(-5, -13, 10, 31);
@@ -463,6 +502,48 @@ function paintFloorShape(g, id, it) {
       g.lineTo(14, -12);
       g.lineTo(-9, 13);
       g.lineTo(-14, 9);
+      g.closePath();
+      g.fill();
+    } else if (cls === 'musketeer') {
+      g.fillStyle = accent;
+      g.beginPath();
+      g.moveTo(-12, -12);
+      g.lineTo(11, 12);
+      g.lineTo(8, 15);
+      g.lineTo(-15, -9);
+      g.closePath();
+      g.fill();
+      g.fillStyle = trim;
+      for (const py of [-10, -3, 4]) {
+        g.fillRect(-5, py, 3, 3);
+        g.fillRect(3, py, 3, 3);
+      }
+    } else if (cls === 'mage_musketeer') {
+      g.fillStyle = accent;
+      g.beginPath();
+      g.moveTo(-12, -12);
+      g.lineTo(11, 12);
+      g.lineTo(8, 15);
+      g.lineTo(-15, -9);
+      g.closePath();
+      g.fill();
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(0, -12);
+      g.lineTo(5, -6);
+      g.lineTo(0, 0);
+      g.lineTo(-5, -6);
+      g.closePath();
+      g.fill();
+    } else if (cls === 'glyph_engineer') {
+      g.fillStyle = accent;
+      g.fillRect(-8, -11, 16, 27);
+      g.strokeRect(-8, -11, 16, 27);
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(-5, -6);
+      g.lineTo(5, -6);
+      g.lineTo(0, 4);
       g.closePath();
       g.fill();
     } else if (cls === 'engineer' || cls === 'carpenter') {

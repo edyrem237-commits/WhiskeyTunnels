@@ -4,7 +4,7 @@
 const CLASS_EXTRA_SUBCLASSES = {
   ranger: {
     mage_musketeer: {
-      items: 'musket, bandage x3, ranger_travel_tunic',
+      items: 'musket, bandage x3, runegun_coat',
       name: 'Mage Musketeer',
       blurb:
         'Inscribes runes around the barrel of a loaded musket: explosive, piercing or a volley, up to three for one shot. Hits far harder than a plain musket, but takes much longer to set up.',
@@ -15,7 +15,7 @@ const CLASS_EXTRA_SUBCLASSES = {
   },
   engineer: {
     glyph_engineer: {
-      items: 'eng_hammer, eng_work_coat',
+      items: 'eng_hammer, glyph_eng_coat',
       name: 'Glyph Engineer',
       blurb:
         'Sets rune turrets and wards that shoot on their own. Cannot build the heaviest iron machines the Engineer mans by hand.',

@@ -125,10 +125,24 @@ function armorsByClass() {
       (armorIndex[it.armorClass] = armorIndex[it.armorClass] || []).push(id);
   return armorIndex;
 }
-/** Whose clothing ladder a member uses: Carpenter has its own, else the class id. */
-const armorKit = m => (m.subclass === 'carpenter' ? 'carpenter' : m.cid);
+const ARMOR_PARENT = {
+  bowman: 'knight',
+  nun: 'cleric',
+  musketeer: 'ranger',
+  mage_musketeer: 'ranger',
+  carpenter: 'engineer',
+  glyph_engineer: 'engineer',
+};
+/** Display name for any clothing ladder (base class or subclass). */
+function armorClassLabel(cls) {
+  if (cls === 'musketeer') return 'Musketeer';
+  if (ARMOR_PARENT[cls]) return subclassDisplayName(ARMOR_PARENT[cls], cls);
+  return (CL[cls] && CL[cls].name) || cls;
+}
+/** Whose clothing ladder a member uses: its subclass if it has one, else the class id. */
+const armorKit = m => (m.subclass && armorsByClass()[m.subclass] ? m.subclass : m.cid);
 /** Whether a clothing ladder's parent class is enabled (`darkpriest` stays off while in CLASSES_OFF). */
-const armorClassOn = c => (c === 'carpenter' ? classOn('engineer') : classOn(c));
+const armorClassOn = c => classOn(ARMOR_PARENT[c] || c);
 /** A clothing ladder to roll for: usually one in the party (classBias), else any enabled ladder. */
 function armorLootClass(bias = LT.classBias ?? 0.75) {
   const idx = armorsByClass(),

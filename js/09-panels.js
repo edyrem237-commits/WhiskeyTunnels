@@ -164,7 +164,7 @@ function drawInvDetails(L) {
           (it.weaponClass && CL[it.weaponClass]
             ? ' · ' + CL[it.weaponClass].name
             : it.armorClass
-              ? ' · ' + (it.armorClass === 'carpenter' ? 'Carpenter' : CL[it.armorClass]?.name || it.armorClass)
+              ? ' · ' + armorClassLabel(it.armorClass)
               : '')
         : '',
       shopEntry

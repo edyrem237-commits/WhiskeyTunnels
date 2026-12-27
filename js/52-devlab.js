@@ -229,9 +229,9 @@ function devScenes() {
     devArena();
   });
   add('Sandbox', 'clothing-tiers', 'Clothing tiers lineup (T1–T9)', o => {
-    const cls = o.cls === 'carpenter' ? 'carpenter' : CL[o.cls] ? o.cls : 'knight';
-    const baseCid = cls === 'carpenter' ? 'engineer' : cls;
-    const sub = cls === 'carpenter' ? 'carpenter' : baseCid;
+    const cls = ARMOR_PARENT[o.cls] || CL[o.cls] ? o.cls : 'knight';
+    const baseCid = ARMOR_PARENT[cls] || cls;
+    const sub = ARMOR_PARENT[cls] ? cls : baseCid;
     devStartRun('devtest', o.seed || 1, { party: Array(5).fill(baseCid).join(',') });
     devArena();
     const tiers = Object.keys(IT)

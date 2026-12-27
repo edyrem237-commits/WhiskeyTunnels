@@ -102,6 +102,51 @@ const outfits = {
     hem: 152,
     kit: 'bard_tunic',
   },
+  bowman: {
+    cloth: '#784844',
+    mantle: '#46312e',
+    trim: '#d8bc7c',
+    boots: '#58443d',
+    glove: '#6e5246',
+    hem: 155,
+    kit: 'bowman_brigandine',
+  },
+  nun: {
+    cloth: '#464d63',
+    mantle: '#2a3044',
+    trim: '#f2efe6',
+    boots: '#323647',
+    glove: '#444b60',
+    hem: 173,
+    kit: 'nun_habit',
+  },
+  musketeer: {
+    cloth: '#445466',
+    mantle: '#2c3545',
+    trim: '#d8b66c',
+    boots: '#3d312c',
+    glove: '#5c4334',
+    hem: 162,
+    kit: 'musketeer_coat',
+  },
+  mage_musketeer: {
+    cloth: '#584a82',
+    mantle: '#2c254d',
+    trim: '#8fe2f2',
+    boots: '#363054',
+    glove: '#4b4470',
+    hem: 162,
+    kit: 'runegun_coat',
+  },
+  glyph_engineer: {
+    cloth: '#5d587a',
+    mantle: '#353147',
+    trim: '#8cd4f0',
+    boots: '#3d3847',
+    glove: '#564d66',
+    hem: 153,
+    kit: 'glyph_eng_coat',
+  },
 };
 
 // Five visual tiers per outfit ladder (items at tier 1, 3, 5, 7, 9 map to visual tiers 1..5).
@@ -619,6 +664,291 @@ const OUTFIT_TIERS = {
       hem: 163,
     },
   ],
+  bowman: [
+    {
+      cloth: '#784844',
+      mantle: '#46312e',
+      trim: '#d8bc7c',
+      boots: '#58443d',
+      glove: '#6e5246',
+      cuff: '#34211e',
+      metal: '#8c949c',
+      accent: '#4a2e2c',
+      hem: 155,
+    },
+    {
+      cloth: '#684446',
+      mantle: '#3d2c2b',
+      trim: '#dfc382',
+      boots: '#503d38',
+      glove: '#644a42',
+      cuff: '#574036',
+      metal: '#97a0a8',
+      accent: '#422c2e',
+      hem: 157,
+    },
+    {
+      cloth: '#55444e',
+      mantle: '#342a33',
+      trim: '#e6c87c',
+      boots: '#48404a',
+      glove: '#5c525e',
+      cuff: '#7c623a',
+      metal: '#b0b8c0',
+      accent: '#362c34',
+      hem: 159,
+    },
+    {
+      cloth: '#434c60',
+      mantle: '#5e2c30',
+      trim: '#f0ca6a',
+      boots: '#3f4758',
+      glove: '#545e72',
+      cuff: '#c9a14d',
+      metal: '#c4cdd6',
+      accent: '#283040',
+      hem: 161,
+    },
+    {
+      cloth: '#4e6c84',
+      mantle: '#26384d',
+      trim: '#f4e4a2',
+      boots: '#5d7c94',
+      glove: '#7896ae',
+      cuff: '#e5cf84',
+      metal: '#d7e6f0',
+      accent: '#243548',
+      hem: 163,
+    },
+  ],
+  nun: [
+    {
+      cloth: '#464d63',
+      mantle: '#2a3044',
+      trim: '#f2efe6',
+      boots: '#323647',
+      glove: '#444b60',
+      cuff: '#f2efe6',
+      metal: '#c8cdd6',
+      accent: '#2b3042',
+      hem: 173,
+    },
+    {
+      cloth: '#3d465e',
+      mantle: '#242a3e',
+      trim: '#f5f2e9',
+      boots: '#2c3042',
+      glove: '#3b4258',
+      cuff: '#dcd8cc',
+      metal: '#d0d5de',
+      accent: '#24293b',
+      hem: 174,
+    },
+    {
+      cloth: '#333f5a',
+      mantle: '#1e263b',
+      trim: '#f7f4ec',
+      boots: '#272c40',
+      glove: '#343e56',
+      cuff: '#c9d4e0',
+      metal: '#d4e0ec',
+      accent: '#1f2538',
+      hem: 175,
+    },
+    {
+      cloth: '#2d3552',
+      mantle: '#3e2d52',
+      trim: '#f2d478',
+      boots: '#24293d',
+      glove: '#363b5a',
+      cuff: '#e0bc5c',
+      metal: '#e8c86a',
+      accent: '#1c2136',
+      hem: 175,
+    },
+    {
+      cloth: '#3b5278',
+      mantle: '#22324d',
+      trim: '#fff4c8',
+      boots: '#486082',
+      glove: '#6580a6',
+      cuff: '#f2e09c',
+      metal: '#dce8f6',
+      accent: '#1d2b44',
+      hem: 176,
+    },
+  ],
+  musketeer: [
+    {
+      cloth: '#445466',
+      mantle: '#2c3545',
+      trim: '#d8b66c',
+      boots: '#3d312c',
+      glove: '#5c4334',
+      cuff: '#34211e',
+      metal: '#8c949c',
+      accent: '#3d2f29',
+      hem: 162,
+    },
+    {
+      cloth: '#3c4b62',
+      mantle: '#252e40',
+      trim: '#dfc072',
+      boots: '#362c28',
+      glove: '#543e30',
+      cuff: '#5a4430',
+      metal: '#9aa2ab',
+      accent: '#4a3529',
+      hem: 163,
+    },
+    {
+      cloth: '#6e2e36',
+      mantle: '#2a2a38',
+      trim: '#e6c674',
+      boots: '#2e272a',
+      glove: '#473838',
+      cuff: '#c49d4a',
+      metal: '#b4bcc4',
+      accent: '#2c1f24',
+      hem: 165,
+    },
+    {
+      cloth: '#2d3950',
+      mantle: '#61252e',
+      trim: '#f2cf6c',
+      boots: '#282c38',
+      glove: '#3e4456',
+      cuff: '#ddb450',
+      metal: '#cbd2da',
+      accent: '#1d2436',
+      hem: 166,
+    },
+    {
+      cloth: '#405e7a',
+      mantle: '#223044',
+      trim: '#f6e49e',
+      boots: '#4e6882',
+      glove: '#6a86a0',
+      cuff: '#e5cc80',
+      metal: '#d7e6f0',
+      accent: '#1f2e40',
+      hem: 168,
+    },
+  ],
+  mage_musketeer: [
+    {
+      cloth: '#584a82',
+      mantle: '#2c254d',
+      trim: '#8fe2f2',
+      boots: '#363054',
+      glove: '#4b4470',
+      cuff: '#34211e',
+      metal: '#8baac4',
+      accent: '#241c42',
+      hem: 162,
+    },
+    {
+      cloth: '#4b3e78',
+      mantle: '#251e45',
+      trim: '#9ce8f5',
+      boots: '#30294d',
+      glove: '#443c6b',
+      cuff: '#5c668f',
+      metal: '#9cbcd6',
+      accent: '#1e183a',
+      hem: 164,
+    },
+    {
+      cloth: '#3f326e',
+      mantle: '#1f1840',
+      trim: '#b4f0fa',
+      boots: '#2a2346',
+      glove: '#3c3464',
+      cuff: '#7fa8c4',
+      metal: '#b8d4e8',
+      accent: '#1a1434',
+      hem: 165,
+    },
+    {
+      cloth: '#38295e',
+      mantle: '#4d2858',
+      trim: '#f0d47c',
+      boots: '#262040',
+      glove: '#3d305c',
+      cuff: '#d9b558',
+      metal: '#e2c56e',
+      accent: '#1d1634',
+      hem: 167,
+    },
+    {
+      cloth: '#45548c',
+      mantle: '#1c244a',
+      trim: '#d4f6ff',
+      boots: '#485a8a',
+      glove: '#667ab0',
+      cuff: '#b2e8f8',
+      metal: '#d4efff',
+      accent: '#1a2346',
+      hem: 169,
+    },
+  ],
+  glyph_engineer: [
+    {
+      cloth: '#5d587a',
+      mantle: '#353147',
+      trim: '#8cd4f0',
+      boots: '#3d3847',
+      glove: '#564d66',
+      cuff: '#34211e',
+      metal: '#939ba8',
+      accent: '#2e293d',
+      hem: 153,
+    },
+    {
+      cloth: '#504a70',
+      mantle: '#2e2940',
+      trim: '#9cdcf5',
+      boots: '#363040',
+      glove: '#4e4560',
+      cuff: '#5d5875',
+      metal: '#a3acb8',
+      accent: '#282336',
+      hem: 155,
+    },
+    {
+      cloth: '#433d66',
+      mantle: '#252138',
+      trim: '#b2e8fa',
+      boots: '#2f293c',
+      glove: '#463f5a',
+      cuff: '#7fa6bd',
+      metal: '#b5c2d1',
+      accent: '#221d32',
+      hem: 157,
+    },
+    {
+      cloth: '#483a5e',
+      mantle: '#382942',
+      trim: '#f0cc6c',
+      boots: '#332b3e',
+      glove: '#504462',
+      cuff: '#d6ae4c',
+      metal: '#d4b464',
+      accent: '#261e34',
+      hem: 159,
+    },
+    {
+      cloth: '#4c5f8a',
+      mantle: '#222d48',
+      trim: '#d8f4ff',
+      boots: '#4b5f85',
+      glove: '#6b81a8',
+      cuff: '#b8e6fa',
+      metal: '#d4e8f8',
+      accent: '#1f2842',
+      hem: 161,
+    },
+  ],
 };
 
 /** The equipped armor item object (only when it is `type: 'armor'`), else null. */
@@ -628,11 +958,11 @@ function equippedClothing(o) {
   return it && it.type === 'armor' ? it : null;
 }
 
-/** Whose clothes a body wears: the equipped clothing's armorClass (cross-class), else class/subclass default. */
+/** Whose clothes a body wears: the equipped clothing's armorClass (cross-class), else subclass/class default. */
 const outfitOf = o => {
   const it = equippedClothing(o);
   if (it && it.armorClass && outfits[it.armorClass]) return it.armorClass;
-  return o.subclass === 'carpenter' ? 'carpenter' : o.cid;
+  return o.subclass && outfits[o.subclass] ? o.subclass : o.cid;
 };
 
 /** Visual tier 1..5 for a body's equipped clothing (maps item tiers 1, 3, 5, 7, 9 → 1..5). */
@@ -1321,6 +1651,324 @@ function classClothes(o, i, width, side, part = null) {
         }
       }
     }
+    if (front && wears === 'bowman') {
+      // Quilted brigandine chest panel with riveted studs + diagonal bolt-case strap
+      facet(
+        [
+          [x - 14, 96],
+          [x + 14, 96],
+          [x + 12, 126],
+          [x - 12, 126],
+        ],
+        accent,
+        2
+      );
+      if (tier >= 2) {
+        for (const row of [0, 1]) {
+          for (const col of [-1, 0, 1]) {
+            const rx = x + col * 7,
+              ry = 104 + row * 10;
+            facet(
+              [
+                [rx - 1.5, ry - 1.5],
+                [rx + 1.5, ry - 1.5],
+                [rx + 1.5, ry + 1.5],
+                [rx - 1.5, ry + 1.5],
+              ],
+              tier >= 4 ? trim : metal
+            );
+          }
+        }
+      }
+      // Diagonal bolt-case strap & fletching
+      facet(
+        [
+          [x + 20, 93],
+          [x + 13, 91],
+          [x - 18, 128],
+          [x - 11, 131],
+        ],
+        shade(accent, 0.8),
+        1.6
+      );
+      for (const k of [0, 1, 2]) {
+        const bx = x + 10 - k * 8,
+          by = 98 + k * 9;
+        facet(
+          [
+            [bx - 2, by - 3],
+            [bx + 3, by - 2],
+            [bx + 2, by + 3],
+            [bx - 3, by + 2],
+          ],
+          trim,
+          0.7
+        );
+      }
+      if (tier >= 4) {
+        // Half-tassets on high tiers
+        for (const sign of [-1, 1]) {
+          facet(
+            [
+              [x + sign * (waist - 2), 137],
+              [x + sign * (waist + 6), 139],
+              [x + sign * (waist + 7), 150],
+              [x + sign * (waist - 2), 149],
+            ],
+            metal,
+            1.6
+          );
+        }
+      }
+    }
+    if (front && wears === 'nun') {
+      // Crisp ivory wimple bib & long slate-navy central scapular panel (distinct from Cleric's gold and Beatrice's crimson)
+      facet(
+        [
+          [x - 10, 95],
+          [x + 10, 95],
+          [x + 11, hemY - 2],
+          [x - 11, hemY - 2],
+        ],
+        accent,
+        1.8
+      );
+      facet(
+        [
+          [x - 14, 89],
+          [x + 14, 89],
+          [x + 11, 108],
+          [x, 114],
+          [x - 11, 108],
+        ],
+        trim,
+        1.8
+      );
+      if (tier >= 3) {
+        facet(
+          [
+            [x - 2, 114],
+            [x + 2, 114],
+            [x + 2, hemY - 4],
+            [x - 2, hemY - 4],
+          ],
+          tier >= 4 ? trim : metal,
+          0.8
+        );
+      }
+      // Cross pendant at the bib tip
+      facet(
+        [
+          [x - 1.5, 98],
+          [x + 1.5, 98],
+          [x + 1.5, 111],
+          [x - 1.5, 111],
+        ],
+        tier >= 4 ? '#f2d478' : metal,
+        0.7
+      );
+      facet(
+        [
+          [x - 5.5, 102],
+          [x + 5.5, 102],
+          [x + 5.5, 105],
+          [x - 5.5, 105],
+        ],
+        tier >= 4 ? '#f2d478' : metal,
+        0.7
+      );
+      // Knotted waist cord
+      facet(
+        [
+          [x + 3, 136],
+          [x + 7, 136],
+          [x + 9, 152],
+          [x + 4, 154],
+        ],
+        trim,
+        1
+      );
+    }
+    if (front && wears === 'musketeer') {
+      // Folded regiment lapels, double button columns & powder-flask bandolier
+      for (const sign of [-1, 1]) {
+        facet(
+          [
+            [x + sign * 4, 96],
+            [x + sign * 15, 94],
+            [x + sign * 13, 122],
+            [x + sign * 4, 126],
+          ],
+          shade(cape, 1.15),
+          1.4
+        );
+        for (const by of [102, 110, 118]) {
+          facet(
+            [
+              [x + sign * 8 - 1.5, by - 1.5],
+              [x + sign * 8 + 1.5, by - 1.5],
+              [x + sign * 8 + 1.5, by + 1.5],
+              [x + sign * 8 - 1.5, by + 1.5],
+            ],
+            trim
+          );
+        }
+      }
+      // Diagonal powder-flask bandolier
+      facet(
+        [
+          [x - 20, 94],
+          [x - 13, 92],
+          [x + 17, 129],
+          [x + 10, 132],
+        ],
+        accent,
+        1.6
+      );
+      if (tier >= 4) {
+        // Demi-cuirass chest plate
+        facet(
+          [
+            [x - 12, 98],
+            [x + 12, 98],
+            [x + 10, 120],
+            [x, 125],
+            [x - 10, 120],
+          ],
+          metal,
+          1.8
+        );
+        facet(
+          [
+            [x - 3, 100],
+            [x + 3, 100],
+            [x + 2, 121],
+            [x - 2, 121],
+          ],
+          trim
+        );
+      }
+    }
+    if (front && wears === 'mage_musketeer') {
+      // Split-tail arcane guncoat with cyan rune cartridge bandolier & diamond rune charm
+      for (const sign of [-1, 1]) {
+        facet(
+          [
+            [x + sign * 6, 95],
+            [x + sign * 15, 93],
+            [x + sign * 10, 122],
+            [x + sign * 4, 125],
+          ],
+          accent,
+          1.5
+        );
+      }
+      facet(
+        [
+          [x - 20, 94],
+          [x - 13, 92],
+          [x + 17, 129],
+          [x + 10, 132],
+        ],
+        shade(accent, 1.3),
+        1.6
+      );
+      for (const k of [0, 1, 2]) {
+        const rx = x - 11 + k * 9,
+          ry = 102 + k * 9;
+        facet(
+          [
+            [rx - 2, ry - 2],
+            [rx + 3, ry - 2],
+            [rx + 3, ry + 3],
+            [rx - 2, ry + 3],
+          ],
+          trim,
+          0.7
+        );
+      }
+      // Glowing diamond rune charm on chest
+      facet(
+        [
+          [x, 99],
+          [x + (tier >= 3 ? 6 : 4), 107],
+          [x, 115],
+          [x - (tier >= 3 ? 6 : 4), 107],
+        ],
+        trim,
+        1
+      );
+      if (tier >= 3) {
+        for (const sign of [-1, 1]) {
+          facet(
+            [
+              [x + sign * 8, 142],
+              [x + sign * 15, 142],
+              [x + sign * 18, hemY - 6],
+              [x + sign * 9, hemY - 6],
+            ],
+            shade(trim, 0.72),
+            1
+          );
+        }
+      }
+    }
+    if (wears === 'glyph_engineer') {
+      // Artificer coat with rune-stamped slate apron, ink vials on belt & glowing geometric glyph sigil
+      facet(
+        [
+          [x - 12, 99],
+          [x + 10, 99],
+          [x + 14, 128],
+          [x + 19, 151],
+          [x, 155],
+          [x - 18, 151],
+          [x - 13, 128],
+        ],
+        accent,
+        2
+      );
+      if (front) {
+        // Three small ink-vial pouches at waist
+        for (const [vx, vc] of /** @type {[number, string][]} */ ([
+          [-10, '#6ed8f2'],
+          [-1, '#d882f2'],
+          [8, '#f0d472'],
+        ])) {
+          facet(
+            [
+              [x + vx - 2.5, 134],
+              [x + vx + 2.5, 134],
+              [x + vx + 2.5, 143],
+              [x + vx - 2.5, 143],
+            ],
+            vc,
+            0.9
+          );
+        }
+        // Geometric glyph sigil on chest apron
+        facet(
+          [
+            [x - 7, 105],
+            [x + 6, 105],
+            [x + 9, 114],
+            [x - 1, 123],
+            [x - 10, 114],
+          ],
+          tier >= 4 ? metal : shade(metal, 0.8),
+          1.4
+        );
+        facet(
+          [
+            [x - 4, 109],
+            [x + 3, 109],
+            [x - 1, 118],
+          ],
+          trim,
+          0.9
+        );
+      }
+    }
   }
 
   if (part === 'tunic') return;
@@ -1345,7 +1993,9 @@ function classClothes(o, i, width, side, part = null) {
   // Helper: sculpted shoulder pauldrons/plates for T3-T5
   const drawPauldrons = () => {
     if (tier < 3) return;
-    const pColor = knight || wears === 'barbarian' || wears === 'engineer' || wears === 'carpenter' ? metal : cape;
+    const pColor = ['knight', 'bowman', 'barbarian', 'engineer', 'carpenter', 'glyph_engineer'].includes(wears)
+      ? metal
+      : cape;
     const pTrim = trim;
     for (const sign of [-1, 1]) {
       const px = 64 + sign * (shoulder - 2);
@@ -1386,7 +2036,7 @@ function classClothes(o, i, width, side, part = null) {
   };
 
   if (front) {
-    if (['barbarian', 'carpenter', 'engineer'].includes(wears)) {
+    if (['barbarian', 'carpenter', 'engineer', 'glyph_engineer'].includes(wears)) {
       facet(
         mantle.slice(0, 6).concat([
           [x + 11, 103],
