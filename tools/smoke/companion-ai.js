@@ -151,4 +151,28 @@ module.exports = async ({ browser, base, check, watch }) => {
     return document.querySelectorAll('#roster [data-member]').length;
   });
   check(s === 7, 'a party can grow to seven (' + s + ')');
+
+  s = await page.evaluate(() => {
+    fresh();
+    const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
+    Object.assign(m, { x: ctrl.x + 1, y: ctrl.y, z: 0, ai: true });
+    party.push(m);
+    const x0 = m.x;
+    const step = dir => {
+      const from = m.x;
+      time += 1 / 60;
+      m.x += (dir * 3) / 60;
+      aiStride(m, from, m.y, 1 / 60);
+    };
+    // an AI that means to go one way and then the other every few frames
+    let swing = 0;
+    for (let i = 0; i < 90; i++) {
+      step(i % 6 < 3 ? 1 : -1);
+      swing = Math.max(swing, Math.abs(m.x - x0));
+    }
+    const at = m.x;
+    for (let i = 0; i < 30; i++) step(1);
+    return { swing, walked: m.x - at };
+  });
+  check(s.swing < 0.2 && s.walked > 1, 'a companion eases into a walk and does not jitter ' + JSON.stringify(s));
 };

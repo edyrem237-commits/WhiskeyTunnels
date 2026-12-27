@@ -1295,6 +1295,11 @@ const versionNotes = [
     ['Combat', 'Reviving is reliable under attack, and downed characters are animated.'],
   ],
   [
+    'Companions on their feet',
+    'Companions ease into and out of a walk, wait at the edge of a blast instead of stepping back into it, and turn to their other side only when they clearly mean to.',
+    ['Party', 'Your companions move more smoothly.'],
+  ],
+  [
     'Firebolt bursts on impact',
     'Firebolt now bursts into flame where it lands, on an enemy, a wall or the ground, with sparks, a puff of smoke and a small scorch mark.',
     ['Magic', 'An early spell now has an impact effect.'],
