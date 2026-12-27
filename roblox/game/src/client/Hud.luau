@@ -217,9 +217,10 @@ end
 -- Web order: main weapon, secondary, torch, bandage. Counts only belong on the heal slot.
 local slotWeapon = beltSlot("Weapon", 0, nil)
 local slotSecondary = beltSlot("Secondary", 160, nil)
-local slotTorch = beltSlot("Torch", 320, nil)
+local slotTorch = beltSlot("Torch", 320, if TOUCH then nil else "3")
 local slotHeal, healCount = beltSlot("Bandage", 480, if TOUCH then nil else "Z")
 Hud.bandage = slotHeal
+Hud.torch = slotTorch
 Hud.potion = button(gui, "Potion (4)", UDim2.new(1, -280, 1, -200), UDim2.fromOffset(100, 32), Vector2.new(0.5, 0.5))
 Hud.potion.Visible = TOUCH
 Hud.pack = button(gui, "Pack (I)", UDim2.new(1, -390, 1, -200), UDim2.fromOffset(100, 32), Vector2.new(0.5, 0.5))

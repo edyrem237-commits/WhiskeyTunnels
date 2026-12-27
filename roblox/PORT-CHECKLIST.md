@@ -3,7 +3,7 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `dbb1554` (merge of companion stride, crossbow gesture #290, revive/falls #291).  
-**Roblox this stage:** movement/animation fidelity + inventory vs that commit.  
+**Roblox this stage:** three-state fog of war (vis / seen / cone / night / torch) vs that commit.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game.
 
@@ -53,6 +53,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | F5c | Skip N, bandage Z, skills L | yes | yes | **done** |
 | F5d | Build B, pieces 1–9, wood/iron T | yes | yes | **partial** |
 | F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I only | **missing** / **partial** |
+| F5h | Torch key 3 / belt slot 3 | `setTorch` | `Game.torch` + belt | **done** (this stage) |
 | F5f | Keyboard map K, settings | yes | — | **missing** |
 | F5g | Quests / world map / village | campaign | — | **excluded** |
 
@@ -118,7 +119,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 
 | ID | System | Web | Roblox | Status |
 | --- | --- | --- | --- | --- |
-| W3 | Fog / vision (near, ahead, night, torch) | `vision` in defaults | `Look.sky` vision + `Look.haze` Lighting (starts behind the iso camera; 8924af1 used vision×tile as FogEnd and painted the screen sage) | **partial** (distant haze; no 3-state tile FoW / cone) |
+| W3 | Fog / vision (near, ahead, night, torch) | `vision` in defaults / `computeVis` | `Vision.luau` + client `Fog.luau` overlay; `Look.haze` still distant only | **done** (luau vis/cone/torch + overlay coded; not Studio) |
 | W4 | Day 300s / night 300s | `js/01-config.js` | Look + ClockTime | **partial** (cycle done; lighting not Studio compared) |
 | W4b | Weather sunny/rainy/thunder/windy, timer 75+rnd×60 | `js/11-update.js` | Look hash spans + rain particles | **partial** |
 | W5 | Horde flow extra cost through forts | weighted Dijkstra | `Field.flow` + `Fort.pathCost` | **partial** (luau tests; not Studio) |
@@ -157,7 +158,7 @@ F0 server does not copy client XZ · F1–F3 walls · F4 host skip · F6 3-pt tr
 | --- | --- |
 | Server trusts client HRP | Fixed earlier: steer → `Move.advance`, never copy client XZ. |
 | Built walls invisible / unchewed | Fixed earlier. |
-| Fog, night, weather | Still **partial** (radii + cycle + rain; no tile FoW). |
+| Fog, night, weather | FoW **done** this stage (tile vis/seen/cone/torch). Night cycle + rain still **partial** (not Studio compared). |
 | Other maps and classes | Still **missing**. |
 | Dungeons | Still **missing**. |
 | Crossbow gesture | Still **missing**; RMB aim is in this stage. |
@@ -172,4 +173,4 @@ Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not ne
 
 ## This stage vs later
 
-This stage: complete inventory; movement (accel, coyote, jump buffer); hurt tint; slide streak; 5-cut timing / 8-phase zombie walk; horde 18 Hz; crossbow RMB aim; weather timer closer to web. Next: remaining Waves (Islands, classes, clothing, gesture reload, sounds, full FoW), then Dungeons. Campaign stays excluded.
+This stage: three-state FoW (dark unexplored, dim explored, clear vis, facing cone, night, torch, hide out-of-sight enemies/HP). Lighting haze stays behind the iso camera. Next: extra animation frames (re-film), crossbow gesture, remaining Waves (Islands, classes, clothing, sounds), then Dungeons. Campaign stays excluded.

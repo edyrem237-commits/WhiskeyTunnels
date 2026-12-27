@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (r) — Fog of war: dark ground, vision cone, torch
+
+- **Fog of war:** Unexplored ground is black. Explored tiles stay dim. What the party can see is fully clear from the isometric camera. Lighting haze stays *behind* the playfield (the (q) green-screen fix). Vision is a circle around you plus a cone the way you face; companions add only their circle. Night shrinks both. **3** (belt torch) widens the circle, restores the night cone, and lightens the dim. Enemies and their health bars hide when they are out of sight.
+- **Torch:** Starts on for the Knight (web loadout). Toggle with **3** or the torch belt slot.
+- **Not this stage:** Companion cut art is still three filmed cells (timing is five). Zombie walks still use four filmed cells (timing is eight). Crossbow gesture reload is still missing; auto-reload and the bar remain. Islands, extra classes, clothing, Dungeons, and campaign stay later.
+- **Tests:** `node tools/roblox-parity.js` runs web `visionRange` against Roblox `Vision.range` with the same inputs, plus the earlier movement replay. `luau --codegen test.luau -a quick` covers cone, night, torch, overlay transparency, haze vs camera, and earlier regressions. Automated only — not a Roblox Studio play test. Previews are labeled maps from `Vision.compute`, not Studio captures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox fog of war matches the web game',
+  'In Zombie Waves on Roblox, ground outside what the party can see is dark, night shrinks your view, a torch brings it back, and zombies hide when they are out of sight.',
+  ['Zombie Waves', 'Fog of war, night vision and torches work on Roblox.'],
+]
+```
+
 ## 2026-12-27 (q) — World visible again; party cards below the Roblox bar
 
 - **Cause:** Lighting fog used the web *vision* radii (about 4–16 tiles → 16–64 studs). The isometric camera sits ~146 studs from the ground, past FogEnd, so Roblox filled the viewport with day FogColor `{148,158,148}`. HUD and AlwaysOnTop names still drew; terrain, figures and zombies did not.

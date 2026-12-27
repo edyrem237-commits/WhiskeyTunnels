@@ -165,6 +165,8 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		end
 	elseif what == "crouch" then
 		run:crouch(m, a == true, m.sprintHeld == true or m.sprinting == true)
+	elseif what == "torch" then
+		run:torch(m, if type(a) == "boolean" then a else nil)
 	end
 end)
 
@@ -318,6 +320,7 @@ local function publish()
 		player:SetAttribute("SkillPoints", m.treePts or knight.treePts or 0)
 		player:SetAttribute("Reload", m.reload or 0)
 		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
+		player:SetAttribute("Torch", m.torch == true)
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
@@ -331,6 +334,7 @@ local function publish()
 	workspace:SetAttribute("Weather", sky.weather)
 	workspace:SetAttribute("FogStart", sky.fogStart)
 	workspace:SetAttribute("FogEnd", sky.fogEnd)
+	workspace:SetAttribute("Clock", run.clock)
 	local g = run.kit.gamble
 	workspace:SetAttribute("GambleX", if g then g.x else -1)
 	workspace:SetAttribute("GambleY", if g then g.y else -1)
