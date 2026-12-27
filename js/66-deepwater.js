@@ -7,8 +7,15 @@
 /** Tiles to the nearest land for each water tile (0 on land), or null on a map without deep water. */
 let shoreDist = null;
 
-function buildDeepWater(m) {
+/** A new map starts with no deep water and no rope bridges: the last map's must not stay behind. */
+function clearDeepWater() {
   shoreDist = null;
+  ropeSpans = [];
+  ropePosts = [];
+  ropeRim.clear();
+  ropeBars.clear();
+}
+function buildDeepWater(m) {
   findRopeSpans();
   for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z, drop: !!a.drop });
   if (!m.deepFrom) return;
@@ -145,10 +152,6 @@ const ropeRim = new Set();
 /** For tiles at a rope bridge: which of the 8 steps out of them (as a bit mask) go through the rope, so no path takes them. */
 const ropeBars = new Map();
 function findRopeSpans() {
-  ropeSpans = [];
-  ropePosts = [];
-  ropeRim.clear();
-  ropeBars.clear();
   const got = new Set();
   for (const dk of decks.values()) {
     if (!dk.rope) continue;

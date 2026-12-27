@@ -1325,6 +1325,11 @@ const versionNotes = [
     ['Combat', 'Crossbows reload with one weighted drawstring pull after a shot.'],
   ],
   [
+    'No more phantom bridges',
+    'After a run on The Islands, the next map kept its rope bridge posts and ropes: they showed up in the middle of the field and blocked the way. A new map now starts clean.',
+    ['Fix', 'Bridge posts and ropes no longer follow you onto other maps.'],
+  ],
+  [
     'Zombie Waves kills give double XP',
     'In Zombie Waves every kill now gives twice the XP, with every weapon and spell, in the warmup rounds too. Clearing a round is worth about two levels for each party member instead of one.',
     ['Zombie Waves', 'Kills give more experience.'],

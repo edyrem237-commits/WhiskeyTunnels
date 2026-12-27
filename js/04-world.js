@@ -11,6 +11,7 @@ function newMap(w, h, fill) {
   worldPrefabs = [];
   prefabSolidCells = new Array(w * h);
   walkShy.clear();
+  clearDeepWater();
   structures = [];
   traps = [];
   seen = new Uint8Array(w * h);

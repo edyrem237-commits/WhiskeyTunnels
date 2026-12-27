@@ -163,6 +163,9 @@ module.exports = async ({ browser, base, check, failures }) => {
       [9, 88, 39],
       [11, 96, 80],
     ].every(a => ((isleSpent = 0), islandTile(...a).width === HW * 2));
+    // another field after this one keeps none of its ropes, posts or deep water
+    buildWaves(3);
+    out.leftover = [ropeSpans.length, ropePosts.length, ropeRim.size, ropeBars.size, shoreDist ? 1 : 0];
     return out;
   });
   await page.close();
@@ -191,5 +194,6 @@ module.exports = async ({ browser, base, check, failures }) => {
   );
   check(r.bench, 'a bench blocks the way ' + s);
   check(r.off < 1.25, 'the ropes stop you walking off a bridge ' + s);
+  check(!r.leftover.some(Boolean), 'the next map keeps none of the ropes or deep water ' + s);
   check(r.posts === 4 && !r.unowned, 'every bridge draws its posts and all of its ropes ' + s);
 };
