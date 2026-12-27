@@ -101,6 +101,29 @@ end
 function Effects.bless(x: number, y: number, reach: number, level: number)
 	Effects.play(if reach > 1.5 then "prayer" else `bless{tierOf(level)}`, spot(x, y, 0))
 end
+-- Web slide trail: ivory puff `#d8d0b8` every 0.09s while sliding faster than 1.2 (js/11-update.js).
+local TRAIL = Color3.fromRGB(216, 208, 184)
+local dust: { { part: Part, age: number, life: number } } = {}
+
+function Effects.puff(at: Vector3)
+	if #dust >= 48 then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name = "Puff"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Color = TRAIL
+	p.Size = Vector3.new(0.55, 0.08, 0.18)
+	p.CFrame = CFrame.new(at + Vector3.new(0, 0.04, 0))
+	p.Parent = workspace
+	table.insert(dust, { part = p, age = 0, life = 0.22 })
+end
+
 function Effects.clear()
 	for _, list in { films, blobs, shots, fires } :: { { [number]: any } } do
 		for _, thing in list do
@@ -111,6 +134,10 @@ function Effects.clear()
 		table.clear(list)
 	end
 	table.clear(streams)
+	for _, d in dust do
+		d.part:Destroy()
+	end
+	table.clear(dust)
 end
 
 local function pour(s: Stream, dt: number)
@@ -193,6 +220,19 @@ function Effects.frame(dt: number, middle: Vector3)
 		end
 		if f.left <= 0 then
 			fires[i] = nil
+		end
+	end
+	for i = #dust, 1, -1 do
+		local d = dust[i]
+		d.age += dt
+		if d.age >= d.life then
+			d.part:Destroy()
+			dust[i] = dust[#dust]
+			dust[#dust] = nil
+		else
+			local fade = 1 - d.age / d.life
+			d.part.Transparency = 1 - fade * 0.75
+			d.part.Size = Vector3.new(0.55 + d.age * 1.1, 0.08, 0.18 + d.age * 0.4)
 		end
 	end
 end

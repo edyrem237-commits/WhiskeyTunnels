@@ -74,6 +74,7 @@ export type TickIn = {
 	stamina: number,
 	downhill: boolean?,
 	crouchExtra: number?,
+	aiming: boolean?,
 }
 
 export type TickOut = {
@@ -106,12 +107,14 @@ function Stance.tick(b: Body, o: TickIn): TickOut
 			and o.grounded
 			and o.wantCrouch
 			and o.canSprint
+			and o.aiming ~= true
 			and o.speed > walkSp * slide.startMult
 			and o.stamina >= crouch.slideCost
 	then
 		startingSlide = true
 	end
-	local sliding = startingSlide or (b.sliding and o.grounded and not o.inWater and o.wantCrouch and not o.blocking)
+	local sliding = startingSlide
+		or (b.sliding and o.grounded and not o.inWater and o.wantCrouch and not o.blocking and o.aiming ~= true)
 	local started = false
 	if startingSlide then
 		b.sliding = true
@@ -226,10 +229,100 @@ function Stance.airLimit(b: Body, speed: number, moveSp: number, dt: number, ste
 	return limit
 end
 
+-- js/05-physics.js MOVE. Keep in lockstep with that object; tools/roblox-parity.js reads both.
+Stance.MOVE = {
+	maxMult = 5,
+	gravity = 24,
+	jumpV = 7.8,
+	groundAccel = 26,
+	groundFriction = 14,
+	airAccel = 10,
+	airDrag = 0.45,
+	coyote = 0.12,
+	jumpBuf = 0.14,
+	slideJumpBleed = 10,
+}
+
+export type DriveIn = {
+	dt: number,
+	dir: { x: number, y: number }?,
+	pace: number,
+	walkSp: number,
+	grounded: boolean,
+	sliding: boolean,
+	hopSp: number,
+	vx: number,
+	vy: number,
+	heading: number,
+}
+
+-- Ground blend, slide vector and air drag from js/11-update.js, using MOVE above.
+function Stance.drive(o: DriveIn): (number, number)
+	local MOVE = Stance.MOVE
+	local dt = o.dt
+	local vx, vy = o.vx, o.vy
+	local maxSp = o.walkSp * MOVE.maxMult
+	local dir = o.dir
+	if o.sliding then
+		local sdx, sdy: number, number
+		if dir then
+			sdx, sdy = dir.x, dir.y
+		else
+			local cur = math.sqrt(vx * vx + vy * vy)
+			if cur > 0.2 then
+				sdx, sdy = vx / cur, vy / cur
+			else
+				sdx, sdy = math.cos(o.heading), math.sin(o.heading)
+			end
+		end
+		local sl = math.sqrt(sdx * sdx + sdy * sdy)
+		if sl < 1e-6 then
+			sl = 1
+		end
+		vx, vy = sdx / sl * o.pace, sdy / sl * o.pace
+	elseif o.grounded then
+		local tx, ty = 0, 0
+		if dir then
+			tx, ty = dir.x * o.pace, dir.y * o.pace
+		end
+		local rate = if dir then MOVE.groundAccel else MOVE.groundFriction
+		local blend = 1 - math.exp(-rate * dt)
+		vx += (tx - vx) * blend
+		vy += (ty - vy) * blend
+		if math.sqrt(vx * vx + vy * vy) < 0.03 and not dir then
+			vx, vy = 0, 0
+		end
+	else
+		local drag = math.exp(-MOVE.airDrag * dt)
+		vx *= drag
+		vy *= drag
+		local limit = math.sqrt(vx * vx + vy * vy)
+		if o.hopSp > 0 and limit > o.hopSp then
+			limit = o.hopSp + (limit - o.hopSp) * math.exp(-MOVE.slideJumpBleed * dt)
+		end
+		if dir then
+			vx += dir.x * MOVE.airAccel * dt
+			vy += dir.y * MOVE.airAccel * dt
+			limit = math.max(limit, o.pace)
+		end
+		local airSp = math.sqrt(vx * vx + vy * vy)
+		if airSp > limit and airSp > 1e-6 then
+			vx *= limit / airSp
+			vy *= limit / airSp
+		end
+	end
+	local spd = math.sqrt(vx * vx + vy * vy)
+	if spd > maxSp and spd > 1e-6 then
+		vx *= maxSp / spd
+		vy *= maxSp / spd
+	end
+	return vx, vy
+end
+
 -- Web hang time: 2 * MOVE.jumpV / MOVE.gravity, with jumpV^2 = 2 * gravity * jump.up.
 function Stance.hangTime(): number
-	local j = Numbers.jump :: any
-	return 2 * math.sqrt(2 * j.up / j.gravity)
+	local MOVE = Stance.MOVE
+	return 2 * MOVE.jumpV / MOVE.gravity
 end
 
 function Stance.resetMotion(b: Body)

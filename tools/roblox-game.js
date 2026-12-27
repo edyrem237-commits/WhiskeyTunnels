@@ -370,9 +370,9 @@ function readArt(FIGURE) {
     me.ai = true;
     party.length = 0;
     party.push(me);
-    // companions make do with fewer pictures: three a swing, and none for the Mage, who never swings
+    // Next film: five cut cells for every swinging class (Mage never swings). Until then Pose.pick uses 0,2,3.
     const swings = me.cid === 'mage' ? 0 : meleeStyle(weapon(me)).steps.length;
-    const moments = me.cid === 'knight' ? [0, 1, 2, 3, 4] : [0, 2, 3];
+    const moments = [0, 1, 2, 3, 4];
     for (let d = 0; d < 8; d++) {
       const face = (d * Math.PI) / 4;
       me.atk = null;
@@ -494,6 +494,7 @@ function readArt(FIGURE) {
   for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0], [3, 'zombie_bomber', 0], [4, 'zombie_armored', 0]]) // prettier-ignore
     for (const back of [false, true])
       for (const flip of [false, true])
+        // Keep 4 walk cells until a re-film; Pose maps web WALK=8 onto these. Next film: walk 0..7 and shift combat cells.
         [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0], ['fall', 0], ['fall', 2], ['fall', 4]].forEach(([act, n], k) => {
           pen.clearRect(0, 0, cell.width, cell.height);
           const L = FoeArt.looks[type],

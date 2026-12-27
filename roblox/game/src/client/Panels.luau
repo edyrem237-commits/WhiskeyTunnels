@@ -137,6 +137,7 @@ export type Panel = {
 	name: string,
 	sheet: number,
 	clear: number,
+	flash: number,
 	frame: CFrame,
 }
 
@@ -162,7 +163,7 @@ function Panels.take(): Panel
 	part.Transparency = 1
 	part.CFrame = AWAY
 	part.Parent = folder
-	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, frame = AWAY }
+	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, flash = 0, frame = AWAY }
 end
 
 function Panels.give(panel: Panel)
@@ -178,7 +179,8 @@ function Panels.size(name: string): (number, number)
 end
 
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
-function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?)
+-- `flash` 0..1 is the web hurt overlay (a red tint, not a different body).
+function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?)
 	local p = pictures[name]
 	if not p then
 		p = pictures["idle_0"]
@@ -211,6 +213,11 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 	if panel.clear ~= clear then
 		panel.clear = clear
 		panel.decals[p.sheet].Transparency = clear
+	end
+	local tint = flash or 0
+	if panel.flash ~= tint then
+		panel.flash = tint
+		panel.decals[p.sheet].Color3 = Color3.new(1, 1 - tint * 0.45, 1 - tint * 0.55)
 	end
 	local stand = if roll and roll ~= 0 then turn * CFrame.Angles(0, 0, roll) else turn
 	local frame = (stand + feet) * CFrame.new(p.shift)

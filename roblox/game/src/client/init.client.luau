@@ -33,6 +33,7 @@ local Stance = require(Shared.Stance)
 local Controls = require(Shared.Controls)
 local Forts = require(script.Forts)
 local Weather = require(script.Weather)
+local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
 local Crossbow = require(Shared.Crossbow)
 local Gear = require(Shared.Gear)
@@ -48,7 +49,7 @@ local me = Players.LocalPlayer
 -- From high in the +x +z corner through a narrow lens, which comes close to the web game's flat angle.
 local LENS = 20
 local BACK: CFrame = CFrame.lookAt(Vector3.new(math.cos(math.pi / 6), math.sqrt(2) / 2, math.cos(math.pi / 6)), Vector3.zero)
-local DISTANCE = 800 * TILE * math.sqrt(2) / 88 / 2 / math.tan(math.rad(LENS / 2))
+local DISTANCE = Look.cameraDistance(TILE)
 local spot = Vector3.new((Field.size / 2 + 0.5) * TILE, 0, (Field.size / 2 + 0.5) * TILE)
 local shake: number = 0
 local function follow(dt: number)
@@ -308,7 +309,7 @@ type Figure = {
 	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
 	name: string, art: string, class: string, npc: boolean,
 	feet: Vector3?, x: number, y: number, high: number,
-	hurtT: number, clock: number, octant: number?,
+	hurtT: number, clock: number, octant: number?, trailT: number,
 }
 type Kit = { combo: Swing.Combo }
 local figures: { [number]: Figure } = {}
@@ -320,7 +321,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
 			walked = 0, last = nil, roll = 0, name = name, art = Pose.prefix(class), class = class or "knight",
 			npc = class ~= nil,
-			feet = nil, x = -99, y = -99, high = 0, hurtT = 0, clock = id % 7 * 0.11,
+			feet = nil, x = -99, y = -99, high = 0, hurtT = 0, clock = id % 7 * 0.11, trailT = 0,
 		} :: Figure
 		figures[id] = f
 	end
@@ -830,7 +831,21 @@ local MOUSE: { [Enum.UserInputType]: string } = {
 	[Enum.UserInputType.MouseButton1] = "attack",
 	[Enum.UserInputType.MouseButton2] = "block",
 }
+local jumpSent = 0
+local function sendJump()
+	local now = os.clock()
+	if now - jumpSent < 0.08 then
+		return
+	end
+	jumpSent = now
+	act:FireServer("jump")
+end
+
 UserInputService.InputBegan:Connect(function(input, taken)
+	-- Space is often GameProcessed by the Humanoid; still tell the sim so coyote and jump-buffer match the web game.
+	if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
+		sendJump()
+	end
 	if taken then
 		return
 	end
@@ -1593,7 +1608,7 @@ local function onCharacter(character: Model)
 						+ Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
 				end
 			end
-			act:FireServer("jump")
+			sendJump()
 			play("jump")
 		end
 	end)
@@ -1644,7 +1659,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then
 				f.x, f.y, f.high = x, y, groundAt(x, y)
 			end
-			local ease = 1 - math.exp(-12 * dt)
+			local ease = 1 - math.exp(-Config.sendRate * dt)
 			f.x += (x - f.x) * ease
 			f.y += (y - f.y) * ease
 			f.high += (groundAt(f.x, f.y) - f.high) * math.min(1, 14 * dt)
@@ -1696,7 +1711,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			face = f.face,
 			down = down,
 			dead = facts:GetAttribute("Dead") == true,
-			hurt = f.hurtT > 0,
+			hurt = false,
 			help = fact(facts, "Help", 0),
 			swingN = poseSwing.n,
 			swingCell = if poseSwing.n > 0 then poseSwing:picture() else 0,
@@ -1708,7 +1723,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			moving = movingNow,
 			stride = f.walked,
 			clock = f.clock,
-			playerCut = player ~= nil,
+			playerCut = true,
 			lastFacing = f.octant,
 		}
 		local name = Pose.party(poseIn)
@@ -1721,7 +1736,16 @@ local function drawParty(dt: number, people: { Vector3 })
 				bob = Move.idleBob(f.clock)
 			end
 		end
-		Panels.show(f.panel, name, feet + Vector3.new(0, bob, 0), 0, if f.roll > 0.02 then f.roll else 0)
+		local flash = if f.hurtT > 0 then math.clamp(f.hurtT / 0.35, 0, 1) else 0
+		Panels.show(f.panel, name, feet + Vector3.new(0, bob, 0), 0, if f.roll > 0.02 then f.roll else 0, flash)
+		if slidingNow then
+			local sp = goingTiles / math.max(dt, 1e-4)
+			f.trailT -= dt
+			if f.trailT <= 0 and sp > 1.2 then
+				f.trailT = 0.09
+				Effects.puff(feet)
+			end
+		end
 		table.insert(people, feet)
 		if player ~= me then
 			local note = nil
@@ -1740,7 +1764,7 @@ local function drawParty(dt: number, people: { Vector3 })
 end
 
 local function drawZombies(dt: number, people: { Vector3 })
-	local ease = 1 - math.exp(-12 * dt)
+	local ease = 1 - math.exp(-Config.sendRate * dt)
 	local now = os.clock()
 	for slot, z in zombies do
 		if now - z.heard > 0.6 then
@@ -1756,7 +1780,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 		z.x += dx
 		z.y += dy
 		z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
-		z.walked += math.sqrt(dx * dx + dy * dy) * 4
+		z.walked = Pose.zombieWalk(z.walked, math.sqrt(dx * dx + dy * dy))
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
 		showZombiePanel(z, zombiePicture(z), feet)
 		if (z.hp or 1) < 0.999 then
@@ -1877,7 +1901,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	drawParty(dt, people)
 	drawZombies(dt, people)
 	Forts.frame()
-	Weather.frame(spot)
+	Weather.frame(spot, DISTANCE)
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
 	Effects.frame(dt, spot)

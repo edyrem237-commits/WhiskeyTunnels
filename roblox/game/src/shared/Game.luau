@@ -162,6 +162,8 @@ local function fresh(m: Member)
 	m.slide, m.slideCd = 0, 0
 	m.sliding, m.slideT, m.slideSp, m.slideGrace, m.hopSp = false, 0, 0, 0, 0
 	m.sprintHeld, m.airT, m.lastSp = false, 0, 0
+	m.coyoteT, m.jumpBufT, m.vx, m.vy = Stance.MOVE.coyote, 0, 0, 0
+	m.aimTime = nil
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
 	m.fatigueAt, m.prayerHold = nil, nil
@@ -213,7 +215,7 @@ local function add(self: Game, id: number, class: string?): Member
 		swing = if kit then Swing.new(kit.combo, kit.combo.reset * 2) else Swing.new(),
 		hit = {}, struck = 0, refunded = 0, aimed = 0,
 		pressing = false, nextFace = 0, nextAimed = 0,
-		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, helping = false,
+		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
@@ -792,7 +794,7 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local sway = (math.random() * 2 - 1) * Crossbow.spread()
+	local sway = (math.random() * 2 - 1) * Crossbow.spread(m.aimTime)
 	local aim = face + sway
 	m.face = face
 	m.reload = Crossbow.reloadSeconds(id, m.level)
@@ -827,28 +829,30 @@ function Game.strike(_self: Game, m: Member, face: number, aimed: number)
 end
 
 function Game.block(_self: Game, m: Member, on: boolean, side: number)
+	if Crossbow.held(m) then
+		-- Web js/27-crossbow.js: RMB aims a crossbow; hip fire if the string is not raised.
+		m.aiming = on
+		if on then
+			m.aimTime = m.aimTime or 0
+		else
+			m.aimTime = nil
+		end
+		m.guard = false
+		m.blocking = false
+		return
+	end
 	if on and not m.guard then
 		m.parry = Guard.parry
 	end
 	m.guard, m.side = on, side
 end
 
+-- Space only arms the web jump buffer. The sim spends it after this frame's ground blend (js/11-update.js).
 function Game.jump(_self: Game, m: Member)
 	if not standing(m) then
 		return
 	end
-	local walkSp = if m.kit then m.stats.speed else Knight.speed
-	local speed = m.lastSp or 0
-	local out = Stance.jump(m, {
-		grounded = (m.airT or 0) <= 0,
-		speed = if speed > 0.05 then speed else (if m.sliding then m.slideSp else walkSp),
-		walkSp = walkSp,
-		stamina = m.stamina,
-	})
-	if out.ok then
-		pay(m, costOf(m, out.cost), Numbers.jump.delay)
-		m.airT = Stance.hangTime()
-	end
+	m.jumpBufT = Stance.MOVE.jumpBuf
 end
 
 function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
@@ -862,7 +866,7 @@ end
 function Game.slideSpeed(m: Member, _dt: number): number
 	local walkSp = if m.kit then m.stats.speed else Knight.speed
 	if m.sliding then
-		return m.slideSp
+		return m.lastSp or m.slideSp
 	end
 	return if m.crouch then Stance.crouchSpeed(walkSp, m.stats.crouchSpeed) else walkSp
 end
@@ -892,6 +896,7 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 		stamina = m.stamina,
 		downhill = downhill,
 		crouchExtra = m.stats.crouchSpeed,
+		aiming = m.aiming == true,
 	})
 	if out.startedSlide then
 		pay(m, costOf(m, Stance.slideCost()), Numbers.jump.delay)
@@ -899,7 +904,10 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 		m.stamina = math.max(0, m.stamina - costOf(m, Stance.slideCostPerSec()) * dt)
 		m.rest = math.max(m.rest, 0.25)
 	end
-	m.slideSp = if m.sliding then out.pace else m.slideSp
+	-- slideSp stays the sprint the slide started from (web m.slideSp). Current speed is lastSp / out.pace.
+	if m.sliding then
+		m.lastSp = out.pace
+	end
 	local crouch = Stance.crouchData()
 	if m.crouch and not m.sliding and crouch and m.rest <= 0 and not m.blocking then
 		local regen = (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt
@@ -1448,13 +1456,57 @@ local function playerDriven(self: Game, m: Member): boolean
 	return not m.auto
 end
 
-local function walkSteer(self: Game, m: Member, dt: number)
+local function takeJump(self: Game, m: Member, grounded: boolean)
+	if (m.jumpBufT or 0) <= 0 then
+		return
+	end
+	local coyote = not grounded and (m.coyoteT or 0) > 0
+	if not grounded and not coyote then
+		return
+	end
+	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local speed = math.sqrt((m.vx or 0) ^ 2 + (m.vy or 0) ^ 2)
+	if speed < 0.05 then
+		speed = m.lastSp or 0
+	end
+	local out = Stance.jump(m, {
+		grounded = grounded,
+		coyote = coyote,
+		speed = if speed > 0.05 then speed else (if m.sliding then m.slideSp else walkSp),
+		walkSp = walkSp,
+		stamina = m.stamina,
+	})
+	if out.ok then
+		pay(m, costOf(m, out.cost), Numbers.jump.delay)
+		m.airT = Stance.hangTime()
+		m.coyoteT, m.jumpBufT = 0, 0
+		if out.fromSlide then
+			local vx, vy = m.vx or 0, m.vy or 0
+			local cur = math.sqrt(vx * vx + vy * vy)
+			local jx, jy: number, number
+			if cur > 0.15 then
+				jx, jy = vx / cur, vy / cur
+			elseif (m.steerX or 0) ~= 0 or (m.steerY or 0) ~= 0 then
+				local sl = math.sqrt((m.steerX or 0) ^ 2 + (m.steerY or 0) ^ 2)
+				jx, jy = (m.steerX or 0) / sl, (m.steerY or 0) / sl
+			else
+				jx, jy = math.cos(m.face), math.sin(m.face)
+			end
+			m.vx, m.vy = jx * out.launch, jy * out.launch
+			m.lastSp = out.launch
+		end
+	else
+		m.jumpBufT = 0
+	end
+end
+
+local function walkSteer(self: Game, m: Member, dt: number, grounded: boolean)
 	if not standing(m) or m.stun > 0 then
 		return
 	end
 	local sx, sy = m.steerX or 0, m.steerY or 0
 	local dir: Move.Dir? = if sx ~= 0 or sy ~= 0 then { x = sx, y = sy } else nil
-	if (m.sliding or (m.airT or 0) > 0) and not dir then
+	if (m.sliding or not grounded) and not dir then
 		dir = { x = math.cos(m.heading), y = math.sin(m.heading) }
 	end
 	local walkSp = if m.stats.speed > 0 then m.stats.speed else Knight.speed
@@ -1473,16 +1525,34 @@ local function walkSteer(self: Game, m: Member, dt: number)
 		water = Field.water(m.x, m.y),
 	})
 	if m.sliding then
-		pace = m.slideSp
+		pace = m.lastSp or m.slideSp
 	end
-	if (m.airT or 0) > 0 then
-		local last = math.max(m.hopSp, m.slideSp, pace)
-		pace = Stance.airLimit(m, last, pace, dt, dir ~= nil)
-	elseif m.hopSp > 0 then
+	if m.aiming == true then
+		pace *= 0.5
+	end
+	if grounded and m.hopSp > 0 then
 		m.hopSp = 0
 	end
-	if dir and pace > 0 then
-		m.x, m.y = Move.advance(m.x, m.y, dir, pace * dt, Field.passableParty)
+	local vx, vy = Stance.drive({
+		dt = dt,
+		dir = dir,
+		pace = pace,
+		walkSp = walkSp,
+		grounded = grounded,
+		sliding = m.sliding == true,
+		hopSp = m.hopSp,
+		vx = m.vx or 0,
+		vy = m.vy or 0,
+		heading = m.heading,
+	})
+	m.vx, m.vy = vx, vy
+	takeJump(self, m, grounded)
+	vx, vy = m.vx or 0, m.vy or 0
+	local spd = math.sqrt(vx * vx + vy * vy)
+	m.lastSp = spd
+	if spd > 0.01 then
+		local stepDir: Move.Dir = { x = vx / spd, y = vy / spd }
+		m.x, m.y = Move.advance(m.x, m.y, stepDir, spd * dt, Field.passableParty)
 		if sx ~= 0 or sy ~= 0 then
 			m.face = math.atan2(sy, sx)
 		end
@@ -1523,7 +1593,14 @@ local function stepMember(self: Game, m: Member, dt: number)
 	m.hurt = math.max(0, m.hurt - dt)
 	m.slow = math.max(0, m.slow - dt)
 	m.stun = math.max(0, m.stun - dt)
-	m.airT = math.max(0, (m.airT or 0) - dt)
+	local grounded = (m.airT or 0) <= 0
+	m.coyoteT = if grounded then Stance.MOVE.coyote else math.max(0, (m.coyoteT or 0) - dt)
+	m.jumpBufT = math.max(0, (m.jumpBufT or 0) - dt)
+	if m.aiming == true then
+		m.aimTime = (m.aimTime or 0) + dt
+	else
+		m.aimTime = nil
+	end
 	m.riposte = math.max(0, m.riposte - dt)
 	m.follow = math.max(0, m.follow - dt)
 	m.burst = math.max(0, m.burst - dt)
@@ -1549,13 +1626,16 @@ local function stepMember(self: Game, m: Member, dt: number)
 		KnightAuto.act(self :: any, RULES, m, self:pilotOf(m.id) or m, dt)
 	end
 	if playerDriven(self, m) then
-		walkSteer(self, m, dt)
+		walkSteer(self, m, dt, grounded)
 	end
+	m.airT = math.max(0, (m.airT or 0) - dt)
 	if (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
 		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
 	end
-	local gone = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2)
-	m.lastSp = if dt > 0 then gone / dt else 0
+	if not playerDriven(self, m) then
+		local gone = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2)
+		m.lastSp = if dt > 0 then gone / dt else 0
+	end
 	m.lastX, m.lastY = m.x, m.y
 	if m.fury > 0 then
 		local near = false

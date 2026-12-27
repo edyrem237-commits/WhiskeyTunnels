@@ -4,7 +4,7 @@ local Numbers = require("./data/Numbers")
 
 local DAY = 300
 local NIGHT = 300
-local WEATHER_SECONDS = 90
+-- Web js/11-update.js: weather.timer = 75 + rnd()*60. Clock-hash stands in for the world seed.
 local WEATHERS = { "sunny", "rainy", "thunder", "windy" }
 
 local Look = {}
@@ -19,10 +19,19 @@ export type Sky = {
 }
 
 function Look.sky(clock: number, torch: boolean?): Sky
-	local span = DAY + NIGHT
-	local inDay = clock % span
+	local daySpan = DAY + NIGHT
+	local inDay = clock % daySpan
 	local night = inDay >= DAY
-	local weather = WEATHERS[(math.floor(clock / WEATHER_SECONDS) % #WEATHERS) + 1]
+	local t, n = 0, 0
+	while true do
+		local weatherSpan = 75 + (n * 17 % 60)
+		if t + weatherSpan > clock then
+			break
+		end
+		t += weatherSpan
+		n += 1
+	end
+	local weather = WEATHERS[(n % #WEATHERS) + 1]
 	local v = (Numbers :: any).vision
 	local near = if v then (if night then v.nightNear else v.near) else (if night then 2 else 4)
 	local ahead = if v then (if night then v.nightAhead else v.ahead) else (if night then 4.5 else 14)
@@ -33,7 +42,7 @@ function Look.sky(clock: number, torch: boolean?): Sky
 	return {
 		night = night,
 		weather = weather,
-		cycle = inDay / span,
+		cycle = inDay / daySpan,
 		rain = weather == "rainy" or weather == "thunder",
 		fogStart = near,
 		fogEnd = ahead + 2,
@@ -45,6 +54,21 @@ function Look.fogColor(night: boolean): { number }
 		return { 18, 20, 28 }
 	end
 	return { 148, 158, 148 }
+end
+
+-- Same iso camera distance as init.client (800px view, 88px web tile, FOV 20).
+function Look.cameraDistance(tile: number): number
+	local lens = 20
+	return 800 * tile * math.sqrt(2) / 88 / 2 / math.tan(math.rad(lens / 2))
+end
+
+-- Lighting fog in studs. Web fogStart/fogEnd are tile vision around the player, not camera distance.
+-- Using those radii * tile as Lighting.FogStart/FogEnd (64 studs) while the iso camera sits ~146 studs
+-- away paints the whole view FogColor — the 8924af1 gray-green screen.
+function Look.haze(cameraDist: number, night: boolean): (number, number)
+	local start = cameraDist * 1.25
+	local finish = cameraDist * (if night then 1.85 else 2.4)
+	return start, finish
 end
 
 return Look
