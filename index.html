@@ -198,6 +198,7 @@
             <p id="offlineNote" role="status" hidden></p>
             <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
             <button id="creditsButton" aria-haspopup="dialog" aria-controls="credits">Credits</button>
+            <button id="diffButton" aria-haspopup="dialog" aria-controls="editionDiff" hidden></button>
           </nav>
           <dialog id="versionHistory" aria-labelledby="versionTitle">
             <header>
@@ -208,6 +209,19 @@
               <input id="versionPhrase" autocomplete="off" spellcheck="false" />
             </header>
             <ol reversed tabindex="0" aria-label="Updates, newest first"></ol>
+          </dialog>
+          <dialog id="editionDiff" aria-labelledby="diffTitle">
+            <header>
+              <h2 id="diffTitle">Home and public</h2>
+              <p id="diffFrom"></p>
+              <form method="dialog"><button autofocus>Close</button></form>
+            </header>
+            <section tabindex="0" aria-labelledby="diffTitle">
+              <h3>Only at home</h3>
+              <p id="diffKept"></p>
+              <h3 id="diffCount"></h3>
+              <ul id="diffNew"></ul>
+            </section>
           </dialog>
           <dialog id="credits" aria-labelledby="creditsTitle">
             <header>

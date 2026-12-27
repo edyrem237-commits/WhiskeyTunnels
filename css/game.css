@@ -622,7 +622,7 @@ input[type='range'] {
 .menu-nav:before {
   flex: none;
 }
-#menu .menu-nav :is(#versionButton, #creditsButton) {
+#menu .menu-nav :is(#versionButton, #creditsButton, #diffButton) {
   font:
     12px/1.5 system-ui,
     sans-serif;
@@ -635,10 +635,10 @@ input[type='range'] {
   border-top: 1px solid var(--edge);
   padding: 12px 0 4px;
 }
-#menu .menu-nav :is(#versionButton, #creditsButton):hover {
+#menu .menu-nav :is(#versionButton, #creditsButton, #diffButton):hover {
   background: var(--lift);
 }
-:is(#versionHistory, #credits) {
+:is(#versionHistory, #credits, #editionDiff) {
   width: min(590px, 94 * var(--vw));
   padding: 0;
   color: var(--paper);
@@ -646,15 +646,15 @@ input[type='range'] {
   border: 6px double var(--edge);
   box-shadow: 0 12px 42px #0009;
 }
-:is(#versionHistory, #credits)::backdrop {
+:is(#versionHistory, #credits, #editionDiff)::backdrop {
   background: #0b0808cf;
 }
-:is(#versionHistory, #credits) header {
+:is(#versionHistory, #credits, #editionDiff) header {
   position: relative;
   padding: 20px 24px 12px;
   border-bottom: 1px solid var(--edge);
 }
-:is(#versionHistory, #credits) h2 {
+:is(#versionHistory, #credits, #editionDiff) h2 {
   font: clamp(22px, 4 * var(--vw), 32px) var(--display);
   text-transform: none;
   margin: 6px 0 0;
@@ -662,7 +662,7 @@ input[type='range'] {
   color: inherit;
   border: none;
 }
-:is(#versionHistory, #credits) form {
+:is(#versionHistory, #credits, #editionDiff) form {
   position: absolute;
   right: 18px;
   bottom: 14px;
@@ -696,7 +696,7 @@ input[type='range'] {
   letter-spacing: 0.1em;
   color: #d1cdc4;
 }
-:is(#versionHistory ol, #credits ul) {
+:is(#versionHistory ol, #credits ul, #editionDiff ul) {
   max-height: min(56 * var(--vh), 470px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -733,38 +733,58 @@ input[type='range'] {
     display: block;
     margin-top: 4px;
   }
-  :is(#versionHistory, #credits) header {
+  :is(#versionHistory, #credits, #editionDiff) header {
     padding-inline: 14px;
   }
-  :is(#versionHistory, #credits) form {
+  :is(#versionHistory, #credits, #editionDiff) form {
     right: 9px;
   }
-  #menu :is(#versionHistory, #credits) button {
+  #menu :is(#versionHistory, #credits, #editionDiff) button {
     font-size: 16px;
   }
 }
-#menu .menu-nav #creditsButton {
+#menu .menu-nav :is(#creditsButton, #diffButton) {
   margin-top: 0;
   border-top: 0;
   padding-top: 4px;
 }
-#credits li {
+#editionDiff h3 {
+  margin: 18px 0 0;
+  padding: 0;
+  font: 12px system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #d1cdc4;
+}
+#editionDiff section {
+  max-height: min(60 * var(--vh), 500px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #8b8983 #1c1c1e;
+}
+#editionDiff section > :is(h3, p) {
+  margin-inline: 24px;
+}
+#editionDiff section ul {
+  max-height: none;
+}
+:is(#credits, #editionDiff) li {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-#credits li:last-child {
+:is(#credits, #editionDiff) li:last-child {
   border-bottom: 0;
 }
-#credits strong {
+:is(#credits, #editionDiff) strong {
   font: 23px var(--display);
 }
-#credits p {
+:is(#credits, #editionDiff) p {
   margin: 4px 0;
   color: #ccc9c4;
   font-size: 14px;
   line-height: 1.5;
 }
-#credits header p {
+:is(#credits, #editionDiff) header p {
   max-width: 75%;
 }
 #credits a {
@@ -846,7 +866,7 @@ input[type='range'] {
   letter-spacing: 0.06em;
 }
 #menu[data-screen='multiplayer']
-  :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton, #creditsButton) {
+  :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton, #creditsButton, #diffButton) {
   display: none;
 }
 #menu[data-screen='multiplayer'] .menu-nav .screen-label {
@@ -1221,7 +1241,7 @@ input[type='range'] {
   #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
     padding-bottom: 10px;
   }
-  #menu .menu-nav :is(#versionButton, #creditsButton) {
+  #menu .menu-nav :is(#versionButton, #creditsButton, #diffButton) {
     font-size: 11px;
     letter-spacing: 0.02em;
     padding: 6px 0 2px;

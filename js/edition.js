@@ -10,6 +10,8 @@ if (WT_EDITION.startsWith('__')) WT_EDITION = 'local';
 var WT_HOME_ONLY = {
   modes: ['story', 'devtest'], // data-mode of the menu's buttons: story, dungeon, waves, devtest
   links: ['dev', 'moment', 'watch', 'stage', 'godmode', 'characterPreview'], // test links (?dev=gym)
+  // the same in words, for the list on the home menu. Keep it in step with what the public edition leaves out
+  names: ['Campaign', 'Dev Test and test links', 'editor and edit mode', 'character creator', 'full version notes'],
   parts: [
     '.menu-editor',
     '#ventureSceneCount',

@@ -63,7 +63,7 @@ jobs:
       - name: The public edition at the main link, the home edition in its folder
         run: |
           node tools/build-site.js public .release site
-          node tools/build-site.js home . site/lalulelilo
+          node tools/build-site.js home . site/lalulelilo .release
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -40,7 +40,15 @@ function attractFrame(dt) {
   if (state !== 'menu') attractOn = false; // a run has taken over the world
   const place = attractPlace();
   if (place === 'off' || !attractOn) menu.classList.remove('fight-window', 'fight-behind');
-  if (place === 'off' || settingsOpen() || versionHistory.open || creditsPage.open || document.hidden || !recRun.names)
+  if (
+    place === 'off' ||
+    settingsOpen() ||
+    versionHistory.open ||
+    creditsPage.open ||
+    diffPage.open ||
+    document.hidden ||
+    !recRun.names
+  )
     return;
   attractWait += dt;
   if (attractWait < ATTRACT_STEP - 0.004) return;

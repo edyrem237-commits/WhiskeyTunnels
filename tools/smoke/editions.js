@@ -2,7 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { buildSite } = require('../build-site');
+const { buildSite, noteTitles } = require('../build-site');
 
 /** The website as the deploy leaves it: the public edition at the main link, the locked home edition in its folder. */
 module.exports = async ({ browser, check, watch, shots, root }) => {
@@ -10,7 +10,8 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     home = path.join(site, 'lalulelilo'),
     TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }; // prettier-ignore
   buildSite('public', root, site, 'aaaa1111');
-  buildSite('home', root, home, 'bbbb2222');
+  const notes = noteTitles(root);
+  buildSite('home', root, home, 'bbbb2222', { notes: notes.slice(0, -2), date: '2026-12-26T12:00:00Z' });
   check(!fs.existsSync(path.join(site, 'editor.html')) && fs.existsSync(path.join(home, 'editor.html')), 'the editor is only at home'); // prettier-ignore
   const asked = [];
   const server = http.createServer((req, res) => {
@@ -42,7 +43,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     search: location.search,
     menu: menu.style.display !== 'none',
     modes: [...modeButtons].map(b => b.getAttribute('data-mode')),
-    shown: [...document.querySelectorAll('.menu-editor, #versionPhrase, #sEditor')].filter(e => e.getClientRects().length).length, // prettier-ignore
+    shown: [...document.querySelectorAll('.menu-editor, #versionPhrase, #sEditor, #diffButton')].filter(e => e.getClientRects().length).length, // prettier-ignore
   }));
   check(open.edition === 'public' && open.menu && open.search === '?join=ABC123', 'the public edition opens at once, without test links, and keeps invites'); // prettier-ignore
   check(open.modes.join() === 'dungeon,waves' && !open.shown, 'and leaves out what is home only: ' + open.modes); // prettier-ignore
@@ -72,6 +73,17 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   check(await page.locator('#menu').isVisible(), 'the word opens it');
   await page.screenshot({ path: path.join(shots, 'editions-home.png') });
   const kept = await page.evaluate(async () => ({ best: bestWave, sounds: Object.keys(await WT_SND_DB.all()), modes: modeButtons.length })); // prettier-ignore
+  await page.click('#diffButton');
+  const diff = await page.evaluate(() => ({
+    button: diffButton.textContent,
+    fresh: [...document.querySelectorAll('#diffNew strong')].map(e => e.textContent),
+    kept: document.getElementById('diffKept').textContent,
+    from: document.getElementById('diffFrom').textContent,
+  }));
+  await page.screenshot({ path: path.join(shots, 'editions-diff.png') });
+  check(diff.button === '2 updates not public yet' && diff.fresh.join() === notes.slice(-2).reverse().join() && diff.kept.includes('Campaign') && diff.from.includes('2026'), 'the home menu lists what the public game does not have ' + JSON.stringify(diff)); // prettier-ignore
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('#editionDiff').isVisible()), 'Escape closes the list');
   check(kept.best === 7 && kept.sounds.join() === 'x' && kept.modes === 4, 'home starts with the saves from the main link ' + JSON.stringify(kept)); // prettier-ignore
   await page.evaluate(() => {
     localStorage.setItem('wt-best-wave', '30');
