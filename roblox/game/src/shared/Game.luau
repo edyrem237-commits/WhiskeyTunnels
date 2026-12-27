@@ -24,11 +24,26 @@ local Fort = require("./Fort")
 local Move = require("./Move")
 local Stance = require("./Stance")
 local Crossbow = require("./Crossbow")
+local Bow = require("./Bow")
+local Engineer = require("./Engineer")
+local Bard = require("./Bard")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
+
 local W, Scale, Hot = Numbers.waves, Numbers.scaling, Numbers.intensity
 local C, Rage = Numbers.companions, Numbers.companions.rage
 local Knight, Guard, Down, Infection = Numbers.knight, Numbers.guard, Numbers.down, W.infection
+
+local function walkOf(m: Common.Member): number
+	local stats = m.stats
+	local base = if m.kit and stats and stats.speed > 0 then stats.speed else Knight.speed
+	local pace = Bard.amount(m.tunes, "pace")
+	local song = 1
+	if m.playing == true and m.mind and m.mind.class == "bard" then
+		song = Bard.at(m.instrument or 1).walk
+	end
+	return base * (1 + pace) * song
+end
 
 export type Member = Common.Member
 export type Zombie = Common.Zombie
@@ -86,6 +101,7 @@ function Game.new(friends: boolean?)
 		hostId = nil :: number?,
 		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
 		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
+		guns = {} :: { Engineer.Gun },
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -120,7 +136,7 @@ end
 -- What levels gave in stamina makes more swings, so a swing does not cost more of it.
 local function costOf(m: Member, points: number): number
 	local grown = (if m.kit then m.kit.staminaPerLevel else Knight.staminaPerLevel) * (m.level - 1)
-	return points * m.maxStamina / Scale.reference * (1 - grown / m.maxStamina)
+	return points * m.maxStamina / Scale.reference * (1 - grown / m.maxStamina) * (1 - Bard.amount(m.tunes, "thrift"))
 end
 
 ---------- the party ----------
@@ -179,6 +195,12 @@ local function fresh(m: Member)
 	end
 	m.steerX, m.steerY, m.pushX, m.pushY, m.glideCovered = 0, 0, 0, 0, 0
 	m.reload, m.aiming, m.xb = 0, false, nil
+	m.bowDraw, m.bowDrawing = nil, false
+	m.tunes = {}
+	m.instrument = 1
+	m.playing = false
+	m.markOn, m.markLeft = nil, 0
+	m.quickNockT = 0
 	-- Knight loadout includes a torch; companions do not start with one (js/03-party.js light).
 	m.torch = m.kit == nil
 	m.weapon = Gear.defaultWeapon(m)
@@ -192,7 +214,7 @@ local function fresh(m: Member)
 end
 
 local function add(self: Game, id: number, class: string?): Member
-	local kit: Kit? = if class then (C.kits :: any)[class] else nil
+	local kit: Kit? = if class then Companion.kit(class) else nil
 	local x, y = Field.size / 2 + 0.5, Field.size / 2 + 0.5
 	if class then
 		-- beside whoever is there; angle matches the old `-i * 2` when ids were -1, -2, -3
@@ -259,6 +281,15 @@ local function add(self: Game, id: number, class: string?): Member
 		way = nil,
 		orderTrail = nil,
 		spellPick = 0,
+		subclass = class,
+		bowDraw = nil,
+		bowDrawing = false,
+		tunes = {},
+		instrument = 1,
+		playing = false,
+		markOn = nil,
+		markLeft = 0,
+		quickNockT = 0,
 	}
 	m.stats.spells = {}
 	-- whoever joins a run under way starts at the level of the others
@@ -808,6 +839,31 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 	table.insert(self.news, { "bolt", m.id, aim })
 end
 
+local function shootBow(self: Game, m: Member, face: number)
+	if (m.reload or 0) > 0 then
+		return
+	end
+	local quick = (m.quickNockT or 0) > 0 and m.level >= (Numbers.levels.spike or 5)
+	if not m.bowDrawing and not quick then
+		return
+	end
+	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
+		table.insert(self.news, { "winded", m.id })
+		return
+	end
+	local bm = Bow.metrics(if quick then 0.55 else m.bowDraw, 1)
+	local sway = bm.sway + (math.random() * 2 - 1) * bm.spread
+	local aim = face + sway
+	local speed = Bow.shotSpeed(m) * Bow.speedFrac(bm.power)
+	m.face = face
+	m.reload = Bow.reloadOf(m)
+	m.bowDrawing = false
+	m.bowDraw = nil
+	m.quickNockT = 0
+	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power, Bow.shotRange(m), Bow.maxTargets(m), speed, "bow")
+	table.insert(self.news, { "bolt", m.id, aim })
+end
+
 -- R toggles the reload widget. Returns a short tag for the HUD.
 function Game.xbKey(_self: Game, m: Member): string
 	if not Crossbow.held(m) or m.hp <= 0 then
@@ -866,6 +922,17 @@ function Game.attack(self: Game, m: Member, face: number, aimed: number)
 		shootCrossbow(self, m, face)
 		return
 	end
+	if Bow.held(m) then
+		shootBow(self, m, face)
+		return
+	end
+	if m.playing == true or (m.mind and m.mind.class == "bard" and (m.instrument or 0) > 0) then
+		-- Bard: E has an instrument out; LMB held plays (js/63-bard.js).
+		if (m.instrument or 0) > 0 then
+			m.playing = true
+			return
+		end
+	end
 	if m.swing.n > 0 then
 		m.swing.queued = true
 	else
@@ -876,6 +943,7 @@ end
 -- The button is let go, or a queued swing begins: this is where it goes.
 function Game.strike(_self: Game, m: Member, face: number, aimed: number)
 	m.pressing, m.nextFace, m.nextAimed = false, face, aimed
+	m.playing = false
 	m.swing.held = false
 	if m.swing.n > 0 and m.swing:through() < 0.2 then
 		m.swing.face, m.face, m.aimed = face, face, aimed
@@ -890,6 +958,17 @@ function Game.block(_self: Game, m: Member, on: boolean, side: number)
 			m.aimTime = m.aimTime or 0
 		else
 			m.aimTime = nil
+		end
+		m.guard = false
+		m.blocking = false
+		return
+	end
+	if Bow.held(m) then
+		m.bowDrawing = on
+		if on then
+			m.bowDraw = m.bowDraw or 0
+		else
+			m.bowDraw = nil
 		end
 		m.guard = false
 		m.blocking = false
@@ -918,6 +997,105 @@ function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
 end
 
 -- Belt slot 3 / key 3: js/04-world.js setTorch. Toggles eq.offhand torch.
+-- E: Mage/Cleric wheel is client-side. Ranger marks, Engineer deploys, Bard cycles, Barbarian charges.
+function Game.ability(self: Game, m: Member, face: number?): boolean
+	if not standing(m) then
+		return false
+	end
+	if face then
+		m.face = face
+	end
+	local cls = if m.mind then m.mind.class else "knight"
+	local cd = if m.mind then m.mind.cooldowns else nil
+	if cls == "ranger" then
+		if cd and (cd.markTarget or 0) > 0 then
+			return false
+		end
+		local best: Zombie? = nil
+		local bd = 14
+		for _, z in self.zombies do
+			if z.hp > 0 then
+				local d = apart(z, m)
+				local off = math.abs(turn(m.face, math.atan2(z.y - m.y, z.x - m.x)))
+				if d < bd and off < 0.55 then
+					best, bd = z, d
+				end
+			end
+		end
+		if not best then
+			return false
+		end
+		m.markOn, m.markLeft = best, 8
+		if cd then
+			cd.markTarget = 12
+		end
+		table.insert(self.news, { "mark", m.id, best.slot })
+		return true
+	elseif cls == "engineer" then
+		if cd and (cd.swivelGun or 0) > 0 then
+			return false
+		end
+		local auto = m.subclass == "glyph_engineer"
+		local g = Engineer.place(self.guns, m, auto)
+		if not g then
+			return false
+		end
+		if cd then
+			cd.swivelGun = Engineer.spec(auto).cooldown
+		end
+		table.insert(self.news, { "turret", g.x, g.y, m.id, if auto then 1 else 0 })
+		return true
+	elseif cls == "bard" then
+		m.instrument = Bard.nextIndex(m.instrument or 1)
+		local inst = Bard.at(m.instrument or 1)
+		table.insert(self.news, { "tune", m.id, inst.id, inst.name })
+		return true
+	elseif cls == "barbarian" then
+		if cd and (cd.charge or 0) > 0 then
+			return false
+		end
+		if cd then
+			cd.charge = (C.charge and C.charge.cooldown) or 10
+		end
+		if m.mind then
+			m.mind.dash = { x = math.cos(m.face), y = math.sin(m.face), left = C.charge.time, hit = {} }
+		end
+		table.insert(self.news, { "charge", m.id, m.face })
+		return true
+	end
+	return false
+end
+
+-- Click a companion card to cycle that slot through the Waves roster (mage/cleric/barbarian/ranger/engineer/bard).
+function Game.cycleClass(self: Game, id: number): string?
+	local who: Member? = nil
+	for _, m in self.members do
+		if m.id == id then
+			who = m
+			break
+		end
+	end
+	if not who or not who.mind then
+		return nil
+	end
+	local next = Companion.nextClass(who.mind.class)
+	local kit = Companion.kit(next)
+	if not kit then
+		return nil
+	end
+	who.kit = kit
+	who.mind = Companion.mind(next)
+	who.mind.potions = kit.potions
+	who.subclass = next
+	who.size = kit.size
+	who.swing = Swing.new(kit.combo, kit.combo.reset * 2)
+	fresh(who)
+	local level = lead(self)
+	setLevel(who, level)
+	table.insert(self.news, { "class", who.id, next })
+	return next
+end
+
 function Game.torch(_self: Game, m: Member, on: boolean?)
 	if on == nil then
 		m.torch = not (m.torch == true)
@@ -927,7 +1105,7 @@ function Game.torch(_self: Game, m: Member, on: boolean?)
 end
 
 function Game.slideSpeed(m: Member, _dt: number): number
-	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local walkSp = walkOf(m)
 	if m.sliding then
 		return m.lastSp or m.slideSp
 	end
@@ -935,7 +1113,7 @@ function Game.slideSpeed(m: Member, _dt: number): number
 end
 
 function Game.stepCrouch(self: Game, m: Member, dt: number)
-	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local walkSp = walkOf(m)
 	-- lastX is snapped to x at the end of the previous step, so this frame's crouch must use lastSp (web vx/vy).
 	local speed = m.lastSp or 0
 	if m.sliding then
@@ -1179,6 +1357,13 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	if z.hp < z.maxHp * 0.3 then
 		damage *= 1 + m.stats.execute
 	end
+	for _, p in self.members do
+		if p.markOn == z and (p.markLeft or 0) > 0 then
+			damage *= 1.15
+			break
+		end
+	end
+	damage *= 1 + Bard.amount(m.tunes, "power")
 	damage *= Waves.power(fightLevel(self, m)) / Waves.power(z.level)
 	local away = math.atan2(z.y - from.y, z.x - from.x)
 	local last = how == "swing" and m.swing:finisher()
@@ -1333,6 +1518,7 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	if m.crouch then
 		armor = math.min(0.9, armor + (m.stats.crouchArmor or 0))
 	end
+	armor = math.min(0.9, armor + Bard.amount(m.tunes, "guard"))
 	damage = math.round(damage * (1 - armor))
 	if damage <= 0 or not standing(m) then
 		return
@@ -1527,7 +1713,7 @@ local function takeJump(self: Game, m: Member, grounded: boolean)
 	if not grounded and not coyote then
 		return
 	end
-	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local walkSp = walkOf(m)
 	local speed = math.sqrt((m.vx or 0) ^ 2 + (m.vy or 0) ^ 2)
 	if speed < 0.05 then
 		speed = m.lastSp or 0
@@ -1572,7 +1758,7 @@ local function walkSteer(self: Game, m: Member, dt: number, grounded: boolean)
 	if (m.sliding or not grounded) and not dir then
 		dir = { x = math.cos(m.heading), y = math.sin(m.heading) }
 	end
-	local walkSp = if m.stats.speed > 0 then m.stats.speed else Knight.speed
+	local walkSp = walkOf(m)
 	local pace = Move.tilesPerSecond({
 		speed = walkSp,
 		up = true,
@@ -1664,6 +1850,26 @@ local function stepMember(self: Game, m: Member, dt: number)
 	else
 		m.aimTime = nil
 	end
+	if m.bowDrawing == true then
+		m.bowDraw = (m.bowDraw or 0) + dt
+	end
+	m.quickNockT = math.max(0, (m.quickNockT or 0) - dt)
+	m.markLeft = math.max(0, (m.markLeft or 0) - dt)
+	if (m.markLeft or 0) <= 0 then
+		m.markOn = nil
+	end
+	if m.tunes then
+		Bard.tick(m.tunes, dt)
+	end
+	if m.playing == true and m.mind and m.mind.class == "bard" then
+		local inst = Bard.at(m.instrument or 1)
+		for _, p in self.members do
+			if standing(p) and apart(p, m) <= Bard.range then
+				p.tunes = p.tunes or {}
+				Bard.apply(p.tunes, inst, true)
+			end
+		end
+	end
 	m.riposte = math.max(0, m.riposte - dt)
 	m.follow = math.max(0, m.follow - dt)
 	m.burst = math.max(0, m.burst - dt)
@@ -1694,6 +1900,8 @@ local function stepMember(self: Game, m: Member, dt: number)
 				m.xb = nil
 			end
 		end
+	elseif Bow.held(m) then
+		m.reload = math.max(0, (m.reload or 0) - dt)
 	else
 		m.reload = 0
 		m.xb = nil
@@ -2479,6 +2687,66 @@ function Game.step(self: Game, dt: number)
 			end
 		end
 	end
+	for i = #self.guns, 1, -1 do
+		local g = self.guns[i]
+		g.cd = math.max(0, g.cd - dt)
+		if g.kind == "barricade" then
+			g.left -= dt
+			if g.left <= 0 then
+				table.remove(self.guns, i)
+			end
+			continue
+		end
+		local owner: Member? = nil
+		for _, mem in self.members do
+			if mem.id == g.by then
+				owner = mem
+				break
+			end
+		end
+		if not owner or owner.dead then
+			table.remove(self.guns, i)
+			continue
+		end
+		local manned = false
+		if not g.auto then
+			for _, mem in self.members do
+				if standing(mem) and mem.helping and Engineer.near({ g }, mem, g.by) == g then
+					g.face = mem.face
+					manned = true
+					break
+				end
+			end
+			if not manned then
+				continue
+			end
+		end
+		if g.cd > 0 or g.left <= 0 then
+			continue
+		end
+		local spec = Engineer.spec(g.auto)
+		local best: Zombie? = nil
+		local bd = spec.range
+		for _, z in self.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - g.x) ^ 2 + (z.y - g.y) ^ 2)
+				if d < bd then
+					best, bd = z, d
+				end
+			end
+		end
+		if best then
+			g.cd = spec.reload
+			g.left -= 1
+			g.face = math.atan2(best.y - g.y, best.x - g.x)
+			local dmg = Gear.item(Gear.weaponOf(owner))
+			local hurt = (if dmg then dmg.damage else 23) * spec.damage * (1 + owner.stats.damage)
+			fireBolt(self, owner, g.x, g.y, g.face, hurt, spec.range, spec.pierce, spec.boltSpeed, "turret")
+			if g.left <= 0 then
+				table.remove(self.guns, i)
+			end
+		end
+	end
 	stepZombies(self, dt)
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
 end
@@ -2526,6 +2794,12 @@ function Game.swapFromPack(self: Game, m: Member): boolean
 end
 
 function Game.interact(self: Game, m: Member): boolean
+	local gun = Engineer.near(self.guns, m, m.id)
+	if gun and not gun.auto then
+		Engineer.pickup(self.guns, gun, if m.mind then m.mind.cooldowns else {})
+		table.insert(self.news, { "fold", m.id, gun.x, gun.y })
+		return true
+	end
 	if self:takePickup(m) then
 		return true
 	end

@@ -3,7 +3,7 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `70d2242`.  
-**Roblox this stage:** fog strip-merge + hide tall objects; companion 5-cut and zombie 8-walk film; crossbow gesture reload; water sink.  
+**Roblox this stage:** Stutter: Snap keep/tau, snapshot interpolation, camera XZ ease, fog CFrame skip, F3 overlay. Ranger / Engineer / Bard (compact 2× film, abilities, kits) kept from the paused class pass.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game.
 
@@ -39,9 +39,9 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | ID | Item | Web | Roblox | Pri | Status |
 | --- | --- | --- | --- | --- | --- |
 | P1a | Knight, Mage, Cleric, Barbarian | `defaults.json` | playable / companions | P1 | **done** |
-| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | — | P2 | **missing** |
+| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | `Bow` / `Engineer` / `Bard` + filmed ranger/engineer/bard; cycle via portrait | P2 | **partial** (base three playable; subclasses reuse the base body; musketeer / carpenter / glyph not separate) |
 | P1c | Dark Priest | `CLASSES_OFF` | — | — | **excluded** on web menu |
-| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` | base-tier film only | P2 | **missing** |
+| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` | `Clothes.luau` class palettes; sprites already wear them | P2 | **partial** (class palettes; 70 shop ladders unfilmed — sheet budget) |
 | C11b | Hair 150 / face / beards | `js/19-*.js` | baked into sprites | P2 | **partial** (no picker) |
 
 ### Controls (`KB_DEFAULT` `js/01-config.js`)
@@ -55,6 +55,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I; R is crossbow reload | **partial** (R reload this stage; Tab/musket/dump still missing) |
 | F5h | Torch key 3 / belt slot 3 | `setTorch` | `Game.torch` + belt | **done** (this stage) |
 | F5f | Keyboard map K, settings | yes | — | **missing** |
+| F5i | F3 perf overlay | web GPU name | frames vs SNAP keep/lerp/hard | **done** (Roblox-only) |
 | F5g | Quests / world map / village | campaign | — | **excluded** |
 
 ### UI screens
@@ -65,10 +66,10 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | UI2 | Isometric camera | canvas | `BACK` CFrame FOV 20 | **done** |
 | UI3–UI7 | Party cards, belt, portraits, loadouts, flash | `js/14-hud.js` | Hud / HudView | **done** |
 | UI8 | Spell wheel | `js/09-spellwheel.js` | SpellRadial / SpellWheel | **done** |
-| UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **done** (4 classes) |
+| UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **partial** (7 class names; extra classes use generated perk trees, not unique designer layouts) |
 | UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves | **partial** / **missing** |
 | UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | — | **missing** |
-| UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` | `Hud.crossbow` + R pull/quiver; RMB aim | **partial** (widget + gesture this stage; aim cone lines still missing) |
+| UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` | `Hud.crossbow` + R pull/quiver; `Hud.spread` two-line cone | **done** (luau; not Studio) |
 
 ### Combat
 
@@ -82,7 +83,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | C8 | Companion AI, `~`, orders | Companion | Companion, Orders | **done** |
 | C10 | Crossbow RMB aim, hip vs tight spread, reload | `js/27-crossbow.js` | `Crossbow.luau` + `Game.xb*` + R widget | **partial** (aim/spread + pull/bolt gesture this stage; AI still uses the timer) |
 | C12 | Stray rot | `tickStrays` | `Game.stepStrays` | **done** |
-| C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | — | **missing** |
+| C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | `Bow.luau` + `Bard.luau` | **partial** (bow + bard; musket / runes / glyphs still missing) |
 | C14 | Intensity, recoil, death choreography (`js/59-falls.js`) | main | down/getup | **partial** |
 
 ### Movement (this stage)
@@ -113,7 +114,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 
 | ID | Item | Web | Roblox | Status |
 | --- | --- | --- | --- | --- |
-| W8 | `data/sounds.json` | 131 ids / 370 files | `Sounds.luau` ~30 stand-ins | **partial** |
+| W8 | `data/sounds.json` | 131 ids / 370 files | `Sounds.luau` stand-ins including bow / ballista / musket / bard | **partial** (still stand-ins; no uploads) |
 
 ### World
 
@@ -144,9 +145,9 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | Commit | Change | Roblox |
 | --- | --- | --- |
 | `478632a` / `586ed8b` | Smoother companion movement | **partial** |
-| `956f681` #290 | Crossbow gesture reload + quiver | R widget + pull/bolt this stage; AI timer remains |
+| `956f681` #290 | Crossbow gesture reload + quiver | R widget + pull/bolt; aim cone lines this stage; AI timer remains |
 | `1aa8000` #291 | Revive under attack; `js/59-falls.js` | down/getup filmed; full falls **missing** |
-| (in 6d823f9) | Clothing 70 outfits | still **missing** |
+| (in 6d823f9) | Clothing 70 outfits | class palettes **partial**; 70 ladders still **missing** |
 
 ### Foundation already done (kept)
 
@@ -159,13 +160,14 @@ F0 server does not copy client XZ · F1–F3 walls · F4 host skip · F6 3-pt tr
 | Server trusts client HRP | Fixed earlier: steer → `Move.advance`, never copy client XZ. |
 | Built walls invisible / unchewed | Fixed earlier. |
 | Fog, night, weather | FoW **done** this stage (tile vis/seen/cone/torch). Night cycle + rain still **partial** (not Studio compared). |
-| Other maps and classes | Still **missing**. |
+| Other maps and classes | Extra classes **partial** (this stage). Islands still **missing**. |
 | Dungeons | Still **missing**. |
-| Crossbow gesture | Pull-and-bolt widget this stage; spread cone lines still missing. |
-| Clothing tiers | Still **missing**. |
+| Crossbow gesture | Pull-and-bolt widget + aim cone lines this stage. |
+| Clothing tiers | Class palettes this stage; 70 outfits still **missing**. |
 | Companion 5-cut art | Cleric + barbarian cells 1 and 4 filmed 2× this stage. |
 | Zombie 8 walk frames | Odd phases `_w1/_w3/_w5/_w7` filmed 2× this stage. |
-| Fog stutter | Strip-merge + 12Hz; trees/forts hide outside vis. |
+| Fog stutter | Strip-merge + 12Hz; skip CFrame when the slab did not move. |
+| Walk / camera hitch | Snap keep 0.62 / tau 0.28 / hard 2.2; place after step; snapshot lerp; camera XZ ease. F3 overlay. |
 | Combo screen shake | Still none. 2× and faces still on. |
 
 ## Licensing / policy
@@ -174,4 +176,4 @@ Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not ne
 
 ## This stage vs later
 
-This stage: fog slabs merged into strips and throttled; trees/forts/props hide outside vision; companion 5-cut and zombie 8-walk frames filmed; crossbow R reload gesture; water sink. Next: Islands, extra classes, clothing, remaining sounds, then Dungeons. Campaign stays excluded.
+This stage: stutter (Snap, snapshot interpolation, camera, fog skip, F3). Ranger / Engineer / Bard from the paused class pass stay in the zip. Next: Islands and archived wave maps, musket, 70 clothing outfits, then Dungeons. Campaign stays excluded.

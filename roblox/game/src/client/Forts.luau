@@ -61,6 +61,33 @@ function Forts.frame(dim: number?, nightTint: number?)
 		local feet = Vector3.new(child.Position.X, Field.height(fx, fy) * STEP, child.Position.Z)
 		Panels.show(panel, name, feet, clear)
 	end
+	local guns = workspace:FindFirstChild("Guns")
+	if guns then
+		for _, child in guns:GetChildren() do
+			if not child:IsA("BasePart") then
+				continue
+			end
+			live[child.Name] = true
+			local face = child:GetAttribute("Face")
+			local d = if type(face) == "number" then (face / (math.pi / 4) + 0.5) // 1 % 8 else 2
+			local pic = `engineer_block_{d}`
+			if not Atlas.pics[pic] then
+				pic = "engineer_idle_2"
+			end
+			local panel = drawn[child.Name]
+			if not panel then
+				panel = Panels.take()
+				drawn[child.Name] = panel
+			end
+			local fx, fy = child.Position.X / TILE, child.Position.Z / TILE
+			local clear = 0
+			if dim ~= nil then
+				clear = Vision.coverClear(fx, fy, dim, nightTint or 0)
+			end
+			local feet = Vector3.new(child.Position.X, Field.height(fx, fy) * STEP, child.Position.Z)
+			Panels.show(panel, pic, feet, clear)
+		end
+	end
 	for name, panel in drawn do
 		if not live[name] then
 			Panels.give(panel)

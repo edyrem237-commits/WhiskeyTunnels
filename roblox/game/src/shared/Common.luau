@@ -176,6 +176,15 @@ export type Member = {
 	healOn: Member?,
 	fatigueAt: { x: number, y: number }?,
 	prayerHold: boolean?,
+	bowDraw: number?,
+	bowDrawing: boolean?,
+	tunes: { [string]: any }?,
+	instrument: number?,
+	playing: boolean?,
+	markOn: Zombie?,
+	markLeft: number?,
+	quickNockT: number?,
+	subclass: string?,
 }
 export type Kind = typeof(Numbers.zombie)
 export type Zombie = {
@@ -264,6 +273,7 @@ export type Run = {
 	trails: { [Member]: { flow: Field.Flow, at: number } }, -- ways to the players
 	-- who each player is holding (`~`): user id → member id. Companions form up on that body, as `ctrl` does on the web.
 	pilots: { [number]: number }?,
+	guns: { any }?,
 }
 -- What they need done by the rules in Game.
 export type Rules = {

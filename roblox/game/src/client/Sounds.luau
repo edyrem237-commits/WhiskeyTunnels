@@ -16,6 +16,20 @@ local STAND_IN: { [string]: string } = {
 	block = "rbxasset://sounds/unsheath.wav",
 	parry = "rbxasset://sounds/unsheath.wav",
 	guard_break = "rbxasset://sounds/unsheath.wav",
+	bow_shot = "rbxasset://sounds/swordlunge.wav",
+	arrow_shot = "rbxasset://sounds/swordlunge.wav",
+	ballista = "rbxasset://sounds/swordlunge.wav",
+	musket_shot = "rbxasset://sounds/impact_water.mp3",
+	musket_cock = "rbxasset://sounds/switch.wav",
+	musket_snap = "rbxasset://sounds/switch.wav",
+	draw_weapon = "rbxasset://sounds/unsheath.wav",
+	build_place = "rbxasset://sounds/button.wav",
+	bard_lute = "rbxasset://sounds/electronicpingshort.wav",
+	bard_snare = "rbxasset://sounds/electronicpingshort.wav",
+	bard_protoguitar = "rbxasset://sounds/electronicpingshort.wav",
+	bard_fife = "rbxasset://sounds/electronicpingshort.wav",
+	bard_protosax = "rbxasset://sounds/electronicpingshort.wav",
+	bard_trumpet = "rbxasset://sounds/electronicpingshort.wav",
 }
 
 type Entry = { sounds: { Sound }, last: number, number: number }

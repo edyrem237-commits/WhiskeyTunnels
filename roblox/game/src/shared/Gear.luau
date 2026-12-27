@@ -1,9 +1,13 @@
 --!strict
 -- Weapons from the gamble chest (js/03-party.js, js/54-wavekit.js). Scaling is vs the class start weapon the web export baked in.
 local Numbers = require("./data/Numbers")
+local Classes = require("./data/Classes")
 
 local Items = Numbers.loot.items
 local Starts = Numbers.loot.start
+local ExtraItems = (Classes :: any).items or {}
+local ExtraStart = (Classes :: any).start or {}
+local ExtraWeapons = (Classes :: any).weapons or {}
 
 local Gear = {}
 
@@ -13,7 +17,14 @@ end
 
 function Gear.defaultWeapon(m: { mind: any? }): string
 	local class = Gear.classOf(m)
-	return Starts[class] or Numbers.loot.weapons[class][1].id
+	if Starts[class] then
+		return Starts[class]
+	end
+	if ExtraStart[class] then
+		return ExtraStart[class]
+	end
+	local list = Numbers.loot.weapons[class] or ExtraWeapons[class]
+	return if list and list[1] then list[1].id else "iron_sword"
 end
 
 function Gear.item(id: string): {
@@ -27,7 +38,7 @@ function Gear.item(id: string): {
 	shape: string?,
 	weaponClass: string?,
 }?
-	return (Items :: any)[id]
+	return (Items :: any)[id] or ExtraItems[id]
 end
 
 function Gear.displayName(id: string): string

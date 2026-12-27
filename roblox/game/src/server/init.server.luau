@@ -190,12 +190,20 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			local vh = if type(d) == "number" then d else 800
 			run:xbDown(m, a, b, vw, vh)
 		end
+	elseif what == "ability" then
+		run:ability(m, face)
+	elseif what == "class" then
+		if type(a) == "number" then
+			run:cycleClass(a // 1)
+		end
 	end
 end)
 
 local function place()
 	-- The sim owns XZ. Soft-correct the Roblox figure so walking stays responsive; never copy client XZ into the rules.
+	-- After step(), so the tug is toward this tick's pose, not last tick's (that lag made every walk exceed keep).
 	local STEP = Config.step
+	local dt = 1 / Config.simRate
 	for player, knight in members do
 		local pilot = run:pilotOf(player.UserId) or knight
 		local character = player.Character
@@ -207,21 +215,22 @@ local function place()
 			local y = root.Position.Y
 			local dx, dz = root.Position.X - atX, root.Position.Z - atZ
 			local err = math.sqrt(dx * dx + dz * dz) / TILE
+			local k, mode = Snap.k(err, dt)
 			if err > Snap.keep then
 				y = ground + (root.Size.Y / 2)
 				if human then
 					y = ground + human.HipHeight + root.Size.Y / 2
 				end
 			end
-			local mode = Snap.mode(err)
 			if mode == "hard" then
 				root.CFrame = CFrame.new(atX, y, atZ)
 				local v = root.AssemblyLinearVelocity
 				root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
-			elseif mode == "lerp" then
-				local k = Snap.lerp
+			elseif k > 0 then
 				root.CFrame = CFrame.new(root.Position.X + (atX - root.Position.X) * k, y, root.Position.Z + (atZ - root.Position.Z) * k)
 			end
+			player:SetAttribute("SnapMode", mode)
+			player:SetAttribute("SnapErr", math.floor(err * 100 + 0.5) / 100)
 		end
 	end
 end
@@ -283,6 +292,11 @@ local function moveCompanions()
 		facts:SetAttribute("Spell", m.spell or "")
 		facts:SetAttribute("Spells", spellCsv(m))
 		facts:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
+		facts:SetAttribute("Class", m.mind.class)
+		facts:SetAttribute("Name", m.kit.name)
+		facts:SetAttribute("Weapon", m.weapon or "")
+		facts:SetAttribute("Instrument", m.instrument or 1)
+		facts:SetAttribute("Playing", m.playing == true)
 	end)
 end
 
@@ -344,6 +358,10 @@ local function publish()
 		player:SetAttribute("Reload", m.reload or 0)
 		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
 		player:SetAttribute("Torch", m.torch == true)
+		player:SetAttribute("AimTime", m.aimTime)
+		player:SetAttribute("BowDraw", m.bowDraw)
+		player:SetAttribute("BowDrawing", m.bowDrawing == true)
+		player:SetAttribute("Playing", m.playing == true)
 		local xb = m.xb
 		player:SetAttribute("XbActive", xb ~= nil and xb.active == true)
 		player:SetAttribute("XbStage", if xb then tostring(xb.stage) else "")
@@ -461,6 +479,41 @@ local function publish()
 			child:Destroy()
 		end
 	end
+	local guns = workspace:FindFirstChild("Guns") :: Folder?
+	if not guns then
+		guns = Instance.new("Folder")
+		guns.Name = "Guns"
+		guns.Parent = workspace
+	end
+	local liveGun: { [string]: boolean } = {}
+	for i, g in run.guns do
+		local name = `gun_{i}_{g.by}`
+		liveGun[name] = true
+		local part = guns:FindFirstChild(name)
+		if not part then
+			part = Instance.new("Part")
+			part.Name = name
+			part.Anchored = true
+			part.CastShadow = false
+			part.CanCollide = false
+			part.Transparency = 1
+			part.Parent = guns
+		end
+		local box = Vector3.new(TILE * 0.7, STEP * 1.4, TILE * 0.7)
+		local top = Field.height(g.x, g.y) * STEP
+		;(part :: Part).Size = box
+		;(part :: Part).CFrame = CFrame.new(g.x * TILE, top + box.Y / 2, g.y * TILE)
+		;(part :: Part):SetAttribute("Kind", g.kind)
+		;(part :: Part):SetAttribute("Auto", g.auto == true)
+		;(part :: Part):SetAttribute("Face", g.face)
+		;(part :: Part):SetAttribute("Hp", g.hp)
+		;(part :: Part):SetAttribute("MaxHp", g.maxHp)
+	end
+	for _, child in guns:GetChildren() do
+		if not liveGun[child.Name] then
+			child:Destroy()
+		end
+	end
 end
 
 local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }
@@ -504,8 +557,8 @@ RunService.Heartbeat:Connect(function(dt)
 	toPublish += dt
 	if toStep >= 1 / Config.simRate then
 		toStep -= 1 / Config.simRate
-		place()
 		run:step(1 / Config.simRate)
+		place()
 	end
 	if #run.news > 0 then
 		news:FireAllClients(run.news)

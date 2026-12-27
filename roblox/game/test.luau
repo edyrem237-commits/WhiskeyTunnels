@@ -1195,9 +1195,24 @@ end
 
 do
 	local Snap = require("./src/shared/Snap")
+	local Interp = require("./src/shared/Interp")
 	assert(Snap.mode(0.1) == "keep", "small error keeps client prediction")
-	assert(Snap.mode(0.6) == "lerp", "medium error eases toward the sim")
-	assert(Snap.mode(2) == "hard", "large error snaps")
+	-- Walk 3.2 tiles/s: one 30 Hz step is 0.107 tiles. Old keep 0.28 sat a walking Humanoid in lerp every tick.
+	assert(Snap.mode(0.35) == "keep", "one extra render frame of walk stays in keep")
+	assert(Snap.mode(0.6) == "keep", "half a tile of lead is still prediction")
+	assert(Snap.mode(0.9) == "lerp", "medium error eases toward the sim")
+	assert(Snap.mode(2.5) == "hard", "large error snaps")
+	local kKeep, mKeep = Snap.k(0.2, 1 / 30)
+	assert(kKeep == 0 and mKeep == "keep", "keep does not tug")
+	local kLerp, mLerp = Snap.k(0.9, 1 / 30)
+	assert(mLerp == "lerp" and kLerp > 0.08 and kLerp < 0.16, "lerp uses a time constant, not a 0.42 cut")
+	local kHard, mHard = Snap.k(3, 1 / 30)
+	assert(kHard == 1 and mHard == "hard", "hard closes the whole gap")
+	local chase = Interp.walkJitter("chase", 3.2, 18, 60, 3)
+	local delayed = Interp.walkJitter("at", 3.2, 18, 60, 3)
+	print(string.format("motion jitter chase=%.3f delayed=%.3f tiles/s stddev", chase, delayed))
+	assert(delayed < 0.05, "one-packet delay lerp holds a constant walk speed")
+	assert(delayed < chase * 0.1, "delayed snapshots are far smoother than chasing 18 Hz snaps")
 end
 
 do
@@ -2075,6 +2090,165 @@ do
 		g:step(DT)
 	end
 	assert(#g.zombies > 0 and g.phase == "rest", "carried zombies survive a normal wave clear")
+end
+
+---------- extra Waves classes, bow, turret, bard, clothing palettes ----------
+do
+	local Bow = require("./src/shared/Bow")
+	local Engineer = require("./src/shared/Engineer")
+	local Bard = require("./src/shared/Bard")
+	local Clothes = require("./src/shared/Clothes")
+	local Companion = require("./src/shared/Companion")
+	local drawing = Bow.metrics(0.2, 1)
+	assert(drawing.phase == "drawing" and drawing.power < 1, "bow still drawing at 0.2s")
+	local sweet = Bow.metrics(1.0, 1)
+	assert(sweet.phase == "sweet" and sweet.power == 1, "bow sweet spot at 1s")
+	local over = Bow.metrics(3.0, 1)
+	assert(over.phase == "overhold" and over.spread > sweet.spread, "bow overhold opens spread")
+	assert(Bow.speedFrac(1) == 1 and Bow.speedFrac(0) == 0.7, "bow shot speed follows draw power")
+	assert(math.abs(Crossbow.spread(nil) - 17 * math.pi / 180) < 1e-6, "hip fire 17 degrees")
+	assert(Crossbow.spread(2) < Crossbow.spread(0), "aim time tightens the cone")
+
+	local guns: { Engineer.Gun } = {}
+	local placer = { id = -101, x = Field.size / 2 + 0.5, y = Field.size / 2 + 0.5, face = 0 }
+	local g1 = Engineer.place(guns, placer, false)
+	assert(g1, "engineer places a swivel gun")
+	assert(Engineer.owned(guns, placer.id) == 1, "one gun after place (replaces extras)")
+	Engineer.place(guns, placer, false)
+	assert(Engineer.owned(guns, placer.id) == 1, "placing again replaces the old gun")
+	local near = Engineer.near(guns, placer, placer.id)
+	assert(near == guns[1], "near finds the owned turret")
+	local cd = { swivelGun = 0 }
+	Engineer.pickup(guns, near :: Engineer.Gun, cd)
+	assert(#guns == 0 and cd.swivelGun == Engineer.swivel.back, "pickup folds the gun and starts the back cooldown")
+
+	assert(Bard.at(1).id == "lute" and Bard.at(7).id == "lute", "instruments wrap")
+	assert(Bard.nextIndex(1) == 2 and Bard.nextIndex(6) == 1, "E cycles six instruments")
+	local tunes = {}
+	Bard.apply(tunes, Bard.at(1), true)
+	assert(Bard.amount(tunes, "guard") == 0.15, "lute applies guard")
+	Bard.tick(tunes, Bard.songLasts + 0.1)
+	assert(Bard.amount(tunes, "guard") == 0, "song expires")
+
+	assert(Clothes.of("ranger") and Clothes.of("engineer") and Clothes.of("bard"), "class palettes")
+	assert(table.find(Clothes.keys(), "carpenter"), "carpenter palette listed")
+
+	assert(Companion.nextClass("mage") == "cleric", "roster starts with the old three")
+	assert(Companion.nextClass("barbarian") == "ranger", "cycle reaches Ranger")
+	assert(Companion.nextClass("ranger") == "engineer", "then Engineer")
+	assert(Companion.nextClass("engineer") == "bard", "then Bard")
+	assert(Companion.nextClass("bard") == "mage", "wraps")
+	assert(Companion.kit("ranger") and Companion.kit("engineer") and Companion.kit("bard"), "extra class kits")
+
+	local run = Game.new(true)
+	run:join(1)
+	local rangerId: number? = nil
+	for _, mem in run.members do
+		if mem.mind then
+			rangerId = mem.id
+			break
+		end
+	end
+	assert(rangerId, "companions filled")
+	local who = rangerId :: number
+	local seen: { [string]: boolean } = {}
+	local last: string? = nil
+	for _ = 1, 8 do
+		last = run:cycleClass(who)
+		if last then
+			seen[last] = true
+		end
+	end
+	assert(seen.ranger and seen.engineer and seen.bard, "companion card cycles through extra classes")
+	-- park on ranger and shoot
+	for _ = 1, 8 do
+		if last == "ranger" then
+			break
+		end
+		last = run:cycleClass(who)
+	end
+	local ranger: Game.Member? = nil
+	for _, mem in run.members do
+		if mem.id == who then
+			ranger = mem
+		end
+	end
+	assert(ranger and ranger.mind and ranger.mind.class == "ranger", "landed on ranger")
+	local r = ranger :: Game.Member
+	r.bowDrawing = true
+	r.bowDraw = 0.6
+	r.reload = 0
+	r.stamina = r.maxStamina
+	local shots0 = #run.shots
+	run:attack(r, 0, 0)
+	assert(#run.shots > shots0 or (r.reload or 0) > 0, "ranger looses a bow shot")
+	assert(Play.ability({
+		pilotId = who,
+		bodies = { { id = who, class = "ranger" } },
+	} :: any) == "mark", "ranger E is mark")
+
+	local eng = Game.new(true)
+	eng:join(1)
+	local eid: number? = nil
+	for _, mem in eng.members do
+		if mem.mind then
+			eid = mem.id
+			break
+		end
+	end
+	for _ = 1, 8 do
+		if eng:cycleClass(eid :: number) == "engineer" then
+			break
+		end
+	end
+	local worker: Game.Member? = nil
+	for _, mem in eng.members do
+		if mem.id == eid then
+			worker = mem
+		end
+	end
+	assert(worker and worker.mind and worker.mind.class == "engineer", "landed on engineer")
+	local w = worker :: Game.Member
+	w.x, w.y = Field.size / 2 + 0.5, Field.size / 2 + 0.5
+	assert(eng:ability(w, 0), "engineer E plants a turret")
+	assert(#eng.guns == 1, "turret is on the field")
+	w.helping = true
+	eng:step(DT)
+	assert(eng.guns[1], "manned turret stays")
+
+	local songs = Game.new(true)
+	songs:join(1)
+	local bid: number? = nil
+	for _, mem in songs.members do
+		if mem.mind then
+			bid = mem.id
+			break
+		end
+	end
+	for _ = 1, 8 do
+		if songs:cycleClass(bid :: number) == "bard" then
+			break
+		end
+	end
+	local singer: Game.Member? = nil
+	for _, mem in songs.members do
+		if mem.id == bid then
+			singer = mem
+		end
+	end
+	assert(singer and singer.mind and singer.mind.class == "bard", "landed on bard")
+	local s = singer :: Game.Member
+	assert(songs:ability(s, 0), "bard E cycles an instrument")
+	s.playing = true
+	songs:step(DT)
+	local knight = songs.members[1]
+	assert(Bard.amount(knight.tunes, Bard.at(s.instrument or 1).buff) > 0, "tune reaches the party")
+
+	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
+	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
+	assert(Atlas.sheets == 62, "eight compact class sheets, 62 total")
+	assert(Atlas.sheets <= 64, "within EditableImage cap")
+	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end
 
 ---------- whole runs, played by a simple bot ----------

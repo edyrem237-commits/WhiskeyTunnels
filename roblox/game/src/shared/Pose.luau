@@ -184,7 +184,7 @@ function Pose.zombieWalkCell(walked: number): number
 end
 
 function Pose.classes(): { string }
-	return { "knight", "mage", "cleric", "barbarian" }
+	return { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard" }
 end
 
 return Pose
