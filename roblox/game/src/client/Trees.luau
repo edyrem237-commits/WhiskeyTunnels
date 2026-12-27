@@ -27,6 +27,14 @@ local function kind(x: number, y: number): number
 end
 
 local lastX, lastY, turnNo = -99, -99, 0
+
+function Trees.clear()
+	for i, t in trees do
+		Panels.give(t.panel)
+		trees[i] = nil
+	end
+	lastX, lastY = -99, -99
+end
 local function gather(spotX: number, spotY: number)
 	turnNo += 1
 	lastX, lastY = spotX, spotY

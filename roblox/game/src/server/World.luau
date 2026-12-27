@@ -6,7 +6,7 @@ local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local Numbers = require(Shared.data.Numbers)
 
-local TILE, STEP, SIZE = Config.tile, Config.step, Field.size
+local TILE, STEP = Config.tile, Config.step
 local DEEP = 6 -- studs of earth under the lowest ground
 
 -- the web game's colours for the sides of a ledge; the painted ground covers the tops
@@ -16,6 +16,23 @@ local EARTH = {
 	["="] = Color3.fromRGB(78, 72, 66),
 	["#"] = Color3.fromRGB(74, 59, 42),
 	["~"] = Color3.fromRGB(44, 56, 60),
+	["w"] = Color3.fromRGB(159, 122, 67),
+}
+local ISLANDS = {
+	["."] = Color3.fromRGB(120, 108, 80),
+	["*"] = Color3.fromRGB(168, 150, 112),
+	["="] = Color3.fromRGB(117, 96, 63),
+	["#"] = Color3.fromRGB(107, 102, 92),
+	["~"] = Color3.fromRGB(33, 63, 78),
+	["w"] = Color3.fromRGB(138, 98, 56),
+}
+-- Dungeon stone (world.md slate / basalt), stained later per area.
+local STONE = {
+	["."] = Color3.fromRGB(90, 88, 82),
+	["*"] = Color3.fromRGB(123, 138, 153),
+	["="] = Color3.fromRGB(78, 72, 66),
+	["#"] = Color3.fromRGB(62, 58, 54),
+	["~"] = Color3.fromRGB(47, 78, 84),
 	["w"] = Color3.fromRGB(159, 122, 67),
 }
 local NAMES = { ["."] = "grass", ["*"] = "snow", ["="] = "road", ["#"] = "grass", ["~"] = "bed", ["w"] = "bridge" }
@@ -41,7 +58,23 @@ local function wall(parent: Instance, from: Vector3, to: Vector3)
 	part.CanQuery = false
 end
 
+local function wipe()
+	for _, name in { "Ground", "Walls" } do
+		local old = workspace:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local spawn = workspace:FindFirstChildWhichIsA("SpawnLocation")
+	if spawn then
+		spawn:Destroy()
+	end
+end
+
 return function()
+	wipe()
+	local SIZE = Field.size
+	local palette = if Field.id == "islands" then ISLANDS elseif Field.id == "delve" then STONE else EARTH
 	-- a jump rises and falls as in the web game, where a whole step of height is two of our half steps
 	workspace.Gravity = Numbers.jump.gravity * STEP * 2
 	local ground = Instance.new("Folder")
@@ -52,17 +85,17 @@ return function()
 		local x0, y0, x1, y1 = b.x * TILE, b.y * TILE, (b.x + b.wide) * TILE, (b.y + b.long) * TILE
 		local top = b.height * STEP
 		if b.ground == "w" then
-			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), EARTH["w"])
+			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), palette["w"])
 			top -= STEP
 		end
 		local wet = b.ground == "~" or b.ground == "w"
 		if wet then
 			local water =
-				block(ground, "water", Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), Color3.fromRGB(58, 84, 96))
+				block(ground, "water", Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), palette["~"])
 			water.CanCollide = false
 			top -= 0.9
 		end
-		block(ground, if wet then "bed" else NAMES[b.ground], Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), EARTH[b.ground])
+		block(ground, if wet then "bed" else NAMES[b.ground], Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), palette[b.ground] or palette["."])
 	end
 	for y = 0, SIZE - 1 do
 		for x = 0, SIZE - 1 do
@@ -88,7 +121,7 @@ return function()
 	start.Neutral = true
 	start.Duration = 0
 	start.Size = Vector3.new(TILE * 2, 1, TILE * 2)
-	local middle = SIZE // 2
-	start.Position = Vector3.new((middle + 0.5) * TILE, Field.height(middle, middle) * STEP + 0.5, (middle + 0.5) * TILE)
+	local hx, hy = Field.home[1], Field.home[2]
+	start.Position = Vector3.new((hx + 0.5) * TILE, Field.height(hx, hy) * STEP + 0.5, (hy + 0.5) * TILE)
 	start.Parent = workspace
 end

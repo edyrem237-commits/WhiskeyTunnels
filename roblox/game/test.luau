@@ -735,7 +735,7 @@ do
 	-- Combo damage, slide cooldown and wave XP are the web numbers.
 	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
 	assert(crouch.slideCooldown == 1 and crouch.slideCost == 14)
-	assert(math.abs(Waves.xp(1) - 44.8) < 0.05)
+	assert(math.abs(Waves.xp(1) - 89.6) < 0.05, "warmup round is two levels of XP (web levelsPerRound)")
 end
 
 ---------- sprite sheets: 2x capture, original colours, loading ----------
@@ -1213,6 +1213,13 @@ do
 	print(string.format("motion jitter chase=%.3f delayed=%.3f tiles/s stddev", chase, delayed))
 	assert(delayed < 0.05, "one-packet delay lerp holds a constant walk speed")
 	assert(delayed < chase * 0.1, "delayed snapshots are far smoother than chasing 18 Hz snaps")
+	local jumpOld = Interp.earlyJump("to", 0.5)
+	local jumpNew = Interp.earlyJump("drawn", 0.5)
+	print(string.format("early-packet jump old=%.3f drawn=%.3f tiles", jumpOld, jumpNew))
+	assert(jumpOld > 0.2, "from=previous to jumps when a snapshot arrives early")
+	assert(jumpNew < 0.02, "from=drawn pose stays continuous on an early snapshot")
+	assert(Interp.earlyJump("drawn", 1) < 0.02, "on-time packets stay continuous too")
+	assert(Interp.pauseJump("to") < 0.02 and Interp.pauseJump("drawn") < 0.02, "after a pause both methods stay put")
 end
 
 do
@@ -1314,23 +1321,15 @@ end
 do
 	local Crossbow = require("./src/shared/Crossbow")
 	local ld = Crossbow.newLoad()
-	assert(ld.stage == "pull" and not ld.latched)
+	assert(ld.progress == 0 and not ld.active)
 	local L = Crossbow.widget(1280, 800)
+	assert(L.pw == 220 and L.cx == L.x0 + 110, "widget is 220px and centered")
 	for _ = 1, 400 do
-		Crossbow.pull(ld, 0, 24, 1)
-	end
-	assert(ld.latched and ld.stage == "bolt", "pulling down latches the string")
-	assert(Crossbow.quiverHit(L, L.bolts[3][1], L.bolts[3][2]) == 3, "quiver bolt 3 is hittable")
-	Crossbow.pickBolt(ld, 3, L.bolts[3][1], L.bolts[3][2])
-	assert(ld.boltHeld)
-	for i = 0, 50 do
-		local y = L.railY + i
-		Crossbow.dragBolt(ld, L.railX + 10, y, 0, 4, 1, L)
-		if ld.done then
+		if Crossbow.pull(ld, 0, 24, 1) then
 			break
 		end
 	end
-	assert(ld.done or ld.boltSeat >= 1, "pushing a bolt into the rail finishes the load")
+	assert(ld.progress >= 1, "pulling down latches the string and finishes the load")
 	local g = Game.new()
 	local m = g:join(1)
 	m.weapon = "crossbow"
@@ -1344,21 +1343,12 @@ do
 	local vw, vh = 1280, 800
 	local lay = Crossbow.widget(vw, vh)
 	for _ = 1, 400 do
-		g:xbMove(m, 0, 30, lay.cx, lay.cy + 40, vw, vh)
-		if m.xb and m.xb.latched then
+		if g:xbMove(m, 0, 30, lay.cx, lay.cy + 40, vw, vh) then
 			break
 		end
 	end
-	assert(m.xb and m.xb.latched, "R then pull down latches on the server path")
-	g:xbDown(m, lay.bolts[3][1], lay.bolts[3][2], vw, vh)
-	assert(m.xb.boltHeld)
-	for i = 0, 60 do
-		g:xbMove(m, 0, 8, lay.railX + 10, lay.railY + i, vw, vh)
-		if not m.xb then
-			break
-		end
-	end
-	assert(not m.xb and (m.reload or 0) <= 0, "seating the bolt clears reload")
+	assert(not m.xb and (m.reload or 0) <= 0, "latching the string clears reload")
+	assert(g:xbKey(m) == "loaded")
 end
 
 do
@@ -2322,6 +2312,72 @@ local function play(players: number, friends: boolean): (number, number, number,
 	end
 	return best, clock, slowest * 1000, most, level
 end
+
+do
+	local Maps = require("./src/shared/Maps")
+	local Water = require("./src/shared/Water")
+	local Vision = require("./src/shared/Vision")
+	local Delve = require("./src/shared/Delve")
+	assert(Maps.label("islands") == "The Islands")
+	assert(Water.speed == 0.35 and Water.sink == 0.58 and Water.wadeTiles == 2)
+	local field = Maps.get("field")
+	local islands = Maps.get("islands")
+	assert(islands.size == 168 and islands.deepFrom == 3)
+	assert(islands.home[1] == 86 and islands.home[2] == 39)
+	assert(#islands.lanes == 3)
+	Field.load(islands)
+	Vision.reset()
+	assert(Field.size == 168 and Field.id == "islands")
+	assert(Field.water(0.5, 0.5), "Islands ocean is water")
+	assert(not Field.water(islands.home[1] + 0.5, islands.home[2] + 0.5), "home is dry")
+	assert(Field.deepFrom == 3)
+	assert(Field.deep(2.5, 2.5), "open ocean is deep")
+	assert(not Field.deep(islands.home[1] + 0.5, islands.home[2] + 0.5))
+	assert(not Field.passableParty(islands.home[1] + 0.5, islands.home[2] + 0.5, 2.5, 2.5), "companions shun deep")
+	assert(Field.passablePlayer(2.5, 2.5, 3.5, 2.5), "the player may swim")
+	local g = Game.new()
+	local m = g:join(1)
+	assert(math.abs(m.x - (86.5)) < 0.01 and math.abs(m.y - 39.5) < 0.01, "party starts at Islands home")
+	assert(g:setMap("field"))
+	assert(Field.id == "field" and Field.size == 144)
+	Vision.reset()
+	assert(g.phase == "rest")
+	g.phase = "fight"
+	assert(not g:setMap("islands"), "cannot change map mid-wave")
+	g.phase = "rest"
+	assert(g:setMap("field"))
+	Field.load(field)
+	Vision.reset()
+	assert(Field.size == 144)
+	local edge = Field.size / 2
+	-- seed-7 river is shallow: no deepFrom
+	assert(Field.deepFrom == nil)
+	assert(Field.wadeSink(edge, edge) == 0)
+	local floor = Delve.generate(7, 1)
+	assert(#floor.rooms == 9, "floor 1 has 9 rooms")
+	assert(Delve.roomCount(2) == 8 and Delve.roomCount(3) == 6)
+	assert(Delve.connected(floor), "dungeon floor is one connected open set")
+	assert(Delve.floors == 12)
+	local mines = Delve.areaAt(1)
+	assert(mines.id == "mines" and not mines.wet and not mines.last)
+	assert(Delve.areaAt(3).last and Delve.areaAt(3).bossName == "Troll")
+	assert(Delve.areaAt(4).id == "flooded" and Delve.areaAt(4).wet)
+	assert(Delve.areaAt(12).id == "depths" and Delve.areaAt(12).last)
+	local map = Delve.toMap(floor)
+	assert(map.size == 88 and map.id == "delve")
+	Field.load(map)
+	Vision.reset()
+	assert(Field.size == 88 and Field.id == "delve")
+	assert(not Field.solid(map.home[1] + 0.5, map.home[2] + 0.5), "grand chamber is open")
+	assert(Field.solid(0.5, 0.5), "padded dungeon edge is stone")
+	local wetFloor = Delve.generate(7, 4)
+	local wetMap = Delve.toMap(wetFloor)
+	assert(wetMap.deepFrom == 3, "Flooded Halls hallways are deep water")
+	Field.load(field)
+	Vision.reset()
+	assert(Field.size == 144)
+end
+
 if not ({ ... })[1] then
 	for try = 1, 3 do
 		local players = if try == 2 then 2 else 1

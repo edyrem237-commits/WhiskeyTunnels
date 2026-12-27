@@ -48,6 +48,14 @@ local function index(x: number, y: number): number
 end
 
 function Vision.reset()
+	if SIZE ~= Field.size or #vis ~= Field.size * Field.size then
+		SIZE = Field.size
+		Vision.size = SIZE
+		vis = table.create(SIZE * SIZE, false)
+		seen = table.create(SIZE * SIZE, false)
+		fade = table.create(SIZE * SIZE, 0)
+		return
+	end
 	for i = 1, SIZE * SIZE do
 		vis[i] = false
 		seen[i] = false

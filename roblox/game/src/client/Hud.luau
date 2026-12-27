@@ -402,7 +402,7 @@ function Hud.spread(at: Vector3?, face: number?, spread: number?, col: Color3?)
 	coneR.Rotation = math.deg(center + spread)
 end
 
--- Web js/27-crossbow.js drawCrossbowReload: 304×200 slate, top-down bow, quiver, "R reload" tag.
+-- Web js/27-crossbow.js drawCrossbowReload: 220×200 centered slate, pull-only (main cd67459).
 local xbLayer = Instance.new("ScreenGui")
 xbLayer.Name = "CrossbowReload"
 xbLayer.ResetOnSpawn = false
@@ -415,37 +415,25 @@ xbTag.BackgroundTransparency = 0.15
 xbTag.BackgroundColor3 = DARK
 xbTag.Text = "R reload"
 xbTag.Visible = false
-local xbSlate = box(xbLayer, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(304, 200), Vector2.new(0.5, 0.5))
+local xbSlate = box(xbLayer, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(220, 200), Vector2.new(0.5, 0.5))
 xbSlate.Visible = false
 xbSlate.BackgroundColor3 = Color3.fromRGB(30, 30, 32)
 local xbHint = text(xbSlate, UDim2.new(0.5, 0, 0, 8), UDim2.new(1, -16, 0, 18), 13)
 xbHint.AnchorPoint = Vector2.new(0.5, 0)
 xbHint.TextXAlignment = Enum.TextXAlignment.Center
-local xbStock = plate(xbSlate, UDim2.fromOffset(107, 86), UDim2.fromOffset(22, 62), Color3.fromRGB(58, 52, 48))
-local xbRail = plate(xbSlate, UDim2.fromOffset(108, 98), UDim2.fromOffset(20, 58), Color3.fromRGB(30, 28, 26))
+local xbStock = plate(xbSlate, UDim2.fromOffset(99, 86), UDim2.fromOffset(22, 62), Color3.fromRGB(58, 52, 48))
+local xbRail = plate(xbSlate, UDim2.fromOffset(100, 98), UDim2.fromOffset(20, 58), Color3.fromRGB(30, 28, 26))
 local xbGroove = plate(xbRail, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), Color3.fromRGB(36, 34, 32))
-local xbNut = plate(xbSlate, UDim2.fromOffset(104, 150), UDim2.fromOffset(28, 7), IVORY)
-local xbLimbL = plate(xbSlate, UDim2.fromOffset(74, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
-local xbLimbR = plate(xbSlate, UDim2.fromOffset(222, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
-local xbQuiver = plate(xbSlate, UDim2.fromOffset(216, 58), UDim2.fromOffset(68, 96), Color3.fromRGB(46, 40, 36))
-local xbBolts: { Frame } = {}
-for i = 1, 5 do
-	xbBolts[i] = plate(xbSlate, UDim2.fromOffset(0, 0), UDim2.fromOffset(6, 20), Color3.fromRGB(207, 201, 188))
-	local nock = plate(xbBolts[i], UDim2.fromOffset(1, -4), UDim2.fromOffset(4, 4), Color3.fromRGB(138, 74, 50))
-	nock.ZIndex = 2
-end
-local xbHeld = plate(xbLayer, UDim2.fromOffset(0, 0), UDim2.fromOffset(6, 20), Color3.fromRGB(207, 201, 188))
-xbHeld.Visible = false
-local xbHeldNock = plate(xbHeld, UDim2.fromOffset(1, -4), UDim2.fromOffset(4, 4), Color3.fromRGB(138, 74, 50))
-xbHeldNock.ZIndex = 2
-local xbBar = plate(xbSlate, UDim2.fromOffset(20, 178), UDim2.fromOffset(264, 7), Color3.fromRGB(20, 19, 17))
+local xbNut = plate(xbSlate, UDim2.fromOffset(96, 150), UDim2.fromOffset(28, 7), IVORY)
+local xbLimbL = plate(xbSlate, UDim2.fromOffset(22, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
+local xbLimbR = plate(xbSlate, UDim2.fromOffset(190, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
+local xbBar = plate(xbSlate, UDim2.fromOffset(16, 178), UDim2.fromOffset(188, 7), Color3.fromRGB(20, 19, 17))
 local xbBarFill = plate(xbBar, UDim2.fromOffset(0, 0), UDim2.fromScale(0, 1), IVORY)
 
 function Hud.crossbow(ld: any, at: Vector3?, crouch: boolean?)
 	if not ld then
 		xbSlate.Visible = false
 		xbTag.Visible = false
-		xbHeld.Visible = false
 		return
 	end
 	local cam = workspace.CurrentCamera
@@ -455,7 +443,6 @@ function Hud.crossbow(ld: any, at: Vector3?, crouch: boolean?)
 	local col = if boost then Color3.fromRGB(126, 224, 126) else IVORY
 	if not ld.active then
 		xbSlate.Visible = false
-		xbHeld.Visible = false
 		if at then
 			local spot, seen = (cam :: Camera):WorldToViewportPoint(at + Vector3.new(0, 7.2, 0))
 			xbTag.Visible = seen and spot.Z > 0
@@ -468,34 +455,16 @@ function Hud.crossbow(ld: any, at: Vector3?, crouch: boolean?)
 	end
 	xbTag.Visible = false
 	xbSlate.Visible = true
+	xbSlate.Size = UDim2.fromOffset(L.pw, L.ph)
 	xbSlate.Position = UDim2.fromOffset(L.x0 + L.pw / 2, L.y0 + L.ph / 2)
 	xbHint.TextColor3 = col
-	if ld.stage == "bolt" then
-		xbHint.Text = if ld.boltHeld then "PUSH INTO RAIL" else "PICK A BOLT"
-	else
-		xbHint.Text = if boost then "PULL DOWN — STIRRUP" else "PULL STRING DOWN"
-	end
+	xbHint.Text = if boost then "PULL DOWN — STIRRUP" else "PULL STRING DOWN"
 	local draw = Crossbow.drawAmount(ld)
 	xbNut.Position = UDim2.fromOffset(L.cx - L.x0 - 14, L.latchY - L.y0 - draw * 34)
 	xbNut.BackgroundColor3 = col
-	xbBar.Visible = ld.stage == "pull" and not ld.latched
+	xbBar.Visible = ld.progress < 1
 	xbBarFill.Size = UDim2.new(math.clamp(ld.progress, 0, 1), 0, 1, 0)
 	xbBarFill.BackgroundColor3 = col
-	for i, b in L.bolts do
-		local bolt = xbBolts[i]
-		if ld.boltHeld and ld.boltIdx == i then
-			bolt.Visible = false
-		else
-			bolt.Visible = true
-			bolt.Position = UDim2.fromOffset(b[1] - L.x0 - 3, b[2] - L.y0 - 10)
-		end
-	end
-	if ld.boltHeld then
-		xbHeld.Visible = true
-		xbHeld.Position = UDim2.fromOffset(ld.boltX, ld.boltY)
-	else
-		xbHeld.Visible = false
-	end
 end
 
 function Hud.crossbowLayout(): any
@@ -544,11 +513,33 @@ Hud.shopTile = function(i: number)
 	return shopTiles[i]
 end
 
+---------- map picker (rest only) ----------
+local mapBar = box(gui, UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(340, 36), Vector2.new(0.5, 0))
+mapBar.BackgroundColor3 = RAISED
+mapBar.Visible = false
+local mapPick: ((string) -> ())? = nil
+local mapField = button(mapBar, "Zombie Field", UDim2.fromOffset(8, 4), UDim2.fromOffset(160, 28), Vector2.zero)
+local mapIslands = button(mapBar, "The Islands", UDim2.fromOffset(172, 4), UDim2.fromOffset(160, 28), Vector2.zero)
+mapField.MouseButton1Click:Connect(function()
+	if mapPick then
+		mapPick("field")
+	end
+end)
+mapIslands.MouseButton1Click:Connect(function()
+	if mapPick then
+		mapPick("islands")
+	end
+end)
+function Hud.onMap(fn: ((string) -> ())?)
+	mapPick = fn
+end
+
 function Hud.wave(wave: number, phase: string, seconds: number)
 	waveBox.Visible = phase == "rest" or phase == "fight"
 	waveText:set(if wave == 0 then "Zombie Waves" else `Wave {wave}`)
 	waveNote.Text = if phase == "rest" then `Next wave in {seconds} s` elseif phase == "fight" then "Fight" else ""
 	skip.Visible = phase == "rest"
+	mapBar.Visible = phase == "rest"
 end
 
 ---------- words in the middle ----------

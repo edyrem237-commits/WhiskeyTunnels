@@ -3,38 +3,120 @@
 --!optimize 2
 -- The Zombie Field as tiles, and the paths the horde takes over it. No Roblox objects, so it runs in tests too.
 local Data = require("./data/Field")
+local Water = require("./Water")
+
+export type Lane = { name: string, drop: boolean, spots: { { number } } }
+export type MapData = {
+	id: string?,
+	size: number,
+	wide: number?,
+	long: number?,
+	deepFrom: number?,
+	home: { number }?,
+	supply: { number }?,
+	chestAt: { { number } }?,
+	lanes: { Lane }?,
+	ground: { string },
+	height: { string },
+	plants: { string },
+	spawns: { { number } },
+}
+
+local Field = {
+	size = Data.size,
+	spawns = Data.spawns,
+	id = "field",
+	home = { Data.size // 2, Data.size // 2 },
+	supply = { (Data.size // 2) + 6, Data.size // 2 },
+	deepFrom = nil :: number?,
+	chestAt = nil :: { { number } }?,
+	lanes = nil :: { Lane }?,
+}
 
 local SIZE = Data.size
-local Field = { size = SIZE, spawns = Data.spawns }
-
 local solid = table.create(SIZE * SIZE, false)
 local water = table.create(SIZE * SIZE, false)
 local height = table.create(SIZE * SIZE, 0)
-for y = 0, SIZE - 1 do
-	for x = 0, SIZE - 1 do
-		local i = y * SIZE + x + 1
-		local ground = string.sub(Data.ground[y + 1], x + 1, x + 1)
-		local plant = string.byte(Data.plants[y + 1], x + 1)
-		height[i] = tonumber(string.sub(Data.height[y + 1], x + 1, x + 1)) or 0
-		-- a bridge lies half a step over the river
-		if ground == "w" then
-			height[i] += 1
-		end
-		water[i] = ground == "~"
-		-- small letters are trees
-		solid[i] = ground == "#" or (plant >= 97 and plant <= 122)
-	end
-end
+local groundRows: { string } = Data.ground
+local plantRows: { string } = Data.plants
+local shore: { number }? = nil
 
 local function index(x: number, y: number): number
 	return math.clamp(y // 1, 0, SIZE - 1) * SIZE + math.clamp(x // 1, 0, SIZE - 1) + 1
 end
 
+local function fillShore()
+	if not Field.deepFrom then
+		shore = nil
+		return
+	end
+	local n = SIZE * SIZE
+	local dist = table.create(n, 255)
+	local todo: { number } = {}
+	for i = 1, n do
+		if not water[i] then
+			dist[i] = 0
+			table.insert(todo, i)
+		end
+	end
+	local around = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
+	local k = 1
+	while k <= #todo do
+		local i = todo[k]
+		k += 1
+		local x, y = (i - 1) % SIZE, (i - 1) // SIZE
+		for _, d in around do
+			local nx, ny = x + d[1], y + d[2]
+			if nx >= 0 and ny >= 0 and nx < SIZE and ny < SIZE then
+				local ni = ny * SIZE + nx + 1
+				if dist[ni] == 255 then
+					dist[ni] = math.min(254, dist[i] + 1)
+					table.insert(todo, ni)
+				end
+			end
+		end
+	end
+	shore = dist
+end
+
+function Field.load(data: MapData)
+	SIZE = data.size
+	Field.size = SIZE
+	Field.spawns = data.spawns
+	Field.id = data.id or "field"
+	Field.home = data.home or { SIZE // 2, SIZE // 2 }
+	Field.supply = data.supply or { (SIZE // 2) + 6, SIZE // 2 }
+	Field.deepFrom = data.deepFrom
+	Field.chestAt = data.chestAt
+	Field.lanes = data.lanes
+	groundRows = data.ground
+	plantRows = data.plants
+	solid = table.create(SIZE * SIZE, false)
+	water = table.create(SIZE * SIZE, false)
+	height = table.create(SIZE * SIZE, 0)
+	for y = 0, SIZE - 1 do
+		for x = 0, SIZE - 1 do
+			local i = y * SIZE + x + 1
+			local ground = string.sub(groundRows[y + 1], x + 1, x + 1)
+			local plant = string.byte(plantRows[y + 1], x + 1)
+			height[i] = tonumber(string.sub(data.height[y + 1], x + 1, x + 1)) or 0
+			if ground == "w" then
+				height[i] += 1
+			end
+			water[i] = ground == "~"
+			solid[i] = ground == "#" or (plant >= 97 and plant <= 122)
+		end
+	end
+	fillShore()
+end
+
+Field.load(Data :: MapData)
+
 function Field.ground(x: number, y: number): string
-	return string.sub(Data.ground[y + 1], x + 1, x + 1)
+	return string.sub(groundRows[y + 1], x + 1, x + 1)
 end
 function Field.plant(x: number, y: number): string
-	return string.sub(Data.plants[y + 1], x + 1, x + 1)
+	return string.sub(plantRows[y + 1], x + 1, x + 1)
 end
 -- in half steps
 function Field.height(x: number, y: number): number
@@ -57,19 +139,84 @@ function Field.water(x: number, y: number): boolean
 	return water[index(x, y)]
 end
 
+function Field.shoreDist(x: number, y: number): number
+	if not shore then
+		return 0
+	end
+	return shore[index(x, y)]
+end
+
+function Field.deep(x: number, y: number): boolean
+	local from = Field.deepFrom
+	if not from then
+		return false
+	end
+	return Field.water(x, y) and Field.shoreDist(x, y) >= from
+end
+
+-- Tiles from (x, y) in water to the nearest dry tile, looking no further than `far` (js/05-physics.js shoreGap).
+function Field.shoreGap(x: number, y: number, far: number): number
+	if not Field.water(x, y) then
+		return 0
+	end
+	if shore then
+		return math.min(far, Field.shoreDist(x, y))
+	end
+	local tx, ty = math.floor(x), math.floor(y)
+	local r = math.ceil(far)
+	local best = far
+	for j = ty - r, ty + r do
+		for i = tx - r, tx + r do
+			if i < 0 or j < 0 or i >= SIZE or j >= SIZE then
+				continue
+			end
+			if Field.water(i + 0.5, j + 0.5) then
+				continue
+			end
+			local dx = x - math.clamp(x, i, i + 1)
+			local dy = y - math.clamp(y, j, j + 1)
+			local d = math.sqrt(dx * dx + dy * dy)
+			if d < best then
+				best = d
+			end
+		end
+	end
+	return best
+end
+
+function Field.wadeSink(x: number, y: number): number
+	if not Field.water(x, y) then
+		return 0
+	end
+	local d = Field.shoreGap(x, y, Water.wadeTiles + 1)
+	local shallow = math.min(1, d / Water.wadeTiles)
+	if Field.deep(x, y) then
+		return shallow + (Water.deepSink - 1) * math.clamp(d - Water.wadeTiles, 0, 1)
+	end
+	return shallow
+end
+
 -- Whether a walker may go from one spot to the next: not into something solid, and no more than half a step up.
 -- Uses Field.solid so built forts count (js/06-build.js fortStands). Terrain flow still uses the raw solid[] grid
 -- so the horde can path through walls at extra cost (js/05-physics.js flowFortCost) instead of treating a killbox
 -- as unpathable. `party` lets the party walk a gate the horde still chews.
-function Field.passable(x: number, y: number, toX: number, toY: number, party: boolean?): boolean
+-- `swim` is the player only: companions and the horde stop at deep water (js/66-deepwater.js shunsDeep).
+function Field.passable(x: number, y: number, toX: number, toY: number, party: boolean?, swim: boolean?): boolean
 	if Field.solid(toX, toY, party) then
+		return false
+	end
+	if Field.deep(toX, toY) and swim ~= true then
 		return false
 	end
 	return height[index(toX, toY)] - height[index(x, y)] <= 1
 end
 
 function Field.passableParty(x: number, y: number, toX: number, toY: number): boolean
-	return Field.passable(x, y, toX, toY, true)
+	return Field.passable(x, y, toX, toY, true, false)
+end
+
+function Field.passablePlayer(x: number, y: number, toX: number, toY: number): boolean
+	return Field.passable(x, y, toX, toY, true, true)
 end
 
 -- Whether nothing solid stands between two spots.
@@ -191,7 +338,7 @@ function Field.flowStep(run: FlowRun, steps: number): Flow?
 			local nx, ny = x + dx, y + dy
 			if nx >= 0 and ny >= 0 and nx < SIZE and ny < SIZE then
 				local n = ny * SIZE + nx + 1
-				if not solid[n] and height[i] - height[n] <= 1 then
+				if not solid[n] and not (Field.deepFrom ~= nil and water[n] and shore and shore[n] >= (Field.deepFrom :: number)) and height[i] - height[n] <= 1 then
 					local sideA, sideB = y * SIZE + nx + 1, ny * SIZE + x + 1
 					if k <= 4 or not (solid[sideA] or solid[sideB] or height[sideA] - height[n] > 1 or height[sideB] - height[n] > 1) then
 						-- Pay breach cost once when stepping onto a standing piece from open ground.

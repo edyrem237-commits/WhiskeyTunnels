@@ -1,0 +1,48 @@
+--!strict
+-- Zombie Waves maps on the menu. Procedural field (seed 7) and The Islands.
+local FieldData = require("./data/Field")
+local Islands = require("./data/Islands")
+
+export type Lane = { name: string, drop: boolean, spots: { { number } } }
+
+export type MapData = {
+	id: string?,
+	size: number,
+	wide: number?,
+	long: number?,
+	deepFrom: number?,
+	home: { number }?,
+	supply: { number }?,
+	chestAt: { { number } }?,
+	lanes: { Lane }?,
+	ground: { string },
+	height: { string },
+	plants: { string },
+	spawns: { { number } },
+}
+
+local Maps = {}
+
+Maps.field = FieldData :: MapData
+if not Maps.field.id then
+	(Maps.field :: any).id = "field"
+end
+
+Maps.islands = Islands :: MapData
+
+function Maps.get(id: string?): MapData
+	if id == "islands" then
+		return Maps.islands
+	end
+	return Maps.field
+end
+
+function Maps.ids(): { string }
+	return { "field", "islands" }
+end
+
+function Maps.label(id: string): string
+	return if id == "islands" then "The Islands" else "Zombie Field"
+end
+
+return Maps

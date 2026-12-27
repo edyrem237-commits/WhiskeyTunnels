@@ -2,6 +2,31 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (v) — Islands, water, pull-only crossbow, interp jump, double XP
+
+- **Interp jump (companions and zombies):** A new snapshot used to set `from` to the previous destination. If the packet arrived before that lerp finished, the drawn pose jumped (measured **0.50 tiles** at u=0.5). `Interp.push` now starts from the pose currently on screen. Early-packet jump is **0.00 tiles**. After a pause both methods stay put. Snap keep/tau/hard and camera XZ ease are unchanged.
+- **Crossbow:** Matches main `cd67459` / #294. **R** opens a 220×200 pull-only widget; pulling straight down latches the string and finishes the load. No quiver, no bolt seat. Companions still reload on a timer. Hip 17° / tight 2.5° aim cone unchanged.
+- **The Islands:** Rest-phase map picker (host). 168×150 from `maps.json`, padded south to 168×168 so `Field.size` stays square. Home 86,39. Deep water from 3 tiles offshore (`deepFrom`). Companions and the horde shun deep; the player may swim, spends stamina, drowns after 1.5 s, and drifts toward shore while down. Three named lanes take 45% of a wave. World rebuilds on swap.
+- **Water (both maps):** Wade sink still 0.58 of height, now scaled by shore distance (shallow → deep). Walking in water makes cyan rings and a splash on entry. Speed 0.35 already. Seed-7 field river stays shallow (no `deepFrom`).
+- **XP:** Web `b2fc09d` — a round is worth two levels (`levelsPerRound` 2), so every Waves kill is double XP. `Waves.xp` matches; `check.luau` xp rows updated to the same until the next `roblox-game.js` export. `Numbers.luau` is not hand-edited.
+- **Sounds:** More stand-in ids (steps, hits, splash, bow, bard, coin, crossbow). Still Roblox built-ins — original `sounds/` files are not uploaded this run.
+- **Clothes:** Class palettes (knight, mage, cleric, barbarian, ranger, engineer, bard, carpenter). Shop 70-outfit ladders still unfilmed: Atlas is 62 of 64 sheets.
+- **Dungeons:** Floor gen (12 floors, 4 areas, 9/8/6 rooms, connected, `reviveHealth` 0.5, boss numbers). `Delve.toMap` loads a floor as Field tiles (stone, flooded hallways on floors 4–6). **Not a playable mode:** goblin / orc / skeleton bodies are not in the Roblox atlas, so there is no dungeon run, stairs, key, or boss fight.
+- **Not this stage:** 70 clothing outfits, original SFX uploads, archived wave maps, musket, dungeon foes/furniture, campaign.
+- **Tests:** `node tools/roblox-parity.js` (movement + visionRange). `luau --codegen test.luau` covers interp jump 0.50 vs 0.00, pause, pull-only latch, Islands deep/home/lanes, drown numbers, Delve rooms/areas/toMap, double XP vs `check.luau`, and earlier regressions. Automated only — not a Roblox Studio play test. Previews are Field tiles and luau measurements, not Studio captures. Snap/camera were not retuned.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox The Islands, water and a smoother party',
+  'Zombie Waves on Roblox can switch to The Islands, wades and drowns as on the web, reloads the crossbow by pulling the string, and no longer jumps when a companion or zombie update arrives early.',
+  ['Zombie Waves', 'The Islands, water, crossbow pull, and smoother companions on Roblox.'],
+]
+```
+
 ## 2026-12-27 (u) — Walk, camera, companions and zombies no longer hitch-step
 
 - **Cause (measured in luau, not Studio):** Walking sat the server in `Snap.lerp` every 30 Hz tick. Keep was 0.28 tiles (~2 sim frames at 3.2 tiles/s), and lerp closed 42% of the gap each tick, so the HumanoidRootPart and the isometric camera hitch-stepped. Companions and zombies chased 18 Hz snapshots with an exponential ease that never arrived before the next packet (jitter stddev 0.90 tiles/s vs 0.00 with a one-packet delayed lerp). Camera XZ copied the root instantly, so every tug was on screen. Fog still wrote CFrame on unchanged slabs; party portraits recropped every 0.1 s.

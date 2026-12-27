@@ -11,7 +11,9 @@ local W = Numbers.waves
 local P = W.points
 local G = W.gamble
 local Res = Numbers.resources
-local Supply = Numbers.kit.supply
+local function supplyAt(): { number }
+	return Field.supply or Numbers.kit.supply
+end
 
 local function hypot(dx: number, dy: number): number
 	return math.sqrt(dx * dx + dy * dy)
@@ -39,8 +41,12 @@ export type State = {
 	reviveCost: number,
 }
 
-local SIZE = Field.size
-local MIDDLE = SIZE / 2
+local function SIZE(): number
+	return Field.size
+end
+local function MIDDLE(): number
+	return Field.size / 2
+end
 
 local WaveKit = {}
 
@@ -78,24 +84,25 @@ end
 
 local function walkableFrom(x: number, y: number, far: number): { number }
 	local found: { [number]: boolean } = {}
-	local todo: { number } = { y * SIZE + x }
-	found[y * SIZE + x] = true
+	local n = SIZE()
+	local todo: { number } = { y * n + x }
+	found[y * n + x] = true
 	local out: { number } = {}
 	local k = 1
 	while k <= #todo do
 		local at = todo[k]
 		k += 1
 		table.insert(out, at)
-		local cx, cy = at % SIZE, at // SIZE
+		local cx, cy = at % n, at // n
 		if hypot(cx - x, cy - y) >= far then
 			continue
 		end
 		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 			local nx, ny = cx + d[1], cy + d[2]
-			if nx < 0 or ny < 0 or nx >= SIZE or ny >= SIZE then
+			if nx < 0 or ny < 0 or nx >= SIZE() or ny >= SIZE() then
 				continue
 			end
-			local i = ny * SIZE + nx
+			local i = ny * SIZE() + nx
 			if found[i] or not flowOk(cx, cy, nx, ny) then
 				continue
 			end
@@ -116,7 +123,7 @@ local function nearSpawn(x: number, y: number): boolean
 end
 
 local function openSpot(x: number, y: number, old: Gamble?, members: { { x: number, y: number } }): boolean
-	local cx, cy = MIDDLE, MIDDLE
+	local cx, cy = MIDDLE(), MIDDLE()
 	if hypot(x - cx, y - cy) < G.minTiles then
 		return false
 	end
@@ -146,9 +153,24 @@ end
 
 function WaveKit.placeGamble(state: State, members: { { x: number, y: number } })
 	local old = state.gamble
+	local n = SIZE()
+	if Field.chestAt and #Field.chestAt > 0 then
+		local picks: { { number } } = {}
+		for _, p in Field.chestAt do
+			if not old or hypot(p[1] - old.x, p[2] - old.y) >= G.minTiles then
+				table.insert(picks, p)
+			end
+		end
+		if #picks == 0 then
+			picks = Field.chestAt
+		end
+		local p = picks[math.random(#picks)]
+		state.gamble = { x = p[1], y = p[2], uses = 0, roll = 0 }
+		return
+	end
 	local spots = {}
-	for _, i in walkableFrom(math.floor(MIDDLE), math.floor(MIDDLE), G.maxTiles) do
-		local x, y = i % SIZE, i // SIZE
+	for _, i in walkableFrom(math.floor(MIDDLE()), math.floor(MIDDLE()), G.maxTiles) do
+		local x, y = i % n, i // n
 		if openSpot(x, y, old, members) then
 			table.insert(spots, i)
 		end
@@ -158,8 +180,8 @@ function WaveKit.placeGamble(state: State, members: { { x: number, y: number } }
 	end
 	local pick = spots[math.random(#spots)]
 	state.gamble = {
-		x = pick % SIZE,
-		y = pick // SIZE,
+		x = pick % n,
+		y = pick // n,
 		uses = 0,
 		roll = 0,
 	}
@@ -289,7 +311,8 @@ local function nearTile(m: NearMember, tx: number, ty: number): boolean
 end
 
 function WaveKit.nearSupply(m: NearMember): boolean
-	return nearTile(m, Supply[1], Supply[2])
+	local s = supplyAt()
+	return nearTile(m, s[1], s[2])
 end
 
 function WaveKit.nearGambleTile(tx: number, ty: number, m: NearMember): boolean

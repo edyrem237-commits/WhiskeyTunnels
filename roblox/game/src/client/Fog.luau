@@ -108,4 +108,15 @@ function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
 	end
 end
 
+function Fog.clear()
+	for i, had in placed do
+		give(had.part)
+		placed[i] = nil
+	end
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+end
+
 return Fog

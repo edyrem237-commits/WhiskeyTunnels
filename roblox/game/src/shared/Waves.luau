@@ -103,14 +103,18 @@ function Waves.level(wave: number, lead: number): number
 	return math.clamp(Waves.scale(wave), 1, math.min(L.max, tierEnd(Waves.tier(lead))))
 end
 
--- What clearing the wave is worth to one player.
+-- What clearing the wave is worth to one player. Web `b2fc09d`: `waves.tiers.levelsPerRound` (2)
+-- so a round is about two levels, and every kill is twice the XP. Numbers.luau is not hand-edited;
+-- the export will carry `levelsPerRound` when it next runs.
 function Waves.xp(wave: number): number
+	local per = (T :: any).levelsPerRound or 2
 	if Waves.warmup(wave) then
-		return Waves.xpNeed(1) * Prelim.xpScale
+		return Waves.xpNeed(1) * Prelim.xpScale * per
 	end
 	local s = Waves.scale(wave)
 	local past = s - L.max
-	return if past < 0 then Waves.xpNeed(s) else Waves.xpNeed(L.max) * Endless.xp * Endless.xpGrowth ^ past
+	local one = if past < 0 then Waves.xpNeed(s) else Waves.xpNeed(L.max) * Endless.xp * Endless.xpGrowth ^ past
+	return one * per
 end
 
 -- A number that grows from the first round to the twentieth.

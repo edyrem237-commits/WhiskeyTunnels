@@ -42,6 +42,8 @@ local Vision = require(Shared.Vision)
 local Fog = require(script.Fog)
 local Interp = require(Shared.Interp)
 local Classes = require(Shared.data.Classes)
+local Maps = require(Shared.Maps)
+local Water = require(Shared.Water)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -49,7 +51,6 @@ local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
 
 local TILE, STEP = Config.tile, Config.step
 -- data/defaults.json water.sink: body drawn that share of its height below the surface.
-local WATER_SINK = 0.58
 local me = Players.LocalPlayer
 
 ---------- camera ----------
@@ -141,7 +142,7 @@ type Zombie = {
 	hp: number,
 	bar: BillboardGui?,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?, shownLit: boolean?,
-	flip: number?, back: number?,
+	flip: number?, back: number?, ringT: number?, wet: boolean?,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number }
 local zombies: { [number]: Zombie } = {}
@@ -197,9 +198,8 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, bar = nil :: BillboardGui?,
 			}
 			zombies[slot] = z
-		elseif math.abs(x - z.toX) + math.abs(y - z.toY) > 0.008 then
-			z.fromX, z.fromY, z.fromT = z.toX, z.toY, z.toT
-			z.toX, z.toY, z.toT = x, y, now
+		else
+			Interp.push(z, x, y, now, 1 / Config.sendRate, 0.008)
 		end
 		z.face, z.state, z.side, z.heard, z.hp = face, state, side, now, hp or 1
 	end)
@@ -331,7 +331,7 @@ type Figure = {
 	name: string, art: string, class: string, npc: boolean,
 	feet: Vector3?, x: number, y: number, high: number,
 	fromX: number, fromY: number, fromT: number, toX: number, toY: number, toT: number,
-	hurtT: number, clock: number, octant: number?, trailT: number, moving: boolean,
+	hurtT: number, clock: number, octant: number?, trailT: number, ringT: number, wet: boolean, moving: boolean,
 }
 local figures: { [number]: Figure } = {}
 local function figureOf(id: number, name: string, class: string?): Figure
@@ -344,7 +344,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 			walked = 0, last = nil, roll = 0, name = name, art = Pose.prefix(class), class = class or "knight",
 			npc = class ~= nil,
 			feet = nil, x = -99, y = -99, high = 0, fromX = -99, fromY = -99, fromT = 0, toX = -99, toY = -99, toT = 0,
-			hurtT = 0, clock = id % 7 * 0.11, trailT = 0, moving = false,
+			hurtT = 0, clock = id % 7 * 0.11, trailT = 0, ringT = 0, wet = false, moving = false,
 		} :: Figure
 		figures[id] = f
 	elseif class and class ~= f.class then
@@ -510,6 +510,9 @@ local function openCompanionOrders(targetId: number)
 end
 Hud.partyCycle(function(memberId)
 	act:FireServer("class", memberId)
+end)
+Hud.onMap(function(id)
+	act:FireServer("map", id)
 end)
 Hud.partyOrder(function(memberId)
 	openCompanionOrders(memberId)
@@ -888,15 +891,6 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	if SpellRadial.isOpen() and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2) then
 		SpellRadial.click(if input.UserInputType == Enum.UserInputType.MouseButton1 then 0 else 2)
 		return
-	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 and me:GetAttribute("XbActive") == true then
-		local mouse = UserInputService:GetMouseLocation()
-		local cam = workspace.CurrentCamera
-		local vs = if cam then cam.ViewportSize else Vector2.new(1280, 800)
-		if Crossbow.quiverHit(Crossbow.widget(vs.X, vs.Y), mouse.X, mouse.Y) > 0 then
-			act:FireServer("xbDown", mouse.X, mouse.Y, vs.X, vs.Y)
-			return
-		end
 	end
 	local what = KEYS[input.KeyCode] or MOUSE[input.UserInputType]
 	if what then
@@ -1332,6 +1326,18 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 		Effects.clear()
 	end,
+	map = function(id)
+		if type(id) ~= "string" then
+			return
+		end
+		Field.load(Maps.get(id))
+		Vision.reset()
+		Fog.clear()
+		Trees.clear()
+		Effects.clear()
+		Props.boot()
+		Hud.say(Maps.label(id), "Zombie Waves map", 2)
+	end,
 	coin = function(_id, n)
 		play("coin")
 		if feetNow then
@@ -1417,6 +1423,11 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	xbSay = function(id, words)
 		if id == me.UserId and type(words) == "string" then
 			Hud.say("", words, 1.05)
+			if words == "Loaded" then
+				play("musket_cock")
+			elseif words == "Pull straight down to draw the string" then
+				play("draw_weapon")
+			end
 		end
 	end,
 	class = function(_id, name)
@@ -1727,7 +1738,7 @@ if me.Character then
 	task.spawn(onCharacter, me.Character)
 end
 
-local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood" }
+local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood", ["~"] = "water" }
 local function drawParty(dt: number, people: { Vector3 })
 	local friendDown = false
 	for _, one in everyone() do
@@ -1771,9 +1782,8 @@ local function drawParty(dt: number, people: { Vector3 })
 				f.fromX, f.fromY, f.fromT = x, y, now - delay
 				f.toX, f.toY, f.toT = x, y, now
 				f.high = groundAt(x, y)
-			elseif math.abs(x - f.toX) + math.abs(y - f.toY) > 0.005 then
-				f.fromX, f.fromY, f.fromT = f.toX, f.toY, f.toT
-				f.toX, f.toY, f.toT = x, y, now
+			else
+				Interp.push(f, x, y, now, delay, 0.005)
 			end
 			f.x = Interp.at(f.fromX, f.toX, f.fromT, f.toT, now, delay)
 			f.y = Interp.at(f.fromY, f.toY, f.fromT, f.toT, now, delay)
@@ -1858,9 +1868,21 @@ local function drawParty(dt: number, people: { Vector3 })
 		end
 		local flash = if f.hurtT > 0 then math.clamp(f.hurtT / 0.35, 0, 1) else 0
 		local sink = 0
-		if Field.water(f.x, f.y) then
+		local wetNow = Field.water(f.x, f.y)
+		if wetNow then
 			local _, tall = Panels.size(name)
-			sink = tall * WATER_SINK
+			sink = tall * Field.wadeSink(f.x, f.y) * Water.sink
+		end
+		if wetNow and not f.wet then
+			play("splash_in", feet)
+		end
+		f.wet = wetNow
+		if wetNow and movingNow then
+			f.ringT -= dt
+			if f.ringT <= 0 then
+				f.ringT = 0.18
+				Effects.ring(feet)
+			end
 		end
 		Panels.show(f.panel, name, feet + Vector3.new(0, bob - sink, 0), 0, if f.roll > 0.02 then f.roll else 0, flash)
 		if slidingNow then
@@ -1911,7 +1933,14 @@ local function drawZombies(dt: number, people: { Vector3 })
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
 		if Field.water(z.x, z.y) then
 			local _, tall = Panels.size(pic)
-			feet = feet - Vector3.new(0, tall * WATER_SINK, 0)
+			feet = feet - Vector3.new(0, tall * Field.wadeSink(z.x, z.y) * Water.sink, 0)
+			if math.sqrt(dx * dx + dy * dy) > 0.01 then
+				z.ringT = (z.ringT or 0) - dt
+				if (z.ringT or 0) <= 0 then
+					z.ringT = 0.22
+					Effects.ring(feet)
+				end
+			end
 		end
 		-- Web draws enemies only on vis tiles (js/12-render.js). HP bars go with them.
 		local hidden = not Vision.lit(z.x, z.y)
@@ -2169,19 +2198,10 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		if type(xbStage) == "string" and xbStage ~= "" then
 			Hud.reload(nil)
 			Hud.crossbow({
-				stage = xbStage,
 				progress = fact(me, "XbProgress", 0),
 				pullVel = 0,
 				active = me:GetAttribute("XbActive") == true,
-				latched = me:GetAttribute("XbLatched") == true,
-				boltHeld = me:GetAttribute("XbBoltHeld") == true,
-				boltSeat = fact(me, "XbBoltSeat", 0),
-				boltIdx = fact(me, "XbBoltIdx", 0) // 1,
-				boltX = fact(me, "XbBoltX", 0),
-				boltY = fact(me, "XbBoltY", 0),
-				qHover = 0,
 				tick = 0,
-				done = false,
 			}, feetNow, me:GetAttribute("Crouch") == true)
 		elseif type(heldW) == "string" and reloadLeft > 0 and Gear.item(heldW) then
 			Hud.crossbow(nil)

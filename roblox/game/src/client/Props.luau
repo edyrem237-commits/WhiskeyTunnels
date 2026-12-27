@@ -8,7 +8,9 @@ local Field = require(Shared.Field)
 local Gear = require(Shared.Gear)
 local Numbers = require(Shared.data.Numbers)
 local Vision = require(Shared.Vision)
-local Supply = Numbers.kit.supply
+local function supplyAt(): { number }
+	return Field.supply or Numbers.kit.supply
+end
 local Panels = require(script.Parent.Panels)
 
 local TILE, STEP = Config.tile, Config.step
@@ -27,7 +29,8 @@ end
 local Props = {} :: any
 
 function Props.boot()
-	Panels.show(supply, "prop_supply_post", feet(Supply[1], Supply[2]), 0)
+	local s = supplyAt()
+	Panels.show(supply, "prop_supply_post", feet(s[1], s[2]), 0)
 end
 
 function Props.gambleAt(x: number, y: number, rolling: boolean)
@@ -43,7 +46,8 @@ end
 
 function Props.cover(dim: number, nightTint: number)
 	lastDim, lastTint = dim, nightTint
-	Panels.show(supply, "prop_supply_post", feet(Supply[1], Supply[2]), Vision.coverClear(Supply[1], Supply[2], dim, nightTint))
+	local s = supplyAt()
+	Panels.show(supply, "prop_supply_post", feet(s[1], s[2]), Vision.coverClear(s[1], s[2], dim, nightTint))
 	if gambleX >= 0 then
 		local name = if gambleOpen then "prop_gamble_chest_open" else "prop_gamble_chest"
 		Panels.show(gamble, name, feet(gambleX, gambleY), Vision.coverClear(gambleX, gambleY, dim, nightTint))

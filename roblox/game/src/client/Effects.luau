@@ -103,7 +103,9 @@ function Effects.bless(x: number, y: number, reach: number, level: number)
 end
 -- Web slide trail: ivory puff `#d8d0b8` every 0.09s while sliding faster than 1.2 (js/11-update.js).
 local TRAIL = Color3.fromRGB(216, 208, 184)
+local RING = Color3.fromRGB(160, 200, 210)
 local dust: { { part: Part, age: number, life: number } } = {}
+local rings: { { part: Part, age: number, life: number } } = {}
 
 function Effects.puff(at: Vector3)
 	if #dust >= 48 then
@@ -124,6 +126,28 @@ function Effects.puff(at: Vector3)
 	table.insert(dust, { part = p, age = 0, life = 0.22 })
 end
 
+-- Wade rings (js/12-actors.js). Expanding cyan hoop at the feet; no extra atlas sheet.
+function Effects.ring(at: Vector3)
+	if #rings >= 24 then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name = "WadeRing"
+	p.Shape = Enum.PartType.Cylinder
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Color = RING
+	p.Transparency = 0.35
+	p.Size = Vector3.new(0.06, 0.9, 0.9)
+	p.CFrame = CFrame.new(at + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Parent = workspace
+	table.insert(rings, { part = p, age = 0, life = 0.42 })
+end
+
 function Effects.clear()
 	for _, list in { films, blobs, shots, fires } :: { { [number]: any } } do
 		for _, thing in list do
@@ -138,6 +162,10 @@ function Effects.clear()
 		d.part:Destroy()
 	end
 	table.clear(dust)
+	for _, r in rings do
+		r.part:Destroy()
+	end
+	table.clear(rings)
 end
 
 local function pour(s: Stream, dt: number)
@@ -233,6 +261,20 @@ function Effects.frame(dt: number, middle: Vector3)
 			local fade = 1 - d.age / d.life
 			d.part.Transparency = 1 - fade * 0.75
 			d.part.Size = Vector3.new(0.55 + d.age * 1.1, 0.08, 0.18 + d.age * 0.4)
+		end
+	end
+	for i = #rings, 1, -1 do
+		local r = rings[i]
+		r.age += dt
+		if r.age >= r.life then
+			r.part:Destroy()
+			rings[i] = rings[#rings]
+			rings[#rings] = nil
+		else
+			local u = r.age / r.life
+			local wide = 0.9 + u * 2.4
+			r.part.Size = Vector3.new(0.06, wide, wide)
+			r.part.Transparency = 0.35 + u * 0.6
 		end
 	end
 end

@@ -13,9 +13,35 @@ local STAND_IN: { [string]: string } = {
 	swing_sword = "rbxasset://sounds/swordslash.wav",
 	swing_axe = "rbxasset://sounds/swordlunge.wav",
 	swing_mace = "rbxasset://sounds/swordlunge.wav",
+	hit_flesh = "rbxasset://sounds/action_footsteps_plastic.mp3",
 	block = "rbxasset://sounds/unsheath.wav",
 	parry = "rbxasset://sounds/unsheath.wav",
 	guard_break = "rbxasset://sounds/unsheath.wav",
+	hurt = "rbxasset://sounds/hit.wav",
+	winded = "rbxasset://sounds/action_jump.mp3",
+	jump = "rbxasset://sounds/action_jump.mp3",
+	step_grass = "rbxasset://sounds/action_footsteps_plastic.mp3",
+	step_snow = "rbxasset://sounds/action_footsteps_plastic.mp3",
+	step_stone = "rbxasset://sounds/action_footsteps_plastic.mp3",
+	step_wood = "rbxasset://sounds/action_footsteps_plastic.mp3",
+	step_water = "rbxasset://sounds/impact_water.mp3",
+	splash_in = "rbxasset://sounds/impact_water.mp3",
+	zombie_groan = "rbxasset://sounds/action_falling.mp3",
+	zombie_attack = "rbxasset://sounds/swordlunge.wav",
+	zombie_death = "rbxasset://sounds/action_falling.mp3",
+	enemy_windup = "rbxasset://sounds/switch.wav",
+	cast_fire = "rbxasset://sounds/electronicpingshort.wav",
+	fireball_boom = "rbxasset://sounds/impact_water.mp3",
+	flame_ignite = "rbxasset://sounds/electronicpingshort.wav",
+	flame_roar = "rbxasset://sounds/impact_water.mp3",
+	clerical = "rbxasset://sounds/electronicpingshort.wav",
+	level_up = "rbxasset://sounds/electronicpingshort.wav",
+	member_fall = "rbxasset://sounds/action_falling.mp3",
+	wave_start = "rbxasset://sounds/button.wav",
+	wave_clear = "rbxasset://sounds/electronicpingshort.wav",
+	heal_item = "rbxasset://sounds/electronicpingshort.wav",
+	ui_click = "rbxasset://sounds/switch.wav",
+	container_open = "rbxasset://sounds/unsheath.wav",
 	bow_shot = "rbxasset://sounds/swordlunge.wav",
 	arrow_shot = "rbxasset://sounds/swordlunge.wav",
 	ballista = "rbxasset://sounds/swordlunge.wav",
@@ -30,6 +56,10 @@ local STAND_IN: { [string]: string } = {
 	bard_fife = "rbxasset://sounds/electronicpingshort.wav",
 	bard_protosax = "rbxasset://sounds/electronicpingshort.wav",
 	bard_trumpet = "rbxasset://sounds/electronicpingshort.wav",
+	coin = "rbxasset://sounds/electronicpingshort.wav",
+	splash_out = "rbxasset://sounds/impact_water.mp3",
+	crossbow_shot = "rbxasset://sounds/swordlunge.wav",
+	crossbow_reload = "rbxasset://sounds/unsheath.wav",
 }
 
 type Entry = { sounds: { Sound }, last: number, number: number }
@@ -68,6 +98,15 @@ for name, bank in Bank do
 	end
 	ready[name] = entry
 end
+for name, id in STAND_IN do
+	if not ready[name] then
+		local sound = Instance.new("Sound")
+		sound.Name = name
+		sound.SoundId = id
+		sound.Parent = SoundService
+		ready[name] = { sounds = { sound }, last = -9, number = 0 }
+	end
+end
 
 local ear = Vector3.zero
 local Sounds = {}
@@ -79,7 +118,10 @@ end
 function Sounds.play(name: string, at: Vector3?, volume: number?)
 	local entry, bank = ready[name], Bank[name]
 	local now = os.clock()
-	if not entry or #entry.sounds == 0 or now - entry.last < bank.gap then
+	local gap = if bank then bank.gap else 0.12
+	local vol = if bank then bank.volume else 0.7
+	local vary = if bank then bank.vary else 0.08
+	if not entry or #entry.sounds == 0 or now - entry.last < gap then
 		return
 	end
 	local near = if at then 1 - (at - ear).Magnitude / HEARD else 1
@@ -90,8 +132,8 @@ function Sounds.play(name: string, at: Vector3?, volume: number?)
 	-- never the same recording twice in a row
 	entry.number = (entry.number + math.random(1, math.max(1, #entry.sounds - 1)) - 1) % #entry.sounds + 1
 	local sound = entry.sounds[entry.number]
-	sound.Volume = bank.volume * near * (volume or 1)
-	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * bank.vary
+	sound.Volume = vol * near * (volume or 1)
+	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * vary
 	SoundService:PlayLocalSound(sound)
 end
 return Sounds

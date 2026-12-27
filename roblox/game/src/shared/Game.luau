@@ -27,6 +27,8 @@ local Crossbow = require("./Crossbow")
 local Bow = require("./Bow")
 local Engineer = require("./Engineer")
 local Bard = require("./Bard")
+local Maps = require("./Maps")
+local Water = require("./Water")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -102,6 +104,9 @@ function Game.new(friends: boolean?)
 		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
 		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
 		guns = {} :: { Engineer.Gun },
+		mapId = Field.id,
+		waveLane = 0,
+		laneLeft = 0,
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -215,7 +220,7 @@ end
 
 local function add(self: Game, id: number, class: string?): Member
 	local kit: Kit? = if class then Companion.kit(class) else nil
-	local x, y = Field.size / 2 + 0.5, Field.size / 2 + 0.5
+	local x, y = Field.home[1] + 0.5, Field.home[2] + 0.5
 	if class then
 		-- beside whoever is there; angle matches the old `-i * 2` when ids were -1, -2, -3
 		local by = self.members[1]
@@ -881,35 +886,20 @@ function Game.xbKey(_self: Game, m: Member): string
 	end
 	m.xb.active = true
 	m.aimTime = nil
-	return if m.xb.stage == "bolt" then "bolt" else "pull"
+	return "pull"
 end
 
-function Game.xbMove(_self: Game, m: Member, dx: number, dy: number, sx: number, sy: number, vw: number, vh: number, dt: number?): boolean
+function Game.xbMove(_self: Game, m: Member, dx: number, dy: number, _sx: number, _sy: number, _vw: number, _vh: number, _dt: number?): boolean
 	if not m.xb or not m.xb.active then
 		return false
 	end
-	local L = Crossbow.widget(vw, vh)
 	local scale = Crossbow.gestureScale(m.level, m.crouch == true)
-	Crossbow.hover(m.xb, dt or (1 / 20), sx, sy, L)
-	if Crossbow.gesture(m.xb, dx, dy, scale, sx, sy, L) then
+	if Crossbow.gesture(m.xb, dx, dy, scale) then
 		m.reload = 0
 		m.xb = nil
 		return true
 	end
 	return false
-end
-
-function Game.xbDown(_self: Game, m: Member, sx: number, sy: number, vw: number, vh: number): boolean
-	if not m.xb or not m.xb.active or m.xb.stage ~= "bolt" or m.xb.boltHeld then
-		return false
-	end
-	local L = Crossbow.widget(vw, vh)
-	local idx = Crossbow.quiverHit(L, sx, sy)
-	if idx <= 0 then
-		return false
-	end
-	Crossbow.pickBolt(m.xb, idx, sx, sy)
-	return true
 end
 
 -- The button goes down. The swing waits at the end of its wind-up until it is let go.
@@ -1668,6 +1658,26 @@ local function stepDowned(self: Game, m: Member, dt: number)
 	else
 		m.help = math.max(0, m.help - dt * 0.5 / Down.hold)
 	end
+	if Field.deep(m.x, m.y) then
+		local d0 = Field.shoreDist(m.x, m.y)
+		if d0 > 1 then
+			local best, bx, by = d0, m.x, m.y
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+				local nx, ny = m.x + d[1], m.y + d[2]
+				local nd = Field.shoreDist(nx, ny)
+				if nd < best then
+					best, bx, by = nd, nx, ny
+				end
+			end
+			local dx, dy = bx - m.x, by - m.y
+			local len = math.sqrt(dx * dx + dy * dy)
+			if len > 0.01 then
+				local step = math.min(Water.driftSpeed * dt, len)
+				m.x += dx / len * step
+				m.y += dy / len * step
+			end
+		end
+	end
 	m.down -= dt
 	if m.down <= 0 then
 		die(self, m)
@@ -1801,7 +1811,8 @@ local function walkSteer(self: Game, m: Member, dt: number, grounded: boolean)
 	m.lastSp = spd
 	if spd > 0.01 then
 		local stepDir: Move.Dir = { x = vx / spd, y = vy / spd }
-		m.x, m.y = Move.advance(m.x, m.y, stepDir, spd * dt, Field.passableParty)
+		local pass = if m.mind then Field.passableParty else Field.passablePlayer
+		m.x, m.y = Move.advance(m.x, m.y, stepDir, spd * dt, pass)
 		if sx ~= 0 or sy ~= 0 then
 			m.face = math.atan2(sy, sx)
 		end
@@ -1812,7 +1823,8 @@ local function walkSteer(self: Game, m: Member, dt: number, grounded: boolean)
 		m.glideCovered = covered + part
 		local c, sn = math.cos(m.swing.face), math.sin(m.swing.face)
 		local nx, ny = m.x + c * part, m.y + sn * part
-		if Field.passableParty(m.x, m.y, nx, ny) then
+		local pass = if m.mind then Field.passableParty else Field.passablePlayer
+		if pass(m.x, m.y, nx, ny) then
 			m.x, m.y = nx, ny
 		end
 	else
@@ -1820,10 +1832,11 @@ local function walkSteer(self: Game, m: Member, dt: number, grounded: boolean)
 	end
 	local px, py = m.pushX or 0, m.pushY or 0
 	if px ~= 0 or py ~= 0 then
-		if Field.passableParty(m.x, m.y, m.x + px * dt, m.y) then
+		local pass = if m.mind then Field.passableParty else Field.passablePlayer
+		if pass(m.x, m.y, m.x + px * dt, m.y) then
 			m.x += px * dt
 		end
-		if Field.passableParty(m.x, m.y, m.x, m.y + py * dt) then
+		if pass(m.x, m.y, m.x, m.y + py * dt) then
 			m.y += py * dt
 		end
 		local keep = 0.02 ^ dt
@@ -1878,6 +1891,29 @@ local function stepMember(self: Game, m: Member, dt: number)
 		m.parry = math.max(0, m.parry - dt)
 	end
 	stepInfection(self, m, dt)
+	if Field.deep(m.x, m.y) and not m.mind then
+		m.stamina = math.max(0, m.stamina - m.maxStamina * Water.deepStaminaShare * dt)
+		m.rest = math.max(m.rest, 0.5)
+		if m.stamina <= 0 then
+			m.drownT = (m.drownT or 0) + dt
+			if m.drownT >= Water.drownSeconds then
+				m.hp = 0
+				m.drownT = 0
+				if countStanding(self) == 0 then
+					die(self, m)
+				else
+					m.knocks += 1
+					m.down, m.help = Down.time, 0
+					table.insert(self.news, { "fall", m.id })
+				end
+				return
+			end
+		else
+			m.drownT = 0
+		end
+	else
+		m.drownT = 0
+	end
 	if m.hp <= 0 then
 		return
 	end
@@ -1895,7 +1931,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 				end
 			end
 			m.reload = Crossbow.reloadLeft(m.xb, Crossbow.reloadSeconds(Gear.weaponOf(m), m.level))
-			if m.xb.done then
+			if m.xb.progress >= 1 then
 				m.reload = 0
 				m.xb = nil
 			end
@@ -2000,6 +2036,13 @@ end
 local function spawnKind(self: Game, atWave: number, feature: string?, surge: boolean): boolean
 	local name = Waves.kind(atWave, feature, surge)
 	local p = Field.spawns[math.random(#Field.spawns)]
+	if (self.laneLeft or 0) > 0 and Field.lanes and Field.lanes[self.waveLane] then
+		local spots = Field.lanes[self.waveLane].spots
+		if #spots > 0 then
+			p = spots[math.random(#spots)]
+			self.laneLeft -= 1
+		end
+	end
 	-- the whole body inside the tile
 	local room = math.max(0, 0.5 - ((Numbers :: any)[name] :: Kind).size - 0.02) * 2
 	spawnAt(self, name, p[1] + 0.5 + (math.random() - 0.5) * room, p[2] + 0.5 + (math.random() - 0.5) * room, atWave)
@@ -2466,6 +2509,12 @@ local function beginWave(self: Game)
 	self.simFrame = 0
 	self.lodSeed = 0
 	flushCarrySpawns(self)
+	if Field.lanes and #Field.lanes > 0 then
+		self.waveLane = (self.waveLane % #Field.lanes) + 1
+		self.laneLeft = math.floor(self.total * ((Numbers.waves :: any).laneShare or 0.45))
+	else
+		self.waveLane, self.laneLeft = 0, 0
+	end
 	table.insert(self.news, { "wave", self.wave, Waves.tougher(self.wave) })
 end
 
@@ -2509,6 +2558,26 @@ function Game.restart(self: Game)
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
 	table.insert(self.news, { "restart" })
+end
+
+function Game.setMap(self: Game, id: string): boolean
+	if self.phase ~= "rest" then
+		return false
+	end
+	local data = Maps.get(id)
+	local nextId = data.id or id
+	if Field.id == nextId then
+		return true
+	end
+	Field.load(data)
+	self.mapId = Field.id
+	self.flow, self.flowRun = nil, nil
+	for _, m in self.members do
+		m.x, m.y = Field.home[1] + 0.5, Field.home[2] + 0.5
+		m.lastX, m.lastY = m.x, m.y
+	end
+	table.insert(self.news, { "map", Field.id })
+	return true
 end
 
 function Game.bootKit(self: Game)
