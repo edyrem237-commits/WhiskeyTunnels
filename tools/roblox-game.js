@@ -299,6 +299,15 @@ function readArt() {
     BAKED.delete('roblox');
     const picture = bake('roblox', 320, 280, 160, 190, () => {
       ctx.fillText = () => {}; // no guard sign over the head
+      // drawEnt paints a 28x4 UI.paper streak on the ground while sliding (js/12-actors.js).
+      // That mark sits on the floor in the web game; baking it glues an opaque white patch to the sprite.
+      if (me.sliding) {
+        const fillRect = ctx.fillRect;
+        ctx.fillRect = (x, y, w, h) => {
+          if (w === 28 && h === 4) return;
+          return fillRect.call(ctx, x, y, w, h);
+        };
+      }
       drawEnt(me);
     });
     try {
@@ -308,13 +317,11 @@ function readArt() {
       return;
     }
     if (
-      !who &&
-      /^(idle_2|idle0_2|walk[0-5]_2|run[0-5]_2|crouchidle0_2|crouch0_2|crouch3_2|slide_2|hurt_2|down_2|cast0_2|getup0_2)$/.test(
-        name
-      )
+      /^(idle_2|crouchidle0_2|crouch0_2|slide_[0-7])$/.test(name) ||
+      (who && /^(idle_2|crouchidle0_2|slide_2)$/.test(name))
     ) {
       window.animProof = window.animProof || [];
-      window.animProof.push({ name, url: picture.toDataURL('image/png') });
+      window.animProof.push({ name: who + name, url: picture.toDataURL('image/png') });
     }
   };
   elev.fill(0);
@@ -806,6 +813,22 @@ function readGround() {
   return grounds;
 }
 
+/** The web game's slide floor mark is UI.paper (#f0ede4), 28×4 px. It must not land in the body sprite. */
+function assertSlideHasNoGroundStreak(pics) {
+  for (const p of pics) {
+    if (!/(?:^|_)slide_\d$/.test(p.name)) continue;
+    let run = 0,
+      longest = 0;
+    for (let i = 0, n = 0; i < p.px.length; i += 4, n++) {
+      if (n % p.w === 0) run = 0;
+      const paper = p.px[i] === 0xf0 && p.px[i + 1] === 0xed && p.px[i + 2] === 0xe4 && p.px[i + 3] > 200;
+      run = paper ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    if (longest >= 20) throw new Error('slide sprite still has the UI.paper ground streak: ' + p.name);
+  }
+}
+
 /** Lay pictures out in rows on sheets no larger than Roblox lets a game make (1024). */
 function pack(pics) {
   const sheets = [];
@@ -869,6 +892,7 @@ function pack(pics) {
   const screen = await lab.page.evaluate(readScreen);
   for (const p of screen.pics) p.px = Buffer.from(p.px, 'base64');
   for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+  assertSlideHasNoGroundStreak(pics);
   const grounds = await lab.page.evaluate(readGround);
   save('Numbers', 'return ' + luau(game.numbers));
   const skills = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/skills.json'), 'utf8'));

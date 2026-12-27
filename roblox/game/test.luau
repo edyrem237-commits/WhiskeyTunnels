@@ -263,6 +263,12 @@ do
 	assert(Atlas.pics["idle_0"], "knight idle exists")
 	assert(Atlas.pics["crouch_2"] or Atlas.pics["crouch0_2"] or Atlas.pics["crouchidle0_2"], "knight crouch art was filmed")
 	assert(Atlas.pics["slide_2"], "knight slide art was filmed")
+	for _, className in { "knight", "mage", "cleric", "barbarian" } do
+		local p = if className == "knight" then "" else className .. "_"
+		for d = 0, 7 do
+			assert(Atlas.pics[`{p}slide_{d}`], `{className} slide dir {d} was filmed`)
+		end
+	end
 end
 
 ---------- C / sprint+C / Space, from the same hold path the client uses, including ~ ----------

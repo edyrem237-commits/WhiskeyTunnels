@@ -7,6 +7,7 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 - **Crouch:** Hold **C** (gamepad **B**, or the Crouch button on a phone). Half walking speed, stamina returns 1.4× as fast, same numbers as the web game. The Knight and every companion you control (`~`) use the filmed crouch idle and crouch-walk pictures.
 - **Slide:** Press crouch while sprinting at speed: a short peak, then a decay into a crouch. 1 s cooldown after the slide ends, slide stamina cost 14 then 4/s. Jumping during the slide or 0.15 s after is a slide jump (keeps sprint speed plus a quarter of the extra).
 - **Why it looked missing:** C already halved WalkSpeed, but there were no crouch/slide poses, the art export never filmed them, and `slideGrace` was never used for a jump.
+- **Slide pictures:** the web game draws a thin ivory streak on the ground while you slide (`UI.paper`, 28×4 px). That is a floor mark, not body art, so the Roblox sheets do not bake it onto the sprite.
 
 **Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
 
