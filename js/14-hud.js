@@ -617,7 +617,9 @@ function hud() {
         ' interact   ' +
         (weapon(ctrl).shape === 'bow'
           ? 'RMB draw  LMB fire   '
-          : (weapon(ctrl).shape === 'crossbow' ? 'LMB fire   ' : '') + K('block') + ' block   ') +
+          : weapon(ctrl).shape === 'crossbow'
+            ? 'RMB aim  LMB fire  ' + K('reloadA') + ' reload   '
+            : K('block') + ' block   ') +
         K('inventory') +
         ' pack   ' +
         K('bandage') +
@@ -640,7 +642,13 @@ function hud() {
       Math.max(120, VW - 160)
     );
 
-    if (!book && beltHit(mouse.sx, mouse.sy) < 0 && weapon(ctrl).shape !== 'musket' && !ctrl.bowDrawing) {
+    if (
+      !book &&
+      beltHit(mouse.sx, mouse.sy) < 0 &&
+      weapon(ctrl).shape !== 'musket' &&
+      !(weapon(ctrl).shape === 'crossbow' && ctrl.aimTime !== null) &&
+      !ctrl.bowDrawing
+    ) {
       // direction indicator at cursor
       ctx.fillStyle = ctrl.blocking ? '#9fb0c8' : '#f0ede4';
       ctx.fillRect(mouse.sx + 14, mouse.sy + 10, 22, 20);

@@ -95,7 +95,7 @@ const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
   return (
     (m.hand === 'weapon' || m.hand === 'secondary') &&
-    (!weapon(m).range || weapon(m).shape === 'crossbow') && // a crossbow is stout enough to guard with
+    !weapon(m).range &&
     !buildOn &&
     !invOpen &&
     !skillsOpen &&
@@ -168,6 +168,7 @@ function switchControl(next) {
   closeBook(false);
   aiming = false;
   ctrl.aimTime = null;
+  crossbowInterrupted(ctrl);
   keys.mouse2 = false;
   if (['heal', 'offhand', 'spell', 'instrument'].includes(ctrl.hand)) ctrl.hand = 'weapon';
   ctrl.blocking = false;
@@ -320,6 +321,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (musketKey(k)) return;
+  if (crossbowKey(k)) return;
   if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !orderMenu && !book && ctrl) {
     if (holdingMusket(ctrl)) {
       if (!toggleBayonet(ctrl) && ctrl.bayonetAction)
@@ -491,6 +493,7 @@ cv.addEventListener('mousemove', e => {
   bookDrag(mouse.sx, mouse.sy);
   mouse.mdx = mouse.mdx * 0.8 + dx;
   mouse.mdy = mouse.mdy * 0.8 + dy;
+  crossbowPointer(dx, dy);
   if (Math.hypot(mouse.mdx, mouse.mdy) > 6)
     mouse.dir =
       Math.abs(mouse.mdx) > Math.abs(mouse.mdy)
@@ -607,6 +610,13 @@ cv.addEventListener('mousedown', e => {
       e.preventDefault();
       // No aiming with the bayonet fixed or while fixing / removing it
       ctrl.aimTime = ctrl.bayonetFixed || ctrl.bayonetAction ? null : 0;
+      return;
+    }
+  }
+  if (weapon(ctrl).shape === 'crossbow' && !burst && !aiming) {
+    if (e.button === 2) {
+      e.preventDefault();
+      if (crossbowReady(ctrl)) ctrl.aimTime = 0;
       return;
     }
   }

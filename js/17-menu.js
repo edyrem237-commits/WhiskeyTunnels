@@ -1259,6 +1259,11 @@ const versionNotes = [
     'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
     ['Combat', 'Hurt enemies show how much health they have left.'],
   ],
+  [
+    'Crossbow aim and manual span',
+    'Crossbows now aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot you span the bow yourself with R: zig-zag the cursor down to latch the string, then one downward push to seat the bolt; interrupting before the latch snaps the string back, but after it latches you only need to seat the bolt next time. Companions still reload on their own. Touch players get a Span button and can drag on Shoot while reloading.',
+    ['Combat', 'Crossbows aim with right-click and reload with a two-step hand motion.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
