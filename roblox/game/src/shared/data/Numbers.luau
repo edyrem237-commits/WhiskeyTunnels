@@ -353,6 +353,8 @@ return {
 	spellSlots = 8,
 	build = {
 		effortSeconds = 2,
+		pathCostPerHp = 0.115,
+		pathCostMin = 6,
 		wall = {
 			wood = 2,
 			iron = 2,
@@ -388,6 +390,10 @@ return {
 			floor = true,
 			rise = 0,
 			stands = false,
+			woodDamage = 8,
+			ironDamage = 16,
+			every = 0.6,
+			wear = 2,
 		},
 		platform = {
 			wood = 2,
@@ -415,6 +421,11 @@ return {
 			floor = false,
 			rise = 0,
 			stands = true,
+			range = 10,
+			reload = 1.1,
+			damage = 32,
+			boltSpeed = 16,
+			pierce = 2,
 		},
 		brazier = {
 			wood = 3,
@@ -423,6 +434,7 @@ return {
 			floor = false,
 			rise = 0,
 			stands = true,
+			light = 7,
 		},
 		piano = {
 			wood = 8,
@@ -433,6 +445,18 @@ return {
 			rise = 0,
 			stands = true,
 		},
+	},
+	vision = {
+		near = 4,
+		ahead = 14,
+		coneDegrees = 100,
+		nightNear = 2,
+		nightAhead = 4.5,
+		torchAhead = 5.5,
+		sense = 7,
+		fogDay = 0.26,
+		fogNight = 0.1,
+		fogTorch = 0.2,
 	},
 	bandage = {
 		heal = 15,

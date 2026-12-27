@@ -28,6 +28,20 @@ function Pose.facing(face: number): number
 	return (face / (math.pi / 4) + 0.5) // 1 % 8
 end
 
+-- Stay on the last octant until the aim is clearly past the boundary, so a cut does not flicker between cells.
+function Pose.facingHeld(face: number, last: number?): number
+	local d = Pose.facing(face)
+	if last == nil then
+		return d
+	end
+	local a = face / (math.pi / 4)
+	local delta = (a - last + 4) % 8 - 4
+	if math.abs(delta) < 0.65 then
+		return last
+	end
+	return d
+end
+
 function Pose.prefix(className: string?): string
 	if className == nil or className == "" or className == "knight" then
 		return ""
@@ -53,10 +67,12 @@ export type Party = {
 	stride: number,
 	clock: number,
 	playerCut: boolean, -- full five pictures of a cut; companions have three
+	lastFacing: number?,
 }
 
 function Pose.party(s: Party): string
-	local d = Pose.facing(s.face)
+	local d = Pose.facingHeld(s.face, s.lastFacing)
+	s.lastFacing = d
 	local p = s.art
 	local idle = `{p}idle_{d}`
 	if s.dead then
@@ -69,9 +85,7 @@ function Pose.party(s: Party): string
 		end
 		return Pose.pick({ `{p}down_{d}`, idle, "idle_0" })
 	end
-	if s.hurt then
-		return Pose.pick({ `{p}hurt_{d}`, idle })
-	end
+	-- A cut keeps its pictures; web hurt is a face/flash overlay, not a replacement body (js/24-characters.js).
 	if s.swingN > 0 then
 		local cell = s.swingCell
 		if not s.playerCut then
@@ -79,6 +93,9 @@ function Pose.party(s: Party): string
 		end
 		local cut = `{p}cut{s.swingN - 1}{cell}_{d}`
 		return Pose.pick({ cut, `{p}cut{s.swingN - 1}0_{d}`, idle })
+	end
+	if s.hurt then
+		return Pose.pick({ `{p}hurt_{d}`, idle })
 	end
 	if s.casting then
 		local breath = Move.idleCell(s.clock)
@@ -117,12 +134,19 @@ export type Zombie = {
 	walked: number,
 	falling: boolean,
 	fallAge: number?,
+	flip: number?,
+	back: number?,
 }
 
 function Pose.zombie(z: Zombie): string
 	local c, s = math.cos(z.face), math.sin(z.face)
-	local back = if c + s < -0.1 then 1 else 0
-	local flip = if c < s then 1 else 0
+	local across, down = c - s, c + s
+	-- js/59-foeart.js: keep the last side near a boundary so a walk along it does not flicker.
+	local lastFlip = z.flip or 0
+	local lastBack = z.back or 0
+	local flip = if across < (if lastFlip > 0 then 0.15 else -0.15) then 1 else 0
+	local back = if down < (if lastBack > 0 then 0.05 else -0.25) then 1 else 0
+	z.flip, z.back = flip, back
 	local base = `foe{z.look}_{back}{flip}_`
 	if z.falling then
 		local n = math.clamp(((z.fallAge or 0) * 4) // 1, 0, 2)

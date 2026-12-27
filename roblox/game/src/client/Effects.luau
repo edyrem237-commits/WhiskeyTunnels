@@ -54,8 +54,12 @@ end
 function Effects.shot(id: number, spell: string, x: number, y: number, goX: number, goY: number, level: number)
 	local tier = tierOf(level)
 	local d = (math.atan2(goY, goX) / (math.pi / 4) + 0.5) // 1 % 8
+	local name = `{spell}{tier}_{d}`
+	if not Atlas.pics[name] then
+		name = `fire_bolt1_{d}`
+	end
 	shots[id] = {
-		panel = Panels.take(), name = `{spell}{tier}_{d}`, at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE,
+		panel = Panels.take(), name = name, at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE,
 		left = 1.5, spell = spell, tier = tier,
 	}
 	if spell == "fireball" then

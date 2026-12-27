@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (o) — Slide, stray rot, melee pictures
+
+- **Slide:** Sprint+**C** slides again, and **Space** during a slide is a slide jump, for the Knight and every companion you hold. Distance, speed and stamina match the web game. Plain **C** is still a crouch; a standing jump is still a jump. The sprint key stays counted while C is down (web `canSprint`), so server-authoritative steer no longer cancels the slide.
+- **Zombies:** Walking zombies no longer rot after twelve seconds. Chew stuck and stray decay use separate spots, as in the web game (`stillX` vs `strayX`/`stillT`). End-of-wave leftover carry is unchanged. A zombie that truly stands still still decays after 12s + 4s.
+- **Melee pictures:** A cut keeps its swing frames when you are hit (web hurt is a face/flash, not a replacement body). Facing holds the last octant near a boundary so cuts and walks do not flicker. The server still walks from steer; small figure error is left to the client instead of a hard snap every tick.
+- **Tests:** Input remotes (the same tell() path as the client) through `Game.step` for slide, slide jump, crouch, and stray rot; pose tests that a hurt cut is still a cut. Automated only — not a Roblox Studio play test.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-27 (n) — HUD layout: belt gap, compact cards, wheel, hit flash
 
 - **Belt:** XP sits fully above the hotbar slots with 10px padding, including with mana and infection. The panel grows instead of overlapping.

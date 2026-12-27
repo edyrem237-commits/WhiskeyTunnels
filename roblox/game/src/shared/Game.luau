@@ -23,6 +23,7 @@ local Skills = require("./Skills")
 local Fort = require("./Fort")
 local Move = require("./Move")
 local Stance = require("./Stance")
+local Crossbow = require("./Crossbow")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 local W, Scale, Hot = Numbers.waves, Numbers.scaling, Numbers.intensity
@@ -49,6 +50,7 @@ Game.__index = Game
 function Game.new(friends: boolean?)
 	table.clear(Fort.pieces)
 	Field.setFortBlock(Fort.blocks)
+	Field.setFortCost(Fort.pathCost)
 	return setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
@@ -159,6 +161,7 @@ local function fresh(m: Member)
 	m.wantCrouch, m.crouch = false, false
 	m.slide, m.slideCd = 0, 0
 	m.sliding, m.slideT, m.slideSp, m.slideGrace, m.hopSp = false, 0, 0, 0, 0
+	m.sprintHeld, m.airT, m.lastSp = false, 0, 0
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
 	m.fatigueAt, m.prayerHold = nil, nil
@@ -173,6 +176,7 @@ local function fresh(m: Member)
 		m.stats.spells = {}
 	end
 	m.steerX, m.steerY, m.pushX, m.pushY, m.glideCovered = 0, 0, 0, 0, 0
+	m.reload, m.aiming = 0, false
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -198,7 +202,7 @@ local function add(self: Game, id: number, class: string?): Member
 			end
 		end
 		local a = slot * 2
-		if Field.passable(x, y, x + math.cos(a), y + math.sin(a)) then
+		if Field.passableParty(x, y, x + math.cos(a), y + math.sin(a)) then
 			x, y = x + math.cos(a), y + math.sin(a)
 		end
 	end
@@ -209,7 +213,7 @@ local function add(self: Game, id: number, class: string?): Member
 		swing = if kit then Swing.new(kit.combo, kit.combo.reset * 2) else Swing.new(),
 		hit = {}, struck = 0, refunded = 0, aimed = 0,
 		pressing = false, nextFace = 0, nextAimed = 0,
-		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
+		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
@@ -758,12 +762,54 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	table.insert(self.news, { "swing", m.id, m.swing.n, face })
 end
 
+local function fireBolt(self: Game, m: Member, x: number, y: number, face: number, damage: number, range: number, pierce: number, speed: number, tag: string)
+	local c, sn = math.cos(face), math.sin(face)
+	self.shotId += 1
+	local shot: Common.Shot = {
+		id = self.shotId,
+		spell = tag,
+		x = x + c * 0.4,
+		y = y + sn * 0.4,
+		goX = c * speed,
+		goY = sn * speed,
+		left = range / math.max(1, speed),
+		size = 0.35,
+		by = m,
+		pierce = pierce,
+		hurt = damage,
+		seen = {},
+	}
+	table.insert(self.shots, shot)
+	table.insert(self.news, { "shot", shot.id, tag, shot.x, shot.y, shot.goX, shot.goY, m.id })
+end
+
+local function shootCrossbow(self: Game, m: Member, face: number)
+	if (m.reload or 0) > 0 then
+		return
+	end
+	local id = Gear.weaponOf(m)
+	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
+		table.insert(self.news, { "winded", m.id })
+		return
+	end
+	local sway = (math.random() * 2 - 1) * Crossbow.spread()
+	local aim = face + sway
+	m.face = face
+	m.reload = Crossbow.reloadSeconds(id, m.level)
+	fireBolt(self, m, m.x, m.y, aim, Crossbow.damage(m), Crossbow.range(), Crossbow.maxTargets(id), Crossbow.speed(), "crossbow")
+	table.insert(self.news, { "bolt", m.id, aim })
+end
+
 -- The button goes down. The swing waits at the end of its wind-up until it is let go.
 function Game.attack(self: Game, m: Member, face: number, aimed: number)
 	if not standing(m) or m.stun > 0 or m.guard then
 		return
 	end
 	m.pressing, m.nextFace, m.nextAimed = true, face, aimed
+	if Crossbow.held(m) then
+		shootCrossbow(self, m, face)
+		return
+	end
 	if m.swing.n > 0 then
 		m.swing.queued = true
 	else
@@ -792,21 +838,23 @@ function Game.jump(_self: Game, m: Member)
 		return
 	end
 	local walkSp = if m.kit then m.stats.speed else Knight.speed
-	local speed = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2) * Config.simRate
+	local speed = m.lastSp or 0
 	local out = Stance.jump(m, {
-		grounded = true,
+		grounded = (m.airT or 0) <= 0,
 		speed = if speed > 0.05 then speed else (if m.sliding then m.slideSp else walkSp),
 		walkSp = walkSp,
 		stamina = m.stamina,
 	})
 	if out.ok then
 		pay(m, costOf(m, out.cost), Numbers.jump.delay)
+		m.airT = Stance.hangTime()
 	end
 end
 
 function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
 	m.wantCrouch = on
 	if sprinting then
+		m.sprintHeld = true
 		m.sprinting = true
 	end
 end
@@ -821,12 +869,13 @@ end
 
 function Game.stepCrouch(self: Game, m: Member, dt: number)
 	local walkSp = if m.kit then m.stats.speed else Knight.speed
-	local moved = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2)
-	local speed = if dt > 0 then moved / dt else 0
+	-- lastX is snapped to x at the end of the previous step, so this frame's crouch must use lastSp (web vx/vy).
+	local speed = m.lastSp or 0
 	if m.sliding then
 		speed = math.max(speed, m.slideSp)
 	end
-	local canSprint = m.sprinting and not m.blocking and m.swing.n == 0 and m.stamina > 0 and speed > 0.05
+	local steered = (m.steerX or 0) ~= 0 or (m.steerY or 0) ~= 0
+	local canSprint = (m.sprintHeld == true or m.sprinting) and steered and not m.blocking and m.swing.n == 0 and m.stamina > 0
 	local aheadX = m.x + math.cos(m.face) * 0.65
 	local aheadY = m.y + math.sin(m.face) * 0.65
 	local downhill = Field.height(aheadX, aheadY) < Field.height(m.x, m.y) - 0.1
@@ -837,7 +886,7 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 		wantCrouch = m.wantCrouch,
 		canSprint = canSprint,
 		speed = speed,
-		grounded = true,
+		grounded = (m.airT or 0) <= 0,
 		inWater = Field.water(m.x, m.y),
 		blocking = m.blocking,
 		stamina = m.stamina,
@@ -1405,7 +1454,7 @@ local function walkSteer(self: Game, m: Member, dt: number)
 	end
 	local sx, sy = m.steerX or 0, m.steerY or 0
 	local dir: Move.Dir? = if sx ~= 0 or sy ~= 0 then { x = sx, y = sy } else nil
-	if m.sliding and not dir then
+	if (m.sliding or (m.airT or 0) > 0) and not dir then
 		dir = { x = math.cos(m.heading), y = math.sin(m.heading) }
 	end
 	local walkSp = if m.stats.speed > 0 then m.stats.speed else Knight.speed
@@ -1426,8 +1475,14 @@ local function walkSteer(self: Game, m: Member, dt: number)
 	if m.sliding then
 		pace = m.slideSp
 	end
+	if (m.airT or 0) > 0 then
+		local last = math.max(m.hopSp, m.slideSp, pace)
+		pace = Stance.airLimit(m, last, pace, dt, dir ~= nil)
+	elseif m.hopSp > 0 then
+		m.hopSp = 0
+	end
 	if dir and pace > 0 then
-		m.x, m.y = Move.advance(m.x, m.y, dir, pace * dt, Field.passable)
+		m.x, m.y = Move.advance(m.x, m.y, dir, pace * dt, Field.passableParty)
 		if sx ~= 0 or sy ~= 0 then
 			m.face = math.atan2(sy, sx)
 		end
@@ -1438,7 +1493,7 @@ local function walkSteer(self: Game, m: Member, dt: number)
 		m.glideCovered = covered + part
 		local c, sn = math.cos(m.swing.face), math.sin(m.swing.face)
 		local nx, ny = m.x + c * part, m.y + sn * part
-		if Field.passable(m.x, m.y, nx, ny) then
+		if Field.passableParty(m.x, m.y, nx, ny) then
 			m.x, m.y = nx, ny
 		end
 	else
@@ -1446,10 +1501,10 @@ local function walkSteer(self: Game, m: Member, dt: number)
 	end
 	local px, py = m.pushX or 0, m.pushY or 0
 	if px ~= 0 or py ~= 0 then
-		if Field.passable(m.x, m.y, m.x + px * dt, m.y) then
+		if Field.passableParty(m.x, m.y, m.x + px * dt, m.y) then
 			m.x += px * dt
 		end
-		if Field.passable(m.x, m.y, m.x, m.y + py * dt) then
+		if Field.passableParty(m.x, m.y, m.x, m.y + py * dt) then
 			m.y += py * dt
 		end
 		local keep = 0.02 ^ dt
@@ -1468,6 +1523,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	m.hurt = math.max(0, m.hurt - dt)
 	m.slow = math.max(0, m.slow - dt)
 	m.stun = math.max(0, m.stun - dt)
+	m.airT = math.max(0, (m.airT or 0) - dt)
 	m.riposte = math.max(0, m.riposte - dt)
 	m.follow = math.max(0, m.follow - dt)
 	m.burst = math.max(0, m.burst - dt)
@@ -1480,6 +1536,11 @@ local function stepMember(self: Game, m: Member, dt: number)
 		return
 	end
 	self:stepCrouch(m, dt)
+	if Crossbow.held(m) then
+		m.reload = Crossbow.tick(m.reload or 0, dt, m.crouch == true, m.sprinting, m.stun > 0)
+	else
+		m.reload = 0
+	end
 	stepHeldMagic(self, m, dt)
 	if m.mind then
 		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
@@ -1493,6 +1554,8 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
 		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
 	end
+	local gone = math.sqrt((m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2)
+	m.lastSp = if dt > 0 then gone / dt else 0
 	m.lastX, m.lastY = m.x, m.y
 	if m.fury > 0 then
 		local near = false
@@ -1560,7 +1623,7 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		level = Waves.level(atWave, lead(self)), bite = Waves.bite(atWave),
 		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
 		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
-		stillX = x, stillY = y, still = 0, lonely = 0,
+		stillX = x, stillY = y, still = 0, strayX = x, strayY = y, stillT = 0, lonely = 0,
 		carry = carry, carryWave = if carry then atWave else nil, carryTotal = carryTotal,
 		tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
 	})
@@ -1926,10 +1989,10 @@ local function stepZombies(self: Game, dt: number)
 					Companion.shift(m, -halfX, -halfY)
 				else
 					local nx, ny = m.x - halfX, m.y - halfY
-					if Field.passable(m.x, m.y, nx, m.y) then
+					if Field.passableParty(m.x, m.y, nx, m.y) then
 						m.x = nx
 					end
-					if Field.passable(m.x, m.y, m.x, ny) then
+					if Field.passableParty(m.x, m.y, m.x, ny) then
 						m.y = ny
 					end
 				end
@@ -1992,17 +2055,19 @@ local function stepStrays(self: Game, dt: number)
 				fight = fight or (at ~= nil and at <= self.clock and self.clock - at < STRAY.fight)
 			end
 		end
-		if fight or math.sqrt((z.x - z.stillX) ^ 2 + (z.y - z.stillY) ^ 2) > STRAY.move then
-			z.stillX, z.stillY, z.still = z.x, z.y, 0
+		-- Chew stuck uses stillX (reset every 0.6s). Stray rot uses strayX/stillT, as web e.strayX / e.stillT.
+		local fromX, fromY = z.strayX or z.x, z.strayY or z.y
+		if fight or z.strayX == nil or math.sqrt((z.x - fromX) ^ 2 + (z.y - fromY) ^ 2) > STRAY.move then
+			z.strayX, z.strayY, z.stillT = z.x, z.y, 0
 		else
-			z.still += step
+			z.stillT = (z.stillT or 0) + step
 		end
 		local lonely = self.toCome == 0 and carryQueued(self) == 0 and others < STRAY.crowd
 		for _, m in self.members do
 			lonely = lonely and not (standing(m) and apart(m, z) < STRAY.party)
 		end
 		z.lonely = if lonely then z.lonely + step else 0
-		if z.still >= W.stuckSeconds or z.lonely >= W.lonelySeconds then
+		if (z.stillT or 0) >= W.stuckSeconds or z.lonely >= W.lonelySeconds then
 			z.hp -= z.maxHp * step / W.decaySeconds
 			if z.hp <= 0 then
 				table.insert(rotten, z)
@@ -2080,6 +2145,7 @@ end
 
 function Game.bootKit(self: Game)
 	Field.setFortBlock(Fort.blocks)
+	Field.setFortCost(Fort.pathCost)
 	if not self.kit.gamble then
 		WaveKit.start(self.kit, self.members)
 	end
@@ -2205,6 +2271,54 @@ function Game.step(self: Game, dt: number)
 	end
 	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
+	local living: { { x: number, y: number } } = {}
+	for _, mem in self.members do
+		if standing(mem) then
+			table.insert(living, mem)
+		end
+	end
+	Fort.openGates(living)
+	local spikeBy: Member? = nil
+	for _, mem in self.members do
+		if standing(mem) then
+			spikeBy = mem
+			break
+		end
+	end
+	Fort.tickSpikes(self.clock, dt, self.zombies :: any, function(z, amount, f)
+		if spikeBy and z.hp > 0 then
+			hitZombie(self, spikeBy, z, amount, 0, f, "tick")
+		end
+	end)
+	local ballista = (Numbers.build :: any).ballista
+	if ballista then
+		local owner = spikeBy
+		for _, f in Fort.pieces do
+			if f.kind ~= "ballista" or not f.built then
+				continue
+			end
+			f.cd = math.max(0, (f.cd or 0) - dt)
+			if f.cd > 0 or not owner then
+				continue
+			end
+			local best: Zombie? = nil
+			local bd = ballista.range or 10
+			for _, z in self.zombies do
+				if z.hp <= 0 then
+					continue
+				end
+				local dist = math.sqrt((z.x - f.x) ^ 2 + (z.y - f.y) ^ 2)
+				if dist < bd then
+					best, bd = z, dist
+				end
+			end
+			if best then
+				f.cd = ballista.reload or 1.1
+				local face = math.atan2(best.y - f.y, best.x - f.x)
+				fireBolt(self, owner, f.x, f.y, face, ballista.damage or 32, ballista.range or 10, ballista.pierce or 2, ballista.boltSpeed or 16, "ballista")
+			end
+		end
+	end
 	stepZombies(self, dt)
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
 end

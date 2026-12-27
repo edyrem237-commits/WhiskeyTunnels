@@ -30,6 +30,12 @@ local Play = require(Shared.Play)
 local HudView = require(Shared.HudView)
 local Pose = require(Shared.Pose)
 local Stance = require(Shared.Stance)
+local Controls = require(Shared.Controls)
+local Forts = require(script.Forts)
+local Weather = require(script.Weather)
+local BuildKinds = require(Shared.BuildKinds)
+local Crossbow = require(Shared.Crossbow)
+local Gear = require(Shared.Gear)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -127,6 +133,7 @@ type Zombie = {
 	hp: number,
 	bar: BillboardGui?,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?,
+	flip: number?, back: number?,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number }
 local zombies: { [number]: Zombie } = {}
@@ -187,7 +194,10 @@ end)
 
 -- Screen right is +x -y of the field, and away from the viewer is -x -y.
 local function zombiePicture(z: Zombie): string
-	return Pose.zombie({ look = z.look, face = z.face, state = z.state, walked = z.walked, falling = false })
+	local pose = { look = z.look, face = z.face, state = z.state, walked = z.walked, falling = false, flip = z.flip, back = z.back }
+	local name = Pose.zombie(pose)
+	z.flip, z.back = pose.flip, pose.back
+	return name
 end
 
 local function drop(slot: number, away: number?)
@@ -226,6 +236,8 @@ local stance = Stance.new()
 local lastPace = 0
 local slideDir: Move.Dir? = nil
 local buildOn = false
+local buildKind = "wall"
+local buildMat = "wood"
 local pendingOrder: { target: number, kind: string }? = nil
 
 local function pilotId(): number
@@ -296,7 +308,7 @@ type Figure = {
 	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
 	name: string, art: string, class: string, npc: boolean,
 	feet: Vector3?, x: number, y: number, high: number,
-	hurtT: number, clock: number,
+	hurtT: number, clock: number, octant: number?,
 }
 type Kit = { combo: Swing.Combo }
 local figures: { [number]: Figure } = {}
@@ -635,7 +647,16 @@ local function pressAttack()
 	end
 	if buildOn then
 		local t = tileHere()
-		act:FireServer("build", "wall", t.x, t.y, "wood")
+		act:FireServer("build", buildKind, t.x, t.y, buildMat)
+		return
+	end
+	local wid = bodyFacts():GetAttribute("Weapon")
+	if type(wid) ~= "string" or wid == "" then
+		wid = me:GetAttribute("PilotWeapon")
+	end
+	if type(wid) == "string" and Gear.item(wid) and Gear.item(wid).shape == "crossbow" then
+		local toward, slot = aim(feetNow)
+		act:FireServer("attack", nil, toward, slot)
 		return
 	end
 	if pendingOrder then
@@ -848,8 +869,40 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		)
 	elseif input.KeyCode == Enum.KeyCode.B then
 		buildOn = not buildOn
-		Hud.build(buildOn)
-		Hud.say(if buildOn then "Build" else "Fight", if buildOn then "Click a tile for a wood wall" else nil, 1.5)
+		Hud.build(buildOn, buildKind, buildMat)
+		Hud.say(if buildOn then "Build" else "Fight", if buildOn then "1–9 pick a piece, T wood/iron, click to place" else nil, 1.8)
+	elseif buildOn and input.KeyCode == Enum.KeyCode.T then
+		buildMat = if buildMat == "wood" then "iron" else "wood"
+		Hud.build(true, buildKind, buildMat)
+		Hud.say(buildMat, nil, 0.8)
+	elseif
+		buildOn
+		and ({
+			[Enum.KeyCode.One] = 1,
+			[Enum.KeyCode.Two] = 2,
+			[Enum.KeyCode.Three] = 3,
+			[Enum.KeyCode.Four] = 4,
+			[Enum.KeyCode.Five] = 5,
+			[Enum.KeyCode.Six] = 6,
+			[Enum.KeyCode.Seven] = 7,
+			[Enum.KeyCode.Eight] = 8,
+			[Enum.KeyCode.Nine] = 9,
+		})[input.KeyCode]
+	then
+		local pick = ({
+			[Enum.KeyCode.One] = 1,
+			[Enum.KeyCode.Two] = 2,
+			[Enum.KeyCode.Three] = 3,
+			[Enum.KeyCode.Four] = 4,
+			[Enum.KeyCode.Five] = 5,
+			[Enum.KeyCode.Six] = 6,
+			[Enum.KeyCode.Seven] = 7,
+			[Enum.KeyCode.Eight] = 8,
+			[Enum.KeyCode.Nine] = 9,
+		})[input.KeyCode]
+		buildKind = BuildKinds.at(pick :: number)
+		Hud.build(true, buildKind, buildMat)
+		Hud.say(BuildKinds.names[buildKind] or buildKind, buildMat, 0.9)
 	elseif input.KeyCode == Enum.KeyCode.O then
 		for _, one in everyone() do
 			if not one.player and fact(one.facts, "Hp", 1) > 0 then
@@ -1353,11 +1406,19 @@ local function control(dt: number)
 			swing.face = face
 		end
 	end
-	local canSprint = held.sprint and moving and up and not blocking and swing.n == 0 and fact(who, "Stamina", 100) > 0
+	local canSprint = Controls.canSprint({
+		sprint = held.sprint,
+		moving = moving,
+		up = up,
+		blocking = blocking,
+		swinging = swing.n > 0,
+		stamina = fact(who, "Stamina", 100),
+	})
 	tell("block", held.block and up)
-	tell("sprint", canSprint and not held.crouch and not stance.sliding)
+	-- Web canSprint does not drop the sprint key when C is down; that is how sprint+C starts a slide.
+	tell("sprint", Controls.sprintRemote(canSprint, stance.sliding))
 	tell("help", held.help and up)
-	tell("crouch", held.crouch and up)
+	tell("crouch", Controls.crouchRemote(held.crouch, up))
 	local sx, sy = 0, 0
 	if walkDir then
 		sx, sy = walkDir.x, walkDir.y
@@ -1487,7 +1548,7 @@ local function control(dt: number)
 	local jump = Vector3.zero
 	local far = math.sqrt(goX * goX + goY * goY)
 	-- the spot half a body ahead must be free, or the move would end inside a tree
-	if far > 1e-4 and Field.passable(x, y, x + goX + goX / far * 0.3, y + goY + goY / far * 0.3) then
+	if far > 1e-4 and Field.passableParty(x, y, x + goX + goX / far * 0.3, y + goY + goY / far * 0.3) then
 		jump = Vector3.new(goX, 0, goY) * TILE
 	end
 	-- lifts the feet over a ledge of half a step, which some Roblox figures would stop at
@@ -1630,7 +1691,7 @@ local function drawParty(dt: number, people: { Vector3 })
 				play(stepName, feet, Stance.stepVolume(crouchingNow == true, sprintingNow))
 			end
 		end
-		local name = Pose.party({
+		local poseIn = {
 			art = f.art,
 			face = f.face,
 			down = down,
@@ -1648,7 +1709,10 @@ local function drawParty(dt: number, people: { Vector3 })
 			stride = f.walked,
 			clock = f.clock,
 			playerCut = player ~= nil,
-		})
+			lastFacing = f.octant,
+		}
+		local name = Pose.party(poseIn)
+		f.octant = poseIn.lastFacing
 		local bob = 0
 		if not down and poseSwing.n == 0 and not slidingNow then
 			if movingNow then
@@ -1700,18 +1764,19 @@ local function drawZombies(dt: number, people: { Vector3 })
 			if not bar then
 				bar = Instance.new("BillboardGui")
 				bar.Name = "Hp"
-				bar.Size = UDim2.fromOffset(36, 6)
-				bar.StudsOffset = Vector3.new(0, 3.4, 0)
+				-- web js/12-actors.js: 30×5 black track, #c63d3d fill, at the feet (s.y + 6)
+				bar.Size = UDim2.fromOffset(30, 5)
+				bar.StudsOffset = Vector3.new(0, 0.55, 0)
 				bar.AlwaysOnTop = true
 				local track = Instance.new("Frame")
 				track.Size = UDim2.fromScale(1, 1)
-				track.BackgroundColor3 = Color3.fromRGB(40, 32, 32)
+				track.BackgroundColor3 = Color3.new(0, 0, 0)
 				track.BorderSizePixel = 0
 				track.Parent = bar
 				local fill = Instance.new("Frame")
 				fill.Name = "Fill"
 				fill.Size = UDim2.fromScale(z.hp, 1)
-				fill.BackgroundColor3 = Color3.fromRGB(172, 88, 84)
+				fill.BackgroundColor3 = Color3.fromRGB(198, 61, 61)
 				fill.BorderSizePixel = 0
 				fill.Parent = track
 				bar.Adornee = z.panel.part
@@ -1811,6 +1876,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	local people: { Vector3 } = {}
 	drawParty(dt, people)
 	drawZombies(dt, people)
+	Forts.frame()
+	Weather.frame(spot)
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
 	Effects.frame(dt, spot)
@@ -1879,6 +1946,16 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			end
 		end
 		Hud.party(friends)
+		local reloadLeft = fact(hud, "Reload", fact(me, "Reload", 0))
+		local heldW = me:GetAttribute("PilotWeapon")
+		if type(heldW) ~= "string" or heldW == "" then
+			heldW = hud:GetAttribute("Weapon")
+		end
+		if type(heldW) == "string" and reloadLeft > 0 and Gear.item(heldW) then
+			Hud.reload(feetNow, Crossbow.share(reloadLeft, heldW, fact(hud, "Level", 1)))
+		else
+			Hud.reload(nil)
+		end
 		Hud.down(not standing(bodyFacts()) and phase == "fight")
 		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
 		results(phase :: string)

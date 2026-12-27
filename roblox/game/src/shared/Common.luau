@@ -95,6 +95,9 @@ export type Member = {
 	side: number, -- which way the guard is held: 0 left, 1 right, 2 over, 3 low
 	parry: number, -- seconds left in which a block parries
 	sprinting: boolean,
+	sprintHeld: boolean?,
+	airT: number?,
+	lastSp: number?,
 	helping: boolean,
 	stun: number,
 	hurt: number,
@@ -151,6 +154,8 @@ export type Member = {
 	treeStats: { [string]: number }?,
 	steerX: number?,
 	steerY: number?,
+	reload: number?, -- seconds left spanning a crossbow
+	aiming: boolean?,
 	pushX: number?,
 	pushY: number?,
 	glideCovered: number?,
@@ -194,6 +199,9 @@ export type Zombie = {
 	stillX: number,
 	stillY: number,
 	still: number,
+	strayX: number?,
+	strayY: number?,
+	stillT: number?,
 	lonely: number,
 	lodPh: number?,
 	lodDt: number?,
@@ -217,6 +225,9 @@ export type Shot = {
 	left: number, -- seconds
 	size: number,
 	by: Member,
+	pierce: number?,
+	hurt: number?,
+	seen: { [number]: boolean }?,
 }
 type Spot = { x: number, y: number }
 -- How a blow lands: "swing", "blow" (anything else that shoves), "tick" (too light to stop a zombie) or "burn".

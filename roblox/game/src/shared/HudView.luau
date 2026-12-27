@@ -154,4 +154,18 @@ function HudView.waveLabel(wave: number): string
 	return `Wave {wave}`
 end
 
+-- Gold XP on a party card: inset from the bottom edge, left-aligned with Health/Stamina.
+export type CardXpLayout = { x: number, y: number, right: number, h: number, pad: number }
+
+function HudView.cardXpLayout(tall: number): CardXpLayout
+	local h, pad = 2, 4
+	return {
+		x = 42,
+		y = tall - h - pad,
+		right = 50,
+		h = h,
+		pad = pad,
+	}
+end
+
 return HudView

@@ -13,23 +13,44 @@ export type Piece = {
 	built: boolean,
 	effort: number,
 	effortMax: number,
+	cd: number,
+	open: boolean,
 }
 
 local B = (Numbers :: any).build
 local Fort = { pieces = {} :: { Piece } }
 
-function Fort.blocks(tx: number, ty: number): boolean
+function Fort.blocks(tx: number, ty: number, party: boolean?): boolean
 	if tx < 0 or ty < 0 or tx >= Field.size or ty >= Field.size then
 		return false
 	end
 	for _, f in Fort.pieces do
 		if f.built and B[f.kind] and (B[f.kind] :: any).stands ~= false then
 			if math.floor(f.x) == tx and math.floor(f.y) == ty then
+				-- Gates: only the party passes (js/06-build.js blocksParty).
+				if party and f.kind == "gate" then
+					continue
+				end
 				return true
 			end
 		end
 	end
 	return false
+end
+
+-- Extra flow cost of chewing this tile (js/05-physics.js fortPathCost).
+function Fort.pathCost(tx: number, ty: number): number
+	local f = Fort.at(tx + 0.5, ty + 0.5)
+	if not f or not f.built or f.hp <= 0 then
+		return 0
+	end
+	local d = B[f.kind]
+	if d and (d :: any).stands == false then
+		return 0
+	end
+	local min = (B :: any).pathCostMin or 6
+	local per = (B :: any).pathCostPerHp or 0.115
+	return math.max(min, f.hp * per)
 end
 
 function Fort.at(x: number, y: number): Piece?
@@ -100,6 +121,8 @@ function Fort.place(kind: string, x: number, y: number, mat: string, level: numb
 		built = false,
 		effort = 0,
 		effortMax = effortMax,
+		cd = 0,
+		open = false,
 	}
 	table.insert(Fort.pieces, f)
 	return f
@@ -217,6 +240,51 @@ function Fort.blocksSegment(x0: number, y0: number, x1: number, y1: number): Pie
 		end
 	end
 	return best
+end
+
+function Fort.openGates(people: { { x: number, y: number } })
+	for _, f in Fort.pieces do
+		if f.kind ~= "gate" or not f.built then
+			continue
+		end
+		f.open = false
+		for _, p in people do
+			local dx, dy = f.x - p.x, f.y - p.y
+			if dx * dx + dy * dy < 4 then
+				f.open = true
+				break
+			end
+		end
+	end
+end
+
+-- Spikes hurt and slow every enemy on them, and wear out doing it (js/06-build.js updateSpikes).
+function Fort.tickSpikes(clock: number, dt: number, zombies: { { x: number, y: number, hp: number, slow: number, air: number? } }, hurt: (z: any, amount: number, f: Piece) -> ()): boolean
+	local S = B.spikes
+	if not S then
+		return false
+	end
+	local every = (S :: any).every or 0.6
+	if math.floor(clock / every) == math.floor((clock - dt) / every) then
+		return false
+	end
+	local changed = false
+	for _, z in zombies do
+		if z.hp <= 0 or (z.air or 0) > 0.2 then
+			continue
+		end
+		local f = Fort.at(z.x, z.y)
+		if not f or not f.built or f.kind ~= "spikes" then
+			continue
+		end
+		z.slow = math.max(z.slow or 0, every + 0.2)
+		local dmg = if f.mat == "iron" then ((S :: any).ironDamage or 16) else ((S :: any).woodDamage or 8)
+		hurt(z, dmg, f)
+		if Fort.hit(f, (S :: any).wear or 2) then
+			changed = true
+		end
+	end
+	return changed
 end
 
 return Fort

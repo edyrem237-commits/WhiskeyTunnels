@@ -40,15 +40,15 @@ end
 function Field.height(x: number, y: number): number
 	return height[index(x, y)]
 end
-local fortBlock: ((number, number) -> boolean)? = nil
+local fortBlock: ((number, number, boolean?) -> boolean)? = nil
 
-function Field.setFortBlock(fn: ((number, number) -> boolean)?)
+function Field.setFortBlock(fn: ((number, number, boolean?) -> boolean)?)
 	fortBlock = fn
 end
 
-function Field.solid(x: number, y: number): boolean
+function Field.solid(x: number, y: number, party: boolean?): boolean
 	local tx, ty = math.floor(x), math.floor(y)
-	if fortBlock and fortBlock(tx, ty) then
+	if fortBlock and fortBlock(tx, ty, party == true) then
 		return true
 	end
 	return solid[index(x, y)]
@@ -59,12 +59,17 @@ end
 
 -- Whether a walker may go from one spot to the next: not into something solid, and no more than half a step up.
 -- Uses Field.solid so built forts count (js/06-build.js fortStands). Terrain flow still uses the raw solid[] grid
--- so the horde paths at walls and then chews them instead of treating a killbox as unpathable.
-function Field.passable(x: number, y: number, toX: number, toY: number): boolean
-	if Field.solid(toX, toY) then
+-- so the horde can path through walls at extra cost (js/05-physics.js flowFortCost) instead of treating a killbox
+-- as unpathable. `party` lets the party walk a gate the horde still chews.
+function Field.passable(x: number, y: number, toX: number, toY: number, party: boolean?): boolean
+	if Field.solid(toX, toY, party) then
 		return false
 	end
 	return height[index(toX, toY)] - height[index(x, y)] <= 1
+end
+
+function Field.passableParty(x: number, y: number, toX: number, toY: number): boolean
+	return Field.passable(x, y, toX, toY, true)
 end
 
 -- Whether nothing solid stands between two spots.
@@ -81,39 +86,86 @@ end
 
 export type Flow = { [number]: number }
 local AROUND = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
+local INF = 1e9
+local fortCost: ((number, number) -> number)? = nil
+
+function Field.setFortCost(fn: ((number, number) -> number)?)
+	fortCost = fn
+end
 
 export type FlowRun = {
 	nextTile: { number },
-	queue: { number },
-	far: { number },
-	head: number,
-	tail: number,
+	cost: { number },
+	heapI: { number },
+	heapD: { number },
+	hn: number,
 	reach: number,
 	done: boolean,
 }
 
-local function flowEnqueue(run: FlowRun, i: number, d: number)
-	local nextTile, queue, far = run.nextTile, run.queue, run.far
-	if nextTile[i] ~= 0 then
-		return
+local function heapPush(run: FlowRun, i: number, d: number)
+	run.hn += 1
+	local k = run.hn
+	local heapI, heapD = run.heapI, run.heapD
+	while k > 1 do
+		local p = k // 2
+		if heapD[p] <= d then
+			break
+		end
+		heapI[k], heapD[k] = heapI[p], heapD[p]
+		k = p
 	end
-	run.tail += 1
-	queue[run.tail], far[run.tail], nextTile[i] = i, d, i
+	heapI[k], heapD[k] = i, d
+end
+
+local function heapPop(run: FlowRun): (number, number)
+	local heapI, heapD = run.heapI, run.heapD
+	local i, d = heapI[1], heapD[1]
+	local n = run.hn
+	run.hn = n - 1
+	if n <= 1 then
+		return i, d
+	end
+	local lastI, lastD = heapI[n], heapD[n]
+	local k = 1
+	while true do
+		local m = k * 2
+		if m > run.hn then
+			break
+		end
+		if m + 1 <= run.hn and heapD[m + 1] < heapD[m] then
+			m += 1
+		end
+		if heapD[m] >= lastD then
+			break
+		end
+		heapI[k], heapD[k] = heapI[m], heapD[m]
+		k = m
+	end
+	heapI[k], heapD[k] = lastI, lastD
+	return i, d
 end
 
 function Field.flowBegin(targets: { { x: number, y: number } }, reach: number): FlowRun
-	local nextTile = table.create(SIZE * SIZE, 0)
+	local n = SIZE * SIZE
+	local nextTile = table.create(n, 0)
+	local cost = table.create(n, INF)
 	local run: FlowRun = {
 		nextTile = nextTile,
-		queue = table.create(4096, 0),
-		far = table.create(4096, 0),
-		head = 1,
-		tail = 0,
+		cost = cost,
+		heapI = table.create(4096, 0),
+		heapD = table.create(4096, 0),
+		hn = 0,
 		reach = reach,
 		done = false,
 	}
 	for _, t in targets do
-		flowEnqueue(run, index(t.x, t.y), 0)
+		local i = index(t.x, t.y)
+		if cost[i] > 0 then
+			cost[i] = 0
+			nextTile[i] = i
+			heapPush(run, i, 0)
+		end
 	end
 	return run
 end
@@ -122,31 +174,46 @@ function Field.flowStep(run: FlowRun, steps: number): Flow?
 	if run.done then
 		return nil
 	end
-	local nextTile, queue, far = run.nextTile, run.queue, run.far
-	while run.head <= run.tail and steps > 0 do
-		local i, d = queue[run.head], far[run.head]
-		run.head += 1
+	local nextTile, cost = run.nextTile, run.cost
+	while run.hn > 0 and steps > 0 do
+		local i, d = heapPop(run)
 		steps -= 1
-		if d < run.reach then
-			local x, y = (i - 1) % SIZE, (i - 1) // SIZE
-			for k = 1, 8 do
-				local dx, dy = AROUND[k][1], AROUND[k][2]
-				local nx, ny = x + dx, y + dy
-				if nx >= 0 and ny >= 0 and nx < SIZE and ny < SIZE then
-					local n = ny * SIZE + nx + 1
-					if nextTile[n] == 0 and not solid[n] and height[i] - height[n] <= 1 then
-						local sideA, sideB = y * SIZE + nx + 1, ny * SIZE + x + 1
-						if k <= 4 or not (solid[sideA] or solid[sideB] or height[sideA] - height[n] > 1 or height[sideB] - height[n] > 1) then
+		if d > cost[i] + 1e-6 then
+			continue
+		end
+		if d >= run.reach then
+			continue
+		end
+		local x, y = (i - 1) % SIZE, (i - 1) // SIZE
+		local hereCost = if fortCost then fortCost(x, y) else 0
+		for k = 1, 8 do
+			local dx, dy = AROUND[k][1], AROUND[k][2]
+			local nx, ny = x + dx, y + dy
+			if nx >= 0 and ny >= 0 and nx < SIZE and ny < SIZE then
+				local n = ny * SIZE + nx + 1
+				if not solid[n] and height[i] - height[n] <= 1 then
+					local sideA, sideB = y * SIZE + nx + 1, ny * SIZE + x + 1
+					if k <= 4 or not (solid[sideA] or solid[sideB] or height[sideA] - height[n] > 1 or height[sideB] - height[n] > 1) then
+						-- Pay breach cost once when stepping onto a standing piece from open ground.
+						local extra = 0
+						if fortCost then
+							local onto = fortCost(nx, ny)
+							if onto > 0 and hereCost <= 0 then
+								extra = onto
+							end
+						end
+						local nd = d + 1 + extra
+						if nd < cost[n] then
+							cost[n] = nd
 							nextTile[n] = i
-							run.tail += 1
-							queue[run.tail], far[run.tail] = n, d + 1
+							heapPush(run, n, nd)
 						end
 					end
 				end
 			end
 		end
 	end
-	if run.head > run.tail then
+	if run.hn == 0 then
 		run.done = true
 		return nextTile
 	end

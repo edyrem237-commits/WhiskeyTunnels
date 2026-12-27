@@ -128,8 +128,25 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 		end
 		local z = near(run, shot.x, shot.y, shot.size)[1]
 		if z then
-			lands(run, rules, shot, z)
-			return false
+			if shot.spell == "crossbow" or shot.spell == "ballista" then
+				local seen = shot.seen
+				if seen and seen[z.slot] then
+					continue
+				end
+				if seen then
+					seen[z.slot] = true
+				end
+				local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
+				rules.hit(run, shot.by, z, shot.hurt or 32, 1.2, from, "blow")
+				shot.pierce = (shot.pierce or 1) - 1
+				if (shot.pierce or 0) <= 0 then
+					table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
+					return false
+				end
+			else
+				lands(run, rules, shot, z)
+				return false
+			end
 		end
 	end
 	shot.left -= dt

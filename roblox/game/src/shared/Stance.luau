@@ -226,6 +226,12 @@ function Stance.airLimit(b: Body, speed: number, moveSp: number, dt: number, ste
 	return limit
 end
 
+-- Web hang time: 2 * MOVE.jumpV / MOVE.gravity, with jumpV^2 = 2 * gravity * jump.up.
+function Stance.hangTime(): number
+	local j = Numbers.jump :: any
+	return 2 * math.sqrt(2 * j.up / j.gravity)
+end
+
 function Stance.resetMotion(b: Body)
 	b.sliding = false
 	b.slideT = 0
