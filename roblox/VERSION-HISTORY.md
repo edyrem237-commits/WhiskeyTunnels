@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (d) — Wave skip carry
+
+- **Skip into the next wave:** Pressing **N** or **Start now** during an active wave immediately starts the next wave. Every zombie still unspawned or alive from that wave is carried forward, in addition to the new wave’s normal count.
+- **Progress:** Carried zombies do not count toward the current wave’s clear quota. Only that wave’s own spawns and living zombies matter for ending the wave and for skip payouts (wood, iron, heals).
+- **Rewards:** Carried zombies still grant kill points and XP from their source wave (`carryWave` / `carryTotal`). Carried bombers still leave a death fuse. Repeated skips stack batches again.
+- **Break:** **N** during intermission still starts the next wave immediately. A normal clear leaves carried zombies in the field. New runs reset carry batches.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox wave skip carry',
+  'In Zombie Waves on Roblox, skipping a wave during the fight now carries every leftover zombie into the next wave immediately, matching the web game. Carried zombies do not count toward clearing the new wave but still pay their original kill rewards.',
+  ['Zombie Waves', 'Skip carries leftovers into the next wave on Roblox, like the web game.'],
+]
+```
+
 ## 2026-12-27 (c) — Party movement and animations
 
 - **Movement:** WASD is isometric in world space (same as the web game), not Roblox’s camera stick, so the Knight and every companion still walk after `~` and after switching back. A snap onto a companion plants the Humanoid (clears velocity, leftover swings, and ragdoll) instead of leaving them stuck.

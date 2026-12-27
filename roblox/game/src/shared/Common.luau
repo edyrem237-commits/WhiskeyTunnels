@@ -181,6 +181,9 @@ export type Zombie = {
 	lonely: number,
 	lodPh: number?,
 	lodDt: number?,
+	carry: boolean?, -- skipped forward from an earlier wave; does not count toward clearing the current wave
+	carryWave: number?,
+	carryTotal: number?,
 }
 export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 export type Shot = {
