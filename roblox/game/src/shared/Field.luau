@@ -53,6 +53,18 @@ function Field.passable(x: number, y: number, toX: number, toY: number): boolean
 	return not solid[to] and height[to] - height[index(x, y)] <= 1
 end
 
+-- Whether nothing solid stands between two spots.
+function Field.clear(x: number, y: number, toX: number, toY: number): boolean
+	local dx, dy = toX - x, toY - y
+	local n = math.ceil(math.sqrt(dx * dx + dy * dy) / 0.2)
+	for k = 1, n - 1 do
+		if solid[index(x + dx * k / n, y + dy * k / n)] then
+			return false
+		end
+	end
+	return true
+end
+
 export type Flow = { [number]: number }
 local AROUND = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
 

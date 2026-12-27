@@ -25,7 +25,8 @@ Lighting.EnvironmentDiffuseScale = 0
 Lighting.EnvironmentSpecularScale = 0
 World()
 
-local run = Game.new()
+-- companions make up a party of four
+local run = Game.new(true)
 local members: { [Player]: Game.Member } = {}
 
 ---------- players ----------
@@ -100,28 +101,77 @@ local function place()
 end
 
 ---------- telling the players ----------
+-- Companions have no Roblox figure: each is a folder of facts, and clients draw them from that.
+local party = Instance.new("Folder")
+party.Name = "Party"
+party.Parent = workspace
+local function eachCompanion(tell: (m: Game.Member, facts: Instance) -> ())
+	for _, m in run.members do
+		if m.mind and m.kit then
+			local name = tostring(m.id)
+			local facts = party:FindFirstChild(name)
+			if not facts then
+				local new = Instance.new("Configuration")
+				new.Name = name
+				new:SetAttribute("Name", m.kit.name)
+				new:SetAttribute("Class", m.mind.class)
+				facts = new
+				tell(m, new)
+				new.Parent = party
+			else
+				tell(m, facts)
+			end
+		end
+	end
+end
+local function moveCompanions()
+	for _, facts in party:GetChildren() do
+		local there = false
+		for _, m in run.members do
+			there = there or tostring(m.id) == facts.Name
+		end
+		if not there then
+			facts:Destroy()
+		end
+	end
+	eachCompanion(function(m, facts)
+		facts:SetAttribute("X", m.x * 100 // 1 / 100)
+		facts:SetAttribute("Y", m.y * 100 // 1 / 100)
+		facts:SetAttribute("Face", m.face * 20 // 1 / 20)
+		facts:SetAttribute("Block", m.blocking)
+	end)
+end
+
 -- Slow facts travel as attributes, which Roblox sends only when they change.
 local function publish()
+	local function shared(m: Game.Member, facts: Instance)
+		facts:SetAttribute("Hp", math.ceil(m.hp))
+		facts:SetAttribute("MaxHp", m.maxHp)
+		facts:SetAttribute("Level", m.level)
+		facts:SetAttribute("Down", math.ceil(m.down))
+		facts:SetAttribute("Help", m.help * 20 // 1 / 20)
+		facts:SetAttribute("Dead", m.dead)
+		facts:SetAttribute("Infection", math.ceil(m.infection * 100))
+		facts:SetAttribute("Kills", m.kills)
+		facts:SetAttribute("Damage", m.damage)
+		facts:SetAttribute("Revives", m.revives)
+	end
+	eachCompanion(function(m, facts)
+		shared(m, facts)
+		facts:SetAttribute("Mana", m.mana // 1)
+		facts:SetAttribute("MaxMana", m.maxMana)
+	end)
 	for player, m in members do
-		player:SetAttribute("Hp", math.ceil(m.hp))
-		player:SetAttribute("MaxHp", m.maxHp)
+		shared(m, player)
 		player:SetAttribute("Stamina", m.stamina // 1)
 		player:SetAttribute("MaxStamina", m.maxStamina)
-		player:SetAttribute("Level", m.level)
-		player:SetAttribute("Down", math.ceil(m.down))
-		player:SetAttribute("Help", m.help * 20 // 1 / 20)
-		player:SetAttribute("Dead", m.dead)
 		player:SetAttribute("Block", m.blocking)
 		player:SetAttribute("Side", m.side)
 		player:SetAttribute("Slow", m.slow > 0)
 		player:SetAttribute("Fury", m.burst > 0)
-		player:SetAttribute("Infection", math.ceil(m.infection * 100))
 		player:SetAttribute("Bandages", m.bandages)
 		player:SetAttribute("Stunned", m.stun > 0)
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
-		player:SetAttribute("Kills", m.kills)
-		player:SetAttribute("Damage", m.damage)
-		player:SetAttribute("Revives", m.revives)
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
@@ -134,11 +184,15 @@ local function sendHorde()
 		-- someone out of the run watches a friend, so they need what is around that friend
 		local x, y = m.x, m.y
 		if m.dead then
+			local friend: Game.Member? = nil
 			for _, other in run.members do
-				if other.hp > 0 then
-					x, y = other.x, other.y
-					break
+				-- players before companions, as their screens choose
+				if other.hp > 0 and not other.dead and (not friend or (friend.mind and not other.mind)) then
+					friend = other
 				end
+			end
+			if friend then
+				x, y = friend.x, friend.y
 			end
 		end
 		local seen: { Packet.Seen } = {}
@@ -173,6 +227,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if toSend >= 1 / Config.sendRate then
 		toSend %= 1 / Config.sendRate
 		sendHorde()
+		moveCompanions()
 	end
 	if toPublish >= 0.1 then
 		toPublish %= 0.1

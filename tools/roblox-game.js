@@ -1,6 +1,7 @@
 // Converts the web game for the Roblox version (roblox/game/src/shared/data/): the numbers of the Knight, his sword, the
 // zombies and the first waves, one Zombie Field, and the art, all asked from the running game so they can't drift apart.
 //   node tools/roblox-game.js            everything
+//   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
 // Playwright is needed: npm i --no-save playwright
 const fs = require('fs');
@@ -31,27 +32,92 @@ function luau(v, tab = '') {
 const PART = 160000;
 const save = (name, text) => fs.writeFileSync(path.join(OUT, name + '.luau'), NOTE + text + '\n');
 
-/** In the page: numbers and the map. */
-function readGame({ WAVES, PARTY }) {
-  const me = party[0];
-  const sword = [];
-  me.ai = true; // no cursor to aim at
-  ents.length = 0;
-  me.combo = null;
-  for (let n = 0; n < meleeStyle(weapon(me)).steps.length; n++) {
-    me.atk = null;
-    me.sta = 1e6;
-    startSwing(me, 'right');
-    const a = me.atk;
-    if (!a || me.combo.n !== n) throw new Error('combo step ' + n);
-    me.combo.until = Infinity;
-    sword.push({
+/** In the page: `sword(me)` is every step of a member's combo. */
+function addHelpers() {
+  window.comboOf = me => {
+    const sword = [];
+    me.ai = true; // no cursor to aim at
+    ents.length = 0;
+    me.combo = null;
+    for (let n = 0; n < meleeStyle(weapon(me)).steps.length; n++) {
+      me.atk = null;
+      me.sta = 1e6;
+      startSwing(me, 'right');
+      const a = me.atk;
+      if (!a || me.combo.n !== n) throw new Error('combo step ' + n);
+      me.combo.until = Infinity;
+      sword.push({
       wind: a.wind, strike: a.strike, recover: a.rec, damage: a.dmg, reach: a.reach * (a.dir === 'thrust' ? 1.2 : 1), arc: a.arc,
       knockback: a.kb, land: a.fig.land, hitStop: a.fig.hitStop, forward: a.fig.forward, side: a.fig.side, thrust: a.dir === 'thrust',
     }); // prettier-ignore
+    }
+    me.atk = null;
+    const style = meleeStyle(weapon(me));
+    return { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, steps: sword }; // prettier-ignore
+  };
+}
+
+/** In the page: the companions of a run, with what every level gives them. */
+function readCompanions(seed) {
+  const SPELLS = [
+    'fire_bolt',
+    'fireball',
+    'firebolt',
+    'simple_heal',
+    'big_heal',
+    'healing_prayer',
+    'fatigue_sapping',
+    'smite',
+  ]; // the ones they cast by themselves
+  const kits = {};
+  for (let level = 1; level <= LV.maxLevel; level++) {
+    WT_DEV.load('waves-1', { level, seed });
+    window.__game.paused = true;
+    for (const m of party.slice(1)) {
+      if (!kits[m.cid]) {
+        const w = weapon(m),
+          cl = CL[m.cid];
+        kits[m.cid] = {
+          name: m.c.name, size: m.r, distance: m.rts.dist, melee: !!m.rts.allowed.melee, blockCost: m.c.blockCost,
+          swingCost: actionCost(m, w.staminaCost), swingPoints: w.staminaCost, reach: w.reach,
+          charge: classAbilities(m).includes('shoulderCharge') ? w.damage * (m.c.meleeDamage || 1) * ABIL.shoulderCharge.damage : 0,
+          hpPerLevel: cl.hpPerLevel, staminaPerLevel: cl.staminaPerLevel, manaPerLevel: cl.manaPerLevel,
+          bandages: m.inv.filter(i => i.id === 'bandage').length, potions: m.inv.filter(i => i.id === 'health_potion').length,
+          levels: [], combo: comboOf(m),
+        }; // prettier-ignore
+        // the costs are kept as points, out of the pool a cost is a share of
+        kits[m.cid].swingCost = w.staminaCost;
+        delete kits[m.cid].swingPoints;
+      }
+      const known = {};
+      for (const id of SPELLS) if (spellKnown(m, id) && ownSpells(m.c).includes(id)) known[id] = true;
+      kits[m.cid].levels.push({
+        hp: m.maxhp, stamina: maxSta(m), mana: m.c.mana, speed: m.c.speed, armor: armor(m), damage: m.mul.damage, haste: m.mul.attackSpeed,
+        windup: m.mul.windup, blockCost: m.mul.blockCost, manaRegen: manaRegenMul(m), manaCost: 1 - (m.mul.manaCost || 0), staminaRegen: m.add.staminaRegen || 0,
+        parry: m.add.parryWindow || 0, parryStun: m.add.parryStun || 0, execute: m.add.execute || 0, hpOnKill: m.add.hpOnKill || 0, staOnKill: m.add.staOnKill || 0, spells: known,
+      }); // prettier-ignore
+    }
   }
-  me.atk = null;
-  const style = meleeStyle(weapon(me));
+  const spells = {};
+  for (const m of party) for (const id of SPELLS) if (ownSpells(m.c).includes(id)) withMastery(m, id, () => (spells[id] = Object.fromEntries(Object.entries(SP[id]).filter(e => typeof e[1] === 'number')))); // prettier-ignore
+  return {
+    kits,
+    spells,
+    magic: { regen: SP.manaRegen, life: SPELL_LIFE, xpPerHeal: LV.xpPerHeal, potion: IT.health_potion.heal, cleaveArc: SPK().cleaveArc, cleaveReach: SPK().cleaveReach, burnTick: 0.5, burn: 3 },
+    fire: { cap: FIRE_CAP, levels: ['low', 'med', 'high', 'xhigh'].map(k => ({ spread: FIRE_LEVELS[k].spreadMul, damage: FIRE_LEVELS[k].dmgMul })), forest: { catches: BIOME_PALETTE.forest.fireMult, spreads: BIOME_PALETTE.forest.fireRate }, snow: { catches: BIOME_PALETTE.snow.fireMult, spreads: BIOME_PALETTE.snow.fireRate } },
+    charge: ABIL.shoulderCharge,
+    rage: RAGE,
+    blast: AI_BLAST,
+    steady: AI_STEADY,
+    cleric: CLERIC_AI,
+    distances: Object.fromEntries(Object.entries(AI_DIST).map(([k, d]) => [k, { min: d.min, max: d.max, ahead: -d.formOffset }])),
+  }; // prettier-ignore
+}
+
+/** In the page: numbers and the map. */
+function readGame({ WAVES, PARTY }) {
+  const me = party[0];
+  const combo = comboOf(me);
   // the rules work the waves out for themselves; these are what the web game makes of them, for test.luau to compare
   const check = [];
   for (let w = 1; w <= WAVES; w++) {
@@ -82,7 +148,7 @@ function readGame({ WAVES, PARTY }) {
       hpPerLevel: me.c.hpPerLevel ?? LV.hpPerLevel, staminaPerLevel: me.c.staminaPerLevel ?? LV.staminaPerLevel,
       swingCost: actionCost(me, weapon(me).staminaCost), sprint: D.sprint.speedMultiplier, sprintCost: D.sprint.staminaPerSecond, regen: SW.staminaRegen,
     },
-    combo: { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, steps: sword },
+    combo,
     guard: { cost: SW.blockCostPerDamage, parry: SW.parryWindow, parryStun: SW.parryStun, blockStun: SW.blockStun, breakStun: SW.guardBreakStun },
     pierce: { keep: SW.pierce.keep, min: SW.pierce.min },
     zombie: foe('zombie'),
@@ -153,10 +219,11 @@ function readArt() {
       ch = y1 - y0 + 1;
     out.push({ name, w: cw, h: ch, x: x - x0, y: y - y0, px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data) }); // prettier-ignore
   }
-  // ---- the Knight, in every one of eight directions
-  const me = party[0];
+  // ---- the Knight and his companions, in every one of eight directions
   weather.wind = 0;
-  me.ai = true;
+  const all = party.slice();
+  let me = all[0];
+  let who = '';
   ents.length = 0;
   setTorch(false);
   ctrl = { ...me }; // the ring marks whoever you play, so play somebody else
@@ -168,54 +235,67 @@ function readArt() {
       ctx.fillText = () => {}; // no guard sign over the head
       drawEnt(me);
     });
-    add(name, picture, 160, 190);
+    add(who + name, picture, 160, 190);
   };
   elev.fill(0);
   decks.clear();
   map.fill(0);
   syncDeckMask();
-  for (let d = 0; d < 8; d++) {
-    const face = (d * Math.PI) / 4;
-    me.atk = null;
-    me.blocking = false;
-    me.guardT = 0;
-    me.bobWalk = false;
-    me.stride = 0;
-    pose(`idle_${d}`, face);
-    for (let f = 0; f < 6; f++) {
-      me.bobWalk = true;
-      me.vx = Math.cos(face) * 3;
-      me.vy = Math.sin(face) * 3;
-      me.leftStep = f >= 3;
-      me.stride = ((f % 3) / 3) * AUD.stepDistance;
-      pose(`walk${f}_${d}`, face);
-    }
-    me.bobWalk = false;
-    me.vx = me.vy = me.stride = 0;
-    me.blocking = true;
-    me.guardT = 1;
-    pose(`block_${d}`, face);
-    me.blocking = false;
-    me.guardT = 0;
-    me.combo = null;
-    for (let n = 0; n < 5; n++) {
-      me.face = face;
-      me.sta = 1e6;
+  for (me of all) {
+    who = me.cid === 'knight' ? '' : me.cid + '_';
+    me.ai = true;
+    party.length = 0;
+    party.push(me);
+    // companions make do with fewer pictures: three a swing, and none for the Mage, who never swings
+    const swings = me.cid === 'mage' ? 0 : meleeStyle(weapon(me)).steps.length;
+    const moments = me.cid === 'knight' ? [0, 1, 2, 3, 4] : [0, 2, 3];
+    for (let d = 0; d < 8; d++) {
+      const face = (d * Math.PI) / 4;
       me.atk = null;
-      startSwing(me, 'right');
-      const a = me.atk;
-      me.combo.until = Infinity;
-      a.face = face;
-      a.turn = 0;
-      const at = [a.wind * 0.7, a.wind + a.strike * 0.3, a.wind + a.strike * 0.6, a.wind + a.strike * 0.95, a.wind + a.strike + a.rec * 0.45]; // prettier-ignore
-      at.forEach((t, k) => {
-        a.t = t;
-        pose(`cut${n}${k}_${d}`, face);
-      });
-      me.swingFrom = { from: comboPose(a, a.wind + a.strike), fromEffort: swingEffort(a), fromCrouch: swingCrouch(a) };
+      me.blocking = false;
+      me.guardT = 0;
+      me.bobWalk = false;
+      me.stride = 0;
+      pose(`idle_${d}`, face);
+      for (let f = 0; f < 6; f++) {
+        me.bobWalk = true;
+        me.vx = Math.cos(face) * 3;
+        me.vy = Math.sin(face) * 3;
+        me.leftStep = f >= 3;
+        me.stride = ((f % 3) / 3) * AUD.stepDistance;
+        pose(`walk${f}_${d}`, face);
+      }
+      me.bobWalk = false;
+      me.vx = me.vy = me.stride = 0;
+      me.blocking = true;
+      me.guardT = 1;
+      pose(`block_${d}`, face);
+      me.blocking = false;
+      me.guardT = 0;
+      me.combo = null;
+      for (let n = 0; n < swings; n++) {
+        me.face = face;
+        me.sta = 1e6;
+        me.atk = null;
+        startSwing(me, 'right');
+        const a = me.atk;
+        me.combo.until = Infinity;
+        a.face = face;
+        a.turn = 0;
+        const at = [a.wind * 0.7, a.wind + a.strike * 0.3, a.wind + a.strike * 0.6, a.wind + a.strike * 0.95, a.wind + a.strike + a.rec * 0.45]; // prettier-ignore
+        moments.forEach(k => {
+          a.t = at[k];
+          pose(`cut${n}${k}_${d}`, face);
+        });
+        me.swingFrom = {
+          from: comboPose(a, a.wind + a.strike),
+          fromEffort: swingEffort(a),
+          fromCrouch: swingCrouch(a),
+        };
+      }
+      me.atk = null;
+      me.swingFrom = null;
     }
-    me.atk = null;
-    me.swingFrom = null;
   }
   // ---- zombies: equal cells, so the crowd never changes a panel's size
   const cell = document.createElement('canvas');
@@ -327,19 +407,30 @@ function pack(pics) {
 
 (async () => {
   const lab = await open();
+  await lab.page.evaluate(addHelpers);
+  const companions = await lab.page.evaluate(readCompanions, SEED);
+  await lab.reload(); // so the map comes out as it does on a first visit
+  await lab.page.evaluate(addHelpers);
   await lab.page.evaluate(seed => {
     wavesMapId = null;
     devStartRun('waves', seed, {});
+    window.everyone = party.slice();
     party.length = 1;
     if (!party[0].c.name.includes('Knight')) throw new Error('not the Knight');
   }, SEED); // prettier-ignore
   const game = await lab.page.evaluate(readGame, { WAVES, PARTY });
+  Object.assign(game.numbers, { companions });
+  await lab.page.evaluate(() => {
+    party.length = 0;
+    party.push(...window.everyone);
+  });
   const pics = await lab.page.evaluate(readArt);
   for (const p of pics) p.px = Buffer.from(p.px, 'base64');
   const grounds = await lab.page.evaluate(readGround);
   save('Numbers', 'return ' + luau(game.numbers));
   fs.writeFileSync(path.join(OUT, '../../../check.luau'), NOTE + 'return ' + luau(game.check) + '\n');
-  save('Field', 'return ' + luau(game.field));
+  // the web game makes another field every time, so the one the Roblox version is played on is kept
+  if (process.argv.includes('field')) save('Field', 'return ' + luau(game.field));
 
   const sheets = pack(pics);
   fs.readdirSync(OUT).filter(f => /^Sheet\d/.test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f))); // prettier-ignore

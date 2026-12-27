@@ -1,0 +1,225 @@
+--!strict
+-- What the rules pass around: party members, zombies and what is under way, with a few sums everyone needs.
+local Field = require("./Field")
+local Numbers = require("./data/Numbers")
+local Swing = require("./Swing")
+
+export type Spells = { [string]: boolean }
+-- What a companion's level and skills give, worked out by the web game for each level.
+export type Stats = {
+	hp: number,
+	stamina: number,
+	mana: number,
+	speed: number,
+	armor: number,
+	damage: number, -- this and the rest are shares on top, unless noted
+	haste: number,
+	windup: number, -- share taken off
+	blockCost: number, -- share taken off
+	manaRegen: number, -- times
+	manaCost: number, -- times
+	staminaRegen: number, -- points
+	parryStun: number, -- seconds
+	execute: number,
+	hpOnKill: number,
+	staOnKill: number,
+	spells: Spells,
+}
+export type Kit = {
+	name: string,
+	size: number,
+	distance: string, -- close, mid or far
+	melee: boolean,
+	blockCost: number,
+	swingCost: number,
+	reach: number,
+	charge: number, -- damage of the Shoulder Charge
+	hpPerLevel: number,
+	staminaPerLevel: number,
+	manaPerLevel: number,
+	bandages: number,
+	potions: number,
+	levels: { Stats },
+	combo: Swing.Combo,
+}
+-- What a companion is up to.
+export type Mind = {
+	class: string, -- mage, cleric or barbarian
+	think: number, -- seconds until the next swing, spell and bandage
+	cast: number,
+	item: number,
+	potions: number,
+	foe: Zombie?,
+	foeAt: number,
+	guessFor: Zombie?, -- whose blow the guard is set for
+	dodge: { angle: number, till: number }?,
+	patient: Member?,
+	lifting: Member?,
+	prayer: number, -- how far into a Healing Prayer
+	cooldowns: { [string]: number },
+	stream: { at: Zombie, left: number, tick: number }?,
+	dash: { x: number, y: number, left: number, hit: { [Zombie]: boolean } }?,
+	rage: number,
+	rageLeft: number,
+	forward: number, -- tiles this step of the combo goes
+	sideways: number,
+	covered: number,
+	pushX: number,
+	pushY: number,
+}
+export type Member = {
+	id: number,
+	x: number,
+	y: number,
+	face: number,
+	hp: number,
+	maxHp: number,
+	stamina: number,
+	maxStamina: number,
+	level: number,
+	xp: number,
+	swing: Swing.Swing,
+	hit: { [Zombie]: boolean },
+	struck: number, -- zombies this cut has gone through
+	refunded: number, -- stamina its kills have given back
+	aimed: number, -- slot of the zombie the cut was aimed at
+	pressing: boolean, -- the attack button is down
+	nextFace: number, -- where the player last pointed, for the swing after this one
+	nextAimed: number,
+	guard: boolean, -- the block button
+	blocking: boolean,
+	side: number, -- which way the guard is held: 0 left, 1 right, 2 over, 3 low
+	parry: number, -- seconds left in which a block parries
+	sprinting: boolean,
+	helping: boolean,
+	stun: number,
+	hurt: number,
+	slow: number,
+	rest: number, -- a pause before stamina returns
+	riposte: number, -- after a block or parry, how long a swing at that zombie is nearly instant
+	riposteOn: Zombie?,
+	follow: number, -- the same after any hit, from level 5
+	fury: number, -- fills with kills, and then bursts
+	burst: number,
+	infection: number,
+	sick: number,
+	bandages: number,
+	down: number, -- seconds left to be helped up, 0 while standing
+	help: number, -- how far someone has helped them up, 0 to 1
+	dead: boolean,
+	kills: number,
+	damage: number,
+	knocks: number,
+	revives: number,
+	size: number,
+	heading: number, -- the way they last walked
+	lastX: number,
+	lastY: number,
+	kit: Kit?, -- what a companion is and does; nothing for a player's Knight
+	stats: Stats, -- what the level and the skills of a companion add
+	burn: number, -- seconds left on fire
+	burnTick: number,
+	mana: number,
+	maxMana: number,
+	mind: Mind?,
+}
+export type Kind = typeof(Numbers.zombie)
+export type Zombie = {
+	slot: number,
+	name: string,
+	kind: Kind,
+	look: number, -- 0 and 1 are clothes, 2 a runner, 3 a bomber, 4 armored
+	x: number,
+	y: number,
+	face: number,
+	hp: number,
+	maxHp: number,
+	level: number,
+	bite: number,
+	state: string, -- chase, wind, recover, stun
+	side: number, -- where its blow comes from
+	t: number,
+	stun: number,
+	dazed: number, -- cannot start a blow
+	slow: number,
+	hurt: number,
+	pushX: number,
+	pushY: number,
+	target: Member?,
+	lastBy: Member?,
+	burn: number, -- seconds left on fire
+	burnTick: number,
+	stillX: number,
+	stillY: number,
+	still: number,
+	lonely: number,
+}
+export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
+export type Shot = {
+	id: number,
+	spell: string,
+	x: number,
+	y: number,
+	goX: number, -- tiles a second
+	goY: number,
+	left: number, -- seconds
+	size: number,
+	by: Member,
+}
+type Spot = { x: number, y: number }
+-- How a blow lands: "swing", "blow" (anything else that shoves), "tick" (too light to stop a zombie) or "burn".
+export type How = "swing" | "blow" | "tick" | "burn"
+-- A tile on fire.
+export type Flame = {
+	x: number,
+	y: number,
+	light: boolean, -- small, and leaves no mark
+	left: number,
+	life: number,
+	spread: number, -- seconds until it may spread
+	boost: number,
+	rank: number, -- how hot, 1 to 4
+	by: Member,
+}
+-- The parts of a run that companions and spells look at.
+export type Run = {
+	members: { Member },
+	zombies: { Zombie },
+	fuses: { Fuse },
+	shots: { Shot },
+	shotId: number,
+	news: { { any } },
+	clock: number,
+	fires: { tiles: { [number]: Flame }, burnt: { [number]: boolean }, count: number, tick: number },
+	trails: { [Member]: { flow: Field.Flow, at: number } }, -- ways to the players
+}
+-- What they need done by the rules in Game.
+export type Rules = {
+	hit: (run: any, by: Member, z: Zombie, damage: number, push: number, from: Spot, how: How) -> (),
+	heal: (run: any, by: Member, to: Member, amount: number) -> number,
+	swing: (run: any, m: Member, face: number, held: boolean) -> (),
+	scorch: (run: any, m: Member, damage: number) -> (),
+	cost: (m: Member, points: number) -> number,
+}
+
+local Common = {}
+
+-- The turn from one angle to another, from -pi to pi.
+function Common.turn(a: number, b: number): number
+	return (b - a + math.pi) % (2 * math.pi) - math.pi
+end
+function Common.apart(a: Spot, b: Spot): number
+	return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
+end
+function Common.standing(m: Member): boolean
+	return m.hp > 0 and not m.dead
+end
+-- Whether an armored zombie's plate is between it and whatever comes from there.
+function Common.plated(z: Zombie, from: Spot): boolean
+	return z.name == "armored"
+		and z.stun <= 0
+		and math.cos(math.atan2(from.y - z.y, from.x - z.x) - z.face)
+			> math.cos(math.rad(Numbers.waves.armored.plateDegrees) / 2)
+end
+
+return Common
