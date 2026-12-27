@@ -60,7 +60,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   const lock = path.join(home, 'js/edition.js'),
     code = fs.readFileSync(lock, 'utf8'),
     sesame = await page.evaluate(() => WT_fingerprint('sesame'));
-  fs.writeFileSync(lock, code.replace(/WT_WORD = '\w+'/, `WT_WORD = '${sesame}'`));
+  fs.writeFileSync(lock, code.replace(/WT_WORD ?= ?(["'])\w+\1/, `WT_WORD='${sesame}'`));
   await page.goto(base + 'next/');
   await page.waitForSelector('#wtGate input');
   await page.screenshot({ path: path.join(shots, 'editions-lock.png') });

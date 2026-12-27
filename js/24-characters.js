@@ -163,6 +163,8 @@ const Dolls = (() => {
       // Existing procedural styles have spikes, ribbons and tails beyond the PNG frame.
       c.width = 192; // setting the size also clears a reused one
       c.height = 256;
+      c.keep = true;
+      c.at = null;
       const original = ctx;
       ctx = c.getContext('2d');
       ctx.translate(32, 48);

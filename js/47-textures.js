@@ -23,6 +23,7 @@ function floorBake(key, draw, bleed = 0) {
   g.rect(-bleed, -bleed, 1 + 2 * bleed, 1 + 2 * bleed);
   g.clip();
   draw(g);
+  c.keep = true;
   BAKED.set(key, c);
   return c;
 }

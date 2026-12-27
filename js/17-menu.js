@@ -1289,6 +1289,11 @@ const versionNotes = [
     'Crossbows aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot, press R for a top-down crossbow and quiver: pull straight down on the string with weighted resistance until it latches (faster when crouched, with attack speed, or on the Knight level-5 spike), then pick a bolt from the quiver and push it into the rail. Interrupting before the latch snaps the string back; after it latches you only load the bolt next time. Companions still reload on their own; touch uses Span / Seat bolt and drag on Shoot.',
     ['Combat', 'Crossbows aim with right-click and reload in two hands-on steps at a crossbow and quiver.'],
   ],
+  [
+    'Smoother on built-in graphics, quicker to load',
+    'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
+    ['Performance', 'The game runs smoother and loads a little faster.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
