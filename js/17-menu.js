@@ -1274,6 +1274,11 @@ const versionNotes = [
     'In Zombie Waves, when everyone has fallen you can spend points to revive the whole party on the same wave, including members who bled out. The first buy costs 300 points and each one in a run costs twice as much as the last; the price resets on a new run. Say yes only if you have enough points, or end the run as before. Everyone comes back at the same health as a normal revive.',
     ['Zombie Waves', 'Spend points to revive the whole party on the same wave.'],
   ],
+  [
+    'Experience bar on the belt',
+    'Your experience now has a bright gold bar on the hotbar, in the gap under the health row (never on the row border or weapon trim), always thinner than the health bar in every theme, with an XP label beside the bar. Party cards use the same gold track.',
+    ['Interface', 'Experience is easier to see on the hotbar.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
