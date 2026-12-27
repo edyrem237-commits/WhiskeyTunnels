@@ -1,22 +1,24 @@
 # Roblox
 
-The Roblox version is planned as a remake of two modes, Zombie Waves and then Dungeons, sharing this repo's `data/`. The campaign is not part of it. Nothing here is loaded by the web game, and the deploy leaves this folder out.
+The Roblox version is the main version from now on: a remake of two modes, Zombie Waves and then Dungeons, sharing this repo's `data/`. Its numbers and rules follow the web game exactly. The campaign is not part of it. Nothing here is loaded by the web game, and the deploy leaves this folder out.
 
 ## game
 
-The first playable map: the Zombie Field (seed 7) with the Knight, his five-cut sword combo, block and parry, sprint, levels, ten waves, and up to four players who can help each other up. The world is 3D; figures and trees are flat panels that face the camera.
+The first playable map: the Zombie Field (seed 7) with the Knight, his five-cut sword combo, held swings, a guard with four sides, parry and counter, sprint, jump, bandages, infection, levels, endless waves with every kind of zombie, and up to four players who can help each other up. The world is 3D; figures and trees are flat panels that face the camera.
 
-| Path               | What it holds                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/shared/data/` | Numbers, map and art out of the web game. Never edit it: `node tools/roblox-game.js` writes it (Playwright needed), so run that again after the web game changes |
-| `src/shared/`      | The rules with no Roblox in them: `Game` (waves, zombies, blows), `Swing` (the combo's clock), `Field` (tiles and paths), `Packet`, and `Config` (our own picks) |
-| `src/server/`      | `World` builds the field; the main script runs `Game` 30 times a second and decides every hit                                                                    |
-| `src/client/`      | Controls, camera and figures; `Panels` (pictures), `Trees`, `Hud`, and `Sounds`, which waits for uploaded asset numbers                                          |
-| `test.luau`        | Tests of the rules, and whole runs played by a simple bot                                                                                                        |
+| Path               | What it holds                                                                                                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/data/` | Numbers, map and art out of the web game. Never edit it: `node tools/roblox-game.js` writes it (Playwright needed), so run that again after the web game changes                                         |
+| `src/shared/`      | The rules with no Roblox in them: `Waves` (how many zombies, how strong), `Game` (zombies, blows, guard), `Swing` (the combo's clock), `Field` (tiles and paths), `Packet`, and `Config` (our own picks) |
+| `src/server/`      | `World` builds the field; the main script runs `Game` 30 times a second and decides every hit                                                                                                            |
+| `src/client/`      | Controls, camera and figures; `Panels` (pictures), `Trees`, `Hud`, and `Sounds`, which waits for uploaded asset numbers                                                                                  |
+| `check.luau`       | What the web game makes of its first 60 waves, written by the same script, for the test to compare                                                                                                       |
+| `test.luau`        | Tests of the rules, and whole runs played by a simple bot                                                                                                                                                |
 
 - Build: `rojo build roblox/game -o ZombieField.rbxl`. Test: `cd roblox/game && luau --codegen test.luau` (`-a quick` leaves out the whole runs).
-- Different from the web game, on purpose for now: 35% of its zombies a wave (`crowd`), since there are no buildings, companions or better swords; 15 s between waves; any blow from the front can be blocked, without matching its side; the trees are the painted species instead of the plain blocks.
-- Not in yet: building, kill points and the chest, armored and exploding zombies, other classes, night, weather, and the game's own sounds.
+- The balance is the web game's, never our own pick. `test.luau` fails when a wave's size, health, bite, level or XP differs from the web game's, so change numbers there and run the script again.
+- Not in yet, and missed in the balance because the web game counts on them: companions, building, kill points with the supply post and the chest, the skill tree. Also not in: slide and crouch, torch, night and weather, other classes and weapons, and the game's own sounds.
+- The trees are the painted species instead of the web game's plain blocks.
 
 ## horde-test
 

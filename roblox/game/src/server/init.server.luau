@@ -63,16 +63,24 @@ Players.PlayerRemoving:Connect(function(player)
 	run:leave(player.UserId)
 end)
 
-act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown)
+act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown)
 	local m = members[player]
 	if not m then
 		return
 	end
 	local face = if type(b) == "number" and b == b and math.abs(b) < 100 then b else m.face
+	local aimed = if type(c) == "number" then c else 0
 	if what == "attack" then
-		run:attack(m, face)
+		run:attack(m, face, aimed)
+	elseif what == "strike" then
+		run:strike(m, face, aimed)
 	elseif what == "block" then
-		run:block(m, a == true, face)
+		m.face = face
+		run:block(m, a == true, if type(c) == "number" and c >= 0 and c <= 3 then c // 1 else m.side)
+	elseif what == "jump" then
+		run:jump(m)
+	elseif what == "bandage" then
+		run:bandage(m)
 	elseif what == "sprint" then
 		m.sprinting = a == true
 	elseif what == "help" then
@@ -103,7 +111,12 @@ local function publish()
 		player:SetAttribute("Down", math.ceil(m.down))
 		player:SetAttribute("Help", m.help * 20 // 1 / 20)
 		player:SetAttribute("Dead", m.dead)
-		player:SetAttribute("Block", m.blocking and m.stun <= 0)
+		player:SetAttribute("Block", m.blocking)
+		player:SetAttribute("Side", m.side)
+		player:SetAttribute("Slow", m.slow > 0)
+		player:SetAttribute("Fury", m.burst > 0)
+		player:SetAttribute("Infection", math.ceil(m.infection * 100))
+		player:SetAttribute("Bandages", m.bandages)
 		player:SetAttribute("Stunned", m.stun > 0)
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
 		player:SetAttribute("Kills", m.kills)
@@ -132,8 +145,8 @@ local function sendHorde()
 		for _, z in run.zombies do
 			if math.abs(z.x - x) < Config.near and math.abs(z.y - y) < Config.near then
 				-- the bite itself shows for the first moment of getting over it
-				local state = if z.state == "recover" and z.t > z.kind.recover - 0.2 then 2 else STATES[z.state]
-				table.insert(seen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state })
+				local state = if z.hurt > 0 and z.state ~= "wind" then 3 elseif z.state == "recover" and z.t > z.kind.recover - 0.2 then 2 else STATES[z.state]
+				table.insert(seen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side })
 			end
 		end
 		for first = 1, #seen, Packet.most do

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
+local Numbers = require(Shared.data.Numbers)
 
 local TILE, STEP, SIZE = Config.tile, Config.step, Field.size
 local DEEP = 6 -- studs of earth under the lowest ground
@@ -41,6 +42,8 @@ local function wall(parent: Instance, from: Vector3, to: Vector3)
 end
 
 return function()
+	-- a jump rises and falls as in the web game, where a whole step of height is two of our half steps
+	workspace.Gravity = Numbers.jump.gravity * STEP * 2
 	local ground = Instance.new("Folder")
 	ground.Name = "Ground"
 	local walls = Instance.new("Folder")
@@ -66,7 +69,7 @@ return function()
 			if Field.solid(x, y) and Field.ground(x, y) ~= "#" then
 				local top = Field.height(x, y) * STEP
 				local at = Vector3.new((x + 0.5) * TILE, top, (y + 0.5) * TILE)
-				wall(walls, at - Vector3.new(1.3, 0, 1.3), at + Vector3.new(1.3, 12, 1.3))
+				wall(walls, at - Vector3.new(TILE / 2, 0, TILE / 2), at + Vector3.new(TILE / 2, 12, TILE / 2))
 			end
 		end
 	end

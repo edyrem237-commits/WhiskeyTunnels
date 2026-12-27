@@ -2,28 +2,59 @@
 -- Plays the rules without Roblox: luau --codegen test.luau (in this folder; `-a quick` skips the full runs)
 local Config = require("./src/shared/Config")
 local Field = require("./src/shared/Field")
+local Check = require("./check")
 local Game = require("./src/shared/Game")
 local Numbers = require("./src/shared/data/Numbers")
 local Packet = require("./src/shared/Packet")
 local Swing = require("./src/shared/Swing")
+local Waves = require("./src/shared/Waves")
 
 local DT = 1 / Config.simRate
+
+---------- the same numbers as the web game ----------
+do
+	local function near(a: number, b: number, what: string)
+		assert(math.abs(a - b) <= math.abs(b) * 0.001 + 0.001, `{what}: {a}, and {b} in the web game`)
+	end
+	for wave, web in Check do
+		for players, count in web.counts do
+			near(Waves.size(wave, players), count, `zombies in wave {wave} for {players}`)
+		end
+		near(Waves.alive(wave), web.alive, "at once in wave " .. wave)
+		near(Waves.health(wave), web.health, "health in wave " .. wave)
+		near(Waves.bite(wave), web.bite, "bite in wave " .. wave)
+		near(Waves.level(wave, 1), web.level, "level in wave " .. wave)
+		near(Waves.xp(wave), web.xp, "xp of wave " .. wave)
+		near(Waves.power(wave), web.power, "power of level " .. wave)
+		near(Waves.xpNeed(wave), web.xpNeed, "xp for level " .. wave)
+		assert(Waves.tougher(wave) == web.tougher)
+	end
+end
 
 ---------- the combo ----------
 do
 	local s = Swing.new()
-	assert(s:press(0) and s.n == 1)
-	local order = { 1 }
+	local order = {}
+	s:begin(0, false, 1, 1)
 	for _ = 1, 400 do
-		s:press(0)
-		if s:tick(DT) then
-			s:begin(0)
-			table.insert(order, s.n)
+		s.queued = true
+		local _, again = s:tick(DT, false)
+		if again then
+			table.insert(order, s.last)
+			s:begin(0, false, 1, 1)
 		end
 	end
 	assert(table.concat(order, "", 1, 7) == "1234512", "the five cuts come in order")
 	s:stop()
-	assert(s:press(0) and s.n == 1, "a stopped combo starts over")
+	s:begin(0, true, 1, 1)
+	assert(s.n == 1, "a stopped combo starts over")
+	for _ = 1, 60 do
+		s:tick(DT, false)
+	end
+	assert(s:waiting() and s:through() == 0, "a held swing waits")
+	s.held = false
+	s:tick(DT, false)
+	assert(s:through() > 0)
 end
 
 ---------- the field ----------
@@ -60,17 +91,17 @@ end
 do
 	local list = {}
 	for i = 1, 300 do
-		list[i] = { slot = i, x = i / 3, y = 143 - i / 3, face = (i % 6), look = i % 3, state = i % 4 }
+		list[i] = { slot = i, x = i / 3, y = 143 - i / 3, face = (i % 6), look = i % 5, state = i % 4, side = i // 2 % 4 }
 	end
 	local heard = 0
 	for first = 1, #list, Packet.most do
 		local b = Packet.write(list, first)
 		assert(buffer.len(b) < 1000, "too big for Roblox")
-		Packet.read(b, function(slot, x, y, face, look, state)
+		Packet.read(b, function(slot, x, y, face, look, state, side)
 			local z = list[slot]
 			heard += 1
 			assert(math.abs(x - z.x) < 0.01 and math.abs(y - z.y) < 0.01 and math.cos(face - z.face) > 0.999)
-			assert(look == z.look and state == z.state)
+			assert(look == z.look and state == z.state and side == z.side)
 		end)
 	end
 	assert(heard == 300)
@@ -86,63 +117,98 @@ local function until_(g: Game.Game, seconds: number, done: () -> boolean): boole
 	end
 	return false
 end
+local function heard(g: Game.Game, what: string): number
+	local n = 0
+	for _, item in g.news do
+		n += if item[1] == what then 1 else 0
+	end
+	return n
+end
 do
 	local g = Game.new()
 	local a, b = g:join(1), g:join(2)
 	b.x += 1
 	g:skip()
-	assert(until_(g, 60, function()
+	assert(until_(g, 120, function()
 		return a.down > 0 or b.down > 0
 	end), "nobody ever falls")
 	local fallen, helper = a, b
 	if b.down > 0 then
 		fallen, helper = b, a
 	end
-	helper.helping, helper.hp = true, 1e6
-	assert(until_(g, Numbers.down.hold + 0.2, function()
+	-- being bitten breaks off the help, so clear the field first
+	g.toCome = 1
+	for _, z in table.clone(g.zombies) do
+		z.x, z.y = 5, 5
+	end
+	helper.helping = true
+	assert(until_(g, Numbers.down.hold + 0.5, function()
 		return fallen.hp > 0
 	end), "help does not get them up")
-	assert(helper.revives == 1)
-	helper.hp, helper.helping = 1, false
-	assert(until_(g, 90, function()
+	assert(helper.revives == 1 and fallen.hp == 30)
+	helper.helping = false
+	assert(until_(g, 200, function()
 		return g.phase == "lost"
 	end), "two who fall do not lose the run")
 	assert(until_(g, Config.overSeconds + 1, function()
 		return g.phase == "rest" and g.wave == 0
 	end), "a lost run does not start over")
-	assert(a.hp == a.maxHp and #g.zombies == 0)
+	assert(a.hp == a.maxHp and #g.zombies == 0 and a.infection == 0)
 
+	-- a guard on the right side stops a blow, on the wrong side halves it, and a fresh one parries
+	for try, want in { "block", "wrong", "parry" } do
+		g = Game.new()
+		local m = g:join(1)
+		g:skip()
+		g:block(m, true, 0)
+		assert(until_(g, 90, function()
+			for _, z in g.zombies do
+				if z.state == "wind" then
+					z.side = if try == 2 then 1 else 0
+				end
+			end
+			if try == 3 then
+				m.parry = 0.1
+			end
+			return heard(g, want) > 0
+		end), "no " .. want)
+		local hurt = heard(g, "hurt")
+		assert(if try == 2 then hurt > 0 else hurt == 0, want)
+		if try == 2 then
+			-- 6 damage, halved, less a quarter for the armor, rounded
+			assert(m.hp == m.maxHp - 2 and math.abs(m.infection - 0.02) < 0.001, "a wrong guard costs " .. m.maxHp - m.hp)
+		end
+	end
+
+	-- the first thrust leaves an ordinary zombie standing, and tapping again kills it
 	g = Game.new()
 	local m = g:join(1)
 	g:skip()
-	local parried, blocked = 0, 0
-	until_(g, 40, function()
-		for _, z in g.zombies do
-			if z.state == "wind" and math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2) < 2 then
-				-- a fresh guard now and then, a held one otherwise
-				g:block(m, true, math.atan2(z.y - m.y, z.x - m.x))
-			end
-		end
-		for _, n in g.news do
-			parried += if n[1] == "parry" then 1 else 0
-			blocked += if n[1] == "block" then 1 else 0
-		end
-		table.clear(g.news)
-		return m.hp <= 0
+	assert(until_(g, 90, function()
+		return #g.zombies > 0
+	end))
+	g.toCome = 1
+	local z = g.zombies[1]
+	z.x, z.y = m.x + 1, m.y
+	g:attack(m, 0, z.slot)
+	g:strike(m, 0, z.slot)
+	g.zombies = { z }
+	until_(g, 0.35, function()
+		return false
 	end)
-	assert(blocked > 0, "the guard blocks nothing")
+	assert(z.hp == 11 and z.dazed > 0, "health after a thrust: " .. z.hp)
 end
 
 ---------- whole runs, played by a simple bot ----------
 -- It cuts whatever is close and backs off for a moment when several are about to strike. It never blocks or sprints.
-local function play(players: number): (number, number, number, number)
+local function play(players: number): (number, number, number, number, number)
 	local g = Game.new()
 	for id = 1, players do
 		g:join(id)
 	end
-	local clock, slowest, best, most = 0, 0, 0, 0
+	local clock, slowest, best, most, level = 0, 0, 0, 0, 1
 	local resting: { [Game.Member]: number } = {}
-	while clock < 3600 do
+	while clock < 1500 do
 		clock += DT
 		for _, m in g.members do
 			if m.hp > 0 then
@@ -169,7 +235,8 @@ local function play(players: number): (number, number, number, number)
 				if resting[m] > 0 or m.stamina < 15 then
 					going = math.atan2(awayY, awayX)
 				elseif near < 1.7 then
-					g:attack(m, a)
+					g:attack(m, a, 0)
+					g:strike(m, a, 0)
 				elseif near < 9 then
 					going = a
 				end
@@ -195,20 +262,21 @@ local function play(players: number): (number, number, number, number)
 		slowest = math.max(slowest, os.clock() - began)
 		table.clear(g.news)
 		most = math.max(most, #g.zombies)
+		level = math.max(level, g.members[1].level)
 		best = math.max(best, g.wave)
-		if g.phase == "lost" or g.phase == "won" then
+		if g.phase == "lost" then
 			break
 		end
 	end
-	return if g.phase == "won" then 11 else best, clock, slowest * 1000, most
+	return best, clock, slowest * 1000, most, level
 end
 if not ({ ... })[1] then
 	for players = 1, 2 do
 		local line = {}
-		for seed = 1, 4 do
+		for seed = 1, 2 do
 			math.randomseed(seed)
-			local wave, clock, slowest, most = play(players)
-			table.insert(line, string.format("wave %d after %.0f s (at most %d zombies, slowest step %.1f ms)", wave, clock, most, slowest))
+			local wave, clock, slowest, most, level = play(players)
+			table.insert(line, string.format("wave %d after %.0f s (level %d, at most %d zombies, slowest step %.1f ms)", wave, clock, level, most, slowest))
 		end
 		print(players .. " bot(s): " .. table.concat(line, ", "))
 	end
