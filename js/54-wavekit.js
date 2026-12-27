@@ -644,7 +644,8 @@ function drawWaveDeath() {
       mins +
       ' min ' +
       Math.floor(E.seconds % 60) +
-      ' s',
+      ' s' +
+      (wavesMapId ? '' : '   ·   map seed ' + zombieSeed),
     y + 154,
     uiText(14),
     UI.text

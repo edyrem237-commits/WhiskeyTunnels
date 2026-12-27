@@ -565,6 +565,7 @@ function startMpGuestRun(msg) {
   else if (msg.wavesMapId !== undefined) wavesMapId = msg.wavesMapId || null;
   if (msg.slot !== undefined) MP.guestSlot = msg.slot;
   rnd = seededDice(msg.seed || 1);
+  waveSeed = mode === 'waves' ? msg.seed || 0 : null; // the host's field
   story = null;
   dialogue = null;
   downed = [];

@@ -1165,13 +1165,15 @@ function fbm2D(x, y, seed, octaves = 4) {
   return val / norm;
 }
 
-function buildWaves(customSeed) {
+/** The land of the procedural field: the same for the same seed. Touches nothing of a run, so the menu can draw it. */
+function waveLand(seed) {
   const S = ZOMBIE_MAP_SIZE; // 144x144 (4x area of 72x72 waves map)
-  const seed = customSeed !== undefined ? customSeed | 0 : (rnd() * 0x7fffffff) | 0;
-  zombieSeed = seed;
   const rng = mulberry32(seed ^ 0x5f3759df);
-  newMap(S, S, 0);
-  zSpawns = [];
+  const map = new Uint8Array(S * S),
+    biome = new Uint8Array(S * S),
+    elev = new Float32Array(S * S),
+    decks = new Map(),
+    waterfalls = [];
   const cx = S >> 1,
     cy = S >> 1;
 
@@ -1370,8 +1372,20 @@ function buildWaves(customSeed) {
     }
   }
 
-  // Pass 4: Center road clearing, starter props, party spawn, and verified zombie spawn ring
+  // Pass 4: Center road clearing
   for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) map[y * S + x] = 9;
+  return { map, biome, elev, decks, waterfalls };
+}
+function buildWaves(customSeed = waveSeed) {
+  const S = ZOMBIE_MAP_SIZE,
+    cx = S >> 1,
+    cy = S >> 1;
+  zombieSeed = customSeed == null ? (rnd() * 0x7fffffff) | 0 : customSeed | 0;
+  newMap(S, S, 0);
+  ({ map, biome, elev, decks, waterfalls } = waveLand(zombieSeed));
+
+  // Starter props, party spawn, and verified zombie spawn ring
+  zSpawns = [];
   addProp('chest', cx - 3, cy - 3);
   addProp('crate', cx + 3, cy - 3);
   placeParty(cx, cy);

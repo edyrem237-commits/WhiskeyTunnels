@@ -4,7 +4,7 @@
 // brought back by dropping the flag.
 /** @type {{ id: string, label: string, blurb: string, archived?: boolean }[]} */
 const WAVE_MAP_OPTIONS = [
-  { id: '', label: 'Procedural', blurb: 'Random hills, rivers, snow and deserts — the classic endless field.' },
+  { id: '', label: 'Procedural', blurb: 'Random hills, forest, snow and a river: a new field for every seed.' },
   {
     id: 'islands',
     label: 'The Islands',
