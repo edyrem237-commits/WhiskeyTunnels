@@ -22,7 +22,7 @@ addEventListener('unhandledrejection', e => WT_noteError(e.reason));
 
 /** @param {string[]} scripts */
 async function WT_boot(scripts) {
-  await WT_ready(); // the home edition's lock (js/edition.js)
+  await WT_ready(); // js/edition.js
   const get = f =>
     fetch(f + '?v=' + WT_V).then(r => {
       if (!r.ok) throw new Error(f + ': HTTP ' + r.status);

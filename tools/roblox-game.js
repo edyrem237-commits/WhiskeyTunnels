@@ -13,17 +13,19 @@ const OUT = path.join(__dirname, '../roblox/game/src/shared/data');
 const SEED = 7; // which Zombie Field
 const WAVES = 60; // how many the test compares
 const PARTY = 4; // most players
-const SOUNDS = 'swing_sword swing_axe swing_mace hit_flesh block parry guard_break hurt winded jump step_grass step_snow step_stone step_wood zombie_groan zombie_attack zombie_death enemy_windup cast_fire fireball_boom flame_ignite flame_roar clerical level_up member_fall wave_start wave_clear heal_item ui_click'.split(' '); // prettier-ignore
+const SOUNDS = 'swing_sword swing_axe swing_mace hit_flesh block parry guard_break hurt winded jump step_grass step_snow step_stone step_wood zombie_groan zombie_attack zombie_death enemy_windup cast_fire fireball_boom flame_ignite flame_roar clerical level_up member_fall wave_start wave_clear heal_item ui_click container_open'.split(' '); // prettier-ignore
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
 
-/** Plain data as a Luau table. */
+/** Plain data as a Luau table (never writes JavaScript `undefined`). */
 function luau(v, tab = '') {
+  if (v === undefined) return 'nil';
   if (Array.isArray(v))
     return v.every(x => typeof x !== 'object')
       ? `{ ${v.map(x => luau(x)).join(', ')} }`
       : `{\n${v.map(x => `${tab}\t${luau(x, tab + '\t')},\n`).join('')}${tab}}`;
   if (v && typeof v === 'object')
     return `{\n${Object.entries(v)
+      .filter(([, x]) => x !== undefined)
       .map(([k, x]) => `${tab}\t${/^[a-z]\w*$/i.test(k) ? k : `[${JSON.stringify(k)}]`} = ${luau(x, tab + '\t')},\n`)
       .join('')}${tab}}`;
   return typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : JSON.stringify(v);
@@ -137,8 +139,6 @@ function readGame({ WAVES, PARTY }) {
   }
   wave = 0;
   const rules = { ...WV };
-  delete rules.points; // no shop or chest yet
-  delete rules.gamble;
   const foe = id => {
     const { hp, speed, size, damage, reach, windup, recover } = EN[id];
     return { hp, speed, size, damage, reach, windup, recover };
@@ -166,8 +166,9 @@ function readGame({ WAVES, PARTY }) {
     jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity },
     bandage: { heal: IT.bandage.heal, count: 3 },
     down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp },
-    scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund },
+    scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund, lootPerLevel: PT.lootPerLevel },
     tiers: { from: PT.from, curve: PT.curve, knockback: PT.knockback },
+    resources: { wood: D.resources.startWood, iron: D.resources.startIron },
     levels: { max: LV.maxLevel, first: LV.xpFirst, growth: LV.xpGrowth, share: LV.teamXpShare, spike: LV.spikeLevel, followWindow: SPK().followWindow, followWindup: SPK().followWindup },
   }; // prettier-ignore
 
@@ -187,7 +188,44 @@ function readGame({ WAVES, PARTY }) {
     plants: cells(i => (map[i] === 2 ? letter(Math.max(0, flora[i] - 1)) : flora[i] >= PLANT0 && map[i] === 0 ? letter(26 + flora[i] - PLANT0) : '.')),
     spawns: zSpawns.map(p => [p[0], p[1]]),
   }; // prettier-ignore
-  return { numbers, check, field, trees: TREE_IDS, plants: PLANT_IDS };
+  resetWaveKit();
+  startWaveKit((MW >> 1) + 0.5, (MH >> 1) + 0.5, null);
+  const post = props.find(p => p.type === 'supply_post');
+  field.supply = post ? [post.x, post.y] : [(MW >> 1) + 6, MH >> 1];
+  numbers.kit = { supply: field.supply };
+  const loot = (() => {
+    const weapons = {};
+    const items = {};
+    const start = { knight: weaponId(party[0]) };
+    for (const m of party.slice(1)) start[m.cid] = weaponId(m);
+    for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
+      const list = weaponsByClass()[cls] || [];
+      weapons[cls] = list.map(id => ({ id, tier: IT[id].tier, shape: IT[id].shape }));
+      if (!start[cls] && weapons[cls][0]) start[cls] = weapons[cls][0].id;
+    }
+    const seen = new Set();
+    for (const cls of Object.keys(weapons)) for (const w of weapons[cls]) seen.add(w.id);
+    seen.add('health_potion');
+    seen.add('bandage');
+    for (const id of seen) {
+      const it = IT[id];
+      const row = {
+        name: it.name,
+        type: it.type,
+        tier: it.tier || 0,
+        damage: it.damage || 0,
+        speed: it.speed || 1,
+      };
+      if (it.reach != null) row.reach = it.reach;
+      if (it.staminaCost != null) row.staminaCost = it.staminaCost;
+      if (it.shape != null) row.shape = it.shape;
+      if (it.heal != null) row.heal = it.heal;
+      if (it.weaponClass != null) row.weaponClass = it.weaponClass;
+      items[id] = row;
+    }
+    return { weapons, items, start, potionHeal: IT.health_potion.heal, maxTier: LT.maxTier };
+  })();
+  return { numbers, check, field, trees: TREE_IDS, plants: PLANT_IDS, loot };
 }
 
 /** In the page: every picture as { name, w, h, x, y (the feet), px }. */
@@ -581,15 +619,28 @@ async function readScreen() {
   ctrl = window.everyone[0];
   ctrl.healPick = 'bandage';
   drawHotbar();
-  ctx = main;
-  for (const [name, i] of [
-    ['slot_weapon', 0],
-    ['slot_bandage', 3],
+  for (const [name, pick, i] of [
+    ['slot_weapon', null, 0],
+    ['slot_bandage', 'bandage', 3],
+    ['slot_potion', 'health_potion', 3],
   ]) {
+    if (pick) ctrl.healPick = pick;
+    if (pick) drawHotbar();
     const cut = paper(b, 58);
     cut.getContext('2d').drawImage(c, beltLeft() + i * b, beltTop() + 46, b, 58, 0, 0, b, 58);
     window.addArt(name, cut, 0, 0, false);
   }
+  ctx = main;
+  const snapProp = (type, open) => {
+    const p = { type, x: 0, y: 0, d: PR[type] };
+    time = 10;
+    BAKED.delete('roblox');
+    const picture = bake('roblox', 220, 200, 110, 168, () => drawContainer(p, open));
+    window.addArt(`prop_${type}${open ? '_open' : ''}`, picture, 110, 168);
+  };
+  snapProp('supply_post', false);
+  snapProp('gamble_chest', false);
+  snapProp('gamble_chest', true);
   return { pics: out, letters: { size: SIZE, advance }, numbers: Object.values(numbers) };
 }
 
@@ -692,7 +743,8 @@ function pack(pics) {
     if (!party[0].c.name.includes('Knight')) throw new Error('not the Knight');
   }, SEED); // prettier-ignore
   const game = await lab.page.evaluate(readGame, { WAVES, PARTY });
-  Object.assign(game.numbers, { companions });
+  Object.assign(game.numbers, { companions, loot: game.loot });
+  delete game.loot;
   await lab.page.evaluate(() => {
     party.length = 0;
     party.push(...window.everyone);
@@ -745,6 +797,7 @@ function pack(pics) {
       fs.writeFileSync(path.join(process.argv[3], `sheet${i + 1}.png`), Buffer.from(url.split(',')[1], 'base64'));
     }
   if (lab.errors.length) console.log(lab.errors.slice(0, 3));
+  require('./check-roblox-data.js');
   await lab.close();
   const kb = fs.readdirSync(OUT).map(f => `${f} ${Math.round(fs.statSync(path.join(OUT, f)).size / 1024)} KB`);
   console.log(kb.join('\n'));

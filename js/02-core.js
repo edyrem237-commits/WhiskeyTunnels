@@ -114,7 +114,8 @@ let mode = 'dungeon',
   hashHead,
   hashNext,
   pushX = new Float32Array(0), // separation pushes summed per body (11-update.js)
-  pushY = new Float32Array(0);
+  pushY = new Float32Array(0),
+  visDirty = 1; // rebuild fog-of-war when the world or party view changes (05-physics.js)
 let wave = 0,
   wphase = 'build',
   wT = 0,

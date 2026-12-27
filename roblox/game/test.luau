@@ -107,6 +107,89 @@ do
 	assert(heard == 300)
 end
 
+---------- kill points, shop and chest ----------
+do
+	local Gear = require("./src/shared/Gear")
+	local WaveKit = require("./src/shared/WaveKit")
+	local W = Numbers.waves
+	local g = Game.new(false)
+	local you = g:join(1)
+	g.wave, g.total, g.phase = 6, 150, "fight"
+	local kit = g.kit
+	local news: { { any } } = {}
+	WaveKit.onKill(kit, 6, 150, "bomber", you.id, news)
+	assert(kit.coins > 6 and kit.coins < 12, "both kills pay points: " .. kit.coins)
+	kit.coins = 100
+	assert(WaveKit.buy(kit, 3, you, news), "wood buys")
+	assert(kit.wood == Numbers.resources.wood + W.points.wood, "wood amount")
+	you.bandages = 0
+	kit.coins = W.points.bandagePrice
+	assert(WaveKit.buy(kit, 1, you, news), "bandages buy")
+	assert(you.bandages == W.points.bandages, "bandage count")
+	kit.coins = 0
+	assert(not WaveKit.buy(kit, 1, you, news), "no credit")
+	g.wave = 1
+	local price = require("./src/shared/Waves").chestPrice(1)
+	kit.coins = price
+	WaveKit.start(kit, g.members)
+	assert(kit.gamble, "gamble chest placed")
+	you.x, you.y = kit.gamble.x + 0.5, kit.gamble.y + 0.5
+	assert(WaveKit.beginGamble(kit, 1, you), "gamble pull")
+	assert(kit.coins == 0, "gamble paid")
+	WaveKit.tick(kit, 1, 1, g.members, news, W.gamble.rollSeconds + 0.1)
+	assert(kit.gamble and kit.gamble.uses == 1, "one pull used")
+	you.weapon = Gear.defaultWeapon(you)
+	table.clear(you.pack)
+	assert(math.abs(Gear.damageScale(you) - 1) < 0.001, "start knight unchanged")
+	local news2: { { any } } = {}
+	local dropped: { string } = {}
+	local place = {
+		pack = function(mem, id)
+			if #mem.pack >= 24 then
+				return false
+			end
+			table.insert(mem.pack, id)
+			return true
+		end,
+		drop = function(_x, _y, id)
+			table.insert(dropped, id)
+		end,
+	}
+	assert(Gear.givePlayerWeapon(you, "steel_sword", news2, place), "equip upgrade")
+	assert(you.weapon == "steel_sword", "steel equipped")
+	assert(Gear.damageScale(you) > 1, "tier up")
+	assert(Gear.givePlayerWeapon(you, "iron_sword", news2, place), "worse weapon packed")
+	assert(you.weapon == "steel_sword" and #you.pack == 1 and you.pack[1] == "iron_sword", "kept equipped weapon")
+	you.weapon = "iron_sword"
+	you.pack = { "steel_sword" }
+	you.packTurn = 0
+	assert(Gear.swapFromPack(you, news2), "swap from satchel")
+	assert(you.weapon == "steel_sword" and you.pack[1] == "iron_sword", "swapped weapons with pack")
+end
+do
+	local Gear = require("./src/shared/Gear")
+	local g = Game.new(false)
+	local m = g:join(1)
+	m.hp = 40
+	m.potions = 1
+	g:heal(m)
+	assert(m.potions == 0 and m.hp == 40 + Numbers.loot.potionHeal, "heal uses potion first")
+	m.hp, m.bandages, m.potions = 50, 1, 0
+	g:heal(m)
+	assert(m.bandages == 0 and m.hp == 50 + Numbers.bandage.heal, "heal falls back to bandage")
+end
+do
+	local WaveKit = require("./src/shared/WaveKit")
+	local kit = WaveKit.new()
+	local a = { id = 1, x = Numbers.kit.supply[1] + 0.5, y = Numbers.kit.supply[2] + 0.5, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	local b = { id = 2, x = a.x, y = a.y, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	WaveKit.toggleShop(kit, a)
+	WaveKit.toggleShop(kit, b)
+	assert(WaveKit.shopOpen(kit, a) and WaveKit.shopOpen(kit, b), "two shops at once")
+	WaveKit.toggleShop(kit, a)
+	assert(not WaveKit.shopOpen(kit, a) and WaveKit.shopOpen(kit, b), "one shop closes alone")
+end
+
 ---------- guard, falling and getting up ----------
 local function until_(g: Game.Game, seconds: number, done: () -> boolean): boolean
 	for _ = 1, seconds / DT do

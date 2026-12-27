@@ -145,6 +145,29 @@ function Waves.feature(wave: number): string?
 	return if #open > 1 then open[math.random(#open)] else nil
 end
 
+-- The power tier wave weapons and gamble prices follow.
+function Waves.waveTier(wave: number): number
+	local k = stretch(Waves.scale(wave))
+	return math.min(#T.counts, k + 1)
+end
+
+local function clampTier(t: number): number
+	return math.clamp(math.floor(t + 0.5), 1, 10)
+end
+
+function Waves.chestTier(wave: number, _lead: number, bonus: number): number
+	local lootPerLevel = Numbers.scaling.lootPerLevel
+	local function best(tier: number): number
+		return clampTier(1 + (tierEnd(tier) - 1) * lootPerLevel)
+	end
+	local s = math.min(L.max, Waves.scale(wave))
+	return math.min(best(Waves.waveTier(wave)), clampTier(1 + (s - 1) * lootPerLevel + bonus))
+end
+
+function Waves.chestPrice(wave: number): number
+	return Numbers.waves.gamble.price[Waves.waveTier(wave)]
+end
+
 function Waves.kind(wave: number, feature: string?, surge: boolean): string
 	if Waves.warmup(wave) and not surge then
 		return if wave >= Prelim.runnerFrom and math.random() < rampWarmup(wave, Prelim.runnerShare) then "runner" else "zombie"
