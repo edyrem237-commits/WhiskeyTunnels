@@ -336,10 +336,6 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		hold(what, true)
 	elseif input.KeyCode == Enum.KeyCode.N or input.KeyCode == Enum.KeyCode.ButtonSelect then
 		act:FireServer("skip")
-	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
-		act:FireServer("bandage")
-	elseif input.KeyCode == Enum.KeyCode.Four or input.KeyCode == Enum.KeyCode.X then
-		act:FireServer("potion")
 	elseif me:GetAttribute("ShopOpen") then
 		local buy = ({
 			[Enum.KeyCode.One] = 0,
@@ -351,6 +347,10 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		if buy then
 			act:FireServer("buy", buy)
 		end
+	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
+		act:FireServer("bandage")
+	elseif input.KeyCode == Enum.KeyCode.Four then
+		act:FireServer("heal")
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
@@ -419,7 +419,7 @@ Hud.bandage.Activated:Connect(function()
 	act:FireServer("bandage")
 end)
 Hud.potion.Activated:Connect(function()
-	act:FireServer("potion")
+	act:FireServer("heal")
 end)
 for _, b in { Hud.skip, Hud.again } do
 	b.Activated:Connect(function()
@@ -733,6 +733,11 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			if feetNow then
 				Hud.word(`+{amount}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(126, 224, 126))
 			end
+		end
+	end,
+	stash = function(id, _wid, name)
+		if id == me.UserId then
+			Hud.say(name, "In your pack", 2)
 		end
 	end,
 	denied = function(id)

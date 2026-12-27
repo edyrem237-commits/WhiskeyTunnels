@@ -194,11 +194,12 @@ function readGame({ WAVES, PARTY }) {
   const loot = (() => {
     const weapons = {};
     const items = {};
-    const start = {};
+    const start = { knight: weaponId(party[0]) };
+    for (const m of party.slice(1)) start[m.cid] = weaponId(m);
     for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
       const list = weaponsByClass()[cls] || [];
       weapons[cls] = list.map(id => ({ id, tier: IT[id].tier, shape: IT[id].shape }));
-      if (weapons[cls][0]) start[cls] = weapons[cls][0].id;
+      if (!start[cls] && weapons[cls][0]) start[cls] = weapons[cls][0].id;
     }
     const seen = new Set();
     for (const cls of Object.keys(weapons)) for (const w of weapons[cls]) seen.add(w.id);
@@ -216,6 +217,7 @@ function readGame({ WAVES, PARTY }) {
         staminaCost: it.staminaCost,
         shape: it.shape,
         heal: it.heal,
+        weaponClass: it.weaponClass,
       };
     }
     return { weapons, items, start, potionHeal: IT.health_potion.heal, maxTier: LT.maxTier };
@@ -614,15 +616,18 @@ async function readScreen() {
   ctrl = window.everyone[0];
   ctrl.healPick = 'bandage';
   drawHotbar();
-  ctx = main;
-  for (const [name, i] of [
-    ['slot_weapon', 0],
-    ['slot_bandage', 3],
+  for (const [name, pick, i] of [
+    ['slot_weapon', null, 0],
+    ['slot_bandage', 'bandage', 3],
+    ['slot_potion', 'health_potion', 3],
   ]) {
+    if (pick) ctrl.healPick = pick;
+    if (pick) drawHotbar();
     const cut = paper(b, 58);
     cut.getContext('2d').drawImage(c, beltLeft() + i * b, beltTop() + 46, b, 58, 0, 0, b, 58);
     window.addArt(name, cut, 0, 0, false);
   }
+  ctx = main;
   const snapProp = (type, open) => {
     const p = { type, x: 0, y: 0, d: PR[type] };
     time = 10;

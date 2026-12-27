@@ -138,10 +138,15 @@ do
 	assert(kit.coins == 0, "gamble paid")
 	WaveKit.tick(kit, 1, 1, g.members, news, W.gamble.rollSeconds + 0.1)
 	assert(kit.gamble and kit.gamble.uses == 1, "one pull used")
+	you.weapon = Gear.defaultWeapon(you)
+	table.clear(you.stash)
+	assert(math.abs(Gear.damageScale(you) - 1) < 0.001, "start knight unchanged")
 	local news2: { { any } } = {}
-	assert(Gear.awardWeapon(you, "steel_sword", news2), "equip weapon")
-	local base = Gear.damageScale({ weapon = Gear.defaultWeapon(you), mind = nil })
-	assert(Gear.damageScale(you) > base, "tier up")
+	assert(Gear.givePlayerWeapon(you, "steel_sword", news2), "equip upgrade")
+	assert(you.weapon == "steel_sword", "steel equipped")
+	assert(Gear.damageScale(you) > 1, "tier up")
+	assert(Gear.givePlayerWeapon(you, "iron_sword", news2), "worse weapon stashed")
+	assert(you.weapon == "steel_sword" and #you.stash == 1, "kept equipped weapon")
 end
 do
 	local Gear = require("./src/shared/Gear")
@@ -149,8 +154,11 @@ do
 	local m = g:join(1)
 	m.hp = 40
 	m.potions = 1
-	g:potion(m)
-	assert(m.potions == 0 and m.hp == 40 + Numbers.loot.potionHeal, "potion heals")
+	g:heal(m)
+	assert(m.potions == 0 and m.hp == 40 + Numbers.loot.potionHeal, "heal uses potion first")
+	m.hp, m.bandages, m.potions = 50, 1, 0
+	g:heal(m)
+	assert(m.bandages == 0 and m.hp == 50 + Numbers.bandage.heal, "heal falls back to bandage")
 end
 do
 	local WaveKit = require("./src/shared/WaveKit")

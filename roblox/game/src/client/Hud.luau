@@ -157,7 +157,7 @@ local potions = Letters.new(potion, UDim2.new(1, -40, 1, -24), UDim2.fromOffset(
 if not TOUCH then
 	Letters.new(potion, UDim2.fromOffset(9, 14), UDim2.fromOffset(20, 20), 15, 0):set("4")
 end
-Panels.picture(potion, "slot_bandage")
+Panels.picture(potion, "slot_potion")
 Hud.potion = potion
 
 function Hud.me(

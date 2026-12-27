@@ -350,13 +350,7 @@ function WaveKit.payoutGamble(
 	local name = Gear.displayName(id)
 	local label = if jackpot then "JACKPOT: " .. name else name
 	table.insert(news, { "gambleSay", gx, gy, label, jackpot })
-	if mate and Gear.awardWeapon(mate, id, news) then
-		return
-	end
-	if Gear.awardWeapon(buyer, id, news) then
-		return
-	end
-	giveItem(buyer, "health_potion")
+	Gear.chestPayout(buyer, mate, id, news)
 end
 
 function WaveKit.tick(state: State, wave: number, lead: number, members: { Member }, news: { { any } }, dt: number)

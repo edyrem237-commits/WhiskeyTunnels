@@ -130,6 +130,7 @@ local function fresh(m: Member)
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
 	m.weapon = Gear.defaultWeapon(m)
+	table.clear(m.stash)
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)
@@ -158,7 +159,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, stash = {}, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -318,6 +319,14 @@ function Game.bandage(self: Game, m: Member)
 	m.hp = math.min(m.maxHp, m.hp + Numbers.bandage.heal)
 	m.infection = math.max(0, m.infection - Infection.itemPush)
 	table.insert(self.news, { "bandage", m.id })
+end
+
+function Game.heal(self: Game, m: Member)
+	if m.potions > 0 then
+		self:potion(m)
+	else
+		self:bandage(m)
+	end
 end
 
 function Game.potion(self: Game, m: Member)

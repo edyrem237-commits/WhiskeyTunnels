@@ -106,6 +106,7 @@ export type Member = {
 	bandages: number,
 	potions: number,
 	weapon: string?, -- equipped gamble or start weapon
+	stash: { string }, -- won weapons kept when not auto-equipped (pack / at feet)
 	down: number, -- seconds left to be helped up, 0 while standing
 	help: number, -- how far someone has helped them up, 0 to 1
 	dead: boolean,

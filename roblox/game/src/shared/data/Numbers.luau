@@ -2505,6 +2505,7 @@ return {
 				staminaCost = 6.75,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			steel_sword = {
 				name = "Steel sword",
@@ -2516,6 +2517,7 @@ return {
 				staminaCost = 6.75,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_arming_sword = {
 				name = "Arming sword",
@@ -2527,6 +2529,7 @@ return {
 				staminaCost = 7.5,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_longsword = {
 				name = "Steel longsword",
@@ -2538,6 +2541,7 @@ return {
 				staminaCost = 8.25,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_bastard_sword = {
 				name = "Bastard sword",
@@ -2549,6 +2553,7 @@ return {
 				staminaCost = 8.25,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_claymore = {
 				name = "Iron claymore",
@@ -2560,6 +2565,7 @@ return {
 				staminaCost = 14,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_greatsword = {
 				name = "Tempered greatsword",
@@ -2571,6 +2577,7 @@ return {
 				staminaCost = 15,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_flamberge = {
 				name = "Flamberge",
@@ -2582,6 +2589,7 @@ return {
 				staminaCost = 16,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_silver_greatsword = {
 				name = "Silvered greatsword",
@@ -2593,6 +2601,7 @@ return {
 				staminaCost = 16,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_mythril_zweihander = {
 				name = "Mythril zweihander",
@@ -2604,6 +2613,7 @@ return {
 				staminaCost = 17,
 				shape = "sword",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			crossbow = {
 				name = "Heavy crossbow",
@@ -2615,6 +2625,7 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_steel_crossbow = {
 				name = "Steel crossbow",
@@ -2626,6 +2637,7 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_siege_crossbow = {
 				name = "Siege crossbow",
@@ -2637,6 +2649,7 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_arbalest = {
 				name = "Arbalest",
@@ -2648,6 +2661,7 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			knight_mythril_arbalest = {
 				name = "Mythril arbalest",
@@ -2659,6 +2673,7 @@ return {
 				staminaCost = 6,
 				shape = "crossbow",
 				heal = undefined,
+				weaponClass = "knight",
 			},
 			tome = {
 				name = "Tome",
@@ -2670,6 +2685,7 @@ return {
 				staminaCost = 6,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_bound_grimoire = {
 				name = "Bound grimoire",
@@ -2681,6 +2697,7 @@ return {
 				staminaCost = 6,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_copper_tome = {
 				name = "Copper-clasped tome",
@@ -2692,6 +2709,7 @@ return {
 				staminaCost = 6,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_iron_codex = {
 				name = "Iron codex",
@@ -2703,6 +2721,7 @@ return {
 				staminaCost = 7,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_heavy_folio = {
 				name = "Heavy folio",
@@ -2714,6 +2733,7 @@ return {
 				staminaCost = 7,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_silver_tome = {
 				name = "Silvered tome",
@@ -2725,6 +2745,7 @@ return {
 				staminaCost = 7,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_gilded_grimoire = {
 				name = "Gilded grimoire",
@@ -2736,6 +2757,7 @@ return {
 				staminaCost = 8,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_steel_codex = {
 				name = "Steel-bound codex",
@@ -2747,6 +2769,7 @@ return {
 				staminaCost = 8,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_master_folio = {
 				name = "Master folio",
@@ -2758,6 +2781,7 @@ return {
 				staminaCost = 8,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_mythril_codex = {
 				name = "Mythril codex",
@@ -2769,6 +2793,7 @@ return {
 				staminaCost = 9,
 				shape = "book",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_echo_staff = {
 				name = "Echo staff",
@@ -2780,6 +2805,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_iron_echo_staff = {
 				name = "Iron echo staff",
@@ -2791,6 +2817,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_silver_echo_staff = {
 				name = "Silver echo staff",
@@ -2802,6 +2829,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_steel_echo_staff = {
 				name = "Steel echo staff",
@@ -2813,6 +2841,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_mythril_echo_staff = {
 				name = "Mythril echo staff",
@@ -2824,6 +2853,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_split_staff = {
 				name = "Splitting staff",
@@ -2835,6 +2865,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_iron_split_staff = {
 				name = "Iron splitting staff",
@@ -2846,6 +2877,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_silver_split_staff = {
 				name = "Silver splitting staff",
@@ -2857,6 +2889,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_steel_split_staff = {
 				name = "Steel splitting staff",
@@ -2868,6 +2901,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_mythril_split_staff = {
 				name = "Mythril splitting staff",
@@ -2879,6 +2913,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_storm_staff = {
 				name = "Storm staff",
@@ -2890,6 +2925,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_iron_storm_staff = {
 				name = "Iron storm staff",
@@ -2901,6 +2937,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_silver_storm_staff = {
 				name = "Silver storm staff",
@@ -2912,6 +2949,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_steel_storm_staff = {
 				name = "Steel storm staff",
@@ -2923,6 +2961,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			mage_mythril_storm_staff = {
 				name = "Mythril storm staff",
@@ -2934,6 +2973,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "mage",
 			},
 			morning_star = {
 				name = "Morning star",
@@ -2945,6 +2985,7 @@ return {
 				staminaCost = 11,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_iron_mace = {
 				name = "Iron mace",
@@ -2956,6 +2997,7 @@ return {
 				staminaCost = 11,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_flanged_mace = {
 				name = "Flanged mace",
@@ -2967,6 +3009,7 @@ return {
 				staminaCost = 11,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_steel_morning_star = {
 				name = "Steel morning star",
@@ -2978,6 +3021,7 @@ return {
 				staminaCost = 12,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_iron_warhammer = {
 				name = "Iron warhammer",
@@ -2989,6 +3033,7 @@ return {
 				staminaCost = 12,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_heavy_mace = {
 				name = "Heavy flanged mace",
@@ -3000,6 +3045,7 @@ return {
 				staminaCost = 13,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_silver_mace = {
 				name = "Silvered mace",
@@ -3011,6 +3057,7 @@ return {
 				staminaCost = 13,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_gilded_maul = {
 				name = "Gilded maul",
@@ -3022,6 +3069,7 @@ return {
 				staminaCost = 14,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_great_warhammer = {
 				name = "Great warhammer",
@@ -3033,6 +3081,7 @@ return {
 				staminaCost = 14,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_mythril_warhammer = {
 				name = "Mythril warhammer",
@@ -3044,6 +3093,7 @@ return {
 				staminaCost = 15,
 				shape = "mace",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_mercy_staff = {
 				name = "Mercy staff",
@@ -3055,6 +3105,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_iron_mercy_staff = {
 				name = "Iron mercy staff",
@@ -3066,6 +3117,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_silver_mercy_staff = {
 				name = "Silver mercy staff",
@@ -3077,6 +3129,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_steel_mercy_staff = {
 				name = "Steel mercy staff",
@@ -3088,6 +3141,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			cleric_mythril_mercy_staff = {
 				name = "Mythril mercy staff",
@@ -3099,6 +3153,7 @@ return {
 				staminaCost = 8,
 				shape = "staff",
 				heal = undefined,
+				weaponClass = "cleric",
 			},
 			two_handed_axe = {
 				name = "Large two handed axe",
@@ -3110,6 +3165,7 @@ return {
 				staminaCost = 15,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_cleaver_axe = {
 				name = "Heavy cleaver axe",
@@ -3121,6 +3177,7 @@ return {
 				staminaCost = 15,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_bearded_axe = {
 				name = "Bearded greataxe",
@@ -3132,6 +3189,7 @@ return {
 				staminaCost = 16,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_iron_battleaxe = {
 				name = "Iron battleaxe",
@@ -3143,6 +3201,7 @@ return {
 				staminaCost = 16,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_double_bit_axe = {
 				name = "Double-bit axe",
@@ -3154,6 +3213,7 @@ return {
 				staminaCost = 17,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_steel_greataxe = {
 				name = "Steel greataxe",
@@ -3165,6 +3225,7 @@ return {
 				staminaCost = 17,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_executioner_axe = {
 				name = "Executioner axe",
@@ -3176,6 +3237,7 @@ return {
 				staminaCost = 18,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_war_cleaver = {
 				name = "Heavy war cleaver",
@@ -3187,6 +3249,7 @@ return {
 				staminaCost = 18,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_siege_axe = {
 				name = "Siege greataxe",
@@ -3198,6 +3261,7 @@ return {
 				staminaCost = 19,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			barb_mythril_greataxe = {
 				name = "Mythril greataxe",
@@ -3209,6 +3273,7 @@ return {
 				staminaCost = 19,
 				shape = "axe",
 				heal = undefined,
+				weaponClass = "barbarian",
 			},
 			health_potion = {
 				name = "Health potion",
@@ -3220,6 +3285,7 @@ return {
 				staminaCost = undefined,
 				shape = undefined,
 				heal = 40,
+				weaponClass = undefined,
 			},
 			bandage = {
 				name = "Bandage",
@@ -3231,6 +3297,7 @@ return {
 				staminaCost = undefined,
 				shape = undefined,
 				heal = 15,
+				weaponClass = undefined,
 			},
 		},
 		start = {

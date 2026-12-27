@@ -84,6 +84,8 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:jump(m)
 	elseif what == "bandage" then
 		run:bandage(m)
+	elseif what == "heal" then
+		run:heal(m)
 	elseif what == "potion" then
 		run:potion(m)
 	elseif what == "sprint" then
