@@ -1193,6 +1193,11 @@ const versionNotes = [
     'Companions no longer flick left and right between two enemies that are equally close, or while dodging a bomber: they stay on one target until another is clearly the bigger threat, finish a sidestep once begun, and turn at a natural speed.',
     ['Party', 'Companions hold their eyes on one enemy at a time.'],
   ],
+  [
+    'Melee falloff',
+    'A melee swing loses half its damage with each enemy it goes through: full on the one you aim at, then a half, a quarter and an eighth, down to a tenth.',
+    ['Combat', 'Melee hits crowds less hard.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
