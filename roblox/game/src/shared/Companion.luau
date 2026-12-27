@@ -632,6 +632,7 @@ local function useItem(run: Run, m: Member, mind: Mind)
 	local heal = 0
 	if mind.potions > 0 then
 		mind.potions -= 1
+		m.potions = math.max(0, m.potions - 1)
 		heal = C.magic.potion
 	elseif m.bandages > 0 then
 		m.bandages -= 1

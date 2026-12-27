@@ -8,7 +8,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "types": "tsc -p tsconfig.json && tsc -p tsconfig.editor.json",
-    "data": "node tools/check-data.js",
+    "data": "node tools/check-data.js && node tools/check-roblox-data.js",
     "names": "node tools/check-names.js",
     "test": "node tools/test.js",
     "dev": "node tools/dev.js",

@@ -104,6 +104,10 @@ export type Member = {
 	infection: number,
 	sick: number,
 	bandages: number,
+	potions: number,
+	weapon: string?, -- equipped gamble or start weapon
+	pack: { string }, -- weapons in the satchel when not equipped
+	packTurn: number, -- cycles wieldable satchel entries on I / pack button
 	down: number, -- seconds left to be helped up, 0 while standing
 	help: number, -- how far someone has helped them up, 0 to 1
 	dead: boolean,
