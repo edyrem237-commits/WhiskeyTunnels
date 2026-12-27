@@ -22,6 +22,8 @@ export type Stats = {
 	manaCost: number, -- times
 	staminaRegen: number, -- points
 	parryStun: number, -- seconds
+	parryWindow: number?,
+	sprintSave: number?,
 	execute: number,
 	hpOnKill: number,
 	staOnKill: number,
@@ -144,6 +146,14 @@ export type Member = {
 	spell: string?,
 	points: number?,
 	ranks: { [string]: number }?,
+	treePts: number?,
+	tree: { [string]: number }?,
+	treeStats: { [string]: number }?,
+	steerX: number?,
+	steerY: number?,
+	pushX: number?,
+	pushY: number?,
+	glideCovered: number?,
 	anchorX: number?,
 	anchorY: number?,
 	sliding: boolean,
@@ -190,6 +200,11 @@ export type Zombie = {
 	carry: boolean?, -- skipped forward from an earlier wave; does not count toward clearing the current wave
 	carryWave: number?,
 	carryTotal: number?,
+	tf: any,
+	tfCommit: number,
+	chokeT: number,
+	stuck: boolean,
+	stuckT: number,
 }
 export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 export type Shot = {

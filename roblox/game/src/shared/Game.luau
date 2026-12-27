@@ -21,6 +21,7 @@ local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 local Skills = require("./Skills")
 local Fort = require("./Fort")
+local Move = require("./Move")
 local Stance = require("./Stance")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
@@ -46,6 +47,8 @@ Game.__index = Game
 
 -- With `friends`, companions fill the party up to four.
 function Game.new(friends: boolean?)
+	table.clear(Fort.pieces)
+	Field.setFortBlock(Fort.blocks)
 	return setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
@@ -78,6 +81,7 @@ function Game.new(friends: boolean?)
 		pickups = {} :: { Pickups.Pickup },
 		pickupId = 0,
 		pilots = {} :: { [number]: number },
+		hostId = nil :: number?,
 		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
 		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
 	}, Game)
@@ -133,9 +137,11 @@ local function setLevel(m: Member, level: number)
 		m.maxStamina = Knight.stamina + Knight.staminaPerLevel * (level - 1)
 	end
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
+	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
-		m.points = m.points or 0
-		m.ranks = m.ranks or {}
+		m.treePts = m.treePts or 0
+		m.tree = m.tree or {}
+		m.treeStats = m.treeStats or {}
 		Skills.onLevel(m, old, level)
 	end
 end
@@ -162,7 +168,11 @@ local function fresh(m: Member)
 	m.slots, m.spell = nil, nil
 	if not m.kit then
 		m.points, m.ranks = 0, {}
+		m.treePts, m.tree, m.treeStats = 0, {}, {}
+		m.stats = table.clone(PLAIN)
+		m.stats.spells = {}
 	end
+	m.steerX, m.steerY, m.pushX, m.pushY, m.glideCovered = 0, 0, 0, 0, 0
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -204,7 +214,7 @@ local function add(self: Game, id: number, class: string?): Member
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
-		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
+		kit = kit, stats = table.clone(PLAIN), burn = 0, burnTick = 0, mana = 0, maxMana = 0,
 		mind = if class then Companion.mind(class) else nil,
 		auto = false,
 		wantCrouch = false,
@@ -225,6 +235,14 @@ local function add(self: Game, id: number, class: string?): Member
 		prayerHold = nil,
 		points = if kit then nil else 0,
 		ranks = if kit then nil else {},
+		treePts = 0,
+		tree = {},
+		treeStats = {},
+		steerX = 0,
+		steerY = 0,
+		pushX = 0,
+		pushY = 0,
+		glideCovered = 0,
 		rts = nil,
 		task = nil,
 		holdAt = nil,
@@ -233,6 +251,7 @@ local function add(self: Game, id: number, class: string?): Member
 		orderTrail = nil,
 		spellPick = 0,
 	}
+	m.stats.spells = {}
 	-- whoever joins a run under way starts at the level of the others
 	local level = lead(self)
 	fresh(m)
@@ -295,8 +314,42 @@ end
 function Game.join(self: Game, id: number): Member
 	local m = add(self, id)
 	self.pilots[id] = id
+	if not self.hostId then
+		self.hostId = id
+	end
 	fill(self)
 	return m
+end
+
+function Game.hostIdOf(self: Game): number?
+	if self.hostId then
+		for _, m in self.members do
+			if m.id == self.hostId and not m.mind then
+				return self.hostId
+			end
+		end
+	end
+	for _, m in self.members do
+		if not m.mind then
+			self.hostId = m.id
+			return m.id
+		end
+	end
+	return self.hostId
+end
+
+function Game.steer(self: Game, m: Member, dx: number, dy: number)
+	if dx ~= dx then
+		dx = 0
+	end
+	if dy ~= dy then
+		dy = 0
+	end
+	local len = math.sqrt(dx * dx + dy * dy)
+	if len > 1 then
+		dx, dy = dx / len, dy / len
+	end
+	m.steerX, m.steerY = dx, dy
 end
 
 function Game.pilotId(self: Game, userId: number): number
@@ -645,7 +698,7 @@ function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number,
 	return true
 end
 
-function Game.buySkill(self: Game, m: Member, nodeId: number)
+function Game.buySkill(self: Game, m: Member, nodeId: any)
 	if not Skills.buy(m, nodeId) then
 		return false
 	end
@@ -655,6 +708,9 @@ function Game.buySkill(self: Game, m: Member, nodeId: number)
 end
 function Game.leave(self: Game, id: number)
 	self.pilots[id] = nil
+	if self.hostId == id then
+		self.hostId = nil
+	end
 	for _, m in self.members do
 		if m.id == id then
 			dismiss(self, m)
@@ -1177,6 +1233,9 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	if m.mind then
 		m.mind.pushX += math.cos(away) * push
 		m.mind.pushY += math.sin(away) * push
+	else
+		m.pushX = (m.pushX or 0) + math.cos(away) * push
+		m.pushY = (m.pushY or 0) + math.sin(away) * push
 	end
 	table.insert(self.news, { "hurt", m.id, shown(damage, fightLevel(self, m)), away, push, hard })
 	if m.hp > 0 then
@@ -1332,6 +1391,72 @@ local function scorch(self: Game, m: Member, damage: number)
 	hurtMember(self, m, damage, nil, 0)
 end
 local RULES: Common.Rules = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
+
+local function playerDriven(self: Game, m: Member): boolean
+	if m.mind then
+		return self:piloted(m)
+	end
+	return not m.auto
+end
+
+local function walkSteer(self: Game, m: Member, dt: number)
+	if not standing(m) or m.stun > 0 then
+		return
+	end
+	local sx, sy = m.steerX or 0, m.steerY or 0
+	local dir: Move.Dir? = if sx ~= 0 or sy ~= 0 then { x = sx, y = sy } else nil
+	if m.sliding and not dir then
+		dir = { x = math.cos(m.heading), y = math.sin(m.heading) }
+	end
+	local walkSp = if m.stats.speed > 0 then m.stats.speed else Knight.speed
+	local pace = Move.tilesPerSecond({
+		speed = walkSp,
+		up = true,
+		stunned = false,
+		rooted = m.swing:rooted(),
+		swinging = m.swing.n > 0,
+		blocking = m.blocking,
+		sprinting = m.sprinting,
+		crouching = m.crouch == true,
+		sliding = m.sliding == true,
+		slow = m.slow > 0,
+		fury = m.burst > 0,
+		water = Field.water(m.x, m.y),
+	})
+	if m.sliding then
+		pace = m.slideSp
+	end
+	if dir and pace > 0 then
+		m.x, m.y = Move.advance(m.x, m.y, dir, pace * dt, Field.passable)
+		if sx ~= 0 or sy ~= 0 then
+			m.face = math.atan2(sy, sx)
+		end
+	end
+	if m.swing.n > 0 then
+		local covered = m.glideCovered or 0
+		local part = m.swing:glide() - covered
+		m.glideCovered = covered + part
+		local c, sn = math.cos(m.swing.face), math.sin(m.swing.face)
+		local nx, ny = m.x + c * part, m.y + sn * part
+		if Field.passable(m.x, m.y, nx, ny) then
+			m.x, m.y = nx, ny
+		end
+	else
+		m.glideCovered = 0
+	end
+	local px, py = m.pushX or 0, m.pushY or 0
+	if px ~= 0 or py ~= 0 then
+		if Field.passable(m.x, m.y, m.x + px * dt, m.y) then
+			m.x += px * dt
+		end
+		if Field.passable(m.x, m.y, m.x, m.y + py * dt) then
+			m.y += py * dt
+		end
+		local keep = 0.02 ^ dt
+		m.pushX, m.pushY = px * keep, py * keep
+	end
+end
+
 local function stepMember(self: Game, m: Member, dt: number)
 	if m.dead then
 		return
@@ -1361,6 +1486,9 @@ local function stepMember(self: Game, m: Member, dt: number)
 	elseif m.auto then
 		-- the body this knight's player is holding, as web AI follows `ctrl`
 		KnightAuto.act(self :: any, RULES, m, self:pilotOf(m.id) or m, dt)
+	end
+	if playerDriven(self, m) then
+		walkSteer(self, m, dt)
 	end
 	if (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
 		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
@@ -1434,6 +1562,7 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 		stillX = x, stillY = y, still = 0, lonely = 0,
 		carry = carry, carryWave = if carry then atWave else nil, carryTotal = carryTotal,
+		tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
 	})
 end
 
@@ -1613,9 +1742,15 @@ local function stepZombies(self: Game, dt: number)
 				if z.name == "bomber" then
 					table.insert(gone, z)
 				else
-					local prey = z.target
-					if prey and standing(prey) and apart(prey, z) < kind.reach + prey.size + 0.2 then
-						bite(self, z, prey)
+					if z.tf and z.tf.built and z.tf.hp > 0 then
+						local mul = if z.name == "armored" then (W.armored.pieceMultiplier or 4) else 1
+						Fort.hit(z.tf, kind.damage * mul)
+						z.tf = nil
+					else
+						local prey = z.target
+						if prey and standing(prey) and apart(prey, z) < kind.reach + prey.size + 0.2 then
+							bite(self, z, prey)
+						end
 					end
 					if z.state == "wind" then
 						z.state, z.t = "recover", kind.recover
@@ -1632,30 +1767,101 @@ local function stepZombies(self: Game, dt: number)
 				end
 			end
 			best = math.sqrt(best)
-			if best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
-				z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
-				z.face = math.atan2(target.y - z.y, target.x - z.x)
+			z.tfCommit = z.tfCommit or 0
+			z.stuckT = z.stuckT or 0.6
+			z.chokeT = z.chokeT or 0
+			z.stillX = z.stillX or z.x
+			z.stillY = z.stillY or z.y
+			if z.tfCommit > 0 then
+				z.tfCommit -= ldt
+			end
+			z.stuckT -= ldt
+			if z.stuckT <= 0 then
+				z.stuck = math.sqrt((z.x - z.stillX) ^ 2 + (z.y - z.stillY) ^ 2) < 0.15
+				z.stillX, z.stillY = z.x, z.y
+				z.stuckT = 0.6
+			end
+			if z.stuck then
+				z.chokeT += ldt
 			else
-				local toX, toY = target.x, target.y
-				if best >= 2 then
-					local fx, fy = Field.follow(flow, z.x, z.y)
-					if fx and fy then
-						toX, toY = fx, fy
-					end
+				z.chokeT = 0
+			end
+			local wall = Fort.blocksSegment(z.x, z.y, target.x, target.y)
+			local chewed = false
+			if wall and best > kind.reach + 0.3 and z.name ~= "bomber" and z.dazed <= 0 then
+				local bf = wall
+				if z.tfCommit > 0 and z.tf and z.tf.built and z.tf.hp > 0 then
+					bf = z.tf
 				end
-				z.face = math.atan2(toY - z.y, toX - z.x)
+				z.tf = bf
+				z.face = math.atan2(bf.y - z.y, bf.x - z.x)
+				local d = math.sqrt((bf.x - z.x) ^ 2 + (bf.y - z.y) ^ 2)
 				local pace = kind.speed
 					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
 					* (if Field.water(z.x, z.y) then Numbers.water else 1)
-				moveX += math.cos(z.face) * pace * ldt
-				moveY += math.sin(z.face) * pace * ldt
+				if d > kind.reach + 0.4 then
+					moveX += math.cos(z.face) * pace * ldt
+					moveY += math.sin(z.face) * pace * ldt
+				else
+					z.tfCommit = W.fortAttackCommitSeconds or 0.9
+					z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+				end
+				chewed = true
+			end
+			if not chewed then
+				local choke = z.chokeT >= (W.chokeOverflowSeconds or 1)
+				if (z.stuck or choke or Fort.at(z.x, z.y)) and z.dazed <= 0 then
+					local reach = kind.size + kind.reach * 0.5
+					local bf = Fort.nearest(z.x, z.y, if choke then reach + 2 else reach + 1)
+					if bf then
+						z.tf = bf
+						z.tfCommit = W.fortAttackCommitSeconds or 0.9
+						z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+						z.face = math.atan2(bf.y - z.y, bf.x - z.x)
+						chewed = true
+					end
+				end
+			end
+			if not chewed then
+				if best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
+					z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
+					z.face = math.atan2(target.y - z.y, target.x - z.x)
+				else
+					local toX, toY = target.x, target.y
+					if best >= 2 then
+						local fx, fy = Field.follow(flow, z.x, z.y)
+						if fx and fy then
+							toX, toY = fx, fy
+						end
+					end
+					z.face = math.atan2(toY - z.y, toX - z.x)
+					local pace = kind.speed
+						* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
+						* (if Field.water(z.x, z.y) then Numbers.water else 1)
+					moveX += math.cos(z.face) * pace * ldt
+					moveY += math.sin(z.face) * pace * ldt
+				end
 			end
 		end
 		if Field.passable(z.x, z.y, z.x + moveX, z.y) then
 			z.x += moveX
+		elseif Fort.at(z.x + moveX, z.y) and z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
+			local f = Fort.at(z.x + moveX, z.y)
+			if f then
+				z.tf = f
+				z.tfCommit = W.fortAttackCommitSeconds or 0.9
+				z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+			end
 		end
 		if Field.passable(z.x, z.y, z.x, z.y + moveY) then
 			z.y += moveY
+		elseif Fort.at(z.x, z.y + moveY) and z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
+			local f = Fort.at(z.x, z.y + moveY)
+			if f then
+				z.tf = f
+				z.tfCommit = W.fortAttackCommitSeconds or 0.9
+				z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+			end
 		end
 	end
 	for _, z in gone do
@@ -1716,9 +1922,16 @@ local function stepZombies(self: Game, dt: number)
 				local halfX, halfY = dx / d * (room - d) / 2, dy / d * (room - d) / 2
 				outX[i] += halfX
 				outY[i] += halfY
-				-- players step aside on their own machines; a piloted companion is the Humanoid
 				if m.mind and not self:piloted(m) then
 					Companion.shift(m, -halfX, -halfY)
+				else
+					local nx, ny = m.x - halfX, m.y - halfY
+					if Field.passable(m.x, m.y, nx, m.y) then
+						m.x = nx
+					end
+					if Field.passable(m.x, m.y, m.x, ny) then
+						m.y = ny
+					end
 				end
 			end
 		end
@@ -1874,7 +2087,13 @@ end
 
 -- Cuts a break short, skips the end screen, or during a round jumps ahead with leftovers carried forward.
 -- During a wipe offer this declines it and ends the run as the end screen already does.
-function Game.skip(self: Game)
+function Game.skip(self: Game, by: Member?)
+	if by then
+		local host = self:hostIdOf()
+		if host and by.id ~= host then
+			return
+		end
+	end
 	if self.phase == "offer" then
 		lose(self)
 		self.timer = 0

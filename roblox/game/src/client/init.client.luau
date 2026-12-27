@@ -123,6 +123,8 @@ type Zombie = {
 	toX: number, toY: number, face: number,
 	look: number, said: number, state: number, side: number, walked: number,
 	heard: number, panel: Panels.Panel,
+	hp: number,
+	bar: BillboardGui?,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number }
@@ -160,22 +162,25 @@ end
 
 horde.OnClientEvent:Connect(function(packet: buffer)
 	local now = os.clock()
-	Packet.read(packet, function(slot, x, y, face, look, state, side)
+	Packet.read(packet, function(slot, x, y, face, look, state, side, hp)
 		if gone[slot] and now - gone[slot] < 1 then
 			return
 		end
 		local z = zombies[slot]
 		if not z or math.abs(x - z.x) + math.abs(y - z.y) > 5 or z.look ~= look then
 			if z then
+				if z.bar then
+					z.bar:Destroy()
+				end
 				Panels.give(z.panel)
 			end
 			z = {
 				x = x, y = y, high = groundAt(x, y), toX = x, toY = y, face = face, look = look, said = 0, state = state, side = side,
-				walked = slot % 4, heard = now, panel = Panels.take(),
+				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, bar = nil :: BillboardGui?,
 			}
 			zombies[slot] = z
 		end
-		z.toX, z.toY, z.face, z.state, z.side, z.heard = x, y, face, state, side, now
+		z.toX, z.toY, z.face, z.state, z.side, z.heard, z.hp = x, y, face, state, side, now, hp or 1
 	end)
 end)
 
@@ -189,6 +194,9 @@ local function drop(slot: number, away: number?)
 	gone[slot] = os.clock()
 	if not z then
 		return
+	end
+	if z.bar then
+		z.bar:Destroy()
 	end
 	zombies[slot] = nil
 	local slide = if away then Vector3.new(math.cos(away), 0, math.sin(away)) * 5 else Vector3.zero
@@ -722,6 +730,29 @@ local function nearWorldInteract(): boolean
 end
 
 local function hold(what: string, on: boolean)
+	if what == "ability" then
+		if on then
+			if SpellRadial.isOpen() then
+				return
+			end
+			local cls = me:GetAttribute("PilotClass")
+			if cls == "mage" or cls == "cleric" then
+				local facts = bodyFacts()
+				SpellRadial.open(wheelSlots(facts), spellKnown(), function(id, index)
+					spellReady = id
+					spellHand = true
+					spellPick = index
+					act:FireServer("spell", id, index)
+					Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
+				end)
+			end
+		else
+			if SpellRadial.isOpen() then
+				SpellRadial.release()
+			end
+		end
+		return
+	end
 	if what == "help" then
 		if on then
 			if SpellRadial.isOpen() then
@@ -735,25 +766,7 @@ local function hold(what: string, on: boolean)
 				(held :: any).help = true
 				return
 			end
-			local cls = me:GetAttribute("PilotClass")
-			if cls == "mage" or cls == "cleric" then
-				local facts = bodyFacts()
-				if
-					SpellRadial.open(wheelSlots(facts), spellKnown(), function(id, index)
-						spellReady = id
-						spellHand = true
-						spellPick = index
-						act:FireServer("spell", id, index)
-						Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
-					end)
-				then
-					return
-				end
-			end
 		else
-			if SpellRadial.isOpen() then
-				SpellRadial.release()
-			end
 			(held :: any).help = false
 		end
 		return
@@ -781,14 +794,15 @@ local function hold(what: string, on: boolean)
 end
 local KEYS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.LeftShift] = "sprint",
-	[Enum.KeyCode.F] = "block",
-	[Enum.KeyCode.E] = "help",
+	[Enum.KeyCode.F] = "help",
+	[Enum.KeyCode.E] = "ability",
 	[Enum.KeyCode.C] = "crouch",
 	[Enum.KeyCode.ButtonB] = "crouch",
 	[Enum.KeyCode.ButtonR2] = "attack",
 	[Enum.KeyCode.ButtonL2] = "block",
 	[Enum.KeyCode.ButtonL3] = "sprint",
 	[Enum.KeyCode.ButtonX] = "help",
+	[Enum.KeyCode.ButtonY] = "ability",
 }
 local MOUSE: { [Enum.UserInputType]: string } = {
 	[Enum.UserInputType.MouseButton1] = "attack",
@@ -869,7 +883,7 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 UserInputService.WindowFocusReleased:Connect(function()
-	for _, what in { "attack", "block", "sprint", "help", "crouch" } do
+	for _, what in { "attack", "block", "sprint", "help", "ability", "crouch" } do
 		hold(what, false)
 	end
 end)
@@ -1267,7 +1281,7 @@ news.OnClientEvent:Connect(function(list: { { any } })
 end)
 
 ---------- every frame ----------
-local sent = { block = false, sprint = false, help = false, face = 0, side = 1, at = 0 }
+local sent = { block = false, sprint = false, help = false, face = 0, side = 1, at = 0, steerX = 0, steerY = 0, steerAt = 0 }
 local function tell(what: string, on: boolean)
 	if (sent :: any)[what] ~= on then
 		(sent :: any)[what] = on
@@ -1341,6 +1355,14 @@ local function control(dt: number)
 	tell("sprint", canSprint and not held.crouch and not stance.sliding)
 	tell("help", held.help and up)
 	tell("crouch", held.crouch and up)
+	local sx, sy = 0, 0
+	if walkDir then
+		sx, sy = walkDir.x, walkDir.y
+	end
+	if math.abs(sx - sent.steerX) > 0.04 or math.abs(sy - sent.steerY) > 0.04 or os.clock() - sent.steerAt > 0.1 then
+		sent.steerX, sent.steerY, sent.steerAt = sx, sy, os.clock()
+		act:FireServer("steer", sx, sy)
+	end
 	local turned = math.abs(sent.face - face) > 0.1 and os.clock() - sent.at > 0.15
 	if sent.block and (side ~= sent.side or turned) then
 		sent.at, sent.face, sent.side = os.clock(), face, side
@@ -1656,6 +1678,9 @@ local function drawZombies(dt: number, people: { Vector3 })
 	for slot, z in zombies do
 		if now - z.heard > 0.6 then
 			-- walked out of what the server tells us about
+			if z.bar then
+				z.bar:Destroy()
+			end
 			Panels.give(z.panel)
 			zombies[slot] = nil
 			continue
@@ -1667,6 +1692,37 @@ local function drawZombies(dt: number, people: { Vector3 })
 		z.walked += math.sqrt(dx * dx + dy * dy) * 4
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
 		showZombiePanel(z, zombiePicture(z), feet)
+		if (z.hp or 1) < 0.999 then
+			local bar = z.bar
+			if not bar then
+				bar = Instance.new("BillboardGui")
+				bar.Name = "Hp"
+				bar.Size = UDim2.fromOffset(36, 6)
+				bar.StudsOffset = Vector3.new(0, 3.4, 0)
+				bar.AlwaysOnTop = true
+				local track = Instance.new("Frame")
+				track.Size = UDim2.fromScale(1, 1)
+				track.BackgroundColor3 = Color3.fromRGB(40, 32, 32)
+				track.BorderSizePixel = 0
+				track.Parent = bar
+				local fill = Instance.new("Frame")
+				fill.Name = "Fill"
+				fill.Size = UDim2.fromScale(z.hp, 1)
+				fill.BackgroundColor3 = Color3.fromRGB(172, 88, 84)
+				fill.BorderSizePixel = 0
+				fill.Parent = track
+				bar.Adornee = z.panel.part
+				bar.Parent = z.panel.part
+				z.bar = bar
+			end
+			local fill = bar:FindFirstChild("Fill", true)
+			if fill and fill:IsA("Frame") then
+				fill.Size = UDim2.fromScale(math.clamp(z.hp, 0, 1), 1)
+			end
+			bar.Enabled = true
+		elseif z.bar then
+			z.bar.Enabled = false
+		end
 		if z.state ~= z.said then
 			z.said = z.state
 			if z.state == 1 then
