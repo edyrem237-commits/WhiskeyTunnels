@@ -60,7 +60,7 @@ jobs:
         with:
           ref: ${{ steps.release.outputs.commit }}
           path: .release
-      - name: The public edition at the main link, the home edition in its folder
+      - name: Build the site
         run: |
           node tools/build-site.js public .release site
           node tools/build-site.js home . site/lalulelilo .release

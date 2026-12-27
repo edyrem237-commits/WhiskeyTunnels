@@ -1,16 +1,12 @@
-// Two editions of the game come from this code (docs/handoff/editions.md). The deploy stamps which one this is:
-//   public  the main link: open to everyone, changes only with a release, without what WT_HOME_ONLY lists
-//   home    the designer's link: every change at once. Nothing loads until the word is typed, once per browser.
-// Served locally the placeholder stays, and then there is no lock and nothing is left out.
+// Settings of the build. The deploy stamps WT_EDITION (tools/build-site.js); served locally it is "local".
 // Every page loads this first, before anything reads a save.
 var WT_EDITION = '__EDITION__';
 if (WT_EDITION.startsWith('__')) WT_EDITION = 'local';
 
-/** What the public edition leaves out. The deploy leaves out the editor and character creator pages too. */
 var WT_HOME_ONLY = {
   modes: ['story', 'devtest'], // data-mode of the menu's buttons: story, dungeon, waves, devtest
   links: ['dev', 'moment', 'watch', 'stage', 'godmode', 'characterPreview'], // test links (?dev=gym)
-  // the same in words, for the list on the home menu. Keep it in step with what the public edition leaves out
+  // the same in words
   names: ['Campaign', 'Dev Test and test links', 'editor and edit mode', 'character creator', 'full version notes'],
   parts: [
     '.menu-editor',
@@ -21,7 +17,6 @@ var WT_HOME_ONLY = {
   ],
 };
 
-// The word is kept as a fingerprint because the repository is public. This is a light lock, not real security.
 var WT_WORD = '7617714048f5bba49b074731de247024b5d13a5bc2ddc764c8673748f4ee9c3f';
 /** @param {string} text */
 async function WT_fingerprint(text) {
@@ -33,8 +28,7 @@ async function WT_fingerprint(text) {
 /** @param {string} text */
 var WT_isWord = async text => (await WT_fingerprint(text)) === WT_WORD;
 
-// ---------- the home edition's own saves ----------
-// Both links share one browser storage. The public edition uses the plain names, the home edition adds this in front.
+// ---------- saves ----------
 var WT_HOME_PREFIX = 'home:';
 var WT_HOME_DBS = { 'wt-sounds': 'files', 'wt-edit-pictures': 'pics' }; // js/sound.js, js/36-editlook.js: name -> store
 
@@ -71,7 +65,7 @@ function WT_homeStorage() {
         t.onabort = t.onerror = () => (r.result.close(), no(t.error));
       };
     });
-  /** The first time, bring over what was played and made on the main link. Never replaces anything at home. */
+  /** Once, bring over what is there. Never replaces anything. */
   return async function bringSaves() {
     if (own.getItem('wt-brought')) return;
     for (const k of Object.keys(real))
@@ -92,8 +86,6 @@ function WT_homeStorage() {
   };
 }
 
-// ---------- the lock ----------
-/** Resolves once the word has been typed in this browser. */
 function WT_askWord() {
   const gate = document.createElement('div'),
     field = document.createElement('input');
