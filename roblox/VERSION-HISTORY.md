@@ -2,6 +2,23 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (d) — Experience bar visibility
+
+- **Belt HUD:** A bright gold experience strip sits directly under the health bar (6px tall vs 11px health fill), with a gold outline so it reads clearly against the charcoal belt. It tracks whoever you are controlling (`bodyFacts`, including after `~` party switch).
+- **Party cards:** Companion XP uses the same gold fill on a dark track instead of a nearly invisible ivory hairline.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox experience bar easier to see',
+  'In Zombie Waves on Roblox, your experience toward the next level shows as a bright gold bar right under your health bar, and updates when you switch which party member you control.',
+  ['Zombie Waves', 'A clearer gold experience bar sits under your health bar.'],
+]
+```
+
 ## 2026-12-27 (c) — Party movement and animations
 
 - **Movement:** WASD is isometric in world space (same as the web game), not Roblox’s camera stick, so the Knight and every companion still walk after `~` and after switching back. A snap onto a companion plants the Humanoid (clears velocity, leftover swings, and ragdoll) instead of leaving them stuck.

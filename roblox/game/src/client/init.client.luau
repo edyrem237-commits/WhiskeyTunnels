@@ -1662,7 +1662,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(me, "MaxStamina", 1),
 			fact(hud, "Infection", 0) / 100,
 			fact(me, "Bandages", 0),
-			fact(me, "Potions", 0)
+			fact(me, "Potions", 0),
+			fact(hud, "Xp", 0) / 100
 		)
 		Hud.packSize(fact(me, "Pack", 0))
 		Hud.interactNear(nearWorldInteract() and not Hud.help.Visible)
