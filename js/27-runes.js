@@ -393,97 +393,148 @@ function drawRuneCircles(o, rig, half) {
   });
   ctx.restore();
 }
-/** The three runes with their keys, where the reload strip was. */
+/**
+ * One small strip under a Mage Musketeer, always in the same place: the reload as five marks, then the barrel's three
+ * places and the keys that fill them, then the balls a volley has left. A red edge means standing: a wide shot and a
+ * hard kick. Words appear only when there is something to do about them. On a phone the buttons carry the names.
+ */
 function drawRuneHud() {
   if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen || dialogue) return;
-  if (touchOn) return drawTouchRunes();
-  const left = isMageMusketeer(ctrl) ? volleyLeft(ctrl) : 0;
-  if (left) {
-    const at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0);
-    drawUiTag(at.x, at.y + 74, (mouse.l ? 'Volley: ' : 'Hold to go on: ') + left + ' left');
-    return;
-  }
-  if (!isMageMusketeer(ctrl) || !holdingMusket(ctrl) || !musketReady(ctrl) || ctrl.bayonetFixed || ctrl.bayonetAction)
-    return;
-  const r = runesOf(ctrl) || newRunes(''),
-    full = r.list.length >= RUNES.max,
+  if (!isMageMusketeer(ctrl) || !holdingMusket(ctrl) || ctrl.bayonetFixed || ctrl.bayonetAction) return;
+  const ld = musketLoad(ctrl),
+    left = volleyLeft(ctrl);
+  if (!ld && !left && !musketReady(ctrl)) return;
+  const w = touchOn ? 110 : 204,
+    h = ld && touchOn ? 16 : 28,
     at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
-    w = 92,
-    h = 38,
-    pad = 4,
-    all = RUNE_LIST.length * (w + pad) - pad,
-    x0 = Math.round(clamp(at.x - all / 2, 8, VW - all - 8)),
-    y = Math.round(clamp(at.y + 58, 8, VH - 200));
+    x = stripLeft(at.x, w),
+    y = Math.round(clamp(at.y + 56, 8, VH - 190)),
+    red = '#b0544c';
+  let note = '';
   ctx.save();
+  drawSlate(x, y, w, h);
   ctx.textAlign = 'center';
-  RUNE_LIST.forEach((rune, i) => {
-    const x = x0 + i * (w + pad),
-      now = r.act === rune.id,
-      n = runeCount(r.list, rune.id),
-      o = { locked: full || (!!r.act && !now), accent: rune.col, cur: now };
-    drawUiTile(x, y, w, h, o);
-    if (now) {
-      ctx.fillStyle = '#5a5a5e';
-      ctx.fillRect(x + 4, y + 2, (w - 6) * clamp(1 - r.t / r.dur, 0, 1), h - 4);
-    }
-    ctx.fillStyle = uiTileInk(o);
-    ctx.font = uiText(14, true);
-    ctx.fillText(keyName(KB[rune.key]) + (n ? '  ×' + n : ''), x + w / 2, y + 16, w - 10);
-    ctx.font = uiText(11);
-    ctx.fillText(rune.name, x + w / 2, y + 31, w - 10);
-  });
-  if (!runeBraced(ctrl)) {
-    const held = clamp((ctrl.standT || 0) / RUNES.stand.hold, 0, 1);
-    drawUiTag(x0 + all / 2, y + h + 16, held ? 'Keep holding' : 'Standing: hold to fire. Crouch to steady it');
+  if (left) drawBallsLeft(x + w / 2, y + h / 2, left, runesOf(ctrl).balls);
+  else if (ld) {
+    note = drawReloadMarks(ld, x, y, w, h);
+  } else {
+    const r = runesOf(ctrl) || newRunes('');
+    drawBarrel(r, x, y, w, h);
+    if (r.act && ctrl.sprint) note = 'Stop sprinting to inscribe';
+    const held = runeBraced(ctrl) ? 0 : clamp((ctrl.standT || 0) / RUNES.stand.hold, 0, 1);
     if (held) {
+      note = 'Crouch for a steady shot';
       ctx.fillStyle = UI.paper;
-      ctx.fillRect(x0, y + h + 30, all * held, 4);
+      ctx.fillRect(x + 1, y + h - 3, (w - 2) * held, 2);
     }
   }
+  if (!ld && !runeBraced(ctrl)) {
+    ctx.fillStyle = red;
+    ctx.fillRect(x, y, 4, h);
+  }
+  if (note) drawUiTag(x + w / 2, y + h + 14, note, { accent: ld && ld.act !== 'pan' ? red : '' });
   ctx.restore();
 }
-
-/** On a phone the runes are buttons (js/60-touch.js): here only the barrel's three places and how you stand. */
-function drawTouchRunes() {
-  if (!isMageMusketeer(ctrl) || !holdingMusket(ctrl) || ctrl.bayonetFixed || ctrl.bayonetAction) return;
-  const left = volleyLeft(ctrl);
-  if (!musketReady(ctrl) && !left) return;
-  const r = runesOf(ctrl) || newRunes(''),
-    at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
-    mid = stripLeft(at.x, 210) + 105,
-    y = Math.min(at.y + 62, VH - 180);
-  ctx.save();
-  if (!left) {
-    drawSlate(mid - 62, y - 18, 124, 36);
-    for (let i = 0; i < RUNES.max; i++) {
-      const x = mid + (i - 1) * 38,
-        id = r.list[i] || (i === r.list.length && r.act),
-        part = r.list[i] ? 1 : id ? clamp(1 - r.t / r.dur, 0, 1) : 0;
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#6a6a6d';
-      ctx.beginPath();
-      ctx.arc(x, y, 11, 0, 6.2832);
-      ctx.stroke();
-      if (!id) continue;
-      ctx.strokeStyle = ctx.fillStyle = RUNE_LIST.find(k => k.id === id).col;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(x, y, 11, -1.5708, -1.5708 + 6.2832 * part);
-      ctx.stroke();
-      if (part < 1) continue;
-      ctx.beginPath();
-      ctx.arc(x, y, 5, 0, 6.2832);
-      ctx.fill();
-    }
+/** Five marks filling up, and on a computer the key and name of the next step. Gives back what went wrong, if anything. */
+function drawReloadMarks(ld, x, y, w, h) {
+  const bad = !!ld.foul || ld.act === 'burst',
+    step = MUSKET_STEPS[ld.step],
+    my = y + h - 9;
+  if (!touchOn && step && !bad && ld.act !== 'dump') {
+    ctx.font = uiText(12, true);
+    ctx.fillStyle = ld.act ? UI.muted : UI.paper;
+    const hold = step.id === 'pan' && !ld.act ? 'Hold ' : '';
+    ctx.fillText(hold + keyName(KB[step.key]) + '   ' + step.label, x + w / 2, y + 15, w - 16);
   }
-  const braced = runeBraced(ctrl),
-    note = left
-      ? 'Volley: ' + left + ' left'
-      : r.act && ctrl.sprint
-        ? 'Stop sprinting to inscribe'
-        : braced
-          ? 'Crouched: steady shot'
-          : 'Standing: wide shot, hard kick';
-  drawUiTag(mid, left ? y : y + 34, note, { accent: braced || left ? '' : '#b0544c' });
-  ctx.restore();
+  if (ld.act === 'pan') {
+    // the pour: let go while the mark is in the green
+    const max = ML.panTime * 1.6,
+      tol = musketPanTolerance(ctrl),
+      px = v => ((w - 12) * clamp(v, 0, max)) / max;
+    ctx.fillStyle = UI.lift;
+    ctx.fillRect(x + 6, my - 2, w - 12, 8);
+    ctx.fillStyle = '#879a5a';
+    ctx.fillRect(x + 6 + px(ML.panTime - tol), my - 2, px(2 * tol), 8);
+    ctx.fillStyle = UI.paper;
+    ctx.fillRect(x + 5 + px(ld.pan), my - 3, 3, 10);
+    return 'Let go in the green';
+  }
+  const n = MUSKET_STEPS.length,
+    mw = (w - 12 - (n - 1) * 4) / n;
+  for (let i = 0; i < n; i++) {
+    const mx = x + 6 + i * (mw + 4),
+      part = i < ld.step ? 1 : i === ld.step && ld.act && ld.act !== 'dump' ? clamp(1 - ld.t / ld.dur, 0, 1) : 0;
+    ctx.fillStyle = UI.lift;
+    ctx.fillRect(mx, my, mw, 4);
+    ctx.fillStyle = bad ? '#b0544c' : UI.paper;
+    ctx.fillRect(mx, my, mw * part, 4);
+  }
+  return ld.act || ld.foul || ld.charge !== 'ok' || ctrl.inWater ? musketLoadNote(ld) : '';
+}
+/** The barrel's three places. Beside them, on a computer, the keys in the runes' colours: with names while it is empty. */
+function drawBarrel(r, x, y, w, h) {
+  const cy = y + h / 2,
+    full = r.list.length >= RUNES.max,
+    empty = !r.list.length && !r.act;
+  if (!touchOn && empty) {
+    // `R Explosive  G Piercing  X Volley`
+    ctx.font = uiText(11, true);
+    ctx.textAlign = 'left';
+    const words = RUNE_LIST.flatMap(k => [
+        [keyName(KB[k.key]) + ' ', k.col],
+        [k.name, UI.text],
+      ]),
+      wide = words.map(t => ctx.measureText(t[0]).width),
+      total = wide.reduce((a, b) => a + b, 0) + 20,
+      k = Math.min(1, (w - 16) / total);
+    let tx = x + 2 + (w - total * k) / 2;
+    words.forEach(([t, col], i) => {
+      ctx.fillStyle = col;
+      ctx.fillText(t, tx, cy + 4, wide[i] * k);
+      tx += (wide[i] + (i % 2 ? 10 : 0)) * k;
+    });
+    return;
+  }
+  const side = !touchOn && !full, // the keys, or the name of the rune being inscribed
+    x0 = side ? x + 26 : x + w / 2 - 28;
+  for (let i = 0; i < RUNES.max; i++) {
+    const cx = x0 + i * 28,
+      id = r.list[i] || (i === r.list.length && r.act),
+      part = r.list[i] ? 1 : id ? clamp(1 - r.t / r.dur, 0, 1) : 0;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = UI.edge;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, 6.2832);
+    ctx.stroke();
+    if (!id) continue;
+    ctx.strokeStyle = ctx.fillStyle = runeOf(id).col;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, -1.5708, -1.5708 + 6.2832 * part);
+    ctx.stroke();
+    if (part < 1) continue;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.5, 0, 6.2832);
+    ctx.fill();
+  }
+  if (!side) return;
+  ctx.font = uiText(12, true);
+  if (r.act) {
+    ctx.fillStyle = UI.paper;
+    ctx.fillText(runeOf(r.act).name, x + 148, cy + 4, 96);
+  } else
+    RUNE_LIST.forEach((k, i) => {
+      ctx.fillStyle = k.col;
+      ctx.fillText(keyName(KB[k.key]), x + 118 + i * 30, cy + 4, 28);
+    });
+}
+/** A mark for each ball of the volley, bright while it is still to come. */
+function drawBallsLeft(cx, cy, left, balls) {
+  const gap = Math.min(11, 90 / balls);
+  for (let i = 0; i < balls; i++) {
+    ctx.fillStyle = i < left ? runeOf('volley').col : UI.lift;
+    ctx.beginPath();
+    ctx.arc(cx + (i - (balls - 1) / 2) * gap, cy, 3.5, 0, 6.2832);
+    ctx.fill();
+  }
 }

@@ -1245,6 +1245,11 @@ const versionNotes = [
     ['Performance', 'Big hordes cost less when most zombies are still far away.'],
   ],
   [
+    'A simpler Mage Musketeer screen',
+    'Reloading, runes and the volley now share one small strip under the Mage Musketeer instead of rows of tiles. The reload is five marks with the next key, the runes are three circles that fill up, and a volley counts down in dots. A red edge means you are standing and will shoot wide. Messages only appear when there is something to do. On a phone the rune buttons go away once the barrel is full.',
+    ['Interface', 'The Mage Musketeer shows everything in one small strip.'],
+  ],
+  [
     'See the map before the waves',
     "The Zombie Waves setup shows a picture of the map you will play. Click it to choose between the procedural field and The Islands, each with a large picture. The procedural field has a seed: ask for a new random map until you like one, or type a seed to get the same map again. The end screen says which seed you played. In every setup a × on a companion's tile takes them out of the party. In multiplayer, guests now get the same procedural map as the host.",
     ['Zombie Waves', 'See and choose your map before you start.'],
